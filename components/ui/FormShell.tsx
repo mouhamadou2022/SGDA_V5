@@ -32,11 +32,13 @@ export interface FormShellProps {
   footer?: React.ReactNode
   children: React.ReactNode
   dataRole?: string
+  /** Progression contrôlée par le parent (prioritaire sur la progression interne). */
+  progress?: number
 }
 
 export const FormShell = memo(function FormShell({
   open, onClose, title, subtitle, icon: Icon, size = '3xl',
-  tabs, activeTab, onTabChange, footer, children, dataRole,
+  tabs, activeTab, onTabChange, footer, children, dataRole, progress,
 }: FormShellProps) {
   const overlayRef = useRef<HTMLDivElement>(null)
   const [internalProgress, setInternalProgress] = useState(0)
@@ -54,6 +56,7 @@ export const FormShell = memo(function FormShell({
 
   const maxW = SIZE_MAP[size] ?? SIZE_MAP['3xl']
   const hasTabs = tabs && tabs.length > 0
+  const shownProgress = Math.min(100, Math.max(0, progress === undefined ? internalProgress : progress))
 
   const modal = (
     <div ref={overlayRef} className="modal-overlay" data-role={dataRole}>
@@ -71,9 +74,9 @@ export const FormShell = memo(function FormShell({
           </div>
 
           <div className="form-shell-progress-track">
-            <div className="form-shell-progress-fill" style={{ width: `${Math.min(100, Math.max(0, internalProgress))}%` }} />
+            <div className="form-shell-progress-fill" style={{ width: `${shownProgress}%` }} />
             <span className="form-shell-progress-label">
-              {internalProgress < 100 ? `Complétion ${internalProgress}%` : '✓ Formulaire complet'}
+              {shownProgress < 100 ? `Complétion ${shownProgress}%` : '✓ Formulaire complet'}
             </span>
           </div>
 

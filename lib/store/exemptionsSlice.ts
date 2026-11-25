@@ -56,6 +56,9 @@ export interface Exemption {
   description: string;
   etude_securite_url?: string;
   formulaire_dg_url?: string;
+  // 'refusee' = valeur neutre par défaut imposée par la contrainte SQL tant
+  // que l'inspecteur n'a pas statué ; l'état réel du circuit est porté par
+  // workflow_statut/avis_final (la décision finale écrase cette valeur).
   decision: 'acceptee' | 'refusee' | 'acceptee_partiellement';
   numero_arrete?: string;
   date_arrete?: string;
@@ -229,6 +232,15 @@ export const createExemptionsSlice: StateCreator<AppStore, [], [], ExemptionSlic
     if (avant?.aerodrome_id) {
       storeEvents.emit('risque:recalcul-demande', { aerodrome_id: avant.aerodrome_id })
     }
+    // Persistance des mesures (suivi continu, y compris après décision).
+    const mesures = get().exemptions.find(e => e.id === exemptionId)?.mesures
+    if (mesures) {
+      import('../datastore').then(({ updateExemption }) => {
+        updateExemption(exemptionId, { mesures }).then(r => {
+          if (r.error) console.error('[exemptions] Sync mesure échouée:', r.error)
+        }).catch(() => {})
+      }).catch(() => {})
+    }
   },
 
   ajouterMesureAtténuation: (exemptionId, mesure) => {
@@ -246,6 +258,15 @@ export const createExemptionsSlice: StateCreator<AppStore, [], [], ExemptionSlic
     }))
     if (avant?.aerodrome_id) {
       storeEvents.emit('risque:recalcul-demande', { aerodrome_id: avant.aerodrome_id })
+    }
+    // Persistance des mesures (suivi continu, y compris après décision).
+    const mesures = get().exemptions.find(e => e.id === exemptionId)?.mesures
+    if (mesures) {
+      import('../datastore').then(({ updateExemption }) => {
+        updateExemption(exemptionId, { mesures }).then(r => {
+          if (r.error) console.error('[exemptions] Sync mesure échouée:', r.error)
+        }).catch(() => {})
+      }).catch(() => {})
     }
   },
 

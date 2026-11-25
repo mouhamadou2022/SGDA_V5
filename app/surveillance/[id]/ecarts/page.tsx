@@ -7,6 +7,7 @@ import { useAppStore } from '@/lib/store';
 import { upsertEcartsRedaction, fetchEcartsRedactionBySurveillance } from '@/lib/datastore';
 import { canEditSurveillanceContent } from '@/lib/config';
 import { qualiteCompte } from '@/lib/domaines';
+import { compterElementsSGSASuivre } from '@/lib/workflow/ecartsRequis';
 import { getSurveillanceEquipeIds, getSurveillanceChefId } from '@/lib/surveillanceTeam';
 import SurveillanceEcartsRedaction, { QuestionNSNV, EcartRedaction } from '@/components/modules/surveillance/SurveillanceEcartsRedaction';
 import {
@@ -122,6 +123,10 @@ export default function EcartsPage() {
       (state.ecartsRedaction || [])
         .filter(e => e.surveillance_id === surveillanceId && (e as any).domaine !== 'SGS') as unknown as EcartRedaction[]
     )
+  );
+  // Écarts officiels (table ecarts) déjà rattachés à cette surveillance.
+  const ecartsOfficielsCount = useAppStore(
+    useShallow(state => (state.ecarts || []).filter(e => e.surveillance_id === surveillanceId).length)
   );
 
   const handleSaveEcarts = (ecarts: EcartRedaction[]) => {
@@ -247,9 +252,22 @@ export default function EcartsPage() {
   const hasSGS = (surveillance.portee || []).includes('SGS');
   const isSgsOnly = (surveillance.portee || []).length === 1 && hasSGS;
 
+  // Éléments SGS qui doivent réellement donner lieu à un écart (aucun si
+  // l'évaluation PAOE est absente ou ne contient que des éléments non évalués).
+  const itemsSGSASuivre = compterElementsSGSASuivre(surveillance.sgs_evaluation_prepa);
+  // Étape écarts sans objet : checklist 100 % SA/NA, aucun brouillon ni écart
+  // officiel, aucun élément SGS à traiter.
+  const sansEcarts =
+    !['suivi_ecarts', 'mise_oeuvre_pac'].includes(surveillance.type) &&
+    itemsNSNV.length === 0 &&
+    surveillanceEcarts.length === 0 &&
+    ecartsOfficielsCount === 0 &&
+    itemsSGSASuivre === 0;
+
   const handleEcartsSignes = () => {
-    // Pour une portée mixte SGS+autres, vérifier que les écarts SGS sont aussi signés
-    if (hasSGS && !isSgsOnly) {
+    // Pour une portée mixte SGS+autres, vérifier que les écarts SGS sont aussi
+    // signés — uniquement si l'évaluation SGS a produit des éléments à traiter.
+    if (hasSGS && !isSgsOnly && itemsSGSASuivre > 0) {
       const updated = useAppStore.getState().surveillances.find(s => s.id === surveillanceId);
       if (!updated?.sgs_ecarts_signes_le) {
         useAppStore.getState().addNotification({
@@ -507,6 +525,36 @@ export default function EcartsPage() {
             </div>
           )}
           </>
+        )}
+
+        {/* Étape « écarts » sans objet : aucun item NS/NV → aucun écart à rédiger */}
+        {sansEcarts && !redactionReadOnly && surveillance.statut === 'checklist_signee' && (
+          <div className="card border-l-4 border-l-success">
+            <div className="card-content p-5 flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
+              <div className="flex items-start gap-3">
+                <CheckCircle className="w-6 h-6 text-success flex-shrink-0" />
+                <div>
+                  <p className="font-semibold text-foreground">Aucun écart constaté</p>
+                  <p className="text-sm text-muted-foreground mt-0.5">
+                    La checklist ne comporte aucun item NS/NV : il n'y a rien à rédiger.
+                    L'étape « écarts » est sans objet — passez directement au rapport.
+                  </p>
+                </div>
+              </div>
+              <button onClick={handleEcartsSignes} className="btn btn-success gap-2 flex-shrink-0">
+                Passer au rapport
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+        {sansEcarts && ['ecarts_signes', 'rapport_signe', 'lettre_signee', 'transmise', 'archivee'].includes(surveillance.statut) && (
+          <div className="alert alert-success">
+            <CheckCircle className="alert-icon h-4 w-4" />
+            <span>
+              Aucun écart constaté sur cette surveillance — l'étape « écarts » a été franchie sans rédaction.
+            </span>
+          </div>
         )}
 
         {/* Composant de rédaction */}

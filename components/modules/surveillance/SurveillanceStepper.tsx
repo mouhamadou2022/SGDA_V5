@@ -29,6 +29,12 @@ interface Etape {
 interface SurveillanceStepperProps {
   surveillance: Surveillance;
   onEtapeClick?: (etape: string) => void;
+  /**
+   * Aucun écart constaté (checklist 100 % SA/NA, aucun écart SGS à traiter) :
+   * l'étape « écarts » a été franchie sans rédaction — on l'affiche comme
+   * terminée « sans objet » et le pas actif devient le rapport.
+   */
+  sansEcarts?: boolean;
 }
 
 // ─── Données statiques des étapes ─────────────────────────────────────────────
@@ -132,8 +138,11 @@ function formatDate(val: unknown): string | null {
 // dont le livrable est déjà produit (ex : écarts signés → signatures_ecarts ou
 // sgs_ecarts_signes_le remplis) est considérée terminée : le pas actif devient
 // alors l'étape suivante.
-function getWorkflowCurrentIndex(surveillance: Surveillance): number {
+function getWorkflowCurrentIndex(surveillance: Surveillance, sansEcarts = false): number {
   const statutIndex = STATUT_ORDER[surveillance.statut] ?? 0;
+  // Étape écarts franchie sans rédaction (aucun NS/NV) : le pas actif passe
+  // directement au rapport, l'étape « écarts » s'affiche terminée.
+  if (sansEcarts && statutIndex === 3) return 4;
   if (
     statutIndex === 3 &&
     ((surveillance.signatures_ecarts?.length || 0) > 0 ||
@@ -234,8 +243,8 @@ function StepItem({ etape, state, isLast, date, onClick }: StepItemProps) {
 
 // ─── Composant principal ───────────────────────────────────────────────────────
 
-export function SurveillanceStepper({ surveillance, onEtapeClick }: SurveillanceStepperProps) {
-  const currentIndex = getWorkflowCurrentIndex(surveillance);
+export function SurveillanceStepper({ surveillance, onEtapeClick, sansEcarts = false }: SurveillanceStepperProps) {
+  const currentIndex = getWorkflowCurrentIndex(surveillance, sansEcarts);
   const isTerminal = TERMINAL_STATUTS.includes(surveillance.statut)
   const progression = Math.round((currentIndex / (ETAPES.length - 1)) * 100);
 
@@ -282,11 +291,14 @@ export function SurveillanceStepper({ surveillance, onEtapeClick }: Surveillance
           const dateVal = etape.date_field
             ? formatDate(surveillance[etape.date_field as keyof Surveillance])
             : null;
+          const etapeAffichee = sansEcarts && etape.id === 'ecarts_signes'
+            ? { ...etape, description: 'Aucun écart constaté — étape sans objet' }
+            : etape;
 
           return (
             <StepItem
               key={etape.id}
-              etape={etape}
+              etape={etapeAffichee}
               state={state}
               isLast={idx === ETAPES.length - 1}
               date={dateVal}

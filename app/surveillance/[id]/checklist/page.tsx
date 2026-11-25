@@ -285,7 +285,11 @@ export default function ChecklistPage() {
     domaines.forEach(d => walk(d));
     setChecklistHierarchy(surveillanceId, domaines as any);
     setChecklistItems(surveillanceId, flatItems as any);
-    updateSurveillance(surveillanceId, { checklist_hierarchy: domaines as any });
+    // La progression n'était persistée nulle part (cartes à 0 % et registre
+    // à 0 %). On la recalcule après injection dans le store pour que la carte
+    // et l'archivage reflètent l'avancement réel.
+    const progression = useAppStore.getState().calculerProgression(surveillanceId);
+    updateSurveillance(surveillanceId, { checklist_hierarchy: domaines as any, progression });
   }, [surveillanceId, setChecklistHierarchy, setChecklistItems, updateSurveillance]);
 
   // Sauvegarde dédiée « suivi des écarts » — ne touche PAS checklist_hierarchy

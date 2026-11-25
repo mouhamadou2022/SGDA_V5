@@ -13,6 +13,14 @@ const forage = localforage.createInstance({
 let pendingWrite: Promise<void> = Promise.resolve()
 const pendingValue = new Map<string, StorageValue<unknown>>()
 
+// Garde de réhydratation : tant que la lecture IndexedDB initiale n'a pas
+// abouti, on refuse toute écriture. Sans cela, un setState précoce (restauration
+// du user par SessionBootstrap, thème, data-role…) déclenche la persistance de
+// l'état initial encore vide, qui écrase le snapshot métier. Conséquence
+// observée : ouverture directe de /surveillance/[id] → « Surveillance non
+// trouvée » et perte des données locales à chaque rechargement.
+let lectureInitialeTerminee = false
+
 /**
  * Sérialisation à l'épreuve des objets circulaires / non-sérialisables.
  * Un événement DOM (PointerEvent, Event…) ou un objet contenant `window`
@@ -68,17 +76,24 @@ function syncToLocalStorage(name: string, value: StorageValue<unknown>): void {
 
 export const zustandIDBStorage: PersistStorage<unknown> = {
   getItem: async (name: string) => {
-    const value = await forage.getItem<string>(name)
-    if (value !== null) return JSON.parse(value) as StorageValue<unknown>
-    // Fallback localStorage si IndexedDB était vide (ex: fermeture avant flush)
-    const backup = localStorage.getItem(`backup_${name}`)
-    if (backup) {
-      try { return JSON.parse(backup) as StorageValue<unknown> } catch { /* ignore */ }
-      localStorage.removeItem(`backup_${name}`)
+    try {
+      const value = await forage.getItem<string>(name)
+      if (value !== null) return JSON.parse(value) as StorageValue<unknown>
+      // Fallback localStorage si IndexedDB était vide (ex: fermeture avant flush)
+      const backup = localStorage.getItem(`backup_${name}`)
+      if (backup) {
+        try { return JSON.parse(backup) as StorageValue<unknown> } catch { /* ignore */ }
+        localStorage.removeItem(`backup_${name}`)
+      }
+      return null
+    } finally {
+      // La lecture initiale est terminée : les écritures redeviennent permises.
+      lectureInitialeTerminee = true
     }
-    return null
   },
   setItem: async (name: string, value: StorageValue<unknown>) => {
+    // Ignorer les écritures émises avant la fin de la réhydratation.
+    if (!lectureInitialeTerminee) return
     pendingValue.set(name, value)
     // Backup synchrone pour survie à la fermeture
     syncToLocalStorage(name, value)

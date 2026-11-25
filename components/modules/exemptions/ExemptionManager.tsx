@@ -456,9 +456,22 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
   const [assignExternes, setAssignExternes] = useState<ExpertExterne[]>([]);
   const [nomExterne, setNomExterne] = useState('');
   const utilisateurs = useAppStore(s => s.utilisateurs);
+  const homologations = useAppStore(s => s.homologations);
+  const certifications = useAppStore(s => s.certifications);
   const assignerEquipeExemption = useAppStore(s => s.assignerEquipeExemption);
   const deciderExemption = useAppStore(s => s.deciderExemption);
   const estAdmin = canManageRole(userRole);
+
+  // Chef du dossier (phase de vérification/décision) : à défaut d'assignation
+  // explicite sur l'exemption, c'est lui qui instruit et décide — l'exemption
+  // est demandée par l'exploitant puis évaluée par l'inspecteur du dossier.
+  const chefDossier = (() => {
+    const dossier: any = parentType === 'homologation'
+      ? homologations.find((h: any) => h.id === parentId)
+      : certifications.find((c: any) => c.id === parentId);
+    const pd = dossier?.phases_data || {};
+    return pd.phase3?.chef_id || pd.phase2?.chef_id || pd.phase4?.chef_id || pd.instruction?.chef_id || null;
+  })();
 
   const ouvrirInstruction = (ex: any) => {
     setExpandedExemption(ex.id);
@@ -476,8 +489,13 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
   const dansEquipe = (ex: any) =>
     estAdmin || !equipeDesignee(ex) ||
     [ex.responsable_id, ...(ex.equipe_ids || []), ex.chef_id].includes(user?.id);
-  const peutDecider = (ex: any) =>
-    estAdmin || (ex.chef_id && ex.chef_id === user?.id);
+  const peutDecider = (ex: any) => {
+    if (estAdmin) return true;
+    if (ex.chef_id) return ex.chef_id === user?.id;
+    if (equipeDesignee(ex)) return false; // assignée à un autre inspecteur
+    if (chefDossier) return chefDossier === user?.id;
+    return true; // dossier sans chef désigné : ouvert à l'inspection
+  };
 
   /** Décision centralisée : store (persisté + retransmis) + miroir local. */
   const decider = (ex: any, avis: 'favorable' | 'a_reviser' | 'defavorable') => {
@@ -580,16 +598,21 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
               >
                 <List className="w-4 h-4" />Liste des exemptions
               </button>
-              <button
-                className={`tab gap-2 ${selectedTab === 'form' ? 'active' : ''}`}
-                onClick={() => {
-                  setSelectedTab('form');
-                  setShowForm(true);
-                }}
-              >
-                {editingExemption ? <Edit3 className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-                {editingExemption ? "Modifier l'exemption" : 'Nouvelle exemption'}
-              </button>
+              {/* L'exemption est demandée par l'exploitant puis évaluée par
+                  l'inspecteur : la création directe reste réservée à l'admin
+                  (correction back-office tracée). */}
+              {estAdmin && (
+                <button
+                  className={`tab gap-2 ${selectedTab === 'form' ? 'active' : ''}`}
+                  onClick={() => {
+                    setSelectedTab('form');
+                    setShowForm(true);
+                  }}
+                >
+                  {editingExemption ? <Edit3 className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                  {editingExemption ? "Modifier l'exemption" : 'Nouvelle exemption'}
+                </button>
+              )}
             </div>
 
             {/* Liste des exemptions */}
@@ -606,18 +629,22 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                   <div className="text-center py-8 text-muted-foreground">
                     <Shield className="h-12 w-12 mx-auto mb-3 opacity-30" />
                     <p>Aucune exemption pour ce dossier</p>
-                    <button
-                      onClick={() => {
-                        setEditingExemption(null);
-                        resetForm();
-                        setShowForm(true);
-                        setSelectedTab('form');
-                      }}
-                      className="btn btn-primary mt-4 gap-2"
-                    >
-                      <Plus className="h-4 w-4" />
-                      Demander une exemption
-                    </button>
+                    {estAdmin ? (
+                      <button
+                        onClick={() => {
+                          setEditingExemption(null);
+                          resetForm();
+                          setShowForm(true);
+                          setSelectedTab('form');
+                        }}
+                        className="btn btn-primary mt-4 gap-2"
+                      >
+                        <Plus className="h-4 w-4" />
+                        Créer une exemption
+                      </button>
+                    ) : (
+                      <p className="text-xs mt-2">L'exploitant peut déposer une demande d'exemption depuis son portail.</p>
+                    )}
                   </div>
                 )}
 
@@ -635,12 +662,14 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                         )}
                       </div>
                       <div className="flex gap-2">
-                        <button className="action-button" onClick={() => handleEditExemption(ex)} title="Modifier">
+                        <button className="action-button" onClick={() => handleEditExemption(ex)} title="Modifier (mesures d'atténuation)">
                           <Edit3 className="h-4 w-4" />
                         </button>
-                        <button className="action-button hover:text-danger" onClick={() => handleDeleteExemption(ex.id)} title="Supprimer">
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        {estAdmin && (
+                          <button className="action-button hover:text-danger" onClick={() => handleDeleteExemption(ex.id)} title="Supprimer">
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        )}
                       </div>
                     </div>
                     <div className="card-content space-y-3">

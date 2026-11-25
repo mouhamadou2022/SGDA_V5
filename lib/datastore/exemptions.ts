@@ -15,6 +15,13 @@ export async function fetchExemptions(): Promise<DatastoreResult<Exemption[]>> {
 }
 
 export async function createExemption(payload: Exemption): Promise<DatastoreResult<Exemption>> {
+  // Côté navigateur : passer par la route service_role (l'exploitant n'a pas
+  // le droit d'insert direct — RLS). Côté serveur (cron), accès direct.
+  if (typeof window !== 'undefined') {
+    const { createExemptionApi } = await import('../api/exemptions')
+    const { data, error } = await createExemptionApi(payload)
+    return { data: (data ?? null) as Exemption | null, error: error ?? null }
+  }
   const { data, error } = await supabase
     .from('exemptions')
     .insert({ ...payload, created_at: new Date().toISOString(), updated_at: new Date().toISOString() })
@@ -24,6 +31,11 @@ export async function createExemption(payload: Exemption): Promise<DatastoreResu
 }
 
 export async function updateExemption(id: string, payload: Partial<Exemption>): Promise<DatastoreResult<Exemption>> {
+  if (typeof window !== 'undefined') {
+    const { updateExemptionApi } = await import('../api/exemptions')
+    const { data, error } = await updateExemptionApi(id, payload)
+    return { data: (data ?? null) as Exemption | null, error: error ?? null }
+  }
   const { data, error } = await supabase
     .from('exemptions')
     .update({ ...payload, updated_at: new Date().toISOString() })

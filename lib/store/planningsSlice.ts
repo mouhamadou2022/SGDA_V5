@@ -118,7 +118,7 @@ export interface PlanningSlice {
   setPlannings: (plannings: Planning[]) => void
   setCurrentPlanning: (planning: Planning | null) => void
   setPropositionsN1: (proposals: Planning[]) => void
-  addPlanning: (planning: Planning) => Promise<void>
+  addPlanning: (planning: Planning) => Promise<Planning | undefined>
   updatePlanning: (id: string, data: Partial<Planning>) => Promise<void>
   deletePlanning: (id: string) => Promise<void>
   genererPlanningN1: (aerodromeId: string, annee: number) => Planning[]
@@ -223,6 +223,10 @@ export const createPlanningsSlice: StateCreator<AppStore, [], [], PlanningSlice>
             }
           })
         }
+        // Retourner le planning réellement créé : l'id fourni par l'appelant
+        // est ignoré par Supabase (id généré), les liens phase ↔ planning
+        // doivent utiliser cet id-là.
+        return result.data as Planning
       },
       updatePlanning: async (id, data) => {
         const oldPlanning = get().plannings.find(p => p.id === id)

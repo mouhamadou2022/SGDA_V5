@@ -751,6 +751,11 @@ export function SurveillanceChecklistStandard({
       await store.updateSurveillance(surveillanceId, { sgs_evaluation_prepa: sgsEvaluation as never });
     }
 
+    // Persiste la hiérarchie AVANT la signature : la décision d'avancement
+    // (étape écarts sans objet ou non) lit les résultats de la checklist.
+    // L'autosave 2 s ne garantit pas que le dernier clic soit déjà écrit.
+    onSave?.(domaines);
+
     // Action centrale du store : fusion des signatures, avancement des
     // délégations du signataire, décision d'avancement du statut selon portée.
     await store.signerChecklistSurveillance(surveillanceId, {

@@ -123,7 +123,14 @@ Tu rédiges des rapports de surveillance des aérodromes selon les standards OAC
 - Conformes au format officiel ANACIM
 - Rédigés en français administratif
 
-Pour chaque section, tu utilises les données fournies pour produire un texte factuel et complet.`
+Pour chaque section, tu utilises les données fournies pour produire un texte factuel et complet.
+
+RÈGLES DE FIABILITÉ (impératives) :
+- N'invente JAMAIS de nom de personne, de fonction, d'organisme, d'équipement ou de date. Utilise uniquement les valeurs présentes dans les données fournies (JSON, contexte, sections déjà rédigées).
+- Ne cite l'équipe d'inspection que si ses membres figurent dans les données ; sinon, ne nomme personne.
+- N'affirme JAMAIS qu'une vérification n'a pas été réalisée, qu'un document est absent ou qu'un écart existe si les données ne le disent pas explicitement. Appuie-toi sur les résultats réels (SA/NS/NV, écarts fournis).
+- Si une information est absente, omets-la ou écris « non renseigné » — ne la fabrique pas.
+- Aucune recommandation ne doit reposer sur un fait non présent dans les données.`
 
 // ── AGENT CERTIFICATION ──
 export const CERT_SYSTEM_PROMPT = `Tu es un expert en certification et homologation des aérodromes pour ANACIM (Sénégal), selon le référentiel OACI (Annexe 14, RAS 14, Doc 9157).

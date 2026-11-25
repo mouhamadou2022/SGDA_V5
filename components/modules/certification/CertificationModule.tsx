@@ -52,6 +52,8 @@ import { AssignationInstruction, peutInstruire } from './AssignationInstruction'
 import { lireInstruction } from '@/lib/instructionHabilitation';
 import { prioriteDossier, estDossierBloque } from '@/lib/processusTri';
 import { doitProposer, notifierChefProposition, notifierProposant, retransmettreDecision } from '@/lib/instructionValidation';
+import { peutInstruireRole } from '@/lib/config';
+import { verifierConditionsDecision } from '@/lib/workflow/decisionGate';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
 const selectStyle = {
@@ -121,6 +123,9 @@ function PhaseCard({
 }: PhaseCardProps) {
   const getProgressValue = () => {
     if (isCompleted) return 100;
+    const statut = data?.statut;
+    // Décision rendue sur une phase 1-2 : le traitement est terminé côté inspecteur.
+    if (statut === 'favorable' || statut === 'defavorable') return 100;
     if (isActive) {
       if (data?.completude) return data.completude;
       if (!data?.date_reception) return 75;
@@ -131,7 +136,13 @@ function PhaseCard({
 
   const getStatusBadge = () => {
     if (surveillanceBadge) return surveillanceBadge;
+    const statut = data?.statut;
+    if (statut === 'favorable') return <span className="badge success">Favorable</span>;
+    if (statut === 'defavorable') return <span className="badge danger">Défavorable</span>;
+    if (statut === 'a_reviser') return <span className="badge warning">À réviser</span>;
     if (isCompleted) return <span className="badge success">Complété</span>;
+    if (isActive && statut === 'accuse') return <span className="badge primary">Accusé réception</span>;
+    if (isActive && statut === 'en_attente') return <span className="badge warning">En attente</span>;
     if (isActive && !data?.date_reception && phase > 1) return <span className="badge warning">En attente exploitant</span>;
     if (isActive) return <span className="badge primary pulse">En cours</span>;
     if (isLocked) return <span className="badge neutral">Verrouillé</span>;
@@ -193,7 +204,7 @@ function PhaseCard({
                   <span>Début: {new Date(data.date_reception).toLocaleDateString('fr-FR')}</span>
                 </div>
               )}
-              {data?.cloture_le && (
+              {isCompleted && data?.cloture_le && (
                 <div className="flex items-center gap-1 text-success">
                   <CheckCircle2 className="h-3 w-3" />
                   <span>Clôturé: {new Date(data.cloture_le).toLocaleDateString('fr-FR')}</span>
@@ -317,6 +328,7 @@ function PhaseModal({
   const surveillances = useAppStore(s => s.surveillances);
   const ecarts = useAppStore(s => s.ecarts);
   const exemptions = useAppStore(s => s.exemptions);
+  const profilsRisque = useAppStore(s => s.profilsRisque);
   const checklistItemsMap = useAppStore(s => s.checklistItems);
   const setActiveModule = useAppStore(s => s.setActiveModule);
   const router = useRouter();
@@ -333,10 +345,9 @@ function PhaseModal({
   const [isDeciding, setIsDeciding] = useState(false);
   const [commentaireRetour, setCommentaireRetour] = useState('');
   const today = new Date().toISOString().split('T')[0];
-  const dateError = phaseData.date_fin && phaseData.date_debut && phaseData.date_fin <= phaseData.date_debut
-    ? 'La date de fin doit être postérieure à la date de début'
-    : phaseData.date_debut && phaseData.date_debut < today
-    ? 'La date de début ne peut pas être dans le passé'
+  // La vérification a lieu à la date réelle de la visite (parfois passée).
+  const dateError = phaseData.date_fin && phaseData.date_debut && phaseData.date_fin < phaseData.date_debut
+    ? 'La date de fin doit être postérieure ou égale à la date de début'
     : null;
 
   useEffect(() => {
@@ -361,7 +372,13 @@ function PhaseModal({
   // Fichiers/documents : phases 1-2 = admin seul ; phases 4-5 = chef ou admin ;
   // phase 3 = règles surveillance (inchangées). Les autres = lecture seule.
   const estAdminLocal = userRole === 'admin';
-  const estChefDossier = !!assignationPhase.chef_id && utilisateurCourant?.id === assignationPhase.chef_id;
+  const phase3Data = certification?.phases_data?.phase3 as Record<string, any> | undefined;
+  const phase2Instruction = lireInstruction(certification?.phases_data as Record<string, never> | undefined);
+  const surveillancePhase3 = phase3Data?.surveillance_id
+    ? surveillances.find(s => s.id === phase3Data.surveillance_id)
+    : undefined;
+  const chefDossierId = phase2Instruction.chef_id || phase3Data?.chef_id || surveillancePhase3?.chef_id;
+  const estChefDossier = !!chefDossierId && utilisateurCourant?.id === chefDossierId;
   const peutChargerFichiers = phase === 1 || phase === 2
     ? estAdminLocal
     : phase === 4 || phase === 5
@@ -374,6 +391,18 @@ function PhaseModal({
     (!!assignationPhase.chef_id || userRole === 'admin') &&
     (utilisateurCourant?.id === assignationPhase.chef_id || userRole === 'admin');
 
+  // Phase 4 : mêmes contrôles préalables que l'homologation (conformité +
+  // risque acceptable) avant d'émettre le certificat.
+  const surveillanceVerificationId = phase3Data?.surveillance_id || null;
+  const controleDecision = useMemo(() => verifierConditionsDecision({
+    surveillanceId: surveillanceVerificationId,
+    surveillance: surveillances.find(s => s.id === surveillanceVerificationId) || null,
+    ecarts,
+    exemptions,
+    parentId: certification?.id || null,
+    profilRisque: profilsRisque?.[aerodrome?.id] || null,
+  }), [surveillanceVerificationId, surveillances, ecarts, exemptions, certification?.id, profilsRisque, aerodrome?.id]);
+
   const canAdvance = useMemo(() => {
     if (phase === 1) return !!phaseData.date_reception && !!phaseData.coordonnees?.nom && !!phaseData.coordonnees?.email
     if (phase === 2) return !!phaseData.date_reception && !!phaseData.numero_dossier && !!phaseData.responsable_id
@@ -384,18 +413,35 @@ function PhaseModal({
       const allPacAccepted = related.length === 0 || related.every(e => e.statut === 'pac_accepte' || e.statut === 'cloture');
       const certExemps = exemptions.filter(e => e.parent_id === certification?.id);
       const allExemptionsEval = certExemps.length === 0 || certExemps.every(e => e.avis_final !== undefined);
-      return !!phaseData.date_debut && !!phaseData.date_fin && !dateError && !!phaseData.chef_id && isTransmise && allPacAccepted && allExemptionsEval && (phaseData.conclusion === 'favorable' || phaseData.conclusion === 'favorable_conditions');
+      return !!(phaseData.date_debut || phaseData.date_verification) && !!phaseData.date_fin && !dateError && !!phaseData.chef_id && isTransmise && allPacAccepted && allExemptionsEval && (phaseData.conclusion === 'favorable' || phaseData.conclusion === 'favorable_conditions');
     }
-    if (phase === 4) return !!phaseData.numero_certificat && !!phaseData.date_delivrance && !!phaseData.date_expiration && new Date(phaseData.date_expiration) > new Date(phaseData.date_delivrance)
+    if (phase === 4) return !!phaseData.numero_certificat && !!phaseData.date_delivrance && !!phaseData.date_expiration && new Date(phaseData.date_expiration) > new Date(phaseData.date_delivrance) && controleDecision.ok
     if (phase === 5) return false
     return false
-  }, [phase, phaseData, surveillances, ecarts, exemptions, certification]);
+  }, [phase, phaseData, surveillances, ecarts, exemptions, certification, controleDecision]);
+
+  // Progression affichée dans l'en-tête du modal : cohérente avec la carte de phase.
+  const phaseProgress = useMemo(() => {
+    if (isCompleted) return 100
+    if (isLocked) return 0
+    const statut = phaseData.statut
+    if (statut === 'favorable' || statut === 'defavorable') return 100
+    if (phaseData.completude) return Math.round(phaseData.completude)
+    if (!phaseData.date_reception) return 75
+    return 50
+  }, [isCompleted, isLocked, phaseData]);
 
   const handleSave = async (advancePhase?: boolean | React.MouseEvent) => {
     setIsSubmitting(true);
     try {
       const shouldAdvance = typeof advancePhase === 'boolean' ? advancePhase : false;
-      await onSave(phaseData, shouldAdvance);
+      // La date de début affichée peut provenir de date_verification :
+      // on la matérialise avant persistance.
+      const payload = {
+        ...phaseData,
+        date_debut: phaseData.date_debut || phaseData.date_verification,
+      };
+      await onSave(payload, shouldAdvance);
       onOpenChange(false);
     } catch (error) {
       console.error('Erreur sauvegarde phase certification:', error)
@@ -622,11 +668,14 @@ function PhaseModal({
       created_at: now,
       updated_at: now,
     };
-    await addPlanning(planning);
+    const created = await addPlanning(planning);
+    // Supabase génère l'id : utiliser celui réellement persisté, sinon le
+    // lien phase ↔ planning pointe vers un id inexistant.
+    const persistedPlanningId = created?.id || planningId;
 
     setPhaseData(prev => ({
       ...prev,
-      planning_id: planningId,
+      planning_id: persistedPlanningId,
       date_verification: today,
     }));
 
@@ -1192,10 +1241,16 @@ function PhaseModal({
                       Le planning a été créé. Lancez la surveillance depuis le module <strong>Planning</strong>.
                     </div>
                     <div className="flex gap-2">
-                      <button type="button" onClick={() => setActiveModule('planning')} className="btn btn-primary gap-2">
+                      <button type="button" onClick={async () => {
+                        // Persister le planning_id AVANT de quitter la modale :
+                        // sinon le lien phase ↔ planning est perdu au rechargement.
+                        await onSave(phaseData, false);
+                        setActiveModule('planning');
+                      }} className="btn btn-primary gap-2">
                         <Calendar className="h-4 w-4" />Aller au module Planning
                       </button>
-                      <button type="button" onClick={() => {
+                      <button type="button" onClick={async () => {
+                        await onSave(phaseData, false);
                         const planningPortee = ['SGS', 'SLI', 'PHY', 'OLS', 'RA', 'ELEC', 'MFP', 'COP', 'OPS'];
                         const hasSGS = planningPortee.includes('SGS');
                         if (hasSGS) {
@@ -1243,7 +1298,7 @@ function PhaseModal({
             <div className="grid grid-cols-2 gap-4">
               <div className="form-field">
                 <label className="filter-label"><Calendar className="h-3.5 w-3.5 mr-1 inline" />Date début *</label>
-                <input type="date" className={`form-input ${focusClass}`} min={today} max={phaseData.date_fin || undefined} value={phaseData.date_debut || phaseData.date_verification || ''} onChange={(e) => setPhaseData({ ...phaseData, date_debut: e.target.value })} disabled={isLocked || isCompleted} />
+                <input type="date" className={`form-input ${focusClass}`} max={phaseData.date_fin || undefined} value={phaseData.date_debut || phaseData.date_verification || ''} onChange={(e) => setPhaseData({ ...phaseData, date_debut: e.target.value })} disabled={isLocked || isCompleted} />
               </div>
               <div className="form-field">
                 <label className="filter-label"><Calendar className="h-3.5 w-3.5 mr-1 inline" />Date fin *</label>
@@ -1266,13 +1321,13 @@ function PhaseModal({
                   <label className="text-xs text-muted-foreground">Chef d'équipe *</label>
                   <select className={`form-select ${focusClass}`} style={selectStyle} value={phaseData.chef_id || ''} onChange={(e) => setPhaseData({ ...phaseData, chef_id: e.target.value })} disabled={isLocked || isCompleted}>
                     <option value="">Sélectionner</option>
-                    {utilisateurs.filter(u => ['inspecteur', 'chef_inspecteur', 'admin'].includes(u.role)).map(u => (
+                    {utilisateurs.filter(u => peutInstruireRole(u.role)).map(u => (
                       <option key={u.id} value={u.id}>{u.prenom} {u.nom}</option>
                     ))}
                   </select>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {utilisateurs.filter(u => ['inspecteur', 'chef_inspecteur', 'admin'].includes(u.role)).map(u => (
+                  {utilisateurs.filter(u => peutInstruireRole(u.role)).map(u => (
                     <button key={u.id} type="button"
                       onClick={() => { const current = phaseData.equipe_ids || []; const next = current.includes(u.id) ? current.filter((i: string) => i !== u.id) : [...current, u.id]; setPhaseData({ ...phaseData, equipe_ids: next }); }}
                       disabled={isLocked || isCompleted}
@@ -1422,6 +1477,40 @@ function PhaseModal({
               </div>
             </div>
 
+            {/* Contrôles préalables : conformité de l'aérodrome + risque
+                acceptable avant d'émettre le certificat. */}
+            <div className="p-4 bg-card border border-border rounded-xl">
+              <div className="flex items-center justify-between mb-2">
+                <h4 className="text-sm font-semibold text-foreground">Contrôles préalables à la délivrance</h4>
+                <span className={`badge ${controleDecision.ok ? 'success' : 'warning'}`}>
+                  {controleDecision.ok ? 'Conditions réunies' : 'Conditions non réunies'}
+                </span>
+              </div>
+              <ul className="space-y-1.5">
+                {controleDecision.points.map(point => (
+                  <li key={point.id} className="flex items-start gap-2 text-xs">
+                    {point.ok ? (
+                      <CheckCircle2 className="w-3.5 h-3.5 text-success shrink-0 mt-0.5" />
+                    ) : point.bloquant ? (
+                      <AlertCircle className="w-3.5 h-3.5 text-danger shrink-0 mt-0.5" />
+                    ) : (
+                      <Clock className="w-3.5 h-3.5 text-warning shrink-0 mt-0.5" />
+                    )}
+                    <span className="text-foreground">
+                      <span className="font-medium">{point.label}</span>
+                      {point.detail ? <span className="text-muted-foreground"> — {point.detail}</span> : null}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {!controleDecision.ok && (
+                <p className="mt-2 text-xs text-danger">
+                  La délivrance est bloquée tant que ces points ne sont pas levés. Les écarts et PAC restent suivis
+                  en surveillance continue, et les mesures d'atténuation tout au long de l'exemption.
+                </p>
+              )}
+            </div>
+
             <div className="grid grid-cols-3 gap-4">
               <div className="form-field">
                 <label className="filter-label"><FileText className="h-3.5 w-3.5 mr-1 inline" />N° certificat *</label>
@@ -1438,14 +1527,25 @@ function PhaseModal({
             </div>
 
             <div className="p-4 bg-card border border-border rounded-xl">
-              <label className="filter-label"><Upload className="h-3.5 w-3.5 mr-1 inline" />Certificat (PDF)</label>
-              <input type="text" className={`form-input ${focusClass}`} placeholder="URL du certificat signé" value={phaseData.certificat_url || ''} onChange={(e) => setPhaseData({ ...phaseData, certificat_url: e.target.value })} disabled={isLocked || isCompleted || !peutChargerFichiers} />
+              <LettreTransmissionUpload
+                label="Certificat signé (PDF)"
+                currentUrl={typeof phaseData.certificat_url === 'string' ? phaseData.certificat_url : undefined}
+                currentDate={typeof phaseData.date_signature === 'string' ? phaseData.date_signature : undefined}
+                onUpload={(url, _fileName, date) => setPhaseData({ ...phaseData, certificat_url: url, date_signature: date })}
+                onRemove={() => setPhaseData({ ...phaseData, certificat_url: undefined, date_signature: undefined })}
+                disabled={isLocked || isCompleted || !peutChargerFichiers}
+                accept=".pdf"
+                storagePrefix={`certificats/${certification?.id || 'new'}`}
+              />
             </div>
 
             {!canAdvance && (
               <div className="flex items-center gap-2 text-xs text-warning p-3 bg-warning/5 border border-warning/20 rounded-xl">
                 <Clock className="w-3 h-3 animate-pulse" />
-                <span>Remplissez le N° certificat, les dates de délivrance et d'expiration pour pouvoir valider et clôturer la phase</span>
+                <span>
+                  Remplissez le N° certificat, les dates de délivrance et d'expiration — et levez les contrôles
+                  préalables — pour pouvoir valider et clôturer la phase
+                </span>
               </div>
             )}
           </div>
@@ -1513,6 +1613,7 @@ function PhaseModal({
       icon={Shield}
       size="3xl"
       dataRole={userRole}
+      progress={phaseProgress}
       tabs={
         hasWorkflow
           ? [{ id: 'informations', label: 'Informations' }]
@@ -1662,11 +1763,14 @@ export default function CertificationModule({ userRole: userRoleProp, user: user
   const certifications = useOptimizedStore(s => s.certifications)
   const updateCertification = useAppStore(s => s.updateCertification)
   const addCertification = useAppStore(s => s.addCertification)
+  const updateAerodrome = useAppStore(s => s.updateAerodrome)
   const addNotification = useAppStore(s => s.addNotification)
   const setActiveModule = useAppStore(s => s.setActiveModule)
   const storeUser = useOptimizedStore(s => s.user);
   const surveillances = useAppStore(s => s.surveillances);
   const ecarts = useAppStore(s => s.ecarts);
+  const exemptions = useAppStore(s => s.exemptions);
+  const profilsRisque = useAppStore(s => s.profilsRisque);
   const user = storeUser ?? userProp;
   const userRole = userRoleProp ?? userProp?.role ?? storeUser?.role ?? 'inspector';
 
@@ -1863,6 +1967,32 @@ export default function CertificationModule({ userRole: userRoleProp, user: user
       const certification = getCertification(selectedPhase.aerodrome.id);
       const now = new Date().toISOString();
 
+      // Garde-fou : la phase 4 (délivrance du certificat) exige les mêmes
+      // contrôles préalables que l'homologation (surveillance transmise, écarts
+      // soldés, exemptions évaluées/acceptées, risque acceptable).
+      if (selectedPhase.phase === 4 && advancePhase && phaseData.numero_certificat && phaseData.date_delivrance) {
+        const survId = (certification?.phases_data?.phase3 as Record<string, any> | undefined)?.surveillance_id || null;
+        const controle = verifierConditionsDecision({
+          surveillanceId: survId,
+          surveillance: surveillances.find(s => s.id === survId) || null,
+          ecarts,
+          exemptions,
+          parentId: certification?.id || null,
+          profilRisque: profilsRisque?.[selectedPhase.aerodrome.id] || null,
+        });
+        if (!controle.ok) {
+          const bloquants = controle.points.filter(p => p.bloquant && !p.ok).map(p => p.label).join(' ; ');
+          addNotification({
+            user_id: user?.id || '',
+            type: 'danger',
+            title: 'Délivrance bloquée',
+            message: `Certificat impossible pour ${selectedPhase.aerodrome.code_oaci} : ${bloquants}.`,
+            canal: 'in_app',
+          });
+          return;
+        }
+      }
+
       const updatedPhasesData = {
         ...(certification?.phases_data || {}),
         [`phase${selectedPhase.phase}`]: {
@@ -1876,12 +2006,32 @@ export default function CertificationModule({ userRole: userRoleProp, user: user
         ? (certification?.phase_active || 1)
         : selectedPhase.phase >= 5 ? 5 : (selectedPhase.phase + 1) as 1 | 2 | 3 | 4 | 5;
 
+      // Phase 5 : la publication officialise le statut du dossier et de
+      // l'aérodrome (sinon la certification restait « En cours » à vie).
+      const statutPublie = selectedPhase.phase === 5 ? (phaseData.statut_officiel as string | undefined) : undefined;
+      const certificationAccordee = statutPublie === 'certifie' || statutPublie === 'certifie_restrictions';
+      const numCertificat = (phaseData.numero_certificat as string | undefined)
+        || ((certification?.phases_data?.phase4 as Record<string, any> | undefined)?.numero_certificat as string | undefined);
+      const dateDelivrance = (phaseData.date_delivrance as string | undefined)
+        || ((certification?.phases_data?.phase4 as Record<string, any> | undefined)?.date_delivrance as string | undefined);
+
       if (certification) {
         await updateCertification(certification.id, {
           phases_data: updatedPhasesData,
           phase_active: newPhaseActive,
           updated_at: now,
+          ...(statutPublie
+            ? { statut_global: certificationAccordee ? 'certifie' : statutPublie === 'non_certifie' ? 'en_cours' : 'certifie' }
+            : {}),
         } as any);
+        if (statutPublie) {
+          await updateAerodrome(selectedPhase.aerodrome.id, {
+            statut_certification: certificationAccordee ? 'certifie' : 'non_certifie',
+            ...(certificationAccordee
+              ? { certifie_le: dateDelivrance, numero_certificat: numCertificat }
+              : {}),
+          }).catch(() => {});
+        }
       } else if (advancePhase) {
         const year = new Date().getFullYear()
         await addCertification({

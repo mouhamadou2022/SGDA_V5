@@ -6,8 +6,9 @@ import SurveillanceLettre from '@/components/modules/surveillance/SurveillanceLe
 import SurveillanceTransmission from '@/components/modules/surveillance/SurveillanceTransmission';
 import { ChargerRedigerRapportModal } from '@/components/modules/surveillance/ChargerRedigerRapportModal';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { useAppStore } from '@/lib/store';
+import { useAppStore, flattenHierarchyItems } from '@/lib/store';
 import { canEditSurveillanceContent } from '@/lib/config';
+import { compterElementsSGSASuivre } from '@/lib/workflow/ecartsRequis';
 import { getDomaineCode, expandDomaines, peutRecevoirDelegation, type DomaineCode } from '@/lib/domaines';
 
 // Extrait le code domaine depuis un élément de checklist_hierarchy.
@@ -101,6 +102,30 @@ export default function SurveillanceDetailPage() {
   // Lecture seule stricte : dès qu'une équipe est désignée, seuls le chef et les
   // membres éditent (l'admin ANACIM et les autres inspecteurs consultent).
   const equipeReadOnly = !canEditSurveillanceContent(surveillance?.chef_id, surveillance?.equipe_ids || [], user?.id);
+
+  // Étape « écarts » sans objet : aucun item NS/NV, aucun écart (brouillon ou
+  // officiel) et aucun élément SGS à traiter. Le stepper affiche alors l'étape
+  // comme franchie sans rédaction.
+  const itemsNSNVCount = React.useMemo(() => {
+    if (!surveillance) return 0;
+    const items = flattenHierarchyItems((surveillance.checklist_hierarchy || []) as never);
+    return items.filter(i => i.resultat === 'NS' || i.resultat === 'NV').length;
+  }, [surveillance]);
+  const ecartsLiesCount = React.useMemo(
+    () =>
+      ecarts.filter(e => e.surveillance_id === surveillanceId).length +
+      ecartsRedaction.filter(e => e.surveillance_id === surveillanceId).length,
+    [ecarts, ecartsRedaction, surveillanceId],
+  );
+  const sansEcarts = React.useMemo(
+    () =>
+      !!surveillance &&
+      !['suivi_ecarts', 'mise_oeuvre_pac'].includes(surveillance.type) &&
+      itemsNSNVCount === 0 &&
+      ecartsLiesCount === 0 &&
+      compterElementsSGSASuivre(surveillance.sgs_evaluation_prepa) === 0,
+    [surveillance, itemsNSNVCount, ecartsLiesCount],
+  );
 
   // Inspecteurs délégables (membres de l'équipe, titulaires/principaux
   // uniquement — observateurs exclus, règle peutRecevoirDelegation).
@@ -417,6 +442,7 @@ export default function SurveillanceDetailPage() {
                 <SurveillanceStepper
                   surveillance={surveillance}
                   onEtapeClick={handleEtapeClick}
+                  sansEcarts={sansEcarts}
                 />
               </div>
             </div>

@@ -26,6 +26,7 @@ import { registreUtils } from '../registreUtils'
 import { extractEcartsFromRapportHtml } from '../workflow/extractionEcarts'
 import { fusionnerSignatures, evaluerAvancement, buildPatchSignatureDelegation } from '../workflow/reglesSignature'
 import { buildEcartOfficiel } from '../workflow/conversionEcarts'
+import { etapeEcartsSansObjet } from '../workflow/ecartsRequis'
 import { qualiteCompte, signatairesRequisRapport } from '../domaines'
 
 // ─────────────────────────────────────────────────────────────
@@ -259,9 +260,69 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
           scoreGlobalPropose: opts.score_global,
         })
 
-        if (decision.peutAvancer) updateData.statut = 'checklist_signee'
+        // Étape « écarts » sans objet (aucun item NS/NV, aucun écart déjà
+        // rédigé, aucun élément SGS à traiter) : on franchit directement
+        // `ecarts_signes`. Sans cela, la surveillance reste bloquée sur une
+        // étape qui ne peut produire ni écart ni signature (impasse).
+        let ecartsSansObjet = false
+        if (decision.peutAvancer) {
+          const st = get()
+          // Le saut d'étape ne concerne que la checklist STANDARD (ou SGS
+          // seule). Pour `suivi_ecarts` / `mise_oeuvre_pac`, les items vivent
+          // dans checklist_suivi_ecarts / checklist_pac : la hiérarchie
+          // standard est vide et ne doit pas être interprétée comme « 0 écart ».
+          const portee = fresh.portee || []
+          const isSgsOnly = portee.length === 1 && portee[0] === 'SGS'
+          const typeChecklistStandard = !['suivi_ecarts', 'mise_oeuvre_pac'].includes(fresh.type)
+          // Source live (map d'édition) prioritaire : la hiérarchie persistée
+          // sur la surveillance peut être en retard d'un cycle d'écriture.
+          const hierarchyItems = st.getChecklistItemsFromHierarchy(surveillanceId)
+          const itemsNSNV = hierarchyItems.filter(i => i.resultat === 'NS' || i.resultat === 'NV').length
+          const checklistStandardRenseignee = hierarchyItems.length > 0 || isSgsOnly
+          if (typeChecklistStandard && checklistStandardRenseignee) {
+            const ecartsDraft = (st.ecartsRedaction || [])
+              .filter(e => e.surveillance_id === surveillanceId).length
+            const ecartsOfficiels = (st.ecarts || [])
+              .filter(e => e.surveillance_id === surveillanceId).length
+            ecartsSansObjet = etapeEcartsSansObjet({
+              itemsNSNV,
+              ecartsCount: ecartsDraft + ecartsOfficiels,
+              sgsEvaluation: fresh.sgs_evaluation_prepa,
+              sgsEcartsSignesLe: fresh.sgs_ecarts_signes_le,
+            })
+          }
+          updateData.statut = ecartsSansObjet ? 'ecarts_signes' : 'checklist_signee'
+          if (ecartsSansObjet) {
+            // La hiérarchie complète doit rester persistée pour le rapport et
+            // le portail exploitant (même rôle que dans passerEtapeSuivante).
+            const hierarchy = st.checklistHierarchy?.[surveillanceId]
+            if (hierarchy && hierarchy.length > 0) {
+              updateData.checklist_hierarchy = hierarchy
+            }
+          }
+        }
+
+        // La progression de la checklist n'était jamais persistée : les cartes
+        // de surveillance (SurveillanceCard) affichaient 0 % même sur une
+        // checklist signée à 100 %, et l'archivage/registre héritait de 0.
+        // On persiste la valeur calculée quand elle progresse (jamais de
+        // régression d'une valeur déjà enregistrée).
+        {
+          const calculee = get().calculerProgression(surveillanceId)
+          if (calculee > (fresh.progression ?? 0)) updateData.progression = calculee
+        }
 
         await get().updateSurveillance(surveillanceId, updateData)
+
+        if (ecartsSansObjet) {
+          storeEvents.emit('notification:envoyer', {
+            user_id: opts.signataire_id || get().user?.id || '',
+            type: 'success',
+            title: 'Aucun écart à rédiger',
+            message: 'La checklist ne comporte aucun item NS/NV : l\'étape « écarts » est franchie automatiquement, la surveillance passe au rapport.',
+            canal: 'in_app',
+          })
+        }
 
         // Report maturité SGS → aérodrome (SOURCE UNIQUE) : toute signature
         // marquée SGS avec une évaluation persistée met à jour maturite_sgs +

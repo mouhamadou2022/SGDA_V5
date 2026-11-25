@@ -252,7 +252,23 @@ export const createChecklistSlice: StateCreator<AppStore, [], [], ChecklistSlice
     const items = itemsPersistes.length > 0
       ? itemsPersistes
       : (st.checklistItems?.[surveillanceId] || [])
-    if (items.length === 0) return 0
+    // SGS seule : aucune hiérarchie standard, mais l'évaluation PAOE porte
+    // l'avancement réel (questions évaluées). Sans ce repli, une surveillance
+    // SGS signée restait affichée à 0 % sur les cartes.
+    if (items.length === 0) {
+      const prepa = surv?.sgs_evaluation_prepa as
+        | { composantes?: Array<{ elements?: Array<{ questions?: Array<{ niveau?: string }> }> }> }
+        | null
+        | undefined
+      const questions = (prepa?.composantes || [])
+        .flatMap(c => c.elements || [])
+        .flatMap(e => e.questions || [])
+      if (questions.length > 0) {
+        const evaluees = questions.filter(q => !!q.niveau).length
+        return Math.round((evaluees / questions.length) * 100)
+      }
+      return 0
+    }
     // Terminé = valide (signataire) OU NV motivé — même règle que l'UI
     // (estItemTermine) : brouillon et NV muet = travail restant.
     const fiches = st.inspecteurs || []

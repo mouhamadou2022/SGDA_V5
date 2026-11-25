@@ -411,6 +411,19 @@ export default function SurveillanceRapport({
   const dgAnacim = utilisateurs.find(u => u.role === 'dg_anacim');
   const dgNom = dgAnacim ? `${dgAnacim.prenom} ${dgAnacim.nom}` : 'Le Directeur Général';
 
+  // Source unique des items pour le rapport. La map `checklistItems` n'est pas
+  // persistée (elle est reconstruite par la synchro Supabase) : au premier rendu
+  // après un rechargement elle est encore vide alors que la surveillance
+  // (persistée en IDB) et sa `checklist_hierarchy` sont déjà là. Sans ce
+  // fallback, le rapport IA était généré avec « 0 point vérifié » et un export
+  // PDF/Word vide, avant que la synchro n'ait rempli la map.
+  const getChecklistItemsFromHierarchy = useAppStore(s => s.getChecklistItemsFromHierarchy);
+  const checklistItemsEffectifs = useMemo(() => {
+    const depuisMap = checklistItems[surveillanceId] || [];
+    if (depuisMap.length > 0) return depuisMap;
+    return getChecklistItemsFromHierarchy(surveillanceId);
+  }, [checklistItems, surveillanceId, getChecklistItemsFromHierarchy, surveillance]);
+
   const [isGenerating, setIsGenerating] = useState(false);
   const [isImproving, setIsImproving] = useState(false);
   const [isDictating, setIsDictating] = useState(false);
@@ -453,6 +466,22 @@ export default function SurveillanceRapport({
 
   const reportContainerRef = useRef<HTMLDivElement>(null);
 
+  /**
+   * HTML du rapport à persister (rapport_html) : on fige le document sans les
+   * contrôles d'édition (boutons « Modifier », inputs, zones contenteditable).
+   * Sans cela, ces artefacts — rendus seulement quand le rapport est éditable —
+   * sont capturés à la signature et réapparaissent en lecture seule côté
+   * exploitant (bouton « Modifier » cliquable dans un rapport transmis).
+   */
+  const capturerRapportHtml = () => {
+    const el = reportContainerRef.current;
+    if (!el) return '';
+    const clone = el.cloneNode(true) as HTMLElement;
+    clone.querySelectorAll('[contenteditable]').forEach(n => n.removeAttribute('contenteditable'));
+    clone.querySelectorAll('button, input, textarea, select').forEach(n => n.remove());
+    return clone.innerHTML;
+  };
+
   // Récupération des écarts de la surveillance (brouillons pendant la rédaction)
   const surveillanceEcarts = useCallback(() => {
     return getEcartsEffectifs(surveillanceId);
@@ -460,7 +489,7 @@ export default function SurveillanceRapport({
 
   // Statistiques checklist (R2 : brouillons observateurs exclus — non vérifiés).
   const checklistStats = useMemo(() => {
-    const items = checklistItems[surveillanceId] || [];
+    const items = checklistItemsEffectifs;
     const total = items.length;
     const valides = items.filter(i => estResultatValide(i, inspecteurs, utilisateurs));
     const sa = valides.filter(i => i.resultat === 'SA').length;
@@ -469,7 +498,7 @@ export default function SurveillanceRapport({
     const nv = total - sa - ns - na;
     const taux = (sa + ns) > 0 ? Math.round((sa / (sa + ns)) * 100) : 0;
     return { total, sa, ns, nv, na, taux };
-  }, [checklistItems, surveillanceId, inspecteurs, utilisateurs]);
+  }, [checklistItemsEffectifs, inspecteurs, utilisateurs]);
 
   // Génération du tableau de l'équipe
   const generateEquipeHtml = useCallback(() => {
@@ -488,7 +517,7 @@ export default function SurveillanceRapport({
   const generateResultsHtml = useCallback(() => {
     if (!profil) return '<p>Données de risque non disponibles</p>';
 
-    const items = checklistItems[surveillanceId] || [];
+    const items = checklistItemsEffectifs;
     const portee = surveillance?.portee || [];
     const hasSGS = portee.includes('SGS');
 
@@ -664,7 +693,7 @@ export default function SurveillanceRapport({
 
     html += `</div></div></div>`;
     return html;
-  }, [profil, checklistItems, surveillanceId, checklistStats, surveillanceEcarts, surveillance, aerodrome, inspecteurs, utilisateurs]);
+  }, [profil, checklistItemsEffectifs, surveillanceId, checklistStats, surveillanceEcarts, surveillance, aerodrome, inspecteurs, utilisateurs]);
 
   // ─── Contexte par type de surveillance ──────────────────────────────
   const RAPPORT_TYPE_META: Record<string, {
@@ -739,7 +768,7 @@ export default function SurveillanceRapport({
     try {
       const ecartsList = surveillanceEcarts();
       const typeMeta = getTypeMeta(surveillance?.type);
-      const items = checklistItems[surveillanceId] || [];
+      const items = checklistItemsEffectifs;
       const byDomaine: Record<string, { sa: number; ns: number; nv: number; total: number }> = {};
       items.forEach(item => {
         if (!byDomaine[item.domaine]) byDomaine[item.domaine] = { sa: 0, ns: 0, nv: 0, total: 0 };
@@ -1095,7 +1124,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
     if (readOnly || isSigned) return;
     const interval = setInterval(() => {
       setLastSaved(new Date());
-      const rapportHtml = reportContainerRef.current?.innerHTML || '';
+      const rapportHtml = capturerRapportHtml();
       onSave?.(rapportHtml);
       updateSurveillance(surveillanceId, {
         rapport_html: rapportHtml,
@@ -1162,7 +1191,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
     try {
       const { exportRapportDOCX } = await import('@/lib/services/rapportDocumentService');
       const ecartsArray = surveillanceEcarts();
-      const itemsDoc = checklistItems[surveillanceId] || [];
+      const itemsDoc = checklistItemsEffectifs;
       const equipeMembres = utilisateurs.filter(u => getSurveillanceEquipeIds(surveillance, plannings).includes(u.id));
       const equipeNoms = equipeMembres.map(u => `${u.prenom} ${u.nom}`).join(', ');
       const saCount = itemsDoc.filter(i => i.resultat === 'SA').length;
@@ -1345,7 +1374,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
     ecartsArray: any[],
   ) => {
     const ecartsList = ecartsArray;
-    const itemsDoc = checklistItems[surveillanceId] || [];
+    const itemsDoc = checklistItemsEffectifs;
     const saCount = itemsDoc.filter(i => i.resultat === 'SA').length;
     const nsCount = itemsDoc.filter(i => i.resultat === 'NS').length;
     const nvCount = itemsDoc.filter(i => i.resultat === 'NV' || !i.resultat).length;
@@ -1600,7 +1629,7 @@ ${pageGardeHtml}
     }
     setIsSigned(true);
     setSignatureDialogOpen(false);
-    const rapportHtml = reportContainerRef.current?.innerHTML || '';
+    const rapportHtml = capturerRapportHtml();
     // Fusion (jamais d'écrasement) : chaque signataire qualifié s'ajoute.
     // Le statut n'avance que quand TOUS les requis ont signé (R3).
     const existantes = surveillance?.signatures_rapport || [];
@@ -1636,7 +1665,7 @@ ${pageGardeHtml}
   };
 
   const handleSave = () => {
-    const rapportHtml = reportContainerRef.current?.innerHTML || '';
+    const rapportHtml = capturerRapportHtml();
     onSave?.(rapportHtml);
     updateSurveillance(surveillanceId, {
       rapport_html: rapportHtml,
@@ -1670,7 +1699,7 @@ ${pageGardeHtml}
         surveillance,
         aerodrome,
         profil,
-        items: checklistItems[surveillanceId] || [],
+        items: checklistItemsEffectifs,
         ecarts: surveillanceEcarts(),
         utilisateurs,
         sections,
@@ -1977,7 +2006,7 @@ ${pageGardeHtml}
               suppressContentEditableWarning
               onInput={(e) => setSections(prev => ({ ...prev, equipe: e.currentTarget.innerHTML }))}
               className="rapport-text-editable min-h-[60px] mb-4"
-              dangerouslySetInnerHTML={{ __html: sections.equipe || '<em>Une introduction de l\'équipe sera générée par AERORISQ.</em>' }}
+              dangerouslySetInnerHTML={{ __html: sections.equipe || '<em>L\'équipe d\'inspection était composée des inspecteurs listés ci-dessous.</em>' }}
             />
           ) : (
             sections.equipe && <div className="rapport-text mb-4" dangerouslySetInnerHTML={{ __html: sections.equipe }} />

@@ -39,6 +39,10 @@ describe('signerChecklistSurveillance — report maturité SGS', () => {
       updateAerodrome: async (id: string, data: unknown) => { majAero.push({ id, data }) },
       updateDelegation: () => {},
       getDelegationsBySurveillance: () => [],
+      // Composition réelle du store : la signature calcule l'étape écarts et
+      // la progression depuis la hiérarchie (vide ici : SGS seule).
+      getChecklistItemsFromHierarchy: () => [],
+      calculerProgression: () => 0,
     } as unknown as Partial<WorkflowSlice>)
     const res = await s.getState().signerChecklistSurveillance('s1', {
       signataire_id: 'u1', signataire_nom: 'Inspecteur Test', signature_url: 'x', marque_sgs: true,
@@ -90,6 +94,8 @@ describe('signerChecklistSurveillance — report maturité SGS', () => {
       updateAerodrome: async () => { appels++ },
       updateDelegation: () => {},
       getDelegationsBySurveillance: () => [],
+      getChecklistItemsFromHierarchy: () => [],
+      calculerProgression: () => 0,
     } as unknown as Partial<WorkflowSlice>)
     await s.getState().signerChecklistSurveillance('s1', {
       signataire_id: 'u1', signataire_nom: 'T', signature_url: 'x',

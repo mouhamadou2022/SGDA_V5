@@ -1,7 +1,7 @@
 // components/ui/LettreTransmissionUpload.tsx
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Upload, Eye, Trash2, CheckCircle, Loader2, Mail } from 'lucide-react';
 
 export interface LettreTransmissionUploadProps {
@@ -31,6 +31,7 @@ export function LettreTransmissionUpload({
   storagePrefix,
 }: LettreTransmissionUploadProps) {
   const [uploading, setUploading] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const handleFileSelect = async (file: File) => {
     setUploading(true);
@@ -58,14 +59,7 @@ export function LettreTransmissionUpload({
   };
 
   const triggerFileInput = () => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = accept;
-    input.onchange = (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0];
-      if (file) handleFileSelect(file);
-    };
-    input.click();
+    inputRef.current?.click();
   };
 
   const isUploaded = !!currentUrl;
@@ -78,6 +72,20 @@ export function LettreTransmissionUpload({
           ? 'border-warning/30 bg-warning/5'
           : 'border-border bg-muted/5'
     }`}>
+      {/* Input natif (masqué) : déclenché par le bouton « Charger ».
+          Évite la création dynamique d'input, peu fiable selon les navigateurs. */}
+      <input
+        ref={inputRef}
+        type="file"
+        accept={accept}
+        style={{ display: 'none' }}
+        data-testid="document-upload-input"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) void handleFileSelect(file);
+          e.target.value = '';
+        }}
+      />
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 flex-1 min-w-0">
           <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
