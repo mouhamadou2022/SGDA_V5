@@ -112,6 +112,32 @@ export async function POST(req: NextRequest) {
       if (!ctx.aerodromeId || clean.aerodrome_id !== ctx.aerodromeId) {
         return NextResponse.json({ error: 'Un exploitant ne peut déposer que pour son aérodrome' }, { status: 403 })
       }
+      // Une exemption ne se demande que PENDANT le processus en cours : une
+      // fois la décision délivrée (homologation homologuée / certification
+      // certifiée), le dossier est clos. Le portail masque déjà le bouton ;
+      // ce garde-fou serveur empêche un appel direct à l'API.
+      const parentId = clean.parent_id as string | undefined
+      const parentType = clean.parent_type as string | undefined
+      if (parentId && (parentType === 'homologation' || parentType === 'certification')) {
+        const table = parentType === 'homologation' ? 'homologations' : 'certifications'
+        const { data: dossier } = await ctx.sb
+          .from(table)
+          .select('aerodrome_id, statut_global')
+          .eq('id', parentId)
+          .maybeSingle()
+        if (dossier && dossier.aerodrome_id && dossier.aerodrome_id !== ctx.aerodromeId) {
+          return NextResponse.json({ error: 'Dossier hors de votre aérodrome' }, { status: 403 })
+        }
+        const clos = parentType === 'homologation'
+          ? dossier?.statut_global === 'homologue'
+          : dossier?.statut_global === 'certifie'
+        if (clos) {
+          return NextResponse.json(
+            { error: 'Dossier clôturé : aucune demande d\'exemption n\'est plus recevable.' },
+            { status: 409 },
+          )
+        }
+      }
       // Demande en attente : la décision appartient à l'inspecteur.
       for (const key of CHAMPS_INSTRUCTION) delete clean[key]
       clean.decision = 'refusee'

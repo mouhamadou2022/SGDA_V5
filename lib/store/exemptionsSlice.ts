@@ -69,7 +69,9 @@ export interface Exemption {
   statut: 'active' | 'expiree' | 'cloturee' | 'revoquee' | 'renouvelee';
   mesures: MesureAtténuation[];
   // Workflow instructeur (exploitant → ANACIM)
-  workflow_statut?: 'en_attente' | 'accuse' | 'en_cours';
+  // Cycle : dépôt → accusé → instruction → avis (favorable / à réviser /
+  // défavorable). Les trois avis sont écrits par construireDecisionExemption.
+  workflow_statut?: 'en_attente' | 'accuse' | 'en_cours' | 'favorable' | 'a_reviser' | 'defavorable';
   avis_final?: 'favorable' | 'a_reviser' | 'defavorable';
   // Équipe d'instruction désignée une fois (chef pilote + externes).
   responsable_id?: string;
@@ -205,8 +207,15 @@ export const createExemptionsSlice: StateCreator<AppStore, [], [], ExemptionSlic
     return get().exemptions.filter(e =>
       e.aerodrome_id === aerodromeId &&
       e.statut === 'active' &&
+      // Seules les exemptions ACCORDÉES comptent dans le risque : une demande
+      // déposée (statut 'active' par défaut côté SQL, décision neutre
+      // 'refusee') ne doit pas gonfler C3 avant l'avis de l'inspecteur.
+      // Constaté sur EX-HOMO-GOGG-2026-22 : score 84 → 85 dès le dépôt.
+      (e.decision === 'acceptee' || e.decision === 'acceptee_partiellement' || e.avis_final === 'favorable') &&
       e.date_fin_prevue &&
-      new Date(e.date_fin_prevue) >= now
+      new Date(e.date_fin_prevue) >= now &&
+      // Une exemption à date de début future n'est pas encore active.
+      (!e.date_debut || new Date(e.date_debut) <= now)
     );
   },
 

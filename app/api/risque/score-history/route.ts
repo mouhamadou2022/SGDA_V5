@@ -52,6 +52,20 @@ export async function POST(req: NextRequest) {
       computed_at: p.computed_at ?? new Date().toISOString(),
     }
 
+    // Dédup serveur (même règle que le cron) : deux recalculs concurrents
+    // (StrictMode, onglets) partaient du même « dernier score » côté client et
+    // inséraient deux points identiques — bruit dans vélocité/CUSUM/HMM.
+    const { data: dernier } = await sb
+      .from('score_history')
+      .select('score_global')
+      .eq('aerodrome_id', p.aerodrome_id)
+      .order('computed_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    if (dernier && Number(dernier.score_global) === p.score_global) {
+      return NextResponse.json({ ok: true, skipped: 'same_score' })
+    }
+
     const { error } = await sb.from('score_history').insert(payload)
     if (error) {
       console.error('[score-history] Insert refusé:', error.message)

@@ -114,6 +114,9 @@ export async function GET(request: Request) {
       id: string
       aerodrome_id?: string | null
       statut?: string | null
+      decision?: string | null
+      avis_final?: string | null
+      date_debut?: string | null
       date_fin_prevue?: string | null
       domaines_concerne?: string[] | null
       mesures?: { statut?: string; efficacite_validee?: number }[] | null
@@ -122,7 +125,13 @@ export async function GET(request: Request) {
     const nowEx = Date.now()
     const exemptionsParAerodrome = new Map<string, { id: string; domaines_concerne: string[]; mesures: { statut: string; efficacite_validee?: number }[] }[]>()
     for (const e of ((exemptionRows || []) as ExemptionRow[])) {
-      if (e.aerodrome_id && e.statut === 'active' && e.date_fin_prevue && new Date(e.date_fin_prevue).getTime() >= nowEx) {
+      // Même règle que le store (getExemptionsActives) : seules les exemptions
+      // accordées et déjà commencées impactent C3. Une demande en attente
+      // (décision neutre 'refusee', avis_final null) ne doit pas gonfler le
+      // score, sinon le cron et le store divergent dès le dépôt.
+      const accordee = e.decision === 'acceptee' || e.decision === 'acceptee_partiellement' || e.avis_final === 'favorable'
+      const commencee = !e.date_debut || new Date(e.date_debut).getTime() <= nowEx
+      if (e.aerodrome_id && e.statut === 'active' && accordee && commencee && e.date_fin_prevue && new Date(e.date_fin_prevue).getTime() >= nowEx) {
         const liste = exemptionsParAerodrome.get(e.aerodrome_id) || []
         liste.push({
           id: e.id,

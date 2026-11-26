@@ -93,6 +93,39 @@ describe('exemptionsSlice — sélecteurs', () => {
     expect(result.map(e => e.id)).toEqual(['ex-active'])
   })
 
+  test('une demande en attente n\'est pas une exemption active (C3 inchangé)', () => {
+    const demande: Exemption = {
+      ...base, id: 'ex-demande', created_at: '', updated_at: '',
+      aerodrome_id: 'aero-1', statut: 'active', decision: 'refusee',
+      workflow_statut: 'en_attente', avis_final: undefined,
+      date_fin_prevue: '2027-06-01',
+    }
+    const s = makeStore([demande])
+    expect(s.getState().getExemptionsActives('aero-1')).toEqual([])
+  })
+
+  test('une exemption accordée mais à date de début future n\'est pas encore active', () => {
+    const futur = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)
+    const aVenir: Exemption = {
+      ...base, id: 'ex-a-venir', created_at: '', updated_at: '',
+      aerodrome_id: 'aero-1', statut: 'active', decision: 'acceptee',
+      date_debut: futur, date_fin_prevue: '2027-06-01',
+    }
+    const s = makeStore([aVenir])
+    expect(s.getState().getExemptionsActives('aero-1')).toEqual([])
+  })
+
+  test('un avis favorable suffit même si la décision n\'a pas encore été recopiée', () => {
+    const favorable: Exemption = {
+      ...base, id: 'ex-favorable', created_at: '', updated_at: '',
+      aerodrome_id: 'aero-1', statut: 'active', decision: 'refusee',
+      workflow_statut: 'favorable', avis_final: 'favorable',
+      date_debut: '2026-01-01', date_fin_prevue: '2027-06-01',
+    }
+    const s = makeStore([favorable])
+    expect(s.getState().getExemptionsActives('aero-1').map(e => e.id)).toEqual(['ex-favorable'])
+  })
+
   test('getExemptionsByAerodrome / getExemptionsByParent filtrent', () => {
     const parent: Exemption = {
       ...base, id: 'ex-parent', created_at: '', updated_at: '',
