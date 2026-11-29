@@ -105,7 +105,13 @@ export async function createSurveillance(payload: Omit<Surveillance, 'id' | 'cre
     }
   }
 
-  return { data: data as Surveillance | null, error }
+  // L'équipe vit dans surveillance_equipe (la colonne JSONB n'est jamais
+  // renseignée) : on la réinjecte dans l'objet retourné pour que le store
+  // dispose immédiatement de l'équipe (délégations, gardes signataire…).
+  return {
+    data: data ? { ...(data as Surveillance), equipe_ids: equipe_ids || [] } : null,
+    error,
+  }
 }
 
 export async function updateSurveillance(id: string, payload: Partial<Surveillance>): Promise<DatastoreResult<Surveillance>> {

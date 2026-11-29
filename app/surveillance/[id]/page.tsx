@@ -911,7 +911,11 @@ export default function SurveillanceDetailPage() {
                     const type = showSgsChoice;
                     setShowSgsChoice(null);
                     if (type === 'checklist') {
-                      navigateToChecklist('standard');
+                      // Maintien/audit complet : la checklist standard fait partie
+                      // du module mixte (standard + suivi des écarts + PAC). Ouvrir
+                      // `standard` seul rendrait les onglets suivi/PAC inaccessibles.
+                      const maintien = surveillance?.type === 'maintien' || (surveillance?.type as string) === 'audit_complet';
+                      navigateToChecklist(maintien ? 'mixte' : 'standard');
                     } else {
                       router.push(`/surveillance/${surveillanceId}/ecarts`);
                     }

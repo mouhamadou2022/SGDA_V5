@@ -238,9 +238,19 @@ export const createPlanningsSlice: StateCreator<AppStore, [], [], PlanningSlice>
           console.error('Erreur update planning Supabase:', result.error)
           return
         }
+        // L'équipe vit dans planning_equipe, pas dans la colonne plannings.equipe_ids
+        // (toujours []). Une mise à jour partielle (délégations, briefing…) renvoie
+        // donc [] et écraserait l'équipe hydratée en mémoire : on la préserve tant
+        // que l'appelant ne modifie pas explicitement equipe_ids.
+        const merge = (p: Planning): Planning => ({
+          ...p,
+          ...normalizedData,
+          ...result.data,
+          equipe_ids: normalizedData.equipe_ids ?? p.equipe_ids,
+        })
         set((state) => ({
-          plannings: state.plannings.map((p) => p.id === id ? { ...p, ...normalizedData, ...result.data } : p),
-          currentPlanning: state.currentPlanning?.id === id ? { ...state.currentPlanning, ...normalizedData, ...result.data } : state.currentPlanning,
+          plannings: state.plannings.map((p) => p.id === id ? merge(p) : p),
+          currentPlanning: state.currentPlanning?.id === id ? merge(state.currentPlanning) : state.currentPlanning,
         }))
 
         if (!oldPlanning) return

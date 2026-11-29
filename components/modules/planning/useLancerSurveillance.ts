@@ -200,21 +200,9 @@ export function useLancerSurveillance(deps: DepsLancement) {
         console.debug('[Planning] Évaluation SGS préparée transférée:', planning.id);
       }
 
-      // Convertir les délégations planning → store Delegation[]
-      const now = new Date().toISOString()
-      const hierarchy = surveillance.checklist_hierarchy || planning.checklist_hierarchy || []
-      const delegations = convertirDelegationsPlanning(
-        planning, surveillance.id,
-        planning.chef_id || surveillance.chef_id || '',
-        hierarchy, user?.id || '', now,
-      )
-      for (const delegation of delegations) {
-        store.addDelegation(delegation)
-      }
-      if (delegations.length > 0) {
-        console.debug('[Planning] Délégations converties pour la surveillance:', surveillance.id);
-      }
-
+      // La checklist doit exister AVANT de convertir les délégations : items_ids
+      // est calculé depuis la hiérarchie réelle, sinon chaque délégataire reçoit
+      // 0 item et ne voit rien de son domaine.
       if (!(planning.checklist_hierarchy && planning.checklist_hierarchy.length > 0)) {
         // Fallback : générer la checklist si aucune n'a été préparée
         await genererChecklistFallback(store, planning, surveillance.id, planningAerodrome, profilsRisque, addNotification, user?.id || '');
@@ -222,8 +210,8 @@ export function useLancerSurveillance(deps: DepsLancement) {
 
       // ── Pre-remplir les items checklist avec les prédictions IA (checklistMemory) ──
       try {
-        const profil = store.profilsRisque?.[planning.aerodrome_id]
-        const surv = store.surveillances.find(s => s.id === surveillance.id)
+        const profil = useAppStore.getState().profilsRisque?.[planning.aerodrome_id]
+        const surv = useAppStore.getState().surveillances.find(s => s.id === surveillance.id)
         const hierarchyPrefill = surv?.checklist_hierarchy
 
         if (hierarchyPrefill && profil) {
@@ -239,6 +227,22 @@ export function useLancerSurveillance(deps: DepsLancement) {
           }
         }
       } catch { /* silencieux si checklistMemory indisponible */ }
+
+      // Convertir les délégations planning → store Delegation[]
+      const now = new Date().toISOString()
+      const hierarchy = useAppStore.getState().surveillances.find(s => s.id === surveillance.id)?.checklist_hierarchy
+        || planning.checklist_hierarchy || []
+      const delegations = convertirDelegationsPlanning(
+        planning, surveillance.id,
+        planning.chef_id || surveillance.chef_id || '',
+        hierarchy, user?.id || '', now,
+      )
+      for (const delegation of delegations) {
+        store.addDelegation(delegation)
+      }
+      if (delegations.length > 0) {
+        console.debug('[Planning] Délégations converties pour la surveillance:', surveillance.id);
+      }
     }
 
     addNotification({

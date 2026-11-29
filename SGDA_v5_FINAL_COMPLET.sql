@@ -1449,6 +1449,39 @@ CREATE INDEX IF NOT EXISTS idx_delegations_surveillance ON delegations(surveilla
 CREATE INDEX IF NOT EXISTS idx_delegations_assigne_a     ON delegations(assigne_a);
 CREATE INDEX IF NOT EXISTS idx_delegations_domaine       ON delegations(domaine);
 
+-- Robustesse (erreurs 42703 / PGRST204 constatées en phase de test) :
+-- sur les bases créées avant la version complète, `delegations` n'a que
+-- id/surveillance_id/aerodrome_id/chef_id/domaine/assigne_a/assigne_par/
+-- items_ids/progression/statut/assigne_le/derniere_activite/derniere_sync.
+-- CREATE TABLE IF NOT EXISTS ne complète pas une table préexistante : on
+-- ajoute les colonnes manquantes (idempotent) puis on aligne la contrainte
+-- statut sur les valeurs réellement écrites par l'application.
+ALTER TABLE delegations ADD COLUMN IF NOT EXISTS created_at            TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE delegations ADD COLUMN IF NOT EXISTS updated_at            TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE delegations ADD COLUMN IF NOT EXISTS domaine_nom           TEXT;
+ALTER TABLE delegations ADD COLUMN IF NOT EXISTS type_surveillance     TEXT;
+ALTER TABLE delegations ADD COLUMN IF NOT EXISTS items_count           INTEGER;
+ALTER TABLE delegations ADD COLUMN IF NOT EXISTS checklist_signature_url TEXT;
+ALTER TABLE delegations ADD COLUMN IF NOT EXISTS checklist_signe_le    TIMESTAMPTZ;
+ALTER TABLE delegations ADD COLUMN IF NOT EXISTS ecarts_signature_url  TEXT;
+ALTER TABLE delegations ADD COLUMN IF NOT EXISTS ecarts_signes_le      TIMESTAMPTZ;
+ALTER TABLE delegations ADD COLUMN IF NOT EXISTS transmis_le           TIMESTAMPTZ;
+
+-- Normaliser les anciennes valeurs avant de resserrer la contrainte.
+UPDATE delegations SET statut = 'assigne'
+ WHERE statut IS NULL OR statut NOT IN (
+   'assigne','checklist_en_cours','checklist_signee',
+   'ecarts_en_cours','ecarts_signes','transmis_chef',
+   'en_cours','termine','bloque'
+ );
+ALTER TABLE delegations DROP CONSTRAINT IF EXISTS delegations_statut_check;
+ALTER TABLE delegations ADD CONSTRAINT delegations_statut_check CHECK (statut IN (
+  'assigne','checklist_en_cours','checklist_signee',
+  'ecarts_en_cours','ecarts_signes','transmis_chef',
+  'en_cours','termine','bloque'
+));
+ALTER TABLE delegations ALTER COLUMN statut SET DEFAULT 'assigne';
+
 -- Trigger updated_at
 CREATE OR REPLACE FUNCTION trigger_delegations_updated_at()
 RETURNS TRIGGER AS $$
