@@ -3,25 +3,12 @@
 import React, { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppStore } from '@/lib/store';
-import { getCellColor, getRiskLevelBgColor } from '@/lib/risque'
 import { isEcartProcessusActif } from '@/lib/processus/isEcartProcessusActif';
 import { calculerDelaisEcart } from '@/lib/flux';
-import { ArrowLeft, AlertTriangle, CheckCircle2, MinusCircle, FileText, Eye, MapPin, Target, Shield, Sparkles, Merge, Archive, ArrowUp, ArrowDown, X, FileSignature, ClipboardList } from 'lucide-react'
+import { ArrowLeft, AlertTriangle, CheckCircle2, MinusCircle, FileText, MapPin, Target, Sparkles, Merge, Archive, ArrowUp, ArrowDown, X, FileSignature, ClipboardList, StickyNote, Search } from 'lucide-react'
 import { registreUtils } from '@/lib/registreUtils';
-
-interface SourceConfig {
-  label: string;
-  badge: string;
-  icon: React.ElementType;
-}
-
-const SOURCE_CONFIG: Record<string, SourceConfig> = {
-  certification: { label: 'Certification', badge: 'badge purple', icon: Shield },
-  homologation: { label: 'Homologation', badge: 'badge primary', icon: Shield },
-  surveillance: { label: 'Surveillance', badge: 'badge warning', icon: Eye },
-  sgs: { label: 'SGS', badge: 'badge neutral', icon: FileText },
-  evenement: { label: 'Événement', badge: 'badge danger', icon: AlertTriangle },
-};
+import EcartsEnCoursPanel from './EcartsEnCoursPanel'
+import { detecterDoublons, type SuiviEcartLike } from '@/lib/ecarts/analyseEcarts'
 
 const ACTION_OPTIONS: { value: string; label: string; icon: React.ElementType; color: string }[] = [
   { value: 'inchangé', label: 'Inchangé', icon: MinusCircle, color: 'text-muted-foreground' },
@@ -31,49 +18,6 @@ const ACTION_OPTIONS: { value: string; label: string; icon: React.ElementType; c
   { value: 'obsolète', label: 'Obsolète', icon: Archive, color: 'text-neutral' },
   { value: 'fusionné', label: 'Fusionné', icon: Merge, color: 'text-primary' },
 ];
-
-function getEcartSource(ecart: any, surveillances: any[]): { key: string; config: SourceConfig } {
-  if (ecart.surveillance_id) {
-    const surv = surveillances.find((s: any) => s.id === ecart.surveillance_id);
-    if (surv) {
-      const isSgs = (surv.portee || []).length === 1 && surv.portee?.[0] === 'SGS';
-      if (isSgs) return { key: 'sgs', config: SOURCE_CONFIG.sgs };
-      return { key: 'surveillance', config: SOURCE_CONFIG.surveillance };
-    }
-  }
-  if (ecart.domaine === 'SGS') return { key: 'sgs', config: SOURCE_CONFIG.sgs };
-  return { key: 'surveillance', config: SOURCE_CONFIG.surveillance };
-}
-
-function getEcartAnnee(ecart: any): string {
-  const date = ecart.created_at || ecart.date_detection;
-  if (date) return new Date(date).getFullYear().toString();
-  return '—';
-}
-
-function getStatutBadge(statut: string, motif?: string): { cls: string; label: string } {
-  const motifs: Record<string, string> = {
-    resolu_normal: 'Clôturé',
-    resolu_reconciliation: 'Résolu',
-    obsolete: 'Obsolète',
-    fusionne: 'Fusionné',
-  };
-  if (statut === 'cloture' && motif && motifs[motif]) {
-    return { cls: 'badge neutral', label: motifs[motif] };
-  }
-  switch (statut) {
-    case 'ouvert': return { cls: 'badge danger', label: 'Ouvert' };
-    case 'pac_attendu': return { cls: 'badge warning', label: 'PAC attendu' };
-    case 'pac_soumis': return { cls: 'badge primary', label: 'PAC soumis' };
-    case 'pac_refuse': return { cls: 'badge danger', label: 'PAC refusé' };
-    case 'pac_accepte': return { cls: 'badge success', label: 'PAC accepté' };
-    case 'preuves_soumises': return { cls: 'badge primary', label: 'Preuves soumises' };
-    case 'preuves_evaluees': return { cls: 'badge warning', label: 'Preuves évaluées' };
-    case 'en_retard': return { cls: 'badge danger', label: 'En retard' };
-    case 'cloture': return { cls: 'badge neutral', label: 'Clôturé' };
-    default: return { cls: 'badge outline', label: statut };
-  }
-}
 
 function getNiveauLabel(niveau: string): string {
   switch (niveau) {
@@ -135,13 +79,33 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
     const raw = getItemsNSNVFromHierarchy(surveillanceId) as any[];
     return raw.map(item => ({
       id: item.id,
-      numero: item.reference_ras14 || item.categorie || item.id,
+      numero: item.numero || item.reference_ras14 || item.categorie || item.id,
+      reference_reglementaire: item.reference_ras14 || '',
       description: item.description || '',
       domaine: item.domaine || '',
       sousDomaine: item.sousDomaine || '',
       resultat: item.resultat as 'NS' | 'NV',
+      observation: item.observation || '',
     }));
   }, [surveillanceId, getItemsNSNVFromHierarchy]);
+
+  // Évaluations saisies dans la checklist « suivi des écarts » (source des
+  // propositions d'évolution des écarts antérieurs).
+  const suiviEcarts = useMemo<SuiviEcartLike[]>(() => {
+    const items = (surveillance?.checklist_suivi_ecarts as { items?: SuiviEcartLike[] } | undefined)?.items;
+    return Array.isArray(items) ? items : [];
+  }, [surveillance?.checklist_suivi_ecarts]);
+
+  // Recoupements probables entre les constats NS/NV en cours et les écarts antérieurs.
+  const doublons = useMemo(
+    () => detecterDoublons(aerodromeEcarts, itemsNSNV),
+    [aerodromeEcarts, itemsNSNV],
+  );
+  const doublonParItem = useMemo(() => {
+    const map = new Map<string, (typeof doublons)[number]>();
+    for (const d of doublons) if (!map.has(d.itemId)) map.set(d.itemId, d);
+    return map;
+  }, [doublons]);
 
   // Écarts liés au suivi écarts / PAC de cette surveillance
   const surveillanceEcarts = useMemo(() => {
@@ -164,6 +128,30 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
   const [ignoresNSNV, setIgnoresNSNV] = useState<string[]>([]);
   const [validated, setValidated] = useState(false);
   const [showSynthesis, setShowSynthesis] = useState(false);
+
+  // Ergonomie de la liste des constats NS/NV (surveillances à plusieurs dizaines d'items)
+  const [rechercheItem, setRechercheItem] = useState('');
+  const [resultatItem, setResultatItem] = useState<'tous' | 'NS' | 'NV'>('tous');
+  const [domaineItem, setDomaineItem] = useState<string>('tous');
+  const [limiteItems, setLimiteItems] = useState(25);
+
+  const itemsAffiches = useMemo(() => {
+    const q = rechercheItem.trim().toLowerCase();
+    return itemsNSNV.filter(item => {
+      if (resultatItem !== 'tous' && item.resultat !== resultatItem) return false;
+      if (domaineItem !== 'tous' && (item.sousDomaine || item.domaine) !== domaineItem) return false;
+      if (q) {
+        const haystack = `${item.numero} ${item.description} ${item.observation || ''}`.toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [itemsNSNV, rechercheItem, resultatItem, domaineItem]);
+
+  const domainesItems = useMemo(
+    () => [...new Set(itemsNSNV.map(i => i.sousDomaine || i.domaine || '—'))].sort(),
+    [itemsNSNV],
+  );
 
   // Stats de réconciliation
   const reconciliationStats = useMemo(() => {
@@ -190,6 +178,20 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
       }
       return next;
     });
+  };
+
+  const setEcartNouveauNiveau = (ecartId: string, niveau: string) => {
+    setEcartActions(prev => ({
+      ...prev,
+      [ecartId]: { ...prev[ecartId], ecartId, action: 'aggravé', nouveauNiveau: niveau },
+    }));
+  };
+
+  const setEcartFusionVers = (ecartId: string, itemId: string) => {
+    setEcartActions(prev => ({
+      ...prev,
+      [ecartId]: { ...prev[ecartId], ecartId, action: 'fusionné', fusionneVersId: itemId },
+    }));
   };
 
   const toggleNouvelEcart = (itemId: string) => {
@@ -547,127 +549,18 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
           </div>
         </div>
 
-        {/* Section 1 — Écarts existants */}
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-role-primary" />
-              <h2 className="text-sm font-bold text-foreground">
-                Écarts existants — Aérodrome {aerodrome?.code_oaci}
-              </h2>
-              <span className="badge outline text-[10px]">{aerodromeEcarts.length} total</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] text-muted-foreground">
-                {Object.keys(ecartActions).length} traité(s)
-              </span>
-              <button onClick={() => router.push(`/surveillance/${surveillanceId}/ecarts`)}
-                className="btn btn-sm btn-secondary gap-1 text-[10px]">
-                <FileSignature className="w-3 h-3" /> Rédaction directe
-              </button>
-            </div>
-          </div>
-
-          {aerodromeEcarts.length === 0 ? (
-            <div className="card p-8 text-center">
-              <CheckCircle2 className="w-10 h-10 text-success mx-auto mb-3" />
-              <p className="text-sm font-medium text-foreground">Aucun écart existant</p>
-              <p className="text-xs text-muted-foreground mt-1">Tous les écarts de cet aérodrome sont clôturés.</p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto rounded-lg border border-border">
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="bg-muted/20 border-b border-border">
-                    <th className="px-3 py-2 text-left font-semibold text-[10px] uppercase tracking-wider text-muted-foreground">Réf.</th>
-                    <th className="px-3 py-2 text-left font-semibold text-[10px] uppercase tracking-wider text-muted-foreground">Source</th>
-                    <th className="px-3 py-2 text-left font-semibold text-[10px] uppercase tracking-wider text-muted-foreground">Niveau</th>
-                    <th className="px-3 py-2 text-left font-semibold text-[10px] uppercase tracking-wider text-muted-foreground">Statut</th>
-                    <th className="px-3 py-2 text-left font-semibold text-[10px] uppercase tracking-wider text-muted-foreground">Libellé</th>
-                    <th className="px-3 py-2 text-center font-semibold text-[10px] uppercase tracking-wider text-muted-foreground">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {aerodromeEcarts.map((ecart) => {
-                    const source = getEcartSource(ecart, surveillances);
-                    const annee = getEcartAnnee(ecart);
-                    const statutBadge = getStatutBadge(ecart.statut || 'ouvert', ecart.motif_cloture);
-                    const currentAction = ecartActions[ecart.id]?.action;
-                    const niveau = ecart.niveau_risque || 'moyen';
-                    return (
-                      <tr key={ecart.id} className={`hover:bg-muted/10 transition-colors ${currentAction && currentAction !== 'inchangé' ? 'bg-primary/5' : ''}`}>
-                        <td className="px-3 py-2 font-mono text-[11px] font-medium">{ecart.reference || '—'}</td>
-                        <td className="px-3 py-2">
-                          <div className="flex items-center gap-1">
-                            <source.config.icon className="w-3 h-3" />
-                            <span className={`${source.config.badge} text-[9px] py-0`}>{source.config.label} {annee}</span>
-                          </div>
-                        </td>
-                        <td className="px-3 py-2">
-                          <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold ${getRiskLevelBgColor(niveau)}`}>
-                            {getNiveauLabel(niveau)}
-                          </span>
-                          {ecart.cellule_risque_oaci && /^[1-5][A-E]$/.test(ecart.cellule_risque_oaci) && (
-                            <span className={`inline-flex items-center justify-center rounded font-bold text-[8px] px-1 py-0.5 font-mono ml-1 ${getCellColor(ecart.cellule_risque_oaci)}`}>
-                              {ecart.cellule_risque_oaci}
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-3 py-2">
-                          <span className={`${statutBadge.cls} text-[9px] py-0`}>{statutBadge.label}</span>
-                        </td>
-                        <td className="px-3 py-2 max-w-[220px]">
-                          <p className="truncate text-[11px] text-muted-foreground" title={ecart.libelle}>{ecart.libelle}</p>
-                        </td>
-                        <td className="px-3 py-2 text-center">
-                          <select
-                            value={currentAction || ''}
-                            onChange={e => setEcartAction(ecart.id, e.target.value)}
-                            className="h-7 text-[10px] px-1.5 rounded border border-border bg-background cursor-pointer min-w-[100px]"
-                          >
-                            <option value="">— Choisir —</option>
-                            {ACTION_OPTIONS.map(opt => (
-                              <option key={opt.value} value={opt.value}>{opt.label}</option>
-                            ))}
-                          </select>
-                          {currentAction === 'aggravé' && (
-                            <div className="mt-1">
-                              <select
-                                value={ecartActions[ecart.id]?.nouveauNiveau || ''}
-                                onChange={e => setEcartActions(prev => ({ ...prev, [ecart.id]: { ...prev[ecart.id], nouveauNiveau: e.target.value } }))}
-                                className="h-6 text-[9px] px-1 rounded border border-danger/30 bg-danger/5 cursor-pointer"
-                              >
-                                <option value="">Nouveau niveau</option>
-                                {niveau !== 'critique' && <option value="critique">→ Critique</option>}
-                                {niveau !== 'critique' && niveau !== 'eleve' && <option value="eleve">→ Élevé</option>}
-                                {niveau !== 'critique' && niveau !== 'eleve' && niveau !== 'moyen' && <option value="moyen">→ Moyen</option>}
-                                <option value="faible">→ Faible</option>
-                              </select>
-                            </div>
-                          )}
-                          {currentAction === 'fusionné' && (
-                            <div className="mt-1">
-                              <select
-                                value={ecartActions[ecart.id]?.fusionneVersId || ''}
-                                onChange={e => setEcartActions(prev => ({ ...prev, [ecart.id]: { ...prev[ecart.id], fusionneVersId: e.target.value } }))}
-                                className="h-6 text-[9px] px-1 rounded border border-primary/30 bg-primary/5 cursor-pointer max-w-[180px]"
-                              >
-                                <option value="">NS/NV de destination</option>
-                                {itemsNSNV.map(item => (
-                                  <option key={item.id} value={item.id}>{item.numero} — {item.description.substring(0, 50)}</option>
-                                ))}
-                              </select>
-                            </div>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+        {/* Section 1 — Écarts antérieurs (lecture intégrale, groupée par domaine) */}
+        <EcartsEnCoursPanel
+          ecarts={aerodromeEcarts}
+          itemsNSNV={itemsNSNV}
+          suivi={suiviEcarts}
+          ecartActions={ecartActions}
+          doublons={doublons}
+          onAction={setEcartAction}
+          onNouveauNiveau={setEcartNouveauNiveau}
+          onFusionnerVers={setEcartFusionVers}
+          onRediger={() => router.push(`/surveillance/${surveillanceId}/ecarts`)}
+        />
 
         {/* Section 2 — Résultats des checklists */}
         <div>
@@ -675,6 +568,65 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
             <ClipboardList className="w-4 h-4 text-role-primary" />
             <h2 className="text-sm font-bold text-foreground">Résultats des checklists — Surveillance en cours</h2>
             <span className="badge outline text-[10px]">{itemsNSNV.length} NS/NV</span>
+          </div>
+
+          {doublons.length > 0 && (
+            <div className="alert alert-info mb-3">
+              <Sparkles className="alert-icon w-4 h-4" />
+              <div className="alert-content">
+                <div className="alert-title">Recoupements détectés</div>
+                <div className="alert-description">
+                  {doublons.length} constat(s) NS/NV recoupent un écart déjà suivi. Privilégiez la fusion
+                  (« Fusionné » sur l’écart antérieur) plutôt que de créer un doublon.
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Barre de recherche / filtres des constats */}
+          <div className="card p-3 mb-2 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative flex-1 min-w-[220px]">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  type="search"
+                  value={rechercheItem}
+                  onChange={e => setRechercheItem(e.target.value)}
+                  placeholder="Rechercher un constat, une référence, une observation…"
+                  className="h-9 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-role-primary/30"
+                />
+              </div>
+              <div className="flex items-center gap-1">
+                {(['tous', 'NS', 'NV'] as const).map(valeur => (
+                  <button
+                    key={valeur}
+                    onClick={() => setResultatItem(valeur)}
+                    className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                      resultatItem === valeur
+                        ? 'border-role-primary bg-role-primary text-white'
+                        : 'border-border bg-background text-muted-foreground hover:bg-muted'
+                    }`}
+                  >
+                    {valeur === 'tous' ? 'Tous' : valeur}
+                  </button>
+                ))}
+              </div>
+              {domainesItems.length > 1 && (
+                <select
+                  value={domaineItem}
+                  onChange={e => setDomaineItem(e.target.value)}
+                  className="h-9 rounded-lg border border-border bg-background px-2 text-xs text-foreground"
+                >
+                  <option value="tous">Tous les domaines</option>
+                  {domainesItems.map(d => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+                </select>
+              )}
+              <span className="text-xs text-muted-foreground">
+                {itemsAffiches.length} / {itemsNSNV.length} affiché(s)
+              </span>
+            </div>
           </div>
 
           {/* Carte : Items NS/NV */}
@@ -685,69 +637,84 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
               <p className="text-xs text-muted-foreground">Tous les points de la checklist sont satisfaisants.</p>
             </div>
           ) : (
-            <div className="card overflow-hidden">
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="bg-muted/20 border-b border-border">
-                    <th className="px-3 py-2 text-left font-semibold text-[10px] uppercase tracking-wider text-muted-foreground w-12">#</th>
-                    <th className="px-3 py-2 text-left font-semibold text-[10px] uppercase tracking-wider text-muted-foreground">Description</th>
-                    <th className="px-3 py-2 text-left font-semibold text-[10px] uppercase tracking-wider text-muted-foreground">Domaine</th>
-                    <th className="px-3 py-2 text-center font-semibold text-[10px] uppercase tracking-wider text-muted-foreground w-20">Résultat</th>
-                    <th className="px-3 py-2 text-center font-semibold text-[10px] uppercase tracking-wider text-muted-foreground w-40">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {itemsNSNV.map((item) => {
-                    const estNouveau = nouveauxEcarts.includes(item.id);
-                    const estIgnore = ignoresNSNV.includes(item.id);
-                    return (
-                      <tr key={item.id} className={`hover:bg-muted/10 transition-colors ${estNouveau ? 'bg-success/5' : estIgnore ? 'bg-muted/20' : ''}`}>
-                        <td className="px-3 py-2 font-mono text-[10px] text-muted-foreground">{item.numero}</td>
-                        <td className="px-3 py-2 text-[11px]">{item.description}</td>
-                        <td className="px-3 py-2">
-                          <span className="badge outline text-[9px]">{item.sousDomaine || item.domaine}</span>
-                        </td>
-                        <td className="px-3 py-2 text-center">
-                          {item.resultat === 'NS' ? (
-                            <span className="badge danger text-[9px]">NS</span>
-                          ) : (
-                            <span className="badge warning text-[9px]">NV</span>
-                          )}
-                        </td>
-                        <td className="px-3 py-2 text-center">
-                          {estIgnore ? (
-                            <span className="text-[10px] text-muted-foreground italic">Ignoré</span>
-                          ) : (
-                            <div className="flex items-center justify-center gap-1">
-                              <button onClick={() => toggleNouvelEcart(item.id)}
-                                className={`btn btn-xs gap-1 ${estNouveau ? 'btn-success' : 'btn-secondary'}`}>
-                                <FileText className="w-3 h-3" />
-                                {estNouveau ? 'Créer écart' : 'Créer écart'}
-                              </button>
-                              <button onClick={() => toggleIgnoreNSNV(item.id)}
-                                className="action-button hover:text-muted-foreground" title="Ignorer">
-                                <X className="w-3 h-3" />
-                              </button>
-                              {/* Suggestion AERORISQ de doublon */}
-                              {(() => {
-                                const match = aerodromeEcarts.find(e =>
-                                  e.libelle?.toLowerCase().includes(item.description.slice(0, 20).toLowerCase())
-                                );
-                                if (match) return (
-                                  <span className="text-[8px] text-primary flex items-center gap-0.5 ml-1" title={`Similaire à ${match.reference}`}>
-                                    <Sparkles className="w-2.5 h-2.5" /> fusion ?
-                                  </span>
-                                );
-                                return null;
-                              })()}
-                            </div>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+            <div className="space-y-2">
+              {itemsAffiches.slice(0, limiteItems).map((item) => {
+                const estNouveau = nouveauxEcarts.includes(item.id);
+                const estIgnore = ignoresNSNV.includes(item.id);
+                const doublon = doublonParItem.get(item.id);
+                return (
+                  <div
+                    key={item.id}
+                    className={`rounded-lg border border-border bg-background p-3 border-l-4 ${
+                      estNouveau ? 'border-l-success' : estIgnore ? 'border-l-border opacity-60' : 'border-l-warning'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-semibold text-foreground">{item.numero}</span>
+                      {item.reference_reglementaire && (
+                        <span className="text-[11px] text-muted-foreground">{item.reference_reglementaire}</span>
+                      )}
+                      <span className="badge outline text-[11px]">{item.sousDomaine || item.domaine || '—'}</span>
+                      {item.resultat === 'NS' ? (
+                        <span className="badge danger text-[11px]">NS</span>
+                      ) : (
+                        <span className="badge warning text-[11px]">NV</span>
+                      )}
+                      {estNouveau && <span className="badge success text-[11px]">Écart prévu</span>}
+                      {doublon && (
+                        <span
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-role-primary"
+                          title={`Recoupement probable avec l’écart ${doublon.ecartReference}`}
+                        >
+                          <Sparkles className="w-3 h-3" /> recoupe {doublon.ecartReference} ({Math.round(doublon.score * 100)} %)
+                        </span>
+                      )}
+                      <div className="ml-auto flex items-center gap-1">
+                        {estIgnore ? (
+                          <span className="text-xs italic text-muted-foreground">Ignoré</span>
+                        ) : (
+                          <>
+                            <button
+                              onClick={() => toggleNouvelEcart(item.id)}
+                              className={`btn btn-sm gap-1 text-xs ${estNouveau ? 'btn-success' : 'btn-secondary'}`}
+                            >
+                              <FileText className="w-3.5 h-3.5" />
+                              {estNouveau ? 'Écart prévu' : 'Créer l’écart'}
+                            </button>
+                            <button
+                              onClick={() => toggleIgnoreNSNV(item.id)}
+                              className="btn btn-ghost btn-sm"
+                              title="Ignorer cet item"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    <p className="mt-1.5 text-sm leading-relaxed text-foreground">{item.description}</p>
+                    {item.observation && (
+                      <div className="mt-1.5 flex items-start gap-2 rounded-md border border-border bg-muted/40 px-2.5 py-1.5">
+                        <StickyNote className="mt-0.5 w-3.5 h-3.5 shrink-0 text-role-primary" />
+                        <p className="text-xs text-foreground">
+                          <span className="font-semibold">Observation : </span>
+                          {item.observation}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+              {itemsAffiches.length > limiteItems && (
+                <div className="pt-1 text-center">
+                  <button
+                    onClick={() => setLimiteItems(n => n + 25)}
+                    className="btn btn-sm btn-secondary text-xs"
+                  >
+                    Afficher {Math.min(25, itemsAffiches.length - limiteItems)} constat(s) de plus
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
