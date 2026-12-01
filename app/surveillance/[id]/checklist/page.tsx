@@ -8,12 +8,11 @@ import { getSurveillanceEquipeIds } from '@/lib/surveillanceTeam';
 import { SurveillanceChecklistStandard } from '@/components/modules/surveillance';
 import { SurveillanceChecklistSuiviEcarts } from '@/components/modules/surveillance';
 import { SurveillanceChecklistPAC } from '@/components/modules/surveillance';
-import SurveillanceChecklistMaintien from '@/components/modules/surveillance/SurveillanceChecklistMaintien';
 import { SGSEvaluationContent } from '@/components/modules/surveillance/SGSEvaluation';
 import type { DomaineChecklist, EvaluationSGS, ModeSaisie } from '@/types/checklist';
 import type { TypeChecklist } from '@/lib/domaines';
 import { qualiteCompte } from '@/lib/domaines';
-import { ArrowLeft, Wifi, WifiOff, ClipboardList, AlertTriangle, CheckCircle2, LayoutGrid, FileText, Shield, Users, Keyboard, PenLine, Type, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Wifi, WifiOff, ClipboardList, AlertTriangle, CheckCircle2, LayoutGrid, FileText, Shield, Users, Keyboard, PenLine, Type } from 'lucide-react';
 import { buildSGSTemplateFromMaster } from '@/lib/services/checklistParser';
 import { canEditSurveillanceContent } from '@/lib/config';
 import { getSgsMaturiteLabel } from '@/lib/utils';
@@ -38,12 +37,12 @@ function ChecklistMixte({
   onSavePAC?: (data: any) => void;
   onComplete: () => void;
   userRole: string;
-  initialTab?: 'standard' | 'suivi' | 'pac' | 'maintien';
+  initialTab?: 'standard' | 'suivi' | 'pac';
   readOnly?: boolean;
-  /** Mode de saisie des observations — transmis aux 4 onglets. */
+  /** Mode de saisie des observations — transmis aux 3 onglets. */
   modeSaisie?: ModeSaisie;
 }) {
-  const [activeTab, setActiveTab] = useState<'standard' | 'suivi' | 'pac' | 'maintien'>(initialTab || 'standard');
+  const [activeTab, setActiveTab] = useState<'standard' | 'suivi' | 'pac'>(initialTab || 'standard');
   const surveillances = useAppStore(s => s.surveillances);
   const surveillance = surveillances.find(s => s.id === surveillanceId);
 
@@ -79,13 +78,6 @@ function ChecklistMixte({
         >
           <CheckCircle2 className="w-4 h-4 inline mr-2" />
           Mise en œuvre PAC
-        </button>
-        <button
-          onClick={() => setActiveTab('maintien')}
-          className={`tab py-2 px-4 ${activeTab === 'maintien' ? 'active' : ''}`}
-        >
-          <RefreshCw className="w-4 h-4 inline mr-2" />
-          Maintien
         </button>
       </div>
 
@@ -126,17 +118,6 @@ function ChecklistMixte({
             surveillanceId={surveillanceId}
             aerodromeId={aerodromeId}
             onSave={onSavePAC}
-            onComplete={onComplete}
-            userRole={userRole}
-            readOnly={readOnly}
-            modeSaisie={modeSaisie}
-          />
-        )}
-        {activeTab === 'maintien' && (
-          <SurveillanceChecklistMaintien
-            surveillanceId={surveillanceId}
-            aerodromeId={aerodromeId}
-            onSave={onSave}
             onComplete={onComplete}
             userRole={userRole}
             readOnly={readOnly}
@@ -371,30 +352,6 @@ export default function ChecklistPage() {
         ),
         title: 'Mise en œuvre PAC',
         icon: CheckCircle2,
-      };
-    }
-
-    // Cas Maintien explicite (?type=maintien) → checklist de maintien (revérification des items précédemment SA)
-    if (typeParam === 'maintien') {
-      return {
-        component: (
-          <ChecklistMixte
-            surveillanceId={surveillanceId}
-            aerodromeId={surveillance?.aerodrome_id || ''}
-            initialTab="maintien"
-            onSave={handleSaveChecklist}
-            onSaveSuivi={handleSaveSuivi}
-            onSavePAC={handleSavePAC}
-            modeSaisie={modeSaisie}
-            onComplete={() => {
-              router.push(`/surveillance/${surveillanceId}`);
-            }}
-            readOnly={checklistReadOnly}
-            userRole={user?.role || 'inspector'}
-          />
-        ),
-        title: 'Checklist de maintien',
-        icon: Shield,
       };
     }
 
