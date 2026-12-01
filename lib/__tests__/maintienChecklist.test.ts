@@ -4,8 +4,10 @@
 
 import {
   construireChecklistMaintien,
+  construireChecklistMaintienAuLancement,
   contientItemSA,
   domainesCiblesMaintien,
+  trouverInspectionPrecedente,
 } from '../surveillance/maintienChecklist'
 import type { ChecklistItem, DomaineChecklist } from '@/types/checklist'
 
@@ -51,6 +53,77 @@ describe('contientItemSA', () => {
     expect(contientItemSA([domaine('OPS', [item('a', 'SA')])])).toBe(true)
     expect(contientItemSA([domaine('OPS', [item('a', 'NS'), item('b', 'NV')])])).toBe(false)
     expect(contientItemSA([])).toBe(false)
+  })
+})
+
+describe('trouverInspectionPrecedente', () => {
+  const surv = (id: string, date: string, hierarchy: DomaineChecklist[] | null) => ({
+    id,
+    aerodrome_id: 'aero-1',
+    type: 'periodique',
+    date_debut: date,
+    date_fin: date,
+    checklist_hierarchy: hierarchy,
+  })
+
+  it('retient la plus récente inspection contenant des items SA', () => {
+    const ancienne = surv('s1', '2026-01-10', [domaine('OPS', [item('a', 'SA')])])
+    const vide = surv('s2', '2026-06-10', [domaine('OPS', [item('b')])])
+    const recente = surv('s3', '2026-09-10', [domaine('OPS', [item('c', 'SA')])])
+
+    expect(trouverInspectionPrecedente([ancienne, vide, recente], 'aero-1')?.id).toBe('s3')
+  })
+
+  it('ignore un autre aérodrome et la surveillance exclue', () => {
+    const autre = { ...surv('x', '2026-09-10', [domaine('OPS', [item('a', 'SA')])]), aerodrome_id: 'aero-2' }
+    const courante = surv('courante', '2026-10-10', [domaine('OPS', [item('b', 'SA')])])
+
+    expect(trouverInspectionPrecedente([autre, courante], 'aero-1', 'courante')).toBeUndefined()
+  })
+
+  it('retourne undefined sans historique conforme', () => {
+    expect(trouverInspectionPrecedente([surv('s1', '2026-01-10', [])], 'aero-1')).toBeUndefined()
+  })
+})
+
+describe('construireChecklistMaintienAuLancement', () => {
+  const surv = (id: string, date: string, hierarchy: DomaineChecklist[] | null) => ({
+    id,
+    aerodrome_id: 'aero-1',
+    type: 'periodique',
+    date_debut: date,
+    date_fin: date,
+    checklist_hierarchy: hierarchy,
+  })
+
+  it('ne construit rien sans inspection antérieure exploitable', () => {
+    expect(construireChecklistMaintienAuLancement({
+      surveillances: [],
+      aerodromeId: 'aero-1',
+      surveillanceId: 'surv-new',
+      portee: ['OPS'],
+    })).toBeNull()
+  })
+
+  it('construit la revérification ciblée dès le lancement', () => {
+    const precedente = surv('s1', '2026-11-17', [
+      domaine('OPS', [item('a', 'SA'), item('b', 'NS')]),
+      domaine('SGS', [item('c', 'SA')]),
+    ])
+
+    const resultat = construireChecklistMaintienAuLancement({
+      surveillances: [precedente],
+      aerodromeId: 'aero-1',
+      surveillanceId: 'surv-new',
+      portee: ['OPS'],
+      profil: { c1: 25, c2: 100, c3: 100 },
+    })
+
+    expect(resultat).not.toBeNull()
+    expect(resultat?.hierarchy.map(d => d.nom)).toEqual(['OPS'])
+    expect(resultat?.hierarchy[0].items.map(i => i.id)).toEqual(['a'])
+    expect(resultat?.nbItems).toBe(1)
+    expect(resultat?.pointsAttention.map(p => p.id)).toEqual(['b'])
   })
 })
 

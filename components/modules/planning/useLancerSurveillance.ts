@@ -13,6 +13,8 @@ import { isSGSApplicable } from '@/lib/risque';
 import { normalizePlanningType } from '@/lib/planning';
 import { verifierCompositionEquipe, getDomaineLabel, justifierSurveillancePAC } from '@/lib/domaines';
 import { kitDocAgent } from '@/lib/ia/agents/kitDocAgent';
+import { construireChecklistMaintienAuLancement, trouverInspectionPrecedente } from '@/lib/surveillance/maintienChecklist';
+import type { DomaineChecklist } from '@/lib/store';
 import { startOfToday } from './planningDates';
 import {
   calculerPorteeLancement,
@@ -200,37 +202,84 @@ export function useLancerSurveillance(deps: DepsLancement) {
         console.debug('[Planning] Évaluation SGS préparée transférée:', planning.id);
       }
 
+      // ── Maintien : la checklist n'est pas une inspection complète ──
+      // Elle est construite ICI (au lancement), pas à l'ouverture de l'écran :
+      // revérification des items SA de la dernière inspection de l'aérodrome,
+      // sur la portée + les domaines dégradés. Le SGS relève du PAOE.
+      // Avant la conversion des délégations, pour que items_ids corresponde.
+      const estMaintien = normalizePlanningType(planning.type) === 'maintien';
+      let hierarchyMaintien: DomaineChecklist[] | undefined;
+      if (estMaintien) {
+        const precedente = trouverInspectionPrecedente(
+          useAppStore.getState().surveillances,
+          planning.aerodrome_id,
+          surveillance.id,
+        );
+        const resultat = construireChecklistMaintienAuLancement({
+          surveillances: useAppStore.getState().surveillances,
+          aerodromeId: planning.aerodrome_id,
+          surveillanceId: surveillance.id,
+          portee: porteeComplete,
+          profil: profilsRisque?.[planning.aerodrome_id] || null,
+        });
+        if (precedente && resultat) {
+          const hierarchyCible = resultat.hierarchy as unknown as DomaineChecklist[];
+          hierarchyMaintien = hierarchyCible;
+          setChecklistHierarchy(surveillance.id, hierarchyCible);
+          updateSurveillance(surveillance.id, { checklist_hierarchy: hierarchyCible });
+          addNotification({
+            user_id: user?.id || '', type: 'info',
+            title: 'Checklist de maintien préparée',
+            message: `${resultat.nbItems} item(s) conformes (SA) de l'inspection du ${precedente.date_debut ? new Date(precedente.date_debut).toLocaleDateString('fr-FR') : '—'} à revérifier`
+              + `${resultat.pointsAttention.length > 0 ? ` — ${resultat.pointsAttention.length} point(s) d'attention (écarts antérieurs)` : ''}.`,
+            canal: 'in_app',
+          });
+        } else {
+          addNotification({
+            user_id: user?.id || '', type: 'warning',
+            title: 'Aucune inspection antérieure',
+            message: 'Aucun historique conforme exploitable pour cet aérodrome : la checklist complète a été chargée pour ce maintien.',
+            canal: 'in_app',
+          });
+        }
+      }
+
       // La checklist doit exister AVANT de convertir les délégations : items_ids
       // est calculé depuis la hiérarchie réelle, sinon chaque délégataire reçoit
       // 0 item et ne voit rien de son domaine.
-      if (!(planning.checklist_hierarchy && planning.checklist_hierarchy.length > 0)) {
+      if (!hierarchyMaintien && !(planning.checklist_hierarchy && planning.checklist_hierarchy.length > 0)) {
         // Fallback : générer la checklist si aucune n'a été préparée
         await genererChecklistFallback(store, planning, surveillance.id, planningAerodrome, profilsRisque, addNotification, user?.id || '');
       }
 
       // ── Pre-remplir les items checklist avec les prédictions IA (checklistMemory) ──
-      try {
-        const profil = useAppStore.getState().profilsRisque?.[planning.aerodrome_id]
-        const surv = useAppStore.getState().surveillances.find(s => s.id === surveillance.id)
-        const hierarchyPrefill = surv?.checklist_hierarchy
+      // Jamais sur un maintien : les items de revérification doivent rester à
+      // renseigner (sinon la revérification serait signée sans vérification).
+      if (!estMaintien) {
+        try {
+          const profil = useAppStore.getState().profilsRisque?.[planning.aerodrome_id]
+          const surv = useAppStore.getState().surveillances.find(s => s.id === surveillance.id)
+          const hierarchyPrefill = surv?.checklist_hierarchy
 
-        if (hierarchyPrefill && profil) {
-          const typeSurv = resoudreTypeSurveillance(normalizePlanningType(surv?.type))
-          const changed = appliquerPredictionsPrefill(hierarchyPrefill as never, {
-            aerodromeId: planning.aerodrome_id,
-            typeSurv,
-            profil,
-          })
-          if (changed) {
-            updateSurveillance(surveillance.id, { checklist_hierarchy: hierarchyPrefill })
-            store.setChecklistHierarchy(surveillance.id, hierarchyPrefill)
+          if (hierarchyPrefill && profil) {
+            const typeSurv = resoudreTypeSurveillance(normalizePlanningType(surv?.type))
+            const changed = appliquerPredictionsPrefill(hierarchyPrefill as never, {
+              aerodromeId: planning.aerodrome_id,
+              typeSurv,
+              profil,
+            })
+            if (changed) {
+              updateSurveillance(surveillance.id, { checklist_hierarchy: hierarchyPrefill })
+              store.setChecklistHierarchy(surveillance.id, hierarchyPrefill)
+            }
           }
-        }
-      } catch { /* silencieux si checklistMemory indisponible */ }
+        } catch { /* silencieux si checklistMemory indisponible */ }
+      }
 
       // Convertir les délégations planning → store Delegation[]
       const now = new Date().toISOString()
-      const hierarchy = useAppStore.getState().surveillances.find(s => s.id === surveillance.id)?.checklist_hierarchy
+      const hierarchy = hierarchyMaintien
+        || useAppStore.getState().surveillances.find(s => s.id === surveillance.id)?.checklist_hierarchy
         || planning.checklist_hierarchy || []
       const delegations = convertirDelegationsPlanning(
         planning, surveillance.id,

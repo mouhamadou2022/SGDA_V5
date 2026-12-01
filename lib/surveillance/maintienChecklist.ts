@@ -36,6 +36,31 @@ export interface ChecklistMaintien {
   nbHorsPerimetre: number
 }
 
+/** Forme minimale d'une surveillance pour retrouver l'inspection précédente. */
+export interface SurveillanceHistorique {
+  id: string
+  aerodrome_id?: string
+  type?: string
+  date_debut?: string
+  date_fin?: string | null
+  checklist_hierarchy?: unknown
+}
+
+/**
+ * Dernière inspection de l'aérodrome ayant des items conformes (SA).
+ * C'est la seule base valable pour une revérification de maintien.
+ */
+export function trouverInspectionPrecedente(
+  surveillances: readonly SurveillanceHistorique[],
+  aerodromeId: string,
+  exclureId?: string,
+): SurveillanceHistorique | undefined {
+  return surveillances
+    .filter(s => s.aerodrome_id === aerodromeId && s.id !== exclureId)
+    .filter(s => contientItemSA(s.checklist_hierarchy as DomaineChecklist[] | null | undefined))
+    .sort((a, b) => (b.date_fin || b.date_debut || '').localeCompare(a.date_fin || a.date_debut || ''))[0]
+}
+
 const norm = (v?: string | null) => (v || '').trim().toUpperCase()
 
 /** Vrai si la hiérarchie contient au moins un item déjà évalué SA. */
@@ -142,6 +167,36 @@ function fusionnerSaisieCourante(base: ChecklistItem, courant: ChecklistItem): C
     last_modified: courant.last_modified,
     mode_saisie_obs: courant.mode_saisie_obs ?? base.mode_saisie_obs,
   }
+}
+
+/**
+ * Checklist de maintien telle qu'elle doit être créée AU LANCEMENT du planning.
+ * Retourne `null` s'il n'existe aucune inspection antérieure exploitable
+ * (l'appelant garde alors la checklist complète générée, avec avertissement).
+ */
+export function construireChecklistMaintienAuLancement(params: {
+  surveillances: readonly SurveillanceHistorique[]
+  aerodromeId: string
+  surveillanceId: string
+  portee?: string[]
+  profil?: Pick<ProfilRisque, 'c1' | 'c2' | 'c3'> | null
+}): ChecklistMaintien | null {
+  const precedente = trouverInspectionPrecedente(
+    params.surveillances,
+    params.aerodromeId,
+    params.surveillanceId,
+  )
+  if (!precedente) return null
+
+  return construireChecklistMaintien({
+    surveillanceId: params.surveillanceId,
+    portee: params.portee,
+    profil: params.profil,
+    previousHierarchy: precedente.checklist_hierarchy as DomaineChecklist[],
+    // Au lancement, aucune saisie n'existe encore : la revérification part
+    // uniquement de l'inspection précédente.
+    currentHierarchy: null,
+  })
 }
 
 export function construireChecklistMaintien(params: {

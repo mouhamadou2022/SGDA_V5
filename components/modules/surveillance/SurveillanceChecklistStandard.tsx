@@ -34,7 +34,7 @@ import { uploadPreuveFile } from '@/lib/preuves';
 import { buildSGSTemplateFromMaster } from '@/lib/services/checklistParser';
 import { inspecteurMonitoring } from '@/lib/ia/engines/inspecteurMonitoring';
 import { canEditSurveillanceContent } from '@/lib/config';
-import { construireChecklistMaintien, contientItemSA, type PointAttentionMaintien } from '@/lib/surveillance/maintienChecklist';
+import { construireChecklistMaintien, trouverInspectionPrecedente, type PointAttentionMaintien } from '@/lib/surveillance/maintienChecklist';
 
 
 function getProgressBarColor(taux: number): string {
@@ -259,58 +259,46 @@ export function SurveillanceChecklistStandard({
     const flatItems = store.checklistItems?.[surveillanceId] || [];
     let timer: ReturnType<typeof setTimeout> | undefined;
 
-    // ── MAINTIEN : revérification ciblée, pas une inspection complète ──
-    // On repart des items SA de la dernière inspection de l'aérodrome, sur
-    // les domaines de la portée + les domaines dégradés du profil de risque.
-    // SGS exclu (évaluation PAOE dédiée), NS/NV remontés en points d'attention.
+    // ── MAINTIEN : la hiérarchie est construite au lancement du planning ──
+    // (revérification ciblée des items SA — voir useLancerSurveillance).
+    // Ici : lecture seule, uniquement pour le bandeau (provenance + points
+    // d'attention). On ne réécrit JAMAIS la checklist à l'ouverture.
     if (surveillanceObj?.type === 'maintien') {
-      const aerodromeSurv = surveillanceObj.aerodrome_id;
-      const precedentes = store.surveillances
-        .filter(s => s.aerodrome_id === aerodromeSurv && s.id !== surveillanceId)
-        .filter(s => contientItemSA(s.checklist_hierarchy as unknown as DomaineChecklist[] | undefined))
-        .sort((a, b) =>
-          (b.date_fin || b.date_debut || '').localeCompare(a.date_fin || a.date_debut || ''),
-        );
-      const precedente = precedentes[0];
-
+      const precedente = trouverInspectionPrecedente(
+        store.surveillances,
+        surveillanceObj.aerodrome_id,
+        surveillanceId,
+      );
       if (precedente) {
-        const sourceCourante = (
-          (surveillanceObj.checklist_hierarchy && surveillanceObj.checklist_hierarchy.length > 0)
-            ? surveillanceObj.checklist_hierarchy
-            : (store.checklistHierarchy?.[surveillanceId] || [])
-        ) as unknown as DomaineChecklist[];
-        // Copie profonde : on ne mute jamais les objets du store.
-        const courant = JSON.parse(JSON.stringify(sourceCourante)) as DomaineChecklist[];
-        mergeItemsIntoHierarchy(courant, flatItems);
-
-        const resultat = construireChecklistMaintien({
+        const { pointsAttention } = construireChecklistMaintien({
           surveillanceId,
           portee: surveillanceObj.portee,
-          profil: profilsRisque?.[aerodromeSurv] || null,
           previousHierarchy: precedente.checklist_hierarchy as unknown as DomaineChecklist[],
-          currentHierarchy: courant,
+          currentHierarchy: null,
         });
 
-        let hierarchy = resultat.hierarchy;
-        if (effectiveExclude.length > 0) {
-          const excludeUpper = effectiveExclude.map(e => e.toUpperCase());
-          hierarchy = hierarchy.filter(d => !excludeUpper.some(e => (d.nom || d.id || '').toUpperCase().includes(e)));
-        }
+        // Nombre d'items réellement à revérifier dans la checklist stockée.
+        let nbItems = 0;
+        const compter = (items?: ChecklistItem[]) => { nbItems += (items || []).length; };
+        (surveillanceObj.checklist_hierarchy as unknown as DomaineChecklist[] | undefined)?.forEach(d => {
+          if ((d.nom || '') === 'Hors périmètre') return;
+          compter(d.items);
+          (d.sousDomaines || []).forEach(sd => {
+            compter(sd.items);
+            (sd.sousSousDomaines || []).forEach(ssd => compter(ssd.items));
+          });
+        });
 
-        setDomaines(hierarchy);
-        setIaPrefilledCount(0);
         setMaintien({
           actif: true,
-          nbItems: resultat.nbItems,
-          pointsAttention: resultat.pointsAttention,
-          source: { date: precedente.date_debut, type: precedente.type },
+          nbItems,
+          pointsAttention,
+          source: { date: precedente.date_debut || '', type: precedente.type || '' },
         });
-        return;
+      } else {
+        // Aucun historique : la checklist complète a été chargée au lancement.
+        setMaintien({ actif: true, nbItems: 0, pointsAttention: [] });
       }
-
-      // Aucun historique exploitable : on ne bloque pas l'inspecteur, la
-      // checklist complète est générée en dessous et le bandeau l'explique.
-      setMaintien({ actif: true, nbItems: 0, pointsAttention: [] });
     }
 
     if (surveillanceObj?.checklist_hierarchy && surveillanceObj.checklist_hierarchy.length > 0) {
