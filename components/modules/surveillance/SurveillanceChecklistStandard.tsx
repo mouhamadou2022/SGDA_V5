@@ -34,6 +34,7 @@ import { uploadPreuveFile } from '@/lib/preuves';
 import { buildSGSTemplateFromMaster } from '@/lib/services/checklistParser';
 import { inspecteurMonitoring } from '@/lib/ia/engines/inspecteurMonitoring';
 import { canEditSurveillanceContent } from '@/lib/config';
+import { construireChecklistMaintien, contientItemSA, type PointAttentionMaintien } from '@/lib/surveillance/maintienChecklist';
 
 
 function getProgressBarColor(taux: number): string {
@@ -164,6 +165,14 @@ export function SurveillanceChecklistStandard({
   const [isGenerating, setIsGenerating] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
   const [exportingDocx, setExportingDocx] = useState(false);
+  // Maintien : la checklist standard est une RE-VÉRIFICATION ciblée des items
+  // conformes de l'inspection précédente, pas une nouvelle inspection complète.
+  const [maintien, setMaintien] = useState<{
+    actif: boolean;
+    nbItems: number;
+    pointsAttention: PointAttentionMaintien[];
+    source?: { date: string; type: string };
+  } | null>(null);
 
   const effectiveExclude = useMemo(() => {
     const ex = [...excludeDomaines];
@@ -249,6 +258,61 @@ export function SurveillanceChecklistStandard({
     const surveillanceObj = store.surveillances.find(s => s.id === surveillanceId);
     const flatItems = store.checklistItems?.[surveillanceId] || [];
     let timer: ReturnType<typeof setTimeout> | undefined;
+
+    // ── MAINTIEN : revérification ciblée, pas une inspection complète ──
+    // On repart des items SA de la dernière inspection de l'aérodrome, sur
+    // les domaines de la portée + les domaines dégradés du profil de risque.
+    // SGS exclu (évaluation PAOE dédiée), NS/NV remontés en points d'attention.
+    if (surveillanceObj?.type === 'maintien') {
+      const aerodromeSurv = surveillanceObj.aerodrome_id;
+      const precedentes = store.surveillances
+        .filter(s => s.aerodrome_id === aerodromeSurv && s.id !== surveillanceId)
+        .filter(s => contientItemSA(s.checklist_hierarchy as unknown as DomaineChecklist[] | undefined))
+        .sort((a, b) =>
+          (b.date_fin || b.date_debut || '').localeCompare(a.date_fin || a.date_debut || ''),
+        );
+      const precedente = precedentes[0];
+
+      if (precedente) {
+        const sourceCourante = (
+          (surveillanceObj.checklist_hierarchy && surveillanceObj.checklist_hierarchy.length > 0)
+            ? surveillanceObj.checklist_hierarchy
+            : (store.checklistHierarchy?.[surveillanceId] || [])
+        ) as unknown as DomaineChecklist[];
+        // Copie profonde : on ne mute jamais les objets du store.
+        const courant = JSON.parse(JSON.stringify(sourceCourante)) as DomaineChecklist[];
+        mergeItemsIntoHierarchy(courant, flatItems);
+
+        const resultat = construireChecklistMaintien({
+          surveillanceId,
+          portee: surveillanceObj.portee,
+          profil: profilsRisque?.[aerodromeSurv] || null,
+          previousHierarchy: precedente.checklist_hierarchy as unknown as DomaineChecklist[],
+          currentHierarchy: courant,
+        });
+
+        let hierarchy = resultat.hierarchy;
+        if (effectiveExclude.length > 0) {
+          const excludeUpper = effectiveExclude.map(e => e.toUpperCase());
+          hierarchy = hierarchy.filter(d => !excludeUpper.some(e => (d.nom || d.id || '').toUpperCase().includes(e)));
+        }
+
+        setDomaines(hierarchy);
+        setIaPrefilledCount(0);
+        setMaintien({
+          actif: true,
+          nbItems: resultat.nbItems,
+          pointsAttention: resultat.pointsAttention,
+          source: { date: precedente.date_debut, type: precedente.type },
+        });
+        return;
+      }
+
+      // Aucun historique exploitable : on ne bloque pas l'inspecteur, la
+      // checklist complète est générée en dessous et le bandeau l'explique.
+      setMaintien({ actif: true, nbItems: 0, pointsAttention: [] });
+    }
+
     if (surveillanceObj?.checklist_hierarchy && surveillanceObj.checklist_hierarchy.length > 0) {
       let hierarchy = surveillanceObj.checklist_hierarchy as unknown as DomaineChecklist[];
       if (effectiveExclude.length > 0) {
@@ -929,6 +993,51 @@ export function SurveillanceChecklistStandard({
         </Card>
       )}
 
+      {/* Maintien — revérification ciblée (pas de 4e onglet) */}
+      {maintien?.actif && (
+        <Card variant="level" levelColor="primary" className="mb-4">
+          <div className="flex items-start gap-3">
+            <div className="rounded-full bg-role-primary/10 p-1.5 flex-shrink-0">
+              <Target className="w-4 h-4 text-role-primary" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-foreground">Surveillance de maintien — revérification ciblée</p>
+              {maintien.source ? (
+                <p className="text-[12px] text-foreground/80 mt-0.5">
+                  {maintien.nbItems} item{maintien.nbItems > 1 ? 's' : ''} déjà conforme{maintien.nbItems > 1 ? 's' : ''} (SA)
+                  {' '}repris de l&apos;inspection du{' '}
+                  <span className="font-medium">{new Date(maintien.source.date).toLocaleDateString('fr-FR')}</span>
+                  {' '}({maintien.source.type}) — domaines de la portée et domaines à risque. Le SGS reste évalué séparément (PAOE).
+                </p>
+              ) : (
+                <p className="text-[12px] text-foreground/80 mt-0.5">
+                  Aucune inspection antérieure exploitable pour cet aérodrome : la checklist complète est affichée.
+                </p>
+              )}
+
+              {maintien.pointsAttention.length > 0 && (
+                <details className="mt-2 rounded-lg border border-warning/30 bg-warning/5 p-2">
+                  <summary className="text-xs font-semibold cursor-pointer text-foreground">
+                    <AlertTriangle className="w-3.5 h-3.5 inline mr-1 text-warning" />
+                    Points d&apos;attention — écarts de l&apos;inspection précédente ({maintien.pointsAttention.length}), non revérifiés
+                  </summary>
+                  <div className="mt-1 space-y-0.5 max-h-48 overflow-y-auto">
+                    {maintien.pointsAttention.slice(0, 50).map(p => (
+                      <div key={p.id} className="flex items-center gap-2 rounded px-2 py-1 text-xs">
+                        <span className={`badge text-[10px] flex-shrink-0 ${p.resultat === 'NS' ? 'bg-red-100 text-red-700 border-red-200' : 'bg-amber-100 text-amber-700 border-amber-200'}`}>{p.resultat}</span>
+                        <span className="font-mono font-medium flex-shrink-0">{p.reference}</span>
+                        <span className="text-foreground/80 truncate flex-1" title={p.texte}>{p.texte}</span>
+                        <span className="text-role-primary font-medium flex-shrink-0">{p.domaine}</span>
+                      </div>
+                    ))}
+                  </div>
+                </details>
+              )}
+            </div>
+          </div>
+        </Card>
+      )}
+
       <SuggestionsBanner suggestions={suggestions} onAcceptAll={handleAcceptAllSuggestions} onIgnore={handleIgnoreSuggestions} />
 
       {iaPrefilledCount > 0 && (
@@ -981,7 +1090,7 @@ export function SurveillanceChecklistStandard({
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
               {lastSaved && <span className="text-[11px] text-muted-foreground hidden sm:block">✓ {lastSaved.toLocaleTimeString()}</span>}
-              <BatchValidationButton itemsSA={stats.itemsSA} onValidateAll={handleBatchValidate} tempsEstime={Math.round(stats.itemsSA.length * 0.5)} />
+              {!maintien?.actif && <BatchValidationButton itemsSA={stats.itemsSA} onValidateAll={handleBatchValidate} tempsEstime={Math.round(stats.itemsSA.length * 0.5)} />}
               <button type="button" onClick={handleExportPDF} disabled={exportingPdf || domaines.length === 0}
                 className="btn btn-sm btn-secondary gap-1.5 disabled:opacity-50" title="Exporter en PDF">
                 {exportingPdf ? <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}
