@@ -233,11 +233,16 @@ body {
 }
 
 /* ── 7. UTILITAIRES DE BASE ──────────────────────────────── */
+/* Ne jamais utiliser le raccourci `padding` ici : cette règle n'est pas dans
+   @layer utilities, elle gagne donc sur les utilitaires Tailwind de padding
+   vertical (ex. « container mx-auto px-6 py-5 » perdait son padding vertical).
+   On ne fixe que l'axe horizontal. */
 .container {
   width: 100%;
   max-width: 1400px;
   margin: 0 auto;
-  padding: 0 var(--spacing-lg);
+  padding-left: var(--spacing-lg);
+  padding-right: var(--spacing-lg);
 }
 
 /* ── 8. UTILITAIRES ROLE-PRIMARY ─────────────────────────── */

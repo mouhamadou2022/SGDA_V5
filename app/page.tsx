@@ -1054,6 +1054,23 @@ export default function Page() {
   const handleSyncData = useCallback(async (u: AuthUser) => {
     setSyncing(true)
     try {
+      // Garde-fou session : sans JWT Supabase valide, PostgREST répond en rôle
+      // « anon » et la RLS renvoie 0 ligne. L'application restait alors
+      // « connectée » (utilisateur persisté) tout en vidant le store : tous les
+      // écrans apparaissaient sans données. On vérifie donc la session AVANT de
+      // charger, et on renvoie vers l'écran de connexion si elle a expiré.
+      const { data: { session } } = await supabase.auth.getSession()
+      const expireBientot = !session
+        || (typeof session.expires_at === 'number' && session.expires_at * 1000 <= Date.now() + 30_000)
+      if (expireBientot) {
+        const { data: refreshed } = await supabase.auth.refreshSession()
+        if (!refreshed.session) {
+          if (typeof window !== 'undefined') localStorage.removeItem('sgda_user')
+          setUser(null)
+          return
+        }
+      }
+
       const { data, error } = await loadInitialData(u.id, u.role)
       if (error) {
         // Silencieux en production
@@ -1148,7 +1165,7 @@ export default function Page() {
          }
        })
      }
-   }, [])
+   }, [setUser])
  
    // Intervalle de vérification des codes expirés (toutes les 5 min)
    useEffect(() => {
@@ -1365,6 +1382,10 @@ export default function Page() {
 
   const handleLogout = () => {
     if (typeof window !== 'undefined') localStorage.removeItem('sgda_user')
+    // Déconnecte aussi la session Supabase Auth : sinon un JWT encore valide
+    // reste en localStorage et le poste continue de lire les données (RLS) alors
+    // que l'utilisateur croit être déconnecté.
+    void supabase.auth.signOut().catch(() => undefined)
     setUser(null)
   }
 

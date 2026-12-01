@@ -55,7 +55,7 @@ export function AccordionSection({
           )}
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-semibold text-sm text-foreground">{title}</span>
+              <span className="min-w-0 font-semibold text-sm text-foreground">{title}</span>
               {subtitle && (
                 <span className="text-xs text-muted-foreground">{subtitle}</span>
               )}

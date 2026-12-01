@@ -20,6 +20,8 @@ import {
   Brain,
   Loader2,
   Zap,
+  Search,
+  ChevronsUpDown,
 } from 'lucide-react';
 import { SignaturePadWithColor } from '@/components/modules/signatures/SignaturePadWithColor';
 import DetectionCombinaisonsProactive, { ProactiveItem } from './DetectionCombinaisonsProactive';
@@ -117,6 +119,9 @@ useState<Record<string, string>>({});
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [selectedEcartDetails, setSelectedEcartDetails] = useState<EcartRedaction | null>(null);
   const [expandedDomaines, setExpandedDomaines] = useState<string[]>([]);
+  // Ergonomie : retrouver un constat parmi des dizaines d'items NS/NV.
+  const [rechercheItem, setRechercheItem] = useState('');
+  const [filtreResultat, setFiltreResultat] = useState<'tous' | 'NS' | 'NV'>('tous');
   
   // États IA
   const [iaSuggestion, setIaSuggestion] = useState<{ libelle: string; niveau: string; ref_reglementaire: string; justification: string; confiance: number; cellule: string; probabilite: 1 | 2 | 3 | 4 | 5; gravite: 'A' | 'B' | 'C' | 'D' | 'E'; avis?: string; nbEcarts?: number; pourquoi?: string; intervalleConfiance?: { min: number; max: number } } | null>(null);
@@ -187,17 +192,23 @@ useState<Record<string, string>>({});
     return Array.from(seen);
   }, [ecarts]);
 
-  // Grouper les items par domaine pour l'affichage
+  // Grouper les items par domaine pour l'affichage (avec recherche + filtre NS/NV)
   const itemsByDomaine = useMemo(() => {
+    const q = rechercheItem.trim().toLowerCase();
     const groups: Record<string, QuestionNSNV[]> = {};
     itemsNSNV.forEach(item => {
-      if (!processedItemIds.includes(item.id)) {
-        if (!groups[item.domaine]) groups[item.domaine] = [];
-        groups[item.domaine].push(item);
+      if (processedItemIds.includes(item.id)) return;
+      if (filtreResultat !== 'tous' && item.resultat !== filtreResultat) return;
+      if (q) {
+        const haystack =
+          `${item.numero} ${item.description} ${item.reference_reglementaire || ''} ${item.observation || ''}`
+            .toLowerCase();
+        if (!haystack.includes(q)) return;
       }
+      (groups[item.domaine] ??= []).push(item);
     });
     return groups;
-  }, [itemsNSNV, processedItemIds]);
+  }, [itemsNSNV, processedItemIds, rechercheItem, filtreResultat]);
 
   const itemsRestantsCount = itemsNSNV.filter(i => !processedItemIds.includes(i.id)).length;
 
@@ -324,6 +335,30 @@ useState<Record<string, string>>({});
     setExpandedDomaines(prev =>
       prev.includes(domaine) ? prev.filter(d => d !== domaine) : [...prev, domaine]
     );
+  };
+
+  const toggleItemSelection = (id: string) => {
+    setSelectedItems(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
+  };
+
+  // Ouvre le premier domaine dès l'arrivée : sans cela, l'inspecteur voit une
+  // pile de domaines fermés et doit deviner où commencer.
+  const autoExpandRef = useRef(false);
+  useEffect(() => {
+    if (autoExpandRef.current) return;
+    const domaines = Object.keys(itemsByDomaine);
+    if (domaines.length > 0) {
+      autoExpandRef.current = true;
+      setExpandedDomaines([domaines[0]]);
+    }
+  }, [itemsByDomaine]);
+
+  const tousDomainesOuverts =
+    Object.keys(itemsByDomaine).length > 0 &&
+    Object.keys(itemsByDomaine).every(d => expandedDomaines.includes(d));
+
+  const toggleTousDomaines = () => {
+    setExpandedDomaines(tousDomainesOuverts ? [] : Object.keys(itemsByDomaine));
   };
 
   // ── Découpage watch-dog : construit un écart PAR question sélectionnée.
@@ -1032,6 +1067,13 @@ useState<Record<string, string>>({});
 
   const shouldShowSignedBanner = isSigned || readOnly;
 
+  // Numéro lisible des items (QSC01…) pour les badges des écarts rédigés.
+  const itemLabels = useMemo(() => {
+    const map: Record<string, string> = {};
+    itemsNSNV.forEach(i => { map[i.id] = i.numero || i.id; });
+    return map;
+  }, [itemsNSNV]);
+
   const getEcartGroupe = (e: EcartRedaction) => {
     if (e.domaine === 'SGS') {
       const comp = (e.item_ids || [])
@@ -1090,6 +1132,7 @@ useState<Record<string, string>>({});
                           onDelete={() => undefined}
                           onViewDetails={setSelectedEcartDetails}
                           readOnly
+                          itemLabels={itemLabels}
                         />
                       ))}
                     </div>
@@ -1117,18 +1160,20 @@ useState<Record<string, string>>({});
 
       {/* Grille items — NS/NV (standard) ou PAOE (SGS) — masquée en lecture seule */}
       {!readOnly && (
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
 
         {/* Colonne gauche: Items à traiter */}
         <Card
           icon={<Target className="w-4 h-4 text-role-primary" />}
           heading={
             <div className="w-full">
-              <div className="flex items-center gap-2">
-                {isAllSGSDomain
-                  ? <>Éléments PAOE non conformes <span className="badge warning text-[10px]">SGS</span></>
-                  : 'Items NS/NV à traiter'
-                }
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="whitespace-nowrap">
+                  {isAllSGSDomain
+                    ? <>Éléments PAOE non conformes <span className="badge warning text-[10px]">SGS</span></>
+                    : 'Items NS/NV à traiter'
+                  }
+                </span>
                 <span className="badge outline text-xs">{itemsRestantsCount} restant(s)</span>
 
                 {/* Bouton proactif (composant partagé) : combinaisons détectées
@@ -1175,11 +1220,67 @@ useState<Record<string, string>>({});
             </div>
           }
         >
+          <div className="flex flex-wrap items-center gap-2 mb-2">
+            <div className="relative flex-1 min-w-[180px]">
+              <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="search"
+                value={rechercheItem}
+                onChange={e => setRechercheItem(e.target.value)}
+                placeholder="Rechercher un item, une référence, une observation…"
+                className="h-8 w-full rounded-lg border border-border bg-background pl-8 pr-3 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-role-primary/30"
+              />
+            </div>
+            <div className="flex items-center gap-1">
+              {(['tous', 'NS', 'NV'] as const).map(valeur => (
+                <button
+                  key={valeur}
+                  type="button"
+                  onClick={() => setFiltreResultat(valeur)}
+                  className={`rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+                    filtreResultat === valeur
+                      ? 'border-role-primary bg-role-primary text-white'
+                      : 'border-border bg-background text-muted-foreground hover:bg-muted'
+                  }`}
+                >
+                  {valeur === 'tous' ? 'Tous' : valeur}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={toggleTousDomaines}
+              className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] font-medium text-muted-foreground hover:bg-muted"
+            >
+              <ChevronsUpDown className="w-3 h-3" />
+              {tousDomainesOuverts ? 'Tout replier' : 'Tout déplier'}
+            </button>
+            <span className="text-[11px] text-muted-foreground">
+              {Object.values(itemsByDomaine).reduce((n, liste) => n + liste.length, 0)} affiché(s)
+            </span>
+          </div>
+
           <div className="max-h-[500px] overflow-y-auto">
             {Object.keys(itemsByDomaine).length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
-                <CheckCircle className="w-10 h-10 mx-auto mb-2 text-success" />
-                <p className="text-sm">Tous les items ont été traités</p>
+                {itemsRestantsCount === 0 ? (
+                  <>
+                    <CheckCircle className="w-10 h-10 mx-auto mb-2 text-success" />
+                    <p className="text-sm">Tous les items ont été traités</p>
+                  </>
+                ) : (
+                  <>
+                    <Search className="w-8 h-8 mx-auto mb-2 opacity-40" />
+                    <p className="text-sm">Aucun item ne correspond aux filtres</p>
+                    <button
+                      type="button"
+                      onClick={() => { setRechercheItem(''); setFiltreResultat('tous'); }}
+                      className="btn btn-sm btn-secondary mt-2"
+                    >
+                      Réinitialiser les filtres
+                    </button>
+                  </>
+                )}
               </div>
             ) : (
               <div className="space-y-3">
@@ -1188,15 +1289,25 @@ useState<Record<string, string>>({});
                   return (
                     <div key={domaine} className="border border-border rounded-lg overflow-hidden">
                       <button
-                        className="w-full flex items-center justify-between p-2 bg-muted/20 hover:bg-role-primary-soft transition-colors"
+                        className="w-full flex items-center justify-between gap-2 p-2 bg-muted/20 hover:bg-role-primary-soft transition-colors"
                         onClick={() => toggleDomaineExpand(domaine)}
                       >
-                        <div className="flex items-center gap-2">
-                          <FolderTree className="w-3 h-3 text-role-primary" />
-                          <span className="font-medium text-sm">{domaine}</span>
-                          <span className="badge outline text-[10px]">{items.length} item(s)</span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <FolderTree className="w-3.5 h-3.5 text-role-primary" />
+                          <span className="font-medium text-sm text-foreground">{domaine}</span>
+                          <span className="badge outline text-[11px]">{items.length} item(s)</span>
+                          {items.some(i => i.resultat === 'NS') && (
+                            <span className="badge danger text-[11px]">
+                              {items.filter(i => i.resultat === 'NS').length} NS
+                            </span>
+                          )}
+                          {items.some(i => selectedItems.includes(i.id)) && (
+                            <span className="badge primary text-[11px]">
+                              {items.filter(i => selectedItems.includes(i.id)).length} sélectionné(s)
+                            </span>
+                          )}
                         </div>
-                        <ChevronDown className={`w-3 h-3 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                        <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                       </button>
                       {isExpanded && (
                         <div className="p-2 space-y-2">
@@ -1208,27 +1319,21 @@ useState<Record<string, string>>({});
                                   ? 'border-role-primary bg-role-primary/5' 
                                   : 'hover:bg-role-primary-soft'
                               }`}
-                              onClick={() => {
-                                if (selectedItems.includes(item.id)) {
-                                  setSelectedItems(prev => prev.filter(id => id !== item.id));
-                                } else {
-                                  setSelectedItems(prev => [...prev, item.id]);
-                                }
-                              }}
+                              onClick={() => toggleItemSelection(item.id)}
                             >
                               <input
                                 type="checkbox"
                                 checked={selectedItems.includes(item.id)}
-                                onChange={() => {}}
+                                onChange={() => toggleItemSelection(item.id)}
                                 className="form-checkbox mt-1"
                                 onClick={(e) => e.stopPropagation()}
                               />
                               <div className="flex-1">
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <span className="code-oaci-badge text-xs">{item.numero}</span>
-                                  <span className="badge neutral text-[10px]">{item.sousDomaine}</span>
+                                  <span className="badge neutral text-[11px]">{item.sousDomaine}</span>
                                   {item.domaine === 'SGS' ? (
-                                    <span className={`badge text-[10px] ${
+                                    <span className={`badge text-[11px] ${
                                       item.paoeLevel === 'absent'    ? 'danger'  :
                                       item.paoeLevel === 'present'   ? 'muted'   :
                                                                        'warning'
@@ -1237,15 +1342,15 @@ useState<Record<string, string>>({});
                                        item.paoeLevel === 'present' ? 'P' : 'A'}
                                     </span>
                                   ) : (
-                                    <span className={`badge ${item.resultat === 'NS' ? 'danger' : 'warning'} text-[10px]`}>
+                                    <span className={`badge ${item.resultat === 'NS' ? 'danger' : 'warning'} text-[11px]`}>
                                       {item.resultat}
                                     </span>
                                   )}
                                 </div>
-                                <p className="text-small mt-1">{item.description}</p>
+                                <p className="mt-1 text-sm leading-relaxed text-foreground">{item.description}</p>
                                 {item.reference_reglementaire && (
-                                  <p className="text-xs text-muted-foreground mt-1">
-                                    Réf: {item.reference_reglementaire}
+                                  <p className="text-[11px] text-muted-foreground mt-1">
+                                    Réf. {item.reference_reglementaire}
                                   </p>
                                 )}
                                 {item.observation && (
@@ -1330,7 +1435,8 @@ useState<Record<string, string>>({});
                 ref={refReglementaireRef}
                 value={formEcart.ref_reglementaire || ''}
                 readOnly
-                className="form-textarea bg-gray-50 cursor-not-allowed overflow-hidden"
+                rows={2}
+                className="form-textarea bg-gray-50 cursor-not-allowed overflow-hidden resize-none !min-h-[3.25rem]"
               />
               <p className="field-description">Auto-tirée des items checklist sélectionnés</p>
             </div>
@@ -1574,6 +1680,7 @@ useState<Record<string, string>>({});
                         onDelete={handleSupprimerEcart}
                         onViewDetails={setSelectedEcartDetails}
                         readOnly={readOnly}
+                        itemLabels={itemLabels}
                       />
                     ))}
                   </div>

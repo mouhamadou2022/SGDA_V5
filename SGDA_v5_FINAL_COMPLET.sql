@@ -1842,6 +1842,168 @@ ON CONFLICT (email) DO UPDATE SET
 -- Ajout de maturite_sgs_detaille (JSONB) et statut_sgs
 -- ============================================================
 
+-- 12.0 HELPER — changement de type d'une colonne en présence de vues.
+-- PostgreSQL refuse ALTER COLUMN ... TYPE lorsqu'une vue (ou vue matérialisée)
+-- dépend de la colonne :
+--   ERROR 0A000: cannot alter type of a column used by a view or rule
+--   DETAIL: rule _RETURN on view v5_surveillances depends on column "date_debut"
+-- Ce helper sauvegarde les définitions des vues dépendantes (directes et
+-- indirectes), les supprime, convertit la colonne, puis les recrée à
+-- l'identique (liste de colonnes et options type security_invoker comprises).
+-- Idempotent : ne fait rien si la colonne n'est plus du type source.
+-- La fonction est supprimée en fin de script (PARTIE C) pour ne pas laisser
+-- de RPC exécutable inutile.
+CREATE OR REPLACE FUNCTION public.sgda_alter_column_type(
+  p_table       text,
+  p_colonne     text,
+  p_type_source text,   -- udt_name attendu : date, int2, _uuid, timestamptz…
+  p_type_cible  text,   -- type SQL cible : timestamptz, integer, text[]…
+  p_using       text    -- expression USING : date_debut::timestamptz…
+) RETURNS void
+LANGUAGE plpgsql
+AS $fn$
+DECLARE
+  vue  record;
+  gr   record;
+  vues jsonb := '[]'::jsonb;
+  i    int;
+  n    int;
+  v    jsonb;
+  opts text;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+     WHERE table_schema = 'public'
+       AND table_name   = p_table
+       AND column_name  = p_colonne
+       AND udt_name     = p_type_source
+  ) THEN
+    RETURN;
+  END IF;
+
+  -- 1) Vues dépendantes, de la plus profonde (dépendant d'une autre vue) à la
+  --    plus directe (dépendant de la table).
+  FOR vue IN
+    WITH RECURSIVE deps AS (
+      SELECT DISTINCT c.oid AS oid, 1 AS depth
+        FROM pg_depend d
+        JOIN pg_rewrite rw  ON rw.oid = d.objid
+        JOIN pg_class c     ON c.oid = rw.ev_class
+        JOIN pg_class t     ON t.oid = d.refobjid
+        JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = d.refobjsubid
+       WHERE t.relnamespace = 'public'::regnamespace
+         AND t.relname       = p_table
+         AND a.attname       = p_colonne
+         AND c.relkind IN ('v','m')
+         AND c.oid <> t.oid
+      UNION ALL
+      SELECT DISTINCT c2.oid, deps.depth + 1
+        FROM deps
+        JOIN pg_depend d2   ON d2.refobjid = deps.oid
+        JOIN pg_rewrite rw2 ON rw2.oid = d2.objid
+        JOIN pg_class c2    ON c2.oid = rw2.ev_class
+       WHERE c2.relkind IN ('v','m') AND c2.oid <> deps.oid
+    ), uniq AS (
+      SELECT oid, max(depth) AS depth FROM deps GROUP BY oid
+    )
+    SELECT n.nspname AS schema_name,
+           c.relname AS view_name,
+           c.relkind AS kind,
+           -- pg_get_viewdef termine parfois par un « ; » : on le retire, sinon
+           -- « CREATE VIEW … AS <def> » produirait un point-virgule en trop.
+           regexp_replace(pg_get_viewdef(c.oid, true), ';\s*$', '') AS definition,
+           (SELECT string_agg(quote_ident(a2.attname), ', ' ORDER BY a2.attnum)
+              FROM pg_attribute a2
+             WHERE a2.attrelid = c.oid AND a2.attnum > 0 AND NOT a2.attisdropped) AS cols,
+           c.reloptions AS options,
+           COALESCE((
+             SELECT jsonb_agg(jsonb_build_object(
+                      'grantee', CASE WHEN g.grantee = 0 THEN 'PUBLIC'
+                                      ELSE quote_ident(pg_get_userbyid(g.grantee)) END,
+                      'priv',    g.privilege_type,
+                      'grantable', g.is_grantable))
+               FROM aclexplode(c.relacl) g
+           ), '[]'::jsonb) AS grants
+      FROM uniq
+      JOIN pg_class c     ON c.oid = uniq.oid
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+     ORDER BY uniq.depth DESC
+  LOOP
+    vues := vues || jsonb_build_object(
+      'schema', vue.schema_name,
+      'name',   vue.view_name,
+      'kind',   vue.kind,
+      'def',    vue.definition,
+      'cols',   vue.cols,
+      'opts',   to_jsonb(vue.options),
+      'grants', vue.grants
+    );
+    IF vue.kind = 'm' THEN
+      EXECUTE format('DROP MATERIALIZED VIEW IF EXISTS %I.%I', vue.schema_name, vue.view_name);
+    ELSE
+      EXECUTE format('DROP VIEW IF EXISTS %I.%I', vue.schema_name, vue.view_name);
+    END IF;
+  END LOOP;
+
+  -- 2) Conversion de la colonne.
+  EXECUTE format('ALTER TABLE public.%I ALTER COLUMN %I TYPE %s USING %s',
+                 p_table, p_colonne, p_type_cible, p_using);
+
+  -- 3) Recréation dans l'ordre des dépendances (vues directes d'abord).
+  n := jsonb_array_length(vues);
+  IF n > 0 THEN
+    n := n - 1;
+    FOR i IN REVERSE n..0 LOOP
+      v := vues -> i;
+      IF v->>'kind' = 'm' THEN
+        EXECUTE format('CREATE MATERIALIZED VIEW %I.%I (%s) AS %s WITH DATA',
+                       v->>'schema', v->>'name', v->>'cols', v->>'def');
+      ELSE
+        EXECUTE format('CREATE OR REPLACE VIEW %I.%I (%s) AS %s',
+                       v->>'schema', v->>'name', v->>'cols', v->>'def');
+      END IF;
+      IF jsonb_typeof(v->'opts') = 'array' THEN
+        SELECT string_agg(o.opt, ', ') INTO opts
+          FROM jsonb_array_elements_text(v->'opts') AS o(opt);
+        IF opts IS NOT NULL THEN
+          EXECUTE format('ALTER %s %I.%I SET (%s)',
+                         CASE WHEN v->>'kind' = 'm' THEN 'MATERIALIZED VIEW' ELSE 'VIEW' END,
+                         v->>'schema', v->>'name', opts);
+        END IF;
+      END IF;
+      -- Restaure les GRANT explicites (anon / authenticated / service_role…).
+      -- Un DROP VIEW perd les privilèges : sans cela, PostgREST renverrait 401.
+      IF jsonb_typeof(v->'grants') = 'array' THEN
+        FOR gr IN SELECT value FROM jsonb_array_elements(v->'grants') LOOP
+          EXECUTE format('GRANT %s ON %s %I.%I TO %s%s',
+                         gr.value->>'priv',
+                         CASE WHEN v->>'kind' = 'm' THEN 'MATERIALIZED VIEW' ELSE 'VIEW' END,
+                         v->>'schema', v->>'name',
+                         gr.value->>'grantee',
+                         CASE WHEN (gr.value->>'grantable')::boolean
+                              THEN ' WITH GRANT OPTION' ELSE '' END);
+        END LOOP;
+      END IF;
+    END LOOP;
+  END IF;
+END;
+$fn$;
+
+-- La fonction ne doit jamais être exposée en RPC (PostgREST expose les
+-- fonctions du schéma public aux rôles anon/authenticated par défaut).
+DO $$ BEGIN
+  EXECUTE 'REVOKE ALL ON FUNCTION public.sgda_alter_column_type(text,text,text,text,text) FROM PUBLIC';
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.sgda_alter_column_type(text,text,text,text,text) FROM anon';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.sgda_alter_column_type(text,text,text,text,text) FROM authenticated';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.sgda_alter_column_type(text,text,text,text,text) FROM service_role';
+  END IF;
+END $$;
+
 -- 12.A Ajouter / migrer les colonnes SGS
 -- ⚡ FIX 2026-05-21 : L'ancienne contrainte CHECK (maturite_sgs BETWEEN 1 AND 5)
 --    bloquait l'UPDATE de migration car les nouvelles valeurs (25, 50, 75, 100)
@@ -1861,19 +2023,11 @@ BEGIN
   END IF;
 
   -- ── Étape 3 : Changer le type smallint → integer si besoin ───
-  -- La vue v5_aerodromes (schéma hérité) dépend de la colonne :
-  -- on la supprime temporairement, on change le type, on la recrée.
-  IF EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_name = 'aerodromes' AND column_name = 'maturite_sgs'
-      AND data_type = 'smallint'
-  ) THEN
-    -- Supprimer les vues dépendantes (CASCADE couvre les dépendances en cascade)
-    DROP VIEW IF EXISTS v5_aerodromes CASCADE;
-    ALTER TABLE aerodromes ALTER COLUMN maturite_sgs TYPE integer USING maturite_sgs::integer;
-    -- Recréer la vue de compatibilité
-    CREATE OR REPLACE VIEW v5_aerodromes AS SELECT * FROM aerodromes;
-  END IF;
+  -- La vue v5_aerodromes (schéma hérité) dépend de la colonne : le helper
+  -- sauvegarde les vues dépendantes, change le type, puis les recrée.
+  PERFORM public.sgda_alter_column_type(
+    'aerodromes', 'maturite_sgs', 'int2', 'integer', 'maturite_sgs::integer'
+  );
 
   -- ── Étape 4 : Migrer les données encore sur l'échelle 1-5 ────
   -- Couvre : migration initiale + ré-exécution partielle.
@@ -1987,23 +2141,16 @@ END $$;
 -- 13.A.0 DRIFT DE TYPE — date_debut/date_fin doivent être timestamptz.
 -- Sur les bases existantes ces colonnes ont été créées en `date` : un
 -- ADD COLUMN IF NOT EXISTS ne change pas un type existant, donc l'heure de
--- début/fin était tronquée à la journée. Idempotent : ne convertit que si la
--- colonne est encore de type date.
+-- début/fin était tronquée à la journée. Les vues de compatibilité
+-- (v5_surveillances…) dépendent de ces colonnes : le helper les sauvegarde,
+-- les recrée à l'identique autour de la conversion.
 DO $$ BEGIN
-  IF EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_schema = 'public' AND table_name = 'surveillances'
-      AND column_name = 'date_debut' AND data_type = 'date'
-  ) THEN
-    ALTER TABLE surveillances ALTER COLUMN date_debut TYPE timestamptz USING date_debut::timestamptz;
-  END IF;
-  IF EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_schema = 'public' AND table_name = 'surveillances'
-      AND column_name = 'date_fin' AND data_type = 'date'
-  ) THEN
-    ALTER TABLE surveillances ALTER COLUMN date_fin TYPE timestamptz USING date_fin::timestamptz;
-  END IF;
+  PERFORM public.sgda_alter_column_type(
+    'surveillances', 'date_debut', 'date', 'timestamptz', 'date_debut::timestamptz'
+  );
+  PERFORM public.sgda_alter_column_type(
+    'surveillances', 'date_fin', 'date', 'timestamptz', 'date_fin::timestamptz'
+  );
 END $$;
 
 -- 13.A.b RAPPORT_TYPE — contrainte d'intégrité
@@ -2083,10 +2230,10 @@ DO $$ BEGIN
   ALTER TABLE ecarts_redaction ADD COLUMN IF NOT EXISTS updated_by                 uuid;
   ALTER TABLE ecarts_redaction ADD COLUMN IF NOT EXISTS niveau                     varchar(20);
   -- Convertir item_ids de uuid[] vers text[] si nécessaire (les IDs checklist ne sont pas des UUID)
-  PERFORM 1 FROM information_schema.columns WHERE table_name = 'ecarts_redaction' AND column_name = 'item_ids' AND udt_name = '_uuid';
-  IF FOUND THEN
-    ALTER TABLE ecarts_redaction ALTER COLUMN item_ids TYPE text[] USING item_ids::text[];
-  END IF;
+  -- Le helper recrée les vues dépendantes autour de la conversion.
+  PERFORM public.sgda_alter_column_type(
+    'ecarts_redaction', 'item_ids', '_uuid', 'text[]', 'item_ids::text[]'
+  );
 END $$;
 
 -- 13.C PLANNINGS — colonnes manquantes
@@ -2120,20 +2267,12 @@ END $$;
 
 -- 13.C.0 DRIFT DE TYPE — mêmes colonnes que surveillances (voir 13.A.0).
 DO $$ BEGIN
-  IF EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_schema = 'public' AND table_name = 'plannings'
-      AND column_name = 'date_debut' AND data_type = 'date'
-  ) THEN
-    ALTER TABLE plannings ALTER COLUMN date_debut TYPE timestamptz USING date_debut::timestamptz;
-  END IF;
-  IF EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_schema = 'public' AND table_name = 'plannings'
-      AND column_name = 'date_fin' AND data_type = 'date'
-  ) THEN
-    ALTER TABLE plannings ALTER COLUMN date_fin TYPE timestamptz USING date_fin::timestamptz;
-  END IF;
+  PERFORM public.sgda_alter_column_type(
+    'plannings', 'date_debut', 'date', 'timestamptz', 'date_debut::timestamptz'
+  );
+  PERFORM public.sgda_alter_column_type(
+    'plannings', 'date_fin', 'date', 'timestamptz', 'date_fin::timestamptz'
+  );
 END $$;
 
 -- 13.D AERODROMES — colonnes manquantes
@@ -4183,6 +4322,10 @@ CREATE POLICY "checklist_memory_write" ON checklist_memory
 -- ╔══════════════════════════════════════════════════════════╗
 -- ║  PARTIE C — VÉRIFICATIONS POST-EXÉCUTION                 ║
 -- ╚══════════════════════════════════════════════════════════╝
+
+-- Nettoyage : le helper de conversion n'a plus d'utilité après la PARTIE B.
+-- On le supprime pour ne pas laisser de fonction exécutable en RPC.
+DROP FUNCTION IF EXISTS public.sgda_alter_column_type(text, text, text, text, text);
 
 -- ============================================================
 -- SECTION 10 — VÉRIFICATIONS POST-EXÉCUTION

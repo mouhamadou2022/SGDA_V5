@@ -17,12 +17,15 @@ export function EcartCard({
   onDelete,
   onViewDetails,
   readOnly,
+  itemLabels,
 }: {
   ecart: EcartRedaction;
   onEdit: (ecart: EcartRedaction) => void;
   onDelete: (id: string) => void;
   onViewDetails: (ecart: EcartRedaction) => void;
   readOnly: boolean;
+  /** id d'item → numéro lisible (QSC01…) pour ne pas afficher les ids techniques. */
+  itemLabels?: Record<string, string>;
 }) {
 
   const getNiveauBadge = () => {
@@ -50,7 +53,7 @@ export function EcartCard({
       ) : (
         <span className={getNiveauBadge()}>{ecart.niveau}</span>
       )}
-      <span className="text-[10px] text-muted-foreground">{ecart.item_ids.length} item(s)</span>
+      <span className="text-[11px] text-muted-foreground">{ecart.item_ids.length} item(s)</span>
     </>
   );
 
@@ -91,7 +94,17 @@ export function EcartCard({
   return (
     <AccordionSection
       icon={ecartIcon}
-      title={<span className="text-sm font-mono">{ecart.reference}</span>}
+      title={
+        <span className="block w-full min-w-0">
+          <span className="block font-mono text-sm text-foreground">{ecart.reference}</span>
+          <span
+            className="mt-0.5 block max-w-full truncate text-xs font-normal text-muted-foreground"
+            title={ecart.libelle}
+          >
+            {ecart.libelle}
+          </span>
+        </span>
+      }
       badges={ecartBadges}
       actions={ecartActions}
       className="mb-2"
@@ -145,7 +158,9 @@ export function EcartCard({
               <p className="text-xs text-muted-foreground">Questions associées</p>
               <div className="flex flex-wrap gap-1 mt-1">
                 {ecart.item_ids.map((itemId, idx) => (
-                  <span key={idx} className="badge outline text-[10px]">{itemId}</span>
+                  <span key={idx} className="badge outline text-[11px]" title={itemId}>
+                    {itemLabels?.[itemId] || itemId}
+                  </span>
                 ))}
               </div>
             </div>

@@ -332,7 +332,7 @@ export default function EcartsPage() {
       {/* Contenu */}
       <div className="container mx-auto px-6 py-5 space-y-5">
         {/* Cartes d'info surveillance */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-start">
           {/* Info Aérodrome */}
           <div className="card border-l-4 border-l-primary">
             <div className="card-content p-3">
