@@ -213,6 +213,13 @@ export default function SurveillanceDetailPage() {
   };
 
   const handleChecklistAction = () => {
+    // Maintien / audit complet : ouvrir directement le module mixte
+    // (standard + suivi des écarts + PAC), sans passer par le choix SGS qui
+    // mènerait à la checklist standard seule.
+    if (surveillance?.type === 'maintien' || surveillance?.type === 'audit_complet') {
+      navigateToChecklist('mixte');
+      return;
+    }
     if (hasSGS && !isSgsOnly) {
       // Portée mixte : si une seule partie (standard ou SGS) reste à signer,
       // on redirige directement vers elle au lieu d'ouvrir le module de choix.
@@ -233,8 +240,6 @@ export default function SurveillanceDetailPage() {
       navigateToChecklist('suivi');
     } else if (surveillance?.type === 'mise_oeuvre_pac') {
       navigateToChecklist('pac');
-    } else if (surveillance?.type === 'maintien') {
-      navigateToChecklist('mixte');
     } else {
       navigateToChecklist('standard');
     }

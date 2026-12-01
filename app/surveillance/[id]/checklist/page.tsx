@@ -168,7 +168,7 @@ export default function ChecklistPage() {
   const masterChecklists = useAppStore(s => s.masterChecklists)
   const plannings = useAppStore(s => s.plannings)
 
-  const { decision, determineChecklistType } = useDecisionChecklist();
+  const { determineChecklistType } = useDecisionChecklist();
 
   const [isOffline, setIsOffline] = useState(false);
   const [profileDerivedType, setProfileDerivedType] = useState<'standard' | 'suivi' | 'pac' | 'mixte' | null>(null);
@@ -451,6 +451,33 @@ export default function ChecklistPage() {
 
     // Cas Standard explicite (?type=standard) avec détection portée SGS mixte
     if (typeParam === 'standard') {
+      // Maintien / audit complet : la checklist standard fait partie du module
+      // mixte (standard + suivi des écarts + PAC). Un accès direct ?type=standard
+      // (stepper, retour depuis la signature SGS…) ne doit pas masquer les
+      // onglets « Suivi des écarts » et « Mise en œuvre PAC ».
+      const isMaintienMission = surveillance?.type === 'maintien' || (surveillance?.type as string) === 'audit_complet';
+      if (isMaintienMission) {
+        return {
+          component: (
+            <ChecklistMixte
+              surveillanceId={surveillanceId}
+              aerodromeId={surveillance?.aerodrome_id || ''}
+              initialTab="standard"
+              readOnly={checklistReadOnly}
+              modeSaisie={modeSaisie}
+              onSave={handleSaveChecklist}
+              onSaveSuivi={handleSaveSuivi}
+              onSavePAC={handleSavePAC}
+              onComplete={() => {
+                router.push(`/surveillance/${surveillanceId}`);
+              }}
+              userRole={user?.role || 'inspector'}
+            />
+          ),
+          title: 'Checklist mixte',
+          icon: LayoutGrid,
+        };
+      }
       const portee = surveillance?.portee || [];
       const isMixedWithSGS = portee.includes('SGS') && !(portee.length === 1 && portee[0] === 'SGS');
       return {
@@ -598,6 +625,32 @@ component: (
       };
     }
 
+    // Maintien / audit complet : même sans décision de profil calculée, le
+    // module mixte reste la seule porte d'entrée vers le suivi des écarts et
+    // la mise en œuvre PAC. Ne jamais retomber sur la checklist standard seule.
+    if (surveillance?.type === 'maintien' || (surveillance?.type as string) === 'audit_complet') {
+      return {
+        component: (
+          <ChecklistMixte
+            surveillanceId={surveillanceId}
+            aerodromeId={surveillance?.aerodrome_id || ''}
+            initialTab="standard"
+            readOnly={checklistReadOnly}
+            modeSaisie={modeSaisie}
+            onSave={handleSaveChecklist}
+            onSaveSuivi={handleSaveSuivi}
+            onSavePAC={handleSavePAC}
+            onComplete={() => {
+              router.push(`/surveillance/${surveillanceId}`);
+            }}
+            userRole={user?.role || 'inspector'}
+          />
+        ),
+        title: 'Checklist mixte',
+        icon: LayoutGrid,
+      };
+    }
+
     // Détection portée SGS-only → évaluation PAOE plein écran
     const portee = surveillance?.portee || [];
     const isSgsOnly = portee.length === 1 && portee[0] === 'SGS';
@@ -721,7 +774,10 @@ component: (
     // sinon on déclenche le calcul
     const run = async () => {
       try {
-        const d = decision?.typesChecklist?.length ? decision : await determineChecklistType(profil, ecartsActifs, typePlanning);
+        // Toujours recalculer pour CETTE surveillance : `decisionChecklist` est
+        // un état global qui peut provenir d'une autre surveillance (ou d'un
+        // autre type de mission) et masquerait alors les onglets suivi/PAC.
+        const d = await determineChecklistType(profil, ecartsActifs, typePlanning);
         if (!d?.typesChecklist?.length) return;
 
         const mapped = deriveUiFromDecisionChecklist(d.typesChecklist);
@@ -733,7 +789,7 @@ component: (
     };
 
     run();
-  }, [surveillance, aerodrome, typeParam, profilsRisque, ecarts, determineChecklistType, decision]);
+  }, [surveillance, aerodrome, typeParam, profilsRisque, ecarts, determineChecklistType]);
 
   // ── Stats temps réel depuis checklistItems — AVANT le guard ──
   // (les hooks doivent toujours être appelés dans le même ordre)

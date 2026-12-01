@@ -527,6 +527,14 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
     const isSgsOnly = portee.length === 1 && portee[0] === 'SGS';
     switch (prochaine.type) {
       case 'checklist': {
+        // Maintien / audit complet : le module mixte contient standard + suivi
+        // des écarts + PAC. Passer par la page détail (choix SGS) ferait perdre
+        // les onglets écarts/PAC.
+        const isMaintienMission = surveillance.type === 'maintien' || (surveillance.type as string) === 'audit_complet';
+        if (isMaintienMission) {
+          router.push(`/surveillance/${surveillance.id}/checklist?type=mixte`);
+          return;
+        }
         // Portée SGS mixte → la page détail propose le choix Standard/SGS
         if (hasSGS && !isSgsOnly) {
           router.push(`/surveillance/${surveillance.id}`);
