@@ -190,20 +190,8 @@ export function useLancerSurveillance(deps: DepsLancement) {
         updated_at: new Date().toISOString(),
       });
 
-      // Transférer la checklist préparée depuis le planning vers la surveillance
-      if (planning.checklist_hierarchy && planning.checklist_hierarchy.length > 0) {
-        setChecklistHierarchy(surveillance.id, planning.checklist_hierarchy);
-        updateSurveillance(surveillance.id, { checklist_hierarchy: planning.checklist_hierarchy });
-        console.debug('[Planning] Checklist préparée transférée depuis le planning:', planning.id);
-      }
-      // Transférer l'évaluation SGS PAOE préparée si présente
-      if (planning.sgs_evaluation_prepa) {
-        updateSurveillance(surveillance.id, { sgs_evaluation_prepa: planning.sgs_evaluation_prepa });
-        console.debug('[Planning] Évaluation SGS préparée transférée:', planning.id);
-      }
-
       // ── Maintien : la checklist n'est pas une inspection complète ──
-      // Elle est construite ICI (au lancement), pas à l'ouverture de l'écran :
+      // Construite ICI (au lancement), pas à l'ouverture de l'écran :
       // revérification des items SA de la dernière inspection de l'aérodrome,
       // sur la portée + les domaines dégradés. Le SGS relève du PAOE.
       // Avant la conversion des délégations, pour que items_ids corresponde.
@@ -242,6 +230,20 @@ export function useLancerSurveillance(deps: DepsLancement) {
             canal: 'in_app',
           });
         }
+      }
+
+      // Transférer la checklist préparée depuis le planning vers la surveillance.
+      // Sur un maintien avec historique, elle est remplacée par la revérification
+      // ciblée (déjà enregistrée ci-dessus) — pas de double écriture concurrente.
+      if (!hierarchyMaintien && planning.checklist_hierarchy && planning.checklist_hierarchy.length > 0) {
+        setChecklistHierarchy(surveillance.id, planning.checklist_hierarchy);
+        updateSurveillance(surveillance.id, { checklist_hierarchy: planning.checklist_hierarchy });
+        console.debug('[Planning] Checklist préparée transférée depuis le planning:', planning.id);
+      }
+      // Transférer l'évaluation SGS PAOE préparée si présente
+      if (planning.sgs_evaluation_prepa) {
+        updateSurveillance(surveillance.id, { sgs_evaluation_prepa: planning.sgs_evaluation_prepa });
+        console.debug('[Planning] Évaluation SGS préparée transférée:', planning.id);
       }
 
       // La checklist doit exister AVANT de convertir les délégations : items_ids
