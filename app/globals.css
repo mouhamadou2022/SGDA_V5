@@ -517,8 +517,12 @@ body[data-role="guest"] .timer-bar {
 /* ── 12. BREADCRUMB PREMIUM ───────────────────────────────── */
 .breadcrumb {
   background: rgba(255, 255, 255, 0.8);
+  /* Déclarer uniquement la propriété standard : Lightning CSS (Turbopack)
+     ajoute lui-même le préfixe -webkit-. Quand on écrivait les deux, le build
+     ne conservait QUE -webkit-backdrop-filter, ignoré par Chromium récent :
+     le fil d'Ariane devenait translucide sans flou et laissait apparaître le
+     contenu au scroll. */
   backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   border-bottom: 1px solid hsl(var(--border));
   padding: var(--spacing-md) var(--spacing-xl);
   font-size: var(--font-size-sm);
@@ -1017,8 +1021,8 @@ body[data-role="guest"] .timer-bar {
 
 .card-glass {
   background: rgba(255, 255, 255, 0.8);
+  /* Cf. .breadcrumb : garder seulement la propriété standard. */
   backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.3);
 }
 
@@ -2298,8 +2302,8 @@ input:checked + .form-toggle-slider:before {
 /* ── 34. DETAIL HEADER ────────────────────────────────────── */
 .detail-header {
   background: rgba(255, 255, 255, 0.95);
+  /* Cf. .breadcrumb : garder seulement la propriété standard. */
   backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   border-radius: var(--border-radius-2xl);
   padding: var(--spacing-lg) var(--spacing-xl);
   border: 1px solid hsl(var(--border));
