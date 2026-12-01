@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { kitDocAgent } from '@/lib/ia/agents/kitDocAgent';
 import { filtresTemplatesParType } from '@/lib/planning-lancement';
+import { construireChecklistMaintienAuLancement } from '@/lib/surveillance/maintienChecklist';
 import { inferTypeEntite } from '@/lib/types/helistation';
 import { exporterFicheBriefing } from '@/lib/services/ficheBriefingPDF';
 import type { DomaineChecklist, ChecklistItem, EvaluationSGS, PAOELevel, EvaluationAction } from '@/types/checklist';
@@ -927,6 +928,17 @@ export default function PreparationChecklistPage() {
       if (needsStandard) {
         const key = `preparation-${planningId}-standard`;
         const offline = await dbGet(key);
+        // Maintien : revérification ciblée des items SA de la dernière
+        // inspection — jamais une nouvelle checklist QSC complète.
+        const cibleMaintien = planning.type === 'maintien'
+          ? construireChecklistMaintienAuLancement({
+              surveillances: useAppStore.getState().surveillances,
+              aerodromeId: planning.aerodrome_id,
+              surveillanceId: planningId,
+              portee: planning.portee || [],
+              profil,
+            })
+          : null;
         if (offline?.domaines && estChecklistHelistationValide(offline.domaines as unknown as DomaineChecklist[])) {
           setStandardDomaines(normalizeDomaines(excludeSGSDomaines(offline.domaines, planning.portee || [])));
           setHasChanges(true);
@@ -937,6 +949,10 @@ export default function PreparationChecklistPage() {
           const walk = (d: any) => { cnt += (d.items || []).filter((i: ChecklistItem) => i.prefilled).length; (d.sousDomaines || []).forEach(walk); (d.sousSousDomaines || []).forEach(walk); };
           planning.checklist_hierarchy.forEach(d => walk(d));
           setIaPrefilledCount(prev => prev + cnt);
+        } else if (cibleMaintien && cibleMaintien.hierarchy.length > 0) {
+          // Aucun pré-remplissage : les items revérifiés doivent rester à saisir.
+          setStandardDomaines(normalizeDomaines(excludeSGSDomaines(cibleMaintien.hierarchy as unknown as DomaineChecklist[], planning.portee || [])));
+          setDomainesManquants([]);
         } else {
           // Générer depuis le kit inspecteur (familles centralisées : voir filtresTemplatesParType)
           // Strict puis assemblage par domaine (données réelles uniquement).
@@ -1096,6 +1112,24 @@ export default function PreparationChecklistPage() {
         : planning.type === 'suivi_ecarts' ? 'suivi_ecarts'
         : planning.type === 'mise_oeuvre_pac' ? 'mise_oeuvre_pac'
         : 'periodique';
+      // Maintien : revérification ciblée des items SA, jamais la checklist
+      // QSC complète (même règle que le lancement).
+      if (planning.type === 'maintien') {
+        const cible = construireChecklistMaintienAuLancement({
+          surveillances: useAppStore.getState().surveillances,
+          aerodromeId: planning.aerodrome_id,
+          surveillanceId: planningId,
+          portee: planning.portee || [],
+          profil,
+        });
+        if (cible && cible.hierarchy.length > 0) {
+          if (!annule) {
+            setStandardDomaines(normalizeDomaines(excludeSGSDomaines(cible.hierarchy as unknown as DomaineChecklist[], planning.portee || [])));
+            setDomainesManquants([]);
+          }
+          return;
+        }
+      }
       const resolution = resoudreChecklist(
         planning.portee || [],
         filtresTemplatesParType(planning.type),
@@ -1814,6 +1848,14 @@ export default function PreparationChecklistPage() {
         {activeContent === 'standard' && standardDomaines.length > 0 && filteredDomaines.length === 0 && (
           <div className="mb-3 rounded-xl border border-primary/30 bg-primary/5 p-3">
             <p className="text-sm text-foreground">Tous les domaines sont assignés à d’autres inspecteurs — aucun ne vous est délégué sur cette mission.</p>
+          </div>
+        )}
+        {activeContent === 'standard' && planning?.type === 'maintien' && (
+          <div className="mb-3 rounded-xl border border-role-primary/30 bg-role-primary/5 p-3">
+            <p className="text-sm font-semibold text-foreground">Maintien — revérification ciblée</p>
+            <p className="text-xs text-foreground/80 mt-1">
+              La checklist reprend les items conformes (SA) de la dernière inspection de l’aérodrome, sur la portée et les domaines à risque. Le SGS est évalué séparément (PAOE). Les écarts antérieurs ne sont pas à revérifier : ils sont suivis avec les écarts.
+            </p>
           </div>
         )}
         {activeContent === 'standard' && (

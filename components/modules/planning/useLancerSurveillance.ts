@@ -198,37 +198,60 @@ export function useLancerSurveillance(deps: DepsLancement) {
       const estMaintien = normalizePlanningType(planning.type) === 'maintien';
       let hierarchyMaintien: DomaineChecklist[] | undefined;
       if (estMaintien) {
-        const precedente = trouverInspectionPrecedente(
-          useAppStore.getState().surveillances,
-          planning.aerodrome_id,
-          surveillance.id,
-        );
-        const resultat = construireChecklistMaintienAuLancement({
-          surveillances: useAppStore.getState().surveillances,
-          aerodromeId: planning.aerodrome_id,
-          surveillanceId: surveillance.id,
-          portee: porteeComplete,
-          profil: profilsRisque?.[planning.aerodrome_id] || null,
-        });
-        if (precedente && resultat) {
-          const hierarchyCible = resultat.hierarchy as unknown as DomaineChecklist[];
-          hierarchyMaintien = hierarchyCible;
-          setChecklistHierarchy(surveillance.id, hierarchyCible);
-          updateSurveillance(surveillance.id, { checklist_hierarchy: hierarchyCible });
+        const preparee = planning.checklist_hierarchy;
+        if (preparee && preparee.length > 0) {
+          // Checklist préparée en amont : la page Préparation construit déjà
+          // la revérification ciblée. On ne réécrit pas le travail de
+          // l'inspecteur — le transfert standard ci-dessous s'en charge.
+          let nb = 0;
+          const compter = (items?: Array<unknown>) => { nb += (items || []).length; };
+          (preparee as unknown as DomaineChecklist[]).forEach(d => {
+            if ((d.nom || '') === 'Hors périmètre') return;
+            compter(d.items);
+            (d.sousDomaines || []).forEach(sd => {
+              compter(sd.items);
+              (sd.sousSousDomaines || []).forEach(ssd => compter(ssd.items));
+            });
+          });
           addNotification({
             user_id: user?.id || '', type: 'info',
-            title: 'Checklist de maintien préparée',
-            message: `${resultat.nbItems} item(s) conformes (SA) de l'inspection du ${precedente.date_debut ? new Date(precedente.date_debut).toLocaleDateString('fr-FR') : '—'} à revérifier`
-              + `${resultat.pointsAttention.length > 0 ? ` — ${resultat.pointsAttention.length} point(s) d'attention (écarts antérieurs)` : ''}.`,
+            title: 'Checklist de maintien reprise',
+            message: `La checklist préparée (${nb} item${nb > 1 ? 's' : ''} de revérification ciblée) est conservée telle quelle.`,
             canal: 'in_app',
           });
         } else {
-          addNotification({
-            user_id: user?.id || '', type: 'warning',
-            title: 'Aucune inspection antérieure',
-            message: 'Aucun historique conforme exploitable pour cet aérodrome : la checklist complète a été chargée pour ce maintien.',
-            canal: 'in_app',
+          const precedente = trouverInspectionPrecedente(
+            useAppStore.getState().surveillances,
+            planning.aerodrome_id,
+            surveillance.id,
+          );
+          const resultat = construireChecklistMaintienAuLancement({
+            surveillances: useAppStore.getState().surveillances,
+            aerodromeId: planning.aerodrome_id,
+            surveillanceId: surveillance.id,
+            portee: porteeComplete,
+            profil: profilsRisque?.[planning.aerodrome_id] || null,
           });
+          if (precedente && resultat) {
+            const hierarchyCible = resultat.hierarchy as unknown as DomaineChecklist[];
+            hierarchyMaintien = hierarchyCible;
+            setChecklistHierarchy(surveillance.id, hierarchyCible);
+            updateSurveillance(surveillance.id, { checklist_hierarchy: hierarchyCible });
+            addNotification({
+              user_id: user?.id || '', type: 'info',
+              title: 'Checklist de maintien préparée',
+              message: `${resultat.nbItems} item(s) conformes (SA) de l'inspection du ${precedente.date_debut ? new Date(precedente.date_debut).toLocaleDateString('fr-FR') : '—'} à revérifier`
+                + `${resultat.pointsAttention.length > 0 ? ` — ${resultat.pointsAttention.length} point(s) d'attention (écarts antérieurs)` : ''}.`,
+              canal: 'in_app',
+            });
+          } else {
+            addNotification({
+              user_id: user?.id || '', type: 'warning',
+              title: 'Aucune inspection antérieure',
+              message: 'Aucun historique conforme exploitable pour cet aérodrome : la checklist complète a été chargée pour ce maintien.',
+              canal: 'in_app',
+            });
+          }
         }
       }
 
