@@ -1,6 +1,9 @@
 -- ============================================================
 -- SGDA V5 — Schéma & politiques RLS (fichier unique, source de vérité DB)
 -- Généré le 2026-05-17 | Réorganisé le 2026-10-23
+-- Consolidé le 2026-12-02 : réparation ciblée 2026-12-01 intégrée ici
+-- (conversions de type date→timestamptz / int2→integer / uuid[]→text[],
+--  colonnes et contrainte statut de `delegations`). Aucun script séparé.
 --
 -- USAGE
 --   1. Base existante (prod) : exécuter tel quel, dans l’ordre.
@@ -1467,14 +1470,32 @@ ALTER TABLE delegations ADD COLUMN IF NOT EXISTS ecarts_signature_url  TEXT;
 ALTER TABLE delegations ADD COLUMN IF NOT EXISTS ecarts_signes_le      TIMESTAMPTZ;
 ALTER TABLE delegations ADD COLUMN IF NOT EXISTS transmis_le           TIMESTAMPTZ;
 
--- Normaliser les anciennes valeurs avant de resserrer la contrainte.
+-- Aligner la contrainte statut AVANT de normaliser les valeurs : sur les
+-- bases anciennes la contrainte n'autorisait pas 'assigne', donc l'UPDATE
+-- ci-dessous échouait et bloquait tout le script. On supprime donc toute
+-- contrainte CHECK portant sur `statut`, on normalise, puis on recrée.
+DO $$
+DECLARE
+  c record;
+BEGIN
+  FOR c IN
+    SELECT conname
+      FROM pg_constraint
+     WHERE conrelid = 'public.delegations'::regclass
+       AND contype  = 'c'
+       AND pg_get_constraintdef(oid) ILIKE '%statut%'
+  LOOP
+    EXECUTE format('ALTER TABLE public.delegations DROP CONSTRAINT %I', c.conname);
+  END LOOP;
+END $$;
+
+-- Normaliser les anciennes valeurs (plus aucune contrainte ne bloque).
 UPDATE delegations SET statut = 'assigne'
  WHERE statut IS NULL OR statut NOT IN (
    'assigne','checklist_en_cours','checklist_signee',
    'ecarts_en_cours','ecarts_signes','transmis_chef',
    'en_cours','termine','bloque'
  );
-ALTER TABLE delegations DROP CONSTRAINT IF EXISTS delegations_statut_check;
 ALTER TABLE delegations ADD CONSTRAINT delegations_statut_check CHECK (statut IN (
   'assigne','checklist_en_cours','checklist_signee',
   'ecarts_en_cours','ecarts_signes','transmis_chef',
