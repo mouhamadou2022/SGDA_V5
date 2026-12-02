@@ -163,6 +163,7 @@ export async function GET(request: Request) {
         const evenementsPourPred = (evenements || []).map((e: any) => ({
           gravite: e.gravite || 'moyen',
           date: e.date || e.created_at,
+          statut: e.statut,
         }))
 
         // 3. Calcul via le moteur partagé (identique au store, enquêtes

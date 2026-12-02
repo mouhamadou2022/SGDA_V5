@@ -126,6 +126,7 @@ export function computeProfilScore(input: ComputeProfilScoreInput): ComputeProfi
     calculateC5(evenements.map((e: any) => ({
       gravite: (e.gravite ?? 'moyen') as string,
       date: e.date || e.created_at,
+      statut: e.statut as string | undefined,
     }))),
     50
   )

@@ -401,11 +401,35 @@ const GRAVITE_C5_WEIGHTS: Record<string, number> = {
   accident: 40, incident_grave: 20, incident: 10, panne: 5,
 }
 
-export function calculateC5(evenements: Array<{ gravite: string; date?: string }>): number {
-  if (evenements.length === 0) return 100;
+/**
+ * Statuts d'événement exclus du critère C5 : une déclaration refusée après
+ * instruction n'est pas un événement avéré, elle ne doit donc pas pénaliser le
+ * profil. Tous les autres statuts comptent, y compris les événements encore en
+ * cours d'instruction (principe de précaution : un événement déclaré existe).
+ */
+export const STATUTS_C5_EXCLUS: readonly string[] = ['refuse'];
+
+/**
+ * Plafond C5 en l'absence de tout événement déclaré.
+ * L'absence de déclaration n'est pas une preuve d'absence d'événement
+ * (sous-déclaration) : le critère C5 ne peut donc pas atteindre 100.
+ * 95 reste égal au score d'un événement isolé de gravité faible (100 − 5)
+ * pour que déclarer ne soit jamais pénalisant par rapport à se taire.
+ */
+export const C5_SANS_EVENEMENT = 95;
+
+export function calculateC5(
+  evenements: Array<{ gravite: string; date?: string; statut?: string }>
+): number {
+  // Les déclarations refusées sont écartées avant tout calcul (poids et
+  // ajustement saisonnier), sinon un événement rejeté pénalise le profil.
+  const retenus = evenements.filter(
+    evt => !evt.statut || !STATUTS_C5_EXCLUS.includes(evt.statut.toLowerCase())
+  );
+  if (retenus.length === 0) return C5_SANS_EVENEMENT;
   const now = Date.now();
   let chargeSecurite = 0;
-  evenements.forEach(evt => {
+  retenus.forEach(evt => {
     const poids = GRAVITE_C5_WEIGHTS[evt.gravite.toLowerCase()] || 5;
     // Dégradation temporelle : événements > 12 mois = poids réduit de moitié
     let recencyFactor = 1;
@@ -419,7 +443,7 @@ export function calculateC5(evenements: Array<{ gravite: string; date?: string }
 
   // Ajustement saisonnier : si le mois courant est historiquement à risque, pénalité de 2 pts
   try {
-    const eventsWithMois = (evenements as Array<{ gravite: string; date: string }>)
+    const eventsWithMois = (retenus as Array<{ gravite: string; date: string }>)
       .filter(e => e.date)
       .map(e => ({ mois: new Date(e.date).getMonth(), value: GRAVITE_C5_WEIGHTS[e.gravite.toLowerCase()] || 5 }))
     if (eventsWithMois.length >= 6) {

@@ -44,7 +44,7 @@ export async function GET(request: Request) {
       const ecartsAll = (ecarts || [])
       const ecartsList = ecartsAll.filter((e: any) => e.statut !== 'cloture')
       const surveillancesList = (surveillances || []).filter((s: any) => s.score_global != null && s.statut === 'checklist_signee')
-      const evenementsList = (evenements || []).map((e: any) => ({ gravite: e.gravite || 'moyen', date: e.date || e.created_at }))
+      const evenementsList = (evenements || []).map((e: any) => ({ gravite: e.gravite || 'moyen', date: e.date || e.created_at, statut: e.statut }))
       const sgsNonApplicable = aerodrome.statut_sgs === 'non_applicable'
       const c2 = calculateC2FromEcarts(ecartsAll) // C2 exige les écarts clôturés → passer TOUS les écarts
       const c3 = surveillancesList.length > 0 ? calculateC3(surveillancesList.map((s: any) => ({ score: s.score_global, date: s.date_debut }))) : 70
