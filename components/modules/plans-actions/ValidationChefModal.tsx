@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { useOptimizedStore } from '@/lib/performance/globalOptimizer'
 import { useAppStore } from '@/lib/store'
 import { CheckCircle2, XCircle, AlertTriangle, X, Calendar, Clock, ArrowLeftRight, ShieldCheck, PenLine } from 'lucide-react'
-import { getRiskLevelBgColor, getCellColor } from '@/lib/risque'
+import { classeFondRisque, getCellColor } from '@/lib/risque'
 
 interface ValidationChefModalProps {
   isOpen: boolean
@@ -166,7 +166,7 @@ export function ValidationChefModal({ isOpen, onClose, ecartId }: ValidationChef
               </div>
               <div>
                 <p className="text-[10px] text-muted-foreground uppercase">Niveau risque</p>
-                <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${getRiskLevelBgColor(ecart.niveau_risque)}`}>
+                <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${classeFondRisque(ecart.niveau_risque)}`}>
                   {ecart.niveau_risque === 'eleve' ? 'Élevé' : ecart.niveau_risque.charAt(0).toUpperCase() + ecart.niveau_risque.slice(1)}
                 </span>
               </div>
@@ -241,7 +241,7 @@ export function ValidationChefModal({ isOpen, onClose, ecartId }: ValidationChef
               {evaluation.risque_residuel_cible_niveau && (
                 <div className="flex items-center gap-2 p-2 rounded bg-muted/20 border border-border text-xs">
                   <span className="text-muted-foreground">Risque résiduel cible:</span>
-                  <span className={`inline-flex items-center px-1.5 py-0.5 rounded font-bold ${getRiskLevelBgColor(evaluation.risque_residuel_cible_niveau)}`}>
+                  <span className={`inline-flex items-center px-1.5 py-0.5 rounded font-bold ${classeFondRisque(evaluation.risque_residuel_cible_niveau)}`}>
                     {evaluation.risque_residuel_cible_niveau === 'eleve' ? 'Élevé' : evaluation.risque_residuel_cible_niveau.charAt(0).toUpperCase() + evaluation.risque_residuel_cible_niveau.slice(1)}
                   </span>
                   {evaluation.risque_residuel_cible_cellule && (

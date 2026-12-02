@@ -5,6 +5,7 @@
 import type { Ecart, EvenementSecurite, Surveillance, ProfilRisque } from '@/lib/store'
 import type { BowTieModele, Barriere, NiveauRisque } from './types'
 import { getOACIRiskLevel } from './oaciReference'
+import { COULEURS_RISQUE } from './couleurs'
 
 // OACI Matrix references
 type OACIProb = 1 | 2 | 3 | 4 | 5
@@ -245,7 +246,10 @@ function getCellNiveau(p: number, g: string): 'critique' | 'eleve' | 'moyen' | '
 }
 
 const CELL_COLORS: Record<string, string> = {
-  critique: '#dc2626', eleve: '#ea580c', moyen: '#eab308', faible: '#16a34a',
+  critique: COULEURS_RISQUE.critique.hex,
+  eleve: COULEURS_RISQUE.eleve.hex,
+  moyen: COULEURS_RISQUE.moyen.hex,
+  faible: COULEURS_RISQUE.faible.hex,
 }
 
 /**

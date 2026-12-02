@@ -13,6 +13,7 @@ import { useAppStore } from '@/lib/store';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { getDomaineLabel } from '@/lib/domaines';
 import { ModuleHeader } from '@/components/layout/ModuleHeader';
+import { classePastilleRisque } from '@/lib/risque';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
 
@@ -78,16 +79,6 @@ export default function FocalOperatorDashboardModule({ user: userProp, userRole:
       .filter(s => s.aerodrome_id === aerodrome.id && s.statut === 'planifiee' && new Date(s.date_debut) > new Date())
       .sort((a, b) => new Date(a.date_debut).getTime() - new Date(b.date_debut).getTime())[0] ?? null;
   }, [aerodrome, surveillances]);
-
-  const getRiskBadgeClass = (niveau?: string) => {
-    switch(niveau) {
-      case 'faible': return 'risk-badge faible';
-      case 'moyen': return 'risk-badge moyen';
-      case 'eleve': return 'risk-badge eleve';
-      case 'critique': return 'risk-badge critique';
-      default: return 'badge neutral';
-    }
-  };
 
   const getScoreColorClass = (score?: number) => {
     if (!score) return 'text-muted';
@@ -329,7 +320,7 @@ export default function FocalOperatorDashboardModule({ user: userProp, userRole:
             {/* Niveau */}
             <div className="flex items-center justify-between">
               <span className="text-muted text-small">Niveau</span>
-              <span className={getRiskBadgeClass(profil?.niveau)}>
+              <span className={classePastilleRisque(profil?.niveau)}>
                 {profil?.niveau ? profil.niveau.charAt(0).toUpperCase() + profil.niveau.slice(1) : 'Non défini'}
               </span>
             </div>

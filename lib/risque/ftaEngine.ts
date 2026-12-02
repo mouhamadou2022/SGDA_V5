@@ -10,6 +10,8 @@ export type PorteFTA = 'ET' | 'OU'
 export type TypeNoeudFTA = 'sommet' | 'intermediaire' | 'cause'
 export type FacteurFTA = 'humain' | 'technique' | 'environnemental' | 'organisationnel'
 
+import { COULEURS_RISQUE } from './couleurs'
+
 export interface NoeudFTA {
   id: string
   parentId?: string
@@ -391,8 +393,8 @@ export const FACTEUR_LABELS: Record<FacteurFTA, string> = {
 }
 
 export const PROBA_ARBRE_COULEURS: Record<'critique' | 'eleve' | 'moyen' | 'faible', string> = {
-  critique: '#dc2626',
-  eleve: '#ea580c',
-  moyen: '#eab308',
-  faible: '#16a34a',
+  critique: COULEURS_RISQUE.critique.hex,
+  eleve: COULEURS_RISQUE.eleve.hex,
+  moyen: COULEURS_RISQUE.moyen.hex,
+  faible: COULEURS_RISQUE.faible.hex,
 }

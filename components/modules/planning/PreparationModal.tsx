@@ -13,7 +13,7 @@ import { exporterFicheBriefing } from '@/lib/services/ficheBriefingPDF'
 
 import { Card } from '@/components/ui/card'
 import { DOMAINES_SURVEILLANCE, getDomaineLabel, SPECIALITES_INSPECTEUR } from '@/lib/domaines'
-import { getRiskLevelBgVariant, getRiskLevelClass } from '@/lib/risque'
+import { classeBgRisque, classeBadgeRisque } from '@/lib/risque'
 import { useDecisionEngine } from '@/hooks/useDecisionEngine'
 import AerorisqAnalyse from '@/components/ia/AerorisqAnalyse'
 import SimulationSurveillancePrepa from './SimulationSurveillancePrepa'
@@ -536,11 +536,11 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                             {ecartsActifs.map(ec => (
                               <div key={ec.id} className="flex items-center justify-between text-xs gap-2 p-1 rounded hover:bg-white/30">
                                 <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                                  <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${getRiskLevelBgVariant(ec.niveau_risque)}`} />
+                                  <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${classeBgRisque(ec.niveau_risque)}`} />
                                   <span className="truncate">{ec.ref_reglementaire || 'Ecart'}</span>
                                 </div>
                                 <div className="flex items-center gap-1 flex-shrink-0">
-                                  <span className={`badge text-[8px] ${getRiskLevelClass(ec.niveau_risque)}`}>{ec.niveau_risque}</span>
+                                  <span className={`badge text-[8px] ${classeBadgeRisque(ec.niveau_risque)}`}>{ec.niveau_risque}</span>
                                   {ec.pac && <span className="badge text-[8px] success">PAC</span>}
                                 </div>
                               </div>
@@ -659,7 +659,7 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                               <div className="space-y-0.5">
                                 {ecartsSurv.slice(0, 3).map(ec => (
                                   <div key={ec.id} className="flex items-center gap-1.5 text-xs">
-                                    <span className={`w-1.5 h-1.5 rounded-full ${getRiskLevelBgVariant(ec.niveau_risque)}`} />
+                                    <span className={`w-1.5 h-1.5 rounded-full ${classeBgRisque(ec.niveau_risque)}`} />
                                     <span className="truncate">{ec.libelle}</span>
                                   </div>
                                 ))}
@@ -719,11 +719,11 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                               {ecartsActifs.map(ec => (
                                 <div key={ec.id} className="flex items-center justify-between text-sm gap-2 p-1.5 rounded hover:bg-gray-50">
                                   <div className="flex items-center gap-2 min-w-0 flex-1">
-                                    <span className={`w-2 h-2 rounded-full flex-shrink-0 ${getRiskLevelBgVariant(ec.niveau_risque)}`} />
+                                    <span className={`w-2 h-2 rounded-full flex-shrink-0 ${classeBgRisque(ec.niveau_risque)}`} />
                                     <span className="truncate">{ec.ref_reglementaire || ec.reference} — {ec.libelle || 'Écart'}</span>
                                   </div>
                                   <div className="flex items-center gap-1.5 flex-shrink-0">
-                                    <span className={`badge text-[10px] ${getRiskLevelClass(ec.niveau_risque)}`}>{ec.niveau_risque}</span>
+                                    <span className={`badge text-[10px] ${classeBadgeRisque(ec.niveau_risque)}`}>{ec.niveau_risque}</span>
                                     <span className={`badge text-[10px] ${
                                       ec.statut === 'en_retard' ? 'danger' :
                                       ec.statut === 'pac_attendu' ? 'warning' : 'outline'

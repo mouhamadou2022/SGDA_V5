@@ -36,7 +36,7 @@ import { mergeArrayById } from '@/lib/persistence/iaStorage';
 import { libelleMemory } from '@/lib/ia/libelleMemory';
 import { assistantAgent } from '@/lib/ia/agents/assistantAgent';
 import { recordRiskIndexFeedback, getRiskLevelFromCellIdx } from '@/lib/riskIndex';
-import { getRiskLevelFromCell, getCellColor, getRiskLevelVariant } from '@/lib/risque';
+import { getRiskLevelFromCell, getCellColor, classeBadgeRisque } from '@/lib/risque';
 import { classifyEcartTexte, suggestGraviteFromTexte } from '@/lib/risque/ecartClassifier';
 import { generateEcartReference, computeNextEcartCounter, getTypeAbbr } from '@/lib/surveillanceUtils';
 import { ressemblance, veillerRedactionEcart } from '@/lib/ia/watchdogEvaluation';
@@ -1754,7 +1754,7 @@ useState<Record<string, string>>({});
                         {selectedEcartDetails.cellule_risque_oaci}
                       </span>
                     )}
-                    <span className={`badge ${getRiskLevelVariant(selectedEcartDetails.niveau)}`}>
+                    <span className={`${classeBadgeRisque(selectedEcartDetails.niveau)}`}>
                       {selectedEcartDetails.niveau}
                     </span>
                   </div>

@@ -16,6 +16,11 @@ import {
   sgsScoreVersNiveau,
   normaliserScoreSgs,
 } from '@/lib/utils'
+import {
+  normaliserNiveauRisque,
+  libelleNiveauRisque,
+  classePastilleRisque,
+} from '@/lib/risque'
 
 // ── Statut ────────────────────────────────────────────────────────────────
 // Labels fidèles aux valeurs DB ('actif' → 'Actif').
@@ -68,44 +73,16 @@ export function AerodromeTypeEntiteBadge({ typeEntite }: { typeEntite?: string }
 }
 
 // ── Niveau de risque (profil) ─────────────────────────────────────────────
-// Le fallback est sûr : l'ancienne version accédait à variants['modere']
-// (inexistant) puis déréférençait undefined → crash pour tout niveau
-// inattendu dès qu'un score était fourni.
-
-export function getRiskBadgeClass(niveau: string): string {
-  switch (niveau) {
-    case 'faible':   return 'risk-badge faible'
-    case 'moyen':    return 'risk-badge moyen'
-    case 'eleve':    return 'risk-badge eleve'
-    case 'critique': return 'risk-badge critique'
-    default:         return 'badge neutral'
-  }
-}
-
-export function getRiskProgressClass(niveau: string): string {
-  switch (niveau) {
-    case 'faible':   return 'progress-faible'
-    case 'moyen':    return 'progress-moyen'
-    case 'eleve':    return 'progress-eleve'
-    case 'critique': return 'progress-critique'
-    default:         return ''
-  }
-}
-
-const RISQUE_VARIANTS: Record<string, { cls: string; Icon: React.ComponentType<{ className?: string }> }> = {
-  faible:   { cls: 'risk-badge faible',   Icon: CheckCircle },
-  moyen:    { cls: 'risk-badge moyen',    Icon: Minus },
-  eleve:    { cls: 'risk-badge eleve',    Icon: AlertTriangle },
-  critique: { cls: 'risk-badge critique', Icon: AlertTriangle },
-}
+// Couleurs et libellés : lib/risque/couleurs.ts (source unique). Ici, seule
+// l'icône dépend du niveau.
 
 export function NiveauRisqueBadge({ niveau, score }: { niveau?: string; score?: number }) {
   if (!niveau || score == null) return <span className="badge neutral">N/A</span>
-  const variant = RISQUE_VARIANTS[niveau] || { cls: 'badge neutral', Icon: Minus }
-  const Icon = variant.Icon
+  const n = normaliserNiveauRisque(niveau)
+  const Icon = n === 'critique' || n === 'eleve' ? AlertTriangle : n === 'moyen' ? Minus : CheckCircle
   return (
-    <span className={`${variant.cls} inline-flex items-center gap-1`}>
-      <Icon className="h-3 w-3" />{niveau.charAt(0).toUpperCase() + niveau.slice(1)} ({score}%)
+    <span className={`${classePastilleRisque(niveau)} inline-flex items-center gap-1`}>
+      <Icon className="h-3 w-3" />{libelleNiveauRisque(niveau)} ({score}%)
     </span>
   )
 }

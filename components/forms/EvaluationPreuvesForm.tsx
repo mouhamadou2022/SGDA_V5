@@ -11,7 +11,7 @@ import { learningEnginePAC } from '@/lib/learningEnginePAC';
 import { ecartAgent } from '@/lib/ia/agents/ecartAgent';
 import { veillerEvaluationPreuves } from '@/lib/ia/watchdogEvaluation';
 import { useEcartQuestionRefs } from '@/lib/useEcartQuestionRefs';
-import { getCellColor, getRiskLevelBgColor } from '@/lib/risque';
+import { getCellColor, classeFondRisque } from '@/lib/risque';
 import { evaluatePreuves, type OACICell } from '@/lib/risque/bowTieEngine';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
@@ -406,7 +406,7 @@ export function EvaluationPreuvesForm({
             </div>
             <div>
               <p className="text-[10px] text-muted-foreground uppercase">Niveau risque</p>
-              <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${getRiskLevelBgColor(ecart.niveau_risque || '')}`}>
+              <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${classeFondRisque(ecart.niveau_risque || '')}`}>
                 {ecart.niveau_risque === 'eleve' ? 'Élevé' : ecart.niveau_risque?.charAt(0).toUpperCase() + ecart.niveau_risque?.slice(1)}
               </span>
             </div>
@@ -833,7 +833,7 @@ export function EvaluationPreuvesForm({
             <span className="text-[10px] text-muted-foreground uppercase font-semibold">Risque résiduel après évaluation des preuves</span>
             <div className="flex items-center gap-2">
               <span className="text-[10px] text-muted-foreground">Initial :</span>
-              <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold ${getRiskLevelBgColor(ecartNiveau)}`}>
+              <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold ${classeFondRisque(ecartNiveau)}`}>
                 {ecartNiveau === 'eleve' ? 'Élevé' : ecartNiveau.charAt(0).toUpperCase() + ecartNiveau.slice(1)}
               </span>
               {ecartCellule && /^[1-5][A-E]$/.test(ecartCellule) && (
@@ -842,10 +842,10 @@ export function EvaluationPreuvesForm({
                 </span>
               )}
               <span className="text-[10px] text-muted-foreground">→ Cible :</span>
-              <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold ${getRiskLevelBgColor(residuelChoisi.niveau)}`}>
+              <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold ${classeFondRisque(residuelChoisi.niveau)}`}>
                 {residuelChoisi.niveau === 'eleve' ? 'Élevé' : residuelChoisi.niveau.charAt(0).toUpperCase() + residuelChoisi.niveau.slice(1)}
               </span>
-              <span className={`inline-flex items-center justify-center rounded font-bold text-[10px] px-1.5 py-0.5 font-mono ${getRiskLevelBgColor(residuelChoisi.niveau)}`}>
+              <span className={`inline-flex items-center justify-center rounded font-bold text-[10px] px-1.5 py-0.5 font-mono ${classeFondRisque(residuelChoisi.niveau)}`}>
                 {residuelChoisi.cellule}
               </span>
             </div>
@@ -877,7 +877,7 @@ export function EvaluationPreuvesForm({
               className="h-7 text-[10px] px-1.5 rounded border border-border bg-background cursor-pointer font-mono">
               {cellulesDispo.map(cell => (
                 <option key={cell} value={cell}
-                  className={getRiskLevelBgColor(residuelChoisi.niveau)}>
+                  className={classeFondRisque(residuelChoisi.niveau)}>
                   {cell}
                 </option>
               ))}

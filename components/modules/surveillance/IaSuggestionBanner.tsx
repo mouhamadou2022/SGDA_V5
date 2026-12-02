@@ -7,7 +7,7 @@ import {
   Loader2, Sparkles, StickyNote, Eye, FolderTree, Scissors, Zap, Minus, Plus,
   RefreshCw, X,
 } from 'lucide-react';
-import { getCellColor, getRiskLevelClass, getRiskLevelFromCell } from '@/lib/risque';
+import { getCellColor, classeBadgeRisque, classeFondRisque, getRiskLevelFromCell } from '@/lib/risque';
 import type { QuestionNSNV } from './EcartsRedactionTypes';
 import { RiskCellSelect } from './RiskCellSelect';
 
@@ -133,7 +133,7 @@ export function IaSuggestionBanner({
                 Probabilité <strong>{suggestion.probabilite}</strong>/5 × Gravité <strong>{suggestion.gravite}</strong>
               </div>
               <div>
-                <span className={`badge ${getRiskLevelClass(suggestion.niveau)} text-xs`}>{suggestion.niveau}</span>
+                <span className={`${classeBadgeRisque(suggestion.niveau)} text-xs`}>{suggestion.niveau}</span>
               </div>
               <div className="text-xs text-muted-foreground">
                 Confiance: <strong>{suggestion.confiance}%</strong>
@@ -364,7 +364,7 @@ export function IaSuggestionBanner({
                   <span className={`inline-flex items-center justify-center rounded font-bold text-sm px-2 py-0.5 font-mono border ${getCellColor(adjCellule)} border-black/10`}>
                     {adjCellule}
                   </span>
-                  <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold uppercase ${getRiskLevelClass(getRiskLevelFromCell(adjCellule)) === 'danger' ? 'bg-red-600 text-white' : getRiskLevelClass(getRiskLevelFromCell(adjCellule)) === 'eleve' ? 'bg-orange-500 text-white' : getRiskLevelClass(getRiskLevelFromCell(adjCellule)) === 'moyen' ? 'bg-yellow-500 text-black' : 'bg-green-500 text-white'}`}>
+                  <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold uppercase ${classeFondRisque(getRiskLevelFromCell(adjCellule))}`}>
                     {getRiskLevelFromCell(adjCellule) === 'moyen' ? 'Moyen' : getRiskLevelFromCell(adjCellule) === 'eleve' ? 'Élevé' : getRiskLevelFromCell(adjCellule) === 'critique' ? 'Critique' : 'Faible'}
                   </span>
                 </div>

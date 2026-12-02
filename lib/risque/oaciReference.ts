@@ -3,6 +3,8 @@
 // Tous les modules (riskEngine.ts, matrix.ts, bowTieEngine.ts) doivent importer depuis ici.
 // 0 dépendance externe.
 
+import { COULEURS_RISQUE } from './couleurs'
+
 export type UrgenceOACI = 'critique' | 'haute' | 'moyenne' | 'basse'
 
 export interface OACIEntry {
@@ -49,10 +51,10 @@ const URGENCE_TO_NIVEAU: Record<string, string> = {
 }
 
 const NIVEAU_COULEURS: Record<string, string> = {
-  critique: '#dc2626',
-  eleve: '#ea580c',
-  moyen: '#eab308',
-  faible: '#16a34a',
+  critique: COULEURS_RISQUE.critique.hex,
+  eleve: COULEURS_RISQUE.eleve.hex,
+  moyen: COULEURS_RISQUE.moyen.hex,
+  faible: COULEURS_RISQUE.faible.hex,
 }
 
 /**

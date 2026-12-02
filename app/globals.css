@@ -41,8 +41,27 @@
   --color-neutral:                #94a3b8;
   --color-info:                   #06b6d4;
   --color-teal:                   #14b8a6;
-  --color-eleve:                  #f97316;
-  --color-moyen:                  #eab308;
+
+  /* ── Niveaux de risque — SOURCE UNIQUE DES COULEURS ──────────
+     Consommées par .risk-badge.*, .progress-*, .badge.eleve/.moyen
+     et par --color-eleve / --color-moyen ci-dessous.
+     Le mapping niveau → classes vit dans lib/risque/couleurs.ts :
+     ne jamais recoder une couleur de niveau ailleurs.
+       faible   vert
+       moyen    jaune (texte foncé, sinon illisible)
+       eleve    orange tiré vers le rouge
+       critique rouge                                              */
+  --risk-faible:                  #10b981;
+  --risk-faible-clair:            #34d399;
+  --risk-moyen:                   #eab308;
+  --risk-moyen-clair:             #facc15;
+  --risk-eleve:                   #c2410c;
+  --risk-eleve-clair:             #ea580c;
+  --risk-critique:                #ef4444;
+  --risk-critique-clair:          #f87171;
+
+  --color-eleve:                  var(--risk-eleve);
+  --color-moyen:                  var(--risk-moyen);
 
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
@@ -712,19 +731,19 @@ body[data-role="guest"] .timer-bar {
 }
 
 .badge.eleve {
-  background: #c2410c;
+  background: var(--risk-eleve);
   color: white;
-  box-shadow: 0 2px 8px rgba(249, 115, 22, 0.3);
+  box-shadow: 0 2px 8px rgba(194, 65, 12, 0.3);
 }
 
 .badge.moyen {
-  background: #a16207;
-  color: white;
+  background: var(--risk-moyen);
+  color: #422006; /* texte foncé : le blanc sur jaune est illisible */
   box-shadow: 0 2px 8px rgba(234, 179, 8, 0.3);
 }
 
 .badge.danger {
-  background: #dc2626;
+  background: var(--risk-critique);
   color: white;
   box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);
 }
@@ -1371,11 +1390,11 @@ input:checked + .form-toggle-slider:before {
 }
 
 .progress-moyen {
-  background: linear-gradient(90deg, #eab308, #facc15);
+  background: linear-gradient(90deg, var(--risk-moyen), var(--risk-moyen-clair));
 }
 
 .progress-eleve {
-  background: linear-gradient(90deg, #c2410c, #ea580c);
+  background: linear-gradient(90deg, var(--risk-eleve), var(--risk-eleve-clair));
 }
 
 .progress-critique {
@@ -2383,30 +2402,25 @@ input:checked + .form-toggle-slider:before {
 }
 
 .risk-badge.faible {
-  background: linear-gradient(145deg, #10b981, #34d399);
+  background: linear-gradient(145deg, var(--risk-faible), var(--risk-faible-clair));
   color: white;
   box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
 }
 
 .risk-badge.moyen {
-  /* « Moyen » = jaune (aligné sur --color-moyen) : le bleu était réservé à
-     aucune sémantique de risque et se confondait avec l'info. Texte foncé :
-     le blanc sur jaune clair est illisible (contraste < 2:1). */
-  background: linear-gradient(145deg, #eab308, #facc15);
-  color: #422006;
+  background: linear-gradient(145deg, var(--risk-moyen), var(--risk-moyen-clair));
+  color: #422006; /* jaune : texte foncé obligatoire (blanc illisible) */
   box-shadow: 0 4px 12px rgba(234, 179, 8, 0.3);
 }
 
 .risk-badge.eleve {
-  /* « Élevé » = orange (aligné sur --color-eleve) : l'ambre utilisé avant
-     appartenait visuellement à « moyen ». */
-  background: linear-gradient(145deg, #c2410c, #ea580c);
+  background: linear-gradient(145deg, var(--risk-eleve), var(--risk-eleve-clair));
   color: white;
-  box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3);
+  box-shadow: 0 4px 12px rgba(194, 65, 12, 0.3);
 }
 
 .risk-badge.critique {
-  background: linear-gradient(145deg, #ef4444, #f87171);
+  background: linear-gradient(145deg, var(--risk-critique), var(--risk-critique-clair));
   color: white;
   box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
   animation: pulse 2s infinite;
@@ -3356,12 +3370,16 @@ html.dark .text-primary { color: #93c5fd; }
 .bg-danger-soft  { background: #fee2e2; }
 .bg-warning-soft { background: #fef3c7; }
 .bg-success-soft { background: #dcfce7; }
+.bg-moyen-soft   { background: #fef9c3; }
+.bg-eleve-soft   { background: #ffedd5; }
 .bg-primary-soft { background: #dbeafe; }
 .bg-teal-soft    { background: #ccfbf1; }
 
 html.dark .bg-danger-soft  { background: #7f1d1d; }
 html.dark .bg-warning-soft { background: #713f12; }
 html.dark .bg-success-soft { background: #14532d; }
+html.dark .bg-moyen-soft   { background: #713f12; }
+html.dark .bg-eleve-soft   { background: #7c2d12; }
 html.dark .bg-primary-soft { background: #1e3a5f; }
 html.dark .bg-teal-soft    { background: #134e4a; }
 

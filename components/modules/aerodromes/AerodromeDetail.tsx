@@ -38,7 +38,7 @@ const isAdminOrInspector = (role: string) => ADMIN_INSPECTEUR_ROLES.includes(rol
 // getTypeEntiteBadge → AerodromeTypeEntiteBadge,
 // getNiveauRisqueBadge → NiveauRisqueBadge (corrige aussi le crash sur
 // niveau inattendu : l'ancien fallback variants['modere'] était undefined),
-// getRiskProgressClass → partagé, getTendanceIcon → TendanceIcon,
+// Couleurs de risque → lib/risque/couleurs.ts, getTendanceIcon → TendanceIcon,
 // SGS_LABELS/SGS_CLASSES/getSgsNiveau → SgsMaturiteBadge (échelle 0-100,
 // libellé AGENTS.md getSgsMaturiteLabel).
 

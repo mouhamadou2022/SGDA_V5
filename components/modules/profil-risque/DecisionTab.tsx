@@ -10,7 +10,7 @@ import type { Aerodrome } from '@/lib/store/aerodromesSlice'
 import { getSgsMaturiteLabel } from '@/lib/utils'
 import { Card } from '@/components/ui/card'
 import { TrendingUp, TrendingDown, Minus, AlertTriangle, Shield, Target, Clock, BarChart3, CheckCircle2, Calendar } from 'lucide-react'
-import { getRiskLevelBgVariant } from '@/lib/risque'
+import { classeBgRisque } from '@/lib/risque'
 import { recommendationEngine } from '@/lib/ia/engines/recommendationEngine'
 import RecommandationDuJourCard from './RecommandationDuJourCard'
 import DecisionLangageClair from './DecisionLangageClair'
@@ -324,7 +324,7 @@ export default function DecisionTab({ profil, aerodromeCode, aerodromeName, nbEc
             {ecartsActifs.map((e: Ecart) => (
               <div key={e.id} className="flex items-center justify-between text-sm p-2 rounded-lg bg-muted/20">
                 <div className="flex items-center gap-2">
-                  <span className={`w-2 h-2 rounded-full ${getRiskLevelBgVariant(e.niveau_risque)}`} />
+                  <span className={`w-2 h-2 rounded-full ${classeBgRisque(e.niveau_risque)}`} />
                   <span className="text-foreground">{e.reference}</span>
                   <span className="text-xs text-foreground">{e.libelle?.substring(0, 50)}</span>
                 </div>

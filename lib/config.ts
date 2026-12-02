@@ -1,7 +1,9 @@
-﻿// lib/config.ts
+// lib/config.ts
 // SGDA V5 - Configuration centralisée
 // Contient tous les seuils, rôles, permissions et configurations système
 // 0 style inline, 0 fetch direct
+
+import { classeBadgeRisque, classeProgressionRisque } from './risque/couleurs'
 
 // ============================================================
 // RÔLES UTILISATEURS
@@ -199,13 +201,6 @@ export function typesRechercheAutorises(role: string | undefined | null): string
 // SEUILS DE RISQUE CENTRALISÉS (NORMALISÉS)
 // ============================================================
 
-export const RISK_THRESHOLDS = {
-  EXCELLENT: { min: 80, max: 100, label: 'Excellent', niveau: 'faible', color: 'success', frequency: 1 },
-  BON: { min: 60, max: 79, label: 'Bon', niveau: 'moyen', color: 'primary', frequency: 2 },
-  MODERE: { min: 30, max: 59, label: 'Modéré', niveau: 'eleve', color: 'warning', frequency: 4 },
-  CRITIQUE: { min: 0, max: 29, label: 'Critique', niveau: 'critique', color: 'danger', frequency: 12 }
-} as const
-
 export type NiveauRisqueGlobal = 'faible' | 'moyen' | 'eleve' | 'critique'
 export type TendanceGlobale = 'hausse' | 'baisse' | 'stable'
 
@@ -245,18 +240,12 @@ export function getLabelFromScore(score: number): string {
 // Helper pour obtenir la classe CSS du badge
 // Palette risque officielle (cf. PROBA_ARBRE_COULEURS) : vert/jaune/orange/rouge.
 export function getBadgeClassFromScore(score: number): string {
-  if (score >= 80) return 'badge success'
-  if (score >= 60) return 'badge moyen'
-  if (score >= 30) return 'badge eleve'
-  return 'badge danger'
+  return classeBadgeRisque(getNiveauFromScore(score))
 }
 
 // Helper pour obtenir la classe CSS de la progression
 export function getProgressClassFromScore(score: number): string {
-  if (score >= 80) return 'progress-faible'
-  if (score >= 60) return 'progress-moyen'
-  if (score >= 30) return 'progress-eleve'
-  return 'progress-critique'
+  return classeProgressionRisque(getNiveauFromScore(score))
 }
 
 // Helper pour obtenir la fréquence recommandée
@@ -306,10 +295,10 @@ export const SURVEILLANCE_DOMAINS = [
 ] as const
 
 export const NIVEAUX_RISQUE_ECART = {
-  critique: { label: 'Critique', color: 'danger', icone: 'Flame', delai_pac: 3, delai_regularisation: 7, delai_evaluation_pac: 5, delai_evaluation_preuves: 5 },
-  eleve: { label: 'Élevé', color: 'warning', icone: 'AlertOctagon', delai_pac: 7, delai_regularisation: 30, delai_evaluation_pac: 10, delai_evaluation_preuves: 7 },
-  moyen: { label: 'Moyen', color: 'primary', icone: 'AlertCircle', delai_pac: 15, delai_regularisation: 90, delai_evaluation_pac: 15, delai_evaluation_preuves: 10 },
-  faible: { label: 'Faible', color: 'success', icone: 'Info', delai_pac: 30, delai_regularisation: 180, delai_evaluation_pac: 20, delai_evaluation_preuves: 15 }
+  critique: { label: 'Critique', delai_pac: 3, delai_regularisation: 7, delai_evaluation_pac: 5, delai_evaluation_preuves: 5 },
+  eleve: { label: 'Élevé', delai_pac: 7, delai_regularisation: 30, delai_evaluation_pac: 10, delai_evaluation_preuves: 7 },
+  moyen: { label: 'Moyen', delai_pac: 15, delai_regularisation: 90, delai_evaluation_pac: 15, delai_evaluation_preuves: 10 },
+  faible: { label: 'Faible', delai_pac: 30, delai_regularisation: 180, delai_evaluation_pac: 20, delai_evaluation_preuves: 15 }
 } as const
 
 export const STATUTS_ECART = {
@@ -350,27 +339,27 @@ export const TYPES_EVENEMENT = [
 ] as const
 
 export const GRAVITE_EVENEMENT = {
-  LASERS: { niveau: 'eleve', couleur: 'warning', delai_notification: 72, sms: false },
-  FACTEURS_HUMAINS: { niveau: 'moyen', couleur: 'primary', delai_notification: 168, sms: false },
-  NON_MISE_EN_OEUVRE_PROCEDURES: { niveau: 'eleve', couleur: 'warning', delai_notification: 72, sms: false },
-  TRAVAUX_AIRE_MOUVEMENT: { niveau: 'moyen', couleur: 'primary', delai_notification: 168, sms: false },
-  TRAVAUX_MAINTENANCE: { niveau: 'moyen', couleur: 'primary', delai_notification: 360, sms: false },
-  MARCHANDISES_DANGEREUSES: { niveau: 'eleve', couleur: 'warning', delai_notification: 48, sms: true },
-  AVITAILLEMENT_CARBURANT: { niveau: 'eleve', couleur: 'warning', delai_notification: 72, sms: false },
-  FOD: { niveau: 'moyen', couleur: 'primary', delai_notification: 168, sms: false },
-  UTILISATION_MATERIELS_PISTE: { niveau: 'eleve', couleur: 'warning', delai_notification: 72, sms: false },
-  PLACEMENT_STATIONNEMENT: { niveau: 'moyen', couleur: 'primary', delai_notification: 168, sms: false },
-  MISE_EN_ROUTE_ROULAGE_NON_CONFORME: { niveau: 'eleve', couleur: 'warning', delai_notification: 72, sms: false },
-  PRESENCE_INDESIRABLE: { niveau: 'eleve', couleur: 'warning', delai_notification: 72, sms: false },
-  INFRASTRUCTURES_INADAPTEES: { niveau: 'moyen', couleur: 'primary', delai_notification: 168, sms: false },
-  DEFAILLANCE_INTERFACES_SOL_BORD: { niveau: 'eleve', couleur: 'warning', delai_notification: 72, sms: false },
-  CONTAMINATION_PISTE: { niveau: 'eleve', couleur: 'warning', delai_notification: 72, sms: false },
-  INCURSION_PISTE: { niveau: 'critique', couleur: 'danger', delai_notification: 24, sms: true },
-  SOUFFLE_AERONEF: { niveau: 'moyen', couleur: 'primary', delai_notification: 168, sms: false },
-  TRAVAUX_PROXIMITE_PISTE: { niveau: 'critique', couleur: 'danger', delai_notification: 24, sms: true },
-  PERIL_ANIMALIER: { niveau: 'eleve', couleur: 'warning', delai_notification: 72, sms: true },
-  SURETE_IMPACT_SECURITE: { niveau: 'critique', couleur: 'danger', delai_notification: 24, sms: true },
-  AUTRE: { niveau: 'faible', couleur: 'info', delai_notification: 720, sms: false }
+  LASERS: { niveau: 'eleve', delai_notification: 72, sms: false },
+  FACTEURS_HUMAINS: { niveau: 'moyen', delai_notification: 168, sms: false },
+  NON_MISE_EN_OEUVRE_PROCEDURES: { niveau: 'eleve', delai_notification: 72, sms: false },
+  TRAVAUX_AIRE_MOUVEMENT: { niveau: 'moyen', delai_notification: 168, sms: false },
+  TRAVAUX_MAINTENANCE: { niveau: 'moyen', delai_notification: 360, sms: false },
+  MARCHANDISES_DANGEREUSES: { niveau: 'eleve', delai_notification: 48, sms: true },
+  AVITAILLEMENT_CARBURANT: { niveau: 'eleve', delai_notification: 72, sms: false },
+  FOD: { niveau: 'moyen', delai_notification: 168, sms: false },
+  UTILISATION_MATERIELS_PISTE: { niveau: 'eleve', delai_notification: 72, sms: false },
+  PLACEMENT_STATIONNEMENT: { niveau: 'moyen', delai_notification: 168, sms: false },
+  MISE_EN_ROUTE_ROULAGE_NON_CONFORME: { niveau: 'eleve', delai_notification: 72, sms: false },
+  PRESENCE_INDESIRABLE: { niveau: 'eleve', delai_notification: 72, sms: false },
+  INFRASTRUCTURES_INADAPTEES: { niveau: 'moyen', delai_notification: 168, sms: false },
+  DEFAILLANCE_INTERFACES_SOL_BORD: { niveau: 'eleve', delai_notification: 72, sms: false },
+  CONTAMINATION_PISTE: { niveau: 'eleve', delai_notification: 72, sms: false },
+  INCURSION_PISTE: { niveau: 'critique', delai_notification: 24, sms: true },
+  SOUFFLE_AERONEF: { niveau: 'moyen', delai_notification: 168, sms: false },
+  TRAVAUX_PROXIMITE_PISTE: { niveau: 'critique', delai_notification: 24, sms: true },
+  PERIL_ANIMALIER: { niveau: 'eleve', delai_notification: 72, sms: true },
+  SURETE_IMPACT_SECURITE: { niveau: 'critique', delai_notification: 24, sms: true },
+  AUTRE: { niveau: 'faible', delai_notification: 720, sms: false }
 } as const
 
 /** Sentinelle « saisie libre » — sélectionnée dans le formulaire, jamais persistée telle quelle. */
@@ -439,32 +428,9 @@ export const LEARNING_CONFIG = {
 // ============================================================
 // CONFIGURATION DE LA MATRICE OACI
 // ============================================================
-
-export const MATRICE_CELLULES: Record<string, { niveau: NiveauRisqueGlobal; couleur: string }> = {
-  '5A': { niveau: 'critique', couleur: 'bg-red-600' },
-  '5B': { niveau: 'critique', couleur: 'bg-red-600' },
-  '5C': { niveau: 'critique', couleur: 'bg-red-600' },
-  '4A': { niveau: 'critique', couleur: 'bg-red-600' },
-  '4B': { niveau: 'critique', couleur: 'bg-red-600' },
-  '3A': { niveau: 'critique', couleur: 'bg-red-600' },
-  '5D': { niveau: 'eleve', couleur: 'bg-orange-500' },
-  '4C': { niveau: 'eleve', couleur: 'bg-orange-500' },
-  '3B': { niveau: 'eleve', couleur: 'bg-orange-500' },
-  '2A': { niveau: 'eleve', couleur: 'bg-orange-500' },
-  '5E': { niveau: 'moyen', couleur: 'bg-yellow-500' },
-  '4D': { niveau: 'moyen', couleur: 'bg-yellow-500' },
-  '3C': { niveau: 'moyen', couleur: 'bg-yellow-500' },
-  '2B': { niveau: 'moyen', couleur: 'bg-yellow-500' },
-  '1A': { niveau: 'moyen', couleur: 'bg-yellow-500' },
-}
-
-export function getNiveauFromCellule(cellule: string): NiveauRisqueGlobal {
-  return MATRICE_CELLULES[cellule]?.niveau || 'faible'
-}
-
-export function getCouleurFromCellule(cellule: string): string {
-  return MATRICE_CELLULES[cellule]?.couleur || 'bg-green-500'
-}
+// Le mapping cellule → niveau → couleur vit dans lib/risque (oaciReference.ts
+// + couleurs.ts). Ne pas recréer de table locale ici : elle serait incomplète
+// (16 cellules sur 25) et divergerait de la référence.
 
 // ============================================================
 // SEUILS DYNAMIQUES POUR RISQUE (AJOUT V5.1)

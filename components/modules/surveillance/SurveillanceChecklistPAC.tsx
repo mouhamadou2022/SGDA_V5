@@ -15,7 +15,7 @@ import { veillerCoherenceChecklist, veillerQuestionsChecklist } from '@/lib/ia/w
 import { nomActeur } from '@/lib/acteurs';
 import { EvaluationAction, computeEvaluationActionScore, EcartClosureStatus, computeEcartClosureStatus, type ModeSaisie } from '@/types/checklist';
 import { ChampObservationMixte } from '@/components/modules/checklist/ChampObservationMixte';
-import { getCellColor } from '@/lib/risque';
+import { getCellColor, classeBadgeRisqueAnimee } from '@/lib/risque';
 import { isEcartProcessusActif } from '@/lib/processus/isEcartProcessusActif';
 import { inspecteurMonitoring } from '@/lib/ia/engines/inspecteurMonitoring';
 import { veillerItemPACAction } from '@/lib/ia/watchdogEvaluation';
@@ -438,7 +438,7 @@ function ItemCard({
         <div className={`px-3 py-1.5 ${item.ecart_niveau_risque === 'critique' ? 'bg-gradient-to-r from-red-50 to-red-100 border-red-200' : item.ecart_niveau_risque === 'eleve' ? 'bg-gradient-to-r from-amber-50 to-amber-100 border-amber-200' : item.ecart_niveau_risque === 'moyen' ? 'bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200' : 'bg-gradient-to-r from-emerald-50 to-emerald-100 border-emerald-200'} border-b flex items-center gap-3 flex-wrap`}>
           <span className={`text-[12px] font-medium ${item.ecart_niveau_risque === 'critique' ? 'text-red-900' : item.ecart_niveau_risque === 'eleve' ? 'text-amber-900' : item.ecart_niveau_risque === 'moyen' ? 'text-blue-900' : 'text-emerald-900'}`}>Écart : {item.ecart_libelle}</span>
           {item.ecart_niveau_risque && (
-            <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${item.ecart_niveau_risque === 'critique' ? 'badge danger animate-pulse' : item.ecart_niveau_risque === 'eleve' ? 'badge eleve' : item.ecart_niveau_risque === 'moyen' ? 'badge moyen' : 'badge success'}`}>
+            <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${classeBadgeRisqueAnimee(item.ecart_niveau_risque)}`}>
               {item.ecart_niveau_risque}
             </span>
           )}
@@ -681,7 +681,7 @@ function ItemCard({
                     <button key={niveau} type="button"
                       onClick={() => !readOnly && handleRisqueResiduelChange(risqueResiduel === niveau ? '' : niveau)}
                       className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all ${risqueResiduel === niveau
-                        ? (niveau === 'critique' ? 'badge danger animate-pulse' : niveau === 'eleve' ? 'badge eleve' : niveau === 'moyen' ? 'badge moyen' : 'badge success')
+                        ? classeBadgeRisqueAnimee(niveau)
                         : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>
                       {niveau === 'eleve' ? 'Élevé' : niveau.charAt(0).toUpperCase() + niveau.slice(1)}
                     </button>
@@ -1857,7 +1857,7 @@ export function SurveillanceChecklistPAC({
               {checklistData.ecart_concerne?.niveau && (
                 <div className="flex items-center gap-1.5">
                   <span className="text-[11px] text-muted-foreground">Risque résiduel :</span>
-                  <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${checklistData.ecart_concerne.niveau === 'critique' ? 'badge danger animate-pulse' : checklistData.ecart_concerne.niveau === 'eleve' ? 'badge eleve' : checklistData.ecart_concerne.niveau === 'moyen' ? 'badge moyen' : 'badge success'}`}>
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${classeBadgeRisqueAnimee(checklistData.ecart_concerne.niveau)}`}>
                     {checklistData.ecart_concerne.niveau}
                   </span>
                 </div>

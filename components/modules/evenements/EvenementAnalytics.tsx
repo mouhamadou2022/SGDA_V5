@@ -11,7 +11,7 @@ import { BarChart } from '@/components/ui/charts/BarChart'
 import { PieChart as PieChartComponent } from '@/components/ui/charts/PieChart'
 import { computeSaisonStats } from '@/lib/risque/predictions'
 import { computeICaoMatrix, getICaoLabels } from '@/lib/risque/icaoMatrix'
-import { calculateC5 } from '@/lib/risque'
+import { calculateC5, classeBadgeRisque } from '@/lib/risque'
 import type { NiveauRisqueICAO, ICaoCell } from '@/lib/risque/icaoMatrix'
 import { Card } from '@/components/ui/card'
 import { DataTable, type Column } from '@/components/ui/DataTable'
@@ -137,15 +137,7 @@ export default function EvenementAnalytics({ aerodromeId, userRole = 'inspector'
     return map[niveau]
   }
 
-  const getBadgeNiveau = (niveau: NiveauRisqueICAO): string => {
-    const map: Record<NiveauRisqueICAO, string> = {
-      critique: 'badge danger',
-      eleve: 'badge eleve',
-      moyen: 'badge moyen',
-      faible: 'badge success',
-    }
-    return map[niveau]
-  }
+  const getBadgeNiveau = (niveau: NiveauRisqueICAO): string => classeBadgeRisque(niveau)
 
   type IcaoMatrixRow = ICaoCell & { type: string }
 

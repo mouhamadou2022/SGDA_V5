@@ -2,7 +2,7 @@
 'use client'
 
 import { AlertTriangle, Clock, Eye, Send, FileText } from 'lucide-react'
-import { getCellColor } from '@/lib/risque'
+import { getCellColor, classeBadgeRisque, libelleNiveauRisque, normaliserNiveauRisque } from '@/lib/risque'
 
 interface OperatorEcartCardProps {
   ecart: {
@@ -32,12 +32,10 @@ export function OperatorEcartCard({
   compact = false
 }: OperatorEcartCardProps) {
 
-  const niveauMap: Record<string, { label: string; cls: string }> = {
-    critique: { label: 'Critique', cls: 'badge danger animate-pulse' },
-    eleve:    { label: 'Élevé',    cls: 'badge eleve' },
-    moyen:    { label: 'Moyen',    cls: 'badge moyen' },
-    faible:   { label: 'Faible',   cls: 'badge success' },
-  }
+  const niveau = normaliserNiveauRisque(ecart.niveau_risque)
+  const niveauBadge = niveau
+    ? { label: libelleNiveauRisque(ecart.niveau_risque), cls: classeBadgeRisque(ecart.niveau_risque) + (niveau === 'critique' ? ' animate-pulse' : '') }
+    : { label: ecart.niveau_risque, cls: 'badge neutral' }
 
   const statutMap: Record<string, { label: string; cls: string }> = {
     ouvert:           { label: 'Ouvert',           cls: 'badge danger' },
@@ -49,7 +47,6 @@ export function OperatorEcartCard({
     cloture:          { label: 'Clôturé',          cls: 'badge success' },
   }
 
-  const niveauBadge = niveauMap[ecart.niveau_risque] || { label: ecart.niveau_risque, cls: 'badge neutral' }
   const statutBadge = statutMap[ecart.statut] || { label: ecart.statut, cls: 'badge neutral' }
   const isValidOACI = (cellule: string | undefined | null): cellule is string => typeof cellule === 'string' && /^[1-5][A-E]$/.test(cellule);
   const peutSoumettrePAC = ['ouvert', 'pac_refuse'].includes(ecart.statut)

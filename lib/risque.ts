@@ -16,7 +16,7 @@
 import type { Aerodrome, ProfilRisque, Ecart } from './store'
 
 // Imports depuis les sous-modules pour éviter les duplications et la dépendance circulaire
-import { computeProbabilityLevel, computeGravityLevel, getMatrixCell, getRiskLevelFromCell, getRiskLevelFromCell5, getCellColor, getOACIValue, getRiskLevelVariant, getRiskLevelBgColor, getRiskLevelClass, getRiskLevelColor, getRiskLevelBgVariant, getRiskLevelBorderVariant } from './risque/matrix'
+import { computeProbabilityLevel, computeGravityLevel, getMatrixCell, getRiskLevelFromCell, getRiskLevelFromCell5, getCellColor, getOACIValue } from './risque/matrix'
 import { DEFAULT_WEIGHTS } from './ia/weightController'
 import { computeBaseFrequency, computeMultipliers, computeFinalFrequency as computeFinalFrequencyObj, suggestMissionType, applyMultipliers } from './risque/frequency'
 import { computeIncidentPredictions as _computeIncidentPredictions } from './risque/predictions'
@@ -25,8 +25,26 @@ import { detectAllAggravators, computeAggravatorsMultiplier } from './risque/agg
 import type { ScoreHistoryPoint, BowTieModele } from './risque/types'
 import { fitSeasonalModel } from './risque/seasonalForecast'
 import { computeICaoMatrix, computeGlobalICaoRisk, getICaoLabels } from './risque/icaoMatrix'
+import { classeBadgeRisque } from './risque/couleurs'
 // Re-exports pour que les consommateurs de '@/lib/risque' puissent y accéder
-export { computeProbabilityLevel, computeGravityLevel, getMatrixCell, getRiskLevelFromCell, getRiskLevelFromCell5, getCellColor, getOACIValue, getRiskLevelVariant, getRiskLevelBgColor, getRiskLevelClass, getRiskLevelColor, getRiskLevelBgVariant, getRiskLevelBorderVariant }
+export { computeProbabilityLevel, computeGravityLevel, getMatrixCell, getRiskLevelFromCell, getRiskLevelFromCell5, getCellColor, getOACIValue }
+// Couleurs de niveau de risque : source unique (lib/risque/couleurs.ts)
+export {
+  COULEURS_RISQUE,
+  normaliserNiveauRisque,
+  styleNiveauRisque,
+  libelleNiveauRisque,
+  classeBadgeRisque,
+  classeBadgeRisqueAnimee,
+  classePastilleRisque,
+  classeProgressionRisque,
+  classeTexteRisque,
+  classeFondRisque,
+  classeBgRisque,
+  classeFondSoftRisque,
+  classeBordureRisque,
+} from './risque/couleurs'
+export type { NiveauRisqueCouleur, StyleNiveauRisque } from './risque/couleurs'
 export { computeBaseFrequency, computeMultipliers, suggestMissionType }
 export { computeFinalFrequencyObj }
 export { detectAllTriggers, computeTriggersImpact }
@@ -237,19 +255,13 @@ export const getRiskLevel = (score: number): keyof typeof RISK_LEVELS => {
 };
 
 /**
- * Classe badge canonique d'un niveau de risque (vocabulaire minuscule des
- * entités : critique/eleve/moyen/faible) — même convention que les cartes
- * Écart/Événement et le profil de risque : critique→danger, eleve→eleve,
- * moyen→moyen, faible→success. Source unique (pure, testée).
+ * Classe badge canonique d'un niveau de risque.
+ * Délégué à `classeBadgeRisque` (lib/risque/couleurs.ts) : ce module est la
+ * seule source du mapping niveau → couleur. Conservé sous ce nom pour les
+ * appelants historiques.
  */
 export function badgeNiveauRisque(niveau: string | null | undefined): string {
-  switch ((niveau || '').toLowerCase()) {
-    case 'critique': return 'badge danger';
-    case 'eleve': return 'badge eleve';
-    case 'moyen': return 'badge moyen';
-    case 'faible': return 'badge success';
-    default: return 'badge neutral';
-  }
+  return classeBadgeRisque(niveau);
 }
 
 // Fonction de conversion score_global → NiveauRisque (vocabulaire frequency.ts / OACI 5×5 4-niveaux)

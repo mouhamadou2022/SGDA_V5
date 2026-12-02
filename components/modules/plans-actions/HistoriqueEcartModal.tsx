@@ -26,7 +26,7 @@ import {
   Sparkles,
   ShieldCheck,
 } from 'lucide-react';
-import { getRiskLevelClass } from '@/lib/risque';
+import { classeBadgeRisque } from '@/lib/risque';
 import { construireRecitEcart } from '@/lib/ia/recitEcart';
 import type { HistoriqueEcart } from '@/lib/store/ecartsTypes';
 import { nomActeur, labelRoleActeur } from '@/lib/acteurs';
@@ -332,7 +332,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
               )}
               {ecart.niveau_risque && (
                 <div className="mt-2">
-                  <span className={`badge ${getRiskLevelClass(ecart.niveau_risque)}`}>
+                  <span className={`${classeBadgeRisque(ecart.niveau_risque)}`}>
                     {ecart.niveau_risque}
                   </span>
                 </div>

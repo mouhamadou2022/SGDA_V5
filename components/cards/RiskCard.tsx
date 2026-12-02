@@ -5,6 +5,7 @@
 
 import { ProfilRisque } from '@/lib/store'
 import { getSgsMaturiteLabel } from '@/lib/utils'
+import { classeBadgeRisque, mapScoreToRiskLevel } from '@/lib/risque'
 import { Card } from '@/components/ui/card'
 import { TrendingUp, TrendingDown, Minus, Activity, Eye, Brain } from 'lucide-react'
 
@@ -21,16 +22,11 @@ interface Props {
 export function RiskCard({ profil, aerodromeCode, aerodromeName, nbEcartsCritiques = 0, onView, compact = false, sgsNonApplicable = false }: Props) {
   const score = profil.score_global
   const getScoreClr = (s: number) => s >= 80 ? 'text-success' : s >= 60 ? 'text-moyen' : s >= 30 ? 'text-eleve' : 'text-danger'
-  const getNiveauBadge = () => {
-    if (score >= 80) return 'badge success'
-    if (score >= 60) return 'badge moyen'
-    if (score >= 30) return 'badge eleve'
-    return 'badge danger'
-  }
+  const getNiveauBadge = () => classeBadgeRisque(mapScoreToRiskLevel(score))
   const getBorderClr = () => {
     if (score >= 80) return 'success' as const
-    if (score >= 60) return 'primary' as const
-    if (score >= 30) return 'warning' as const
+    if (score >= 60) return 'moyen' as const
+    if (score >= 30) return 'eleve' as const
     return 'danger' as const
   }
 

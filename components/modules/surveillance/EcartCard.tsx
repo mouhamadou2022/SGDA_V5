@@ -4,7 +4,7 @@
 
 import { Target, FileText, PenLine, Trash2, Eye, Clock } from 'lucide-react';
 import { AccordionSection } from '@/components/ui/AccordionSection';
-import { getCellColor } from '@/lib/risque';
+import { getCellColor, classeBadgeRisque } from '@/lib/risque';
 import type { EcartRedaction } from './EcartsRedactionTypes';
 import { isValidOACI, NIVEAUX } from './ecartsRedactionUtils';
 
@@ -28,14 +28,7 @@ export function EcartCard({
   itemLabels?: Record<string, string>;
 }) {
 
-  const getNiveauBadge = () => {
-    switch (ecart.niveau) {
-      case 'critique': return 'badge danger';
-      case 'eleve': return 'badge eleve';
-      case 'moyen': return 'badge moyen';
-      default: return 'badge neutral';
-    }
-  };
+  const getNiveauBadge = () => classeBadgeRisque(ecart.niveau);
 
   const ecartIcon = ecart.domaine === 'SGS'
     ? <Target className="w-4 h-4 !text-white" />

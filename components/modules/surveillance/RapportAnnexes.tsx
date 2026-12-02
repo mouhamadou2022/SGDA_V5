@@ -29,7 +29,7 @@ import {
 import { useOptimizedStore } from '@/lib/performance/globalOptimizer';
 import { useAppStore, type EcartRedaction } from '@/lib/store';
 import { fetchEcartsRedactionBySurveillance } from '@/lib/datastore';
-import { getCellColor } from '@/lib/risque';
+import { getCellColor, classeBadgeRisqueAnimee } from '@/lib/risque';
 import { getSgsMaturiteLabel } from '@/lib/utils';
 import { PAOE_LABELS } from '@/types/checklist';
 import type { PAOELevel } from '@/types/checklist';
@@ -383,14 +383,7 @@ function AnnexeEcarts({ surveillanceId }: { surveillanceId: string }) {
     clos: ecartsEnrichis.filter(e => e.statut === 'cloture').length,
   };
 
-  const getNiveauBadge = (niveau: any) => {
-    switch (niveau) {
-      case 'critique': return 'badge danger animate-pulse';
-      case 'eleve': return 'badge eleve';
-      case 'moyen': return 'badge moyen';
-      default: return 'badge neutral';
-    }
-  };
+  const getNiveauBadge = (niveau: any) => classeBadgeRisqueAnimee(niveau);
 
   const renderEcartCard = (ecart: EcartEnrichi, showCriticite: boolean) => {
     const sig = sigs.find(s => s.signataire_id === ecart.inspecteur_ref_id) || sigs[sigs.length - 1];

@@ -3,6 +3,7 @@
 
 import { ProfilRisque } from './store'
 import { getRiskLevelFromCell } from './risque';
+import { classeFondRisque } from './risque/couleurs';
 import { iaStorage } from '@/lib/persistence/iaStorage';
 
 // Types
@@ -273,13 +274,7 @@ export function getRiskLevelFromCellIdx(cellule: string): NiveauRisqueGlobal {
  * Obtenir la couleur de cellule pour l'affichage
  */
 export function getCellColor(cellule: string): string {
-  const niveau = getRiskLevelFromCell(cellule);
-  switch (niveau) {
-    case 'critique': return 'bg-red-600 text-white';
-    case 'eleve': return 'bg-orange-500 text-white';
-    case 'moyen': return 'bg-yellow-500 text-black';
-    default: return 'bg-green-500 text-white';
-  }
+  return classeFondRisque(getRiskLevelFromCell(cellule));
 }
 
 /**

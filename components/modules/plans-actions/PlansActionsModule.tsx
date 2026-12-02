@@ -1,4 +1,4 @@
-﻿// components/modules/plans-actions/PlansActionsModule.tsx
+// components/modules/plans-actions/PlansActionsModule.tsx
 // VERSION COMPLÈTE AMÉLIORÉE AVEC IA
 // ✅ Intègre le profil de risque pour la priorisation dynamique
 // ✅ Utilise les modèles avancés (Hawkes, prédictions, etc.)
@@ -26,7 +26,7 @@ import { EvaluationPreuvesModal } from './EvaluationPreuvesModal'
 import { HistoriqueEcartModal } from './HistoriqueEcartModal'
 import { SoumissionPACModal } from './SoumissionPACModal'
 import { ValidationChefModal } from './ValidationChefModal'
-import { computeHawkesContagion, computeProactiveAlert, getRiskLevelFromCell, getRiskLevelClass } from '@/lib/risque'
+import { computeHawkesContagion, computeProactiveAlert, getRiskLevelFromCell, classeBadgeRisque } from '@/lib/risque'
 import { TYPES_SURVEILLANCE, getTypeSurveillanceLabel, DOMAINES_SURVEILLANCE, getDomaineLabel, DomaineCode, grouperParDomaine, DomaineItems } from '@/lib/domaines'
 import { ecartAgent } from '@/lib/ia/agents/ecartAgent'
 import type { GenerateEcartResult, EvaluatePACResult } from '@/lib/ia/agents/ecartAgent'
@@ -1361,7 +1361,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
               {sug.niveau_risque && (
                 <div className="form-field">
                   <label className="filter-label">Niveau de risque suggéré</label>
-                    <span className={`badge ${getRiskLevelClass(sug.niveau_risque)}`}>
+                    <span className={`badge ${classeBadgeRisque(sug.niveau_risque)}`}>
                     {sug.niveau_risque}
                   </span>
                 </div>

@@ -14,7 +14,7 @@ import {
   AccordionGroup,
   AccordionSection,
 } from '@/components/ui/AccordionSection'
-import { getCellColor } from '@/lib/risque'
+import { getCellColor, classeBadgeRisque } from '@/lib/risque'
 import {
   type EcartLike,
   type ItemNSNVLike,
@@ -87,13 +87,9 @@ const ACTIONS: {
   { value: 'fusionné', label: 'Fusionné', icon: Merge, actif: 'bg-role-primary-soft text-role-primary border-role-primary/40' },
 ]
 
-const BADGE_NIVEAU: Record<string, string> = {
-  critique: 'badge danger',
-  eleve: 'badge eleve',
-  moyen: 'badge moyen',
-  faible: 'badge success',
-  tres_faible: 'badge success',
-}
+const BADGE_NIVEAU: Record<string, string> = Object.fromEntries(
+  ['critique', 'eleve', 'moyen', 'faible', 'tres_faible'].map(n => [n, classeBadgeRisque(n)])
+)
 
 const BORDURE_NIVEAU: Record<string, string> = {
   critique: 'border-l-danger',

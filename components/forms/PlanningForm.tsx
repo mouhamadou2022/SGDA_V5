@@ -34,7 +34,7 @@ import {
 } from 'lucide-react';
 import { useAppStore, type Planning, type ProfilRisque, type CompetenceDeclarative, normaliserDomaineCompetence, declarativeNiveauVersNombre } from '@/lib/store';
 import { TYPES_SURVEILLANCE, DOMAINES_SURVEILLANCE, expandDomaines, SPECIALITES_INSPECTEUR } from '@/lib/domaines';
-import { isSGSApplicable } from '@/lib/risque'
+import { isSGSApplicable, classeFondRisque, libelleNiveauRisque, mapScoreToRiskLevel } from '@/lib/risque'
 import { useDecisionEngine } from '@/hooks/useDecisionEngine';
 import { useFormProgress } from '@/hooks/useFormProgress';
 import { FormProgressContext } from '@/components/ui/FormShell';
@@ -182,21 +182,6 @@ function genererObjectifsSuggeres(profil: ProfilRisque | null, domaines: string[
   }
 
   return parties.join(' ');
-}
-
-// Obtenir le badge de risque
-function getRiskBadgeClass(score: number): string {
-  if (score >= 80) return 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-white bg-success';
-  if (score >= 60) return 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-white bg-primary';
-  if (score >= 30) return 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-white bg-warning';
-  return 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-white bg-danger animate-pulse';
-}
-
-function getRiskLabel(score: number): string {
-  if (score >= 80) return 'Excellent';
-  if (score >= 60) return 'Bon';
-  if (score >= 30) return 'Modéré';
-  return 'Critique';
 }
 
 export default memo(function PlanningForm({ planning, onClose, onSuccess, onProgressChange }: PlanningFormProps) {
@@ -535,11 +520,11 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
 
    // Memoize risk calculations based on profilAerodrome.score_global
    const riskLevel = useMemo(() => {
-     return profilAerodrome?.score_global ? getRiskLabel(profilAerodrome.score_global) : null
+     return profilAerodrome?.score_global ? libelleNiveauRisque(mapScoreToRiskLevel(profilAerodrome.score_global)) : null
    }, [profilAerodrome?.score_global])
 
    const riskClass = useMemo(() => {
-     return profilAerodrome?.score_global ? getRiskBadgeClass(profilAerodrome.score_global) : ''
+     return profilAerodrome?.score_global ? classeFondRisque(mapScoreToRiskLevel(profilAerodrome.score_global)) : ''
    }, [profilAerodrome?.score_global])
 
    // Optimize progress calculation - only recompute when watched values actually change
@@ -709,7 +694,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
             {aerodromes.filter(a => !a.deleted_at).map(a => {
               const profil = getProfilRisque(a.id);
               const score = profil?.score_global || 0;
-              const niveau = getRiskLabel(score);
+              const niveau = libelleNiveauRisque(mapScoreToRiskLevel(score));
               return (
                 <option key={a.id} value={a.id}>
                   {a.code_oaci} — {a.nom} [{niveau} {score}/100]
@@ -1105,7 +1090,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
         <div className="mt-4 p-3 bg-gray-50 rounded-lg text-[10px] text-muted-foreground border border-gray-100">
           <p className="font-semibold mb-1">📊 Décisions automatiques basées sur le profil de risque :</p>
           <ul className="space-y-0.5">
-            <li>• Score {profilAerodrome.score_global}/100 → {getRiskLabel(profilAerodrome.score_global)}</li>
+            <li>• Score {profilAerodrome.score_global}/100 → {libelleNiveauRisque(mapScoreToRiskLevel(profilAerodrome.score_global))}</li>
             <li>• Tendance {profilAerodrome.tendance} → {profilAerodrome.tendance === 'baisse' ? 'Surveillance renforcée recommandée' : 'Maintien du rythme'}</li>
             {suggestedDomains.length > 0 && <li>• Domaines prioritaires : {suggestedDomains.join(', ')}</li>}
             <li>• Type suggéré : {getTypeSuggerer(profilAerodrome).replace('_', ' ')}</li>

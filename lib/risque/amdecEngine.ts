@@ -8,6 +8,7 @@
 // Une criticité élevée non corrigée dégrade le C3 du profil de risque.
 
 import type { NiveauGravite } from './types'
+import { COULEURS_RISQUE } from './couleurs'
 
 // ─────────────────────────────────────────────────────────────
 // SCORES IPR
@@ -55,10 +56,10 @@ export function getIPRNiveau(ipr: number): NiveauIPR {
 }
 
 export const IPR_COULEURS: Record<NiveauIPR, string> = {
-  critique: '#dc2626',
-  eleve: '#ea580c',
-  moyen: '#eab308',
-  faible: '#16a34a',
+  critique: COULEURS_RISQUE.critique.hex,
+  eleve: COULEURS_RISQUE.eleve.hex,
+  moyen: COULEURS_RISQUE.moyen.hex,
+  faible: COULEURS_RISQUE.faible.hex,
 }
 
 export const IPR_LABELS: Record<NiveauIPR, string> = {

@@ -7,7 +7,7 @@ import { AlertTriangle, AlertOctagon, AlertCircle, Flame, Info, Calendar, Clock,
 import { plansActionsUtils } from '@/lib/plansActionsUtils'
 import type { DomaineCode } from '@/lib/domaines'
 import { getDomaineLabel, getDomaineInfo, DOMAINES_SURVEILLANCE } from '@/lib/domaines'
-import { getCellColor } from '@/lib/risque'
+import { getCellColor, classeBadgeRisque, libelleNiveauRisque, normaliserNiveauRisque } from '@/lib/risque'
 import type { Ecart, Aerodrome } from '@/lib/store'
 
 interface EcartCardProps {
@@ -72,13 +72,10 @@ export function EcartCard({
   }
 
   const getBadgeNiveau = (niveau: string): { label: string; cls: string } => {
-    const variants: Record<string, { label: string; cls: string }> = {
-      critique: { label: 'Critique', cls: 'badge danger animate-pulse' },
-      eleve: { label: 'Élevé', cls: 'badge eleve' },
-      moyen: { label: 'Moyen', cls: 'badge moyen' },
-      faible: { label: 'Faible', cls: 'badge success' },
-    }
-    return variants[niveau] || { label: niveau, cls: 'badge neutral' }
+    const style = normaliserNiveauRisque(niveau)
+    if (!style) return { label: niveau, cls: 'badge neutral' }
+    const pulse = style === 'critique' ? ' animate-pulse' : ''
+    return { label: libelleNiveauRisque(niveau), cls: classeBadgeRisque(niveau) + pulse }
   }
 
   const getBadgeStatut = (statut: string): { label: string; cls: string } => {

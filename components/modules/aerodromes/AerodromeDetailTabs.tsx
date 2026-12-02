@@ -28,8 +28,8 @@ import {
   AerodromeTypeEntiteBadge,
   SgsMaturiteBadge,
   TendanceIcon,
-  getRiskProgressClass,
 } from './aerodromeBadges';
+import { classeProgressionRisque } from '@/lib/risque';
 
 const MiniMap = dynamic(() => import('./LocationPicker'), {
   ssr: false,
@@ -310,7 +310,7 @@ export function OngletRisque({ aerodrome, profilRisque, iaAnalysis, isLoadingIA 
                       <div className={`risk-badge ${profilRisque.niveau} text-lg px-3 py-1 inline-block mt-1`}>
                         {profilRisque.score_global}%
                       </div>
-                      <div className={`progress h-2 mt-3 ${getRiskProgressClass(profilRisque.niveau)}`}>
+                      <div className={`progress h-2 mt-3 ${classeProgressionRisque(profilRisque.niveau)}`}>
                         <div className="progress-bar" style={{ width: `${profilRisque.score_global}%` }} />
                       </div>
                       <div className="flex items-center justify-center gap-1 mt-2">

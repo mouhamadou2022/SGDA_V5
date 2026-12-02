@@ -59,17 +59,6 @@ const ENTRY_TYPE_LABELS: Record<string, { label: string; badgeClass: string }> =
 };
 
 // Badge de risque
-const getRiskBadgeClass = (niveau: string, score?: number) => {
-  switch(niveau) {
-    case 'faible': return 'risk-badge faible';
-    case 'moyen': return 'risk-badge moyen';
-    case 'eleve': return 'risk-badge eleve';
-    case 'critique': return 'risk-badge critique';
-    default: return 'badge neutral';
-  }
-};
-
-// Badge de gravité événement (niveau de risque 4 niveaux)
 const getGraviteBadgeClass = (gravite: string) => getGraviteRisqueClasse(gravite);
 
 // ─── Helpers timeline + fichiers + PDF ──────────────────────────────────────

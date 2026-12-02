@@ -26,9 +26,8 @@ import {
   AerodromeStatutBadge,
   AerodromeTypeBadge,
   EntiteIcon,
-  getRiskBadgeClass,
-  getRiskProgressClass,
 } from './aerodromeBadges';
+import { classePastilleRisque, classeProgressionRisque } from '@/lib/risque';
 import { exporterListePDF, exporterFichePDF } from './aerodromesExport';
 
 const OPERATOR_ROLES = ['dg_operator', 'focal_operator', 'staff_operator'];
@@ -52,8 +51,8 @@ const selectStyle = {
 const focusClass = 'focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all';
 
 // ── Helpers d'affichage ──────────────────────────────────────────────────────
-// getTypeBadge / getStatutBadge / getRiskBadgeClass / getRiskProgressClass /
-// EntiteIcon ont été unifiés dans ./aerodromeBadges.tsx (source unique).
+// getTypeBadge / getStatutBadge / EntiteIcon ont été unifiés dans
+// ./aerodromeBadges.tsx ; les couleurs de risque viennent de lib/risque/couleurs.ts.
 
 /** Titre du formulaire selon le contexte (création / édition × type d'entité) */
 function getFormTitle(aerodrome?: Aerodrome | null): string {
@@ -275,7 +274,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
         header: 'Score risque',
         render: (a) => {
           const profil = profilsRisque[a.id];
-          return profil ? <span className={getRiskBadgeClass(profil.niveau)}>{profil.score_global}%</span> : <span className="text-muted-foreground">-</span>;
+          return profil ? <span className={classePastilleRisque(profil.niveau)}>{profil.score_global}%</span> : <span className="text-muted-foreground">-</span>;
         },
       },
       {
@@ -342,9 +341,9 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
                 <div className="mb-3">
                   <div className="flex items-center justify-between text-small mb-1">
                     <span className="text-muted-foreground">Risque</span>
-                    <span className={getRiskBadgeClass(profil.niveau)}>{profil.score_global}%</span>
+                    <span className={classePastilleRisque(profil.niveau)}>{profil.score_global}%</span>
                   </div>
-                  <div className={`progress h-1 ${getRiskProgressClass(profil.niveau)}`}>
+                  <div className={`progress h-1 ${classeProgressionRisque(profil.niveau)}`}>
                     <div className="progress-bar" style={{ width: `${profil.score_global}%` }} />
                   </div>
                 </div>
@@ -637,7 +636,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
                           </div>
                           <div className="text-xs text-muted-foreground truncate">
                             {a.region}
-                            {p && <span className={`ml-2 ${getRiskBadgeClass(p.niveau)}`}>{p.score_global}%</span>}
+                            {p && <span className={`ml-2 ${classePastilleRisque(p.niveau)}`}>{p.score_global}%</span>}
                             {ecartsN > 0 && <span className="badge warning ml-2 text-[10px]">{ecartsN} écarts</span>}
                           </div>
                         </div>

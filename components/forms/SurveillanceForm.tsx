@@ -11,6 +11,7 @@ import { SPECIALITES_INSPECTEUR } from '@/lib/domaines'
 import { SURVEILLANCE_TYPES, SURVEILLANCE_DOMAINS } from '@/lib/config'
 import { useFormProgress } from '@/hooks/useFormProgress'
 import { FormProgressContext } from '@/components/ui/FormShell'
+import { classeFondRisque, libelleNiveauRisque, mapScoreToRiskLevel } from '@/lib/risque'
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
 const selectStyle = {
@@ -58,19 +59,6 @@ interface SurveillanceFormProps {
 }
 
 // Obtenir le badge de risque
-const getRiskBadgeClass = (score: number): string => {
-  if (score >= 80) return 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-white bg-success'
-  if (score >= 60) return 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-white bg-primary'
-  if (score >= 30) return 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-white bg-warning'
-  return 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-white bg-danger animate-pulse'
-}
-
-const getRiskLabel = (score: number): string => {
-  if (score >= 80) return 'Excellent'
-  if (score >= 60) return 'Bon'
-  if (score >= 30) return 'Modéré'
-  return 'Critique'
-}
 
 // Récupérer les domaines prioritaires basés sur le profil
 const getDomainesPrioritaires = (profil: any): string[] => {
@@ -330,11 +318,11 @@ export const SurveillanceForm = memo(function SurveillanceForm({
 
    // Memoize risk calculations based on profilAerodrome.score_global
    const riskLevel = useMemo(() => {
-     return profilAerodrome?.score_global ? getRiskLabel(profilAerodrome.score_global) : null
+     return profilAerodrome?.score_global ? libelleNiveauRisque(mapScoreToRiskLevel(profilAerodrome.score_global)) : null
    }, [profilAerodrome?.score_global])
 
    const riskClass = useMemo(() => {
-     return profilAerodrome?.score_global ? getRiskBadgeClass(profilAerodrome.score_global) : ''
+     return profilAerodrome?.score_global ? classeFondRisque(mapScoreToRiskLevel(profilAerodrome.score_global)) : ''
    }, [profilAerodrome?.score_global])
 
    const suggestedObjectifs = useMemo(() => {
@@ -403,7 +391,7 @@ export const SurveillanceForm = memo(function SurveillanceForm({
         {aerodromes.map(a => {
           const profil = getProfilRisque(a.id)
           const score = profil?.score_global || 0
-          const niveau = getRiskLabel(score)
+          const niveau = libelleNiveauRisque(mapScoreToRiskLevel(score))
           return (
             <option key={a.id} value={a.id}>
               {a.code_oaci} — {a.nom} [{niveau} {score}/100]
@@ -674,7 +662,7 @@ export const SurveillanceForm = memo(function SurveillanceForm({
         <div className="p-3 bg-muted/20 rounded-lg text-[10px] text-muted-foreground border border-border">
           <p className="font-semibold mb-1">📊 Décisions automatiques basées sur le profil de risque :</p>
           <ul className="space-y-0.5">
-            <li>• Score {profilAerodrome.score_global}/100 → {getRiskLabel(profilAerodrome.score_global)}</li>
+            <li>• Score {profilAerodrome.score_global}/100 → {libelleNiveauRisque(mapScoreToRiskLevel(profilAerodrome.score_global))}</li>
             <li>• Tendance {profilAerodrome.tendance} → {profilAerodrome.tendance === 'baisse' ? 'Surveillance renforcée recommandée' : 'Maintien du rythme'}</li>
             {suggestedDomains.length > 0 && <li>• Domaines prioritaires : {suggestedDomains.join(', ')}</li>}
           </ul>

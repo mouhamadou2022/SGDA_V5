@@ -15,10 +15,26 @@ export {
   computeConfidenceInterval,
   computeDomainRisk,
   computeFullMatrix,
-  getRiskLevelClass,
-  getRiskLevelColor,
   getRiskLevelFromCell5,
 } from './matrix'
+
+// Couleurs de niveau de risque — source unique
+export {
+  COULEURS_RISQUE,
+  normaliserNiveauRisque,
+  styleNiveauRisque,
+  libelleNiveauRisque,
+  classeBadgeRisque,
+  classeBadgeRisqueAnimee,
+  classePastilleRisque,
+  classeProgressionRisque,
+  classeTexteRisque,
+  classeFondRisque,
+  classeBgRisque,
+  classeFondSoftRisque,
+  classeBordureRisque,
+} from './couleurs'
+export type { NiveauRisqueCouleur, StyleNiveauRisque } from './couleurs'
 
 // Modèle bayésien
 export {

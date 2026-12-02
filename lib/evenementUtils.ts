@@ -3,6 +3,7 @@ import { EvenementSecurite } from './store'
 import { GRAVITE_EVENEMENT } from './config'
 import { getRiskLevelFromCell, getRiskLevelFromCell5 } from './risque/matrix'
 import { GRAVITE_LABEL, PROBABILITE_LABEL } from './risque/amdecEngine'
+import { classeBadgeRisque, libelleNiveauRisque } from './risque/couleurs'
 
 /**
  * Niveaux de gravité d'un événement alignés sur les niveaux de risque
@@ -11,10 +12,10 @@ import { GRAVITE_LABEL, PROBABILITE_LABEL } from './risque/amdecEngine'
 type NiveauGraviteEvenement = 'critique' | 'eleve' | 'moyen' | 'faible'
 
 const GRAVITE_RISQUE: Record<string, { label: string; classe: string }> = {
-  critique: { label: 'Critique', classe: 'badge danger' },
-  eleve:    { label: 'Élevé',    classe: 'badge eleve' },
-  moyen:    { label: 'Moyen',    classe: 'badge moyen' },
-  faible:   { label: 'Faible',   classe: 'badge success' },
+  critique: { label: libelleNiveauRisque('critique'), classe: classeBadgeRisque('critique') },
+  eleve:    { label: libelleNiveauRisque('eleve'),    classe: classeBadgeRisque('eleve') },
+  moyen:    { label: libelleNiveauRisque('moyen'),    classe: classeBadgeRisque('moyen') },
+  faible:   { label: libelleNiveauRisque('faible'),   classe: classeBadgeRisque('faible') },
 }
 
 // Ancienne échelle OACI 5 niveaux (CRITIQUE/ORANGE/JAUNE/GRIS/BLEU) → 4 niveaux de risque

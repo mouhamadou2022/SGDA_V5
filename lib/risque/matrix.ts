@@ -9,6 +9,7 @@ import type { RisqueDomaine, CalculProbabiliteParams, CalculGraviteParams } from
 // ============================================================
 
 import { OACI_URGENCY_MAP, urgencyToNiveau } from './oaciReference'
+import { classeFondRisque } from './couleurs'
 
 // Délègue à OACI_URGENCY_MAP (oaciReference.ts) qui est la référence canonique 25 cellules.
 // Ce fichier garde un cache local pour performance mais la source de vérité est l'oaciReference.
@@ -22,7 +23,6 @@ const MATRICE_CELLULES_5: Record<string, NiveauRisque> = {
   '1C': 'tres_faible', '1D': 'tres_faible', '1E': 'tres_faible',
 }
 
-const COULEUR_PAR_DEFAUT = 'bg-green-500 text-white'
 const POIDS_NS = 1.0
 const POIDS_NV = 0.7
 
@@ -107,14 +107,9 @@ export function getRiskLevelFromCell5(cellule: string): NiveauRisque {
 }
 
 export function getCellColor(cellule: string): string {
-  if (!cellule || !/^[1-5][A-E]$/.test(cellule)) return 'bg-gray-200 text-gray-500';
-  const niveau = getRiskLevelFromCell(cellule)
-  switch (niveau) {
-    case 'critique': return 'bg-red-600 text-white'
-    case 'eleve': return 'bg-orange-500 text-white'
-    case 'moyen': return 'bg-yellow-500 text-black'
-    default: return COULEUR_PAR_DEFAUT
-  }
+  if (!cellule || !/^[1-5][A-E]$/.test(cellule)) return 'bg-gray-200 text-gray-500'
+  // Couleur du niveau lue depuis la source unique (lib/risque/couleurs.ts).
+  return classeFondRisque(getRiskLevelFromCell(cellule))
 }
 
 // ============================================================
@@ -154,65 +149,4 @@ export function computeFullMatrix(): Record<string, string> {
     }
   }
   return matrix
-}
-
-export function getRiskLevelClass(niveau: string): string {
-  switch (niveau) {
-    case 'critique': return 'danger'
-    case 'eleve': return 'eleve'
-    case 'moyen': return 'moyen'
-    case 'faible': return 'success'
-    default: return 'neutral'
-  }
-}
-
-export function getRiskLevelColor(niveau: string): string {
-  switch (niveau) {
-    case 'critique': return 'text-danger'
-    case 'eleve': return 'text-eleve'
-    case 'moyen': return 'text-moyen'
-    case 'faible': return 'text-success'
-    default: return 'text-muted-foreground'
-  }
-}
-
-export function getRiskLevelVariant(niveau: string): string {
-  switch (niveau) {
-    case 'critique': return 'danger'
-    case 'eleve': return 'eleve'
-    case 'moyen': return 'moyen'
-    case 'faible': return 'success'
-    default: return 'neutral'
-  }
-}
-
-export function getRiskLevelBgColor(niveau: string): string {
-  if (!niveau) return 'bg-gray-200 text-gray-500';
-  switch (niveau) {
-    case 'critique': return 'bg-red-600 text-white'
-    case 'eleve': return 'bg-orange-500 text-white'
-    case 'moyen': return 'bg-yellow-500 text-black'
-    case 'faible': return 'bg-green-500 text-white'
-    default: return 'bg-gray-200 text-gray-500'
-  }
-}
-
-export function getRiskLevelBgVariant(niveau: string): string {
-  switch (niveau) {
-    case 'critique': return 'bg-danger'
-    case 'eleve': return 'bg-eleve'
-    case 'moyen': return 'bg-moyen'
-    case 'faible': return 'bg-success'
-    default: return 'bg-neutral'
-  }
-}
-
-export function getRiskLevelBorderVariant(niveau: string): string {
-  switch (niveau) {
-    case 'critique': return 'border-danger'
-    case 'eleve': return 'border-eleve'
-    case 'moyen': return 'border-moyen'
-    case 'faible': return 'border-success'
-    default: return 'border-border'
-  }
 }

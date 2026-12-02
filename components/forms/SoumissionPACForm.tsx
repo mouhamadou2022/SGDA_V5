@@ -8,6 +8,7 @@ import { refusAnterieurs } from '@/lib/historiqueRefus';
 import { useEcartQuestionRefs } from '@/lib/useEcartQuestionRefs';
 import { veillerSoumissionPAC } from '@/lib/ia/watchdogEvaluation';
 import { Plus, Upload, X, Send, AlertCircle, Calendar, User, Building2, CalendarDays, HelpCircle } from 'lucide-react'
+import { classeBadgeRisque, libelleNiveauRisque } from '@/lib/risque'
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent"
 const labelClass = "text-xs font-semibold uppercase tracking-wide text-role-primary"
@@ -30,11 +31,11 @@ interface SoumissionPACFormProps {
 }
 
 const NIVEAU_CONFIG = {
-  critique: { label: 'Critique', badgeClass: 'badge danger' },
-  eleve:    { label: 'Élevé',    badgeClass: 'badge eleve' },
-  moyen:    { label: 'Moyen',    badgeClass: 'badge moyen' },
-  faible:   { label: 'Faible',   badgeClass: 'badge success' },
-  tres_faible: { label: 'Très faible', badgeClass: 'badge success' },
+  critique: { label: libelleNiveauRisque('critique'), badgeClass: classeBadgeRisque('critique') },
+  eleve:    { label: libelleNiveauRisque('eleve'),    badgeClass: classeBadgeRisque('eleve') },
+  moyen:    { label: libelleNiveauRisque('moyen'),    badgeClass: classeBadgeRisque('moyen') },
+  faible:   { label: libelleNiveauRisque('faible'),   badgeClass: classeBadgeRisque('faible') },
+  tres_faible: { label: 'Très faible', badgeClass: classeBadgeRisque('faible') },
 } as const;
 
 export function SoumissionPACForm({

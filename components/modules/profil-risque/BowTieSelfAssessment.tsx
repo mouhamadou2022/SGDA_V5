@@ -10,7 +10,7 @@ import type { Barriere, BowTieModele } from '@/lib/risque/types'
 import type { ProfilRisque } from '@/lib/store'
 import { useAppStore } from '@/lib/store'
 import { AlertTriangle, CheckCircle2, X, Plus, FileText, Save } from 'lucide-react'
-import { getRiskLevelVariant } from '@/lib/risque'
+import { classeBadgeRisque } from '@/lib/risque'
 import { chargerAutoEvaluation, sauvegarderAutoEvaluation } from '@/lib/datastore/selfAssessments'
 
 function getScoreClr(s: number) {
@@ -261,7 +261,7 @@ export default function BowTieSelfAssessment({
                   <div className={`p-3 ${d.niveau === 'critique' ? 'bg-danger-soft/10' : d.niveau === 'eleve' ? 'bg-warning-soft/10' : 'bg-muted/10'}`}>
                     <div className="flex items-center gap-2 mb-1">
                       <span className="text-sm font-bold text-foreground">{d.domaine}</span>
-                      <span className={`badge text-[10px] ${getRiskLevelVariant(d.niveau)}`}>
+                      <span className={`badge text-[10px] ${classeBadgeRisque(d.niveau)}`}>
                         {d.niveau}
                       </span>
                       <span className="text-[10px] text-muted-foreground ml-auto">Risque résiduel {d.prob}%</span>

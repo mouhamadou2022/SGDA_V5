@@ -38,6 +38,7 @@ import { ChampObservationMixte } from '@/components/modules/checklist/ChampObser
 import { isEcartProcessusActif } from '@/lib/processus/isEcartProcessusActif';
 import { inspecteurMonitoring } from '@/lib/ia/engines/inspecteurMonitoring';
 import { veillerItemSuivi } from '@/lib/ia/watchdogEvaluation';
+import { classeBadgeRisque, classeTexteRisque, classeBordureRisque, libelleNiveauRisque } from '@/lib/risque';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
 
@@ -108,10 +109,10 @@ export const RESULTAT_LABELS = {
 };
 
 const RISQUE_CONFIG = {
-  critique: { label: 'Critique', color: 'text-danger', badge: 'badge danger', gradient: 'from-red-500/10 to-transparent', border: 'border-l-danger', icon: AlertTriangle, bg: 'bg-danger/5' },
-  eleve: { label: 'Élevé', color: 'text-eleve', badge: 'badge eleve', gradient: 'from-orange-500/10 to-transparent', border: 'border-l-eleve', icon: AlertTriangle, bg: 'bg-eleve/5' },
-  moyen: { label: 'Moyen', color: 'text-moyen', badge: 'badge moyen', gradient: 'from-yellow-500/10 to-transparent', border: 'border-l-moyen', icon: Shield, bg: 'bg-moyen/5' },
-  faible: { label: 'Faible', color: 'text-success', badge: 'badge success', gradient: 'from-emerald-500/10 to-transparent', border: 'border-l-success', icon: Shield, bg: 'bg-success/5' },
+  critique: { label: libelleNiveauRisque('critique'), color: classeTexteRisque('critique'), badge: classeBadgeRisque('critique'), gradient: 'from-red-500/10 to-transparent', border: classeBordureRisque('critique'), icon: AlertTriangle, bg: 'bg-danger/5' },
+  eleve: { label: libelleNiveauRisque('eleve'), color: classeTexteRisque('eleve'), badge: classeBadgeRisque('eleve'), gradient: 'from-orange-500/10 to-transparent', border: classeBordureRisque('eleve'), icon: AlertTriangle, bg: 'bg-eleve/5' },
+  moyen: { label: libelleNiveauRisque('moyen'), color: classeTexteRisque('moyen'), badge: classeBadgeRisque('moyen'), gradient: 'from-yellow-500/10 to-transparent', border: classeBordureRisque('moyen'), icon: Shield, bg: 'bg-moyen/5' },
+  faible: { label: libelleNiveauRisque('faible'), color: classeTexteRisque('faible'), badge: classeBadgeRisque('faible'), gradient: 'from-emerald-500/10 to-transparent', border: classeBordureRisque('faible'), icon: Shield, bg: 'bg-success/5' },
 };
 
 const MATURITE_CONFIG: Record<PAOELevel, { label: string; color: string; badge: string; gradient: string; border: string; icon: React.ComponentType<{ className?: string }>; bg: string }> = {

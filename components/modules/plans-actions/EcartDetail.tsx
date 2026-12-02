@@ -22,7 +22,7 @@ import { Card } from '@/components/ui/card';
 import { useOptimizedStore } from '@/lib/performance/globalOptimizer';
 import { Ecart } from '@/lib/store';
 import { RappelSection } from './RappelSection';
-import { getCellColor, getRiskLevelFromCell, getRiskLevelVariant } from '@/lib/risque';
+import { getCellColor, getRiskLevelFromCell, classeBadgeRisque, classeFondSoftRisque } from '@/lib/risque';
 import { getRiskTrajectory } from '@/lib/risque/bowTieEngine';
 import { ecartAgent } from '@/lib/ia/agents/ecartAgent';
 
@@ -456,11 +456,10 @@ export function EcartDetail({ ecartId, onClose }: EcartDetailProps) {
                   traj.afterPreuves && { label: 'Après preuves', cell: traj.afterPreuves, active: true },
                 ].filter(Boolean).map((step: any, idx, arr) => {
                   const niv = getRiskLevelFromCell(step.cell)
-                  const niveauCls = getRiskLevelVariant(niv)
                   return (
                     <React.Fragment key={step.label}>
-                      <div className={`p-2 rounded-lg text-center ${niveauCls === 'danger' ? 'bg-danger-soft' : niveauCls === 'warning' ? 'bg-warning-soft' : niveauCls === 'primary' ? 'bg-primary-soft' : 'bg-success-soft'}`}>
-                        <span className={`badge ${niveauCls} text-xs block mb-1`}>{step.cell}</span>
+                      <div className={`p-2 rounded-lg text-center ${classeFondSoftRisque(niv)}`}>
+                        <span className={`${classeBadgeRisque(niv)} text-xs block mb-1`}>{step.cell}</span>
                         <span className="text-xs text-muted-foreground">{step.label}</span>
                       </div>
                       {idx < arr.length - 1 && <ChevronRight className="w-4 h-4 text-muted-foreground" />}
