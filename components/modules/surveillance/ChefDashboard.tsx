@@ -1,9 +1,15 @@
 // components/modules/surveillance/ChefDashboard.tsx
-// Tableau de bord du chef d'équipe pour suivre les délégations en temps réel
+// Tableau de bord du chef d'équipe pour suivre les délégations en temps réel.
+// Objectif : répondre en un coup d'œil à « qui fait quoi, où ça bloque, qui
+// relancer ». Aucune logique métier ici : lecture du store + notifications.
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { Users, CheckCircle2, AlertTriangle, ChevronDown, Wifi, WifiOff, UserCheck, FileText, RefreshCw, Shield, ClipboardCheck, FileCheck2, Send } from 'lucide-react'
+import {
+  Users, CheckCircle2, AlertTriangle, ChevronDown, Wifi, WifiOff,
+  UserCheck, FileText, RefreshCw, Shield, ClipboardCheck, FileCheck2,
+  Send, Clock, Bell, TrendingUp, CircleDot,
+} from 'lucide-react'
 import { Card } from '@/components/ui/card';
 import { useAppStore, Delegation } from '@/lib/store';
 
@@ -20,6 +26,7 @@ export interface ChefDashboardProps {
 // ─── Helpers ───────────────────────────────────────────────────────────────────
 
 const STATUT_ORDER: Record<string, number> = {
+  bloque:            -1,
   assigne:            0,
   en_cours:           1,
   checklist_en_cours: 1,
@@ -28,27 +35,85 @@ const STATUT_ORDER: Record<string, number> = {
   ecarts_signes:      4,
   transmis_chef:      5,
   termine:            5,
-  bloque:            -1,
 };
+
+/** Libellé explicite : le chef voit l'étape ET l'action attendue. */
+const STATUT_LABEL: Record<string, string> = {
+  bloque:            'Bloqué',
+  assigne:           'Assigné — checklist à démarrer',
+  en_cours:          'Checklist en cours',
+  checklist_en_cours:'Checklist en cours',
+  checklist_signee:  'Checklist signée — écarts à rédiger',
+  ecarts_en_cours:   'Écarts en cours',
+  ecarts_signes:     'Écarts signés — à transmettre',
+  transmis_chef:     'Transmis au chef',
+  termine:           'Terminé',
+};
+
+const STATUT_BADGE: Record<string, string> = {
+  bloque:            'badge danger animate-pulse',
+  assigne:           'badge neutral',
+  en_cours:          'badge primary',
+  checklist_en_cours:'badge primary',
+  checklist_signee:  'badge warning',
+  ecarts_en_cours:   'badge warning',
+  ecarts_signes:     'badge success',
+  transmis_chef:     'badge success',
+  termine:           'badge success',
+};
+
+/** Une délégation non transmise sans activité depuis 4 h mérite une relance. */
+const SEUIL_INACTIVITE_MS = 4 * 60 * 60 * 1000;
+
+const isTransmis = (d: Delegation) => d.statut === 'transmis_chef' || d.statut === 'termine';
+const isBloque   = (d: Delegation) => d.statut === 'bloque';
+const lastActivity = (d: Delegation) => d.derniere_activite || d.derniere_sync || d.assigne_le;
+
+function minutesDepuis(iso: string, now: number): number {
+  const t = new Date(iso).getTime();
+  if (!Number.isFinite(t) || !now) return 0;
+  return Math.max(0, Math.round((now - t) / 60000));
+}
+
+function formatAgo(iso: string, now: number): string {
+  const min = minutesDepuis(iso, now);
+  if (!now) return '—';
+  if (min < 1) return "à l'instant";
+  if (min < 60) return `il y a ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `il y a ${h} h`;
+  const j = Math.floor(h / 24);
+  return `il y a ${j} j`;
+}
+
+function estStale(d: Delegation, now: number): boolean {
+  if (!now || isTransmis(d) || isBloque(d)) return false;
+  return minutesDepuis(lastActivity(d), now) * 60000 > SEUIL_INACTIVITE_MS;
+}
+
+/** Progression : valeur persistée, sinon estimation par étape. */
+function progressionDe(d: Delegation): number {
+  if (typeof d.progression === 'number' && d.progression > 0) {
+    return Math.max(0, Math.min(100, d.progression));
+  }
+  const order = STATUT_ORDER[d.statut] ?? 0;
+  return Math.max(0, Math.min(100, Math.round((order / 5) * 100)));
+}
 
 // ─── Mini-timeline par délégation ─────────────────────────────────────────────
 
-// Sous-composants HOISTÉS hors du rendu (react-hooks/static-components) :
-// définis dans le corps de MiniTimeline, ils étaient recréés à chaque rendu,
-// ce qui provoquait un remontage complet des puces à chaque mise à jour.
-// Rendu strictement identique, mais un seul type de composant stable.
-function TimelineStep({ threshold, order, isBloque, label }: { threshold: number; order: number; isBloque: boolean; label: string }) {
-  const done   = !isBloque && order >= threshold;
-  const active = !isBloque && order === threshold - 1;
+function TimelineStep({ threshold, order, isBloque: bloque, label }: { threshold: number; order: number; isBloque: boolean; label: string }) {
+  const done   = !bloque && order >= threshold;
+  const active = !bloque && order === threshold - 1;
   return (
       <div className="flex flex-col items-center">
         <div className={`w-5 h-5 rounded-full flex items-center justify-center border-2 text-[9px] font-bold transition-all ${
           done    ? 'bg-success border-success text-white'
           : active ? 'bg-role-primary border-role-primary text-white animate-pulse'
-          : isBloque ? 'bg-danger/20 border-danger text-danger'
+          : bloque ? 'bg-danger/20 border-danger text-danger'
           : 'bg-muted/20 border-border text-muted-foreground'
         }`}>
-          {done ? '✓' : isBloque ? '!' : '○'}
+          {done ? '✓' : bloque ? '!' : '○'}
         </div>
         <span className="text-[8px] text-muted-foreground mt-0.5 whitespace-nowrap">{label}</span>
       </div>
@@ -60,67 +125,110 @@ function TimelineConnector({ reached }: { reached: boolean }) {
 }
 
 function MiniTimeline({ statut }: { statut: string }) {
-  const order    = STATUT_ORDER[statut] ?? 0;
-  const isBloque = statut === 'bloque';
+  const order  = STATUT_ORDER[statut] ?? 0;
+  const bloque = statut === 'bloque';
 
   return (
     <div className="flex items-center gap-0.5">
-      <TimelineStep threshold={0} order={order} isBloque={isBloque} label="Assigné"  />
-      <TimelineConnector reached={!isBloque && order >= 2} />
-      <TimelineStep threshold={2} order={order} isBloque={isBloque} label="Checklist" />
-      <TimelineConnector reached={!isBloque && order >= 4} />
-      <TimelineStep threshold={4} order={order} isBloque={isBloque} label="Écarts"   />
-      <TimelineConnector reached={!isBloque && order >= 5} />
-      <TimelineStep threshold={5} order={order} isBloque={isBloque} label="Transmis" />
+      <TimelineStep threshold={0} order={order} isBloque={bloque} label="Assigné"  />
+      <TimelineConnector reached={!bloque && order >= 2} />
+      <TimelineStep threshold={2} order={order} isBloque={bloque} label="Checklist" />
+      <TimelineConnector reached={!bloque && order >= 4} />
+      <TimelineStep threshold={4} order={order} isBloque={bloque} label="Écarts"   />
+      <TimelineConnector reached={!bloque && order >= 5} />
+      <TimelineStep threshold={5} order={order} isBloque={bloque} label="Transmis" />
     </div>
   );
 }
 
 // ─── Carte par délégation ─────────────────────────────────────────────────────
 
-function DelegationTransmissionCard({ delegation }: { delegation: Delegation }) {
-  const isTransmis = delegation.statut === 'transmis_chef' || delegation.statut === 'termine';
-  const isBloque   = delegation.statut === 'bloque';
-  const isSGS      = delegation.domaine === 'SGS';
+function DelegationTransmissionCard({ delegation, now, onRelancer, relance }: {
+  delegation: Delegation;
+  now: number;
+  onRelancer?: (d: Delegation) => void;
+  relance?: boolean;
+}) {
+  const transmis = isTransmis(delegation);
+  const bloque   = isBloque(delegation);
+  const stale    = estStale(delegation, now);
+  const isSGS    = delegation.domaine === 'SGS';
+  const pct      = progressionDe(delegation);
+  const items    = delegation.items_count ?? delegation.items_ids.length;
 
   return (
     <div className={`border rounded-lg p-3 transition-all ${
-      isTransmis ? 'border-success/40 bg-success/5'
-      : isBloque  ? 'border-danger/40  bg-danger/5'
+      transmis ? 'border-success/40 bg-success/5'
+      : bloque ? 'border-danger/40 bg-danger/5'
+      : stale  ? 'border-warning/50 bg-warning/5'
       : 'border-border'
     }`}>
-      {/* Header: domaine + inspecteur + badge */}
-      <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
+      {/* Header: domaine + inspecteur + statut */}
+      <div className="flex items-start justify-between gap-2 mb-2 flex-wrap">
         <div className="flex items-center gap-2 min-w-0">
-          <div className={`flex-shrink-0 w-7 h-7 rounded-lg flex items-center justify-center text-[9px] font-bold text-white ${
+          <div className={`flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-[9px] font-bold text-white ${
             isSGS ? 'bg-warning' : 'bg-role-primary'
           }`}>
-            {isSGS ? <Shield className="w-3.5 h-3.5" /> : delegation.domaine.slice(0, 3)}
+            {isSGS ? <Shield className="w-4 h-4" /> : delegation.domaine.slice(0, 3)}
           </div>
           <div className="min-w-0">
             <p className="text-sm font-medium text-foreground truncate leading-tight">
               {delegation.domaine_nom ?? delegation.domaine}
             </p>
-            <p className="text-[10px] text-muted-foreground leading-tight">
+            <p className="text-[10px] text-muted-foreground leading-tight truncate">
               {delegation.assigne_nom ?? delegation.assigne_a}
               {' · '}
-              {(delegation.items_count ?? delegation.items_ids.length)} item{((delegation.items_count ?? 1) > 1) ? 's' : ''}
+              {items} item{items > 1 ? 's' : ''}
             </p>
           </div>
         </div>
-        {isTransmis ? (
-          <span className="badge success text-[10px] flex-shrink-0">✓ Transmis</span>
-        ) : isBloque ? (
-          <span className="badge danger text-[10px] animate-pulse flex-shrink-0">⚠ Bloqué</span>
-        ) : (
-          <span className="badge warning text-[10px] flex-shrink-0">En cours</span>
-        )}
+        <span className={`${STATUT_BADGE[delegation.statut] ?? 'badge neutral'} text-[10px] flex-shrink-0`}>
+          {STATUT_LABEL[delegation.statut] ?? delegation.statut}
+        </span>
       </div>
 
       {/* Mini-timeline */}
       <MiniTimeline statut={delegation.statut} />
 
-      {/* Date transmission */}
+      {/* Progression + dernière activité */}
+      <div className="mt-2">
+        <div className="flex justify-between text-[10px] mb-1">
+          <span className="text-muted-foreground">Avancement</span>
+          <span className="font-medium text-foreground">{pct}%</span>
+        </div>
+        <div className="progress h-1.5">
+          <div
+            className={`progress-bar transition-all ${pct === 100 ? 'bg-success' : stale ? 'bg-warning' : 'bg-role-primary'}`}
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between gap-2 mt-1.5 flex-wrap">
+        <p className="text-[10px] text-muted-foreground flex items-center gap-1">
+          <Clock className="w-3 h-3" />
+          {formatAgo(lastActivity(delegation), now)}
+          {stale && <span className="text-warning font-medium">· à relancer</span>}
+        </p>
+
+        {!transmis && !bloque && onRelancer && (
+          <button
+            onClick={() => onRelancer(delegation)}
+            disabled={relance}
+            className={`text-[10px] inline-flex items-center gap-1 px-2 py-0.5 rounded-md border transition-colors ${
+              relance
+                ? 'border-success/40 text-success bg-success/5'
+                : 'border-border text-foreground hover:bg-role-primary-soft'
+            }`}
+            title="Envoyer une notification de rappel à l'inspecteur"
+          >
+            <Bell className="w-3 h-3" />
+            {relance ? 'Relancé' : 'Relancer'}
+          </button>
+        )}
+      </div>
+
+      {/* Date de transmission */}
       {delegation.transmis_le && (
         <p className="text-[10px] text-success mt-1.5 flex items-center gap-1">
           <CheckCircle2 className="w-3 h-3" />
@@ -131,7 +239,7 @@ function DelegationTransmissionCard({ delegation }: { delegation: Delegation }) 
 
       {/* Signatures disponibles */}
       {(delegation.checklist_signe_le || delegation.ecarts_signes_le) && (
-        <div className="flex flex-wrap gap-1 mt-1.5">
+        <div className="flex flex-wrap gap-2 mt-1.5">
           {delegation.checklist_signe_le && (
             <span className="flex items-center gap-0.5 text-[9px] text-success">
               <ClipboardCheck className="w-3 h-3" />
@@ -159,29 +267,58 @@ export function ChefDashboard({
   refreshInterval = 30000,
 }: ChefDashboardProps) {
   const getDelegationsBySurveillance = useAppStore(s => s.getDelegationsBySurveillance);
+  const addNotification              = useAppStore(s => s.addNotification);
   const user                         = useAppStore(s => s.user);
 
-  const [expandedSections, setExpandedSections] = useState<string[]>(['transmissions', 'inspecteurs']);
+  const [expandedSections, setExpandedSections] = useState<string[]>(['attention', 'transmissions', 'inspecteurs']);
   const [isRefreshing, setIsRefreshing]          = useState(false);
-  const [tick, setTick]                          = useState(0); // force re-render on interval
+  const [now, setNow]                            = useState(0);
+  const [relances, setRelances]                  = useState<string[]>([]);
+  const [, setTick]                              = useState(0);
 
   // Live data from store
   const delegations = getDelegationsBySurveillance(surveillanceId);
 
-  // Auto-refresh (triggers re-render to pick up store changes)
+  // Horloge locale : initialisée après montage (évite tout écart SSR/client).
   useEffect(() => {
+    setNow(Date.now());
     if (refreshInterval <= 0) return;
-    const id = setInterval(() => setTick(t => t + 1), refreshInterval);
+    const id = setInterval(() => {
+      setNow(Date.now());
+      setTick(t => t + 1);
+    }, refreshInterval);
     return () => clearInterval(id);
   }, [refreshInterval]);
 
-  // KPIs
+  // Tri actionnable : bloqués → à relancer → moins avancés → plus anciens.
+  const delegationsTriees = useMemo(() => {
+    const score = (d: Delegation) => {
+      if (isBloque(d)) return 0;
+      if (estStale(d, now)) return 1;
+      return 2;
+    };
+    return [...delegations].sort((a, b) => {
+      const s = score(a) - score(b);
+      if (s !== 0) return s;
+      const o = (STATUT_ORDER[a.statut] ?? 0) - (STATUT_ORDER[b.statut] ?? 0);
+      if (o !== 0) return o;
+      return new Date(lastActivity(a)).getTime() - new Date(lastActivity(b)).getTime();
+    });
+  }, [delegations, now]);
+
   const total     = delegations.length;
-  const transmis  = delegations.filter(d => d.statut === 'transmis_chef' || d.statut === 'termine').length;
-  const bloques   = delegations.filter(d => d.statut === 'bloque').length;
+  const transmis  = delegations.filter(isTransmis).length;
+  const bloques   = delegations.filter(isBloque).length;
+  const stale     = delegations.filter(d => estStale(d, now)).length;
   const enCours   = total - transmis - bloques;
-  const toutTransmis      = total > 0 && transmis === total;
+  const toutTransmis = total > 0 && transmis === total;
   const progressionGlobale = total > 0 ? Math.round((transmis / total) * 100) : 0;
+
+  // Points d'attention : bloqués + sans activité.
+  const attention = useMemo(
+    () => delegationsTriees.filter(d => isBloque(d) || estStale(d, now)),
+    [delegationsTriees, now],
+  );
 
   // Group by inspector
   const parInspecteur = useMemo(() => {
@@ -191,8 +328,12 @@ export function ChefDashboard({
       if (!map.has(key)) map.set(key, { nom: d.assigne_nom ?? d.assigne_a, dels: [] });
       map.get(key)!.dels.push(d);
     });
-    return Array.from(map.values());
-  }, [delegations]);
+    return Array.from(map.values()).sort((a, b) => {
+      const relanceA = a.dels.filter(d => isBloque(d) || estStale(d, now)).length;
+      const relanceB = b.dels.filter(d => isBloque(d) || estStale(d, now)).length;
+      return relanceB - relanceA;
+    });
+  }, [delegations, now]);
 
   // Don't render if no delegations
   if (total === 0) return null;
@@ -200,9 +341,24 @@ export function ChefDashboard({
   const handleRefresh = async () => {
     setIsRefreshing(true);
     await new Promise(r => setTimeout(r, 400));
+    setNow(Date.now());
     setTick(t => t + 1);
     setIsRefreshing(false);
     onRefresh?.();
+  };
+
+  const handleRelancer = (d: Delegation) => {
+    const expediteur = `${user?.prenom ?? ''} ${user?.nom ?? ''}`.trim() || "Chef d'équipe";
+    addNotification({
+      user_id: d.assigne_a,
+      type: 'warning',
+      title: `Relance — ${d.domaine}`,
+      message: `${expediteur} vous relance sur le domaine ${d.domaine_nom ?? d.domaine} (${STATUT_LABEL[d.statut] ?? d.statut}). Dernière activité : ${formatAgo(lastActivity(d), now)}.`,
+      link: `/surveillance/${surveillanceId}`,
+      canal: 'in_app',
+      data: { delegation_id: d.id, domaine: d.domaine, surveillance_id: surveillanceId },
+    });
+    setRelances(prev => prev.includes(d.id) ? prev : [...prev, d.id]);
   };
 
   const toggleSection = (s: string) =>
@@ -221,7 +377,11 @@ export function ChefDashboard({
         )}
       </>}
     >
-      <div className="flex items-center justify-end mb-3">
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <p className="text-[11px] text-muted-foreground flex items-center gap-1">
+          <CircleDot className="w-3 h-3" />
+          Vue chef d'équipe — mise à jour automatique
+        </p>
         <button
           onClick={handleRefresh}
           className="action-button"
@@ -232,15 +392,20 @@ export function ChefDashboard({
         </button>
       </div>
 
-      <div className="space-y-4">{/* ── KPIs ── */}
-        <div className="grid grid-cols-3 gap-2">
+      <div className="space-y-4">
+        {/* ── KPIs ── */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <div className="text-center p-2 bg-success/10 rounded-lg">
             <div className="text-xl font-bold text-success">{transmis}</div>
             <div className="text-[10px] text-muted-foreground">Transmis</div>
           </div>
-          <div className="text-center p-2 bg-warning/10 rounded-lg">
-            <div className="text-xl font-bold text-warning">{enCours}</div>
+          <div className="text-center p-2 bg-role-primary-soft rounded-lg">
+            <div className="text-xl font-bold text-role-primary">{enCours}</div>
             <div className="text-[10px] text-muted-foreground">En cours</div>
+          </div>
+          <div className={`text-center p-2 rounded-lg ${stale > 0 ? 'bg-warning/10' : 'bg-muted/20'}`}>
+            <div className={`text-xl font-bold ${stale > 0 ? 'text-warning' : 'text-muted-foreground'}`}>{stale}</div>
+            <div className="text-[10px] text-muted-foreground">À relancer</div>
           </div>
           <div className={`text-center p-2 rounded-lg ${bloques > 0 ? 'bg-danger/10' : 'bg-muted/20'}`}>
             <div className={`text-xl font-bold ${bloques > 0 ? 'text-danger' : 'text-muted-foreground'}`}>{bloques}</div>
@@ -251,7 +416,10 @@ export function ChefDashboard({
         {/* ── Barre de progression globale ── */}
         <div>
           <div className="flex justify-between text-xs mb-1">
-            <span className="text-muted-foreground">Avancement des transmissions</span>
+            <span className="text-muted-foreground flex items-center gap-1">
+              <TrendingUp className="w-3 h-3" />
+              Avancement des transmissions
+            </span>
             <span className="font-medium">{progressionGlobale}%</span>
           </div>
           <div className="progress h-2">
@@ -261,6 +429,58 @@ export function ChefDashboard({
             />
           </div>
         </div>
+
+        {/* ── Section : points d'attention ── */}
+        {attention.length > 0 && (
+          <div className="border border-warning/40 rounded-lg overflow-hidden">
+            <button
+              className="w-full flex items-center justify-between p-3 bg-warning/10 hover:bg-warning/15 transition-colors"
+              onClick={() => toggleSection('attention')}
+            >
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-3.5 h-3.5 text-warning" />
+                <span className="font-medium text-sm">Points d'attention</span>
+                <span className="badge warning text-xs">{attention.length}</span>
+              </div>
+              <ChevronDown className={`w-4 h-4 transition-transform ${
+                expandedSections.includes('attention') ? 'rotate-180' : ''
+              }`} />
+            </button>
+
+            {expandedSections.includes('attention') && (
+              <div className="p-3 space-y-2">
+                {attention.map(d => (
+                  <div key={`att-${d.id}`} className="flex items-start justify-between gap-2 p-2 rounded-lg bg-background border border-border">
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-foreground truncate">
+                        {d.domaine_nom ?? d.domaine} — {d.assigne_nom ?? d.assigne_a}
+                      </p>
+                      <p className={`text-[10px] ${isBloque(d) ? 'text-danger' : 'text-warning'}`}>
+                        {isBloque(d)
+                          ? 'Bloqué — contacter l\'inspecteur pour débloquer'
+                          : `Sans activité depuis ${formatAgo(lastActivity(d), now).replace('il y a ', '')} — relance conseillée`}
+                      </p>
+                    </div>
+                    {!isBloque(d) && (
+                      <button
+                        onClick={() => handleRelancer(d)}
+                        disabled={relances.includes(d.id)}
+                        className={`text-[10px] inline-flex items-center gap-1 px-2 py-1 rounded-md border flex-shrink-0 ${
+                          relances.includes(d.id)
+                            ? 'border-success/40 text-success bg-success/5'
+                            : 'border-border text-foreground hover:bg-role-primary-soft'
+                        }`}
+                      >
+                        <Bell className="w-3 h-3" />
+                        {relances.includes(d.id) ? 'Relancé' : 'Relancer'}
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* ── Section : État des transmissions ── */}
         <div className="border border-border rounded-lg overflow-hidden">
@@ -282,8 +502,14 @@ export function ChefDashboard({
 
           {expandedSections.includes('transmissions') && (
             <div className="p-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {delegations.map(d => (
-                <DelegationTransmissionCard key={d.id} delegation={d} />
+              {delegationsTriees.map(d => (
+                <DelegationTransmissionCard
+                  key={d.id}
+                  delegation={d}
+                  now={now}
+                  onRelancer={handleRelancer}
+                  relance={relances.includes(d.id)}
+                />
               ))}
             </div>
           )}
@@ -310,47 +536,52 @@ export function ChefDashboard({
           {expandedSections.includes('inspecteurs') && (
             <div className="p-3 space-y-2">
               {parInspecteur.map(({ nom, dels }) => {
-                const doneCount = dels.filter(
-                  d => d.statut === 'transmis_chef' || d.statut === 'termine'
-                ).length;
-                const pct = dels.length > 0
-                  ? Math.round((doneCount / dels.length) * 100)
-                  : 0;
+                const doneCount = dels.filter(isTransmis).length;
+                const pct = dels.length > 0 ? Math.round((doneCount / dels.length) * 100) : 0;
+                const relanceCount = dels.filter(d => isBloque(d) || estStale(d, now)).length;
                 const syncRecente = dels.some(d => {
-                  const ref = d.derniere_sync ?? d.derniere_activite;
-                  return Date.now() - new Date(ref).getTime() < 10 * 60 * 1000;
+                  const ref = lastActivity(d);
+                  return now > 0 && now - new Date(ref).getTime() < 10 * 60 * 1000;
                 });
+                const plusAncienne = dels.reduce((oldest, d) =>
+                  new Date(lastActivity(d)).getTime() < new Date(lastActivity(oldest)).getTime() ? d : oldest
+                , dels[0]);
 
                 return (
                   <div key={nom} className="border border-border rounded-lg p-3">
-                    <div className="flex items-center justify-between mb-2 gap-2">
-                      <div className="flex items-center gap-2">
+                    <div className="flex items-center justify-between mb-2 gap-2 flex-wrap">
+                      <div className="flex items-center gap-2 min-w-0">
                         <div className="w-7 h-7 rounded-full bg-role-primary text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
                           {nom.charAt(0).toUpperCase()}
                         </div>
-                        <span className="font-medium text-sm">{nom}</span>
+                        <span className="font-medium text-sm truncate">{nom}</span>
                         {syncRecente ? (
-                          <span className="flex items-center gap-0.5 text-[10px] text-success">
+                          <span className="flex items-center gap-0.5 text-[10px] text-success flex-shrink-0">
                             <Wifi className="w-3 h-3" />
-                            Synchro
+                            Actif
                           </span>
                         ) : (
-                          <span className="flex items-center gap-0.5 text-[10px] text-warning">
+                          <span className="flex items-center gap-0.5 text-[10px] text-muted-foreground flex-shrink-0">
                             <WifiOff className="w-3 h-3" />
-                            Hors ligne
+                            {formatAgo(lastActivity(plusAncienne), now)}
                           </span>
                         )}
                       </div>
-                      <span className="text-xs font-medium text-muted-foreground">
-                        {doneCount}/{dels.length} transmis
-                      </span>
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        {relanceCount > 0 && (
+                          <span className="badge warning text-[9px]">{relanceCount} à relancer</span>
+                        )}
+                        <span className="text-xs font-medium text-muted-foreground">
+                          {doneCount}/{dels.length} transmis
+                        </span>
+                      </div>
                     </div>
 
                     <div className="progress h-1.5 mb-2">
                       <div
                         className={`progress-bar ${
                           pct === 100 ? 'bg-success'
-                          : pct >= 50 ? 'bg-warning'
+                          : relanceCount > 0 ? 'bg-warning'
                           : 'bg-role-primary'
                         }`}
                         style={{ width: `${pct}%` }}
@@ -361,11 +592,8 @@ export function ChefDashboard({
                       {dels.map(d => (
                         <span
                           key={d.id}
-                          className={`badge text-[9px] ${
-                            d.statut === 'transmis_chef' || d.statut === 'termine' ? 'success'
-                            : d.statut === 'bloque' ? 'danger'
-                            : 'warning'
-                          }`}
+                          className={`${STATUT_BADGE[d.statut] ?? 'badge neutral'} text-[9px]`}
+                          title={`${d.domaine_nom ?? d.domaine} — ${STATUT_LABEL[d.statut] ?? d.statut}`}
                         >
                           {d.domaine}
                         </span>

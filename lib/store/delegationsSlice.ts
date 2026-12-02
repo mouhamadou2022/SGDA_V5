@@ -67,7 +67,7 @@ export interface Delegation {
 export interface DelegationSlice {
   delegations: Delegation[];
   setDelegations: (delegations: Delegation[]) => void;
-  addDelegation: (delegation: Omit<Delegation, 'id'>) => void;
+  addDelegation: (delegation: Omit<Delegation, 'id'>) => Delegation;
   updateDelegation: (id: string, data: Partial<Delegation>) => void;
   deleteDelegation: (id: string) => void;
   getDelegationsBySurveillance: (surveillanceId: string) => Delegation[];
@@ -101,6 +101,9 @@ export const createDelegationsSlice: StateCreator<AppStore, [], [], DelegationSl
         if (r.error) console.error('[delegations] Sync création échouée:', r.error)
       }).catch(() => {})
     }).catch(() => {})
+    // Retourne l'enregistrement créé : l'appelant doit utiliser CET id
+    // (et non un id local) pour retrouver la délégation dans le store.
+    return newDelegation;
   },
 
   updateDelegation: (id, data) => {

@@ -44,6 +44,13 @@ describe('delegationsSlice — CRUD', () => {
     expect(all[0].domaine).toBe('SGS')
   })
 
+  test('addDelegation retourne l’enregistrement créé avec le même id que le store', () => {
+    const s = makeStore()
+    const created = s.getState().addDelegation(base)
+    expect(created.id).toBeTruthy()
+    expect(s.getState().delegations[0].id).toBe(created.id)
+  })
+
   test('update/delete + sélecteurs', () => {
     const s = makeStore()
     s.getState().addDelegation(base)

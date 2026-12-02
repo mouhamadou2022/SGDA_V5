@@ -565,10 +565,10 @@ export function DelegationZone({
       alertes: [],
     };
 
-    setDelegations(prev => [...prev, nouvelleDelegation]);
-
-    // Persister dans le store Zustand
-    addDelegationStore({
+    // Persister dans le store Zustand — l'id retourné devient l'id de
+    // référence : le local ne doit pas conserver un id différent, sinon la
+    // sauvegarde suivante recrée une délégation (doublons en base).
+    const created = addDelegationStore({
       surveillance_id: surveillanceId,
       aerodrome_id: aerodromeId,
       chef_id: chefId,
@@ -586,6 +586,8 @@ export function DelegationZone({
       derniere_activite: nouvelleDelegation.assigneLe,
       derniere_sync: nouvelleDelegation.assigneLe,
     });
+
+    setDelegations(prev => [...prev, { ...nouvelleDelegation, id: created.id }]);
 
     addNotification({
       user_id: user?.id || '',
@@ -634,9 +636,10 @@ export function DelegationZone({
           derniere_sync: now,
         });
       }
-      // Si pas dans le store (ex: délégation créée hors du flux normal), l'ajouter
+      // Si pas dans le store (ex: délégation créée hors du flux normal),
+      // l'ajouter et adopter l'id retourné pour éviter tout doublon.
       if (!storeRecord) {
-        addDelegationStore({
+        const created = addDelegationStore({
           surveillance_id: surveillanceId,
           aerodrome_id: aerodromeId,
           chef_id: chefId,
@@ -654,6 +657,7 @@ export function DelegationZone({
           derniere_activite: now,
           derniere_sync: now,
         });
+        setDelegations(prev => prev.map(x => x.id === del.id ? { ...x, id: created.id } : x));
       }
     });
     onDelegationChange?.(delegations);
