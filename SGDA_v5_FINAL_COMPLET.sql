@@ -4,6 +4,9 @@
 -- Consolidé le 2026-12-02 : réparation ciblée 2026-12-01 intégrée ici
 -- (conversions de type date→timestamptz / int2→integer / uuid[]→text[],
 --  colonnes et contrainte statut de `delegations`). Aucun script séparé.
+-- Corrigé le 2026-12-03 : `sgda_alter_column_type` restaurait les GRANT avec
+-- « ON VIEW » (syntaxe refusée par PostgreSQL) → les vues restaient
+-- supprimées et la conversion date→timestamptz échouait. GRANT via ON TABLE.
 --
 -- USAGE
 --   1. Base existante (prod) : exécuter tel quel, dans l’ordre.
@@ -1996,9 +1999,10 @@ BEGIN
       -- Un DROP VIEW perd les privilèges : sans cela, PostgREST renverrait 401.
       IF jsonb_typeof(v->'grants') = 'array' THEN
         FOR gr IN SELECT value FROM jsonb_array_elements(v->'grants') LOOP
-          EXECUTE format('GRANT %s ON %s %I.%I TO %s%s',
+          -- PostgreSQL n'accepte pas « GRANT … ON VIEW » : les vues et vues
+          -- matérialisées se voient accorder leurs privilèges via « ON TABLE ».
+          EXECUTE format('GRANT %s ON TABLE %I.%I TO %s%s',
                          gr.value->>'priv',
-                         CASE WHEN v->>'kind' = 'm' THEN 'MATERIALIZED VIEW' ELSE 'VIEW' END,
                          v->>'schema', v->>'name',
                          gr.value->>'grantee',
                          CASE WHEN (gr.value->>'grantable')::boolean
