@@ -484,6 +484,15 @@ export function DelegationZone({
   }, [inspecteursProp, surveillance?.equipe_ids, chefId]);
 
   // Initialiser depuis le store (délégations déjà persistées), sinon depuis les props
+  // `assigne_nom` n'est pas persisté : on résout le nom depuis les inspecteurs
+  // de l'équipe (sinon l'UI affiche l'UUID de l'utilisateur).
+  const nomInspecteur = (id: string): string => {
+    const insp = inspecteurs.find(i => i.id === id);
+    if (insp) return `${insp.prenom} ${insp.nom}`.trim();
+    const u = useAppStore.getState().utilisateurs?.find(x => x.id === id);
+    return u ? `${u.prenom} ${u.nom}`.trim() : id;
+  };
+
   const [delegations, setDelegations] = useState<DelegationAssignee[]>(() => {
     const fromStore = getDelegationsStore(surveillanceId);
     if (fromStore.length > 0) {
@@ -495,7 +504,7 @@ export function DelegationZone({
         domaineCode: d.domaine as DomaineCode,
         typeSurveillance: (d.type_surveillance ?? typeSurveillance) as TypeSurveillanceContinue,
         inspecteurId: d.assigne_a,
-        inspecteurNom: d.assigne_nom ?? d.assigne_a,
+        inspecteurNom: d.assigne_nom ?? nomInspecteur(d.assigne_a),
         itemsIds: d.items_ids,
         itemsCount: d.items_count ?? d.items_ids.length,
         assigneLe: d.assigne_le,

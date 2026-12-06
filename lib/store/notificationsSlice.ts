@@ -82,10 +82,11 @@ export const createNotificationsSlice: StateCreator<AppStore, [], [], Notificati
       notifications: [newNotification, ...state.notifications],
       unreadCount: state.unreadCount + 1,
     }))
-    // Persister dans Supabase (fire & forget)
+    // Persister dans Supabase (fire & forget) — on envoie l'objet complet
+    // (même id que la copie locale) pour que markAsRead/accusé ciblent la
+    // bonne ligne distante.
     import('@/lib/datastore').then(({ sendNotification }) => {
-      const { id, sent_at, ...payload } = newNotification
-      sendNotification(payload).catch(() => {})
+      sendNotification(newNotification).catch(() => {})
     }).catch(() => {})
     const utilisateur = get().getUtilisateur(notification.user_id)
     // Email — throttle: max 1 email/30s par utilisateur

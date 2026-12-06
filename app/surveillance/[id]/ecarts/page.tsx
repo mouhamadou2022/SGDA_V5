@@ -26,6 +26,7 @@ import {
   Shield,
   ChevronRight,
   FolderTree,
+  Info,
 } from 'lucide-react';
 
 /** Niveaux PAOE par ordre de gravité décroissante (absent = pire) */
@@ -56,6 +57,20 @@ export default function EcartsPage() {
   const getItemsNSNVFromHierarchy = useAppStore(s => s.getItemsNSNVFromHierarchy)
   const getChecklistItemsFromHierarchy = useAppStore(s => s.getChecklistItemsFromHierarchy)
   const getEcartsBySurveillance = useAppStore(s => s.getEcartsBySurveillance);
+  const delegations = useAppStore(s => s.delegations);
+
+  // Délégué : il ne rédige/signe QUE les écarts de ses domaines délégués.
+  // Sans ce filtre il voyait les 52 items NS/NV de toute la surveillance et ne
+  // pouvait jamais signer (la porte exigeait que tout soit traité).
+  const mesDomainesDelegues = useMemo(() => {
+    if (!user?.id) return [];
+    return Array.from(new Set(
+      delegations
+        .filter(d => d.surveillance_id === surveillanceId && d.assigne_a === user.id && d.domaine.toUpperCase() !== 'SGS')
+        .map(d => d.domaine.toUpperCase()),
+    ));
+  }, [delegations, surveillanceId, user?.id]);
+  const estDelegataire = mesDomainesDelegues.length > 0;
 
   // ── data-role sur body pour les variables CSS de rôle (btn-primary, bg-role-gradient…) ──
   useEffect(() => {
@@ -95,6 +110,7 @@ export default function EcartsPage() {
     const raw = getItemsNSNVFromHierarchy(surveillanceId) as any[];
     return raw
       .filter(item => item.domaine !== 'SGS')
+      .filter(item => !estDelegataire || mesDomainesDelegues.includes(String(item.domaine || '').toUpperCase()))
       .map(item => ({
         id: item.id,
         numero: item.numero || item.reference_ras14 || item.categorie || item.id,
@@ -106,7 +122,7 @@ export default function EcartsPage() {
         resultat: item.resultat as 'NS' | 'NV',
         observation: item.observation || '',
       }));
-  }, [surveillanceId, getItemsNSNVFromHierarchy]);
+  }, [surveillanceId, getItemsNSNVFromHierarchy, estDelegataire, mesDomainesDelegues]);
 
   const setEcartsRedaction = useAppStore(s => s.setEcartsRedaction);
   const allEcartsRedaction = useAppStore(s => s.ecartsRedaction);
@@ -265,11 +281,33 @@ export default function EcartsPage() {
     itemsSGSASuivre === 0;
 
   const handleEcartsSignes = () => {
+    const st = useAppStore.getState();
+    const full = st.surveillances.find(s => s.id === surveillanceId);
+    // Le chef ne peut pas clôturer les écarts avant que TOUS les délégués
+    // aient signé les leurs (sinon la surveillance passait à « écarts signés »
+    // alors que des domaines délégués étaient encore en cours).
+    const dels = st.getDelegationsBySurveillance(surveillanceId)
+      .filter(d => d.domaine.toUpperCase() !== 'SGS');
+    if (dels.length > 0) {
+      const requis = new Set<string>(dels.map(d => d.assigne_a).filter(Boolean));
+      if (full?.chef_id) requis.add(full.chef_id);
+      const signes = new Set((full?.signatures_ecarts || []).map(s => s.signataire_id));
+      const manquants = [...requis].filter(id => !signes.has(id));
+      if (manquants.length > 0) {
+        st.addNotification({
+          user_id: user?.id || '',
+          type: 'warning' as const,
+          title: 'Délégués non signataires',
+          message: `${manquants.length} membre(s) délégué(s) n'ont pas encore signé leurs écarts. La surveillance ne peut pas être clôturée.`,
+          canal: 'in_app' as const,
+        });
+        return;
+      }
+    }
     // Pour une portée mixte SGS+autres, vérifier que les écarts SGS sont aussi
     // signés — uniquement si l'évaluation SGS a produit des éléments à traiter.
     if (hasSGS && !isSgsOnly && itemsSGSASuivre > 0) {
-      const updated = useAppStore.getState().surveillances.find(s => s.id === surveillanceId);
-      if (!updated?.sgs_ecarts_signes_le) {
+      if (!full?.sgs_ecarts_signes_le) {
         useAppStore.getState().addNotification({
           user_id: user?.id || '',
           type: 'warning' as const,
@@ -527,8 +565,22 @@ export default function EcartsPage() {
           </>
         )}
 
-        {/* Étape « écarts » sans objet : aucun item NS/NV → aucun écart à rédiger */}
-        {sansEcarts && !redactionReadOnly && surveillance.statut === 'checklist_signee' && (
+        {/* Délégué sans écart sur son périmètre : il signe quand même ses
+            écarts (aucun à rédiger) pour pouvoir transmettre au chef. */}
+        {estDelegataire && itemsNSNV.length === 0 && !redactionReadOnly && (
+          <div className="alert alert-info">
+            <Info className="alert-icon h-4 w-4" />
+            <span>
+              Aucun écart à rédiger sur votre périmètre délégué ({mesDomainesDelegues.join(', ')}).
+              Signez les écarts ci-dessous pour pouvoir transmettre vos travaux au chef d'équipe.
+            </span>
+          </div>
+        )}
+
+        {/* Étape « écarts » sans objet : aucun item NS/NV → aucun écart à rédiger.
+            Décision globale réservée au chef d'équipe (un délégué ne fait pas
+            avancer toute la surveillance). */}
+        {sansEcarts && !estDelegataire && !redactionReadOnly && surveillance.statut === 'checklist_signee' && (
           <div className="card border-l-4 border-l-success">
             <div className="card-content p-5 flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
               <div className="flex items-start gap-3">
@@ -564,7 +616,7 @@ export default function EcartsPage() {
           itemsNSNV={itemsNSNV}
           ecartsExistants={surveillanceEcarts}
           onSave={handleSaveEcarts}
-          onSigner={handleEcartsSignes}
+          onSigner={estDelegataire ? undefined : handleEcartsSignes}
           userRole={user?.role || 'inspector'}
           surveillanceType={surveillance?.type}
           aerodromeCode={aerodrome?.code_oaci}

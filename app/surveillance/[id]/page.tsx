@@ -168,6 +168,46 @@ export default function SurveillanceDetailPage() {
     return new Set(expandDomaines(surveillance?.portee || []).map(c => c.toUpperCase()));
   }, [surveillance?.portee]);
 
+  // Domaines délégables : on agrège les sections de `checklist_hierarchy` par
+  // code domaine (un maintien contient plusieurs sections pour un même code :
+  // OPS/SGS…). Sans agrégation, le chef voyait 19 cartes dupliquées « OPS ».
+  const domainesDelegables = React.useMemo(() => {
+    const parCode = new Map<string, {
+      id: string; nom: string; domaine: DomaineCode;
+      itemsCount: number; itemsIds: string[]; priorite: 'moyenne';
+    }>();
+    for (const d of (surveillance?.checklist_hierarchy || [])) {
+      const code = extractDomaineCode(d);
+      if (!porteeCodes.has(code)) continue;
+      const ids: string[] = [
+        ...((d.items || []).map((i: any) => i?.id)),
+        ...((d.sousDomaines || []).flatMap((sd: any) => [
+          ...((sd.items || []).map((i: any) => i?.id)),
+          ...((sd.sousSousDomaines || []).flatMap((ssd: any) => (ssd.items || []).map((i: any) => i?.id))),
+        ])),
+      ].filter((id): id is string => Boolean(id));
+      const existant = parCode.get(code);
+      if (existant) {
+        existant.itemsIds.push(...ids);
+        existant.itemsCount = existant.itemsIds.length;
+      } else {
+        parCode.set(code, {
+          id: code,
+          nom: code,
+          domaine: code as DomaineCode,
+          itemsCount: ids.length,
+          itemsIds: ids,
+          priorite: 'moyenne',
+        });
+      }
+    }
+    // Dédoublonne les items (une même section peut apparaître dans 2 blocs).
+    return [...parCode.values()].map(d => {
+      const uniques = [...new Set(d.itemsIds)];
+      return { ...d, itemsIds: uniques, itemsCount: uniques.length };
+    });
+  }, [surveillance?.checklist_hierarchy, porteeCodes]);
+
   // ── Prérequis transmission ──────────────────────────────────────────────────
   const STATUT_ORDER_MAP: Record<string, number> = {
     planifiee: 0, en_cours: 1, checklist_signee: 2,
@@ -826,19 +866,7 @@ export default function SurveillanceDetailPage() {
               <DelegationZone
                 surveillanceId={surveillanceId}
                 typeSurveillance={(surveillance.type === 'periodique' || surveillance.type === 'inopine' || surveillance.type === 'inopinee' || surveillance.type === 'maintien' ? surveillance.type : 'periodique') as any}
-                domaines={(surveillance.checklist_hierarchy || [])
-                  .map(d => {
-                    const codeDomaine = extractDomaineCode(d);
-                    return {
-                      id: codeDomaine,
-                      nom: d.nom || d.id || '',
-                      domaine: codeDomaine as DomaineCode,
-                      itemsCount: (d.items || []).length + (d.sousDomaines?.reduce((a, sd) => a + (sd.items?.length || 0), 0) || 0),
-                      itemsIds: (d.items || []).map(i => i.id),
-                      priorite: 'moyenne' as const,
-                    };
-                  })
-                  .filter(d => porteeCodes.has(d.domaine))}
+                domaines={domainesDelegables}
                 inspecteurs={inspecteursDisponibles}
                 readOnly={false}
               />

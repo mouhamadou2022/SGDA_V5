@@ -11,7 +11,7 @@ import { SurveillanceChecklistPAC } from '@/components/modules/surveillance';
 import { SGSEvaluationContent } from '@/components/modules/surveillance/SGSEvaluation';
 import type { DomaineChecklist, EvaluationSGS, ModeSaisie } from '@/types/checklist';
 import type { TypeChecklist } from '@/lib/domaines';
-import { qualiteCompte } from '@/lib/domaines';
+import { qualiteCompte, estItemTermine } from '@/lib/domaines';
 import { ArrowLeft, Wifi, WifiOff, ClipboardList, AlertTriangle, CheckCircle2, LayoutGrid, FileText, Shield, Users, Keyboard, PenLine, Type } from 'lucide-react';
 import { buildSGSTemplateFromMaster } from '@/lib/services/checklistParser';
 import { canEditSurveillanceContent } from '@/lib/config';
@@ -252,6 +252,28 @@ export default function ChecklistPage() {
 
   // Save full hierarchy + flat items to persisted store
   const handleSaveChecklist = React.useCallback((domaines: DomaineChecklist[]) => {
+    // Les domaines non visibles pour l'utilisateur (délégués à d'autres
+    // inspecteurs) sont ABSENTS de `domaines`. Les écrire seuls effaçait leur
+    // travail en base : on réinjecte les domaines persistés absents de la vue.
+    const store = useAppStore.getState()
+    const existants = ((store.surveillances.find(s => s.id === surveillanceId)?.checklist_hierarchy || []) as DomaineChecklist[])
+    const cleDomaine = (d: DomaineChecklist) => String(d.id || d.nom || '').toUpperCase()
+    const fournis = new Map(domaines.map(d => [cleDomaine(d), d]))
+    const fusionnes: DomaineChecklist[] = []
+    const vus = new Set<string>()
+    for (const d of existants) {
+      const k = cleDomaine(d)
+      if (vus.has(k)) continue
+      fusionnes.push(fournis.get(k) ?? d)
+      vus.add(k)
+    }
+    for (const d of domaines) {
+      const k = cleDomaine(d)
+      if (vus.has(k)) continue
+      fusionnes.push(d)
+      vus.add(k)
+    }
+
     // Flatten all items from hierarchy into checklistItems
     const flatItems: any[] = [];
     const walk = (d: DomaineChecklist) => {
@@ -263,14 +285,30 @@ export default function ChecklistPage() {
         );
       });
     };
-    domaines.forEach(d => walk(d));
-    setChecklistHierarchy(surveillanceId, domaines as any);
-    setChecklistItems(surveillanceId, flatItems as any);
-    // La progression n'était persistée nulle part (cartes à 0 % et registre
-    // à 0 %). On la recalcule après injection dans le store pour que la carte
-    // et l'archivage reflètent l'avancement réel.
-    const progression = useAppStore.getState().calculerProgression(surveillanceId);
-    updateSurveillance(surveillanceId, { checklist_hierarchy: domaines as any, progression });
+    fusionnes.forEach(d => walk(d));
+    // Même précaution pour la liste plate : conserver les items persistés
+    // qui ne sont pas dans la vue (domaines délégués masqués).
+    const itemsExistants = store.checklistItems?.[surveillanceId] || []
+    const parId = new Map(flatItems.map(i => [i.id, i]))
+    const itemsVus = new Set(itemsExistants.map(i => i.id))
+    const fusionnesFlat = [
+      ...itemsExistants.map(i => parId.get(i.id) ?? i),
+      ...flatItems.filter(i => !itemsVus.has(i.id)),
+    ]
+    setChecklistHierarchy(surveillanceId, fusionnes as any);
+    setChecklistItems(surveillanceId, fusionnesFlat as any);
+    // Progression recalculée sur la hiérarchie FUSIONNÉE (une seule écriture).
+    const items = fusionnes.flatMap(d => [
+      ...(d.items || []),
+      ...(d.sousDomaines || []).flatMap(sd => [
+        ...(sd.items || []),
+        ...(sd.sousSousDomaines || []).flatMap(ssd => ssd.items || []),
+      ]),
+    ])
+    const termines = items.filter(i =>
+      estItemTermine(i, store.inspecteurs || [], store.utilisateurs || [])).length
+    const progression = items.length > 0 ? Math.round((termines / items.length) * 100) : 0
+    updateSurveillance(surveillanceId, { checklist_hierarchy: fusionnes as any, progression });
   }, [surveillanceId, setChecklistHierarchy, setChecklistItems, updateSurveillance]);
 
   // Sauvegarde dédiée « suivi des écarts » — ne touche PAS checklist_hierarchy
@@ -285,6 +323,10 @@ export default function ChecklistPage() {
   }, [surveillanceId, updateSurveillance]);
 
   // Déterminer le composant à afficher en fonction du paramètre type (priorité URL → profil → surveillance.type)
+  // Maintien / audit complet : le module mixte est la SEULE porte d'entrée
+  // (standard + suivi écarts + PAC). Un profil dérivé « pac » ne doit pas
+  // masquer les autres onglets.
+  const estMissionMaintien = surveillance?.type === 'maintien' || (surveillance?.type as string) === 'audit_complet';
   const getComponentByType = () => {
     // 1) URL prioritaire
     if (typeParam === 'mixte') {
@@ -412,7 +454,7 @@ export default function ChecklistPage() {
       // mixte (standard + suivi des écarts + PAC). Un accès direct ?type=standard
       // (stepper, retour depuis la signature SGS…) ne doit pas masquer les
       // onglets « Suivi des écarts » et « Mise en œuvre PAC ».
-      const isMaintienMission = surveillance?.type === 'maintien' || (surveillance?.type as string) === 'audit_complet';
+      const isMaintienMission = estMissionMaintien;
       if (isMaintienMission) {
         return {
           component: (
@@ -477,8 +519,9 @@ export default function ChecklistPage() {
       };
     }
 
-    // 2) Profil (si calculé) : profileDerivedType
-    if (!typeParam && profileDerivedType) {
+    // 2) Profil (si calculé) : profileDerivedType — ignoré pour un maintien,
+    //    qui doit toujours passer par le module mixte (branche 3).
+    if (!typeParam && profileDerivedType && !estMissionMaintien) {
       if (profileDerivedType === 'mixte') {
         return {
 component: (
@@ -739,7 +782,11 @@ component: (
 
         const mapped = deriveUiFromDecisionChecklist(d.typesChecklist);
         setProfileDerivedType(mapped.uiType);
-        setProfileDerivedInitialTab(mapped.initialTab);
+        // Délégataire (hors SGS) : il vient pour SA checklist standard, pas
+        // pour l'onglet PAC dérivé du profil (souvent vide et hors de sa tâche).
+        const delegs = useAppStore.getState().getDelegationsBySurveillance(surveillanceId);
+        const estDelegataire = delegs.some(x => x.assigne_a === user?.id && x.domaine.toUpperCase() !== 'SGS');
+        setProfileDerivedInitialTab(estDelegataire ? 'standard' : mapped.initialTab);
       } catch {
         // fallback: rien
       }

@@ -147,6 +147,8 @@ export function SurveillanceChecklistStandard({
   const upsertItemHistory = useAppStore(s => s.upsertItemHistory);
   const validateBatchItems = useAppStore(s => s.validateBatchItems);
   const getExemptionsActives = useAppStore(s => s.getExemptionsActives);
+  const updateDelegation = useAppStore(s => s.updateDelegation);
+  const delegations = useAppStore(s => s.delegations);
 
   const [domaines, setDomaines] = useState<DomaineChecklist[]>([]);
   const [iaPrefilledCount, setIaPrefilledCount] = useState(0);
@@ -496,6 +498,93 @@ export function SurveillanceChecklistStandard({
     });
     return { total, sa, ns, nv, na, progression, tauxConformiteReel, itemsSA };
   }, [domaines, fichesInspecteursStd, utilisateursStd]);
+
+  // ── Périmètre signable du délégataire ─────────────────────────────────────
+  // Un délégué ne signe QUE son domaine. Si la porte de signature utilisait la
+  // progression globale (ses items + ceux du chef), il ne pourrait jamais
+  // atteindre 100 % → délégation bloquée à « checklist_en_cours », étape
+  // « écarts » inaccessible. On calcule donc sa propre progression.
+  // Un inspecteur peut porter PLUSIEURS domaines délégués (ex. SLI + RA).
+  // On agrège toutes ses délégations : sinon seule la première était signable
+  // et la seconde restait bloquée à « assigné » pour toujours.
+  const mesDelegations = useMemo(
+    () => delegations.filter(d =>
+      d.surveillance_id === surveillanceId &&
+      d.assigne_a === user?.id &&
+      d.domaine.toUpperCase() !== 'SGS'),
+    [delegations, surveillanceId, user?.id],
+  );
+
+  /** Progression calculée par délégation (affichage chef exact par domaine). */
+  const perimetresDelegation = useMemo(() => {
+    if (mesDelegations.length === 0) return [];
+    const buckets = new Map<string, { total: number; done: number }>();
+    for (const d of mesDelegations) {
+      for (const id of d.items_ids || []) buckets.set(id, { total: 0, done: 0 });
+    }
+    const scan = (items?: ChecklistItem[]) => (items || []).forEach(i => {
+      const bucket = buckets.get(i.id);
+      if (!bucket) return;
+      bucket.total++;
+      if (estItemTermine(i, fichesInspecteursStd, utilisateursStd)) bucket.done++;
+    });
+    domaines.forEach(d => {
+      scan(d.items);
+      (d.sousDomaines || []).forEach(sd => {
+        scan(sd.items);
+        (sd.sousSousDomaines || []).forEach(ssd => scan(ssd.items));
+      });
+    });
+    return mesDelegations.map(d => {
+      const parts = (d.items_ids || []).map(id => buckets.get(id)).filter(Boolean) as Array<{ total: number; done: number }>;
+      const total = parts.reduce((n, b) => n + b.total, 0);
+      const done = parts.reduce((n, b) => n + b.done, 0);
+      return {
+        id: d.id,
+        domaine: d.domaine,
+        statut: d.statut,
+        progressionEnregistree: d.progression ?? 0,
+        total,
+        done,
+        progression: total > 0 ? Math.round((done / total) * 100) : 0,
+      };
+    });
+  }, [mesDelegations, domaines, fichesInspecteursStd, utilisateursStd]);
+
+  const perimetreSignature = useMemo(() => {
+    const total = perimetresDelegation.reduce((n, p) => n + p.total, 0);
+    if (total === 0) return null;
+    const done = perimetresDelegation.reduce((n, p) => n + p.done, 0);
+    return {
+      total,
+      done,
+      progression: Math.round((done / total) * 100),
+      domaine: mesDelegations.map(d => d.domaine).join(' + '),
+    };
+  }, [perimetresDelegation, mesDelegations]);
+
+  const progressionSignature = perimetreSignature?.progression ?? stats.progression;
+
+  // ── Suivi live de la délégation du signataire ────────────────────────────
+  // Sans ça, le chef d'équipe voyait « Assigné — checklist à démarrer » et une
+  // « dernière activité » figée jusqu'à la signature → fausses relances.
+  // On met à jour la progression réelle sur SES items + le statut en cours.
+  useEffect(() => {
+    if (readOnly || !user?.id || perimetresDelegation.length === 0) return;
+    const now = new Date().toISOString();
+    for (const p of perimetresDelegation) {
+      // On ne pilote la progression que pendant la phase checklist.
+      if (!['assigne', 'checklist_en_cours', 'en_cours'].includes(p.statut)) continue;
+      const doitPasserEnCours = p.progression > 0 && p.statut === 'assigne';
+      if (p.progression === p.progressionEnregistree && !doitPasserEnCours) continue;
+      updateDelegation(p.id, {
+        progression: p.progression,
+        statut: doitPasserEnCours ? 'checklist_en_cours' : p.statut,
+        derniere_activite: now,
+        derniere_sync: now,
+      });
+    }
+  }, [perimetresDelegation, readOnly, user?.id, updateDelegation]);
 
   // Second regard AERORISQ : points à revoir + restants NV (saut direct).
   const vigilance = useMemo(() => {
@@ -852,8 +941,11 @@ export function SurveillanceChecklistStandard({
   };
 
   const handleSignChecklist = () => {
-    if (stats.progression < 100) {
-      addNotification({ user_id: user?.id || '', type: 'warning', title: 'Checklist incomplète', message: `${100 - stats.progression}% des items non renseignés`, canal: 'in_app' });
+    if (progressionSignature < 100) {
+      const manquants = perimetreSignature
+        ? `${perimetreSignature.total - perimetreSignature.done} item(s) de votre domaine ${perimetreSignature.domaine} restent à renseigner`
+        : `${100 - stats.progression}% des items non renseignés`;
+      addNotification({ user_id: user?.id || '', type: 'warning', title: 'Checklist incomplète', message: manquants, canal: 'in_app' });
       return;
     }
     setSignatureDialogOpen(true);
@@ -1186,14 +1278,23 @@ export function SurveillanceChecklistStandard({
 
       {/* Signature */}
       {!readOnly && !isSigned && (
-        <Card className={`border-2 border-dashed text-center ${stats.progression === 100 ? 'border-success bg-success/10' : 'border-blue-300 bg-blue-50 opacity-50'}`}>
-            <PenLine className={`h-12 w-12 mx-auto mb-4 ${stats.progression === 100 ? 'text-success' : 'text-blue-400'}`} />
+        <Card className={`border-2 border-dashed text-center ${progressionSignature === 100 ? 'border-success bg-success/10' : 'border-blue-300 bg-blue-50 opacity-50'}`}>
+            <PenLine className={`h-12 w-12 mx-auto mb-4 ${progressionSignature === 100 ? 'text-success' : 'text-blue-400'}`} />
             <h3 className="text-lg font-medium mb-2">Signature des inspecteurs</h3>
-            {stats.progression === 100 ? (
+            {progressionSignature === 100 ? (
               <>
-                <p className="text-small text-blue-600 mb-4">✅ Tous les items sont renseignés ({stats.progression}%)</p>
+                <p className="text-small text-blue-600 mb-4">
+                  ✅ {perimetreSignature
+                    ? `Votre périmètre délégué ${perimetreSignature.domaine} est complet (${perimetreSignature.done}/${perimetreSignature.total} items)`
+                    : `Tous les items sont renseignés (${stats.progression}%)`}
+                </p>
                 <button type="button" onClick={handleSignChecklist} className="btn btn-sm btn-primary gap-2">Signer la checklist</button>
               </>
+            ) : perimetreSignature ? (
+              <p className="text-small text-blue-500">
+                ⏳ Votre périmètre délégué {perimetreSignature.domaine} : {perimetreSignature.done}/{perimetreSignature.total} items renseignés ({progressionSignature}%)
+                {' — '}les autres domaines restent à la charge du chef d'équipe.
+              </p>
             ) : (
               <p className="text-small text-blue-500">⏳ Progression: {stats.progression}% - {stats.nv} item(s) non vérifiés</p>
             )}

@@ -143,11 +143,13 @@ function MiniTimeline({ statut }: { statut: string }) {
 
 // ─── Carte par délégation ─────────────────────────────────────────────────────
 
-function DelegationTransmissionCard({ delegation, now, onRelancer, relance }: {
+function DelegationTransmissionCard({ delegation, now, onRelancer, relance, nom }: {
   delegation: Delegation;
   now: number;
   onRelancer?: (d: Delegation) => void;
   relance?: boolean;
+  /** Nom d'affichage de l'inspecteur (résolu depuis les utilisateurs). */
+  nom: string;
 }) {
   const transmis = isTransmis(delegation);
   const bloque   = isBloque(delegation);
@@ -176,7 +178,7 @@ function DelegationTransmissionCard({ delegation, now, onRelancer, relance }: {
               {delegation.domaine_nom ?? delegation.domaine}
             </p>
             <p className="text-[10px] text-muted-foreground leading-tight truncate">
-              {delegation.assigne_nom ?? delegation.assigne_a}
+              {nom}
               {' · '}
               {items} item{items > 1 ? 's' : ''}
             </p>
@@ -266,9 +268,19 @@ export function ChefDashboard({
   onRefresh,
   refreshInterval = 30000,
 }: ChefDashboardProps) {
-  const getDelegationsBySurveillance = useAppStore(s => s.getDelegationsBySurveillance);
+  const delegationsStore             = useAppStore(s => s.delegations);
   const addNotification              = useAppStore(s => s.addNotification);
   const user                         = useAppStore(s => s.user);
+  const utilisateurs                 = useAppStore(s => s.utilisateurs);
+
+  // `assigne_nom` n'a pas de colonne en base : après rechargement la
+  // délégation ne porte que `assigne_a`. On résout le nom d'affichage depuis
+  // les utilisateurs du store (sinon le chef voit un UUID).
+  const nomParId = useMemo(
+    () => new Map(utilisateurs.map(u => [u.id, `${u.prenom} ${u.nom}`.trim()])),
+    [utilisateurs],
+  );
+  const nomDe = (d: Delegation) => d.assigne_nom ?? nomParId.get(d.assigne_a) ?? d.assigne_a;
 
   const [expandedSections, setExpandedSections] = useState<string[]>(['attention', 'transmissions', 'inspecteurs']);
   const [isRefreshing, setIsRefreshing]          = useState(false);
@@ -276,8 +288,12 @@ export function ChefDashboard({
   const [relances, setRelances]                  = useState<string[]>([]);
   const [, setTick]                              = useState(0);
 
-  // Live data from store
-  const delegations = getDelegationsBySurveillance(surveillanceId);
+  // Live data from store (souscription directe → l'UI suit les updates de
+  // délégation sans attendre le prochain tick/rechargement).
+  const delegations = useMemo(
+    () => delegationsStore.filter(d => d.surveillance_id === surveillanceId),
+    [delegationsStore, surveillanceId],
+  );
 
   // Horloge locale : initialisée après montage (évite tout écart SSR/client).
   useEffect(() => {
@@ -325,7 +341,7 @@ export function ChefDashboard({
     const map = new Map<string, { nom: string; dels: Delegation[] }>();
     delegations.forEach(d => {
       const key = d.assigne_a;
-      if (!map.has(key)) map.set(key, { nom: d.assigne_nom ?? d.assigne_a, dels: [] });
+      if (!map.has(key)) map.set(key, { nom: nomDe(d), dels: [] });
       map.get(key)!.dels.push(d);
     });
     return Array.from(map.values()).sort((a, b) => {
@@ -333,7 +349,7 @@ export function ChefDashboard({
       const relanceB = b.dels.filter(d => isBloque(d) || estStale(d, now)).length;
       return relanceB - relanceA;
     });
-  }, [delegations, now]);
+  }, [delegations, now, nomParId]);
 
   // Don't render if no delegations
   if (total === 0) return null;
@@ -453,7 +469,7 @@ export function ChefDashboard({
                   <div key={`att-${d.id}`} className="flex items-start justify-between gap-2 p-2 rounded-lg bg-background border border-border">
                     <div className="min-w-0">
                       <p className="text-xs font-medium text-foreground truncate">
-                        {d.domaine_nom ?? d.domaine} — {d.assigne_nom ?? d.assigne_a}
+                        {d.domaine_nom ?? d.domaine} — {nomDe(d)}
                       </p>
                       <p className={`text-[10px] ${isBloque(d) ? 'text-danger' : 'text-warning'}`}>
                         {isBloque(d)
@@ -509,6 +525,7 @@ export function ChefDashboard({
                   now={now}
                   onRelancer={handleRelancer}
                   relance={relances.includes(d.id)}
+                  nom={nomDe(d)}
                 />
               ))}
             </div>

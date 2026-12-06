@@ -1482,6 +1482,18 @@ class ChunkErrorBoundary extends Component<{ children: ReactNode }, { hasError: 
 function ActiveModuleRenderer({ moduleKey, user }: { moduleKey: string; user: AuthUser }) {
   const resolvedKey = moduleKey === 'dashboard' ? (DASHBOARD_BY_ROLE[user.role] ?? 'dashboard') : moduleKey
 
+  /**
+   * Le dernier module ouvert est mémorisé dans localStorage, tous comptes
+   * confondus. Après un changement de compte, ce module peut ne pas être
+   * autorisé pour le nouveau rôle : « Retour à l'accueil » rechargeait «/»
+   * qui restaurait le MÊME module interdit → boucle sans issue.
+   * On repart donc explicitement sur le tableau de bord (toujours autorisé).
+   */
+  const retourAccueil = () => {
+    try { localStorage.setItem('sgda-last-module', 'dashboard') } catch { /* stockage indisponible */ }
+    window.location.href = '/'
+  }
+
   const perms = PERMISSIONS[user.role] as PermissionsEntry
   const hasAccess = perms.all === true || moduleKey === 'dashboard' ||
     (perms.modules && perms.modules.includes(resolvedKey)) ||
@@ -1496,7 +1508,7 @@ function ActiveModuleRenderer({ moduleKey, user }: { moduleKey: string; user: Au
           </div>
           <h2 className="text-2xl font-bold text-foreground mb-2">Accès refusé</h2>
           <p className="text-muted">Vous n'avez pas la permission d'accéder à ce module.</p>
-          <Button className="mt-6 btn-primary" onClick={() => window.location.href = '/'}>
+          <Button className="mt-6 btn-primary" onClick={retourAccueil}>
             Retour à l'accueil
           </Button>
         </div>
@@ -1514,7 +1526,7 @@ function ActiveModuleRenderer({ moduleKey, user }: { moduleKey: string; user: Au
           </div>
           <h2 className="text-2xl font-bold text-foreground mb-2">Module introuvable</h2>
           <p className="text-muted">Le module « {resolvedKey} » n'existe pas.</p>
-          <Button className="mt-6 btn-primary" onClick={() => window.location.href = '/'}>
+          <Button className="mt-6 btn-primary" onClick={retourAccueil}>
             Retour à l'accueil
           </Button>
         </div>

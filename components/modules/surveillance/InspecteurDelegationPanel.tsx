@@ -103,21 +103,26 @@ function DelegationTaskCard({
   const updateDelegation = useAppStore(s => s.updateDelegation);
   const addNotification  = useAppStore(s => s.addNotification);
   const user             = useAppStore(s => s.user);
+  const ecarts           = useAppStore(s => s.ecarts);
   const router           = useRouter();
   const [isTransmitting, setIsTransmitting] = useState(false);
   const [signale, setSignale] = useState(false);
 
+  // Écarts élevés/critiques encore ouverts sur CE domaine : c'est la matière
+  // du signalement. Sans eux, il n'y a rien à signaler (avant, le bouton
+  // envoyait une alerte « 0 écart(s) élevé(s) » avec accusé de réception).
+  const ecartsChauds = ecarts.filter(e =>
+    e.surveillance_id === surveillanceId &&
+    e.domaine === delegation.domaine &&
+    e.statut !== 'cloture' &&
+    (e.niveau_risque === 'critique' || e.niveau_risque === 'eleve'));
+
   // R4 — le délégué signale au chef un problème critique de son domaine.
   // Alerte exigeante : le chef doit accuser réception (escalade sinon).
   const handleSignaler = () => {
-    const st = useAppStore.getState();
-    const chauds = st.ecarts.filter(e =>
-      e.surveillance_id === surveillanceId &&
-      e.domaine === delegation.domaine &&
-      e.statut !== 'cloture' &&
-      (e.niveau_risque === 'critique' || e.niveau_risque === 'eleve'));
+    const chauds = ecartsChauds;
     const niveau = chauds.some(e => e.niveau_risque === 'critique') ? 'critique' : 'eleve';
-    const signataire = `${user?.prenom || ''} ${user?.nom || ''}`.trim() || 'Délégué';
+    const signataire = `${user?.prenom || ''} ${user?.nom || ''}`.replace(/\s+/g, ' ').trim() || 'Délégué';
     addNotification({
       user_id: delegation.chef_id,
       type: niveau === 'critique' ? 'danger' : 'warning',
@@ -157,13 +162,28 @@ function DelegationTaskCard({
         message: `Vos travaux sur le domaine ${delegation.domaine} ont été transmis au chef d'équipe.`,
         canal: 'in_app',
       });
+      // Le chef doit être prévenu (avant, seul le délégué recevait la
+      // confirmation : le chef ne savait jamais qu'une tâche était prête).
+      const signataire = `${user?.prenom || ''} ${user?.nom || ''}`.replace(/\s+/g, ' ').trim() || 'Un inspecteur';
+      if (delegation.chef_id) {
+        addNotification({
+          user_id: delegation.chef_id,
+          type: 'info',
+          title: `Travaux transmis — ${delegation.domaine}`,
+          message: `${signataire} a transmis ses travaux (checklist + écarts signés) sur le domaine ${delegation.domaine}. À valider.`,
+          link: `/surveillance/${surveillanceId}`,
+          canal: 'in_app',
+        });
+      }
       await new Promise(r => setTimeout(r, 400));
       setIsTransmitting(false);
       return;
     }
 
     // Navigation
-    if (next.route === '__checklist__')     router.push(`/surveillance/${surveillanceId}/checklist`);
+    // `?type=standard` : le délégataire doit atterrir sur SA checklist, jamais
+    // sur l'onglet PAC (choisi par le profil) qui peut être vide.
+    if (next.route === '__checklist__')     router.push(`/surveillance/${surveillanceId}/checklist?type=standard`);
     if (next.route === '__sgs_checklist__') router.push(`/surveillance/${surveillanceId}/checklist?type=sgs`);
     if (next.route === '__ecarts__')        router.push(`/surveillance/${surveillanceId}/ecarts`);
     if (next.route === '__sgs_ecarts__')    router.push(`/surveillance/${surveillanceId}/ecarts/sgs`);
@@ -198,9 +218,17 @@ function DelegationTaskCard({
               )}
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">
-              {delegation.items_count ?? delegation.items_ids.length} item{(delegation.items_count ?? 1) > 1 ? 's' : ''} •{' '}
-              Assigné le {new Date(delegation.assigne_le).toLocaleDateString('fr-FR')}
+              {delegation.items_count ?? delegation.items_ids.length} item{(delegation.items_count ?? 1) > 1 ? 's' : ''}
+              {' • '}
+              <span className="font-semibold text-foreground">{delegation.progression ?? 0}%</span> complété
+              {' • '}Assigné le {new Date(delegation.assigne_le).toLocaleDateString('fr-FR')}
             </p>
+            <div className="mt-1.5 h-1.5 w-full max-w-[220px] rounded-full bg-muted overflow-hidden">
+              <div
+                className={`h-full rounded-full ${isTransmis ? 'bg-success' : 'bg-role-primary'}`}
+                style={{ width: `${Math.min(100, Math.max(0, delegation.progression ?? 0))}%` }}
+              />
+            </div>
 
             <div className="flex items-center gap-1 mt-2">
               <StatutStep done={currentOrder >= 0} active={currentOrder === 0} label="Assigné" />
@@ -237,9 +265,11 @@ function DelegationTaskCard({
         {!isTransmis && (
           <button
             onClick={handleSignaler}
-            disabled={signale}
-            className="btn btn-sm btn-ghost gap-1 text-[11px] flex-shrink-0"
-            title="Signaler un problème critique au chef (accusé de réception requis)"
+            disabled={signale || ecartsChauds.length === 0}
+            className="btn btn-sm btn-ghost gap-1 text-[11px] flex-shrink-0 disabled:opacity-40"
+            title={ecartsChauds.length === 0
+              ? 'Aucun écart élevé ou critique sur ce domaine : rien à signaler pour le moment'
+              : 'Signaler un problème critique au chef (accusé de réception requis)'}
           >
             <Siren className="w-3.5 h-3.5" />
             {signale ? 'Signalé ✓' : 'Signaler au chef'}
@@ -267,13 +297,16 @@ export function InspecteurDelegationPanel({
   portee,
 }: InspecteurDelegationPanelProps) {
   const user                      = useAppStore(s => s.user);
-  const getDelegationsByInspecteur = useAppStore(s => s.getDelegationsByInspecteur);
+  // Souscription directe à `delegations` : passer par la fonction du store ne
+  // déclenchait aucun re-rendu après un updateDelegation (transmission,
+  // progression) → la carte restait figée sur l'ancien statut.
+  const toutesDelegations         = useAppStore(s => s.delegations);
 
   if (!user?.id) return null;
 
   // Délégations assignées à cet inspecteur pour cette surveillance
-  const mesDelegations = getDelegationsByInspecteur(user.id).filter(
-    d => d.surveillance_id === surveillanceId
+  const mesDelegations = toutesDelegations.filter(
+    d => d.surveillance_id === surveillanceId && d.assigne_a === user.id
   );
 
   if (mesDelegations.length === 0) return null;

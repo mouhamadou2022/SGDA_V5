@@ -248,6 +248,17 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
               return qualiteCompte(stQualite.inspecteurs || [], compte) !== 'observateur'
             }),
         )]
+        // Le chef d'équipe signe aussi sa part (ses domaines non délégués) :
+        // sans lui, la surveillance avançait dès que les seuls délégués avaient
+        // signé alors que SES domaines restaient à 0 %. On ne l'exige que
+        // lorsqu'il y a des délégations — le flux standard sans délégation
+        // garde son comportement d'origine.
+        if (delegations.length > 0 && fresh.chef_id && !delegatedIds.includes(fresh.chef_id)) {
+          const compteChef = (stQualite.utilisateurs || []).find(u => u.id === fresh.chef_id)
+          if (qualiteCompte(stQualite.inspecteurs || [], compteChef) !== 'observateur') {
+            delegatedIds.push(fresh.chef_id)
+          }
+        }
         const decision = evaluerAvancement({
           statut: fresh.statut,
           portee: fresh.portee || [],

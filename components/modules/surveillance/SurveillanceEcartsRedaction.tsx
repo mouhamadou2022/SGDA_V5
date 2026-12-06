@@ -976,27 +976,41 @@ useState<Record<string, string>>({});
     }
     const allSigs = [...existingSigs.filter(s => s.signataire_id !== user?.id), newSig]
 
-    // TOUS les délégués QUALIFIÉS ont signé (observateurs jamais délégables).
-    let allDelegatedSigned = true
+    // TOUS les délégués QUALIFIÉS ont signé. Source de vérité : la table
+    // `delegations` (la map planning.delegations n'est plus alimentée par le
+    // nouveau flux → elle laissait `allDelegatedSigned` à true et le PREMIER
+    // délégué qui signait faisait passer toute la surveillance à
+    // « écarts signés », court-circuitant les autres.
     const planningObj = fullSurv?.planning_id
       ? st.plannings.find(p => p.id === fullSurv.planning_id)
       : undefined
-    const delegations: Record<string, string> = planningObj?.delegations || {}
-    if (Object.keys(delegations).length > 0) {
-      const delegatedIds = new Set(
-        Object.values(delegations)
-          .filter(Boolean)
-          .filter(id => qualiteCompte(st.inspecteurs || [], st.utilisateurs.find(u => u.id === id)) !== 'observateur'),
-      )
-      const signedIds = new Set(allSigs.map(s => s.signataire_id))
-      allDelegatedSigned = delegatedIds.size === 0 || [...delegatedIds].every(id => signedIds.has(id))
-    }
+    const idsPlanning = Object.values(planningObj?.delegations || {}).filter(Boolean) as string[]
+    const idsTable = st.getDelegationsBySurveillance(surveillanceId)
+      .filter(d => d.domaine.toUpperCase() !== 'SGS')
+      .map(d => d.assigne_a)
+      .filter(Boolean)
+    // Le chef signe aussi ses écarts (ses domaines non délégués) — même règle
+    // que pour la checklist, uniquement quand des délégations existent.
+    if (idsTable.length > 0 && fullSurv?.chef_id) idsTable.push(fullSurv.chef_id)
+    const delegatedIds = new Set(
+      [...idsTable, ...idsPlanning]
+        .filter(id => qualiteCompte(st.inspecteurs || [], st.utilisateurs.find(u => u.id === id)) !== 'observateur'),
+    )
+    const signedIds = new Set(allSigs.map(s => s.signataire_id))
+    const allDelegatedSigned = delegatedIds.size === 0 || [...delegatedIds].every(id => signedIds.has(id))
 
     // Si un onSigner est fourni (page parente), c'est le parent qui gère le statut global
     // (permet la validation SGS+standard avant de passer à ecarts_signes)
     if (!onSigner) {
+      // Ne JAMAIS régresser le statut : le store local peut être en retard
+      // (rechargement hors-ligne, session longue) et valoir encore `en_cours`
+      // alors que la checklist est déjà signée. Sans ce plancher, un délégué
+      // qui signe ses écarts ramenait la surveillance à `en_cours`.
+      const dejaAvance = ['checklist_signee', 'ecarts_signes', 'rapport_signe', 'lettre_signee', 'transmise', 'archivee']
+        .includes(fullSurv?.statut || '')
+      const statutBase = (dejaAvance ? fullSurv!.statut : 'checklist_signee') as NonNullable<typeof fullSurv>['statut']
       updateSurveillance(surveillanceId, {
-        statut: allDelegatedSigned ? 'ecarts_signes' : fullSurv?.statut || 'checklist_signee',
+        statut: allDelegatedSigned ? 'ecarts_signes' : statutBase,
       });
     }
     updateSurveillance(surveillanceId, { signatures_ecarts: allSigs });
@@ -1636,7 +1650,7 @@ useState<Record<string, string>>({});
       <Card
         icon={<FileText className="w-4 h-4 text-role-primary" />}
         title={`Écarts rédigés (${ecarts.length} fiches · ${stats.traites}/${stats.total} items couverts)`}
-        badge={stats.restants === 0 && ecarts.length > 0 && !readOnly ? (
+        badge={stats.restants === 0 && (ecarts.length > 0 || stats.total === 0) && !readOnly ? (
           <button onClick={handleSigner} className="btn btn-success btn-sm gap-2">
             <Send className="w-4 h-4" />
             Signer les écarts

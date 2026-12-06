@@ -38,11 +38,23 @@ export async function accuseNotification(
   return { data: null, error: error?.message ?? null }
 }
 
-export async function sendNotification(payload: Omit<Notification, 'id' | 'sent_at' | 'read_at'>): Promise<DatastoreResult<Notification>> {
-  const { data, error } = await supabase
+export async function sendNotification(
+  payload: Omit<Notification, 'read_at'>,
+): Promise<DatastoreResult<Notification>> {
+  // INSERT sans RETURNING volontairement : la politique SELECT de
+  // `notifications` ne laisse voir que SES propres notifications. Un délégué
+  // qui notifie son chef (ou l'ANACIM qui notifie un exploitant) ne peut donc
+  // pas relire la ligne qu'il vient d'insérer : `.select().single()` faisait
+  // échouer tout l'INSERT en RLS (42501) et la notification était perdue
+  // silencieusement. On construit la ligne côté client avec son id.
+  const id = payload.id ?? crypto.randomUUID()
+  const sent_at = payload.sent_at ?? new Date().toISOString()
+  const { error } = await supabase
     .from('notifications')
-    .insert({ ...payload, sent_at: new Date().toISOString() })
-    .select()
-    .single()
-  return { data: data as Notification | null, error: error?.message ?? null }
+    .insert({ ...payload, id, sent_at })
+  if (error) console.warn('[notifications] insert refusé :', error.message)
+  return {
+    data: error ? null : ({ ...payload, id, sent_at } as Notification),
+    error: error?.message ?? null,
+  }
 }
