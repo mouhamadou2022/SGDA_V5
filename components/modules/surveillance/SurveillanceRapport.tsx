@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { FileText, Download, Printer, PenLine, X, CheckCircle, AlertCircle, Sparkles, Loader2, File, Image as ImageIcon, Table as TableIcon, Brain, History } from 'lucide-react'
+import { FileText, Download, Printer, PenLine, X, CheckCircle, AlertCircle, Sparkles, Loader2, File, Image as ImageIcon, Table as TableIcon, Brain, History, Clock } from 'lucide-react'
 import { Card } from '@/components/ui/card';
 import { useAppStore } from '@/lib/store';
 import { toast } from '@/lib/toast';
@@ -428,7 +428,11 @@ export default function SurveillanceRapport({
   const [isImproving, setIsImproving] = useState(false);
   const [isDictating, setIsDictating] = useState(false);
   const [signatureDialogOpen, setSignatureDialogOpen] = useState(false);
-  const [isSigned, setIsSigned] = useState(false);
+  const [isSigned, setIsSigned] = useState(() =>
+    ['rapport_signe', 'lettre_signee', 'transmise', 'archivee'].includes(surveillance?.statut || '')
+  );
+  // Signataires qualifiés encore attendus après une signature partielle.
+  const [restantsNoms, setRestantsNoms] = useState<string[]>([]);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [headings, setHeadings] = useState<{ id: string; text: string; level: number }[]>([]);
   const [loadDialogOpen, setLoadDialogOpen] = useState(false);
@@ -1627,7 +1631,6 @@ ${pageGardeHtml}
       });
       return;
     }
-    setIsSigned(true);
     setSignatureDialogOpen(false);
     const rapportHtml = capturerRapportHtml();
     // Fusion (jamais d'écrasement) : chaque signataire qualifié s'ajoute.
@@ -1644,7 +1647,13 @@ ${pageGardeHtml}
       surveillance?.equipe_ids, surveillance?.chef_id, inspecteurs, utilisateurs,
     );
     const signataires = new Set(fusionnees.map(s => s.signataire_id));
-    const complet = requis.length > 0 && requis.every(id => signataires.has(id));
+    const restantsIds = requis.filter(id => !signataires.has(id));
+    setRestantsNoms(restantsIds.map(id => {
+      const u = utilisateurs.find(x => x.id === id);
+      return (u ? `${u.prenom || ''} ${u.nom || ''}`.trim() || u.email || '' : '') || id;
+    }));
+    const complet = requis.length > 0 && restantsIds.length === 0;
+    setIsSigned(complet);
     updateSurveillance(surveillanceId, {
       ...(complet ? { statut: 'rapport_signe' as const } : {}),
       rapport_html: rapportHtml,
@@ -1895,6 +1904,19 @@ ${pageGardeHtml}
 
   return (
     <div data-role={userRole} data-module="surveillance-rapport" className="flex flex-col h-[calc(100vh-124px)]">
+      {restantsNoms.length > 0 && (
+        <div className="mx-4 mt-3 flex items-start gap-3 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3">
+          <Clock className="h-5 w-5 text-warning shrink-0 mt-0.5" />
+          <div className="text-sm">
+            <p className="font-semibold text-foreground">
+              Signature enregistrée — rapport en attente de {restantsNoms.length} signataire{restantsNoms.length > 1 ? 's' : ''}
+            </p>
+            <p className="text-muted-foreground">
+              {restantsNoms.join(', ')}
+            </p>
+          </div>
+        </div>
+      )}
       <RapportRibbon
         onExecCommand={execCommand}
         onPrint={handlePrint}

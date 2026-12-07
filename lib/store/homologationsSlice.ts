@@ -180,6 +180,32 @@ export const createHomologationsSlice: StateCreator<AppStore, [], [], Homologati
     if (data.statut_global && data.statut_global !== oldHomo?.statut_global && oldHomo?.aerodrome_id) {
       storeEvents.emit('risque:recalcul-demande', { aerodrome_id: oldHomo.aerodrome_id })
     }
+    // Décision favorable : l'homologation délivrée entre au registre officiel
+    // (traçabilité ANACIM) sans attendre un archivage manuel. L'ajout est
+    // idempotent (déduplication par source_id/source_type) : une décision
+    // rejouée ou un archivage ultérieur ne crée pas de doublon.
+    if (data.statut_global === 'homologue' && oldHomo && oldHomo.statut_global !== 'homologue') {
+      const acteur = get().user;
+      const homo = { ...oldHomo, ...data };
+      const aerodrome = get().aerodromes?.find(a => a.id === homo.aerodrome_id);
+      const entry = registreUtils.toRegistreEntryFromHomologation(homo, aerodrome);
+      const now = new Date().toISOString();
+      // `created_by` est un UUID NOT NULL (FK utilisateurs) côté base : on
+      // signe l'entrée avec l'acteur courant, jamais une chaîne vide.
+      if (acteur?.id) storeEvents.emit('registre:ajouter', {
+        id: crypto.randomUUID(),
+        ...entry,
+        created_by: acteur.id,
+        timeline: [{
+          id: crypto.randomUUID(), etape: 'Homologation délivrée',
+          date: (homo as { date_delivrance?: string }).date_delivrance || now,
+          acteur: `${acteur.prenom || ''} ${acteur.nom || ''}`.trim() || 'Système',
+          acteur_role: 'systeme',
+          details: `Décision favorable — ${homo.reference}`,
+        }],
+        created_at: now,
+      });
+    }
   },
 
   deleteHomologation: (id) => set((state) => ({
@@ -206,11 +232,14 @@ export const createHomologationsSlice: StateCreator<AppStore, [], [], Homologati
     }).catch(err => console.error('[store] archiverHomologation import error:', err));
     const aerodrome = get().aerodromes.find(a => a.id === homo.aerodrome_id);
     const entry = registreUtils.toRegistreEntryFromHomologation(homo, aerodrome);
-    // Journal via événement (tranche registres propriétaire).
-    storeEvents.emit('registre:ajouter', {
+    // Journal via événement (tranche registres propriétaire). created_by doit
+    // être l'UUID de l'acteur (colonne NOT NULL, FK utilisateurs).
+    const acteur = get().user;
+    if (acteur?.id) storeEvents.emit('registre:ajouter', {
       id: crypto.randomUUID(),
       ...entry,
-      timeline: [{ id: crypto.randomUUID(), etape: 'Archivage automatique', date: now, acteur: get().user?.prenom + ' ' + get().user?.nom || 'Système', acteur_role: 'systeme' }],
+      created_by: acteur.id,
+      timeline: [{ id: crypto.randomUUID(), etape: 'Archivage automatique', date: now, acteur: `${acteur.prenom || ''} ${acteur.nom || ''}`.trim() || 'Système', acteur_role: 'systeme' }],
       created_at: now,
     });
   },

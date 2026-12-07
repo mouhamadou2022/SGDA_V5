@@ -215,6 +215,29 @@ export const createCertificationsSlice: StateCreator<AppStore, [], [], Certifica
     if (data.statut_global && data.statut_global !== oldCert?.statut_global && oldCert?.aerodrome_id) {
       storeEvents.emit('risque:recalcul-demande', { aerodrome_id: oldCert.aerodrome_id })
     }
+    // Certification délivrée : entrée au registre officiel sans attendre un
+    // archivage manuel (idempotent via déduplication source_id/source_type).
+    if (data.statut_global === 'certifie' && oldCert && oldCert.statut_global !== 'certifie') {
+      const acteur = get().user;
+      const cert = { ...oldCert, ...data };
+      const aerodrome = get().aerodromes?.find(a => a.id === cert.aerodrome_id);
+      const entry = registreUtils.toRegistreEntryFromCertification(cert, aerodrome);
+      const now = new Date().toISOString();
+      // created_by = acteur courant (UUID NOT NULL, FK utilisateurs).
+      if (acteur?.id) storeEvents.emit('registre:ajouter', {
+        id: crypto.randomUUID(),
+        ...entry,
+        created_by: acteur.id,
+        timeline: [{
+          id: crypto.randomUUID(), etape: 'Certification délivrée',
+          date: now,
+          acteur: `${acteur.prenom || ''} ${acteur.nom || ''}`.trim() || 'Système',
+          acteur_role: 'systeme',
+          details: `Certification ${cert.numero_cert || cert.reference || ''} délivrée`,
+        }],
+        created_at: now,
+      });
+    }
   },
 
   deleteCertification: (id) => {
@@ -244,11 +267,14 @@ export const createCertificationsSlice: StateCreator<AppStore, [], [], Certifica
     }).catch(err => console.error('[store] archiverCertification import error:', err));
     const aerodrome = get().aerodromes.find(a => a.id === cert.aerodrome_id);
     const entry = registreUtils.toRegistreEntryFromCertification(cert, aerodrome);
-    // Journal via événement (tranche registres propriétaire).
-    storeEvents.emit('registre:ajouter', {
+    // Journal via événement (tranche registres propriétaire). created_by doit
+    // être l'UUID de l'acteur (colonne NOT NULL, FK utilisateurs).
+    const acteur = get().user;
+    if (acteur?.id) storeEvents.emit('registre:ajouter', {
       id: crypto.randomUUID(),
       ...entry,
-      timeline: [{ id: crypto.randomUUID(), etape: 'Archivage automatique', date: now, acteur: get().user?.prenom + ' ' + get().user?.nom || 'Système', acteur_role: 'systeme' }],
+      created_by: acteur.id,
+      timeline: [{ id: crypto.randomUUID(), etape: 'Archivage automatique', date: now, acteur: `${acteur.prenom || ''} ${acteur.nom || ''}`.trim() || 'Système', acteur_role: 'systeme' }],
       created_at: now,
     });
   },

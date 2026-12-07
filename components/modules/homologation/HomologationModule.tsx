@@ -4,7 +4,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
-import { Scale, ShieldCheck, AlertCircle, ClipboardList, Eye, PenSquare, Trash2, Lock, CheckCircle2, Clock, FileText, Calendar, Users, MapPin, Download, Upload, XCircle, Search, User, Paperclip, AlertTriangle, Shield, Brain, Loader2, BarChart3, Filter, ChevronRight } from 'lucide-react'
+import { Scale, ShieldCheck, AlertCircle, ClipboardList, Eye, PenSquare, Trash2, Lock, CheckCircle2, Clock, FileText, Calendar, Users, MapPin, Download, Upload, XCircle, Search, User, Paperclip, AlertTriangle, Shield, Brain, Loader2, BarChart3, Filter, ChevronRight, Archive } from 'lucide-react'
 
 import { useAppStore, Homologation, Aerodrome, Planning } from '@/lib/store';
 import { ModuleHeader } from '@/components/layout/ModuleHeader';
@@ -1461,6 +1461,7 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
   const aerodromes = useAppStore(s => s.aerodromes)
   const homologations = useAppStore(s => s.homologations)
   const updateHomologation = useAppStore(s => s.updateHomologation)
+  const archiverHomologation = useAppStore(s => s.archiverHomologation)
   const updateAerodrome = useAppStore(s => s.updateAerodrome)
   const addHomologation = useAppStore(s => s.addHomologation)
   const addNotification = useAppStore(s => s.addNotification)
@@ -1561,9 +1562,9 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
       prioriteDossier(getHomologation(a.id) ?? null) - prioriteDossier(getHomologation(b.id) ?? null));
   }, [nationalAerodromes, filterAerodrome, filterPhase, filterStatut, searchTerm, homologations]);
 
-  // Homologations archivées (terminées)
+  // Homologations archivées (retirées du circuit actif)
   const archivedHomologations = useMemo(() => {
-    return allHomologations.filter(h => h.statut_global === 'homologue' || h.statut_global === 'archive');
+    return allHomologations.filter(h => h.statut_global === 'archive');
   }, [allHomologations]);
 
   const stats = useMemo(() => {
@@ -1782,6 +1783,27 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
     });
   };
 
+  /**
+   * Archivage d'une homologation délivrée : la retire du circuit actif, la
+   * rend consultable dans les archives (ANACIM + exploitant) et conserve
+   * l'entrée du registre officiel (idempotente).
+   */
+  const handleArchiverHomologation = (homo: Homologation) => {
+    const ok = window.confirm(
+      `Archiver définitivement l'homologation ${homo.reference} ?\n\n` +
+      `Le dossier restera consultable dans les archives et au registre officiel.`,
+    );
+    if (!ok) return;
+    archiverHomologation(homo.id);
+    addNotification({
+      user_id: user?.id || '',
+      type: 'success',
+      title: 'Homologation archivée',
+      message: `Le dossier ${homo.reference} est archivé et inscrit au registre.`,
+      canal: 'in_app',
+    });
+  };
+
   const handleIaAnalyze = async (homologation: any) => {
     setIsIaAnalyzing(true);
     try {
@@ -1954,11 +1976,13 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
           const bloque = estDossierBloque(homologation ?? null);
 
           const getStatutClass = () => {
+            if (homologation?.statut_global === 'archive') return 'badge neutral';
             if (aerodrome.statut_certification === 'homologue' || homologation?.statut_global === 'homologue') return 'badge success';
             if (!homologation) return 'badge neutral';
             return 'badge primary';
           };
           const getStatutLabel = () => {
+            if (homologation?.statut_global === 'archive') return 'Archivé';
             if (aerodrome.statut_certification === 'homologue' || homologation?.statut_global === 'homologue') return 'Homologué';
             if (!homologation) return 'Non homologué';
             return 'En cours';
@@ -1980,17 +2004,31 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
                 </>
               }
               actions={
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleIaAnalyze(homologation);
-                  }}
-                  disabled={isIaAnalyzing}
-                  className="action-button text-role-primary"
-                  title="Analyser avec IA"
-                >
-                  {isIaAnalyzing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Brain className="w-4 h-4" />}
-                </button>
+                <>
+                  {homologation?.statut_global === 'homologue' && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleArchiverHomologation(homologation);
+                      }}
+                      className="action-button text-role-primary"
+                      title="Archiver l'homologation délivrée"
+                    >
+                      <Archive className="w-4 h-4" />
+                    </button>
+                  )}
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleIaAnalyze(homologation);
+                    }}
+                    disabled={isIaAnalyzing}
+                    className="action-button text-role-primary"
+                    title="Analyser avec IA"
+                  >
+                    {isIaAnalyzing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Brain className="w-4 h-4" />}
+                  </button>
+                </>
               }
             >
               {!homologation && aerodrome.statut_certification === 'homologue' ? (
@@ -2072,6 +2110,16 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
         )}
       </AccordionGroup>
 
+      {/* Archives : dossiers homologués puis archivés */}
+      {archivedHomologations.length > 0 && (
+        <div className="mt-6">
+          <ArchiveAccordion
+            items={archivedHomologations}
+            type="homologation"
+            onRestore={handleRestoreFromArchive}
+          />
+        </div>
+      )}
 
       {/* Modal de phase */}
       {selectedPhase && (

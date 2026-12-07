@@ -15,7 +15,7 @@ import path from "node:path";
 
 // module -> modules qu'il a le droit d'importer (état mesuré, pas souhaité)
 export const CROSS_MODULE_ALLOW = {
-  certification: ["signatures", "exemptions"],
+  certification: ["archive", "signatures", "exemptions"],
   homologation: ["archive", "certification", "exemptions", "signatures"],
   surveillance: ["checklist", "signatures"],
   "portail-exploitant": ["certification", "dashboard", "plans-actions", "profil-risque"],

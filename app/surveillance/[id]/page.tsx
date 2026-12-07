@@ -25,7 +25,7 @@ import { InspecteurDelegationPanel } from '@/components/modules/surveillance/Ins
 import { DelegationZone, type InspecteurDisponible } from '@/components/modules/surveillance/DelegationZone'
 import {
   ArrowLeft, MapPin, Calendar, Users, Eye, AlertTriangle,
-  FileText, ClipboardList, ChevronRight, Shield, Mail, X, Send, Wrench, CheckCircle2, Download
+  FileText, ClipboardList, ChevronRight, Shield, Mail, X, Send, Wrench, CheckCircle2, Download, Archive
 } from 'lucide-react';
 
 class ErrorBoundary extends Component<{ children: React.ReactNode }, { hasError: boolean; error: Error | null }> {
@@ -343,6 +343,38 @@ export default function SurveillanceDetailPage() {
   };
 
   const STATUTS_RAPPORT_FINALISE = ['rapport_signe', 'lettre_signee', 'transmise', 'archivee'];
+
+  /** Archive une surveillance transmise : uniquement quand tous ses écarts sont clôturés. */
+  const handleArchiverSurveillance = async () => {
+    if (!surveillance) return;
+    const ouverts = ecarts.filter(e => e.surveillance_id === surveillanceId && e.statut !== 'cloture');
+    if (ouverts.length > 0) {
+      addNotification({
+        user_id: user?.id || '',
+        type: 'warning',
+        title: 'Archivage impossible',
+        message: `${ouverts.length} écart(s) de cette surveillance ne sont pas clôturés.`,
+        canal: 'in_app',
+      });
+      return;
+    }
+    const ok = window.confirm(
+      `Archiver la surveillance ${surveillance.id} ?\n\n` +
+      `Elle restera consultable dans les archives et au registre officiel.`,
+    );
+    if (!ok) return;
+    const res = await passerEtapeSuivante(surveillanceId);
+    if (res?.ok) {
+      addNotification({
+        user_id: user?.id || '',
+        type: 'success',
+        title: 'Surveillance archivée',
+        message: 'La surveillance est archivée et reste consultable par l\'exploitant.',
+        canal: 'in_app',
+      });
+    }
+  };
+
   const handleEtapeClick = (etape: string) => {
     // Clic sur "Rapport signé" avant que le rapport soit finalisé → modal de création
     if (etape === 'rapport_signe' && !STATUTS_RAPPORT_FINALISE.includes(surveillance.statut)) {
@@ -790,6 +822,27 @@ export default function SurveillanceDetailPage() {
                         <ClipboardList className="w-5 h-5 flex-shrink-0" />
                         <span>Voir la checklist</span>
                       </button>
+
+                      {/* Archivage explicite : chef ou admin, une fois tous les écarts clôturés */}
+                      {surveillance.statut === 'transmise' && !equipeReadOnly &&
+                       (user?.id === surveillance.chef_id || user?.role === 'admin') && (() => {
+                        const ouverts = ecarts.filter(
+                          e => e.surveillance_id === surveillanceId && e.statut !== 'cloture',
+                        ).length;
+                        return (
+                          <button
+                            onClick={handleArchiverSurveillance}
+                            disabled={ouverts > 0}
+                            title={ouverts > 0
+                              ? `Archivage impossible : ${ouverts} écart(s) non clôturé(s)`
+                              : 'Archiver définitivement cette surveillance'}
+                            className="btn btn-primary w-full justify-start gap-3 disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            <Archive className="w-5 h-5 flex-shrink-0" />
+                            <span>Archiver la surveillance</span>
+                          </button>
+                        );
+                      })()}
 
                       {/* ── Bouton réparation — visible si écarts officiels absents mais brouillons disponibles ── */}
                       {!equipeReadOnly && ecarts.filter(e => e.surveillance_id === surveillanceId).length === 0 &&

@@ -253,6 +253,7 @@ export function AppShell({ user, children, onLogout }: AppShellProps) {
       'operator-messagerie': 'Messagerie',
       'operator-certification': 'Certification',
       'operator-homologation': 'Homologation',
+      'operator-archives': 'Archives',
     }
     return labels[module] || module
   }

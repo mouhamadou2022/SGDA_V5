@@ -31,6 +31,7 @@ import {
   Filter,
   Search,
   ChevronRight,
+  Archive,
 } from 'lucide-react';
 
 import { useOptimizedStore, useGlobalTransition } from '@/lib/performance/globalOptimizer';
@@ -54,6 +55,7 @@ import { prioriteDossier, estDossierBloque } from '@/lib/processusTri';
 import { doitProposer, notifierChefProposition, notifierProposant, retransmettreDecision } from '@/lib/instructionValidation';
 import { peutInstruireRole } from '@/lib/config';
 import { verifierConditionsDecision } from '@/lib/workflow/decisionGate';
+import { ArchiveAccordion } from '../archive/ArchiveAccordion';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
 const selectStyle = {
@@ -1762,6 +1764,7 @@ export default function CertificationModule({ userRole: userRoleProp, user: user
   const aerodromes = useOptimizedStore(s => s.aerodromes)
   const certifications = useOptimizedStore(s => s.certifications)
   const updateCertification = useAppStore(s => s.updateCertification)
+  const archiverCertification = useAppStore(s => s.archiverCertification)
   const addCertification = useAppStore(s => s.addCertification)
   const updateAerodrome = useAppStore(s => s.updateAerodrome)
   const addNotification = useAppStore(s => s.addNotification)
@@ -1819,6 +1822,17 @@ export default function CertificationModule({ userRole: userRoleProp, user: user
   };
 
   const allCertifications = certifications || [];
+  // Certifications archivées (retirées du circuit actif, consultables)
+  const archivedCertifications = useMemo(
+    () => allCertifications
+      .filter(c => c.statut_global === 'archive')
+      .map(c => ({
+        ...c,
+        reference: c.reference || c.numero_cert || c.id,
+        updated_at: c.updated_at || c.created_at,
+      })),
+    [allCertifications],
+  );
   const internationalAerodromes = useMemo(() => {
     return aerodromes.filter(a => a.type === 'international');
   }, [aerodromes]);
@@ -2080,6 +2094,27 @@ export default function CertificationModule({ userRole: userRoleProp, user: user
     }
   };
 
+  /**
+   * Archivage d'une certification délivrée : la retire du circuit actif,
+   * la rend consultable dans les archives (ANACIM + exploitant) et conserve
+   * l'entrée du registre officiel (idempotente par source_id).
+   */
+  const handleArchiverCertification = (cert: Certification) => {
+    const ok = window.confirm(
+      `Archiver définitivement la certification ${cert.numero_cert || cert.reference} ?\n\n` +
+      `Le dossier restera consultable dans les archives et au registre officiel.`,
+    );
+    if (!ok) return;
+    archiverCertification(cert.id);
+    addNotification({
+      user_id: user?.id || '',
+      type: 'success',
+      title: 'Certification archivée',
+      message: `Le dossier ${cert.numero_cert || cert.reference} est archivé et inscrit au registre.`,
+      canal: 'in_app',
+    });
+  };
+
   const handleIaAnalyze = async (certification: Certification | undefined) => {
     if (!certification) return;
     setIsIaAnalyzing(true);
@@ -2294,17 +2329,31 @@ export default function CertificationModule({ userRole: userRoleProp, user: user
                 </>
               }
               actions={
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleIaAnalyze(certification);
-                  }}
-                  disabled={isIaAnalyzing}
-                  className="action-button text-role-primary"
-                  title="Analyser avec IA"
-                >
-                  {isIaAnalyzing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Brain className="w-4 h-4" />}
-                </button>
+                <>
+                  {certification?.statut_global === 'certifie' && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleArchiverCertification(certification);
+                      }}
+                      className="action-button text-role-primary"
+                      title="Archiver la certification délivrée"
+                    >
+                      <Archive className="w-4 h-4" />
+                    </button>
+                  )}
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleIaAnalyze(certification);
+                    }}
+                    disabled={isIaAnalyzing}
+                    className="action-button text-role-primary"
+                    title="Analyser avec IA"
+                  >
+                    {isIaAnalyzing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Brain className="w-4 h-4" />}
+                  </button>
+                </>
               }
             >
               {certification && (
@@ -2401,6 +2450,16 @@ export default function CertificationModule({ userRole: userRoleProp, user: user
         )}
       </AccordionGroup>
 
+      {/* Archives : dossiers certifiés puis archivés */}
+      {archivedCertifications.length > 0 && (
+        <div className="mt-6">
+          <ArchiveAccordion
+            items={archivedCertifications}
+            type="certification"
+            onRestore={handleRestoreFromArchive}
+          />
+        </div>
+      )}
 
       {/* Modal de phase */}
       {selectedPhase && (
