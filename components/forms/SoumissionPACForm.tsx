@@ -13,6 +13,11 @@ import { classeBadgeRisque, libelleNiveauRisque } from '@/lib/risque'
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent"
 const labelClass = "text-xs font-semibold uppercase tracking-wide text-role-primary"
 
+// Référence stable pour éviter qu'un sélecteur zustand ne retourne un nouveau
+// tableau à chaque lecture (sinon `useSyncExternalStore` boucle : « Maximum
+// update depth exceeded » à l'ouverture du formulaire PAC).
+const EMPTY_HISTORIQUE: any[] = []
+
 interface LignePAC {
   id: string;
   action: string;
@@ -46,7 +51,7 @@ export function SoumissionPACForm({
   const utilisateurs = useAppStore(s => s.utilisateurs);
   const inspecteurs = useAppStore(s => s.inspecteurs);
   const chargerHistoriqueEcart = useAppStore(s => s.chargerHistoriqueEcart);
-  const historique = useAppStore(s => s.historiqueEcarts[ecartId] || []);
+  const historique = useAppStore(s => s.historiqueEcarts[ecartId] ?? EMPTY_HISTORIQUE);
   const personnes = [...(utilisateurs || []), ...(inspecteurs || [])];
 
   // Refus précédents (tous postes) pour ne pas refaire les mêmes erreurs.
