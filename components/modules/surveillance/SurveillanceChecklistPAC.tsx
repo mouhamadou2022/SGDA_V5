@@ -854,7 +854,7 @@ function GeneralObservationsModal({
           </div>
           <div className="modal-footer">
             <button className="btn btn-sm px-3 py-1 btn-secondary" onClick={onClose}>Annuler</button>
-            <button className="btn btn-sm px-3 py-1 btn-primary" onClick={() => { onSave(tempObservations); onClose(); }}>Sauvegarder</button>
+            <button className="btn btn-sm px-3 py-1 btn-primary" onClick={() => { onSave(tempObservations); onClose(); }} disabled={readOnly}>Sauvegarder</button>
           </div>
         </div>
       </div>
@@ -1724,10 +1724,12 @@ export function SurveillanceChecklistPAC({
             </div>
             <div className="flex items-center gap-4">
               <span className="text-small">Progression: {stats.progression}%</span>
-              <button type="button" onClick={() => onSave?.(checklistData)} className="btn btn-sm px-3 py-1 btn-secondary">
-                <Save className="w-4 h-4" />
-                Sauvegarder
-              </button>
+              {!readOnly && !isSigned && (
+                <button type="button" onClick={() => onSave?.(checklistData)} className="btn btn-sm px-3 py-1 btn-secondary">
+                  <Save className="w-4 h-4" />
+                  Sauvegarder
+                </button>
+              )}
             </div>
           </div>
           <div className="flex items-center gap-3">

@@ -876,13 +876,15 @@ export default function SurveillanceDetailPage() {
                   )}
 
                   <div className="border-t border-border pt-3 mt-1 space-y-2">
-                    <button
-                      onClick={() => router.push(`/surveillance/${surveillanceId}/presence`)}
-                      className="btn btn-secondary btn-sm gap-2 w-full justify-start"
-                    >
-                      <Users className="w-4 h-4" />
-                      Feuille de présence
-                    </button>
+                    {!equipeReadOnly && user?.role !== 'admin' && (
+                      <button
+                        onClick={() => router.push(`/surveillance/${surveillanceId}/presence`)}
+                        className="btn btn-secondary btn-sm gap-2 w-full justify-start"
+                      >
+                        <Users className="w-4 h-4" />
+                        Feuille de présence
+                      </button>
+                    )}
                     {user?.id === surveillance?.chef_id && (
                       <button
                         onClick={() => setShowDelegationZone(!showDelegationZone)}

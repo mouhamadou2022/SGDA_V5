@@ -58,6 +58,36 @@ export default function PresencePage() {
     );
   }
 
+  // Feuille de présence = document d'exécution de la mission : réservée à
+  // l'équipe désignée (chef + membres). L'admin planifie et suit en temps réel
+  // mais n'exécute pas la surveillance et n'accède pas à l'émargement.
+  const equipeDesignee = !!surveillance.chef_id && (surveillance.equipe_ids?.length ?? 0) > 0
+  const estMembreEquipe = !!user?.id && (
+    user.id === surveillance.chef_id || (surveillance.equipe_ids || []).includes(user.id)
+  )
+  const accesPresence = equipeDesignee
+    ? estMembreEquipe
+    : user?.role === 'inspector'
+
+  if (!accesPresence) {
+    return (
+      <div className="min-h-screen bg-background p-6 flex items-center justify-center">
+        <div className="text-center max-w-md">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-muted flex items-center justify-center">
+            <Shield className="w-8 h-8 text-muted-foreground" />
+          </div>
+          <p className="text-lg font-semibold text-foreground mb-2">Accès réservé à l'équipe de surveillance</p>
+          <p className="text-sm text-muted-foreground mb-4">
+            La feuille de présence est un document d'exécution de la mission, accessible uniquement au chef d'équipe et aux inspecteurs désignés.
+          </p>
+          <button onClick={() => router.push(`/surveillance/${surveillanceId}`)} className="btn btn-primary">
+            Retour à la surveillance
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background" data-role={user?.role}>
       {/* Header sticky — toutes les infos surveillance */}

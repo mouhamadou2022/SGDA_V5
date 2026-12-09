@@ -77,9 +77,9 @@ function SuggestionsBanner({ suggestions, onAcceptAll, onIgnore }: {
     <Card variant="level" levelColor="primary" className="bg-primary/5 mb-4">
       <button className="w-full flex items-center justify-between" onClick={() => setExpanded(!expanded)}>
         <div className="flex items-center gap-2">
-          <Brain className="w-5 h-5 text-blue-500" />
+          <Brain className="w-5 h-5 text-role-primary" />
           <span className="font-semibold text-sm">Suggestions du système ({remaining.length})</span>
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-blue-100 text-blue-700 border border-blue-200">Intelligentes</span>
+          <span className="badge muted text-[10px]">Intelligentes</span>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={(e) => { e.stopPropagation(); onAcceptAll(); }} className="btn btn-sm btn-primary gap-2"><Zap className="w-4 h-4" /> Accepter tout</button>
@@ -90,10 +90,10 @@ function SuggestionsBanner({ suggestions, onAcceptAll, onIgnore }: {
       {expanded && (
         <div className="space-y-2">
           {remaining.map(s => (
-            <div key={s.itemId} className="flex items-center justify-between p-2 bg-blue-50 rounded-lg border border-blue-200">
+            <div key={s.itemId} className="flex items-center justify-between p-2 bg-muted/30 rounded-lg border border-border">
               <div className="flex items-center gap-3">
                 <span className="code-oaci-badge text-xs">{s.itemNumero}</span>
-                <span className="text-sm text-blue-500">{s.justification}</span>
+                <span className="text-sm text-muted-foreground">{s.justification}</span>
                 <ConfidenceIndicator confiance={s.confiance} />
               </div>
               <button onClick={() => setAccepted(prev => [...prev, s.itemId])} className="btn btn-sm btn-primary gap-2"><Check className="w-3 h-3" /> Appliquer</button>
@@ -976,31 +976,31 @@ export function SurveillanceChecklistStandard({
   return (
     <div className="space-y-6" data-role={userRole} data-module="checklist-standard">
       {/* En-tête */}
-      <Card variant="role" className="bg-gradient-to-r from-primary/10 to-primary/5">
+      <Card variant="role">
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div className="flex items-center gap-6 flex-wrap">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 border border-blue-400/30 shadow-lg shadow-blue-500/20 flex items-center justify-center">
-                  <MapPin className="h-5 w-5 text-white" />
+                <div className="w-9 h-9 rounded-lg bg-role-primary-soft flex items-center justify-center">
+                  <MapPin className="h-4 w-4 text-role-primary" />
                 </div>
                 <div><p className="filter-label text-xs">Aérodrome</p><p className="font-bold text-small">{surveillance.aerodrome?.code_oaci} - {surveillance.aerodrome?.nom}</p></div>
               </div>
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-600 border border-indigo-400/30 shadow-lg shadow-indigo-500/20 flex items-center justify-center">
-                  <Eye className="h-5 w-5 text-white" />
+                <div className="w-9 h-9 rounded-lg bg-role-primary-soft flex items-center justify-center">
+                  <Eye className="h-4 w-4 text-role-primary" />
                 </div>
                 <div><p className="filter-label text-xs">Type</p><p className="font-medium text-small">{surveillance.type}</p></div>
               </div>
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 border border-amber-400/30 shadow-lg shadow-amber-500/20 flex items-center justify-center">
-                  <Calendar className="h-5 w-5 text-white" />
+                <div className="w-9 h-9 rounded-lg bg-role-primary-soft flex items-center justify-center">
+                  <Calendar className="h-4 w-4 text-role-primary" />
                 </div>
                 <div><p className="filter-label text-xs">Date</p><p className="font-medium text-small">{new Date(surveillance.date_debut).toLocaleDateString('fr-FR')}</p></div>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-purple-600 border border-purple-400/30 shadow-lg shadow-purple-500/20 flex items-center justify-center">
-                <Users className="h-5 w-5 text-white" />
+              <div className="w-9 h-9 rounded-lg bg-role-primary-soft flex items-center justify-center">
+                <Users className="h-4 w-4 text-role-primary" />
               </div>
               <div>
                 <p className="filter-label text-xs">Équipe</p>
@@ -1008,8 +1008,8 @@ export function SurveillanceChecklistStandard({
               </div>
             </div>
           </div>
-          <div className="mt-4 pt-3 border-t border-primary/20">
-            <p className="text-[11px] font-semibold text-blue-500 uppercase tracking-wide mb-2 flex items-center gap-2"><Target className="w-3 h-3" /> Domaines à inspecter (portée)</p>
+          <div className="mt-4 pt-3 border-t border-border">
+            <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-2 flex items-center gap-2"><Target className="w-3 h-3" /> Domaines à inspecter (portée)</p>
             <div className="flex flex-wrap gap-2">
               {(() => {
                 // Dédupliqués par nom (fusions template/IA) : la portée ne répète jamais.
@@ -1021,7 +1021,7 @@ export function SurveillanceChecklistStandard({
                   return true;
                 });
                 return uniques.map(d => (
-                  <span key={d.id ?? d.nom} className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold !text-white bg-gradient-to-br from-blue-600 to-blue-500 border border-blue-400/30 shadow-lg shadow-blue-500/30 transition-all duration-200 hover:shadow-xl hover:shadow-blue-500/40 hover:brightness-110 hover:scale-105">{d.nom}</span>
+                  <span key={d.id ?? d.nom} className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-muted text-foreground border border-border">{d.nom}</span>
                 ));
               })()}
             </div>
@@ -1034,14 +1034,14 @@ export function SurveillanceChecklistStandard({
                   <span key={e.id} className="inline-flex items-center px-2 py-0.5 rounded-full text-[12px] font-medium bg-amber-100 text-amber-700 border border-amber-200" title={e.description}>{e.reference}</span>
                 ))}
               </div>
-              <p className="text-[10px] text-blue-400 mt-1">Les mesures d'atténuation seront ajoutées aux checklists de suivi.</p>
+              <p className="text-[10px] text-muted-foreground mt-1">Les mesures d'atténuation seront ajoutées aux checklists de suivi.</p>
             </div>
           )}
       </Card>
 
       {/* Bouton Évaluation SGS */}
       {domaines.some(d => d.nom === 'SGS') && !actualReadOnly && (
-        <Card variant="role" className="bg-gradient-to-r from-role-primary/5 to-transparent">
+        <Card variant="role">
             <div className="flex items-center justify-between flex-wrap gap-3">
               <div className="flex items-center gap-3">
                 <Brain className="w-6 h-6 text-role-primary" />
@@ -1121,14 +1121,14 @@ export function SurveillanceChecklistStandard({
       <SuggestionsBanner suggestions={suggestions} onAcceptAll={handleAcceptAllSuggestions} onIgnore={handleIgnoreSuggestions} />
 
       {iaPrefilledCount > 0 && (
-        <Card variant="level" className="border-l-purple-500 bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-950/30 dark:to-indigo-950/30">
+        <Card variant="level" className="border-l-role-primary bg-muted/30">
             <div className="flex items-start gap-3">
-              <div className="rounded-full bg-purple-100 dark:bg-purple-900/50 p-1.5 flex-shrink-0"><Brain className="w-4 h-4 text-purple-600" /></div>
+              <div className="rounded-full bg-role-primary-soft p-1.5 flex-shrink-0"><Brain className="w-4 h-4 text-role-primary" /></div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-purple-700 dark:text-purple-300 flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5" /> Pré-remplissage AERORISQ actif — Kit Inspecteur</p>
-                <p className="text-[12px] text-purple-600 dark:text-purple-400 mt-0.5">{iaPrefilledCount} item{iaPrefilledCount > 1 ? 's' : ''} pré-rempli{iaPrefilledCount > 1 ? 's' : ''} à partir des documents réglementaires analysés. Vous restez maître de chaque évaluation — acceptez, corrigez ou ignorez les propositions.</p>
+                <p className="text-sm font-semibold text-foreground flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5" /> Pré-remplissage AERORISQ actif — Kit Inspecteur</p>
+                <p className="text-[12px] text-muted-foreground mt-0.5">{iaPrefilledCount} item{iaPrefilledCount > 1 ? 's' : ''} pré-rempli{iaPrefilledCount > 1 ? 's' : ''} à partir des documents réglementaires analysés. Vous restez maître de chaque évaluation — acceptez, corrigez ou ignorez les propositions.</p>
               </div>
-              <span className="badge text-[12px] bg-purple-100 text-purple-700 border-purple-200 flex-shrink-0">Suggestions AERORISQ</span>
+              <span className="badge muted text-[12px] flex-shrink-0">Suggestions AERORISQ</span>
             </div>
         </Card>
       )}
@@ -1141,15 +1141,15 @@ export function SurveillanceChecklistStandard({
           {/* Compteurs SA/NS/NV/NA */}
           <div className="grid grid-cols-4 gap-3 mb-4">
             {([
-              { r: 'SA', label: 'Satisfaisants', color: 'from-emerald-500 to-green-600', shadow: 'shadow-emerald-500/25' },
-              { r: 'NS', label: 'Non satisfaisants', color: 'from-red-500 to-rose-600', shadow: 'shadow-red-500/25' },
-              { r: 'NV', label: 'Non vérifiés', color: 'from-amber-500 to-orange-500', shadow: 'shadow-amber-500/25' },
-              { r: 'NA', label: 'Non applicables', color: 'from-slate-400 to-gray-500', shadow: 'shadow-slate-400/25' },
-            ] as const).map(({ r, label, color, shadow }) => (
-              <div key={r} className={`rounded-xl bg-gradient-to-br ${color} shadow-lg ${shadow} p-3 text-white text-center`}>
-                <div className="text-2xl font-bold">{stats[r.toLowerCase() as 'sa'|'ns'|'nv'|'na']}</div>
-                <div className="text-[10px] font-bold uppercase tracking-wider opacity-90 mt-0.5">{r}</div>
-                <div className="text-[9px] opacity-70 mt-0.5 leading-tight">{label}</div>
+              { r: 'SA', label: 'Satisfaisants', tone: 'text-success' },
+              { r: 'NS', label: 'Non satisfaisants', tone: 'text-danger' },
+              { r: 'NV', label: 'Non vérifiés', tone: 'text-warning' },
+              { r: 'NA', label: 'Non applicables', tone: 'text-muted-foreground' },
+            ] as const).map(({ r, label, tone }) => (
+              <div key={r} className="rounded-lg bg-muted/40 border border-border p-3 text-center">
+                <div className={`text-xl font-semibold ${tone}`}>{stats[r.toLowerCase() as 'sa'|'ns'|'nv'|'na']}</div>
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mt-0.5">{r}</div>
+                <div className="text-[9px] text-muted-foreground mt-0.5 leading-tight">{label}</div>
               </div>
             ))}
           </div>
@@ -1170,7 +1170,7 @@ export function SurveillanceChecklistStandard({
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
               {lastSaved && <span className="text-[11px] text-muted-foreground hidden sm:block">✓ {lastSaved.toLocaleTimeString()}</span>}
-              {!maintien?.actif && <BatchValidationButton itemsSA={stats.itemsSA} onValidateAll={handleBatchValidate} tempsEstime={Math.round(stats.itemsSA.length * 0.5)} />}
+              {!actualReadOnly && !maintien?.actif && <BatchValidationButton itemsSA={stats.itemsSA} onValidateAll={handleBatchValidate} tempsEstime={Math.round(stats.itemsSA.length * 0.5)} />}
               <button type="button" onClick={handleExportPDF} disabled={exportingPdf || domaines.length === 0}
                 className="btn btn-sm btn-secondary gap-1.5 disabled:opacity-50" title="Exporter en PDF">
                 {exportingPdf ? <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}
@@ -1181,9 +1181,11 @@ export function SurveillanceChecklistStandard({
                 {exportingDocx ? <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" /> : <FileSpreadsheet className="w-3.5 h-3.5" />}
                 Word
               </button>
-              <button type="button" onClick={() => onSave?.(domaines)} className="btn btn-sm btn-primary gap-2">
-                <Save className="w-4 h-4" /> Sauvegarder
-              </button>
+              {!actualReadOnly && (
+                <button type="button" onClick={() => onSave?.(domaines)} className="btn btn-sm btn-primary gap-2">
+                  <Save className="w-4 h-4" /> Sauvegarder
+                </button>
+              )}
             </div>
           </div>
       </Card>
@@ -1277,13 +1279,13 @@ export function SurveillanceChecklistStandard({
       />
 
       {/* Signature */}
-      {!readOnly && !isSigned && (
-        <Card className={`border-2 border-dashed text-center ${progressionSignature === 100 ? 'border-success bg-success/10' : 'border-blue-300 bg-blue-50 opacity-50'}`}>
-            <PenLine className={`h-12 w-12 mx-auto mb-4 ${progressionSignature === 100 ? 'text-success' : 'text-blue-400'}`} />
+      {!actualReadOnly && !isSigned && (
+        <Card className={`border-2 border-dashed text-center ${progressionSignature === 100 ? 'border-success bg-success/10' : 'border-border bg-muted/20'}`}>
+            <PenLine className={`h-12 w-12 mx-auto mb-4 ${progressionSignature === 100 ? 'text-success' : 'text-muted-foreground'}`} />
             <h3 className="text-lg font-medium mb-2">Signature des inspecteurs</h3>
             {progressionSignature === 100 ? (
               <>
-                <p className="text-small text-blue-600 mb-4">
+                <p className="text-small text-muted-foreground mb-4">
                   ✅ {perimetreSignature
                     ? `Votre périmètre délégué ${perimetreSignature.domaine} est complet (${perimetreSignature.done}/${perimetreSignature.total} items)`
                     : `Tous les items sont renseignés (${stats.progression}%)`}
@@ -1291,12 +1293,12 @@ export function SurveillanceChecklistStandard({
                 <button type="button" onClick={handleSignChecklist} className="btn btn-sm btn-primary gap-2">Signer la checklist</button>
               </>
             ) : perimetreSignature ? (
-              <p className="text-small text-blue-500">
+              <p className="text-small text-muted-foreground">
                 ⏳ Votre périmètre délégué {perimetreSignature.domaine} : {perimetreSignature.done}/{perimetreSignature.total} items renseignés ({progressionSignature}%)
                 {' — '}les autres domaines restent à la charge du chef d'équipe.
               </p>
             ) : (
-              <p className="text-small text-blue-500">⏳ Progression: {stats.progression}% - {stats.nv} item(s) non vérifiés</p>
+              <p className="text-small text-muted-foreground">⏳ Progression: {stats.progression}% - {stats.nv} item(s) non vérifiés</p>
             )}
         </Card>
       )}

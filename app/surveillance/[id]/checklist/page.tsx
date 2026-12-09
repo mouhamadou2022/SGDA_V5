@@ -44,7 +44,9 @@ function ChecklistMixte({
 }) {
   const [activeTab, setActiveTab] = useState<'standard' | 'suivi' | 'pac'>(initialTab || 'standard');
   const surveillances = useAppStore(s => s.surveillances);
+  const aerodromes = useAppStore(s => s.aerodromes);
   const surveillance = surveillances.find(s => s.id === surveillanceId);
+  const aerodrome = aerodromes.find(a => a.id === aerodromeId);
 
   const portee = surveillance?.portee || [];
   const isMixedWithSGS = portee.includes('SGS') && portee.length > 1;
@@ -57,36 +59,35 @@ function ChecklistMixte({
 
   return (
     <div className="space-y-4">
-      <div className="tabs border-b border-border">
-        <button
-          onClick={() => setActiveTab('standard')}
-          className={`tab py-2 px-4 ${activeTab === 'standard' ? 'active' : ''}`}
-        >
-          <ClipboardList className="w-4 h-4 inline mr-2" />
-          Checklist standard
-        </button>
-        <button
-          onClick={() => setActiveTab('suivi')}
-          className={`tab py-2 px-4 ${activeTab === 'suivi' ? 'active' : ''}`}
-        >
-          <AlertTriangle className="w-4 h-4 inline mr-2" />
-          Suivi des écarts
-        </button>
-        <button
-          onClick={() => setActiveTab('pac')}
-          className={`tab py-2 px-4 ${activeTab === 'pac' ? 'active' : ''}`}
-        >
-          <CheckCircle2 className="w-4 h-4 inline mr-2" />
-          Mise en œuvre PAC
-        </button>
-      </div>
+      <nav className="flex items-center gap-1 border-b border-border" aria-label="Checklists de la surveillance">
+        {([
+          { key: 'standard' as const, label: 'Checklist standard', icon: ClipboardList },
+          { key: 'suivi' as const, label: 'Suivi des écarts', icon: AlertTriangle },
+          { key: 'pac' as const, label: 'Mise en œuvre PAC', icon: CheckCircle2 },
+        ]).map(({ key, label, icon: Icon }) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setActiveTab(key)}
+            aria-current={activeTab === key ? 'page' : undefined}
+            className={`inline-flex items-center gap-1.5 px-3 py-2 -mb-px text-xs font-medium border-b-2 transition-colors ${
+              activeTab === key
+                ? 'border-role-primary text-role-primary'
+                : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'
+            }`}
+          >
+            <Icon className="w-3.5 h-3.5" />
+            {label}
+          </button>
+        ))}
+      </nav>
 
       <div className="tab-content">
         {activeTab === 'standard' && (
           <SurveillanceChecklistStandard
             surveillanceId={surveillanceId}
             surveillance={{
-              aerodrome: { code_oaci: aerodromeId, nom: '' },
+              aerodrome: { code_oaci: aerodrome?.code_oaci || '', nom: aerodrome?.nom || '' },
               type: surveillance.type,
               date_debut: surveillance.date_debut,
               equipe_ids: surveillance.equipe_ids || [],
@@ -198,11 +199,12 @@ export default function ChecklistPage() {
     const hasSuivi = typesChecklist.includes('suivi_ecarts');
     const hasPac = typesChecklist.includes('pac');
 
-    // priorité au mode "mixte" si on a plusieurs briques (tab initial: pac > suivi > standard)
+    // priorité au mode "mixte" si on a plusieurs briques
+    // (tab initial dans l'ordre du workflow : standard > suivi > pac)
     if ((hasStandard && (hasSuivi || hasPac)) || (hasSuivi && hasPac)) {
       return {
         uiType: 'mixte' as const,
-        initialTab: hasPac ? ('pac' as const) : hasSuivi ? ('suivi' as const) : ('standard' as const),
+        initialTab: hasStandard ? ('standard' as const) : hasSuivi ? ('suivi' as const) : ('pac' as const),
       };
     }
     if (hasSuivi) return { uiType: 'suivi' as const, initialTab: 'suivi' as const };
@@ -867,13 +869,8 @@ component: (
                 <ArrowLeft className="w-5 h-5" />
               </button>
               {/* Icône type */}
-              <div className={`w-9 h-9 rounded-xl flex items-center justify-center shadow-sm shrink-0 ${
-                typeParam === 'suivi'  ? 'bg-gradient-to-br from-amber-500 to-orange-600' :
-                typeParam === 'pac'   ? 'bg-gradient-to-br from-green-500 to-emerald-600' :
-                typeParam === 'mixte' ? 'bg-gradient-to-br from-purple-500 to-purple-600' :
-                                        'bg-role-gradient'
-              }`}>
-                {Icon && <Icon className="w-4 h-4 text-white" />}
+              <div className="w-9 h-9 rounded-xl bg-role-primary-soft flex items-center justify-center shrink-0">
+                {Icon && <Icon className="w-4 h-4 text-role-primary" />}
               </div>
               <div>
                 <h1 className="text-base font-bold leading-tight text-foreground">
@@ -894,7 +891,7 @@ component: (
                       {getSurveillanceEquipeIds(surveillance, plannings).length} inspecteur{getSurveillanceEquipeIds(surveillance, plannings).length > 1 ? 's' : ''}
                     </span>
                   )}
-                  <span className="badge primary badge-icon">
+                  <span className="badge muted badge-icon">
                     {Icon && <Icon className="w-2.5 h-2.5" />} {title}
                     {typeParam === 'mixte' && <><LayoutGrid className="w-2.5 h-2.5 ml-1" /></>}
                   </span>
@@ -903,7 +900,7 @@ component: (
             </div>
 
             {/* Bouton évaluation SGS pour portée mixte */}
-            {isMixedWithSGSPage && (
+            {isMixedWithSGSPage && !equipeReadOnly && (
               <button
                 onClick={() => router.push(`/surveillance/${surveillanceId}/checklist?type=sgs`)}
                 className="btn btn-sm btn-primary gap-1.5 shrink-0"
@@ -926,6 +923,7 @@ component: (
                 </span>
               )}
               {/* Mode de saisie — en dessous du wifi */}
+              {!checklistReadOnly && (
               <div className="flex items-center gap-1">
                 {([
                   { mode: 'clavier' as const, icon: Keyboard, label: 'Clavier' },
@@ -939,8 +937,8 @@ component: (
                     title={label}
                     className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border transition-colors ${
                       modeSaisie === mode
-                        ? 'bg-blue-600 text-white border-blue-600'
-                        : 'bg-white text-gray-600 border-gray-300 hover:border-blue-400 hover:text-blue-600'
+                        ? 'bg-role-primary text-white border-role-primary'
+                        : 'bg-background text-muted-foreground border-border hover:border-role-primary hover:text-role-primary'
                     }`}
                   >
                     <Icon className="w-3 h-3" />
@@ -948,6 +946,7 @@ component: (
                   </button>
                 ))}
               </div>
+              )}
             </div>
           </div>
 
