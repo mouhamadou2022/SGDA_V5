@@ -17,7 +17,16 @@ import { buildSGSTemplateFromMaster } from '@/lib/services/checklistParser';
 import { canEditSurveillanceContent } from '@/lib/config';
 import { getSgsMaturiteLabel } from '@/lib/utils';
 
-// Composant pour la version MIXTE (3 checklists dans des onglets)
+type ChecklistKind = 'standard' | 'suivi' | 'pac';
+
+// Statuts pour lesquels la (les) checklist(s) ont été signées : la sous-navigation
+// n'a plus lieu d'être (consultation en lecture seule).
+const STATUTS_CHECKLISTS_SIGNEES = [
+  'checklist_signee', 'ecarts_signes', 'rapport_signe',
+  'lettre_signee', 'transmise', 'archivee',
+];
+
+// Composant pour la version MIXTE (checklists pertinentes dans des onglets)
 function ChecklistMixte({
   surveillanceId,
   aerodromeId,
@@ -29,6 +38,7 @@ function ChecklistMixte({
   initialTab,
   readOnly,
   modeSaisie = 'clavier',
+  types,
 }: {
   surveillanceId: string;
   aerodromeId: string;
@@ -41,8 +51,11 @@ function ChecklistMixte({
   readOnly?: boolean;
   /** Mode de saisie des observations — transmis aux 3 onglets. */
   modeSaisie?: ModeSaisie;
+  /** Checklists pertinentes pour cette surveillance (recommandation du moteur).
+   *  Absent = les trois (repli). */
+  types?: TypeChecklist[];
 }) {
-  const [activeTab, setActiveTab] = useState<'standard' | 'suivi' | 'pac'>(initialTab || 'standard');
+  const [activeTab, setActiveTab] = useState<ChecklistKind>(initialTab || 'standard');
   const surveillances = useAppStore(s => s.surveillances);
   const aerodromes = useAppStore(s => s.aerodromes);
   const surveillance = surveillances.find(s => s.id === surveillanceId);
@@ -55,35 +68,70 @@ function ChecklistMixte({
     if (initialTab) setActiveTab(initialTab);
   }, [initialTab]);
 
+  // Onglets affichés : uniquement les checklists pertinentes. La checklist
+  // standard reste le socle ; on conserve aussi un onglet qui contient déjà
+  // des données (travail en cours) pour ne jamais le rendre inaccessible.
+  const onglets = React.useMemo(() => {
+    const tous: { key: ChecklistKind; label: string; icon: typeof ClipboardList }[] = [
+      { key: 'standard', label: 'Checklist standard', icon: ClipboardList },
+      { key: 'suivi', label: 'Suivi des écarts', icon: AlertTriangle },
+      { key: 'pac', label: 'Mise en œuvre PAC', icon: CheckCircle2 },
+    ];
+    if (!types || types.length === 0) return tous;
+
+    const pertinents = new Set<ChecklistKind>();
+    if (types.includes('standard')) pertinents.add('standard');
+    if (types.includes('suivi_ecarts') || (surveillance?.checklist_suivi_ecarts?.items?.length ?? 0) > 0) {
+      pertinents.add('suivi');
+    }
+    if (types.includes('pac') || (surveillance?.checklist_pac?.items?.length ?? 0) > 0) {
+      pertinents.add('pac');
+    }
+    if (pertinents.size === 0) pertinents.add('standard');
+    return tous.filter(t => pertinents.has(t.key));
+  }, [types, surveillance?.checklist_suivi_ecarts, surveillance?.checklist_pac]);
+
+  const ongletActif: ChecklistKind = onglets.some(t => t.key === activeTab)
+    ? activeTab
+    : (onglets[0]?.key ?? 'standard');
+
   if (!surveillance) return null;
+
+  const checklistsSignees = STATUTS_CHECKLISTS_SIGNEES.includes(surveillance.statut);
+  const afficherNav = !checklistsSignees && onglets.length > 1;
 
   return (
     <div className="space-y-4">
-      <nav className="flex items-center gap-1 border-b border-border" aria-label="Checklists de la surveillance">
-        {([
-          { key: 'standard' as const, label: 'Checklist standard', icon: ClipboardList },
-          { key: 'suivi' as const, label: 'Suivi des écarts', icon: AlertTriangle },
-          { key: 'pac' as const, label: 'Mise en œuvre PAC', icon: CheckCircle2 },
-        ]).map(({ key, label, icon: Icon }) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setActiveTab(key)}
-            aria-current={activeTab === key ? 'page' : undefined}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 -mb-px text-xs font-medium border-b-2 transition-colors ${
-              activeTab === key
-                ? 'border-role-primary text-role-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'
-            }`}
-          >
-            <Icon className="w-3.5 h-3.5" />
-            {label}
-          </button>
-        ))}
-      </nav>
+      {afficherNav && (
+        <nav className="flex items-center gap-1 border-b border-border" aria-label="Checklists de la surveillance">
+          {onglets.map(({ key, label, icon: Icon }) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setActiveTab(key)}
+              aria-current={ongletActif === key ? 'page' : undefined}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 -mb-px text-xs font-medium border-b-2 transition-colors ${
+                ongletActif === key
+                  ? 'border-role-primary text-role-primary'
+                  : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              {label}
+            </button>
+          ))}
+        </nav>
+      )}
+
+      {checklistsSignees && (
+        <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
+          <CheckCircle2 className="w-3.5 h-3.5" />
+          Checklists signées — consultation en lecture seule
+        </p>
+      )}
 
       <div className="tab-content">
-        {activeTab === 'standard' && (
+        {ongletActif === 'standard' && (
           <SurveillanceChecklistStandard
             surveillanceId={surveillanceId}
             surveillance={{
@@ -103,7 +151,7 @@ function ChecklistMixte({
             modeSaisie={modeSaisie}
           />
         )}
-        {activeTab === 'suivi' && (
+        {ongletActif === 'suivi' && (
           <SurveillanceChecklistSuiviEcarts
             surveillanceId={surveillanceId}
             aerodromeId={aerodromeId}
@@ -114,7 +162,7 @@ function ChecklistMixte({
             modeSaisie={modeSaisie}
           />
         )}
-        {activeTab === 'pac' && (
+        {ongletActif === 'pac' && (
           <SurveillanceChecklistPAC
             surveillanceId={surveillanceId}
             aerodromeId={aerodromeId}
@@ -155,6 +203,9 @@ export default function ChecklistPage() {
   const [isOffline, setIsOffline] = useState(false);
   const [profileDerivedType, setProfileDerivedType] = useState<'standard' | 'suivi' | 'pac' | 'mixte' | null>(null);
   const [profileDerivedInitialTab, setProfileDerivedInitialTab] = useState<'standard' | 'suivi' | 'pac'>('standard');
+  // Checklists réellement pertinentes pour cette surveillance (recommandation
+  // du moteur) — pilote la sous-navigation du module mixte.
+  const [profileDerivedTypes, setProfileDerivedTypes] = useState<TypeChecklist[] | null>(null);
   const [modeSaisie, setModeSaisie] = useState<'clavier' | 'stylet' | 'mixte'>('clavier');
   // Score PAOE temps réel remonté par SGSEvaluationContent (0-100) — niveau de maturité N1-N5 de l'en-tête
   const [liveSGSScore, setLiveSGSScore] = useState<number | null>(null);
@@ -340,6 +391,7 @@ export default function ChecklistPage() {
             initialTab={profileDerivedInitialTab}
             readOnly={checklistReadOnly}
             modeSaisie={modeSaisie}
+            types={profileDerivedTypes ?? undefined}
             onSave={handleSaveChecklist}
             onSaveSuivi={handleSaveSuivi}
             onSavePAC={handleSavePAC}
@@ -466,6 +518,7 @@ export default function ChecklistPage() {
               initialTab="standard"
               readOnly={checklistReadOnly}
               modeSaisie={modeSaisie}
+              types={profileDerivedTypes ?? undefined}
               onSave={handleSaveChecklist}
               onSaveSuivi={handleSaveSuivi}
               onSavePAC={handleSavePAC}
@@ -535,6 +588,7 @@ component: (
             onSaveSuivi={handleSaveSuivi}
             onSavePAC={handleSavePAC}
             modeSaisie={modeSaisie}
+            types={profileDerivedTypes ?? undefined}
             onComplete={() => {
               router.push(`/surveillance/${surveillanceId}`);
             }}
@@ -763,7 +817,6 @@ component: (
   // Calcul automatique du type UI à partir de la recommandation du profil
   useEffect(() => {
     if (!surveillance || !aerodrome) return;
-    if (typeParam) return; // URL prioritaire
 
     const profil = profilsRisque?.[surveillance.aerodrome_id];
     if (!profil) return;
@@ -781,6 +834,14 @@ component: (
         // autre type de mission) et masquerait alors les onglets suivi/PAC.
         const d = await determineChecklistType(profil, ecartsActifs, typePlanning);
         if (!d?.typesChecklist?.length) return;
+
+        // Liste brute des checklists pertinentes (indépendante de l'URL) :
+        // la sous-navigation ne doit proposer que celles-ci.
+        setProfileDerivedTypes(d.typesChecklist);
+
+        // L'URL est prioritaire pour le composant affiché : on ne recalcule
+        // le type UI / l'onglet initial que lorsqu'aucun type n'est imposé.
+        if (typeParam) return;
 
         const mapped = deriveUiFromDecisionChecklist(d.typesChecklist);
         setProfileDerivedType(mapped.uiType);
