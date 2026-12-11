@@ -8,7 +8,7 @@ import React, { useState, useEffect, useCallback, useRef, Suspense, lazy, Compon
 import { Plane, LogIn, User, Lock, Eye, EyeOff, AlertCircle, ShieldCheck, TrendingUp, Cloud, Wind, MapPin, Activity, ArrowRight, ChevronLeft, ChevronRight, Sparkles, Thermometer, Droplets, Gauge, Sun, Radar, Compass, Wifi, Key, HelpCircle, Phone, CheckCircle2, XCircle, RefreshCw } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
 import { loadInitialData, sanitizeEcart } from '@/lib/datastore'
-import { fusionnerParId, fusionnerUtilisateurs, fusionnerInspecteurs, rehydraterChecklists } from '@/lib/hydratation'
+import { fusionnerParId, fusionnerEnquetes, fusionnerUtilisateurs, fusionnerInspecteurs, rehydraterChecklists } from '@/lib/hydratation'
 import { subscribeToEcarts, subscribeToCertifications, subscribeToSurveillances, subscribeToNotifications, subscribeToMessages, subscribeToEvenements, subscribeToTable } from '@/lib/subscriptions'
 import { authService, AuthUser, detectLoginType, buildIdentifiant } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
@@ -1105,7 +1105,7 @@ export default function Page() {
             useAppStore.getState().exemptions, data.exemptions)
           const mergedDelegations = fusionnerParId(
             useAppStore.getState().delegations, data.delegations)
-          const mergedEnquetes = fusionnerParId(
+          const mergedEnquetes = fusionnerEnquetes(
             useAppStore.getState().enquetes, data.enquetes)
           const mergedReponses = fusionnerParId(
             useAppStore.getState().reponsesEnquetes, data.reponsesEnquetes)

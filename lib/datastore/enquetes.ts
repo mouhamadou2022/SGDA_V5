@@ -3,7 +3,7 @@
 
 import { supabase } from '../supabase';
 import type { Enquete, ReponseEnquete } from '../store';
-import { DatastoreResult, unmarshalReponseEnquete } from './_shared';
+import { DatastoreResult, unmarshalReponseEnquete, ecrireAvecReparation } from './_shared';
 
 // ─────────────────────────────────────────────────────────────
 // ENQUÊTES + RÉPONSES (Phase 3 : tables SECTION 26, best-effort côté slice)
@@ -15,22 +15,28 @@ export async function fetchEnquetes(): Promise<DatastoreResult<Enquete[]>> {
 }
 
 export async function createEnquete(payload: Enquete): Promise<DatastoreResult<Enquete>> {
-  const { data, error } = await supabase
-    .from('enquetes')
-    .insert({ ...payload, created_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-    .select()
-    .single()
-  return { data: data as Enquete | null, error: error?.message ?? null }
+  return ecrireAvecReparation<Enquete>(
+    (p) => supabase
+      .from('enquetes')
+      .insert({ ...p, created_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .select()
+      .single(),
+    { ...payload },
+  )
 }
 
 export async function updateEnquete(id: string, payload: Partial<Enquete>): Promise<DatastoreResult<Enquete>> {
-  const { data, error } = await supabase
-    .from('enquetes')
-    .update({ ...payload, updated_at: new Date().toISOString() })
-    .eq('id', id)
-    .select()
-    .single()
-  return { data: data as Enquete | null, error: error?.message ?? null }
+  // Retire les clés locales absentes du schéma (aucune pour l'instant) et
+  // dégrade proprement si une migration n'a pas encore été exécutée.
+  return ecrireAvecReparation<Enquete>(
+    (p) => supabase
+      .from('enquetes')
+      .update({ ...p, updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .select()
+      .single(),
+    { ...payload },
+  )
 }
 
 export async function deleteEnquete(id: string): Promise<DatastoreResult<null>> {

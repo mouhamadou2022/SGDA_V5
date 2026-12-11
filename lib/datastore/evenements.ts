@@ -3,7 +3,7 @@
 
 import { supabase } from '../supabase';
 import type { EvenementSecurite } from '../store';
-import { DatastoreResult } from './_shared';
+import { DatastoreResult, ecrireAvecReparation } from './_shared';
 
 // ─────────────────────────────────────────────────────────────
 // EVENEMENTS
@@ -16,22 +16,26 @@ export async function fetchEvenements(): Promise<DatastoreResult<EvenementSecuri
 
 export async function createEvenement(payload: Omit<EvenementSecurite, 'id' | 'created_at' | 'updated_at'>): Promise<DatastoreResult<EvenementSecurite>> {
   const now = new Date().toISOString()
-  const { data, error } = await supabase
-    .from('evenements_securite')
-    .insert({ ...payload, created_at: now, updated_at: now })
-    .select()
-    .single()
-  return { data: data as EvenementSecurite | null, error: error?.message ?? null }
+  return ecrireAvecReparation<EvenementSecurite>(
+    (p) => supabase
+      .from('evenements_securite')
+      .insert({ ...p, created_at: now, updated_at: now })
+      .select()
+      .single(),
+    { ...payload },
+  )
 }
 
 export async function updateEvenement(id: string, payload: Partial<EvenementSecurite>): Promise<DatastoreResult<EvenementSecurite>> {
-  const { data, error } = await supabase
-    .from('evenements_securite')
-    .update({ ...payload, updated_at: new Date().toISOString() })
-    .eq('id', id)
-    .select()
-    .single()
-  return { data: data as EvenementSecurite | null, error: error?.message ?? null }
+  return ecrireAvecReparation<EvenementSecurite>(
+    (p) => supabase
+      .from('evenements_securite')
+      .update({ ...p, updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .select()
+      .single(),
+    { ...payload },
+  )
 }
 
 export async function deleteEvenement(id: string): Promise<DatastoreResult<null>> {

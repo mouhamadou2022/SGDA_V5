@@ -155,11 +155,17 @@ export function EvenementsModule({ user: userProp, userRole: userRoleProp, aerod
   const getBadgeStatut = (statut: string) => {
     const statuts: Record<string, { label: string; className: string }> = {
       'recu': { label: 'Reçu', className: 'badge neutral' },
+      'assigne': { label: 'Assigné', className: 'badge warning' },
+      'accepte': { label: 'Accepté', className: 'badge primary' },
+      'refuse': { label: 'Refusé', className: 'badge danger' },
+      'attente_operateur': { label: 'Attente exploitant', className: 'badge warning' },
       'en_cours': { label: 'En cours', className: 'badge primary' },
       'analyse': { label: 'Analyse', className: 'badge warning' },
       'ecart_cree': { label: 'Écart créé', className: 'badge warning' },
-      'rapport_redige': { label: 'Rapport', className: 'badge success' },
-      'cloture': { label: 'Clôturé', className: 'badge neutral' }
+      'rapport_redige': { label: 'Rapport rédigé', className: 'badge success' },
+      'soumis_validation': { label: 'En validation', className: 'badge warning' },
+      'retourne': { label: 'Retourné', className: 'badge danger' },
+      'cloture': { label: 'Clôturé', className: 'badge success' }
     }
     return statuts[statut] || { label: statut, className: 'badge neutral' }
   }

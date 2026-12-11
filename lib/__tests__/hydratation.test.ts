@@ -4,6 +4,7 @@
 
 import {
   fusionnerParId,
+  fusionnerEnquetes,
   fusionnerUtilisateurs,
   fusionnerInspecteurs,
   rehydraterChecklists,
@@ -31,8 +32,30 @@ describe('fusionnerParId', () => {
   })
 })
 
-describe('fusionnerUtilisateurs', () => {
-  test('dédup par id + email', () => {
+describe('fusionnerEnquetes', () => {
+  test('à updated_at égal, le serveur gagne (état du workflow inter-postes)', () => {
+    const locaux = [{ id: 'e1', statut: 'active', evaluation_statut: 'retournee', updated_at: '2026-12-10T09:51:33.033Z' }]
+    const distants = [{ id: 'e1', statut: 'active', evaluation_statut: 'en_attente', updated_at: '2026-12-10T09:51:33.033Z' }]
+    expect(fusionnerEnquetes(locaux, distants)[0].evaluation_statut).toBe('en_attente')
+  })
+
+  test('le plus récent gagne, dans les deux sens', () => {
+    const locaux = [{ id: 'e1', v: 'local', updated_at: '2026-01-01T00:00:00Z' }]
+    const distants = [{ id: 'e1', v: 'serveur', updated_at: '2026-02-01T00:00:00Z' }]
+    expect(fusionnerEnquetes(locaux, distants)[0].v).toBe('serveur')
+    expect(fusionnerEnquetes(distants, locaux)[0].v).toBe('serveur')
+  })
+
+  test('brouillon local sans équivalent serveur conservé', () => {
+    const locaux = [{ id: 'brouillon', v: 1 }, { id: 'e1', v: 1, updated_at: '2026-01-01T00:00:00Z' }]
+    const distants = [{ id: 'e1', v: 2, updated_at: '2026-02-01T00:00:00Z' }]
+    const fusion = fusionnerEnquetes(locaux, distants)
+    expect(fusion.map(e => e.id)).toEqual(['brouillon', 'e1'])
+    expect(fusion.find(e => e.id === 'e1')!.v).toBe(2)
+  })
+})
+
+describe('fusionnerUtilisateurs', () => {  test('dédup par id + email', () => {
     const locaux = [{ id: 'u1', email: 'a@x.fr' }]
     const distants = [
       { id: 'u1', email: 'a@x.fr' },

@@ -40,6 +40,42 @@ export function fusionnerParId<T extends { id: string }>(
   return [...parId.values()]
 }
 
+/**
+ * Fusion des enquêtes : l'état du workflow (statut, évaluation, retour
+ * inspecteur) est écrit par d'autres postes, donc le serveur fait foi.
+ * À `updated_at` égal, le serveur gagne — sinon un poste conserve
+ * indéfiniment sa copie locale (« retour inspecteur reçu » / « en attente »)
+ * et l'admin ne voit jamais le retour de l'inspecteur.
+ * Les enquêtes locales sans équivalent serveur (brouillon hors-ligne) sont
+ * conservées.
+ */
+export function fusionnerEnquetes<T extends { id: string }>(
+  locaux: T[] | undefined,
+  distants: T[] | undefined,
+): T[] {
+  const parId = new Map<string, T>()
+  for (const l of locaux || []) parId.set(l.id, l)
+  for (const d of distants || []) {
+    const actuel = parId.get(d.id)
+    if (!actuel) {
+      parId.set(d.id, d)
+      continue
+    }
+    const tLocal = dateDe(actuel)
+    const tDistant = dateDe(d)
+    // Distant daté et local non daté → le distant est la seule version fiable.
+    if (!Number.isFinite(tLocal) && Number.isFinite(tDistant)) {
+      parId.set(d.id, d)
+      continue
+    }
+    // Égalité incluse : le serveur prime (cf. commentaire ci-dessus).
+    if (Number.isFinite(tLocal) && Number.isFinite(tDistant) && tDistant >= tLocal) {
+      parId.set(d.id, d)
+    }
+  }
+  return [...parId.values()]
+}
+
 /** Fusion utilisateurs : déduplique par id + email. */
 export function fusionnerUtilisateurs(
   locaux: Utilisateur[] | undefined,

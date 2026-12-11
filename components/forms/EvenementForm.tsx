@@ -52,8 +52,14 @@ export function EvenementForm({
   const addNotification = useAppStore(s => s.addNotification);
   const getProfilRisque = useAppStore(s => s.getProfilRisque);
   const profilsRisque = useAppStore(s => s.profilsRisque)
-  const aerodrome = aerodromes.find(a => a.id === aerodromeId)
-  const profilAerodrome = getProfilRisque(aerodromeId)
+  // Aérodrome cible : imposé par le contexte (module Aérodrome / portail) ou
+  // choisi dans le formulaire quand il est ouvert globalement (admin).
+  const [aerodromeCible, setAerodromeCible] = useState(aerodromeId || '')
+  useEffect(() => {
+    if (aerodromeId) setAerodromeCible(aerodromeId)
+  }, [aerodromeId])
+  const aerodrome = aerodromes.find(a => a.id === aerodromeCible)
+  const profilAerodrome = getProfilRisque(aerodromeCible)
 
   const [formData, setFormData] = useState({
     type: TYPES_EVENEMENT[0] as string,
@@ -100,7 +106,7 @@ export function EvenementForm({
         setIsLoadingIA(true)
         try {
           const analysis = await riskAgent.analyzeRisk({
-            aerodromeId: aerodromeId,
+            aerodromeId: aerodromeCible,
             includeSuggestions: true,
             includePredictions: false,
             includeBlackSwan: false
@@ -114,7 +120,7 @@ export function EvenementForm({
       }
     }
     loadIaAnalysis()
-  }, [profilAerodrome, aerodromeId, mode])
+  }, [profilAerodrome, aerodromeCible, mode])
 
   useEffect(() => {
     if ((mode === 'modification' || mode === 'instruction') && evenementId) {
@@ -141,9 +147,10 @@ export function EvenementForm({
           rapport_final: null,
         })
         setGravite(ev.gravite || 'faible')
+        if (!aerodromeId && ev.aerodrome_id) setAerodromeCible(ev.aerodrome_id)
       }
     }
-  }, [mode, evenementId, evenements])
+  }, [mode, evenementId, evenements, aerodromeId])
 
   useEffect(() => {
     setGravite(evenementUtils.determinerGravite(formData.type))
@@ -151,6 +158,7 @@ export function EvenementForm({
 
   const validerFormulaire = (): boolean => {
     const newErrors: Record<string, string> = {}
+    if (!aerodromeCible) newErrors.aerodrome = "L'aérodrome est requis"
     if (!formData.localisation.trim()) newErrors.localisation = "La localisation est requise"
     if (!formData.description.trim()) newErrors.description = "La description est requise"
     if (formData.description.trim().length < 20) newErrors.description = "La description doit contenir au moins 20 caractères"
@@ -175,7 +183,7 @@ export function EvenementForm({
     setIsSubmitting(true)
     try {
       const baseData = {
-        aerodrome_id: aerodromeId,
+        aerodrome_id: aerodromeCible,
         type: formData.type as EvenementSecurite['type'],
         gravite,
         date: formData.date,
@@ -199,6 +207,10 @@ export function EvenementForm({
         statut: (mode === 'instruction' ? formData.statut : 'recu') as EvenementSecurite['statut'],
         inspecteur_id: formData.inspecteur_id || undefined,
         created_by: userId,
+        declarant_nom: (() => {
+          const u = utilisateurs.find(x => x.id === userId)
+          return u ? `${u.prenom || ''} ${u.nom || ''}`.trim() || undefined : undefined
+        })(),
       }
       if (mode === 'declaration') {
         const data: Omit<EvenementSecurite, 'id' | 'created_at' | 'updated_at'> = {
@@ -288,7 +300,7 @@ export function EvenementForm({
         body: JSON.stringify({
           description: formData.description,
           localisation: formData.localisation,
-          aerodrome_code: aerodrome?.code_oaci || aerodromeId,
+          aerodrome_code: aerodrome?.code_oaci || aerodromeCible,
         }),
       })
       const data = await res.json()
@@ -382,6 +394,29 @@ export function EvenementForm({
         <div className={activeTab === 'informations' ? 'space-y-4 animate-fade-in' : 'hidden'}>
           <div className="space-y-4">
             <p className="text-xs font-semibold text-role-primary uppercase tracking-wide pb-2 border-b border-border">Informations générales</p>
+              {!aerodromeId && (
+                <div className="form-field">
+                  <label htmlFor="aerodrome" className={labelClass}>
+                    <MapPin className="w-4 h-4" />Aérodrome <span className="text-danger">*</span>
+                  </label>
+                  <select
+                    id="aerodrome"
+                    value={aerodromeCible}
+                    onChange={e => setAerodromeCible(e.target.value)}
+                    disabled={mode === 'instruction'}
+                    className={`form-select ${focusClass}${errors.aerodrome ? ' border-danger' : ''}`}
+                    style={selectStyle}
+                  >
+                    <option value="">— Sélectionner l'aérodrome —</option>
+                    {aerodromes
+                      .filter(a => !a.deleted_at)
+                      .map(a => <option key={a.id} value={a.id}>{a.code_oaci} — {a.nom}</option>)}
+                  </select>
+                  {errors.aerodrome && (
+                    <p className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.aerodrome}</p>
+                  )}
+                </div>
+              )}
               <div className="form-grid grid-cols-2 gap-4">
                 <div className="form-field">
                   <label htmlFor="type" className={labelClass}>

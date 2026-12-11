@@ -57,8 +57,10 @@ function AssignationEquipeEvenement({ evenementId, focusClass, selectStyle }: {
   const evenements = useAppStore((s) => s.evenements)
   const assignerEquipe = useAppStore((s) => s.assignerEquipeEvenement)
   const evt = evenements.find(e => e.id === evenementId)
+  // L'admin impute mais n'exécute jamais : il ne fait pas partie des
+  // inspecteurs assignables (seuls les rôles d'instruction le sont).
   const inspecteurs = utilisateurs.filter(u =>
-    ['inspector', 'chef_inspecteur', 'admin'].includes(u.role) && u.statut !== 'inactif')
+    ['inspector', 'inspecteur', 'chef_inspecteur'].includes(u.role) && u.statut !== 'inactif')
 
   const [responsable, setResponsable] = useState(evt?.inspecteur_id || '')
   const [chef, setChef] = useState(evt?.chef_id || '')
@@ -200,7 +202,7 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
 
 
   const isAdmin = userRole === 'admin'
-  const isInspector = userRole === 'inspector'
+  const isInspector = ['inspector', 'inspecteur', 'chef_inspecteur'].includes(userRole)
   const isOperator = !isAdmin && !isInspector
   const isMonEvenement = evt.inspecteur_id === user?.id
   const estChef = !!evt.chef_id && evt.chef_id === user?.id
@@ -211,7 +213,7 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
     ? (isInspector && dansEquipe)
     : (isInspector && isMonEvenement)) && evt.statut !== 'cloture' && evt.statut !== 'soumis_validation') ||
                      (isAdmin && (evt.statut === 'recu' || evt.statut === 'refuse') && !evt.inspecteur_id)
-  const peutValider = isAdmin || (isInspector && estChef)
+  const peutValider = isAdmin || (isInspector && estChef && !isMonEvenement)
 
   const [etape, setEtape] = useState(0)
   const [inspecteurId, setInspecteurId] = useState(evt.inspecteur_id || '')
@@ -259,6 +261,15 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
     }
   }, [evt.statut, isAdmin, isInspector, isMonEvenement, isOperator])
 
+  // Quand l'événement attend la validation, le validateur doit voir l'analyse
+  // immédiatement : sans cela, les cartes repliées laissent croire que
+  // l'inspecteur n'a rien saisi et l'admin retourne l'événement à tort.
+  useEffect(() => {
+    if (evt.statut === 'soumis_validation' && peutValider) {
+      setExpandedSteps((prev) => (prev.length > 0 ? prev : ['step1', 'step2', 'step3']))
+    }
+  }, [evt.statut, peutValider])
+
   const inspecteurNom = evt.inspecteur_id
     ? utilisateurs.find(u => u.id === evt.inspecteur_id)
     : null
@@ -305,21 +316,6 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
     setReponseOperateur('')
   }, [evenementId, reponseOperateur, repondreComplement])
 
-  const handleSoumettreValidation = useCallback(async () => {
-    setIsLoading(true)
-    await persisterDonnees()
-    await soumettreValidation(evenementId)
-    setIsLoading(false)
-  }, [evenementId, soumettreValidation])
-
-  const handleValiderCloture = useCallback(async () => {
-    setIsLoading(true)
-    await persisterDonnees()
-    await validerCloture(evenementId)
-    await archiverRegistre()
-    setIsLoading(false)
-  }, [evenementId, validerCloture])
-
   const handleRetourner = useCallback(async () => {
     if (!commentaireRetour.trim()) return
     setIsLoading(true)
@@ -360,17 +356,40 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
 
   const persisterDonnees = useCallback(async () => {
     if (evt.id === FALLBACK_EVT.id) return
+    // Ne jamais écraser une analyse/recommandation déjà enregistrée par une
+    // valeur vide : la soumission ou la validation peut être déclenchée depuis
+    // une session qui n'a pas encore reçu le texte (autre poste, état non
+    // hydraté). Sans ce garde-fou, l'analyse disparaît à la soumission.
+    const analyse = analysePreliminaire.trim() ? analysePreliminaire : (evt.analyse_preliminaire || '')
+    const reco = recommandations.trim() ? recommandations : (evt.recommandations || '')
     await updateEvenement(evt.id, {
       classification: classification as any,
-      analyse_preliminaire: analysePreliminaire,
-      recommandations,
+      analyse_preliminaire: analyse,
+      recommandations: reco,
       causes,
       facteurs_contributifs: facteursContributifs,
       rapport_investigation: rapportInvestigation,
       rapport_final_contenu: rapportFinal,
       impact_securite: impactSecurite,
     })
-  }, [evt.id, updateEvenement, classification, analysePreliminaire, recommandations, causes, facteursContributifs, rapportInvestigation, rapportFinal, impactSecurite])
+  }, [evt.id, evt.analyse_preliminaire, evt.recommandations, updateEvenement, classification, analysePreliminaire, recommandations, causes, facteursContributifs, rapportInvestigation, rapportFinal, impactSecurite])
+
+  // Déclarés aprés `persisterDonnees` : ces deux actions le référencent
+  // directement (une dépendance placée avant sa déclaration lève une TDZ).
+  const handleSoumettreValidation = useCallback(async () => {
+    setIsLoading(true)
+    await persisterDonnees()
+    await soumettreValidation(evenementId)
+    setIsLoading(false)
+  }, [evenementId, soumettreValidation, persisterDonnees])
+
+  const handleValiderCloture = useCallback(async () => {
+    setIsLoading(true)
+    await persisterDonnees()
+    await validerCloture(evenementId)
+    await archiverRegistre()
+    setIsLoading(false)
+  }, [evenementId, validerCloture, persisterDonnees, archiverRegistre])
 
   const handleNext = useCallback(async () => {
     await persisterDonnees()
@@ -470,6 +489,10 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
   const renderStepper = () => {
     const affichees = ETAPES.map((label, idx) => {
       if (isAdmin && idx >= 1 && idx <= 4 && evt.statut !== 'soumis_validation' && evt.statut !== 'cloture' && evt.statut !== 'retourne') return null
+      // Incident simple : le circuit est Analyse → Validation. Les étapes
+      // d'investigation (2-4) ne concernent que les accidents graves ; les
+      // afficher « cochées » alors qu'elles n'ont jamais eu lieu induisait en erreur.
+      if (!isAccidentGrave && idx >= 2 && idx <= 4) return null
       if (isOperator && idx !== 1) return null
       if (isInspector && idx === 0 && isMonEvenement && evt.statut !== 'assigne' && evt.statut !== 'recu') return null
       return idx
@@ -681,8 +704,8 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
               </Card>
             )}
 
-            {/* INSPECTEUR : Accepter/Refuser */}
-            {isInspector && !isMonEvenement && evt.statut === 'assigne' && (
+            {/* INSPECTEUR assigné : accusé de réception (accepter/refuser) */}
+            {isInspector && isMonEvenement && evt.statut === 'assigne' && (
               <Card variant="level" levelColor="primary" size="sm" className="bg-role-primary-soft">
                 <p className="font-semibold text-role-primary text-sm mb-3 flex items-center gap-2"><User className="w-4 h-4" />Un événement vous est assigné</p>
                 {!showRefusForm ? (
@@ -708,8 +731,8 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
               </Card>
             )}
 
-            {/* INSPECTEUR : Assigné à moi */}
-            {isInspector && isMonEvenement && (
+            {/* INSPECTEUR : Assigné à moi (une fois l'assignation acceptée) */}
+            {isInspector && isMonEvenement && evt.statut !== 'assigne' && (
               <Card variant="level" levelColor="success" size="sm" className="bg-success/5">
                 <p className="font-medium flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-success" />Événement assigné à vous</p>
                 <p className="text-xs text-muted-foreground mt-1">Cliquez sur Suivant pour commencer l'analyse.</p>
@@ -995,7 +1018,7 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
         {etape === 5 && (
           <div className="space-y-4 animate-fade-in">
             <h3 className="heading-4 text-role-primary">
-              {isAdmin ? 'Validation' : 'Soumission pour validation'}
+              {evt.statut === 'cloture' ? 'Événement clôturé' : isAdmin ? 'Validation' : 'Soumission pour validation'}
             </h3>
 
             {/* INSPECTEUR : Soumettre */}
@@ -1024,8 +1047,33 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
               </div>
             )}
 
-            {/* ADMIN ou CHEF : Valider ou retourner */}
-            {peutValider && (evt.statut === 'soumis_validation' || evt.statut === 'cloture') && (
+            {/* ADMIN ou CHEF : Valider ou retourner (uniquement tant que l'événement
+                attend la validation ; une fois clôturé, on n'affiche plus d'action) */}
+            {peutValider && evt.statut === 'cloture' && (
+              <Card variant="level" levelColor="success" size="sm" className="bg-success/5">
+                <p className="font-medium flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-success" />Événement validé et clôturé</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Validation effectuée{evt.date_cloture ? ` le ${new Date(evt.date_cloture).toLocaleString('fr-FR')}` : ''}.
+                </p>
+                {(evt.analyse_preliminaire || evt.recommandations) && (
+                  <div className="mt-3 space-y-2 border-t border-border pt-3">
+                    {evt.analyse_preliminaire && (
+                      <div>
+                        <p className="text-xs font-semibold text-role-primary uppercase mb-1">Analyse validée</p>
+                        <p className="text-small text-foreground">{evt.analyse_preliminaire}</p>
+                      </div>
+                    )}
+                    {evt.recommandations && (
+                      <div>
+                        <p className="text-xs font-semibold text-role-primary uppercase mb-1">Recommandations</p>
+                        <p className="text-small text-foreground">{evt.recommandations}</p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </Card>
+            )}
+            {peutValider && evt.statut === 'soumis_validation' && (
               <div className="space-y-4">
                 <Card className="bg-success-soft/10" size="sm">
                   <p className="font-medium flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-success" />Événement soumis pour validation par l'inspecteur</p>
@@ -1065,15 +1113,21 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
               </div>
             )}
 
-            {/* INSPECTEUR : Après soumission */}
-            {isInspector && isMonEvenement && evt.statut === 'soumis_validation' && !estChef && (
+            {/* INSPECTEUR : Après soumission (aucun auto-validation : ni par
+                lui-même, ni par son propre chef s'il est la même personne) */}
+            {isInspector && isMonEvenement && evt.statut === 'soumis_validation' && !peutValider && (
               <Card variant="level" levelColor="success" size="sm" className="bg-success/5">
                 <p className="font-medium flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-success" />Soumis pour validation</p>
-                <p className="text-xs text-muted-foreground mt-1">En attente de validation par le chef d’équipe ou l’administrateur.</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  En attente de validation par {estChef ? "l’administrateur (vous êtes le chef d’équipe : pas d’auto-validation)" : "le chef d’équipe ou l’administrateur"}.
+                </p>
               </Card>
             )}
 
-            {evt.validation_admin_commentaire && (
+            {/* Motif de retour : uniquement tant que l'événement est retourné.
+                Sinon il reste affiché après resoumission/clôture et laisse
+                croire que l'analyse manque toujours. */}
+            {evt.validation_admin_commentaire && evt.statut === 'retourne' && (
               <Card variant="level" levelColor="warning" size="sm" className="bg-warning-soft/20">
                 <p className="font-medium text-warning text-xs">Commentaire de l'administrateur :</p>
                 <p className="text-sm mt-1">{evt.validation_admin_commentaire}</p>

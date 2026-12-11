@@ -16,6 +16,7 @@ import { EnqueteForm } from '@/components/forms/EnqueteForm';
 import { EnqueteBuilder } from './EnqueteBuilder';
 import { EnqueteStats } from './EnqueteStats';
 import { EnqueteExport } from './EnqueteExport';
+import { EnqueteEvaluation } from './EnqueteEvaluation';
 
 interface EnquetesModuleProps {
   user: any;
@@ -127,6 +128,7 @@ export function EnquetesModule({ user, aerodromeId }: EnquetesModuleProps) {
   const [builderOpen, setBuilderOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [evaluationEnquete, setEvaluationEnquete] = useState<Enquete | null>(null);
   const [currentEnquete, setCurrentEnquete] = useState<Enquete | null>(null);
 
   // Statistiques globales
@@ -559,6 +561,31 @@ export function EnquetesModule({ user, aerodromeId }: EnquetesModuleProps) {
     );
   };
 
+  // Modal Évaluation / retour inspecteur
+  const EvaluationModal = () => {
+    if (!evaluationEnquete) return null
+    return createPortal(
+      <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => setEvaluationEnquete(null)}>
+        <div className="bg-background rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden border-t-4 border-t-role-primary flex flex-col">
+          <div className="modal-header border-b border-border bg-gradient-to-r from-role-primary/10 to-transparent">
+            <div className="modal-title">Évaluation — {evaluationEnquete.titre}</div>
+            <button className="modal-close" onClick={() => setEvaluationEnquete(null)}>
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto p-6">
+            <EnqueteEvaluation
+              enqueteId={evaluationEnquete.id}
+              userRole={userRole}
+              onClose={() => setEvaluationEnquete(null)}
+            />
+          </div>
+        </div>
+      </div>,
+      document.body
+    )
+  }
+
   // Modal Répondre à l'enquête
   const RepondreModal = () => {
     const enquete = selectedEnquete ? enquetes.find((e) => e.id === selectedEnquete) : null;
@@ -698,11 +725,10 @@ export function EnquetesModule({ user, aerodromeId }: EnquetesModuleProps) {
           .map((enquete) => {
           const statsEnq = getStatistiquesEnquete(enquete.id);
           const badgeStatut = getBadgeStatut(enquete.statut);
-          const dejaRepondu = reponsesEnquetes.some(
-            (r) => r.enquete_id === enquete.id && r.repondant_id === user?.id
-          );
           const estBrouillon = enquete.statut === 'brouillon';
           const estActive = enquete.statut === 'active';
+          const estResponsable = !!user?.id && enquete.responsable_id === user.id;
+          const retourRecu = enquete.evaluation_statut === 'retournee';
 
           return (
             <Card key={enquete.id} className="hover:shadow-role-glow transition-all">
@@ -715,6 +741,9 @@ export function EnquetesModule({ user, aerodromeId }: EnquetesModuleProps) {
                         {getIconeType(enquete.type_enquete)}
                         {enquete.type_enquete}
                       </span>
+                      {statsEnq.total_reponses > 0 && (retourRecu
+                        ? <span className="badge success">Retour inspecteur reçu</span>
+                        : <span className="badge warning">Évaluation en attente</span>)}
                     </div>
                     <h3 className="heading-4 mb-1">{enquete.titre}</h3>
                     <p className="text-small text-muted-foreground mb-3">{enquete.description}</p>
@@ -781,17 +810,28 @@ export function EnquetesModule({ user, aerodromeId }: EnquetesModuleProps) {
                         <Send className="w-4 h-4" />
                       </button>
                     )}
-                    {/* Bouton Répondre */}
-                    {estActive && !dejaRepondu && (
+                    {/* Réponse réservée aux exploitants (portail exploitant) :
+                        l'admin déclenche, l'inspecteur évalue — aucun des deux
+                        ne répond à la place de l'exploitant. */}
+                    {/* Inspecteur responsable : évaluer puis retourner à l'admin */}
+                    {estActive && estResponsable && statsEnq.total_reponses > 0 && !retourRecu && (
                       <button
                         className="btn btn-primary btn-sm gap-1"
-                        onClick={() => {
-                          setSelectedEnquete(enquete.id);
-                          setShowRepondreModal(true);
-                        }}
+                        onClick={() => setEvaluationEnquete(enquete)}
+                        title="Évaluer les réponses et retourner la synthèse à l'admin"
                       >
-                        <Send className="w-4 h-4" />
-                        Répondre
+                        <ClipboardCheck className="w-4 h-4" />
+                        Évaluer & retourner
+                      </button>
+                    )}
+                    {/* Retour inspecteur (admin / responsable) en lecture */}
+                    {retourRecu && (canManageRole(userRole) || estResponsable) && (
+                      <button
+                        className="btn btn-secondary btn-sm gap-1"
+                        onClick={() => setEvaluationEnquete(enquete)}
+                      >
+                        <MessageSquare className="w-4 h-4" />
+                        Retour inspecteur
                       </button>
                     )}
                     {/* Bouton Voir les résultats (pour les terminées) */}
@@ -801,11 +841,14 @@ export function EnquetesModule({ user, aerodromeId }: EnquetesModuleProps) {
                         Résultats
                       </button>
                     )}
-                    {/* Clôture : chef pilote ou admin, enquête active */}
+                    {/* Clôture : admin après retour de l'inspecteur responsable */}
                     {estActive && (canManageRole(userRole) || enquete.chef_id === user?.id) && (
                       <button
-                        className="btn btn-sm gap-1 border border-success/40 text-success hover:bg-success/10"
-                        title="Clôturer l’enquête (chef pilote ou admin)"
+                        className="btn btn-sm gap-1 border border-success/40 text-success hover:bg-success/10 disabled:opacity-50 disabled:cursor-not-allowed"
+                        title={statsEnq.total_reponses > 0 && !retourRecu
+                          ? "Clôture impossible : attendez le retour de l'inspecteur responsable"
+                          : "Clôturer l’enquête après retour de l’inspecteur"}
+                        disabled={statsEnq.total_reponses > 0 && !retourRecu}
                         onClick={() => {
                           if (confirm(`Clôturer l’enquête « ${enquete.titre} » ? Les réponses ne seront plus acceptées.`)) {
                             cloturerEnquete(enquete.id)
@@ -834,6 +877,7 @@ export function EnquetesModule({ user, aerodromeId }: EnquetesModuleProps) {
       {builderOpen && BuilderModal()}
       {statsOpen && StatsModal()}
       {exportOpen && ExportModal()}
+      {evaluationEnquete && EvaluationModal()}
       {showRepondreModal && RepondreModal()}
     </div>
   );

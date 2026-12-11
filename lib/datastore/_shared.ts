@@ -10,6 +10,37 @@ export interface DatastoreResult<T> {
   error: string | null
 }
 
+// ── Auto-réparation des écritures ────────────────────────────────────────────
+// PostgREST rejette toute écriture mentionnant une colonne absente du schéma
+// (ex : migration pas encore exécutée). On extrait le nom de la colonne fautive
+// du message d'erreur et on réessaie sans elle — le reste de la sauvegarde
+// passe au lieu d'échouer entièrement.
+export function extraireColonneInconnue(message: string): string | null {
+  const pgrst204 = message.match(/Could not find the '([^']+)' column/)
+  if (pgrst204) return pgrst204[1]
+  const pg42703 = message.match(/column\s+\S+\.([A-Za-z0-9_]+)\s+does not exist/i)
+  if (pg42703) return pg42703[1]
+  return null
+}
+
+export async function ecrireAvecReparation<T>(
+  ecrire: (payload: Record<string, unknown>) => PromiseLike<{ data: T | null; error: { message?: string } | null }>,
+  payloadInitial: Record<string, unknown>,
+): Promise<DatastoreResult<T>> {
+  const payload = { ...payloadInitial }
+  for (let tentative = 0; tentative < 25; tentative++) {
+    const { data, error } = await ecrire(payload)
+    if (!error) return { data, error: null }
+    const colonne = extraireColonneInconnue(error.message ?? '')
+    if (!colonne || !(colonne in payload)) {
+      return { data: null, error: error.message ?? 'Erreur inconnue' }
+    }
+    console.warn(`[datastore] Colonne absente en base : "${colonne}" — nouvelle tentative sans elle`)
+    delete payload[colonne]
+  }
+  return { data: null, error: 'Trop de colonnes inconnues, écriture abandonnée' }
+}
+
 export function groupEquipeIds(plannings: Planning[], equipeRows: { planning_id: string; utilisateur_id: string }[]): Planning[] {
   const map = new Map<string, string[]>()
   for (const row of equipeRows) {

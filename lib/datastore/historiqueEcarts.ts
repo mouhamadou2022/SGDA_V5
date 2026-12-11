@@ -21,7 +21,10 @@ export async function syncHistoriqueEcart(
   entries: HistoriqueEcart[],
 ): Promise<DatastoreResult<null>> {
   if (entries.length === 0) return { data: null, error: null };
-  const rows = entries.map(e => ({ ...e, ecart_id: ecartId }));
+  // `fichiers` est NOT NULL en base : une entrée sans pièce jointe doit envoyer
+  // [] (et non null), sinon PostgREST rejette l'insertion (23502) et l'historique
+  // de l'écart n'est jamais synchronisé.
+  const rows = entries.map(e => ({ ...e, ecart_id: ecartId, fichiers: e.fichiers ?? [] }));
   // L'historique est APPEND-ONLY : chaque entrée reçoit un id unique
   // (crypto.randomUUID) et n'est jamais modifiée. On demande donc à PostgREST
   // d'IGNORER les doublons au lieu de les mettre à jour.
