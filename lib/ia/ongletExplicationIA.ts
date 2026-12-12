@@ -178,14 +178,25 @@ export async function expliquerOngletProfil(
 ): Promise<OngletExplication> {
   const fallback = fallbackOnglet(input)
 
+  // Le modèle local mélangeait les onglets (l'onglet « Actions » décrivait les
+  // prédictions de « Anticipation »). On borne explicitement le périmètre.
+  const PERIMETRE: Record<OngletProfilId, string> = {
+    synthese: "score global, niveau, tendance et répartition — NE PARLE PAS des prédictions ni du plan d'action",
+    diagnostic: "causes du score : critères C1-C5, alertes, écarts et barrières — NE PARLE PAS du plan d'action ni des prévisions",
+    anticipation: "projections 3/6/12 mois, probabilité d'incident, scénarios what-if — NE PARLE PAS du plan d'action",
+    actions: "plan d'action priorisé, suivi, filtres et export — NE PARLE PAS des prédictions ni de la trajectoire",
+  }
+
   const userMessage = `Explique, en langage clair pour un inspecteur de la sécurité aérienne (ANACIM), à quoi sert l'onglet « ${ONGLETS_LABELS[input.ongletId]} » du profil de risque, en t'appuyant sur les données réelles de cet aérodrome.
+
+PÉRIMÈTRE STRICT DE CET ONGLET : ${PERIMETRE[input.ongletId]}.
 
 CONTEXTE RÉEL DE L'AÉRODROME (données du store, ne jamais les réinventer) :
 ${contexteReel(input)}
 
 Contraintes :
-- Décris précisément ce que l'inspecteur va trouver et tirer de cet onglet (indicateurs, prédictions, actions).
-- Relie le texte aux chiffres réels fournis (score, tendance, prédictions, risque extrême) quand c'est utile.
+- Décris uniquement le contenu de CET onglet (périmètre ci-dessus), même si le contexte contient d'autres chiffres.
+- Relie le texte aux chiffres réels fournis quand ils relèvent de ce périmètre.
 - 2-3 phrases maximum, en langage simple, sans jargon non expliqué.
 - Ne pas inventer de données absentes du contexte.
 

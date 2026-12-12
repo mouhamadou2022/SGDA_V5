@@ -62,6 +62,9 @@ export async function POST(request: Request) {
     if (existing && existing.length > 0) {
       const update: Record<string, unknown> = { updated_at: row.updated_at }
       if (vote) update.vote = vote
+      // La ligne existe déjà (dédoublonnage par texte) : sans cette ligne,
+      // l'auteur du vote n'était jamais enregistré après le premier passage.
+      if (row.user_id) update.user_id = row.user_id
       const { error } = await supabaseAdmin.from('ia_langage_clair').update(update).eq('id', existing[0].id)
       if (!error) stored = true
     } else {

@@ -34,5 +34,9 @@ export async function syncHistoriqueEcart(
   const { error } = await supabase
     .from('historique_ecarts')
     .upsert(rows, { onConflict: 'id', ignoreDuplicates: true });
+  // Un échec ici est silencieux côté UI (best-effort) mais reste visible en
+  // console : sans ce warning, une contrainte CHECK désalignée (ex. type absent
+  // du CHECK) faisait perdre TOUT le lot d'historique sans aucune trace.
+  if (error) console.warn('[historique_ecarts] synchronisation refusée :', error.message);
   return { data: null, error: error?.message ?? null };
 }

@@ -11,6 +11,9 @@ export interface LangageClairPayload {
   texte: string
   fallbackIA: boolean
   vote?: 'up' | 'down'
+  /** Auteur du vote : la route API le mappe sur `user_id` (sinon la ligne
+   *  reste anonyme et le retour n'est pas attribuable). */
+  userId?: string
 }
 
 const LOCAL_DEDUP_KEY = 'sgda_aerorisq_lc_sent_v1'

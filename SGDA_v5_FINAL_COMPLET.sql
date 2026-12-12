@@ -868,6 +868,32 @@ CREATE POLICY "evenement_ecarts_write" ON evenement_ecarts
   FOR ALL USING (get_user_role() IN ('admin','inspector'));
 
 -- Historique écarts
+-- Table longtemps absente du schéma de référence (drift : elle existait en base
+-- sans être documentée), d'où un CHECK `type` désaligné du code : les valeurs
+-- 'validation_chef', 'ajustement_delais' et 'reconciliation' étaient rejetées
+-- (400) et TOUT le lot d'historique d'un écart était perdu silencieusement.
+CREATE TABLE IF NOT EXISTS historique_ecarts (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  ecart_id     uuid REFERENCES ecarts(id) ON DELETE CASCADE,
+  type         text NOT NULL,
+  date         timestamptz NOT NULL DEFAULT now(),
+  acteur       text NOT NULL DEFAULT '',
+  role_acteur  text NOT NULL DEFAULT '',
+  description  text NOT NULL DEFAULT '',
+  details      jsonb,
+  fichiers     jsonb NOT NULL DEFAULT '[]'::jsonb
+);
+
+-- Aligne le CHECK sur l'union TypeScript (HistoriqueEcart.type) — 12 valeurs.
+ALTER TABLE historique_ecarts DROP CONSTRAINT IF EXISTS historique_ecarts_type_check;
+ALTER TABLE historique_ecarts ADD CONSTRAINT historique_ecarts_type_check CHECK (type IN (
+  'creation','notification','soumission_pac','evaluation_pac','validation_chef',
+  'soumission_preuves','validation_preuves','cloture','reconciliation','rappel',
+  'retard','ajustement_delais'
+));
+
+CREATE INDEX IF NOT EXISTS idx_hist_ecarts_ecart ON historique_ecarts(ecart_id, date);
+
 DROP POLICY IF EXISTS "historique_ecarts_select" ON historique_ecarts;
 CREATE POLICY "historique_ecarts_select" ON historique_ecarts
   FOR SELECT USING (auth.uid() IS NOT NULL);

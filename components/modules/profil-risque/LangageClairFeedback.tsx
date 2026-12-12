@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ThumbsUp, ThumbsDown } from 'lucide-react'
 import { enregistrerLangageClair } from '@/lib/ia/aerorisqLearning'
+import { useAppStore } from '@/lib/store'
 
 interface Props {
   module: string
@@ -20,11 +21,12 @@ interface Props {
 export function LangageClairFeedback({ module, aerodromeId, contexte = {}, texte, fallbackIA }: Props) {
   const [vote, setVote] = useState<'up' | 'down' | null>(null)
   const sentRef = useRef(false)
+  const userId = useAppStore(s => s.user?.id)
 
   useEffect(() => {
     if (sentRef.current) return
     sentRef.current = true
-    enregistrerLangageClair({ module, aerodromeId, contexte, texte, fallbackIA })
+    enregistrerLangageClair({ module, aerodromeId, contexte, texte, fallbackIA, userId })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [module, aerodromeId, texte])
 
@@ -32,7 +34,7 @@ export function LangageClairFeedback({ module, aerodromeId, contexte = {}, texte
     const nouveauVote = vote === v ? null : v
     setVote(nouveauVote)
     if (nouveauVote) {
-      enregistrerLangageClair({ module, aerodromeId, contexte, texte, fallbackIA, vote: nouveauVote })
+      enregistrerLangageClair({ module, aerodromeId, contexte, texte, fallbackIA, vote: nouveauVote, userId })
     }
   }
 

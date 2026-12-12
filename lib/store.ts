@@ -873,8 +873,13 @@ export function registerStoreSubscriptions(): void {
     minuteurHist = setTimeout(() => {
       const s = useAppStore.getState();
       for (const id of sales) {
-        longueursSync[id] = (s.historiqueEcarts[id] || []).length;
-        void s.synchroniserHistoriqueEcart(id);
+        // Marquer « synchronisé » UNIQUEMENT en cas de succès : sinon un lot
+        // refusé (contrainte base, réseau) ne serait plus jamais retenté.
+        // Le prochain changement d'état rejouera la synchronisation.
+        const cible = (s.historiqueEcarts[id] || []).length;
+        void s.synchroniserHistoriqueEcart(id).then((ok) => {
+          if (ok) longueursSync[id] = cible;
+        });
       }
     }, 2000);
   });

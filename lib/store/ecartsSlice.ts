@@ -63,8 +63,10 @@ export interface EcartSlice {
   /**
    * Pousse l'historique local d'un écart vers Supabase (upsert idempotent).
    * Best-effort : un échec ne bloque jamais le workflow.
+   * Retourne true si le lot est passé (permet à l'appelant de ne marquer
+   * « synchronisé » qu'en cas de succès, donc de réessayer au changement suivant).
    */
-  synchroniserHistoriqueEcart: (ecartId: string) => Promise<void>
+  synchroniserHistoriqueEcart: (ecartId: string) => Promise<boolean>
   getStatistiquesPAC: (aerodromeId?: string) => StatistiquesPAC
   /**
    * Vigie périodique des écarts (retard + échéances + délais inspecteur).
@@ -1251,10 +1253,13 @@ export const createEcartsSlice: StateCreator<AppStore, [], [], EcartSlice> = (se
       synchroniserHistoriqueEcart: async (ecartId) => {
         try {
           const entries = get().historiqueEcarts[ecartId] || []
-          if (entries.length === 0) return
+          if (entries.length === 0) return true
           const { syncHistoriqueEcart } = await import('../datastore')
-          await syncHistoriqueEcart(ecartId, entries).catch(() => {})
-        } catch { /* best-effort */ }
+          const res = await syncHistoriqueEcart(ecartId, entries)
+          return !res.error
+        } catch {
+          return false
+        }
       },
 
       getStatistiquesPAC: (aerodromeId) => {
