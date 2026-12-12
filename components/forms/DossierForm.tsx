@@ -107,8 +107,12 @@ export const DossierForm = memo(function DossierForm({
     }
   }, [mode, dossierId])
 
+  // Seuls les inspecteurs traitent un dossier : l'administrateur instruit et
+  // valide, il ne peut pas être à la fois assigné et valideur (même règle que
+  // le module Événements). Les comptes non actifs sont exclus.
   const inspecteursDisponibles = utilisateurs?.filter((u: Utilisateur) =>
-    ['inspector', 'admin'].includes(u.role) &&
+    u.role === 'inspector' &&
+    (u as any).statut !== 'inactif' &&
     !selectedInspecteurs.some(s => s.id === u.id)
   ) || []
   const inspecteursDejaAssignes = utilisateurs?.filter((u: Utilisateur) =>
@@ -217,16 +221,13 @@ export const DossierForm = memo(function DossierForm({
         if (createdDossier) {
           const store = useAppStore.getState()
           for (const ins of selectedInspecteurs) {
+            // L'assignation émet déjà la notification à l'inspecteur (référence
+            // + consigne) : ne pas la doubler ici.
             await store.addAssignment(createdDossier.id, {
               inspecteur_id: ins.id,
               inspecteur_nom: ins.nom,
               statut: 'attribue',
               progression: 0,
-            })
-            store.addNotification({
-              user_id: ins.id, type: 'info', title: 'Nouveau dossier assigné',
-              message: `Dossier "${titre}" vous a été assigné (${createdDossier.reference})`,
-              canal: 'in_app',
             })
           }
         }

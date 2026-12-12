@@ -626,6 +626,25 @@ export const createDossiersSlice: StateCreator<AppStore, [], [], DossierSlice> =
         d.id === dossierId ? { ...d, assignments: updatedAssignments, progression: dossierProgression, statut: nouveauStatut, updated_at: now } : d
       ),
     }))
+
+    // L'admin suit le dossier : dès que le travail entre en validation (fin de
+    // traitement par l'inspecteur), tous les administrateurs sont notifiés.
+    const avant = dossier.assignments.find(a => a.id === assignmentId)
+    const apres = updatedAssignments.find(a => a.id === assignmentId)
+    if (apres && avant?.statut !== 'en_validation' && apres.statut === 'en_validation') {
+      get().utilisateurs
+        ?.filter(u => u.role === 'admin')
+        .forEach(admin => {
+          storeEvents.emit('notification:envoyer', {
+            user_id: admin.id,
+            type: 'info',
+            title: `Dossier à valider — ${dossier.reference}`,
+            message: `${apres.inspecteur_nom} a soumis « ${dossier.titre} » pour validation.`,
+            canal: 'in_app',
+            link: '/?module=dossiers',
+          })
+        })
+    }
   },
 
   reassignAssignment: async (dossierId, assignmentId, newInspecteurId, newInspecteurNom, motif) => {
@@ -680,6 +699,17 @@ export const createDossiersSlice: StateCreator<AppStore, [], [], DossierSlice> =
         ),
       }
     })
+
+    // Le nouvel inspecteur doit être prévenu de la réassignation.
+    const dossierReassigne = state.dossiers.find(d => d.id === dossierId)
+    storeEvents.emit('notification:envoyer', {
+      user_id: newInspecteurId,
+      type: 'info',
+      title: `Dossier réassigné — ${dossierReassigne?.reference || ''}`,
+      message: `« ${dossierReassigne?.titre || ''} » vous est attribué. Motif : ${motif}`,
+      canal: 'in_app',
+      link: '/?module=dossiers',
+    })
   },
 
   addAssignmentFeedback: async (dossierId, assignmentId, feedback) => {
@@ -698,6 +728,20 @@ export const createDossiersSlice: StateCreator<AppStore, [], [], DossierSlice> =
         d.id === dossierId ? { ...d, assignments: updatedAssignments, updated_at: now } : d
       ),
     }))
+
+    // L'inspecteur reçoit le feedback du chef (demande de modification, etc.).
+    const cible = updatedAssignments.find(a => a.id === assignmentId)
+    const dossierCible = state.dossiers.find(d => d.id === dossierId)
+    if (cible) {
+      storeEvents.emit('notification:envoyer', {
+        user_id: cible.inspecteur_id,
+        type: feedback.type === 'demande_modification' || feedback.type === 'retour_travail' ? 'warning' : 'info',
+        title: `Feedback dossier — ${dossierCible?.reference || ''}`,
+        message: feedback.message,
+        canal: 'in_app',
+        link: '/?module=dossiers',
+      })
+    }
   },
 
   addAssignmentCollaborateur: (dossierId, assignmentId, collaborateur) => set((state) => {
@@ -745,6 +789,21 @@ export const createDossiersSlice: StateCreator<AppStore, [], [], DossierSlice> =
           : d
       ),
     }))
+
+    // L'admin suit le dossier : l'accusé de réception lui est notifié.
+    const inspecteurNom = dossier?.assignments.find(a => a.id === assignmentId)?.inspecteur_nom
+    get().utilisateurs
+      ?.filter(u => u.role === 'admin')
+      .forEach(admin => {
+        storeEvents.emit('notification:envoyer', {
+          user_id: admin.id,
+          type: 'success',
+          title: `Accusé de réception — ${dossier?.reference || ''}`,
+          message: `${inspecteurNom || 'L’inspecteur'} a accusé réception du dossier « ${dossier?.titre || ''} ».`,
+          canal: 'in_app',
+          link: '/?module=dossiers',
+        })
+      })
   },
 
   enregistrerAnalyseIA: async (dossierId, nomFichier, analyse) => {
@@ -866,6 +925,23 @@ export const createDossiersSlice: StateCreator<AppStore, [], [], DossierSlice> =
           : d
       ),
     }))
+
+    // L'inspecteur est informé de la décision du chef (validation ou retour).
+    const cible = updatedAssignments.find(a => a.id === assignmentId)
+    if (cible) {
+      storeEvents.emit('notification:envoyer', {
+        user_id: cible.inspecteur_id,
+        type: decision === 'valide' ? 'success' : 'warning',
+        title: decision === 'valide'
+          ? `Travail validé — ${dossier.reference}`
+          : `Corrections demandées — ${dossier.reference}`,
+        message: decision === 'valide'
+          ? `Votre traitement du dossier « ${dossier.titre} » a été validé.`
+          : `Le dossier « ${dossier.titre} » vous est retourné pour corrections${commentaire ? ` : ${commentaire}` : '.'}`,
+        canal: 'in_app',
+        link: '/?module=dossiers',
+      })
+    }
   },
 
   verifierRappelsDossiers: () => {

@@ -525,7 +525,13 @@ const AssignmentCard = memo(function AssignmentCard({
         </div>
       )}
 
-      {canManage && a.statut === 'en_validation' && a.progression === 100 && !isTerminated && (
+      {canManage && a.statut === 'en_validation' && a.progression === 100 && !isTerminated && a.inspecteur_id === user?.id && (
+        <p className="text-xs text-muted-foreground p-2 bg-warning-soft/40 rounded-lg border border-warning/30">
+          Vous êtes l&apos;inspecteur assigné : la validation du travail doit être faite par un autre administrateur.
+        </p>
+      )}
+
+      {canManage && a.inspecteur_id !== user?.id && a.statut === 'en_validation' && a.progression === 100 && !isTerminated && (
         <div className="space-y-1 p-2 bg-success-soft/50 rounded-lg border border-success/30">
           <p className="text-xs font-semibold flex items-center gap-1">
             <ShieldCheck className="w-3.5 h-3.5 text-success" /> Évaluation du travail inspecteur
@@ -558,7 +564,7 @@ const AssignmentCard = memo(function AssignmentCard({
                 }}
                 className="form-select text-xs flex-1" style={{ backgroundPosition: 'right 0.4rem center' }}>
                 <option value="">Nouvel inspecteur...</option>
-                {utilisateurs?.filter(u => ['inspector', 'admin'].includes(u.role) && u.id !== a.inspecteur_id).map(u => (
+                {utilisateurs?.filter(u => u.role === 'inspector' && u.id !== a.inspecteur_id).map(u => (
                   <option key={u.id} value={u.id}>{u.prenom} {u.nom}</option>
                 ))}
               </select>

@@ -201,9 +201,18 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
     return <Icon className={className || "w-5 h-5 text-role-primary"} />;
   };
 
+  // Statut affiché : un dossier dont le travail est soumis passe en
+  // « En validation » côté admin, même si la colonne `statut` reste `en_cours`
+  // (l'enum dossier n'a pas de valeur « en_validation »).
+  const statutEffectif = (d: any): string =>
+    d.statut === 'en_cours' && (d.assignments || []).some((a: any) => a.statut === 'en_validation')
+      ? 'en_validation'
+      : d.statut;
+
   const getCouleurStatut = (statut: string): string => {
     const couleurs: Record<string, string> = {
       'en_cours': 'badge primary',
+      'en_validation': 'badge warning',
       'en_attente': 'badge warning',
       'termine': 'badge success',
       'archive': 'badge neutral'
@@ -214,6 +223,7 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
   const getLibelleStatut = (statut: string): string => {
     const libelles: Record<string, string> = {
       'en_cours': 'En cours',
+      'en_validation': 'En validation',
       'en_attente': 'En attente',
       'termine': 'Terminé',
       'archive': 'Archivé'
@@ -580,7 +590,7 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
                             return <span className={`${delai.className} flex items-center gap-1`}><DelaiIcon className="w-3 h-3" />{delai.label}</span>;
                           }},
                           { key: 'statut', header: 'Statut', render: (d: any) => (
-                            <span className={getCouleurStatut(d.statut)}>{getLibelleStatut(d.statut)}</span>
+                            <span className={getCouleurStatut(statutEffectif(d))}>{getLibelleStatut(statutEffectif(d))}</span>
                           ) },
                           { key: 'actions', header: '', className: 'text-right', render: (d: any) => (
                             <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
