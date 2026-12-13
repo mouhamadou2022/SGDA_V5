@@ -29,6 +29,32 @@ import { buildEcartOfficiel } from '../workflow/conversionEcarts'
 import { etapeEcartsSansObjet } from '../workflow/ecartsRequis'
 import { qualiteCompte, signatairesRequisRapport } from '../domaines'
 
+/**
+ * Boucle de feedback AERORISQ d'une checklist clôturée : échantillon ML
+ * labellisé terrain (ml_samples) + recalibrage poids/décisions.
+ * Deux chemins peuvent clôturer une checklist — `signerChecklistSurveillance`
+ * (chemin réel de l'UI) et `passerEtapeSuivante` (legacy). La boucle n'était
+ * branchée que sur le second : `ml_samples` restait vide en production, donc
+ * benchmark et modèles ML (Random Forest, XGBoost…) ne pouvaient jamais
+ * s'entraîner. Centralisée ici pour qu'aucun chemin ne l'oublie.
+ * Best-effort : jamais bloquant pour la signature.
+ */
+function lancerFeedbackChecklist(surveillanceId: string): void {
+  setTimeout(async () => {
+    try {
+      const { checklistFeedbackEngine } = await import('@/lib/ia/agents/checklistFeedbackEngine')
+      if (!checklistFeedbackEngine.isReady()) {
+        // L'init ne charge que des caches (IndexedDB) : s'il échoue (mode privé,
+        // quota), l'échantillon doit quand même être enregistré.
+        try { await checklistFeedbackEngine.init() } catch { /* cache indisponible */ }
+      }
+      await checklistFeedbackEngine.ingestSurveillanceResults(surveillanceId)
+    } catch (err) {
+      console.warn('[feedback-checklist] Erreur feedback AERORISQ:', err)
+    }
+  }, 0)
+}
+
 // ─────────────────────────────────────────────────────────────
 // Interface publique du slice
 // ─────────────────────────────────────────────────────────────
@@ -325,6 +351,12 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
 
         await get().updateSurveillance(surveillanceId, updateData)
 
+        // Checklist réellement clôturée : alimenter la boucle d'apprentissage
+        // (échantillon ML + recalibrage). Avant, seule passerEtapeSuivante le
+        // faisait, or la signature de l'UI passe par ici → ml_samples restait
+        // vide et les modèles ML ne s'entraînaient jamais.
+        if (decision.peutAvancer) lancerFeedbackChecklist(surveillanceId)
+
         if (ecartsSansObjet) {
           storeEvents.emit('notification:envoyer', {
             user_id: opts.signataire_id || get().user?.id || '',
@@ -598,13 +630,8 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
             }
             // Feedback AERORISQ : ingérer les résultats de checklist pour recalibrage
             if (nouveauStatut === 'checklist_signee') {
+              lancerFeedbackChecklist(surveillanceId)
               setTimeout(async () => {
-                try {
-                  const { checklistFeedbackEngine } = await import('@/lib/ia/agents/checklistFeedbackEngine')
-                  await checklistFeedbackEngine.ingestSurveillanceResults(surveillanceId)
-                } catch (err) {
-                  console.warn('[passerEtapeSuivante] Erreur feedback AERORISQ:', err)
-                }
                 // Vérification de couverture documentaire
                 try {
                   const { checklistVerificationEngine } = await import('@/lib/ia/agents/checklistVerificationEngine')
