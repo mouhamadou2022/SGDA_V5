@@ -3830,12 +3830,13 @@ ALTER TABLE ia_decisions ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS ia_decisions_select_all ON ia_decisions;
 CREATE POLICY ia_decisions_select_all ON ia_decisions
   FOR SELECT USING (
-    get_user_role() IN ('admin','super_admin')
+    -- Rôles réels en base : 'inspector' / 'focal_operator' (jamais 'inspecteur',
+    -- qui ne matchait aucune ligne). Les inspecteurs sont nationaux ; un
+    -- exploitant ne voit que son aérodrome (via auth_id, jamais id = auth.uid()).
+    get_user_role() IN ('admin','super_admin','inspector')
     OR (
-      get_user_role() IN ('inspecteur','operateur')
-      AND aerodrome_id IN (
-        SELECT aerodrome_id FROM utilisateurs WHERE id = auth.uid()
-      )
+      get_user_role() = 'focal_operator'
+      AND aerodrome_id = get_user_aerodrome_id()
     )
   );
 
@@ -3845,7 +3846,24 @@ CREATE POLICY ia_decisions_insert_all ON ia_decisions
 
 DROP POLICY IF EXISTS ia_decisions_update_owner ON ia_decisions;
 CREATE POLICY ia_decisions_update_owner ON ia_decisions
-  FOR UPDATE USING (get_user_role() IN ('admin','super_admin'));
+  FOR UPDATE
+  USING (
+    -- Sans ce droit, checklistFeedbackEngine (créer → appliquer → évaluer)
+    -- voyait ses UPDATE ignorés en silence quand la checklist était signée
+    -- par un inspecteur : aucune décision n'était évaluée.
+    get_user_role() IN ('admin','super_admin','inspector')
+    OR (
+      get_user_role() = 'focal_operator'
+      AND aerodrome_id = get_user_aerodrome_id()
+    )
+  )
+  WITH CHECK (
+    get_user_role() IN ('admin','super_admin','inspector')
+    OR (
+      get_user_role() = 'focal_operator'
+      AND aerodrome_id = get_user_aerodrome_id()
+    )
+  );
 
 -- Vue agrégée : taux d'application et d'efficacité par aérodrome
 CREATE OR REPLACE VIEW v_ia_decision_stats AS
