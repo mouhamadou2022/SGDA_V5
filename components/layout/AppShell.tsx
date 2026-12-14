@@ -11,7 +11,7 @@ import { thresholdController } from '@/lib/ia/thresholdController'
 import { weightController } from '@/lib/ia/weightController'
 import { decisionTracker, type DecisionRecord } from '@/lib/ia/decisionTracker'
 import { initRiskIndexFromIDB } from '@/lib/riskIndex'
-import { fetchThresholds, fetchDecisions, upsertThreshold, createDecision, fetchModelState, upsertModelState } from '@/lib/datastore'
+import { fetchThresholds, fetchDecisions, upsertThreshold, createDecision, updateDecisionStatus, fetchModelState, upsertModelState } from '@/lib/datastore'
 import { suggestionMLAgent } from '@/lib/ia/agents/suggestionMLAgent'
 import { prechargerLangagesClairs } from '@/lib/ia/prechargeur'
 import { TimerBar } from './TimerBar'
@@ -114,6 +114,9 @@ export function AppShell({ user, children, onLogout }: AppShellProps) {
       if (res.data && res.data.length > 0) {
         const mapped: DecisionRecord[] = res.data.map(r => ({
           id: r.id,
+          // Ligne déjà présente côté serveur : les événements suivants
+          // (application, évaluation) doivent être des UPDATE, pas des INSERT.
+          remoteId: r.id,
           aerodromeId: r.aerodrome_id,
           date: r.date_decision,
           type: r.type as DecisionRecord['type'],
@@ -136,7 +139,22 @@ export function AppShell({ user, children, onLogout }: AppShellProps) {
       }
     })
     decisionTracker.onSync((record) => {
-      createDecision({
+      // Une décision est créée une fois puis SUIVIE (statut, efficacité). Sans
+      // cette distinction, chaque application/évaluation insérait une nouvelle
+      // ligne 'pending' : ia_decisions ne contenait que des doublons jamais
+      // évalués, et le cron evaluate-decisions ne pouvait rien apprendre.
+      if (record.remoteId) {
+        void updateDecisionStatus(
+          record.remoteId,
+          record.status,
+          record.effectiveness,
+          record.commentaire,
+        ).then((res) => {
+          if (res.error) console.warn('[ia_decisions] mise à jour refusée :', res.error)
+        })
+        return
+      }
+      void createDecision({
         aerodrome_id: record.aerodromeId,
         type: record.type,
         recommendation_action: record.recommendation?.action,
@@ -147,6 +165,9 @@ export function AppShell({ user, children, onLogout }: AppShellProps) {
         suggestion_type: record.suggestionType,
         suggestion_confiance: record.suggestionConfiance,
         confiance: record.recommendation?.confiance,
+      }).then((res) => {
+        if (res.error) console.warn('[ia_decisions] création refusée :', res.error)
+        if (res.data?.id) decisionTracker.setRemoteId(record.id, res.data.id)
       })
     })
 

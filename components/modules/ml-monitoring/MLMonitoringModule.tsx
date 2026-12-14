@@ -1,4 +1,4 @@
-// components/modules/ml-monitoring/MLMonitoringModule.tsx
+﻿// components/modules/ml-monitoring/MLMonitoringModule.tsx
 // Monitoring ML — 5 cartes (recentré strict : modèles et apprentissage uniquement) :
 // 1. Modèles ML (RF / XGBoost / LightGBM / CatBoost / MLP) : benchmark, maturité, calibrage, sélection du modèle actif
 // 2. Modèles de risques : corrélation ML/risque, précision, maturité, évolution
@@ -748,7 +748,7 @@ function AgentsCard({ engineStats, inspecteurStats, aerodromeId }: {
 }) {
   return (
     <Card icon={<Users className="h-4 w-4 text-role-primary" />} title="3. Agents IA — précision & maturité">
-      <EnClairNote module="ml-card-4" aerodromeId={aerodromeId} aQuoiCaSert="Montre la fiabilité des agents IA (AERORISQ et inspecteur virtuel) mesurée à partir de vos retours : accepter, corriger ou ignorer leurs suggestions." commentLire="Le taux de pertinence indique la part de suggestions jugées utiles (visé ≥ 60%). La maturité /100 par capacité (checklist, écarts, rapports...) suit votre taux d'acceptation. Plus vous validez, plus l'agent apprend et devient fiable." />
+      <EnClairNote module="ml-card-3" aerodromeId={aerodromeId} aQuoiCaSert="Montre la fiabilité des agents IA (AERORISQ et inspecteur virtuel) mesurée à partir de vos retours : accepter, corriger ou ignorer leurs suggestions." commentLire="Le taux de pertinence indique la part de suggestions jugées utiles (visé ≥ 60%). La maturité /100 par capacité (checklist, écarts, rapports...) suit votre taux d'acceptation. Plus vous validez, plus l'agent apprend et devient fiable." />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Agents décisionnels AERORISQ */}
         <div>
@@ -793,8 +793,20 @@ function AgentsCard({ engineStats, inspecteurStats, aerodromeId }: {
                   <p className="text-lg font-bold">{CAPACITES_INSPECTEUR.filter(c => inspecteurStats.parCapacite[c].total > 0).length}/{CAPACITES_INSPECTEUR.length}</p>
                 </div>
                 <div className="bg-role-primary-soft rounded-lg p-2.5 text-center">
-                  <p className="text-[10px] text-muted-foreground">Acceptation</p>
-                  <p className={`text-lg font-bold ${inspecteurStats.maturiteGlobale >= 60 ? 'text-success' : 'text-warning'}`}>{inspecteurStats.maturiteGlobale}%</p>
+                  <p className="text-[10px] text-muted-foreground">Capacité la plus faible</p>
+                  {(() => {
+                    const evaluees = CAPACITES_INSPECTEUR
+                      .map(c => ({ c, s: inspecteurStats.parCapacite[c] }))
+                      .filter(x => x.s.total > 0)
+                    if (evaluees.length === 0) return <p className="text-lg font-bold">—</p>
+                    const pire = evaluees.reduce((a, b) => (b.s.maturite < a.s.maturite ? b : a), evaluees[0])
+                    return (
+                      <>
+                        <p className={`text-lg font-bold ${pire.s.maturite >= 60 ? 'text-success' : pire.s.maturite >= 40 ? 'text-warning' : 'text-danger'}`}>{pire.s.maturite}/100</p>
+                        <p className="text-[10px] font-semibold text-role-primary truncate">{CAPACITE_LABELS[pire.c]}</p>
+                      </>
+                    )
+                  })()}
                 </div>
               </div>
               <div className="space-y-2 max-h-52 overflow-y-auto">
@@ -892,7 +904,7 @@ function AerorisqCard({ isAdmin, pacStats, detailedStats, stats, currentModel, m
 }) {
   return (
     <Card icon={<Brain className="h-4 w-4 text-role-primary" />} title="4. AERORISQ — simulation, entraînement & expérimentation">
-      <EnClairNote module="ml-card-5" aerodromeId={aerodromeId} aQuoiCaSert="Gère le moteur de décision global : calibration du modèle, tests A/B (formules vs réseaux de neurones), apprentissage PAC et configuration de l'auto-entraînement." commentLire="La précision globale et les taux de faux positifs/négatifs reflètent la qualité du modèle courant. Le test A/B montre quel moteur gagne le plus souvent : Neural Net ou Formules. « Recalibrer » ré-entraîne le modèle sur vos retours." />
+      <EnClairNote module="ml-card-4" aerodromeId={aerodromeId} aQuoiCaSert="Gère le moteur de décision global : calibration du modèle, tests A/B (formules vs réseaux de neurones), apprentissage PAC et configuration de l'auto-entraînement." commentLire="La précision globale et les taux de faux positifs/négatifs reflètent la qualité du modèle courant. Le test A/B montre quel moteur gagne le plus souvent : Neural Net ou Formules. « Recalibrer » ré-entraîne le modèle sur vos retours." />
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Entraînement / modèle courant */}
         <div className="space-y-3">

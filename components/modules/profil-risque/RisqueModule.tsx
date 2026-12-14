@@ -197,10 +197,10 @@ export function RisqueModule({ userRole }: Props) {
                   <div className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
                     <span title="Score moyen">Index <strong className={level.color}>{avg}</strong>/100</span>
                     <span title="Niveau" className={level.color}>{level.niveau}</span>
-                    <span title="Alerte" className={alerts > 0 ? 'text-danger' : 'text-success'}>
-                      <AlertTriangle className="w-3.5 h-3.5 inline mr-0.5" />{alerts} alerte{alerts > 1 ? 's' : ''}
+                    <span title="Aérodromes ayant au moins une alerte active" className={alerts > 0 ? 'text-danger' : 'text-success'}>
+                      <AlertTriangle className="w-3.5 h-3.5 inline mr-0.5" />{alerts} aérodrome{alerts > 1 ? 's' : ''} en alerte
                     </span>
-                    <span title="Confiance moyenne">Fiabilité <strong>{avgConfiance}%</strong></span>
+                    <span title="Confiance moyenne des prévisions produites par les modèles">Confiance prévision <strong>{avgConfiance}%</strong></span>
                     <span title="Prédiction 3 mois" className={avgPredicted < avg ? 'text-warning' : 'text-success'}>
                       Prévision 3m <strong>{avgPredicted}</strong>
                     </span>

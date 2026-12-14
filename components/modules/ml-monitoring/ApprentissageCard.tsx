@@ -1,4 +1,4 @@
-// components/modules/ml-monitoring/ApprentissageCard.tsx
+﻿// components/modules/ml-monitoring/ApprentissageCard.tsx
 // CARTE 12 : tableau de bord d'apprentissage AERORISQ — ce que les autres
 // cartes ne montrent pas : précision réelle des prédictions, dataset,
 // derniers runs des 6 boucles, modèle local. Lecture seule, best-effort
@@ -41,7 +41,7 @@ export function ApprentissageCard({ aerodromeId }: { aerodromeId?: string }) {
   return (
     <Card icon={<Brain className="h-4 w-4 text-role-primary" />} title="5. Apprentissage AERORISQ — données réelles">
       <EnClairNote
-        module="ml-card-12"
+        module="ml-card-5"
         aerodromeId={aerodromeId}
         aQuoiCaSert="Montre si l'IA apprend vraiment : précision de ses prédictions, volume du dataset, derniers passages des boucles, modèle local."
         commentLire="MAE basse = prédictions justes ; biais neutre = ni optimiste ni pessimiste. Un compteur qui ne bouge pas = boucle à câbler."
@@ -123,9 +123,9 @@ export function ApprentissageCard({ aerodromeId }: { aerodromeId?: string }) {
                 </div>
               )}
               {statut && statut.modelesLocaux.length > 0 && !aerorisqLocal && (
-                <p className="text-warning mt-1">Modèle « aerorisq » absent — créez-le : <span className="font-mono">npm run aerorisq:create</span></p>
+                <p className="text-warning mt-1">Modèle « aerorisq » absent du poste — installation à demander à l&apos;administrateur technique.</p>
               )}
-              <p className="text-muted-foreground mt-1">Régénérer après validations : <span className="font-mono">npm run aerorisq:modelfile</span></p>
+              <p className="text-muted-foreground mt-1">Le modèle local se met à jour après chaque vague de validations (opération technique, sans action de votre part).</p>
             </div>
           </div>
         </div>

@@ -151,7 +151,10 @@ export default function AnticipationTab({ profil, evenements, aerodromeCode, use
                 { label: '12 mois', val: profil.prediction_12m, ic: null },
               ] as const).map((p) => {
                 if (p.val === undefined) return null
-                const cls = p.val >= 80 ? 'text-danger' : p.val >= 60 ? 'text-warning' : p.val >= 30 ? 'text-primary' : 'text-success'
+                // Score projeté : ≥80 = sain (vert), <30 = critique (rouge).
+                // L'échelle précédente était inversée — une projection à 86 %
+                // s'affichait en rouge « danger ».
+                const cls = p.val >= 80 ? 'text-success' : p.val >= 60 ? 'text-primary' : p.val >= 30 ? 'text-warning' : 'text-danger'
                 return (
                   <div key={p.label} className="text-center">
                     <div className={`text-2xl font-bold ${cls}`}>{Math.round(p.val)}</div>

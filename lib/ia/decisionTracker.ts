@@ -20,6 +20,10 @@ interface Recommendation {
 
 export interface DecisionRecord {
   id: string
+  /** Identifiant de la ligne correspondante dans ia_decisions (UUID serveur).
+   *  Absent tant que la création n'a pas été confirmée : les événements suivants
+   *  (application, évaluation) sont alors des mises à jour, pas des créations. */
+  remoteId?: string
   aerodromeId: string
   date: string
   type: 'recommendation' | 'certificat' | 'declencheur' | 'type_suggestion'
@@ -78,6 +82,17 @@ export class DecisionTracker {
 
   onSync(callback: SyncDecisionCallback) {
     this.syncCallback = callback
+  }
+
+  /** Mémorise l'UUID Supabase renvoyé à la création (persisté, pas de re-sync). */
+  setRemoteId(id: string, remoteId: string): void {
+    this.executerOuFile(() => {
+      const d = this.data.decisions.find(x => x.id === id)
+      if (d && d.remoteId !== remoteId) {
+        d.remoteId = remoteId
+        this.persist()
+      }
+    })
   }
 
   initFromSupabase(records: DecisionRecord[]) {
