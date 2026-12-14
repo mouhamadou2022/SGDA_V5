@@ -249,7 +249,6 @@ export class WeightController {
           }
           this.adjustments.push(adj)
           newAdjustments.push(adj)
-          this.syncCallback?.(dim, newWeight, adj.raison)
         }
       }
     }
@@ -262,6 +261,13 @@ export class WeightController {
     // réutilisait les anciens poids pendant 5 minutes.
     cachedLearnedWeights = { ...this.weights }
     learnedWeightsAt = Date.now()
+
+    // Synchronisation APRÈS normalisation : pousser la valeur pré-normalisée
+    // ferait diverger ia_thresholds (lu au recalcul suivant, côté cron ou après
+    // expiration du cache) des poids réellement appliqués côté client.
+    for (const adj of newAdjustments) {
+      this.syncCallback?.(adj.dim, this.weights[adj.dim] ?? DEFAULT_WEIGHTS[adj.dim as keyof typeof DEFAULT_WEIGHTS], adj.raison)
+    }
 
     return newAdjustments
   }
