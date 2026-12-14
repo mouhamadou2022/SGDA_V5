@@ -166,7 +166,12 @@ export function AppShell({ user, children, onLogout }: AppShellProps) {
         suggestion_confiance: record.suggestionConfiance,
         confiance: record.recommendation?.confiance,
       }).then((res) => {
-        if (res.error) console.warn('[ia_decisions] création refusée :', res.error)
+        if (res.error) {
+          console.warn('[ia_decisions] création refusée :', res.error)
+          // Autorise une nouvelle tentative au prochain événement sur cette décision.
+          decisionTracker.markCreateFailed(record.id)
+          return
+        }
         if (res.data?.id) decisionTracker.setRemoteId(record.id, res.data.id)
       })
     })

@@ -54,6 +54,11 @@ export class DecisionTracker {
   private syncCallback: SyncDecisionCallback | null = null
   private ready: boolean = false
   private pendingQueue: Array<() => void> = []
+  // Décisions dont la CRÉATION a déjà été émise mais dont l'UUID serveur n'est
+  // pas encore revenu. Sans ce garde-fou, `appliquer`/`evaluer` appelés juste
+  // après `enregistrerDecision` (cas du feedback checklist, synchrone)
+  // relançaient une création : 3 lignes par décision au lieu d'une.
+  private createSent = new Set<string>()
   // Sérialise les recalibrages bayésiens PAR domaine : le read-modify-write de
   // recalibrerDepuisDecision (get → incrément → set) n'est pas atomique ; sans
   // verrou, deux évaluations concurrentes du même domaine perdaient un comptage.
@@ -84,15 +89,34 @@ export class DecisionTracker {
     this.syncCallback = callback
   }
 
+  /** Émet une synchro : création la première fois, mise à jour ensuite.
+   *  Tant que l'UUID serveur n'est pas connu, les événements suivants sont
+   *  différés (ils seront rejoués par `setRemoteId` avec l'état courant). */
+  private emitSync(record: DecisionRecord): void {
+    if (record.remoteId) {
+      this.syncCallback?.(record)
+      return
+    }
+    if (this.createSent.has(record.id)) return
+    this.createSent.add(record.id)
+    this.syncCallback?.(record)
+  }
+
   /** Mémorise l'UUID Supabase renvoyé à la création (persisté, pas de re-sync). */
   setRemoteId(id: string, remoteId: string): void {
     this.executerOuFile(() => {
       const d = this.data.decisions.find(x => x.id === id)
-      if (d && d.remoteId !== remoteId) {
-        d.remoteId = remoteId
-        this.persist()
-      }
+      if (!d || d.remoteId === remoteId) return
+      d.remoteId = remoteId
+      this.persist()
+      // Rattrape les `appliquer`/`evaluer` arrivés pendant la création.
+      if (this.createSent.delete(id)) this.syncCallback?.(d)
     })
+  }
+
+  /** La création a échoué : on autorise une nouvelle tentative au prochain événement. */
+  markCreateFailed(id: string): void {
+    this.createSent.delete(id)
   }
 
   initFromSupabase(records: DecisionRecord[]) {
@@ -160,7 +184,7 @@ export class DecisionTracker {
     this.executerOuFile(() => {
       this.data.decisions.push(record)
       this.persist()
-      this.syncCallback?.(record)
+      this.emitSync(record)
     })
     return record
   }
@@ -172,7 +196,7 @@ export class DecisionTracker {
         d.status = 'applied'
         d.appliedAt = new Date().toISOString()
         this.persist()
-        this.syncCallback?.(d)
+        this.emitSync(d)
       }
     })
   }
@@ -183,7 +207,7 @@ export class DecisionTracker {
       if (d) {
         d.status = 'dismissed'
         this.persist()
-        this.syncCallback?.(d)
+        this.emitSync(d)
       }
     })
   }
@@ -195,7 +219,7 @@ export class DecisionTracker {
         d.effectiveness = rating
         if (commentaire) d.commentaire = commentaire
         this.persist()
-        this.syncCallback?.(d)
+        this.emitSync(d)
         if (rating === 'inefficace') {
           const ancien = thresholdController.scoreAlerteImmediate
           if (ancien < 50) {

@@ -1,9 +1,12 @@
 // lib/__tests__/decisionSyncUpdate.test.ts
 // NON-RÉGRESSION : une décision doit être créée UNE fois dans ia_decisions, puis
-// suivie (statut, efficacité). Bug d'origine : AppShell branchait decisionTracker
-// sur createDecision pour tous les événements → chaque application/évaluation
-// insérait une nouvelle ligne 'pending' (463 lignes en base, toutes non
-// évaluées), et le cron evaluate-decisions ne pouvait rien apprendre.
+// suivie (statut, efficacité). Deux bugs d'origine :
+//  1. AppShell branchait decisionTracker sur createDecision pour tous les
+//     événements → chaque application/évaluation insérait une ligne 'pending'
+//     (463 lignes en base, toutes non évaluées) ;
+//  2. `enregistrerDecision` puis `appliquer`/`evaluer` sont appelés de façon
+//     synchrone (feedback checklist) : l'UUID serveur n'est pas encore revenu,
+//     donc les événements suivants relançaient une création.
 
 import { DecisionTracker } from '../ia/decisionTracker'
 
@@ -22,32 +25,73 @@ jest.mock('../persistence/iaStorage', () => {
   }
 })
 
-describe('decisionTracker — création puis mise à jour', () => {
-  test('le premier événement crée, les suivants portent le remoteId (donc update)', async () => {
-    const tracker = new DecisionTracker()
-    await tracker.initFromIDB()
+type SyncEvent = { id: string; status: string; effectiveness: string; remoteId?: string }
 
-    const synced: Array<{ id: string; status: string; remoteId?: string }> = []
-    tracker.onSync(r => synced.push({ id: r.id, status: r.status, remoteId: r.remoteId }))
+async function setup() {
+  const tracker = new DecisionTracker()
+  await tracker.initFromIDB()
+  const synced: SyncEvent[] = []
+  tracker.onSync(r => synced.push({ id: r.id, status: r.status, effectiveness: r.effectiveness, remoteId: r.remoteId }))
+  return { tracker, synced }
+}
 
+describe('decisionTracker — création unique puis mises à jour', () => {
+  test('application et évaluation juste après la création ne créent pas de doublon', async () => {
+    const { tracker, synced } = await setup()
     const rec = tracker.enregistrerDecision('a1', 'recommendation', { suggestionType: 'renforcer_formations' })
+
+    // Une seule création, sans UUID serveur à ce stade.
     expect(synced).toHaveLength(1)
     expect(synced[0]).toMatchObject({ id: rec.id, status: 'pending' })
-    // Pas encore de ligne serveur : AppShell doit créer.
     expect(synced[0].remoteId).toBeUndefined()
 
-    const remoteId = '8f6e6a9c-0000-4000-8000-000000000001'
-    tracker.setRemoteId(rec.id, remoteId)
-    // setRemoteId ne doit pas re-déclencher de synchronisation (pas de boucle).
-    expect(synced).toHaveLength(1)
-
+    // Le cas réel du feedback checklist : appliquer + évaluer dans la foulée.
     tracker.appliquer(rec.id)
     tracker.evaluer(rec.id, 'efficace', 'mesure appliquée sur site')
+    expect(synced).toHaveLength(1)
 
-    // Application + évaluation = 2 mises à jour, jamais de nouvelle création.
+    // L'UUID arrive : une seule mise à jour, avec l'état courant (pas 2, pas 3).
+    const remoteId = '8f6e6a9c-0000-4000-8000-000000000001'
+    tracker.setRemoteId(rec.id, remoteId)
+    expect(synced).toHaveLength(2)
+    expect(synced[1]).toMatchObject({ id: rec.id, status: 'applied', effectiveness: 'efficace', remoteId })
+
+    // Les événements ultérieurs sont des mises à jour.
+    tracker.dismiss(rec.id)
     expect(synced).toHaveLength(3)
-    expect(synced.slice(1).every(s => s.remoteId === remoteId)).toBe(true)
-    expect(synced[1].status).toBe('applied')
-    expect(synced[2].status).toBe('applied')
+    expect(synced[2]).toMatchObject({ status: 'dismissed', remoteId })
+  })
+
+  test('une création refusée autorise une nouvelle tentative', async () => {
+    const { tracker, synced } = await setup()
+    const rec = tracker.enregistrerDecision('a1', 'certificat', { certificatAction: 'renouvellement' })
+    expect(synced).toHaveLength(1)
+
+    // Échec réseau simulé côté AppShell.
+    tracker.markCreateFailed(rec.id)
+    tracker.appliquer(rec.id)
+
+    // Deuxième création : l'état complet est renvoyé, rien n'est perdu.
+    expect(synced).toHaveLength(2)
+    expect(synced[1]).toMatchObject({ id: rec.id, status: 'applied' })
+    expect(synced[1].remoteId).toBeUndefined()
+  })
+
+  test('une décision relue depuis Supabase est mise à jour directement', async () => {
+    const { tracker, synced } = await setup()
+    const remoteId = '0b4e2344-edbd-451e-a85a-42ca87532370'
+    tracker.initFromSupabase([{
+      id: remoteId,
+      remoteId,
+      aerodromeId: 'a1',
+      date: new Date().toISOString(),
+      type: 'recommendation',
+      status: 'pending',
+      effectiveness: 'non_evalue',
+    }])
+
+    tracker.appliquer(remoteId)
+    expect(synced).toHaveLength(1)
+    expect(synced[0]).toMatchObject({ id: remoteId, status: 'applied', remoteId })
   })
 })
