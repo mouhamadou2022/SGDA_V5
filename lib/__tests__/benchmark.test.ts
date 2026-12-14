@@ -159,9 +159,17 @@ describe('runBenchmark', () => {
     }
   })
 
-  test('échoue si moins de 10 échantillons', async () => {
+  test('échoue si le dataset ne laisse pas 10 échantillons à l\u2019entraînement', async () => {
     const data = syntheticDataset(5)
-    await expect(runBenchmark(data)).rejects.toThrow(/minimum 10/)
+    // Le holdout 75/25 impose 14 échantillons pour que l'entraînement en garde 10.
+    await expect(runBenchmark(data)).rejects.toThrow(/Pas assez d'échantillons/)
+  })
+
+  test('accepte 14 échantillons (13 en entraînement, 1 en test minimum)', async () => {
+    const outcome = await runBenchmark(syntheticDataset(14), { config: DEFAULT_BENCHMARK_CONFIG })
+    expect(outcome.ranked.length).toBeGreaterThan(0)
+    const rf = outcome.ranked.find(r => r.modelId === 'random_forest')
+    expect(rf?.trainSize).toBeGreaterThanOrEqual(10)
   })
 })
 

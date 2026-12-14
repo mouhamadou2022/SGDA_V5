@@ -19,6 +19,8 @@ export {
   toBenchmarkSamples,
   MODELE_LABELS,
   MIN_BENCHMARK_SAMPLES,
+  MIN_TRAIN_SAMPLES,
+  minBenchmarkDatasetSize,
   MIN_AUTO_SELECT_SAMPLES,
   MIN_TEST_SIZE_FOR_AUTO_SELECT,
   isSelectionReliable,

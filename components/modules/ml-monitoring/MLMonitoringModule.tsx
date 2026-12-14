@@ -28,6 +28,12 @@ import { CompteurPoidsAprentissage } from './CompteurPoidsAprentissage'
 import { recommanderModeleAnalyse } from '@/lib/ia/modelSelector'
 import ApprentissageCard from './ApprentissageCard'
 import type { ModeleBenchmarkId } from '@/lib/ia/benchmark'
+import { minBenchmarkDatasetSize, MIN_TRAIN_SAMPLES } from '@/lib/ia/benchmark'
+
+// Le benchmark fait un holdout 75/25 : le dataset affiché doit laisser
+// MIN_TRAIN_SAMPLES à l'entraînement (10 échantillons → 7 en train → échec RF).
+const MIN_BENCHMARK = minBenchmarkDatasetSize()
+const MIN_RF_TRAIN = MIN_TRAIN_SAMPLES
 import { MODELE_LABELS, DEFAULT_BENCHMARK_CONFIG, MODEL_HYPERPARAMS, configEstPersonnalisee } from '@/lib/ia/benchmark'
 import type { BenchmarkConfig } from '@/lib/ia/benchmark'
 import {
@@ -111,8 +117,10 @@ export default function MLMonitoringModule({ user }: Props) {
   // Débloque benchmark + auto-train sur tout poste autre que celui qui a signé.
   useEffect(() => {
     let cancelled = false
-    hydrateMlSamplesFromCentral().then((added) => {
-      if (!cancelled && added > 0) refreshModelInfoAfterHydration()
+    hydrateMlSamplesFromCentral().then(() => {
+      // Toujours rafraîchir : le compteur peut avoir été resynchronisé même
+      // sans nouvel échantillon ajouté (cache local déjà complet).
+      if (!cancelled) refreshModelInfoAfterHydration()
     }).catch(() => { /* réseau indisponible — cache local conservé */ })
     return () => { cancelled = true }
   }, [hydrateMlSamplesFromCentral, refreshModelInfoAfterHydration])
@@ -386,7 +394,7 @@ function MLModelsCard({ benchmarkOutcome, isBenchmarking, activeModelId, activeM
   const [showSettings, setShowSettings] = useState(false)
   const customParams = configEstPersonnalisee(benchmarkConfig)
   const activeProvenance = makeProvenance(
-    classifyProvenance(activeModelId != null, rfSamplesCount, 10),
+    classifyProvenance(activeModelId != null, rfSamplesCount, MIN_BENCHMARK),
     rfSamplesCount,
   )
 
@@ -405,7 +413,7 @@ function MLModelsCard({ benchmarkOutcome, isBenchmarking, activeModelId, activeM
             <button onClick={() => setShowSettings(s => !s)} className="btn btn-sm btn-secondary gap-1.5">
               <Settings className="h-4 w-4" />Paramètres
             </button>
-            <button onClick={onRunBenchmark} disabled={isBenchmarking || rfSamplesCount < 10} className="btn btn-primary btn-sm gap-1.5">
+            <button onClick={onRunBenchmark} disabled={isBenchmarking || rfSamplesCount < MIN_BENCHMARK} className="btn btn-primary btn-sm gap-1.5">
               <RefreshCw className={`h-4 w-4 ${isBenchmarking ? 'animate-spin' : ''}`} />
               {isBenchmarking ? 'Benchmark en cours…' : 'Lancer le benchmark'}
             </button>
@@ -465,11 +473,11 @@ function MLModelsCard({ benchmarkOutcome, isBenchmarking, activeModelId, activeM
         </div>
       )}
       <CompteurPoidsAprentissage />
-      {rfSamplesCount < 10 ? (
+      {rfSamplesCount < MIN_BENCHMARK ? (
         <div className="text-center py-8 text-muted">
           <Database className="w-10 h-10 mx-auto mb-3 opacity-30" />
           <p className="font-medium">Benchmark ML indisponible</p>
-          <p className="text-sm">Ajoutez au moins 10 échantillons d&apos;entraînement ({rfSamplesCount} disponibles). Les échantillons sont collectés via les profils de risque et le decisionTracker.</p>
+          <p className="text-sm">Ajoutez au moins {MIN_BENCHMARK} échantillons d&apos;entraînement ({rfSamplesCount} disponibles) : {MIN_RF_TRAIN} servent à entraîner les modèles, le reste constitue le jeu de test. Chaque checklist signée ajoute un échantillon.</p>
         </div>
       ) : benchmarkOutcome && benchmarkOutcome.ranked.length > 0 ? (
         <div className="space-y-5">
@@ -562,7 +570,7 @@ function MLModelsCard({ benchmarkOutcome, isBenchmarking, activeModelId, activeM
               )}
               {modelMetrics?.random_forest && (
                 <div className="grid grid-cols-2 gap-2 mt-3">
-                  <div className="p-2 rounded bg-muted/20"><p className="text-xs text-muted">Accuracy RF</p><p className="text-sm font-bold">{(modelMetrics.random_forest.accuracy * 100).toFixed(1)}%</p></div>
+                  <div className="p-2 rounded bg-muted/20"><p className="text-xs text-muted">Accuracy RF (apprentissage)</p><p className="text-sm font-bold">{(modelMetrics.random_forest.accuracy * 100).toFixed(1)}%</p></div>
                   <div className="p-2 rounded bg-muted/20"><p className="text-xs text-muted">Échantillons</p><p className="text-sm font-bold">{rfSamplesCount}</p></div>
                 </div>
               )}
@@ -572,7 +580,7 @@ function MLModelsCard({ benchmarkOutcome, isBenchmarking, activeModelId, activeM
               {rfModelInfo ? (
                 <div className="flex items-center gap-4">
                   <div className="text-center flex-1 p-3 rounded-lg bg-role-primary-soft">
-                    <p className="text-xs text-muted-foreground">Précision</p>
+                    <p className="text-xs text-muted-foreground">Précision (apprentissage)</p>
                     <p className="text-2xl font-bold text-success">{(rfModelInfo.accuracy * 100).toFixed(0)}%</p>
                     <p className="text-[10px] text-muted-foreground">v{rfModelInfo.version} · {new Date(rfModelInfo.trained_at).toLocaleDateString('fr-FR')}</p>
                   </div>
@@ -721,7 +729,7 @@ function RiskModelsCard({ profilsRisque, ecarts, surveillances, amdecAnalyses, f
             <div className="text-xs text-muted-foreground">
               Auto-entraînement : {modelTrainingConfig?.auto_train_enabled ? 'activé' : 'désactivé'} (toutes les {modelTrainingConfig?.train_interval_hours ?? 24}h)
             </div>
-            {isAdmin && <button onClick={onTrainRF} disabled={rfSamplesCount < 10} className="btn btn-sm btn-secondary gap-1.5"><RefreshCw className="h-3.5 w-3.5" />Entraîner RF</button>}
+            {isAdmin && <button onClick={onTrainRF} disabled={rfSamplesCount < MIN_RF_TRAIN} className="btn btn-sm btn-secondary gap-1.5"><RefreshCw className="h-3.5 w-3.5" />Entraîner RF</button>}
           </div>
         </div>
       </div>

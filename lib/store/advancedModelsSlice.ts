@@ -5,7 +5,7 @@ import { advancedModels } from './models'
 import type { ModelTrainingConfig, ModelPerformanceMetrics, RandomForestModelStored, RiskGraphStored, TrainingHistoryEntry, TrainingStats } from './models'
 import type { AppStore, ProfilRisque } from '../store'
 import type { PropagationResult, recommendActionsFromGraph } from '../risque/graphNetwork'
-import { runBenchmark, persisterSelection, lireSelection, toBenchmarkSamples, MODELE_LABELS, isSelectionReliable, selectionBlockedMessage } from '../ia/benchmark'
+import { runBenchmark, persisterSelection, lireSelection, lireDernierOutcome, toBenchmarkSamples, MODELE_LABELS, isSelectionReliable, selectionBlockedMessage, minBenchmarkDatasetSize } from '../ia/benchmark'
 import {
   DEFAULT_BENCHMARK_CONFIG,
   lireBenchmarkConfig,
@@ -55,6 +55,8 @@ export interface AdvancedModelsSlice {
   addTrainingSample: (profil: ProfilRisque, actualLevel?: 'critique' | 'eleve' | 'moyen' | 'faible', surveillanceId?: string) => void
   /** Hydrate le cache local IDB depuis ml_samples central (dédup surveillance_id). */
   hydrateMlSamplesFromCentral: () => Promise<number>
+  /** Réentraîne les modèles en mémoire puis rafraîchit l'état Zustand. */
+  ensureModelsReady: () => Promise<void>
   isHydratingMlSamples: boolean
 
   // Actions - Graph Network
@@ -143,9 +145,18 @@ export const createAdvancedModelsSlice = (
       const data = await res.json()
       const samples = Array.isArray(data?.samples) ? data.samples : []
       const added = await advancedModels.hydrateFromCentral(samples)
-      if (added > 0) {
-        set({ rfSamplesCount: advancedModels.getSamplesCount() })
-      }
+      // Le compteur Zustand est initialisé AVANT le chargement asynchrone des
+      // échantillons déjà présents en IndexedDB. Si le poste possède déjà ses
+      // échantillons, `hydrateFromCentral` n'ajoute rien (dédoublonnage par
+      // surveillance_id) et le compteur restait figé à 0 : le module affichait
+      // « Benchmark ML indisponible (0 disponibles) » alors que les échantillons
+      // existaient. On resynchronise donc systématiquement sur la source réelle.
+      const count = advancedModels.getSamplesCount()
+      if (count !== get().rfSamplesCount) set({ rfSamplesCount: count })
+      // Garantit que les modèles sont entraînés en mémoire AVANT le rafraîchissement
+      // des métadonnées par le module (sinon rfModelInfo restait null → tuiles à 0
+      // et « Dernier entraînement : jamais »).
+      await advancedModels.rehydrateModels()
       return added
     } catch {
       return 0
@@ -154,9 +165,16 @@ export const createAdvancedModelsSlice = (
     }
   },
 
+  ensureModelsReady: async () => {
+    await advancedModels.rehydrateModels()
+    get().refreshModelInfo()
+  },
+
   runBenchmarkModels: async () => {
     const samples = advancedModels.getSamples()
-    if (samples.length < 10) return null
+    // Le holdout (25 % en test) doit laisser MIN_TRAIN_SAMPLES à
+    // l'entraînement : 10 échantillons ne suffisent pas (7 en train → échec RF).
+    if (samples.length < minBenchmarkDatasetSize()) return null
     const config = get().benchmarkConfig
     set({ isBenchmarking: true })
     try {
@@ -220,6 +238,10 @@ export const createAdvancedModelsSlice = (
       activeModelName: selected ? MODELE_LABELS[selected] : null,
       activeModelTrainedAt: advancedModels.getActiveModelInfo()?.trainedAt ?? null,
       benchmarkConfig: lireBenchmarkConfig() ?? get().benchmarkConfig,
+      // Le dernier benchmark est persisté (localStorage) mais n'était jamais
+      // restauré : après chaque rechargement le module affichait « Aucun
+      // benchmark effectué » et les métriques calculées disparaissaient.
+      benchmarkOutcome: lireDernierOutcome(),
     })
   },
 
@@ -286,12 +308,23 @@ export const createAdvancedModelsSlice = (
   },
 
   refreshModelInfo: () => {
+    const active = advancedModels.getActiveModelInfo()
     set({
       rfModelInfo: advancedModels.getRFModelInfo(),
       graphModelInfo: advancedModels.getGraphModelInfo(),
       modelTrainingConfig: advancedModels.getConfig(),
       modelMetrics: advancedModels.getMetrics(),
       rfSamplesCount: advancedModels.getSamplesCount(),
+      // Le modèle sélectionné est ré-entraîné en mémoire à l'hydratation :
+      // on reflète son état réel (« dernier entraînement actif ») au lieu de
+      // laisser une pastille « actif » sans instance derrière.
+      ...(active
+        ? {
+            activeModelId: active.modelId,
+            activeModelName: active.nom,
+            activeModelTrainedAt: active.trainedAt,
+          }
+        : {}),
     })
   },
 
@@ -338,25 +371,32 @@ export const createAdvancedModelsSlice = (
     // Alignment entre feature importance et C1-C5
     const featureImportance = rfInfo?.feature_importance ?? {}
     const featureAlignment: Array<{ feature: string; importance: number; critere: string }> = []
+    // Les importances du Random Forest sont des baisses d'impureté brutes : leur
+    // somme n'est pas 1. Sans normalisation, les barres pouvaient dépasser 100 %
+    // et l'« Alignement C1-C5 » affichait 145 %.
+    const importanceTotal = Object.values(featureImportance).reduce((a, b) => a + b, 0)
     let alignmentSum = 0
-    let alignmentCount = 0
+    let criteresWeightSum = 0
 
     Object.entries(featureImportance).forEach(([feature, importance]) => {
       const critere = CRITERE_FEATURE_MAP[feature] || feature.replace(/_/g, ' ')
+      const weight = importanceTotal > 0 ? importance / importanceTotal : 0
       if (feature in CRITERE_FEATURE_MAP && ['c1','c2','c3','c4','c5'].includes(feature)) {
         // Higher alignment when feature importance matches actual risk contribution
         const riskValue = profils
           ? Object.values(profils).reduce((sum, p) => sum + ((p as unknown as Record<string, number>)[feature] ?? 0), 0) /
             Math.max(1, Object.keys(profils).length)
           : 50
-        alignmentSum += importance * (riskValue / 100)
-        alignmentCount++
+        alignmentSum += weight * (riskValue / 100)
+        criteresWeightSum += weight
       }
-      featureAlignment.push({ feature, importance, critere })
+      featureAlignment.push({ feature, importance: weight * 100, critere })
     })
 
-    const alignmentScore = alignmentCount > 0
-      ? Math.round(alignmentSum / alignmentCount * 100)
+    // Moyenne pondérée des niveaux C1-C5, pondérée par l'importance que le RF
+    // leur accorde réellement (et non divisée par 5 dimensions arbitraires).
+    const alignmentScore = criteresWeightSum > 0
+      ? Math.round(Math.max(0, Math.min(1, alignmentSum / criteresWeightSum)) * 100)
       : 0
 
     // Convergence score: correlation entre confiance ML et niveau de risque
@@ -364,11 +404,14 @@ export const createAdvancedModelsSlice = (
       ? Math.round((rfAccuracy * 100 + (scores.length > 0 ? 100 - Math.abs(avgRiskScore - 50) / 50 * 100 : 0)) / 2)
       : 0
 
-    // Top features
+    // Top features (importance normalisée en % du total)
     const topFeatures = Object.entries(featureImportance)
       .sort(([, a], [, b]) => b - a)
       .slice(0, 8)
-      .map(([name, importance]) => ({ name, importance }))
+      .map(([name, importance]) => ({
+        name,
+        importance: importanceTotal > 0 ? (importance / importanceTotal) * 100 : 0,
+      }))
 
     const result: MLRiskCorrelationData = {
       rfAccuracy: rfInfo ? rfInfo.accuracy : 0,

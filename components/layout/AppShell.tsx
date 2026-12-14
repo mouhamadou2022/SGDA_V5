@@ -8,6 +8,7 @@ import { chargerInspecteurFeedbacksDepuisSupabase, synchroniserInspecteurFeedbac
 import { engineFeedback } from '@/lib/ia/engines/engineFeedback'
 import { inspecteurMonitoring } from '@/lib/ia/engines/inspecteurMonitoring'
 import { thresholdController } from '@/lib/ia/thresholdController'
+import { weightController } from '@/lib/ia/weightController'
 import { decisionTracker, type DecisionRecord } from '@/lib/ia/decisionTracker'
 import { initRiskIndexFromIDB } from '@/lib/riskIndex'
 import { fetchThresholds, fetchDecisions, upsertThreshold, createDecision, fetchModelState, upsertModelState } from '@/lib/datastore'
@@ -98,6 +99,14 @@ export function AppShell({ user, children, onLogout }: AppShellProps) {
     })
     thresholdController.onSync((engine, parametre, valeur, raison) => {
       upsertThreshold(parametre, valeur, engine, raison)
+    })
+
+    // Sans ce branchement, un recalibrage C1-C5 déclenché côté client (après une
+    // checklist signée) restait dans IndexedDB : il n'atteignait jamais
+    // ia_thresholds et ne réinfluençait donc pas le score au recalcul suivant.
+    // Le cron écrit les mêmes lignes (engine='recommendation'), l'upsert est idempotent.
+    weightController.onSync((dim, weight, raison) => {
+      upsertThreshold(`weight_${dim}`, weight, 'recommendation', raison)
     })
 
     // Charger les décisions depuis Supabase

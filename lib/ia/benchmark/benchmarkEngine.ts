@@ -37,6 +37,21 @@ export const MIN_BENCHMARK_SAMPLES = 10
 export const MIN_AUTO_SELECT_SAMPLES = 50
 export const MIN_TEST_SIZE_FOR_AUTO_SELECT = 10
 
+/**
+ * Plancher d'échantillons pour l'ENTRAÎNEMENT d'un modèle (Random Forest,
+ * XGBoost…). Le benchmark fait un holdout : il faut donc un dataset plus gros
+ * que ce plancher, sinon l'entraînement échoue silencieusement alors que le
+ * compteur affiche le minimum atteint (10 échantillons → 7 en train → échec).
+ */
+export const MIN_TRAIN_SAMPLES = 10
+
+/** Taille de dataset nécessaire pour que le split laisse ≥ MIN_TRAIN_SAMPLES. */
+export function minBenchmarkDatasetSize(testRatio = 0.25): number {
+  if (testRatio <= 0) return MIN_TRAIN_SAMPLES
+  const ratio = Math.min(testRatio, 0.9)
+  return Math.max(MIN_BENCHMARK_SAMPLES, Math.ceil(MIN_TRAIN_SAMPLES / (1 - ratio)))
+}
+
 /** Vrai si le dataset/test sont suffisants pour une sélection auto fiable. */
 export function isSelectionReliable(datasetSize: number, testSize: number): boolean {
   return datasetSize >= MIN_AUTO_SELECT_SAMPLES && testSize >= MIN_TEST_SIZE_FOR_AUTO_SELECT
@@ -169,8 +184,12 @@ export async function runBenchmark(
   samples: BenchmarkSample[],
   options?: RunBenchmarkOptions,
 ): Promise<BenchmarkOutcome> {
-  if (samples.length < 10) {
-    throw new Error(`Pas assez d'échantillons pour le benchmark (minimum 10, reçu ${samples.length})`)
+  const minSize = minBenchmarkDatasetSize(options?.testRatio ?? 0.25)
+  if (samples.length < minSize) {
+    throw new Error(
+      `Pas assez d'échantillons pour le benchmark (minimum ${minSize}, reçu ${samples.length}) — ` +
+      `${MIN_TRAIN_SAMPLES} sont nécessaires à l'entraînement et la fraction de test en réserve d'autres.`,
+    )
   }
   const { train, test } = benchmarkSplit(samples, options?.testRatio ?? 0.25, options?.seed)
 

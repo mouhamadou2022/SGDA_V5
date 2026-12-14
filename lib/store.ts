@@ -726,6 +726,11 @@ export const useAppStore = create<AppStore>()(
             deferred = true
             // Déférer la synchronisation ML après le rendu initial
             requestAnimationFrame(() => {
+              // Les modèles (RF + modèle sélectionné par le benchmark) ne vivent
+              // qu'en mémoire : on les reconstruit puis on publie leur état dans
+              // le store, sinon rfModelInfo reste null hors du module ML
+              // (DiagnosticTab, orchestrateur de préparation, statut des modèles).
+              void useAppStore.getState().ensureModelsReady()
               syncLearningFromStore({
                 learningFeedbacks: (state as any).learningFeedbacks || [],
                 recalibrationAlerts: (state as any).recalibrationAlerts || [],

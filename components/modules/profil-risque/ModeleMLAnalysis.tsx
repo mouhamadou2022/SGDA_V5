@@ -221,7 +221,7 @@ export function ModeleMLAnalysis({ modele, profil, rfModelInfo, predictionRF, ev
             )}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               <div className="p-3 rounded-lg border border-border bg-muted/10">
-                <span className="text-xs text-foreground/70">Précision</span>
+                <span className="text-xs text-foreground/70">Précision (apprentissage)</span>
                 <p className="text-lg font-bold mt-1 text-success">{Math.round(rfModelInfo.accuracy * 100)}%</p>
               </div>
               <div className="p-3 rounded-lg border border-border bg-muted/10">
@@ -253,7 +253,7 @@ export function ModeleMLAnalysis({ modele, profil, rfModelInfo, predictionRF, ev
               </div>
             )}
             <p className="text-sm text-foreground leading-relaxed">
-              Modèle entraîné sur {rfModelInfo.training_samples} échantillons réels (précision {Math.round(rfModelInfo.accuracy * 100)}%) — géré depuis le module ML Monitoring.
+              Modèle entraîné sur {rfModelInfo.training_samples} échantillons réels (précision {Math.round(rfModelInfo.accuracy * 100)}% mesurée sur les données d&apos;apprentissage, pas encore validée sur un jeu de test) — géré depuis le module ML Monitoring.
             </p>
           </div>
         </Card>

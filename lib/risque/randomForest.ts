@@ -105,10 +105,17 @@ export async function trainRandomForest(
     })
   }
 
+  // `ClassRF.evaluate()` renvoie un pourcentage (0-100). Tout le reste de
+  // l'application (benchmark, modelSelector, orchestrateurs, UI « Précision »)
+  // attend une fraction 0-1 : on normalise ici, au seul point de conversion.
+  // Sans cela la précision affichée valait 10000 % et les gardes `>= 0.7`
+  // étaient toujours vraies, quel que soit le modèle.
+  const accuracy = Math.max(0, Math.min(1, (result.accuracy ?? 0) / 100))
+
   const model: RandomForestModel = {
     trees: [],
     featureImportance,
-    accuracy: result.accuracy,
+    accuracy,
     trainingSamples: samples.length,
   }
 

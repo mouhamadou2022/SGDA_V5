@@ -257,6 +257,11 @@ export class WeightController {
     // Normaliser pour que la somme reste 100
     this.normalize()
     this.persist()
+    // Le cache de fetchLearnedWeights portait les poids AVANT recalibrage :
+    // sans cette mise à jour, le recalcul de score déclenché juste après
+    // réutilisait les anciens poids pendant 5 minutes.
+    cachedLearnedWeights = { ...this.weights }
+    learnedWeightsAt = Date.now()
 
     return newAdjustments
   }

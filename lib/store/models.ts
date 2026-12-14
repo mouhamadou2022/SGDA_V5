@@ -127,9 +127,11 @@ class AdvancedModelsManager {
   private _trainingHistory: TrainingHistoryEntry[] | null = null
   private _trainingHistoryLoaded = false
   private _autoTrainIntervalId: ReturnType<typeof setInterval> | null = null
+  /** Chargement initial (IndexedDB) — sert à séquencer la réhydratation. */
+  private _loadPromise: Promise<void> | null = null
 
   constructor() {
-    this.loadFromStorage()
+    this._loadPromise = this.loadFromStorage()
     this.scheduleAutoTrain()
   }
 
@@ -142,7 +144,12 @@ class AdvancedModelsManager {
     if (typeof window === 'undefined') return []
     try {
       const data = await idbStorage.get<TrainingHistoryEntry[]>(KEYS.TRAINING_HISTORY)
-      this._trainingHistory = data || []
+      // Anciennes entrées écrites avant normalisation (0-100) : ramenées en 0-1
+      // pour que l'affichage « Précision » reste cohérent.
+      this._trainingHistory = (data || []).map(h => ({
+        ...h,
+        accuracy: h.accuracy > 1 ? h.accuracy / 100 : h.accuracy,
+      }))
     } catch {
       this._trainingHistory = []
     }
@@ -219,7 +226,19 @@ class AdvancedModelsManager {
 
       // Charger métriques
       const metricsData = await idbStorage.get<ModelPerformanceMetrics>(KEYS.PERFORMANCE_METRICS)
-      if (metricsData) this.metrics = metricsData
+      if (metricsData) {
+        // Compatibilité : les métriques écrites avant la normalisation 0-1
+        // stockaient un pourcentage (ex. 100 au lieu de 1.0).
+        const acc = metricsData.random_forest?.accuracy
+        this.metrics = {
+          ...metricsData,
+          random_forest: {
+            ...this.metrics.random_forest,
+            ...(metricsData.random_forest || {}),
+            accuracy: typeof acc === 'number' && acc > 1 ? acc / 100 : (acc ?? 0),
+          },
+        }
+      }
 
       // Charger échantillons RF
       const samplesData = await idbStorage.get<RFSampleWithOrigin[]>(KEYS.RF_SAMPLES)
@@ -243,7 +262,10 @@ class AdvancedModelsManager {
       // Charger métadonnées RF
       const rfMeta = await idbStorage.get<RandomForestModelStored>(KEYS.RF_MODEL)
       if (rfMeta) {
-        this._cachedRFModelInfo = rfMeta
+        this._cachedRFModelInfo = {
+          ...rfMeta,
+          accuracy: rfMeta.accuracy > 1 ? rfMeta.accuracy / 100 : rfMeta.accuracy,
+        }
         console.log(`[Models] RF model v${rfMeta.version} trouvé, réentraînement nécessaire`)
       }
 
@@ -253,6 +275,9 @@ class AdvancedModelsManager {
         this._cachedGraphModelInfo = graphMeta
         console.log(`[Models] Graph model v${graphMeta.version} trouvé, recalcul nécessaire`)
       }
+
+      // Réhydratation (best-effort, non bloquante) des modèles en mémoire.
+      void this.rehydrateModels()
     } catch (error) {
       console.error('[Models] Erreur chargement IndexedDB:', error)
     }
@@ -330,7 +355,7 @@ class AdvancedModelsManager {
     return added
   }
 
-  async trainRandomForest(nTrees: number = 10, maxDepth: number = 4): Promise<RandomForestModel | null> {
+  async trainRandomForest(nTrees: number = 10, maxDepth: number = 4, persistHistory = true): Promise<RandomForestModel | null> {
     if (this.rfSamples.length < 10) {
       console.warn('[Models] Pas assez d\'échantillons pour entraîner RF')
       return null
@@ -366,22 +391,46 @@ class AdvancedModelsManager {
     await this.saveMetrics()
     console.log(`[Models] Random Forest entraîné - Précision: ${(model.accuracy * 100).toFixed(1)}% (${durationMs}ms)`)
 
-    // Enregistrer l'entrée d'historique
-    const entry: TrainingHistoryEntry = {
-      date: new Date().toISOString(),
-      duration_ms: durationMs,
-      accuracy: model.accuracy,
-      dataset_size: model.trainingSamples,
-      n_trees: nTrees,
-      max_depth: maxDepth,
-      feature_importance: featureImportance,
+    // Enregistrer l'entrée d'historique (sauf réhydratation au démarrage :
+    // on ne veut pas gonfler l'historique à chaque rechargement de page)
+    if (persistHistory) {
+      const entry: TrainingHistoryEntry = {
+        date: new Date().toISOString(),
+        duration_ms: durationMs,
+        accuracy: model.accuracy,
+        dataset_size: model.trainingSamples,
+        n_trees: nTrees,
+        max_depth: maxDepth,
+        feature_importance: featureImportance,
+      }
+      const history = await this.loadTrainingHistory()
+      history.push(entry)
+      this._trainingHistory = history
+      await this.saveTrainingHistory()
     }
-    const history = await this.loadTrainingHistory()
-    history.push(entry)
-    this._trainingHistory = history
-    await this.saveTrainingHistory()
 
     return model
+  }
+
+  /**
+   * Reconstruit en mémoire les modèles après un rechargement.
+   * Seules les métadonnées sont persistées (les arbres sont trop volumineux
+   * pour IndexedDB) : sans cette étape `predict()` retombait sur la règle
+   * `scoreToLabel`, présentée à tort comme une prédiction Random Forest.
+   */
+  async rehydrateModels() {
+    // Le chargement IndexedDB est asynchrone : sans cette attente, un appel
+    // précoce (init du store) voyait 0 échantillon et sortait sans rien faire.
+    if (this._loadPromise) await this._loadPromise
+    if (this.rfSamples.length < 10) return
+    try {
+      if (!this.rfModel) await this.trainRandomForest(10, 4, false)
+      // Le modèle sélectionné par le benchmark est aussi en mémoire seule :
+      // `lireSelection()` survit au rechargement, pas l'instance entraînée.
+      await modelActive.trainFromSamples(this.rfSamples)
+    } catch (error) {
+      console.warn('[Models] Réhydratation des modèles impossible:', error)
+    }
   }
 
   predict(profil: ProfilRisque): { prediction: string; confidence: number } | null {
