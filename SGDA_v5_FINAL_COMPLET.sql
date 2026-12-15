@@ -7,13 +7,19 @@
 -- Corrigé le 2026-12-03 : `sgda_alter_column_type` restaurait les GRANT avec
 -- « ON VIEW » (syntaxe refusée par PostgreSQL) → les vues restaient
 -- supprimées et la conversion date→timestamptz échouait. GRANT via ON TABLE.
+-- Corrigé le 2026-12-14 : policies `ia_decisions` et `score_history` alignées
+-- sur les rôles réels de la base ('inspector', 'focal_operator' — jamais
+-- 'inspecteur'/'operateur', qui ne matchaient aucune ligne). Un inspecteur
+-- peut désormais lire l'historique des scores et suivre ses décisions IA
+-- (création, application, évaluation), donc alimenter l'apprentissage.
+-- Aucun fichier de migration séparé : chaque correctif est intégré ici.
 --
 -- USAGE
 --   1. Base existante (prod) : exécuter tel quel, dans l’ordre.
 --      Tout est idempotent (IF NOT EXISTS, DROP IF EXISTS, ON CONFLICT,
 --      WHERE NOT EXISTS) : réexécutable sans risque ni perte de données.
---   2. Base neuve : ce fichier est un PATCH — il suppose les tables
---      métier de base. Clonez d’abord le schéma de prod
+--   2. Base neuve : ce fichier complète un socle existant — il suppose les
+--      tables métier de base. Clonez d’abord le schéma de prod
 --      (supabase db dump --schema public), puis exécutez ce fichier.
 --      La SECTION 0 bloque avec un message clair si le socle manque.
 --
@@ -73,7 +79,7 @@
 
 -- ============================================================
 -- SECTION 0 — PRÉREQUIS (vérification bloquante, message clair)
--- Ce fichier est un PATCH : il suppose les tables métier de base
+-- Ce fichier complète un socle existant : il suppose les tables métier de base
 -- (créées à l'origine via le dashboard). Sur une base neuve, clonez
 -- d'abord le schéma de prod (supabase db dump --schema public),
 -- puis exécutez ce fichier. Sans les tables, on s'arrête ici avec
@@ -93,7 +99,7 @@ BEGIN
       SELECT 1 FROM information_schema.tables
       WHERE table_schema = 'public' AND table_name = t
     ) THEN
-      RAISE EXCEPTION 'SGDA — table socle manquante : % (clonez le schéma de prod avant ce patch)', t;
+      RAISE EXCEPTION 'SGDA - table socle manquante : % (clonez le schéma de prod avant ce fichier)', t;
     END IF;
   END LOOP;
 END $$;
@@ -1735,13 +1741,14 @@ ALTER TABLE codes_acces ADD CONSTRAINT codes_acces_statut_check
 DROP POLICY IF EXISTS "codes_acces_insert" ON codes_acces;
 CREATE POLICY "codes_acces_insert" ON codes_acces
   FOR INSERT WITH CHECK (
-    get_user_role() IN ('admin', 'inspecteur', 'super_admin')
+    -- Rôles réels en base : 'inspector' (jamais 'inspecteur').
+    get_user_role() IN ('admin', 'inspector', 'super_admin')
   );
 
 DROP POLICY IF EXISTS "codes_acces_update" ON codes_acces;
 CREATE POLICY "codes_acces_update" ON codes_acces
   FOR UPDATE USING (
-    get_user_role() IN ('admin', 'inspecteur', 'super_admin')
+    get_user_role() IN ('admin', 'inspector', 'super_admin')
   );
 
 -- ╔══════════════════════════════════════════════════════════╗
@@ -3622,7 +3629,7 @@ ALTER TABLE ia_model_state ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS ia_model_state_select_all ON ia_model_state;
 CREATE POLICY ia_model_state_select_all ON ia_model_state
-  FOR SELECT USING (get_user_role() IN ('admin','super_admin','inspecteur','operateur'));
+  FOR SELECT USING (get_user_role() IN ('admin','super_admin','inspector','focal_operator'));
 
 DROP POLICY IF EXISTS ia_model_state_insert_admin ON ia_model_state;
 CREATE POLICY ia_model_state_insert_admin ON ia_model_state
@@ -3694,12 +3701,10 @@ ALTER TABLE ia_feedback ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS ia_feedback_select_all ON ia_feedback;
 CREATE POLICY ia_feedback_select_all ON ia_feedback
   FOR SELECT USING (
-    get_user_role() IN ('admin','super_admin','inspecteur')
+    get_user_role() IN ('admin','super_admin','inspector')
     OR (
-      get_user_role() = 'operateur'
-      AND aerodrome_id IN (
-        SELECT aerodrome_id FROM utilisateurs WHERE id = auth.uid()
-      )
+      get_user_role() = 'focal_operator'
+      AND aerodrome_id = get_user_aerodrome_id()
     )
   );
 
@@ -3767,7 +3772,7 @@ ALTER TABLE ia_thresholds ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS ia_thresholds_select_all ON ia_thresholds;
 CREATE POLICY ia_thresholds_select_all ON ia_thresholds
-  FOR SELECT USING (get_user_role() IN ('admin','super_admin','inspecteur','operateur'));
+  FOR SELECT USING (get_user_role() IN ('admin','super_admin','inspector','focal_operator'));
 
 DROP POLICY IF EXISTS ia_thresholds_insert_admin ON ia_thresholds;
 CREATE POLICY ia_thresholds_insert_admin ON ia_thresholds

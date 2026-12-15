@@ -30,7 +30,7 @@
 - `lib/risque.ts` — logique de calcul du score global et pondération.
 - `components/ui/card.tsx` — composant carte unique.
 - `lib/ia/index.ts` — logique des agents IA (ne pas inverser les conditions).
-- `SGDA_v5_FINAL_COMPLET.sql` — **schéma de référence unique** (source de vérité DB). Les anciens fichiers migrations/ ont été archivés puis supprimés (tout y est consolidé).
+- `SGDA_v5_FINAL_COMPLET.sql` - **schéma de référence unique** (source de vérité DB). Les anciens fichiers `migrations/` et `scripts/sql/` ont été archivés puis supprimés (tout y est consolidé).
 
 ### TypeInspection (`lib/checklistMemory.ts`)
 - Type union pour `type_inspection` : `periodique`, `inopine`, `maintien`, `certification`, `homologation`, `suivi_ecarts`, `mise_oeuvre_pac`, `programmee`, `inopinee`, `speciale`, `surveillance`, `evenement`, `audit_complet`, `urgence`, `ecart`.
