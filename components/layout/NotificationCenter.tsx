@@ -67,7 +67,7 @@ export function NotificationCenter() {
             variant="danger"
             className="badge danger pulse absolute -top-1 -right-1 h-4 min-w-[1rem] px-1 text-[8px] flex items-center justify-center"
           >
-            {nonLues > 99 ? '99+' : nonLues}
+            {nonLues > 9 ? '9+' : nonLues}
           </Badge>
         )}
       </button>

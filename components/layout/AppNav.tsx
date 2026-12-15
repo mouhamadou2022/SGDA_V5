@@ -17,9 +17,22 @@ interface AppNavProps {
   userRole: string;
   activeModule: string;
   onModuleChange: (module: string) => void;
+  collapsed?: boolean;
 }
 
-export function AppNav({ userRole, activeModule, onModuleChange }: AppNavProps) {
+/** Ordre d'affichage des sections du rail. */
+const GROUP_ORDER = [
+  'Pilotage',
+  'Surveillance',
+  'Référentiels',
+  'Ressources',
+  'Analyse',
+  'Échanges',
+  'Administration',
+  'Portail exploitant',
+] as const
+
+export function AppNav({ userRole, activeModule, onModuleChange, collapsed = false }: AppNavProps) {
   const ecarts = useAppStore(s => s.ecarts);
   const messages = useAppStore(s => s.messages);
   const activeDepartement = useAppStore(s => s.activeDepartement);
@@ -48,7 +61,7 @@ export function AppNav({ userRole, activeModule, onModuleChange }: AppNavProps) 
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Vérifier les flèches de défilement
+  // Vérifier les flèches de défilement (mode rail horizontal sur mobile)
   useEffect(() => {
     const checkArrows = () => {
       if (navRef.current) {
@@ -60,7 +73,7 @@ export function AppNav({ userRole, activeModule, onModuleChange }: AppNavProps) 
     checkArrows();
     window.addEventListener('resize', checkArrows);
     return () => window.removeEventListener('resize', checkArrows);
-  }, []);
+  }, [collapsed]);
 
   const scrollNav = (direction: 'left' | 'right') => {
     if (navRef.current) {
@@ -99,6 +112,7 @@ export function AppNav({ userRole, activeModule, onModuleChange }: AppNavProps) 
     label: string
     icon: React.ElementType
     roles: string[]
+    group: typeof GROUP_ORDER[number]
     badge?: number
     badgeVariant?: string
     condition?: boolean
@@ -106,47 +120,47 @@ export function AppNav({ userRole, activeModule, onModuleChange }: AppNavProps) 
 
   // Tous les rôles utilisent id='dashboard' — DASHBOARD_BY_ROLE dispatche vers le bon composant
   const modules: NavModule[] = [
-    { id: 'dashboard', label: 'Tableau de Bord', icon: LayoutDashboard, roles: ['admin', 'inspector', 'dg_anacim', 'dg_operator', 'focal_operator', 'staff_operator', 'guest'] },
+    { id: 'dashboard', label: 'Tableau de Bord', icon: LayoutDashboard, group: 'Pilotage', roles: ['admin', 'inspector', 'dg_anacim', 'dg_operator', 'focal_operator', 'staff_operator', 'guest'] },
     // ── Modules ANACIM (admin, inspector, chef DNSA) ──
-    { id: 'aerodromes', label: activeDepartement === 'DNA' ? 'Prestataires' : 'Aérodromes', icon: Plane, roles: ['admin', 'inspector', 'dg_operator'] },
-    { id: 'certification', label: 'Certification', icon: ShieldCheck, roles: ['admin', 'inspector'], condition: showCertification },
-    { id: 'homologation', label: 'Homologation', icon: Scale, roles: ['admin', 'inspector'], condition: showHomologation },
-    { id: 'planning', label: 'Planning', icon: CalendarDays, roles: ['admin', 'inspector'] },
-    { id: 'surveillance', label: 'Surveillance', icon: Eye, roles: ['admin', 'inspector'] },
-    { id: 'plans-actions', label: 'Écarts & PAC', icon: Flame, roles: ['admin', 'inspector'], badge: nbEcartsCritiques, badgeVariant: 'danger' },
-    { id: 'registres', label: 'Registres', icon: BookOpen, roles: ['admin', 'inspector'] },
-    { id: 'dossiers', label: 'Dossiers', icon: FolderOpen, roles: ['admin', 'inspector'] },
-    { id: 'formation', label: 'Formation', icon: GraduationCap, roles: ['admin', 'inspector'] },
-    { id: 'kit', label: 'Kit Inspecteur', icon: Briefcase, roles: ['admin', 'inspector'] },
-    { id: 'evenements', label: 'Événements', icon: AlertTriangle, roles: ['admin', 'inspector'] },
-    { id: 'enquetes', label: 'Enquêtes', icon: MessageSquare, roles: ['admin', 'inspector'] },
-    { id: 'messagerie', label: 'Messagerie', icon: Mail, roles: ['admin', 'inspector'], badge: messagesNonLus, badgeVariant: 'primary', condition: true },
-    { id: 'risque', label: 'Profil Risque', icon: Activity, roles: ['admin', 'inspector', 'focal_operator'] },
-    { id: 'charge', label: 'Charge Travail', icon: ListTodo, roles: ['admin', 'inspector'] },
+    { id: 'aerodromes', label: activeDepartement === 'DNA' ? 'Prestataires' : 'Aérodromes', icon: Plane, group: 'Référentiels', roles: ['admin', 'inspector', 'dg_operator'] },
+    { id: 'certification', label: 'Certification', icon: ShieldCheck, group: 'Référentiels', roles: ['admin', 'inspector'], condition: showCertification },
+    { id: 'homologation', label: 'Homologation', icon: Scale, group: 'Référentiels', roles: ['admin', 'inspector'], condition: showHomologation },
+    { id: 'planning', label: 'Planning', icon: CalendarDays, group: 'Surveillance', roles: ['admin', 'inspector'] },
+    { id: 'surveillance', label: 'Surveillance', icon: Eye, group: 'Surveillance', roles: ['admin', 'inspector'] },
+    { id: 'plans-actions', label: 'Écarts & PAC', icon: Flame, group: 'Surveillance', roles: ['admin', 'inspector'], badge: nbEcartsCritiques, badgeVariant: 'danger' },
+    { id: 'registres', label: 'Registres', icon: BookOpen, group: 'Ressources', roles: ['admin', 'inspector'] },
+    { id: 'dossiers', label: 'Dossiers', icon: FolderOpen, group: 'Ressources', roles: ['admin', 'inspector'] },
+    { id: 'formation', label: 'Formation', icon: GraduationCap, group: 'Ressources', roles: ['admin', 'inspector'] },
+    { id: 'kit', label: 'Kit Inspecteur', icon: Briefcase, group: 'Ressources', roles: ['admin', 'inspector'] },
+    { id: 'evenements', label: 'Événements', icon: AlertTriangle, group: 'Surveillance', roles: ['admin', 'inspector'] },
+    { id: 'enquetes', label: 'Enquêtes', icon: MessageSquare, group: 'Surveillance', roles: ['admin', 'inspector'] },
+    { id: 'messagerie', label: 'Messagerie', icon: Mail, group: 'Échanges', roles: ['admin', 'inspector'], badge: messagesNonLus, badgeVariant: 'primary', condition: true },
+    { id: 'risque', label: 'Profil Risque', icon: Activity, group: 'Analyse', roles: ['admin', 'inspector', 'focal_operator'] },
+    { id: 'charge', label: 'Charge Travail', icon: ListTodo, group: 'Analyse', roles: ['admin', 'inspector'] },
     // ── Modules DG ANACIM (stratégique national) ──
-    { id: 'dg-pilotage-securite', label: 'Pilotage Sécurité', icon: Flame, roles: ['dg_anacim'], badge: nbEcartsCritiques, badgeVariant: 'danger' },
-    { id: 'dg-conformite-controle', label: 'Conformité & Contrôle', icon: CalendarDays, roles: ['dg_anacim'] },
-    { id: 'dg-decisions-impact', label: 'Décisions & Impact', icon: Target, roles: ['dg_anacim'] },
-    { id: 'signatures', label: 'Signatures DG', icon: PenLine, roles: ['dg_anacim'] },
+    { id: 'dg-pilotage-securite', label: 'Pilotage Sécurité', icon: Flame, group: 'Pilotage', roles: ['dg_anacim'], badge: nbEcartsCritiques, badgeVariant: 'danger' },
+    { id: 'dg-conformite-controle', label: 'Conformité & Contrôle', icon: CalendarDays, group: 'Pilotage', roles: ['dg_anacim'] },
+    { id: 'dg-decisions-impact', label: 'Décisions & Impact', icon: Target, group: 'Pilotage', roles: ['dg_anacim'] },
+    { id: 'signatures', label: 'Signatures DG', icon: PenLine, group: 'Pilotage', roles: ['dg_anacim'] },
     // ── Modules admin exclusifs ──
-    { id: 'utilisateurs', label: 'Utilisateurs', icon: Users, roles: ['admin'] },
-    { id: 'audit', label: 'Journal Audit', icon: FileSearch, roles: ['admin'] },
-    { id: 'codes', label: "Codes d'Accès", icon: Key, roles: ['admin'] },
-    { id: 'ml-monitoring', label: 'ML Monitoring', icon: Activity, roles: ['admin', 'inspector'] },
-    { id: 'agents', label: 'Agents IA', icon: Brain, roles: ['admin', 'inspector', 'dg_anacim'] },
+    { id: 'utilisateurs', label: 'Utilisateurs', icon: Users, group: 'Administration', roles: ['admin'] },
+    { id: 'audit', label: 'Journal Audit', icon: FileSearch, group: 'Administration', roles: ['admin'] },
+    { id: 'codes', label: "Codes d'Accès", icon: Key, group: 'Administration', roles: ['admin'] },
+    { id: 'ml-monitoring', label: 'ML Monitoring', icon: Activity, group: 'Analyse', roles: ['admin', 'inspector'] },
+    { id: 'agents', label: 'Agents IA', icon: Brain, group: 'Analyse', roles: ['admin', 'inspector', 'dg_anacim'] },
     // ── Portail exploitant ──
-    { id: 'operator-situation-securite', label: 'Situation Sécurité', icon: Flame, roles: ['dg_operator'], badge: nbEcartsCritiques, badgeVariant: 'danger' },
-    { id: 'operator-conformite-echeances', label: 'Conformité & Échéances', icon: CalendarDays, roles: ['dg_operator'] },
-    { id: 'operator-impact-decisions', label: 'Impact & Décisions', icon: Target, roles: ['dg_operator'] },
-    { id: 'operator-planning', label: 'Mon Planning', icon: ListTodo, roles: ['focal_operator'] },
-    { id: 'operator-ecarts', label: 'Écarts & PAC', icon: Flame, roles: ['focal_operator'], badge: nbEcartsCritiques, badgeVariant: 'danger' },
-    { id: 'operator-certification', label: 'Certification', icon: ShieldCheck, roles: ['focal_operator'], condition: showOperatorCertification },
-    { id: 'operator-homologation', label: 'Homologation', icon: Scale, roles: ['focal_operator'], condition: showOperatorHomologation },
-    { id: 'operator-evenements', label: 'Événements', icon: AlertCircle, roles: ['focal_operator', 'staff_operator'] },
-    { id: 'operator-documentations', label: 'Kit Références', icon: FileText, roles: ['focal_operator', 'staff_operator', 'guest'] },
-    { id: 'operator-enquetes', label: 'Enquêtes', icon: MessageCircle, roles: ['focal_operator'] },
-    { id: 'operator-archives', label: 'Archives', icon: Archive, roles: ['focal_operator'] },
-    { id: 'operator-messagerie', label: 'Messagerie', icon: Mail, roles: ['dg_operator', 'focal_operator', 'staff_operator'], badge: messagesNonLus, badgeVariant: 'primary', condition: true },
+    { id: 'operator-situation-securite', label: 'Situation Sécurité', icon: Flame, group: 'Portail exploitant', roles: ['dg_operator'], badge: nbEcartsCritiques, badgeVariant: 'danger' },
+    { id: 'operator-conformite-echeances', label: 'Conformité & Échéances', icon: CalendarDays, group: 'Portail exploitant', roles: ['dg_operator'] },
+    { id: 'operator-impact-decisions', label: 'Impact & Décisions', icon: Target, group: 'Portail exploitant', roles: ['dg_operator'] },
+    { id: 'operator-planning', label: 'Mon Planning', icon: ListTodo, group: 'Portail exploitant', roles: ['focal_operator'] },
+    { id: 'operator-ecarts', label: 'Écarts & PAC', icon: Flame, group: 'Portail exploitant', roles: ['focal_operator'], badge: nbEcartsCritiques, badgeVariant: 'danger' },
+    { id: 'operator-certification', label: 'Certification', icon: ShieldCheck, group: 'Portail exploitant', roles: ['focal_operator'], condition: showOperatorCertification },
+    { id: 'operator-homologation', label: 'Homologation', icon: Scale, group: 'Portail exploitant', roles: ['focal_operator'], condition: showOperatorHomologation },
+    { id: 'operator-evenements', label: 'Événements', icon: AlertCircle, group: 'Portail exploitant', roles: ['focal_operator', 'staff_operator'] },
+    { id: 'operator-documentations', label: 'Kit Références', icon: FileText, group: 'Ressources', roles: ['focal_operator', 'staff_operator', 'guest'] },
+    { id: 'operator-enquetes', label: 'Enquêtes', icon: MessageCircle, group: 'Portail exploitant', roles: ['focal_operator'] },
+    { id: 'operator-archives', label: 'Archives', icon: Archive, group: 'Ressources', roles: ['focal_operator'] },
+    { id: 'operator-messagerie', label: 'Messagerie', icon: Mail, group: 'Échanges', roles: ['dg_operator', 'focal_operator', 'staff_operator'], badge: messagesNonLus, badgeVariant: 'primary', condition: true },
   ]
 
   // Filtrer par rôle, condition optionnelle ET modules exclus par département
@@ -155,86 +169,88 @@ export function AppNav({ userRole, activeModule, onModuleChange }: AppNavProps) 
     m.roles.includes(userRole) && (m.condition === undefined || m.condition) && !excludedModules.includes(m.id)
   );
 
+  const groups = GROUP_ORDER
+    .map(label => ({ label, items: filteredModules.filter(m => m.group === label) }))
+    .filter(g => g.items.length > 0)
+
+  const operatorRoles = ['dg_operator', 'focal_operator', 'staff_operator'];
+
   return (
-    <nav 
-      className={`app-nav ${scrolled ? 'shadow-role-glow' : ''} transition-all duration-300`} 
+    <nav
+      className={`app-nav ${scrolled ? 'is-scrolled' : ''} ${collapsed ? 'is-collapsed' : ''}`}
       data-role={userRole}
+      aria-label="Navigation principale"
     >
-      {/* Flèche de navigation gauche */}
       {showLeftArrow && (
         <button
           onClick={() => scrollNav('left')}
           className="nav-scroll-btn left group"
           aria-label="Défiler vers la gauche"
         >
-          <ChevronLeft className="w-4 h-4 text-role-primary group-hover:scale-110 transition-transform" />
+          <ChevronLeft className="w-4 h-4" />
         </button>
       )}
 
-      {/* Conteneur des modules avec défilement */}
-      <div 
+      <div
         ref={navRef}
-        className="nav-container overflow-x-auto scrollbar-thin scrollbar-thumb-role-primary scrollbar-track-border"
+        className="nav-container"
         style={{ scrollBehavior: 'smooth' }}
       >
         <TooltipProvider delayDuration={300}>
-          {filteredModules.map((module, index) => {
-            const Icon = module.icon;
-            const operatorRoles = ['dg_operator', 'focal_operator', 'staff_operator'];
-            const isActive =
-              activeModule === module.id ||
-              (operatorRoles.includes(userRole) &&
-                activeModule === 'dashboard' &&
-                module.id === 'operator-dashboard');
-            
-            // Animation différée pour chaque item
-            const animationDelay = `${index * 0.03}s`;
-            
-            return (
-              <Tooltip key={module.id}>
-                <TooltipTrigger asChild>
-                  <button
-                    className={`nav-item ${isActive ? 'active' : ''} animate-fade-up`}
-                    style={{ animationDelay }}
-                    onClick={() => onModuleChange(module.id)}
-                  >
-                    <div className="relative">
-                      <Icon className="nav-icon" />
+          {groups.map(group => (
+            <div className="nav-group" key={group.label}>
+              <div className="nav-group-label">{group.label}</div>
+              {group.items.map((module) => {
+                const Icon = module.icon;
+                const isActive =
+                  activeModule === module.id ||
+                  (operatorRoles.includes(userRole) &&
+                    activeModule === 'dashboard' &&
+                    module.id === 'operator-dashboard');
+
+                return (
+                  <Tooltip key={module.id}>
+                    <TooltipTrigger asChild>
+                      <button
+                        className={`nav-item ${isActive ? 'active' : ''}`}
+                        onClick={() => onModuleChange(module.id)}
+                        aria-current={isActive ? 'page' : undefined}
+                      >
+                        <Icon className="nav-icon" />
+                        <span className="nav-label">{module.label}</span>
+                        {(module.badge ?? 0) > 0 && (
+                          <Badge
+                            variant={module.badgeVariant as any || 'danger'}
+                            className={`badge nav-badge ${module.badgeVariant === 'danger' ? 'danger' : module.badgeVariant === 'primary' ? 'primary' : 'neutral'}`}
+                          >
+                            {module.badge && module.badge > 99 ? '99+' : module.badge}
+                          </Badge>
+                        )}
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent className="tooltip-text" side="right">
+                      <p className="text-small font-medium">{module.label}</p>
                       {(module.badge ?? 0) > 0 && (
-                        <Badge 
-                          variant={module.badgeVariant as any || 'danger'} 
-                          className={`badge ${module.badgeVariant === 'danger' ? 'danger pulse' : module.badgeVariant === 'primary' ? 'primary pulse' : 'neutral'} absolute -top-2 -right-2 h-5 min-w-[1.25rem] px-1 flex items-center justify-center text-[10px] font-bold`}
-                        >
-                          {module.badge && module.badge > 99 ? '99+' : module.badge}
-                        </Badge>
+                        <p className="text-xs text-muted mt-0.5">{module.badge} élément(s) en attente</p>
                       )}
-                    </div>
-                    <span className="nav-label">{module.label}</span>
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent className="tooltip-text">
-                  <p className="text-small font-medium">{module.label}</p>
-                  {(module.badge ?? 0) > 0 && (
-                    <p className="text-xs text-muted mt-0.5">{module.badge} élément(s) en attente</p>
-                  )}
-                </TooltipContent>
-              </Tooltip>
-            );
-          })}
+                    </TooltipContent>
+                  </Tooltip>
+                );
+              })}
+            </div>
+          ))}
         </TooltipProvider>
       </div>
 
-      {/* Flèche de navigation droite */}
       {showRightArrow && (
         <button
           onClick={() => scrollNav('right')}
           className="nav-scroll-btn right group"
           aria-label="Défiler vers la droite"
         >
-          <ChevronRight className="w-4 h-4 text-role-primary group-hover:scale-110 transition-transform" />
+          <ChevronRight className="w-4 h-4" />
         </button>
       )}
-
     </nav>
   );
 }

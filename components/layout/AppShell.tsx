@@ -21,9 +21,8 @@ import { AppNav } from './AppNav'
 import { CommandPalette } from './CommandPalette'
 import { OfflineBanner } from './OfflineBanner'
 import { AIAssistant } from '@/components/ui/AIAssistant'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { AuthUser } from '@/lib/auth'
-import { Plane } from 'lucide-react'
-
 // Ces modules gèrent leur propre espacement bas (tableaux, listes infinies, etc.)
 const NO_BOTTOM_PADDING = ['aerodromes', 'formation', 'utilisateurs', 'audit', 'codes']
 
@@ -40,8 +39,18 @@ export function AppShell({ user, children, onLogout }: AppShellProps) {
   const theme = useAppStore(s => s.theme);
   const [isTransitioning, setIsTransitioning] = useState(false)
   const [previousModule, setPreviousModule] = useState(activeModule)
-  const [isNavVisible, setIsNavVisible] = useState(true)
-  const [lastScrollY, setLastScrollY] = useState(0)
+  // Rail de navigation repliable (préférence conservée d'une session à l'autre)
+  const [isNavCollapsed, setIsNavCollapsed] = useState(false)
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('sgda.nav.collapsed') === '1') setIsNavCollapsed(true)
+    } catch { /* stockage indisponible : on garde la valeur par défaut */ }
+  }, [])
+  useEffect(() => {
+    try {
+      localStorage.setItem('sgda.nav.collapsed', isNavCollapsed ? '1' : '0')
+    } catch { /* stockage indisponible : sans conséquence */ }
+  }, [isNavCollapsed])
   // État système : suit prefers-color-scheme SANS flash (lecture synchrone)
   const subscribeMql = useCallback((cb: () => void) => {
     const mql = window.matchMedia('(prefers-color-scheme: dark)')
@@ -226,20 +235,6 @@ export function AppShell({ user, children, onLogout }: AppShellProps) {
     }
   }, [activeModule, previousModule])
 
-  useEffect(() => {
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY
-      if (currentScrollY > lastScrollY && currentScrollY > 100) {
-        setIsNavVisible(false)
-      } else if (currentScrollY < lastScrollY) {
-        setIsNavVisible(true)
-      }
-      setLastScrollY(currentScrollY)
-    }
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [lastScrollY])
-
   const getModuleLabel = (module: string): string => {
     const labels: Record<string, string> = {
       dashboard: 'Tableau de Bord',
@@ -297,34 +292,41 @@ export function AppShell({ user, children, onLogout }: AppShellProps) {
   const noBottomPad = NO_BOTTOM_PADDING.includes(activeModule)
 
   return (
-    <div className="min-h-screen" data-role={user.role}>
+    <div className="shell" data-role={user.role}>
       <OfflineBanner />
       <TimerBar />
       <AppHeader user={user} onLogout={onLogout} />
-      <Breadcrumb items={breadcrumbItems} onNavigate={setActiveModule} />
 
-      <div className={`sticky top-[calc(40px+70px+50px)] z-30 transition-all duration-500 ${isNavVisible ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 pointer-events-none'}`}>
-        <AppNav userRole={user.role} activeModule={activeModule} onModuleChange={setActiveModule} />
+      <div className="shell-body">
+        <aside className={`shell-sidebar ${isNavCollapsed ? 'is-collapsed' : ''}`}>
+          <AppNav
+            userRole={user.role}
+            activeModule={activeModule}
+            onModuleChange={setActiveModule}
+            collapsed={isNavCollapsed}
+          />
+          <button
+            type="button"
+            className="nav-collapse-btn"
+            onClick={() => setIsNavCollapsed(v => !v)}
+            aria-label={isNavCollapsed ? 'Déplier le menu' : 'Replier le menu'}
+            title={isNavCollapsed ? 'Déplier le menu' : 'Replier le menu'}
+          >
+            {isNavCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+          </button>
+        </aside>
+
+        <div className="shell-main">
+          <Breadcrumb items={breadcrumbItems} onNavigate={setActiveModule} />
+
+          <main className="shell-content">
+            <div className={`container pt-6 ${noBottomPad ? 'pb-0' : 'pb-8'} transition-opacity duration-200 ${isTransitioning ? 'opacity-0' : 'opacity-100'}`}>
+              {children}
+            </div>
+          </main>
+        </div>
       </div>
 
-      <main className="bg-transparent">
-        {isTransitioning && (
-          <div className="fixed inset-0 z-50 pointer-events-none flex items-center justify-center">
-            <div className="absolute inset-0 bg-role-primary/10 backdrop-blur-sm animate-fade-out" />
-            <div className="relative z-10">
-              <div className="w-16 h-16 rounded-2xl bg-role-gradient shadow-role-glow flex items-center justify-center animate-scale">
-                <Plane className="w-8 h-8 text-white animate-takeoff" />
-              </div>
-            </div>
-          </div>
-        )}
-
-        <div className={`container pt-8 ${noBottomPad ? 'pb-0' : 'pb-8'} transition-all duration-500 ${isTransitioning ? 'opacity-0 scale-95' : 'opacity-100 scale-100 animate-fade-up'}`}>
-          {children}
-        </div>
-      </main>
-
-      <div className="fixed bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-role-primary/5 to-transparent pointer-events-none z-0" />
       <CommandPalette />
       <AIAssistant hideTrigger />
     </div>

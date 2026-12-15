@@ -5,6 +5,9 @@ import { GlobalOptimizer } from '@/components/providers/GlobalOptimizer'
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister'
 import { ThemeScript } from './ThemeScript'
 import './globals.css'
+// Système de design « OPS » : tokens, chrome et primitives. Chargé après
+// globals.css pour faire autorité sur le shell (une seule source de vérité).
+import './styles/design-system.css'
 
 const sora = Sora({
   subsets: ['latin'],

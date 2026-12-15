@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { LogOut, User, Settings, Shield, Sun, Moon, Monitor, Brain, Sparkles, Plane, TowerControl } from 'lucide-react';
+import { LogOut, User, Settings, Shield, Sun, Moon, Monitor, Plane, TowerControl } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { AuthUser } from '@/lib/auth';
 import { Badge } from '@/components/ui/badge';
@@ -28,7 +28,6 @@ export function AppHeader({ user, onLogout }: AppHeaderProps) {
   const theme = useAppStore(s => s.theme);
   const setTheme = useAppStore(s => s.setTheme);
   const aerodromes = useAppStore(s => s.aerodromes);
-  const [isHovered, setIsHovered] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
   const [departementOpen, setDepartementOpen] = useState(false);
   const activeDepartement = useAppStore(s => s.activeDepartement);
@@ -73,58 +72,20 @@ export function AppHeader({ user, onLogout }: AppHeaderProps) {
     router.push('/profile');
   };
 
-  const logoSyle = {
-    background: `linear-gradient(145deg, ${getRolePrimaryColor(user.role)}, ${getRoleSecondaryColor(user.role)})`,
-    WebkitBackgroundClip: 'text',
-    WebkitTextFillColor: 'transparent',
-    backgroundClip: 'text',
-  };
-
-  function getRolePrimaryColor(role: string): string {
-    const colors: Record<string, string> = {
-      admin: '#1a237e',
-      inspector: '#b45309',
-      dg_anacim: '#1b4332',
-      dg_operator: '#065f46',
-      focal_operator: '#0f766e',
-      staff_operator: '#0d9488',
-      guest: '#475569',
-    };
-    return colors[role] || '#1a237e';
-  }
-
-  function getRoleSecondaryColor(role: string): string {
-    const colors: Record<string, string> = {
-      admin: '#3949ab',
-      inspector: '#f59e0b',
-      dg_anacim: '#40916c',
-      dg_operator: '#10b981',
-      focal_operator: '#2dd4bf',
-      staff_operator: '#5eead4',
-      guest: '#94a3b8',
-    };
-    return colors[role] || '#283593';
-  }
-
   return (
-    <header className="app-header animate-slide-down" data-role={user.role}>
-      {/* Logo cliquable avec dégradé selon le rôle */}
-      <div 
-        className="flex items-center gap-4 group cursor-pointer"
-        onClick={handleLogoClick}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-      >
-        <div className="logo relative">
-          <span className="logo-brand relative z-10" style={logoSyle}>
-            SGDA · <Brain className="w-3 h-3 inline -mt-0.5" style={{color: 'inherit', opacity: 0.6}} /> AERORISQ<sup className="text-[9px] -top-2 ml-0.5 font-semibold inline-flex items-center gap-0.5" style={{WebkitTextFillColor: 'currentColor', color: 'inherit'}}>IA<Sparkles className="w-2.5 h-2.5 ml-0.5 text-yellow-400 inline" /><Sparkles className="w-2 h-2 text-yellow-400 -ml-1 inline" /></sup>
+    <header className="app-header" data-role={user.role}>
+      {/* Marque — sobre : le produit avant le décor */}
+      <div className="flex items-center gap-4 cursor-pointer" onClick={handleLogoClick}>
+        <div className="logo flex items-center gap-2.5">
+          <span className="brand-mark" aria-hidden="true">
+            <TowerControl className="h-4 w-4" />
           </span>
-          <div className="text-[8px] tracking-widest text-muted-foreground/50 font-medium -mt-1 leading-tight">AERORISQ DÉCISIONNEL</div>
-          {isHovered && (
-            <div className="absolute -top-6 -right-8 w-5 h-5 opacity-70 animate-takeoff">
-              <div className="w-2 h-2 rounded-full" style={{ backgroundColor: getRolePrimaryColor(user.role) }} />
-            </div>
-          )}
+          <div className="leading-none">
+            <span className="logo-brand relative z-10 block">
+              AERORISQ<span className="brand-ia">IA</span>
+            </span>
+            <span className="logo-wordmark">SGDA · ANACIM</span>
+          </div>
         </div>
         <Badge className="badge role flex items-center gap-1">
           {getRoleIcon(user.role)}
@@ -169,10 +130,10 @@ export function AppHeader({ user, onLogout }: AppHeaderProps) {
         {/* Command Palette Trigger */}
         <CommandPaletteTrigger />
         {aerodrome && (
-          <span className="hidden lg:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-role-gradient text-white text-xs font-semibold shadow-sm shadow-role-primary/20 border border-white/20">
-            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-            <span className="text-white">{aerodrome.nom}</span>
-            <span className="text-[10px] font-mono text-white/80 bg-white/15 rounded px-1.5 py-0.5">{aerodrome.code_oaci}</span>
+          <span className="header-context-chip hidden lg:inline-flex items-center gap-2">
+            <span className="status-dot ok" />
+            <span className="header-context-name">{aerodrome.nom}</span>
+            <span className="header-context-code">{aerodrome.code_oaci}</span>
           </span>
         )}
 
@@ -218,7 +179,7 @@ export function AppHeader({ user, onLogout }: AppHeaderProps) {
         <NotificationCenter />
 
         {/* Nom de l'utilisateur */}
-        <span className="text-small text-role-primary font-medium hidden sm:inline">
+        <span className="user-name hidden sm:inline">
           {user.prenom} {user.nom}
         </span>
         

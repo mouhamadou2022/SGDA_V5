@@ -444,6 +444,9 @@ export function SurveillanceCard({
 
   const documentsBadges = getDocumentsBadges()
   const currentWorkflowStep = STATUT_TO_STEP[surveillance.statut] || 0
+  // 'transmise' / 'archivee' valent 6 pour marquer toutes les étapes comme
+  // terminées ; l'affichage doit rester borné au nombre réel d'étapes.
+  const displayedWorkflowStep = Math.min(currentWorkflowStep, WORKFLOW_STEPS.length)
 
   // Version grille (compacte)
   if (variant === 'grid') {
@@ -550,7 +553,7 @@ export function SurveillanceCard({
                   />
                 ))}
               </div>
-              <span className="text-[8px] text-muted-foreground">étape {currentWorkflowStep}/{WORKFLOW_STEPS.length}</span>
+              <span className="text-[8px] text-muted-foreground">étape {displayedWorkflowStep}/{WORKFLOW_STEPS.length}</span>
             </div>
 
             {/* Actions */}
@@ -749,7 +752,7 @@ export function SurveillanceCard({
             </div>
             <div className="text-center mt-3">
               <span className="text-xs text-muted-foreground">
-                Étape {currentWorkflowStep} sur {WORKFLOW_STEPS.length}
+                Étape {displayedWorkflowStep} sur {WORKFLOW_STEPS.length}
               </span>
             </div>
           </div>
