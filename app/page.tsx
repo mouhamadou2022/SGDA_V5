@@ -228,7 +228,6 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
-  const [isCardHovered, setIsCardHovered] = useState(false)
 
   // Views: 'login' | 'forgot-password' | 'forgot-identifier' | 'change-password'
   const [view, setView] = useState<'login' | 'forgot-password' | 'forgot-identifier' | 'change-password'>('login')
@@ -368,7 +367,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
   const attemptsLeft = MAX_ATTEMPTS - failedAttempts
 
   return (
-    <div className="min-h-screen relative overflow-hidden">
+    <div className="min-h-screen relative overflow-hidden auth-shell">
       {/* Fond premium avec dégradé profond */}
       <div className="absolute inset-0 bg-gradient-to-br from-[#0a0f2a] via-[#0f172a] to-[#1a1f3a]" />
       
@@ -403,7 +402,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
         
         {/* Logo ANACIM en haut à gauche avec animation */}
         <div className="absolute top-8 left-8 flex items-center gap-3 z-20 group animate-slide-down">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 shadow-lg shadow-blue-500/30 flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+          <div className="auth-logo-tile w-10 h-10 rounded-xl flex items-center justify-center">
             <Plane className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -423,27 +422,27 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
             <div className="grid lg:grid-cols-2 gap-20 items-start">
               
               {/* ==================== COLONNE GAUCHE ==================== */}
-              <div className="pt-20 flex flex-col h-full rounded-3xl p-8" style={{ backgroundColor: '#0f172a' }}>
+              <div className="pt-20 flex flex-col h-full rounded-3xl p-8 auth-panel">
                 
                 {/* SECTION 1 : SLOGAN avec animation */}
                 <div className="animate-fade-up">
                   <div className="flex items-center gap-2 mb-4">
-                    <Compass className="w-5 h-5 text-blue-400" />
+                    <Compass className="w-5 h-5 text-amber-400/80" />
                     <span className="text-white/40 text-[10px] uppercase tracking-wider font-mono">Bienvenue</span>
                   </div>
                   <h2 className="text-white text-4xl lg:text-5xl font-bold leading-tight tracking-tight">
                     Sécurité, Sûreté et<br />
-                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-400 to-indigo-400">
+                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#f2a33c] via-[#ffcd88] to-[#f2a33c]">
                       Développement Durable
                     </span>
                   </h2>
                   <p className="text-white/40 text-base mt-3">des aérodromes du Sénégal</p>
-                  <div className="mt-6 flex items-center gap-2 px-3 py-2 rounded-lg border border-cyan-500/15" style={{ background: 'rgba(56,189,248,0.05)' }}>
-                    <div className="w-6 h-6 rounded-md bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-[8px] font-bold text-white shadow-sm shadow-cyan-500/30">
+                  <div className="mt-6 flex items-center gap-2 px-3 py-2 rounded-lg border border-amber-500/15" style={{ background: 'rgba(242,163,60,0.05)' }}>
+                    <div className="w-6 h-6 rounded-md bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-[8px] font-bold text-black shadow-sm shadow-amber-500/30">
                       AR
                     </div>
-                    <p className="text-cyan-400/70 text-[11px] font-medium tracking-wide">
-                      <span className="text-cyan-300 font-bold">AERORISQ</span> — Analyse &amp; Décision par Intelligence Artificielle
+                    <p className="text-amber-200/60 text-[11px] font-medium tracking-wide">
+                      <span className="text-amber-300 font-bold">AERORISQ</span> — Analyse &amp; Décision par Intelligence Artificielle
                     </p>
                   </div>
                 </div>
@@ -475,30 +474,23 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
               {/* ==================== COLONNE DROITE ==================== */}
               <div className="relative flex items-center justify-center rounded-3xl p-6">
 
-                {/* Effet de lueur derrière la carte */}
-                <div className={`absolute -inset-6 bg-gradient-to-r from-blue-500/20 to-indigo-500/20 rounded-3xl blur-2xl transition-opacity duration-500 ${isCardHovered ? 'opacity-100' : 'opacity-50'}`} />
+                {/* Lueur décorative (désactivée par le système OPS) */}
+                <div className="auth-glow-base" />
 
-                {/* Carte Glassmorphism premium */}
-                <div
-                  className="relative w-full max-w-lg bg-[#0f172a]/90 backdrop-blur-xl rounded-3xl border border-white/10 shadow-2xl overflow-hidden transition-all duration-500 hover:shadow-role-glow"
-                  onMouseEnter={() => setIsCardHovered(true)}
-                  onMouseLeave={() => setIsCardHovered(false)}
-                >
+                {/* Carte de connexion */}
+                <div className="auth-card relative w-full max-w-lg overflow-hidden">
                   
-                  {/* En-tête avec motif aviation */}
-                  <div className="relative px-10 pt-12 pb-8 text-center border-b border-white/10 bg-gradient-to-b from-blue-500/15 via-indigo-500/5 to-transparent">
-                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500" />
-                    <div className="absolute -top-8 -right-8 w-24 h-24 rounded-full bg-blue-500/10 blur-2xl" />
-                    <div className="absolute -bottom-8 -left-8 w-24 h-24 rounded-full bg-indigo-500/10 blur-2xl" />
+                  {/* En-tête */}
+                  <div className="auth-card-head relative px-10 pt-10 pb-7 text-center">
 
-                    <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 shadow-xl shadow-blue-500/30 flex items-center justify-center transition-transform duration-300">
-                      {view === 'forgot-password' && <ShieldCheck className="w-10 h-10 text-white" />}
-                      {view === 'forgot-identifier' && <HelpCircle className="w-10 h-10 text-white" />}
-                      {view === 'change-password' && <Key className="w-10 h-10 text-white" />}
-                      {view === 'login' && <LogIn className="w-10 h-10 text-white" />}
+                    <div className="auth-tile mx-auto mb-5 flex items-center justify-center">
+                      {view === 'forgot-password' && <ShieldCheck className="w-6 h-6" />}
+                      {view === 'forgot-identifier' && <HelpCircle className="w-6 h-6" />}
+                      {view === 'change-password' && <Key className="w-6 h-6" />}
+                      {view === 'login' && <LogIn className="w-6 h-6" />}
                     </div>
 
-                    <h3 className="text-white text-3xl font-bold tracking-tight">
+                    <h3 className="text-white text-2xl font-bold tracking-tight">
                       {view === 'forgot-password' && 'Réinitialisation'}
                       {view === 'forgot-identifier' && 'Identifiant oublié'}
                       {view === 'change-password' && 'Nouveau mot de passe'}
@@ -513,7 +505,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
 
                     {/* Badge sécurité */}
                     <div className="absolute top-4 right-4">
-                      <Badge variant="outline" className="bg-white/5 border-white/10 text-white/50 text-[8px] gap-1">
+                      <Badge variant="outline" className="border-white/10 text-white/45 text-[8px] gap-1 bg-white/5">
                         <ShieldCheck className="w-2.5 h-2.5" />
                         Sécurisé
                       </Badge>
@@ -626,24 +618,17 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                           <button
                             type="submit"
                             disabled={isLoading}
-                            className="relative w-full group pt-4"
+                            className="btn btn-primary w-full h-11 mt-2 gap-2 text-sm font-semibold"
                           >
-                            <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300" />
-                            <div className="relative flex items-center justify-center gap-3 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-xl py-4 px-6 text-white font-semibold text-base overflow-hidden group-hover:scale-[1.02] transition-transform">
-                              {isLoading ? (
-                                <>
-                                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                  <span>Connexion en cours...</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Sparkles className="w-5 h-5 group-hover:animate-pulse" />
-                                  <span>Se connecter</span>
-                                  <ArrowRight className="w-5 h-5 group-hover:translate-x-2 transition-transform duration-300" />
-                                  <Plane className="absolute -right-10 top-1/2 -translate-y-1/2 w-6 h-6 text-white/20 group-hover:right-6 transition-all duration-700 group-hover:animate-takeoff" />
-                                </>
-                              )}
-                            </div>
+                            {isLoading ? (
+                              <span>Connexion en cours…</span>
+                            ) : (
+                              <>
+                                <LogIn className="w-4 h-4" />
+                                <span>Se connecter</span>
+                                <ArrowRight className="w-4 h-4 ml-auto opacity-70" />
+                              </>
+                            )}
                           </button>
 
                           {/* Message d'erreur avec animation */}
@@ -910,10 +895,10 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                     <p className="text-white/25 text-[10px] tracking-wide">
                       Code d'accès temporaire fourni par l'ANACIM
                     </p>
-                    <div className="mt-4 px-3 py-1.5 rounded-full border border-cyan-500/20 inline-flex items-center gap-1.5" style={{ background: 'rgba(56,189,248,0.06)' }}>
-                      <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-                      <span className="text-cyan-400/60 text-[9px] font-semibold tracking-wider">
-                        Propulsé par <span className="text-cyan-300 font-bold">AERORISQ</span>
+                    <div className="mt-4 px-3 py-1.5 rounded-full border border-white/10 inline-flex items-center gap-1.5" style={{ background: 'rgba(255,255,255,0.03)' }}>
+                      <div className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                      <span className="text-white/35 text-[9px] font-semibold tracking-wider">
+                        Propulsé par <span className="text-amber-300/90 font-bold">AERORISQ</span>
                       </span>
                     </div>
                   </div>
@@ -1381,12 +1366,20 @@ export default function Page() {
   }
 
   const handleLogout = () => {
-    if (typeof window !== 'undefined') localStorage.removeItem('sgda_user')
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('sgda_user')
+      // Le dernier module visité est mémorisé : sans ça, le compte suivant
+      // hérite d'un module qui ne correspond pas à son rôle.
+      localStorage.removeItem('sgda-last-module')
+    }
     // Déconnecte aussi la session Supabase Auth : sinon un JWT encore valide
     // reste en localStorage et le poste continue de lire les données (RLS) alors
     // que l'utilisateur croit être déconnecté.
     void supabase.auth.signOut().catch(() => undefined)
     setUser(null)
+    // Remet le module courant sur le tableau de bord : sinon l'écran d'accueil
+    // du compte suivant serait celui du compte précédent.
+    useAppStore.getState().setActiveModule('dashboard')
   }
 
   return (

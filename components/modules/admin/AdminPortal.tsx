@@ -139,7 +139,7 @@ Chaque message doit être une phrase percutante sur les capacités AERORISQ. Ré
               isActive ? 'bg-amber-500/[0.06]' : 'bg-white/[0.03]'
             }`}>
               <Sparkles className={`w-4 h-4 mt-0.5 shrink-0 ${isActive ? 'text-amber-400' : 'text-white/30'}`} />
-              <span className={`text-sm leading-relaxed ${isActive ? 'text-white/70' : 'text-white/50'}`}>{msg}</span>
+              <span className={`text-sm leading-relaxed ${isActive ? 'text-white/70' : 'text-white/50'}`}>{String(msg).replace(/\*\*/g, '')}</span>
             </div>
           ))}
           {!contentLoading && (
@@ -239,7 +239,7 @@ Chaque message doit être une phrase percutante sur les capacités AERORISQ. Ré
                     <div className="flex items-start gap-3">
                       <Brain className="w-5 h-5 text-amber-400 mt-0.5 shrink-0" />
                       <p className="text-sm text-white/70 leading-relaxed italic">
-                        &ldquo;{welcomeMessage}&rdquo;
+                        &ldquo;{String(welcomeMessage).replace(/\*\*/g, '')}&rdquo;
                       </p>
                     </div>
                     <div className="flex items-center gap-1.5 mt-3 justify-end text-[10px] text-amber-500/50">
