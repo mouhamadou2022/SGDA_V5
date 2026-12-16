@@ -378,13 +378,13 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
       }} />
       
       {/* Cercles radar animés */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full border border-blue-500/10 animate-ping" style={{ animationDuration: '8s' }} />
-      <div className="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full border border-indigo-500/10 animate-ping delay-1000" style={{ animationDuration: '10s' }} />
+      <div className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full border border-amber-500/10 animate-ping" style={{ animationDuration: '8s' }} />
+      <div className="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full border border-orange-500/10 animate-ping delay-1000" style={{ animationDuration: '10s' }} />
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full border border-cyan-500/5 animate-radar" />
       
       {/* Effets lumineux */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-500/8 rounded-full blur-[120px] animate-pulse" />
-      <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-indigo-500/8 rounded-full blur-[120px] animate-pulse delay-1000" />
+      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-amber-500/8 rounded-full blur-[120px] animate-pulse" />
+      <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-orange-500/8 rounded-full blur-[120px] animate-pulse delay-1000" />
 
       {/* Avion animé en arrière-plan */}
       <div className="absolute top-20 left-1/2 -translate-x-1/2 opacity-5 animate-float">
@@ -453,11 +453,11 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                 {/* SECTION 2 : RÉSEAU AÉROPORTUAIRE */}
                 <div className="animate-fade-up" style={{ animationDelay: '0.1s' }}>
                   <div className="flex items-center gap-2 mb-5">
-                    <div className="w-1 h-5 bg-gradient-to-b from-blue-500 to-indigo-500 rounded-full" />
+                    <div className="w-1 h-5 bg-gradient-to-b from-amber-500 to-orange-500 rounded-full" />
                     <span className="text-white/40 text-[10px] uppercase tracking-wider font-semibold">
                       Réseau aéroportuaire
                     </span>
-                    <Radar className="w-3 h-3 text-blue-400 animate-pulse" />
+                    <Radar className="w-3 h-3 text-amber-400 animate-pulse" />
                   </div>
                   <div className="grid grid-cols-2 gap-5">
                     <StatCard label="AÉRODROMES" value="14" icon={MapPin} trend="+2" trendLabel="vs mois dernier" delay={0.15} />
@@ -573,11 +573,11 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                                 type="text"
                                 value={identifiant}
                                 onChange={(e) => setIdentifiant(e.target.value)}
-                                className="w-full bg-white/5 border border-white/10 rounded-xl py-4 px-5 pl-12 text-white text-base placeholder-white/20 focus:border-blue-500/50 focus:ring-2 focus:ring-blue-500/20 focus:bg-white/10 transition-all outline-none"
+                                className="w-full bg-white/5 border border-white/10 rounded-xl py-4 px-5 pl-12 text-white text-base placeholder-white/20 focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:bg-white/10 transition-all outline-none"
                                 placeholder="prenom.nom@anacim.sn"
                                 required
                               />
-                              <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/30 group-focus-within:text-blue-400 transition-colors" />
+                              <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/30 group-focus-within:text-amber-400 transition-colors" />
                               <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-transparent via-white/5 to-transparent -translate-x-full group-focus-within:translate-x-full transition-transform duration-1000 pointer-events-none" />
                             </div>
                             <p className="text-white/25 text-[11px]">
@@ -597,11 +597,11 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                                   type={showPassword ? 'text' : 'password'}
                                   value={motDePasse}
                                   onChange={(e) => setMotDePasse(e.target.value)}
-                                  className="w-full bg-white/5 border border-white/10 rounded-xl py-4 px-5 pl-12 pr-12 text-white text-base placeholder-white/20 focus:border-blue-500/50 focus:ring-2 focus:ring-blue-500/20 focus:bg-white/10 transition-all outline-none"
+                                  className="w-full bg-white/5 border border-white/10 rounded-xl py-4 px-5 pl-12 pr-12 text-white text-base placeholder-white/20 focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:bg-white/10 transition-all outline-none"
                                   placeholder="••••••••"
                                   required
                                 />
-                                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/30 group-focus-within:text-blue-400 transition-colors" />
+                                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/30 group-focus-within:text-amber-400 transition-colors" />
                                 <button
                                   type="button"
                                   onClick={() => setShowPassword(!showPassword)}
@@ -675,8 +675,8 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                             </p>
                             <p className="text-white/40 text-xs">Vérifiez votre boîte de réception et vos spams.</p>
                             <button onClick={() => { goToLogin(); setRecoverySent(false); setRecoveryEmail(''); }} className="relative w-full group pt-4">
-                              <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300" />
-                              <div className="relative flex items-center justify-center gap-3 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-xl py-4 px-6 text-white font-semibold text-base overflow-hidden">
+                              <div className="absolute -inset-0.5 bg-gradient-to-r from-amber-600 to-orange-600 rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300" />
+                              <div className="relative flex items-center justify-center gap-3 bg-gradient-to-r from-amber-500 to-orange-500 rounded-xl py-4 px-6 text-white font-semibold text-base overflow-hidden">
                                 <ArrowRight className="w-5 h-5 rotate-180" />
                                 <span>Revenir à la connexion</span>
                               </div>
@@ -693,16 +693,16 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                                   type="email"
                                   value={recoveryEmail}
                                   onChange={(e) => setRecoveryEmail(e.target.value)}
-                                  className="w-full bg-white/5 border border-white/10 rounded-xl py-4 px-5 pl-12 text-white text-base placeholder-white/20 focus:border-blue-500/50 focus:ring-2 focus:ring-blue-500/20 focus:bg-white/10 transition-all outline-none"
+                                  className="w-full bg-white/5 border border-white/10 rounded-xl py-4 px-5 pl-12 text-white text-base placeholder-white/20 focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:bg-white/10 transition-all outline-none"
                                   placeholder="prenom.nom@anacim.sn"
                                   required
                                 />
-                                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/30 group-focus-within:text-blue-400 transition-colors" />
+                                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/30 group-focus-within:text-amber-400 transition-colors" />
                               </div>
                             </div>
                             <button type="submit" disabled={recoveryLoading} className="relative w-full group pt-4">
-                              <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300" />
-                              <div className="relative flex items-center justify-center gap-3 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-xl py-4 px-6 text-white font-semibold text-base overflow-hidden group-hover:scale-[1.02] transition-transform">
+                              <div className="absolute -inset-0.5 bg-gradient-to-r from-amber-600 to-orange-600 rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300" />
+                              <div className="relative flex items-center justify-center gap-3 bg-gradient-to-r from-amber-500 to-orange-500 rounded-xl py-4 px-6 text-white font-semibold text-base overflow-hidden group-hover:scale-[1.02] transition-transform">
                                 {recoveryLoading ? (
                                   <><div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /><span>Envoi...</span></>
                                 ) : (
@@ -744,8 +744,8 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                               onClick={() => { setIdentifiant(foundIdentifier); goToLogin(); }}
                               className="relative w-full group"
                             >
-                              <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300" />
-                              <div className="relative flex items-center justify-center gap-3 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-xl py-3 px-6 text-white font-semibold text-sm overflow-hidden">
+                              <div className="absolute -inset-0.5 bg-gradient-to-r from-amber-600 to-orange-600 rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300" />
+                              <div className="relative flex items-center justify-center gap-3 bg-gradient-to-r from-amber-500 to-orange-500 rounded-xl py-3 px-6 text-white font-semibold text-sm overflow-hidden">
                                 <LogIn className="w-4 h-4" />
                                 <span>Se connecter avec cet identifiant</span>
                               </div>
@@ -766,11 +766,11 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                                   type="text"
                                   value={forgotPrenom}
                                   onChange={(e) => setForgotPrenom(e.target.value)}
-                                  className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-5 pl-12 text-white text-base placeholder-white/20 focus:border-blue-500/50 focus:ring-2 focus:ring-blue-500/20 focus:bg-white/10 transition-all outline-none"
+                                  className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-5 pl-12 text-white text-base placeholder-white/20 focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:bg-white/10 transition-all outline-none"
                                   placeholder="Ex : Mouhamadou"
                                   required
                                 />
-                                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 group-focus-within:text-blue-400 transition-colors" />
+                                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 group-focus-within:text-amber-400 transition-colors" />
                               </div>
                             </div>
                             <div className="space-y-2.5">
@@ -780,16 +780,16 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                                   type="text"
                                   value={forgotNom}
                                   onChange={(e) => setForgotNom(e.target.value)}
-                                  className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-5 pl-12 text-white text-base placeholder-white/20 focus:border-blue-500/50 focus:ring-2 focus:ring-blue-500/20 focus:bg-white/10 transition-all outline-none"
+                                  className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-5 pl-12 text-white text-base placeholder-white/20 focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:bg-white/10 transition-all outline-none"
                                   placeholder="Ex : Ba"
                                   required
                                 />
-                                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 group-focus-within:text-blue-400 transition-colors" />
+                                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 group-focus-within:text-amber-400 transition-colors" />
                               </div>
                             </div>
                             <button type="submit" className="relative w-full group">
-                              <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300" />
-                              <div className="relative flex items-center justify-center gap-3 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-xl py-3 px-6 text-white font-semibold text-sm overflow-hidden">
+                              <div className="absolute -inset-0.5 bg-gradient-to-r from-amber-600 to-orange-600 rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300" />
+                              <div className="relative flex items-center justify-center gap-3 bg-gradient-to-r from-amber-500 to-orange-500 rounded-xl py-3 px-6 text-white font-semibold text-sm overflow-hidden">
                                 <HelpCircle className="w-4 h-4" />
                                 <span>Retrouver mon identifiant</span>
                               </div>
@@ -823,12 +823,12 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                                 type={showNewPassword ? 'text' : 'password'}
                                 value={newPassword}
                                 onChange={(e) => setNewPassword(e.target.value)}
-                                className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-5 pl-12 pr-12 text-white text-base placeholder-white/20 focus:border-blue-500/50 focus:ring-2 focus:ring-blue-500/20 focus:bg-white/10 transition-all outline-none"
+                                className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-5 pl-12 pr-12 text-white text-base placeholder-white/20 focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:bg-white/10 transition-all outline-none"
                                 placeholder="Minimum 8 caractères"
                                 required
                                 minLength={8}
                               />
-                              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 group-focus-within:text-blue-400 transition-colors" />
+                              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 group-focus-within:text-amber-400 transition-colors" />
                               <button type="button" onClick={() => setShowNewPassword(!showNewPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/80 transition-colors">
                                 {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                               </button>
@@ -838,7 +838,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                                 {[...Array(4)].map((_, i) => (
                                   <div key={i} className={`h-1 flex-1 rounded-full transition-all duration-300 ${
                                     newPassword.length >= (i + 1) * 3
-                                      ? i < 1 ? 'bg-red-400' : i < 2 ? 'bg-amber-400' : i < 3 ? 'bg-blue-400' : 'bg-emerald-400'
+                                      ? i < 1 ? 'bg-red-400' : i < 2 ? 'bg-amber-400' : i < 3 ? 'bg-amber-400' : 'bg-emerald-400'
                                       : 'bg-white/10'
                                   }`} />
                                 ))}
@@ -854,11 +854,11 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                                 type="password"
                                 value={confirmPassword}
                                 onChange={(e) => setConfirmPassword(e.target.value)}
-                                className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-5 pl-12 text-white text-base placeholder-white/20 focus:border-blue-500/50 focus:ring-2 focus:ring-blue-500/20 focus:bg-white/10 transition-all outline-none"
+                                className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-5 pl-12 text-white text-base placeholder-white/20 focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:bg-white/10 transition-all outline-none"
                                 placeholder="Répétez le mot de passe"
                                 required
                               />
-                              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 group-focus-within:text-blue-400 transition-colors" />
+                              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 group-focus-within:text-amber-400 transition-colors" />
                               {confirmPassword.length > 0 && (
                                 <div className="absolute right-4 top-1/2 -translate-y-1/2">
                                   {newPassword === confirmPassword
@@ -876,8 +876,8 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                             </div>
                           )}
                           <button type="submit" disabled={passwordChanging} className="relative w-full group pt-2">
-                            <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300" />
-                            <div className="relative flex items-center justify-center gap-3 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-xl py-4 px-6 text-white font-semibold text-base overflow-hidden group-hover:scale-[1.02] transition-transform">
+                            <div className="absolute -inset-0.5 bg-gradient-to-r from-amber-600 to-orange-600 rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300" />
+                            <div className="relative flex items-center justify-center gap-3 bg-gradient-to-r from-amber-500 to-orange-500 rounded-xl py-4 px-6 text-white font-semibold text-base overflow-hidden group-hover:scale-[1.02] transition-transform">
                               {passwordChanging ? (
                                 <><div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /><span>Enregistrement...</span></>
                               ) : (
@@ -1420,7 +1420,7 @@ function WelcomeToast({ user, onClose }: { user: AuthUser; onClose: () => void }
 
   return (
     <div className="fixed top-20 right-6 z-[9999] animate-slide-right">
-      <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-2xl shadow-2xl px-5 py-4 flex items-center gap-3 min-w-[300px] border border-white/20 backdrop-blur-sm">
+      <div className="bg-gradient-to-r from-amber-600 to-orange-600 text-white rounded-2xl shadow-2xl px-5 py-4 flex items-center gap-3 min-w-[300px] border border-white/20 backdrop-blur-sm">
         <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center animate-pulse">
           <Plane className="w-5 h-5" />
         </div>

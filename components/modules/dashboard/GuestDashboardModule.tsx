@@ -231,71 +231,61 @@ export function GuestDashboardModule() {
     <div className="space-y-6 animate-fade-in" data-module="guest-dashboard">
 
       {/* ==================== EN-TÊTE ANACIM ==================== */}
-      <div className="relative overflow-hidden rounded-2xl bg-role-gradient shadow-role-glow">
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-white/20 blur-3xl" />
-          <div className="absolute bottom-0 left-0 w-48 h-48 rounded-full bg-white/10 blur-2xl" />
-        </div>
-        <div className="relative p-8 text-white">
-          <div className="flex items-center gap-4 mb-4">
-            <div className="bg-white/20 rounded-xl p-3 backdrop-blur-sm">
-              <Globe className="h-8 w-8" />
+      <div className="card animate-fade-up">
+        <div className="card-content p-6 sm:p-7">
+          <div className="flex items-start gap-4">
+            <div className="icon-tile w-12 h-12">
+              <Globe className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold tracking-tight">ANACIM</h1>
-              <p className="text-white/80 text-sm">Agence Nationale de l&apos;Aviation Civile et de la Météorologie</p>
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">ANACIM</h1>
+              <p className="text-sm text-muted-foreground">
+                Agence Nationale de l&apos;Aviation Civile et de la Météorologie
+              </p>
             </div>
           </div>
-          <p className="text-white/90 text-sm leading-relaxed max-w-3xl">
+          <p className="mt-4 text-sm leading-relaxed text-muted-foreground max-w-3xl">
             L&apos;ANACIM assure la supervision de la sécurité des aérodromes au Sénégal conformément aux normes
             de l&apos;Organisation de l&apos;Aviation Civile Internationale (OACI). Notre mission : garantir la sécurité
             des infrastructures aéroportuaires, superviser les processus de certification et d&apos;homologation,
             et veiller à la conformité réglementaire de l&apos;ensemble du réseau aéroportuaire national.
           </p>
-          <div className="mt-4 flex items-center gap-2">
-            <span className="badge outline bg-white/20 text-white border-white/30">
-              Données publiques
-            </span>
-            <span className="badge outline bg-white/20 text-white border-white/30">
-              Mise à jour {now.toLocaleDateString('fr-FR')}
-            </span>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <span className="badge neutral">Données publiques</span>
+            <span className="badge neutral">Mise à jour {now.toLocaleDateString('fr-FR')}</span>
           </div>
         </div>
       </div>
 
-      {/* ==================== SYNTTHÈSE AERORISQ ==================== */}
-      <div className="relative overflow-hidden rounded-2xl border border-role-primary/20 bg-gradient-to-br from-role-primary-soft/60 via-background to-background animate-fade-up">
-        <div className="absolute inset-0 opacity-40">
-          <div className="absolute -top-10 -right-10 w-56 h-56 rounded-full bg-role-primary/10 blur-3xl" />
-        </div>
-        <div className="relative p-6">
-          <div className="flex items-center justify-between gap-3 mb-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-role-gradient flex items-center justify-center shadow-role-glow">
-                <Sparkles className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <h2 className="text-lg font-bold text-foreground tracking-tight flex items-center gap-2">
-                  Supervision en un coup d&apos;œil
-                  <span className="badge primary text-[10px]">AERORISQ</span>
-                </h2>
-                <p className="text-xs text-muted-foreground">Analyse fondée sur le risque — IA de l&apos;ANACIM</p>
-              </div>
+      {/* ==================== SYNTHÈSE AERORISQ ==================== */}
+      <div className="card animate-fade-up">
+        <div className="card-header flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-3">
+            <div className="icon-tile">
+              <Sparkles className="w-4 h-4" />
             </div>
-            <button
-              onClick={loadAerorisq}
-              disabled={aerorisqLoading}
-              className="btn btn-ghost gap-2 text-sm disabled:opacity-50"
-              title="Régénérer la synthèse"
-            >
-              {aerorisqLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Activity className="w-4 h-4" />}
-              Actualiser
-            </button>
+            <div>
+              <h2 className="card-title flex items-center gap-2">
+                Supervision en un coup d&apos;œil
+                <span className="badge neutral text-[10px]">AERORISQ</span>
+              </h2>
+              <p className="text-xs text-muted-foreground">Analyse fondée sur le risque — IA de l&apos;ANACIM</p>
+            </div>
           </div>
-
+          <button
+            onClick={loadAerorisq}
+            disabled={aerorisqLoading}
+            className="btn btn-ghost gap-2 text-sm disabled:opacity-50"
+            title="Régénérer la synthèse"
+          >
+            {aerorisqLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Activity className="w-4 h-4" />}
+            Actualiser
+          </button>
+        </div>
+        <div className="card-content">
           {aerorisqLoading && (
             <div className="flex items-center gap-3 text-sm text-muted-foreground py-4">
-              <Loader2 className="w-5 h-5 text-role-primary animate-spin" />
+              <Loader2 className="w-5 h-5 text-[var(--s-accent)] animate-spin" />
               AERORISQ analyse la supervision des aérodromes…
             </div>
           )}
@@ -328,13 +318,13 @@ export function GuestDashboardModule() {
       <div className="card animate-fade-up" style={{ animationDelay: '0.15s' }}>
         <div className="card-header flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-role-gradient flex items-center justify-center shadow-role-glow">
-              <MessageSquare className="w-4 h-4 text-white" />
+            <div className="icon-tile">
+              <MessageSquare className="w-4 h-4" />
             </div>
             <div>
               <h3 className="card-title flex items-center gap-2">
                 Posez votre question à AERORISQ
-                <span className="badge primary text-[10px]">IA</span>
+                <span className="badge neutral text-[10px]">IA</span>
               </h3>
               <p className="text-xs text-muted-foreground">Supervision, certification, homologation, surveillance, risques…</p>
             </div>
@@ -362,7 +352,7 @@ export function GuestDashboardModule() {
                     key={q}
                     onClick={() => sendQuestion(q)}
                     disabled={chatLoading}
-                    className="px-3 py-1.5 rounded-full text-xs border border-role-primary/30 bg-role-primary-soft/50 text-role-primary hover:bg-role-primary-soft transition-colors disabled:opacity-50"
+                    className="suggestion-chip disabled:opacity-50"
                   >
                     {q}
                   </button>
@@ -372,8 +362,8 @@ export function GuestDashboardModule() {
               {/* Fil de discussion */}
               <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1 mb-4">
                 {messages.length === 0 && (
-                  <div className="flex items-center gap-3 p-4 rounded-xl bg-muted/30 border border-border">
-                    <Sparkles className="w-5 h-5 text-role-primary shrink-0" />
+                  <div className="flex items-center gap-3 p-4 rounded-xl bg-muted/20 border border-border">
+                    <Sparkles className="w-5 h-5 text-[var(--s-accent)] shrink-0" />
                     <p className="text-sm text-muted-foreground">
                       Bonjour ! Je suis AERORISQ. Posez-moi une question sur la supervision des aérodromes
                       du Sénégal, ou choisissez une suggestion ci-dessus.
@@ -384,8 +374,8 @@ export function GuestDashboardModule() {
                   <div key={idx} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                     <div className={`max-w-[85%] px-4 py-3 rounded-2xl text-sm leading-relaxed ${
                       msg.role === 'user'
-                        ? 'bg-role-gradient text-white rounded-br-sm shadow-role-glow'
-                        : 'bg-muted/40 border border-border rounded-bl-sm text-foreground'
+                        ? 'bg-[var(--s-accent)] text-[var(--s-accent-ink)] rounded-br-sm'
+                        : 'bg-muted/30 border border-border rounded-bl-sm text-foreground'
                     }`}>
                       {msg.content}
                     </div>
@@ -393,7 +383,7 @@ export function GuestDashboardModule() {
                 ))}
                 {chatLoading && (
                   <div className="flex justify-start">
-                    <div className="flex items-center gap-2 px-4 py-3 rounded-2xl bg-muted/40 border border-border text-sm text-muted-foreground">
+                    <div className="flex items-center gap-2 px-4 py-3 rounded-2xl bg-muted/30 border border-border text-sm text-muted-foreground">
                       <Loader2 className="w-4 h-4 animate-spin" />
                       AERORISQ réfléchit…
                     </div>
@@ -410,7 +400,7 @@ export function GuestDashboardModule() {
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     placeholder="Ex : Comment se passe la certification d'un aérodrome ?"
-                    className="w-full px-4 py-3 pr-10 rounded-xl bg-background border border-border text-sm placeholder-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-role-primary/40 focus:border-role-primary/40 transition-all"
+                    className="form-input w-full pr-10"
                   />
                   <HelpCircle className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
                 </div>
@@ -429,7 +419,7 @@ export function GuestDashboardModule() {
             <div className="space-y-4">
               {quizLoading && (
                 <div className="flex flex-col items-center gap-3 py-10">
-                  <Loader2 className="w-8 h-8 text-role-primary animate-spin" />
+                  <Loader2 className="w-8 h-8 text-[var(--s-accent)] animate-spin" />
                   <p className="text-sm text-muted-foreground">AERORISQ prépare une question…</p>
                 </div>
               )}
@@ -448,7 +438,7 @@ export function GuestDashboardModule() {
                 <>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                      <Trophy className="w-4 h-4 text-role-primary" />
+                      <Trophy className="w-4 h-4 text-[var(--s-accent)]" />
                       Score : {quizScore} / {quizTotal}
                     </div>
                     <button onClick={nextQuestion} className="btn btn-ghost gap-2 text-sm" disabled={selectedOption === null}>
@@ -456,7 +446,7 @@ export function GuestDashboardModule() {
                     </button>
                   </div>
 
-                  <div className="p-5 rounded-xl bg-role-primary-soft/50 border border-role-primary/20">
+                  <div className="p-5 rounded-xl bg-muted/20 border border-border">
                     <p className="text-base font-semibold text-foreground leading-snug">{quiz.question}</p>
                   </div>
 
@@ -464,7 +454,7 @@ export function GuestDashboardModule() {
                     {quiz.options.map((opt, idx) => {
                       const isCorrect = idx === quiz.correct_index
                       const isSelected = selectedOption === idx
-                      let cls = 'border-border bg-background hover:border-role-primary/50 hover:bg-role-primary-soft/30 text-foreground'
+                      let cls = 'border-border bg-background hover:border-[var(--s-accent)] hover:bg-[var(--s-accent-soft)] text-foreground'
                       let badge: React.ReactNode = null
                       if (selectedOption !== null) {
                         if (isCorrect) {
@@ -523,16 +513,16 @@ export function GuestDashboardModule() {
         <div className="card animate-fade-up" style={{ animationDelay: '0.2s' }}>
           <div className="card-header">
             <h3 className="card-title flex items-center gap-2">
-              <Plane className="h-5 w-5 text-role-primary" />
+              <Plane className="h-5 w-5 text-[var(--s-accent)]" />
               Le réseau des aérodromes du Sénégal
             </h3>
           </div>
           <div className="card-content">
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
               {aerodromesPublics.map(aero => (
-                <div key={aero.id} className="rounded-xl bg-muted/30 border border-border px-4 py-3">
+                <div key={aero.id} className="rounded-xl bg-muted/20 border border-border px-4 py-3">
                   <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="code-oaci-badge">{aero.code_oaci}</span>
+                    <span className="code-oaci-badge">{aero.code_oaci || '—'}</span>
                     <span className={`badge ${aero.type === 'international' ? 'primary' : 'neutral'}`}>
                       {aero.type === 'international' ? 'International' : 'National'}
                     </span>
@@ -550,32 +540,32 @@ export function GuestDashboardModule() {
       <div className="card animate-fade-up" style={{ animationDelay: '0.25s' }}>
         <div className="card-header">
           <h3 className="card-title flex items-center gap-2">
-            <Building2 className="h-5 w-5 text-role-primary" />
+            <Building2 className="h-5 w-5 text-[var(--s-accent)]" />
             Contact ANACIM
           </h3>
         </div>
         <div className="card-content">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-            <div className="flex items-center gap-3 rounded-xl bg-muted/30 border border-border px-4 py-3 hover:bg-muted/50 transition-colors">
-              <Mail className="h-5 w-5 text-role-primary shrink-0" />
+            <div className="flex items-center gap-3 rounded-xl bg-muted/20 border border-border px-4 py-3">
+              <Mail className="h-5 w-5 text-[var(--s-accent)] shrink-0" />
               <div>
-                <p className="text-xs text-muted mb-0.5">Email</p>
+                <p className="text-xs text-muted-foreground mb-0.5">Email</p>
                 <p className="text-sm font-semibold text-foreground">contact@anacim.sn</p>
               </div>
             </div>
-            <div className="flex items-center gap-3 rounded-xl bg-muted/30 border border-border px-4 py-3 hover:bg-muted/50 transition-colors">
-              <Phone className="h-5 w-5 text-role-primary shrink-0" />
+            <div className="flex items-center gap-3 rounded-xl bg-muted/20 border border-border px-4 py-3">
+              <Phone className="h-5 w-5 text-[var(--s-accent)] shrink-0" />
               <div>
-                <p className="text-xs text-muted mb-0.5">Téléphone</p>
+                <p className="text-xs text-muted-foreground mb-0.5">Téléphone</p>
                 <p className="text-sm font-semibold text-foreground">+221 33 869 00 00</p>
               </div>
             </div>
           </div>
 
-          <div className="rounded-xl bg-role-primary-soft border border-role-primary/20 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="rounded-xl bg-muted/20 border border-border p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <p className="font-semibold text-role-primary text-sm">Accès complet au système SGDA</p>
-              <p className="text-xs text-muted mt-0.5">
+              <p className="font-semibold text-foreground text-sm">Accès complet au système SGDA</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
                 Exploitants, inspecteurs et partenaires peuvent demander un accès complet.
               </p>
             </div>
@@ -600,8 +590,8 @@ export function GuestDashboardModule() {
           <div className="card w-full max-w-lg animate-fade-up max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="card-header flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-role-gradient flex items-center justify-center shadow-role-glow">
-                  <UserPlus className="w-5 h-5 text-white" />
+                <div className="w-10 h-10 rounded-xl bg-[var(--s-accent-soft)] text-[var(--s-accent)] flex items-center justify-center shrink-0">
+                  <UserPlus className="w-5 h-5" />
                 </div>
                 <div>
                   <h3 className="card-title">Demander un accès au système</h3>
@@ -649,7 +639,7 @@ export function GuestDashboardModule() {
                       value={accessForm.nom}
                       onChange={(e) => setAccessForm(f => ({ ...f, nom: e.target.value }))}
                       placeholder="Votre nom et prénom"
-                      className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-sm placeholder-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-role-primary/40 focus:border-role-primary/40"
+                      className="form-input w-full"
                     />
                   </div>
 
@@ -661,7 +651,7 @@ export function GuestDashboardModule() {
                       value={accessForm.email}
                       onChange={(e) => setAccessForm(f => ({ ...f, email: e.target.value }))}
                       placeholder="vous@entreprise.sn"
-                      className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-sm placeholder-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-role-primary/40 focus:border-role-primary/40"
+                      className="form-input w-full"
                     />
                   </div>
 
@@ -672,7 +662,7 @@ export function GuestDashboardModule() {
                       value={accessForm.structure}
                       onChange={(e) => setAccessForm(f => ({ ...f, structure: e.target.value }))}
                       placeholder="Exploitant, société, administration…"
-                      className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-sm placeholder-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-role-primary/40 focus:border-role-primary/40"
+                      className="form-input w-full"
                     />
                   </div>
 
@@ -683,7 +673,7 @@ export function GuestDashboardModule() {
                       onChange={(e) => setAccessForm(f => ({ ...f, message: e.target.value }))}
                       placeholder="Précisez vos besoins d'accès (type de compte, aérodromes concernés…)"
                       rows={3}
-                      className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-sm placeholder-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-role-primary/40 focus:border-role-primary/40 resize-none"
+                      className="form-textarea w-full resize-none"
                     />
                   </div>
 

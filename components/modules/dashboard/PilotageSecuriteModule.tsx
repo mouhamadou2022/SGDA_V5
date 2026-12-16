@@ -253,10 +253,14 @@ export default function PilotageSecuriteModule({ user: _user }: { user: any }) {
             <div className="kpi-icon bg-role-primary/10"><Eye className="w-5 h-5 text-role-primary" /></div>
             <div className="flex-1">
               <div className="kpi-label">Échéance critique la plus proche</div>
-              <div className="kpi-value">{data?.echeancePlusProche ? data.echeancePlusProche.code : '—'}</div>
+              <div className="kpi-value">
+                {data?.echeancePlusProche
+                  ? (data.echeancePlusProche.jours !== null ? `${Math.abs(data.echeancePlusProche.jours)} j` : '—')
+                  : '—'}
+              </div>
               <span className="text-xs text-muted-foreground">
                 {data?.echeancePlusProche
-                  ? `${data.echeancePlusProche.reference} — ${data.echeancePlusProche.delaiTexte}`
+                  ? `${data.echeancePlusProche.code} · ${data.echeancePlusProche.delaiTexte}`
                   : 'Aucune échéance critique suivie'}
               </span>
             </div>

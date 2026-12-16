@@ -212,7 +212,7 @@ export default function DgDashboardModule({ user: _user }: { user: any }) {
             <div className="flex-1">
               <div className="kpi-label">Santé globale du réseau</div>
               <div className="kpi-value">{stats?.scoreNational ?? '—'}%</div>
-              <span className="text-xs text-muted-foreground">{synthese.sante}</span>
+              <span className="text-xs text-muted-foreground">{stats?.total ?? 0} aérodrome(s) suivi(s)</span>
               <div className="progress h-1.5 mt-1">
                 <div className="progress-bar" style={{ width: `${stats?.scoreNational || 0}%` }} />
               </div>
@@ -225,7 +225,7 @@ export default function DgDashboardModule({ user: _user }: { user: any }) {
             <div className="flex-1">
               <div className="kpi-label">Sites à surveiller en priorité</div>
               <div className="kpi-value text-danger">{(stats?.aerodromesCritiques ?? 0) + (stats?.aerodromesEleves ?? 0)}</div>
-              <span className="text-xs text-muted-foreground">{synthese.alertes}</span>
+              <span className="text-xs text-muted-foreground">{stats?.aerodromesCritiques ?? 0} critique(s) · {stats?.aerodromesEleves ?? 0} élevé(s)</span>
             </div>
           </div>
         </div>
@@ -235,7 +235,9 @@ export default function DgDashboardModule({ user: _user }: { user: any }) {
             <div className="flex-1">
               <div className="kpi-label">Certificats à renouveler (90 jours)</div>
               <div className="kpi-value text-warning">{stats?.certifsExpirantes ?? 0}</div>
-              <span className="text-xs text-muted-foreground">{synthese.certifications}</span>
+              <span className="text-xs text-muted-foreground">
+                {stats?.certifsExpirantes ? 'échéance sous 90 jours' : 'aucune échéance sous 90 jours'}
+              </span>
             </div>
           </div>
         </div>
@@ -245,7 +247,9 @@ export default function DgDashboardModule({ user: _user }: { user: any }) {
             <div className="flex-1">
               <div className="kpi-label">Actions correctives en retard</div>
               <div className="kpi-value text-danger">{stats?.pacRetard ?? 0}</div>
-              <span className="text-xs text-muted-foreground">{synthese.pac}</span>
+              <span className="text-xs text-muted-foreground">
+                {stats?.pacRetard ? 'PAC hors délai' : 'aucun PAC hors délai'}
+              </span>
             </div>
           </div>
         </div>
@@ -255,7 +259,7 @@ export default function DgDashboardModule({ user: _user }: { user: any }) {
             <div className="flex-1">
               <div className="kpi-label">Missions réalisées (12 mois)</div>
               <div className="kpi-value">{stats?.surveillancesAn ?? 0}</div>
-              <span className="text-xs text-muted-foreground">{synthese.missions}</span>
+              <span className="text-xs text-muted-foreground">{stats?.evenementsRecents ?? 0} événement(s) récent(s)</span>
             </div>
           </div>
         </div>
@@ -263,11 +267,13 @@ export default function DgDashboardModule({ user: _user }: { user: any }) {
           <div className="flex items-center gap-3">
             <div className="kpi-icon bg-role-primary/10"><Activity className="w-5 h-5 text-role-primary" /></div>
             <div className="flex-1">
-              <div className="kpi-label">Sites en règle</div>
+              <div className="kpi-label">Sites certifiés / homologués</div>
               <div className="kpi-value">
                 {stats?.total ? Math.round(((stats.certifies + stats.homologues) / stats.total) * 100) : 0}%
               </div>
-              <span className="text-xs text-muted-foreground">{synthese.conformite}</span>
+              <span className="text-xs text-muted-foreground">
+                {(stats?.certifies ?? 0) + (stats?.homologues ?? 0)} sur {stats?.total ?? 0} certifié(s) ou homologué(s)
+              </span>
             </div>
           </div>
         </div>
@@ -379,12 +385,18 @@ export default function DgDashboardModule({ user: _user }: { user: any }) {
               <div className="p-2 bg-role-primary/5 border border-role-primary/20 rounded-lg flex items-center gap-2">
                 <Brain className="w-4 h-4 text-role-primary flex-shrink-0" />
                 <div className="flex-1">
-                  <p className="text-xs text-muted-foreground">
-                    <strong>Prévision détaillée :</strong> score estimé à <strong>{prediction?.score6m ?? '—'}%</strong> dans 6 mois
-                    {prediction && ` (3 mois : ${prediction.score3m}%)`} — risque de dégradation{' '}
-                    <strong>{prediction ? `${Math.round(prediction.probabilityDegradation * 100)} %` : '—'}</strong>
-                    {prediction && ` (fiabilité ${Math.round(prediction.confidence * 100)} %)`}.
-                  </p>
+                  {prediction ? (
+                    <p className="text-xs text-muted-foreground">
+                      <strong>Prévision détaillée :</strong> score estimé à <strong>{prediction.score6m}%</strong> dans 6 mois
+                      {' '}(3 mois : {prediction.score3m}%) — risque de dégradation{' '}
+                      <strong>{Math.round(prediction.probabilityDegradation * 100)} %</strong>
+                      {' '}(fiabilité {Math.round(prediction.confidence * 100)} %).
+                    </p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      <strong>Prévision détaillée :</strong> indisponible — historique de scores encore trop court.
+                    </p>
+                  )}
                   <p className="text-xs text-foreground mt-1">{synthese.previsions}</p>
                   {!synthese.fallbackIA && (
                     <p className="text-[11px] text-muted-foreground mt-1">Interprétation rédigée par l'IA</p>
