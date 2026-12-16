@@ -76,7 +76,7 @@ export function UserCard({
     return (
       <div className={`card p-3 hover:shadow-lg transition-all duration-300 border-l-4 ${borderColor}`} data-role={userRole}>
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-full bg-role-primary-soft flex items-center justify-center text-xs font-bold text-role-primary">
+          <div className="w-8 h-8 rounded-full bg-brand-soft flex items-center justify-center text-xs font-bold text-brand">
             {initiales}
           </div>
           <div className="flex-1 min-w-0">
@@ -98,7 +98,7 @@ export function UserCard({
     >
       <div className="card-content p-4">
         <div className="flex items-start gap-3 mb-3">
-          <div className="w-12 h-12 rounded-full bg-role-primary-soft flex items-center justify-center text-lg font-bold text-role-primary flex-shrink-0">
+          <div className="w-12 h-12 rounded-full bg-brand-soft flex items-center justify-center text-lg font-bold text-brand flex-shrink-0">
             {initiales}
           </div>
           <div className="flex-1 min-w-0">
@@ -117,12 +117,12 @@ export function UserCard({
         <div className="space-y-1 mb-3 text-xs">
           {utilisateur.aerodrome_code && (
             <div className="flex items-center gap-1 text-muted-foreground">
-              <Plane className="w-3 h-3 text-role-primary" />
+              <Plane className="w-3 h-3 text-brand" />
               <span className="code-oaci-badge">{utilisateur.aerodrome_code}</span>
             </div>
           )}
           <div className="flex items-center gap-1 text-muted-foreground">
-            <Clock className="w-3 h-3 text-role-primary" />
+            <Clock className="w-3 h-3 text-brand" />
             <span>Connexion: {derniereConnexionDate}</span>
           </div>
           {utilisateur.must_change_password && (
@@ -132,7 +132,7 @@ export function UserCard({
 
         <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
           <button 
-            className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" 
+            className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
             onClick={onViewDetails} 
             aria-label="Voir détails"
           >
@@ -140,7 +140,7 @@ export function UserCard({
           </button>
           {canManage && onEdit && (
             <button 
-              className="action-button hover:text-primary hover:bg-primary/10 transition-all duration-200" 
+              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
               onClick={onEdit} 
               aria-label="Modifier"
             >

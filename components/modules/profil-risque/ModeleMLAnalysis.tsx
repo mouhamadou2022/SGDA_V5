@@ -188,7 +188,7 @@ export function ModeleMLAnalysis({ modele, profil, rfModelInfo, predictionRF, ev
           <div className="space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <span className="text-sm text-foreground">
-                Action recommandée : <strong className="text-role-primary">{LABELS_ACTION[ts.recommendedAction] ?? ts.recommendedAction}</strong>
+                Action recommandée : <strong className="text-brand">{LABELS_ACTION[ts.recommendedAction] ?? ts.recommendedAction}</strong>
               </span>
               <span className="badge primary">Confiance {confiance}%</span>
             </div>
@@ -245,7 +245,7 @@ export function ModeleMLAnalysis({ modele, profil, rfModelInfo, predictionRF, ev
                     <div key={k} className="flex items-center gap-2 text-sm text-foreground">
                       <span className="flex-1 capitalize">{k.replace(/_/g, ' ')}</span>
                       <span className="w-24 bg-muted rounded-full h-1.5">
-                        <span className="block h-1.5 rounded-full bg-role-primary" style={{ width: `${Math.min(100, (v as number) * 100)}%` }} />
+                        <span className="block h-1.5 rounded-full bg-brand" style={{ width: `${Math.min(100, (v as number) * 100)}%` }} />
                       </span>
                     </div>
                   ))}
@@ -328,11 +328,11 @@ function BayesAnalyseCard({ profil, ecarts, evenements }: { profil: ProfilRisque
       icon={<Brain className="w-5 h-5" />}
       badge={
         enCours ? (
-          <span className="inline-flex items-center gap-2 text-xs text-primary">
+          <span className="inline-flex items-center gap-2 text-xs text-brand">
             <Loader2 className="w-4 h-4 animate-spin" /> Analyse IA en cours…
           </span>
         ) : (
-          <span className={`inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-1 rounded-full ${texte.fallbackIA ? 'text-foreground/70 bg-muted' : 'text-primary bg-primary/10'}`}>
+          <span className={`inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-1 rounded-full ${texte.fallbackIA ? 'text-foreground/70 bg-muted' : 'text-brand bg-brand/10'}`}>
             {!texte.fallbackIA && <Sparkles className="w-3.5 h-3.5" />}
             {texte.fallbackIA ? 'Analyse déterministe' : 'Langage clair AERORISQ'}
           </span>
@@ -348,7 +348,7 @@ function BayesAnalyseCard({ profil, ecarts, evenements }: { profil: ProfilRisque
         <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-3 rounded-xl border border-border bg-muted/10 p-4">
           <div className="text-center">
             <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-foreground/70">
-              <CircleDot className="w-3.5 h-3.5 text-primary" /> A priori
+              <CircleDot className="w-3.5 h-3.5 text-brand" /> A priori
             </div>
             <p className={`text-2xl font-bold mt-1 ${hausse ? 'text-foreground' : 'text-success'}`}>{prior != null ? `${prior}%` : '—'}</p>
             <p className="text-[11px] text-foreground/60 mt-0.5">Probabilité de départ (historique)</p>
@@ -420,7 +420,7 @@ function BayesAnalyseCard({ profil, ecarts, evenements }: { profil: ProfilRisque
             <ul className="mt-2 space-y-1">
               {texte.actions.map((a, i) => (
                 <li key={i} className="text-sm text-foreground flex items-start gap-2">
-                  <span className="text-role-primary mt-1.5 shrink-0">•</span>
+                  <span className="text-brand mt-1.5 shrink-0">•</span>
                   <span>{a}</span>
                 </li>
               ))}

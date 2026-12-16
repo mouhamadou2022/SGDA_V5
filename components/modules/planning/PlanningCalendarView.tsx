@@ -17,13 +17,13 @@ const localizer = momentLocalizer(moment);
 
 const getBorderClass = (statut: string): string => {
   const m: Record<string, string> = {
-    'planifiee': 'border-l-role-primary',
+    'planifiee': 'border-l-brand',
     'realisee': 'border-l-info',
     'en_cours': 'border-l-warning',
     'annulee': 'border-l-muted',
     'en_retard': 'border-l-danger animate-pulse',
   };
-  return m[statut] || 'border-l-role-primary';
+  return m[statut] || 'border-l-brand';
 };
 
 const getPrioriteBadge = (priorite: string) => {
@@ -61,7 +61,7 @@ function EventCard({ event, onClick }: { event: any; onClick: () => void }) {
   return (
     <div
       onClick={onClick}
-      className={`p-2 rounded-lg cursor-pointer bg-background border border-border border-l-4 ${border} hover:scale-[1.02] hover:shadow-md hover:border-role-primary/30 transition-all duration-200 text-xs`}
+      className={`p-2 rounded-lg cursor-pointer bg-background border border-border border-l-4 ${border} hover:scale-[1.02] hover:shadow-md hover:border-brand/30 transition-all duration-200 text-xs`}
     >
       <div className="flex items-center gap-1.5">
         <span className="code-oaci-badge text-[10px]">{event.aerodrome?.code_oaci}</span>
@@ -87,7 +87,7 @@ const SixMonthsView = (props: any) => {
             key={idx}
             heading={
               <div className="flex items-center justify-between w-full">
-                <span className="text-small font-semibold text-role-primary">{month.format('MMMM')}</span>
+                <span className="text-small font-semibold text-brand">{month.format('MMMM')}</span>
                 {monthEvents.length > 0 && <span className="badge neutral text-[9px] h-4 px-1.5">{monthEvents.length}</span>}
               </div>
             }
@@ -129,7 +129,7 @@ const YearView = (props: any) => {
             key={idx}
             heading={
               <div className="flex items-center justify-between w-full">
-                <span className="text-small font-semibold text-role-primary">{month.format('MMMM YYYY')}</span>
+                <span className="text-small font-semibold text-brand">{month.format('MMMM YYYY')}</span>
                 {monthEvents.length > 0 && <span className="badge neutral text-[9px] h-4 px-1.5">{monthEvents.length}</span>}
               </div>
             }
@@ -170,21 +170,21 @@ function EventDetailModal({ planning, aerodrome, onClose, onView, onEdit, onDele
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
-        <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-role-primary">
-          <div className="modal-header border-b border-border bg-gradient-to-r from-role-primary/10 to-transparent">
-            <div className="modal-title flex items-center gap-2"><CalendarIcon className="w-5 h-5 text-role-primary" />Détail du planning</div>
+        <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-brand">
+          <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
+            <div className="modal-title flex items-center gap-2"><CalendarIcon className="w-5 h-5 text-brand" />Détail du planning</div>
             <button className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
           </div>
           <div className="modal-body p-5 space-y-4">
-            <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-role-primary" /><span className="font-medium">{aerodrome?.code_oaci} - {aerodrome?.nom}</span></div>
-            <div className="flex items-center gap-2"><CalendarIcon className="w-4 h-4 text-role-primary" /><span>{new Date(planning.date_debut).toLocaleDateString('fr-FR')} → {new Date(planning.date_fin).toLocaleDateString('fr-FR')}</span></div>
+            <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-brand" /><span className="font-medium">{aerodrome?.code_oaci} - {aerodrome?.nom}</span></div>
+            <div className="flex items-center gap-2"><CalendarIcon className="w-4 h-4 text-brand" /><span>{new Date(planning.date_debut).toLocaleDateString('fr-FR')} → {new Date(planning.date_fin).toLocaleDateString('fr-FR')}</span></div>
             <div className="flex items-center gap-2 flex-wrap">
-              <Target className="w-4 h-4 text-role-primary" />
+              <Target className="w-4 h-4 text-brand" />
               <span className="capitalize">{planning.type?.replace(/_/g, ' ')}</span>
               <span className={`badge ${prioriteBadge.cls}`}>{prioriteBadge.label}</span>
               <span className={`badge ${statutBadge.cls}`}>{statutBadge.label}</span>
             </div>
-            <div className="flex items-center gap-2"><Users className="w-4 h-4 text-role-primary" /><span>{planning.equipe_ids?.length || 0} inspecteur(s)</span></div>
+            <div className="flex items-center gap-2"><Users className="w-4 h-4 text-brand" /><span>{planning.equipe_ids?.length || 0} inspecteur(s)</span></div>
             {planning.statut === 'en_retard' && <div className="alert alert-danger py-2"><AlertTriangle className="alert-icon w-4 h-4" /><div className="alert-content text-sm">Planning en retard</div></div>}
           </div>
           <div className="modal-footer border-t border-border p-4 flex justify-end gap-2">
@@ -218,7 +218,7 @@ export function PlanningCalendarView({ plannings, aerodromes, onSelectEvent, onE
       'annulee': 'bg-muted',
       'en_retard': 'bg-danger',
     };
-    const bg = bgMap[event.statut] || 'bg-role-primary';
+    const bg = bgMap[event.statut] || 'bg-brand';
     return { className: `${bg} !text-white rounded-lg border-none text-xs font-medium px-2 py-1 shadow-sm`, style: {} };
   }, []);
 
@@ -229,7 +229,7 @@ export function PlanningCalendarView({ plannings, aerodromes, onSelectEvent, onE
       'annulee': 'bg-muted',
       'en_retard': 'bg-danger',
     };
-    const dot = dotMap[event.statut] || 'bg-role-primary';
+    const dot = dotMap[event.statut] || 'bg-brand';
     return (
       <div className="flex items-center gap-1 h-full overflow-hidden text-[10px] px-1">
         <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${dot}`} />
@@ -278,7 +278,7 @@ export function PlanningCalendarView({ plannings, aerodromes, onSelectEvent, onE
     const goToday = () => { setCurrentDate(new Date()); toolbar.onNavigate('TODAY'); };
     const viewNames: Record<string, string> = { month: 'Mois', week: 'Semaine', day: 'Jour', sixMonths: '6 Mois', year: 'Année' };
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-gradient-to-r from-role-primary/5 to-transparent rounded-t-xl border-b border-border">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-gradient-to-r from-brand/5 to-transparent rounded-t-xl border-b border-border">
         <div className="flex items-center gap-2">
           <button onClick={goBack} className="btn btn-secondary btn-sm px-3 py-1">←</button>
           <button onClick={goToday} className="btn btn-secondary btn-sm px-3 py-1">Aujourd'hui</button>

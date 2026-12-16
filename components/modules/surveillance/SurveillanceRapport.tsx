@@ -20,7 +20,7 @@ import { ChatIALateralRapport } from './ChatIALateralRapport';
 
 
 // Classes CSS réutilisées
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 
 // Service IA pour générer le rapport
 async function generateWithIA(prompt: string): Promise<string> {
@@ -656,7 +656,7 @@ export default function SurveillanceRapport({
     } else {
       Object.entries(byDomaine).forEach(([domaine, stats]) => {
         const taux = (stats.sa + stats.ns) > 0 ? Math.round((stats.sa / (stats.sa + stats.ns)) * 100) : 0;
-        const colorBar = taux >= 90 ? 'bg-success' : taux >= 70 ? 'bg-warning' : taux >= 50 ? 'bg-orange-400' : 'bg-danger';
+        const colorBar = taux >= 90 ? 'bg-success' : taux >= 70 ? 'bg-warning' : taux >= 50 ? 'bg-warning/30' : 'bg-danger';
         html += `
           <div class="p-3 rounded-lg border border-border">
             <div class="flex items-center justify-between mb-2">
@@ -686,8 +686,8 @@ export default function SurveillanceRapport({
           </div>
           <div class="grid grid-cols-4 gap-2">
             ${(() => { const c = ecartsList.filter(e => e.niveau_risque === 'critique').length; return c > 0 ? `<div class="text-center p-2 bg-danger/10 rounded"><div class="text-lg font-bold text-danger">${c}</div><div class="text-xs text-muted-foreground">Critique</div></div>` : ''; })()}
-            ${(() => { const c = ecartsList.filter(e => e.niveau_risque === 'eleve').length; return c > 0 ? `<div class="text-center p-2 bg-orange-500/10 rounded"><div class="text-lg font-bold text-orange-500">${c}</div><div class="text-xs text-muted-foreground">Élevé</div></div>` : ''; })()}
-            ${(() => { const c = ecartsList.filter(e => e.niveau_risque === 'moyen').length; return c > 0 ? `<div class="text-center p-2 bg-yellow-500/10 rounded"><div class="text-lg font-bold text-yellow-500">${c}</div><div class="text-xs text-muted-foreground">Moyen</div></div>` : ''; })()}
+            ${(() => { const c = ecartsList.filter(e => e.niveau_risque === 'eleve').length; return c > 0 ? `<div class="text-center p-2 bg-warning/10 rounded"><div class="text-lg font-bold text-warning">${c}</div><div class="text-xs text-muted-foreground">Élevé</div></div>` : ''; })()}
+            ${(() => { const c = ecartsList.filter(e => e.niveau_risque === 'moyen').length; return c > 0 ? `<div class="text-center p-2 bg-warning/10 rounded"><div class="text-lg font-bold text-warning">${c}</div><div class="text-xs text-muted-foreground">Moyen</div></div>` : ''; })()}
             ${(() => { const c = ecartsList.filter(e => e.niveau_risque === 'faible' || e.niveau_risque === 'tres_faible').length; return c > 0 ? `<div class="text-center p-2 bg-gray-100 rounded"><div class="text-lg font-bold text-gray-600">${c}</div><div class="text-xs text-muted-foreground">Faible</div></div>` : ''; })()}
           </div>
           <p class="text-xs text-muted-foreground mt-2">Se référer à l'<strong>Annexe A-2</strong> pour le détail complet.</p>
@@ -1491,7 +1491,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
   .badge { display: inline-block; padding: 1pt 6pt; border-radius: 2pt; font-size: 9pt; font-weight: 600; }
   .badge.danger { background: #fde8e8; color: #c53030; }
   .badge.warning { background: #fef3c7; color: #b45309; }
-  .badge.primary { background: #dbeafe; color: #1d4ed8; }
+  .badge.primary { background: #fdf3e3; color: #8a5a12; }
   .code-oaci-badge { font-family: 'Courier New', monospace; background: #f5f5f5; padding: 1pt 4pt; border-radius: 2pt; font-size: 9pt; }
   .stats-grid { display: flex; gap: 12pt; margin: 12pt 0; }
   .stats-grid > div { flex: 1; text-align: center; padding: 8pt; border: 1px solid #ddd; border-radius: 4pt; }
@@ -2150,7 +2150,7 @@ ${pageGardeHtml}
       {isGenerating && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-background rounded-2xl p-6 text-center">
-            <Loader2 className="w-8 h-8 animate-spin text-role-primary mx-auto mb-4" />
+            <Loader2 className="w-8 h-8 animate-spin text-brand mx-auto mb-4" />
             <p className="text-lg font-medium">Génération du rapport en cours...</p>
             <p className="text-sm text-muted-foreground mt-1">AERORISQ analyse les données et rédige le rapport</p>
           </div>
@@ -2189,7 +2189,7 @@ ${pageGardeHtml}
                         </div>
                         <div className="flex flex-wrap gap-1 mb-2">
                           {v.sections_modifiees?.map((sec: string) => (
-                            <span key={sec} className="text-[10px] px-2 py-0.5 rounded-full bg-role-primary-soft text-role-primary font-medium">{sec}</span>
+                            <span key={sec} className="text-[10px] px-2 py-0.5 rounded-full bg-brand-soft text-brand font-medium">{sec}</span>
                           ))}
                         </div>
                         {v.diff && Object.keys(v.diff).length > 0 && (
@@ -2197,7 +2197,7 @@ ${pageGardeHtml}
                             <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Voir le détail des modifications</summary>
                             <div className="mt-2 space-y-1 max-h-40 overflow-y-auto bg-gray-50 rounded-lg p-2">
                               {Object.entries(v.diff).map(([key, d]: [string, any]) => (
-                                <div key={key} className="border-l-2 border-role-primary pl-2 py-1">
+                                <div key={key} className="border-l-2 border-brand pl-2 py-1">
                                   <p className="font-medium text-foreground">{key}</p>
                                   {d.ancien && <p className="text-danger line-through">{d.ancien.substring(0, 120)}{d.ancien.length > 120 ? '…' : ''}</p>}
                                   {d.nouveau && <p className="text-success">{d.nouveau.substring(0, 120)}{d.nouveau.length > 120 ? '…' : ''}</p>}
@@ -2230,7 +2230,7 @@ ${pageGardeHtml}
               ) : (
                 <div className="space-y-2">
                   {savedReports.map(report => (
-                    <div key={report.id} className="flex items-center justify-between p-3 border border-border rounded-lg hover:bg-role-primary-soft cursor-pointer" onClick={() => handleSelectReport(report)}>
+                    <div key={report.id} className="flex items-center justify-between p-3 border border-border rounded-lg hover:bg-brand-soft cursor-pointer" onClick={() => handleSelectReport(report)}>
                       <div><p className="font-medium">Rapport du {new Date(report.date).toLocaleDateString('fr-FR')}</p><p className="text-xs text-muted-foreground">{report.preview.substring(0, 100)}...</p></div>
                       <File className="w-4 h-4 text-muted-foreground" />
                     </div>
@@ -2246,15 +2246,15 @@ ${pageGardeHtml}
       {showAnalyse && createPortal(
         <div className="modal-overlay" onClick={() => setShowAnalyse(false)}>
           <div className="modal-content max-w-md" onClick={e => e.stopPropagation()}>
-            <div className="border-t-4 border-t-purple-500 rounded-2xl overflow-hidden">
-              <div className="modal-header bg-gradient-to-r from-purple-50 to-transparent">
-                <div className="modal-title flex items-center gap-2"><Brain className="w-4 h-4 text-purple-600" /> Analyse qualité</div>
+            <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
+              <div className="modal-header bg-gradient-to-r from-brand-soft to-transparent">
+                <div className="modal-title flex items-center gap-2"><Brain className="w-4 h-4 text-brand" /> Analyse qualité</div>
                 <button className="modal-close" onClick={() => setShowAnalyse(false)}><X className="w-4 h-4" /></button>
               </div>
               <div className="modal-body p-4">
                 {!analyseResult ? (
                   <div className="text-center py-6">
-                    <Loader2 className="w-8 h-8 animate-spin text-purple-500 mx-auto mb-3" />
+                    <Loader2 className="w-8 h-8 animate-spin text-brand mx-auto mb-3" />
                     <p className="text-sm text-muted-foreground">Analyse en cours...</p>
                   </div>
                 ) : (
@@ -2292,8 +2292,8 @@ ${pageGardeHtml}
       {signatureDialogOpen && createPortal(
         <div className="modal-overlay" onClick={() => setSignatureDialogOpen(false)}>
           <div className="modal-content max-w-2xl" onClick={e => e.stopPropagation()}>
-            <div className="border-t-4 border-t-role-primary rounded-2xl overflow-hidden">
-              <div className="modal-header bg-gradient-to-r from-role-primary/10 to-transparent">
+            <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
+              <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
                 <div className="modal-title">Signature du rapport</div>
                 <button className="modal-close" onClick={() => setSignatureDialogOpen(false)}><X className="w-4 h-4" /></button>
               </div>

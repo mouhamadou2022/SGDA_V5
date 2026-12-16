@@ -75,7 +75,7 @@ export function WelcomeBanner({ user }: WelcomeBannerProps) {
   }
 
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-role-gradient shadow-role-glow animate-fade-in">
+    <div className="relative overflow-hidden rounded-2xl bg-brand animate-fade-in">
       <div className="absolute inset-0 opacity-10">
         <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-white/20 blur-3xl" />
         <div className="absolute bottom-0 left-0 w-48 h-48 rounded-full bg-white/10 blur-2xl" />
@@ -101,13 +101,13 @@ export function WelcomeBanner({ user }: WelcomeBannerProps) {
                 </div>
                 <div className="flex items-center gap-2 mt-1 flex-wrap">
                   {aerodromeNom && (
-                    <div className="flex items-center gap-1 text-blue-100 text-sm">
+                    <div className="flex items-center gap-1 text-brand/80 text-sm">
                       <Plane className="w-3.5 h-3.5" />
                       <span>{aerodromeNom}</span>
                     </div>
                   )}
                   {user.service && (
-                    <div className="flex items-center gap-1 text-blue-100 text-sm">
+                    <div className="flex items-center gap-1 text-brand/80 text-sm">
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>{user.service}</span>
                     </div>
@@ -115,7 +115,7 @@ export function WelcomeBanner({ user }: WelcomeBannerProps) {
                 </div>
               </div>
               <div className="shrink-0 text-right">
-                <div className="flex items-center gap-1 text-blue-100 text-xs">
+                <div className="flex items-center gap-1 text-brand/80 text-xs">
                   <Calendar className="w-3 h-3" />
                   <span>{formatDateFr(now)}</span>
                 </div>
@@ -124,18 +124,18 @@ export function WelcomeBanner({ user }: WelcomeBannerProps) {
 
             <div className="flex flex-wrap items-center gap-3 mt-4">
               <div className="flex items-center gap-2 bg-white/15 rounded-full px-3 py-1.5 text-sm backdrop-blur-sm">
-                <ClipboardList className="h-4 w-4 text-blue-200" />
+                <ClipboardList className="h-4 w-4 text-brand/80" />
                 <span>
                   <span className="font-bold">{tachesEnAttente}</span>
-                  <span className="text-blue-100 ml-1">tâche(s) en attente</span>
+                  <span className="text-brand/80 ml-1">tâche(s) en attente</span>
                 </span>
               </div>
 
               <div className="flex items-center gap-2 bg-white/15 rounded-full px-3 py-1.5 text-sm backdrop-blur-sm relative">
-                <Bell className="h-4 w-4 text-blue-200" />
+                <Bell className="h-4 w-4 text-brand/80" />
                 <span>
                   <span className="font-bold">{alertesNonLues}</span>
-                  <span className="text-blue-100 ml-1">notification(s)</span>
+                  <span className="text-brand/80 ml-1">notification(s)</span>
                 </span>
                 {alertesNonLues > 0 && (
                   <span className="badge danger animate-pulse absolute -top-2 -right-2 h-5 min-w-[1.25rem] px-1 flex items-center justify-center text-[10px]">
@@ -146,7 +146,7 @@ export function WelcomeBanner({ user }: WelcomeBannerProps) {
             </div>
 
             <div className="mt-4 pt-3 border-t border-white/20">
-              <blockquote className="text-blue-100 text-sm italic flex items-start gap-2">
+              <blockquote className="text-brand/80 text-sm italic flex items-start gap-2">
                 <span className="text-xl leading-none opacity-50">"</span>
                 <span>{citation}</span>
                 <span className="text-xl leading-none opacity-50 self-end">"</span>

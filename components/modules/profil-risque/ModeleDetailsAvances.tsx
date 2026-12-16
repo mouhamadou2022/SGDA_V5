@@ -17,7 +17,7 @@ const LABELS_ACTION: Record<string, string> = {
 const BORDERS: Record<string, string> = {
   danger: 'border-l-danger',
   warning: 'border-l-warning',
-  primary: 'border-l-primary',
+  primary: 'border-l-brand',
   success: 'border-l-success',
 }
 
@@ -147,7 +147,7 @@ export function ModeleDetailsAvances({ profil }: { profil: ProfilRisque }) {
     const niveau: Niveau = conf > 60 ? 'success' : 'primary'
     blocs.push(
       <Block key="ts" titre="Thompson Sampling" niveau={niveau}>
-        <Row label="Action recommandée" value={<span className="font-semibold">{LABELS_ACTION[t.recommendedAction] ?? t.recommendedAction}</span>} tone="text-role-primary" />
+        <Row label="Action recommandée" value={<span className="font-semibold">{LABELS_ACTION[t.recommendedAction] ?? t.recommendedAction}</span>} tone="text-brand" />
         <Row label="Confiance" value={`${conf}%`} tone={conf > 60 ? 'text-success' : ''} />
       </Block>
     )
@@ -217,7 +217,7 @@ export function ModeleDetailsAvances({ profil }: { profil: ProfilRisque }) {
   return (
     <details className="text-sm pt-2 border-t border-border">
       <summary className="cursor-pointer font-medium text-foreground text-xs flex items-center gap-1.5">
-        <Brain className="w-3 h-3 text-role-primary" />
+        <Brain className="w-3 h-3 text-brand" />
         Détails avancés des modèles
       </summary>
       <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">{blocs}</div>

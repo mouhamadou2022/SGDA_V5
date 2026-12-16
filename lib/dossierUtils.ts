@@ -183,9 +183,9 @@ export const dossierUtils = {
    */
   getCouleurStatut(statut: string): string {
     const couleurs: Record<string, string> = {
-      'en_cours': 'bg-blue-100 text-blue-800',
-      'en_attente': 'bg-orange-100 text-orange-800',
-      'termine': 'bg-green-100 text-green-800',
+      'en_cours': 'bg-brand-soft text-brand',
+      'en_attente': 'bg-warning-soft text-warning',
+      'termine': 'bg-success-soft text-success',
       'archive': 'bg-gray-100 text-gray-800'
     }
     return couleurs[statut] || 'bg-gray-100 text-gray-800'

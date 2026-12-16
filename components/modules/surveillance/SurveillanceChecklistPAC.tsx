@@ -20,7 +20,7 @@ import { isEcartProcessusActif } from '@/lib/processus/isEcartProcessusActif';
 import { inspecteurMonitoring } from '@/lib/ia/engines/inspecteurMonitoring';
 import { veillerItemPACAction } from '@/lib/ia/watchdogEvaluation';
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 
 // Types unifiés
 export type ResultatItem = 'SA' | 'NS' | 'NV';
@@ -106,9 +106,9 @@ export const RESULTAT_LABELS = {
 function ConfidenceIndicator({ confiance }: { confiance: number }) {
   let color = 'bg-gray-200';
   if (confiance >= 85) color = 'bg-success';
-  else if (confiance >= 70) color = 'bg-primary';
+  else if (confiance >= 70) color = 'bg-brand';
   else if (confiance >= 50) color = 'bg-warning';
-  else if (confiance >= 30) color = 'bg-orange-400';
+  else if (confiance >= 30) color = 'bg-warning/30';
   else color = 'bg-danger';
   
   return (
@@ -143,7 +143,7 @@ function SuggestionInfoButton({ justification, confiance, type }: { justificatio
       <button
         type="button"
         onClick={() => setShowPopup(!showPopup)}
-        className="btn btn-sm px-3 py-1 btn-ghost p-0 h-5 w-5 text-blue-600"
+        className="btn btn-sm px-3 py-1 btn-ghost p-0 h-5 w-5 text-brand"
         title={title}
       >
         <Info className="w-3 h-3" />
@@ -151,7 +151,7 @@ function SuggestionInfoButton({ justification, confiance, type }: { justificatio
       {showPopup && (
         <div className="absolute bottom-full left-0 mb-2 z-50 w-72 bg-background border border-border rounded-lg shadow-lg p-3">
           <div className="flex items-center gap-2 mb-2">
-            <Brain className="w-4 h-4 text-role-primary" />
+            <Brain className="w-4 h-4 text-brand" />
             <span className="text-xs font-semibold">{title}</span>
           </div>
           <p className="text-xs text-muted-foreground mb-2">{justification}</p>
@@ -180,7 +180,7 @@ function EfficaciteSlider({
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <span className="text-xs text-muted-foreground">Efficacité estimée</span>
-        <span className="text-sm font-semibold text-role-primary">{valeur}%</span>
+        <span className="text-sm font-semibold text-brand">{valeur}%</span>
       </div>
       <input
         type="range"
@@ -189,7 +189,7 @@ function EfficaciteSlider({
         step="5"
         value={valeur}
         onChange={(e) => onChange(parseInt(e.target.value))}
-        className="w-full accent-role-primary"
+        className="w-full accent-brand"
       />
       <div className="flex justify-between text-[10px] text-muted-foreground">
         <span>Inefficace</span>
@@ -198,8 +198,8 @@ function EfficaciteSlider({
         <span>Très efficace</span>
       </div>
       {impactC3 !== undefined && (
-        <div className="flex items-center gap-2 mt-2 p-2 bg-role-primary-soft rounded-lg">
-          <TrendingUp className="w-3 h-3 text-role-primary" />
+        <div className="flex items-center gap-2 mt-2 p-2 bg-brand-soft rounded-lg">
+          <TrendingUp className="w-3 h-3 text-brand" />
           <span className="text-xs">
             Impact potentiel sur C3: <strong>+{impactReel} points</strong>
           </span>
@@ -227,11 +227,11 @@ function PreuveModal({ isOpen, onClose, itemRef, preuves, onAdd, onRemove }: {
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
-        <div className="border-t-4 border-t-role-primary rounded-2xl overflow-hidden">
+        <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
           <div className="modal-header">
             <div className="modal-title flex items-center gap-2">
-              <FileText className="w-4 h-4 text-role-primary" />
-              Preuves — <span className="font-mono font-bold text-role-primary">{itemRef}</span>
+              <FileText className="w-4 h-4 text-brand" />
+              Preuves — <span className="font-mono font-bold text-brand">{itemRef}</span>
             </div>
             <button className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
           </div>
@@ -242,19 +242,19 @@ function PreuveModal({ isOpen, onClose, itemRef, preuves, onAdd, onRemove }: {
                 <div className="space-y-1.5 max-h-48 overflow-y-auto">
                   {preuves.map(p => (
                     <div key={p.id} className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg border border-border">
-                      <div className="w-7 h-7 rounded bg-role-gradient flex items-center justify-center flex-shrink-0">
+                      <div className="w-7 h-7 rounded bg-brand flex items-center justify-center flex-shrink-0">
                         <FileText className="w-3.5 h-3.5 text-white" />
                       </div>
                       <p className="flex-1 text-[12px] font-medium truncate">{p.nom}</p>
                       <button onClick={() => window.open(p.url, '_blank')} className="btn btn-sm px-1.5 py-1 btn-ghost"><Eye className="w-3 h-3" /></button>
-                      <button onClick={() => onRemove(p.id)} className="btn btn-sm px-1.5 py-1 btn-ghost text-red-600"><Trash2 className="w-3 h-3" /></button>
+                      <button onClick={() => onRemove(p.id)} className="btn btn-sm px-1.5 py-1 btn-ghost text-danger"><Trash2 className="w-3 h-3" /></button>
                     </div>
                   ))}
                 </div>
               </div>
             )}
             <div className="border border-border rounded-lg p-3 bg-gray-50 space-y-2">
-              <p className="text-[12px] font-semibold flex items-center gap-1"><Upload className="w-3.5 h-3.5 text-role-primary" /> Ajouter une preuve</p>
+              <p className="text-[12px] font-semibold flex items-center gap-1"><Upload className="w-3.5 h-3.5 text-brand" /> Ajouter une preuve</p>
               <input type="text" value={nom} onChange={e => setNom(e.target.value)} placeholder="Nom de la preuve…" className="form-input w-full text-xs" />
               <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e => { const f = e.target.files?.[0] || null; setFile(f); if (f && !nom) setNom(f.name); }} className="form-input w-full text-xs" />
               <button type="button" onClick={handleAdd} disabled={!file}
@@ -403,14 +403,14 @@ function ItemCard({
   const ResultatIcon = resultatConfig.icon;
   
   return (
-    <div id={`pac-item-${item.id}`} className={`card border-border mb-3 overflow-hidden ${isAlerte ? 'border-l-4 border-l-danger' : 'border-l-4 border-l-role-primary'}`}>
+    <div id={`pac-item-${item.id}`} className={`card border-border mb-3 overflow-hidden ${isAlerte ? 'border-l-4 border-l-danger' : 'border-l-4 border-l-brand'}`}>
       {/* En-tête */}
       <div
-        className="flex items-center justify-between px-3 py-2 bg-gradient-to-r from-role-primary/5 to-transparent cursor-pointer hover:bg-role-primary-soft transition-colors"
+        className="flex items-center justify-between px-3 py-2 bg-gradient-to-r from-brand/5 to-transparent cursor-pointer hover:bg-brand-soft transition-colors"
         onClick={() => setIsExpanded(!isExpanded)}
       >
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center justify-center w-7 h-6 rounded-md text-[11px] font-bold bg-blue-900 text-white">{getDomaineCode(item.domaine || 'SGS')}</span>
+          <span className="inline-flex items-center justify-center w-7 h-6 rounded-md text-[11px] font-bold bg-brand text-brand-foreground">{getDomaineCode(item.domaine || 'SGS')}</span>
           <span className="text-[12px] font-medium text-foreground">{getDomaineLabel(getDomaineCode(item.domaine || 'SGS'))}</span>
           <span className="code-oaci-badge text-[12px]">{item.reference}</span>
           <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${currentResultat === 'SA' ? 'badge success' : currentResultat === 'NS' ? 'badge danger' : 'badge warning'}`}>
@@ -420,7 +420,7 @@ function ItemCard({
         <div className="flex items-center gap-2">
           <span className="text-[12px] text-muted-foreground">{isPAC ? `Action ${index + 1}` : isPreuve ? `Preuve ${index + 1}` : `Mesure ${index + 1}`}</span>
           {estBrouillon && (
-            <span className="text-[10px] font-semibold text-amber-600" title={`Brouillon de ${nomActeur(item.modified_by, [...utilisateursItem, ...fichesItem])} — à reprendre par un titulaire ou principal`}>
+            <span className="text-[10px] font-semibold text-warning" title={`Brouillon de ${nomActeur(item.modified_by, [...utilisateursItem, ...fichesItem])} — à reprendre par un titulaire ou principal`}>
               Brouillon
             </span>
           )}
@@ -435,8 +435,8 @@ function ItemCard({
 
       {/* Rappel écart source : libellé + risque + OACI (actions et preuves) */}
       {(isPAC || isPreuve) && item.ecart_libelle && (
-        <div className={`px-3 py-1.5 ${item.ecart_niveau_risque === 'critique' ? 'bg-gradient-to-r from-red-50 to-red-100 border-red-200' : item.ecart_niveau_risque === 'eleve' ? 'bg-gradient-to-r from-amber-50 to-amber-100 border-amber-200' : item.ecart_niveau_risque === 'moyen' ? 'bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200' : 'bg-gradient-to-r from-emerald-50 to-emerald-100 border-emerald-200'} border-b flex items-center gap-3 flex-wrap`}>
-          <span className={`text-[12px] font-medium ${item.ecart_niveau_risque === 'critique' ? 'text-red-900' : item.ecart_niveau_risque === 'eleve' ? 'text-amber-900' : item.ecart_niveau_risque === 'moyen' ? 'text-blue-900' : 'text-emerald-900'}`}>Écart : {item.ecart_libelle}</span>
+        <div className={`px-3 py-1.5 ${item.ecart_niveau_risque === 'critique' ? 'bg-gradient-to-r from-danger-soft to-danger-soft border-danger/20' : item.ecart_niveau_risque === 'eleve' ? 'bg-gradient-to-r from-warning-soft to-warning-soft border-warning/20' : item.ecart_niveau_risque === 'moyen' ? 'bg-gradient-to-r from-brand-soft to-brand-soft border-brand/20' : 'bg-gradient-to-r from-success-soft to-success-soft border-success/20'} border-b flex items-center gap-3 flex-wrap`}>
+          <span className={`text-[12px] font-medium ${item.ecart_niveau_risque === 'critique' ? 'text-danger' : item.ecart_niveau_risque === 'eleve' ? 'text-warning' : item.ecart_niveau_risque === 'moyen' ? 'text-brand' : 'text-success'}`}>Écart : {item.ecart_libelle}</span>
           {item.ecart_niveau_risque && (
             <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${classeBadgeRisqueAnimee(item.ecart_niveau_risque)}`}>
               {item.ecart_niveau_risque}
@@ -465,10 +465,10 @@ function ItemCard({
         })
         if (alertes.length === 0) return null
         return (
-          <div className="px-3 py-1.5 space-y-1 bg-amber-50/50 border-b border-border">
+          <div className="px-3 py-1.5 space-y-1 bg-warning-soft/50 border-b border-border">
             {alertes.map((a, i) => (
               <div key={i} className="flex items-start gap-1.5">
-                <AlertTriangle className={`w-3 h-3 mt-0.5 flex-shrink-0 ${a.niveau === 'danger' ? 'text-danger' : 'text-amber-600'}`} />
+                <AlertTriangle className={`w-3 h-3 mt-0.5 flex-shrink-0 ${a.niveau === 'danger' ? 'text-danger' : 'text-warning'}`} />
                 <span className="text-[11px] text-foreground"><strong>{a.titre}.</strong> {a.detail}</span>
               </div>
             ))}
@@ -479,19 +479,19 @@ function ItemCard({
       {isExpanded && (
         <div className="bg-gray-50/70">
           {/* Table 4 colonnes : Action corrective | Preuve | État | Observation */}
-          <div className="border border-blue-100 rounded-lg mx-3 my-2 overflow-hidden">
+          <div className="border border-brand/20 rounded-lg mx-3 my-2 overflow-hidden">
             <table className="w-full" style={{ tableLayout: 'fixed' }}>
               <thead>
-                <tr className="bg-blue-50 border-b border-blue-200">
-                  <th className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-blue-100 w-[35%]">Action corrective</th>
-                  <th className="p-1.5 text-center text-[11px] font-bold text-foreground border-r border-blue-100 w-32 min-w-[7rem] max-w-[9rem]">Preuve</th>
-                  <th className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-blue-100 w-[20%]">État</th>
+                <tr className="bg-brand-soft border-b border-brand/20">
+                  <th className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[35%]">Action corrective</th>
+                  <th className="p-1.5 text-center text-[11px] font-bold text-foreground border-r border-brand/20 w-32 min-w-[7rem] max-w-[9rem]">Preuve</th>
+                  <th className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[20%]">État</th>
                   <th className="p-1.5 text-left text-[11px] font-bold text-foreground w-[25%]">Observation</th>
                 </tr>
               </thead>
               <tbody>
-                <tr className="border-b border-blue-100">
-                  <td className="p-1.5 border-r border-blue-100 align-top">
+                <tr className="border-b border-brand/20">
+                  <td className="p-1.5 border-r border-brand/20 align-top">
                     <div className="flex flex-col gap-1">
                       <span className="text-[12px] text-foreground font-medium">{item.description}</span>
                       <div className="flex flex-col gap-0.5 text-[11px] text-muted-foreground">
@@ -507,15 +507,15 @@ function ItemCard({
                       )}
                     </div>
                   </td>
-                  <td className="p-1.5 text-center border-r border-blue-100 w-32 min-w-[7rem] max-w-[9rem] align-middle">
+                  <td className="p-1.5 text-center border-r border-brand/20 w-32 min-w-[7rem] max-w-[9rem] align-middle">
                     <button type="button" onClick={() => setPreuveOpen(true)}
-                      className="inline-flex flex-col items-center gap-0.5 px-2 py-1 rounded text-muted-foreground hover:text-primary hover:bg-primary/5 w-full justify-center">
+                      className="inline-flex flex-col items-center gap-0.5 px-2 py-1 rounded text-muted-foreground hover:text-brand hover:bg-brand/5 w-full justify-center">
                       <FileText className="w-3.5 h-3.5" />
                       {item.preuves && item.preuves.length > 0 ? (
                         <div className="flex flex-col items-center gap-0.5 w-full">
-                          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary/10 text-[11px] font-bold text-primary">{item.preuves.length}</span>
+                          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-brand/10 text-[11px] font-bold text-brand">{item.preuves.length}</span>
                           {item.preuves.slice(0, 2).map(p => (
-                            <span key={p.id} className="text-[9px] text-primary truncate max-w-[90px] text-center">{p.nom}</span>
+                            <span key={p.id} className="text-[9px] text-brand truncate max-w-[90px] text-center">{p.nom}</span>
                           ))}
                           {item.preuves.length > 2 && <span className="text-[9px] text-muted-foreground">+{item.preuves.length - 2}</span>}
                         </div>
@@ -524,19 +524,19 @@ function ItemCard({
                       )}
                     </button>
                   </td>
-                  <td className="p-1.5 border-r border-blue-100 align-top">
+                  <td className="p-1.5 border-r border-brand/20 align-top">
                     <div className="flex flex-col gap-1">
                       {!readOnly ? (
                         <div className="flex gap-1">
                           <button type="button" onClick={() => handleResultatChange('SA')}
-                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all ${selectedResultat === 'SA' ? 'bg-success text-white border-success' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Réalisée</button>
+                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all ${selectedResultat === 'SA' ? 'bg-success text-success-foreground border-success' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Réalisée</button>
                           <button type="button" onClick={() => handleResultatChange('NS')}
-                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all ${selectedResultat === 'NS' ? 'bg-danger text-white border-danger' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Non réalisée</button>
+                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all ${selectedResultat === 'NS' ? 'bg-danger text-danger-foreground border-danger' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Non réalisée</button>
                           <button type="button" onClick={() => handleResultatChange('NV')}
-                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all ${selectedResultat === 'NV' ? 'bg-warning text-white border-warning' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>En cours</button>
+                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all ${selectedResultat === 'NV' ? 'bg-warning text-warning-foreground border-warning' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>En cours</button>
                         </div>
                       ) : (
-                        <span className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border ${selectedResultat === 'SA' ? 'bg-success text-white border-success' : selectedResultat === 'NS' ? 'bg-danger text-white border-danger' : 'bg-warning text-white border-warning'}`}>
+                        <span className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border ${selectedResultat === 'SA' ? 'bg-success text-success-foreground border-success' : selectedResultat === 'NS' ? 'bg-danger text-success-foreground border-danger' : 'bg-warning text-success-foreground border-warning'}`}>
                           {selectedResultat === 'SA' ? 'Réalisée' : selectedResultat === 'NS' ? 'Non réalisée' : 'En cours'}
                         </span>
                       )}
@@ -565,10 +565,10 @@ function ItemCard({
 
           {/* Prédiction système (compact) */}
           {!readOnly && !item.resultat && isPAC && item.prediction && (
-            <div className="mx-3 mb-2 p-2 bg-primary/5 rounded-lg border border-primary/20">
+            <div className="mx-3 mb-2 p-2 bg-brand/5 rounded-lg border border-brand/20">
               <div className="flex items-center gap-2 text-[11px]">
-                <Brain className="w-3 h-3 text-primary" />
-                <span className="font-medium text-primary">
+                <Brain className="w-3 h-3 text-brand" />
+                <span className="font-medium text-brand">
                   Prédiction : {item.prediction === 'SA' ? 'Satisfaisant (SA)' : 'Non satisfaisant (NS)'}
                 </span>
                 <ConfidenceIndicator confiance={item.confiance || 0} />
@@ -583,9 +583,9 @@ function ItemCard({
 
           {/* Mesure d'atténuation - efficacité (compact) */}
           {!readOnly && !item.resultat && isMesure && (
-            <div className="mx-3 mb-2 p-2 bg-primary/5 rounded-lg border border-primary/20">
+            <div className="mx-3 mb-2 p-2 bg-brand/5 rounded-lg border border-brand/20">
               <div className="flex items-center gap-2 text-[11px]">
-                <TrendingUp className="w-3 h-3 text-primary" />
+                <TrendingUp className="w-3 h-3 text-brand" />
                 <span>Efficacité estimée : <strong>{item.efficacite_suggeree || 70}%</strong></span>
                 <SuggestionInfoButton
                   justification={item.justification || 'Calculé sur l\'impact potentiel'}
@@ -616,7 +616,7 @@ function ItemCard({
           {isPAC && (
             <div className="mx-3 mb-2">
               <p className="text-[12px] font-semibold text-muted-foreground mb-1">Évaluation des critères</p>
-              <div className="border border-blue-100 rounded-lg overflow-hidden">
+              <div className="border border-brand/20 rounded-lg overflow-hidden">
                 <div className="grid grid-cols-6">
                   {([
                     { key: 'realisation' as const, label: 'Réalisation', question: 'L\'action a-t-elle été physiquement mise en œuvre ?' },
@@ -628,18 +628,18 @@ function ItemCard({
                   ] as const).map(({ key, label, question }) => {
                     const value = criteriaState[key];
                     return (
-                      <div key={key} className="p-1.5 border-r border-blue-100 last:border-r-0 border-b border-blue-100">
+                      <div key={key} className="p-1.5 border-r border-brand/20 last:border-r-0 border-b border-brand/20">
                         <div className="flex flex-col items-center gap-0.5">
                           <span className="text-[10px] font-bold text-foreground text-center truncate w-full" title={question}>{label}</span>
                           {!readOnly ? (
                             <div className="flex gap-0.5">
                               <button type="button" onClick={() => handleCriteriaToggle(key, true)}
-                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition-all ${value === true ? 'bg-success text-white border-success' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Oui</button>
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition-all ${value === true ? 'bg-success text-success-foreground border-success' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Oui</button>
                               <button type="button" onClick={() => handleCriteriaToggle(key, false)}
-                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition-all ${value === false ? 'bg-danger text-white border-danger' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Non</button>
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition-all ${value === false ? 'bg-danger text-danger-foreground border-danger' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Non</button>
                             </div>
                           ) : (
-                            <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${value === true ? 'bg-success text-white border-success' : value === false ? 'bg-danger text-white border-danger' : 'bg-gray-100 text-gray-500 border-gray-200'}`}>
+                            <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${value === true ? 'bg-success text-success-foreground border-success' : value === false ? 'bg-danger text-success-foreground border-danger' : 'bg-gray-100 text-gray-500 border-gray-200'}`}>
                               {value === true ? 'Oui' : value === false ? 'Non' : '—'}
                             </span>
                           )}
@@ -650,7 +650,7 @@ function ItemCard({
                 </div>
               </div>
               {/* Score + décision */}
-              <div className="flex items-center gap-3 mt-1.5 p-2 bg-white rounded-lg border border-blue-100">
+              <div className="flex items-center gap-3 mt-1.5 p-2 bg-white rounded-lg border border-brand/20">
                 <div className="flex items-center gap-2">
                   <span className="text-[11px] font-semibold text-muted-foreground">Score :</span>
                   <span className={`text-[13px] font-bold ${criteriaScore.decision === 'validee' ? 'text-success' : criteriaScore.decision === 'partielle' ? 'text-warning' : criteriaScore.decision === 'non_validee' ? 'text-danger' : 'text-gray-400'}`}>
@@ -664,7 +664,7 @@ function ItemCard({
                 {criteriaScore.decision !== 'non_evaluee' && (
                   <div className="flex items-center gap-2 ml-auto">
                     <span className="text-[11px] font-semibold text-muted-foreground">Conclusion :</span>
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${criteriaScore.score >= 75 ? 'bg-success text-white border-success' : 'bg-danger text-white border-danger'}`}>
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${criteriaScore.score >= 75 ? 'bg-success text-success-foreground border-success' : 'bg-danger text-success-foreground border-danger'}`}>
                       {criteriaScore.score >= 75 ? 'SA' : 'NS'}
                     </span>
                     <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${criteriaScore.score >= 75 ? 'bg-success/20 text-success border-success' : criteriaScore.score >= 25 ? 'bg-warning/20 text-warning border-warning' : 'bg-danger/20 text-danger border-danger'}`}>
@@ -691,7 +691,7 @@ function ItemCard({
                   oaciEditing ? (
                     <input type="text" value={risqueResiduelOACI} onChange={e => handleRisqueResiduelOACIChange(e.target.value)}
                       onBlur={() => setOaciEditing(false)} autoFocus maxLength={2} disabled={readOnly}
-                      className="w-14 text-center text-[11px] font-bold border border-blue-300 rounded bg-white px-1 py-0.5" />
+                      className="w-14 text-center text-[11px] font-bold border border-brand/20 rounded bg-white px-1 py-0.5" />
                   ) : (
                     <button type="button" onClick={() => !readOnly && setOaciEditing(true)}
                       className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border min-w-[2.5rem] ${!/^[1-5][A-E]$/.test(risqueResiduelOACI) ? 'bg-gray-100 text-gray-400 border-gray-200' : getCellColor(risqueResiduelOACI)}`}>
@@ -754,15 +754,15 @@ function SuggestionsBanner({
   const title = type === 'action_pac' ? 'Prédictions intelligentes' : 'Suggestions d\'efficacité';
   
   return (
-    <Card variant="role" className="bg-primary/5 mb-4">
+    <Card variant="role" className="bg-brand/5 mb-4">
       <button
         className="w-full flex items-center justify-between p-4"
         onClick={() => setExpanded(!expanded)}
       >
         <div className="flex items-center gap-2">
-          <Brain className="w-5 h-5 text-primary" />
+          <Brain className="w-5 h-5 text-brand" />
           <span className="font-semibold text-sm">{title} ({remainingSuggestions.length})</span>
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-blue-100 text-blue-700 border border-blue-200">Basées sur historique</span>
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-brand-soft text-brand border border-brand/20">Basées sur historique</span>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -832,10 +832,10 @@ function GeneralObservationsModal({
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content max-w-2xl" onClick={e => e.stopPropagation()}>
-        <div className="border-t-4 border-t-role-primary rounded-2xl overflow-hidden">
-          <div className="modal-header bg-gradient-to-r from-role-primary/10 to-transparent">
+        <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
+          <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
             <div className="modal-title">
-              <FileText className="w-5 h-5 text-role-primary" />
+              <FileText className="w-5 h-5 text-brand" />
               Observations générales
             </div>
             <button className="modal-close" onClick={onClose}>
@@ -942,10 +942,10 @@ function EvaluationActionModal({
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content max-w-2xl" onClick={e => e.stopPropagation()}>
-        <div className="border-t-4 border-t-role-primary rounded-2xl overflow-hidden">
-          <div className="modal-header bg-gradient-to-r from-role-primary/10 to-transparent">
+        <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
+          <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
             <div className="modal-title">
-              <Shield className="w-5 h-5 text-role-primary" />
+              <Shield className="w-5 h-5 text-brand" />
               Évaluation terrain — Action corrective
             </div>
             <button className="modal-close" onClick={onClose}>
@@ -1633,12 +1633,12 @@ export function SurveillanceChecklistPAC({
           </div>
           <div className="flex items-center gap-2">
             {isOffline ? (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700 border border-amber-200">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-warning-soft text-warning border border-warning/20">
                 <WifiOff className="w-3 h-3" />
                 Hors ligne
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[12px] font-medium bg-green-100 text-green-700 border border-green-200">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[12px] font-medium bg-success-soft text-success border border-success/20">
                 <Wifi className="w-3 h-3" />
                 En ligne
               </span>
@@ -1700,7 +1700,7 @@ export function SurveillanceChecklistPAC({
             <div className="p-3 bg-white rounded-lg border border-gray-200">
               <div className="flex items-center gap-2 flex-wrap mb-2">
                 <span className="code-oaci-badge text-[12px]">{checklistData.ecart_concerne.reference}</span>
-                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[12px] font-medium border ${checklistData.ecart_concerne.niveau === 'critique' ? 'bg-red-100 text-red-700 border-red-200' : 'bg-amber-100 text-amber-700 border-amber-200'}`}>
+                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[12px] font-medium border ${checklistData.ecart_concerne.niveau === 'critique' ? 'bg-danger-soft text-danger border-danger/20' : 'bg-warning-soft text-warning border-warning/20'}`}>
                   {checklistData.ecart_concerne.niveau}
                 </span>
               </div>
@@ -1755,12 +1755,12 @@ export function SurveillanceChecklistPAC({
                   <span className="font-mono font-medium flex-shrink-0">{r.ref}</span>
                   <span className="text-muted-foreground truncate flex-1">{r.texte}</span>
                   {r.brouillon && (
-                    <span className="text-[10px] font-semibold text-amber-600 flex-shrink-0">Brouillon</span>
+                    <span className="text-[10px] font-semibold text-warning flex-shrink-0">Brouillon</span>
                   )}
                   {r.aMotiver && (
                     <span className="text-[10px] font-semibold text-warning flex-shrink-0">Motif requis</span>
                   )}
-                  <span className="text-role-primary font-medium flex-shrink-0">{r.famille} →</span>
+                  <span className="text-brand font-medium flex-shrink-0">{r.famille} →</span>
                 </button>
               ))}
               {restants.length > 50 && (
@@ -1803,7 +1803,7 @@ export function SurveillanceChecklistPAC({
                 <div className="mt-1 space-y-0.5">
                   {coherence.alertes.map((a, i) => (
                     <div key={i} className="flex items-start gap-1.5 rounded px-2 py-1 text-left text-xs">
-                      <AlertCircle className="w-3 h-3 mt-0.5 flex-shrink-0 text-amber-600" />
+                      <AlertCircle className="w-3 h-3 mt-0.5 flex-shrink-0 text-warning" />
                       <span><strong>{a.titre}.</strong> {a.detail}</span>
                     </div>
                   ))}
@@ -1925,7 +1925,7 @@ export function SurveillanceChecklistPAC({
             {itemsParDomaine.map((groupe: DomaineItems<ItemVerification>) => (
               <Card key={groupe.domaine} className="overflow-hidden"
                 heading={<div className="flex items-center gap-2">
-                  <span className="inline-flex items-center justify-center w-8 h-7 rounded-md text-[13px] font-bold bg-blue-600 text-white">{getDomaineCode(groupe.domaine)}</span>
+                  <span className="inline-flex items-center justify-center w-8 h-7 rounded-md text-[13px] font-bold bg-brand text-brand-foreground">{getDomaineCode(groupe.domaine)}</span>
                   <span className="text-sm font-medium">{getDomaineLabel(getDomaineCode(groupe.domaine))}</span>
                   <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600 border border-gray-200">{groupe.items.length} item(s)</span>
                 </div>}
@@ -1952,7 +1952,7 @@ export function SurveillanceChecklistPAC({
       })()}
       
       {/* Observations générales */}
-      <Card icon={<FileText className="w-4 h-4 text-role-primary" />} title="Observations générales">
+      <Card icon={<FileText className="w-4 h-4 text-brand" />} title="Observations générales">
         <div className="flex items-start gap-3">
           <div className="flex-1">
             <p className="text-sm text-muted-foreground">
@@ -2004,8 +2004,8 @@ export function SurveillanceChecklistPAC({
       {signatureDialogOpen && typeof window !== 'undefined' && createPortal(
         <div className="modal-overlay" onClick={() => setSignatureDialogOpen(false)}>
           <div className="modal-content max-w-2xl" onClick={e => e.stopPropagation()}>
-            <div className="border-t-4 border-t-role-primary rounded-2xl overflow-hidden">
-              <div className="modal-header bg-gradient-to-r from-role-primary/10 to-transparent">
+            <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
+              <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
                 <div className="modal-title">Signature de la vérification</div>
                 <button className="modal-close" onClick={() => setSignatureDialogOpen(false)}>
                   <X className="w-4 h-4" />

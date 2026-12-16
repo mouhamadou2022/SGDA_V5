@@ -6,9 +6,9 @@ import { useFormProgress } from '@/hooks/useFormProgress'
 import { FormProgressContext } from '@/components/ui/FormShell'
 import { AlertCircle } from 'lucide-react'
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = { backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`, backgroundPosition: 'right 0.75rem center', backgroundRepeat: 'no-repeat' }
-const labelClass = "filter-label text-role-primary text-xs font-semibold uppercase tracking-wide"
+const labelClass = "filter-label text-brand text-xs font-semibold uppercase tracking-wide"
 
 const TYPES = [
   { id: 'cadre_technique', label: 'Cadre Technique' },

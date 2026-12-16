@@ -30,7 +30,7 @@ export function ModuleHeader({ icon, title, description, actions }: ModuleHeader
       <div className="module-title">
         <div className="module-title-icon">{icon}</div>
         <div>
-          <h1 className="heading-1 text-role-primary">{title}</h1>
+          <h1 className="heading-1 text-brand">{title}</h1>
           {description && <p className="text-body">{description}</p>}
         </div>
       </div>
@@ -43,7 +43,7 @@ export function ModuleHeader({ icon, title, description, actions }: ModuleHeader
             className="btn btn-secondary h-7 px-2.5 text-xs gap-1.5"
             title="Assistant AERORISQ (Ctrl+J)"
           >
-            <Brain className="w-3.5 h-3.5 text-role-primary" />
+            <Brain className="w-3.5 h-3.5 text-brand" />
             Assistant AERORISQ
           </button>
         )}

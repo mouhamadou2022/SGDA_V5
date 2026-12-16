@@ -50,7 +50,7 @@ export function CompetenceCard({
       case 'valide': return 'border-l-success'
       case 'expire': return 'border-l-danger'
       case 'bientot_expire': return 'border-l-warning'
-      default: return 'border-l-role-primary'
+      default: return 'border-l-brand'
     }
   }
 
@@ -74,7 +74,7 @@ export function CompetenceCard({
         </div>
         <div className="flex items-center justify-end gap-1 mt-1">
           <button
-            className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200"
+            className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
             onClick={onViewDetails}
             aria-label="Voir détails"
           >
@@ -99,8 +99,8 @@ export function CompetenceCard({
       <div className="p-4">
         <div className="flex items-start justify-between mb-3">
           <div className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-lg bg-role-primary-soft flex items-center justify-center">
-              <Award className="w-5 h-5 text-role-primary" />
+            <div className="w-10 h-10 rounded-lg bg-brand-soft flex items-center justify-center">
+              <Award className="w-5 h-5 text-brand" />
             </div>
             <div>
               <p className="text-xs text-muted-foreground">{competence.sous_domaine || 'Compétence'}</p>
@@ -111,7 +111,7 @@ export function CompetenceCard({
         </div>
 
         <div className="flex items-center gap-1 mb-3">
-          <User className="w-3 h-3 text-role-primary" />
+          <User className="w-3 h-3 text-brand" />
           <p className="text-sm font-semibold">{competence.inspecteur_nom}</p>
         </div>
 
@@ -128,14 +128,14 @@ export function CompetenceCard({
         <div className="grid grid-cols-2 gap-2 mb-3 text-xs">
           {competence.date_obtention && (
             <div className="flex items-center gap-1 text-muted-foreground">
-              <Calendar className="w-3 h-3 text-role-primary" />
+              <Calendar className="w-3 h-3 text-brand" />
               <span>Obtenu: {new Date(competence.date_obtention).toLocaleDateString('fr-FR')}</span>
             </div>
           )}
           {competence.date_expiration && (
             <div className={`flex items-center gap-1 ${joursRestants !== null && joursRestants < 30 ? 'text-danger font-medium' : 'text-muted-foreground'}`}>
               {joursRestants !== null && joursRestants < 30 && <AlertTriangle className="w-3 h-3" />}
-              <Calendar className="w-3 h-3 text-role-primary" />
+              <Calendar className="w-3 h-3 text-brand" />
               <span>Exp: {new Date(competence.date_expiration).toLocaleDateString('fr-FR')}</span>
             </div>
           )}
@@ -143,7 +143,7 @@ export function CompetenceCard({
 
         <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
           <button 
-            className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" 
+            className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
             onClick={onViewDetails} 
             aria-label="Voir détails"
           >
@@ -151,7 +151,7 @@ export function CompetenceCard({
           </button>
           {canRenew && onRenew && competence.statut !== 'valide' && (
             <button 
-              className="action-button hover:text-primary hover:bg-primary/10 transition-all duration-200" 
+              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
               onClick={onRenew} 
               aria-label="Renouveler"
             >

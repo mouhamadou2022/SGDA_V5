@@ -77,23 +77,23 @@ export function OcrExtraction({ onExtract, userRole = 'inspector' }: OcrExtracti
       <div
         className={`border-2 border-dashed rounded-2xl p-8 flex flex-col items-center justify-center gap-4 cursor-pointer transition-all duration-200 ${
           dragging 
-            ? 'border-role-primary bg-role-primary-soft shadow-role-glow' 
-            : 'border-border bg-background hover:border-role-primary-light hover:bg-role-primary-soft/50'
+            ? 'border-brand bg-brand-soft' 
+            : 'border-border bg-background hover:border-brand hover:bg-brand-soft/50'
         }`}
         onDragOver={e => { e.preventDefault(); setDragging(true) }}
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
         onClick={() => inputRef.current?.click()}
       >
-        <div className="p-4 rounded-full bg-role-primary-soft">
-          <FileUp className="w-8 h-8 text-role-primary" />
+        <div className="p-4 rounded-full bg-brand-soft">
+          <FileUp className="w-8 h-8 text-brand" />
         </div>
         <div className="text-center">
           <p className="text-body font-medium">
             {fichier ? (
-              <span className="text-role-primary">{fichier}</span>
+              <span className="text-brand">{fichier}</span>
             ) : (
-              <>Glissez un fichier ici ou <span className="text-role-primary underline">parcourez</span></>
+              <>Glissez un fichier ici ou <span className="text-brand underline">parcourez</span></>
             )}
           </p>
           <p className="text-small text-muted-foreground mt-1">

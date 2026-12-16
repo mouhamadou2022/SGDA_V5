@@ -7,7 +7,7 @@ import { useAppStore } from '@/lib/store'
 import { Card } from '@/components/ui/card'
 import type { Homologation } from '@/lib/store'
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center',
@@ -82,7 +82,7 @@ export function HomoPhase3({ homoId, phaseData, estActive, onUpdate, homologatio
       >
         <div className="space-y-4">
           <div className="form-field">
-            <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+            <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
               <FileText className="h-3 w-3" />
               N° de décision
             </label>
@@ -90,14 +90,14 @@ export function HomoPhase3({ homoId, phaseData, estActive, onUpdate, homologatio
               value={form.numero_decision}
               onChange={e => setValue('numero_decision', e.target.value)}
               readOnly={readOnly}
-              className={`form-input w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass} ${inputClass}`}
+              className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass} ${inputClass}`}
               placeholder="ANACIM-HOMO-2024-XXX"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="form-field">
-              <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+              <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
                 <Calendar className="h-3 w-3" />
                 Date de délivrance
               </label>
@@ -106,11 +106,11 @@ export function HomoPhase3({ homoId, phaseData, estActive, onUpdate, homologatio
                 value={form.date_delivrance}
                 onChange={e => setValue('date_delivrance', e.target.value)}
                 readOnly={readOnly}
-                className={`form-input w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass} ${inputClass}`}
+                className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass} ${inputClass}`}
               />
             </div>
             <div className="form-field">
-              <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+              <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
                 <Clock className="h-3 w-3" />
                 Durée validité (mois)
               </label>
@@ -121,11 +121,11 @@ export function HomoPhase3({ homoId, phaseData, estActive, onUpdate, homologatio
                 value={form.duree_validite}
                 onChange={e => setValue('duree_validite', Number(e.target.value))}
                 readOnly={readOnly}
-                className={`form-input w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass} ${inputClass}`}
+                className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass} ${inputClass}`}
               />
             </div>
             <div className="form-field">
-              <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+              <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
                 <Calendar className="h-3 w-3" />
                 Date d'expiration
               </label>
@@ -134,7 +134,7 @@ export function HomoPhase3({ homoId, phaseData, estActive, onUpdate, homologatio
                 value={form.date_expiration}
                 onChange={e => setValue('date_expiration', e.target.value)}
                 readOnly={readOnly}
-                className={`form-input w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass} ${inputClass}`}
+                className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass} ${inputClass}`}
               />
               <p className="field-description">Calculée automatiquement</p>
             </div>
@@ -142,13 +142,13 @@ export function HomoPhase3({ homoId, phaseData, estActive, onUpdate, homologatio
 
           {/* Nature de la décision */}
           <div className="form-field">
-            <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1 mb-2">
+            <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1 mb-2">
               <FileText className="h-3 w-3" />
               Nature de la décision
             </label>
             <div className="space-y-2">
               {(['accordee', 'conditions', 'refusee'] as const).map(val => (
-                <label key={val} className="flex items-center gap-2 text-small cursor-pointer p-2 rounded-lg hover:bg-role-primary-soft">
+                <label key={val} className="flex items-center gap-2 text-small cursor-pointer p-2 rounded-lg hover:bg-brand-soft">
                   <input
                     type="radio"
                     name="nature_decision"
@@ -158,7 +158,7 @@ export function HomoPhase3({ homoId, phaseData, estActive, onUpdate, homologatio
                     disabled={readOnly}
                     className="form-radio"
                   />
-                  <span className={form.nature_decision === val ? 'font-semibold text-role-primary' : 'text-foreground'}>
+                  <span className={form.nature_decision === val ? 'font-semibold text-brand' : 'text-foreground'}>
                     {val === 'accordee' && "Homologation accordée"}
                     {val === 'conditions' && "Accordée sous conditions"}
                     {val === 'refusee' && "Refusée"}
@@ -169,7 +169,7 @@ export function HomoPhase3({ homoId, phaseData, estActive, onUpdate, homologatio
           </div>
 
           <div className="form-field">
-            <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+            <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
               <AlertCircle className="h-3 w-3" />
               Conditions d'exploitation
             </label>
@@ -177,14 +177,14 @@ export function HomoPhase3({ homoId, phaseData, estActive, onUpdate, homologatio
               value={form.conditions_exploitation}
               onChange={e => setValue('conditions_exploitation', e.target.value)}
               readOnly={readOnly}
-              className={`form-textarea w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass} ${inputClass}`}
+              className={`form-textarea w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass} ${inputClass}`}
               rows={3}
               placeholder="Conditions particulières d'exploitation liées à l'homologation…"
             />
           </div>
 
           <div className="form-field">
-            <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+            <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
               <Users className="h-3 w-3" />
               Signataire
             </label>
@@ -202,7 +202,7 @@ export function HomoPhase3({ homoId, phaseData, estActive, onUpdate, homologatio
               <select 
                 value={form.signataire_id} 
                 onChange={e => setValue('signataire_id', e.target.value)}
-                className={`form-select w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl appearance-none ${focusClass}`}
+                className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl appearance-none ${focusClass}`}
                 style={selectStyle}
               >
                 <option value="">Sélectionner le signataire</option>
@@ -217,19 +217,19 @@ export function HomoPhase3({ homoId, phaseData, estActive, onUpdate, homologatio
 
           {/* Document décision */}
           <div className="form-field">
-            <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+            <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
               <FileText className="h-3 w-3" />
               Décision (PDF)
             </label>
             {readOnly && form.decision_url ? (
-              <a href={form.decision_url} target="_blank" rel="noreferrer" className="text-small text-role-primary hover:underline">
+              <a href={form.decision_url} target="_blank" rel="noreferrer" className="text-small text-brand hover:underline">
                 Télécharger la décision
               </a>
             ) : !readOnly ? (
               <input
                 type="file"
                 accept=".pdf,.doc,.docx"
-                className="block w-full text-small text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-role-primary-soft file:text-role-primary hover:file:bg-role-primary-light"
+                className="block w-full text-small text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-brand-soft file:text-brand hover:file:bg-brand"
               />
             ) : (
               <p className="text-small text-muted-foreground italic">Aucune décision jointe</p>
@@ -237,7 +237,7 @@ export function HomoPhase3({ homoId, phaseData, estActive, onUpdate, homologatio
           </div>
 
           {/* Toggle notification */}
-          <div className="flex items-center justify-between rounded-xl border border-border p-4 bg-gradient-to-r from-background to-role-primary/5">
+          <div className="flex items-center justify-between rounded-xl border border-border p-4 bg-gradient-to-r from-background to-brand/5">
             <div>
               <p className="text-small font-medium text-foreground">Notification envoyée</p>
               <p className="text-xs text-muted-foreground">L'exploitant et les parties prenantes ont été notifiés</p>
@@ -260,8 +260,8 @@ export function HomoPhase3({ homoId, phaseData, estActive, onUpdate, homologatio
 
           {/* Résumé dossier */}
           {homologation && (
-            <div className="rounded-xl border border-primary bg-primary-soft p-4 space-y-3">
-              <p className="text-xs font-bold text-role-primary flex items-center gap-2">
+            <div className="rounded-xl border border-brand bg-brand-soft p-4 space-y-3">
+              <p className="text-xs font-bold text-brand flex items-center gap-2">
                 <FileText className="h-4 w-4" />
                 Résumé du dossier d'homologation
               </p>

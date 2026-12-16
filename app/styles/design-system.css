@@ -34,19 +34,26 @@
 
   /* Accent de marque */
   --s-accent: #b8791a;
+  --s-accent-rgb: 184, 121, 26;
   --s-accent-strong: #965f10;
   --s-accent-soft: rgba(184, 121, 26, 0.10);
   --s-accent-ink: #ffffff;
+  --s-accent-gradient: linear-gradient(135deg, #b8791a, #965f10);
+  --s-accent-glow: 0 0 30px rgba(184, 121, 26, 0.22);
 
-  /* États — usage strictement sémantique */
+  /* États — usage strictement sémantique (encre de contraste sur aplat) */
   --s-ok: #0e8a5f;
   --s-ok-soft: rgba(14, 138, 95, 0.10);
+  --s-ok-ink: #ffffff;
   --s-warn: #b06d10;
   --s-warn-soft: rgba(176, 109, 16, 0.10);
+  --s-warn-ink: #ffffff;
   --s-danger: #c53a3a;
   --s-danger-soft: rgba(197, 58, 58, 0.10);
+  --s-danger-ink: #ffffff;
   --s-info: #1f6fd0;
   --s-info-soft: rgba(31, 111, 208, 0.10);
+  --s-info-ink: #ffffff;
 
   /* Formes */
   --s-r-xs: 6px;
@@ -92,18 +99,25 @@ html.dark {
   --s-ink-3: #6d7b91;
 
   --s-accent: #f2a33c;
+  --s-accent-rgb: 242, 163, 60;
   --s-accent-strong: #ffb95c;
   --s-accent-soft: rgba(242, 163, 60, 0.12);
   --s-accent-ink: #1a1206;
+  --s-accent-gradient: linear-gradient(135deg, #f2a33c, #ffb95c);
+  --s-accent-glow: 0 0 30px rgba(242, 163, 60, 0.26);
 
   --s-ok: #3ed69b;
   --s-ok-soft: rgba(62, 214, 155, 0.12);
+  --s-ok-ink: #04150e;
   --s-warn: #f5b54a;
   --s-warn-soft: rgba(245, 181, 74, 0.12);
+  --s-warn-ink: #1a1206;
   --s-danger: #ff6b6b;
   --s-danger-soft: rgba(255, 107, 107, 0.12);
+  --s-danger-ink: #1f0707;
   --s-info: #58b7ff;
   --s-info-soft: rgba(88, 183, 255, 0.12);
+  --s-info-ink: #06131f;
 
   --s-shadow-1: 0 1px 0 rgba(255, 255, 255, 0.02);
   --s-shadow-2: 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 32px rgba(0, 0, 0, 0.28);
@@ -964,7 +978,11 @@ html.dark .badge.success,
 html.dark .badge.warning,
 .badge.warning { background: var(--s-warn-soft); color: var(--s-warn); }
 html.dark .badge.primary,
-.badge.primary { background: var(--s-info-soft); color: var(--s-info); }
+.badge.primary { background: var(--s-accent-soft); color: var(--s-accent); }
+html.dark .badge.teal,
+.badge.teal,
+html.dark .badge.purple,
+.badge.purple { background: var(--s-accent-soft); color: var(--s-accent); box-shadow: none; }
 
 .badge.pulse { animation: none; }
 
@@ -1709,9 +1727,12 @@ html.dark .bg-emerald-50 { background-color: var(--s-ok-soft); }
   --s-ink-2: #a6b4c8;
   --s-ink-3: #6d7b91;
   --s-accent: #f2a33c;
+  --s-accent-rgb: 242, 163, 60;
   --s-accent-strong: #ffb95c;
   --s-accent-soft: rgba(242, 163, 60, 0.12);
   --s-accent-ink: #1a1206;
+  --s-accent-gradient: linear-gradient(135deg, #f2a33c, #ffb95c);
+  --s-accent-glow: 0 0 30px rgba(242, 163, 60, 0.26);
   color-scheme: dark;
   color: var(--s-ink);
   background-color: var(--s-bg);

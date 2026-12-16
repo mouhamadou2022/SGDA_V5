@@ -39,13 +39,13 @@ import { useDecisionEngine } from '@/hooks/useDecisionEngine';
 import { useFormProgress } from '@/hooks/useFormProgress';
 import { FormProgressContext } from '@/components/ui/FormShell';
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center',
   backgroundRepeat: 'no-repeat',
 }
-const labelClass = "filter-label text-role-primary text-xs font-semibold uppercase tracking-wide"
+const labelClass = "filter-label text-brand text-xs font-semibold uppercase tracking-wide"
 
 const planningSchema = z.object({
   aerodrome_id: z.string().min(1, "L'aérodrome est requis"),
@@ -635,7 +635,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
 
           {iaBtnState === 'actif' && (
             <div className="relative inline-flex shrink-0">
-              <span className="absolute inset-0 rounded-md animate-ping bg-role-primary/25 pointer-events-none" />
+              <span className="absolute inset-0 rounded-md animate-ping bg-brand/25 pointer-events-none" />
               <button
                 type="button"
                 onClick={handleAppliquerSuggestions}
@@ -704,7 +704,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
           </select>
           
           {profilAerodrome && (
-            <div className="mt-3 p-3 bg-role-primary-soft rounded-lg">
+            <div className="mt-3 p-3 bg-brand-soft rounded-lg">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-medium text-foreground">Niveau de risque :</span>
@@ -798,7 +798,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
               tabIndex={0}
               onClick={() => setPorteeDropdown(o => !o)}
               onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPorteeDropdown(o => !o) } }}
-              className={`w-full min-h-10 flex flex-wrap items-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-background text-foreground cursor-pointer transition-all ${focusClass} ${errors.portee ? 'border-danger' : ''} ${porteeDropdown ? 'ring-2 ring-role-primary border-transparent' : ''}`}
+              className={`w-full min-h-10 flex flex-wrap items-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-background text-foreground cursor-pointer transition-all ${focusClass} ${errors.portee ? 'border-danger' : ''} ${porteeDropdown ? 'ring-2 ring-brand border-transparent' : ''}`}
             >
               {watchPortee.length === 0 ? (
                 <span className="text-muted-foreground text-sm">-- Sélectionner des domaines --</span>
@@ -807,7 +807,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
                   const d = DOMAINES_SURVEILLANCE.find(x => x.code === code);
                   return (
                     <span key={code}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-role-primary-soft/60 text-role-primary"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-brand-soft/60 text-brand"
                       title={d?.label || code}>
                       {code}
                       {suggestedDomains.includes(code) && ' ⭐'}
@@ -845,9 +845,9 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
                             setValue('portee', next);
                           }
                         }}
-                        className={`w-full text-left px-3 py-2.5 text-sm flex items-center gap-2 transition-colors ${selected ? 'bg-role-primary-soft text-role-primary font-medium' : 'text-foreground hover:bg-role-primary-soft'}`}
+                        className={`w-full text-left px-3 py-2.5 text-sm flex items-center gap-2 transition-colors ${selected ? 'bg-brand-soft text-brand font-medium' : 'text-foreground hover:bg-brand-soft'}`}
                       >
-                        <span className={`w-4 h-4 shrink-0 rounded border flex items-center justify-center transition-colors ${selected ? 'bg-role-primary border-role-primary text-white' : 'border-border text-transparent'}`}>
+                        <span className={`w-4 h-4 shrink-0 rounded border flex items-center justify-center transition-colors ${selected ? 'bg-brand border-brand text-brand-foreground' : 'border-border text-transparent'}`}>
                           <Check className="w-3 h-3" />
                         </span>
                         <span className="truncate">{d.label}</span>
@@ -879,7 +879,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
               tabIndex={0}
               onClick={() => setEquipeDropdown(o => !o)}
               onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setEquipeDropdown(o => !o) } }}
-              className={`w-full min-h-10 flex flex-wrap items-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-background text-foreground cursor-pointer transition-all ${focusClass} ${errors.equipe_ids ? 'border-danger' : ''} ${equipeDropdown ? 'ring-2 ring-role-primary border-transparent' : ''}`}
+              className={`w-full min-h-10 flex flex-wrap items-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-background text-foreground cursor-pointer transition-all ${focusClass} ${errors.equipe_ids ? 'border-danger' : ''} ${equipeDropdown ? 'ring-2 ring-brand border-transparent' : ''}`}
             >
               {watchEquipe.length === 0 ? (
                 <span className="text-muted-foreground text-sm">-- Sélectionner des inspecteurs --</span>
@@ -888,7 +888,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
                   const insp = inspecteursReels.find(i => i.id === id);
                   return (
                     <span key={id}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-role-primary-soft/60 text-role-primary"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-brand-soft/60 text-brand"
                       title={insp ? `${insp.prenom} ${insp.nom}` : id}>
                       {insp ? `${insp.prenom} ${insp.nom}` : id}
                       <button
@@ -937,9 +937,9 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
                           setValue('equipe_ids', next);
                           if (selected && watchChef === insp.id) setValue('chef_id', '');
                         }}
-                        className={`w-full text-left px-3 py-2.5 text-sm flex items-center gap-2 transition-colors ${selected ? 'bg-role-primary-soft text-role-primary font-medium' : 'text-foreground hover:bg-role-primary-soft'}`}
+                        className={`w-full text-left px-3 py-2.5 text-sm flex items-center gap-2 transition-colors ${selected ? 'bg-brand-soft text-brand font-medium' : 'text-foreground hover:bg-brand-soft'}`}
                       >
-                        <span className={`w-4 h-4 shrink-0 rounded border flex items-center justify-center transition-colors ${selected ? 'bg-role-primary border-role-primary text-white' : 'border-border text-transparent'}`}>
+                        <span className={`w-4 h-4 shrink-0 rounded border flex items-center justify-center transition-colors ${selected ? 'bg-brand border-brand text-brand-foreground' : 'border-border text-transparent'}`}>
                           <Check className="w-3 h-3" />
                         </span>
                         <span className="truncate">

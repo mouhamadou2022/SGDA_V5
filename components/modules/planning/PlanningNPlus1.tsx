@@ -213,10 +213,10 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
   const validatedProps = propositionsN1.filter(p => validatedIds.has(p.id!))
 
   return (
-    <div className="bg-background rounded-2xl overflow-hidden shadow-2xl border border-border border-t-4 border-t-role-primary" data-role={role}>
-      <div className="modal-header border-b border-border bg-role-primary-soft">
+    <div className="bg-background rounded-2xl overflow-hidden shadow-2xl border border-border border-t-4 border-t-brand" data-role={role}>
+      <div className="modal-header border-b border-border bg-brand-soft">
         <div className="flex items-center gap-3 flex-1">
-          <div className="w-10 h-10 rounded-xl bg-role-gradient flex items-center justify-center !text-white"><TrendingUp className="w-5 h-5" /></div>
+          <div className="w-10 h-10 rounded-xl bg-brand flex items-center justify-center !text-brand-foreground"><TrendingUp className="w-5 h-5" /></div>
           <div>
             <h2 className="text-lg font-bold text-foreground">Planning N+1 — {anneeN1}</h2>
             <p className="text-sm text-muted-foreground">
@@ -235,8 +235,8 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
         {/* Avant novembre : accès verrouillé */}
         {!isNovemberOrLater && (
           <div className="text-center py-16">
-            <div className="w-16 h-16 rounded-2xl bg-role-primary-soft mx-auto flex items-center justify-center mb-4">
-              <Calendar className="w-8 h-8 text-role-primary" />
+            <div className="w-16 h-16 rounded-2xl bg-brand-soft mx-auto flex items-center justify-center mb-4">
+              <Calendar className="w-8 h-8 text-brand" />
             </div>
             <h3 className="text-lg font-bold text-foreground mb-2">Planning N+1 — Disponible en novembre {new Date().getFullYear()}</h3>
             <p className="text-sm text-muted-foreground max-w-md mx-auto">
@@ -262,7 +262,7 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
         </div>
 
         {propositionsN1.length > 0 && (
-          <div className="flex items-center gap-3 flex-wrap text-sm text-muted-foreground bg-role-primary-soft/20 p-3 rounded-lg">
+          <div className="flex items-center gap-3 flex-wrap text-sm text-muted-foreground bg-brand-soft/20 p-3 rounded-lg">
             <span className="font-semibold text-foreground">{stats.total} propositions</span>
             {stats.carryOver > 0 && <span className="badge danger text-xs">{stats.carryOver} carry-over</span>}
             {stats.certif > 0 && <span className="badge success text-xs">{stats.certif} certif</span>}
@@ -277,7 +277,7 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
 
         {grouped.map(g => (
           <div key={g.aero.id} className="border border-border rounded-xl overflow-hidden">
-            <div className="bg-role-primary-soft/30 px-4 py-2 flex items-center gap-3">
+            <div className="bg-brand-soft/30 px-4 py-2 flex items-center gap-3">
               <span className="code-oaci-badge text-sm">{g.aero.code_oaci}</span>
               <span className="font-semibold text-sm text-foreground">{g.aero.nom}</span>
               {g.profil && (
@@ -310,7 +310,7 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
                   const source = (prop as any).source
 
                   if (isEditing) return (
-                    <div key={prop.id || `prop-${pi}`} className="p-3 rounded-lg border border-role-primary/50 bg-role-primary-soft/5 text-sm space-y-3">
+                    <div key={prop.id || `prop-${pi}`} className="p-3 rounded-lg border border-brand/50 bg-brand-soft/5 text-sm space-y-3">
                       {/* Type */}
                       <div>
                         <label className="text-xs text-muted-foreground block mb-1">Type de surveillance</label>
@@ -335,7 +335,7 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
                         <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
                           {DOMAINES_SURVEILLANCE.filter(d => d.code !== 'AGA').map(d => (
                             <button key={d.code} onClick={() => toggleDomaine(d.code)}
-                              className={`px-2 py-0.5 rounded text-xs transition-colors ${(editForm.portee || []).includes(d.code) ? 'bg-role-primary !text-white' : 'bg-muted/30 text-muted-foreground hover:bg-muted/50'}`}>
+                              className={`px-2 py-0.5 rounded text-xs transition-colors ${(editForm.portee || []).includes(d.code) ? 'bg-brand !text-brand-foreground' : 'bg-muted/30 text-muted-foreground hover:bg-muted/50'}`}>
                               {d.code}
                             </button>
                           ))}
@@ -355,7 +355,7 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
 
                   return (
                     <div key={prop.id || `prop-${pi}`} className={`p-3 rounded-lg border text-sm transition-colors ${
-                      isValide ? 'border-success/50 bg-success/5' : conflict ? 'border-warning/50 bg-warning/5' : 'border-border bg-role-primary-soft/10'
+                      isValide ? 'border-success/50 bg-success/5' : conflict ? 'border-warning/50 bg-warning/5' : 'border-border bg-brand-soft/10'
                     }`}>
                       <div className="flex items-center gap-2 flex-wrap">
                         {TYPE_ICONS[normalizePlanningType(prop.type)] || <Calendar className="w-4 h-4" />}
@@ -395,7 +395,7 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
         <div className="modal-overlay" data-role={role} onClick={() => setShowConsolidation(false)}>
           <div className="modal-content max-w-5xl max-h-[92vh] overflow-y-auto p-0" onClick={e => e.stopPropagation()}>
             <div className="bg-background rounded-2xl overflow-hidden shadow-2xl border border-border border-t-4 border-t-success" data-role={role}>
-              <div className="modal-header border-b border-border bg-role-primary-soft">
+              <div className="modal-header border-b border-border bg-brand-soft">
                 <div className="flex items-center gap-3 flex-1">
                   <div className="w-10 h-10 rounded-xl bg-success/20 flex items-center justify-center"><CheckCircle2 className="w-5 h-5 text-success" /></div>
                   <div>
@@ -416,7 +416,7 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
 
                   return (
                     <div key={prop.id} className="card border-border hover:shadow-md transition-shadow">
-                      <div className="card-header border-b border-border bg-gradient-to-r from-role-primary/5 to-transparent">
+                      <div className="card-header border-b border-border bg-gradient-to-r from-brand/5 to-transparent">
                         <div className="flex items-center gap-3 flex-wrap">
                           <span className="code-oaci-badge">{aero?.code_oaci || '?'}</span>
                           <span className="font-semibold text-foreground">{aero?.nom || prop.aerodrome_id}</span>
@@ -433,7 +433,7 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
                       <div className="card-content p-4">
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-3">
                           <div className="flex items-start gap-2">
-                            <Target className="w-4 h-4 text-role-primary mt-0.5 shrink-0" />
+                            <Target className="w-4 h-4 text-brand mt-0.5 shrink-0" />
                             <div>
                               <p className="text-xs text-muted-foreground">Type</p>
                               <p className="text-sm font-medium">{getPlanningTypeLabel(prop.type)}</p>
@@ -441,21 +441,21 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
                             </div>
                           </div>
                           <div className="flex items-start gap-2">
-                            <Calendar className="w-4 h-4 text-role-primary mt-0.5 shrink-0" />
+                            <Calendar className="w-4 h-4 text-brand mt-0.5 shrink-0" />
                             <div>
                               <p className="text-xs text-muted-foreground">Période</p>
                               <p className="text-sm font-medium">{prop.date_debut ? new Date(prop.date_debut).toLocaleDateString('fr-FR') : '?'} → {prop.date_fin ? new Date(prop.date_fin).toLocaleDateString('fr-FR') : '?'}</p>
                             </div>
                           </div>
                           <div className="flex items-start gap-2">
-                            <Users className="w-4 h-4 text-role-primary mt-0.5 shrink-0" />
+                            <Users className="w-4 h-4 text-brand mt-0.5 shrink-0" />
                             <div>
                               <p className="text-xs text-muted-foreground">Équipe</p>
                               <p className="text-sm font-medium">{prop.equipe_ids?.length || 0} inspecteur(s)</p>
                             </div>
                           </div>
                           <div className="flex items-start gap-2">
-                            <Brain className="w-4 h-4 text-role-primary mt-0.5 shrink-0" />
+                            <Brain className="w-4 h-4 text-brand mt-0.5 shrink-0" />
                             <div>
                               <p className="text-xs text-muted-foreground">Observations</p>
                               <p className="text-sm font-medium">{((prop as any).observations || source?.raison || '—').slice(0, 80)}</p>
@@ -490,14 +490,14 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
       {refusModal && createPortal(
         <div className="modal-overlay" data-role={role} onClick={() => setRefusModal(null)}>
           <div className="modal-content max-w-sm" onClick={e => e.stopPropagation()}>
-            <div className="modal-header border-b border-border bg-gradient-to-r from-role-primary/10 to-transparent">
+            <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
               <div className="modal-title flex items-center gap-2"><XCircle className="w-4 h-4 text-danger" />Motif du refus</div>
               <button onClick={() => setRefusModal(null)} className="modal-close"><X className="w-4 h-4" /></button>
             </div>
             <div className="p-4 space-y-3">
               {MOTIFS_REFUS.map(m => (
                 <button key={m} onClick={() => setRefusModal({ ...refusModal, motif: m })}
-                  className={`w-full text-left p-2 rounded-lg text-sm transition-colors ${refusModal.motif === m ? 'bg-role-primary-soft border border-role-primary/30' : 'hover:bg-role-primary-soft/20'}`}>{m}</button>
+                  className={`w-full text-left p-2 rounded-lg text-sm transition-colors ${refusModal.motif === m ? 'bg-brand-soft border border-brand/30' : 'hover:bg-brand-soft/20'}`}>{m}</button>
               ))}
               <div className="flex justify-end gap-2 pt-2 border-t border-border">
                 <button onClick={() => setRefusModal(null)} className="btn btn-secondary btn-sm">Annuler</button>

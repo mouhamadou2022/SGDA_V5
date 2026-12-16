@@ -112,7 +112,7 @@ function ChecklistMixte({
               aria-current={ongletActif === key ? 'page' : undefined}
               className={`inline-flex items-center gap-1.5 px-3 py-2 -mb-px text-xs font-medium border-b-2 transition-colors ${
                 ongletActif === key
-                  ? 'border-role-primary text-role-primary'
+                  ? 'border-brand text-brand'
                   : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'
               }`}
             >
@@ -806,7 +806,7 @@ component: (
     };
   }, []);
 
-  // ── data-role sur body pour les variables CSS de rôle (btn-primary, bg-role-gradient…) ──
+  // ── data-role sur body pour les variables CSS de rôle (btn-primary, bg-brand…) ──
   useEffect(() => {
     if (user?.role) {
       document.body.setAttribute('data-role', user.role);
@@ -886,8 +886,8 @@ component: (
   const scoreColor = scoreRisque == null ? 'text-muted-foreground'
     : scoreRisque >= 80 ? 'text-success' : scoreRisque >= 60 ? 'text-warning' : 'text-danger';
   const niveauBadgeClass = niveauRisque === 'faible' ? 'bg-success/20 text-success border-success'
-    : niveauRisque === 'moyen' ? 'bg-yellow-500/20 text-yellow-600 border-yellow-500'
-    : niveauRisque === 'eleve' ? 'bg-orange-100 text-orange-700 border-orange-300'
+    : niveauRisque === 'moyen' ? 'bg-warning/20 text-warning border-warning'
+    : niveauRisque === 'eleve' ? 'bg-warning-soft text-warning border-warning/20'
     : 'bg-danger/20 text-danger border-danger';
 
   if (!surveillance) {
@@ -917,7 +917,7 @@ component: (
   return (
     <div className="min-h-screen bg-background" data-role={user?.role} data-module="checklist">
       {/* ── Header sticky premium ────────────────────────────── */}
-      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur border-b border-border shadow-role-glow">
+      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur border-b border-border">
         <div className="max-w-7xl mx-auto px-4 py-3 space-y-2">
 
           {/* Ligne 1 : navigation + titre + état réseau */}
@@ -930,12 +930,12 @@ component: (
                 <ArrowLeft className="w-5 h-5" />
               </button>
               {/* Icône type */}
-              <div className="w-9 h-9 rounded-xl bg-role-primary-soft flex items-center justify-center shrink-0">
-                {Icon && <Icon className="w-4 h-4 text-role-primary" />}
+              <div className="w-9 h-9 rounded-xl bg-brand-soft flex items-center justify-center shrink-0">
+                {Icon && <Icon className="w-4 h-4 text-brand" />}
               </div>
               <div>
                 <h1 className="text-base font-bold leading-tight text-foreground">
-                  <span className="text-role-primary">{aerodrome?.code_oaci}</span>&nbsp;— {aerodrome?.nom}
+                  <span className="text-brand">{aerodrome?.code_oaci}</span>&nbsp;— {aerodrome?.nom}
                 </h1>
                 <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                   <span className="badge muted badge-icon">
@@ -998,8 +998,8 @@ component: (
                     title={label}
                     className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border transition-colors ${
                       modeSaisie === mode
-                        ? 'bg-role-primary text-white border-role-primary'
-                        : 'bg-background text-muted-foreground border-border hover:border-role-primary hover:text-role-primary'
+                        ? 'bg-brand text-brand-foreground border-brand'
+                        : 'bg-background text-muted-foreground border-border hover:border-brand hover:text-brand'
                     }`}
                   >
                     <Icon className="w-3 h-3" />

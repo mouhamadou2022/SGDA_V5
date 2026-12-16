@@ -187,14 +187,14 @@ export default function PilotageSecuriteModule({ user: _user }: { user: any }) {
     <div className="space-y-6 animate-fade-in" data-role="dg_anacim" data-module="dg-pilotage-securite">
 
       <ModuleHeader
-        icon={<Activity className="h-8 w-8 text-white" />}
+        icon={<Activity className="h-8 w-8" />}
         title="Pilotage Sécurité"
         description="Où intervenir — vue macro pour décision"
       />
 
       {/* Synthèse DG en langage clair (IA si disponible, fallback sinon) */}
-      <div className="p-4 rounded-xl border border-role-primary/20 bg-role-primary-soft/40 flex items-start gap-3">
-        <Shield className="w-5 h-5 text-role-primary flex-shrink-0 mt-0.5" />
+      <div className="p-4 rounded-xl border border-brand/20 bg-brand-soft/40 flex items-start gap-3">
+        <Shield className="w-5 h-5 text-brand flex-shrink-0 mt-0.5" />
         <div className="flex-1">
           <p className="text-sm text-foreground">{synthese.texte}</p>
           {!synthese.fallbackIA && (
@@ -248,9 +248,9 @@ export default function PilotageSecuriteModule({ user: _user }: { user: any }) {
             </div>
           </div>
         </div>
-        <div className="kpi-card border-l-4 border-l-role-primary">
+        <div className="kpi-card border-l-4 border-l-brand">
           <div className="flex items-center gap-3">
-            <div className="kpi-icon bg-role-primary/10"><Eye className="w-5 h-5 text-role-primary" /></div>
+            <div className="kpi-icon bg-brand/10"><Eye className="w-5 h-5 text-brand" /></div>
             <div className="flex-1">
               <div className="kpi-label">Échéance critique la plus proche</div>
               <div className="kpi-value">
@@ -300,7 +300,7 @@ export default function PilotageSecuriteModule({ user: _user }: { user: any }) {
                     <Building2 className="w-3 h-3 ml-2" /> {a.exploitant || '—'}
                   </div>
                   <p className="mt-1 text-xs text-foreground">Pourquoi ce site : {explication.pourquoi}</p>
-                  <p className="mt-1 text-xs font-medium text-role-primary">{explication.action}</p>
+                  <p className="mt-1 text-xs font-medium text-brand">{explication.action}</p>
                   <div className="mt-1 flex gap-2 flex-wrap">
                     {a.ecritsCritiques > 0 && <span className="badge danger text-[10px]">{a.ecritsCritiques} critique(s)</span>}
                     {a.ecritsEleves > 0 && <span className="badge warning text-[10px]">{a.ecritsEleves} élevé(s)</span>}
@@ -367,7 +367,7 @@ export default function PilotageSecuriteModule({ user: _user }: { user: any }) {
                 const aero = aerodromes?.find(a => a.id === e.aerodrome_id);
                 return (
                   <div key={e.id} className="flex items-start gap-2 py-2 px-3 bg-muted/5 rounded-lg text-sm">
-                    <div className={`w-2 h-2 rounded-full flex-shrink-0 mt-1.5 ${e.gravite === 'critique' ? 'bg-danger' : e.gravite === 'eleve' ? 'bg-warning' : 'bg-primary'}`} />
+                    <div className={`w-2 h-2 rounded-full flex-shrink-0 mt-1.5 ${e.gravite === 'critique' ? 'bg-danger' : e.gravite === 'eleve' ? 'bg-warning' : 'bg-brand'}`} />
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-medium">{e.type} — {aero?.code_oaci || e.aerodrome_id}</p>
                       <p className="text-xs text-muted-foreground truncate">{e.description || '—'}</p>
@@ -387,7 +387,7 @@ export default function PilotageSecuriteModule({ user: _user }: { user: any }) {
 
         {/* Derniers scores surveillance */}
         <Card
-          icon={<Eye className="h-5 w-5 text-primary" />}
+          icon={<Eye className="h-5 w-5 text-brand" />}
           title="Derniers scores de surveillance"
           subtitle="5 dernières surveillances transmises"
         >

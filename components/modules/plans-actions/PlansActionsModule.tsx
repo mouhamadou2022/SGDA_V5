@@ -38,7 +38,7 @@ interface PlansActionsModuleProps {
   aerodromeId?: string
 }
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {backgroundImage:`url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,backgroundPosition:'right 0.75rem center',backgroundRepeat:'no-repeat'}
 
 /**
@@ -69,7 +69,7 @@ function StatsAccordeon({ ecarts, evalDrafts, onEvaluer, onTransmettre, isSubmit
       {(preuvesAEvaluer.length > 0 || preuvesEvaluees.length > 0) && (
         <Card variant="role" size="sm">
           <div className="flex items-center gap-2 mb-2">
-            <CheckCircle2 className="w-4 h-4 text-role-primary" />
+            <CheckCircle2 className="w-4 h-4 text-brand" />
             <span className="font-semibold text-sm">Suivi des preuves</span>
             <span className="badge neutral text-[10px]">{preuvesEvaluees.length}/{preuvesAEvaluer.length + preuvesEvaluees.length} évaluées</span>
           </div>
@@ -79,7 +79,7 @@ function StatsAccordeon({ ecarts, evalDrafts, onEvaluer, onTransmettre, isSubmit
       {pacAEvaluer.length > 0 && (
         <Card variant="role" size="sm">
           <div className="flex items-center gap-2 mb-3">
-            <Send className="w-4 h-4 text-role-primary" />
+            <Send className="w-4 h-4 text-brand" />
             <span className="font-semibold text-sm">Évaluations PAC — cet ensemble uniquement</span>
           </div>
           <div className="grid grid-cols-3 gap-3 mb-3">
@@ -129,7 +129,7 @@ function ListesEvaluation({ aEvaluer, complets, onEvaluer }: {
         : <AlertTriangle className="w-3.5 h-3.5 text-warning flex-shrink-0" />}
       <span className="font-mono font-medium flex-shrink-0">{e.reference || e.id.slice(0, 8)}</span>
       <span className="text-muted-foreground truncate flex-1">{e.libelle || ''}</span>
-      <span className="text-role-primary font-medium flex-shrink-0">{evalue ? 'Revoir →' : 'Évaluer →'}</span>
+      <span className="text-brand font-medium flex-shrink-0">{evalue ? 'Revoir →' : 'Évaluer →'}</span>
     </button>
   )
   return (
@@ -660,9 +660,9 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
       />
 
       {/* Assistant IA - Zone de chat rapide */}
-      <Card className="border-primary/20 bg-primary-soft/30">
+      <Card className="border-brand/20 bg-brand-soft/30">
           <div className="flex items-center gap-2 mb-2">
-            <Brain className="w-4 h-4 text-role-primary" />
+            <Brain className="w-4 h-4 text-brand" />
             <span className="text-sm font-medium">Assistant AERORISQ - Posez une question</span>
           </div>
           <div className="flex gap-2">
@@ -691,7 +691,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
                 </div>
                 <div className="flex items-center gap-1">
                   <button onClick={() => { setIaAnswer(''); setIaQuestion(''); }}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium text-role-primary bg-role-primary-soft hover:bg-role-primary-soft/80 transition-colors">
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium text-brand bg-brand-soft hover:bg-brand-soft/80 transition-colors">
                     <RefreshCw className="w-3 h-3" /> Nouvelle question
                   </button>
                   <button onClick={() => setIaAnswer('')}
@@ -708,12 +708,12 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
       {/* KPIs enrichis */}
       <div className="kpi-grid">
         <div className="kpi-card">
-          <div className="kpi-icon"><ClipboardList className="w-5 h-5 text-role-primary" /></div>
+          <div className="kpi-icon"><ClipboardList className="w-5 h-5 text-brand" /></div>
           <div className="kpi-label">Total écarts</div>
           <div className="kpi-value">{stats.total}</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-icon"><Clock className="w-5 h-5 text-role-primary" /></div>
+          <div className="kpi-icon"><Clock className="w-5 h-5 text-brand" /></div>
           <div className="kpi-label">En attente</div>
           <div className="kpi-value">{stats.en_attente}</div>
         </div>
@@ -724,12 +724,12 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
           <p className="text-[10px] text-gray-400">basé sur profil risque</p>
         </div>
         <div className="kpi-card">
-          <div className="kpi-icon"><CheckCircle2 className="w-5 h-5 text-role-primary" /></div>
+          <div className="kpi-icon"><CheckCircle2 className="w-5 h-5 text-brand" /></div>
           <div className="kpi-label">Taux acceptation</div>
           <div className="kpi-value">{stats.taux_acceptation}%</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-icon"><TrendingUp className="w-5 h-5 text-role-primary" /></div>
+          <div className="kpi-icon"><TrendingUp className="w-5 h-5 text-brand" /></div>
           <div className="kpi-label">Délai moy.</div>
           <div className="kpi-value">{stats.delai_moyen_traitement}j</div>
         </div>
@@ -771,7 +771,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
       )}
 
       {/* Barre d'outils */}
-      <Card className="border-primary/20 bg-primary-soft/30" icon={<Filter className="w-4 h-4 text-role-primary" />} title="Filtres & recherche">
+      <Card className="border-brand/20 bg-brand-soft/30" icon={<Filter className="w-4 h-4 text-brand" />} title="Filtres & recherche">
         <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
           <div className="flex-1 w-full lg:w-auto">
             <div className="search-box">
@@ -854,7 +854,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
         </div>
 
         {/* Filtres rapides enrichis */}
-        <div className="filter-chips mt-4 pt-4 border-t border-primary/10">
+        <div className="filter-chips mt-4 pt-4 border-t border-brand/10">
           <button
             className={`filter-chip ${filters.statut === 'en_retard' ? 'active' : ''}`}
             onClick={() => setFilters({...filters, statut: 'en_retard'})}
@@ -913,7 +913,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
           <Eye className="w-4 h-4 mr-2" />
           Surveillances
           {statsAvancees.critiquesAvecProfil > 0 && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-red-100 text-red-700 border border-red-200 ml-2">{statsAvancees.critiquesAvecProfil}</span>
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-danger-soft text-danger border border-danger/20 ml-2">{statsAvancees.critiquesAvecProfil}</span>
           )}
         </button>
         <button className={`tab ${activeTab === 'evenements' ? 'active' : ''}`} onClick={() => setActiveTab('evenements')}>
@@ -924,18 +924,18 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
           <Flame className="w-4 h-4 mr-2" />
           Urgences
           {statsAvancees.critiquesAvecProfil > 0 && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700 border border-red-200 animate-pulse ml-2">{statsAvancees.critiquesAvecProfil}</span>
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-danger-soft text-danger border border-danger/20 animate-pulse ml-2">{statsAvancees.critiquesAvecProfil}</span>
           )}
         </button>
         {processusActifs.length > 0 && (
           <button className={`tab ${activeTab === 'processus' ? 'active' : ''}`} onClick={() => setActiveTab('processus')}>
             <Shield className="w-4 h-4 mr-2" />
             Certification / Homologation
-            <span className="ml-1.5 inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold bg-primary text-white">{processusActifs.length}</span>
+            <span className="ml-1.5 inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold bg-brand text-brand-foreground">{processusActifs.length}</span>
           </button>
         )}
         <button
-          className="tab text-muted-foreground hover:text-role-primary transition-colors"
+          className="tab text-muted-foreground hover:text-brand transition-colors"
           onClick={() => setActiveModule('registres')}
           title="Les archives sont consultables dans le module Registres"
         >
@@ -975,8 +975,8 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
                   subtitle={new Date(surveillance.date_debut).toLocaleDateString('fr-FR')}
                   badges={
                     <>
-                      {enRetard > 0 && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700 border border-red-200">{enRetard} en retard</span>}
-                      {critiques > 0 && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700 border border-red-200">{critiques} critique(s)</span>}
+                      {enRetard > 0 && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-danger-soft text-danger border border-danger/20">{enRetard} en retard</span>}
+                      {critiques > 0 && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-danger-soft text-danger border border-danger/20">{critiques} critique(s)</span>}
                       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600 border border-gray-200">{totalEcarts} écart{totalEcarts > 1 ? 's' : ''}</span>
                       <span className="text-sm text-muted-foreground">{clos}/{totalEcarts} clos</span>
                     </>
@@ -990,7 +990,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
                         handleIaGenerateEcart(survId)
                       }}
                       disabled={isIaGenerating}
-                      className="action-button text-role-primary"
+                      className="action-button text-brand"
                       title="AERORISQ - Générer les écarts"
                     >
                       {isIaGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Brain className="w-4 h-4" />}
@@ -1013,7 +1013,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
                     return (
                     <div key={groupe.domaine} className="space-y-3">
                       <div className="flex items-center gap-2 px-3 py-1.5 bg-muted/20 rounded-lg border border-border/50">
-                        <span className="inline-flex items-center justify-center w-8 h-6 rounded-md text-[10px] font-bold bg-role-primary text-white tracking-wide">{groupe.domaine}</span>
+                        <span className="inline-flex items-center justify-center w-8 h-6 rounded-md text-[10px] font-bold bg-brand text-brand-foreground tracking-wide">{groupe.domaine}</span>
                         <span className="text-sm font-medium text-foreground">{groupe.domaineLabel}</span>
                         <span className="badge outline text-[10px]">{groupe.items.length} écart{groupe.items.length > 1 ? 's' : ''}</span>
                         {ecartsAEvaluer.length > 0 && (
@@ -1073,13 +1073,13 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
                 <AccordionSection
                   key={evId}
                   icon={<AlertTriangle className="w-4 h-4 text-white" />}
-                  title={<><span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border mr-2 ${evenement.gravite === 'critique' ? 'bg-red-100 text-red-700 border-red-200' : 'bg-amber-100 text-amber-700 border-amber-200'}`}>{evenement.type}</span>{aerodrome?.code_oaci}</>}
+                  title={<><span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border mr-2 ${evenement.gravite === 'critique' ? 'bg-danger-soft text-danger border-danger/20' : 'bg-warning-soft text-warning border-warning/20'}`}>{evenement.type}</span>{aerodrome?.code_oaci}</>}
                   subtitle={new Date(evenement.date).toLocaleDateString('fr-FR')}
                   badges={
                     <>
-                      {critiques > 0 && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700 border border-red-200">{critiques} critique(s)</span>}
+                      {critiques > 0 && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-danger-soft text-danger border border-danger/20">{critiques} critique(s)</span>}
                       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600 border border-gray-200">{totalEcarts} écart{totalEcarts > 1 ? 's' : ''}</span>
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${clos === totalEcarts ? 'bg-green-100 text-green-700 border-green-200' : 'bg-gray-100 text-gray-600 border-gray-200'}`}>{clos}/{totalEcarts} clos</span>
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${clos === totalEcarts ? 'bg-success-soft text-success border-success/20' : 'bg-gray-100 text-gray-600 border-gray-200'}`}>{clos}/{totalEcarts} clos</span>
                     </>
                   }
                 >
@@ -1093,7 +1093,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
                     return (
                     <div key={groupe.domaine} className="space-y-3">
                       <div className="flex items-center gap-2 px-3 py-1.5 bg-muted/20 rounded-lg border border-border/50">
-                        <span className="inline-flex items-center justify-center w-8 h-6 rounded-md text-[10px] font-bold bg-role-primary text-white tracking-wide">{groupe.domaine}</span>
+                        <span className="inline-flex items-center justify-center w-8 h-6 rounded-md text-[10px] font-bold bg-brand text-brand-foreground tracking-wide">{groupe.domaine}</span>
                         <span className="text-sm font-medium text-foreground">{groupe.domaineLabel}</span>
                         <span className="badge outline text-[10px]">{groupe.items.length} écart{groupe.items.length > 1 ? 's' : ''}</span>
                         {ecartsAEvaluer.length > 0 && (
@@ -1186,8 +1186,8 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
                         subtitle={sources.length > 0 ? sources.join(' • ') : undefined}
                         badges={
                           <>
-                            {critiques > 0 && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700 border border-red-200">{critiques} critique(s)</span>}
-                            {retards > 0 && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700 border border-red-200">{retards} en retard</span>}
+                            {critiques > 0 && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-danger-soft text-danger border border-danger/20">{critiques} critique(s)</span>}
+                            {retards > 0 && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-danger-soft text-danger border border-danger/20">{retards} en retard</span>}
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600 border border-gray-200">{urgAero.length} urgent{urgAero.length > 1 ? 's' : ''}</span>
                           </>
                         }
@@ -1265,7 +1265,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
                       </>
                     }
                     actions={
-                      <button className="action-button text-[10px] text-role-primary hover:underline" onClick={() => setActiveModule(processus[0].processus_type)}>
+                      <button className="action-button text-[10px] text-brand hover:underline" onClick={() => setActiveModule(processus[0].processus_type)}>
                         Voir le processus →
                       </button>
                     }
@@ -1280,7 +1280,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
                       return (
                       <div key={groupe.domaine} className="space-y-3">
                         <div className="flex items-center gap-2 px-3 py-1.5 bg-muted/20 rounded-lg border border-border/50">
-                          <span className="inline-flex items-center justify-center w-8 h-6 rounded-md text-[10px] font-bold bg-role-primary text-white tracking-wide">{groupe.domaine}</span>
+                          <span className="inline-flex items-center justify-center w-8 h-6 rounded-md text-[10px] font-bold bg-brand text-brand-foreground tracking-wide">{groupe.domaine}</span>
                           <span className="text-sm font-medium text-foreground">{groupe.domaineLabel}</span>
                           <span className="badge outline text-[10px]">{groupe.items.length} écart{groupe.items.length > 1 ? 's' : ''}</span>
                           {ecartsAEvaluer.length > 0 && (
@@ -1338,7 +1338,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
           <div className="bg-background rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
               <h2 className="modal-title flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-role-primary" />
+                <Sparkles className="w-5 h-5 text-brand" />
                 Suggestion IA
               </h2>
               <button className="modal-close" onClick={() => setShowIaModal(false)}>
@@ -1470,9 +1470,9 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
       {/* Modal confirmation transmission groupée évaluations */}
       {showEvalTransmissionModal && pendingEvalGroup && typeof window !== 'undefined' && createPortal(
         <div className="fixed inset-0 z-[10002] flex items-center justify-center p-4 bg-black/50">
-          <div className="bg-background rounded-2xl max-w-md w-full border-t-4 border-t-role-primary">
+          <div className="bg-background rounded-2xl max-w-md w-full border-t-4 border-t-brand">
             <div className="modal-header">
-              <div className="modal-title flex items-center gap-2"><Send className="w-5 h-5 text-role-primary" />Transmettre les évaluations</div>
+              <div className="modal-title flex items-center gap-2"><Send className="w-5 h-5 text-brand" />Transmettre les évaluations</div>
               <button className="modal-close" disabled={isSubmittingEvalBulk} onClick={() => { setShowEvalTransmissionModal(false); setPendingEvalGroup(null); }}><X className="w-4 h-4" /></button>
             </div>
             <div className="modal-body p-5 space-y-4">

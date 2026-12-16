@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { Download, FileSpreadsheet, FileJson, Calendar, Users, Filter } from 'lucide-react'
 import { DataTable, type Column } from '@/components/ui/DataTable'
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 
 interface EntreeAudit {
   date: string
@@ -67,7 +67,7 @@ export function AuditExport({ entries }: Props) {
     <div className="card">
       <div className="card-header">
         <h3 className="card-title flex items-center gap-2">
-          <Download className="h-5 w-5 text-role-primary" />
+          <Download className="h-5 w-5 text-brand" />
           Exporter les logs
         </h3>
       </div>
@@ -98,7 +98,7 @@ export function AuditExport({ entries }: Props) {
                 onChange={() => setFormat('json')}
                 className="form-radio-input"
               />
-              <FileJson className="w-4 h-4 text-primary" />
+              <FileJson className="w-4 h-4 text-brand" />
               <span className="text-small text-foreground">JSON</span>
             </label>
           </div>

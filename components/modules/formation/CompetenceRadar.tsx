@@ -28,7 +28,7 @@ export function CompetenceRadar({ inspecteurId, userRole = 'inspector' }: Props)
 
   return (
     <div className="space-y-4 animate-fade-up" data-role={userRole}>
-      <div className="p-3 bg-role-primary-soft rounded-xl">
+      <div className="p-3 bg-brand-soft rounded-xl">
         <p className="text-sm font-medium">{inspecteur.prenom} {inspecteur.nom}</p>
         <p className="text-xs text-muted-foreground">{inspecteur.service} — {inspecteur.type}</p>
       </div>
@@ -37,8 +37,8 @@ export function CompetenceRadar({ inspecteurId, userRole = 'inspector' }: Props)
           <PolarGrid stroke="hsl(var(--border))" />
           <PolarAngleAxis dataKey="domaine" tick={{ fontSize: 11, fill: 'hsl(var(--foreground))' }} />
           <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fontSize: 10 }} />
-          <Radar name="Actuel" dataKey="actuel" stroke="var(--role-primary)" fill="var(--role-primary)" fillOpacity={0.3} />
-          <Radar name="Requis" dataKey="requis" stroke="#f59e0b" fill="#f59e0b" fillOpacity={0.1} strokeDasharray="4 4" />
+          <Radar name="Actuel" dataKey="actuel" stroke="var(--s-accent)" fill="var(--s-accent)" fillOpacity={0.3} />
+          <Radar name="Requis" dataKey="requis" stroke="var(--s-accent)" fill="var(--s-accent)" fillOpacity={0.1} strokeDasharray="4 4" />
           <Tooltip />
           <Legend />
         </RadarChart>

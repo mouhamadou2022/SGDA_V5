@@ -25,7 +25,7 @@ const TOUTES_LIGNES = [
 const HEADERS = ['Aérodrome', 'Répondant', 'Date', 'Q1 — Documentation SGS disponible ?', 'Q2 — Score formation (Likert)', 'Q3 — Appréciation générale', 'Score C1']
 const KEYS = ['aerodrome', 'repondant', 'date', 'q1', 'q2', 'q3', 'score_c1'] as const
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 
 export function EnqueteExport({ enqueteId, userRole = 'inspector' }: EnqueteExportProps) {
   const [format, setFormat] = useState<'CSV' | 'JSON'>('CSV')
@@ -77,7 +77,7 @@ export function EnqueteExport({ enqueteId, userRole = 'inspector' }: EnqueteExpo
     <div className="space-y-6 animate-fade-up" data-role={userRole}>
       <h2 className="heading-4">Export des données</h2>
 
-      <Card className="border-primary/20 bg-primary-soft/30" icon={<Filter className="w-4 h-4 text-role-primary" />} title="Options d'export">
+      <Card className="border-brand/20 bg-brand-soft/30" icon={<Filter className="w-4 h-4 text-brand" />} title="Options d'export">
         <div className="space-y-2">
           <p className="text-small font-medium">Format d'export</p>
           <div className="flex gap-4">

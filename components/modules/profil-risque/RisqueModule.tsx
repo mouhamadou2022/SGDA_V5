@@ -154,7 +154,7 @@ export function RisqueModule({ userRole }: Props) {
       {stats && !selectedAerodromeId && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-            <div className="kpi-card"><div className="kpi-icon bg-role-primary-soft"><BarChart3 className="w-5 h-5 text-role-primary" /></div><div className="kpi-content"><div className="kpi-label text-foreground">Score moyen</div><div className={`kpi-value ${getScoreColor(stats.moyenne)}`}>{stats.moyenne}</div></div></div>
+            <div className="kpi-card"><div className="kpi-icon bg-brand-soft"><BarChart3 className="w-5 h-5 text-brand" /></div><div className="kpi-content"><div className="kpi-label text-foreground">Score moyen</div><div className={`kpi-value ${getScoreColor(stats.moyenne)}`}>{stats.moyenne}</div></div></div>
             <div className="kpi-card"><div className="kpi-icon bg-success-soft"><CheckCircle2 className="w-5 h-5 text-success" /></div><div className="kpi-content"><div className="kpi-label text-foreground">Excellents (≥80)</div><div className="kpi-value text-success">{stats.excellents}</div></div></div>
             <div className="kpi-card"><div className="kpi-icon bg-danger-soft"><Activity className="w-5 h-5 text-danger" /></div><div className="kpi-content"><div className="kpi-label text-foreground">Critiques (&lt;30)</div><div className="kpi-value text-danger">{stats.critiques}</div></div></div>
             <div className="kpi-card"><div className="kpi-icon bg-warning-soft"><TrendingUp className="w-5 h-5 text-warning" /></div><div className="kpi-content"><div className="kpi-label text-foreground">En dégradation</div><div className="kpi-value text-warning">{stats.enDegradation}</div></div></div>
@@ -209,14 +209,14 @@ export function RisqueModule({ userRole }: Props) {
                   {p && worst && dominantDim && (
                     <>
                       <div className="border-t border-border pt-4 text-sm text-foreground leading-relaxed">
-                        <strong className="text-role-primary">{worst.aerodrome.nom}</strong> est à <strong>{p.score_global}/100</strong>
+                        <strong className="text-brand">{worst.aerodrome.nom}</strong> est à <strong>{p.score_global}/100</strong>
                         {p.tendance === 'baisse' && perte2mois !== null
                           ? ` mais perd ${perte2mois} pts sur 2 mois à cause de ${dominantDim[1].toLowerCase()}.`
                           : `. La dimension la plus faible est ${dominantDim[1].toLowerCase()} (${p[dominantDim[0]] as number}/100).`}
                         {joursSous60 !== null && ` Si la tendance continue, le score passera sous 60 dans environ ${joursSous60} jours.`}
                       </div>
                       <div className="border-t border-border pt-4 text-sm text-foreground">
-                        <span className="font-medium text-role-primary">Recommandation :</span>{' '}
+                        <span className="font-medium text-brand">Recommandation :</span>{' '}
                         {dominantDim[0] === 'c1' && 'Réaliser un audit SGS complet pour renforcer la culture sécurité.'}
                         {dominantDim[0] === 'c2' && 'Prioriser la clôture des PAC en retard avant la prochaine échéance.'}
                         {dominantDim[0] === 'c3' && 'Planifier une inspection ciblée de la conformité réglementaire.'}

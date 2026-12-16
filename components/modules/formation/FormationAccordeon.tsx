@@ -29,7 +29,7 @@ const TYPES_LABELS: Record<string, string> = {
   certification: 'Certification',
 };
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 
 function getValiditeStatut(dateStr?: string): 'valide' | 'expiree' | 'expire_bientot' | null {
   if (!dateStr) return null;
@@ -125,7 +125,7 @@ export function FormationAccordeon({ userRole }: FormationAccordeonProps) {
           <AccordionSection
             key={ins.id}
             icon={
-              <div className="w-9 h-9 rounded-full bg-role-primary-soft flex items-center justify-center !text-white font-semibold text-sm shrink-0">
+              <div className="w-9 h-9 rounded-full bg-brand-soft flex items-center justify-center text-brand font-semibold text-sm shrink-0">
                 {getInitials(ins.prenom, ins.nom)}
               </div>
             }
@@ -154,10 +154,10 @@ export function FormationAccordeon({ userRole }: FormationAccordeonProps) {
               const { cls: statutCls, label: statutLabel } = getStatutBadge(f.statut);
 
               return (
-                <Card key={f.id} className="border-border hover:shadow-role-glow transition-all">
+                <Card key={f.id} className="border-border transition-all">
                     <div className="flex items-start gap-3">
-                      <div className="p-2 rounded-lg bg-role-primary-soft shrink-0">
-                        <GraduationCap className="w-4 h-4 text-role-primary" />
+                      <div className="p-2 rounded-lg bg-brand-soft shrink-0">
+                        <GraduationCap className="w-4 h-4 text-brand" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2 mb-1">

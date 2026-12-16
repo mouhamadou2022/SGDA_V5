@@ -16,7 +16,7 @@ import { badgeNiveauRisque } from '@/lib/risque';
 const NIVEAU_STYLE: Record<TriageItem['niveau'], { bordure: string; icone: React.ReactNode; libelle: string }> = {
   danger: { bordure: 'border-l-danger', icone: <AlertTriangle className="w-4 h-4 text-danger" />, libelle: 'Urgent' },
   warning: { bordure: 'border-l-warning', icone: <Clock className="w-4 h-4 text-warning" />, libelle: 'À traiter' },
-  info: { bordure: 'border-l-primary', icone: <Info className="w-4 h-4 text-primary" />, libelle: 'Info' },
+  info: { bordure: 'border-l-brand', icone: <Info className="w-4 h-4 text-brand" />, libelle: 'Info' },
 };
 
 /** Les échéances arrivent parfois en ISO complet (2026-10-18T09:02:30.186Z) :
@@ -63,7 +63,7 @@ export function FileTraitement({ titre, sousTitre, items, compteurs, onOuvrir, o
   return (
     <Card
       className="file-traitement"
-      icon={<Inbox className="h-4 w-4 text-role-primary" />}
+      icon={<Inbox className="h-4 w-4 text-brand" />}
       title={titre}
       subtitle={sousTitre || 'Ce qui attend une action — par urgence'}
       badge={compteurs.total > 0

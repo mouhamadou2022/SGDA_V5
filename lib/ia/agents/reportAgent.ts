@@ -594,7 +594,7 @@ Exécute l'instruction et retourne le contenu modifié ou ta réponse directemen
                   <span class="badge ${f.priorite === 'haute' ? 'danger' : f.priorite === 'moyenne' ? 'warning' : 'neutral'} text-[10px]">${f.priorite}</span>
                 </div>
                 <p class="text-sm mt-1">${f.probleme}</p>
-                <p class="text-xs text-primary mt-1">💡 ${f.suggestion}</p>
+                <p class="text-xs text-brand mt-1">💡 ${f.suggestion}</p>
                 <button class="btn btn-sm btn-primary mt-2" onclick="applySuggestion('${f.section.replace(/'/g, "\\'")}', '${f.suggestion.replace(/'/g, "\\'")}')">
                   Appliquer
                 </button>
@@ -864,7 +864,7 @@ Retourne le rapport amélioré en HTML. Conserve la structure globale, améliore
         </div>
         <div class="space-y-2">
           ${changes.map(c => `
-            <div class="p-2 bg-role-primary-soft rounded-lg border-l-4 border-role-primary">
+            <div class="p-2 bg-brand-soft rounded-lg border-l-4 border-brand">
               <p class="text-sm">${c}</p>
             </div>
           `).join('')}

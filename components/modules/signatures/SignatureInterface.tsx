@@ -25,10 +25,10 @@ const DOCS_INITIAUX: DocSignature[] = [
 ]
 
 const TYPE_COLORS: Record<DocSignature['type'], string> = {
-  Checklist: 'bg-blue-100 text-blue-700',
-  Rapport: 'bg-green-100 text-green-700',
-  Lettre: 'bg-orange-100 text-orange-700',
-  PAC: 'bg-purple-100 text-purple-700',
+  Checklist: 'bg-brand-soft text-brand',
+  Rapport: 'bg-success-soft text-success',
+  Lettre: 'bg-warning-soft text-warning',
+  PAC: 'bg-brand-soft text-brand',
 }
 
 function isUrgent(datedemande: string): boolean {
@@ -144,8 +144,8 @@ export function SignatureInterface({ userId, userRole }: Props) {
       {mounted && !!signerDoc && createPortal(
         <div className="modal-overlay" onClick={() => setSignerDoc(null)}>
           <div className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
-            <div className="border-t-4 border-t-role-primary rounded-2xl overflow-hidden bg-background">
-              <div className="modal-header bg-gradient-to-r from-role-primary/10 to-transparent border-b border-border">
+            <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden bg-background">
+              <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent border-b border-border">
                 <div className="modal-title">Signer le document</div>
                 <button className="modal-close" onClick={() => setSignerDoc(null)}><X className="w-4 h-4" /></button>
               </div>
@@ -167,15 +167,15 @@ export function SignatureInterface({ userId, userRole }: Props) {
       {mounted && !!refuserDoc && createPortal(
         <div className="modal-overlay" onClick={() => setRefuserDoc(null)}>
           <div className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
-            <div className="border-t-4 border-t-role-primary rounded-2xl overflow-hidden bg-background">
-              <div className="modal-header bg-gradient-to-r from-role-primary/10 to-transparent border-b border-border">
+            <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden bg-background">
+              <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent border-b border-border">
                 <div className="modal-title">Refuser le document</div>
                 <button className="modal-close" onClick={() => setRefuserDoc(null)}><X className="w-4 h-4" /></button>
               </div>
               <div className="modal-body space-y-4">
                 <p className="text-sm font-medium">{refuserDoc.titre}</p>
                 <div className="space-y-1">
-                  <label className="text-role-primary text-xs uppercase font-semibold">Motif du refus</label>
+                  <label className="text-brand text-xs uppercase font-semibold">Motif du refus</label>
                   <textarea
                     className="form-textarea"
                     rows={4}

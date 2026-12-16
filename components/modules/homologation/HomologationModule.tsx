@@ -25,7 +25,7 @@ import { ExemptionManager } from '../exemptions/ExemptionManager';
 import { ArchiveAccordion } from '../archive/ArchiveAccordion';
 import { PhaseDocsModal } from '../certification/PhaseDocsModal';
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center',
@@ -182,8 +182,8 @@ function PhaseCard({
     <Card variant={isActive ? "role" : "default"} size="sm">
       <div className="flex items-start justify-between">
         <div className="flex items-start gap-3 flex-1">
-          <div className={`kpi-icon !w-10 !h-10 ${isActive ? 'bg-role-primary-soft' : isCompleted ? 'bg-success/10' : 'bg-muted/30'}`}>
-            <Icon className={`h-5 w-5 ${isActive ? 'text-role-primary' : isCompleted ? 'text-success' : 'text-muted'}`} />
+          <div className={`kpi-icon !w-10 !h-10 ${isActive ? 'bg-brand-soft' : isCompleted ? 'bg-success/10' : 'bg-muted/30'}`}>
+            <Icon className={`h-5 w-5 ${isActive ? 'text-brand' : isCompleted ? 'text-success' : 'text-muted'}`} />
           </div>
           <div className="flex-1">
             <div className="flex items-center gap-2 flex-wrap">
@@ -266,7 +266,7 @@ function PhaseCard({
                   </button>
                 )}
                 {(phase === 2 || phase === 3) && onManageExemptions && (
-                  <button className="action-button text-role-primary" onClick={onManageExemptions} title="Gérer les exemptions">
+                  <button className="action-button text-brand" onClick={onManageExemptions} title="Gérer les exemptions">
                     <Shield className="h-4 w-4" />
                   </button>
                 )}
@@ -710,7 +710,7 @@ function PhaseModal({
                     {phaseData.lettre_intent_url && (
                       <div className="flex items-center justify-between p-2 bg-background rounded-lg border border-border">
                         <div className="flex items-center gap-2 min-w-0">
-                          <FileText className="w-4 h-4 text-primary shrink-0" />
+                          <FileText className="w-4 h-4 text-brand shrink-0" />
                           <span className="text-sm truncate">{phaseData.lettre_intent_name || phaseData.lettre_intent_url.split('/').pop()?.replace(/^\d+_/, '') || 'Dossier de demande'}</span>
                         </div>
                         <a href={phaseData.lettre_intent_url} target="_blank" rel="noopener noreferrer" className="action-button shrink-0" title="Voir">
@@ -756,7 +756,7 @@ function PhaseModal({
 
             {/* Étape 3 : avis en attente de validation du chef */}
             {propositionEnAttente && !estChefValidateur && (phase1Status === 'en_cours' || phase1Status === 'accuse') && (
-              <div className="p-3 rounded-xl border border-primary/30 bg-primary/5 text-xs text-foreground">
+              <div className="p-3 rounded-xl border border-brand/30 bg-brand/5 text-xs text-foreground">
                 Avis « {propositionEnAttente} » transmis au chef — en attente de validation.
               </div>
             )}
@@ -899,10 +899,10 @@ function PhaseModal({
 
         return (
           <div className="space-y-5 animate-fade-up">
-            <div className="p-5 bg-gradient-to-br from-role-primary-soft/10 to-transparent border border-role-primary/20 rounded-2xl">
+            <div className="p-5 bg-gradient-to-br from-brand-soft/10 to-transparent border border-brand/20 rounded-2xl">
               <div className="flex items-center gap-3 mb-4">
-                <div className="kpi-icon !w-10 !h-10 bg-role-primary-soft">
-                  <MapPin className="h-5 w-5 text-role-primary" />
+                <div className="kpi-icon !w-10 !h-10 bg-brand-soft">
+                  <MapPin className="h-5 w-5 text-brand" />
                 </div>
                 <div>
                   <h4 className="text-sm font-semibold text-foreground">Vérification sur Site</h4>
@@ -917,7 +917,7 @@ function PhaseModal({
                     <div className="alert-description mb-3">
                       Créez un planning de surveillance. Rendez-vous ensuite dans le module <strong>Planning</strong> pour lancer la surveillance.
                     </div>
-                    <button type="button" onClick={handleCreateSurveillance} className="btn btn-primary gap-2 shadow-role-glow">
+                    <button type="button" onClick={handleCreateSurveillance} className="btn btn-primary gap-2">
                       <Calendar className="h-4 w-4" />Créer le planning
                     </button>
                   </div>
@@ -1022,7 +1022,7 @@ function PhaseModal({
                     <button key={u.id} type="button"
                       onClick={() => { const current = phaseData.equipe_ids || []; const next = current.includes(u.id) ? current.filter((i: string) => i !== u.id) : [...current, u.id]; setPhaseData({ ...phaseData, equipe_ids: next }); }}
                       disabled={isLocked || isCompleted}
-                      className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${phaseData.equipe_ids?.includes(u.id) ? 'bg-role-gradient text-white shadow-role-glow' : 'btn btn-secondary'}`}>
+                      className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${phaseData.equipe_ids?.includes(u.id) ? 'bg-brand text-brand-foreground' : 'btn btn-secondary'}`}>
                       {u.prenom} {u.nom}
                     </button>
                   ))}
@@ -1311,7 +1311,7 @@ function PhaseModal({
             </button>
             {phase < 3 && canAdvance && (
               <button
-                className="btn btn-primary gap-2 shadow-role-glow"
+                className="btn btn-primary gap-2"
                 onClick={() => handleSave(true)}
                 disabled={isLocked || isCompleted || isSubmitting}
               >
@@ -1321,7 +1321,7 @@ function PhaseModal({
             )}
             {phase === 3 && (
               <button
-                className="btn btn-primary gap-2 shadow-role-glow"
+                className="btn btn-primary gap-2"
                 onClick={() => handleSave(true)}
                 disabled={!canAdvance || isLocked || isCompleted || isSubmitting || !peutChargerFichiers}
                 title={!peutChargerFichiers
@@ -1419,30 +1419,30 @@ function PhaseModal({
     {typeof window !== 'undefined' && showTypeChoice && createPortal(
       <div className="modal-overlay" data-role={userRole} onClick={() => setShowTypeChoice(null)}>
         <div className="modal-content max-w-md" onClick={e => e.stopPropagation()}>
-          <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-role-primary">
-            <div className="modal-header border-b border-border bg-gradient-to-r from-role-primary/10 to-transparent p-5">
-              <div className="modal-title flex items-center gap-2"><ClipboardList className="w-5 h-5 text-role-primary" />Choisir le type de checklist</div>
+          <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-brand">
+            <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent p-5">
+              <div className="modal-title flex items-center gap-2"><ClipboardList className="w-5 h-5 text-brand" />Choisir le type de checklist</div>
               <button className="modal-close" onClick={() => setShowTypeChoice(null)}><XCircle className="w-4 h-4" /></button>
             </div>
             <div className="modal-body py-5 px-5 space-y-4">
               <p className="text-sm text-muted-foreground">Cette surveillance inclut le domaine SGS. Sélectionnez le format à consulter :</p>
-              <button type="button" className="w-full flex items-center gap-4 p-4 rounded-xl border border-border hover:bg-role-primary-soft/30 transition-all text-left" onClick={() => {
+              <button type="button" className="w-full flex items-center gap-4 p-4 rounded-xl border border-border hover:bg-brand-soft/30 transition-all text-left" onClick={() => {
                 setShowTypeChoice(null);
                 const id = phaseData.surveillance_id || phaseData.planning_id;
                 const prefix = phaseData.surveillance_id ? `/surveillance/${id}` : `/preparation-checklist/${id}`;
                 router.push(`${prefix}?type=standard`);
               }}>
-                <div className="w-10 h-10 rounded-xl bg-role-primary-soft flex items-center justify-center shrink-0"><ClipboardList className="w-5 h-5 text-role-primary" /></div>
+                <div className="w-10 h-10 rounded-xl bg-brand-soft flex items-center justify-center shrink-0"><ClipboardList className="w-5 h-5 text-brand" /></div>
                 <div className="flex-1 min-w-0"><p className="text-sm font-semibold text-foreground">Checklist Standard</p><p className="text-xs text-muted-foreground">Items standards RAS-14</p></div>
                 <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
               </button>
-              <button type="button" className="w-full flex items-center gap-4 p-4 rounded-xl border border-border hover:bg-role-primary-soft/30 transition-all text-left" onClick={() => {
+              <button type="button" className="w-full flex items-center gap-4 p-4 rounded-xl border border-border hover:bg-brand-soft/30 transition-all text-left" onClick={() => {
                 setShowTypeChoice(null);
                 const id = phaseData.surveillance_id || phaseData.planning_id;
                 const prefix = phaseData.surveillance_id ? `/surveillance/${id}` : `/preparation-checklist/${id}`;
                 router.push(`${prefix}?type=sgs`);
               }}>
-                <div className="w-10 h-10 rounded-xl bg-role-primary-soft flex items-center justify-center shrink-0"><Shield className="w-5 h-5 text-role-primary" /></div>
+                <div className="w-10 h-10 rounded-xl bg-brand-soft flex items-center justify-center shrink-0"><Shield className="w-5 h-5 text-brand" /></div>
                 <div className="flex-1 min-w-0"><p className="text-sm font-semibold text-foreground">Checklist SGS</p><p className="text-xs text-muted-foreground">Évaluation SGS (PAOE - Annexe 19 OACI)</p></div>
                 <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
               </button>
@@ -1907,7 +1907,7 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
 
       {/* KPIs */}
       <div className="kpi-grid">
-        <div className="kpi-card"><div className="kpi-icon bg-role-primary-soft"><Scale className="w-5 h-5 text-role-primary" /></div><div className="kpi-content"><div className="kpi-label">Total</div><div className="kpi-value">{stats.total}</div></div></div>
+        <div className="kpi-card"><div className="kpi-icon bg-brand-soft"><Scale className="w-5 h-5 text-brand" /></div><div className="kpi-content"><div className="kpi-label">Total</div><div className="kpi-value">{stats.total}</div></div></div>
         <div className="kpi-card"><div className="kpi-icon bg-warning-soft"><Clock className="w-5 h-5 text-warning" /></div><div className="kpi-content"><div className="kpi-label">En cours</div><div className="kpi-value text-warning">{stats.enCours}</div></div></div>
         <div className="kpi-card"><div className="kpi-icon bg-success-soft"><ShieldCheck className="w-5 h-5 text-success" /></div><div className="kpi-content"><div className="kpi-label">Homologués</div><div className="kpi-value text-success">{stats.homologues}</div></div></div>
         <div className="kpi-card"><div className="kpi-icon bg-warning-soft"><AlertTriangle className="w-5 h-5 text-warning" /></div><div className="kpi-content"><div className="kpi-label">Suspendus</div><div className="kpi-value text-warning">{stats.suspendus}</div></div></div>
@@ -1916,7 +1916,7 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
       </div>
 
       {/* Filtres & recherche */}
-      <Card className="border-primary/20 bg-primary-soft/30" icon={<Filter className="w-4 h-4 text-role-primary" />} title="Filtres & recherche">
+      <Card className="border-brand/20 bg-brand-soft/30" icon={<Filter className="w-4 h-4 text-brand" />} title="Filtres & recherche">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex-1 min-w-[200px] relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -2011,7 +2011,7 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
                         e.stopPropagation();
                         handleArchiverHomologation(homologation);
                       }}
-                      className="action-button text-role-primary"
+                      className="action-button text-brand"
                       title="Archiver l'homologation délivrée"
                     >
                       <Archive className="w-4 h-4" />
@@ -2023,7 +2023,7 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
                       handleIaAnalyze(homologation);
                     }}
                     disabled={isIaAnalyzing}
-                    className="action-button text-role-primary"
+                    className="action-button text-brand"
                     title="Analyser avec IA"
                   >
                     {isIaAnalyzing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Brain className="w-4 h-4" />}
@@ -2032,10 +2032,10 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
               }
             >
               {!homologation && aerodrome.statut_certification === 'homologue' ? (
-                <div className="p-4 bg-gradient-to-r from-role-primary-soft/10 to-transparent border border-role-primary/20 rounded-xl flex items-center justify-between flex-wrap gap-3">
+                <div className="p-4 bg-gradient-to-r from-brand-soft/10 to-transparent border border-brand/20 rounded-xl flex items-center justify-between flex-wrap gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="kpi-icon !w-10 !h-10 bg-role-primary-soft">
-                      <FileText className="h-5 w-5 text-role-primary" />
+                    <div className="kpi-icon !w-10 !h-10 bg-brand-soft">
+                      <FileText className="h-5 w-5 text-brand" />
                     </div>
                     <div>
                       <h4 className="text-sm font-semibold text-foreground">Homologation préexistante</h4>

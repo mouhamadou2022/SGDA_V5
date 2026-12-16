@@ -18,7 +18,7 @@ const DOCS_REQUIS_HOMO = [
   'Attestation de bornage',
 ]
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center',
@@ -83,7 +83,7 @@ export function HomoPhase1({ homoId, phaseData, estActive, onUpdate, userRole = 
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="form-field">
-              <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+              <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
                 <Calendar className="h-3 w-3" />
                 Date de réception
               </label>
@@ -92,11 +92,11 @@ export function HomoPhase1({ homoId, phaseData, estActive, onUpdate, userRole = 
                 value={form.date_reception}
                 onChange={e => setValue('date_reception', e.target.value)}
                 readOnly={readOnly}
-                className={`form-input w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass} ${inputClass}`}
+                className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass} ${inputClass}`}
               />
             </div>
             <div className="form-field">
-              <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+              <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
                 <Users className="h-3 w-3" />
                 Responsable
               </label>
@@ -114,7 +114,7 @@ export function HomoPhase1({ homoId, phaseData, estActive, onUpdate, userRole = 
                 <select 
                   value={form.responsable_id} 
                   onChange={e => setValue('responsable_id', e.target.value)}
-                  className={`form-select w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl appearance-none ${focusClass}`}
+                  className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl appearance-none ${focusClass}`}
                   style={selectStyle}
                 >
                   <option value="">Sélectionner</option>
@@ -131,7 +131,7 @@ export function HomoPhase1({ homoId, phaseData, estActive, onUpdate, userRole = 
           {/* Checklist documents */}
           <div className="form-field">
             <div className="flex items-center justify-between mb-2">
-              <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+              <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
                 <FileText className="h-3 w-3" />
                 Documents requis
               </label>
@@ -145,7 +145,7 @@ export function HomoPhase1({ homoId, phaseData, estActive, onUpdate, userRole = 
                 <label
                   key={doc}
                   className={`flex items-center gap-2.5 text-small cursor-pointer select-none rounded-lg px-3 py-2 transition-colors ${
-                    form.documents[doc] ? 'bg-success-soft text-success' : 'hover:bg-role-primary-soft'
+                    form.documents[doc] ? 'bg-success-soft text-success' : 'hover:bg-brand-soft'
                   } ${!readOnly ? 'cursor-pointer' : 'cursor-not-allowed'}`}
                 >
                   <input
@@ -162,7 +162,7 @@ export function HomoPhase1({ homoId, phaseData, estActive, onUpdate, userRole = 
           </div>
 
           <div className="form-field">
-            <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+            <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
               <AlertCircle className="h-3 w-3" />
               Observations
             </label>
@@ -170,7 +170,7 @@ export function HomoPhase1({ homoId, phaseData, estActive, onUpdate, userRole = 
               value={form.observations}
               onChange={e => setValue('observations', e.target.value)}
               readOnly={readOnly}
-              className={`form-textarea w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass} ${inputClass}`}
+              className={`form-textarea w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass} ${inputClass}`}
               rows={3}
               placeholder="Observations sur l'instruction du dossier…"
             />
@@ -178,36 +178,36 @@ export function HomoPhase1({ homoId, phaseData, estActive, onUpdate, userRole = 
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="form-field">
-              <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+              <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
                 <FileText className="h-3 w-3" />
                 Rapport d'évaluation
               </label>
               {readOnly && form.rapport_evaluation_url ? (
-                <a href={form.rapport_evaluation_url} target="_blank" rel="noreferrer" className="text-small text-role-primary hover:underline">
+                <a href={form.rapport_evaluation_url} target="_blank" rel="noreferrer" className="text-small text-brand hover:underline">
                   Voir le document
                 </a>
               ) : !readOnly ? (
                 <input
                   type="file"
-                  className="block w-full text-small text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-role-primary-soft file:text-role-primary hover:file:bg-role-primary-light"
+                  className="block w-full text-small text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-brand-soft file:text-brand hover:file:bg-brand"
                 />
               ) : (
                 <p className="text-small text-muted-foreground italic">Aucun document</p>
               )}
             </div>
             <div className="form-field">
-              <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+              <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
                 <FileText className="h-3 w-3" />
                 Lettre de transmission
               </label>
               {readOnly && form.lettre_transmission_url ? (
-                <a href={form.lettre_transmission_url} target="_blank" rel="noreferrer" className="text-small text-role-primary hover:underline">
+                <a href={form.lettre_transmission_url} target="_blank" rel="noreferrer" className="text-small text-brand hover:underline">
                   Voir le document
                 </a>
               ) : !readOnly ? (
                 <input
                   type="file"
-                  className="block w-full text-small text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-role-primary-soft file:text-role-primary hover:file:bg-role-primary-light"
+                  className="block w-full text-small text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-brand-soft file:text-brand hover:file:bg-brand"
                 />
               ) : (
                 <p className="text-small text-muted-foreground italic">Aucun document</p>

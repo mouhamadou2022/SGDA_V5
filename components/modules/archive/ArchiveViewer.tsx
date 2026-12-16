@@ -102,7 +102,7 @@ export function ArchiveViewer({ item, type, onClose, onRestore }: ArchiveViewerP
       <div className="card">
         <div className="card-header">
           <div className="card-title flex items-center gap-2">
-            <FileText className="h-4 w-4 text-role-primary" />
+            <FileText className="h-4 w-4 text-brand" />
             Informations générales
           </div>
         </div>
@@ -141,7 +141,7 @@ export function ArchiveViewer({ item, type, onClose, onRestore }: ArchiveViewerP
         <div className="card">
           <div className="card-header">
             <div className="card-title flex items-center gap-2">
-              <Shield className="h-4 w-4 text-role-primary" />
+              <Shield className="h-4 w-4 text-brand" />
               Certificat
             </div>
           </div>
@@ -180,7 +180,7 @@ export function ArchiveViewer({ item, type, onClose, onRestore }: ArchiveViewerP
         <div className="card">
           <div className="card-header">
             <div className="card-title flex items-center gap-2">
-              <Scale className="h-4 w-4 text-role-primary" />
+              <Scale className="h-4 w-4 text-brand" />
               Décision d'homologation
             </div>
           </div>
@@ -215,7 +215,7 @@ export function ArchiveViewer({ item, type, onClose, onRestore }: ArchiveViewerP
       <div className="card">
         <div className="card-header">
           <div className="card-title flex items-center gap-2">
-            <Users className="h-4 w-4 text-role-primary" />
+            <Users className="h-4 w-4 text-brand" />
             Intervenants
           </div>
         </div>
@@ -315,8 +315,8 @@ export function ArchiveViewer({ item, type, onClose, onRestore }: ArchiveViewerP
                     </div>
                   )}
                   {phase.details.conditions && (
-                    <div className="mt-2 p-3 bg-role-primary-soft rounded-lg">
-                      <p className="text-xs font-semibold text-role-primary">Conditions imposées</p>
+                    <div className="mt-2 p-3 bg-brand-soft rounded-lg">
+                      <p className="text-xs font-semibold text-brand">Conditions imposées</p>
                       <p className="text-sm">{phase.details.conditions}</p>
                     </div>
                   )}
@@ -358,14 +358,14 @@ export function ArchiveViewer({ item, type, onClose, onRestore }: ArchiveViewerP
           <div key={phase.phase} className="card">
             <div className="card-header">
               <div className="card-title flex items-center gap-2">
-                <FileText className="h-4 w-4 text-role-primary" />
+                <FileText className="h-4 w-4 text-brand" />
                 Phase {phase.phase} — {phase.title}
               </div>
             </div>
             <div className="card-content">
               <div className="space-y-2">
                 {docEntries.map(([docName, isUploaded]) => (
-                  <div key={docName} className="flex items-center justify-between p-2 rounded-lg hover:bg-role-primary-soft">
+                  <div key={docName} className="flex items-center justify-between p-2 rounded-lg hover:bg-brand-soft">
                     <div className="flex items-center gap-2">
                       <FileText className={`h-4 w-4 ${isUploaded ? 'text-success' : 'text-muted'}`} />
                       <span className="text-sm">{docName}</span>
@@ -388,16 +388,16 @@ export function ArchiveViewer({ item, type, onClose, onRestore }: ArchiveViewerP
         <div className="card">
           <div className="card-header">
             <div className="card-title flex items-center gap-2">
-              <FileSignature className="h-4 w-4 text-role-primary" />
+              <FileSignature className="h-4 w-4 text-brand" />
               Certificat signé
             </div>
           </div>
           <div className="card-content">
-            <a href={item.certificat_url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between p-3 bg-role-primary-soft rounded-lg hover:bg-role-primary-soft/70">
+            <a href={item.certificat_url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between p-3 bg-brand-soft rounded-lg hover:bg-brand-soft/70">
               <span className="text-sm font-medium">Certificat_{item.reference}.pdf</span>
               <div className="flex gap-2">
-                <Eye className="h-4 w-4 text-role-primary" />
-                <Download className="h-4 w-4 text-role-primary" />
+                <Eye className="h-4 w-4 text-brand" />
+                <Download className="h-4 w-4 text-brand" />
               </div>
             </a>
           </div>
@@ -408,16 +408,16 @@ export function ArchiveViewer({ item, type, onClose, onRestore }: ArchiveViewerP
         <div className="card">
           <div className="card-header">
             <div className="card-title flex items-center gap-2">
-              <FileSignature className="h-4 w-4 text-role-primary" />
+              <FileSignature className="h-4 w-4 text-brand" />
               Décision signée
             </div>
           </div>
           <div className="card-content">
-            <a href={item.decision_url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between p-3 bg-role-primary-soft rounded-lg hover:bg-role-primary-soft/70">
+            <a href={item.decision_url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between p-3 bg-brand-soft rounded-lg hover:bg-brand-soft/70">
               <span className="text-sm font-medium">Decision_{item.reference}.pdf</span>
               <div className="flex gap-2">
-                <Eye className="h-4 w-4 text-role-primary" />
-                <Download className="h-4 w-4 text-role-primary" />
+                <Eye className="h-4 w-4 text-brand" />
+                <Download className="h-4 w-4 text-brand" />
               </div>
             </a>
           </div>
@@ -439,7 +439,7 @@ export function ArchiveViewer({ item, type, onClose, onRestore }: ArchiveViewerP
             <div className="card-header">
               <div className="card-title flex items-center justify-between flex-wrap gap-2">
                 <div className="flex items-center gap-2">
-                  <Shield className="h-4 w-4 text-role-primary" />
+                  <Shield className="h-4 w-4 text-brand" />
                   <span className="font-mono font-semibold">{ex.reference}</span>
                 </div>
                 <span className={`badge ${
@@ -477,7 +477,7 @@ export function ArchiveViewer({ item, type, onClose, onRestore }: ArchiveViewerP
                   <p className="text-sm font-semibold mb-2">Mesures d'atténuation</p>
                   <div className="space-y-2">
                     {ex.mesures.map((mesure: any, idx: number) => (
-                      <div key={idx} className="flex items-center justify-between p-2 bg-role-primary-soft rounded-lg">
+                      <div key={idx} className="flex items-center justify-between p-2 bg-brand-soft rounded-lg">
                         <div className="flex items-center gap-2">
                           {mesure.statut === 'realisee' ? (
                             <CheckCircle2 className="h-4 w-4 text-success" />
@@ -502,7 +502,7 @@ export function ArchiveViewer({ item, type, onClose, onRestore }: ArchiveViewerP
 
               {ex.etude_securite_url && (
                 <div className="mt-3 pt-3 border-t border-border">
-                  <a href={ex.etude_securite_url} target="_blank" rel="noopener noreferrer" className="text-role-primary text-sm hover:underline flex items-center gap-1">
+                  <a href={ex.etude_securite_url} target="_blank" rel="noopener noreferrer" className="text-brand text-sm hover:underline flex items-center gap-1">
                     <FileText className="h-3 w-3" />
                     Étude de sécurité jointe
                   </a>
@@ -547,8 +547,8 @@ export function ArchiveViewer({ item, type, onClose, onRestore }: ArchiveViewerP
                 <span>Délai PAC: {formatDate(ecart.delai_pac)}</span>
               </div>
               {ecart.plan_action && (
-                <div className="mt-3 p-3 bg-role-primary-soft rounded-lg">
-                  <p className="text-xs font-semibold text-role-primary">Plan d'action</p>
+                <div className="mt-3 p-3 bg-brand-soft rounded-lg">
+                  <p className="text-xs font-semibold text-brand">Plan d'action</p>
                   <p className="text-sm">{ecart.plan_action}</p>
                 </div>
               )}
@@ -564,15 +564,15 @@ export function ArchiveViewer({ item, type, onClose, onRestore }: ArchiveViewerP
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content max-w-5xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-        <div className="border-t-4 border-t-role-primary rounded-2xl overflow-hidden">
+        <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
           {/* Header */}
-          <div className="modal-header bg-gradient-to-r from-role-primary/10 to-transparent">
+          <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
             <div className="modal-title flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-role-primary-soft flex items-center justify-center">
+              <div className="w-10 h-10 rounded-full bg-brand-soft flex items-center justify-center">
                 {type === 'certification' ? (
-                  <Shield className="h-5 w-5 text-role-primary" />
+                  <Shield className="h-5 w-5 text-brand" />
                 ) : (
-                  <Scale className="h-5 w-5 text-role-primary" />
+                  <Scale className="h-5 w-5 text-brand" />
                 )}
               </div>
               <div>
@@ -593,35 +593,35 @@ export function ArchiveViewer({ item, type, onClose, onRestore }: ArchiveViewerP
           <div className="border-b border-border px-6 pt-2">
             <div className="flex gap-1 overflow-x-auto">
               <button
-                className={`tab px-4 py-2 font-medium transition-all ${activeTab === 'infos' ? 'active border-b-2 border-role-primary text-role-primary' : 'text-muted-foreground'}`}
+                className={`tab px-4 py-2 font-medium transition-all ${activeTab === 'infos' ? 'active border-b-2 border-brand text-brand' : 'text-muted-foreground'}`}
                 onClick={() => setActiveTab('infos')}
               >
                 <FileText className="h-4 w-4 inline mr-2" />
                 Informations
               </button>
               <button
-                className={`tab px-4 py-2 font-medium transition-all ${activeTab === 'timeline' ? 'active border-b-2 border-role-primary text-role-primary' : 'text-muted-foreground'}`}
+                className={`tab px-4 py-2 font-medium transition-all ${activeTab === 'timeline' ? 'active border-b-2 border-brand text-brand' : 'text-muted-foreground'}`}
                 onClick={() => setActiveTab('timeline')}
               >
                 <Clock className="h-4 w-4 inline mr-2" />
                 Timeline
               </button>
               <button
-                className={`tab px-4 py-2 font-medium transition-all ${activeTab === 'documents' ? 'active border-b-2 border-role-primary text-role-primary' : 'text-muted-foreground'}`}
+                className={`tab px-4 py-2 font-medium transition-all ${activeTab === 'documents' ? 'active border-b-2 border-brand text-brand' : 'text-muted-foreground'}`}
                 onClick={() => setActiveTab('documents')}
               >
                 <FileText className="h-4 w-4 inline mr-2" />
                 Documents
               </button>
               <button
-                className={`tab px-4 py-2 font-medium transition-all ${activeTab === 'exemptions' ? 'active border-b-2 border-role-primary text-role-primary' : 'text-muted-foreground'}`}
+                className={`tab px-4 py-2 font-medium transition-all ${activeTab === 'exemptions' ? 'active border-b-2 border-brand text-brand' : 'text-muted-foreground'}`}
                 onClick={() => setActiveTab('exemptions')}
               >
                 <Shield className="h-4 w-4 inline mr-2" />
                 Exemptions ({itemExemptions.length})
               </button>
               <button
-                className={`tab px-4 py-2 font-medium transition-all ${activeTab === 'ecarts' ? 'active border-b-2 border-role-primary text-role-primary' : 'text-muted-foreground'}`}
+                className={`tab px-4 py-2 font-medium transition-all ${activeTab === 'ecarts' ? 'active border-b-2 border-brand text-brand' : 'text-muted-foreground'}`}
                 onClick={() => setActiveTab('ecarts')}
               >
                 <AlertCircle className="h-4 w-4 inline mr-2" />

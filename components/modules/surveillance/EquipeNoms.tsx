@@ -44,7 +44,7 @@ export function EquipeNoms({
         <span key={id} title={nomDe(id)}
           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${
             id === user?.id
-              ? 'bg-role-primary text-white border-role-primary'
+              ? 'bg-brand text-brand-foreground border-brand'
               : 'bg-muted/40 text-foreground border-border'
           }`}>
           {nomDe(id)}

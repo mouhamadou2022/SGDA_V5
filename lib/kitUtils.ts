@@ -65,9 +65,9 @@ export const kitUtils = {
    */
   getCouleurEtat(etat: string): string {
     const couleurs: Record<string, string> = {
-      'a_jour': 'bg-green-100 text-green-800',
-      'en_revision': 'bg-orange-100 text-orange-800',
-      'obsolete': 'bg-red-100 text-red-800'
+      'a_jour': 'bg-success-soft text-success',
+      'en_revision': 'bg-warning-soft text-warning',
+      'obsolete': 'bg-danger-soft text-danger'
     }
     return couleurs[etat] || 'bg-gray-100 text-gray-800'
   },

@@ -54,7 +54,7 @@ function SectionToggle({ title, icon, defaultOpen, children, badge }: {
     <Card variant="role" headerGradient contentClassName="p-0">
       <button
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between p-4 text-left hover:bg-role-primary-soft/50 transition-colors"
+        className="w-full flex items-center justify-between p-4 text-left hover:bg-brand-soft/50 transition-colors"
       >
         <div className="flex items-center gap-2">
           {icon}
@@ -208,17 +208,17 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
       )}
 
       {/* ── AERORISQ — BLOC CENTRAL ── */}
-      <Card variant="role" icon={<Brain className="h-5 w-5 text-role-primary" />} title="Analyse AERORISQ" headerGradient>
+      <Card variant="role" icon={<Brain className="h-5 w-5 text-brand" />} title="Analyse AERORISQ" headerGradient>
         {narrative ? (
           <div className="space-y-3">
             <p className="text-sm text-foreground leading-relaxed">{narrative}</p>
 
             {keyInsights && keyInsights.length > 0 && (
-              <SectionToggle title="Points clés" icon={<Sparkles className="h-4 w-4 text-role-primary" />} defaultOpen={true}>
+              <SectionToggle title="Points clés" icon={<Sparkles className="h-4 w-4 text-brand" />} defaultOpen={true}>
                 <ul className="space-y-1.5 mt-2">
                   {keyInsights.map((k, i) => (
                     <li key={i} className="text-sm text-foreground flex items-start gap-2">
-                      <span className="text-role-primary mt-0.5">•</span>
+                      <span className="text-brand mt-0.5">•</span>
                       {k}
                     </li>
                   ))}
@@ -254,16 +254,16 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
 
             {/* Prédictions */}
             {predictions && (
-              <SectionToggle title="Prédictions" icon={<Target className="h-4 w-4 text-role-primary" />} defaultOpen={true}>
+              <SectionToggle title="Prédictions" icon={<Target className="h-4 w-4 text-brand" />} defaultOpen={true}>
                 <div className="grid grid-cols-3 gap-4 mt-2">
                   {[
                     { label: '3 mois', value: predictions.score3m, interval: predictions.intervals?.score3m },
                     { label: '6 mois', value: predictions.score6m, interval: predictions.intervals?.score6m },
                     { label: '12 mois', value: predictions.score12m, interval: predictions.intervals?.score12m },
                   ].map(p => (
-                    <div key={p.label} className="text-center p-3 bg-role-primary-soft rounded-xl border border-role-primary-light">
+                    <div key={p.label} className="text-center p-3 bg-brand-soft rounded-xl border border-brand">
                       <p className="text-xs text-muted-foreground">Dans {p.label}</p>
-                      <p className="text-xl font-bold text-role-primary">{p.value}%</p>
+                      <p className="text-xl font-bold text-brand">{p.value}%</p>
                       {p.interval && (
                         <p className="text-[10px] text-muted-foreground">IC95%: [{p.interval[0]}–{p.interval[1]}]</p>
                       )}
@@ -276,7 +276,7 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
 
             {/* Modèles avancés */}
             {(hiddenMarkov || survival || extremeValue) && (
-              <SectionToggle title="Modèles avancés" icon={<Brain className="h-4 w-4 text-role-primary" />} defaultOpen={true}>
+              <SectionToggle title="Modèles avancés" icon={<Brain className="h-4 w-4 text-brand" />} defaultOpen={true}>
                 <div className="space-y-2 mt-2">
                   {hiddenMarkov && (
                     <div className="flex items-center gap-2 text-sm">
@@ -306,20 +306,20 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
 
             {/* Recommandations */}
             {suggestions.length > 0 && (
-              <SectionToggle title={`Recommandations (${suggestions.length})`} icon={<Sparkles className="h-4 w-4 text-role-primary" />}>
+              <SectionToggle title={`Recommandations (${suggestions.length})`} icon={<Sparkles className="h-4 w-4 text-brand" />}>
                 <div className="space-y-2 mt-2">
                   {suggestions.slice(0, 5).map((s, idx) => (
                     <div key={idx} className={`p-3 rounded-lg border-l-4 ${
                       s.priorite === 'critique' ? 'border-danger bg-danger/5' :
                       s.priorite === 'haute' ? 'border-warning bg-warning/5' :
-                      'border-role-primary bg-role-primary-soft'
+                      'border-brand bg-brand-soft'
                     }`}>
                       <div className="flex items-center justify-between">
                         <p className="font-medium text-sm text-foreground">{s.titre}</p>
                         <span className={`text-[10px] px-2 py-0.5 rounded-full ${
-                          s.priorite === 'critique' ? 'bg-danger text-white' :
-                          s.priorite === 'haute' ? 'bg-warning text-white' :
-                          'bg-role-primary text-white'
+                          s.priorite === 'critique' ? 'bg-danger text-danger-foreground' :
+                          s.priorite === 'haute' ? 'bg-warning text-warning-foreground' :
+                          'bg-brand text-brand-foreground'
                         }`}>{s.priorite}</span>
                       </div>
                       <p className="text-xs text-muted-foreground mt-1">{s.description}</p>
@@ -331,7 +331,7 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
 
             {/* C1-C5 */}
             {profilRisque && (
-              <SectionToggle title="Critères C1–C5" icon={<Gauge className="h-4 w-4 text-role-primary" />} defaultOpen={true}>
+              <SectionToggle title="Critères C1–C5" icon={<Gauge className="h-4 w-4 text-brand" />} defaultOpen={true}>
                 <div className="space-y-2 mt-2">
                   {[
                     { key: 'c1', label: 'C1 — Maturité & Culture SGS', value: profilRisque.c1 },
@@ -379,10 +379,10 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
       </Card>
 
       {/* ── INFRASTRUCTURE & ÉQUIPEMENTS ── */}
-      <Card variant="role" icon={<Building2 className="h-5 w-5 text-role-primary" />} title="Infrastructure & Équipements" headerGradient>
+      <Card variant="role" icon={<Building2 className="h-5 w-5 text-brand" />} title="Infrastructure & Équipements" headerGradient>
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <p className="text-xs text-role-primary uppercase font-semibold">Général</p>
+            <p className="text-xs text-brand uppercase font-semibold">Général</p>
             <div className="space-y-1 text-sm">
               <div className="flex justify-between"><span className="text-muted-foreground">Type</span><span className="font-medium text-foreground">{aerodrome.type === 'international' ? 'International' : 'National'}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Catégorie SSLIA</span><span className="font-medium text-foreground">{aerodrome.categorie_sslia || '-'}</span></div>
@@ -400,7 +400,7 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
             </div>
           </div>
           <div className="space-y-2">
-            <p className="text-xs text-role-primary uppercase font-semibold">Piste</p>
+            <p className="text-xs text-brand uppercase font-semibold">Piste</p>
             {aerodrome.piste_principale && aerodrome.piste_principale.longueur > 0 ? (
               <div className="space-y-1 text-sm">
                 <div className="flex justify-between"><span className="text-muted-foreground">Longueur</span><span className="font-medium text-foreground">{aerodrome.piste_principale.longueur} m</span></div>
@@ -418,7 +418,7 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
 
       {/* ── ACTIVITÉS RÉCENTES ── */}
       {realHistorique.length > 0 && (
-        <Card variant="role" icon={<History className="h-5 w-5 text-role-primary" />} title="Activités récentes" headerGradient>
+        <Card variant="role" icon={<History className="h-5 w-5 text-brand" />} title="Activités récentes" headerGradient>
           <div className="timeline">
             {realHistorique.map(event => (
               <div key={event.id} className="timeline-item">
@@ -441,17 +441,17 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
         <Card variant="role" title="Exploitant & contacts" headerGradient>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-3">
-              <p className="text-xs text-role-primary uppercase font-semibold">Exploitant</p>
+              <p className="text-xs text-brand uppercase font-semibold">Exploitant</p>
               {aerodrome.exploitant_nom && <p className="text-sm font-medium text-foreground">{aerodrome.exploitant_nom}</p>}
               {aerodrome.exploitant_adresse && <p className="text-xs text-muted-foreground">{aerodrome.exploitant_adresse}</p>}
               {aerodrome.exploitant_telephone && <p className="text-xs flex items-center gap-1 text-foreground"><Phone className="h-3 w-3 text-muted-foreground" />{aerodrome.exploitant_telephone}</p>}
 
               {aerodrome.contacts && aerodrome.contacts.length > 0 && (
                 <div className="pt-2 border-t border-border space-y-2">
-                  <p className="text-xs text-role-primary uppercase font-semibold">Contacts</p>
+                  <p className="text-xs text-brand uppercase font-semibold">Contacts</p>
                   {aerodrome.contacts.map((c, i) => (
                     <div key={i} className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-full bg-role-primary flex items-center justify-center text-white text-[9px] font-bold shrink-0">
+                      <div className="w-7 h-7 rounded-full bg-brand flex items-center justify-center text-brand-foreground text-[9px] font-bold shrink-0">
                         {c.nom.split(' ').map(n => n[0]).join('').slice(0, 2)}
                       </div>
                       <div className="min-w-0">
@@ -466,13 +466,13 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
 
             {personnelAerodrome.length > 0 && (
               <div className="space-y-3">
-                <p className="text-xs text-role-primary uppercase font-semibold">Personnel exploitant</p>
+                <p className="text-xs text-brand uppercase font-semibold">Personnel exploitant</p>
                 <div className="space-y-2">
                   {personnelAerodrome.map(u => {
                     const roleLabel = u.role === 'dg_operator' ? 'DG Exploitant' : u.role === 'focal_operator' ? 'Point Focal' : 'Personnel'
                     return (
-                      <div key={u.id} className="flex items-center gap-2 p-2 rounded-lg bg-role-primary-soft">
-                        <div className="w-7 h-7 rounded-full bg-role-primary flex items-center justify-center text-white text-[9px] font-bold shrink-0">
+                      <div key={u.id} className="flex items-center gap-2 p-2 rounded-lg bg-brand-soft">
+                        <div className="w-7 h-7 rounded-full bg-brand flex items-center justify-center text-brand-foreground text-[9px] font-bold shrink-0">
                           {u.prenom?.[0]}{u.nom?.[0]}
                         </div>
                         <div className="min-w-0">

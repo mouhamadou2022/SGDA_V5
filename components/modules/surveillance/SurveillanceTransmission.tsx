@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 
 interface SurveillanceTransmissionProps {
   surveillanceId: string;
@@ -84,14 +84,14 @@ export default function SurveillanceTransmission({
   return typeof window !== 'undefined' ? createPortal(
     <div className="modal-overlay" onClick={onClose}>
       <div
-        className="modal-content max-w-2xl border-t-4 border-t-role-primary"
+        className="modal-content max-w-2xl border-t-4 border-t-brand"
         data-role={userRole}
         data-module="surveillance-transmission"
         onClick={e => e.stopPropagation()}
       >
         <div className="modal-header">
           <h2 className="modal-title flex items-center gap-2">
-            <Send className="h-5 w-5 text-role-primary" />
+            <Send className="h-5 w-5 text-brand" />
             Transmission au portail exploitant
           </h2>
           <button className="action-button" onClick={onClose}>
@@ -101,7 +101,7 @@ export default function SurveillanceTransmission({
 
         <div className="modal-body space-y-6 py-4">
           {/* En-tête */}
-          <Card className="bg-primary/10">
+          <Card className="bg-brand/10">
               <div className="flex items-center gap-3">
                 <div>
                   <p className="filter-label text-xs">Aérodrome</p>
@@ -200,7 +200,7 @@ export default function SurveillanceTransmission({
               <p className="text-small font-medium mb-2">Documents transmis :</p>
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-small">
-                  <FileText className="h-4 w-4 text-primary" />
+                  <FileText className="h-4 w-4 text-brand" />
                   <span>Rapport de surveillance signé</span>
                   <span className={`badge ml-auto text-xs ${rapportSigne ? 'success' : 'outline'}`}>{rapportSigne ? '✓' : '—'}</span>
                 </div>

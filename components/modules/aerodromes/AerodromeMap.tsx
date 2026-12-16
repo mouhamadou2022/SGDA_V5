@@ -23,11 +23,11 @@ const createCustomIcon = (type: string, typeEntite: string | undefined, score: n
   const safeScore = isNaN(score) ? 0 : score;
 
   // Couleur de fond selon type international/national
-  const color = type === 'international' ? '#1e40af' : '#0f766e';
+  const color = type === 'international' ? 'var(--s-accent)' : 'var(--s-ink-2)';
   const scoreColor =
-    safeScore >= 80 ? '#22c55e' :
-    safeScore >= 60 ? '#3b82f6' :
-    safeScore >= 30 ? '#f97316' : '#ef4444';
+    safeScore >= 80 ? 'var(--s-ok)' :
+    safeScore >= 60 ? 'var(--s-info)' :
+    safeScore >= 30 ? 'var(--s-warn)' : 'var(--s-danger)';
 
   // Icône SVG selon la nature : avion ou hélicoptère
   const iconSvg = typeEntite === 'helistation'

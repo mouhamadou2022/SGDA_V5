@@ -15,7 +15,7 @@ interface ComposeMessageProps {
   userRole?: string
 }
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center',
@@ -176,7 +176,7 @@ export function ComposeMessage({
       <div className="space-y-4">
         {/* Destinataire principal */}
         <div className="form-field">
-          <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+          <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
             <Users className="h-3 w-3" />
             Destinataire <span className="text-danger">*</span>
           </label>
@@ -198,7 +198,7 @@ export function ComposeMessage({
 
         {/* CC */}
         <div className="form-field">
-          <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+          <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
             <Users className="h-3 w-3" />
             CC (copie)
           </label>
@@ -221,7 +221,7 @@ export function ComposeMessage({
                 const dest = utilisateurs.find(u => u.id === ccId)
                 if (!dest) return null
                 return (
-                  <div key={ccId} className="flex items-center gap-1 px-2 py-1 bg-role-primary-soft rounded-full text-xs">
+                  <div key={ccId} className="flex items-center gap-1 px-2 py-1 bg-brand-soft rounded-full text-xs">
                     <span>{dest.prenom} {dest.nom}</span>
                     <button type="button" onClick={() => handleRemoveCC(ccId)} className="text-danger">
                       <X className="w-3 h-3" />
@@ -235,7 +235,7 @@ export function ComposeMessage({
 
         {/* Objet */}
         <div className="form-field">
-          <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+          <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
             <FileText className="h-3 w-3" />
             Objet <span className="text-danger">*</span>
           </label>
@@ -251,7 +251,7 @@ export function ComposeMessage({
 
         {/* Message */}
         <div className="form-field">
-          <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+          <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
             <MessageSquare className="h-3 w-3" />
             Message <span className="text-danger">*</span>
           </label>
@@ -267,11 +267,11 @@ export function ComposeMessage({
 
         {/* Pièces jointes */}
         <div className="form-field">
-          <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+          <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
             <Paperclip className="h-3 w-3" />
             Pièces jointes
           </label>
-          <div className="border-2 border-dashed border-border rounded-xl p-6 text-center hover:border-role-primary transition-colors">
+          <div className="border-2 border-dashed border-border rounded-xl p-6 text-center hover:border-brand transition-colors">
             <input
               type="file"
               multiple
@@ -290,9 +290,9 @@ export function ComposeMessage({
           {formData.attachments.length > 0 && (
             <div className="space-y-2 mt-2">
               {formData.attachments.map((file, idx) => (
-                <div key={idx} className="flex items-center justify-between bg-role-primary-soft p-3 rounded-xl">
+                <div key={idx} className="flex items-center justify-between bg-brand-soft p-3 rounded-xl">
                   <div className="flex items-center gap-2 flex-1">
-                    <FileText className="w-4 h-4 text-role-primary" />
+                    <FileText className="w-4 h-4 text-brand" />
                     <span className="text-small truncate">{file.name}</span>
                     <span className="text-xs text-muted-foreground">
                       ({messagerieUtils.formatTailleFichier(file.size)})

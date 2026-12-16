@@ -7,7 +7,7 @@ import { useOptimizedStore } from '@/lib/performance/globalOptimizer'
 import { peutInstruireRole } from '@/lib/config'
 import { Card } from '@/components/ui/card'
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 const selectStyle = { backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`, backgroundPosition: 'right 0.75rem center', backgroundRepeat: 'no-repeat' };
 
 interface Phase3Props {
@@ -103,7 +103,7 @@ export function Phase3({ certifId, phaseData, estActive, onUpdate }: Phase3Props
               <div className="flex items-center gap-3 p-3 bg-muted/20 rounded-xl">
                 {surveilRef ? (
                   <>
-                    <div className={`w-2 h-2 rounded-full ${surveilRef.statut === 'transmise' ? 'bg-success' : 'bg-primary animate-pulse'}`} />
+                    <div className={`w-2 h-2 rounded-full ${surveilRef.statut === 'transmise' ? 'bg-success' : 'bg-brand animate-pulse'}`} />
                     <span className="text-small text-foreground">Surveillance du {new Date(surveilRef.date_debut).toLocaleDateString('fr-FR')}</span>
                     <span className={`badge ${surveilRef.statut === 'transmise' ? 'success' : 'primary'}`}>{surveilRef.statut}</span>
                   </>
@@ -167,7 +167,7 @@ export function Phase3({ certifId, phaseData, estActive, onUpdate }: Phase3Props
                 </span>
               </div>
               {!readOnly && (
-                <input type="range" min="0" max="100" step="5" value={form.score_conformite} onChange={e => set('score_conformite', parseInt(e.target.value))} className="w-full accent-role-primary" />
+                <input type="range" min="0" max="100" step="5" value={form.score_conformite} onChange={e => set('score_conformite', parseInt(e.target.value))} className="w-full accent-brand" />
               )}
               <div className="progress h-2">
                 <div className={`progress-bar ${getScoreClass()}`} style={{ width: `${form.score_conformite || 0}%` }} />

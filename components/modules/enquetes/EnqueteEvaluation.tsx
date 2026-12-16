@@ -15,7 +15,7 @@ interface EnqueteEvaluationProps {
   onClose: () => void
 }
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 
 function formatReponse(valeur: unknown, type: string): string {
   if (valeur === undefined || valeur === null || valeur === '') return '—'
@@ -86,7 +86,7 @@ export function EnqueteEvaluation({ enqueteId, userRole = 'admin', onClose }: En
           </p>
         </Card>
       ) : (
-        <Card variant="level" levelColor="primary" size="sm" className="bg-role-primary-soft">
+        <Card variant="level" levelColor="primary" size="sm" className="bg-brand-soft">
           <p className="font-medium flex items-center gap-2">
             <Clock className="w-4 h-4" />
             En attente du retour de l'inspecteur responsable
@@ -104,14 +104,14 @@ export function EnqueteEvaluation({ enqueteId, userRole = 'admin', onClose }: En
       {retourRecu && (
         <Card variant="role" size="sm" className="space-y-3">
           <div>
-            <p className="text-xs font-semibold uppercase text-role-primary flex items-center gap-1.5">
+            <p className="text-xs font-semibold uppercase text-brand flex items-center gap-1.5">
               <MessageSquare className="w-3.5 h-3.5" /> Synthèse de l'évaluation
             </p>
             <p className="text-sm mt-1 whitespace-pre-line">{enquete.evaluation_inspecteur || '—'}</p>
           </div>
           {enquete.avis_inspecteur && (
             <div>
-              <p className="text-xs font-semibold uppercase text-role-primary">Avis et recommandations</p>
+              <p className="text-xs font-semibold uppercase text-brand">Avis et recommandations</p>
               <p className="text-sm mt-1 whitespace-pre-line">{enquete.avis_inspecteur}</p>
             </div>
           )}
@@ -122,7 +122,7 @@ export function EnqueteEvaluation({ enqueteId, userRole = 'admin', onClose }: En
       {!retourRecu && estResponsable && (
         <Card variant="role" size="sm" className="space-y-3">
           <div className="form-field">
-            <label className="text-role-primary text-xs uppercase font-semibold">
+            <label className="text-brand text-xs uppercase font-semibold">
               Synthèse de l'évaluation <span className="text-danger">*</span>
             </label>
             <textarea
@@ -137,7 +137,7 @@ export function EnqueteEvaluation({ enqueteId, userRole = 'admin', onClose }: En
             </p>
           </div>
           <div className="form-field">
-            <label className="text-role-primary text-xs uppercase font-semibold">Avis et recommandations (optionnel)</label>
+            <label className="text-brand text-xs uppercase font-semibold">Avis et recommandations (optionnel)</label>
             <textarea
               className={`form-textarea w-full bg-background text-foreground py-3 px-4 rounded-xl ${focusClass}`}
               rows={3}
@@ -159,7 +159,7 @@ export function EnqueteEvaluation({ enqueteId, userRole = 'admin', onClose }: En
 
       {/* Réponses des exploitants */}
       <div className="space-y-3">
-        <p className="text-xs font-semibold uppercase text-role-primary">
+        <p className="text-xs font-semibold uppercase text-brand">
           Réponses des exploitants ({reponses.length})
         </p>
         {reponses.length === 0 && (

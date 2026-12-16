@@ -111,7 +111,7 @@ export function CertificationDocumentUpload({
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <FileText className="h-4 w-4 text-role-primary" />
+            <FileText className="h-4 w-4 text-brand" />
             <span className="text-small font-medium text-foreground">Documents requis</span>
           </div>
           <div className="flex items-center gap-2">

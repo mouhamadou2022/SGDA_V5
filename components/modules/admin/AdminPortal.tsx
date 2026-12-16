@@ -111,23 +111,23 @@ Chaque message doit être une phrase percutante sur les capacités AERORISQ. Ré
       <div
         className={`relative rounded-2xl border p-8 cursor-pointer transition-all duration-300 ${
           isActive
-            ? 'border-amber-500/50 bg-gradient-to-br from-amber-500/10 to-transparent shadow-lg shadow-amber-500/10'
-            : 'border-white/10 bg-white/[0.04] hover:border-amber-500/30 hover:bg-white/[0.06]'
+            ? 'border-warning/50 bg-gradient-to-br from-warning/10 to-transparent shadow-lg shadow-warning/10'
+            : 'border-white/10 bg-white/[0.04] hover:border-warning/30 hover:bg-white/[0.06]'
         }`}
         onClick={() => handleEnter(dep)}
       >
         <div className="flex items-start justify-between mb-6">
           <div>
             <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mb-4 ring-1 ${
-              isActive ? 'bg-amber-500/15 ring-amber-500/30' : 'bg-white/5 ring-white/10'
+              isActive ? 'bg-warning/15 ring-warning/30' : 'bg-white/5 ring-white/10'
             }`}>
-              <IconComponent className={`w-7 h-7 ${isActive ? 'text-amber-400' : 'text-white/60'}`} />
+              <IconComponent className={`w-7 h-7 ${isActive ? 'text-warning' : 'text-white/60'}`} />
             </div>
             <h2 className={`text-2xl font-bold ${isActive ? 'text-white' : 'text-white/80'}`}>{dep}</h2>
-            <p className={`text-sm mt-1 ${isActive ? 'text-amber-300/80' : 'text-white/40'}`}>{data.titre}</p>
+            <p className={`text-sm mt-1 ${isActive ? 'text-warning/80' : 'text-white/40'}`}>{data.titre}</p>
           </div>
           {isActive && (
-            <span className="bg-amber-500 text-white text-xs font-semibold px-3 py-1 rounded-full flex items-center gap-1 shadow-lg shadow-amber-500/30">
+            <span className="bg-warning text-warning-foreground text-xs font-semibold px-3 py-1 rounded-full flex items-center gap-1 shadow-lg shadow-warning/30">
               Actif <ArrowRight className="w-3 h-3" />
             </span>
           )}
@@ -138,14 +138,14 @@ Chaque message doit être une phrase percutante sur les capacités AERORISQ. Ré
         <div className="space-y-3 mb-6">
           {data.messages.map((msg, i) => (
             <div key={i} className={`flex items-start gap-3 rounded-lg p-3 ${
-              isActive ? 'bg-amber-500/[0.06]' : 'bg-white/[0.03]'
+              isActive ? 'bg-warning/[0.06]' : 'bg-white/[0.03]'
             }`}>
-              <Sparkles className={`w-4 h-4 mt-0.5 shrink-0 ${isActive ? 'text-amber-400' : 'text-white/30'}`} />
+              <Sparkles className={`w-4 h-4 mt-0.5 shrink-0 ${isActive ? 'text-warning' : 'text-white/30'}`} />
               <span className={`text-sm leading-relaxed ${isActive ? 'text-white/70' : 'text-white/50'}`}>{String(msg).replace(/\*\*/g, '')}</span>
             </div>
           ))}
           {!contentLoading && (
-            <div className="flex items-center gap-1.5 justify-end text-[10px] text-amber-500/50 pt-1">
+            <div className="flex items-center gap-1.5 justify-end text-[10px] text-warning/50 pt-1">
               <Sparkles className="w-3 h-3" />
               Généré par AERORISQ
             </div>
@@ -155,7 +155,7 @@ Chaque message doit être une phrase percutante sur les capacités AERORISQ. Ré
         <button
           className={`w-full py-3 rounded-xl font-semibold text-sm transition-all ${
             isActive
-              ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white hover:from-amber-600 hover:to-orange-700 shadow-lg shadow-amber-500/25'
+              ? 'bg-gradient-to-r from-warning to-warning text-warning-foreground hover:from-warning hover:to-warning shadow-lg shadow-warning/25'
               : 'bg-white/5 text-white/60 hover:bg-white/10 hover:text-white/80 border border-white/10'
           }`}
           onClick={(e) => { e.stopPropagation(); handleEnter(dep) }}
@@ -181,17 +181,17 @@ Chaque message doit être une phrase percutante sur les capacités AERORISQ. Ré
       }} />
 
       {/* Cercles animés */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full border border-amber-500/10 animate-ping" style={{ animationDuration: '8s' }} />
-      <div className="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full border border-orange-500/10 animate-ping" style={{ animationDuration: '10s' }} />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full border border-amber-500/5 animate-radar" />
+      <div className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full border border-warning/10 animate-ping" style={{ animationDuration: '8s' }} />
+      <div className="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full border border-warning/10 animate-ping" style={{ animationDuration: '10s' }} />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full border border-warning/5 animate-radar" />
 
       {/* Effets lumineux */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-amber-500/8 rounded-full blur-[120px] animate-pulse" />
-      <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-orange-500/8 rounded-full blur-[120px] animate-pulse" style={{ animationDelay: '1s' }} />
+      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-warning/8 rounded-full blur-[120px] animate-pulse" />
+      <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-warning/8 rounded-full blur-[120px] animate-pulse" style={{ animationDelay: '1s' }} />
 
       {/* Avion animé */}
       <div className="absolute top-20 left-1/2 -translate-x-1/2 opacity-5 animate-float pointer-events-none">
-        <Plane className="w-32 h-32 text-amber-400" />
+        <Plane className="w-32 h-32 text-warning" />
       </div>
 
       {/* Lignes de vol */}
@@ -203,7 +203,7 @@ Chaque message doit être une phrase percutante sur les capacités AERORISQ. Ré
 
       {/* Logo en haut à gauche */}
       <div className="absolute top-8 left-8 flex items-center gap-3 z-20 animate-slide-down">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 shadow-lg shadow-amber-500/30 flex items-center justify-center">
+        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-warning to-warning shadow-lg shadow-warning/30 flex items-center justify-center">
           <Plane className="w-5 h-5 text-white" />
         </div>
         <div>
@@ -220,11 +220,11 @@ Chaque message doit être une phrase percutante sur les capacités AERORISQ. Ré
               {/* Header */}
               <div className="text-center mb-12">
                 <div className="flex items-center justify-center gap-2 mb-4">
-                  <Compass className="w-5 h-5 text-amber-400" />
+                  <Compass className="w-5 h-5 text-warning" />
                   <span className="text-white/30 text-[10px] uppercase tracking-wider font-mono">Portail Administrateur</span>
                 </div>
                 <h1 className="text-4xl lg:text-5xl font-bold text-white mb-3 tracking-tight">
-                  Plateforme de <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500">Supervision</span> Aérienne
+                  Plateforme de <span className="text-transparent bg-clip-text bg-gradient-to-r from-warning/30 via-warning/30 to-warning">Supervision</span> Aérienne
                 </h1>
                 <p className="text-white/40 text-sm max-w-lg mx-auto">
                   SGDA · AERORISQ — Sélectionnez un département pour accéder à son portail de gestion
@@ -237,14 +237,14 @@ Chaque message doit être une phrase percutante sur les capacités AERORISQ. Ré
                     AERORISQ prépare votre portail...
                   </div>
                 ) : welcomeMessage ? (
-                  <div className="mt-6 max-w-xl mx-auto rounded-xl p-5 backdrop-blur-sm border border-amber-500/10" style={{ background: 'rgba(245,158,11,0.04)' }}>
+                  <div className="mt-6 max-w-xl mx-auto rounded-xl p-5 backdrop-blur-sm border border-warning/10" style={{ background: 'rgba(245,158,11,0.04)' }}>
                     <div className="flex items-start gap-3">
-                      <Brain className="w-5 h-5 text-amber-400 mt-0.5 shrink-0" />
+                      <Brain className="w-5 h-5 text-warning mt-0.5 shrink-0" />
                       <p className="text-sm text-white/70 leading-relaxed italic">
                         &ldquo;{String(welcomeMessage).replace(/\*\*/g, '')}&rdquo;
                       </p>
                     </div>
-                    <div className="flex items-center gap-1.5 mt-3 justify-end text-[10px] text-amber-500/50">
+                    <div className="flex items-center gap-1.5 mt-3 justify-end text-[10px] text-warning/50">
                       <Sparkles className="w-3 h-3" />
                       Généré par AERORISQ
                     </div>
@@ -256,7 +256,7 @@ Chaque message doit être une phrase percutante sur les capacités AERORISQ. Ré
                   <button
                     className={`px-5 py-2 rounded-lg text-sm font-semibold transition-all ${
                       activeDepartement === 'DNSA'
-                        ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/25'
+                        ? 'bg-gradient-to-r from-warning to-warning text-warning-foreground shadow-lg shadow-warning/25'
                         : 'text-white/50 hover:text-white/80'
                     }`}
                     onClick={() => setActiveDepartement('DNSA')}
@@ -267,7 +267,7 @@ Chaque message doit être une phrase percutante sur les capacités AERORISQ. Ré
                   <button
                     className={`px-5 py-2 rounded-lg text-sm font-semibold transition-all ${
                       activeDepartement === 'DNA'
-                        ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/25'
+                        ? 'bg-gradient-to-r from-warning to-warning text-warning-foreground shadow-lg shadow-warning/25'
                         : 'text-white/50 hover:text-white/80'
                     }`}
                     onClick={() => setActiveDepartement('DNA')}
@@ -288,10 +288,10 @@ Chaque message doit être une phrase percutante sur les capacités AERORISQ. Ré
               <div className="mt-10 grid grid-cols-2 md:grid-cols-4 gap-4">
                 {stats.map((s, i) => (
                   <div key={i} className="rounded-xl p-4 text-center backdrop-blur-sm border border-white/5" style={{ background: 'rgba(255,255,255,0.03)' }}>
-                    <s.icon className="w-4 h-4 text-amber-400/60 mx-auto mb-2" />
+                    <s.icon className="w-4 h-4 text-warning/60 mx-auto mb-2" />
                     <div className="text-xl font-bold text-white">{s.value}</div>
                     <div className="text-[10px] text-white/30 tracking-wider mt-1">{s.label}</div>
-                    <div className="text-[10px] text-emerald-400/60 mt-0.5">{s.trend}</div>
+                    <div className="text-[10px] text-success/60 mt-0.5">{s.trend}</div>
                   </div>
                 ))}
               </div>
@@ -300,7 +300,7 @@ Chaque message doit être une phrase percutante sur les capacités AERORISQ. Ré
               <div className="mt-10 text-center">
                 <p className="text-xs text-white/30">
                   Connecté en tant que <strong className="text-white/60">{user.prenom} {user.nom}</strong> —{' '}
-                  <span className="text-amber-400/80 font-semibold">Administrateur</span>
+                  <span className="text-warning/80 font-semibold">Administrateur</span>
                 </p>
               </div>
             </div>

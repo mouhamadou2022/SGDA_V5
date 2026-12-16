@@ -33,12 +33,12 @@ import {
 
 type ModeSaisie = 'clavier' | 'stylet' | 'mixte';
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 
 function getPAOEColor(level: PAOELevel): string {
   switch (level) {
     case 'efficace': return 'bg-success/20 text-success-800 border-success';
-    case 'operationnel': return 'bg-primary/20 text-primary-800 border-primary';
+    case 'operationnel': return 'bg-brand/20 text-brand border-brand';
     case 'approprie': return 'bg-warning/20 text-warning-800 border-warning';
     case 'present': return 'bg-gray-200 text-gray-700 border-gray-300';
     case 'absent': return 'bg-danger/20 text-danger-800 border-danger';
@@ -81,9 +81,9 @@ function getNiveauN0N5BadgeClass(score: number): string {
 
 function getProgressColor(score: number): string {
   if (score >= 80) return 'bg-success';
-  if (score >= 60) return 'bg-blue-500';
+  if (score >= 60) return 'bg-brand';
   if (score >= 40) return 'bg-warning';
-  if (score >= 15) return 'bg-orange-500';
+  if (score >= 15) return 'bg-warning';
   return 'bg-danger';
 }
 
@@ -135,11 +135,11 @@ function PreuveModal({ isOpen, onClose, questionRef, preuves, onAddPreuve, onRem
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
-        <div className="border-t-4 border-t-role-primary rounded-2xl overflow-hidden">
+        <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
           <div className="modal-header">
             <div className="modal-title flex items-center gap-2">
-              <FileText className="w-4 h-4 text-role-primary" />
-              <span>Preuves — Question <span className="font-mono font-bold text-role-primary">{questionRef}</span></span>
+              <FileText className="w-4 h-4 text-brand" />
+              <span>Preuves — Question <span className="font-mono font-bold text-brand">{questionRef}</span></span>
             </div>
             <button className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
           </div>
@@ -151,14 +151,14 @@ function PreuveModal({ isOpen, onClose, questionRef, preuves, onAddPreuve, onRem
                 <div className="space-y-1.5 max-h-48 overflow-y-auto">
                   {preuves.map(p => (
                     <div key={p.id} className="flex items-center gap-2 p-2">
-                      <div className="w-7 h-7 rounded bg-role-gradient flex items-center justify-center flex-shrink-0">
+                      <div className="w-7 h-7 rounded bg-brand flex items-center justify-center flex-shrink-0">
                         <FileText className="w-3.5 h-3.5 text-white" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-medium text-foreground truncate">{p.nom}</p>
                       </div>
                       <button onClick={() => window.open(p.url, '_blank')} className="btn btn-sm px-1.5 py-1 btn-ghost" title="Aperçu"><Eye className="w-3 h-3" /></button>
-                      <button onClick={() => onRemovePreuve(p.id)} className="btn btn-sm px-1.5 py-1 btn-ghost text-red-600" title="Supprimer"><Trash2 className="w-3 h-3" /></button>
+                      <button onClick={() => onRemovePreuve(p.id)} className="btn btn-sm px-1.5 py-1 btn-ghost text-danger" title="Supprimer"><Trash2 className="w-3 h-3" /></button>
                     </div>
                   ))}
                 </div>
@@ -168,7 +168,7 @@ function PreuveModal({ isOpen, onClose, questionRef, preuves, onAddPreuve, onRem
             {/* Ajouter une nouvelle preuve */}
             <div className="border border-border rounded-lg p-3 bg-gray-50">
               <p className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1">
-                <Upload className="w-3.5 h-3.5 text-role-primary" />
+                <Upload className="w-3.5 h-3.5 text-brand" />
                 Ajouter une preuve
               </p>
               <div className="space-y-2">
@@ -357,9 +357,9 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
   return (
     <div className="ml-4 mb-4 bg-white border border-border">
        {/* Element header */}
-      <div className="flex items-center justify-between p-2 bg-blue-50 border-b border-blue-200">
+      <div className="flex items-center justify-between p-2 bg-brand-soft border-b border-brand/20">
         <div className="flex items-center gap-2">
-          <Shield className="w-4 h-4 text-role-primary" />
+          <Shield className="w-4 h-4 text-brand" />
           <span className="text-sm font-medium text-gray-900">{composantePrefixe}-{elementDef.id}</span>
         </div>
         <div className="flex items-center gap-2">
@@ -371,7 +371,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
               type="button"
               onClick={onGenerateByIA}
               disabled={isGeneratingIA}
-              className={`btn btn-sm px-2 py-1 inline-flex items-center gap-1 ${isGeneratingIA ? 'btn-ghost opacity-50' : 'btn-ghost text-purple-600'}`}
+              className={`btn btn-sm px-2 py-1 inline-flex items-center gap-1 ${isGeneratingIA ? 'btn-ghost opacity-50' : 'btn-ghost text-brand'}`}
               title={hasGeneratedIA ? 'Questions AERORISQ générées — cliquer pour en ajouter' : 'Générer des questions par AERORISQ'}
             >
               {isGeneratingIA ? (
@@ -383,7 +383,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
             </button>
           )}
           {!structureReadOnly && (
-            <button type="button" onClick={() => setShowAddQuestion(!showAddQuestion)} className="btn btn-sm px-2 py-1 btn-ghost text-primary" title="Ajouter une question">
+            <button type="button" onClick={() => setShowAddQuestion(!showAddQuestion)} className="btn btn-sm px-2 py-1 btn-ghost text-brand" title="Ajouter une question">
               <Plus className="w-3 h-3" />
             </button>
           )}
@@ -392,7 +392,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
 
       {/* Add question form — structureLocked */}
       {showAddQuestion && !structureReadOnly && (
-        <div className="p-3 bg-primary/5 border-b border-border">
+        <div className="p-3 bg-brand/5 border-b border-border">
           <div className="flex gap-2">
             <input
               type="text"
@@ -412,12 +412,12 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-               <tr className="bg-gray-50 border-b border-blue-200">
-                <th className="text-left p-2 text-sm font-bold text-foreground w-14 min-w-[3.5rem] max-w-[3.5rem] border-r border-blue-100">Réf</th>
-                <th className="text-left p-2 text-sm font-bold text-foreground w-28 min-w-[7rem] max-w-[7rem] border-r border-blue-100">Réf. réglementaire</th>
-                <th className="text-left p-2 text-sm font-bold text-foreground min-w-[14rem] max-w-[20rem] border-r border-blue-100">Question</th>
-                <th className="text-center p-2 text-sm font-bold text-foreground w-28 min-w-[7rem] max-w-[7rem] border-r border-blue-100">État</th>
-                <th className="text-center p-2 text-sm font-bold text-foreground w-28 min-w-[7rem] max-w-[8rem] border-r border-blue-100">Preuves</th>
+               <tr className="bg-gray-50 border-b border-brand/20">
+                <th className="text-left p-2 text-sm font-bold text-foreground w-14 min-w-[3.5rem] max-w-[3.5rem] border-r border-brand/20">Réf</th>
+                <th className="text-left p-2 text-sm font-bold text-foreground w-28 min-w-[7rem] max-w-[7rem] border-r border-brand/20">Réf. réglementaire</th>
+                <th className="text-left p-2 text-sm font-bold text-foreground min-w-[14rem] max-w-[20rem] border-r border-brand/20">Question</th>
+                <th className="text-center p-2 text-sm font-bold text-foreground w-28 min-w-[7rem] max-w-[7rem] border-r border-brand/20">État</th>
+                <th className="text-center p-2 text-sm font-bold text-foreground w-28 min-w-[7rem] max-w-[8rem] border-r border-brand/20">Preuves</th>
                 <th className="text-left p-2 text-sm font-bold text-foreground min-w-[8rem] max-w-[12rem]">Observations</th>
                 {!structureReadOnly && <th className="w-8 min-w-[2rem] max-w-[2rem]"></th>}
               </tr>
@@ -425,9 +425,9 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
             <tbody>
               {questions.map((q, qi) => {
                 return (
-                  <tr key={`${q.id}-${qi}`} className={`border-b border-blue-100 ${q.aiPropose ? 'ai-proposed-row' : ''}`}>
+                  <tr key={`${q.id}-${qi}`} className={`border-b border-brand/20 ${q.aiPropose ? 'ai-proposed-row' : ''}`}>
                     {/* ── Réf ── */}
-                    <td className="p-2 border-r border-blue-100 bg-white min-w-[3.5rem] max-w-[3.5rem]">
+                    <td className="p-2 border-r border-brand/20 bg-white min-w-[3.5rem] max-w-[3.5rem]">
                       {editingRef === q.id ? (
                         <input
                           type="text"
@@ -435,16 +435,16 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                           onChange={(e) => setEditingRefTemp(e.target.value)}
                           onBlur={() => { onUpdateQuestion?.(q.id, { ref: editingRefTemp }); setEditingRef(null); }}
                           onKeyDown={(e) => { if (e.key === 'Enter') { onUpdateQuestion?.(q.id, { ref: editingRefTemp }); setEditingRef(null); } }}
-                          className="form-input w-full text-[11px] p-0.5 text-foreground border-blue-400"
+                          className="form-input w-full text-[11px] p-0.5 text-foreground border-brand/40"
                           autoFocus
                         />
                       ) : (
-                        <span className="text-[11px] font-mono text-foreground cursor-pointer hover:bg-blue-50 px-1 py-0.5 rounded block" onClick={() => { setEditingRef(q.id); setEditingRefTemp(q.ref); }}>{q.ref}</span>
+                        <span className="text-[11px] font-mono text-foreground cursor-pointer hover:bg-brand-soft px-1 py-0.5 rounded block" onClick={() => { setEditingRef(q.id); setEditingRefTemp(q.ref); }}>{q.ref}</span>
                       )}
                     </td>
 
                     {/* ── Référence réglementaire ── */}
-                    <td className="p-2 border-r border-blue-100 bg-white min-w-[7rem] max-w-[7rem]">
+                    <td className="p-2 border-r border-brand/20 bg-white min-w-[7rem] max-w-[7rem]">
                       {editingSourceReg === q.id ? (
                         <input
                           type="text"
@@ -452,14 +452,14 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                           onChange={(e) => setEditingSourceRegTemp(e.target.value)}
                           onBlur={() => { onUpdateQuestion?.(q.id, { sourceReglementaire: editingSourceRegTemp }); setEditingSourceReg(null); }}
                           onKeyDown={(e) => { if (e.key === 'Enter') { onUpdateQuestion?.(q.id, { sourceReglementaire: editingSourceRegTemp }); setEditingSourceReg(null); } }}
-                          className="form-input w-full text-[11px] p-0.5 text-foreground border-blue-400"
+                          className="form-input w-full text-[11px] p-0.5 text-foreground border-brand/40"
                           placeholder="RAS 14.x.x"
                           autoFocus
                         />
                       ) : (
                         <span
                           onClick={() => { if (!structureReadOnly) { setEditingSourceReg(q.id); setEditingSourceRegTemp(q.sourceReglementaire || ''); } }}
-                          className={`block text-[11px] font-mono leading-tight px-1 py-0.5 rounded ${q.sourceReglementaire ? 'text-blue-700 bg-blue-50 cursor-pointer hover:bg-blue-100' : 'text-gray-300 cursor-pointer hover:bg-blue-50'}`}
+                          className={`block text-[11px] font-mono leading-tight px-1 py-0.5 rounded ${q.sourceReglementaire ? 'text-brand bg-brand-soft cursor-pointer hover:bg-brand-soft' : 'text-gray-300 cursor-pointer hover:bg-brand-soft'}`}
                           title={q.sourceReglementaire || 'Cliquer pour ajouter une référence'}
                         >
                           {q.sourceReglementaire || (structureReadOnly ? '—' : '+ Ajouter')}
@@ -468,27 +468,27 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                     </td>
 
                     {/* ── Question ── */}
-                    <td className="p-2 border-r border-blue-100 min-w-[14rem] max-w-[20rem]">
+                    <td className="p-2 border-r border-brand/20 min-w-[14rem] max-w-[20rem]">
                       {editingQuestion === q.id ? (
                         <textarea
                           value={editingQuestionTemp}
                           onChange={(e) => setEditingQuestionTemp(e.target.value)}
                           onBlur={() => { onUpdateQuestion?.(q.id, { texte: editingQuestionTemp }); setEditingQuestion(null); }}
                           onKeyDown={(e) => { if (e.key === 'Enter' && e.ctrlKey) { onUpdateQuestion?.(q.id, { texte: editingQuestionTemp }); setEditingQuestion(null); } }}
-                          className="form-input w-full text-sm text-foreground p-1 border-blue-400"
+                          className="form-input w-full text-sm text-foreground p-1 border-brand/40"
                           rows={2}
                           autoFocus
                         />
                       ) : (
                         <div className="flex items-start gap-1.5">
-                          <span className={`${structureReadOnly ? '' : 'cursor-pointer hover:bg-blue-50'} px-1 py-0.5 rounded flex-1 text-sm text-foreground leading-snug`} onClick={() => { if (!structureReadOnly) { setEditingQuestion(q.id); setEditingQuestionTemp(q.texte); } }}>{q.texte}</span>
+                          <span className={`${structureReadOnly ? '' : 'cursor-pointer hover:bg-brand-soft'} px-1 py-0.5 rounded flex-1 text-sm text-foreground leading-snug`} onClick={() => { if (!structureReadOnly) { setEditingQuestion(q.id); setEditingQuestionTemp(q.texte); } }}>{q.texte}</span>
                           <div className="flex flex-col gap-0.5 flex-shrink-0">
                             {q.generatedByIA && (
                               <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-medium border ${
                                 q.statutIA === 'nouvelle'
-                                  ? 'bg-purple-100 text-purple-700 border-purple-200'
+                                  ? 'bg-brand-soft text-brand border-brand/20'
                                   : q.statutIA === 'modifiee'
-                                    ? 'bg-amber-100 text-amber-700 border-amber-200'
+                                    ? 'bg-warning-soft text-warning border-warning/20'
                                     : 'bg-gray-100 text-gray-600 border-gray-200'
                               }`}>
                                 <Sparkles className="w-2.5 h-2.5" />
@@ -496,7 +496,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                               </span>
                             )}
                             {q.prefilled && !q.generatedByIA && (
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-medium bg-blue-100 text-blue-700 border border-blue-200">
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-medium bg-brand-soft text-brand border border-brand/20">
                                 <Brain className="w-2.5 h-2.5" />
                                 Suggéré
                               </span>
@@ -506,7 +506,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                                 type="button"
                                 onClick={() => onValidateProposal?.(q.sourceItemId || q.id)}
                                 title="Valider la proposition AERORISQ — retirer la brillance"
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-medium border border-amber-200 bg-amber-100 text-amber-700 hover:bg-green-100 hover:text-green-700 hover:border-green-200 transition-colors"
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-medium border border-warning/20 bg-warning-soft text-warning hover:bg-success-soft hover:text-success hover:border-success/20 transition-colors"
                               >
                                 <CheckCircle2 className="w-2.5 h-2.5" /> Valider
                               </button>
@@ -516,7 +516,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                       )}
                     </td>
                     {/* ── États PAOE — style badges dégradés (5 colonnes) ── */}
-<td className="p-1.5 border-r border-blue-100 min-w-[5rem] max-w-[6rem]">
+<td className="p-1.5 border-r border-brand/20 min-w-[5rem] max-w-[6rem]">
   <div className="grid grid-cols-5 gap-1" onMouseDown={e => e.stopPropagation()}>
     {PAOE_ORDER.map(level => {
       const isSelected = q.niveau === level;
@@ -529,15 +529,15 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
       const selectedStyle = (() => {
         switch (level) {
           case 'absent':
-            return 'bg-gradient-to-br from-red-600 to-red-700 text-white border-red-600/50 shadow-lg shadow-red-600/25';
+            return 'bg-gradient-to-br from-danger to-danger text-danger-foreground border-danger/50 shadow-lg shadow-danger/25';
           case 'present':
-            return 'bg-gradient-to-br from-red-400 to-rose-500 text-white border-red-400/50 shadow-lg shadow-red-400/25';
+            return 'bg-gradient-to-br from-danger/30 to-danger text-white border-danger/50 shadow-lg shadow-danger/25';
           case 'approprie':
-            return 'bg-gradient-to-br from-amber-500 to-orange-600 text-white border-amber-500/50 shadow-lg shadow-amber-500/25';
+            return 'bg-gradient-to-br from-warning to-warning text-warning-foreground border-warning/50 shadow-lg shadow-warning/25';
           case 'operationnel':
-            return 'bg-gradient-to-br from-green-400 to-emerald-500 text-white border-green-400/50 shadow-lg shadow-green-400/25';
+            return 'bg-gradient-to-br from-success/30 to-success text-white border-success/50 shadow-lg shadow-success/25';
           case 'efficace':
-            return 'bg-gradient-to-br from-emerald-600 to-green-700 text-white border-emerald-600/50 shadow-lg shadow-emerald-600/25';
+            return 'bg-gradient-to-br from-success to-success text-success-foreground border-success/50 shadow-lg shadow-success/25';
         }
       })();
       
@@ -545,15 +545,15 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
       const unselectedStyle = (() => {
         switch (level) {
           case 'absent':
-            return 'bg-white text-red-400 border border-red-200 hover:bg-red-50 hover:border-red-300';
+            return 'bg-white text-danger border border-danger/20 hover:bg-danger-soft hover:border-danger/20';
           case 'present':
-            return 'bg-white text-red-300 border border-red-100 hover:bg-red-50 hover:border-red-200';
+            return 'bg-white text-danger/80 border border-danger/20 hover:bg-danger-soft hover:border-danger/20';
           case 'approprie':
-            return 'bg-white text-amber-400 border border-amber-200 hover:bg-amber-50 hover:border-amber-300';
+            return 'bg-white text-warning border border-warning/20 hover:bg-warning-soft hover:border-warning/20';
           case 'operationnel':
-            return 'bg-white text-green-400 border border-green-200 hover:bg-green-50 hover:border-green-300';
+            return 'bg-white text-success border border-success/20 hover:bg-success-soft hover:border-success/20';
           case 'efficace':
-            return 'bg-white text-emerald-500 border border-emerald-200 hover:bg-emerald-50 hover:border-emerald-300';
+            return 'bg-white text-success border border-success/20 hover:bg-success-soft hover:border-success/20';
         }
       })();
       
@@ -576,19 +576,19 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
     })}
   </div>
 </td>
-                    <td className="p-2 text-center border-r border-blue-100 min-w-[8rem] max-w-[10rem]">
+                    <td className="p-2 text-center border-r border-brand/20 min-w-[8rem] max-w-[10rem]">
                       <button
                         type="button"
                         onClick={() => setPreuveModalOpen(q.id)}
-                        className="inline-flex flex-col items-center gap-0.5 px-2 py-1 rounded text-xs text-muted-foreground hover:text-primary hover:bg-primary/5 w-full justify-center"
+                        className="inline-flex flex-col items-center gap-0.5 px-2 py-1 rounded text-xs text-muted-foreground hover:text-brand hover:bg-brand/5 w-full justify-center"
                       >
                         <FileText className="w-3 h-3" />
                         {q.preuves && q.preuves.length > 0 ? (
                           <div className="flex flex-col items-center gap-0.5 w-full">
-                            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary/10 text-[10px] font-bold text-primary">{q.preuves.length}</span>
+                            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-brand/10 text-[10px] font-bold text-brand">{q.preuves.length}</span>
                             <div className="flex flex-col items-center w-full">
                               {q.preuves.slice(0, 3).map((p, i) => (
-                                <span key={p.id} className="text-[8px] text-primary truncate max-w-[100px] text-center">{p.nom}</span>
+                                <span key={p.id} className="text-[8px] text-brand truncate max-w-[100px] text-center">{p.nom}</span>
                               ))}
                               {q.preuves.length > 3 && (
                                 <span className="text-[8px] text-muted-foreground">+{q.preuves.length - 3} autre(s)</span>
@@ -624,7 +624,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                         <button
                           type="button"
                           onClick={() => { setObservationEdit(q.id); setObservationTemp(q.justification || ''); setStylusTemp((q as any).observation_stylus_data || ''); }}
-                          className="inline-flex items-start gap-1 text-[11px] text-muted-foreground hover:text-primary w-full text-left"
+                          className="inline-flex items-start gap-1 text-[11px] text-muted-foreground hover:text-brand w-full text-left"
                         >
                           <PenLine className="w-3 h-3 flex-shrink-0 mt-0.5" />
                           {q.justification || (q as any).observation_stylus_data ? (
@@ -640,10 +640,10 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                     {!structureReadOnly && (
                       <td className="p-2 text-center">
                         <div className="flex items-center justify-center gap-0.5">
-                          <button type="button" onClick={() => handleInsertAfter(q.id)} className="btn btn-sm px-1 py-1 btn-ghost text-blue-600" title="Ajouter une question après celle-ci">
+                          <button type="button" onClick={() => handleInsertAfter(q.id)} className="btn btn-sm px-1 py-1 btn-ghost text-brand" title="Ajouter une question après celle-ci">
                             <Plus className="w-3 h-3" />
                           </button>
-                          <button type="button" onClick={() => onRemoveQuestion(q.id)} className="btn btn-sm px-1 py-1 btn-ghost text-red-600" title="Supprimer">
+                          <button type="button" onClick={() => onRemoveQuestion(q.id)} className="btn btn-sm px-1 py-1 btn-ghost text-danger" title="Supprimer">
                             <Trash2 className="w-3 h-3" />
                           </button>
                         </div>
@@ -658,11 +658,11 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
       </div>
 
       {/* ── Note inspecteur — Questions ── */}
-      <div className="border-t border-blue-100 bg-white">
+      <div className="border-t border-brand/20 bg-white">
         {noteQuestionsOpen ? (
           <div className="px-3 py-2 space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-blue-700 flex items-center gap-1"><PenLine className="w-3 h-3" /> Note inspecteur — Questions</span>
+              <span className="text-[11px] font-semibold text-brand flex items-center gap-1"><PenLine className="w-3 h-3" /> Note inspecteur — Questions</span>
               <button type="button" onClick={() => setNoteQuestionsOpen(false)} className="text-muted-foreground hover:text-foreground text-[10px]">▲ Réduire</button>
             </div>
             <textarea
@@ -671,14 +671,14 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
               placeholder="Ajouter une note sur les questions de cet élément (constats, contexte, remarques terrain…)"
               rows={2}
               readOnly={readOnly}
-              className={`form-textarea w-full text-[12px] text-foreground bg-blue-50/40 border-blue-200 placeholder:text-blue-300 resize-none ${focusClass}`}
+              className={`form-textarea w-full text-[12px] text-foreground bg-brand-soft/40 border-brand/20 placeholder:text-brand/80 resize-none ${focusClass}`}
             />
           </div>
         ) : (
           <button
             type="button"
             onClick={() => setNoteQuestionsOpen(true)}
-            className="w-full px-3 py-1.5 flex items-center gap-1.5 text-[11px] text-blue-400 hover:text-blue-700 hover:bg-blue-50 transition-colors text-left"
+            className="w-full px-3 py-1.5 flex items-center gap-1.5 text-[11px] text-brand hover:text-brand hover:bg-brand-soft transition-colors text-left"
           >
             <PenLine className="w-3 h-3" />
             {noteQuestions ? <span className="truncate max-w-[300px] italic">{noteQuestions}</span> : <span>Note inspecteur sur les questions…</span>}
@@ -711,15 +711,15 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
       )}
 
       {/* Guide étape par étape — affiché AVANT les directives d'évaluation */}
-      <div className="p-3 bg-blue-50 border-t border-blue-200">
+      <div className="p-3 bg-brand-soft border-t border-brand/20">
         <div className="flex items-center justify-between mb-2">
-          <p className="text-sm font-bold text-blue-900 flex items-center gap-1"><TrendingUp className="w-4 h-4 text-blue-700" /> Guide d'évaluation — Étape par étape {!readOnly && <span className="text-xs font-normal text-muted-foreground ml-2">(cliquer sur une action pour modifier)</span>}</p>
+          <p className="text-sm font-bold text-brand flex items-center gap-1"><TrendingUp className="w-4 h-4 text-brand" /> Guide d'évaluation — Étape par étape {!readOnly && <span className="text-xs font-normal text-muted-foreground ml-2">(cliquer sur une action pour modifier)</span>}</p>
           {onSuggestGuide && !structureReadOnly && (
             <button
               type="button"
               onClick={onSuggestGuide}
               disabled={isSuggestingGuide}
-              className={`btn btn-sm px-2 py-1 inline-flex items-center gap-1 ${isSuggestingGuide ? 'btn-ghost opacity-50' : 'btn-ghost text-purple-600'}`}
+              className={`btn btn-sm px-2 py-1 inline-flex items-center gap-1 ${isSuggestingGuide ? 'btn-ghost opacity-50' : 'btn-ghost text-brand'}`}
               title="Générer le guide étape par étape par AERORISQ"
             >
               {isSuggestingGuide ? (
@@ -734,13 +734,13 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
         <div className="space-y-2">
           {(localGuideEtapes as SGSGuideEtape[]).map((etape, etapeIdx) => (
             <div key={etape.etape} className="flex gap-2">
-              <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white text-[13px] font-bold flex-shrink-0">{etape.etape}</span>
+              <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-brand text-brand-foreground text-[13px] font-bold flex-shrink-0">{etape.etape}</span>
               <div className="flex-1">
-                <p className="text-sm font-semibold text-blue-900">{etape.titre}</p>
-                <ul className="text-[12px] text-blue-700 space-y-0.5 mt-0.5">
+                <p className="text-sm font-semibold text-brand">{etape.titre}</p>
+                <ul className="text-[12px] text-brand space-y-0.5 mt-0.5">
                   {etape.actions.map((a, actionIdx) => (
                     <li key={actionIdx} className="flex items-start gap-1">
-                      <span className="mt-0.5 text-blue-400">→</span>
+                      <span className="mt-0.5 text-brand">→</span>
                       {editingGuideAction?.etapeIdx === etapeIdx && editingGuideAction?.actionIdx === actionIdx ? (
                         <input
                           type="text"
@@ -764,11 +764,11 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                               setEditingGuideAction(null);
                             }
                           }}
-                          className="form-input w-full text-xs p-0.5 text-foreground border-blue-400"
+                          className="form-input w-full text-xs p-0.5 text-foreground border-brand/40"
                           autoFocus
                         />
                       ) : (
-                        <span className="flex-1 cursor-pointer hover:bg-blue-100 px-0.5 rounded text-[12px] text-blue-800" onClick={() => { setEditingGuideAction({ etapeIdx, actionIdx }); setEditingGuideActionTemp(a); }}>{a}</span>
+                        <span className="flex-1 cursor-pointer hover:bg-brand-soft px-0.5 rounded text-[12px] text-brand" onClick={() => { setEditingGuideAction({ etapeIdx, actionIdx }); setEditingGuideActionTemp(a); }}>{a}</span>
                       )}
                     </li>
                   ))}
@@ -780,12 +780,12 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
       </div>
 
       {/* ── Note inspecteur — Guide ── */}
-      <div className="px-3 pb-3 bg-blue-50">
+      <div className="px-3 pb-3 bg-brand-soft">
         {noteGuideOpen ? (
-          <div className="space-y-1.5 pt-2 border-t border-blue-200">
+          <div className="space-y-1.5 pt-2 border-t border-brand/20">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-blue-700 flex items-center gap-1"><PenLine className="w-3 h-3" /> Note inspecteur — Guide terrain</span>
-              <button type="button" onClick={() => setNoteGuideOpen(false)} className="text-muted-foreground hover:text-blue-700 text-[10px]">▲ Réduire</button>
+              <span className="text-[11px] font-semibold text-brand flex items-center gap-1"><PenLine className="w-3 h-3" /> Note inspecteur — Guide terrain</span>
+              <button type="button" onClick={() => setNoteGuideOpen(false)} className="text-muted-foreground hover:text-brand text-[10px]">▲ Réduire</button>
             </div>
             <textarea
               value={noteGuide || ''}
@@ -793,14 +793,14 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
               placeholder="Ajouter une note sur le déroulement terrain (difficultés, constats d'étapes, points de vigilance…)"
               rows={2}
               readOnly={readOnly}
-              className={`form-textarea w-full text-[12px] text-foreground bg-white border-blue-300 placeholder:text-blue-300 resize-none ${focusClass}`}
+              className={`form-textarea w-full text-[12px] text-foreground bg-white border-brand/20 placeholder:text-brand/80 resize-none ${focusClass}`}
             />
           </div>
         ) : (
           <button
             type="button"
             onClick={() => setNoteGuideOpen(true)}
-            className="w-full pt-2 flex items-center gap-1.5 text-[11px] text-blue-400 hover:text-blue-700 transition-colors text-left border-t border-blue-200"
+            className="w-full pt-2 flex items-center gap-1.5 text-[11px] text-brand hover:text-brand transition-colors text-left border-t border-brand/20"
           >
             <PenLine className="w-3 h-3" />
             {noteGuide ? <span className="truncate max-w-[300px] italic">{noteGuide}</span> : <span>Note inspecteur sur le guide terrain…</span>}
@@ -809,7 +809,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
       </div>
 
       {/* Directives d'évaluation — affichées APRÈS le guide étape par étape */}
-      <div className="p-3 bg-primary/5 border-t border-border">
+      <div className="p-3 bg-brand/5 border-t border-border">
         <div className="flex items-center justify-between mb-2">
           <p className="text-sm font-bold text-black flex items-center gap-1"><Info className="w-4 h-4" /> Directives d'évaluation {!readOnly && <span className="text-xs font-normal text-muted-foreground ml-2">(cliquer sur un item pour modifier)</span>}</p>
           {onSuggestDirectives && !structureReadOnly && (
@@ -817,7 +817,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
               type="button"
               onClick={onSuggestDirectives}
               disabled={isSuggestingDirectives}
-              className={`btn btn-sm px-2 py-1 inline-flex items-center gap-1 ${isSuggestingDirectives ? 'btn-ghost opacity-50' : 'btn-ghost text-purple-600'}`}
+              className={`btn btn-sm px-2 py-1 inline-flex items-center gap-1 ${isSuggestingDirectives ? 'btn-ghost opacity-50' : 'btn-ghost text-brand'}`}
               title="Générer les directives d'évaluation par AERORISQ"
             >
               {isSuggestingDirectives ? (
@@ -860,11 +860,11 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                             setEditingDirective(null);
                           }
                         }}
-                        className="form-input w-full text-xs p-0.5 text-foreground border-blue-400"
+                        className="form-input w-full text-xs p-0.5 text-foreground border-brand/40"
                         autoFocus
                       />
                     ) : (
-                      <span className="flex-1 cursor-pointer hover:bg-blue-50 px-0.5 rounded" onClick={() => { setEditingDirective({ level, index: i }); setEditingDirectiveTemp(d); }}>{d}</span>
+                      <span className="flex-1 cursor-pointer hover:bg-brand-soft px-0.5 rounded" onClick={() => { setEditingDirective({ level, index: i }); setEditingDirectiveTemp(d); }}>{d}</span>
                     )}
                   </li>
                 ))}
@@ -875,11 +875,11 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
       </div>
 
       {/* ── Note inspecteur — Directives ── */}
-      <div className="px-3 pb-3 bg-primary/5">
+      <div className="px-3 pb-3 bg-brand/5">
         {noteDirectivesOpen ? (
-          <div className="space-y-1.5 pt-2 border-t border-primary/20">
+          <div className="space-y-1.5 pt-2 border-t border-brand/20">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-role-primary flex items-center gap-1"><PenLine className="w-3 h-3" /> Note inspecteur — Directives</span>
+              <span className="text-[11px] font-semibold text-brand flex items-center gap-1"><PenLine className="w-3 h-3" /> Note inspecteur — Directives</span>
               <button type="button" onClick={() => setNoteDirectivesOpen(false)} className="text-muted-foreground hover:text-foreground text-[10px]">▲ Réduire</button>
             </div>
             <textarea
@@ -888,14 +888,14 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
               placeholder="Ajouter une note sur les directives d'évaluation (écarts observés, difficultés d'application…)"
               rows={2}
               readOnly={readOnly}
-              className={`form-textarea w-full text-[12px] text-foreground bg-white border-primary/30 placeholder:text-muted-foreground/50 resize-none ${focusClass}`}
+              className={`form-textarea w-full text-[12px] text-foreground bg-white border-brand/30 placeholder:text-muted-foreground/50 resize-none ${focusClass}`}
             />
           </div>
         ) : (
           <button
             type="button"
             onClick={() => setNoteDirectivesOpen(true)}
-            className="w-full pt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-role-primary transition-colors text-left border-t border-primary/20"
+            className="w-full pt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-brand transition-colors text-left border-t border-brand/20"
           >
             <PenLine className="w-3 h-3" />
             {noteDirectives ? <span className="truncate max-w-[300px] italic">{noteDirectives}</span> : <span>Note inspecteur sur les directives…</span>}
@@ -1014,7 +1014,7 @@ function SGSEvaluationVigilance({
               className="w-full flex items-center gap-1.5 rounded px-1 py-0.5 text-left hover:bg-muted/40">
               <strong className="text-[11px]">{r.elementId}</strong>
               <span className="text-[11px] text-foreground truncate flex-1">{r.label} — {r.refs.slice(0, 6).join(', ')}{r.refs.length > 6 ? ` (+${r.refs.length - 6})` : ''}</span>
-              <span className="text-[11px] text-role-primary font-medium flex-shrink-0">→</span>
+              <span className="text-[11px] text-brand font-medium flex-shrink-0">→</span>
             </button>
           ))}
         </div>
@@ -1024,7 +1024,7 @@ function SGSEvaluationVigilance({
           </button>
         )}
       </details>
-      <details className="rounded-lg border border-primary/20 bg-primary/5 p-2" open={problemes.length > 0 && problemes.length <= 5}>
+      <details className="rounded-lg border border-brand/20 bg-brand/5 p-2" open={problemes.length > 0 && problemes.length <= 5}>
         <summary className="text-xs font-semibold cursor-pointer">
           ✓ Points à revoir ({problemes.length})
         </summary>
@@ -1349,10 +1349,10 @@ export function SGSEvaluationModal({
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content max-w-6xl max-h-[95vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-        <div className="border-t-4 border-t-role-primary rounded-2xl overflow-hidden">
-          <div className="modal-header bg-gradient-to-r from-role-primary/10 to-transparent sticky top-0 z-10">
+        <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
+          <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent sticky top-0 z-10">
             <div className="modal-title">
-              <Brain className="w-5 h-5 text-role-primary" />
+              <Brain className="w-5 h-5 text-brand" />
               Évaluation de la maturité SGS — Modèle PAOE (RAS 19 et RAS 14)
             </div>
             <button className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
@@ -1362,10 +1362,10 @@ export function SGSEvaluationModal({
             {/* En-tête surveillance */}
             <div className="mb-4 p-3 bg-gray-50 rounded-lg border border-border">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
-                <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-role-primary" /><div><p className="text-[10px] text-muted-foreground">Aérodrome</p><p className="font-medium">{aerodromeNom || aerodromeId}</p></div></div>
-                <div className="flex items-center gap-2"><Shield className="w-4 h-4 text-role-primary" /><div><p className="text-[10px] text-muted-foreground">Type</p><p className="font-medium">{surveillanceType || '—'}</p></div></div>
-                <div className="flex items-center gap-2"><Calendar className="w-4 h-4 text-role-primary" /><div><p className="text-[10px] text-muted-foreground">Date</p><p className="font-medium">{surveillanceDate ? new Date(surveillanceDate).toLocaleDateString('fr-FR') : '—'}</p></div></div>
-                <div className="flex items-center gap-2"><Users className="w-4 h-4 text-role-primary" /><div><p className="text-[10px] text-muted-foreground">Équipe</p><EquipeNoms surveillanceId={surveillanceId} /></div></div>
+                <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-brand" /><div><p className="text-[10px] text-muted-foreground">Aérodrome</p><p className="font-medium">{aerodromeNom || aerodromeId}</p></div></div>
+                <div className="flex items-center gap-2"><Shield className="w-4 h-4 text-brand" /><div><p className="text-[10px] text-muted-foreground">Type</p><p className="font-medium">{surveillanceType || '—'}</p></div></div>
+                <div className="flex items-center gap-2"><Calendar className="w-4 h-4 text-brand" /><div><p className="text-[10px] text-muted-foreground">Date</p><p className="font-medium">{surveillanceDate ? new Date(surveillanceDate).toLocaleDateString('fr-FR') : '—'}</p></div></div>
+                <div className="flex items-center gap-2"><Users className="w-4 h-4 text-brand" /><div><p className="text-[10px] text-muted-foreground">Équipe</p><EquipeNoms surveillanceId={surveillanceId} /></div></div>
               </div>
             </div>
 
@@ -1373,7 +1373,7 @@ export function SGSEvaluationModal({
             <SGSLearningPanel aerodromeId={aerodromeId} />
 
             {/* Statistiques temps réel */}
-            <div className="mb-4 p-3 bg-role-primary/5 rounded-lg border border-role-primary/20">
+            <div className="mb-4 p-3 bg-brand/5 rounded-lg border border-brand/20">
               <div className="flex items-center justify-between mb-2">
                 <div>
                   <p className="text-xs text-muted-foreground">Progression</p>
@@ -1381,11 +1381,11 @@ export function SGSEvaluationModal({
                 </div>
                 <div className="text-right">
                   <p className="text-xs text-muted-foreground">Score maturité global</p>
-                  <p className="text-2xl font-bold text-role-primary">{evaluation.scoreGlobal}%</p>
+                  <p className="text-2xl font-bold text-brand">{evaluation.scoreGlobal}%</p>
                 </div>
               </div>
               <div className="progress h-2 mb-3">
-                <div className="progress-bar progress-fill bg-role-primary" style={{ '--pf': totalQuestions > 0 ? Math.round((evaluatedQuestions / totalQuestions) * 100) : 0 } as React.CSSProperties} />
+                <div className="progress-bar progress-fill bg-brand" style={{ '--pf': totalQuestions > 0 ? Math.round((evaluatedQuestions / totalQuestions) * 100) : 0 } as React.CSSProperties} />
               </div>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm font-semibold flex items-center gap-2">
@@ -1413,7 +1413,7 @@ export function SGSEvaluationModal({
                     <p className="text-[10px] text-muted-foreground">C{comp.id}</p>
                     <p className="text-lg font-bold">{comp.score}%</p>
                     <p className={`text-[9px] font-medium ${getPAOEColor(comp.niveauGlobal).split(' ')[1]}`}>{getNiveauLabel(comp.niveauGlobal)}</p>
-                    <div className="progress h-1 mt-1"><div className="progress-bar progress-fill bg-role-primary" style={{ '--pf': comp.score } as React.CSSProperties} /></div>
+                    <div className="progress h-1 mt-1"><div className="progress-bar progress-fill bg-brand" style={{ '--pf': comp.score } as React.CSSProperties} /></div>
                   </div>
                 ))}
               </div>
@@ -1448,11 +1448,11 @@ export function SGSEvaluationModal({
               return (
                 <Card key={compDef.id} className="mb-4 overflow-hidden [&>div:last-child]:p-0">
                   <div
-                    className={`flex items-center gap-3 px-7 py-5 border-b border-border cursor-pointer transition-colors ${isExpanded ? 'bg-role-primary/5' : 'bg-gray-50'} hover:bg-role-primary-soft`}
+                    className={`flex items-center gap-3 px-7 py-5 border-b border-border cursor-pointer transition-colors ${isExpanded ? 'bg-brand/5' : 'bg-gray-50'} hover:bg-brand-soft`}
                     onClick={() => toggleComposante(compDef.id)}
                   >
-                    <Shield className="w-5 h-5 text-role-primary shrink-0" />
-                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-md text-[13px] font-bold bg-role-primary text-white shrink-0">{compDef.id}</span>
+                    <Shield className="w-5 h-5 text-brand shrink-0" />
+                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-md text-[13px] font-bold bg-brand text-brand-foreground shrink-0">{compDef.id}</span>
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-sm">{compDef.label}</p>
                       <p className="text-xs text-muted-foreground">Poids: {Math.round(compDef.poids * 100)}% — {compDef.elements.length} éléments</p>
@@ -1979,7 +1979,7 @@ export function SGSEvaluationContent({
                 </button>
               )}
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-role-gradient flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-brand flex items-center justify-center">
                   <Brain className="w-5 h-5 text-white" />
                 </div>
                 <div>
@@ -2002,10 +2002,10 @@ export function SGSEvaluationContent({
         {/* En-tête surveillance */}
         <div className="mb-4 p-3 bg-white rounded-lg border border-border">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
-            <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-role-primary" /><div><p className="text-[10px] text-muted-foreground">Aérodrome</p><p className="font-medium">{aerodromeNom || aerodromeId}</p></div></div>
-            <div className="flex items-center gap-2"><Shield className="w-4 h-4 text-role-primary" /><div><p className="text-[10px] text-muted-foreground">Type</p><p className="font-medium">{surveillanceType || '—'}</p></div></div>
-            <div className="flex items-center gap-2"><Calendar className="w-4 h-4 text-role-primary" /><div><p className="text-[10px] text-muted-foreground">Date</p><p className="font-medium">{surveillanceDate ? new Date(surveillanceDate).toLocaleDateString('fr-FR') : '—'}</p></div></div>
-            <div className="flex items-center gap-2"><Users className="w-4 h-4 text-role-primary" /><div><p className="text-[10px] text-muted-foreground">Équipe</p><EquipeNoms surveillanceId={surveillanceId} /></div></div>
+            <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-brand" /><div><p className="text-[10px] text-muted-foreground">Aérodrome</p><p className="font-medium">{aerodromeNom || aerodromeId}</p></div></div>
+            <div className="flex items-center gap-2"><Shield className="w-4 h-4 text-brand" /><div><p className="text-[10px] text-muted-foreground">Type</p><p className="font-medium">{surveillanceType || '—'}</p></div></div>
+            <div className="flex items-center gap-2"><Calendar className="w-4 h-4 text-brand" /><div><p className="text-[10px] text-muted-foreground">Date</p><p className="font-medium">{surveillanceDate ? new Date(surveillanceDate).toLocaleDateString('fr-FR') : '—'}</p></div></div>
+            <div className="flex items-center gap-2"><Users className="w-4 h-4 text-brand" /><div><p className="text-[10px] text-muted-foreground">Équipe</p><EquipeNoms surveillanceId={surveillanceId} /></div></div>
           </div>
         </div>
 
@@ -2017,7 +2017,7 @@ export function SGSEvaluationContent({
           <div className="p-3 border-b border-border bg-gray-50">
             <div className="flex items-center justify-between">
               <span className="text-sm font-semibold flex items-center gap-2">
-                <Activity className="w-4 h-4 text-role-primary" />
+                <Activity className="w-4 h-4 text-brand" />
                 Statistiques PAOE
               </span>
               <span className="text-xs text-muted-foreground">{evaluatedQuestions}/{totalQuestions} évaluées</span>
@@ -2026,12 +2026,12 @@ export function SGSEvaluationContent({
               <div className={`progress-bar progress-fill ${getProgressColor(evaluation.scoreGlobal)}`} style={{ '--pf': totalQuestions > 0 ? Math.round((evaluatedQuestions / totalQuestions) * 100) : 0 } as React.CSSProperties} />
             </div>
           </div>
-          <div className="grid grid-cols-5 divide-x divide-blue-200">
+          <div className="grid grid-cols-5 divide-x divide-brand/20">
             {[
               { label: 'Absent', key: 'absent' as const, short: '—', color: 'text-danger', bg: 'bg-danger/10' },
               { label: 'Présent', key: 'present' as const, short: 'P', color: 'text-gray-700', bg: 'bg-gray-100' },
               { label: 'Approprié', key: 'approprie' as const, short: 'A', color: 'text-warning', bg: 'bg-warning/10' },
-              { label: 'Opérationnel', key: 'operationnel' as const, short: 'O', color: 'text-primary', bg: 'bg-primary/10' },
+              { label: 'Opérationnel', key: 'operationnel' as const, short: 'O', color: 'text-brand', bg: 'bg-brand/10' },
               { label: 'Efficace', key: 'efficace' as const, short: 'E', color: 'text-success', bg: 'bg-success/10' },
             ].map(s => (
               <div key={s.key} className="text-center p-3">
@@ -2063,7 +2063,7 @@ export function SGSEvaluationContent({
               <span className={`${getNiveauN0N5BadgeClass(evaluation.scoreGlobal)} font-bold`}>
                 {getNiveauN0N5Label(evaluation.scoreGlobal)}
               </span>
-              <span className="text-xl font-bold text-role-primary">{evaluation.scoreGlobal}%</span>
+              <span className="text-xl font-bold text-brand">{evaluation.scoreGlobal}%</span>
             </div>
           </div>
         </div>
@@ -2098,12 +2098,12 @@ export function SGSEvaluationContent({
             <div key={compDef.id} className="mb-3 border border-border rounded-lg overflow-hidden">
               {/* Composante header — fond bleu sombre, police blanche */}
               <div
-                className="cursor-pointer bg-blue-900 text-white px-4 py-3 flex items-center justify-between"
+                className="cursor-pointer bg-brand text-brand-foreground px-4 py-3 flex items-center justify-between"
                 onClick={() => toggleComposante(compDef.id)}
               >
                 <div className="flex items-center gap-3">
                   <Shield className="w-5 h-5 text-white" />
-                  <span className="inline-flex items-center justify-center w-7 h-7 rounded-md text-[13px] font-bold bg-blue-700 text-white">{compDef.id}</span>
+                  <span className="inline-flex items-center justify-center w-7 h-7 rounded-md text-[13px] font-bold bg-brand text-brand-foreground">{compDef.id}</span>
                   <div>
                     <p className="font-bold text-base text-white">{compDef.label}</p>
                     <p className="text-[11px] text-white/80">Poids: {Math.round(compDef.poids * 100)}% — {compDef.elements.length} éléments</p>
@@ -2123,11 +2123,11 @@ export function SGSEvaluationContent({
                     const { score: elemScore, niveauGlobal: elemNiveau } = computeSGSElementScore(questions);
 
                     return (
-                      <div key={elemDef.id} className="border-t border-blue-100">
+                      <div key={elemDef.id} className="border-t border-brand/20">
                         {/* Élément header — fond bleu léger, police blanche */}
                         <div
                           id={`sgs-elem-${elemDef.id}`}
-                          className="flex items-center justify-between px-4 py-2 bg-blue-500 text-white cursor-pointer hover:bg-blue-600 scroll-mt-32"
+                          className="flex items-center justify-between px-4 py-2 bg-brand text-brand-foreground cursor-pointer hover:bg-brand scroll-mt-32"
                           onClick={() => toggleElement(elemDef.id)}
                         >
            <div className="flex items-center gap-2">
@@ -2244,8 +2244,8 @@ export function SGSEvaluationContent({
       {signatureDialogOpen && typeof window !== 'undefined' && createPortal(
         <div className="modal-overlay" onClick={() => setSignatureDialogOpen(false)}>
           <div className="modal-content max-w-2xl" onClick={e => e.stopPropagation()}>
-            <div className="border-t-4 border-t-role-primary rounded-2xl overflow-hidden">
-              <div className="modal-header bg-gradient-to-r from-role-primary/10 to-transparent">
+            <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
+              <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
                 <div className="modal-title">Signature de l'évaluation SGS</div>
                 <button className="modal-close" onClick={() => setSignatureDialogOpen(false)}><X className="w-4 h-4" /></button>
               </div>

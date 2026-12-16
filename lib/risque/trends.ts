@@ -205,9 +205,9 @@ export function compareTrends(
 export function getTrendClass(tendance: Tendance): string {
   switch (tendance) {
     case 'hausse':
-      return 'text-green-600'
+      return 'text-success'
     case 'baisse':
-      return 'text-red-600 animate-pulse'
+      return 'text-danger animate-pulse'
     default:
       return 'text-gray-500'
   }

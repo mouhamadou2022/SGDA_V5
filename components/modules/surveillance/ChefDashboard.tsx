@@ -108,8 +108,8 @@ function TimelineStep({ threshold, order, isBloque: bloque, label }: { threshold
   return (
       <div className="flex flex-col items-center">
         <div className={`w-5 h-5 rounded-full flex items-center justify-center border-2 text-[9px] font-bold transition-all ${
-          done    ? 'bg-success border-success text-white'
-          : active ? 'bg-role-primary border-role-primary text-white animate-pulse'
+          done    ? 'bg-success border-success text-success-foreground'
+          : active ? 'bg-brand border-brand text-brand-foreground animate-pulse'
           : bloque ? 'bg-danger/20 border-danger text-danger'
           : 'bg-muted/20 border-border text-muted-foreground'
         }`}>
@@ -169,7 +169,7 @@ function DelegationTransmissionCard({ delegation, now, onRelancer, relance, nom 
       <div className="flex items-start justify-between gap-2 mb-2 flex-wrap">
         <div className="flex items-center gap-2 min-w-0">
           <div className={`flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-[9px] font-bold text-white ${
-            isSGS ? 'bg-warning' : 'bg-role-primary'
+            isSGS ? 'bg-warning' : 'bg-brand'
           }`}>
             {isSGS ? <Shield className="w-4 h-4" /> : delegation.domaine.slice(0, 3)}
           </div>
@@ -200,7 +200,7 @@ function DelegationTransmissionCard({ delegation, now, onRelancer, relance, nom 
         </div>
         <div className="progress h-1.5">
           <div
-            className={`progress-bar transition-all ${pct === 100 ? 'bg-success' : stale ? 'bg-warning' : 'bg-role-primary'}`}
+            className={`progress-bar transition-all ${pct === 100 ? 'bg-success' : stale ? 'bg-warning' : 'bg-brand'}`}
             style={{ width: `${pct}%` }}
           />
         </div>
@@ -220,7 +220,7 @@ function DelegationTransmissionCard({ delegation, now, onRelancer, relance, nom 
             className={`text-[10px] inline-flex items-center gap-1 px-2 py-0.5 rounded-md border transition-colors ${
               relance
                 ? 'border-success/40 text-success bg-success/5'
-                : 'border-border text-foreground hover:bg-role-primary-soft'
+                : 'border-border text-foreground hover:bg-brand-soft'
             }`}
             title="Envoyer une notification de rappel à l'inspecteur"
           >
@@ -383,8 +383,8 @@ export function ChefDashboard({
     );
 
   return (
-    <Card className="border-role-primary/30" data-module="chef-dashboard"
-      icon={<Users className="w-4 h-4 text-role-primary" />}
+    <Card className="border-brand/30" data-module="chef-dashboard"
+      icon={<Users className="w-4 h-4 text-brand" />}
       title="Suivi des délégations"
       badge={<>
         <span className="badge outline text-xs">{transmis}/{total} transmis</span>
@@ -415,8 +415,8 @@ export function ChefDashboard({
             <div className="text-xl font-bold text-success">{transmis}</div>
             <div className="text-[10px] text-muted-foreground">Transmis</div>
           </div>
-          <div className="text-center p-2 bg-role-primary-soft rounded-lg">
-            <div className="text-xl font-bold text-role-primary">{enCours}</div>
+          <div className="text-center p-2 bg-brand-soft rounded-lg">
+            <div className="text-xl font-bold text-brand">{enCours}</div>
             <div className="text-[10px] text-muted-foreground">En cours</div>
           </div>
           <div className={`text-center p-2 rounded-lg ${stale > 0 ? 'bg-warning/10' : 'bg-muted/20'}`}>
@@ -440,7 +440,7 @@ export function ChefDashboard({
           </div>
           <div className="progress h-2">
             <div
-              className={`progress-bar transition-all ${toutTransmis ? 'bg-success' : 'bg-role-primary'}`}
+              className={`progress-bar transition-all ${toutTransmis ? 'bg-success' : 'bg-brand'}`}
               style={{ width: `${progressionGlobale}%` }}
             />
           </div>
@@ -484,7 +484,7 @@ export function ChefDashboard({
                         className={`text-[10px] inline-flex items-center gap-1 px-2 py-1 rounded-md border flex-shrink-0 ${
                           relances.includes(d.id)
                             ? 'border-success/40 text-success bg-success/5'
-                            : 'border-border text-foreground hover:bg-role-primary-soft'
+                            : 'border-border text-foreground hover:bg-brand-soft'
                         }`}
                       >
                         <Bell className="w-3 h-3" />
@@ -501,11 +501,11 @@ export function ChefDashboard({
         {/* ── Section : État des transmissions ── */}
         <div className="border border-border rounded-lg overflow-hidden">
           <button
-            className="w-full flex items-center justify-between p-3 bg-muted/20 hover:bg-role-primary-soft transition-colors"
+            className="w-full flex items-center justify-between p-3 bg-muted/20 hover:bg-brand-soft transition-colors"
             onClick={() => toggleSection('transmissions')}
           >
             <div className="flex items-center gap-2">
-              <Send className="w-3.5 h-3.5 text-role-primary" />
+              <Send className="w-3.5 h-3.5 text-brand" />
               <span className="font-medium text-sm">État des transmissions</span>
               <span className="badge outline text-xs">
                 {total} domaine{total > 1 ? 's' : ''}
@@ -535,11 +535,11 @@ export function ChefDashboard({
         {/* ── Section : Progression par inspecteur ── */}
         <div className="border border-border rounded-lg overflow-hidden">
           <button
-            className="w-full flex items-center justify-between p-3 bg-muted/20 hover:bg-role-primary-soft transition-colors"
+            className="w-full flex items-center justify-between p-3 bg-muted/20 hover:bg-brand-soft transition-colors"
             onClick={() => toggleSection('inspecteurs')}
           >
             <div className="flex items-center gap-2">
-              <UserCheck className="w-3.5 h-3.5 text-role-primary" />
+              <UserCheck className="w-3.5 h-3.5 text-brand" />
               <span className="font-medium text-sm">Progression par inspecteur</span>
               <span className="badge outline text-xs">
                 {parInspecteur.length} inspecteur{parInspecteur.length > 1 ? 's' : ''}
@@ -568,7 +568,7 @@ export function ChefDashboard({
                   <div key={nom} className="border border-border rounded-lg p-3">
                     <div className="flex items-center justify-between mb-2 gap-2 flex-wrap">
                       <div className="flex items-center gap-2 min-w-0">
-                        <div className="w-7 h-7 rounded-full bg-role-primary text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
+                        <div className="w-7 h-7 rounded-full bg-brand text-brand-foreground flex items-center justify-center text-xs font-bold flex-shrink-0">
                           {nom.charAt(0).toUpperCase()}
                         </div>
                         <span className="font-medium text-sm truncate">{nom}</span>
@@ -599,7 +599,7 @@ export function ChefDashboard({
                         className={`progress-bar ${
                           pct === 100 ? 'bg-success'
                           : relanceCount > 0 ? 'bg-warning'
-                          : 'bg-role-primary'
+                          : 'bg-brand'
                         }`}
                         style={{ width: `${pct}%` }}
                       />

@@ -77,9 +77,9 @@ function StatutStep({
     <div className="flex flex-col items-center">
       <div className={`w-6 h-6 rounded-full flex items-center justify-center border-2 text-xs transition-all ${
         done
-          ? 'bg-success border-success text-white'
+          ? 'bg-success border-success text-success-foreground'
           : active
-          ? 'bg-role-primary border-role-primary text-white animate-pulse'
+          ? 'bg-brand border-brand text-brand-foreground animate-pulse'
           : 'bg-muted/20 border-border text-muted-foreground'
       }`}>
         {done ? '✓' : active ? '…' : '○'}
@@ -198,7 +198,7 @@ function DelegationTaskCard({
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="flex items-start gap-3 flex-1">
           <div className={`flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center text-[10px] font-bold text-white ${
-            isSGS ? 'bg-warning' : 'bg-role-primary'
+            isSGS ? 'bg-warning' : 'bg-brand'
           }`}>
             {isSGS ? <Shield className="w-5 h-5" /> : delegation.domaine}
           </div>
@@ -206,7 +206,7 @@ function DelegationTaskCard({
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               {!isSGS && (
-                <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-role-primary text-white">
+                <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-brand text-brand-foreground">
                   {delegation.domaine}
                 </span>
               )}
@@ -225,7 +225,7 @@ function DelegationTaskCard({
             </p>
             <div className="mt-1.5 h-1.5 w-full max-w-[220px] rounded-full bg-muted overflow-hidden">
               <div
-                className={`h-full rounded-full ${isTransmis ? 'bg-success' : 'bg-role-primary'}`}
+                className={`h-full rounded-full ${isTransmis ? 'bg-success' : 'bg-brand'}`}
                 style={{ width: `${Math.min(100, Math.max(0, delegation.progression ?? 0))}%` }}
               />
             </div>
@@ -315,8 +315,8 @@ export function InspecteurDelegationPanel({
   const allDone    = transmises === mesDelegations.length;
 
   return (
-    <Card className="border-role-primary/30" data-module="inspecteur-delegation"
-      icon={<FileSignature className="w-4 h-4 text-role-primary" />}
+    <Card className="border-brand/30" data-module="inspecteur-delegation"
+      icon={<FileSignature className="w-4 h-4 text-brand" />}
       title="Mes domaines délégués"
       badge={<span className="badge outline text-xs">{transmises}/{mesDelegations.length} transmis</span>}
     >

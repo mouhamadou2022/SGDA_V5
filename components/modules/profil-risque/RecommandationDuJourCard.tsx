@@ -78,7 +78,7 @@ export default function RecommandationDuJourCard({ recommandation }: Props) {
         {/* Orchestrateur info */}
         {recommandation.modelSelection && (
           <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/20 text-xs text-foreground">
-            <Cpu className="w-3.5 h-3.5 text-role-primary shrink-0" />
+            <Cpu className="w-3.5 h-3.5 text-brand shrink-0" />
             <span>Modèle sélectionné : <strong>{recommandation.modelSelection.selected}</strong> (confiance {recommandation.modelSelection.confidence}%)</span>
             {recommandation.modelSelection.alternatives.length > 0 && (
               <span className="text-foreground/60 ml-1">
@@ -90,7 +90,7 @@ export default function RecommandationDuJourCard({ recommandation }: Props) {
 
         <button
           onClick={() => setShowWhy(v => !v)}
-          className="flex items-center gap-1.5 text-sm font-medium text-role-primary hover:underline"
+          className="flex items-center gap-1.5 text-sm font-medium text-brand hover:underline"
         >
           {showWhy ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           {showWhy ? 'Masquer les détails' : 'Pourquoi ? — voir l\'analyse croisée'}
@@ -111,7 +111,7 @@ export default function RecommandationDuJourCard({ recommandation }: Props) {
                     {m.ref && (
                       <button
                         onClick={() => setShowRefs(v => !v)}
-                        className="block mt-0.5 text-[11px] text-role-primary/70 hover:text-role-primary flex items-center gap-1"
+                        className="block mt-0.5 text-[11px] text-brand/70 hover:text-brand flex items-center gap-1"
                       >
                         <BookOpen className="w-3 h-3" />{m.ref.regulation} — {m.ref.article}
                       </button>

@@ -81,7 +81,7 @@ export default function SurveillanceDetailPage() {
   const [exportingDocx, setExportingDocx] = useState(false);
   const [showDelegationZone, setShowDelegationZone] = useState(false);
 
-  // ── data-role sur body pour les variables CSS de rôle (btn-primary, bg-role-gradient…) ──
+  // ── data-role sur body pour les variables CSS de rôle (btn-primary, bg-brand…) ──
   useEffect(() => {
     if (user?.role) {
       document.body.setAttribute('data-role', user.role);
@@ -487,8 +487,8 @@ export default function SurveillanceDetailPage() {
                 Retour
               </button>
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-role-primary-soft flex items-center justify-center">
-                  <Eye className="w-5 h-5 text-role-primary" />
+                <div className="w-10 h-10 rounded-xl bg-brand-soft flex items-center justify-center">
+                  <Eye className="w-5 h-5 text-brand" />
                 </div>
                 <div>
                   <h1 className="text-xl font-bold text-foreground">
@@ -531,7 +531,7 @@ export default function SurveillanceDetailPage() {
             <div className="card border-border">
               <div className="card-content p-5">
                 <h2 className="text-base font-semibold text-foreground mb-4 flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-role-primary" />
+                  <MapPin className="w-4 h-4 text-brand" />
                   Informations
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -599,7 +599,7 @@ export default function SurveillanceDetailPage() {
             <div className="card border-border">
               <div className="card-content p-5">
                 <h2 className="text-base font-semibold text-foreground mb-4 flex items-center gap-2">
-                  <ChevronRight className="w-4 h-4 text-role-primary" />
+                  <ChevronRight className="w-4 h-4 text-brand" />
                   Actions
                 </h2>
                 <div className="flex flex-col gap-3">
@@ -622,7 +622,7 @@ export default function SurveillanceDetailPage() {
                         onClick={handleEcartClick}
                         className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 cursor-pointer ${
                           equipeReadOnly
-                            ? 'border-2 border-border bg-muted hover:bg-role-primary/10 hover:border-role-primary/40 hover:text-role-primary text-foreground font-semibold text-sm'
+                            ? 'border-2 border-border bg-muted hover:bg-brand/10 hover:border-brand/40 hover:text-brand text-foreground font-semibold text-sm'
                             : 'btn btn-primary justify-start gap-3'
                         }`}
                       >
@@ -942,10 +942,10 @@ export default function SurveillanceDetailPage() {
             className="modal-content max-w-2xl w-full max-h-[90vh] overflow-y-auto"
             onClick={e => e.stopPropagation()}
           >
-            <div className="border-t-4 border-t-role-primary rounded-2xl overflow-hidden">
-              <div className="modal-header bg-gradient-to-r from-role-primary/10 to-transparent">
+            <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
+              <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
                 <div className="modal-title flex items-center gap-2">
-                  <Mail className="w-5 h-5 text-role-primary" />
+                  <Mail className="w-5 h-5 text-brand" />
                   Lettre de transmission
                 </div>
                 <button
@@ -978,10 +978,10 @@ export default function SurveillanceDetailPage() {
       {showSgsChoice && createPortal(
         <div className="modal-overlay" data-role={user?.role} onClick={() => setShowSgsChoice(null)}>
           <div className="modal-content max-w-md" onClick={e => e.stopPropagation()}>
-            <div className="border-t-4 border-t-role-primary rounded-2xl overflow-hidden">
-              <div className="modal-header bg-gradient-to-r from-role-primary/10 to-transparent">
+            <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
+              <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
                 <div className="modal-title flex items-center gap-2">
-                  <AlertTriangle className="w-5 h-5 text-role-primary" />
+                  <AlertTriangle className="w-5 h-5 text-brand" />
                   {showSgsChoice === 'checklist' ? 'Choisir le type de checklist' : 'Choisir le type d\'écarts'}
                 </div>
                 <button className="modal-close" onClick={() => setShowSgsChoice(null)}>
@@ -994,7 +994,7 @@ export default function SurveillanceDetailPage() {
                 </p>
                 <button
                   type="button"
-                  className="w-full flex items-center gap-4 p-4 rounded-xl border border-border hover:bg-role-primary-soft/30 transition-all text-left"
+                  className="w-full flex items-center gap-4 p-4 rounded-xl border border-border hover:bg-brand-soft/30 transition-all text-left"
                   onClick={() => {
                     const type = showSgsChoice;
                     setShowSgsChoice(null);
@@ -1009,8 +1009,8 @@ export default function SurveillanceDetailPage() {
                     }
                   }}
                 >
-                  <div className="w-10 h-10 rounded-xl bg-role-primary-soft flex items-center justify-center shrink-0">
-                    <ClipboardList className="w-5 h-5 text-role-primary" />
+                  <div className="w-10 h-10 rounded-xl bg-brand-soft flex items-center justify-center shrink-0">
+                    <ClipboardList className="w-5 h-5 text-brand" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-foreground">
@@ -1024,7 +1024,7 @@ export default function SurveillanceDetailPage() {
                 </button>
                 <button
                   type="button"
-                  className="w-full flex items-center gap-4 p-4 rounded-xl border border-border hover:bg-role-primary-soft/30 transition-all text-left"
+                  className="w-full flex items-center gap-4 p-4 rounded-xl border border-border hover:bg-brand-soft/30 transition-all text-left"
                   onClick={() => {
                     const type = showSgsChoice;
                     setShowSgsChoice(null);
@@ -1035,8 +1035,8 @@ export default function SurveillanceDetailPage() {
                     }
                   }}
                 >
-                  <div className="w-10 h-10 rounded-xl bg-role-primary-soft flex items-center justify-center shrink-0">
-                    <Shield className="w-5 h-5 text-role-primary" />
+                  <div className="w-10 h-10 rounded-xl bg-brand-soft flex items-center justify-center shrink-0">
+                    <Shield className="w-5 h-5 text-brand" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-foreground">

@@ -24,29 +24,29 @@ export type {
 };
 
 export const RESULTAT_LABELS = {
-  SA: { label: 'Satisfaisant', variant: 'success', icon: CheckCircle, color: 'bg-success/20 text-success-800 border-success', rowBg: 'bg-green-50' },
-  NS: { label: 'Non satisfaisant', variant: 'danger', icon: XCircle, color: 'bg-danger/20 text-danger-800 border-danger', rowBg: 'bg-red-50' },
-  NA: { label: 'Non applicable', variant: 'neutral', icon: MinusCircle, color: 'bg-blue-50 text-blue-600 border-blue-300', rowBg: 'bg-blue-50' },
-  NV: { label: 'Non vérifié', variant: 'warning', icon: AlertCircle, color: 'bg-warning/20 text-warning-800 border-warning', rowBg: 'bg-orange-50' },
+  SA: { label: 'Satisfaisant', variant: 'success', icon: CheckCircle, color: 'bg-success/20 text-success-800 border-success', rowBg: 'bg-success-soft' },
+  NS: { label: 'Non satisfaisant', variant: 'danger', icon: XCircle, color: 'bg-danger/20 text-danger-800 border-danger', rowBg: 'bg-danger-soft' },
+  NA: { label: 'Non applicable', variant: 'neutral', icon: MinusCircle, color: 'bg-brand-soft text-brand border-brand/20', rowBg: 'bg-brand-soft' },
+  NV: { label: 'Non vérifié', variant: 'warning', icon: AlertCircle, color: 'bg-warning/20 text-warning-800 border-warning', rowBg: 'bg-warning-soft' },
 };
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 
 // ── ConfidenceIndicator ──
 export function ConfidenceIndicator({ confiance }: { confiance: number }) {
-  let color = 'bg-blue-200';
+  let color = 'bg-brand-soft';
   let text = 'Faible';
   if (confiance >= 85) { color = 'bg-success'; text = 'Très bonne'; }
-  else if (confiance >= 70) { color = 'bg-primary'; text = 'Bonne'; }
+  else if (confiance >= 70) { color = 'bg-brand'; text = 'Bonne'; }
   else if (confiance >= 50) { color = 'bg-warning'; text = 'Moyenne'; }
-  else if (confiance >= 30) { color = 'bg-orange-400'; text = 'Faible'; }
+  else if (confiance >= 30) { color = 'bg-warning/30'; text = 'Faible'; }
   else { color = 'bg-danger'; text = 'Très faible'; }
   return (
     <div className="flex items-center gap-1" title={`Confiance: ${confiance}% - ${text}`}>
-      <div className="w-12 h-1.5 bg-blue-100 rounded-full overflow-hidden">
+      <div className="w-12 h-1.5 bg-brand-soft rounded-full overflow-hidden">
         <div className={`h-full ${color} confidence-fill`} style={{ '--cf': confiance } as React.CSSProperties} />
       </div>
-      <span className="text-[9px] text-blue-400">{confiance}%</span>
+      <span className="text-[9px] text-brand">{confiance}%</span>
     </div>
   );
 }
@@ -140,9 +140,9 @@ export function SuggestionInfoButton({ justification, confiance, historique }: {
       </button>
       {showPopup && (
         <div className="absolute bottom-full left-0 mb-2 z-50 w-80 bg-background border border-border rounded-lg shadow-lg p-3">
-          <div className="flex items-center gap-2 mb-2"><Brain className="w-4 h-4 text-role-primary" /><span className="text-xs font-semibold">Pourquoi cette suggestion ?</span></div>
-          <p className="text-xs text-blue-500 mb-2">{justification}</p>
-          <div className="flex items-center justify-between text-[10px] text-blue-400 pt-1 border-t border-blue-200">
+          <div className="flex items-center gap-2 mb-2"><Brain className="w-4 h-4 text-brand" /><span className="text-xs font-semibold">Pourquoi cette suggestion ?</span></div>
+          <p className="text-xs text-brand mb-2">{justification}</p>
+          <div className="flex items-center justify-between text-[10px] text-brand pt-1 border-t border-brand/20">
             <span>Confiance: {confiance}%</span>
             {historique && historique.length > 0 && <span>{historique.length} inspection(s)</span>}
           </div>
@@ -226,23 +226,23 @@ export function ObservationModal({
         className="modal-content max-w-2xl max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="border-t-4 border-t-role-primary rounded-2xl overflow-hidden">
-          <div className="modal-header bg-gradient-to-r from-role-primary/10 to-transparent">
+        <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
+          <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
             <div className="modal-title flex items-center gap-2">
-              <Upload className="w-5 h-5 text-role-primary" />
+              <Upload className="w-5 h-5 text-brand" />
               Ajouter une preuve — {item.numero}
             </div>
             <button className="modal-close" onClick={onClose}>
-              <X className="w-4 h-4 text-blue-500" />
+              <X className="w-4 h-4 text-brand" />
             </button>
           </div>
 
           <div className="modal-body p-5 space-y-4">
-            <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl">
+            <div className="p-3 bg-brand-soft border border-brand/20 rounded-xl">
               <div className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1">
                 Contexte de la question
               </div>
-              <div className="text-xs text-blue-800/90 space-y-1">
+              <div className="text-xs text-brand/90 space-y-1">
                 <div>
                   <span className="font-semibold">Réf:</span>{' '}
                   {questionContext?.referenceReglementaire || item.reference_reglementaire || '—'}
@@ -288,9 +288,9 @@ export function ObservationModal({
                   {fichiers.map((f) => (
                     <div
                       key={f.id}
-                      className="flex items-center gap-2 text-xs bg-blue-50 p-2 rounded border border-blue-200"
+                      className="flex items-center gap-2 text-xs bg-brand-soft p-2 rounded border border-brand/20"
                     >
-                      <FileText className="w-3 h-3 text-blue-500" />
+                      <FileText className="w-3 h-3 text-brand" />
                       <span className="flex-1 truncate">{f.nom}</span>
                       <button
                         type="button"
@@ -354,13 +354,13 @@ export function AddModal({ isOpen, onClose, onAdd, type, parentName }: {
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content max-w-md" onClick={e => e.stopPropagation()}>
-        <div className="border-t-4 border-t-role-primary rounded-2xl overflow-hidden">
-          <div className="modal-header bg-gradient-to-r from-role-primary/10 to-transparent">
-            <div className="modal-title"><Plus className="w-5 h-5 text-role-primary" /> Ajouter {typeLabels[type]}</div>
-            <button className="modal-close" onClick={onClose}><X className="w-4 h-4 text-blue-500" /></button>
+        <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
+          <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
+            <div className="modal-title"><Plus className="w-5 h-5 text-brand" /> Ajouter {typeLabels[type]}</div>
+            <button className="modal-close" onClick={onClose}><X className="w-4 h-4 text-brand" /></button>
           </div>
           <div className="modal-body p-5 space-y-4">
-            {parentName && <div className="p-2 bg-blue-50 rounded-lg text-sm border border-blue-200">Dans : <span className="font-medium">{parentName}</span></div>}
+            {parentName && <div className="p-2 bg-brand-soft rounded-lg text-sm border border-brand/20">Dans : <span className="font-medium">{parentName}</span></div>}
             {type !== 'item' && (
               <div className="form-field">
                 <label className="filter-label">Nom</label>
@@ -450,8 +450,8 @@ function ChecklistItemRow({ item, readOnly, onUpdate, onDelete, onAddFile, onDel
         <input type="text" value={localData.numero} onChange={e => saveLocal({ numero: e.target.value })}
           className="form-input" placeholder="QSC002" disabled={readOnly} />
         <div className="flex-shrink-0 ml-1 mt-1">
-          {isPrefilled && <Sparkles className="w-3.5 h-3.5 text-primary" />}
-          {item.alerte && <AlertTriangle className="w-3.5 h-3.5 text-blue-500" />}
+          {isPrefilled && <Sparkles className="w-3.5 h-3.5 text-brand" />}
+          {item.alerte && <AlertTriangle className="w-3.5 h-3.5 text-brand" />}
         </div>
       </div>
       <div className="checklist-cell checklist-col-reg">
@@ -479,7 +479,7 @@ function ChecklistItemRow({ item, readOnly, onUpdate, onDelete, onAddFile, onDel
             return (
               <Tooltip key={r} content={tooltip || ''}>
                 <button type="button" onClick={() => handleResultatChange(r)}
-                  className={`checklist-etat-btn ${isSelected ? `active-${r.toLowerCase()}` : ''} ${isPredicted ? 'ring-2 ring-primary/40' : ''}`}
+                  className={`checklist-etat-btn ${isSelected ? `active-${r.toLowerCase()}` : ''} ${isPredicted ? 'ring-2 ring-brand/40' : ''}`}
                   disabled={readOnly}>
                   <Icon className="w-3.5 h-3.5" /><span>{r}</span>
                 </button>
@@ -536,7 +536,7 @@ function ChecklistItemRow({ item, readOnly, onUpdate, onDelete, onAddFile, onDel
                   {item.fichiers.map(f => (
                     <span
                       key={f.id}
-                      className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-blue-50 border border-blue-200 rounded text-[10px]"
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-brand-soft border border-brand/20 rounded text-[10px]"
                     >
                       <FileText className="w-2.5 h-2.5" />{f.nom}
                     </span>
@@ -546,7 +546,7 @@ function ChecklistItemRow({ item, readOnly, onUpdate, onDelete, onAddFile, onDel
               {!item.observation &&
                 !item.observation_stylus_data &&
                 (!item.fichiers || item.fichiers.length === 0) && (
-                  <span className="text-blue-300 italic">Aucune observation</span>
+                  <span className="text-brand/80 italic">Aucune observation</span>
                 )}
             </div>
           ) : (
@@ -588,7 +588,7 @@ function ChecklistItemRow({ item, readOnly, onUpdate, onDelete, onAddFile, onDel
               )}
 
               {activeObsMode === 'stylet' && obsText && (
-                <div className="text-xs text-blue-500 bg-blue-50 border border-blue-200 rounded px-2 py-1 truncate">
+                <div className="text-xs text-brand bg-brand-soft border border-brand/20 rounded px-2 py-1 truncate">
                   📝 {obsText}
                 </div>
               )}
@@ -704,7 +704,7 @@ function SousSousDomaineSection({ ssd, readOnly, onUpdate, onDelete, onAddItem, 
       )}
 
       {(ssd.items ?? []).length === 0 && (
-        <div className="text-center py-6 text-sm text-blue-400 border border-dashed border-blue-200 rounded-lg bg-blue-50">
+        <div className="text-center py-6 text-sm text-brand border border-dashed border-brand/20 rounded-lg bg-brand-soft">
           <FileText className="w-6 h-6 mx-auto mb-2 opacity-30" />
           <p>Aucun item ajouté</p>
           {!readOnly && <button onClick={() => onAddItem(ssd.id)} className="btn btn-sm btn-primary gap-2 mt-2"><Plus className="w-4 h-4" /> Ajouter un item</button>}
@@ -754,7 +754,7 @@ function SousDomaineSection({ sd, readOnly, onUpdate, onDelete, onAddSsd, onUpda
 
   return (
     <div className="border-t border-border/60 mb-2">
-      <div className="bg-gradient-to-r from-role-primary/5 to-transparent px-3 py-2">
+      <div className="bg-gradient-to-r from-brand/5 to-transparent px-3 py-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <button onClick={() => onUpdate({ ...sd, isExpanded: !sd.isExpanded })} className="btn btn-ghost btn-sm p-1">
@@ -824,9 +824,9 @@ function SousDomaineSection({ sd, readOnly, onUpdate, onDelete, onAddSsd, onUpda
                   showObservationIntegration={showObservationIntegration} />
               ))
             ) : (
-              <div className="py-4 text-center text-sm text-blue-400 border-t border-blue-200 bg-blue-50">Aucune ligne. Cliquez sur "Ajouter ligne" pour commencer.</div>
+              <div className="py-4 text-center text-sm text-brand border-t border-brand/20 bg-brand-soft">Aucune ligne. Cliquez sur "Ajouter ligne" pour commencer.</div>
             )}
-            <div className="flex justify-end p-2 border-t border-blue-200 bg-blue-50">
+            <div className="flex justify-end p-2 border-t border-brand/20 bg-brand-soft">
               {!readOnly && (
                 <button onClick={() => onAddItemViaModal(sd.id)} className="btn btn-sm btn-primary gap-2"><Plus className="w-4 h-4" /> Ajouter ligne</button>
               )}
@@ -842,7 +842,7 @@ function SousDomaineSection({ sd, readOnly, onUpdate, onDelete, onAddSsd, onUpda
           ))}
 
           {(sd.sousSousDomaines ?? []).length === 0 && (sd.items ?? []).length === 0 && (
-            <div className="text-center py-4 text-sm text-blue-400 border border-dashed border-blue-200 rounded-lg bg-blue-50">Aucune donnée. Ajoutez des lignes ou un sous-sous-domaine.</div>
+            <div className="text-center py-4 text-sm text-brand border border-dashed border-brand/20 rounded-lg bg-brand-soft">Aucune donnée. Ajoutez des lignes ou un sous-sous-domaine.</div>
           )}
         </div>
       )}
@@ -1077,7 +1077,7 @@ export function ChecklistFormContent({
 
   return (
     <div className="space-y-4" data-checklist-form>
-      {title && <h2 className="text-lg font-semibold text-blue-800">{title}</h2>}
+      {title && <h2 className="text-lg font-semibold text-brand">{title}</h2>}
 
       <div className="checklist-actions-bar">
         {!actualReadOnly && !hideAddDomain && (
@@ -1110,7 +1110,7 @@ export function ChecklistFormContent({
               </button>
               <div>
                 <div className="card-title text-lg">{domaine.nom}</div>
-                <p className="text-sm text-blue-400">{domaine.description}</p>
+                <p className="text-sm text-brand">{domaine.description}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -1168,9 +1168,9 @@ export function ChecklistFormContent({
                       showObservationIntegration={showObservationIntegration} />
                   ))
                 ) : (
-                  <div className="py-4 text-center text-sm text-blue-400 border-t border-blue-200 bg-blue-50">Aucune ligne. Cliquez sur "Ajouter ligne" pour commencer.</div>
+                  <div className="py-4 text-center text-sm text-brand border-t border-brand/20 bg-brand-soft">Aucune ligne. Cliquez sur "Ajouter ligne" pour commencer.</div>
                 )}
-                <div className="flex justify-end p-2 border-t border-blue-200 bg-blue-50">
+                <div className="flex justify-end p-2 border-t border-brand/20 bg-brand-soft">
                   {!actualReadOnly && (
                     <button onClick={() => openAddModal('item', domaine.id, domaine.nom, 'domaine')}
                       className="btn btn-sm btn-primary gap-2"><Plus className="w-4 h-4" /> Ajouter ligne</button>

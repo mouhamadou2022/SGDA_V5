@@ -41,7 +41,7 @@ export function KpiCard({
   return (
     <div className="kpi-card" onClick={onClick} style={onClick ? { cursor: 'pointer' } : {}}>
       <div className="kpi-icon">
-        <Icon className="w-5 h-5 text-role-primary" />
+        <Icon className="w-5 h-5 text-brand" />
       </div>
       <div className="kpi-label">{label}</div>
       <div className="kpi-value">

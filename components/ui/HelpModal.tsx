@@ -59,7 +59,7 @@ export function HelpModal({ isOpen, onClose, title, subtitle, sections }: HelpMo
                 <div
                   key={section.id}
                   className={`rounded-xl border transition-colors duration-150 ${
-                    isExpanded ? 'border-role-primary/30 bg-role-primary-soft/15' : 'border-border bg-background'
+                    isExpanded ? 'border-brand/30 bg-brand-soft/15' : 'border-border bg-background'
                   }`}
                 >
                   <button
@@ -69,9 +69,9 @@ export function HelpModal({ isOpen, onClose, title, subtitle, sections }: HelpMo
                   >
                     <div className="flex items-center gap-2.5">
                       {Icon && (
-                        <Icon className={`w-4 h-4 shrink-0 ${isExpanded ? 'text-role-primary' : 'text-muted-foreground'}`} />
+                        <Icon className={`w-4 h-4 shrink-0 ${isExpanded ? 'text-brand' : 'text-muted-foreground'}`} />
                       )}
-                      <span className={`text-sm font-semibold ${isExpanded ? 'text-role-primary' : 'text-foreground'}`}>
+                      <span className={`text-sm font-semibold ${isExpanded ? 'text-brand' : 'text-foreground'}`}>
                         {section.title}
                       </span>
                     </div>

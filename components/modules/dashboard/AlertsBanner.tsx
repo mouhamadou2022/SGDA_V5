@@ -164,7 +164,7 @@ export function AlertsBanner({ userRole }: AlertsBannerProps) {
       <div className="card-header pb-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Bell className="h-4 w-4 text-role-primary" />
+            <Bell className="h-4 w-4 text-brand" />
             <h3 className="card-title text-base">Alertes actives</h3>
             <span className="badge outline">{alertesVisibles.length}</span>
             {critiques > 0 && (

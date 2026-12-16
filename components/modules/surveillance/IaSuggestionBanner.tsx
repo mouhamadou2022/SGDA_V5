@@ -154,7 +154,7 @@ export function IaSuggestionBanner({
           {!regenMode && (
             <div>
               <span className="text-xs font-semibold text-foreground">Libellé suggéré :</span>
-              <div className="mt-1 w-full bg-white p-2.5 rounded-lg border border-primary/20 text-sm whitespace-pre-wrap text-foreground">
+              <div className="mt-1 w-full bg-white p-2.5 rounded-lg border border-brand/20 text-sm whitespace-pre-wrap text-foreground">
                 {suggestion.libelle}
               </div>
             </div>
@@ -165,7 +165,7 @@ export function IaSuggestionBanner({
           </div>
           <p className="text-xs text-muted-foreground italic">{suggestion.justification}</p>
           {suggestion.pourquoi && (
-            <div className="text-xs flex items-start gap-2 bg-primary/5 rounded-lg p-2 border border-primary/20">
+            <div className="text-xs flex items-start gap-2 bg-brand/5 rounded-lg p-2 border border-brand/20">
               <span className="font-medium whitespace-nowrap flex items-center gap-1">
                 <StickyNote className="w-3 h-3" />
                 Pourquoi :
@@ -174,7 +174,7 @@ export function IaSuggestionBanner({
             </div>
           )}
           {suggestion.avis && (
-            <div className="text-xs flex items-start gap-2 bg-primary/5 rounded-lg p-2 border border-primary/20">
+            <div className="text-xs flex items-start gap-2 bg-brand/5 rounded-lg p-2 border border-brand/20">
               <span className="font-medium whitespace-nowrap flex items-center gap-1">
                 <Eye className="w-3 h-3" />
                 Watch-dog :
@@ -218,9 +218,9 @@ export function IaSuggestionBanner({
           {/* Découpage en N écarts : l'IA recommande de créer plusieurs écarts
               (1 par question). Appliquer / Ajuster / Refuser la recommandation. */}
           {onApplySplit && typeof suggestion.nbEcarts === 'number' && suggestion.nbEcarts > 1 && selectedQuestions.length > 1 && !adjustMode && !regenMode && (
-            <div className="text-xs bg-role-primary-soft rounded-lg p-2.5 border border-role-primary/30">
+            <div className="text-xs bg-brand-soft rounded-lg p-2.5 border border-brand/30">
               <div className="flex items-center gap-2 flex-wrap">
-                <Scissors className="w-4 h-4 text-role-primary shrink-0" />
+                <Scissors className="w-4 h-4 text-brand shrink-0" />
                 <span className="font-semibold text-foreground">
                   L'IA recommande de créer <strong>{suggestion.nbEcarts} écarts</strong> (1 par question)
                 </span>
@@ -287,10 +287,10 @@ export function IaSuggestionBanner({
           )}
 
           {regenMode && (
-            <div className="mt-2 p-3 bg-white rounded-lg border border-primary/30 space-y-3">
+            <div className="mt-2 p-3 bg-white rounded-lg border border-brand/30 space-y-3">
               <div>
                 <label className="text-xs font-semibold text-foreground">Constatation (libellé proposé) :</label>
-                <div className="mt-1 w-full bg-gray-50 p-2.5 rounded-lg border border-primary/20 text-sm whitespace-pre-wrap">
+                <div className="mt-1 w-full bg-gray-50 p-2.5 rounded-lg border border-brand/20 text-sm whitespace-pre-wrap">
                   {suggestion.libelle}
                 </div>
               </div>
@@ -339,7 +339,7 @@ export function IaSuggestionBanner({
 
           {/* Mode ajustement inspecteur — OACI : indice + constatation */}
           {adjustMode && !hideCellule && (
-            <div className="mt-2 p-3 bg-white rounded-lg border border-primary/30 space-y-2">
+            <div className="mt-2 p-3 bg-white rounded-lg border border-brand/30 space-y-2">
               <p className="text-xs font-semibold text-foreground">Ajuster l'indice OACI :</p>
               <div className="flex items-center gap-4 flex-wrap">
                 <div className="flex items-center gap-2">
@@ -397,7 +397,7 @@ export function IaSuggestionBanner({
 
           {/* Mode ajustement — SGS : uniquement la constatation */}
           {adjustMode && hideCellule && (
-            <div className="mt-2 p-3 bg-white rounded-lg border border-primary/30 space-y-2">
+            <div className="mt-2 p-3 bg-white rounded-lg border border-brand/30 space-y-2">
               <p className="text-xs font-semibold text-foreground">Ajuster la constatation :</p>
               <textarea
                 ref={adjLibelleRef}
@@ -422,7 +422,7 @@ export function IaSuggestionBanner({
             </div>
           )}
           {!adjustMode && !regenMode && (
-            <div className="flex items-center gap-2 pt-2 border-t border-primary/10 mt-1 flex-wrap">
+            <div className="flex items-center gap-2 pt-2 border-t border-brand/10 mt-1 flex-wrap">
               <button onClick={() => onApply()} className="btn btn-sm px-3 py-1 btn-primary gap-1 whitespace-nowrap">
                 <Zap className="w-3 h-3" />
                 Valider

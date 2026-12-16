@@ -13,13 +13,13 @@ import { FormProgressContext } from '@/components/ui/FormShell'
 import { ROLES } from '@/lib/config'
 import { SPECIALITES_INSPECTEUR } from '@/lib/domaines'
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center',
   backgroundRepeat: 'no-repeat',
 }
-const labelClass = "filter-label text-role-primary text-xs font-semibold uppercase tracking-wide"
+const labelClass = "filter-label text-brand text-xs font-semibold uppercase tracking-wide"
 
 interface UtilisateurFormProps {
   mode: 'creation' | 'modification'
@@ -308,7 +308,7 @@ export function UtilisateurForm({
       <form onSubmit={handleSubmit}>
 
         <div className="space-y-4">
-          <p className="text-xs font-semibold text-role-primary uppercase tracking-wide pb-2 border-b border-border">Identité</p>
+          <p className="text-xs font-semibold text-brand uppercase tracking-wide pb-2 border-b border-border">Identité</p>
           <div className="form-grid grid-cols-2 gap-4">
             {[
               { id: 'prenom', label: 'Prénom', placeholder: 'Jean',   key: 'prenom' },
@@ -324,9 +324,9 @@ export function UtilisateurForm({
           </div>
 
           <div className="form-field">
-            <label className={labelClass}><Mail className="w-4 h-4 inline mr-1 text-role-primary" />Email</label>
+            <label className={labelClass}><Mail className="w-4 h-4 inline mr-1 text-brand" />Email</label>
             <input type="email" value={formData.email} readOnly
-              className={`form-input ${focusClass} bg-role-primary-soft cursor-not-allowed`} />
+              className={`form-input ${focusClass} bg-brand-soft cursor-not-allowed`} />
             {formData.role !== 'guest' && !isExploitantRole && <p className="field-description">Email auto-généré d'après le prénom et le nom</p>}
             {(formData.role === 'guest' || isExploitantRole) && (
               <input type="email" value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })}
@@ -336,7 +336,7 @@ export function UtilisateurForm({
           </div>
 
           <div className="form-field">
-            <label htmlFor="telephone" className={labelClass}><Phone className="w-4 h-4 inline mr-1 text-role-primary" />Téléphone</label>
+            <label htmlFor="telephone" className={labelClass}><Phone className="w-4 h-4 inline mr-1 text-brand" />Téléphone</label>
             <input id="telephone" value={formData.telephone} onChange={e => setFormData({ ...formData, telephone: e.target.value })} placeholder="+221 77 123 45 67" className={`form-input ${focusClass}`} />
           </div>
 
@@ -347,9 +347,9 @@ export function UtilisateurForm({
         </div>
 
         <div className="space-y-4 mt-6">
-          <p className="text-xs font-semibold text-role-primary uppercase tracking-wide pb-2 border-b border-border">Photo passeport</p>
+          <p className="text-xs font-semibold text-brand uppercase tracking-wide pb-2 border-b border-border">Photo passeport</p>
           <div className="flex items-center gap-4">
-            <div className="w-20 h-20 rounded-full bg-blue-950 flex items-center justify-center text-white text-xl font-bold shrink-0 overflow-hidden">
+            <div className="w-20 h-20 rounded-full bg-brand flex items-center justify-center text-brand-foreground text-xl font-bold shrink-0 overflow-hidden">
               {formData.photo_url ? (
                 <img src={formData.photo_url} alt="photo" className="w-full h-full object-cover" />
               ) : (
@@ -371,7 +371,7 @@ export function UtilisateurForm({
         </div>
 
         <div className="space-y-4 mt-6">
-          <p className="text-xs font-semibold text-role-primary uppercase tracking-wide pb-2 border-b border-border">Rôle et affectation</p>
+          <p className="text-xs font-semibold text-brand uppercase tracking-wide pb-2 border-b border-border">Rôle et affectation</p>
 
           <div className="form-field">
             <label htmlFor="role" className={labelClass}>Rôle <span className="text-danger">*</span></label>
@@ -382,7 +382,7 @@ export function UtilisateurForm({
           </div>
 
           {formData.role === 'inspector' && (
-            <div className="grid grid-cols-2 gap-4 p-3 bg-role-primary-soft rounded-lg">
+            <div className="grid grid-cols-2 gap-4 p-3 bg-brand-soft rounded-lg">
               <div className="form-field">
                 <label className={labelClass}>Type d'inspecteur</label>
                 <select value={formData.type_inspecteur || ''} onChange={e => setFormData({ ...formData, type_inspecteur: e.target.value })}
@@ -433,7 +433,7 @@ export function UtilisateurForm({
                 {SPECIALITES_INSPECTEUR.map(sp => {
                   const selected = formData.specialites.includes(sp.code)
                   return (
-                    <label key={sp.code} className={`flex items-center gap-2 p-3 rounded-lg border cursor-pointer text-xs transition-all ${selected ? 'border-role-primary bg-role-primary-soft text-role-primary font-semibold' : 'border-border hover:border-role-primary'}`}>
+                    <label key={sp.code} className={`flex items-center gap-2 p-3 rounded-lg border cursor-pointer text-xs transition-all ${selected ? 'border-brand bg-brand-soft text-brand font-semibold' : 'border-border hover:border-brand'}`}>
                       <input type="checkbox" checked={selected} onChange={() => {
                         setFormData(prev => ({
                           ...prev,
@@ -482,29 +482,29 @@ export function UtilisateurForm({
 
         {/* Mot de passe par défaut */}
         <div className="space-y-4 mt-6">
-          <p className="text-xs font-semibold text-role-primary uppercase tracking-wide pb-2 border-b border-border">Mot de passe</p>
-          <div className="p-4 bg-role-primary-soft rounded-xl">
+          <p className="text-xs font-semibold text-brand uppercase tracking-wide pb-2 border-b border-border">Mot de passe</p>
+          <div className="p-4 bg-brand-soft rounded-xl">
             <p className="text-sm">Le mot de passe par défaut est : <strong>AnacimDNS@2026</strong></p>
             <p className="text-xs text-muted-foreground mt-1">L'utilisateur devra le changer à sa première connexion.</p>
           </div>
         </div>
 
         <div className="space-y-4 mt-6">
-          <p className="text-xs font-semibold text-role-primary uppercase tracking-wide pb-2 border-b border-border">Notifications</p>
+          <p className="text-xs font-semibold text-brand uppercase tracking-wide pb-2 border-b border-border">Notifications</p>
           {[
             { icon: Mail, key: 'notifications_email', title: 'Notifications par email', desc: 'Recevoir les alertes par email' },
             { icon: Phone, key: 'notifications_sms', title: 'Notifications par SMS', desc: 'Recevoir les alertes urgentes par SMS' },
           ].map(item => {
             const ItemIcon = item.icon
             return (
-              <div key={item.key} className="flex items-center justify-between p-3 bg-role-primary-soft rounded-lg">
+              <div key={item.key} className="flex items-center justify-between p-3 bg-brand-soft rounded-lg">
                 <div className="flex items-center gap-2">
-                  <ItemIcon className="w-4 h-4 text-role-primary" />
+                  <ItemIcon className="w-4 h-4 text-brand" />
                   <div><p className="font-medium text-sm">{item.title}</p><p className="text-xs text-muted-foreground">{item.desc}</p></div>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">
                   <input type="checkbox" checked={(formData as any)[item.key]} onChange={e => setFormData({ ...formData, [item.key]: e.target.checked })} className="sr-only peer" />
-                  <div className="w-11 h-6 bg-border peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-role-primary" />
+                  <div className="w-11 h-6 bg-border peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand" />
                 </label>
               </div>
             )

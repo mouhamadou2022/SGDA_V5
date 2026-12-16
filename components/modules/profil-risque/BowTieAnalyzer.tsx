@@ -21,7 +21,7 @@ interface Props {
 }
 
 function getEffCls(v: number) {
-  return v >= 80 ? 'bg-success text-white' : v >= 60 ? 'bg-primary text-white' : v >= 40 ? 'bg-warning text-white' : 'bg-danger text-white'
+  return v >= 80 ? 'bg-success text-success-foreground' : v >= 60 ? 'bg-brand text-success-foreground' : v >= 40 ? 'bg-warning text-success-foreground' : 'bg-danger text-success-foreground'
 }
 function getRiskCls(p: number) {
   return p >= 50 ? 'badge danger' : p >= 30 ? 'badge warning' : p >= 15 ? 'badge primary' : 'badge success'
@@ -31,7 +31,7 @@ function getNiveauLabel(n: string): string {
   return m[n] || n
 }
 function getNiveauColor(v: number): string {
-  if (v >= 80) return 'text-success'; if (v >= 60) return 'text-primary'; if (v >= 30) return 'text-warning'; return 'text-danger'
+  if (v >= 80) return 'text-success'; if (v >= 60) return 'text-brand'; if (v >= 30) return 'text-warning'; return 'text-danger'
 }
 function getBayesBadge(p: number): string {
   return p >= 50 ? 'badge danger' : p >= 30 ? 'badge warning' : p >= 15 ? 'badge primary' : 'badge success'
@@ -176,7 +176,7 @@ export default function BowTieAnalyzer({ profil, ecarts, surveillances, evenemen
 
   return (
     <Card heading={<div className="flex items-center justify-between flex-wrap gap-3 w-full">
-      <div className="flex items-center gap-2"><Shield className="w-5 h-5 text-role-primary" />Analyse Bow-Tie — Barrières de défense</div>
+      <div className="flex items-center gap-2"><Shield className="w-5 h-5 text-brand" />Analyse Bow-Tie — Barrières de défense</div>
       <div className="flex items-center gap-2">
         <label className="flex items-center gap-1.5 text-xs text-foreground cursor-pointer">
           <input type="checkbox" checked={showAll} onChange={e => { setShowAll(e.target.checked); if (!e.target.checked) setSelectedDomaine('__all__') }} className="form-checkbox" />
@@ -213,7 +213,7 @@ export default function BowTieAnalyzer({ profil, ecarts, surveillances, evenemen
                 return (
                   <tr key={m.domaine} className="border-b border-border/50 hover:bg-muted/20 cursor-pointer" onClick={() => { setShowAll(false); setSelectedDomaine(m.domaine) }}>
                     <td className="p-2 font-medium text-foreground flex items-center gap-1">{m.domaine}</td>
-                    <td className="p-2 text-center">{hasAI ? <Sparkles className="w-3.5 h-3.5 text-primary mx-auto" /> : <span className="text-foreground">—</span>}</td>
+                    <td className="p-2 text-center">{hasAI ? <Sparkles className="w-3.5 h-3.5 text-brand mx-auto" /> : <span className="text-foreground">—</span>}</td>
                     <td className="p-2 text-center"><span className={nbEcarts > 0 ? 'text-danger font-bold' : 'text-foreground'}>{nbEcarts}</span></td>
                     <td className="p-2 text-center"><span className={getRiskCls(m.probabiliteResiduelle)}>{m.probabiliteResiduelle}%</span></td>
                     <td className="p-2 text-center">
@@ -262,21 +262,21 @@ export default function BowTieAnalyzer({ profil, ecarts, surveillances, evenemen
                 {[
                   { label: 'Danger', value: displayModel.danger, icon: AlertTriangle, cls: 'border-danger/30 bg-danger-soft' },
                   { label: 'Défaillance', value: displayModel.defaillance, icon: Target, cls: 'border-warning/30 bg-warning-soft' },
-                  { label: 'Scénario', value: displayModel.scenario, icon: Zap, cls: 'border-primary/30 bg-primary-soft' },
-                  { label: 'Conséquence', value: displayModel.consequence, icon: Shield, cls: 'border-role-primary/30 bg-role-primary-soft' },
+                  { label: 'Scénario', value: displayModel.scenario, icon: Zap, cls: 'border-brand/30 bg-brand-soft' },
+                  { label: 'Conséquence', value: displayModel.consequence, icon: Shield, cls: 'border-brand/30 bg-brand-soft' },
                 ].map(({ label, value, icon: Icon, cls }) => (
                   <div key={label} className={`rounded-xl p-3 border text-center ${cls}`}>
                     <div className="flex items-center justify-center gap-1 mb-1">
                       <Icon className="w-4 h-4" />
                       <span className="text-xs font-semibold text-foreground">{label}</span>
-                      {isAiCurrent && <Sparkles className="w-3 h-3 text-primary" />}
+                      {isAiCurrent && <Sparkles className="w-3 h-3 text-brand" />}
                     </div>
                     <p className="text-sm font-medium text-foreground">{value}</p>
                   </div>
                 ))}
               </div>
               {isAiCurrent && (
-                <p className="text-xs text-primary text-center">Analyse générée par AERORISQ (Groq — llama-3.3-70b) à partir des données réelles</p>
+                <p className="text-xs text-brand text-center">Analyse générée par AERORISQ (Groq — llama-3.3-70b) à partir des données réelles</p>
               )}
 
               {/* Facteur d'escalation — barrière la plus faible */}
@@ -313,7 +313,7 @@ export default function BowTieAnalyzer({ profil, ecarts, surveillances, evenemen
                 <div className="flex items-center gap-2 mb-3">
                   <Shield className="w-4 h-4 text-success" />
                   <span className="text-sm font-semibold text-foreground">Barrières préventives ({displayModel.barrieresPreventives.length})</span>
-                  {isAiCurrent && <Sparkles className="w-3 h-3 text-primary" />}
+                  {isAiCurrent && <Sparkles className="w-3 h-3 text-brand" />}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {displayModel.barrieresPreventives.map(b => (
@@ -342,7 +342,7 @@ export default function BowTieAnalyzer({ profil, ecarts, surveillances, evenemen
                 <div className="flex items-center gap-2 mb-3">
                   <Zap className="w-4 h-4 text-warning" />
                   <span className="text-sm font-semibold text-foreground">Barrières correctives ({displayModel.barrieresCorrectives.length})</span>
-                  {isAiCurrent && <Sparkles className="w-3 h-3 text-primary" />}
+                  {isAiCurrent && <Sparkles className="w-3 h-3 text-brand" />}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {displayModel.barrieresCorrectives.map(b => (
@@ -361,7 +361,7 @@ export default function BowTieAnalyzer({ profil, ecarts, surveillances, evenemen
                       </div>
                       {b.remarque && <p className="text-xs text-foreground mt-2 italic">{b.remarque}</p>}
                       <button onClick={() => useAppStore.getState().setActiveModule('plans-actions')}
-                        className="mt-2 text-xs text-primary hover:underline flex items-center gap-1">
+                        className="mt-2 text-xs text-brand hover:underline flex items-center gap-1">
                         <ExternalLink className="w-3 h-3" />Voir les PAC du domaine {displayModel.domaine}
                       </button>
                     </div>
@@ -373,7 +373,7 @@ export default function BowTieAnalyzer({ profil, ecarts, surveillances, evenemen
               {!isAiCurrent && confianceReseau > 0 && displayModel.domaine && (
                 <div>
                   <div className="flex items-center gap-2 mb-3">
-                    <Users className="w-4 h-4 text-purple-500" />
+                    <Users className="w-4 h-4 text-brand" />
                     <span className="text-sm font-semibold text-foreground">Facteurs organisationnels</span>
                     <span className="text-xs text-foreground ml-2">{getConfianceDot(confianceReseau)} {getConfianceLabel(confianceReseau)}</span>
                   </div>
@@ -383,7 +383,7 @@ export default function BowTieAnalyzer({ profil, ecarts, surveillances, evenemen
                       { id: 'formation_adequation', label: "Adéquation formation", source: 'écarts COP / compétences' },
                       { id: 'supervision_quality', label: 'Qualité supervision', source: 'ratio chefs disponibles' },
                     ].map(f => (
-                      <div key={f.id} className="p-3 rounded-lg border border-purple-200/30 bg-purple-50/10">
+                      <div key={f.id} className="p-3 rounded-lg border border-brand/30 bg-brand-soft/10">
                         <p className="text-sm font-medium text-foreground">{f.label}</p>
                         <p className="text-xs text-foreground mt-1">{f.source}</p>
                         <div className="mt-2 flex items-center gap-1">
@@ -400,7 +400,7 @@ export default function BowTieAnalyzer({ profil, ecarts, surveillances, evenemen
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="p-4 rounded-xl bg-muted/20 border border-border">
                   <p className="text-xs text-foreground">Risque résiduel</p>
-                  <p className={`text-2xl font-bold mt-1 ${displayModel.probabiliteResiduelle >= 50 ? 'text-danger' : displayModel.probabiliteResiduelle >= 30 ? 'text-warning' : 'text-primary'}`}>{displayModel.probabiliteResiduelle}%</p>
+                  <p className={`text-2xl font-bold mt-1 ${displayModel.probabiliteResiduelle >= 50 ? 'text-danger' : displayModel.probabiliteResiduelle >= 30 ? 'text-warning' : 'text-brand'}`}>{displayModel.probabiliteResiduelle}%</p>
                   <span className={getRiskCls(displayModel.probabiliteResiduelle)}>{getNiveauLabel(displayModel.niveauRisqueResiduel)}</span>
                   <div className="progress h-2 mt-3"><div className="progress-bar" style={{ width: `${displayModel.probabiliteResiduelle}%` }} /></div>
                   <p className="text-xs text-foreground mt-2">Probabilité d&apos;incident malgré les barrières</p>
@@ -413,7 +413,7 @@ export default function BowTieAnalyzer({ profil, ecarts, surveillances, evenemen
                     <p className="flex items-center gap-1 text-foreground"><Shield className="w-3 h-3 text-success" />Domaines stables: {models.filter(m => m.probabiliteResiduelle < 30).length}/{models.length}</p>
                   </div>
                 </div>
-                <div className="p-4 rounded-xl bg-role-primary-soft/30 border border-role-primary/20">
+                <div className="p-4 rounded-xl bg-brand-soft/30 border border-brand/20">
                   <p className="text-xs text-foreground">Impact C1-C5 estimé</p>
                   <div className="mt-2 space-y-1">
                     {[ { c: 'C1', v: profil.c1, w: 20 }, { c: 'C2', v: profil.c2, w: 25 }, { c: 'C3', v: profil.c3, w: 20 }, { c: 'C4', v: profil.c4, w: 20 }, { c: 'C5', v: profil.c5, w: 15 } ].filter(x => x.c !== 'C1' || statut_sgs !== 'non_applicable').map(({ c, v, w }) => (
@@ -434,7 +434,7 @@ export default function BowTieAnalyzer({ profil, ecarts, surveillances, evenemen
               {(profil.bayesian_prior != null || profil.bayesian_posterior != null || confianceReseau > 0) && (
                 <div className="rounded-xl border border-border bg-muted/20 p-4">
                   <div className="flex items-center gap-2 mb-3">
-                    <BarChart3 className="w-4 h-4 text-role-primary" />
+                    <BarChart3 className="w-4 h-4 text-brand" />
                     <span className="text-sm font-semibold text-foreground">Dynamique bayésienne du réseau de barrières</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -456,7 +456,7 @@ export default function BowTieAnalyzer({ profil, ecarts, surveillances, evenemen
                     )}
                     <div className="p-3 rounded-lg border border-border bg-card">
                       <span className="text-xs text-foreground/60">Confiance réseau</span>
-                      <p className="text-lg font-bold mt-1 text-role-primary">{confianceReseau}%</p>
+                      <p className="text-lg font-bold mt-1 text-brand">{confianceReseau}%</p>
                       <span className={getBayesBadge(confianceReseau)}>{getConfianceLabel(confianceReseau)}</span>
                       <p className="text-[11px] text-foreground/60 mt-2">Observations apprises recalculant les CPT des barrières</p>
                     </div>

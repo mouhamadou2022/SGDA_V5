@@ -33,10 +33,10 @@ function dateRelative(date: Date): string {
 }
 
 const severityClasses = {
-  info:    { dot: 'bg-primary',  badge: 'badge primary',       iconBg: 'bg-primary/10',  iconColor: 'text-primary'  },
-  success: { dot: 'bg-success',  badge: 'badge success',       iconBg: 'bg-success/10',  iconColor: 'text-success'  },
-  warning: { dot: 'bg-warning',  badge: 'badge warning',       iconBg: 'bg-warning/10',  iconColor: 'text-warning'  },
-  danger:  { dot: 'bg-danger',   badge: 'badge danger animate-pulse', iconBg: 'bg-danger/10', iconColor: 'text-danger' },
+  info:    { dot: 'bg-brand',  badge: 'badge primary',       iconBg: 'bg-brand/10',  iconColor: 'text-brand-foreground'  },
+  success: { dot: 'bg-success',  badge: 'badge success',       iconBg: 'bg-success/10',  iconColor: 'text-success-foreground'  },
+  warning: { dot: 'bg-warning',  badge: 'badge warning',       iconBg: 'bg-warning/10',  iconColor: 'text-warning-foreground'  },
+  danger:  { dot: 'bg-danger',   badge: 'badge danger animate-pulse', iconBg: 'bg-danger/10', iconColor: 'text-danger-foreground' },
 }
 
 interface ActivityFeedProps {
@@ -122,7 +122,7 @@ export function ActivityFeed({ userRole }: ActivityFeedProps) {
       <div className="card-header">
         <div className="flex items-center justify-between">
           <h3 className="card-title flex items-center gap-2">
-            <Activity className="h-4 w-4 text-role-primary" />
+            <Activity className="h-4 w-4 text-brand" />
             Activité récente
             <span className="badge outline ml-2">{activites.length}</span>
           </h3>

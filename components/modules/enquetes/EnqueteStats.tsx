@@ -97,7 +97,7 @@ export function EnqueteStats({ enqueteId, userRole = 'inspector' }: EnqueteStats
   if (reponses.length === 0) {
     return (
       <div className="space-y-6 animate-fade-up" data-role={userRole}>
-        <h2 className="heading-4 text-role-primary">{titre}</h2>
+        <h2 className="heading-4 text-brand">{titre}</h2>
         <Card className="text-center">
           Aucune réponse reçue pour cette enquête.
         </Card>
@@ -108,7 +108,7 @@ export function EnqueteStats({ enqueteId, userRole = 'inspector' }: EnqueteStats
   return (
     <div className="space-y-6 animate-fade-up" data-role={userRole}>
       <div className="flex items-center justify-between">
-        <h2 className="heading-4 text-role-primary">{titre}</h2>
+        <h2 className="heading-4 text-brand">{titre}</h2>
         <button className="btn btn-secondary gap-2" onClick={handleExportCSV}>
           <Download className="w-4 h-4" />
           Export CSV
@@ -118,8 +118,8 @@ export function EnqueteStats({ enqueteId, userRole = 'inspector' }: EnqueteStats
       {/* KPIs */}
       <div className="kpi-grid">
         <div className="kpi-card">
-          <div className="kpi-icon bg-role-primary-soft">
-            <Users className="w-5 h-5 text-role-primary" />
+          <div className="kpi-icon bg-brand-soft">
+            <Users className="w-5 h-5 text-brand" />
           </div>
           <div className="kpi-label">Réponses reçues</div>
           <div className="kpi-value">{totalReponses}</div>
@@ -132,8 +132,8 @@ export function EnqueteStats({ enqueteId, userRole = 'inspector' }: EnqueteStats
           <div className="kpi-value">{tauxReponse}%</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-icon bg-primary-soft">
-            <Star className="w-5 h-5 text-primary" />
+          <div className="kpi-icon bg-brand-soft">
+            <Star className="w-5 h-5 text-brand" />
           </div>
           <div className="kpi-label">Score C1 moyen</div>
           <div className="kpi-value">{scoreMoyen ?? '—'}</div>
@@ -152,13 +152,13 @@ export function EnqueteStats({ enqueteId, userRole = 'inspector' }: EnqueteStats
       {/* Bar chart réponses par aérodrome */}
       {reponseParAerodrome.length > 0 && (
         <Card>
-          <p className="font-medium mb-4 text-role-primary">Réponses par aérodrome</p>
+          <p className="font-medium mb-4 text-brand">Réponses par aérodrome</p>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={reponseParAerodrome} margin={{ top: 0, right: 10, left: -20, bottom: 0 }}>
               <XAxis dataKey="aerodrome" tick={{ fontSize: 12 }} />
               <YAxis tick={{ fontSize: 12 }} />
               <Tooltip />
-              <Bar dataKey="reponses" name="Réponses" fill="var(--role-primary)" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="reponses" name="Réponses" fill="var(--s-accent)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </Card>
@@ -166,7 +166,7 @@ export function EnqueteStats({ enqueteId, userRole = 'inspector' }: EnqueteStats
 
       {/* Distribution Likert */}
       <Card>
-        <p className="font-medium mb-4 text-role-primary">Distribution des scores C1</p>
+        <p className="font-medium mb-4 text-brand">Distribution des scores C1</p>
         <ResponsiveContainer width="100%" height={200}>
           <BarChart data={distributionLikert} margin={{ top: 0, right: 10, left: -20, bottom: 0 }}>
             <XAxis dataKey="note" tick={{ fontSize: 12 }} />

@@ -171,7 +171,7 @@ export function ConflictsView({ userRole }: ConflictsViewProps) {
           );
 
           return (
-            <div key={conflit.id} className="card border-l-4 border-l-danger hover:shadow-role-glow transition-all animate-fade-up" style={{ animationDelay: `${idx * 0.05}s` }}>
+            <div key={conflit.id} className="card border-l-4 border-l-danger transition-all animate-fade-up" style={{ animationDelay: `${idx * 0.05}s` }}>
               <div className="card-content p-4">
                 <div className="flex flex-col md:flex-row items-start justify-between gap-4">
                   {/* Informations du conflit */}
@@ -196,8 +196,8 @@ export function ConflictsView({ userRole }: ConflictsViewProps) {
                       {/* Mission A */}
                       <div className="p-3 rounded-xl bg-muted/20 border border-border">
                         <div className="flex items-center gap-2 mb-2">
-                          <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center">
-                            <span className="text-xs font-bold text-primary">A</span>
+                          <div className="w-6 h-6 rounded-full bg-brand/20 flex items-center justify-center">
+                            <span className="text-xs font-bold text-brand">A</span>
                           </div>
                           <span className="font-medium text-foreground text-sm">{conflit.missionA.aerodrome}</span>
                         </div>
@@ -221,8 +221,8 @@ export function ConflictsView({ userRole }: ConflictsViewProps) {
                       {/* Mission B */}
                       <div className="p-3 rounded-xl bg-muted/20 border border-border">
                         <div className="flex items-center gap-2 mb-2">
-                          <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center">
-                            <span className="text-xs font-bold text-primary">B</span>
+                          <div className="w-6 h-6 rounded-full bg-brand/20 flex items-center justify-center">
+                            <span className="text-xs font-bold text-brand">B</span>
                           </div>
                           <span className="font-medium text-foreground text-sm">{conflit.missionB.aerodrome}</span>
                         </div>
@@ -271,7 +271,7 @@ export function ConflictsView({ userRole }: ConflictsViewProps) {
       {resolutionId && typeof window !== 'undefined' && createPortal(
         <div className="modal-overlay" onClick={() => setResolutionId(null)}>
           <div className="modal-content max-w-md" data-role={userRole} onClick={e => e.stopPropagation()}>
-            <div className="modal-header border-t-4 border-t-role-primary">
+            <div className="modal-header border-t-4 border-t-brand">
               <h2 className="modal-title flex items-center gap-2">
                 <AlertTriangle className="w-5 h-5 text-danger" />
                 Résoudre le conflit
@@ -287,7 +287,7 @@ export function ConflictsView({ userRole }: ConflictsViewProps) {
                 <div className="p-3 rounded-xl bg-muted/20 border border-border">
                   <p className="text-small font-medium text-foreground mb-2">Conflit concernant</p>
                   <div className="flex items-center gap-2">
-                    <User className="w-4 h-4 text-role-primary" />
+                    <User className="w-4 h-4 text-brand" />
                     <span className="font-semibold text-foreground">{conflit.inspecteur}</span>
                   </div>
                 </div>

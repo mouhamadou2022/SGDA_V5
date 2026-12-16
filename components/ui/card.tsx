@@ -8,16 +8,16 @@ const cardVariants = cva(
     variants: {
       variant: {
         default: "",
-        role: "border-l-4 border-l-role-primary",
+        role: "border-l-4 border-l-brand",
         level: "border-l-4",
         alert: "border-l-4",
-        interactive: "cursor-pointer hover:border-role-primary/30",
+        interactive: "cursor-pointer hover:border-brand/30",
         glass: "backdrop-blur-sm border-border/80 bg-card/90 shadow-[0_1px_4px_rgba(0,0,0,0.06),0_6px_16px_rgba(0,0,0,0.04)]",
       },
       levelColor: {
         danger: "border-l-danger",
         warning: "border-l-warning",
-        primary: "border-l-primary",
+        primary: "border-l-brand",
         teal: "border-l-teal",
         success: "border-l-success",
         moyen: "border-l-moyen",
@@ -27,7 +27,7 @@ const cardVariants = cva(
       alertBg: {
         danger: "bg-danger-soft border-l-danger",
         warning: "bg-warning-soft border-l-warning",
-        primary: "bg-primary-soft border-l-primary",
+        primary: "bg-brand-soft border-l-brand",
         success: "bg-success-soft border-l-success",
         none: "",
       },
@@ -62,7 +62,7 @@ export interface CardProps
 const TITLE_COLORS: Record<string, string> = {
   danger: "text-danger",
   warning: "text-warning",
-  primary: "text-primary",
+  primary: "text-brand",
   teal: "text-teal",
   success: "text-success",
   moyen: "text-moyen",
@@ -109,11 +109,11 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
               hdrH, hdrV,
               !showGradient && !isAlert && !isGlass && "bg-muted/[0.03]"
             )}
-            style={showGradient && !isGlass ? { background: 'linear-gradient(90deg, rgba(var(--role-primary-rgb), 0.15) 0%, transparent 100%)' } : undefined}
+            style={showGradient && !isGlass ? { background: 'linear-gradient(90deg, rgba(var(--s-accent-rgb), 0.15) 0%, transparent 100%)' } : undefined}
           >
             {heading ? (
               <>
-                {icon && <span className={cn("shrink-0", titleColor || "text-role-primary")}>{icon}</span>}
+                {icon && <span className={cn("shrink-0", titleColor || "text-brand")}>{icon}</span>}
                 <div className="flex-1 flex items-center gap-2">
                   <span className={cn("font-semibold leading-tight tracking-tight", titleColor || "text-foreground")} style={{ fontSize: "15px" }}>{heading}</span>
                 </div>
@@ -121,7 +121,7 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
               </>
             ) : (
               <>
-                {icon && <span className={cn("shrink-0", titleColor || "text-role-primary", "[&>svg]:w-[18px] [&>svg]:h-[18px]")}>{icon}</span>}
+                {icon && <span className={cn("shrink-0", titleColor || "text-brand", "[&>svg]:w-[18px] [&>svg]:h-[18px]")}>{icon}</span>}
                 <div className="flex-1 min-w-0">
                   {title && <div className={cn("font-semibold leading-tight tracking-tight truncate", titleColor || "text-foreground")} style={{ fontSize: "15px" }}>{title}</div>}
                   {subtitle && <div className={cn("text-[13px] mt-1 leading-snug", "text-foreground/50")}>{subtitle}</div>}

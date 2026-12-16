@@ -127,7 +127,7 @@ export function SignaturePadComponent({
     <div className="space-y-4" data-role={user.role}>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <PenLine size={20} className="text-role-primary" />
+          <PenLine size={20} className="text-brand" />
           <h3 className="font-medium text-foreground">Signature</h3>
         </div>
         <div className="text-sm text-muted">

@@ -12,13 +12,13 @@ import { formationUtils } from '@/lib/formationUtils';
 import { useFormProgress } from '@/hooks/useFormProgress';
 import { FormProgressContext } from '@/components/ui/FormShell';
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center',
   backgroundRepeat: 'no-repeat',
 }
-const labelClass = "filter-label text-role-primary text-xs font-semibold uppercase tracking-wide"
+const labelClass = "filter-label text-brand text-xs font-semibold uppercase tracking-wide"
 
 interface FormationFormProps {
   mode: 'creation' | 'modification' | 'evaluation';
@@ -209,8 +209,8 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
     <div className="form-container animate-fade-up" data-role={userRole} data-module="formation-form">
       <form onSubmit={handleSubmit}>
         {/* En-tête */}
-        <div className="flex items-center gap-3 mb-6 p-4 bg-role-primary-soft rounded-lg border-l-4 border-l-role-primary">
-          <div className="p-2 bg-role-gradient rounded-lg">
+        <div className="flex items-center gap-3 mb-6 p-4 bg-brand-soft rounded-lg border-l-4 border-l-brand">
+          <div className="p-2 bg-brand rounded-lg">
             <GraduationCap className="w-6 h-6 text-white" />
           </div>
           <div className="flex-1">
@@ -223,7 +223,7 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
             </p>
           </div>
           {mode === 'evaluation' && (
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-white bg-success animate-pulse">Évaluation en cours</span>
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-success-foreground bg-success animate-pulse">Évaluation en cours</span>
           )}
         </div>
 
@@ -246,7 +246,7 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
 
         {/* Onglet Informations */}
         <div className={activeTab === 'informations' ? 'space-y-4 animate-fade-in' : 'hidden'}>
-          <div className="card border-l-4 border-l-role-primary rounded-l-xl">
+          <div className="card border-l-4 border-l-brand rounded-l-xl">
             <div className="card-header"><h3 className="card-title text-base">Détails de la formation</h3></div>
             <div className="card-content space-y-4">
               <div className="form-field">
@@ -293,7 +293,7 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
                 <label className={labelClass}>Domaines de compétence <span className="text-danger">*</span></label>
                 <div className="grid grid-cols-2 gap-2 p-3 border border-border rounded-lg max-h-40 overflow-y-auto">
                   {DOMAINES_COMPETENCE.map(d => (
-                    <label key={d.id} className="flex items-center gap-2 p-1 hover:bg-role-primary-soft rounded cursor-pointer">
+                    <label key={d.id} className="flex items-center gap-2 p-1 hover:bg-brand-soft rounded cursor-pointer">
                       <input
                         type="checkbox"
                         checked={formData.domaines.includes(d.id)}
@@ -369,7 +369,7 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
               </div>
 
               {/* Documents */}
-              <div className="card border-l-4 border-l-role-primary rounded-l-xl bg-role-primary-soft">
+              <div className="card border-l-4 border-l-brand rounded-l-xl bg-brand-soft">
                 <div className="card-header"><h4 className="card-title text-sm">Documents de la formation</h4></div>
                 <div className="card-content space-y-4">
                   {existingDocuments.length > 0 && (
@@ -378,7 +378,7 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
                       {existingDocuments.map((doc, idx) => (
                         <div key={idx} className="flex items-center justify-between p-3 bg-background rounded-lg">
                           <div className="flex items-center gap-3">
-                            <FileText className="w-5 h-5 text-role-primary" />
+                            <FileText className="w-5 h-5 text-brand" />
                             <div>
                               <p className="font-medium text-small">{doc.nom}</p>
                               <p className="text-xs text-muted-foreground">
@@ -398,7 +398,7 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
 
                   {mode !== 'evaluation' && (
                     <>
-                      <div className="border-2 border-dashed border-border rounded-lg p-4 text-center hover:border-role-primary transition-colors">
+                      <div className="border-2 border-dashed border-border rounded-lg p-4 text-center hover:border-brand transition-colors">
                         <input type="file" multiple onChange={handleFileUpload} className="hidden"
                           id="formation-docs" accept=".pdf,.doc,.docx,.ppt,.pptx" />
                         <label htmlFor="formation-docs" className="cursor-pointer flex flex-col items-center gap-2">
@@ -411,9 +411,9 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
                         <div className="space-y-2">
                           <p className={labelClass}>Nouveaux documents</p>
                           {formData.documents.map((file, idx) => (
-                            <div key={idx} className="flex items-center justify-between p-3 bg-role-primary-soft rounded-lg">
+                            <div key={idx} className="flex items-center justify-between p-3 bg-brand-soft rounded-lg">
                               <div className="flex items-center gap-3">
-                                <FileText className="w-5 h-5 text-role-primary" />
+                                <FileText className="w-5 h-5 text-brand" />
                                 <div>
                                   <p className="font-medium text-small">{file.name}</p>
                                   <p className="text-xs text-muted-foreground">{(file.size / 1024).toFixed(1)} Ko</p>
@@ -441,7 +441,7 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
               <div className="flex items-center justify-between w-full">
                 <h3 className="card-title text-base">Liste des participants</h3>
                 {formData.participants.length > 0 && (
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-white bg-primary">{formData.participants.length} inscrit(s)</span>
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-brand-foreground bg-brand">{formData.participants.length} inscrit(s)</span>
                 )}
               </div>
             </div>
@@ -461,7 +461,7 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
                 /* Mode sélection */
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-96 overflow-y-auto border border-border rounded-lg p-3">
                   {inspecteurs?.map(ins => (
-                    <label key={ins.id} className="flex items-center gap-3 p-2 hover:bg-role-primary-soft rounded-lg cursor-pointer">
+                    <label key={ins.id} className="flex items-center gap-3 p-2 hover:bg-brand-soft rounded-lg cursor-pointer">
                       <input
                         type="checkbox"
                         checked={formData.participants.includes(ins.id)}
@@ -475,7 +475,7 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
                         }}
                         className="form-checkbox"
                       />
-                      <span className="w-8 h-8 rounded-full bg-role-gradient flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                      <span className="w-8 h-8 rounded-full bg-brand flex items-center justify-center text-brand-foreground text-xs font-bold flex-shrink-0">
                         {getInitials(ins.prenom, ins.nom)}
                       </span>
                       <div>
@@ -492,7 +492,7 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
                   columns={[
                     { key: 'participant', header: 'Participant', render: (ins) => (
                       <div className="flex items-center gap-2">
-                        <span className="w-8 h-8 rounded-full bg-role-gradient flex items-center justify-center text-white text-xs font-bold">
+                        <span className="w-8 h-8 rounded-full bg-brand flex items-center justify-center text-brand-foreground text-xs font-bold">
                           {getInitials(ins.prenom, ins.nom)}
                         </span>
                         <div>
@@ -515,7 +515,7 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
                     )},
                   ]}
                   keyExtractor={(ins) => ins.id}
-                  headerClassName="bg-role-primary-soft/40"
+                  headerClassName="bg-brand-soft/40"
                   emptyState={{ title: "Aucun participant" }}
                 />
               )}
@@ -535,7 +535,7 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
                   columns={[
                     { key: 'participant', header: 'Participant', render: (ins) => (
                       <div className="flex items-center gap-2">
-                        <span className="w-8 h-8 rounded-full bg-role-gradient flex items-center justify-center text-white text-xs font-bold">
+                        <span className="w-8 h-8 rounded-full bg-brand flex items-center justify-center text-brand-foreground text-xs font-bold">
                           {getInitials(ins.prenom, ins.nom)}
                         </span>
                         <div>
@@ -547,7 +547,7 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
                     { key: 'presence', header: 'Présence', render: (ins) => {
                       const estPresent = presence[ins.id] === 'present';
                       return (
-                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-white ${estPresent ? 'bg-success' : 'bg-danger'}`}>
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-success-foreground ${estPresent ? 'bg-success' : 'bg-danger'}`}>
                           {estPresent ? 'Présent' : (presence[ins.id] || 'Absent')}
                         </span>
                       );
@@ -563,8 +563,8 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
                               onClick={() => setEvaluations(prev => ({ ...prev, [ins.id]: val }))}
                               className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
                                 evaluations[ins.id] === val
-                                  ? 'bg-role-gradient text-white scale-110 shadow-lg'
-                                  : 'bg-background border border-border hover:border-role-primary'
+                                  ? 'bg-brand text-brand-foreground scale-110 shadow-lg'
+                                  : 'bg-background border border-border hover:border-brand'
                               }`}
                             >
                               {val}
@@ -577,7 +577,7 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
                     }},
                   ]}
                   keyExtractor={(ins) => ins.id}
-                  headerClassName="bg-role-primary-soft/40"
+                  headerClassName="bg-brand-soft/40"
                   emptyState={{ title: "Aucun participant" }}
                 />
 
@@ -590,13 +590,13 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <p className="text-small text-muted-foreground">Note moyenne</p>
-                        <p className="text-2xl font-bold text-role-primary">
+                        <p className="text-2xl font-bold text-brand">
                           {(Object.values(evaluations).reduce((a, b) => a + b, 0) / Object.values(evaluations).length).toFixed(1)}/5
                         </p>
                       </div>
                       <div>
                         <p className="text-small text-muted-foreground">Participants évalués</p>
-                        <p className="text-2xl font-bold text-role-primary">{Object.values(evaluations).length}</p>
+                        <p className="text-2xl font-bold text-brand">{Object.values(evaluations).length}</p>
                       </div>
                     </div>
                   </div>

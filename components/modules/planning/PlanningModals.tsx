@@ -24,8 +24,8 @@ export function ModaleSuppression({ deleteDialogOpen, setDeleteDialogOpen, confi
   return createPortal(
     <div className="modal-overlay" data-role={userRole} onClick={() => setDeleteDialogOpen(false)}>
       <div className="modal-content max-w-md" onClick={(e) => e.stopPropagation()}>
-        <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-role-primary">
-          <div className="modal-header border-b border-border bg-gradient-to-r from-role-primary/10 to-transparent p-5">
+        <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-brand">
+          <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent p-5">
             <div className="modal-title flex items-center gap-2 text-danger">
               <AlertCircle className="w-5 h-5" />
               Confirmer la suppression
@@ -62,9 +62,9 @@ export function ModaleExecution({ executeConfirmOpen, executeTarget, setExecuteC
   return createPortal(
     <div className="modal-overlay" data-role={userRole} onClick={() => { setExecuteConfirmOpen(false); setExecuteTarget(null); }}>
       <div className="modal-content max-w-lg" onClick={(e) => e.stopPropagation()}>
-        <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-role-primary">
-          <div className="modal-header border-b border-border bg-gradient-to-r from-role-primary/10 to-transparent p-5">
-            <div className="modal-title flex items-center gap-2 text-role-primary">
+        <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-brand">
+          <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent p-5">
+            <div className="modal-title flex items-center gap-2 text-brand">
               <PlayCircle className="w-5 h-5" />
               Lancer la surveillance
             </div>
@@ -73,7 +73,7 @@ export function ModaleExecution({ executeConfirmOpen, executeTarget, setExecuteC
             </button>
           </div>
           <div className="modal-body py-6 px-5 space-y-4">
-            <div className="p-3 bg-role-primary-soft rounded-lg">
+            <div className="p-3 bg-brand-soft rounded-lg">
               <p className="text-sm font-medium">Aérodrome: <span className="text-foreground">{aerodrome?.code_oaci} — {aerodrome?.nom}</span></p>
               <p className="text-sm font-medium mt-1">Type: <span className="text-foreground">{executeTarget.type.replace('_', ' ')}</span></p>
               <p className="text-sm font-medium mt-1">Période programmée: <span className="text-foreground">{new Date(executeTarget.date_debut).toLocaleDateString('fr-FR')} → {new Date(executeTarget.date_fin).toLocaleDateString('fr-FR')}</span></p>
@@ -108,12 +108,12 @@ export function ModaleExecution({ executeConfirmOpen, executeTarget, setExecuteC
               </p>
             </div>
 
-            <div className="p-3 bg-blue-50 dark:bg-blue-950/30 rounded-lg border border-blue-200 dark:border-blue-800">
+            <div className="p-3 bg-brand-soft dark:bg-brand/30 rounded-lg border border-brand/20 dark:border-brand/35">
               <div className="flex items-start gap-2">
-                <Info className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
+                <Info className="w-4 h-4 text-brand flex-shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm font-medium text-blue-700 dark:text-blue-300">Vous allez être redirigé vers le module Surveillance</p>
-                  <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                  <p className="text-sm font-medium text-brand dark:text-brand/80">Vous allez être redirigé vers le module Surveillance</p>
+                  <p className="text-xs text-brand dark:text-brand mt-1">
                     La surveillance sera créée automatiquement. Vous pourrez ensuite rédiger la checklist, identifier les écarts et produire le rapport.
                   </p>
                 </div>
@@ -172,10 +172,10 @@ export function ModaleSuggestionsIA({ open, onClose, suggestions, aerodromesActi
   return createPortal(
     <div className="modal-overlay" data-role={userRole} onClick={onClose}>
       <div className="modal-content max-w-4xl max-h-[90vh] overflow-y-auto p-0" onClick={e => e.stopPropagation()}>
-        <div className="bg-background rounded-2xl overflow-hidden shadow-2xl border border-border border-t-4 border-t-role-primary">
-          <div className="modal-header border-b border-border bg-role-primary-soft">
+        <div className="bg-background rounded-2xl overflow-hidden shadow-2xl border border-border border-t-4 border-t-brand">
+          <div className="modal-header border-b border-border bg-brand-soft">
             <div className="flex items-center gap-3 flex-1">
-              <div className="w-10 h-10 rounded-xl bg-role-gradient flex items-center justify-center !text-white">
+              <div className="w-10 h-10 rounded-xl bg-brand flex items-center justify-center !text-brand-foreground">
                 <Brain className="w-5 h-5" />
               </div>
               <div>
@@ -237,9 +237,9 @@ export function ModaleSuggestionsIA({ open, onClose, suggestions, aerodromesActi
                     <span>Fin: {new Date(s.date_fin).toLocaleDateString('fr-FR')}</span>
                   </div>
                   {s.equipe_ids.length > 0 && (
-                    <div className="mb-3 p-3 rounded-lg bg-role-primary-soft border border-role-primary-light">
+                    <div className="mb-3 p-3 rounded-lg bg-brand-soft border border-brand">
                       <p className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5">
-                        <Users className="w-3.5 h-3.5 text-role-primary" />
+                        <Users className="w-3.5 h-3.5 text-brand" />
                         Équipe de surveillance proposée
                       </p>
                       <div className="flex flex-wrap gap-2">
@@ -303,10 +303,10 @@ export function ModaleFeedback({ open, onClose, value, onChangeValue, reason, on
   if (!open) return null;
   return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-content max-w-md rounded-2xl overflow-hidden border-t-4 border-t-role-primary" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header border-b border-border bg-gradient-to-r from-role-primary/10 to-transparent">
+      <div className="modal-content max-w-md rounded-2xl overflow-hidden border-t-4 border-t-brand" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
           <div className="modal-title flex items-center gap-2">
-            <Brain className="w-5 h-5 text-role-primary" />
+            <Brain className="w-5 h-5 text-brand" />
             Feedback sur la suggestion
           </div>
           <button onClick={onClose} className="modal-close"><X className="w-4 h-4" /></button>

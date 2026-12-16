@@ -14,7 +14,7 @@ import { veillerEvaluationPAC } from '@/lib/ia/watchdogEvaluation';
 import { useEcartQuestionRefs } from '@/lib/useEcartQuestionRefs';
 import { getCellColor, getRiskLevelFromCell, getOACIValue, classeFondRisque, classeBadgeRisqueAnimee, isSGSApplicable } from '@/lib/risque';
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent";
 
 interface Critere {
   id: string; label: string; description: string; bonExemple: string; mauvaisExemple: string; ponderation: number;
@@ -33,7 +33,7 @@ const NIVEAUX_SCORE = [
   { valeur: 0, label: 'Non évalué', color: 'text-muted-foreground', bg: 'bg-muted/30', border: 'border-muted' },
   { valeur: 1, label: 'Insuffisant', color: 'text-danger', bg: 'bg-danger/10', border: 'border-danger' },
   { valeur: 2, label: 'Partiel', color: 'text-warning', bg: 'bg-warning/10', border: 'border-warning' },
-  { valeur: 3, label: 'Satisfaisant', color: 'text-primary', bg: 'bg-primary/10', border: 'border-primary' },
+  { valeur: 3, label: 'Satisfaisant', color: 'text-brand', bg: 'bg-brand/10', border: 'border-brand' },
   { valeur: 4, label: 'Excellent', color: 'text-success', bg: 'bg-success/10', border: 'border-success' },
 ];
 
@@ -412,13 +412,13 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
         {/* ACTIONS PROPOSÉES */}
         {actions.length > 0 && (
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-role-primary mb-2 block">
+            <span className="text-xs font-semibold uppercase tracking-wider text-brand mb-2 block">
               Actions proposées ({actions.length})
             </span>
             <div className="space-y-1.5">
               {actions.map((action: any, idx: number) => (
                 <div key={idx} className="flex items-start gap-3 text-sm py-2 px-3 rounded border border-border">
-                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-role-primary text-white text-[10px] font-bold flex-shrink-0 mt-0.5">{idx + 1}</span>
+                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-brand text-brand-foreground text-[10px] font-bold flex-shrink-0 mt-0.5">{idx + 1}</span>
                   <div className="flex-1 min-w-0">
                     <p className="font-medium">{action.description}</p>
                     <div className="flex flex-wrap gap-3 mt-0.5 text-xs text-muted-foreground">
@@ -436,14 +436,14 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
         {/* CRITÈRES AVEC SCORING 0-4 — TABLEAU COMPACT 6 COLONNES */}
         <div>
           <div className="flex items-center justify-between gap-2 mb-1">
-            <span className="text-xs font-semibold uppercase tracking-wider text-role-primary">Critères d'évaluation</span>
+            <span className="text-xs font-semibold uppercase tracking-wider text-brand">Critères d'évaluation</span>
             <div className="flex items-center gap-2">
               <button type="button" onClick={() => setShowAiHelp(!showAiHelp)}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20 transition-colors">
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-brand/10 text-brand border border-brand/20 hover:bg-brand/20 transition-colors">
                 <Star className="w-3 h-3" /> Aide IA
               </button>
               <button type="button" onClick={() => lancerAnalyseIA()} disabled={isAnalyzing || !ecart.pac?.actions?.length}
-                className="inline-flex items-center gap-1 px-3 py-1 rounded text-[11px] font-bold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 transition-colors">
+                className="inline-flex items-center gap-1 px-3 py-1 rounded text-[11px] font-bold bg-brand text-brand-foreground hover:bg-brand disabled:opacity-50 transition-colors">
                 <Star className="w-3 h-3" /> {isAnalyzing ? 'Analyse en cours...' : aiSuggestion ? 'Ré-évaluer avec l\'IA' : 'Évaluer avec l\'IA'}
               </button>
             </div>
@@ -515,9 +515,9 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
           {tousNotes && alerteCohérence.length > 0 && (
             <div className="mt-2 space-y-1">
               {alerteCohérence.map((msg, i) => (
-                <div key={i} className="flex items-start gap-1.5 p-2 rounded bg-amber-50 border border-amber-200">
-                  <AlertTriangle className="w-3 h-3 text-amber-600 mt-0.5 flex-shrink-0" />
-                  <span className="text-[11px] text-amber-800">{msg}</span>
+                <div key={i} className="flex items-start gap-1.5 p-2 rounded bg-warning-soft border border-warning/20">
+                  <AlertTriangle className="w-3 h-3 text-warning mt-0.5 flex-shrink-0" />
+                  <span className="text-[11px] text-warning">{msg}</span>
                 </div>
               ))}
             </div>
@@ -554,11 +554,11 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
                 {alertes.map((a, i) => (
                   <div key={i} className={`flex items-start gap-1.5 p-2 rounded border ${
                     a.niveau === 'danger' ? 'bg-danger/10 border-danger/30'
-                    : a.niveau === 'warning' ? 'bg-amber-50 border-amber-200'
-                    : 'bg-primary/5 border-primary/20'
+                    : a.niveau === 'warning' ? 'bg-warning-soft border-warning/20'
+                    : 'bg-brand/5 border-brand/20'
                   }`}>
                     <AlertTriangle className={`w-3 h-3 mt-0.5 flex-shrink-0 ${
-                      a.niveau === 'danger' ? 'text-danger' : a.niveau === 'warning' ? 'text-amber-600' : 'text-primary'
+                      a.niveau === 'danger' ? 'text-danger' : a.niveau === 'warning' ? 'text-warning' : 'text-brand'
                     }`} />
                     <span className="text-[11px] text-foreground"><strong>{a.titre}.</strong> {a.detail}</span>
                   </div>
@@ -569,11 +569,11 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
 
           {/* Vue impact critères faibles */}
           {tousNotes && critereFaible.length > 0 && (
-            <div className="mt-2 p-2 rounded bg-red-50 border border-red-200">
-              <p className="text-[10px] font-semibold text-red-700 uppercase mb-1">Points d'attention</p>
+            <div className="mt-2 p-2 rounded bg-danger-soft border border-danger/20">
+              <p className="text-[10px] font-semibold text-danger uppercase mb-1">Points d'attention</p>
               <div className="flex flex-wrap gap-2">
                 {critereFaible.map(c => (
-                  <span key={c.id} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[10px] font-medium">
+                  <span key={c.id} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-danger-soft text-danger text-[10px] font-medium">
                     {c.label}: {c.note}/4 (pèse {Math.round(c.ponderation * 100)}% du score)
                   </span>
                 ))}
@@ -583,16 +583,16 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
 
           {/* Aide IA */}
           {showAiHelp && (
-            <div className="mt-2 p-3 rounded bg-blue-50 border border-blue-200 space-y-2">
+            <div className="mt-2 p-3 rounded bg-brand-soft border border-brand/20 space-y-2">
               <div className="flex items-center gap-2">
-                <Star className="w-4 h-4 text-blue-600" />
-                <span className="text-[11px] font-semibold text-blue-800">Analyse AERORISQ de l'évaluation</span>
-                {aiSuggestion && <span className="text-[9px] text-blue-400 ml-auto">Proposition appliquée — modifiez puis validez en bas</span>}
+                <Star className="w-4 h-4 text-brand" />
+                <span className="text-[11px] font-semibold text-brand">Analyse AERORISQ de l'évaluation</span>
+                {aiSuggestion && <span className="text-[9px] text-brand ml-auto">Proposition appliquée — modifiez puis validez en bas</span>}
               </div>
 
               {aiSuggestion && (
-                <div className="p-2 rounded bg-white border border-blue-200 space-y-1.5">
-                  <p className="text-[11px] font-semibold text-blue-900">Notes suggérées par AERORISQ (0-4) :</p>
+                <div className="p-2 rounded bg-white border border-brand/20 space-y-1.5">
+                  <p className="text-[11px] font-semibold text-brand">Notes suggérées par AERORISQ (0-4) :</p>
                   <div className="grid grid-cols-3 gap-1 text-[10px]">
                     {Object.entries({
                       pertinence: aiSuggestion.notes_detail.pertinence,
@@ -602,49 +602,49 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
                       realisme: aiSuggestion.notes_detail.realisme,
                       coherence: aiSuggestion.notes_detail.coherence,
                     }).map(([k, v]) => (
-                      <span key={k} className="px-1.5 py-0.5 rounded bg-blue-100/60 capitalize">
+                      <span key={k} className="px-1.5 py-0.5 rounded bg-brand-soft/60 capitalize">
                         {k}: <strong>{Math.min(4, Math.round((v as number) / 25))}/4</strong> ({v}/100)
                       </span>
                     ))}
                   </div>
-                  <p className="text-[11px] text-blue-900">
+                  <p className="text-[11px] text-brand">
                     Note globale : <strong>{aiSuggestion.note_globale}/100</strong> — confiance <strong>{aiSuggestion.confiance}%</strong> —{' '}
-                    <span className={aiSuggestion.decision === 'accepte' ? 'text-success font-semibold' : 'text-red-700 font-semibold'}>
+                    <span className={aiSuggestion.decision === 'accepte' ? 'text-success font-semibold' : 'text-danger font-semibold'}>
                       {aiSuggestion.decision === 'accepte' ? 'Acceptation suggérée' : 'Refus suggéré'}
                     </span>
                   </p>
-                  {aiSuggestion.commentaire && <p className="text-[11px] text-blue-900 italic">“{aiSuggestion.commentaire}”</p>}
+                  {aiSuggestion.commentaire && <p className="text-[11px] text-brand italic">“{aiSuggestion.commentaire}”</p>}
                   {aiSuggestion.ameliorations_suggestions.length > 0 && (
                     <ul className="space-y-0.5">
                       {aiSuggestion.ameliorations_suggestions.map((s, i) => (
-                        <li key={i} className="text-[10px] text-blue-800 flex items-start gap-1">• {s}</li>
+                        <li key={i} className="text-[10px] text-brand flex items-start gap-1">• {s}</li>
                       ))}
                     </ul>
                   )}
-                  <p className="text-[10px] text-blue-500">Les notes suggérées ont été pré-remplies dans le tableau. Vous pouvez les ajuster librement.</p>
+                  <p className="text-[10px] text-brand">Les notes suggérées ont été pré-remplies dans le tableau. Vous pouvez les ajuster librement.</p>
                 </div>
               )}
 
-              <div className="space-y-1.5 text-[11px] text-blue-900">
+              <div className="space-y-1.5 text-[11px] text-brand">
                 <p>• {tousNotes ? `Score pondéré : ${scorePondere.toFixed(1)}/4 (${scorePourcentage}%)` : 'Évaluez tous les critères pour obtenir une analyse'}</p>
                 <p>• Seuils adaptés au risque <strong className="capitalize">{ecartNiveau}</strong> : Accepté ≥ {seuil.accept}%, Réserves ≥ {seuil.reserve}%</p>
                 {tousNotes && (
                   <>
                     <p>• D'après l'historique ({learningStats.total_feedbacks} évaluations), le taux de concordance est de <strong>{Math.round(learningStats.taux_concordance)}%</strong></p>
                     {peutAccepter && <p className="text-success">✓ L'évaluation est cohérente avec les seuils — <strong>Acceptation recommandée</strong></p>}
-                    {!peutAccepter && peutReserver && <p className="text-amber-700">⚠ Score insuffisant pour acceptation directe — <strong>Réserves recommandées</strong></p>}
-                    {!peutReserver && <p className="text-red-700">✗ Score insuffisant — <strong>Refus recommandé</strong></p>}
+                    {!peutAccepter && peutReserver && <p className="text-warning">⚠ Score insuffisant pour acceptation directe — <strong>Réserves recommandées</strong></p>}
+                    {!peutReserver && <p className="text-danger">✗ Score insuffisant — <strong>Refus recommandé</strong></p>}
                     {critereZero.length > 0 && (
-                      <p className="text-red-700">✗ Critères à 0 : <strong>{critereZero.join(', ')}</strong> — un critère non noté bloque l'acceptation</p>
+                      <p className="text-danger">✗ Critères à 0 : <strong>{critereZero.join(', ')}</strong> — un critère non noté bloque l'acceptation</p>
                     )}
                   </>
                 )}
               </div>
               <details>
-                <summary className="text-[10px] text-blue-600 cursor-pointer font-medium">Pondérations apprises par AERORISQ</summary>
+                <summary className="text-[10px] text-brand cursor-pointer font-medium">Pondérations apprises par AERORISQ</summary>
                 <div className="mt-1 grid grid-cols-3 gap-1 text-[10px]">
                   {Object.entries(learningStats.ponderations_criteres).map(([k, v]) => (
-                    <span key={k} className="px-1 py-0.5 rounded bg-blue-100/50">
+                    <span key={k} className="px-1 py-0.5 rounded bg-brand-soft/50">
                       {k}: {v !== undefined ? (v as number).toFixed(2) : 'N/A'}
                     </span>
                   ))}
@@ -678,7 +678,7 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
 
         {/* DÉCISION */}
         <div className="space-y-3">
-          <span className="text-xs font-semibold uppercase tracking-wider text-role-primary">Décision</span>
+          <span className="text-xs font-semibold uppercase tracking-wider text-brand">Décision</span>
           <div className="flex gap-3">
             <label className={`flex-1 p-3 rounded border-2 text-center ${decision === 'accepte' ? 'border-success bg-success/10' : 'border-border'} ${!peutAccepter && decision !== 'accepte' ? 'opacity-50' : ''}`}>
               <input type="radio" name="decision" checked={decision === 'accepte'} onChange={() => { userChangedDecision.current = true; setDecision('accepte'); }} className="hidden" disabled={!peutAccepter} />
@@ -704,7 +704,7 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
 
           {decision === 'reserve' && (
             <div className="space-y-1.5">
-              <span className="text-xs font-semibold uppercase tracking-wider text-role-primary">Réserves</span>
+              <span className="text-xs font-semibold uppercase tracking-wider text-brand">Réserves</span>
               <div className="flex gap-2">
                 <input type="text" value={newReserve} onChange={e => setNewReserve(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addReserve(); } }}
@@ -726,7 +726,7 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
 
           {(decision === 'refuse' || decision === 'reserve') && (
             <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-role-primary">Commentaire</span>
+              <span className="text-xs font-semibold uppercase tracking-wider text-brand">Commentaire</span>
               <textarea value={commentaire} onChange={e => setCommentaire(e.target.value)}
                 placeholder={decision === 'refuse' ? 'Raisons du refus...' : 'Corrections attendues...'}
                 rows={3} className={`form-textarea w-full mt-1 ${focusClass}`} />
@@ -761,7 +761,7 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
           </div>
           <div className="flex items-center justify-between mb-2 -mt-1">
             <span className="text-[9px] text-muted-foreground">Suggestion système : <strong>{suggestionCourante.niveau === 'eleve' ? 'Élevé' : suggestionCourante.niveau.charAt(0).toUpperCase() + suggestionCourante.niveau.slice(1)}{!estSGS && suggestionCourante.cellule ? ` (${suggestionCourante.cellule})` : ''}</strong></span>
-            {userChangedResiduel.current && <span className="text-[9px] text-amber-600">Modifié par l'inspecteur</span>}
+            {userChangedResiduel.current && <span className="text-[9px] text-warning">Modifié par l'inspecteur</span>}
           </div>
           {estSGS && (
             <p className="text-[10px] text-muted-foreground mb-2">Écart du domaine <strong>SGS</strong> : la cellule OACI (matrice probabilité × gravité) n'est pas applicable — seul le niveau cible est retenu.</p>
@@ -793,9 +793,9 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
       {/* FEEDBACK MODAL */}
       {showFeedback && typeof window !== 'undefined' && createPortal(
         <div className="fixed inset-0 z-[10001] flex items-center justify-center p-4 bg-black/50">
-          <div className="bg-background rounded-2xl max-w-md w-full border-t-4 border-t-role-primary">
+          <div className="bg-background rounded-2xl max-w-md w-full border-t-4 border-t-brand">
             <div className="modal-header">
-              <div className="modal-title flex items-center gap-2"><HelpCircle className="w-5 h-5 text-role-primary" />Votre avis nous intéresse</div>
+              <div className="modal-title flex items-center gap-2"><HelpCircle className="w-5 h-5 text-brand" />Votre avis nous intéresse</div>
               <button className="modal-close" onClick={() => { setShowFeedback(false); onSuccess(); }}><X className="w-4 h-4" /></button>
             </div>
             <div className="modal-body p-5 space-y-4">

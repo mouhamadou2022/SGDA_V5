@@ -139,7 +139,7 @@ export function EnqueteBuilder({ enquete, onSave, onClose }: EnqueteBuilderProps
   const criticiteInfo = CRITICITE_CONFIG[(enquete as any).criticite as string] || CRITICITE_CONFIG.moyenne
   const impactLabel = IMPACT_LABELS[(enquete as any).impact_securite as string] || (enquete as any).impact_securite
 
-  const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+  const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 
   // Modal de confirmation de publication
   // (fonction de rendu, et non composant défini pendant le rendu :
@@ -148,7 +148,7 @@ export function EnqueteBuilder({ enquete, onSave, onClose }: EnqueteBuilderProps
     if (!showPublishConfirm) return null
     return createPortal(
       <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => setShowPublishConfirm(false)}>
-        <div className="bg-background rounded-2xl max-w-md w-full border-t-4 border-t-role-primary" onClick={e => e.stopPropagation()}>
+        <div className="bg-background rounded-2xl max-w-md w-full border-t-4 border-t-brand" onClick={e => e.stopPropagation()}>
           <div className="modal-header">
             <div className="modal-title">Publier l'enquête</div>
             <button className="modal-close" onClick={() => setShowPublishConfirm(false)}>
@@ -179,8 +179,8 @@ export function EnqueteBuilder({ enquete, onSave, onClose }: EnqueteBuilderProps
 
     return (
       <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
-        <div className="bg-background rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden border-t-4 border-t-role-primary flex flex-col">
-          <div className="modal-header border-b border-border bg-gradient-to-r from-role-primary/10 to-transparent">
+        <div className="bg-background rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden border-t-4 border-t-brand flex flex-col">
+          <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
             <div className="modal-title">Aperçu — Vue exploitant</div>
             <button className="modal-close" onClick={() => setPreview(false)}>
               <X className="w-4 h-4" />
@@ -195,8 +195,8 @@ export function EnqueteBuilder({ enquete, onSave, onClose }: EnqueteBuilderProps
                 <p className="text-muted-foreground">{enquete.description}</p>
                 
                 {(enquete as any).contexte_securite && (
-                  <div className="bg-primary/10 rounded-lg p-3">
-                    <div className="flex items-center gap-2 text-primary">
+                  <div className="bg-brand/10 rounded-lg p-3">
+                    <div className="flex items-center gap-2 text-brand">
                       <Target className="w-4 h-4" />
                       <span className="text-sm font-medium">Contexte de sécurité</span>
                     </div>
@@ -221,9 +221,9 @@ export function EnqueteBuilder({ enquete, onSave, onClose }: EnqueteBuilderProps
                   </span>
                 </div>
 
-                <div className="bg-primary/10 rounded-lg p-3">
+                <div className="bg-brand/10 rounded-lg p-3">
                   <div className="flex items-center gap-2">
-                    <TrendingUp className="w-4 h-4 text-primary" />
+                    <TrendingUp className="w-4 h-4 text-brand" />
                     <span className="text-sm font-medium">Impact sur le profil de risque</span>
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">
@@ -274,7 +274,7 @@ export function EnqueteBuilder({ enquete, onSave, onClose }: EnqueteBuilderProps
                         <div className="flex gap-2 flex-wrap">
                           {[1, 2, 3, 4, 5].map((v) => (
                             <div key={v} className="flex flex-col items-center gap-1 text-sm">
-                              <div className="w-10 h-10 rounded-lg bg-role-primary-soft flex items-center justify-center text-role-primary font-semibold">{v}</div>
+                              <div className="w-10 h-10 rounded-lg bg-brand-soft flex items-center justify-center text-brand font-semibold">{v}</div>
                             </div>
                           ))}
                         </div>
@@ -295,7 +295,7 @@ export function EnqueteBuilder({ enquete, onSave, onClose }: EnqueteBuilderProps
                       {q.type === 'note_10' && (
                         <div className="flex gap-1 flex-wrap">
                           {[1,2,3,4,5,6,7,8,9,10].map(v => (
-                            <div key={v} className="w-8 h-8 rounded-lg bg-role-primary-soft flex items-center justify-center text-xs text-role-primary font-medium">{v}</div>
+                            <div key={v} className="w-8 h-8 rounded-lg bg-brand-soft flex items-center justify-center text-xs text-brand font-medium">{v}</div>
                           ))}
                         </div>
                       )}
@@ -324,11 +324,11 @@ export function EnqueteBuilder({ enquete, onSave, onClose }: EnqueteBuilderProps
 
   return (
     <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
-      <div className="bg-background rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden border-t-4 border-t-role-primary flex flex-col">
+      <div className="bg-background rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden border-t-4 border-t-brand flex flex-col">
         
-        <div className="modal-header border-b border-border bg-gradient-to-r from-role-primary/10 to-transparent">
+        <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
           <div className="modal-title">
-            <ClipboardList className="w-5 h-5 text-role-primary" />
+            <ClipboardList className="w-5 h-5 text-brand" />
             Construire le questionnaire
           </div>
           {onClose && (
@@ -341,7 +341,7 @@ export function EnqueteBuilder({ enquete, onSave, onClose }: EnqueteBuilderProps
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           
           {/* Résumé de l'enquête */}
-          <Card variant="role" heading={<h3 className="font-semibold">{enquete.titre}</h3>} badge={<span className={`badge ${criticiteInfo.badge}`}>{criticiteInfo.label}</span>} className="bg-gradient-to-r from-role-primary/5 to-transparent">
+          <Card variant="role" heading={<h3 className="font-semibold">{enquete.titre}</h3>} badge={<span className={`badge ${criticiteInfo.badge}`}>{criticiteInfo.label}</span>} className="bg-gradient-to-r from-brand/5 to-transparent">
             <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{enquete.description}</p>
             <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
               <span className="flex items-center gap-1">

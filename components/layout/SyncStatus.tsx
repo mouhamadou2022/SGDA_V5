@@ -109,8 +109,8 @@ export function SyncStatus({ showLabel = true, compact = false }: SyncStatusProp
       icon: <RefreshCw className="w-4 h-4 animate-spin" />,
       label: 'Synchronisation',
       description: `${pendingCount > 0 ? `${pendingCount} élément(s) restant(s)` : 'En cours...'}`,
-      className: 'text-primary',
-      bgClass: 'bg-primary/10',
+      className: 'text-brand',
+      bgClass: 'bg-brand/10',
     },
     synced: {
       icon: <CheckCircle2 className="w-4 h-4" />,
@@ -139,7 +139,7 @@ export function SyncStatus({ showLabel = true, compact = false }: SyncStatusProp
             <div className={`relative flex items-center justify-center w-8 h-8 rounded-full ${current.bgClass} cursor-pointer transition-all hover:scale-105`}>
               {current.icon}
               {pendingCount > 0 && state !== 'online' && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-danger text-white text-[9px] font-bold flex items-center justify-center animate-pulse">
+                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-danger text-danger-foreground text-[9px] font-bold flex items-center justify-center animate-pulse">
                   {pendingCount > 9 ? '9+' : pendingCount}
                 </span>
               )}
@@ -171,7 +171,7 @@ export function SyncStatus({ showLabel = true, compact = false }: SyncStatusProp
             <div className="relative">
               {current.icon}
               {state === 'syncing' && (
-                <div className="absolute inset-0 rounded-full bg-primary/30 animate-ping" style={{ animationDuration: '1s' }} />
+                <div className="absolute inset-0 rounded-full bg-brand/30 animate-ping" style={{ animationDuration: '1s' }} />
               )}
             </div>
 
@@ -199,9 +199,9 @@ export function SyncStatus({ showLabel = true, compact = false }: SyncStatusProp
 
             {/* Barre de progression pendant la syncing */}
             {state === 'syncing' && (
-              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary/30 rounded-full overflow-hidden">
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand/30 rounded-full overflow-hidden">
                 <div 
-                  className="h-full bg-gradient-to-r from-primary to-role-primary transition-all duration-300"
+                  className="h-full bg-gradient-to-r from-brand to-brand transition-all duration-300"
                   style={{ width: `${syncProgress}%` }}
                 />
               </div>
@@ -209,7 +209,7 @@ export function SyncStatus({ showLabel = true, compact = false }: SyncStatusProp
           </div>
         </TooltipTrigger>
         <TooltipContent side="bottom" className="tooltip-text">
-          <p className="font-medium text-role-primary">{current.label}</p>
+          <p className="font-medium text-brand">{current.label}</p>
           <p className="text-xs text-muted">{current.description}</p>
           {pendingCount > 0 && (
             <div className="mt-1 pt-1 border-t border-border">
@@ -256,8 +256,8 @@ export function SyncStatusWithPlane() {
       <SyncStatus compact />
       {showPlane && (
         <div className="absolute -top-6 -right-4 animate-takeoff">
-          <div className="w-6 h-6 rounded-full bg-role-primary-soft flex items-center justify-center shadow-role-glow">
-            <RefreshCw className="w-3 h-3 text-role-primary animate-spin" />
+          <div className="w-6 h-6 rounded-full bg-brand-soft flex items-center justify-center">
+            <RefreshCw className="w-3 h-3 text-brand animate-spin" />
           </div>
         </div>
       )}

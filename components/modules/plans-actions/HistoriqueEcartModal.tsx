@@ -114,7 +114,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
       role_acteur: 'inspector',
       description: `Écart constaté — référence ${ecart.reference}`,
       icon: FileText,
-      color: 'bg-blue-100 text-blue-600',
+      color: 'bg-brand-soft text-brand',
     });
   }
 
@@ -135,7 +135,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
         nom: url.split('/').pop() || url.split('\\').pop() || 'fichier',
       })),
       icon: Send,
-      color: 'bg-green-100 text-green-600',
+      color: 'bg-success-soft text-success',
     });
   }
 
@@ -149,7 +149,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
       description: `PAC ${ecart.evaluation_pac.decision === 'accepte' ? 'accepté' : 'refusé'} — Note globale : ${ecart.evaluation_pac.note_globale}/4`,
       details: ecart.evaluation_pac,
       icon: ecart.evaluation_pac.decision === 'accepte' ? CheckCircle2 : XCircle,
-      color: ecart.evaluation_pac.decision === 'accepte' ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600',
+      color: ecart.evaluation_pac.decision === 'accepte' ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger',
     });
   }
 
@@ -166,7 +166,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
         nom: f.nom,
       })),
       icon: Upload,
-      color: 'bg-cyan-100 text-cyan-600',
+      color: 'bg-brand-soft text-brand',
     });
   }
 
@@ -180,7 +180,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
       description: `Preuves ${ecart.validation_preuves.decision === 'valide' ? 'validées' : 'refusées'}`,
       details: ecart.validation_preuves,
       icon: ecart.validation_preuves.decision === 'valide' ? CheckCircle2 : XCircle,
-      color: ecart.validation_preuves.decision === 'valide' ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600',
+      color: ecart.validation_preuves.decision === 'valide' ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger',
     });
   }
 
@@ -193,7 +193,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
       role_acteur: 'inspector',
       description: 'Écart validé et clôturé',
       icon: CheckCircle2,
-      color: 'bg-emerald-100 text-emerald-600',
+      color: 'bg-success-soft text-success',
     });
   }
 
@@ -201,18 +201,18 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
   // chef, pilotage (rappels, retards, délais). Déduplication : une entrée est
   // couverte par une carte d'état si même type ET même date (même action).
   const CONFIG_ENTREE_HISTORIQUE: Record<HistoriqueEcart['type'], { icon: React.ElementType; couleur: (e: HistoriqueEcart) => string }> = {
-    creation: { icon: FileText, couleur: () => 'bg-blue-100 text-blue-600' },
-    notification: { icon: Send, couleur: () => 'bg-amber-100 text-amber-600' },
-    soumission_pac: { icon: Send, couleur: () => 'bg-green-100 text-green-600' },
-    evaluation_pac: { icon: CheckCircle2, couleur: e => (e.details as { decision?: string } | undefined)?.decision === 'refuse' ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600' },
-    validation_chef: { icon: ShieldCheck, couleur: () => 'bg-purple-100 text-purple-600' },
-    soumission_preuves: { icon: Upload, couleur: () => 'bg-cyan-100 text-cyan-600' },
-    validation_preuves: { icon: CheckCircle2, couleur: e => (e.details as { decision?: string } | undefined)?.decision === 'valide' ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600' },
-    cloture: { icon: CheckCircle2, couleur: () => 'bg-emerald-100 text-emerald-600' },
-    rappel: { icon: Bell, couleur: () => 'bg-amber-100 text-amber-600' },
-    retard: { icon: AlertCircle, couleur: () => 'bg-rose-100 text-rose-600' },
-    reconciliation: { icon: Merge, couleur: () => 'bg-purple-100 text-purple-600' },
-    ajustement_delais: { icon: Calendar, couleur: () => 'bg-blue-100 text-blue-600' },
+    creation: { icon: FileText, couleur: () => 'bg-brand-soft text-brand' },
+    notification: { icon: Send, couleur: () => 'bg-warning-soft text-warning' },
+    soumission_pac: { icon: Send, couleur: () => 'bg-success-soft text-success' },
+    evaluation_pac: { icon: CheckCircle2, couleur: e => (e.details as { decision?: string } | undefined)?.decision === 'refuse' ? 'bg-danger-soft text-danger' : 'bg-success-soft text-success' },
+    validation_chef: { icon: ShieldCheck, couleur: () => 'bg-brand-soft text-brand' },
+    soumission_preuves: { icon: Upload, couleur: () => 'bg-brand-soft text-brand' },
+    validation_preuves: { icon: CheckCircle2, couleur: e => (e.details as { decision?: string } | undefined)?.decision === 'valide' ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger' },
+    cloture: { icon: CheckCircle2, couleur: () => 'bg-success-soft text-success' },
+    rappel: { icon: Bell, couleur: () => 'bg-warning-soft text-warning' },
+    retard: { icon: AlertCircle, couleur: () => 'bg-danger-soft text-danger' },
+    reconciliation: { icon: Merge, couleur: () => 'bg-brand-soft text-brand' },
+    ajustement_delais: { icon: Calendar, couleur: () => 'bg-brand-soft text-brand' },
   };
   const clesEtat = new Set(derivedTimeline.map(d => `${d.type}::${d.date}`));
   const entreesHistorique: TimelineStep[] = historique
@@ -291,10 +291,10 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
 
   const content = (
     <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
-      <div className="bg-background rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden border-t-4 border-t-role-primary flex flex-col">
-        <div className="modal-header border-b border-border bg-gradient-to-r from-role-primary/10 to-transparent">
+      <div className="bg-background rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden border-t-4 border-t-brand flex flex-col">
+        <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
           <div className="modal-title flex items-center gap-2">
-            <History className="w-5 h-5 text-role-primary" />
+            <History className="w-5 h-5 text-brand" />
             Historique complet - {ecart.reference}
           </div>
           <button className="modal-close" onClick={onClose}>
@@ -304,7 +304,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
 
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           {/* Informations de l'écart */}
-          <Card className="bg-gradient-to-r from-role-primary/5 to-transparent">
+          <Card className="bg-gradient-to-r from-brand/5 to-transparent">
               <div className="flex items-center justify-between flex-wrap gap-2 mb-2">
                 <div className="flex items-center gap-2">
                   <span className="code-oaci-badge text-xs">{ecart.reference}</span>
@@ -341,7 +341,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
 
           {/* Situation : où en est le dossier, qui doit jouer */}
           {recit && (
-            <Card className="bg-gradient-to-r from-role-primary/5 to-transparent">
+            <Card className="bg-gradient-to-r from-brand/5 to-transparent">
               <div className="flex items-center justify-between flex-wrap gap-2 mb-2">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Situation</p>
                 <span className={statutBadge.className}>{statutBadge.label}</span>
@@ -398,7 +398,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
               </div>
               {resumeIA ? (
                 <div>
-                  <p className="inline-flex items-center gap-1 text-[10px] px-1.5 py-px rounded-full bg-primary/10 text-primary mb-1.5">
+                  <p className="inline-flex items-center gap-1 text-[10px] px-1.5 py-px rounded-full bg-brand/10 text-brand mb-1.5">
                     <Sparkles className="w-3 h-3" /> Rédigé par AERORISQ à partir des faits ci-dessous
                   </p>
                   <p className="text-sm text-foreground whitespace-pre-line">{resumeIA}</p>
@@ -422,7 +422,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
           {/* Timeline visuelle, regroupée par phase */}
           <div className="space-y-4">
             <h3 className="font-semibold text-foreground flex items-center gap-2">
-              <Clock className="w-4 h-4 text-role-primary" />
+              <Clock className="w-4 h-4 text-brand" />
               Chronologie des événements
             </h3>
 
@@ -487,13 +487,13 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
                             {isRappel && (() => {
                               const seuil = /J-(7|3|1)/.exec(entry.description || '')?.[0];
                               return (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-700">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-warning-soft text-warning">
                                   {seuil || 'Rappel'}
                                 </span>
                               );
                             })()}
                             {isRetard && (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-700 animate-pulse">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-danger-soft text-danger animate-pulse">
                                 ⚠️ Alerte
                               </span>
                             )}

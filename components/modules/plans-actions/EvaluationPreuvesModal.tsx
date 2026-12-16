@@ -23,13 +23,13 @@ export function EvaluationPreuvesModal({ isOpen, onClose, ecartId, userRole }: E
   return typeof window !== 'undefined' ? createPortal(
     <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
       <div
-        className="bg-background rounded-2xl w-full max-w-6xl max-h-[95vh] overflow-hidden border-t-4 border-t-role-primary flex flex-col"
+        className="bg-background rounded-2xl w-full max-w-6xl max-h-[95vh] overflow-hidden border-t-4 border-t-brand flex flex-col"
         data-role={userRole}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="modal-header border-b border-border bg-gradient-to-r from-role-primary/10 to-transparent">
+        <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
           <div className="modal-title flex items-center gap-2">
-            <FileText className="w-5 h-5 text-role-primary" />
+            <FileText className="w-5 h-5 text-brand" />
             Évaluation des preuves — {ecart.reference}
             <AideMemoirePAC type="preuves" />
           </div>

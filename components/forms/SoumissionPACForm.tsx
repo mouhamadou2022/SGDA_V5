@@ -10,8 +10,8 @@ import { veillerSoumissionPAC } from '@/lib/ia/watchdogEvaluation';
 import { Plus, Upload, X, Send, AlertCircle, Calendar, User, Building2, CalendarDays, HelpCircle } from 'lucide-react'
 import { classeBadgeRisque, libelleNiveauRisque } from '@/lib/risque'
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent"
-const labelClass = "text-xs font-semibold uppercase tracking-wide text-role-primary"
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent"
+const labelClass = "text-xs font-semibold uppercase tracking-wide text-brand"
 
 // Référence stable pour éviter qu'un sélecteur zustand ne retourne un nouveau
 // tableau à chaque lecture (sinon `useSyncExternalStore` boucle : « Maximum
@@ -209,10 +209,10 @@ export function SoumissionPACForm({
       <form onSubmit={handleSubmit} className="space-y-5">
         {/* HEADER */}
         <div className="flex items-start gap-4 p-4 rounded-lg border border-border bg-muted/20">
-          <div className="p-2.5 rounded-lg bg-role-primary text-white"><Send className="w-5 h-5" /></div>
+          <div className="p-2.5 rounded-lg bg-brand text-brand-foreground"><Send className="w-5 h-5" /></div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1">
-              <Building2 className="w-4 h-4 text-role-primary" />
+              <Building2 className="w-4 h-4 text-brand" />
               <h3 className="font-bold truncate">{aerodrome?.nom || 'Aérodrome'}</h3>
               {aerodrome?.code_oaci && <span className="code-oaci-badge">{aerodrome.code_oaci}</span>}
             </div>
@@ -236,7 +236,7 @@ export function SoumissionPACForm({
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
               <span className="flex items-center gap-1"><CalendarDays className="w-3 h-3" />Délais : PAC {ecart.delai_pac ? new Date(ecart.delai_pac).toLocaleDateString('fr-FR') : '—'} · régularisation {ecart.delai_regularisation ? new Date(ecart.delai_regularisation).toLocaleDateString('fr-FR') : '—'}</span>
               {!isSgs && niveauCfg && <span className={niveauCfg.badgeClass}>{niveauCfg.label}</span>}
-              <span className={`px-2 py-0.5 rounded-full text-white font-semibold ${progression === 100 ? 'bg-success' : 'bg-warning'}`}>{progression}%</span>
+              <span className={`px-2 py-0.5 rounded-full text-success-foreground font-semibold ${progression === 100 ? 'bg-success' : 'bg-warning'}`}>{progression}%</span>
             </div>
           </div>
         </div>
@@ -343,7 +343,7 @@ export function SoumissionPACForm({
                   <div className="flex items-center justify-between px-3 py-2 border-b border-border bg-muted/10">
                     <div className="flex items-center gap-2">
                       <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-white text-[11px] font-bold ${
-                        hasError ? 'bg-danger' : isComplete ? 'bg-success' : 'bg-role-primary'
+                        hasError ? 'bg-danger' : isComplete ? 'bg-success' : 'bg-brand'
                       }`}>
                         {rowNum}
                       </span>
@@ -473,7 +473,7 @@ export function SoumissionPACForm({
               <p className="text-xs font-semibold">Second regard AERORISQ — avant envoi :</p>
               {alertes.map((a, i) => (
                 <div key={i} className="flex items-start gap-1.5">
-                  <AlertCircle className={`w-3 h-3 mt-0.5 flex-shrink-0 ${a.niveau === 'warning' ? 'text-amber-600' : 'text-primary'}`} />
+                  <AlertCircle className={`w-3 h-3 mt-0.5 flex-shrink-0 ${a.niveau === 'warning' ? 'text-warning' : 'text-brand'}`} />
                   <span className="text-[11px] text-foreground"><strong>{a.titre}.</strong> {a.detail}</span>
                 </div>
               ))}
@@ -502,10 +502,10 @@ export function SoumissionPACForm({
       {/* FEEDBACK MODAL */}
       {showFeedback && typeof window !== 'undefined' && createPortal(
         <div className="fixed inset-0 z-[10001] flex items-center justify-center p-4 bg-black/50">
-          <div className="bg-background rounded-2xl max-w-md w-full border-t-4 border-t-role-primary">
+          <div className="bg-background rounded-2xl max-w-md w-full border-t-4 border-t-brand">
             <div className="modal-header">
               <div className="modal-title flex items-center gap-2">
-                <HelpCircle className="w-5 h-5 text-role-primary" />Votre avis nous intéresse
+                <HelpCircle className="w-5 h-5 text-brand" />Votre avis nous intéresse
               </div>
               <button className="modal-close" onClick={() => { setShowFeedback(false); onSuccess(); }}><X className="w-4 h-4" /></button>
             </div>

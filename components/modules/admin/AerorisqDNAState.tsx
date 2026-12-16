@@ -138,8 +138,8 @@ Réponds UNIQUEMENT avec le format demandé, en français.`
         <div className="max-w-5xl mx-auto">
           {/* Header */}
           <div className="text-center mb-10">
-            <div className="w-16 h-16 rounded-2xl bg-role-primary/10 flex items-center justify-center mx-auto mb-4">
-              <TowerControl className="w-8 h-8 text-role-primary" />
+            <div className="w-16 h-16 rounded-2xl bg-brand/10 flex items-center justify-center mx-auto mb-4">
+              <TowerControl className="w-8 h-8 text-brand" />
             </div>
             <h1 className="text-3xl font-bold text-foreground mb-2">
               Direction de la Navigation Aérienne
@@ -162,33 +162,33 @@ Réponds UNIQUEMENT avec le format demandé, en français.`
               </div>
             </div>
           ) : (
-            <div className="relative overflow-hidden rounded-xl border border-role-primary/30 bg-gradient-to-br from-role-primary/5 via-role-primary/[0.02] to-transparent p-6 mb-10">
-              <div className="absolute top-0 right-0 w-40 h-40 bg-role-primary/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
+            <div className="relative overflow-hidden rounded-xl border border-brand/30 bg-gradient-to-br from-brand/5 via-brand/[0.02] to-transparent p-6 mb-10">
+              <div className="absolute top-0 right-0 w-40 h-40 bg-brand/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
               <div className="flex items-start gap-5 relative">
-                <div className="w-14 h-14 rounded-2xl bg-role-primary/15 flex items-center justify-center shrink-0 ring-2 ring-role-primary/20">
-                  <Brain className="w-7 h-7 text-role-primary" />
+                <div className="w-14 h-14 rounded-2xl bg-brand/15 flex items-center justify-center shrink-0 ring-2 ring-brand/20">
+                  <Brain className="w-7 h-7 text-brand" />
                 </div>
                 <div className="flex-1">
                   <h3 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2">
                     Inspecteur Virtuel
-                    <span className="text-[10px] font-semibold bg-role-primary/10 text-role-primary px-2 py-0.5 rounded-full">IA</span>
+                    <span className="text-[10px] font-semibold bg-brand/10 text-brand px-2 py-0.5 rounded-full">IA</span>
                   </h3>
                   <p className="text-sm text-foreground/70 leading-relaxed max-w-2xl">{banner}</p>
                   <div className="flex flex-wrap gap-4 mt-3">
                     <div className="flex items-center gap-1.5 text-sm text-foreground/60">
-                      <Bot className="w-3.5 h-3.5 text-role-primary" />
+                      <Bot className="w-3.5 h-3.5 text-brand" />
                       Génération de checklists
                     </div>
                     <div className="flex items-center gap-1.5 text-sm text-foreground/60">
-                      <Sparkles className="w-3.5 h-3.5 text-role-primary" />
+                      <Sparkles className="w-3.5 h-3.5 text-brand" />
                       Analyse d&apos;écarts
                     </div>
                     <div className="flex items-center gap-1.5 text-sm text-foreground/60">
-                      <Brain className="w-3.5 h-3.5 text-role-primary" />
+                      <Brain className="w-3.5 h-3.5 text-brand" />
                       Recalibrage C1-C5
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5 mt-3 justify-end text-[10px] text-role-primary/60">
+                  <div className="flex items-center gap-1.5 mt-3 justify-end text-[10px] text-brand/60">
                     <Sparkles className="w-3 h-3" />
                     Généré par AERORISQ
                   </div>
@@ -218,10 +218,10 @@ Réponds UNIQUEMENT avec le format demandé, en français.`
               {cards.map((item, i) => {
                 const Icon = ICON_MAP[item.icon] || Lightbulb
                 return (
-                  <div key={i} className="bg-card border border-border rounded-xl p-5 hover:border-role-primary/30 hover:shadow-md transition-all flex flex-col">
+                  <div key={i} className="bg-card border border-border rounded-xl p-5 hover:border-brand/30 hover:shadow-md transition-all flex flex-col">
                     <div className="flex items-start gap-4 flex-1">
-                      <div className="w-10 h-10 rounded-lg bg-role-primary/10 flex items-center justify-center shrink-0 ring-1 ring-role-primary/20">
-                        <Icon className="w-5 h-5 text-role-primary" />
+                      <div className="w-10 h-10 rounded-lg bg-brand/10 flex items-center justify-center shrink-0 ring-1 ring-brand/20">
+                        <Icon className="w-5 h-5 text-brand" />
                       </div>
                       <div className="flex-1">
                         <h3 className="text-base font-semibold text-foreground mb-1.5">{item.title}</h3>
@@ -240,7 +240,7 @@ Réponds UNIQUEMENT avec le format demandé, en français.`
               <TowerControl className="w-4 h-4" />
               <span className="font-medium">DNA — Direction de la Navigation Aérienne</span>
               <span className="w-1 h-1 rounded-full bg-muted-foreground/30" />
-              <span className="text-role-primary font-semibold">Déploiement Phase 2</span>
+              <span className="text-brand font-semibold">Déploiement Phase 2</span>
               <span className="w-1 h-1 rounded-full bg-muted-foreground/30" />
               <span>Basculez sur DNSA pour explorer les fonctionnalités</span>
             </div>
@@ -260,8 +260,8 @@ Réponds UNIQUEMENT avec le format demandé, en français.`
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] px-6 text-center">
-      <div className="w-16 h-16 rounded-2xl bg-role-primary/10 flex items-center justify-center mb-6 ring-1 ring-role-primary/20">
-        <TowerControl className="w-8 h-8 text-role-primary" />
+      <div className="w-16 h-16 rounded-2xl bg-brand/10 flex items-center justify-center mb-6 ring-1 ring-brand/20">
+        <TowerControl className="w-8 h-8 text-brand" />
       </div>
 
       <h2 className="text-2xl font-bold text-foreground mb-4">{displayTitle}</h2>
@@ -273,16 +273,16 @@ Réponds UNIQUEMENT avec le format demandé, en français.`
           <div className="h-4 bg-muted rounded w-4/6" />
         </div>
       ) : (
-        <div className="bg-gradient-to-br from-role-primary/[0.03] to-transparent border border-border rounded-xl p-6 max-w-lg w-full text-left space-y-4">
+        <div className="bg-gradient-to-br from-brand/[0.03] to-transparent border border-border rounded-xl p-6 max-w-lg w-full text-left space-y-4">
           {displayPoints.map((point, i) => (
             <div key={i} className="flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-role-primary/10 flex items-center justify-center shrink-0 mt-0.5">
-                <Sparkles className="w-3 h-3 text-role-primary" />
+              <div className="w-6 h-6 rounded-full bg-brand/10 flex items-center justify-center shrink-0 mt-0.5">
+                <Sparkles className="w-3 h-3 text-brand" />
               </div>
               <span className="text-sm text-foreground/80 leading-relaxed">{point}</span>
             </div>
           ))}
-          <div className="flex items-center gap-1.5 pt-2 justify-end text-[10px] text-role-primary/60 border-t border-border/50">
+          <div className="flex items-center gap-1.5 pt-2 justify-end text-[10px] text-brand/60 border-t border-border/50">
             <Sparkles className="w-3 h-3" />
             Généré par AERORISQ
           </div>
@@ -293,7 +293,7 @@ Réponds UNIQUEMENT avec le format demandé, en français.`
         <TowerControl className="w-4 h-4" />
         <span className="font-medium">DNA — Direction de la Navigation Aérienne</span>
         <ArrowRight className="w-3.5 h-3.5" />
-        <span className="text-role-primary font-semibold">Déploiement futur</span>
+        <span className="text-brand font-semibold">Déploiement futur</span>
       </div>
     </div>
   )

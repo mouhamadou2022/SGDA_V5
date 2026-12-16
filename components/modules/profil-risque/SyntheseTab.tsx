@@ -55,7 +55,7 @@ function getNiveauBgClass(niveau: string): string {
 
 function getScoreTextColor(score: number): string {
   if (score >= 80) return 'text-success'
-  if (score >= 60) return 'text-primary'
+  if (score >= 60) return 'text-brand'
   if (score >= 30) return 'text-warning'
   return 'text-danger'
 }
@@ -238,7 +238,7 @@ export function SyntheseTab({
         >
           {synthLoading ? (
             <div className="flex items-center gap-3 py-2">
-              <div className="w-5 h-5 rounded-full border-2 border-role-primary border-t-transparent animate-spin" />
+              <div className="w-5 h-5 rounded-full border-2 border-brand border-t-transparent animate-spin" />
               <p className="text-sm text-foreground">Analyse des modeles par AERORISQ...</p>
             </div>
           ) : (
@@ -273,7 +273,7 @@ export function SyntheseTab({
                   <ul className="space-y-1">
                     {synthIA.elementsClefs.map((e, i) => (
                       <li key={i} className="text-xs text-foreground flex items-start gap-1.5">
-                        <span className="text-role-primary mt-0.5">•</span>
+                        <span className="text-brand mt-0.5">•</span>
                         {e}
                       </li>
                     ))}
@@ -293,8 +293,8 @@ export function SyntheseTab({
           <Card title="Alertes actives" icon={<AlertTriangle className="w-4 h-4" />} variant="level" levelColor="warning">
             <div className="space-y-2">
               {hasProactiveAlert && profil.proactive_alert && (
-                <div className="flex items-start gap-2 p-2 rounded-lg bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800">
-                  <Zap className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
+                <div className="flex items-start gap-2 p-2 rounded-lg bg-warning-soft dark:bg-warning/12 border border-warning/20 dark:border-warning/35">
+                  <Zap className="w-4 h-4 text-warning mt-0.5 shrink-0" />
                   <div>
                     <p className="text-sm font-medium text-foreground">Niveau {profil.proactive_alert.niveau_urgence}</p>
                     <p className="text-xs text-foreground">{profil.proactive_alert.message_court}</p>
@@ -360,7 +360,7 @@ export function SyntheseTab({
       )}
 
       {/* ═══ Analyses détaillées — repliées par défaut pour l'inspecteur ═══ */}
-      <CollapseSection userRole={userRole} title="Analyses détaillées" icon={<BarChart3 className="w-4 h-4 text-role-primary" />}>
+      <CollapseSection userRole={userRole} title="Analyses détaillées" icon={<BarChart3 className="w-4 h-4 text-brand" />}>
         {/* --- Statistiques C1-C5 --- */}
         <Card variant="role" title="Stats critères" icon={<BarChart3 className="w-4 h-4" />} size="sm">
           <div className="space-y-2.5 text-xs text-foreground">
@@ -430,7 +430,7 @@ export function SyntheseTab({
             {/* Grille des modèles */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {diagnostic.votes.map(v => {
-                const degColor = v.indiceDegradation >= 70 ? 'text-danger' : v.indiceDegradation >= 40 ? 'text-warning' : v.indiceDegradation >= 20 ? 'text-primary' : 'text-success'
+                const degColor = v.indiceDegradation >= 70 ? 'text-danger' : v.indiceDegradation >= 40 ? 'text-warning' : v.indiceDegradation >= 20 ? 'text-brand' : 'text-success'
                 const confColor = v.confiance >= 70 ? 'text-success' : v.confiance >= 40 ? 'text-warning' : 'text-danger'
                 return (
                   <div key={v.nom} className="rounded-lg border border-border p-2.5 text-xs space-y-1.5">

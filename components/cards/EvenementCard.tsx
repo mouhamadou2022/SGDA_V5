@@ -32,8 +32,8 @@ export function EvenementCard({
     switch(gravite) {
       case 'critique': return <Flame className="w-5 h-5 text-danger" />
       case 'eleve': return <AlertOctagon className="w-5 h-5 text-warning" />
-      case 'moyen': return <AlertCircle className="w-5 h-5 text-role-primary" />
-      default: return <Info className="w-5 h-5 text-role-primary" />
+      case 'moyen': return <AlertCircle className="w-5 h-5 text-brand" />
+      default: return <Info className="w-5 h-5 text-brand" />
     }
   }
 
@@ -57,10 +57,10 @@ export function EvenementCard({
     const colors: Record<string, string> = {
       'critique': 'border-l-danger',
       'eleve': 'border-l-warning',
-      'moyen': 'border-l-role-primary',
+      'moyen': 'border-l-brand',
       'faible': 'border-l-success',
     }
-    return colors[gravite] || 'border-l-role-primary'
+    return colors[gravite] || 'border-l-brand'
   }
 
   const badgeGravite = getBadgeGravite(evenement.gravite)
@@ -84,14 +84,14 @@ export function EvenementCard({
             </div>
           </div>
           <button 
-            className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" 
+            className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
             onClick={onViewDetails}
           >
             <Eye className="w-3 h-3" />
           </button>
         </div>
         <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
-          <Calendar className="w-3 h-3 text-role-primary" />
+          <Calendar className="w-3 h-3 text-brand" />
           {new Date(evenement.date).toLocaleDateString('fr-FR')} {evenement.heure}
           {aerodrome && (
             <>
@@ -102,7 +102,7 @@ export function EvenementCard({
         </div>
         <div className="flex items-center justify-end gap-1 mt-1">
           {canManage && onEdit && (
-            <button className="action-button hover:text-primary hover:bg-primary/10 transition-all duration-200" onClick={onEdit}>
+            <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onEdit}>
               <PenSquare className="w-3 h-3" />
             </button>
           )}
@@ -139,11 +139,11 @@ export function EvenementCard({
 
               <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
                 <div className="flex items-center gap-1">
-                  <Calendar className="w-3 h-3 text-role-primary" />
+                  <Calendar className="w-3 h-3 text-brand" />
                   {new Date(evenement.date).toLocaleDateString('fr-FR')} {evenement.heure}
                 </div>
                 <div className="flex items-center gap-1">
-                  <MapPin className="w-3 h-3 text-role-primary" />
+                  <MapPin className="w-3 h-3 text-brand" />
                   {evenement.localisation}
                 </div>
                 {evenement.blesses && (evenement.blesses.mortels > 0 || evenement.blesses.graves > 0) && (
@@ -155,7 +155,7 @@ export function EvenementCard({
                 )}
                 {evenement.aeronef && (
                   <div className="flex items-center gap-1 col-span-2">
-                    <Plane className="w-3 h-3 text-role-primary" />
+                    <Plane className="w-3 h-3 text-brand" />
                     {evenement.aeronef.immatriculation} - {evenement.aeronef.type}
                   </div>
                 )}
@@ -173,14 +173,14 @@ export function EvenementCard({
 
           <div className="flex gap-1">
             <button 
-              className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" 
+              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
               onClick={onViewDetails}
             >
               <Eye className="w-4 h-4" />
             </button>
             {canManage && onEdit && (
               <button 
-                className="action-button hover:text-primary hover:bg-primary/10 transition-all duration-200" 
+                className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
                 onClick={onEdit}
               >
                 <PenSquare className="w-4 h-4" />
@@ -196,7 +196,7 @@ export function EvenementCard({
             )}
             {onViewRapport && evenement.rapport_final_url && (
               <button 
-                className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" 
+                className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
                 onClick={onViewRapport}
               >
                 <FileText className="w-4 h-4" />

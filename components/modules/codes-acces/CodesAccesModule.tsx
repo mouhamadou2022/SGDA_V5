@@ -19,7 +19,7 @@ import { formatDate } from '@/lib/utils';
 
 const PAGE_SIZE = 20;
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 const selectStyle = { backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`, backgroundPosition: 'right 0.75rem center', backgroundRepeat: 'no-repeat' };
 
 interface CodesAccesModuleProps {
@@ -401,8 +401,8 @@ export default function CodesAccesModule({ userRole }: CodesAccesModuleProps) {
       {/* KPIs - 5 cartes */}
       <div className="kpi-grid">
         <div className="kpi-card">
-          <div className="kpi-icon bg-role-primary-soft">
-            <Key className="w-5 h-5 text-role-primary" />
+          <div className="kpi-icon bg-brand-soft">
+            <Key className="w-5 h-5 text-brand" />
           </div>
           <div className="kpi-label">Total codes</div>
           <div className="kpi-value">{stats.total}</div>
@@ -442,7 +442,7 @@ export default function CodesAccesModule({ userRole }: CodesAccesModuleProps) {
       </div>
 
       {/* Barre d'outils - Style harmonisé */}
-      <Card className="border-primary/20 bg-primary-soft/30" icon={<Filter className="w-4 h-4 text-role-primary" />} title="Filtres & recherche">
+      <Card className="border-brand/20 bg-brand-soft/30" icon={<Filter className="w-4 h-4 text-brand" />} title="Filtres & recherche">
         <div className="flex flex-wrap items-center gap-3">
           {/* Recherche */}
           <div className="flex-1 min-w-[200px] relative">
@@ -510,7 +510,7 @@ export default function CodesAccesModule({ userRole }: CodesAccesModuleProps) {
           pageSize: PAGE_SIZE,
           onPageChange: setCurrentPage,
         }}
-        headerClassName="bg-role-primary-soft/40"
+        headerClassName="bg-brand-soft/40"
       />
 
       {/* Modal Génération de code */}
@@ -583,7 +583,7 @@ export default function CodesAccesModule({ userRole }: CodesAccesModuleProps) {
       {/* Toast de copie succès */}
       {copiedSuccess && (
         <div className="fixed bottom-6 right-6 z-50 animate-slide-right">
-          <div className="bg-success text-white rounded-xl shadow-role-glow px-4 py-3 flex items-center gap-2">
+          <div className="bg-success text-success-foreground rounded-xl px-4 py-3 flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4" />
             <span className="text-small">Code copié dans le presse-papier</span>
           </div>

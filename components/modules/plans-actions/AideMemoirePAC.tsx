@@ -183,7 +183,7 @@ export function AideMemoirePAC({ type, trigger, position = 'bottom-right' }: Aid
       ref={buttonRef}
       type="button"
       onClick={handleToggle}
-      className="action-button text-primary hover:bg-role-primary-soft transition-colors"
+      className="action-button text-brand hover:bg-brand-soft transition-colors"
       title="Aide mémoire"
     >
       <HelpCircle className="w-4 h-4" />
@@ -195,9 +195,9 @@ export function AideMemoirePAC({ type, trigger, position = 'bottom-right' }: Aid
       className="bg-background border border-border rounded-xl shadow-2xl w-[320px] max-h-[500px] overflow-hidden flex flex-col"
       style={getPositionStyle()}
     >
-      <div className="modal-header border-b border-border bg-gradient-to-r from-role-primary/10 to-transparent p-3">
+      <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent p-3">
         <div className="modal-title text-sm flex items-center gap-2">
-          <HelpCircle className="w-4 h-4 text-role-primary" />
+          <HelpCircle className="w-4 h-4 text-brand" />
           {title}
         </div>
         <button className="modal-close" onClick={handleClose}>
@@ -206,8 +206,8 @@ export function AideMemoirePAC({ type, trigger, position = 'bottom-right' }: Aid
       </div>
 
       <div className="flex-1 overflow-y-auto p-3 space-y-3">
-        <div className="bg-primary/10 rounded-lg p-2 text-center">
-          <p className="text-xs font-medium text-primary">{regle}</p>
+        <div className="bg-brand/10 rounded-lg p-2 text-center">
+          <p className="text-xs font-medium text-brand">{regle}</p>
         </div>
 
         {criteres.map((critere) => {
@@ -215,7 +215,7 @@ export function AideMemoirePAC({ type, trigger, position = 'bottom-right' }: Aid
           return (
             <div key={critere.id} className="border border-border rounded-lg p-2 space-y-1">
               <div className="flex items-center gap-2">
-                <Icon className="w-3.5 h-3.5 text-role-primary" />
+                <Icon className="w-3.5 h-3.5 text-brand" />
                 <span className="text-xs font-semibold text-foreground">{critere.label}</span>
               </div>
               <p className="text-[10px] text-muted-foreground">{critere.description}</p>

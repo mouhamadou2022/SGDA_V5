@@ -23,7 +23,7 @@ import { exporterRegistreSurveillancePDF, exporterRegistreEcartPDF, exporterRegi
 import { Card } from '@/components/ui/card';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center',
@@ -126,7 +126,7 @@ function TimelineSection({ steps }: { steps: TimelineStep[] }) {
   if (!steps.length) return null
   return (
     <div>
-      <h4 className="font-semibold text-sm mb-3 flex items-center gap-2"><History className="w-4 h-4 text-role-primary" />Chronologie</h4>
+      <h4 className="font-semibold text-sm mb-3 flex items-center gap-2"><History className="w-4 h-4 text-brand" />Chronologie</h4>
       <div className="timeline">
         {steps.map((step, idx) => (
           <div key={step.id} className="timeline-item">
@@ -137,7 +137,7 @@ function TimelineSection({ steps }: { steps: TimelineStep[] }) {
                 <span className="text-xs text-muted-foreground">{new Date(step.date).toLocaleDateString('fr-FR')}</span>
               </div>
               {step.details && <p className="text-xs text-muted-foreground mt-1">{step.details}</p>}
-              {step.fichiers?.length ? <div className="flex gap-2 mt-2">{step.fichiers.map((f, i) => <button key={i} onClick={() => window.open(f.url, '_blank')} className="text-xs text-primary hover:underline">📎 {f.nom}</button>)}</div> : null}
+              {step.fichiers?.length ? <div className="flex gap-2 mt-2">{step.fichiers.map((f, i) => <button key={i} onClick={() => window.open(f.url, '_blank')} className="text-xs text-brand hover:underline">📎 {f.nom}</button>)}</div> : null}
             </div>
           </div>
         ))}
@@ -150,11 +150,11 @@ function FichiersSection({ fichiers }: { fichiers: { nom: string; url: string }[
   if (!fichiers.length) return null
   return (
     <div>
-      <h4 className="font-semibold text-sm mb-2 flex items-center gap-2"><FileText className="w-4 h-4 text-role-primary" />Documents joints</h4>
+      <h4 className="font-semibold text-sm mb-2 flex items-center gap-2"><FileText className="w-4 h-4 text-brand" />Documents joints</h4>
       <div className="space-y-2">
         {fichiers.map((f, idx) => (
-          <div key={idx} className="flex items-center justify-between p-2 bg-role-primary-soft rounded-lg">
-            <div className="flex items-center gap-2"><FileText className="w-4 h-4 text-role-primary" /><span className="text-sm">{f.nom}</span></div>
+          <div key={idx} className="flex items-center justify-between p-2 bg-brand-soft rounded-lg">
+            <div className="flex items-center gap-2"><FileText className="w-4 h-4 text-brand" /><span className="text-sm">{f.nom}</span></div>
             <button onClick={() => window.open(f.url, '_blank')} className="action-button hover:scale-105"><Download className="w-4 h-4" /></button>
           </div>
         ))}
@@ -237,14 +237,14 @@ function DashboardTab() {
   return (<>
     <div className="space-y-6">
       {/* Graphique tendance */}
-      <Card icon={<TrendingUp className="w-4 h-4 text-role-primary" />} title="Évolution des entrées (6 derniers mois)">
+      <Card icon={<TrendingUp className="w-4 h-4 text-brand" />} title="Évolution des entrées (6 derniers mois)">
         <div className="flex items-end gap-2 h-32">
           {entriesByMonth.map((item, idx) => {
             const height = (item.count / maxCount) * 100;
             const monthName = new Date(item.month + '-01').toLocaleDateString('fr-FR', { month: 'short' });
             return (
               <div key={idx} className="flex-1 flex flex-col items-center gap-1">
-                <div className="w-full bg-role-primary-soft rounded-t-lg transition-all duration-300 hover:bg-role-primary" style={{ height: `${height}%`, minHeight: '4px' }} />
+                <div className="w-full bg-brand-soft rounded-t-lg transition-all duration-300 hover:bg-brand" style={{ height: `${height}%`, minHeight: '4px' }} />
                 <span className="text-xs text-muted-foreground">{monthName}</span>
                 <span className="text-xs font-medium">{item.count}</span>
               </div>
@@ -272,8 +272,8 @@ function DashboardTab() {
         ]}
         keyExtractor={(entry: RegistreEntry) => entry.id}
         emptyState={{ icon: Clock, title: 'Aucune entrée', description: 'Aucune entrée récente' }}
-        headerClassName="bg-role-primary-soft/40"
-        cardProps={{ icon: <Clock className="w-4 h-4 text-role-primary" />, title: 'Dernières entrées' }}
+        headerClassName="bg-brand-soft/40"
+        cardProps={{ icon: <Clock className="w-4 h-4 text-brand" />, title: 'Dernières entrées' }}
       />
     </div>
 
@@ -305,13 +305,13 @@ function DashboardTab() {
           {selectedEntry.timeline && selectedEntry.timeline.length > 0 && (
             <div>
               <h4 className="font-semibold text-sm mb-3 flex items-center gap-2">
-                <History className="w-4 h-4 text-role-primary" />Chronologie
+                <History className="w-4 h-4 text-brand" />Chronologie
               </h4>
               <div className="space-y-3">
                 {selectedEntry.timeline.map((step, idx) => (
                   <div key={step.id} className="flex gap-3">
                     <div className="flex flex-col items-center">
-                      <div className={`w-3 h-3 rounded-full mt-1 ${idx === selectedEntry.timeline.length - 1 ? 'bg-success' : 'bg-role-primary'}`} />
+                      <div className={`w-3 h-3 rounded-full mt-1 ${idx === selectedEntry.timeline.length - 1 ? 'bg-success' : 'bg-brand'}`} />
                       {idx < selectedEntry.timeline.length - 1 && <div className="w-0.5 flex-1 bg-border mt-1" />}
                     </div>
                     <div className="pb-3 flex-1">
@@ -330,12 +330,12 @@ function DashboardTab() {
           {selectedEntry.fichiers && selectedEntry.fichiers.length > 0 && (
             <div>
               <h4 className="font-semibold text-sm mb-2 flex items-center gap-2">
-                <FileText className="w-4 h-4 text-role-primary" />Documents joints
+                <FileText className="w-4 h-4 text-brand" />Documents joints
               </h4>
               <div className="space-y-2">
                 {selectedEntry.fichiers.map((f, i) => (
-                  <div key={i} className="flex items-center justify-between p-2 bg-role-primary-soft rounded-lg">
-                    <span className="text-sm flex items-center gap-2"><FileText className="w-3.5 h-3.5 text-role-primary" />{f.nom}</span>
+                  <div key={i} className="flex items-center justify-between p-2 bg-brand-soft rounded-lg">
+                    <span className="text-sm flex items-center gap-2"><FileText className="w-3.5 h-3.5 text-brand" />{f.nom}</span>
                     <button onClick={() => window.open(f.url, '_blank')} className="action-button">
                       <Download className="w-4 h-4" />
                     </button>
@@ -420,7 +420,7 @@ function CertificationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) =>
         return (
           <AccordionSection
             key={year}
-            icon={<Calendar className="w-5 h-5 text-role-primary" />}
+            icon={<Calendar className="w-5 h-5 text-brand" />}
             title={`Année ${year}`}
             badges={<span className="badge outline">{certs.length} certification(s)</span>}
           >
@@ -474,7 +474,7 @@ function CertificationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) =>
                             <button className="action-button hover:scale-105 transition-all duration-200" title="Voir détails" onClick={() => setSelectedCert({ ...c, aerodrome })}>
                               <Eye className="w-4 h-4" />
                             </button>
-                            {isManager && <button className="action-button hover:scale-105 transition-all duration-200 text-role-primary" title="Modifier" onClick={() => onEdit?.(c.registreEntry || c)}>
+                            {isManager && <button className="action-button hover:scale-105 transition-all duration-200 text-brand" title="Modifier" onClick={() => onEdit?.(c.registreEntry || c)}>
                               <PenSquare className="w-4 h-4" />
                             </button>}
                             {isManager && (confirmDeleteId === c.id ? (
@@ -496,7 +496,7 @@ function CertificationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) =>
                       ]}
                       keyExtractor={(c: any) => c.id}
                       emptyState={{ icon: Shield, title: 'Aucune certification', description: 'Aucune certification pour cet aérodrome' }}
-                      headerClassName="bg-role-primary-soft/40"
+                      headerClassName="bg-brand-soft/40"
                     />
                   </AccordionSubItem>
                 );
@@ -526,20 +526,20 @@ function CertificationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) =>
       {selectedCert && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
-            <div className="p-3 bg-role-primary-soft rounded-xl">
+            <div className="p-3 bg-brand-soft rounded-xl">
               <p className="text-xs text-muted-foreground mb-1">Aérodrome</p>
               <p className="font-semibold text-sm">{selectedCert.aerodrome?.nom || '—'}</p>
               <p className="text-xs text-muted-foreground">{selectedCert.aerodrome?.code_oaci || ''}</p>
             </div>
-            <div className="p-3 bg-role-primary-soft rounded-xl">
+            <div className="p-3 bg-brand-soft rounded-xl">
               <p className="text-xs text-muted-foreground mb-1">N° Certificat</p>
               <p className="font-semibold text-sm font-mono">{selectedCert.registreEntry?.metadata?.numero_certificat || selectedCert.numero_cert || '—'}</p>
             </div>
-            <div className="p-3 bg-role-primary-soft rounded-xl">
+            <div className="p-3 bg-brand-soft rounded-xl">
               <p className="text-xs text-muted-foreground mb-1">Date de délivrance</p>
               <p className="font-semibold text-sm">{(selectedCert.registreEntry?.metadata?.date_delivrance || selectedCert.date_delivrance || '—').slice(0, 10)}</p>
             </div>
-            <div className="p-3 bg-role-primary-soft rounded-xl">
+            <div className="p-3 bg-brand-soft rounded-xl">
               <p className="text-xs text-muted-foreground mb-1">Date d'expiration</p>
               <p className="font-semibold text-sm">{selectedCert.date_expiration?.slice(0, 10) || '—'}</p>
             </div>
@@ -572,21 +572,21 @@ function CertificationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) =>
             if (!meta) return null
             return (<>
               {meta.reference_aip && (
-                <div className="p-3 bg-role-primary-soft rounded-xl">
+                <div className="p-3 bg-brand-soft rounded-xl">
                   <p className="text-xs text-muted-foreground mb-1">Référence AIP</p>
                   <p className="font-semibold text-sm">{meta.reference_aip}</p>
                 </div>
               )}
               {meta.restriction && (
-                <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl">
-                  <p className="text-xs text-amber-700 font-semibold mb-1">Restriction</p>
-                  <p className="text-sm text-amber-800">{meta.restriction}</p>
+                <div className="p-3 bg-warning-soft border border-warning/20 rounded-xl">
+                  <p className="text-xs text-warning font-semibold mb-1">Restriction</p>
+                  <p className="text-sm text-warning">{meta.restriction}</p>
                 </div>
               )}
               {meta.exemption?.numero && (
-                <div className="p-3 bg-purple-50 border border-purple-200 rounded-xl">
-                  <p className="text-xs text-purple-700 font-semibold mb-1">Exemption {meta.exemption.numero}</p>
-                  <p className="text-sm text-purple-800">{meta.exemption.type} — {meta.exemption.date?.slice(0, 10)}</p>
+                <div className="p-3 bg-brand-soft border border-brand/20 rounded-xl">
+                  <p className="text-xs text-brand font-semibold mb-1">Exemption {meta.exemption.numero}</p>
+                  <p className="text-sm text-brand">{meta.exemption.type} — {meta.exemption.date?.slice(0, 10)}</p>
                 </div>
               )}
             </>)
@@ -660,7 +660,7 @@ function HomologationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) => 
         return (
           <AccordionSection
             key={year}
-            icon={<Calendar className="w-5 h-5 text-role-primary" />}
+            icon={<Calendar className="w-5 h-5 text-brand" />}
             title={`Année ${year}`}
             badges={<span className="badge outline">{homos.length} homologation(s)</span>}
           >
@@ -708,7 +708,7 @@ function HomologationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) => 
                             <button className="action-button hover:scale-105 transition-all duration-200" title="Voir détails" onClick={() => setSelectedHomo({ ...h, aerodrome })}>
                               <Eye className="w-4 h-4" />
                             </button>
-                            {isManager && <button className="action-button hover:scale-105 transition-all duration-200 text-role-primary" title="Modifier" onClick={() => onEdit?.(h.registreEntry || h)}>
+                            {isManager && <button className="action-button hover:scale-105 transition-all duration-200 text-brand" title="Modifier" onClick={() => onEdit?.(h.registreEntry || h)}>
                               <PenSquare className="w-4 h-4" />
                             </button>}
                             {isManager && (confirmDeleteId === h.id ? (
@@ -730,7 +730,7 @@ function HomologationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) => 
                       ]}
                       keyExtractor={(h: any) => h.id}
                       emptyState={{ icon: Scale, title: 'Aucune homologation', description: 'Aucune homologation pour cet aérodrome' }}
-                      headerClassName="bg-role-primary-soft/40"
+                      headerClassName="bg-brand-soft/40"
                     />
                   </AccordionSubItem>
                 );
@@ -760,20 +760,20 @@ function HomologationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) => 
       {selectedHomo && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
-            <div className="p-3 bg-role-primary-soft rounded-xl">
+            <div className="p-3 bg-brand-soft rounded-xl">
               <p className="text-xs text-muted-foreground mb-1">Aérodrome</p>
               <p className="font-semibold text-sm">{selectedHomo.aerodrome?.nom || '—'}</p>
               <p className="text-xs text-muted-foreground">{selectedHomo.aerodrome?.code_oaci || ''}</p>
             </div>
-            <div className="p-3 bg-role-primary-soft rounded-xl">
+            <div className="p-3 bg-brand-soft rounded-xl">
               <p className="text-xs text-muted-foreground mb-1">N° Décision</p>
               <p className="font-semibold text-sm font-mono">{selectedHomo.registreEntry?.metadata?.numero_decision || selectedHomo.numero_decision || '—'}</p>
             </div>
-            <div className="p-3 bg-role-primary-soft rounded-xl">
+            <div className="p-3 bg-brand-soft rounded-xl">
               <p className="text-xs text-muted-foreground mb-1">Date de délivrance</p>
               <p className="font-semibold text-sm">{(selectedHomo.registreEntry?.metadata?.date_delivrance || selectedHomo.date_delivrance || '—').slice(0, 10)}</p>
             </div>
-            <div className="p-3 bg-role-primary-soft rounded-xl">
+            <div className="p-3 bg-brand-soft rounded-xl">
               <p className="text-xs text-muted-foreground mb-1">Date d'expiration</p>
               <p className="font-semibold text-sm">{selectedHomo.date_expiration?.slice(0, 10) || '—'}</p>
             </div>
@@ -799,15 +799,15 @@ function HomologationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) => 
             if (!meta) return null
             return (<>
               {meta.restriction && (
-                <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl">
-                  <p className="text-xs text-amber-700 font-semibold mb-1">Restriction</p>
-                  <p className="text-sm text-amber-800">{meta.restriction}</p>
+                <div className="p-3 bg-warning-soft border border-warning/20 rounded-xl">
+                  <p className="text-xs text-warning font-semibold mb-1">Restriction</p>
+                  <p className="text-sm text-warning">{meta.restriction}</p>
                 </div>
               )}
               {meta.exemption?.numero && (
-                <div className="p-3 bg-purple-50 border border-purple-200 rounded-xl">
-                  <p className="text-xs text-purple-700 font-semibold mb-1">Exemption {meta.exemption.numero}</p>
-                  <p className="text-sm text-purple-800">{meta.exemption.type} — {meta.exemption.date?.slice(0, 10)}</p>
+                <div className="p-3 bg-brand-soft border border-brand/20 rounded-xl">
+                  <p className="text-xs text-brand font-semibold mb-1">Exemption {meta.exemption.numero}</p>
+                  <p className="text-sm text-brand">{meta.exemption.type} — {meta.exemption.date?.slice(0, 10)}</p>
                 </div>
               )}
             </>)
@@ -877,7 +877,7 @@ function SurveillancesTab() {
         return (
           <AccordionSection
             key={year}
-            icon={<Calendar className="w-5 h-5 text-role-primary" />}
+            icon={<Calendar className="w-5 h-5 text-brand" />}
             title={`Année ${year}`}
             badges={<span className="badge outline">{survs.length} surveillance(s)</span>}
           >
@@ -920,7 +920,7 @@ function SurveillancesTab() {
                       ]}
                       keyExtractor={(sv: any) => sv.id}
                       emptyState={{ icon: Eye, title: 'Aucune surveillance', description: 'Aucune surveillance archivée pour cet aérodrome' }}
-                      headerClassName="bg-role-primary-soft/40"
+                      headerClassName="bg-brand-soft/40"
                     />
                   </AccordionSubItem>
                 );
@@ -954,15 +954,15 @@ function SurveillancesTab() {
       {selectedSurv && modalMode === 'details' && (
         <div id="registre-detail-surveillance" className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
-            <div className="p-3 bg-role-primary-soft rounded-xl">
+            <div className="p-3 bg-brand-soft rounded-xl">
               <p className="text-xs text-muted-foreground mb-1">Aérodrome</p>
               <p className="font-semibold text-sm">{selectedSurv.aerodrome?.nom || '—'} ({selectedSurv.aerodrome?.code_oaci || '—'})</p>
             </div>
-            <div className="p-3 bg-role-primary-soft rounded-xl">
+            <div className="p-3 bg-brand-soft rounded-xl">
               <p className="text-xs text-muted-foreground mb-1">Type</p>
               <p className="font-semibold text-sm">{getTypeLabel(selectedSurv.type)}</p>
             </div>
-            <div className="p-3 bg-role-primary-soft rounded-xl">
+            <div className="p-3 bg-brand-soft rounded-xl">
               <p className="text-xs text-muted-foreground mb-1">Période</p>
               <p className="font-semibold text-sm">
                 {selectedSurv.date_debut ? new Date(selectedSurv.date_debut).toLocaleDateString('fr-FR') : '—'}
@@ -970,19 +970,19 @@ function SurveillancesTab() {
                 {selectedSurv.date_fin ? new Date(selectedSurv.date_fin).toLocaleDateString('fr-FR') : '—'}
               </p>
             </div>
-            <div className="p-3 bg-role-primary-soft rounded-xl">
+            <div className="p-3 bg-brand-soft rounded-xl">
               <p className="text-xs text-muted-foreground mb-1">Équipe</p>
               <p className="font-semibold text-sm">{getSurveillanceEquipeIds(selectedSurv, plannings).length || 0} inspecteur(s)</p>
             </div>
           </div>
           {selectedSurv.score_global !== undefined && (
-            <div className="p-3 bg-role-primary-soft rounded-xl">
+            <div className="p-3 bg-brand-soft rounded-xl">
               <p className="text-xs text-muted-foreground mb-1">Score global</p>
               <div className="flex items-center gap-3">
                 <div className="flex-1 h-2 bg-border rounded-full overflow-hidden">
-                  <div className="h-full bg-role-gradient rounded-full" style={{ width: `${selectedSurv.score_global}%` }} />
+                  <div className="h-full bg-brand rounded-full" style={{ width: `${selectedSurv.score_global}%` }} />
                 </div>
-                <span className="font-bold text-role-primary">{selectedSurv.score_global}%</span>
+                <span className="font-bold text-brand">{selectedSurv.score_global}%</span>
               </div>
             </div>
           )}
@@ -1008,7 +1008,7 @@ function SurveillancesTab() {
               dangerouslySetInnerHTML={{ __html: selectedSurv.rapport_html }} />
           ) : (selectedSurv.rapport_pdf_url || selectedSurv.rapport_fichier_url) ? (
             <div className="text-center py-8">
-              <FileText className="w-12 h-12 mx-auto mb-3 text-role-primary opacity-60" />
+              <FileText className="w-12 h-12 mx-auto mb-3 text-brand opacity-60" />
               <p className="text-sm font-medium mb-3">Rapport disponible en fichier</p>
               <a href={selectedSurv.rapport_pdf_url || selectedSurv.rapport_fichier_url} target="_blank" rel="noreferrer" download>
                 <button className="btn btn-primary gap-2">
@@ -1032,8 +1032,8 @@ function SurveillancesTab() {
             <div className="space-y-3 max-h-[60vh] overflow-y-auto">
               {selectedSurv.checklist_hierarchy.map((domaine: any, di: number) => (
                 <div key={di} className="border border-border rounded-xl overflow-hidden">
-                  <div className="p-3 bg-role-primary-soft flex items-center gap-2">
-                    <ClipboardList className="w-4 h-4 text-role-primary" />
+                  <div className="p-3 bg-brand-soft flex items-center gap-2">
+                    <ClipboardList className="w-4 h-4 text-brand" />
                     <span className="font-semibold text-sm">{domaine.libelle || `Domaine ${di + 1}`}</span>
                     <span className="badge outline ml-auto">{domaine.items?.length || 0} item(s)</span>
                   </div>
@@ -1112,7 +1112,7 @@ function EcartsTab() {
         return (
           <AccordionSection
             key={year}
-            icon={<Calendar className="w-5 h-5 text-role-primary" />}
+            icon={<Calendar className="w-5 h-5 text-brand" />}
             title={`Année ${year}`}
             badges={<span className="badge outline">{ecartsList.length} écart(s)</span>}
           >
@@ -1147,7 +1147,7 @@ function EcartsTab() {
                       ]}
                       keyExtractor={(e: any) => e.id}
                       emptyState={{ icon: AlertTriangle, title: 'Aucun écart', description: 'Aucun écart clôturé pour cet aérodrome' }}
-                      headerClassName="bg-role-primary-soft/40"
+                      headerClassName="bg-brand-soft/40"
                     />
                   </AccordionSubItem>
                 );
@@ -1178,15 +1178,15 @@ function EcartsTab() {
         <div id="registre-detail-ecart" className="space-y-5">
           {/* Résumé écart */}
           <div className="grid grid-cols-2 gap-3">
-            <div className="p-3 bg-role-primary-soft rounded-xl col-span-2">
+            <div className="p-3 bg-brand-soft rounded-xl col-span-2">
               <p className="text-xs text-muted-foreground mb-1">Libellé</p>
               <p className="font-semibold text-sm">{selectedEcart.libelle}</p>
             </div>
-            <div className="p-3 bg-role-primary-soft rounded-xl">
+            <div className="p-3 bg-brand-soft rounded-xl">
               <p className="text-xs text-muted-foreground mb-1">Référence réglementaire</p>
               <p className="font-medium text-sm">{selectedEcart.ref_reglementaire || '—'}</p>
             </div>
-            <div className="p-3 bg-role-primary-soft rounded-xl">
+            <div className="p-3 bg-brand-soft rounded-xl">
               <p className="text-xs text-muted-foreground mb-1">Niveau de risque</p>
               <span className={getNiveauBadge(selectedEcart.niveau_risque)}>{selectedEcart.niveau_risque}</span>
             </div>
@@ -1195,7 +1195,7 @@ function EcartsTab() {
           {/* PAC soumis */}
           {selectedEcart.pac && (
             <div>
-              <h4 className="font-semibold text-sm mb-3 flex items-center gap-2 text-role-primary">
+              <h4 className="font-semibold text-sm mb-3 flex items-center gap-2 text-brand">
                 <FileText className="w-4 h-4" />Plan d'Actions Correctives (PAC)
               </h4>
               <div className="space-y-2">
@@ -1224,9 +1224,9 @@ function EcartsTab() {
 
           {/* Évaluation PAC */}
           {selectedEcart.evaluation_pac?.decision && (
-            <div className="border-l-4 border-l-role-primary p-4 bg-role-primary-soft rounded-r-xl">
+            <div className="border-l-4 border-l-brand p-4 bg-brand-soft rounded-r-xl">
               <h4 className="font-semibold text-sm mb-3 flex items-center gap-2">
-                <CheckCircle className="w-4 h-4 text-role-primary" />Évaluation du PAC
+                <CheckCircle className="w-4 h-4 text-brand" />Évaluation du PAC
               </h4>
               <div className="grid grid-cols-2 gap-2 text-sm mb-3">
                 <span>Note globale : <strong>{selectedEcart.evaluation_pac.note_globale}/4</strong></span>
@@ -1294,7 +1294,7 @@ function EvenementsTab() {
         return (
           <AccordionSection
             key={year}
-            icon={<Calendar className="w-5 h-5 text-role-primary" />}
+            icon={<Calendar className="w-5 h-5 text-brand" />}
             title={`Année ${year}`}
             badges={<span className="badge outline">{events.length} événement(s)</span>}
           >
@@ -1325,7 +1325,7 @@ function EvenementsTab() {
                       ]}
                       keyExtractor={(ev: any) => ev.id}
                       emptyState={{ icon: AlertCircle, title: 'Aucun événement', description: 'Aucun événement clôturé pour cet aérodrome' }}
-                      headerClassName="bg-role-primary-soft/40"
+                      headerClassName="bg-brand-soft/40"
                     />
                   </AccordionSubItem>
                 );
@@ -1362,16 +1362,16 @@ function EvenementsTab() {
             </span>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div className="p-3 bg-role-primary-soft rounded-xl">
+            <div className="p-3 bg-brand-soft rounded-xl">
               <p className="text-xs text-muted-foreground mb-1">Date / Heure</p>
               <p className="font-semibold text-sm">{selectedEvent.date} {selectedEvent.heure ? `à ${selectedEvent.heure}` : ''}</p>
             </div>
-            <div className="p-3 bg-role-primary-soft rounded-xl">
+            <div className="p-3 bg-brand-soft rounded-xl">
               <p className="text-xs text-muted-foreground mb-1">Type</p>
               <p className="font-semibold text-sm">{selectedEvent.type}</p>
             </div>
             {selectedEvent.localisation && (
-              <div className="p-3 bg-role-primary-soft rounded-xl col-span-2">
+              <div className="p-3 bg-brand-soft rounded-xl col-span-2">
                 <p className="text-xs text-muted-foreground mb-1">Localisation</p>
                 <p className="font-semibold text-sm">{selectedEvent.localisation}</p>
               </div>
@@ -1390,7 +1390,7 @@ function EvenementsTab() {
             </div>
           )}
           {selectedEvent.aeronef && (
-            <div className="p-3 bg-role-primary-soft rounded-xl">
+            <div className="p-3 bg-brand-soft rounded-xl">
               <p className="text-xs text-muted-foreground mb-2">Aéronef impliqué</p>
               <div className="grid grid-cols-3 gap-2 text-sm">
                 <span><strong>Immat. :</strong> {selectedEvent.aeronef.immatriculation}</span>
@@ -1470,7 +1470,7 @@ function FormationsTab() {
         return (
           <AccordionSection
             key={year}
-            icon={<Calendar className="w-5 h-5 text-role-primary" />}
+            icon={<Calendar className="w-5 h-5 text-brand" />}
             title={`Année ${year}`}
             badges={<span className="badge outline">{formationsList.length} formation(s)</span>}
           >
@@ -1501,7 +1501,7 @@ function FormationsTab() {
                       ]}
                       keyExtractor={(f: any) => f.id}
                       emptyState={{ icon: GraduationCap, title: 'Aucune formation', description: 'Aucune formation dans cette catégorie' }}
-                      headerClassName="bg-role-primary-soft/40"
+                      headerClassName="bg-brand-soft/40"
                     />
                   </AccordionSubItem>
                 );
@@ -1531,25 +1531,25 @@ function FormationsTab() {
       {selectedFormation && (
         <div id="registre-detail-formation" className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
-            <div className="p-3 bg-role-primary-soft rounded-xl">
+            <div className="p-3 bg-brand-soft rounded-xl">
               <p className="text-xs text-muted-foreground mb-1">Type</p>
               <p className="font-semibold text-sm capitalize">{selectedFormation.type}</p>
             </div>
-            <div className="p-3 bg-role-primary-soft rounded-xl">
+            <div className="p-3 bg-brand-soft rounded-xl">
               <p className="text-xs text-muted-foreground mb-1">Date</p>
               <p className="font-semibold text-sm">
                 {selectedFormation.date ? new Date(selectedFormation.date).toLocaleDateString('fr-FR') : '—'}
               </p>
             </div>
-            <div className="p-3 bg-role-primary-soft rounded-xl">
+            <div className="p-3 bg-brand-soft rounded-xl">
               <p className="text-xs text-muted-foreground mb-1">Durée</p>
               <p className="font-semibold text-sm">{selectedFormation.duree_heures}h</p>
             </div>
-            <div className="p-3 bg-role-primary-soft rounded-xl">
+            <div className="p-3 bg-brand-soft rounded-xl">
               <p className="text-xs text-muted-foreground mb-1">Lieu</p>
               <p className="font-semibold text-sm">{selectedFormation.lieu || '—'}</p>
             </div>
-            <div className="p-3 bg-role-primary-soft rounded-xl col-span-2">
+            <div className="p-3 bg-brand-soft rounded-xl col-span-2">
               <p className="text-xs text-muted-foreground mb-1">Formateur</p>
               <p className="font-semibold text-sm">{selectedFormation.formateur || '—'}</p>
             </div>
@@ -1565,9 +1565,9 @@ function FormationsTab() {
               <p className="text-sm font-semibold mb-2">Évaluations</p>
               <div className="grid grid-cols-2 gap-2">
                 {Object.entries(selectedFormation.evaluation).map(([k, v]: [string, any]) => (
-                  <div key={k} className="flex items-center justify-between p-2 bg-role-primary-soft rounded-lg text-sm">
+                  <div key={k} className="flex items-center justify-between p-2 bg-brand-soft rounded-lg text-sm">
                     <span className="text-muted-foreground capitalize">{k}</span>
-                    <span className="font-bold text-role-primary">{v}/5</span>
+                    <span className="font-bold text-brand">{v}/5</span>
                   </div>
                 ))}
               </div>
@@ -1576,13 +1576,13 @@ function FormationsTab() {
           {selectedFormation.documents && selectedFormation.documents.length > 0 && (
             <div>
               <p className="text-sm font-semibold mb-2 flex items-center gap-2">
-                <FileText className="w-4 h-4 text-role-primary" />Documents / Attestations
+                <FileText className="w-4 h-4 text-brand" />Documents / Attestations
               </p>
               <div className="space-y-2">
                 {selectedFormation.documents.map((doc: any, i: number) => (
-                  <div key={i} className="flex items-center justify-between p-3 bg-role-primary-soft rounded-xl">
+                  <div key={i} className="flex items-center justify-between p-3 bg-brand-soft rounded-xl">
                     <span className="text-sm flex items-center gap-2">
-                      <FileText className="w-3.5 h-3.5 text-role-primary" />{doc.nom}
+                      <FileText className="w-3.5 h-3.5 text-brand" />{doc.nom}
                     </span>
                     <a href={doc.url} target="_blank" rel="noreferrer" download>
                       <button className="btn btn-sm btn-primary gap-1.5 px-3 py-1.5">
@@ -1675,13 +1675,13 @@ function DocumentsTab({ viewMode, searchTerm, selectedYear, onViewDetails, filte
         return (
           <Card
             key={entry.id}
-            className="cursor-pointer hover:shadow-role-glow transition-all duration-300"
+            className="cursor-pointer transition-all duration-300"
             interactive
             heading={
               <div className="flex items-center justify-between w-full">
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-role-primary-soft flex items-center justify-center">
-                    <FileText className="w-4 h-4 text-role-primary" />
+                  <div className="w-8 h-8 rounded-xl bg-brand-soft flex items-center justify-center">
+                    <FileText className="w-4 h-4 text-brand" />
                   </div>
                   <span>{entry.reference}</span>
                 </div>
@@ -1693,17 +1693,17 @@ function DocumentsTab({ viewMode, searchTerm, selectedYear, onViewDetails, filte
             <h4 className="heading-4 font-semibold mb-2 line-clamp-2">{entry.titre}</h4>
             <p className="text-small text-muted line-clamp-3">{entry.description}</p>
             <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground">
-              <Calendar className="w-3 h-3 text-role-primary" />
+              <Calendar className="w-3 h-3 text-brand" />
               {new Date(entry.date_entree).toLocaleDateString('fr-FR')}
             </div>
             {entry.fichiers && entry.fichiers.length > 0 && (
-              <div className="mt-2 flex items-center gap-1 text-xs text-primary">
+              <div className="mt-2 flex items-center gap-1 text-xs text-brand">
                 <FileText className="w-3 h-3" />
                 {entry.fichiers.length} fichier(s)
               </div>
             )}
             <div className="flex justify-between items-center mt-4 pt-3 border-t border-border">
-              <span className="text-small text-role-primary hover:underline cursor-pointer">
+              <span className="text-small text-brand hover:underline cursor-pointer">
                 Voir détails
               </span>
               <button className="action-button hover:scale-105 transition-all duration-200" onClick={(e) => { e.stopPropagation(); onViewDetails(entry); }}>
@@ -1729,7 +1729,7 @@ function DocumentsTab({ viewMode, searchTerm, selectedYear, onViewDetails, filte
         return (
           <AccordionSection
             key={year}
-            icon={<Calendar className="w-5 h-5 text-role-primary" />}
+            icon={<Calendar className="w-5 h-5 text-brand" />}
             title={`Année ${year}`}
             badges={<span className="badge outline">{entries.length} document(s)</span>}
           >
@@ -1749,7 +1749,7 @@ function DocumentsTab({ viewMode, searchTerm, selectedYear, onViewDetails, filte
                         { key: 'titre', header: 'Titre', render: (entry: RegistreEntry) => <span className="text-foreground">{entry.titre}</span> },
                         { key: 'date', header: 'Date', render: (entry: RegistreEntry) => <span className="text-small">{new Date(entry.date_entree).toLocaleDateString('fr-FR')}</span> },
                         { key: 'fichiers', header: 'Fichiers', render: (entry: RegistreEntry) => entry.fichiers && entry.fichiers.length > 0 ? (
-                          <span className="flex items-center gap-1 text-xs text-primary">
+                          <span className="flex items-center gap-1 text-xs text-brand">
                             <FileText className="w-3 h-3" />
                             {entry.fichiers.length}
                           </span>
@@ -1762,7 +1762,7 @@ function DocumentsTab({ viewMode, searchTerm, selectedYear, onViewDetails, filte
                       ]}
                       keyExtractor={(entry: RegistreEntry) => entry.id}
                       emptyState={{ icon: FileText, title: 'Aucun document', description: 'Aucun document dans cette catégorie' }}
-                      headerClassName="bg-role-primary-soft/40"
+                      headerClassName="bg-brand-soft/40"
                     />
                   </AccordionSubItem>
                 );
@@ -2035,7 +2035,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Brain className="w-5 h-5 text-role-primary" />
+              <Brain className="w-5 h-5 text-brand" />
               <h3 className="font-semibold text-foreground">Intelligence réglementaire</h3>
               <span className="badge danger animate-pulse">Nouveau</span>
             </div>
@@ -2065,7 +2065,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
                     <p className="text-sm mt-2">{alert.impact_description}</p>
                     <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
                       <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />Délai: {alert.delai_mise_conformite} jours</span>
-                      <button className="text-primary hover:underline">Voir le document</button>
+                      <button className="text-brand hover:underline">Voir le document</button>
                     </div>
                   </div>
                 ))}
@@ -2073,7 +2073,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
           )}
           
           {activeFormationSuggestions.length > 0 && (
-            <Card variant="level" levelColor="primary" className="border-primary" icon={<GraduationCap className="w-4 h-4 text-primary" />} title="Formations recommandées" badge={<span className="badge primary">{activeFormationSuggestions.length}</span>}>
+            <Card variant="level" levelColor="primary" className="border-brand" icon={<GraduationCap className="w-4 h-4 text-brand" />} title="Formations recommandées" badge={<span className="badge primary">{activeFormationSuggestions.length}</span>}>
                 {activeFormationSuggestions.slice(0, 3).map(suggestion => (
                   <div key={suggestion.id} className="flex items-center justify-between p-2 border-b border-border last:border-0">
                     <div>
@@ -2094,7 +2094,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
       )}
       
       {/* Assistant IA */}
-      <Card className="border-primary/20 bg-primary-soft/30" icon={<Brain className="w-4 h-4 text-role-primary" />} title="Assistant Registre">
+      <Card className="border-brand/20 bg-brand-soft/30" icon={<Brain className="w-4 h-4 text-brand" />} title="Assistant Registre">
         <div className="flex gap-2">
           <input
             type="text"
@@ -2112,7 +2112,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
         {iaResponse && (
           <div className="mt-3 p-3 bg-white rounded-lg border border-gray-200">
             <div className="flex items-start gap-2">
-              <Sparkles className="w-4 h-4 text-role-primary mt-0.5 flex-shrink-0" />
+              <Sparkles className="w-4 h-4 text-brand mt-0.5 flex-shrink-0" />
               <p className="text-sm text-gray-700">{iaResponse}</p>
             </div>
           </div>
@@ -2121,7 +2121,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
       
       {/* Barre d'outils - UNE SEULE LIGNE */}
       {showFilters && (
-        <Card className="border-primary/20 bg-primary-soft/30" icon={<Filter className="w-4 h-4 text-role-primary" />} title="Filtres & recherche">
+        <Card className="border-brand/20 bg-brand-soft/30" icon={<Filter className="w-4 h-4 text-brand" />} title="Filtres & recherche">
           <div className="flex flex-wrap items-center gap-3">
             {/* Recherche */}
             {activeTab === 'documents-dossiers' && (
@@ -2202,7 +2202,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
                 onClick={() => setActiveTab(tab.id)}
                 className={`tab px-4 py-2 font-medium transition-all whitespace-nowrap flex items-center gap-2 ${
                   activeTab === tab.id
-                    ? 'active border-b-2 border-role-primary text-role-primary'
+                    ? 'active border-b-2 border-brand text-brand'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -2211,7 +2211,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
                 {count > 0 && (
                   <span className={`text-xs px-1.5 py-0.5 rounded-full ${
                     activeTab === tab.id
-                      ? 'bg-role-primary/15 text-role-primary'
+                      ? 'bg-brand/15 text-brand'
                       : 'bg-muted text-muted-foreground'
                   }`}>
                     {count}
@@ -2269,7 +2269,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
                 </span>
               </div>
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Calendar className="w-4 h-4 text-role-primary" />
+                <Calendar className="w-4 h-4 text-brand" />
                 {new Date(selectedEntry.date_entree).toLocaleDateString('fr-FR')}
               </div>
             </div>
@@ -2282,7 +2282,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
             {selectedEntry.timeline && selectedEntry.timeline.length > 0 && (
               <div>
                 <h4 className="font-semibold text-sm mb-3 flex items-center gap-2">
-                  <History className="w-4 h-4 text-role-primary" />
+                  <History className="w-4 h-4 text-brand" />
                   Chronologie
                 </h4>
                 <div className="timeline">
@@ -2303,7 +2303,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
                         {step.fichiers && step.fichiers.length > 0 && (
                           <div className="flex gap-2 mt-2">
                             {step.fichiers.map((f, i) => (
-                              <button key={i} onClick={() => window.open(f.url, '_blank')} className="text-xs text-primary hover:underline">
+                              <button key={i} onClick={() => window.open(f.url, '_blank')} className="text-xs text-brand hover:underline">
                                 📎 {f.nom}
                               </button>
                             ))}
@@ -2319,14 +2319,14 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
             {selectedEntry.fichiers && selectedEntry.fichiers.length > 0 && (
               <div>
                 <h4 className="font-semibold text-sm mb-2 flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-role-primary" />
+                  <FileText className="w-4 h-4 text-brand" />
                   Documents joints
                 </h4>
                 <div className="space-y-2">
                   {selectedEntry.fichiers.map((f, idx) => (
-                    <div key={idx} className="flex items-center justify-between p-2 bg-role-primary-soft rounded-lg">
+                    <div key={idx} className="flex items-center justify-between p-2 bg-brand-soft rounded-lg">
                       <div className="flex items-center gap-2">
-                        <FileText className="w-4 h-4 text-role-primary" />
+                        <FileText className="w-4 h-4 text-brand" />
                         <span className="text-sm">{f.nom}</span>
                       </div>
                       <button onClick={() => window.open(f.url, '_blank')} className="action-button hover:scale-105 transition-all duration-200">

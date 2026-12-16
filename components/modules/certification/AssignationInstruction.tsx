@@ -161,8 +161,8 @@ export function AssignationInstruction({ type, dossierId, phase, current, userRo
                     title={`${nomUtilisateur(u)} — ${u.role}${(u.specialites || []).length > 0 ? ` — ${(u.specialites || []).join(', ')}` : ''}`}
                     className={`px-2 py-1 rounded-full border text-[11px] transition-colors ${
                       equipe.includes(u.id)
-                        ? 'bg-role-primary text-white border-role-primary'
-                        : 'border-border text-foreground/70 hover:border-role-primary/40'
+                        ? 'bg-brand text-brand-foreground border-brand'
+                        : 'border-border text-foreground/70 hover:border-brand/40'
                     }`}
                   >
                     {nomUtilisateur(u)}

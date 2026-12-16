@@ -16,7 +16,7 @@ const ACTION_OPTIONS: { value: string; label: string; icon: React.ElementType; c
   { value: 'amélioré', label: 'Amélioré', icon: ArrowDown, color: 'text-success' },
   { value: 'résolu', label: 'Résolu (clôturer)', icon: CheckCircle2, color: 'text-success' },
   { value: 'obsolète', label: 'Obsolète', icon: Archive, color: 'text-neutral' },
-  { value: 'fusionné', label: 'Fusionné', icon: Merge, color: 'text-primary' },
+  { value: 'fusionné', label: 'Fusionné', icon: Merge, color: 'text-brand' },
 ];
 
 function getNiveauLabel(niveau: string): string {
@@ -479,8 +479,8 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
                 <ArrowLeft className="w-4 h-4" /> Retour
               </button>
               <div className="flex items-center gap-2">
-                <div className="w-9 h-9 rounded-xl bg-role-primary-soft flex items-center justify-center">
-                  <Merge className="w-4 h-4 text-role-primary" />
+                <div className="w-9 h-9 rounded-xl bg-brand-soft flex items-center justify-center">
+                  <Merge className="w-4 h-4 text-brand" />
                 </div>
                 <div>
                   <h1 className="text-lg font-bold text-foreground">
@@ -506,19 +506,19 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
       <div className="container mx-auto px-6 py-5 space-y-5">
         {/* Cartes info */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="card border-l-4 border-l-primary">
+          <div className="card border-l-4 border-l-brand">
             <div className="card-content p-3">
               <div className="flex items-center gap-2 mb-1">
-                <MapPin className="w-4 h-4 text-primary" />
+                <MapPin className="w-4 h-4 text-brand" />
                 <p className="text-xs text-muted-foreground font-medium">Aérodrome</p>
               </div>
               <p className="font-bold text-sm">{aerodrome?.code_oaci} — {aerodrome?.nom}</p>
             </div>
           </div>
-          <div className="card border-l-4 border-l-primary">
+          <div className="card border-l-4 border-l-brand">
             <div className="card-content p-3">
               <div className="flex items-center gap-2 mb-1">
-                <ClipboardList className="w-4 h-4 text-primary" />
+                <ClipboardList className="w-4 h-4 text-brand" />
                 <p className="text-xs text-muted-foreground font-medium">Items NS/NV</p>
               </div>
               <p className="font-bold text-sm">{itemsNSNV.length} détecté(s)</p>
@@ -565,7 +565,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
         {/* Section 2 — Résultats des checklists */}
         <div>
           <div className="flex items-center gap-2 mb-3">
-            <ClipboardList className="w-4 h-4 text-role-primary" />
+            <ClipboardList className="w-4 h-4 text-brand" />
             <h2 className="text-sm font-bold text-foreground">Résultats des checklists — Surveillance en cours</h2>
             <span className="badge outline text-[10px]">{itemsNSNV.length} NS/NV</span>
           </div>
@@ -593,7 +593,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
                   value={rechercheItem}
                   onChange={e => setRechercheItem(e.target.value)}
                   placeholder="Rechercher un constat, une référence, une observation…"
-                  className="h-9 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-role-primary/30"
+                  className="h-9 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-brand/30"
                 />
               </div>
               <div className="flex items-center gap-1">
@@ -603,7 +603,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
                     onClick={() => setResultatItem(valeur)}
                     className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
                       resultatItem === valeur
-                        ? 'border-role-primary bg-role-primary text-white'
+                        ? 'border-brand bg-brand text-brand-foreground'
                         : 'border-border bg-background text-muted-foreground hover:bg-muted'
                     }`}
                   >
@@ -663,7 +663,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
                       {estNouveau && <span className="badge success text-[11px]">Écart prévu</span>}
                       {doublon && (
                         <span
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-role-primary"
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-brand"
                           title={`Recoupement probable avec l’écart ${doublon.ecartReference}`}
                         >
                           <Sparkles className="w-3 h-3" /> recoupe {doublon.ecartReference} ({Math.round(doublon.score * 100)} %)
@@ -695,7 +695,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
                     <p className="mt-1.5 text-sm leading-relaxed text-foreground">{item.description}</p>
                     {item.observation && (
                       <div className="mt-1.5 flex items-start gap-2 rounded-md border border-border bg-muted/40 px-2.5 py-1.5">
-                        <StickyNote className="mt-0.5 w-3.5 h-3.5 shrink-0 text-role-primary" />
+                        <StickyNote className="mt-0.5 w-3.5 h-3.5 shrink-0 text-brand" />
                         <p className="text-xs text-foreground">
                           <span className="font-semibold">Observation : </span>
                           {item.observation}
@@ -721,11 +721,11 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
 
         {/* Section 3 — Synthèse (panneau coulissant) */}
         {showSynthesis && (
-          <div className="card bg-role-primary-soft border-2 border-role-primary/20 transition-all">
+          <div className="card bg-brand-soft border-2 border-brand/20 transition-all">
             <div className="card-content p-4">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <Target className="w-4 h-4 text-role-primary" />
+                  <Target className="w-4 h-4 text-brand" />
                   <h3 className="text-sm font-bold text-foreground">Synthèse de la réconciliation</h3>
                 </div>
                 <button onClick={() => setShowSynthesis(false)} className="action-button">
@@ -754,14 +754,14 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
                   <p className="text-lg font-bold text-success">{reconciliationStats.resumes}</p>
                   <p className="text-[10px] text-muted-foreground">Améliorés</p>
                 </div>
-                <div className="card bg-primary/10 border border-primary/30 text-center p-2">
-                  <Merge className="w-5 h-5 text-primary mx-auto mb-1" />
-                  <p className="text-lg font-bold text-primary">{reconciliationStats.fusionnes}</p>
+                <div className="card bg-brand/10 border border-brand/30 text-center p-2">
+                  <Merge className="w-5 h-5 text-brand mx-auto mb-1" />
+                  <p className="text-lg font-bold text-brand">{reconciliationStats.fusionnes}</p>
                   <p className="text-[10px] text-muted-foreground">Fusionnés</p>
                 </div>
-                <div className="card bg-primary/10 border border-primary/30 text-center p-2">
-                  <FileText className="w-5 h-5 text-primary mx-auto mb-1" />
-                  <p className="text-lg font-bold text-primary">{reconciliationStats.nouveaux}</p>
+                <div className="card bg-brand/10 border border-brand/30 text-center p-2">
+                  <FileText className="w-5 h-5 text-brand mx-auto mb-1" />
+                  <p className="text-lg font-bold text-brand">{reconciliationStats.nouveaux}</p>
                   <p className="text-[10px] text-muted-foreground">Nouveaux écarts</p>
                 </div>
               </div>

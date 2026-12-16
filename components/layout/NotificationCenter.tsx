@@ -2,22 +2,22 @@
 'use client'
 
 import React, { useState, useRef, useEffect } from 'react'
-import { Bell, CheckCheck, ExternalLink } from 'lucide-react'
+import { Bell, CheckCheck, ExternalLink, Info, CheckCircle2, AlertTriangle, AlertCircle } from 'lucide-react'
 import { useAppStore, type Notification } from '@/lib/store'
 import { Badge } from '@/components/ui/badge'
 
 const TYPE_STYLES: Record<Notification['type'], string> = {
-  info: 'border-l-4 border-l-primary bg-primary/5',
+  info: 'border-l-4 border-l-brand bg-brand/5',
   success: 'border-l-4 border-l-success bg-success/5',
   warning: 'border-l-4 border-l-warning bg-warning/5',
   danger: 'border-l-4 border-l-danger bg-danger/5',
 }
 
-const TYPE_ICONS: Record<Notification['type'], string> = {
-  info: '🛈',
-  success: '✓',
-  warning: '⚠',
-  danger: '✕',
+const TYPE_ICONS: Record<Notification['type'], React.ReactNode> = {
+  info: <Info className="h-4 w-4 text-brand" />,
+  success: <CheckCircle2 className="h-4 w-4 text-success" />,
+  warning: <AlertTriangle className="h-4 w-4 text-warning" />,
+  danger: <AlertCircle className="h-4 w-4 text-danger" />,
 }
 
 function timeAgo(dateStr: string): string {
@@ -75,12 +75,12 @@ export function NotificationCenter() {
       {open && (
         <div className="absolute top-full right-0 mt-2 w-80 sm:w-96 bg-card border border-border rounded-xl shadow-2xl z-50 overflow-hidden animate-scale origin-top-right">
           <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-            <h3 className="text-sm font-semibold text-role-primary">
+            <h3 className="text-sm font-semibold text-brand">
               Notifications {nonLues > 0 && <span className="text-muted-foreground font-normal">({nonLues} non lue{nonLues > 1 ? 's' : ''})</span>}
             </h3>
             {nonLues > 0 && (
               <button
-                className="text-xs text-role-primary hover:text-role-primary-hover flex items-center gap-1 transition-colors"
+                className="text-xs text-brand hover:text-brand-hover flex items-center gap-1 transition-colors"
                 onClick={() => { markAllAsRead(); setOpen(false) }}
               >
                 <CheckCheck className="w-3 h-3" />
@@ -98,22 +98,22 @@ export function NotificationCenter() {
               notifications.slice(0, 50).map((n) => (
                 <button
                   key={n.id}
-                  className={`w-full text-left px-4 py-3 text-sm transition-colors hover:bg-role-primary/5 border-b border-border/50 last:border-b-0 ${n.read_at ? 'opacity-70' : ''} ${TYPE_STYLES[n.type]}`}
+                  className={`w-full text-left px-4 py-3 text-sm transition-colors hover:bg-brand/5 border-b border-border/50 last:border-b-0 ${n.read_at ? 'opacity-70' : ''} ${TYPE_STYLES[n.type]}`}
                   onClick={() => handleNotifClick(n)}
                 >
                   <div className="flex items-start gap-2">
-                    <span className="text-xs mt-0.5">{TYPE_ICONS[n.type]}</span>
+                    <span className="mt-0.5 shrink-0">{TYPE_ICONS[n.type]}</span>
                     <div className="flex-1 min-w-0">
                       {n.title && <p className="font-medium text-foreground truncate">{n.title}</p>}
                       <p className="text-muted-foreground text-xs line-clamp-2">{n.message}</p>
                       <div className="flex items-center gap-2 mt-1 flex-wrap">
                         <span className="text-[10px] text-muted-foreground">{timeAgo(n.sent_at)}</span>
-                        {n.link && <ExternalLink className="w-2.5 h-2.5 text-role-primary" />}
+                        {n.link && <ExternalLink className="w-2.5 h-2.5 text-brand" />}
                         {n.exige_accuse && !n.accuse_reception && (
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); accuserReceptionNotification(n.id); }}
-                            className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-warning text-white hover:opacity-90"
+                            className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-warning text-warning-foreground hover:opacity-90"
                             title="Confirmer la prise en compte (vaut accusé de réception)"
                           >
                             ✓ Pris en compte
@@ -126,7 +126,7 @@ export function NotificationCenter() {
                         )}
                       </div>
                     </div>
-                    {!n.read_at && <span className="w-2 h-2 rounded-full bg-role-primary shrink-0 mt-1.5" />}
+                    {!n.read_at && <span className="w-2 h-2 rounded-full bg-brand shrink-0 mt-1.5" />}
                   </div>
                 </button>
               ))

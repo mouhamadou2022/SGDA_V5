@@ -13,13 +13,13 @@ import { useFormProgress } from '@/hooks/useFormProgress'
 import { FormProgressContext } from '@/components/ui/FormShell'
 import { classeFondRisque, libelleNiveauRisque, mapScoreToRiskLevel } from '@/lib/risque'
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center',
   backgroundRepeat: 'no-repeat',
 }
-const labelClass = "filter-label text-role-primary text-xs font-semibold uppercase tracking-wide"
+const labelClass = "filter-label text-brand text-xs font-semibold uppercase tracking-wide"
 
 const surveillanceSchema = z.object({
   aerodrome_id: z.string().min(1, "L'aérodrome est requis"),
@@ -404,7 +404,7 @@ export const SurveillanceForm = memo(function SurveillanceForm({
 
       {/* Affichage profil risque si sélectionné */}
       {profilAerodrome && (
-        <div className="p-3 bg-role-primary-soft rounded-lg">
+        <div className="p-3 bg-brand-soft rounded-lg">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium text-foreground">Niveau de risque :</span>
@@ -494,7 +494,7 @@ export const SurveillanceForm = memo(function SurveillanceForm({
             {(SURVEILLANCE_DOMAINS as unknown as { code: string; label: string }[]).map(d => {
               const isSuggested = suggestedDomains.includes(d.code)
               return (
-                <label key={d.code} className={`flex items-center gap-2 cursor-pointer text-sm p-1 rounded ${isSuggested ? 'bg-role-primary-soft' : ''}`}>
+                <label key={d.code} className={`flex items-center gap-2 cursor-pointer text-sm p-1 rounded ${isSuggested ? 'bg-brand-soft' : ''}`}>
                    <input
                      type="checkbox"
                      checked={watchPortee.includes(d.code)}
@@ -507,7 +507,7 @@ export const SurveillanceForm = memo(function SurveillanceForm({
                   className="form-checkbox"
                 />
                 <span className="flex-1">{d.label}</span>
-                {isSuggested && <span className="text-xs text-role-primary font-semibold">⭐ Prioritaire</span>}
+                {isSuggested && <span className="text-xs text-brand font-semibold">⭐ Prioritaire</span>}
               </label>
               )
             })}
@@ -527,7 +527,7 @@ export const SurveillanceForm = memo(function SurveillanceForm({
         </label>
         <div className="border border-border rounded-lg p-3 space-y-2 max-h-48 overflow-y-auto">
           {inspecteursReels.map(insp => (
-            <label key={insp.id} className="flex items-center gap-2 cursor-pointer text-sm p-1 rounded hover:bg-role-primary-soft">
+            <label key={insp.id} className="flex items-center gap-2 cursor-pointer text-sm p-1 rounded hover:bg-brand-soft">
               <input
                 type="checkbox"
                 checked={watchEquipe.includes(insp.id)}
@@ -543,7 +543,7 @@ export const SurveillanceForm = memo(function SurveillanceForm({
                 className="form-checkbox"
               />
               <span>{insp.prenom} {insp.nom}</span>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-role-primary-soft text-role-primary text-xs font-mono font-semibold">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-brand-soft text-brand text-xs font-mono font-semibold">
                 {(insp.specialites || []).map((s: string) => SPECIALITES_INSPECTEUR.find(sp => sp.code === s)?.label || s).join(', ')
                 || ((insp as any)._insp ? `${(insp as any)._insp.type?.replace(/_/g, ' ')} · ${(insp as any)._insp.domaine_principal?.toUpperCase()}` : undefined)
                 || insp.service || 'Service général'}
@@ -636,10 +636,10 @@ export const SurveillanceForm = memo(function SurveillanceForm({
 
       {/* Récapitulatif équipe sélectionnée */}
       {watchEquipe.length > 0 && (
-        <div className="card bg-role-primary-soft">
+        <div className="card bg-brand-soft">
           <div className="card-content p-4">
             <div className="flex items-center gap-2 mb-2">
-              <Users className="h-4 w-4 text-role-primary" />
+              <Users className="h-4 w-4 text-brand" />
               <span className="text-sm font-medium">Équipe sélectionnée</span>
               <span className="text-xs text-muted-foreground">({watchEquipe.length} inspecteur(s))</span>
             </div>
@@ -647,7 +647,7 @@ export const SurveillanceForm = memo(function SurveillanceForm({
               {watchEquipe.map(id => {
                 const insp = inspecteursReels.find(i => i.id === id)
                 return insp ? (
-                  <span key={id} className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-white ${id === watchChef ? 'bg-primary' : 'bg-slate-400'}`}>
+                  <span key={id} className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-brand-foreground ${id === watchChef ? 'bg-brand' : 'bg-slate-400'}`}>
                     {insp.prenom} {insp.nom}{id === watchChef && ' (Chef)'}
                   </span>
                 ) : null

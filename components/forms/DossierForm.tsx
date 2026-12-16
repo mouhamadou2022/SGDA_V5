@@ -6,13 +6,13 @@ import { useAppStore, type Aerodrome, type Utilisateur, type Dossier, type Dossi
 import { dossierUtils } from '@/lib/dossierUtils'
 import { uploadDossierFile } from '@/lib/dossierFileUpload'
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center',
   backgroundRepeat: 'no-repeat',
 }
-const labelClass = "filter-label text-role-primary text-xs font-semibold uppercase tracking-wide"
+const labelClass = "filter-label text-brand text-xs font-semibold uppercase tracking-wide"
 
 interface DossierFormProps {
   mode: 'creation' | 'modification'
@@ -289,7 +289,7 @@ export const DossierForm = memo(function DossierForm({
 
         {/* Informations générales */}
         <div className="space-y-4">
-          <p className="text-xs font-semibold text-role-primary uppercase tracking-wide pb-2 border-b border-border">
+          <p className="text-xs font-semibold text-brand uppercase tracking-wide pb-2 border-b border-border">
             Informations générales
           </p>
 
@@ -349,8 +349,8 @@ export const DossierForm = memo(function DossierForm({
           </div>
 
           {/* Demandeur (optionnel) */}
-          <div className="p-3 bg-role-primary-soft rounded-lg space-y-4">
-            <p className="text-xs font-semibold text-role-primary uppercase tracking-wide">
+          <div className="p-3 bg-brand-soft rounded-lg space-y-4">
+            <p className="text-xs font-semibold text-brand uppercase tracking-wide">
               Demandeur (si avis technique)
             </p>
             <div className="grid grid-cols-3 gap-4">
@@ -408,7 +408,7 @@ export const DossierForm = memo(function DossierForm({
 
         {/* Assignation des inspecteurs */}
         <div className="space-y-4">
-          <p className="text-xs font-semibold text-role-primary uppercase tracking-wide pb-2 border-b border-border">
+          <p className="text-xs font-semibold text-brand uppercase tracking-wide pb-2 border-b border-border">
             <User className="w-3 h-3 inline mr-1" />Assignation des inspecteurs
           </p>
 
@@ -448,9 +448,9 @@ export const DossierForm = memo(function DossierForm({
             <div className="space-y-2">
               <label className={labelClass}>Inspecteurs assignés ({selectedInspecteurs.length})</label>
               {selectedInspecteurs.map(ins => (
-                <div key={ins.id} className="flex items-center justify-between p-3 bg-role-primary-soft rounded-lg">
+                <div key={ins.id} className="flex items-center justify-between p-3 bg-brand-soft rounded-lg">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-role-primary text-white flex items-center justify-center text-xs font-bold">
+                    <div className="w-8 h-8 rounded-full bg-brand text-brand-foreground flex items-center justify-center text-xs font-bold">
                       {ins.nom.split(' ').map(n => n[0]).join('').slice(0, 2)}
                     </div>
                     <div>
@@ -474,7 +474,7 @@ export const DossierForm = memo(function DossierForm({
 
         {/* Fichiers */}
         <div className="space-y-4">
-          <p className="text-xs font-semibold text-role-primary uppercase tracking-wide pb-2 border-b border-border">
+          <p className="text-xs font-semibold text-brand uppercase tracking-wide pb-2 border-b border-border">
             <FileText className="w-3 h-3 inline mr-1" />Documents du dossier
           </p>
 
@@ -495,9 +495,9 @@ export const DossierForm = memo(function DossierForm({
           {fichiers.length > 0 && (
             <div className="space-y-2">
               {fichiers.map((file, idx) => (
-                <div key={idx} className="flex items-center justify-between p-3 bg-role-primary-soft rounded-lg">
+                <div key={idx} className="flex items-center justify-between p-3 bg-brand-soft rounded-lg">
                   <div className="flex items-center gap-3">
-                    <FileText className="w-5 h-5 text-role-primary" />
+                    <FileText className="w-5 h-5 text-brand" />
                     <span className="font-medium text-sm">{file.name}</span>
                     <span className="text-xs text-muted-foreground">({(file.size / 1024).toFixed(1)} Ko)</span>
                   </div>

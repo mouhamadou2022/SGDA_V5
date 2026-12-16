@@ -58,15 +58,15 @@ function StatCard({ label, value, icon: Icon, trend, trendLabel, delay = 0 }: {
             <Icon className="w-5 h-5 text-white/70" />
           </div>
           {isHovered && (
-            <div className="absolute -top-8 -right-2 whitespace-nowrap bg-role-primary-soft text-role-primary text-[9px] px-2 py-0.5 rounded-full animate-fade-up">
+            <div className="absolute -top-8 -right-2 whitespace-nowrap bg-brand-soft text-brand text-[9px] px-2 py-0.5 rounded-full animate-fade-up">
               {trend}
             </div>
           )}
         </div>
       </div>
       <div className="flex items-center gap-2 pt-3 border-t border-white/10">
-        <TrendingUp className="w-3 h-3 text-emerald-400" />
-        <span className="text-emerald-400 text-xs font-medium">{trend}</span>
+        <TrendingUp className="w-3 h-3 text-success" />
+        <span className="text-success text-xs font-medium">{trend}</span>
         <span className="text-white/30 text-[10px]">{trendLabel}</span>
       </div>
     </div>
@@ -93,13 +93,13 @@ function WeatherCarousel() {
   const current = WEATHER_DATA[currentIndex]
 
   const getConditionColor = () => {
-    if (current.cond === 'CAVOK') return 'from-emerald-500/20 to-emerald-600/20 border-emerald-500/30'
-    return 'from-amber-500/20 to-amber-600/20 border-amber-500/30'
+    if (current.cond === 'CAVOK') return 'from-success/20 to-success/20 border-success/30'
+    return 'from-brand/20 to-brand/20 border-brand/30'
   }
 
   const getConditionIcon = () => {
-    if (current.cond === 'CAVOK') return <Sun className="w-4 h-4 text-emerald-400" />
-    return <Cloud className="w-4 h-4 text-amber-400" />
+    if (current.cond === 'CAVOK') return <Sun className="w-4 h-4 text-success" />
+    return <Cloud className="w-4 h-4 text-brand" />
   }
 
   return (
@@ -110,7 +110,7 @@ function WeatherCarousel() {
     >
       {/* Effet radar au survol */}
       {isHovered && (
-        <div className="absolute -inset-2 rounded-2xl bg-role-primary/5 blur-xl animate-pulse" />
+        <div className="absolute -inset-2 rounded-2xl bg-brand/5 blur-xl animate-pulse" />
       )}
 
       {/* Navigation buttons */}
@@ -135,7 +135,7 @@ function WeatherCarousel() {
         <ChevronRight className="w-4 h-4 text-white" />
       </button>
 
-      <div className={`bg-gradient-to-br ${getConditionColor()} rounded-2xl p-5 backdrop-blur-sm border transition-all duration-500 ${isHovered ? 'shadow-role-glow' : ''}`}>
+      <div className={`bg-gradient-to-br ${getConditionColor()} rounded-2xl p-5 backdrop-blur-sm border transition-all duration-500 ${isHovered ? '' : ''}`}>
         {/* Header avec indicateur live */}
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
@@ -143,7 +143,7 @@ function WeatherCarousel() {
               <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center">
                 <Cloud className="w-4 h-4 text-white" />
               </div>
-              <div className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <div className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-success/30 animate-pulse" />
             </div>
             <div>
               <p className="text-white/50 text-[8px] uppercase tracking-wider font-mono">METAR — EN TEMPS RÉEL</p>
@@ -378,13 +378,13 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
       }} />
       
       {/* Cercles radar animés */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full border border-amber-500/10 animate-ping" style={{ animationDuration: '8s' }} />
-      <div className="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full border border-orange-500/10 animate-ping delay-1000" style={{ animationDuration: '10s' }} />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full border border-cyan-500/5 animate-radar" />
+      <div className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full border border-brand/10 animate-ping" style={{ animationDuration: '8s' }} />
+      <div className="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full border border-warning/10 animate-ping delay-1000" style={{ animationDuration: '10s' }} />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full border border-brand/5 animate-radar" />
       
       {/* Effets lumineux */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-amber-500/8 rounded-full blur-[120px] animate-pulse" />
-      <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-orange-500/8 rounded-full blur-[120px] animate-pulse delay-1000" />
+      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-brand/8 rounded-full blur-[120px] animate-pulse" />
+      <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-warning/8 rounded-full blur-[120px] animate-pulse delay-1000" />
 
       {/* Avion animé en arrière-plan */}
       <div className="absolute top-20 left-1/2 -translate-x-1/2 opacity-5 animate-float">
@@ -427,7 +427,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                 {/* SECTION 1 : SLOGAN avec animation */}
                 <div className="animate-fade-up">
                   <div className="flex items-center gap-2 mb-4">
-                    <Compass className="w-5 h-5 text-amber-400/80" />
+                    <Compass className="w-5 h-5 text-brand/80" />
                     <span className="text-white/40 text-[10px] uppercase tracking-wider font-mono">Bienvenue</span>
                   </div>
                   <h2 className="text-white text-4xl lg:text-5xl font-bold leading-tight tracking-tight">
@@ -437,12 +437,12 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                     </span>
                   </h2>
                   <p className="text-white/40 text-base mt-3">des aérodromes du Sénégal</p>
-                  <div className="mt-6 flex items-center gap-2 px-3 py-2 rounded-lg border border-amber-500/15" style={{ background: 'rgba(242,163,60,0.05)' }}>
-                    <div className="w-6 h-6 rounded-md bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-[8px] font-bold text-black shadow-sm shadow-amber-500/30">
+                  <div className="mt-6 flex items-center gap-2 px-3 py-2 rounded-lg border border-brand/15" style={{ background: 'rgba(242,163,60,0.05)' }}>
+                    <div className="w-6 h-6 rounded-md bg-gradient-to-br from-brand/30 to-brand flex items-center justify-center text-[8px] font-bold text-black shadow-sm shadow-brand/30">
                       AR
                     </div>
-                    <p className="text-amber-200/60 text-[11px] font-medium tracking-wide">
-                      <span className="text-amber-300 font-bold">AERORISQ</span> — Analyse &amp; Décision par Intelligence Artificielle
+                    <p className="text-brand/60 text-[11px] font-medium tracking-wide">
+                      <span className="text-brand/80 font-bold">AERORISQ</span> — Analyse &amp; Décision par Intelligence Artificielle
                     </p>
                   </div>
                 </div>
@@ -453,11 +453,11 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                 {/* SECTION 2 : RÉSEAU AÉROPORTUAIRE */}
                 <div className="animate-fade-up" style={{ animationDelay: '0.1s' }}>
                   <div className="flex items-center gap-2 mb-5">
-                    <div className="w-1 h-5 bg-gradient-to-b from-amber-500 to-orange-500 rounded-full" />
+                    <div className="w-1 h-5 bg-gradient-to-b from-brand to-warning rounded-full" />
                     <span className="text-white/40 text-[10px] uppercase tracking-wider font-semibold">
                       Réseau aéroportuaire
                     </span>
-                    <Radar className="w-3 h-3 text-amber-400 animate-pulse" />
+                    <Radar className="w-3 h-3 text-brand animate-pulse" />
                   </div>
                   <div className="grid grid-cols-2 gap-5">
                     <StatCard label="AÉRODROMES" value="14" icon={MapPin} trend="+2" trendLabel="vs mois dernier" delay={0.15} />
@@ -520,9 +520,9 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
 
                         {/* Avertissement tentatives */}
                         {failedAttempts >= 3 && !isLocked && (
-                          <div className="mb-6 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center gap-3">
-                            <AlertCircle className="w-4 h-4 text-amber-400 flex-shrink-0" />
-                            <p className="text-amber-300 text-xs">
+                          <div className="mb-6 p-3 rounded-xl bg-brand/10 border border-brand/20 flex items-center gap-3">
+                            <AlertCircle className="w-4 h-4 text-brand flex-shrink-0" />
+                            <p className="text-brand/80 text-xs">
                               Attention — {attemptsLeft} tentative{attemptsLeft > 1 ? 's' : ''} restante{attemptsLeft > 1 ? 's' : ''} avant blocage.
                             </p>
                           </div>
@@ -531,12 +531,12 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                         {/* Blocage compte */}
                         {isLocked && (
                           <div className="mb-6 space-y-3">
-                            <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20">
+                            <div className="p-4 rounded-xl bg-danger/10 border border-danger/20">
                               <div className="flex items-start gap-3">
-                                <XCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+                                <XCircle className="w-5 h-5 text-danger flex-shrink-0 mt-0.5" />
                                 <div>
-                                  <p className="text-red-300 text-sm font-medium">Compte temporairement bloqué</p>
-                                  <p className="text-red-300/70 text-xs mt-1">
+                                  <p className="text-danger/80 text-sm font-medium">Compte temporairement bloqué</p>
+                                  <p className="text-danger/70 text-xs mt-1">
                                     {MAX_ATTEMPTS} tentatives échouées. Contactez l'administrateur.
                                   </p>
                                 </div>
@@ -573,11 +573,11 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                                 type="text"
                                 value={identifiant}
                                 onChange={(e) => setIdentifiant(e.target.value)}
-                                className="w-full bg-white/5 border border-white/10 rounded-xl py-4 px-5 pl-12 text-white text-base placeholder-white/20 focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:bg-white/10 transition-all outline-none"
+                                className="w-full bg-white/5 border border-white/10 rounded-xl py-4 px-5 pl-12 text-white text-base placeholder-white/20 focus:border-brand/50 focus:ring-2 focus:ring-brand/20 focus:bg-white/10 transition-all outline-none"
                                 placeholder="prenom.nom@anacim.sn"
                                 required
                               />
-                              <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/30 group-focus-within:text-amber-400 transition-colors" />
+                              <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/30 group-focus-within:text-brand transition-colors" />
                               <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-transparent via-white/5 to-transparent -translate-x-full group-focus-within:translate-x-full transition-transform duration-1000 pointer-events-none" />
                             </div>
                             <p className="text-white/25 text-[11px]">
@@ -597,11 +597,11 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                                   type={showPassword ? 'text' : 'password'}
                                   value={motDePasse}
                                   onChange={(e) => setMotDePasse(e.target.value)}
-                                  className="w-full bg-white/5 border border-white/10 rounded-xl py-4 px-5 pl-12 pr-12 text-white text-base placeholder-white/20 focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:bg-white/10 transition-all outline-none"
+                                  className="w-full bg-white/5 border border-white/10 rounded-xl py-4 px-5 pl-12 pr-12 text-white text-base placeholder-white/20 focus:border-brand/50 focus:ring-2 focus:ring-brand/20 focus:bg-white/10 transition-all outline-none"
                                   placeholder="••••••••"
                                   required
                                 />
-                                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/30 group-focus-within:text-amber-400 transition-colors" />
+                                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/30 group-focus-within:text-brand transition-colors" />
                                 <button
                                   type="button"
                                   onClick={() => setShowPassword(!showPassword)}
@@ -633,9 +633,9 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
 
                           {/* Message d'erreur avec animation */}
                           {error && (
-                            <div className="mt-4 p-4 rounded-xl bg-red-500/10 border border-red-500/20 flex items-start gap-3 animate-shake">
-                              <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5 animate-pulse" />
-                              <p className="text-red-300 text-sm">{error}</p>
+                            <div className="mt-4 p-4 rounded-xl bg-danger/10 border border-danger/20 flex items-start gap-3 animate-shake">
+                              <AlertCircle className="w-5 h-5 text-danger flex-shrink-0 mt-0.5 animate-pulse" />
+                              <p className="text-danger/80 text-sm">{error}</p>
                             </div>
                           )}
                         </form>
@@ -666,8 +666,8 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                       <div className="px-10 py-10">
                         {recoverySent ? (
                           <div className="text-center space-y-6 animate-fade-up">
-                            <div className="w-16 h-16 mx-auto rounded-full bg-emerald-500/20 flex items-center justify-center">
-                              <CheckCircle2 className="w-8 h-8 text-emerald-400" />
+                            <div className="w-16 h-16 mx-auto rounded-full bg-success/20 flex items-center justify-center">
+                              <CheckCircle2 className="w-8 h-8 text-success" />
                             </div>
                             <p className="text-white/80 text-sm">
                               Lien de réinitialisation envoyé à<br />
@@ -675,8 +675,8 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                             </p>
                             <p className="text-white/40 text-xs">Vérifiez votre boîte de réception et vos spams.</p>
                             <button onClick={() => { goToLogin(); setRecoverySent(false); setRecoveryEmail(''); }} className="relative w-full group pt-4">
-                              <div className="absolute -inset-0.5 bg-gradient-to-r from-amber-600 to-orange-600 rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300" />
-                              <div className="relative flex items-center justify-center gap-3 bg-gradient-to-r from-amber-500 to-orange-500 rounded-xl py-4 px-6 text-white font-semibold text-base overflow-hidden">
+                              <div className="absolute -inset-0.5 bg-gradient-to-r from-brand to-warning rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300" />
+                              <div className="relative flex items-center justify-center gap-3 bg-gradient-to-r from-brand to-warning rounded-xl py-4 px-6 text-brand-foreground font-semibold text-base overflow-hidden">
                                 <ArrowRight className="w-5 h-5 rotate-180" />
                                 <span>Revenir à la connexion</span>
                               </div>
@@ -693,16 +693,16 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                                   type="email"
                                   value={recoveryEmail}
                                   onChange={(e) => setRecoveryEmail(e.target.value)}
-                                  className="w-full bg-white/5 border border-white/10 rounded-xl py-4 px-5 pl-12 text-white text-base placeholder-white/20 focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:bg-white/10 transition-all outline-none"
+                                  className="w-full bg-white/5 border border-white/10 rounded-xl py-4 px-5 pl-12 text-white text-base placeholder-white/20 focus:border-brand/50 focus:ring-2 focus:ring-brand/20 focus:bg-white/10 transition-all outline-none"
                                   placeholder="prenom.nom@anacim.sn"
                                   required
                                 />
-                                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/30 group-focus-within:text-amber-400 transition-colors" />
+                                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/30 group-focus-within:text-brand transition-colors" />
                               </div>
                             </div>
                             <button type="submit" disabled={recoveryLoading} className="relative w-full group pt-4">
-                              <div className="absolute -inset-0.5 bg-gradient-to-r from-amber-600 to-orange-600 rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300" />
-                              <div className="relative flex items-center justify-center gap-3 bg-gradient-to-r from-amber-500 to-orange-500 rounded-xl py-4 px-6 text-white font-semibold text-base overflow-hidden group-hover:scale-[1.02] transition-transform">
+                              <div className="absolute -inset-0.5 bg-gradient-to-r from-brand to-warning rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300" />
+                              <div className="relative flex items-center justify-center gap-3 bg-gradient-to-r from-brand to-warning rounded-xl py-4 px-6 text-brand-foreground font-semibold text-base overflow-hidden group-hover:scale-[1.02] transition-transform">
                                 {recoveryLoading ? (
                                   <><div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /><span>Envoi...</span></>
                                 ) : (
@@ -711,9 +711,9 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                               </div>
                             </button>
                             {recoveryError && (
-                              <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 flex items-start gap-3">
-                                <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
-                                <p className="text-red-300 text-sm">{recoveryError}</p>
+                              <div className="p-4 rounded-xl bg-danger/10 border border-danger/20 flex items-start gap-3">
+                                <AlertCircle className="w-5 h-5 text-danger flex-shrink-0 mt-0.5" />
+                                <p className="text-danger/80 text-sm">{recoveryError}</p>
                               </div>
                             )}
                           </form>
@@ -731,8 +731,8 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                       <div className="px-10 py-10 space-y-6">
                         {foundIdentifier ? (
                           <div className="space-y-5 animate-fade-up">
-                            <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-center">
-                              <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto mb-3" />
+                            <div className="p-4 rounded-xl bg-success/10 border border-success/20 text-center">
+                              <CheckCircle2 className="w-8 h-8 text-success mx-auto mb-3" />
                               <p className="text-white/60 text-xs mb-2">Votre identifiant ANACIM est :</p>
                               <p className="text-white font-mono text-sm font-bold break-all">{foundIdentifier}</p>
                             </div>
@@ -744,8 +744,8 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                               onClick={() => { setIdentifiant(foundIdentifier); goToLogin(); }}
                               className="relative w-full group"
                             >
-                              <div className="absolute -inset-0.5 bg-gradient-to-r from-amber-600 to-orange-600 rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300" />
-                              <div className="relative flex items-center justify-center gap-3 bg-gradient-to-r from-amber-500 to-orange-500 rounded-xl py-3 px-6 text-white font-semibold text-sm overflow-hidden">
+                              <div className="absolute -inset-0.5 bg-gradient-to-r from-brand to-warning rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300" />
+                              <div className="relative flex items-center justify-center gap-3 bg-gradient-to-r from-brand to-warning rounded-xl py-3 px-6 text-brand-foreground font-semibold text-sm overflow-hidden">
                                 <LogIn className="w-4 h-4" />
                                 <span>Se connecter avec cet identifiant</span>
                               </div>
@@ -766,11 +766,11 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                                   type="text"
                                   value={forgotPrenom}
                                   onChange={(e) => setForgotPrenom(e.target.value)}
-                                  className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-5 pl-12 text-white text-base placeholder-white/20 focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:bg-white/10 transition-all outline-none"
+                                  className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-5 pl-12 text-white text-base placeholder-white/20 focus:border-brand/50 focus:ring-2 focus:ring-brand/20 focus:bg-white/10 transition-all outline-none"
                                   placeholder="Ex : Mouhamadou"
                                   required
                                 />
-                                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 group-focus-within:text-amber-400 transition-colors" />
+                                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 group-focus-within:text-brand transition-colors" />
                               </div>
                             </div>
                             <div className="space-y-2.5">
@@ -780,16 +780,16 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                                   type="text"
                                   value={forgotNom}
                                   onChange={(e) => setForgotNom(e.target.value)}
-                                  className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-5 pl-12 text-white text-base placeholder-white/20 focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:bg-white/10 transition-all outline-none"
+                                  className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-5 pl-12 text-white text-base placeholder-white/20 focus:border-brand/50 focus:ring-2 focus:ring-brand/20 focus:bg-white/10 transition-all outline-none"
                                   placeholder="Ex : Ba"
                                   required
                                 />
-                                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 group-focus-within:text-amber-400 transition-colors" />
+                                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 group-focus-within:text-brand transition-colors" />
                               </div>
                             </div>
                             <button type="submit" className="relative w-full group">
-                              <div className="absolute -inset-0.5 bg-gradient-to-r from-amber-600 to-orange-600 rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300" />
-                              <div className="relative flex items-center justify-center gap-3 bg-gradient-to-r from-amber-500 to-orange-500 rounded-xl py-3 px-6 text-white font-semibold text-sm overflow-hidden">
+                              <div className="absolute -inset-0.5 bg-gradient-to-r from-brand to-warning rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300" />
+                              <div className="relative flex items-center justify-center gap-3 bg-gradient-to-r from-brand to-warning rounded-xl py-3 px-6 text-brand-foreground font-semibold text-sm overflow-hidden">
                                 <HelpCircle className="w-4 h-4" />
                                 <span>Retrouver mon identifiant</span>
                               </div>
@@ -807,9 +807,9 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                     <>
                       {/* Vue : Changement de mot de passe obligatoire */}
                       <div className="px-10 py-10">
-                        <div className="mb-6 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-start gap-3">
-                          <AlertCircle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
-                          <p className="text-amber-300 text-xs">
+                        <div className="mb-6 p-3 rounded-xl bg-brand/10 border border-brand/20 flex items-start gap-3">
+                          <AlertCircle className="w-4 h-4 text-brand flex-shrink-0 mt-0.5" />
+                          <p className="text-brand/80 text-xs">
                             Votre mot de passe provisoire doit être changé avant d'accéder au système.
                           </p>
                         </div>
@@ -823,12 +823,12 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                                 type={showNewPassword ? 'text' : 'password'}
                                 value={newPassword}
                                 onChange={(e) => setNewPassword(e.target.value)}
-                                className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-5 pl-12 pr-12 text-white text-base placeholder-white/20 focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:bg-white/10 transition-all outline-none"
+                                className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-5 pl-12 pr-12 text-white text-base placeholder-white/20 focus:border-brand/50 focus:ring-2 focus:ring-brand/20 focus:bg-white/10 transition-all outline-none"
                                 placeholder="Minimum 8 caractères"
                                 required
                                 minLength={8}
                               />
-                              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 group-focus-within:text-amber-400 transition-colors" />
+                              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 group-focus-within:text-brand transition-colors" />
                               <button type="button" onClick={() => setShowNewPassword(!showNewPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/80 transition-colors">
                                 {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                               </button>
@@ -838,7 +838,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                                 {[...Array(4)].map((_, i) => (
                                   <div key={i} className={`h-1 flex-1 rounded-full transition-all duration-300 ${
                                     newPassword.length >= (i + 1) * 3
-                                      ? i < 1 ? 'bg-red-400' : i < 2 ? 'bg-amber-400' : i < 3 ? 'bg-amber-400' : 'bg-emerald-400'
+                                      ? i < 1 ? 'bg-danger/30' : i < 2 ? 'bg-brand/30' : i < 3 ? 'bg-brand/30' : 'bg-success/30'
                                       : 'bg-white/10'
                                   }`} />
                                 ))}
@@ -854,30 +854,30 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                                 type="password"
                                 value={confirmPassword}
                                 onChange={(e) => setConfirmPassword(e.target.value)}
-                                className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-5 pl-12 text-white text-base placeholder-white/20 focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:bg-white/10 transition-all outline-none"
+                                className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-5 pl-12 text-white text-base placeholder-white/20 focus:border-brand/50 focus:ring-2 focus:ring-brand/20 focus:bg-white/10 transition-all outline-none"
                                 placeholder="Répétez le mot de passe"
                                 required
                               />
-                              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 group-focus-within:text-amber-400 transition-colors" />
+                              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 group-focus-within:text-brand transition-colors" />
                               {confirmPassword.length > 0 && (
                                 <div className="absolute right-4 top-1/2 -translate-y-1/2">
                                   {newPassword === confirmPassword
-                                    ? <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                                    : <XCircle className="w-4 h-4 text-red-400" />
+                                    ? <CheckCircle2 className="w-4 h-4 text-success" />
+                                    : <XCircle className="w-4 h-4 text-danger" />
                                   }
                                 </div>
                               )}
                             </div>
                           </div>
                           {passwordError && (
-                            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 flex items-start gap-3">
-                              <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
-                              <p className="text-red-300 text-xs">{passwordError}</p>
+                            <div className="p-3 rounded-xl bg-danger/10 border border-danger/20 flex items-start gap-3">
+                              <AlertCircle className="w-4 h-4 text-danger flex-shrink-0 mt-0.5" />
+                              <p className="text-danger/80 text-xs">{passwordError}</p>
                             </div>
                           )}
                           <button type="submit" disabled={passwordChanging} className="relative w-full group pt-2">
-                            <div className="absolute -inset-0.5 bg-gradient-to-r from-amber-600 to-orange-600 rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300" />
-                            <div className="relative flex items-center justify-center gap-3 bg-gradient-to-r from-amber-500 to-orange-500 rounded-xl py-4 px-6 text-white font-semibold text-base overflow-hidden group-hover:scale-[1.02] transition-transform">
+                            <div className="absolute -inset-0.5 bg-gradient-to-r from-brand to-warning rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300" />
+                            <div className="relative flex items-center justify-center gap-3 bg-gradient-to-r from-brand to-warning rounded-xl py-4 px-6 text-brand-foreground font-semibold text-base overflow-hidden group-hover:scale-[1.02] transition-transform">
                               {passwordChanging ? (
                                 <><div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /><span>Enregistrement...</span></>
                               ) : (
@@ -896,9 +896,9 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                       Code d'accès temporaire fourni par l'ANACIM
                     </p>
                     <div className="mt-4 px-3 py-1.5 rounded-full border border-white/10 inline-flex items-center gap-1.5" style={{ background: 'rgba(255,255,255,0.03)' }}>
-                      <div className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                      <div className="w-1.5 h-1.5 rounded-full bg-brand/30" />
                       <span className="text-white/35 text-[9px] font-semibold tracking-wider">
-                        Propulsé par <span className="text-amber-300/90 font-bold">AERORISQ</span>
+                        Propulsé par <span className="text-brand/90 font-bold">AERORISQ</span>
                       </span>
                     </div>
                   </div>
@@ -1420,7 +1420,7 @@ function WelcomeToast({ user, onClose }: { user: AuthUser; onClose: () => void }
 
   return (
     <div className="fixed top-20 right-6 z-[9999] animate-slide-right">
-      <div className="bg-gradient-to-r from-amber-600 to-orange-600 text-white rounded-2xl shadow-2xl px-5 py-4 flex items-center gap-3 min-w-[300px] border border-white/20 backdrop-blur-sm">
+      <div className="bg-gradient-to-r from-brand to-warning text-brand-foreground rounded-2xl shadow-2xl px-5 py-4 flex items-center gap-3 min-w-[300px] border border-white/20 backdrop-blur-sm">
         <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center animate-pulse">
           <Plane className="w-5 h-5" />
         </div>
@@ -1496,8 +1496,8 @@ function ActiveModuleRenderer({ moduleKey, user }: { moduleKey: string; user: Au
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center p-8 max-w-md">
-          <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-red-500/10 flex items-center justify-center">
-            <AlertCircle className="w-12 h-12 text-red-500" />
+          <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-danger/10 flex items-center justify-center">
+            <AlertCircle className="w-12 h-12 text-danger" />
           </div>
           <h2 className="text-2xl font-bold text-foreground mb-2">Accès refusé</h2>
           <p className="text-muted">Vous n'avez pas la permission d'accéder à ce module.</p>
@@ -1514,8 +1514,8 @@ function ActiveModuleRenderer({ moduleKey, user }: { moduleKey: string; user: Au
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center p-8 max-w-md">
-          <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-yellow-500/10 flex items-center justify-center">
-            <AlertCircle className="w-12 h-12 text-yellow-500" />
+          <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-warning/10 flex items-center justify-center">
+            <AlertCircle className="w-12 h-12 text-warning" />
           </div>
           <h2 className="text-2xl font-bold text-foreground mb-2">Module introuvable</h2>
           <p className="text-muted">Le module « {resolvedKey} » n'existe pas.</p>
@@ -1532,7 +1532,7 @@ function ActiveModuleRenderer({ moduleKey, user }: { moduleKey: string; user: Au
       <Suspense fallback={
         <div className="flex items-center justify-center min-h-[60vh]">
           <div className="text-center">
-            <div className="w-16 h-16 border-4 border-role-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+            <div className="w-16 h-16 border-4 border-brand border-t-transparent rounded-full animate-spin mx-auto mb-4" />
             <p className="text-muted">Chargement du module...</p>
           </div>
         </div>

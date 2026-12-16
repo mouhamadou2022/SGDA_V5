@@ -14,7 +14,7 @@ export function InfoTooltip({ content, side = 'top', className }: InfoTooltipPro
       <Tooltip>
         <TooltipTrigger asChild>
           <span className={`inline-flex items-center cursor-help ml-1 align-middle ${className ?? ''}`}>
-            <Info className="w-3.5 h-3.5 text-muted-foreground hover:text-role-primary transition-colors shrink-0" />
+            <Info className="w-3.5 h-3.5 text-muted-foreground hover:text-brand transition-colors shrink-0" />
           </span>
         </TooltipTrigger>
         <TooltipContent side={side} className="max-w-[280px] text-xs leading-relaxed text-left whitespace-normal">

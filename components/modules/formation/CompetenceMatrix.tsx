@@ -9,12 +9,12 @@ const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center', backgroundRepeat: 'no-repeat'
 }
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 
 function cellColor(niveau: number): string {
-  if (niveau >= 5) return 'bg-success text-white'
-  if (niveau >= 4) return 'bg-primary text-white'
-  if (niveau >= 3) return 'bg-warning text-white'
+  if (niveau >= 5) return 'bg-success text-success-foreground'
+  if (niveau >= 4) return 'bg-brand text-brand-foreground'
+  if (niveau >= 3) return 'bg-warning text-warning-foreground'
   if (niveau >= 2) return 'bg-warning/70 text-foreground'
   return 'bg-muted text-muted-foreground'
 }
@@ -58,7 +58,7 @@ export function CompetenceMatrix({ userRole }: Props) {
           {actifs.map(i => <option key={i.id} value={i.id}>{i.prenom} {i.nom}</option>)}
         </select>
         <div className="flex items-center gap-2 text-xs ml-auto flex-wrap">
-          {[{ n: 5, label: 'Expert', c: 'bg-success' }, { n: 4, label: 'Avancé', c: 'bg-primary' }, { n: 3, label: 'Intermédiaire', c: 'bg-warning' }, { n: 2, label: 'Débutant', c: 'bg-warning/70' }, { n: 1, label: 'Novice', c: 'bg-muted' }].map(l => (
+          {[{ n: 5, label: 'Expert', c: 'bg-success' }, { n: 4, label: 'Avancé', c: 'bg-brand' }, { n: 3, label: 'Intermédiaire', c: 'bg-warning' }, { n: 2, label: 'Débutant', c: 'bg-warning/70' }, { n: 1, label: 'Novice', c: 'bg-muted' }].map(l => (
             <span key={l.n} className="flex items-center gap-1"><span className={`w-3 h-3 rounded-full ${l.c} inline-block`} />{l.n} — {l.label}</span>
           ))}
         </div>
@@ -83,7 +83,7 @@ export function CompetenceMatrix({ userRole }: Props) {
           })),
         ]}
         keyExtractor={(item) => item.id}
-        headerClassName="bg-role-primary-soft"
+        headerClassName="bg-brand-soft"
       />
     </div>
   )

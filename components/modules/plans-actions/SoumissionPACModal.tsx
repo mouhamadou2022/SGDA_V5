@@ -13,7 +13,7 @@ interface SoumissionPACModalProps {
 
 const AideMemoirePAC = () => (
   <details className="alert alert-info">
-    <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wider text-role-primary">
+    <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wider text-brand">
       Aide-mémoire — Plan d'Actions Correctives
     </summary>
     <div className="text-xs mt-2 space-y-1 text-muted-foreground">
@@ -33,10 +33,10 @@ export function SoumissionPACModal({ isOpen, onClose, ecartId }: SoumissionPACMo
         className="modal-content max-w-6xl w-full max-h-[95vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="border-t-4 border-t-role-primary rounded-2xl overflow-hidden">
-          <div className="modal-header bg-gradient-to-r from-role-primary/10 to-transparent">
+        <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
+          <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
             <h2 className="modal-title flex items-center gap-2">
-              <FileText className="w-5 h-5 text-role-primary" />
+              <FileText className="w-5 h-5 text-brand" />
               Soumettre un Plan d'Actions Correctives (PAC)
             </h2>
             <button type="button" className="modal-close" onClick={onClose}>

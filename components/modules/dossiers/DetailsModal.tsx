@@ -46,9 +46,9 @@ function getCouleurScore(score: number): string {
 
 function AnalyseResultPanel({ analyse }: { analyse: DossierAnalyseResult }) {
   return (
-    <div className="space-y-2 p-2 bg-role-primary-soft/40 rounded-lg border border-border">
+    <div className="space-y-2 p-2 bg-brand-soft/40 rounded-lg border border-border">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold text-role-primary flex items-center gap-1">
+        <p className="text-xs font-semibold text-brand flex items-center gap-1">
           <Brain className="w-3.5 h-3.5" /> Avis IA — {analyse.nom_fichier}
         </p>
         <div className="flex items-center gap-2">
@@ -140,7 +140,7 @@ function ChecklistTraitementSection({ dossier, canProcess }: ChecklistTraitement
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold text-role-primary uppercase flex items-center gap-1">
+        <p className="text-xs font-semibold text-brand uppercase flex items-center gap-1">
           <ListChecks className="w-3.5 h-3.5" /> Checklist de traitement
           {dossier.checklist_generee_le && (
             <span className="text-[10px] text-muted-foreground font-normal normal-case">
@@ -245,14 +245,14 @@ function FormulairesSection({ dossier, canManage }: FormulairesSectionProps) {
 
   return (
     <div className="space-y-2">
-      <p className="text-xs font-semibold text-role-primary uppercase flex items-center gap-1">
+      <p className="text-xs font-semibold text-brand uppercase flex items-center gap-1">
         <Upload className="w-3.5 h-3.5" /> Formulaires ({formulaires.length})
       </p>
       {formulaires.length > 0 && (
         <div className="space-y-1">
           {formulaires.map(f => (
             <div key={f.id} className="flex items-center gap-2 p-2 border border-border rounded-lg text-xs">
-              <FileText className="w-3.5 h-3.5 text-role-primary shrink-0" />
+              <FileText className="w-3.5 h-3.5 text-brand shrink-0" />
               <span className="flex-1 truncate">{f.nom}</span>
               <span className="text-muted-foreground shrink-0 text-[10px]">{new Date(f.date_upload).toLocaleDateString('fr-FR')}</span>
               <a href={f.url} download={f.nom} className="btn btn-ghost btn-xs p-0 shrink-0" title="Télécharger"><Download className="w-3 h-3" /></a>
@@ -272,7 +272,7 @@ function FormulairesSection({ dossier, canManage }: FormulairesSectionProps) {
         {files.length > 0 && (
           <div className="space-y-1 mt-2">
             {files.map((f, i) => (
-              <div key={i} className="flex items-center justify-between bg-role-primary-soft rounded px-2 py-1 text-[10px]">
+              <div key={i} className="flex items-center justify-between bg-brand-soft rounded px-2 py-1 text-[10px]">
                 <span className="truncate flex-1">{f.name}</span>
                 <button onClick={() => setFiles(prev => prev.filter((_, j) => j !== i))} className="btn btn-ghost btn-xs text-danger p-0"><X className="w-3 h-3" /></button>
               </div>
@@ -414,7 +414,7 @@ const AssignmentCard = memo(function AssignmentCard({
     <div key={a.id} className="border border-border rounded-xl p-3 space-y-2">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-full bg-role-primary text-white flex items-center justify-center text-[10px] font-bold">
+          <div className="w-7 h-7 rounded-full bg-brand text-brand-foreground flex items-center justify-center text-[10px] font-bold">
             {String(a.inspecteur_nom).split(' ').map((n: string) => n[0]).join('').slice(0, 2)}
           </div>
           <span className="font-medium text-sm">{a.inspecteur_nom}</span>
@@ -433,7 +433,7 @@ const AssignmentCard = memo(function AssignmentCard({
 
       {isOwn && a.statut === 'attribue' && (
         showAccuseId ? (
-          <div className="space-y-1 p-2 bg-role-primary-soft rounded-lg">
+          <div className="space-y-1 p-2 bg-brand-soft rounded-lg">
             <p className="text-xs font-medium">Accuser réception du dossier</p>
             <textarea value={commentaireAccuse}
               onChange={e => setCommentaireAccuse(e.target.value)}
@@ -480,7 +480,7 @@ const AssignmentCard = memo(function AssignmentCard({
               {preuvesFiles.length > 0 && (
                 <div className="space-y-1">
                   {preuvesFiles.map((f, i) => (
-                    <div key={i} className="flex items-center justify-between bg-role-primary-soft rounded px-2 py-1 text-[10px]">
+                    <div key={i} className="flex items-center justify-between bg-brand-soft rounded px-2 py-1 text-[10px]">
                       <span className="truncate flex-1">{f.name}</span>
                       <button onClick={() => handleRemovePreuve(i)} className="btn btn-ghost btn-xs text-danger p-0">
                         <X className="w-3 h-3" />
@@ -589,7 +589,7 @@ const AssignmentCard = memo(function AssignmentCard({
       {(canManage || isInspector) && a.feedbacks.length > 0 && (
         <div className="space-y-1 pt-1 border-t border-border">
           {a.feedbacks.map((fb: any, i: number) => (
-            <div key={i} className={`text-xs p-2 rounded-lg ${fb.role === 'chef' ? 'bg-primary-soft' : 'bg-role-primary-soft/50'}`}>
+            <div key={i} className={`text-xs p-2 rounded-lg ${fb.role === 'chef' ? 'bg-brand-soft' : 'bg-brand-soft/50'}`}>
               <span className="font-semibold">{fb.auteur_nom}</span>
               <span className="text-muted-foreground"> — {fb.message}</span>
             </div>
@@ -732,14 +732,14 @@ export default function DetailsModal({
 
         {d?.instructions && (
           <div>
-            <p className="text-xs font-semibold text-role-primary uppercase mb-1">Instructions</p>
-            <p className="text-sm bg-role-primary-soft/30 p-3 rounded-lg">{d.instructions}</p>
+            <p className="text-xs font-semibold text-brand uppercase mb-1">Instructions</p>
+            <p className="text-sm bg-brand-soft/30 p-3 rounded-lg">{d.instructions}</p>
           </div>
         )}
 
         {d?.fichiers && d.fichiers.length > 0 && (
           <div>
-            <p className="text-xs font-semibold text-role-primary uppercase flex items-center gap-1 mb-2">
+            <p className="text-xs font-semibold text-brand uppercase flex items-center gap-1 mb-2">
               <FileText className="w-3 h-3" /> Fichiers joints ({d.fichiers.length})
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -748,7 +748,7 @@ export default function DetailsModal({
                 return (
                   <div key={i} className="border border-border rounded-lg p-2 space-y-1.5">
                     <div className="flex items-center gap-2 text-xs">
-                      <FileText className="w-4 h-4 shrink-0 text-role-primary" />
+                      <FileText className="w-4 h-4 shrink-0 text-brand" />
                       <span className="flex-1 truncate">{f.nom}</span>
                       <span className="text-muted-foreground shrink-0">{(f.taille / 1024).toFixed(0)} Ko</span>
                       <a href={f.url} target="_blank" rel="noopener noreferrer"
@@ -769,7 +769,7 @@ export default function DetailsModal({
                     >
                       {analysingFile === f.nom
                         ? <Loader2 className="w-3 h-3 animate-spin" />
-                        : <Brain className="w-3 h-3 text-role-primary" />}
+                        : <Brain className="w-3 h-3 text-brand" />}
                       {analysingFile === f.nom ? 'Analyse en cours...' : 'Analyser par IA'}
                     </button>
                     )}
@@ -791,7 +791,7 @@ export default function DetailsModal({
 
         {d?.assignments && d.assignments.length > 0 && (
           <div className="space-y-3">
-            <p className="text-xs font-semibold text-role-primary uppercase flex items-center gap-1">
+            <p className="text-xs font-semibold text-brand uppercase flex items-center gap-1">
               <User className="w-3 h-3" /> Assignations ({d.assignments.length})
             </p>
             {d.assignments.map(a => (
@@ -825,7 +825,7 @@ export default function DetailsModal({
         {canRequestExtend && d && d.statut !== 'termine' && d.statut !== 'archive' && (
           <div className="pt-2">
             <button onClick={onRequestExtend}
-              className="btn btn-sm gap-1.5" style={{ background: '#f59e0b', color: 'white' }}>
+              className="btn btn-primary btn-sm gap-1.5">
               <Clock className="w-3.5 h-3.5" />
               Demander une extension de délai
             </button>
@@ -833,7 +833,7 @@ export default function DetailsModal({
         )}
         {d?.extensions && d.extensions.length > 0 && (
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-role-primary uppercase">Extensions de délai</p>
+            <p className="text-xs font-semibold text-brand uppercase">Extensions de délai</p>
             {d.extensions.map((ext, i) => {
               const statutLabel = ext.statut === 'approuve' ? 'Approuvée' : ext.statut === 'refuse' ? 'Refusée' : 'En attente'
               const statutClass = ext.statut === 'approuve' ? 'badge success' : ext.statut === 'refuse' ? 'badge danger' : 'badge warning'

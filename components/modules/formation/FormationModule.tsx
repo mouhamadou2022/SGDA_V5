@@ -43,7 +43,7 @@ const DOMAINES_COMPETENCE = [
 
 const MOIS = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
   backgroundPosition: 'right 0.75rem center',
   backgroundRepeat: 'no-repeat'
@@ -669,10 +669,10 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
         <form onSubmit={handleSubmitFormation} className="space-y-6" id="formation-form">
           <div className="grid grid-cols-2 gap-4">
             <div className="form-field col-span-2">
-              <label className="filter-label text-role-primary">Titre de la formation *</label>
+              <label className="filter-label text-brand">Titre de la formation *</label>
               <input
                 type="text"
-                className={`form-input w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 value={formData.titre}
                 onChange={(e) => setFormData({...formData, titre: e.target.value})}
                 required
@@ -680,11 +680,11 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
             </div>
 
             <div className="form-field">
-              <label className="filter-label text-role-primary">Type *</label>
+              <label className="filter-label text-brand">Type *</label>
               <select
                 value={formData.type}
                 onChange={(e) => setFormData({...formData, type: e.target.value as Formation['type']})}
-                className={`form-select w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 style={selectStyle}
               >
                 {TYPES_FORMATION.map(t => (
@@ -694,7 +694,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
             </div>
 
             <div className="form-field">
-              <label className="filter-label text-role-primary">Domaines</label>
+              <label className="filter-label text-brand">Domaines</label>
               <select
                 multiple
                 value={formData.domaines}
@@ -702,7 +702,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                   const selected = Array.from(e.target.selectedOptions, opt => opt.value);
                   setFormData({...formData, domaines: selected});
                 }}
-                className={`form-select w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 style={{ ...selectStyle, backgroundImage: 'none' }}
                 size={4}
               >
@@ -714,10 +714,10 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
             </div>
 
             <div className="form-field">
-              <label className="filter-label text-role-primary">Date *</label>
+              <label className="filter-label text-brand">Date *</label>
               <input
                 type="date"
-                className={`form-input w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 value={formData.date}
                 onChange={(e) => setFormData({...formData, date: e.target.value})}
                 required
@@ -725,11 +725,11 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
             </div>
 
             <div className="form-field">
-              <label className="filter-label text-role-primary">Durée (heures) *</label>
+              <label className="filter-label text-brand">Durée (heures) *</label>
               <input
                 type="number"
                 min="1"
-                className={`form-input w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 value={formData.duree_heures}
                 onChange={(e) => setFormData({...formData, duree_heures: parseInt(e.target.value) || 0})}
                 required
@@ -737,10 +737,10 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
             </div>
 
             <div className="form-field">
-              <label className="filter-label text-role-primary">Lieu *</label>
+              <label className="filter-label text-brand">Lieu *</label>
               <input
                 type="text"
-                className={`form-input w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 value={formData.lieu}
                 onChange={(e) => setFormData({...formData, lieu: e.target.value})}
                 required
@@ -748,10 +748,10 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
             </div>
 
             <div className="form-field">
-              <label className="filter-label text-role-primary">Formateur *</label>
+              <label className="filter-label text-brand">Formateur *</label>
               <input
                 type="text"
-                className={`form-input w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 value={formData.formateur}
                 onChange={(e) => setFormData({...formData, formateur: e.target.value})}
                 required
@@ -759,7 +759,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
             </div>
 
             <div className="form-field col-span-2">
-              <label className="filter-label text-role-primary">Participants</label>
+              <label className="filter-label text-brand">Participants</label>
               <select
                 multiple
                 value={formData.participants}
@@ -767,7 +767,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                   const selected = Array.from(e.target.selectedOptions, opt => opt.value);
                   setFormData({...formData, participants: selected});
                 }}
-                className={`form-select w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 style={{ ...selectStyle, backgroundImage: 'none' }}
                 size={4}
               >
@@ -781,9 +781,9 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
             </div>
 
             <div className="form-field col-span-2">
-              <label className="filter-label text-role-primary">Objectifs pédagogiques</label>
+              <label className="filter-label text-brand">Objectifs pédagogiques</label>
               <textarea
-                className={`form-textarea w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                className={`form-textarea w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 value={formData.objectifs}
                 onChange={(e) => setFormData({...formData, objectifs: e.target.value})}
                 rows={3}
@@ -792,9 +792,9 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
             </div>
 
             <div className="form-field col-span-2">
-              <label className="filter-label text-role-primary">Programme détaillé</label>
+              <label className="filter-label text-brand">Programme détaillé</label>
               <textarea
-                className={`form-textarea w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                className={`form-textarea w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 value={formData.programme}
                 onChange={(e) => setFormData({...formData, programme: e.target.value})}
                 rows={4}
@@ -802,22 +802,22 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
             </div>
 
             <div className="form-field">
-              <label className="filter-label text-role-primary">Budget (FCFA)</label>
+              <label className="filter-label text-brand">Budget (FCFA)</label>
               <input
                 type="number"
                 min="0"
-                className={`form-input w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 value={formData.budget}
                 onChange={(e) => setFormData({...formData, budget: parseInt(e.target.value) || 0})}
               />
             </div>
 
             <div className="form-field">
-              <label className="filter-label text-role-primary">Statut</label>
+              <label className="filter-label text-brand">Statut</label>
               <select
                 value={formData.statut}
                 onChange={(e) => setFormData({...formData, statut: e.target.value as Formation['statut']})}
-                className={`form-select w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 style={selectStyle}
               >
                 <option value="planifiee">Planifiée</option>
@@ -861,10 +861,10 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
         <form onSubmit={handleSubmitInspecteur} className="space-y-4" id="inspecteur-form">
           <div className="grid grid-cols-2 gap-4">
             <div className="form-field">
-              <label className="filter-label text-role-primary">Matricule *</label>
+              <label className="filter-label text-brand">Matricule *</label>
               <input
                 type="text"
-                className={`form-input w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass} ${formErrors.matricule ? 'border-danger' : ''}`}
+                className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass} ${formErrors.matricule ? 'border-danger' : ''}`}
                 value={inspecteurData.matricule}
                 onChange={(e) => { setInspecteurData({...inspecteurData, matricule: e.target.value}); if (formErrors.matricule) setFormErrors(prev => ({ ...prev, matricule: '' })); }}
                 required
@@ -872,20 +872,20 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
               {formErrors.matricule && <p className="text-xs text-danger mt-1">{formErrors.matricule}</p>}
             </div>
             <div className="form-field">
-              <label className="filter-label text-role-primary">Prénom *</label>
+              <label className="filter-label text-brand">Prénom *</label>
               <input
                 type="text"
-                className={`form-input w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 value={inspecteurData.prenom}
                 onChange={(e) => setInspecteurData({...inspecteurData, prenom: e.target.value})}
                 required
               />
             </div>
             <div className="form-field">
-              <label className="filter-label text-role-primary">Nom *</label>
+              <label className="filter-label text-brand">Nom *</label>
               <input
                 type="text"
-                className={`form-input w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 value={inspecteurData.nom}
                 onChange={(e) => setInspecteurData({...inspecteurData, nom: e.target.value})}
                 required
@@ -893,7 +893,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
             </div>
             {!selectedInspecteur && inspecteurData.prenom && inspecteurData.nom && (
               <div className="form-field col-span-2">
-                <label className="filter-label text-role-primary">Email ANACIM (auto-généré)</label>
+                <label className="filter-label text-brand">Email ANACIM (auto-généré)</label>
                 <div className="flex items-center gap-2 p-3 bg-info-soft rounded-xl border border-info/20">
                   <Mail className="w-4 h-4 text-info" />
                   <span className="text-sm font-mono text-info">{inspecteurData.prenom.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, '.')}.{inspecteurData.nom.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, '.')}@anacim.sn</span>
@@ -902,7 +902,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
             )}
             {!selectedInspecteur && (
               <div className="form-field col-span-2">
-                <label className="filter-label text-role-primary">Mot de passe par défaut</label>
+                <label className="filter-label text-brand">Mot de passe par défaut</label>
                 <div className="flex items-center gap-2 p-3 bg-warning-soft rounded-xl border border-warning/20">
                   <AlertTriangle className="w-4 h-4 text-warning" />
                   <span className="text-sm font-mono text-warning">AnacimDNS@2026</span>
@@ -911,20 +911,20 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
               </div>
             )}
             <div className="form-field">
-              <label className="filter-label text-role-primary">Téléphone</label>
+              <label className="filter-label text-brand">Téléphone</label>
               <input
                 type="tel"
-                className={`form-input w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 value={inspecteurData.telephone}
                 onChange={(e) => setInspecteurData({...inspecteurData, telephone: e.target.value})}
               />
             </div>
             <div className="form-field">
-              <label className="filter-label text-role-primary">Type d'inspecteur *</label>
+              <label className="filter-label text-brand">Type d'inspecteur *</label>
               <select
                 value={inspecteurData.type}
                 onChange={(e) => setInspecteurData({...inspecteurData, type: e.target.value as Inspecteur['type']})}
-                className={`form-select w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 style={selectStyle}
               >
                 <option value="cadre_technique">Cadre Technique</option>
@@ -933,11 +933,11 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
               </select>
             </div>
             <div className="form-field">
-              <label className="filter-label text-role-primary">Service rattaché *</label>
+              <label className="filter-label text-brand">Service rattaché *</label>
               <select
                 value={inspecteurData.service}
                 onChange={(e) => setInspecteurData({...inspecteurData, service: e.target.value as Inspecteur['service']})}
-                className={`form-select w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 style={selectStyle}
               >
                 <option value="normes_aerodromes">Normes des Aérodromes</option>
@@ -945,11 +945,11 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
               </select>
             </div>
             <div className="form-field">
-              <label className="filter-label text-role-primary">Domaine principal *</label>
+              <label className="filter-label text-brand">Domaine principal *</label>
               <select
                 value={inspecteurData.domaine_principal}
                 onChange={(e) => setInspecteurData({...inspecteurData, domaine_principal: e.target.value as Inspecteur['domaine_principal']})}
-                className={`form-select w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 style={selectStyle}
               >
                 {DOMAINES_COMPETENCE.map(d => (
@@ -958,11 +958,11 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
               </select>
             </div>
             <div className="form-field">
-              <label className="filter-label text-role-primary">Statut</label>
+              <label className="filter-label text-brand">Statut</label>
               <select
                 value={inspecteurData.statut}
                 onChange={(e) => setInspecteurData({...inspecteurData, statut: e.target.value as Inspecteur['statut']})}
-                className={`form-select w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 style={selectStyle}
               >
                 <option value="en_service">En service</option>
@@ -1006,7 +1006,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
       >
         <div className="space-y-8">
           {/* Profil header - Premium */}
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-950 via-indigo-900 to-blue-800 p-6 sm:p-8">
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand via-brand to-brand p-6 sm:p-8">
             <div className="absolute top-0 right-0 w-64 h-64 opacity-10">
               <div className="w-full h-full rounded-full bg-white blur-3xl" />
             </div>
@@ -1049,22 +1049,22 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
 
           {/* Grille informations */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 bg-role-primary-soft rounded-xl border border-border/40">
-              <div className="flex items-center gap-2 text-role-primary mb-3">
+            <div className="p-4 bg-brand-soft rounded-xl border border-border/40">
+              <div className="flex items-center gap-2 text-brand mb-3">
                 <Mail className="w-4 h-4" />
                 <p className="text-xs font-semibold uppercase tracking-wide">Email</p>
               </div>
               <p className="text-sm font-medium truncate">{ins.email || '—'}</p>
             </div>
-            <div className="p-4 bg-role-primary-soft rounded-xl border border-border/40">
-              <div className="flex items-center gap-2 text-role-primary mb-3">
+            <div className="p-4 bg-brand-soft rounded-xl border border-border/40">
+              <div className="flex items-center gap-2 text-brand mb-3">
                 <Phone className="w-4 h-4" />
                 <p className="text-xs font-semibold uppercase tracking-wide">Téléphone</p>
               </div>
               <p className="text-sm font-medium">{ins.telephone || '—'}</p>
             </div>
-            <div className="p-4 bg-role-primary-soft rounded-xl border border-border/40">
-              <div className="flex items-center gap-2 text-role-primary mb-3">
+            <div className="p-4 bg-brand-soft rounded-xl border border-border/40">
+              <div className="flex items-center gap-2 text-brand mb-3">
                 <Briefcase className="w-4 h-4" />
                 <p className="text-xs font-semibold uppercase tracking-wide">Service</p>
               </div>
@@ -1074,16 +1074,16 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
 
           {/* Statistiques */}
           <div>
-            <p className="text-xs font-semibold text-role-primary uppercase tracking-wide mb-3 flex items-center gap-2">
+            <p className="text-xs font-semibold text-brand uppercase tracking-wide mb-3 flex items-center gap-2">
               <BarChart3 className="w-3.5 h-3.5" />
               Statistiques
             </p>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               {[
-                { label: 'Formations suivies', value: formationCount, icon: GraduationCap, color: 'text-blue-600 bg-blue-100' },
-                { label: 'Compétences', value: totalCompetences, icon: Star, color: 'text-amber-600 bg-amber-100' },
-                { label: 'Niveau moyen', value: avgNiveau, icon: TrendingUp, color: 'text-green-600 bg-green-100' },
-                { label: 'Domaine principal', value: domaine?.label.split(' (')[0] || '—', icon: BookOpen, color: 'text-purple-600 bg-purple-100' },
+                { label: 'Formations suivies', value: formationCount, icon: GraduationCap, color: 'text-brand bg-brand-soft' },
+                { label: 'Compétences', value: totalCompetences, icon: Star, color: 'text-warning bg-warning-soft' },
+                { label: 'Niveau moyen', value: avgNiveau, icon: TrendingUp, color: 'text-success bg-success-soft' },
+                { label: 'Domaine principal', value: domaine?.label.split(' (')[0] || '—', icon: BookOpen, color: 'text-brand bg-brand-soft' },
               ].map(item => {
                 const Icon = item.icon;
                 return (
@@ -1101,7 +1101,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
 
           {/* Compétences */}
           <div>
-            <p className="text-xs font-semibold text-role-primary uppercase tracking-wide mb-3 flex items-center gap-2">
+            <p className="text-xs font-semibold text-brand uppercase tracking-wide mb-3 flex items-center gap-2">
               <Award className="w-3.5 h-3.5" />
               Compétences &nbsp;<span className="text-muted-foreground font-normal">({totalCompetences})</span>
             </p>
@@ -1111,7 +1111,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                   const domaineAffiche = normaliserDomaineCompetence(c.domaine) || '—';
                   const niveauAffiche = normaliserNiveauCompetence(c.niveau);
                   const pct = Math.round((niveauAffiche / 5) * 100);
-                  const barColor = niveauAffiche >= 4 ? 'bg-green-500' : niveauAffiche >= 3 ? 'bg-blue-500' : niveauAffiche >= 2 ? 'bg-amber-500' : 'bg-red-500';
+                  const barColor = niveauAffiche >= 4 ? 'bg-success' : niveauAffiche >= 3 ? 'bg-brand' : niveauAffiche >= 2 ? 'bg-warning' : 'bg-danger';
                   return (
                     <div key={i} className="p-4 rounded-xl border border-border/40 bg-card hover:shadow-md transition-all">
                       <div className="flex items-center justify-between mb-2">
@@ -1135,17 +1135,17 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
 
           {/* Dernières formations */}
           <div>
-            <p className="text-xs font-semibold text-role-primary uppercase tracking-wide mb-3 flex items-center gap-2">
+            <p className="text-xs font-semibold text-brand uppercase tracking-wide mb-3 flex items-center gap-2">
               <GraduationCap className="w-3.5 h-3.5" />
               Formations suivies &nbsp;<span className="text-muted-foreground font-normal">({formationCount})</span>
             </p>
             {formationCount > 0 ? (
               <div className="space-y-2">
                 {formationsList.slice(0, 5).map(f => (
-                  <div key={f.id} className="flex items-center justify-between p-3 rounded-xl border border-border/40 bg-card hover:bg-role-primary-soft/50 transition-colors">
+                  <div key={f.id} className="flex items-center justify-between p-3 rounded-xl border border-border/40 bg-card hover:bg-brand-soft/50 transition-colors">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-role-primary-soft flex items-center justify-center shrink-0">
-                        <BookOpen className="w-4 h-4 text-role-primary" />
+                      <div className="w-8 h-8 rounded-lg bg-brand-soft flex items-center justify-center shrink-0">
+                        <BookOpen className="w-4 h-4 text-brand" />
                       </div>
                       <div className="min-w-0">
                         <p className="text-sm font-medium truncate">{f.titre || 'Formation'}</p>
@@ -1156,9 +1156,9 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                       </div>
                     </div>
                     <span className={`shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-semibold capitalize ${
-                      f.statut === 'terminee' ? 'bg-green-100 text-green-700' :
-                      f.statut === 'planifiee' ? 'bg-blue-100 text-blue-700' :
-                      f.statut === 'en_cours' ? 'bg-amber-100 text-amber-700' :
+                      f.statut === 'terminee' ? 'bg-success-soft text-success' :
+                      f.statut === 'planifiee' ? 'bg-brand-soft text-brand' :
+                      f.statut === 'en_cours' ? 'bg-warning-soft text-warning' :
                       'bg-muted text-muted-foreground'
                     }`}>
                       {f.statut?.replace(/_/g, ' ')}
@@ -1187,7 +1187,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
     const expiree = estExpiree(f);
     return (
       <div className="flex gap-2">
-        <button className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" title="Voir" onClick={() => { setSelectedFormation(f.id); setShowDetails(true); }}>
+        <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" title="Voir" onClick={() => { setSelectedFormation(f.id); setShowDetails(true); }}>
           <Eye className="w-4 h-4" />
         </button>
         {f.statut === 'planifiee' && (
@@ -1200,7 +1200,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
             <button className="action-button hover:text-warning hover:bg-warning/10 transition-all duration-200" onClick={() => handleCertificat(f)} title="Ajouter certificat">
               <Upload className="w-4 h-4" />
             </button>
-            <button className="action-button hover:text-primary hover:bg-primary/10 transition-all duration-200" onClick={() => handleModifierDates(f)} title="Modifier les dates">
+            <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={() => handleModifierDates(f)} title="Modifier les dates">
               <RotateCcw className="w-4 h-4" />
             </button>
             <button className="action-button danger hover:bg-danger/10 transition-all duration-200" onClick={() => handleDeleteExpiree(f)} title="Supprimer">
@@ -1209,7 +1209,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
           </>
         )}
         {!expiree && canManage && (
-          <button className="action-button hover:text-primary hover:bg-primary/10 transition-all duration-200" title="Modifier">
+          <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" title="Modifier">
             <PenSquare className="w-4 h-4" />
           </button>
         )}
@@ -1224,7 +1224,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
           </button>
         )}
         {f.statut !== 'planifiee' && (
-          <button className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" title="Télécharger">
+          <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" title="Télécharger">
             <Download className="w-4 h-4" />
           </button>
         )}
@@ -1252,15 +1252,15 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
       {/* KPIs */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
         <div className="kpi-card">
-          <div className="kpi-icon bg-role-primary-soft">
-            <GraduationCap className="w-5 h-5 text-role-primary" />
+          <div className="kpi-icon bg-brand-soft">
+            <GraduationCap className="w-5 h-5 text-brand" />
           </div>
           <div className="kpi-label">Total formations</div>
           <div className="kpi-value">{stats.total}</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-icon bg-primary-soft">
-            <Calendar className="w-5 h-5 text-primary" />
+          <div className="kpi-icon bg-brand-soft">
+            <Calendar className="w-5 h-5 text-brand" />
           </div>
           <div className="kpi-label">Planifiées</div>
           <div className="kpi-value">{stats.planifiees}</div>
@@ -1295,7 +1295,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
         </div>
       </div>
 
-      <Card className="border-primary/20 bg-primary-soft/30" icon={<Filter className="w-4 h-4 text-role-primary" />} title="Filtres & recherche">
+      <Card className="border-brand/20 bg-brand-soft/30" icon={<Filter className="w-4 h-4 text-brand" />} title="Filtres & recherche">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex-1 min-w-[200px] relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -1425,18 +1425,18 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                         return (
                           <div
                             key={jour}
-                            className={`h-8 rounded-lg text-[10px] p-0.5 overflow-hidden cursor-pointer transition-colors hover:bg-role-primary-soft ${
-                              fDuJour.length > 0 ? 'bg-role-primary/10 font-medium' : ''
+                            className={`h-8 rounded-lg text-[10px] p-0.5 overflow-hidden cursor-pointer transition-colors hover:bg-brand-soft ${
+                              fDuJour.length > 0 ? 'bg-brand/10 font-medium' : ''
                             }`}
                           >
-                            <span className={`${fDuJour.length > 0 ? 'text-role-primary' : 'text-muted-foreground'}`}>{jour}</span>
+                            <span className={`${fDuJour.length > 0 ? 'text-brand' : 'text-muted-foreground'}`}>{jour}</span>
                             {fDuJour.length > 0 && (
                               <div className="flex gap-0.5 mt-0.5">
                                 {fDuJour.map(f => (
                                   <div
                                     key={f.id}
                                     className={`w-1.5 h-1.5 rounded-full ${
-                                      f.statut === 'planifiee' ? 'bg-primary' :
+                                      f.statut === 'planifiee' ? 'bg-brand' :
                                       f.statut === 'en_cours' ? 'bg-warning' : 'bg-success'
                                     }`}
                                     title={f.titre}
@@ -1465,7 +1465,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                             return i ? `${i.prenom} ${i.nom}` : pId;
                           }).join(', ');
                           return (
-                             <div key={f.id} className="flex items-center justify-between p-2 rounded-lg bg-role-primary-soft cursor-grab active:cursor-grabbing hover:shadow-md transition-shadow"
+                             <div key={f.id} className="flex items-center justify-between p-2 rounded-lg bg-brand-soft cursor-grab active:cursor-grabbing hover:shadow-md transition-shadow"
                                draggable
                                onDragStart={(e) => { e.dataTransfer.setData('formationId', f.id); e.currentTarget.classList.add('opacity-50'); }}
                                onDragEnd={(e) => e.currentTarget.classList.remove('opacity-50')}
@@ -1495,7 +1495,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
               columns={[
                 { key: 'inspecteur', header: 'Inspecteur', render: (ins: any) => (
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full bg-role-gradient flex items-center justify-center !text-white text-xs font-semibold">
+                    <div className="w-8 h-8 rounded-full bg-brand flex items-center justify-center !text-brand-foreground text-xs font-semibold">
                       {getInitials(ins.prenom, ins.nom)}
                     </div>
                     <div>
@@ -1531,7 +1531,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
               keyExtractor={(ins: any) => ins.id}
               emptyState={{ icon: Users, title: 'Aucun inspecteur' }}
               pagination={{ total: listeInspecteurs.length, current: currentPage, pageSize: PAGE_SIZE, onPageChange: setCurrentPage }}
-              headerClassName="bg-role-primary-soft/40"
+              headerClassName="bg-brand-soft/40"
             />
         </Card>
       )}
@@ -1550,12 +1550,12 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                 <div
                   role="button"
                   tabIndex={0}
-                  className="w-full flex items-center justify-between p-4 bg-gradient-to-r from-role-primary/5 to-transparent border-b border-border hover:bg-role-primary/10 transition-all cursor-pointer"
+                  className="w-full flex items-center justify-between p-4 bg-gradient-to-r from-brand/5 to-transparent border-b border-border hover:bg-brand/10 transition-all cursor-pointer"
                   onClick={() => toggleInspector(ins.id)}
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleInspector(ins.id); } }}
                 >
                     <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-full bg-role-gradient flex items-center justify-center !text-white font-semibold text-sm">
+                    <div className="w-10 h-10 rounded-full bg-brand flex items-center justify-center !text-brand-foreground font-semibold text-sm">
                       {getInitials(ins.prenom, ins.nom)}
                     </div>
                     <div className="text-left">
@@ -1589,7 +1589,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                     {grouped.planifiees.length > 0 && (
                       <div className="space-y-2">
                         <button
-                          className="flex items-center gap-2 text-sm font-medium text-primary cursor-pointer"
+                          className="flex items-center gap-2 text-sm font-medium text-brand cursor-pointer"
                           onClick={() => toggleType(`planifiee-${ins.id}`)}
                         >
                           {expandedTypes[`planifiee-${ins.id}`] ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
@@ -1600,7 +1600,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                             {grouped.planifiees.map((f: Formation) => {
                               const expiree = estExpiree(f);
                               return (
-                                <Card key={f.id} variant={expiree ? 'level' : undefined} levelColor={expiree ? 'danger' : undefined} className={expiree ? 'border-l-danger' : 'hover:shadow-role-glow'}>
+                                <Card key={f.id} variant={expiree ? 'level' : undefined} levelColor={expiree ? 'danger' : undefined} className={expiree ? 'border-l-danger' : ''}>
                                     <div className="flex items-start justify-between flex-wrap gap-3">
                                       <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2 mb-1 flex-wrap">
@@ -1640,7 +1640,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                         {expandedTypes[`en_cours-${ins.id}`] !== false && (
                           <div className="space-y-2 pl-4">
                             {grouped.en_cours.map((f: Formation) => (
-                              <Card key={f.id} variant="level" levelColor="warning" className="hover:shadow-role-glow">
+                              <Card key={f.id} variant="level" levelColor="warning" className="">
                                   <div className="flex items-start justify-between flex-wrap gap-3">
                                     <div className="flex-1 min-w-0">
                                       <div className="flex items-center gap-2 mb-1 flex-wrap">
@@ -1677,7 +1677,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                         {expandedTypes[`terminee-${ins.id}`] !== false && (
                           <div className="space-y-2 pl-4">
                             {grouped.terminees.map((f: Formation) => (
-                              <Card key={f.id} variant="level" levelColor="success" className="hover:shadow-role-glow">
+                              <Card key={f.id} variant="level" levelColor="success" className="">
                                   <div className="flex items-start justify-between flex-wrap gap-3">
                                     <div className="flex-1 min-w-0">
                                       <div className="flex items-center gap-2 mb-1 flex-wrap">
@@ -1726,11 +1726,11 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
             return (
               <Card key={ins.id} className="overflow-hidden border-border">
                 <button
-                  className="w-full flex items-center justify-between p-4 bg-gradient-to-r from-role-primary/5 to-transparent border-b border-border hover:bg-role-primary/10 transition-all cursor-pointer"
+                  className="w-full flex items-center justify-between p-4 bg-gradient-to-r from-brand/5 to-transparent border-b border-border hover:bg-brand/10 transition-all cursor-pointer"
                   onClick={() => toggleInspector(ins.id)}
                 >
                   <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-full bg-role-gradient flex items-center justify-center !text-white font-semibold text-sm">
+                    <div className="w-10 h-10 rounded-full bg-brand flex items-center justify-center !text-brand-foreground font-semibold text-sm">
                       {getInitials(ins.prenom, ins.nom)}
                     </div>
                     <div className="text-left">
@@ -1779,7 +1779,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                               {section.data.map((f: Formation) => {
                                 const expiree = estExpiree(f);
                                 return (
-                                  <Card key={f.id} size="sm" className={`hover:shadow-role-glow transition-all ${expiree ? 'border-l-4 border-l-danger' : ''}`}
+                                  <Card key={f.id} size="sm" className={` transition-all ${expiree ? 'border-l-4 border-l-danger' : ''}`}
                                     heading={
                                       <div className="flex items-center justify-between w-full text-xs">
                                         <span className="flex items-center gap-1"><section.icon className="w-3 h-3" />{getTypeBadge(f.type)}</span>
@@ -1818,14 +1818,14 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
             <div className="kpi-card"><div className="kpi-icon"><Calendar className="w-5 h-5" /></div><div className="kpi-content"><div className="kpi-value">{stats.formationsCount}</div><div className="kpi-label">Formations</div></div></div>
             <div className="kpi-card"><div className="kpi-icon"><Clock className="w-5 h-5 text-warning" /></div><div className="kpi-content"><div className="kpi-value">{stats.planifiees}</div><div className="kpi-label">Planifiées</div></div></div>
-            <div className="kpi-card"><div className="kpi-icon"><PlayCircle className="w-5 h-5 text-role-primary" /></div><div className="kpi-content"><div className="kpi-value">{stats.enCours}</div><div className="kpi-label">En cours</div></div></div>
+            <div className="kpi-card"><div className="kpi-icon"><PlayCircle className="w-5 h-5 text-brand" /></div><div className="kpi-content"><div className="kpi-value">{stats.enCours}</div><div className="kpi-label">En cours</div></div></div>
             <div className="kpi-card"><div className="kpi-icon"><CheckCircle2 className="w-5 h-5 text-success" /></div><div className="kpi-content"><div className="kpi-value">{stats.terminees}</div><div className="kpi-label">Terminées</div></div></div>
-            <div className="kpi-card"><div className="kpi-icon"><TrendingUp className="w-5 h-5 text-role-primary" /></div><div className="kpi-content"><div className="kpi-value">{stats.tauxCompletion}%</div><div className="kpi-label">Taux complétion</div></div></div>
+            <div className="kpi-card"><div className="kpi-icon"><TrendingUp className="w-5 h-5 text-brand" /></div><div className="kpi-content"><div className="kpi-value">{stats.tauxCompletion}%</div><div className="kpi-label">Taux complétion</div></div></div>
             <div className="kpi-card"><div className="kpi-icon"><BarChart3 className="w-5 h-5" /></div><div className="kpi-content"><div className="kpi-value">{stats.budgetTotal.toLocaleString()} F</div><div className="kpi-label">Budget</div></div></div>
           </div>
           {/* Bilan d'activité de l'année : planifiées, exécutées, en retard + taux d'exécution annuel */}
-          <div className="p-3 rounded-lg border border-primary/20 bg-primary-soft/20 flex items-start gap-2">
-            <Calendar className="w-4 h-4 text-role-primary shrink-0 mt-0.5" />
+          <div className="p-3 rounded-lg border border-brand/20 bg-brand-soft/20 flex items-start gap-2">
+            <Calendar className="w-4 h-4 text-brand shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0">
               <p className="text-xs">
                 <span className="font-semibold text-foreground">
@@ -1852,7 +1852,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                   return upcoming.length > 0 ? (
                     <div className="space-y-3">
                       {upcoming.map(f => (
-                        <div key={f.id} className="flex items-start justify-between p-3 rounded-lg bg-role-primary-soft/50 hover:bg-role-primary-soft transition-colors">
+                        <div key={f.id} className="flex items-start justify-between p-3 rounded-lg bg-brand-soft/50 hover:bg-brand-soft transition-colors">
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 mb-1">
                               <span className="code-oaci-badge text-xs">{f.reference}</span>
@@ -1877,12 +1877,12 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
               <Card title="Exécution des formations" icon={<PieChart className="w-4 h-4" />} className="h-full">
                 <div className="grid grid-cols-2 gap-3 p-2">
                   {[
-                    { name: 'Planifié', value: stats.planifiees, color: '#3b82f6' },
-                    { name: 'En cours', value: stats.enCours, color: '#f59e0b' },
-                    { name: 'Terminé', value: stats.terminees, color: '#10b981' },
-                    { name: 'En retard', value: stats.enRetard, color: '#ef4444' },
+                    { name: 'Planifié', value: stats.planifiees, color: 'var(--s-info)' },
+                    { name: 'En cours', value: stats.enCours, color: 'var(--s-warn)' },
+                    { name: 'Terminé', value: stats.terminees, color: 'var(--s-ok)' },
+                    { name: 'En retard', value: stats.enRetard, color: 'var(--s-danger)' },
                   ].map(item => (
-                    <div key={item.name} className="flex flex-col items-center justify-center p-3 rounded-xl bg-role-primary-soft/50">
+                    <div key={item.name} className="flex flex-col items-center justify-center p-3 rounded-xl bg-brand-soft/50">
                       <div className="flex items-center gap-2 mb-1">
                         <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
                         <span className="text-xs font-medium text-muted-foreground">{item.name}</span>
@@ -1897,7 +1897,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
           {/* Cartes inspecteurs individuelles (miroir RiskCard du profil de risque) */}
           <div>
             <div className="flex items-center gap-2 mb-3">
-              <Users className="w-4 h-4 text-role-primary" />
+              <Users className="w-4 h-4 text-brand" />
               <h3 className="font-semibold text-sm text-foreground">Inspecteurs ({listeInspecteurs.length})</h3>
             </div>
             {listeInspecteurs.length === 0 ? (
@@ -1936,13 +1936,13 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                     .sort((a, b) => new Date(a.date || '').getTime() - new Date(b.date || '').getTime())[0];
                   return (
                     <Card key={ins.id} variant="level" levelColor={levelColor} interactive onClick={() => handleViewInspecteur(ins.id)}
-                      icon={<UserIcon className="w-5 h-5 text-role-primary" />}
+                      icon={<UserIcon className="w-5 h-5 text-brand" />}
                       title={`${ins.prenom} ${ins.nom}`}
                       badge={statutBadge}
                     >
                       <div className="space-y-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-11 h-11 rounded-full bg-blue-950 flex items-center justify-center !text-white font-bold text-sm shrink-0 overflow-hidden ring-2 ring-white/20">
+                          <div className="w-11 h-11 rounded-full bg-brand flex items-center justify-center !text-brand-foreground font-bold text-sm shrink-0 overflow-hidden ring-2 ring-white/20">
                             {ins.photo ? (
                               <img src={ins.photo} alt="" className="w-full h-full object-cover" />
                             ) : (
@@ -1968,12 +1968,12 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                           <p className="text-xs text-foreground mb-1.5">Formations ({all.length}) — {tauxExec}% exécutées</p>
                           <div className="grid grid-cols-4 gap-1 mb-1.5">
                             {[
-                              { label: 'Planif.', value: nbPlanifiees, cls: 'text-primary' },
+                              { label: 'Planif.', value: nbPlanifiees, cls: 'text-brand' },
                               { label: 'Cours', value: nbEnCours, cls: 'text-warning' },
                               { label: 'Term.', value: nbTerminees, cls: 'text-success' },
                               { label: 'Retard', value: nbRetard, cls: 'text-danger' },
                             ].map(item => (
-                              <div key={item.label} className="text-center rounded-md bg-role-primary-soft/20 p-1.5">
+                              <div key={item.label} className="text-center rounded-md bg-brand-soft/20 p-1.5">
                                 <p className={`text-base font-bold ${item.cls}`}>{item.value}</p>
                                 <p className="text-[9px] text-foreground">{item.label}</p>
                               </div>
@@ -1992,7 +1992,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                               {topCompetences.map((c, i) => {
                                 const niveauAffiche = normaliserNiveauCompetence(c.niveau);
                                 const pct = Math.round((niveauAffiche / 5) * 100);
-                                const barColor = niveauAffiche >= 4 ? 'bg-green-500' : niveauAffiche >= 3 ? 'bg-blue-500' : niveauAffiche >= 2 ? 'bg-amber-500' : 'bg-red-500';
+                                const barColor = niveauAffiche >= 4 ? 'bg-success' : niveauAffiche >= 3 ? 'bg-brand' : niveauAffiche >= 2 ? 'bg-warning' : 'bg-danger';
                                 return (
                                   <div key={i}>
                                     <div className="flex items-center justify-between mb-0.5">
@@ -2012,7 +2012,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                         </div>
 
                         {/* Prochaine formation */}
-                        <div className="rounded-md bg-role-primary-soft/20 p-2.5">
+                        <div className="rounded-md bg-brand-soft/20 p-2.5">
                           {prochaine ? (
                             <>
                               <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Prochaine formation</p>
@@ -2032,8 +2032,8 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                       <div className="flex items-center justify-between pt-4 mt-1 border-t border-border">
                         <span className="text-xs text-foreground">{all.length} formation(s) · {competences.length} compétence(s)</span>
                         <div className="flex gap-1">
-                          <button className="action-button hover:text-role-primary" onClick={e => { e.stopPropagation(); handleViewInspecteur(ins.id); }} title="Voir la fiche"><Eye className="w-4 h-4" /></button>
-                          <button className="action-button hover:text-role-primary" onClick={e => { e.stopPropagation(); handleEditInspecteur(ins); }} title="Modifier"><PenSquare className="w-4 h-4" /></button>
+                          <button className="action-button hover:text-brand" onClick={e => { e.stopPropagation(); handleViewInspecteur(ins.id); }} title="Voir la fiche"><Eye className="w-4 h-4" /></button>
+                          <button className="action-button hover:text-brand" onClick={e => { e.stopPropagation(); handleEditInspecteur(ins); }} title="Modifier"><PenSquare className="w-4 h-4" /></button>
                           <button className="action-button danger" onClick={e => { e.stopPropagation(); handleDeleteInspecteur(ins.id); }} title="Supprimer"><Trash2 className="w-4 h-4" /></button>
                         </div>
                       </div>
@@ -2061,27 +2061,27 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
         return (<FormShell open={showDetails} onClose={() => { setShowDetails(false); setSelectedFormation(null) }} title={`${f.titre} — ${f.reference}`} icon={GraduationCap} size="3xl" dataRole={userRole} footer={<button className="btn btn-secondary" onClick={() => { setShowDetails(false); setSelectedFormation(null) }}>Fermer</button>}>
           <div className="space-y-5">
             <div className="grid grid-cols-2 gap-4">
-              <div className="p-3 bg-role-primary-soft rounded-xl"><p className="text-xs text-muted-foreground">Type</p><p className="font-medium capitalize">{f.type}</p></div>
-              <div className="p-3 bg-role-primary-soft rounded-xl"><p className="text-xs text-muted-foreground">Date</p><p className="font-medium">{new Date(f.date).toLocaleDateString('fr-FR')}</p></div>
-              <div className="p-3 bg-role-primary-soft rounded-xl"><p className="text-xs text-muted-foreground">Durée</p><p className="font-medium">{f.duree_heures}h</p></div>
-              <div className="p-3 bg-role-primary-soft rounded-xl"><p className="text-xs text-muted-foreground">Lieu</p><p className="font-medium">{f.lieu || '—'}</p></div>
-              <div className="p-3 bg-role-primary-soft rounded-xl"><p className="text-xs text-muted-foreground">Formateur</p><p className="font-medium">{formateur ? `${formateur.prenom} ${formateur.nom}` : f.formateur || '—'}</p></div>
-              <div className="p-3 bg-role-primary-soft rounded-xl"><p className="text-xs text-muted-foreground">Budget</p><p className="font-medium">{f.budget ? `${f.budget.toLocaleString()} FCFA` : '—'}</p></div>
-              <div className="p-3 bg-role-primary-soft rounded-xl col-span-2"><p className="text-xs text-muted-foreground">Objectifs</p><p className="text-sm">{f.objectifs || 'Aucun objectif défini'}</p></div>
+              <div className="p-3 bg-brand-soft rounded-xl"><p className="text-xs text-muted-foreground">Type</p><p className="font-medium capitalize">{f.type}</p></div>
+              <div className="p-3 bg-brand-soft rounded-xl"><p className="text-xs text-muted-foreground">Date</p><p className="font-medium">{new Date(f.date).toLocaleDateString('fr-FR')}</p></div>
+              <div className="p-3 bg-brand-soft rounded-xl"><p className="text-xs text-muted-foreground">Durée</p><p className="font-medium">{f.duree_heures}h</p></div>
+              <div className="p-3 bg-brand-soft rounded-xl"><p className="text-xs text-muted-foreground">Lieu</p><p className="font-medium">{f.lieu || '—'}</p></div>
+              <div className="p-3 bg-brand-soft rounded-xl"><p className="text-xs text-muted-foreground">Formateur</p><p className="font-medium">{formateur ? `${formateur.prenom} ${formateur.nom}` : f.formateur || '—'}</p></div>
+              <div className="p-3 bg-brand-soft rounded-xl"><p className="text-xs text-muted-foreground">Budget</p><p className="font-medium">{f.budget ? `${f.budget.toLocaleString()} FCFA` : '—'}</p></div>
+              <div className="p-3 bg-brand-soft rounded-xl col-span-2"><p className="text-xs text-muted-foreground">Objectifs</p><p className="text-sm">{f.objectifs || 'Aucun objectif défini'}</p></div>
             </div>
             {participants.length > 0 && (
-              <div><p className="text-xs font-semibold text-role-primary uppercase mb-2">Participants</p>
-                <div className="space-y-2">{participants.map(p => p && <div key={p.id} className="flex items-center justify-between p-2 rounded-lg bg-role-primary-soft"><div><p className="text-sm font-medium">{p.prenom} {p.nom}</p><p className="text-xs text-muted-foreground">{p.service} • {p.poste || 'Inspecteur'}</p></div>{f.presence?.[p.id] && <span className={`badge ${f.presence[p.id] === 'present' ? 'success' : f.presence[p.id] === 'absent' ? 'danger' : 'warning'}`}>{f.presence[p.id]}</span>}</div>)}</div>
+              <div><p className="text-xs font-semibold text-brand uppercase mb-2">Participants</p>
+                <div className="space-y-2">{participants.map(p => p && <div key={p.id} className="flex items-center justify-between p-2 rounded-lg bg-brand-soft"><div><p className="text-sm font-medium">{p.prenom} {p.nom}</p><p className="text-xs text-muted-foreground">{p.service} • {p.poste || 'Inspecteur'}</p></div>{f.presence?.[p.id] && <span className={`badge ${f.presence[p.id] === 'present' ? 'success' : f.presence[p.id] === 'absent' ? 'danger' : 'warning'}`}>{f.presence[p.id]}</span>}</div>)}</div>
               </div>
             )}
             {f.evaluation && Object.keys(f.evaluation).length > 0 && (
-              <div><p className="text-xs font-semibold text-role-primary uppercase mb-2">Évaluations</p>
-                <div className="grid grid-cols-2 gap-2">{Object.entries(f.evaluation).map(([k, v]) => <div key={k} className="flex items-center justify-between p-2 rounded-lg bg-role-primary-soft"><span className="text-sm">{k}</span><span className="text-sm font-bold text-role-primary">{v}/5</span></div>)}</div>
+              <div><p className="text-xs font-semibold text-brand uppercase mb-2">Évaluations</p>
+                <div className="grid grid-cols-2 gap-2">{Object.entries(f.evaluation).map(([k, v]) => <div key={k} className="flex items-center justify-between p-2 rounded-lg bg-brand-soft"><span className="text-sm">{k}</span><span className="text-sm font-bold text-brand">{v}/5</span></div>)}</div>
               </div>
             )}
             {f.documents && f.documents.length > 0 && (
-              <div><p className="text-xs font-semibold text-role-primary uppercase mb-2">Documents</p>
-                <div className="space-y-2">{f.documents.map((d, i) => <div key={i} className="flex items-center justify-between p-2 rounded-lg bg-role-primary-soft"><span className="text-sm flex items-center gap-2"><FileText className="w-4 h-4 text-role-primary" />{d.nom}</span><a href={d.url} target="_blank" rel="noreferrer" download><button className="btn btn-sm btn-primary gap-1.5"><Download className="w-3.5 h-3.5" />Télécharger</button></a></div>)}</div>
+              <div><p className="text-xs font-semibold text-brand uppercase mb-2">Documents</p>
+                <div className="space-y-2">{f.documents.map((d, i) => <div key={i} className="flex items-center justify-between p-2 rounded-lg bg-brand-soft"><span className="text-sm flex items-center gap-2"><FileText className="w-4 h-4 text-brand" />{d.nom}</span><a href={d.url} target="_blank" rel="noreferrer" download><button className="btn btn-sm btn-primary gap-1.5"><Download className="w-3.5 h-3.5" />Télécharger</button></a></div>)}</div>
               </div>
             )}
           </div>
@@ -2117,20 +2117,20 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
             <p className="text-sm">La formation va passer en statut "En cours". Confirmez le démarrage.</p>
           </div>
           <div className="form-field">
-            <label className="filter-label text-role-primary">Date de début effective</label>
+            <label className="filter-label text-brand">Date de début effective</label>
             <input
               type="date"
-              className={`form-input w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+              className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
               value={executeDate}
               onChange={(e) => setExecuteDate(e.target.value)}
             />
           </div>
           <div className="form-field">
-            <label className="filter-label text-role-primary">Durée (heures)</label>
+            <label className="filter-label text-brand">Durée (heures)</label>
             <input
               type="number"
               min="1"
-              className={`form-input w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+              className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
               value={executeDuree}
               onChange={(e) => setExecuteDuree(parseInt(e.target.value) || 0)}
             />
@@ -2163,8 +2163,8 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
             <p className="text-sm">Ajoutez le certificat de formation pour marquer la formation comme terminée.</p>
           </div>
           <div className="form-field">
-            <label className="filter-label text-role-primary">Fichier certificat</label>
-            <div className="border-2 border-dashed border-border rounded-xl p-6 text-center cursor-pointer hover:bg-role-primary/5 transition-all">
+            <label className="filter-label text-brand">Fichier certificat</label>
+            <div className="border-2 border-dashed border-border rounded-xl p-6 text-center cursor-pointer hover:bg-brand/5 transition-all">
               <input
                 type="file"
                 accept=".pdf,.jpg,.png"
@@ -2203,25 +2203,25 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
         }
       >
         <div className="space-y-4 p-2">
-          <div className="flex items-center gap-3 p-3 bg-primary-soft rounded-lg">
-            <RotateCcw className="w-6 h-6 text-primary" />
+          <div className="flex items-center gap-3 p-3 bg-brand-soft rounded-lg">
+            <RotateCcw className="w-6 h-6 text-brand" />
             <p className="text-sm">Modifiez la date et la durée de la formation planifiée.</p>
           </div>
           <div className="form-field">
-            <label className="filter-label text-role-primary">Nouvelle date</label>
+            <label className="filter-label text-brand">Nouvelle date</label>
             <input
               type="date"
-              className={`form-input w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+              className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
               value={newDate}
               onChange={(e) => setNewDate(e.target.value)}
             />
           </div>
           <div className="form-field">
-            <label className="filter-label text-role-primary">Nouvelle durée (heures)</label>
+            <label className="filter-label text-brand">Nouvelle durée (heures)</label>
             <input
               type="number"
               min="1"
-              className={`form-input w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+              className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
               value={newDuree}
               onChange={(e) => setNewDuree(parseInt(e.target.value) || 0)}
             />

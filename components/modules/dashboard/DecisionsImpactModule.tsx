@@ -48,15 +48,15 @@ function CourbeTrajectoire({ serie, f3, f6 }: {
       ))}
       {bande && <polygon points={bande} fill="var(--color-warning)" opacity="0.18" />}
       {serie.length > 1 && (
-        <polyline points={ligne(histIdx, i => serie[i])} fill="none" stroke="var(--role-primary)" strokeWidth="2" />
+        <polyline points={ligne(histIdx, i => serie[i])} fill="none" stroke="var(--s-accent)" strokeWidth="2" />
       )}
-      {serie.length === 1 && <circle cx={x(0)} cy={y(serie[0])} r="3" fill="var(--role-primary)" />}
+      {serie.length === 1 && <circle cx={x(0)} cy={y(serie[0])} r="3" fill="var(--s-accent)" />}
       <polyline
         points={ligne(prevIdx, i => (i === k ? serie[k] : i === k + 1 ? f3.centrale : f6.centrale))}
         fill="none" stroke="var(--color-warning)" strokeWidth="2" strokeDasharray="5 3"
       />
       {histIdx.map(i => (
-        <circle key={`h${i}`} cx={x(i)} cy={y(serie[i])} r="2.5" fill="var(--role-primary)">
+        <circle key={`h${i}`} cx={x(i)} cy={y(serie[i])} r="2.5" fill="var(--s-accent)">
           <title>{`Relevé : ${serie[i]}/100`}</title>
         </circle>
       ))}
@@ -198,14 +198,14 @@ export default function DecisionsImpactModule({ user: _user }: { user: any }) {
     <div className="space-y-6 animate-fade-in" data-role="dg_anacim" data-module="dg-decisions-impact">
 
       <ModuleHeader
-        icon={<Target className="h-8 w-8 text-white" />}
+        icon={<Target className="h-8 w-8" />}
         title="Décisions & Impact"
         description="Nos actions marchent-elles — que décider"
       />
 
       {/* Synthèse DG en langage clair (IA si disponible, fallback sinon) */}
-      <div className="p-4 rounded-xl border border-role-primary/20 bg-role-primary-soft/40 flex items-start gap-3">
-        <Target className="w-5 h-5 text-role-primary flex-shrink-0 mt-0.5" />
+      <div className="p-4 rounded-xl border border-brand/20 bg-brand-soft/40 flex items-start gap-3">
+        <Target className="w-5 h-5 text-brand flex-shrink-0 mt-0.5" />
         <div className="flex-1">
           <p className="text-sm text-foreground">{synthese.texte}</p>
           {!synthese.fallbackIA && (
@@ -215,9 +215,9 @@ export default function DecisionsImpactModule({ user: _user }: { user: any }) {
       </div>
 
       <div className="kpi-grid">
-        <div className="kpi-card border-l-4 border-l-role-primary">
+        <div className="kpi-card border-l-4 border-l-brand">
           <div className="flex items-center gap-3">
-            <div className="kpi-icon bg-role-primary/10"><Target className="w-5 h-5 text-role-primary" /></div>
+            <div className="kpi-icon bg-brand/10"><Target className="w-5 h-5 text-brand" /></div>
             <div className="flex-1">
               <div className="kpi-label">Écarts fermés (national)</div>
               <div className="kpi-value">{data?.totalFermesNational ?? 0}</div>
@@ -264,7 +264,7 @@ export default function DecisionsImpactModule({ user: _user }: { user: any }) {
 
         {/* Évolution des scores par aérodrome — pleine largeur, courbes + prévisions */}
         <Card
-          icon={<Activity className="h-5 w-5 text-role-primary" />}
+          icon={<Activity className="h-5 w-5 text-brand" />}
           title="Évolution par aérodrome"
           subtitle="Trajectoire du score, maturité SGS et projections à 3 et 6 mois"
           badge={<span className="badge neutral">{data?.evolutionAerodromes.length ?? 0} aérodromes</span>}
@@ -276,7 +276,7 @@ export default function DecisionsImpactModule({ user: _user }: { user: any }) {
             topDegradation?.code ?? null,
           )}</p>
           <p className="text-[11px] text-muted-foreground mb-3 flex items-center gap-3 flex-wrap">
-            <span className="flex items-center gap-1"><span className="inline-block w-4 h-0.5 bg-role-primary" /> Relevés passés</span>
+            <span className="flex items-center gap-1"><span className="inline-block w-4 h-0.5 bg-brand" /> Relevés passés</span>
             <span className="flex items-center gap-1"><span className="inline-block w-4 h-0.5 border-t-2 border-dashed border-warning" /> Projection centrale</span>
             <span className="flex items-center gap-1"><span className="inline-block w-3 h-3 rounded-sm bg-warning/25 border border-warning/40" /> Fourchette optimiste / pessimiste (± volatilité passée)</span>
           </p>
@@ -399,7 +399,7 @@ export default function DecisionsImpactModule({ user: _user }: { user: any }) {
 
       {/* Activité récente (Registre) */}
       <Card
-        icon={<History className="h-5 w-5 text-role-primary" />}
+        icon={<History className="h-5 w-5 text-brand" />}
         title="Activité récente"
         subtitle="Dernières entrées dans le registre national"
       >
@@ -410,7 +410,7 @@ export default function DecisionsImpactModule({ user: _user }: { user: any }) {
               return (
                 <div key={e.id} className="flex items-start gap-2 py-2 px-3 bg-muted/5 rounded-lg text-sm">
                   <div className={`w-2 h-2 rounded-full flex-shrink-0 mt-1.5 ${
-                    e.type === 'surveillance' ? 'bg-primary' :
+                    e.type === 'surveillance' ? 'bg-brand' :
                     e.type === 'certification' ? 'bg-success' :
                     e.type === 'homologation' ? 'bg-info' :
                     e.type === 'ecart' ? 'bg-danger' : 'bg-muted-foreground'

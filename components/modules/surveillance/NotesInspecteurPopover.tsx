@@ -28,7 +28,7 @@ export function NotesInspecteurPopover({ texte }: { texte: string }) {
         type="button"
         ref={buttonRef}
         onClick={(e) => { e.stopPropagation(); openPopover(); }}
-        className="inline-flex items-center gap-1 text-[11px] font-medium text-role-primary hover:bg-role-primary-soft hover:text-role-primary rounded px-1 py-0.5 -ml-1 transition-colors"
+        className="inline-flex items-center gap-1 text-[11px] font-medium text-brand hover:bg-brand-soft hover:text-brand rounded px-1 py-0.5 -ml-1 transition-colors"
         title="Voir les notes de l'inspecteur"
       >
         <StickyNote className="w-3.5 h-3.5" />
@@ -45,7 +45,7 @@ export function NotesInspecteurPopover({ texte }: { texte: string }) {
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-role-primary text-white text-xs flex items-center justify-center shadow"
+              className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-brand text-brand-foreground text-xs flex items-center justify-center shadow"
               aria-label="Fermer"
             >
               ×

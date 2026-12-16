@@ -42,14 +42,14 @@ export function AccordionSection({
 
   return (
     <div className={`card overflow-hidden shadow-sm ${className}`}>
-      <div className={`flex items-center gap-3 px-4 py-3 bg-gradient-to-r from-role-primary/5 to-transparent ${headerClassName}`}>
+      <div className={`flex items-center gap-3 px-4 py-3 bg-gradient-to-r from-brand/5 to-transparent ${headerClassName}`}>
         <button
           className="flex items-center gap-3 flex-1 min-w-0 text-left"
           onClick={toggle}
           type="button"
         >
           {icon && (
-            <div className="w-9 h-9 rounded-xl bg-role-gradient flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-brand flex items-center justify-center shrink-0">
               {icon}
             </div>
           )}
@@ -143,16 +143,16 @@ function AccordionSubItemRaw({
   const handleToggle = onToggle || (() => setInternalOpen((p) => !p))
 
   return (
-    <div className={`border-l-2 border-l-role-primary pl-3 ${className}`}>
+    <div className={`border-l-2 border-l-brand pl-3 ${className}`}>
       <button
         className="flex items-center gap-2 w-full text-left group"
         onClick={handleToggle}
         type="button"
       >
         <ChevronDown
-          className={`w-3.5 h-3.5 shrink-0 transition-transform text-role-primary/60 ${open ? 'rotate-180' : ''}`}
+          className={`w-3.5 h-3.5 shrink-0 transition-transform text-brand/60 ${open ? 'rotate-180' : ''}`}
         />
-        <span className="text-sm font-medium text-foreground group-hover:text-role-primary transition-colors">
+        <span className="text-sm font-medium text-foreground group-hover:text-brand transition-colors">
           {title}
         </span>
         {subtitle && <span className="text-xs text-muted-foreground">{subtitle}</span>}

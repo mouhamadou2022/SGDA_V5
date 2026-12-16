@@ -4,7 +4,7 @@ import React, { useState, useMemo } from 'react';
 import { Send, MessageSquare, Filter } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 const selectStyle = { backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`, backgroundPosition: 'right 0.75rem center', backgroundRepeat: 'no-repeat' };
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -92,15 +92,15 @@ const CONFIG_TYPE: Record<
 > = {
   commentaire_inspecteur: {
     label: 'Commentaire inspecteur',
-    badgeCls: 'bg-blue-100 text-blue-700 border-blue-300',
-    bulleOwnerCls: 'bg-blue-600 text-white',
-    bulleOtherCls: 'bg-blue-50 border border-blue-200 text-gray-900',
+    badgeCls: 'bg-brand-soft text-brand border-brand/20',
+    bulleOwnerCls: 'bg-brand text-brand-foreground',
+    bulleOtherCls: 'bg-brand-soft border border-brand/20 text-gray-900',
   },
   retour_exploitant: {
     label: 'Retour exploitant',
-    badgeCls: 'bg-green-100 text-green-700 border-green-300',
-    bulleOwnerCls: 'bg-green-600 text-white',
-    bulleOtherCls: 'bg-green-50 border border-green-200 text-gray-900',
+    badgeCls: 'bg-success-soft text-success border-success/20',
+    bulleOwnerCls: 'bg-success text-success-foreground',
+    bulleOtherCls: 'bg-success-soft border border-success/20 text-gray-900',
   },
   note_interne: {
     label: 'Note interne',
@@ -189,7 +189,7 @@ export function CommentsFil({ ecartId, userRole }: CommentsFilProps) {
                 className={`flex gap-3 ${isOwn ? 'flex-row-reverse' : 'flex-row'}`}
               >
                 {/* Avatar */}
-                <div className="h-8 w-8 rounded-full bg-role-gradient flex items-center justify-center text-white text-xs font-bold shrink-0">
+                <div className="h-8 w-8 rounded-full bg-brand flex items-center justify-center text-brand-foreground text-xs font-bold shrink-0">
                   {initiales(cmt.auteur_nom)}
                 </div>
 

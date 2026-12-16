@@ -68,11 +68,11 @@ const STATUT_ORDER: Record<string, number> = {
 // ─── Config niveaux risque ─────────────────────────────────────────────────────
 
 const NIVEAU_CONFIG: Record<Ecart['niveau_risque'], { label: string; badgeClass: string; icon: React.ElementType; textClass: string }> = {
-  critique: { label: 'Critique', badgeClass: 'danger', icon: AlertOctagon, textClass: 'text-red-700' },
-  eleve: { label: 'Élevé', badgeClass: 'warning', icon: AlertTriangle, textClass: 'text-amber-700' },
-  moyen: { label: 'Moyen', badgeClass: 'primary', icon: AlertCircle, textClass: 'text-blue-700' },
-  faible: { label: 'Faible', badgeClass: 'success', icon: CheckCircle2, textClass: 'text-green-700' },
-  tres_faible: { label: 'Très faible', badgeClass: 'success', icon: CheckCircle2, textClass: 'text-green-700' },
+  critique: { label: 'Critique', badgeClass: 'danger', icon: AlertOctagon, textClass: 'text-danger' },
+  eleve: { label: 'Élevé', badgeClass: 'warning', icon: AlertTriangle, textClass: 'text-warning' },
+  moyen: { label: 'Moyen', badgeClass: 'primary', icon: AlertCircle, textClass: 'text-brand' },
+  faible: { label: 'Faible', badgeClass: 'success', icon: CheckCircle2, textClass: 'text-success' },
+  tres_faible: { label: 'Très faible', badgeClass: 'success', icon: CheckCircle2, textClass: 'text-success' },
 };
 
 function AlertCircle(props: React.SVGProps<SVGSVGElement>) {
@@ -111,12 +111,12 @@ function WorkflowStepItem({
 
   const circleClass =
     state === 'completed'
-      ? 'bg-green-500 border-green-500 text-white'
+      ? 'bg-success border-success text-success-foreground'
       : state === 'active'
-      ? 'bg-blue-600 border-blue-600 text-white animate-pulse'
+      ? 'bg-brand border-brand text-brand-foreground animate-pulse'
       : 'bg-white border-gray-300 text-gray-300';
 
-  const lineClass = state === 'completed' ? 'bg-green-400' : 'bg-gray-200';
+  const lineClass = state === 'completed' ? 'bg-success/30' : 'bg-gray-200';
 
   return (
     <div className="flex gap-3">
@@ -154,7 +154,7 @@ function PacActionsSection({ ecart }: { ecart: Ecart }) {
         <div key={idx} className="rounded-lg border border-gray-200 p-3 space-y-2">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-mono font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
+              <span className="text-xs font-mono font-bold text-brand bg-brand-soft px-2 py-0.5 rounded">
                 Action {idx + 1}
               </span>
             </div>
@@ -182,7 +182,7 @@ function PacActionsSection({ ecart }: { ecart: Ecart }) {
       ))}
 
       {pac.observations && (
-        <div className="p-3 bg-amber-50 rounded-lg border border-amber-200 text-sm text-amber-800">
+        <div className="p-3 bg-warning-soft rounded-lg border border-warning/20 text-sm text-warning">
           <span className="font-semibold">Observations : </span>
           {pac.observations}
         </div>
@@ -261,7 +261,7 @@ export function EcartDetail({ ecartId, onClose }: EcartDetailProps) {
   if (!ecart) {
     return (
       <div className="flex flex-col items-center justify-center py-16 gap-4">
-        <AlertTriangle className="w-12 h-12 text-amber-400" />
+        <AlertTriangle className="w-12 h-12 text-warning" />
         <p className="text-gray-500 text-sm">Écart introuvable (ID: {ecartId})</p>
         <button className="btn btn-secondary" onClick={onClose}>Fermer</button>
       </div>
@@ -314,7 +314,7 @@ export function EcartDetail({ ecartId, onClose }: EcartDetailProps) {
       {/* Section 1: Description */}
       <div className="space-y-3">
         <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-          <FileText className="w-4 h-4 text-blue-600" />
+          <FileText className="w-4 h-4 text-brand" />
           Description de l&apos;écart
         </h3>
         <Card>
@@ -327,7 +327,7 @@ export function EcartDetail({ ecartId, onClose }: EcartDetailProps) {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <span className="text-xs font-medium text-gray-400 uppercase tracking-wide">Référence réglementaire</span>
-                <p className="text-sm font-mono text-blue-700 mt-1">{ecart.ref_reglementaire}</p>
+                <p className="text-sm font-mono text-brand mt-1">{ecart.ref_reglementaire}</p>
               </div>
               <div>
                 <span className="text-xs font-medium text-gray-400 uppercase tracking-wide">Surveillance source</span>
@@ -412,14 +412,14 @@ export function EcartDetail({ ecartId, onClose }: EcartDetailProps) {
       {/* Section 2: Workflow PAC */}
       <div className="space-y-3">
         <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-          <ChevronRight className="w-4 h-4 text-blue-600" />
+          <ChevronRight className="w-4 h-4 text-brand" />
           Workflow PAC
         </h3>
         <Card>
           <div className="space-y-3">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs text-gray-500">Progression</span>
-              <span className="text-xs font-bold text-blue-700">{progressionPac}%</span>
+              <span className="text-xs font-bold text-brand">{progressionPac}%</span>
             </div>
             <div className="progress h-1.5 mb-4">
               <div className="progress-bar" style={{width:`${progressionPac}%`}} />
@@ -448,7 +448,7 @@ export function EcartDetail({ ecartId, onClose }: EcartDetailProps) {
         const traj = getRiskTrajectory(ecart)
         if (!traj) return null
         return (
-          <Card variant="role" icon={<AlertTriangle className="w-4 h-4 text-role-primary" />} title="Trajectoire de risque (OACI Bow-Tie)">
+          <Card variant="role" icon={<AlertTriangle className="w-4 h-4 text-brand" />} title="Trajectoire de risque (OACI Bow-Tie)">
               <div className="flex items-center gap-2 flex-wrap">
                 {[
                   { label: 'Initial', cell: traj.initial, active: true },
@@ -477,7 +477,7 @@ export function EcartDetail({ ecartId, onClose }: EcartDetailProps) {
       {ecart.pac && (
         <div className="space-y-3">
           <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-            <ClipboardList className="w-4 h-4 text-blue-600" />
+            <ClipboardList className="w-4 h-4 text-brand" />
             Plan d&apos;Actions Correctives soumis
           </h3>
           <Card>
@@ -503,7 +503,7 @@ export function EcartDetail({ ecartId, onClose }: EcartDetailProps) {
           <div className="space-y-3">
             <h3 className="text-sm font-semibold text-gray-700 flex items-center justify-between gap-4">
               <span className="flex items-center gap-2">
-                <Shield className="w-4 h-4 text-blue-600" />
+                <Shield className="w-4 h-4 text-brand" />
                 Avis IA sur les preuves
               </span>
               {peutVerifier && (
@@ -544,7 +544,7 @@ export function EcartDetail({ ecartId, onClose }: EcartDetailProps) {
                 {iaVerif.elementsManquants?.length > 0 && (
                   <div className="space-y-1">
                     {iaVerif.elementsManquants.map((ef: string, i: number) => (
-                      <div key={i} className="flex items-start gap-2 text-xs text-red-700">
+                      <div key={i} className="flex items-start gap-2 text-xs text-danger">
                         <AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" />
                         <span>{ef}</span>
                       </div>

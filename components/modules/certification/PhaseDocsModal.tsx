@@ -320,7 +320,7 @@ export function PhaseDocsModal({ open, onOpenChange, aerodrome, type }: PhaseDoc
                   onClick={() => setActivePhase(p.num)}
                   className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium transition-all border-b-2 whitespace-nowrap ${
                     isActive
-                      ? 'border-role-primary text-role-primary'
+                      ? 'border-brand text-brand'
                       : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'
                   }`}
                 >
@@ -343,13 +343,13 @@ export function PhaseDocsModal({ open, onOpenChange, aerodrome, type }: PhaseDoc
 
         {activeTab === 'documents' && (
           <div className="space-y-5">
-            <div className="flex items-center justify-between flex-wrap gap-3 p-4 bg-gradient-to-r from-role-primary-soft/10 to-transparent border border-role-primary/20 rounded-xl">
+            <div className="flex items-center justify-between flex-wrap gap-3 p-4 bg-gradient-to-r from-brand-soft/10 to-transparent border border-brand/20 rounded-xl">
               <div className="flex items-center gap-3">
-                <div className="kpi-icon !w-10 !h-10 bg-role-primary-soft">
+                <div className="kpi-icon !w-10 !h-10 bg-brand-soft">
                   {type === 'certification' ? (
-                    <Shield className="h-5 w-5 text-role-primary" />
+                    <Shield className="h-5 w-5 text-brand" />
                   ) : (
-                    <Scale className="h-5 w-5 text-role-primary" />
+                    <Scale className="h-5 w-5 text-brand" />
                   )}
                 </div>
                 <div>
@@ -388,8 +388,8 @@ export function PhaseDocsModal({ open, onOpenChange, aerodrome, type }: PhaseDoc
                 {currentPhaseFichiers.map((doc, i) => (
                   <div key={i} className="flex items-center justify-between p-3 bg-card border border-border rounded-xl hover:shadow-sm transition-all">
                     <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <div className="w-10 h-10 rounded-lg bg-role-primary/10 flex items-center justify-center flex-shrink-0">
-                        <FileText className="w-5 h-5 text-role-primary" />
+                      <div className="w-10 h-10 rounded-lg bg-brand/10 flex items-center justify-center flex-shrink-0">
+                        <FileText className="w-5 h-5 text-brand" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium text-foreground truncate">{doc.nom}</p>
@@ -449,9 +449,9 @@ export function PhaseDocsModal({ open, onOpenChange, aerodrome, type }: PhaseDoc
 
         {activeTab === 'historique' && (
           <div className="space-y-4">
-            <div className="p-4 bg-gradient-to-r from-primary/5 to-transparent border border-primary/20 rounded-xl">
+            <div className="p-4 bg-gradient-to-r from-brand/5 to-transparent border border-brand/20 rounded-xl">
               <div className="flex items-center gap-3 mb-3">
-                <Calendar className="w-5 h-5 text-role-primary" />
+                <Calendar className="w-5 h-5 text-brand" />
                 <h3 className="text-sm font-semibold text-foreground">Historique des documents</h3>
               </div>
               <div className="grid grid-cols-2 gap-4 text-sm">

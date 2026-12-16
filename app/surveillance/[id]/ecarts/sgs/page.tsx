@@ -155,7 +155,7 @@ export default function SGSEcartsPage() {
     return () => { cancelled = true; };
   }, [surveillanceId, getEcartsBySurveillance, setEcartsRedaction]);
 
-  // ── data-role sur body pour les variables CSS de rôle (btn-primary, bg-role-gradient…) ──
+  // ── data-role sur body pour les variables CSS de rôle (btn-primary, bg-brand…) ──
   useEffect(() => {
     if (user?.role) {
       document.body.setAttribute('data-role', user.role);
@@ -418,12 +418,12 @@ export default function SGSEcartsPage() {
                 <ChevronRight className="w-3 h-3" />
                 <span>{aerodrome?.code_oaci}</span>
                 <ChevronRight className="w-3 h-3" />
-                <span className="text-role-primary font-medium">Écarts SGS</span>
+                <span className="text-brand font-medium">Écarts SGS</span>
               </div>
 
               <div className="flex items-center gap-2">
-                <div className="w-9 h-9 rounded-xl bg-role-primary-soft flex items-center justify-center">
-                  <Shield className="w-4 h-4 text-role-primary" />
+                <div className="w-9 h-9 rounded-xl bg-brand-soft flex items-center justify-center">
+                  <Shield className="w-4 h-4 text-brand" />
                 </div>
                 <div>
                   <h1 className="text-lg font-bold text-foreground">
@@ -455,31 +455,31 @@ export default function SGSEcartsPage() {
                 <div className="progress h-2 w-28 bg-gray-200 rounded-full overflow-hidden">
                   <div
                     className={`progress-bar rounded-full transition-all duration-700 ease-out ${
-                      sgsEvaluation.scoreGlobal >= 80 ? 'bg-gradient-to-r from-green-400 to-green-600' :
-                      sgsEvaluation.scoreGlobal >= 60 ? 'bg-gradient-to-r from-blue-400 to-blue-600' :
-                      sgsEvaluation.scoreGlobal >= 40 ? 'bg-gradient-to-r from-amber-400 to-amber-600' :
-                      sgsEvaluation.scoreGlobal >= 20 ? 'bg-gradient-to-r from-orange-400 to-orange-600' :
-                      'bg-gradient-to-r from-red-400 to-red-600'
+                      sgsEvaluation.scoreGlobal >= 80 ? 'bg-gradient-to-r from-success/30 to-success' :
+                      sgsEvaluation.scoreGlobal >= 60 ? 'bg-gradient-to-r from-brand/30 to-brand' :
+                      sgsEvaluation.scoreGlobal >= 40 ? 'bg-gradient-to-r from-warning/30 to-warning' :
+                      sgsEvaluation.scoreGlobal >= 20 ? 'bg-gradient-to-r from-warning/30 to-warning' :
+                      'bg-gradient-to-r from-danger/30 to-danger'
                     }`}
                     style={{ width: `${sgsEvaluation.scoreGlobal}%` }}
                   />
                 </div>
                 <span className={`text-xs font-bold ${
-                  sgsEvaluation.scoreGlobal >= 80 ? 'text-green-600' :
-                  sgsEvaluation.scoreGlobal >= 60 ? 'text-blue-600' :
-                  sgsEvaluation.scoreGlobal >= 40 ? 'text-amber-600' :
-                  'text-red-600'
+                  sgsEvaluation.scoreGlobal >= 80 ? 'text-success' :
+                  sgsEvaluation.scoreGlobal >= 60 ? 'text-brand' :
+                  sgsEvaluation.scoreGlobal >= 40 ? 'text-warning' :
+                  'text-danger'
                 }`}>{sgsEvaluation.scoreGlobal}%</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="flex items-center gap-1.5 text-xs">
-                  <Target className="w-3.5 h-3.5 text-role-primary" />
+                  <Target className="w-3.5 h-3.5 text-brand" />
                   <span className="text-muted-foreground">Rédaction</span>
                   <div className="progress h-1.5 w-16 bg-gray-200 rounded-full overflow-hidden">
                     <div className={`progress-bar rounded-full transition-all duration-500 ${
-                      ecartProgress >= 80 ? 'bg-gradient-to-r from-green-400 to-green-500' :
-                      ecartProgress >= 40 ? 'bg-gradient-to-r from-amber-400 to-amber-500' :
-                      'bg-gradient-to-r from-red-400 to-red-500'
+                      ecartProgress >= 80 ? 'bg-gradient-to-r from-success/30 to-success' :
+                      ecartProgress >= 40 ? 'bg-gradient-to-r from-warning/30 to-warning' :
+                      'bg-gradient-to-r from-danger/30 to-danger'
                     }`} style={{ width: `${ecartProgress}%` }} />
                   </div>
                   <span className="text-muted-foreground font-medium">{ecartsExistants.length}/{elementsNonConformes}</span>
@@ -509,14 +509,14 @@ export default function SGSEcartsPage() {
           <div className="card-content p-4">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
             <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-role-primary flex-shrink-0" />
+                <MapPin className="w-4 h-4 text-brand flex-shrink-0" />
                 <div>
                   <p className="text-xs text-muted-foreground">Aérodrome</p>
                   <p className="font-medium">{aerodrome?.code_oaci} — {aerodrome?.nom}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-role-primary flex-shrink-0" />
+                <Calendar className="w-4 h-4 text-brand flex-shrink-0" />
                 <div>
                   <p className="text-xs text-muted-foreground">Période</p>
                   <p className="font-medium">
@@ -526,7 +526,7 @@ export default function SGSEcartsPage() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-role-primary flex-shrink-0" />
+                <Users className="w-4 h-4 text-brand flex-shrink-0" />
                 <div>
                   <p className="text-xs text-muted-foreground">Équipe</p>
                   {chefDeMission && (
@@ -551,7 +551,7 @@ export default function SGSEcartsPage() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <Shield className="w-4 h-4 text-role-primary flex-shrink-0" />
+                <Shield className="w-4 h-4 text-brand flex-shrink-0" />
                 <div>
                   <p className="text-xs text-muted-foreground">Type</p>
                   <span className={`badge font-semibold ${
@@ -574,7 +574,7 @@ export default function SGSEcartsPage() {
         {(surveillance.portee || []).length > 1 && (
           <div className="alert alert-primary flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <AlertTriangle className="h-5 w-5 text-role-primary flex-shrink-0" />
+              <AlertTriangle className="h-5 w-5 text-brand flex-shrink-0" />
               <div>
                 <p className="font-semibold text-sm">Surveillance mixte — Écarts physiques inclus</p>
                 <p className="text-xs text-muted-foreground mt-0.5">

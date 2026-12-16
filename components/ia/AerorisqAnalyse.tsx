@@ -27,8 +27,8 @@ function getUrgenceColor(urgence: string): string {
 
 function getUrgenceBadge(urgence: string): string {
   switch (urgence) {
-    case 'immediate': return 'bg-danger text-white px-1.5 py-0.5 rounded text-[10px] font-bold'
-    case '3_mois': return 'bg-warning text-white px-1.5 py-0.5 rounded text-[10px] font-bold'
+    case 'immediate': return 'bg-danger text-danger-foreground px-1.5 py-0.5 rounded text-[10px] font-bold'
+    case '3_mois': return 'bg-warning text-warning-foreground px-1.5 py-0.5 rounded text-[10px] font-bold'
     default: return 'bg-muted px-1.5 py-0.5 rounded text-[10px]'
   }
 }
@@ -126,7 +126,7 @@ export default function AerorisqAnalyse({ aerodromeId, compact = false }: Aerori
         <div className="flex items-center gap-2">
           {alerteActive
             ? <AlertTriangle className="w-4 h-4 text-danger" />
-            : <Brain className="w-4 h-4 text-role-primary" />}
+            : <Brain className="w-4 h-4 text-brand" />}
           <span className="text-sm font-semibold text-foreground">
             AERORISQ
             {alerteActive && <span className="ml-2 text-[10px] text-danger">Alerte active</span>}
@@ -159,7 +159,7 @@ export default function AerorisqAnalyse({ aerodromeId, compact = false }: Aerori
       {expanded && (
         <div className="px-3 pb-3 space-y-3 text-xs">
           {/* Profil de risque */}
-          <div className="p-2 bg-role-primary-soft rounded">
+          <div className="p-2 bg-brand-soft rounded">
             <p className="font-semibold flex items-center gap-1"><Shield className="w-3 h-3" /> Profil</p>
             <p>Score: {profil.score}/100 · {profil.niveau} · Tendance: {profil.tendance}</p>
             {profil.domainesFaibles.length > 0 && (
@@ -168,7 +168,7 @@ export default function AerorisqAnalyse({ aerodromeId, compact = false }: Aerori
           </div>
 
           {/* Certificat */}
-          <div className="p-2 bg-role-primary-soft rounded">
+          <div className="p-2 bg-brand-soft rounded">
             <p className="font-semibold flex items-center gap-1"><Target className="w-3 h-3" /> Certificat</p>
             <p>{certificat.action} — {certificat.justification}</p>
             {certificat.conditions?.map((c, i) => (
@@ -203,7 +203,7 @@ export default function AerorisqAnalyse({ aerodromeId, compact = false }: Aerori
 
           {/* Portée suggérée */}
           {portee.domaines.length > 0 && (
-            <div className="p-2 bg-role-primary-soft rounded">
+            <div className="p-2 bg-brand-soft rounded">
               <p className="font-semibold">Portee suggeree: {portee.domaines.join(', ')}</p>
               {portee.objectifs.slice(0, 3).map((o, i) => (
                 <p key={i} className="ml-2">- {o}</p>
@@ -215,7 +215,7 @@ export default function AerorisqAnalyse({ aerodromeId, compact = false }: Aerori
           <button
             type="button"
             onClick={telechargerRapport}
-            className="w-full flex items-center justify-center gap-2 p-2 text-xs font-medium text-role-primary border border-role-primary/30 rounded-lg hover:bg-role-primary-soft transition-colors"
+            className="w-full flex items-center justify-center gap-2 p-2 text-xs font-medium text-brand border border-brand/30 rounded-lg hover:bg-brand-soft transition-colors"
           >
             <FileText className="w-3.5 h-3.5" />
             Télécharger le rapport d'inspection (HTML)

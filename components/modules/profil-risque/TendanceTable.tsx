@@ -21,8 +21,8 @@ const CRITERES = [
   { key: 'c5' as const, label: 'C5 — Résilience', court: 'C5', poids: 15, desc: 'Résilience & Historique Sécurité', impact: 'Capacité de récupération' },
 ]
 
-function getScoreColor(s: number) { if (s >= 80) return 'text-success'; if (s >= 60) return 'text-primary'; if (s >= 30) return 'text-warning'; return 'text-danger' }
-function getScoreBg(s: number) { if (s >= 80) return 'bg-success-soft'; if (s >= 60) return 'bg-primary-soft'; if (s >= 30) return 'bg-warning-soft'; return 'bg-danger-soft' }
+function getScoreColor(s: number) { if (s >= 80) return 'text-success'; if (s >= 60) return 'text-brand'; if (s >= 30) return 'text-warning'; return 'text-danger' }
+function getScoreBg(s: number) { if (s >= 80) return 'bg-success-soft'; if (s >= 60) return 'bg-brand-soft'; if (s >= 30) return 'bg-warning-soft'; return 'bg-danger-soft' }
 function getBadgeCls(s: number) { if (s >= 80) return 'badge success'; if (s >= 60) return 'badge primary'; if (s >= 30) return 'badge warning'; return 'badge danger' }
 function getProgressCls(s: number) { if (s >= 80) return 'progress-faible'; if (s >= 60) return 'progress-moyen'; if (s >= 30) return 'progress-eleve'; return 'progress-critique' }
 function getLabel(s: number) { if (s >= 80) return 'Excellent'; if (s >= 60) return 'Bon'; if (s >= 30) return 'Modéré'; return 'Critique' }
@@ -120,7 +120,7 @@ export function TendanceTable({ profil, sgsNonApplicable = false }: Props) {
           <div className="space-y-1 text-xs">
             {stats.min < 40 && <p className="text-warning">Prioriser l&apos;amélioration du critère {stats.minC}</p>}
             {profil.tendance === 'baisse' && <p className="text-danger">Tendance baissière globale — renforcer la surveillance</p>}
-            {Number(stats.ecart) > 20 && <p className="text-primary">Forte disparité entre critères — approche ciblée recommandée</p>}
+            {Number(stats.ecart) > 20 && <p className="text-brand">Forte disparité entre critères — approche ciblée recommandée</p>}
             {stats.min >= 60 && profil.tendance !== 'baisse' && <p className="text-success">Profil équilibré — maintenir les bonnes pratiques</p>}
           </div>
         </Card>

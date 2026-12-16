@@ -6,8 +6,8 @@ export default function OfflinePage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-8">
       <div className="text-center max-w-md">
-        <div className="w-16 h-16 mx-auto mb-6 rounded-2xl bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">
-          <WifiOff className="w-8 h-8 text-amber-600" />
+        <div className="w-16 h-16 mx-auto mb-6 rounded-2xl bg-warning-soft dark:bg-warning/30 flex items-center justify-center">
+          <WifiOff className="w-8 h-8 text-warning" />
         </div>
         <h1 className="text-xl font-bold text-foreground mb-2">Vous êtes hors-ligne</h1>
         <p className="text-sm text-foreground mb-6">
@@ -15,7 +15,7 @@ export default function OfflinePage() {
         </p>
         <button
           onClick={() => window.location.reload()}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-role-primary text-white text-sm font-medium hover:opacity-90 transition-opacity"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand text-brand-foreground text-sm font-medium hover:opacity-90 transition-opacity"
         >
           <RefreshCw className="w-4 h-4" />
           Réessayer

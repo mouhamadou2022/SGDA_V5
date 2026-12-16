@@ -181,15 +181,15 @@ export default function AerodromeDetail({ aerodrome, onClose, onEdit, userRole: 
 
 
   return (
-    <div className="bg-background rounded-2xl overflow-hidden shadow-2xl border border-border border-t-4 border-t-role-primary" data-role={userRole}>
+    <div className="bg-background rounded-2xl overflow-hidden shadow-2xl border border-border border-t-4 border-t-brand" data-role={userRole}>
       {/* En-tête */}
-      <div className="modal-header border-b border-border bg-gradient-to-r from-role-primary/10 to-transparent">
+      <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
         <div className="modal-title">
           {aerodrome.type_entite === 'helistation'
             ? <span style={{ fontSize: '1.5rem', lineHeight: 1 }}>🚁</span>
             : aerodrome.type_entite === 'mixte'
               ? <span style={{ fontSize: '1.2rem', lineHeight: 1 }}>✈🚁</span>
-              : <Plane className="w-5 h-5 text-role-primary" />
+              : <Plane className="w-5 h-5 text-brand" />
           }
           <div>
             <span>{aerodrome.nom}</span>
@@ -236,7 +236,7 @@ export default function AerodromeDetail({ aerodrome, onClose, onEdit, userRole: 
           return (
             <button
               key={tab.id}
-              className={`tab py-2 px-4 ${activeTab === tab.id ? 'border-b-2 border-role-primary text-role-primary font-semibold' : 'text-muted-foreground'}`}
+              className={`tab py-2 px-4 ${activeTab === tab.id ? 'border-b-2 border-brand text-brand font-semibold' : 'text-muted-foreground'}`}
               onClick={() => setActiveTab(tab.id)}
             >
               <TabIcon className="h-4 w-4 inline mr-2" />

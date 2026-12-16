@@ -7,7 +7,7 @@ import { useOptimizedStore } from '@/lib/performance/globalOptimizer'
 import { peutInstruireRole } from '@/lib/config'
 import { Card } from '@/components/ui/card'
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 const selectStyle = { backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`, backgroundPosition: 'right 0.75rem center', backgroundRepeat: 'no-repeat' };
 
 const DOCS_REQUIS = [
@@ -142,7 +142,7 @@ export function Phase2({ certifId, phaseData, estActive, onUpdate }: Phase2Props
                     <div>
                       <p className="text-small text-foreground">{doc.label}{doc.required && <span className="text-danger ml-1">*</span>}</p>
                       {form.documents_urls[doc.key] && (
-                        <button className="text-xs text-role-primary hover:underline mt-0.5" onClick={() => window.open(form.documents_urls[doc.key], '_blank')}>Voir le document</button>
+                        <button className="text-xs text-brand hover:underline mt-0.5" onClick={() => window.open(form.documents_urls[doc.key], '_blank')}>Voir le document</button>
                       )}
                     </div>
                   </div>

@@ -11,7 +11,7 @@ import { getSgsMaturiteLabel } from '@/lib/utils'
 import { Card } from '@/components/ui/card'
 import { DataTable } from '@/components/ui/DataTable'
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = { backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`, backgroundPosition: 'right 0.75rem center', backgroundRepeat: 'no-repeat' }
 
 interface Props { onSelectAerodrome?: (id: string) => void }
@@ -19,14 +19,14 @@ interface Props { onSelectAerodrome?: (id: string) => void }
 type ComparatifItem = { aerodrome: Aerodrome; profil: ProfilRisque }
 
 function getScoreColor(score: number): string {
-  if (score >= 80) return 'text-success'; if (score >= 60) return 'text-primary'
+  if (score >= 80) return 'text-success'; if (score >= 60) return 'text-brand'
   if (score >= 30) return 'text-warning'; return 'text-danger'
 }
 
 function getRankMedal(rank: number): { icon: React.ElementType; color: string } {
-  if (rank === 1) return { icon: Crown, color: 'text-yellow-500' }
+  if (rank === 1) return { icon: Crown, color: 'text-warning' }
   if (rank === 2) return { icon: Medal, color: 'text-muted-foreground' }
-  if (rank === 3) return { icon: Medal, color: 'text-amber-600' }
+  if (rank === 3) return { icon: Medal, color: 'text-warning' }
   return { icon: Target, color: 'text-muted-foreground' }
 }
 
@@ -71,7 +71,7 @@ export function ComparativeAnalysis({ onSelectAerodrome }: Props) {
   const regions = useMemo(() => [...new Set(aerodromes.map(a => a.region).filter(Boolean))], [aerodromes])
 
   return (
-    <Card variant="role" heading={<div className="flex items-center justify-between flex-wrap gap-3 w-full"><div><div className="flex items-center gap-2"><BarChart3 className="w-5 h-5 text-role-primary" />Analyse comparative</div><p className="text-xs text-foreground mt-0.5">Benchmarking entre aérodromes</p></div><div className="flex items-center gap-2"><select value={filterRegion} onChange={e => setFilterRegion(e.target.value)} className={`form-select w-36 text-xs ${focusClass}`} style={selectStyle}><option value="all">Toutes régions</option>{regions.map(r => <option key={r} value={r}>{r}</option>)}</select><select value={sortBy} onChange={e => setSortBy(e.target.value as ('score' | 'c1' | 'c2' | 'c3' | 'c4' | 'c5'))} className={`form-select w-32 text-xs ${focusClass}`} style={selectStyle}><option value="score">Score global</option><option value="c1">C1</option><option value="c2">C2</option><option value="c3">C3</option><option value="c4">C4</option><option value="c5">C5</option></select><button type="button" className="action-button w-8 h-8 p-0" onClick={() => setViewMode(m => m === 'list' ? 'grid' : 'list')}>{viewMode === 'list' ? <Eye className="w-4 h-4" /> : <BarChart3 className="w-4 h-4" />}</button></div></div>}>
+    <Card variant="role" heading={<div className="flex items-center justify-between flex-wrap gap-3 w-full"><div><div className="flex items-center gap-2"><BarChart3 className="w-5 h-5 text-brand" />Analyse comparative</div><p className="text-xs text-foreground mt-0.5">Benchmarking entre aérodromes</p></div><div className="flex items-center gap-2"><select value={filterRegion} onChange={e => setFilterRegion(e.target.value)} className={`form-select w-36 text-xs ${focusClass}`} style={selectStyle}><option value="all">Toutes régions</option>{regions.map(r => <option key={r} value={r}>{r}</option>)}</select><select value={sortBy} onChange={e => setSortBy(e.target.value as ('score' | 'c1' | 'c2' | 'c3' | 'c4' | 'c5'))} className={`form-select w-32 text-xs ${focusClass}`} style={selectStyle}><option value="score">Score global</option><option value="c1">C1</option><option value="c2">C2</option><option value="c3">C3</option><option value="c4">C4</option><option value="c5">C5</option></select><button type="button" className="action-button w-8 h-8 p-0" onClick={() => setViewMode(m => m === 'list' ? 'grid' : 'list')}>{viewMode === 'list' ? <Eye className="w-4 h-4" /> : <BarChart3 className="w-4 h-4" />}</button></div></div>}>
       <div className="space-y-6">
         {stats && (
           <div className="grid grid-cols-2 md:grid-cols-7 gap-3">
@@ -79,7 +79,7 @@ export function ComparativeAnalysis({ onSelectAerodrome }: Props) {
             <div className="bg-muted/20 rounded-xl p-2 text-center"><p className="text-xs text-foreground">Min/Max</p><p className="text-sm font-bold text-foreground">{stats.min}/{stats.max}</p></div>
             <div className="bg-muted/20 rounded-xl p-2 text-center"><p className="text-xs text-foreground">Écart-type</p><p className="text-sm font-bold text-foreground">{stats.ecartType}</p></div>
             <div className="bg-success-soft rounded-xl p-2 text-center"><p className="text-xs text-success">Excellent</p><p className="text-lg font-bold text-success">{stats.excellent}</p></div>
-            <div className="bg-primary-soft rounded-xl p-2 text-center"><p className="text-xs text-primary">Bon</p><p className="text-lg font-bold text-primary">{stats.bon}</p></div>
+            <div className="bg-brand-soft rounded-xl p-2 text-center"><p className="text-xs text-brand">Bon</p><p className="text-lg font-bold text-brand">{stats.bon}</p></div>
             <div className="bg-warning-soft rounded-xl p-2 text-center"><p className="text-xs text-warning">Modéré</p><p className="text-lg font-bold text-warning">{stats.modere}</p></div>
             <div className="bg-danger-soft rounded-xl p-2 text-center"><p className="text-xs text-danger">Critique</p><p className="text-lg font-bold text-danger">{stats.critique}</p></div>
           </div>
@@ -162,7 +162,7 @@ export function ComparativeAnalysis({ onSelectAerodrome }: Props) {
             keyExtractor={(item) => item.aerodrome.id}
             onRowClick={(item) => onSelectAerodrome?.(item.aerodrome.id)}
             emptyState={{ icon: Plane, title: 'Aucun résultat' }}
-            headerClassName="bg-role-primary-soft/40"
+            headerClassName="bg-brand-soft/40"
           />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -170,7 +170,7 @@ export function ComparativeAnalysis({ onSelectAerodrome }: Props) {
               const rank = idx + 1
               const RankIcon = getRankMedal(rank).icon
               return (
-                <div key={aerodrome.id} className="p-3 rounded-xl border-2 border-border cursor-pointer hover:border-role-primary/30 hover:bg-role-primary-soft/20 transition-all" onClick={() => onSelectAerodrome?.(aerodrome.id)}>
+                <div key={aerodrome.id} className="p-3 rounded-xl border-2 border-border cursor-pointer hover:border-brand/30 hover:bg-brand-soft/20 transition-all" onClick={() => onSelectAerodrome?.(aerodrome.id)}>
                   <div className="flex items-center justify-between mb-2"><div className="flex items-center gap-2"><RankIcon className={`w-5 h-5 ${getRankMedal(rank).color}`} /><span className="text-sm font-bold text-foreground">{rank}</span></div><span className="badge outline text-xs">{aerodrome.region}</span></div>
                   <div className="flex items-center gap-2 mb-2"><Plane className="w-4 h-4 text-foreground" /><span className="font-semibold text-foreground">{aerodrome.code_oaci}</span><span className="text-xs text-foreground truncate">{aerodrome.nom}</span></div>
                   <div className="flex items-center justify-between mb-3"><span className="text-2xl font-bold text-foreground">{profil.score_global}</span><span className="text-xs text-foreground">/100</span>{profil.tendance === 'hausse' ? <TrendingUp className="w-4 h-4 text-success" /> : profil.tendance === 'baisse' ? <TrendingDown className="w-4 h-4 text-danger animate-pulse" /> : <Minus className="w-4 h-4 text-foreground" />}</div>

@@ -48,17 +48,17 @@ export function OngletExplicationCard({ ongletId, profil, historiqueScores }: Pr
   return (
     <div className="rounded-xl border border-border bg-muted/20 px-4 py-3 mb-4" data-module="onglet-explication">
       <div className="flex items-start gap-3">
-        <Sparkles className="w-4 h-4 mt-0.5 text-role-primary shrink-0" />
+        <Sparkles className="w-4 h-4 mt-0.5 text-brand shrink-0" />
         <div className="flex-1 min-w-0">
           {iaEnCours ? (
-            <p className="flex items-center gap-1.5 text-xs text-primary">
+            <p className="flex items-center gap-1.5 text-xs text-brand">
               <Loader2 className="w-3 h-3 animate-spin" /> Analyse en cours…
             </p>
           ) : (
             <>
               <p className="text-xs text-foreground leading-relaxed">{explication}</p>
               {iaActif && (
-                <p className="flex items-center gap-1.5 text-[10px] text-primary mt-1">
+                <p className="flex items-center gap-1.5 text-[10px] text-brand mt-1">
                   <Sparkles className="w-3 h-3" /> Langage clair IA
                 </p>
               )}

@@ -57,7 +57,7 @@ export default function OaciGraphSection({ profil, ecarts, surveillances, evenem
   const libelleNoeudAffichable = (id: string): string => libellesNoeuds.get(id) || libelleNoeud(id)
 
   return (
-    <Card icon={<Network className="h-4 w-4 text-role-primary" />} title="Graphe unifié OACI → risques → écarts" badge={
+    <Card icon={<Network className="h-4 w-4 text-brand" />} title="Graphe unifié OACI → risques → écarts" badge={
       <span className="badge text-xs">{graphe.noeuds.length} nœuds · {graphe.stats.nbAretes} liens</span>
     }>
       <p className="text-sm text-muted-foreground mb-4">
@@ -65,17 +65,17 @@ export default function OaciGraphSection({ profil, ecarts, surveillances, evenem
       </p>
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-2 mb-5">
-        <div className="bg-role-primary-soft rounded-lg p-2.5 text-center"><p className="text-[10px] text-muted-foreground">Domaines</p><p className="text-lg font-bold">{graphe.stats.nbDomaines}</p></div>
-        <div className="bg-role-primary-soft rounded-lg p-2.5 text-center"><p className="text-[10px] text-muted-foreground">Barrières</p><p className="text-lg font-bold">{graphe.stats.nbBarrieres}<span className="text-xs text-warning font-normal"> ({graphe.stats.barrieresFaibles} faibles)</span></p></div>
-        <div className="bg-role-primary-soft rounded-lg p-2.5 text-center"><p className="text-[10px] text-muted-foreground">Écarts</p><p className="text-lg font-bold">{graphe.stats.nbEcarts}<span className="text-xs text-danger font-normal"> ({graphe.stats.ecartsCritiques} crit.)</span></p></div>
-        <div className="bg-role-primary-soft rounded-lg p-2.5 text-center"><p className="text-[10px] text-muted-foreground">Domaines dégradés</p><p className={`text-lg font-bold ${graphe.stats.domainesDegrades > 0 ? 'text-warning' : 'text-success'}`}>{graphe.stats.domainesDegrades}</p></div>
-        <div className="bg-role-primary-soft rounded-lg p-2.5 text-center"><p className="text-[10px] text-muted-foreground">Liens</p><p className="text-lg font-bold">{graphe.stats.nbAretes}</p></div>
+        <div className="bg-brand-soft rounded-lg p-2.5 text-center"><p className="text-[10px] text-muted-foreground">Domaines</p><p className="text-lg font-bold">{graphe.stats.nbDomaines}</p></div>
+        <div className="bg-brand-soft rounded-lg p-2.5 text-center"><p className="text-[10px] text-muted-foreground">Barrières</p><p className="text-lg font-bold">{graphe.stats.nbBarrieres}<span className="text-xs text-warning font-normal"> ({graphe.stats.barrieresFaibles} faibles)</span></p></div>
+        <div className="bg-brand-soft rounded-lg p-2.5 text-center"><p className="text-[10px] text-muted-foreground">Écarts</p><p className="text-lg font-bold">{graphe.stats.nbEcarts}<span className="text-xs text-danger font-normal"> ({graphe.stats.ecartsCritiques} crit.)</span></p></div>
+        <div className="bg-brand-soft rounded-lg p-2.5 text-center"><p className="text-[10px] text-muted-foreground">Domaines dégradés</p><p className={`text-lg font-bold ${graphe.stats.domainesDegrades > 0 ? 'text-warning' : 'text-success'}`}>{graphe.stats.domainesDegrades}</p></div>
+        <div className="bg-brand-soft rounded-lg p-2.5 text-center"><p className="text-[10px] text-muted-foreground">Liens</p><p className="text-lg font-bold">{graphe.stats.nbAretes}</p></div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Critères + impact */}
         <div className="space-y-4">
-          <h4 className="text-sm flex items-center gap-1.5"><GitBranch className="w-3.5 h-3.5 text-role-primary" />Critères OACI & propagation d&apos;impact</h4>
+          <h4 className="text-sm flex items-center gap-1.5"><GitBranch className="w-3.5 h-3.5 text-brand" />Critères OACI & propagation d&apos;impact</h4>
           <div className="flex flex-wrap gap-1.5">
             {CRITERES.map(cle => {
               const n = graphe.noeuds.find(x => x.id === `critere_${cle}`)
@@ -86,7 +86,7 @@ export default function OaciGraphSection({ profil, ecarts, surveillances, evenem
                   key={cle}
                   type="button"
                   onClick={() => setSelected(actif ? null : cle)}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs ${actif ? 'border-role-primary bg-role-primary-soft' : 'border-border hover:border-role-primary/40'}`}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs ${actif ? 'border-brand bg-brand-soft' : 'border-border hover:border-brand/40'}`}
                 >
                   <span className={`badge text-[10px] ${badgeNiveauRisque(n.force)}`}>{cle.toUpperCase()}</span>
                   <span className="text-foreground font-medium">{n.valeur}</span>
@@ -122,7 +122,7 @@ export default function OaciGraphSection({ profil, ecarts, surveillances, evenem
 
         {/* Domaines Bow-Tie */}
         <div className="space-y-4">
-          <h4 className="text-sm flex items-center gap-1.5"><Layers className="w-3.5 h-3.5 text-role-primary" />Domaines Bow-Tie & barrières</h4>
+          <h4 className="text-sm flex items-center gap-1.5"><Layers className="w-3.5 h-3.5 text-brand" />Domaines Bow-Tie & barrières</h4>
           {domaines.length === 0 ? (
             <p className="text-sm text-muted text-center py-6">Aucun domaine Bow-Tie significatif pour cet aérodrome.</p>
           ) : (

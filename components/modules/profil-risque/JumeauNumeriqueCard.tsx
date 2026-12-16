@@ -26,14 +26,14 @@ interface Props {
 }
 
 const NIVEAU_COLOR: Record<string, string> = {
-  FAIBLE: 'text-success', MOYEN: 'text-primary', ELEVE: 'text-warning', CRITIQUE: 'text-danger',
+  FAIBLE: 'text-success', MOYEN: 'text-brand', ELEVE: 'text-warning', CRITIQUE: 'text-danger',
 }
 
 const SCENARIO_META: Record<string, { label: string; badge: string; cls: string }> = {
-  optimiste: { label: 'Optimiste', badge: 'success', cls: 'border-green-200 bg-green-50' },
-  realiste: { label: 'Réaliste', badge: 'primary', cls: 'border-blue-200 bg-blue-50' },
-  pessimiste: { label: 'Pessimiste', badge: 'warning', cls: 'border-orange-200 bg-orange-50' },
-  catastrophe: { label: 'Catastrophe', badge: 'danger', cls: 'border-red-200 bg-red-50' },
+  optimiste: { label: 'Optimiste', badge: 'success', cls: 'border-success/20 bg-success-soft' },
+  realiste: { label: 'Réaliste', badge: 'primary', cls: 'border-brand/20 bg-brand-soft' },
+  pessimiste: { label: 'Pessimiste', badge: 'warning', cls: 'border-warning/20 bg-warning-soft' },
+  catastrophe: { label: 'Catastrophe', badge: 'danger', cls: 'border-danger/20 bg-danger-soft' },
 }
 
 export default function JumeauNumeriqueCard({ profil, ecarts }: Props) {
@@ -65,7 +65,7 @@ export default function JumeauNumeriqueCard({ profil, ecarts }: Props) {
   const delta = etat.delta
 
   return (
-    <Card icon={<Boxes className="h-4 w-4 text-role-primary" />} title="Jumeau numérique AERORISQ — projection what-if" badge={
+    <Card icon={<Boxes className="h-4 w-4 text-brand" />} title="Jumeau numérique AERORISQ — projection what-if" badge={
       <span className={`badge text-xs ${delta > 0 ? 'success' : delta < 0 ? 'danger' : 'neutral'}`}>
         Physique {etat.scorePhysique} → Jumeau {etat.scoreJumeau} ({delta > 0 ? '+' : ''}{delta})
       </span>
@@ -78,7 +78,7 @@ export default function JumeauNumeriqueCard({ profil, ecarts }: Props) {
         {/* ── LEVIERS ── */}
         <div className="lg:col-span-2 space-y-3">
           <div className="flex items-center justify-between">
-            <h4 className="text-sm font-medium flex items-center gap-1.5"><Zap className="w-3.5 h-3.5 text-role-primary" />Leviers & actions</h4>
+            <h4 className="text-sm font-medium flex items-center gap-1.5"><Zap className="w-3.5 h-3.5 text-brand" />Leviers & actions</h4>
             <button type="button" onClick={reset} className="btn btn-sm btn-secondary gap-1.5"><RotateCcw className="h-3 w-3" />Réinitialiser</button>
           </div>
 
@@ -103,7 +103,7 @@ export default function JumeauNumeriqueCard({ profil, ecarts }: Props) {
           </label>
 
           <div className="rounded-lg border border-border/60 p-3 space-y-2">
-            <p className="text-xs font-medium flex items-center gap-1.5"><Shield className="w-3.5 h-3.5 text-role-primary" />Actions correctives simulées</p>
+            <p className="text-xs font-medium flex items-center gap-1.5"><Shield className="w-3.5 h-3.5 text-brand" />Actions correctives simulées</p>
             <label className="flex items-center justify-between gap-3">
               <span className="text-xs text-foreground">Traiter les écarts critiques ({nbCritiques})</span>
               <label className="form-toggle"><input type="checkbox" disabled={nbCritiques === 0} checked={leviers.fermerEcartsCritiques} onChange={e => setLevier({ fermerEcartsCritiques: e.target.checked })} /><span className="form-toggle-slider" /></label>
@@ -123,33 +123,33 @@ export default function JumeauNumeriqueCard({ profil, ecarts }: Props) {
 
         {/* ── RÉSULTATS ── */}
         <div className="lg:col-span-3 space-y-4">
-          <h4 className="text-sm font-medium flex items-center gap-1.5"><TrendingUp className="w-3.5 h-3.5 text-role-primary" />État projeté du jumeau</h4>
+          <h4 className="text-sm font-medium flex items-center gap-1.5"><TrendingUp className="w-3.5 h-3.5 text-brand" />État projeté du jumeau</h4>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <div className="bg-role-primary-soft rounded-lg p-3 text-center">
+            <div className="bg-brand-soft rounded-lg p-3 text-center">
               <p className="text-xs text-muted-foreground">Score physique</p>
               <p className={`text-xl font-bold ${NIVEAU_COLOR[etat.niveauPhysique]}`}>{etat.scorePhysique}</p>
               <p className="text-[10px] text-muted-foreground">{RISK_LEVELS[etat.niveauPhysique].label}</p>
             </div>
-            <div className="bg-role-primary-soft rounded-lg p-3 text-center">
+            <div className="bg-brand-soft rounded-lg p-3 text-center">
               <p className="text-xs text-muted-foreground">Score jumeau</p>
               <p className={`text-xl font-bold ${NIVEAU_COLOR[etat.niveauJumeau]}`}>{etat.scoreJumeau}</p>
               <p className="text-[10px] text-muted-foreground">{RISK_LEVELS[etat.niveauJumeau].label}</p>
             </div>
-            <div className="bg-role-primary-soft rounded-lg p-3 text-center">
+            <div className="bg-brand-soft rounded-lg p-3 text-center">
               <p className="text-xs text-muted-foreground">Écart projeté</p>
               <p className={`text-xl font-bold ${delta > 0 ? 'text-success' : delta < 0 ? 'text-danger' : 'text-foreground'}`}>
                 {delta > 0 ? '+' : ''}{delta}
               </p>
               <p className="text-[10px] text-muted-foreground">{delta === 0 ? 'stable' : delta > 0 ? 'amélioration' : 'dégradation'}</p>
             </div>
-            <div className="bg-role-primary-soft rounded-lg p-3 text-center">
+            <div className="bg-brand-soft rounded-lg p-3 text-center">
               <p className="text-xs text-muted-foreground">Maturité SGS (C1)</p>
               {sgsNonApplicable ? (
                 <p className="text-lg font-bold text-foreground">Non applicable</p>
               ) : (
                 <>
-                  <p className="text-lg font-bold text-role-primary">{etat.maturiteC1Jumeau}</p>
+                  <p className="text-lg font-bold text-brand">{etat.maturiteC1Jumeau}</p>
                   <p className="text-[10px] text-muted-foreground">physique {etat.maturiteC1Physique}</p>
                 </>
               )}
@@ -167,7 +167,7 @@ export default function JumeauNumeriqueCard({ profil, ecarts }: Props) {
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <ReferenceLine y={etat.scorePhysique} stroke="var(--muted-foreground)" strokeDasharray="4 4" />
                 <Line type="monotone" dataKey="historique" name="Historique" stroke="var(--muted-foreground)" strokeWidth={2} dot={{ r: 3 }} connectNulls />
-                <Line type="monotone" dataKey="jumeau" name="Jumeau" stroke="var(--role-primary)" strokeWidth={2.5} dot={{ r: 4 }} connectNulls />
+                <Line type="monotone" dataKey="jumeau" name="Jumeau" stroke="var(--s-accent)" strokeWidth={2.5} dot={{ r: 4 }} connectNulls />
                 <Line type="monotone" dataKey="optimiste" name="Optimiste" stroke="var(--success)" strokeDasharray="5 3" strokeWidth={1.5} dot={false} connectNulls />
                 <Line type="monotone" dataKey="realiste" name="Réaliste" stroke="var(--primary)" strokeDasharray="5 3" strokeWidth={1.5} dot={false} connectNulls />
                 <Line type="monotone" dataKey="pessimiste" name="Pessimiste" stroke="var(--warning)" strokeDasharray="5 3" strokeWidth={1.5} dot={false} connectNulls />

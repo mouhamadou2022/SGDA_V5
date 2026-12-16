@@ -119,7 +119,7 @@ export function CorrelationSection({ profil }: CorrelationSectionProps) {
               return pairs.slice(0, 3).map((p) => (
                 <span
                   key={`${p.i}${p.j}`}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-primary/10 text-primary border border-primary/20"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-brand/10 text-brand border border-brand/20"
                 >
                   {LABELS[p.i]}↔{LABELS[p.j]}: {matrix[p.i][p.j].toFixed(2)}
                 </span>

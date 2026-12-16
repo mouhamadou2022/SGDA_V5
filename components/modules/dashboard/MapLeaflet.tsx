@@ -50,12 +50,12 @@ function MapInner({ userRole }: { userRole: string }) {
           const profil = profilsRisque[aero.id]
           const score = profil?.score_global ?? null
 
-          let couleur = '#6b7280' // gris si pas de profil
+          let couleur = 'var(--s-ink-3)' // gris si pas de profil
           if (score !== null) {
-            if (score < 30) couleur = '#ef4444'       // rouge
-            else if (score < 60) couleur = '#f97316'  // orange
-            else if (score < 80) couleur = '#3b82f6'  // bleu
-            else couleur = '#22c55e'                  // vert
+            if (score < 30) couleur = 'var(--s-danger)'       // rouge
+            else if (score < 60) couleur = 'var(--s-warn)'  // orange
+            else if (score < 80) couleur = 'var(--s-info)'  // bleu
+            else couleur = 'var(--s-ok)'                  // vert
           }
 
           const icon = L.divIcon({
@@ -76,7 +76,7 @@ function MapInner({ userRole }: { userRole: string }) {
           const popupHtml = `
             <div style="min-width:160px;font-family:sans-serif;">
               <div style="font-weight:700;font-size:13px;margin-bottom:4px;">${aero.nom}</div>
-              <div style="font-size:11px;color:#6b7280;margin-bottom:6px;">Code OACI : <b>${aero.code_oaci}</b></div>
+              <div style="font-size:11px;color:var(--s-ink-3);margin-bottom:6px;">Code OACI : <b>${aero.code_oaci}</b></div>
               ${score !== null
                 ? `<div style="font-size:11px;margin-bottom:4px;">Score risque : <b style="color:${couleur}">${score}/100</b></div>`
                 : ''
@@ -111,7 +111,7 @@ function MapInner({ userRole }: { userRole: string }) {
       <div className="absolute bottom-3 right-3 bg-white bg-opacity-95 rounded-lg shadow px-3 py-2 text-xs space-y-1 z-10 border border-gray-100">
         <div className="font-semibold text-gray-700 mb-1">Score risque</div>
         {[
-          { couleur: '#ef4444', label: 'Critique (< 30)' },
+          { couleur: 'var(--s-danger)', label: 'Critique (< 30)' },
           { couleur: '#f97316', label: 'Modéré (30–59)' },
           { couleur: '#3b82f6', label: 'Bon (60–79)' },
           { couleur: '#22c55e', label: 'Excellent (≥ 80)' },

@@ -23,7 +23,7 @@ export default function KitChecklistPreviewPage() {
     router.push('/')
   }
 
-  // ── data-role sur body pour les variables CSS de rôle (btn-primary, bg-role-gradient…) ──
+  // ── data-role sur body pour les variables CSS de rôle (btn-primary, bg-brand…) ──
   useEffect(() => {
     if (user?.role) {
       document.body.setAttribute('data-role', user.role);
@@ -44,7 +44,7 @@ export default function KitChecklistPreviewPage() {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
-          <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <div className="w-8 h-8 border-2 border-brand border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <p className="text-sm text-muted-foreground">Chargement de la checklist...</p>
         </div>
       </div>
@@ -66,7 +66,7 @@ export default function KitChecklistPreviewPage() {
                 Retour
               </button>
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand to-brand flex items-center justify-center">
                   <Brain className="w-5 h-5 text-white" />
                 </div>
                 <div>

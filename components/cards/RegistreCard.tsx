@@ -38,7 +38,7 @@ export function RegistreCard({
       'exploitation': Plane
     }
     const Icon = icons[type] || BookOpen
-    return <Icon className="w-4 h-4 text-role-primary" />
+    return <Icon className="w-4 h-4 text-brand" />
   }
 
   const getTypeBadge = (type: string) => {
@@ -80,7 +80,7 @@ export function RegistreCard({
 
   if (compact) {
     return (
-      <div className="card card-compact p-2 hover:shadow-lg transition-all duration-300 border-l-4 border-l-role-primary" data-role={userRole}>
+      <div className="card card-compact p-2 hover:shadow-lg transition-all duration-300 border-l-4 border-l-brand" data-role={userRole}>
         <div className="flex items-center justify-between mb-1">
           <span className={`${typeBadge.cls} flex items-center gap-1 text-[10px]`}>
             {getTypeIcon(entry.type)}
@@ -97,7 +97,7 @@ export function RegistreCard({
           )}
           <div className="flex items-center gap-1">
             {canManage && onEdit && (
-              <button className="action-button hover:text-primary hover:bg-primary/10 transition-all duration-200" onClick={onEdit}>
+              <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onEdit}>
                 <PenSquare className="w-3 h-3" />
               </button>
             )}
@@ -107,7 +107,7 @@ export function RegistreCard({
               </button>
             )}
             <button 
-              className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" 
+              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
               onClick={onViewDetails}
             >
               <Eye className="w-3 h-3" />
@@ -119,7 +119,7 @@ export function RegistreCard({
   }
 
   return (
-    <div className="card hover:shadow-xl transition-all duration-300 border-l-4 border-l-role-primary" data-role={userRole}>
+    <div className="card hover:shadow-xl transition-all duration-300 border-l-4 border-l-brand" data-role={userRole}>
       <div className="card-header pb-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -137,7 +137,7 @@ export function RegistreCard({
 
         <div className="flex items-center justify-between text-xs">
           <div className="flex items-center gap-1 text-muted-foreground">
-            <Calendar className="w-3 h-3 text-role-primary" />
+            <Calendar className="w-3 h-3 text-brand" />
             {new Date(entry.date).toLocaleDateString('fr-FR')}
           </div>
           {aerodrome && (
@@ -149,7 +149,7 @@ export function RegistreCard({
 
         <div className="flex items-center justify-between pt-2 border-t border-border">
           <div className="flex items-center gap-1 text-xs text-muted-foreground">
-            <User className="w-3 h-3 text-role-primary" />
+            <User className="w-3 h-3 text-brand" />
             {entry.signataire_nom || 'N/A'}
           </div>
           <div className="flex gap-1">
@@ -157,7 +157,7 @@ export function RegistreCard({
               {statutBadge.label}
             </span>
             {canManage && onEdit && (
-              <button className="action-button hover:text-primary hover:bg-primary/10 transition-all duration-200" onClick={onEdit}>
+              <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onEdit}>
                 <PenSquare className="w-3 h-3" />
               </button>
             )}
@@ -167,14 +167,14 @@ export function RegistreCard({
               </button>
             )}
             <button 
-              className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" 
+              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
               onClick={onViewDetails}
             >
               <Eye className="w-3 h-3" />
             </button>
             {onDownload && (
               <button 
-                className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" 
+                className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
                 onClick={onDownload}
               >
                 <Download className="w-3 h-3" />

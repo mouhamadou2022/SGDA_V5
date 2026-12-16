@@ -71,7 +71,7 @@ export function RiskCard({ profil, aerodromeCode, aerodromeName, nbEcartsCritiqu
 
   return (
     <Card variant="level" levelColor={getBorderClr()} interactive onClick={onView}
-      icon={<Activity className="w-5 h-5 text-role-primary" />}
+      icon={<Activity className="w-5 h-5 text-brand" />}
       title={aerodromeName ? `${aerodromeCode} — ${aerodromeName}` : aerodromeCode}
       badge={<span className={`badge text-xs ${getNiveauBadge()}`}>{profil.niveau}</span>}
     >
@@ -124,7 +124,7 @@ export function RiskCard({ profil, aerodromeCode, aerodromeName, nbEcartsCritiqu
         </div>
 
         {/* Prédictions */}
-        <div className="grid grid-cols-2 gap-2 text-xs bg-role-primary-soft/20 rounded-md p-3">
+        <div className="grid grid-cols-2 gap-2 text-xs bg-brand-soft/20 rounded-md p-3">
           <div><p className="text-foreground">Prédiction 3 mois</p><p className={`font-semibold ${getScoreClr(profil.prediction_3m)}`}>{profil.prediction_3m}/100</p></div>
           <div><p className="text-foreground">Prédiction 6 mois</p><p className={`font-semibold ${getScoreClr(profil.prediction_6m)}`}>{profil.prediction_6m}/100</p></div>
         </div>
@@ -146,7 +146,7 @@ export function RiskCard({ profil, aerodromeCode, aerodromeName, nbEcartsCritiqu
               <Brain className="w-3 h-3" />{profil.hmm_state.currentStateName}
             </span>
           )}
-          {onView && <button className="action-button hover:text-role-primary" onClick={e => { e.stopPropagation(); onView() }} title="Voir détails"><Eye className="w-4 h-4" /></button>}
+          {onView && <button className="action-button hover:text-brand" onClick={e => { e.stopPropagation(); onView() }} title="Voir détails"><Eye className="w-4 h-4" /></button>}
         </div>
       </div>
     </Card>

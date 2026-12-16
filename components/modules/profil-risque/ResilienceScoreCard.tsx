@@ -34,7 +34,7 @@ function getScoreColor(score: number): string {
 
 function getScoreTextColor(score: number): string {
   if (score >= 70) return 'text-success'
-  if (score >= 50) return 'text-primary'
+  if (score >= 50) return 'text-brand'
   if (score >= 30) return 'text-warning'
   return 'text-danger'
 }

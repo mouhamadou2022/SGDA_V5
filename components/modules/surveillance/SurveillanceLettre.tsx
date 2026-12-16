@@ -214,13 +214,13 @@ export default function SurveillanceLettre({
       {/* ── Métadonnées surveillance ── */}
       <div className="animate-fade-in" style={{ animationDelay: '100ms' }}>
         <Card
-          icon={<Activity className="w-4 h-4 text-role-primary" />}
+          icon={<Activity className="w-4 h-4 text-brand" />}
           title="Informations de la surveillance"
         >
           <div className="grid grid-cols-2 gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-role-primary-soft flex items-center justify-center flex-shrink-0">
-                <Tag className="w-3.5 h-3.5 text-role-primary" />
+              <div className="w-8 h-8 rounded-lg bg-brand-soft flex items-center justify-center flex-shrink-0">
+                <Tag className="w-3.5 h-3.5 text-brand" />
               </div>
               <div>
                 <p className="text-xs text-muted-foreground uppercase tracking-wide">Type</p>
@@ -230,8 +230,8 @@ export default function SurveillanceLettre({
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-role-primary-soft flex items-center justify-center flex-shrink-0">
-                <Activity className="w-3.5 h-3.5 text-role-primary" />
+              <div className="w-8 h-8 rounded-lg bg-brand-soft flex items-center justify-center flex-shrink-0">
+                <Activity className="w-3.5 h-3.5 text-brand" />
               </div>
               <div>
                 <p className="text-xs text-muted-foreground uppercase tracking-wide">Statut</p>
@@ -241,8 +241,8 @@ export default function SurveillanceLettre({
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-role-primary-soft flex items-center justify-center flex-shrink-0">
-                <Calendar className="w-3.5 h-3.5 text-role-primary" />
+              <div className="w-8 h-8 rounded-lg bg-brand-soft flex items-center justify-center flex-shrink-0">
+                <Calendar className="w-3.5 h-3.5 text-brand" />
               </div>
               <div>
                 <p className="text-xs text-muted-foreground uppercase tracking-wide">Date début</p>
@@ -254,8 +254,8 @@ export default function SurveillanceLettre({
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-role-primary-soft flex items-center justify-center flex-shrink-0">
-                <Calendar className="w-3.5 h-3.5 text-role-primary" />
+              <div className="w-8 h-8 rounded-lg bg-brand-soft flex items-center justify-center flex-shrink-0">
+                <Calendar className="w-3.5 h-3.5 text-brand" />
               </div>
               <div>
                 <p className="text-xs text-muted-foreground uppercase tracking-wide">Date fin</p>

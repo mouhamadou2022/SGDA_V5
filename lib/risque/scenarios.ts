@@ -167,13 +167,13 @@ export function generateAllScenarios(
 export function getScenarioClass(scenario: Scenario): string {
   switch (scenario.nom) {
     case 'optimiste':
-      return 'border-green-200 bg-green-50'
+      return 'border-success/20 bg-success-soft'
     case 'realiste':
-      return 'border-blue-200 bg-blue-50'
+      return 'border-brand/20 bg-brand-soft'
     case 'pessimiste':
-      return 'border-orange-200 bg-orange-50'
+      return 'border-warning/20 bg-warning-soft'
     case 'catastrophe':
-      return 'border-red-200 bg-red-50 animate-pulse'
+      return 'border-danger/20 bg-danger-soft animate-pulse'
     default:
       return 'border-gray-200 bg-gray-50'
   }

@@ -55,9 +55,9 @@ export function QualitativeChainSection({ profil }: QualitativeChainSectionProps
       variant="level"
       levelColor={diag.indiceGlobal >= 70 ? 'danger' : diag.indiceGlobal >= 45 ? 'warning' : diag.indiceGlobal >= 25 ? 'primary' : 'success'}
       heading="Chaîne qualitative — 4 outils combinés"
-      icon={<Workflow className="w-5 h-5 text-role-primary" />}
+      icon={<Workflow className="w-5 h-5 text-brand" />}
       badge={(
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-primary bg-primary/10 px-2 py-1 rounded-full">
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-brand bg-brand/10 px-2 py-1 rounded-full">
           <Sparkles className="w-3.5 h-3.5" />
           {iaEnCours ? 'AERORISQ en cours…' : iaActif ? 'Langage clair AERORISQ' : 'Analyse déterministe'}
         </span>
@@ -68,7 +68,7 @@ export function QualitativeChainSection({ profil }: QualitativeChainSectionProps
         <div className="flex items-center gap-6 flex-wrap">
           <div>
             <span className="text-xs text-muted-foreground">Indice de dégradation</span>
-            <p className={`text-2xl font-bold ${diag.indiceGlobal >= 70 ? 'text-danger' : diag.indiceGlobal >= 45 ? 'text-warning' : diag.indiceGlobal >= 25 ? 'text-primary' : 'text-success'}`}>
+            <p className={`text-2xl font-bold ${diag.indiceGlobal >= 70 ? 'text-danger' : diag.indiceGlobal >= 45 ? 'text-warning' : diag.indiceGlobal >= 25 ? 'text-brand' : 'text-success'}`}>
               {diag.indiceGlobal}/100
             </p>
           </div>
@@ -89,7 +89,7 @@ export function QualitativeChainSection({ profil }: QualitativeChainSectionProps
         </div>
 
         {iaEnCours && !explication ? (
-          <p className="text-sm text-primary flex items-center gap-2">
+          <p className="text-sm text-brand flex items-center gap-2">
             <Loader2 className="w-4 h-4 animate-spin" /> Interprétation AERORISQ en cours…
           </p>
         ) : explication ? (
@@ -100,7 +100,7 @@ export function QualitativeChainSection({ profil }: QualitativeChainSectionProps
               <span className="text-xs font-semibold text-foreground uppercase">Barrières</span>
               <p className="text-sm text-foreground mt-1 leading-relaxed">{explication.barrieres}</p>
             </div>
-            <div className="rounded-lg border border-border bg-primary/5 p-4">
+            <div className="rounded-lg border border-border bg-brand/5 p-4">
               <span className="text-xs font-semibold text-foreground uppercase">Recommandation</span>
               <p className="text-sm text-foreground mt-1 leading-relaxed">{explication.recommandation}</p>
             </div>
@@ -116,7 +116,7 @@ export function QualitativeChainSection({ profil }: QualitativeChainSectionProps
           {diag.scenarios.map((s) => (
             <div
               key={`${s.domaine}-${s.defaillance}`}
-              className={`rounded-lg border border-border bg-card p-4 border-l-4 ${s.probabiliteResiduelle >= 60 ? 'border-l-danger' : s.probabiliteResiduelle >= 40 ? 'border-l-warning' : 'border-l-primary'}`}
+              className={`rounded-lg border border-border bg-card p-4 border-l-4 ${s.probabiliteResiduelle >= 60 ? 'border-l-danger' : s.probabiliteResiduelle >= 40 ? 'border-l-warning' : 'border-l-brand'}`}
             >
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm font-semibold text-foreground capitalize">{s.domaine}</span>
@@ -130,7 +130,7 @@ export function QualitativeChainSection({ profil }: QualitativeChainSectionProps
                   <span className="text-warning">{s.modesCritiquesAmdec.length} mode(s) AMDEC</span>
                 )}
                 {s.coupesMinimales.length > 0 && (
-                  <span className="text-primary">{s.coupesMinimales.length} coupe(s) FTA</span>
+                  <span className="text-brand">{s.coupesMinimales.length} coupe(s) FTA</span>
                 )}
               </div>
               {s.barrieresCritiques.length > 0 && (

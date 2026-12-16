@@ -46,17 +46,17 @@ export function BowTieLangageClair({ profil, aerodromeCode, aerodromeName, bowti
   return (
     <div className="mt-3 pt-3 border-t border-border text-xs text-foreground" data-module="bowtie-langage-clair">
       {iaEnCours ? (
-        <p className="flex items-center gap-1.5 text-primary">
+        <p className="flex items-center gap-1.5 text-brand">
           <Loader2 className="w-3 h-3 animate-spin" /> Analyse en cours…
         </p>
       ) : (
         <div>
-          <p className="flex items-center gap-1 text-[10px] font-semibold uppercase text-primary mb-1">
+          <p className="flex items-center gap-1 text-[10px] font-semibold uppercase text-brand mb-1">
             <Sparkles className="w-3 h-3" /> En langage clair
           </p>
           <p className="leading-relaxed">{texte}</p>
           {iaActif && (
-            <p className="flex items-center gap-1.5 text-[10px] text-primary mt-1">
+            <p className="flex items-center gap-1.5 text-[10px] text-brand mt-1">
               <Sparkles className="w-3 h-3" /> Langage clair IA
             </p>
           )}

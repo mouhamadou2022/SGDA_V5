@@ -414,7 +414,7 @@ export function AmdecModule({ user: userProp, userRole: userRoleProp, aerodromeI
 
             <div className="flex justify-end gap-2 pt-2">
               <button onClick={() => setEditAnalyse(null)} className="rounded-md border border-border px-4 py-2 text-sm text-foreground hover:bg-muted/30">Annuler</button>
-              <button onClick={handleSaveEdit} className="rounded-md bg-role-primary px-4 py-2 text-sm font-semibold text-foreground hover:opacity-90">Enregistrer</button>
+              <button onClick={handleSaveEdit} className="rounded-md bg-brand px-4 py-2 text-sm font-semibold text-foreground hover:opacity-90">Enregistrer</button>
             </div>
           </div>
         </div>,

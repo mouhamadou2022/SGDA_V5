@@ -296,8 +296,8 @@ function DomaineList({ options, onPick }: {
         <button
           key={d.code}
           onClick={() => onPick(d)}
-          className="w-full text-left px-3 py-1.5 hover:bg-blue-50 flex items-center gap-2 text-xs">
-          <span className="font-mono font-bold text-blue-700 bg-blue-100 rounded px-1 py-0.5 w-10 text-center flex-shrink-0">{d.code}</span>
+          className="w-full text-left px-3 py-1.5 hover:bg-brand-soft flex items-center gap-2 text-xs">
+          <span className="font-mono font-bold text-brand bg-brand-soft rounded px-1 py-0.5 w-10 text-center flex-shrink-0">{d.code}</span>
           <span className="text-gray-800">{d.label}</span>
         </button>
       ))}
@@ -333,7 +333,7 @@ export function DomainePicker({ domaines, onPick, className = '' }: {
     <div className={`relative ${className}`} ref={ref}>
       <button
         onClick={() => setOpen(o => !o)}
-        className="px-4 py-2 text-xs font-medium text-blue-600 bg-white hover:bg-blue-50 border-2 border-dashed border-blue-300 rounded-xl transition-colors">
+        className="px-4 py-2 text-xs font-medium text-brand bg-white hover:bg-brand-soft border-2 border-dashed border-brand/20 rounded-xl transition-colors">
         <Plus className="w-3.5 h-3.5 inline mr-1" /> Ajouter un domaine
         <ChevronDown className={`w-3 h-3 inline ml-1 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
@@ -385,20 +385,20 @@ function RowAddMenu({ anchor, onAddQuestion, onSplitDomaine, domaines, onClose }
         <>
           <button
             onClick={() => { onAddQuestion(); onClose(); }}
-            className="w-full text-left px-3 py-2 text-[13px] font-medium text-blue-700 hover:bg-blue-50 flex items-center gap-2">
+            className="w-full text-left px-3 py-2 text-[13px] font-medium text-brand hover:bg-brand-soft flex items-center gap-2">
             <Plus className="w-3.5 h-3.5" /> Ajouter une question après
           </button>
           <button
             onClick={() => setPanel('domaine')}
-            className="w-full text-left px-3 py-2 text-[13px] font-medium text-blue-700 hover:bg-blue-50 flex items-center gap-2 border-t border-border/60">
+            className="w-full text-left px-3 py-2 text-[13px] font-medium text-brand hover:bg-brand-soft flex items-center gap-2 border-t border-border/60">
             <FolderPlus className="w-3.5 h-3.5" /> Scinder ici — nouveau domaine
           </button>
         </>
       ) : (
         <>
-          <div className="flex items-center gap-2 px-3 py-2 bg-blue-50 border-b border-border/60">
-            <button onClick={() => setPanel('main')} className="text-blue-600 hover:text-blue-800 text-xs font-medium">←</button>
-            <span className="text-xs font-semibold text-blue-900">Scinder ici — nouveau domaine</span>
+          <div className="flex items-center gap-2 px-3 py-2 bg-brand-soft border-b border-border/60">
+            <button onClick={() => setPanel('main')} className="text-brand hover:text-brand text-xs font-medium">←</button>
+            <span className="text-xs font-semibold text-brand">Scinder ici — nouveau domaine</span>
           </div>
           <div className="max-h-72 overflow-y-auto py-1">
             <DomaineList options={getAvailableDomaines(domaines)} onPick={info => { onSplitDomaine(info); onClose(); }} />
@@ -454,7 +454,7 @@ function InlineEdit({
   }, [draft, onChange]);
 
   if (active) {
-    const sharedCls = `w-full bg-white/95 border border-blue-400 rounded px-1.5 py-1 outline-none focus:ring-1 focus:ring-blue-500 ${inputClassName}`;
+    const sharedCls = `w-full bg-white/95 border border-brand/40 rounded px-1.5 py-1 outline-none focus:ring-1 focus:ring-brand/50 ${inputClassName}`;
     return multiline ? (
       <textarea
         ref={taRef}
@@ -484,7 +484,7 @@ function InlineEdit({
     <span
       onClick={e => { e.stopPropagation(); open(); }}
       title={value || undefined}
-      className={`block leading-snug break-words ${!readOnly ? 'cursor-text hover:bg-blue-50 rounded px-0.5 -mx-0.5 transition-colors' : ''} ${!value ? 'text-gray-300' : ''} ${className}`}
+      className={`block leading-snug break-words ${!readOnly ? 'cursor-text hover:bg-brand-soft rounded px-0.5 -mx-0.5 transition-colors' : ''} ${!value ? 'text-gray-300' : ''} ${className}`}
     >
       {value || placeholder}
     </span>
@@ -522,11 +522,11 @@ function PreuveModal({ isOpen, onClose, itemRef, preuves, onAdd, onRemove, uploa
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
-        <div className="border-t-4 border-t-role-primary rounded-2xl overflow-hidden">
+        <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
           <div className="modal-header">
             <div className="modal-title flex items-center gap-2">
-              <FileText className="w-4 h-4 text-role-primary" />
-              Preuves — <span className="font-mono font-bold text-role-primary">{itemRef}</span>
+              <FileText className="w-4 h-4 text-brand" />
+              Preuves — <span className="font-mono font-bold text-brand">{itemRef}</span>
             </div>
             <button className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
           </div>
@@ -537,19 +537,19 @@ function PreuveModal({ isOpen, onClose, itemRef, preuves, onAdd, onRemove, uploa
                 <div className="space-y-1.5 max-h-48 overflow-y-auto">
                   {preuves.map(p => (
                     <div key={p.id} className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg border border-border">
-                      <div className="w-7 h-7 rounded bg-role-gradient flex items-center justify-center flex-shrink-0">
+                      <div className="w-7 h-7 rounded bg-brand flex items-center justify-center flex-shrink-0">
                         <FileText className="w-3.5 h-3.5 text-white" />
                       </div>
                       <p className="flex-1 text-[12px] font-medium truncate">{p.nom}</p>
                       <button onClick={() => window.open(p.url, '_blank')} className="btn btn-sm px-1.5 py-1 btn-ghost"><Eye className="w-3 h-3" /></button>
-                      <button onClick={() => onRemove(p.id)} className="btn btn-sm px-1.5 py-1 btn-ghost text-red-600"><Trash2 className="w-3 h-3" /></button>
+                      <button onClick={() => onRemove(p.id)} className="btn btn-sm px-1.5 py-1 btn-ghost text-danger"><Trash2 className="w-3 h-3" /></button>
                     </div>
                   ))}
                 </div>
               </div>
             )}
             <div className="border border-border rounded-lg p-3 bg-gray-50 space-y-2">
-              <p className="text-[12px] font-semibold flex items-center gap-1"><Upload className="w-3.5 h-3.5 text-role-primary" /> Ajouter une preuve</p>
+              <p className="text-[12px] font-semibold flex items-center gap-1"><Upload className="w-3.5 h-3.5 text-brand" /> Ajouter une preuve</p>
               <input type="text" value={nom} onChange={e => setNom(e.target.value)} placeholder="Nom de la preuve…" className="form-input w-full text-xs" />
               <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e => { const f = e.target.files?.[0] || null; setFile(f); if (f && !nom) setNom(f.name); }} className="form-input w-full text-xs" />
               <button type="button" onClick={handleAdd} disabled={!file || uploading}
@@ -701,10 +701,10 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
     <>
       <tr
         id={`std-item-${item.id}`}
-        className={`border-b border-blue-100 hover:bg-blue-50/20 transition-colors group scroll-mt-32 ${isProposed ? 'ai-proposed-row' : ''}`}>
+        className={`border-b border-brand/20 hover:bg-brand-soft/20 transition-colors group scroll-mt-32 ${isProposed ? 'ai-proposed-row' : ''}`}>
 
         {/* ── Réf (structureLocked) ── */}
-        <td className="p-1.5 border-r border-blue-100 bg-white w-16 min-w-[4rem] max-w-[4rem] align-top overflow-hidden">
+        <td className="p-1.5 border-r border-brand/20 bg-white w-16 min-w-[4rem] max-w-[4rem] align-top overflow-hidden">
           <InlineEdit
             value={item.numero}
             onChange={v => onUpdate({ ...item, numero: v })}
@@ -713,16 +713,16 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
             inputClassName="text-[11px] font-mono"
             placeholder="Réf"
           />
-          {item.prefilled && <span className="text-[9px] text-purple-500 font-semibold block">IA</span>}
+          {item.prefilled && <span className="text-[9px] text-brand font-semibold block">IA</span>}
           {estBrouillon && (
-            <span className="text-[9px] text-amber-600 font-semibold block" title={`Brouillon de ${nomActeur(item.modified_by, [...utilisateursRow, ...fichesRow])} — à reprendre par un titulaire ou principal`}>
+            <span className="text-[9px] text-warning font-semibold block" title={`Brouillon de ${nomActeur(item.modified_by, [...utilisateursRow, ...fichesRow])} — à reprendre par un titulaire ou principal`}>
               Brouillon
             </span>
           )}
         </td>
 
         {/* ── Réf. réglementaire (structureLocked) ── */}
-        <td className="p-1.5 border-r border-blue-100 bg-white w-28 min-w-[7rem] max-w-[7rem] align-top">
+        <td className="p-1.5 border-r border-brand/20 bg-white w-28 min-w-[7rem] max-w-[7rem] align-top">
           <InlineEdit
             value={item.reference_reglementaire || ''}
             onChange={v => onUpdate({ ...item, reference_reglementaire: v })}
@@ -734,7 +734,7 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
         </td>
 
         {/* ── Question (structureLocked) ── */}
-        <td className="p-1.5 border-r border-blue-100 min-w-[10rem] max-w-[15rem] align-top">
+        <td className="p-1.5 border-r border-brand/20 min-w-[10rem] max-w-[15rem] align-top">
           <InlineEdit
             value={item.point_verification}
             onChange={v => onUpdate({ ...item, point_verification: v })}
@@ -746,7 +746,7 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
           />
           {!structureReadOnly && (
             <button type="button" onClick={handleSuggestQuestion} disabled={suggestingQuestion}
-              className="mt-1 inline-flex items-center gap-1 text-[10px] text-blue-500 hover:text-blue-700 hover:bg-blue-50 rounded px-1 py-0.5 transition-colors disabled:opacity-50"
+              className="mt-1 inline-flex items-center gap-1 text-[10px] text-brand hover:text-brand hover:bg-brand-soft rounded px-1 py-0.5 transition-colors disabled:opacity-50"
               title="Reformuler ou rédiger la question par IA">
               <Sparkles className="w-2.5 h-2.5" />
               {suggestingQuestion ? 'Analyse...' : 'Suggérer par IA'}
@@ -755,7 +755,7 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
         </td>
 
         {/* ── État SA/NS/NV/NA ── */}
-        <td className="p-1.5 border-r border-blue-100 w-28 min-w-[7rem] max-w-[7rem] align-middle">
+        <td className="p-1.5 border-r border-brand/20 w-28 min-w-[7rem] max-w-[7rem] align-middle">
           <div className="checklist-etat">
             {ETAT_BTNS.map(({ r, shortLabel, activeClass }) => (
               <button key={r} type="button"
@@ -768,15 +768,15 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
         </td>
 
         {/* ── Preuves ── */}
-        <td className="p-1.5 text-center border-r border-blue-100 w-32 min-w-[7rem] max-w-[9rem] align-middle">
+        <td className="p-1.5 text-center border-r border-brand/20 w-32 min-w-[7rem] max-w-[9rem] align-middle">
           <button type="button" onClick={() => setPreuveOpen(true)}
-            className="inline-flex flex-col items-center gap-0.5 px-2 py-1 rounded text-muted-foreground hover:text-primary hover:bg-primary/5 w-full justify-center">
+            className="inline-flex flex-col items-center gap-0.5 px-2 py-1 rounded text-muted-foreground hover:text-brand hover:bg-brand/5 w-full justify-center">
             <FileText className="w-3.5 h-3.5" />
             {preuves.length > 0 ? (
               <div className="flex flex-col items-center gap-0.5 w-full">
-                <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary/10 text-[11px] font-bold text-primary">{preuves.length}</span>
+                <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-brand/10 text-[11px] font-bold text-brand">{preuves.length}</span>
                 {preuves.slice(0, 2).map(p => (
-                  <span key={p.id} className="text-[9px] text-primary truncate max-w-[90px] text-center">{p.nom}</span>
+                  <span key={p.id} className="text-[9px] text-brand truncate max-w-[90px] text-center">{p.nom}</span>
                 ))}
                 {preuves.length > 2 && <span className="text-[9px] text-muted-foreground">+{preuves.length - 2}</span>}
               </div>
@@ -805,7 +805,7 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
             ) : (
               <button type="button"
                 onClick={() => { if (!readOnly) { setObsTemp(item.observation || ''); setStylusTemp(item.observation_stylus_data || ''); setObsEdit(true); } }}
-                className="inline-flex items-start gap-1 text-[13px] text-muted-foreground hover:text-primary text-left flex-1">
+                className="inline-flex items-start gap-1 text-[13px] text-muted-foreground hover:text-brand text-left flex-1">
                 <PenLine className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
                 {item.observation || hasStylusData
                   ? <span className="leading-snug">{item.observation && hasStylusData ? '✍️ + texte' : hasStylusData ? '✍️ Stylet' : item.observation}</span>
@@ -816,7 +816,7 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
             {isProposed && !obsEdit && (
               <button type="button"
                 onClick={() => onUpdate({ ...item, aiPropose: false })}
-                className="p-1 rounded text-amber-600 hover:text-green-700 hover:bg-green-50 transition-colors flex-shrink-0"
+                className="p-1 rounded text-warning hover:text-success hover:bg-success-soft transition-colors flex-shrink-0"
                 title="Valider la proposition IA — retirer la brillance">
                 <CheckCircle2 className="w-3 h-3" />
               </button>
@@ -830,7 +830,7 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
                   const r = addBtnRef.current?.getBoundingClientRect()
                   setAddMenu(r ? { left: r.left, top: r.top, bottom: r.bottom, width: r.width } : { left: 0, top: 0, bottom: 0, width: 0 })
                 }}
-                className="p-1 rounded text-gray-300 hover:text-blue-600 hover:bg-blue-50 transition-colors opacity-0 group-hover:opacity-100 flex-shrink-0"
+                className="p-1 rounded text-gray-300 hover:text-brand hover:bg-brand-soft transition-colors opacity-0 group-hover:opacity-100 flex-shrink-0"
                 title="Ajouter une question après, ou scinder le tableau ici (nouveau domaine)">
                 <Plus className="w-3 h-3" />
               </button>
@@ -839,7 +839,7 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
             {!structureReadOnly && onDelete && !obsEdit && (
               <button type="button"
                 onClick={() => { if (window.confirm(`Supprimer "${item.numero}" ?`)) onDelete!(); }}
-                className="p-1 rounded text-gray-300 hover:text-red-600 hover:bg-red-50 transition-colors opacity-0 group-hover:opacity-100 flex-shrink-0"
+                className="p-1 rounded text-gray-300 hover:text-danger hover:bg-danger-soft transition-colors opacity-0 group-hover:opacity-100 flex-shrink-0"
                 title="Supprimer cette ligne">
                 <Trash2 className="w-3 h-3" />
               </button>
@@ -849,16 +849,16 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
       </tr>
 
       {/* ── Guide d'évaluation — sous-ligne inline ── */}
-      <tr className={`bg-blue-50 border-b border-blue-200 group/guide ${isProposed ? 'ai-proposed-subrow' : ''}`}>
+      <tr className={`bg-brand-soft border-b border-brand/20 group/guide ${isProposed ? 'ai-proposed-subrow' : ''}`}>
         <td colSpan={6} className="px-3 py-2">
           <div className="flex items-center justify-between mb-1">
-            <p className="text-[13px] font-bold text-blue-900 flex items-center gap-1">
-              <TrendingUp className="w-3.5 h-3.5 text-blue-700" />
+            <p className="text-[13px] font-bold text-brand flex items-center gap-1">
+              <TrendingUp className="w-3.5 h-3.5 text-brand" />
               Guide d'évaluation — Étape par étape
             </p>
             {!structureReadOnly && (
               <button type="button" onClick={handleSuggestGuide} disabled={suggestingGuide}
-                className="inline-flex items-center gap-1 text-[10px] text-blue-500 hover:text-blue-700 hover:bg-blue-100/50 rounded px-1.5 py-0.5 transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1 text-[10px] text-brand hover:text-brand hover:bg-brand-soft/50 rounded px-1.5 py-0.5 transition-colors disabled:opacity-50"
                 title="Rédiger le guide d'évaluation étape par étape par IA">
                 <Sparkles className="w-2.5 h-2.5" />
                 {suggestingGuide ? 'Analyse...' : 'Suggérer par IA'}
@@ -872,12 +872,12 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
               <div className="space-y-0.5">
                 {steps.length > 0
                   ? steps.map((l, i) => (
-                      <div key={i} className="flex gap-2 text-[13px] text-blue-800">
-                        <span className="text-blue-400 flex-shrink-0 mt-px">—</span>
+                      <div key={i} className="flex gap-2 text-[13px] text-brand">
+                        <span className="text-brand flex-shrink-0 mt-px">—</span>
                         <span className="leading-snug">{l}</span>
                       </div>
                     ))
-                  : <span className="text-[11px] text-blue-300 italic">Aucune étape</span>}
+                  : <span className="text-[11px] text-brand/80 italic">Aucune étape</span>}
               </div>
             ) : (
               <InlineEdit
@@ -886,18 +886,18 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
                 readOnly={structureReadOnly}
                 multiline
                 placeholder="Cliquer pour ajouter des étapes (une par ligne)…"
-                className="text-[13px] text-blue-800 whitespace-pre-wrap"
-                inputClassName="text-[13px] text-blue-900 bg-white/90"
+                className="text-[13px] text-brand whitespace-pre-wrap"
+                inputClassName="text-[13px] text-brand bg-white/90"
               />
             )}
           </div>
 
           {/* Attribuer l'état de chaque point — structureLocked */}
-          <div className="pt-1.5 border-t border-blue-200/70">
+          <div className="pt-1.5 border-t border-brand/70">
             <div className="flex items-center justify-between mb-0.5">
-              <p className="text-[13px] font-semibold text-blue-900">Attribuer l'état de chaque point :</p>
+              <p className="text-[13px] font-semibold text-brand">Attribuer l'état de chaque point :</p>
               <button type="button" onClick={handleSuggest} disabled={suggesting}
-                className="inline-flex items-center gap-1 text-[11px] text-blue-600 hover:text-blue-800 hover:bg-blue-100/50 rounded px-1.5 py-0.5 transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1 text-[11px] text-brand hover:text-brand hover:bg-brand-soft/50 rounded px-1.5 py-0.5 transition-colors disabled:opacity-50"
                 title="Suggérer SA/NS/NV/NA depuis le guide d'évaluation">
                 <Sparkles className="w-3 h-3" />
                 {suggesting ? 'Analyse...' : 'Suggérer par IA'}
@@ -905,9 +905,9 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
             </div>
             <div className="space-y-0.5">
               {([
-                { r: 'SA', cls: 'text-emerald-700', field: 'directive_sa' as keyof ChecklistItem, dir: sa },
-                { r: 'NS', cls: 'text-red-600',     field: 'directive_ns' as keyof ChecklistItem, dir: ns },
-                { r: 'NV', cls: 'text-amber-600',   field: 'directive_nv' as keyof ChecklistItem, dir: nv },
+                { r: 'SA', cls: 'text-success', field: 'directive_sa' as keyof ChecklistItem, dir: sa },
+                { r: 'NS', cls: 'text-danger',     field: 'directive_ns' as keyof ChecklistItem, dir: ns },
+                { r: 'NV', cls: 'text-warning',   field: 'directive_nv' as keyof ChecklistItem, dir: nv },
                 { r: 'NA', cls: 'text-slate-500',   field: 'directive_na' as keyof ChecklistItem, dir: na },
               ] as const).map(({ r, cls, field, dir }) => (
                 <div key={r} className="flex gap-2 text-[12px] items-start">
@@ -919,8 +919,8 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
                       readOnly={structureReadOnly}
                       multiline
                       placeholder="Cliquer pour définir le critère…"
-                      className="text-blue-800 leading-snug"
-                      inputClassName="text-[13px] text-blue-900 bg-white/90"
+                      className="text-brand leading-snug"
+                      inputClassName="text-[13px] text-brand bg-white/90"
                     />
                   </div>
                 </div>
@@ -975,7 +975,7 @@ function ItemsTableBody({ items, onUpdate, onDeleteItem, onAddItem, onSplitDomai
     return (
       <div className="checklist-items-empty">
         <button type="button" onClick={() => onAddItem()}
-          className="inline-flex items-center gap-1.5 text-[12px] text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded px-2 py-1">
+          className="inline-flex items-center gap-1.5 text-[12px] text-brand hover:text-brand hover:bg-brand-soft rounded px-2 py-1">
           <Plus className="w-3.5 h-3.5" /> Ajouter une question
         </button>
       </div>
@@ -987,12 +987,12 @@ function ItemsTableBody({ items, onUpdate, onDeleteItem, onAddItem, onSplitDomai
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="bg-gray-50 border-b border-blue-200">
-              <th className="text-left p-1.5 text-[13px] font-bold text-foreground w-16 min-w-[4rem] max-w-[4rem] border-r border-blue-100">Réf</th>
-              <th className="text-left p-1.5 text-[13px] font-bold text-foreground w-28 min-w-[7rem] max-w-[7rem] border-r border-blue-100">Réf. réglementaire</th>
-              <th className="text-left p-1.5 text-[13px] font-bold text-foreground min-w-[10rem] max-w-[15rem] border-r border-blue-100">Question</th>
-              <th className="text-center p-1.5 text-[13px] font-bold text-foreground w-28 min-w-[7rem] max-w-[7rem] border-r border-blue-100">État</th>
-              <th className="text-center p-1.5 text-[13px] font-bold text-foreground w-32 min-w-[7rem] max-w-[9rem] border-r border-blue-100">Preuves</th>
+            <tr className="bg-gray-50 border-b border-brand/20">
+              <th className="text-left p-1.5 text-[13px] font-bold text-foreground w-16 min-w-[4rem] max-w-[4rem] border-r border-brand/20">Réf</th>
+              <th className="text-left p-1.5 text-[13px] font-bold text-foreground w-28 min-w-[7rem] max-w-[7rem] border-r border-brand/20">Réf. réglementaire</th>
+              <th className="text-left p-1.5 text-[13px] font-bold text-foreground min-w-[10rem] max-w-[15rem] border-r border-brand/20">Question</th>
+              <th className="text-center p-1.5 text-[13px] font-bold text-foreground w-28 min-w-[7rem] max-w-[7rem] border-r border-brand/20">État</th>
+              <th className="text-center p-1.5 text-[13px] font-bold text-foreground w-32 min-w-[7rem] max-w-[9rem] border-r border-brand/20">Preuves</th>
               <th className="text-left p-1.5 text-[13px] font-bold text-foreground min-w-[13rem] max-w-[20rem]">Observations</th>
             </tr>
           </thead>
@@ -1010,9 +1010,9 @@ function ItemsTableBody({ items, onUpdate, onDeleteItem, onAddItem, onSplitDomai
         </table>
       </div>
       {!structureReadOnly && onAddItem && (
-        <div className="px-2 py-1 border-t border-blue-100 bg-gray-50/60">
+        <div className="px-2 py-1 border-t border-brand/20 bg-gray-50/60">
           <button type="button" onClick={() => onAddItem()}
-            className="inline-flex items-center gap-1.5 text-[12px] text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded px-2 py-1">
+            className="inline-flex items-center gap-1.5 text-[12px] text-brand hover:text-brand hover:bg-brand-soft rounded px-2 py-1">
             <Plus className="w-3.5 h-3.5" /> Ajouter une question
           </button>
         </div>
@@ -1085,7 +1085,7 @@ function ElementSection({
     <div className="mb-1">
       {/* ── Sous-domaine header ── */}
       <div
-        className="flex items-center justify-between px-2 py-1.5 bg-blue-100 cursor-pointer hover:bg-blue-200 transition-colors"
+        className="flex items-center justify-between px-2 py-1.5 bg-brand-soft cursor-pointer hover:bg-brand-soft transition-colors"
         onClick={onToggle}
       >
         <div className="flex items-center gap-2 flex-1 min-w-0">
@@ -1094,12 +1094,12 @@ function ElementSection({
               value={sd.nom}
               onChange={v => onMutateSd?.({ ...sd, nom: v })}
               readOnly={!canEdit}
-              className="text-[13px] font-medium text-blue-900"
+              className="text-[13px] font-medium text-brand"
               inputClassName="text-[13px] font-medium"
               placeholder="Nom du sous-domaine"
             />
           ) : (
-            <span className="text-[13px] font-medium text-blue-900">{sd.nom}</span>
+            <span className="text-[13px] font-medium text-brand">{sd.nom}</span>
           )}
         </div>
         <div className="flex items-center gap-2">
@@ -1108,7 +1108,7 @@ function ElementSection({
               Conformité {conformite}% — {done}/{total}
             </span>
           )}
-          {collapsed ? <ChevronRight className="w-3.5 h-3.5 text-blue-600" /> : <ChevronDown className="w-3.5 h-3.5 text-blue-600" />}
+          {collapsed ? <ChevronRight className="w-3.5 h-3.5 text-brand" /> : <ChevronDown className="w-3.5 h-3.5 text-brand" />}
         </div>
       </div>
 
@@ -1152,7 +1152,7 @@ function ElementSection({
                     <button type="button"
                       onClick={() => { if (window.confirm(`Supprimer le groupe "${ssd.nom}" ?`))
                         onMutateSd?.({ ...sd, sousSousDomaines: (sd.sousSousDomaines || []).filter(s => s.id !== ssd.id) }); }}
-                      className="p-0.5 rounded text-gray-400 hover:text-red-600 hover:bg-red-50" title="Supprimer">
+                      className="p-0.5 rounded text-gray-400 hover:text-danger hover:bg-danger-soft" title="Supprimer">
                       <Trash2 className="w-3 h-3" />
                     </button>
                   )}
@@ -1178,7 +1178,7 @@ function ElementSection({
 
           {/* Ajouter un groupe */}
           {canEdit && (
-            <div className="px-2 py-1 border-t border-dashed border-blue-200 bg-blue-50/30">
+            <div className="px-2 py-1 border-t border-dashed border-brand/20 bg-brand-soft/30">
               {addingSsd ? (
                 <div className="flex items-center gap-2">
                   <input className="form-input flex-1 text-[13px]"
@@ -1191,7 +1191,7 @@ function ElementSection({
                 </div>
               ) : (
                 <button type="button" onClick={() => setAddingSsd(true)}
-                  className="inline-flex items-center gap-1.5 text-[12px] text-blue-500 hover:text-blue-700 hover:bg-blue-100 rounded px-2 py-0.5">
+                  className="inline-flex items-center gap-1.5 text-[12px] text-brand hover:text-brand hover:bg-brand-soft rounded px-2 py-0.5">
                   <FolderPlus className="w-3.5 h-3.5" /> Ajouter un groupe
                 </button>
               )}
@@ -1294,11 +1294,11 @@ export function ChecklistStandardTable({
           <div key={domaine.id} className="card border-border overflow-hidden">
 
             {/* ── Domaine header ── */}
-            <div className="cursor-pointer bg-blue-900 hover:bg-blue-800 transition-colors"
+            <div className="cursor-pointer bg-brand hover:bg-brand transition-colors"
               onClick={() => toggleDomaine(domaine.id)}>
               <div className="px-3 py-2.5 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <Shield className="w-5 h-5 text-blue-200" />
+                  <Shield className="w-5 h-5 text-brand/80" />
                   <span className="inline-flex items-center justify-center w-7 h-7 rounded-md text-[12px] font-bold bg-white/20 text-white flex-shrink-0">
                     {domaine.nom.slice(0, 3)}
                   </span>
@@ -1308,7 +1308,7 @@ export function ChecklistStandardTable({
                         value={domaine.nom}
                         onChange={e => mutateDomaines(ds => ds.map(d => d.id === domaine.id ? { ...d, nom: e.target.value } : d))}
                         title={getDomaineLabel(domaine.nom) === domaine.nom ? 'Code domaine' : `${getDomaineLabel(domaine.nom)} — cliquer pour changer`}
-                        className="font-semibold text-[14px] text-blue-900 bg-white/95 border border-blue-400 rounded px-1.5 py-1 outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
+                        className="font-semibold text-[14px] text-brand bg-white/95 border border-brand/40 rounded px-1.5 py-1 outline-none focus:ring-1 focus:ring-brand/50 cursor-pointer"
                       >
                         {getDomaineCodeOptions(domaine.nom).map(o => (
                           <option key={o.value} value={o.value}>{o.label}</option>
@@ -1323,12 +1323,12 @@ export function ChecklistStandardTable({
                         onChange={v => mutateDomaines(ds => ds.map(d => d.id === domaine.id ? { ...d, description: v } : d))}
                         readOnly={!canEdit}
                         multiline
-                        className="text-[12px] text-blue-200"
-                        inputClassName="text-[12px] text-blue-900 bg-white/95"
+                        className="text-[12px] text-brand/80"
+                        inputClassName="text-[12px] text-brand bg-white/95"
                         placeholder="Description du domaine…"
                       />
                     ) : domaine.description ? (
-                      <p className="text-[12px] text-blue-200">{domaine.description} — {total} items</p>
+                      <p className="text-[12px] text-brand/80">{domaine.description} — {total} items</p>
                     ) : null}
                   </div>
                 </div>
@@ -1341,7 +1341,7 @@ export function ChecklistStandardTable({
                   {canEdit && (
                     <button type="button"
                       onClick={(e) => { e.stopPropagation(); setAddingSd(domaine.id); setNewSdName(''); }}
-                      className="p-1 rounded text-blue-200 hover:text-white hover:bg-white/20 transition-colors"
+                      className="p-1 rounded text-brand/80 hover:text-white hover:bg-white/20 transition-colors"
                       title="Ajouter un sous-domaine">
                       <Plus className="w-3 h-3" />
                     </button>
@@ -1350,19 +1350,19 @@ export function ChecklistStandardTable({
                     <button type="button"
                       onClick={(e) => { e.stopPropagation(); if (window.confirm(`Supprimer le domaine "${domaine.nom}" et tout son contenu ?`))
                         mutateDomaines(ds => ds.filter(d => d.id !== domaine.id)); }}
-                      className="p-1 rounded text-blue-200 hover:text-red-200 hover:bg-red-900/40 transition-colors"
+                      className="p-1 rounded text-brand/80 hover:text-danger/80 hover:bg-danger/40 transition-colors"
                       title="Supprimer le domaine">
                       <Trash2 className="w-3 h-3" />
                     </button>
                   )}
-                  {isCollapsed ? <ChevronRight className="w-4 h-4 text-blue-200" /> : <ChevronDown className="w-4 h-4 text-blue-200" />}
+                  {isCollapsed ? <ChevronRight className="w-4 h-4 text-brand/80" /> : <ChevronDown className="w-4 h-4 text-brand/80" />}
                 </div>
               </div>
             </div>
 
             {/* ── Contenu ── */}
             {!isCollapsed && (
-              <div className="border-t border-blue-800">
+              <div className="border-t border-brand">
 
                 {/* Items directs */}
                 {((domaine.items?.length ?? 0) > 0 || canEdit) && (
@@ -1389,7 +1389,7 @@ export function ChecklistStandardTable({
 
                 {/* Ajouter un sous-domaine — APRÈS le tableau */}
                 {canEdit && (
-                  <div className="px-2 py-1.5 border-t border-dashed border-blue-700/40 bg-blue-900/5">
+                  <div className="px-2 py-1.5 border-t border-dashed border-brand/40 bg-brand/5">
                     {addingSd === domaine.id ? (
                       <div className="flex items-center gap-2">
                         <input className="form-input flex-1 text-[13px]"
@@ -1402,7 +1402,7 @@ export function ChecklistStandardTable({
                       </div>
                     ) : (
                       <button type="button" onClick={() => { setAddingSd(domaine.id); setNewSdName(''); }}
-                        className="inline-flex items-center gap-1.5 text-[12px] text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded px-2 py-0.5">
+                        className="inline-flex items-center gap-1.5 text-[12px] text-brand hover:text-brand hover:bg-brand-soft rounded px-2 py-0.5">
                         <Plus className="w-3.5 h-3.5" /> Ajouter un sous-domaine
                       </button>
                     )}
@@ -1417,14 +1417,14 @@ export function ChecklistStandardTable({
                   if (!hasContent && !canEdit) return null;
 
                   return (
-                    <div key={sd.id} className="relative group/sd border-t border-blue-100/30">
+                    <div key={sd.id} className="relative group/sd border-t border-brand/30">
                       {canEdit && (
                         <button type="button"
                           onClick={() => { if (window.confirm(`Supprimer "${sd.nom}" et tout son contenu ?`))
                             mutateDomaines(ds => ds.map(d =>
                               d.id !== domaine.id ? d : { ...d, sousDomaines: (d.sousDomaines || []).filter(s => s.id !== sd.id) }
                             )); }}
-                          className="absolute right-1 top-1 z-10 p-0.5 rounded text-gray-400 hover:text-red-600 hover:bg-red-50 opacity-0 group-hover/sd:opacity-100 transition-opacity"
+                          className="absolute right-1 top-1 z-10 p-0.5 rounded text-gray-400 hover:text-danger hover:bg-danger-soft opacity-0 group-hover/sd:opacity-100 transition-opacity"
                           title="Supprimer">
                           <Trash2 className="w-3 h-3" />
                         </button>
@@ -1449,7 +1449,7 @@ export function ChecklistStandardTable({
                       />
                       {/* Ajouter une question — APRÈS le tableau du sous-domaine */}
                       {canEdit && (
-                        <div className="px-2 py-1 border-t border-dashed border-blue-200/40 bg-blue-50/30">
+                        <div className="px-2 py-1 border-t border-dashed border-brand/40 bg-brand-soft/30">
                           <button type="button"
                             onClick={() => {
                               onUpdateDomaines?.(domaines.map(d =>
@@ -1461,7 +1461,7 @@ export function ChecklistStandardTable({
                                 }
                               ));
                             }}
-                            className="inline-flex items-center gap-1.5 text-[12px] text-blue-500 hover:text-blue-700 hover:bg-blue-100 rounded px-2 py-0.5">
+                            className="inline-flex items-center gap-1.5 text-[12px] text-brand hover:text-brand hover:bg-brand-soft rounded px-2 py-0.5">
                             <Plus className="w-3.5 h-3.5" /> Ajouter une question
                           </button>
                         </div>

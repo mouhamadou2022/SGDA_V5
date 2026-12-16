@@ -46,9 +46,9 @@ function KpiCard({ label, valeur, variation, icone, variant = 'primary' }: KpiCa
         }
       default:
         return {
-          iconBg: 'bg-role-primary-soft',
-          iconColor: 'text-role-primary',
-          valueColor: 'text-role-primary',
+          iconBg: 'bg-brand-soft',
+          iconColor: 'text-brand',
+          valueColor: 'text-brand',
         }
     }
   }

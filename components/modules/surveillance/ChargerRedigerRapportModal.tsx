@@ -112,7 +112,7 @@ export function ChargerRedigerRapportModal({ surveillanceId, onClose }: ChargerR
       <div className="modal-content max-w-lg" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div className="modal-title">
-            <FileText className="h-5 w-5 text-role-primary" />
+            <FileText className="h-5 w-5 text-brand" />
             Rapport de {typeLabel}
           </div>
           <button onClick={onClose} className="modal-close">
@@ -143,11 +143,11 @@ export function ChargerRedigerRapportModal({ surveillanceId, onClose }: ChargerR
             {/* Option 1: Rédiger avec AERORISQ */}
             <button
               onClick={handleRediger}
-              className="w-full p-4 rounded-xl border-2 border-border hover:border-role-primary hover:bg-role-primary-soft transition-all text-left group"
+              className="w-full p-4 rounded-xl border-2 border-border hover:border-brand hover:bg-brand-soft transition-all text-left group"
             >
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-role-primary-soft flex items-center justify-center group-hover:scale-110 transition-transform">
-                  <Sparkles className="w-6 h-6 text-role-primary" />
+                <div className="w-12 h-12 rounded-xl bg-brand-soft flex items-center justify-center group-hover:scale-110 transition-transform">
+                  <Sparkles className="w-6 h-6 text-brand" />
                 </div>
                 <div className="flex-1">
                   <p className="font-semibold text-foreground">Rédiger avec AERORISQ</p>
@@ -183,14 +183,14 @@ export function ChargerRedigerRapportModal({ surveillanceId, onClose }: ChargerR
           </div>
 
           {uploadState === 'loading' && (
-            <div className="mt-4 p-3 rounded-lg bg-role-primary-soft flex items-center gap-3 text-sm">
-              <Loader2 className="w-4 h-4 animate-spin text-role-primary" />
+            <div className="mt-4 p-3 rounded-lg bg-brand-soft flex items-center gap-3 text-sm">
+              <Loader2 className="w-4 h-4 animate-spin text-brand" />
               <span>Chargement du fichier...</span>
             </div>
           )}
 
           {uploadState === 'error' && (
-            <div className="mt-4 p-3 rounded-lg bg-danger-soft border border-red-500/20 flex items-start gap-3 text-sm">
+            <div className="mt-4 p-3 rounded-lg bg-danger-soft border border-danger/20 flex items-start gap-3 text-sm">
               <AlertCircle className="w-4 h-4 text-danger mt-0.5 flex-shrink-0" />
               <div>
                 <p className="font-medium text-danger">Erreur</p>

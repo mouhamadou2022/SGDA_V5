@@ -46,7 +46,7 @@ const PRIORITE_CONFIG: Record<string, {
 }> = {
   immediate: { label: 'Immédiat', badge: 'badge danger', levelColor: 'danger', dot: 'bg-danger' },
   haute: { label: 'Haute', badge: 'badge warning', levelColor: 'warning', dot: 'bg-warning' },
-  moyenne: { label: 'Moyenne', badge: 'badge teal', levelColor: 'teal', dot: 'bg-role-primary' },
+  moyenne: { label: 'Moyenne', badge: 'badge teal', levelColor: 'teal', dot: 'bg-brand' },
   basse: { label: 'Basse', badge: 'badge neutral', levelColor: 'neutral', dot: 'bg-foreground/40' },
 }
 
@@ -178,7 +178,7 @@ export function ActionsTab({
       >
         {iaLoading ? (
           <div className="flex flex-col items-center gap-4 py-8">
-            <div className="w-10 h-10 rounded-full border-2 border-role-primary border-t-transparent animate-spin" />
+            <div className="w-10 h-10 rounded-full border-2 border-brand border-t-transparent animate-spin" />
             <p className="text-sm text-foreground">Analyse des données profil en cours par AERORISQ...</p>
             <p className="text-xs text-foreground">Génération des actions de vérification personnalisées</p>
           </div>
@@ -214,7 +214,7 @@ export function ActionsTab({
                   <button key={f} onClick={() => setFilterMode(f)}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors ${
                       filterMode === f
-                        ? 'bg-role-primary-soft text-role-primary'
+                        ? 'bg-brand-soft text-brand'
                         : 'text-foreground hover:bg-muted/20'
                     }`}>
                     {label} {c > 0 && <span className="font-mono ml-0.5">({c})</span>}
@@ -239,10 +239,10 @@ export function ActionsTab({
                           className="mt-0.5 shrink-0 focus:outline-none"
                           title={`Marquer comme ${STATUT_LABEL[nextStatus(s)]}`}
                         >
-                          {s === 'a_faire' && <Circle className="w-5 h-5 text-foreground/40 hover:text-role-primary transition-colors" />}
+                          {s === 'a_faire' && <Circle className="w-5 h-5 text-foreground/40 hover:text-brand transition-colors" />}
                           {s === 'en_cours' && <div className="w-5 h-5 rounded-full border-2 border-warning flex items-center justify-center"><div className="w-2.5 h-2.5 rounded-full bg-warning" /></div>}
                           {s === 'traite' && <CheckCircle className="w-5 h-5 text-success" />}
-                          {s === 'verifie' && <CheckCircle2 className="w-5 h-5 text-role-primary" />}
+                          {s === 'verifie' && <CheckCircle2 className="w-5 h-5 text-brand" />}
                         </button>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
@@ -259,7 +259,7 @@ export function ActionsTab({
                           </p>
                           <div className="mt-2 p-3 rounded-lg bg-background/60 border border-border/50">
                             <p className="text-xs font-medium text-foreground flex items-center gap-1.5">
-                              <Target className="w-3 h-3 text-role-primary" />
+                              <Target className="w-3 h-3 text-brand" />
                               Verification recommandee :
                             </p>
                             <p className="text-xs text-foreground mt-1">{a.verification}</p>
@@ -287,17 +287,17 @@ export function ActionsTab({
 
       {/* Thompson Sampling — replié par défaut pour l'inspecteur (unique à cet onglet) */}
       {tsMetrics && (
-        <CollapseSection userRole={userRole} title="AERORISQ — Thompson Sampling" icon={<Brain className="w-4 h-4 text-role-primary" />}>
+        <CollapseSection userRole={userRole} title="AERORISQ — Thompson Sampling" icon={<Brain className="w-4 h-4 text-brand" />}>
           <Card variant="role" title="AERORISQ — Thompson Sampling" icon={<Brain className="w-4 h-4" />}>
             <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-xl bg-role-primary-soft flex items-center justify-center flex-shrink-0">
-                <Brain className="w-6 h-6 text-role-primary" />
+              <div className="w-12 h-12 rounded-xl bg-brand-soft flex items-center justify-center flex-shrink-0">
+                <Brain className="w-6 h-6 text-brand" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="badge primary">AERORISQ — Thompson Sampling</span>
                   <span className="text-xs text-foreground">
-                    Confiance: <strong className="text-role-primary">{tsMetrics.bestProbability}%</strong>
+                    Confiance: <strong className="text-brand">{tsMetrics.bestProbability}%</strong>
                   </span>
                 </div>
                 <p className="text-sm font-semibold text-foreground mt-2">

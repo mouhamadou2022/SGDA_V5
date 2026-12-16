@@ -110,7 +110,7 @@ export function FtaEvenementPanel({ evenement }: Props) {
               onClick={() => togglePorte(noeud.id)}
               title="Basculer la porte (ET = toutes les causes, OU = au moins une)"
               className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-bold text-white"
-              style={{ backgroundColor: noeud.porte === 'ET' ? '#2563eb' : '#7c3aed' }}
+              style={{ backgroundColor: noeud.porte === 'ET' ? 'var(--s-accent)' : 'var(--s-info)' }}
             >
               {noeud.porte === 'ET' ? 'ET' : 'OU'}
             </button>

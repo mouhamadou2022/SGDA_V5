@@ -145,7 +145,7 @@ export function AgentsModule({ user }: Props) {
   return (
     <div className="space-y-6 pb-8">
       <ModuleHeader
-        icon={<Rocket className="w-6 h-6 text-role-primary" />}
+        icon={<Rocket className="w-6 h-6 text-brand" />}
         title="Agents IA"
         description="Interrogez librement l'IA, entraînez les agents et suivez leur apprentissage."
       />
@@ -161,7 +161,7 @@ export function AgentsModule({ user }: Props) {
             key={key}
             onClick={() => setTab(key)}
             className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
-              tab === key ? 'bg-card shadow-sm text-role-primary' : 'text-foreground/60 hover:text-foreground'
+              tab === key ? 'bg-card shadow-sm text-brand' : 'text-foreground/60 hover:text-foreground'
             }`}
           >
             {label}
@@ -181,7 +181,7 @@ export function AgentsModule({ user }: Props) {
               variant="role"
               title="Créer une tâche personnalisée"
               subtitle="Définissez votre propre demande à un agent : elle enrichira son entraînement."
-              icon={<Plus className="w-5 h-5 text-role-primary" />}
+              icon={<Plus className="w-5 h-5 text-brand" />}
             >
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <label className="block">
@@ -237,7 +237,7 @@ export function AgentsModule({ user }: Props) {
               variant="role"
               title={`Tâches personnalisées (${customTasks.length})`}
               subtitle="Ces demandes sont exécutées via l'assistant ciblé et alimentent ia_training_dataset."
-              icon={<Sparkles className="w-5 h-5 text-role-primary" />}
+              icon={<Sparkles className="w-5 h-5 text-brand" />}
             >
               {customTasks.length === 0 ? (
                 <p className="text-foreground/60">Aucune tâche personnalisée pour le moment.</p>
@@ -257,7 +257,7 @@ export function AgentsModule({ user }: Props) {
                           onClick={() => runCustom(task)}
                           disabled={running}
                           title="Exécuter"
-                          className="p-2 rounded-lg border border-border text-role-primary hover:bg-role-primary/5"
+                          className="p-2 rounded-lg border border-border text-brand hover:bg-brand/5"
                         >
                           {running ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
                         </button>
@@ -412,7 +412,7 @@ function ResultCard({
           onClick={() => onVote(result.id, 'up')}
           className={`p-2 rounded-lg border transition-colors ${
             result.vote === 'up'
-              ? 'bg-success text-white border-success'
+              ? 'bg-success text-success-foreground border-success'
               : 'border-border text-success hover:bg-success/10'
           }`}
           title="Utile"
@@ -423,7 +423,7 @@ function ResultCard({
           onClick={() => onVote(result.id, 'down')}
           className={`p-2 rounded-lg border transition-colors ${
             result.vote === 'down'
-              ? 'bg-danger text-white border-danger'
+              ? 'bg-danger text-danger-foreground border-danger'
               : 'border-border text-danger hover:bg-danger/10'
           }`}
           title="À améliorer"
@@ -443,7 +443,7 @@ function ResultCard({
         {echanges.map((e, i) => (
           <div key={i} className="mb-3 space-y-1.5">
             <div className="flex justify-end">
-              <p className="max-w-[85%] rounded-lg bg-role-primary px-3 py-1.5 text-xs text-white">{e.q}</p>
+              <p className="max-w-[85%] rounded-lg bg-brand px-3 py-1.5 text-xs text-brand-foreground">{e.q}</p>
             </div>
             <div className="rounded-lg border border-border/60 bg-card px-3 py-2">
               <Markdown texte={e.r} className="text-xs leading-relaxed" />
@@ -505,7 +505,7 @@ function StatsTab({
           <Card
             variant="role"
             title="Synthèse"
-            icon={<Sparkles className="w-5 h-5 text-role-primary" />}
+            icon={<Sparkles className="w-5 h-5 text-brand" />}
           >
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <StatPill label="Exécutions" value={stats.total} />
@@ -528,12 +528,12 @@ function StatsTab({
             variant="role"
             title="Maturité par agent"
             subtitle="La maturité reflète le nombre d'exécutions et les retours d'apprentissage."
-            icon={<Brain className="w-5 h-5 text-role-primary" />}
+            icon={<Brain className="w-5 h-5 text-brand" />}
           >
             <div className="space-y-3">
               {stats.parAgent.map((a) => (
                 <div key={a.agentId} className="flex items-center gap-3">
-                  <span className="w-6 shrink-0 text-role-primary">
+                  <span className="w-6 shrink-0 text-brand">
                     <AgentIcon id={a.agentId} />
                   </span>
                   <div className="flex-1 min-w-0">
@@ -567,7 +567,7 @@ function StatsTab({
 function StatPill({ label, value }: { label: string; value: number | string }) {
   return (
     <div className="rounded-xl border border-border bg-card p-3">
-      <div className="text-2xl font-bold text-role-primary">{value}</div>
+      <div className="text-2xl font-bold text-brand">{value}</div>
       <div className="text-xs text-foreground/60 mt-0.5">{label}</div>
     </div>
   )

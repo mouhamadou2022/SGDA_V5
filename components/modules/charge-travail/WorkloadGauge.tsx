@@ -16,9 +16,9 @@ interface WorkloadGaugeProps {
 }
 
 function getColor(pct: number): string {
-  if (pct > 80) return '#ef4444';  // danger
-  if (pct > 50) return '#f97316';  // warning
-  return '#22c55e';                 // success
+  if (pct > 80) return 'var(--s-danger)';  // danger
+  if (pct > 50) return 'var(--s-warn)';  // warning
+  return 'var(--s-ok)';                 // success
 }
 
 function getLabel(pct: number): string {
@@ -111,7 +111,7 @@ export function WorkloadGauge({ inspecteurId, mois }: WorkloadGaugeProps) {
       <div className="card-header pb-2">
         <div className="flex items-center justify-between">
           <h3 className="card-title flex items-center gap-2">
-            <Users className="h-4 w-4 text-role-primary" />
+            <Users className="h-4 w-4 text-brand" />
             Charge de travail
           </h3>
           <span className={statusBadge.className}>

@@ -25,7 +25,7 @@ export function IaAssistant({ onQuestion, isAsking }: { onQuestion: (question: s
       <button
         type="button"
         onClick={() => setShow(!show)}
-        className="action-button text-role-primary"
+        className="action-button text-brand"
         title="Assistant AERORISQ"
       >
         <Brain className="w-4 h-4" />
@@ -34,7 +34,7 @@ export function IaAssistant({ onQuestion, isAsking }: { onQuestion: (question: s
       {show && (
         <div className="absolute right-0 top-full mt-2 w-80 bg-background border border-border rounded-xl shadow-lg z-50 p-3">
           <div className="flex items-center gap-2 mb-2">
-            <Brain className="w-4 h-4 text-role-primary" />
+            <Brain className="w-4 h-4 text-brand" />
             <span className="text-sm font-semibold">Assistant AERORISQ</span>
           </div>
           <div className="flex gap-2">

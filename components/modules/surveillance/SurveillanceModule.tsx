@@ -27,7 +27,7 @@ import { getSurveillanceEquipeIds } from '@/lib/surveillanceTeam';
 // Types
 import { Surveillance, SurveillanceStatut, SurveillanceType } from '@/types/surveillance';
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 
 function typeEntiteBadge(typeEntite?: TypeEntiteAerodrome) {
   switch (typeEntite) {
@@ -195,15 +195,15 @@ function ArchiveView({
       {/* KPIs Archive */}
       <div className="kpi-grid">
         <div className="kpi-card">
-          <div className="kpi-icon bg-role-primary-soft">
-            <HardDrive className="w-5 h-5 text-role-primary" />
+          <div className="kpi-icon bg-brand-soft">
+            <HardDrive className="w-5 h-5 text-brand" />
           </div>
           <div className="kpi-label">Total archivées</div>
           <div className="kpi-value">{stats.total}</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-icon bg-primary-soft">
-            <Send className="w-5 h-5 text-primary" />
+          <div className="kpi-icon bg-brand-soft">
+            <Send className="w-5 h-5 text-brand" />
           </div>
           <div className="kpi-label">Transmises</div>
           <div className="kpi-value">{stats.transmises}</div>
@@ -233,7 +233,7 @@ function ArchiveView({
       })()}
 
       {/* Filtres Archive */}
-      <Card className="border-primary/20 bg-primary-soft/30" icon={<Filter className="w-4 h-4 text-role-primary" />} title="Filtres archive">
+      <Card className="border-brand/20 bg-brand-soft/30" icon={<Filter className="w-4 h-4 text-brand" />} title="Filtres archive">
         <div className="flex flex-wrap items-center gap-3">
           {/* Recherche */}
           <div className="flex-1 min-w-[200px] relative">
@@ -314,7 +314,7 @@ function ArchiveView({
             return (
               <AccordionSection
                 key={year}
-                icon={<Calendar className="w-5 h-5 text-role-primary" />}
+                icon={<Calendar className="w-5 h-5 text-brand" />}
                 title={`Année ${year}`}
                 badges={<>
                   <span className="badge outline">{yearSurveillances.length} surveillance(s)</span>
@@ -766,7 +766,7 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
         {STATS_CONFIG.map(({ key, label, icon: Icon, variant }) => (
           <div key={key} className="kpi-card">
             <div className={`kpi-icon bg-${variant}/20`}>
-              <Icon className="h-5 w-5 text-role-primary" />
+              <Icon className="h-5 w-5 text-brand" />
             </div>
             <div className="kpi-label">{label}</div>
             <div className="kpi-value">{stats[key as keyof typeof stats]}</div>
@@ -781,8 +781,8 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
         const executees = deLAnnee.filter(s => s.statut === 'transmise' || s.statut === 'archivee').length;
         const enCours = deLAnnee.filter(s => s.statut === 'en_cours').length;
         return (
-          <div className="p-3 rounded-lg border border-primary/20 bg-primary-soft/20 flex items-start gap-2">
-            <Calendar className="w-4 h-4 text-role-primary shrink-0 mt-0.5" />
+          <div className="p-3 rounded-lg border border-brand/20 bg-brand-soft/20 flex items-start gap-2">
+            <Calendar className="w-4 h-4 text-brand shrink-0 mt-0.5" />
             <p className="text-xs">
               <span className="font-semibold text-foreground">
                 {annee} : {deLAnnee.length} surveillance(s) programmée(s), {executees} exécutée(s).
@@ -800,14 +800,14 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
       <div className="tabs border-b border-border">
         <button
           onClick={() => setOngletPrincipal('actives')}
-          className={`tab py-2 px-4 ${ongletPrincipal === 'actives' ? 'active border-b-2 border-role-primary text-role-primary' : 'text-muted-foreground'}`}
+          className={`tab py-2 px-4 ${ongletPrincipal === 'actives' ? 'active border-b-2 border-brand text-brand' : 'text-muted-foreground'}`}
         >
           <Activity className="w-4 h-4 inline mr-2" />
           Actives
         </button>
         <button
           onClick={() => setActiveModule('registres')}
-          className="tab py-2 px-4 text-muted-foreground hover:text-role-primary transition-colors"
+          className="tab py-2 px-4 text-muted-foreground hover:text-brand transition-colors"
           title="Les archives sont consultables dans le module Registres"
         >
           <Archive className="w-4 h-4 inline mr-2" />
@@ -819,7 +819,7 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
       {ongletPrincipal === 'actives' && (
         <>
           {/* Filtres & recherche (une seule ligne, comme Dossiers) */}
-          <Card className="border-primary/20 bg-primary-soft/30" icon={<Filter className="w-4 h-4 text-role-primary" />} title="Filtres & recherche">
+          <Card className="border-brand/20 bg-brand-soft/30" icon={<Filter className="w-4 h-4 text-brand" />} title="Filtres & recherche">
             <div className="flex flex-wrap items-center gap-3">
               {/* Recherche plein texte (type, OACI, nom) */}
               <div className="flex-1 min-w-[240px] relative">
@@ -829,7 +829,7 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
                   placeholder="Rechercher (type, OACI, nom)..."
                   value={filters.recherche}
                   onChange={(e) => setFilters(f => ({ ...f, recherche: e.target.value }))}
-                  className="w-full h-10 pl-9 pr-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+                  className="w-full h-10 pl-9 pr-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
                 />
               </div>
                {/* Filtre Aérodrome */}
@@ -1115,10 +1115,10 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
             className="modal-content max-w-2xl w-full max-h-[90vh] overflow-y-auto"
             onClick={e => e.stopPropagation()}
           >
-            <div className="border-t-4 border-t-role-primary rounded-2xl overflow-hidden">
-              <div className="modal-header bg-gradient-to-r from-role-primary/10 to-transparent">
+            <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
+              <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
                 <div className="modal-title flex items-center gap-2">
-                  <Mail className="w-5 h-5 text-role-primary" />
+                  <Mail className="w-5 h-5 text-brand" />
                   Lettre de transmission
                 </div>
                 <button
@@ -1145,10 +1145,10 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
       {mounted && showEcartChoice && ecartChoiceSurveillance && createPortal(
         <div className="modal-overlay" data-role={userRole} onClick={() => setShowEcartChoice(false)}>
           <div className="modal-content max-w-md" onClick={e => e.stopPropagation()}>
-            <div className="border-t-4 border-t-role-primary rounded-2xl overflow-hidden">
-              <div className="modal-header bg-gradient-to-r from-role-primary/10 to-transparent">
+            <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
+              <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
                 <div className="modal-title flex items-center gap-2">
-                  <AlertTriangle className="w-5 h-5 text-role-primary" />
+                  <AlertTriangle className="w-5 h-5 text-brand" />
                   Choisir le type d'écarts
                 </div>
                 <button className="modal-close" onClick={() => setShowEcartChoice(false)}>
@@ -1161,15 +1161,15 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
                 </p>
                 <button
                   type="button"
-                  className="w-full flex items-center gap-4 p-4 rounded-xl border border-border hover:bg-role-primary-soft/30 transition-all text-left"
+                  className="w-full flex items-center gap-4 p-4 rounded-xl border border-border hover:bg-brand-soft/30 transition-all text-left"
                   onClick={() => {
                     setShowEcartChoice(false);
                     setEcartChoiceSurveillance(null);
                     router.push(`/surveillance/${ecartChoiceSurveillance.id}/reconciliation`);
                   }}
                 >
-                  <div className="w-10 h-10 rounded-xl bg-role-primary-soft flex items-center justify-center shrink-0">
-                    <FileSignature className="w-5 h-5 text-role-primary" />
+                  <div className="w-10 h-10 rounded-xl bg-brand-soft flex items-center justify-center shrink-0">
+                    <FileSignature className="w-5 h-5 text-brand" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-foreground">Écarts Standard</p>
@@ -1179,15 +1179,15 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
                 </button>
                 <button
                   type="button"
-                  className="w-full flex items-center gap-4 p-4 rounded-xl border border-border hover:bg-role-primary-soft/30 transition-all text-left"
+                  className="w-full flex items-center gap-4 p-4 rounded-xl border border-border hover:bg-brand-soft/30 transition-all text-left"
                   onClick={() => {
                     setShowEcartChoice(false);
                     setEcartChoiceSurveillance(null);
                     router.push(`/surveillance/${ecartChoiceSurveillance.id}/ecarts/sgs`);
                   }}
                 >
-                  <div className="w-10 h-10 rounded-xl bg-role-primary-soft flex items-center justify-center shrink-0">
-                    <Shield className="w-5 h-5 text-role-primary" />
+                  <div className="w-10 h-10 rounded-xl bg-brand-soft flex items-center justify-center shrink-0">
+                    <Shield className="w-5 h-5 text-brand" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-foreground">Écarts SGS</p>

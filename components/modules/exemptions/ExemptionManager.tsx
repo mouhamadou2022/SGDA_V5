@@ -8,7 +8,7 @@ import { useAppStore } from '@/lib/store';
 import { canManageRole, peutInstruireRole } from '@/lib/config';
 import { verifierEquipeInstruction, type ExpertExterne } from '@/lib/instructionHabilitation';
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center',
@@ -149,7 +149,7 @@ function AssignationEquipeExemption(props: {
         {inspecteurs.map(u => (
           <button key={u.id} type="button"
             onClick={() => setEquipe(equipe.includes(u.id) ? equipe.filter(x => x !== u.id) : [...equipe, u.id])}
-            className={`px-2 py-1 rounded-full border text-[11px] ${equipe.includes(u.id) ? 'bg-role-primary text-white border-role-primary' : 'border-border text-foreground/70'}`}>
+            className={`px-2 py-1 rounded-full border text-[11px] ${equipe.includes(u.id) ? 'bg-brand text-brand-foreground border-brand' : 'border-border text-foreground/70'}`}>
             {nomDe(u.id)}
           </button>
         ))}
@@ -531,7 +531,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
   const getMesureStatutIcon = (statut: string) => {
     switch (statut) {
       case 'realisee': return <CheckCircle2 className="h-4 w-4 text-success" />;
-      case 'en_cours': return <Clock className="h-4 w-4 text-primary" />;
+      case 'en_cours': return <Clock className="h-4 w-4 text-brand" />;
       case 'en_retard': return <AlertCircle className="h-4 w-4 text-danger" />;
       default: return <Clock className="h-4 w-4 text-muted" />;
     }
@@ -567,12 +567,12 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
   return createPortal(
     <div className="modal-overlay" data-role={userRole} onClick={() => onOpenChange(false)}>
       <div className="modal-content max-w-4xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-        <div className="border-t-4 border-t-role-primary rounded-2xl overflow-hidden">
+        <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
           
           {/* Header */}
-          <div className="modal-header bg-gradient-to-r from-role-primary/10 to-transparent">
+          <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
             <div className="modal-title flex items-center gap-2">
-              <Shield className="h-5 w-5 text-role-primary" />
+              <Shield className="h-5 w-5 text-brand" />
               Gestion des exemptions - {parentReference}
             </div>
             <button className="modal-close" onClick={() => onOpenChange(false)}>
@@ -652,7 +652,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                   <div key={ex.id} className="card border-border">
                     <div className="card-header flex items-center justify-between flex-wrap gap-2">
                       <div className="flex items-center gap-2">
-                        <Shield className="h-4 w-4 text-role-primary" />
+                        <Shield className="h-4 w-4 text-brand" />
                         <span className="font-mono font-semibold">{ex.reference}</span>
                         {getStatutBadge(ex.statut)}
                         {ex.domaines_concerne && ex.domaines_concerne.length > 0 && (
@@ -704,7 +704,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                       )}
 
                       {ex.etude_securite_url && (
-                        <a href={ex.etude_securite_url} target="_blank" rel="noopener noreferrer" className="text-role-primary text-sm hover:underline flex items-center gap-1">
+                        <a href={ex.etude_securite_url} target="_blank" rel="noopener noreferrer" className="text-brand text-sm hover:underline flex items-center gap-1">
                           <FileText className="h-3 w-3" />
                           Étude de sécurité jointe
                         </a>
@@ -803,7 +803,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
 
                                   {/* Slider d'efficacité */}
                                   {efficaciteSliderOpen === mesure.id && (
-                                    <div className="mt-3 p-3 bg-role-primary-soft rounded-lg border border-role-primary-light">
+                                    <div className="mt-3 p-3 bg-brand-soft rounded-lg border border-brand">
                                       <p className="text-xs font-medium mb-2">Évaluer l'efficacité de la mesure</p>
                                       <div className="flex items-center gap-3">
                                         <input
@@ -813,7 +813,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                                           step="5"
                                           value={efficaciteTemp}
                                           onChange={(e) => setEfficaciteTemp(parseInt(e.target.value))}
-                                          className="flex-1 accent-role-primary"
+                                          className="flex-1 accent-brand"
                                         />
                                         <span className="text-sm font-semibold w-12 text-center">{efficaciteTemp}%</span>
                                       </div>
@@ -868,7 +868,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                           </div>
 
                           {((ex as any).workflow_statut === 'accuse' || (ex as any).workflow_statut === 'en_cours') && !(ex as any).avis_final && (
-                            <div className="space-y-3 p-4 bg-role-primary-soft/10 rounded-xl border border-role-primary/20">
+                            <div className="space-y-3 p-4 bg-brand-soft/10 rounded-xl border border-brand/20">
                               <p className="text-xs text-muted-foreground">Instruction du dossier d'exemption</p>
 
                               {/* Assignation équipe (admin) — une fois par dossier, modifiable */}
@@ -1061,7 +1061,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                   <input
                     type="file"
                     accept=".pdf"
-                    className="block w-full text-small text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-role-primary-soft file:text-role-primary hover:file:bg-role-primary-light"
+                    className="block w-full text-small text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-brand-soft file:text-brand hover:file:bg-brand"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file) {
@@ -1179,7 +1179,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                       </div>
 
                       {showMesureForm && (
-                        <div className="p-4 bg-role-primary-soft rounded-xl mb-3 space-y-3">
+                        <div className="p-4 bg-brand-soft rounded-xl mb-3 space-y-3">
                           <input
                             className={`form-input ${focusClass}`}
                             placeholder="Description de la mesure"

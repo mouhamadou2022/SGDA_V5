@@ -7,7 +7,7 @@ import { useAppStore, Homologation } from '@/lib/store'
 import { peutInstruireRole } from '@/lib/config'
 import { Card } from '@/components/ui/card'
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center',
@@ -74,15 +74,15 @@ export function HomoPhase2({ homoId, phaseData, estActive, onUpdate, userRole = 
         <div className="space-y-4">
           {/* Surveillance liée */}
           <div className="form-field">
-            <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+            <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
               <LinkIcon className="h-3 w-3" />
               Surveillance liée
             </label>
             {readOnly ? (
-              <div className="flex items-center gap-2 p-3 bg-role-primary-soft rounded-xl">
+              <div className="flex items-center gap-2 p-3 bg-brand-soft rounded-xl">
                 {surveilRef ? (
                   <>
-                    <LinkIcon className="h-4 w-4 text-role-primary" />
+                    <LinkIcon className="h-4 w-4 text-brand" />
                     <span className="text-small text-foreground">
                       {new Date(surveilRef.date_debut).toLocaleDateString('fr-FR')} — {surveilRef.statut}
                     </span>
@@ -95,7 +95,7 @@ export function HomoPhase2({ homoId, phaseData, estActive, onUpdate, userRole = 
               <select 
                 value={form.surveillance_id} 
                 onChange={e => setValue('surveillance_id', e.target.value)}
-                className={`form-select w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl appearance-none ${focusClass}`}
+                className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl appearance-none ${focusClass}`}
                 style={selectStyle}
               >
                 <option value="">Sélectionner une surveillance</option>
@@ -110,7 +110,7 @@ export function HomoPhase2({ homoId, phaseData, estActive, onUpdate, userRole = 
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="form-field">
-              <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+              <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
                 <Calendar className="h-3 w-3" />
                 Date de vérification
               </label>
@@ -119,11 +119,11 @@ export function HomoPhase2({ homoId, phaseData, estActive, onUpdate, userRole = 
                 value={form.date_verification}
                 onChange={e => setValue('date_verification', e.target.value)}
                 readOnly={readOnly}
-                className={`form-input w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass} ${inputClass}`}
+                className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass} ${inputClass}`}
               />
             </div>
             <div className="form-field">
-              <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+              <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
                 <Users className="h-3 w-3" />
                 Chef d'équipe
               </label>
@@ -141,7 +141,7 @@ export function HomoPhase2({ homoId, phaseData, estActive, onUpdate, userRole = 
                 <select 
                   value={form.chef_id} 
                   onChange={e => setValue('chef_id', e.target.value)}
-                  className={`form-select w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl appearance-none ${focusClass}`}
+                  className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl appearance-none ${focusClass}`}
                   style={selectStyle}
                 >
                   <option value="">Chef d'équipe</option>
@@ -157,14 +157,14 @@ export function HomoPhase2({ homoId, phaseData, estActive, onUpdate, userRole = 
 
           {/* Équipe */}
           <div className="form-field">
-            <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+            <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
               <Users className="h-3 w-3" />
               Membres de l'équipe
             </label>
             {!readOnly ? (
-              <div className="space-y-2 max-h-36 overflow-y-auto border border-border rounded-xl p-3 bg-gradient-to-r from-background to-role-primary/5">
+              <div className="space-y-2 max-h-36 overflow-y-auto border border-border rounded-xl p-3 bg-gradient-to-r from-background to-brand/5">
                 {inspecteurs.map(u => (
-                  <label key={u.id} className="flex items-center gap-2 text-small cursor-pointer hover:bg-role-primary-soft p-1 rounded-lg">
+                  <label key={u.id} className="flex items-center gap-2 text-small cursor-pointer hover:bg-brand-soft p-1 rounded-lg">
                     <input
                       type="checkbox"
                       checked={form.equipe_ids.includes(u.id)}
@@ -192,11 +192,11 @@ export function HomoPhase2({ homoId, phaseData, estActive, onUpdate, userRole = 
           {/* Score conformité */}
           <div className="form-field">
             <div className="flex items-center justify-between mb-1">
-              <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+              <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
                 <FileText className="h-3 w-3" />
                 Score de conformité
               </label>
-              <span className="text-sm font-bold text-role-primary">{form.score_conformite}/100</span>
+              <span className="text-sm font-bold text-brand">{form.score_conformite}/100</span>
             </div>
             <div className="progress h-2 mb-2">
               <div className="progress-bar" style={{ width: `${form.score_conformite}%` }} />
@@ -208,13 +208,13 @@ export function HomoPhase2({ homoId, phaseData, estActive, onUpdate, userRole = 
                 max={100}
                 value={form.score_conformite}
                 onChange={e => setValue('score_conformite', Number(e.target.value))}
-                className="w-full accent-role-primary"
+                className="w-full accent-brand"
               />
             )}
           </div>
 
           <div className="form-field">
-            <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+            <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
               <AlertCircle className="h-3 w-3" />
               Non-conformités relevées
             </label>
@@ -224,19 +224,19 @@ export function HomoPhase2({ homoId, phaseData, estActive, onUpdate, userRole = 
               value={form.nc_relevees}
               onChange={e => setValue('nc_relevees', Number(e.target.value))}
               readOnly={readOnly}
-              className={`form-input w-32 bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass} ${inputClass}`}
+              className={`form-input w-32 bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass} ${inputClass}`}
             />
           </div>
 
           {/* Conclusion */}
           <div className="form-field">
-            <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1 mb-2">
+            <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1 mb-2">
               <FileText className="h-3 w-3" />
               Conclusion
             </label>
             <div className="space-y-2">
               {(['favorable', 'favorable_conditions', 'defavorable'] as const).map(val => (
-                <label key={val} className="flex items-center gap-2 text-small cursor-pointer p-2 rounded-lg hover:bg-role-primary-soft">
+                <label key={val} className="flex items-center gap-2 text-small cursor-pointer p-2 rounded-lg hover:bg-brand-soft">
                   <input
                     type="radio"
                     name="conclusion_homo2"
@@ -246,7 +246,7 @@ export function HomoPhase2({ homoId, phaseData, estActive, onUpdate, userRole = 
                     disabled={readOnly}
                     className="form-radio"
                   />
-                  <span className={form.conclusion === val ? 'font-semibold text-role-primary' : 'text-foreground'}>
+                  <span className={form.conclusion === val ? 'font-semibold text-brand' : 'text-foreground'}>
                     {val === 'favorable' && 'Favorable'}
                     {val === 'favorable_conditions' && 'Favorable sous conditions'}
                     {val === 'defavorable' && 'Défavorable'}
@@ -258,7 +258,7 @@ export function HomoPhase2({ homoId, phaseData, estActive, onUpdate, userRole = 
 
           {form.conclusion === 'favorable_conditions' && (
             <div className="form-field">
-              <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+              <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
                 <AlertCircle className="h-3 w-3" />
                 Conditions imposées
               </label>
@@ -266,7 +266,7 @@ export function HomoPhase2({ homoId, phaseData, estActive, onUpdate, userRole = 
                 value={form.conditions}
                 onChange={e => setValue('conditions', e.target.value)}
                 readOnly={readOnly}
-                className={`form-textarea w-full bg-gradient-to-r from-background to-role-primary/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass} ${inputClass}`}
+                className={`form-textarea w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass} ${inputClass}`}
                 rows={3}
                 placeholder="Conditions imposées avant homologation…"
               />
@@ -274,7 +274,7 @@ export function HomoPhase2({ homoId, phaseData, estActive, onUpdate, userRole = 
           )}
 
           {/* PAC validé */}
-          <div className="flex items-center justify-between rounded-xl border border-border p-4 bg-gradient-to-r from-background to-role-primary/5">
+          <div className="flex items-center justify-between rounded-xl border border-border p-4 bg-gradient-to-r from-background to-brand/5">
             <div>
               <p className="text-small font-medium text-foreground">Plan d'action validé</p>
               <p className="text-xs text-muted-foreground">Le PAC remis par l'exploitant a été validé</p>
@@ -298,36 +298,36 @@ export function HomoPhase2({ homoId, phaseData, estActive, onUpdate, userRole = 
           {/* Documents Phase 2 */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="form-field">
-              <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+              <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
                 <FileText className="h-3 w-3" />
                 Rapport de vérification
               </label>
               {readOnly && form.rapport_verification_url ? (
-                <a href={form.rapport_verification_url} target="_blank" rel="noreferrer" className="text-small text-role-primary hover:underline">
+                <a href={form.rapport_verification_url} target="_blank" rel="noreferrer" className="text-small text-brand hover:underline">
                   Voir le document
                 </a>
               ) : !readOnly ? (
                 <input
                   type="file"
-                  className="block w-full text-small text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-role-primary-soft file:text-role-primary hover:file:bg-role-primary-light"
+                  className="block w-full text-small text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-brand-soft file:text-brand hover:file:bg-brand"
                 />
               ) : (
                 <p className="text-small text-muted-foreground italic">Aucun document</p>
               )}
             </div>
             <div className="form-field">
-              <label className="text-role-primary text-xs uppercase font-semibold flex items-center gap-1">
+              <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">
                 <FileText className="h-3 w-3" />
                 Rapport évaluation PAC
               </label>
               {readOnly && form.rapport_evaluation_pac_url ? (
-                <a href={form.rapport_evaluation_pac_url} target="_blank" rel="noreferrer" className="text-small text-role-primary hover:underline">
+                <a href={form.rapport_evaluation_pac_url} target="_blank" rel="noreferrer" className="text-small text-brand hover:underline">
                   Voir le document
                 </a>
               ) : !readOnly ? (
                 <input
                   type="file"
-                  className="block w-full text-small text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-role-primary-soft file:text-role-primary hover:file:bg-role-primary-light"
+                  className="block w-full text-small text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-brand-soft file:text-brand hover:file:bg-brand"
                 />
               ) : (
                 <p className="text-small text-muted-foreground italic">Aucun document</p>

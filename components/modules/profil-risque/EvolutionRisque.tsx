@@ -130,7 +130,7 @@ export default function EvolutionRisque({ profil, aerodromeCode, aerodromeName, 
           </div>
           {interpTrajectoire && (
             <p className="text-xs text-foreground mt-2 flex items-center gap-1.5">
-              <TrendingUp className="w-3.5 h-3.5 text-primary shrink-0" />
+              <TrendingUp className="w-3.5 h-3.5 text-brand shrink-0" />
               {interpTrajectoire}
             </p>
           )}
@@ -140,7 +140,7 @@ export default function EvolutionRisque({ profil, aerodromeCode, aerodromeName, 
         {post != null && (
           <div className="pt-3 border-t border-border">
             <p className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1">
-              <Brain className="w-3.5 h-3.5 text-primary shrink-0" /> Probabilité de défaillance (mise à jour bayésienne)
+              <Brain className="w-3.5 h-3.5 text-brand shrink-0" /> Probabilité de défaillance (mise à jour bayésienne)
             </p>
             <div className="flex items-center gap-3 text-xs text-foreground">
               {prior != null && <span>Avant : <span className="font-semibold">{prior}%</span></span>}
@@ -163,14 +163,14 @@ export default function EvolutionRisque({ profil, aerodromeCode, aerodromeName, 
         {/* ── 3. Impact des mesures engagées ── */}
         <div className="pt-3 border-t border-border">
           <p className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1">
-            <CheckCircle2 className="w-3.5 h-3.5 text-primary shrink-0" /> Impact des mesures engagées
+            <CheckCircle2 className="w-3.5 h-3.5 text-brand shrink-0" /> Impact des mesures engagées
           </p>
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="bg-muted/20 rounded-lg p-2">
               <p className="text-xs text-foreground">Actuel</p>
               <p className={`text-base font-bold ${scoreClr(scoreActuel ?? 0)}`}>{scoreActuel != null ? `${scoreActuel}/100` : '—'}</p>
             </div>
-            <div className="bg-primary-soft rounded-lg p-2">
+            <div className="bg-brand-soft rounded-lg p-2">
               <p className="text-xs text-foreground">Si les mesures aboutissent</p>
               <p className={`text-base font-bold ${scoreClr(scoreAvecMesures ?? 0)}`}>{scoreAvecMesures != null ? `${scoreAvecMesures}/100` : '—'}</p>
               {gainMesures != null && gainMesures !== 0 && <p className={`text-[10px] font-semibold ${gainMesures > 0 ? 'text-success' : 'text-danger'}`}>{gainMesures > 0 ? `+${gainMesures}` : gainMesures} pts</p>}
@@ -196,17 +196,17 @@ export default function EvolutionRisque({ profil, aerodromeCode, aerodromeName, 
         {/* ── En langage clair IA ── */}
         <div className="pt-3 border-t border-border text-xs text-foreground" data-module="evolution-langage-clair">
           {iaEnCours ? (
-            <p className="flex items-center gap-1.5 text-primary">
+            <p className="flex items-center gap-1.5 text-brand">
               <Loader2 className="w-3 h-3 animate-spin" /> Analyse en cours…
             </p>
           ) : (
             <div>
-              <p className="flex items-center gap-1 text-[10px] font-semibold uppercase text-primary mb-1">
+              <p className="flex items-center gap-1 text-[10px] font-semibold uppercase text-brand mb-1">
                 <Sparkles className="w-3 h-3" /> En langage clair
               </p>
               <p className="leading-relaxed">{texte}</p>
               {iaActif && (
-                <p className="flex items-center gap-1.5 text-[10px] text-primary mt-1">
+                <p className="flex items-center gap-1.5 text-[10px] text-brand mt-1">
                   <Sparkles className="w-3 h-3" /> Langage clair IA
                 </p>
               )}

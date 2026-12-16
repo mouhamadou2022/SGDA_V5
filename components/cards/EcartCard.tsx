@@ -65,9 +65,9 @@ export function EcartCard({
     switch (niveau) {
       case 'critique': return <Flame className="w-4 h-4 text-danger" />
       case 'eleve': return <AlertOctagon className="w-4 h-4 text-warning" />
-      case 'moyen': return <AlertCircle className="w-4 h-4 text-role-primary" />
+      case 'moyen': return <AlertCircle className="w-4 h-4 text-brand" />
       case 'faible': return <Info className="w-4 h-4 text-success" />
-      default: return <AlertTriangle className="w-4 h-4 text-role-primary" />
+      default: return <AlertTriangle className="w-4 h-4 text-brand" />
     }
   }
 
@@ -98,7 +98,7 @@ export function EcartCard({
     if (urgent || niveau === 'critique') return 'border-l-danger'
     if (niveau === 'eleve') return 'border-l-warning'
     if (statut === 'cloture') return 'border-l-success'
-    return 'border-l-role-primary'
+    return 'border-l-brand'
   }
 
   const isValidOACI = (cellule: string | undefined | null): cellule is string => typeof cellule === 'string' && /^[1-5][A-E]$/.test(cellule);
@@ -184,7 +184,7 @@ export function EcartCard({
               <Clock className="w-3 h-3 inline mr-1" />{jours}j
             </span>
             {echeanceProposee && (
-              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-medium border whitespace-nowrap ${echeanceHorsDelai ? 'bg-danger/10 text-danger border-danger/20' : 'bg-role-primary-soft text-role-primary border-role-primary/20'}`}
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-medium border whitespace-nowrap ${echeanceHorsDelai ? 'bg-danger/10 text-danger border-danger/20' : 'bg-brand-soft text-brand border-brand/20'}`}
                 title={echeanceHorsDelai ? 'Échéance proposée hors du délai de régularisation' : 'Échéance proposée dans le délai de régularisation'}>
                 <Calendar className="w-2.5 h-2.5" />
                 Éch. prop. : {echeanceProposee.toLocaleDateString('fr-FR')}
@@ -193,16 +193,16 @@ export function EcartCard({
           </div>
           <div className="flex items-center gap-1">
             {ecart.statut === 'en_attente_validation_chef' && canValiderChef && onValidationChef && (
-              <button className="action-button hover:text-amber-600 hover:bg-amber-50 transition-all duration-200" onClick={onValidationChef} title="Valider l'évaluation">
-                <CheckCircle2 className="w-3 h-3 text-amber-600" />
+              <button className="action-button hover:text-warning hover:bg-warning-soft transition-all duration-200" onClick={onValidationChef} title="Valider l'évaluation">
+                <CheckCircle2 className="w-3 h-3 text-warning" />
               </button>
             )}
             {onRappel && (
-              <button className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" onClick={onRappel} title="Envoyer un rappel">
+              <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onRappel} title="Envoyer un rappel">
                 <Bell className="w-3 h-3" />
               </button>
             )}
-            <button className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" onClick={onViewDetails} title="Voir">
+            <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onViewDetails} title="Voir">
               <Eye className="w-3 h-3" />
             </button>
           </div>
@@ -266,12 +266,12 @@ export function EcartCard({
             {/* Délais */}
             <div className="grid grid-cols-2 gap-3 mb-3">
               <div className="flex items-center gap-2 text-xs">
-                <Calendar className="w-3 h-3 text-role-primary" />
+                <Calendar className="w-3 h-3 text-brand" />
                 <span className="text-muted-foreground">Création:</span>
                 <span className="font-medium">{new Date(ecart.created_at).toLocaleDateString('fr-FR')}</span>
               </div>
               <div className="flex items-center gap-2 text-xs">
-                <Clock className="w-3 h-3 text-role-primary" />
+                <Clock className="w-3 h-3 text-brand" />
                 <span className="text-muted-foreground">Échéance:</span>
                 <span className={`font-medium ${depasse ? 'text-danger' : jours <= 7 ? 'text-warning' : 'text-success'}`}>
                   {delaiEffectif.toLocaleDateString('fr-FR')}
@@ -280,7 +280,7 @@ export function EcartCard({
             </div>
 
             {echeanceProposee && (
-              <div className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border mb-3 ${echeanceHorsDelai ? 'bg-danger/10 text-danger border-danger/20' : 'bg-role-primary-soft text-role-primary border-role-primary/20'}`}
+              <div className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border mb-3 ${echeanceHorsDelai ? 'bg-danger/10 text-danger border-danger/20' : 'bg-brand-soft text-brand border-brand/20'}`}
                 title={echeanceHorsDelai ? 'Échéance proposée hors du délai de régularisation' : 'Échéance proposée dans le délai de régularisation'}>
                 <Calendar className="w-3 h-3" />
                 <span>Échéance proposée : {echeanceProposee.toLocaleDateString('fr-FR')}</span>
@@ -310,26 +310,26 @@ export function EcartCard({
               </div>
 
               <div className="flex items-center gap-1 relative">
-                <button className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" onClick={onViewDetails} title="Voir">
+                <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onViewDetails} title="Voir">
                   <Eye className="w-4 h-4" />
                 </button>
                 {peutEvaluerIa && onIaEvaluate && ecart.pac && (
                   <button
                     type="button"
                     onClick={() => onIaEvaluate(ecart.pac)}
-                    className="action-button hover:text-primary hover:bg-primary/10 transition-all duration-200"
+                    className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
                     title="Évaluer avec AERORISQ"
                   >
                     <Brain className="w-4 h-4" />
                   </button>
                 )}
                 {onRappel && (
-                  <button className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" onClick={onRappel} title="Envoyer un rappel">
+                  <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onRappel} title="Envoyer un rappel">
                     <Bell className="w-4 h-4" />
                   </button>
                 )}
                 {onTimeline && (
-                  <button className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" onClick={onTimeline} title="Voir la timeline">
+                  <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onTimeline} title="Voir la timeline">
                     <History className="w-4 h-4" />
                   </button>
                 )}
@@ -339,23 +339,23 @@ export function EcartCard({
                   </button>
                 )}
                 {peutSoumettrePAC && onSubmitPAC && (
-                  <button className="action-button hover:text-primary hover:bg-primary/10 transition-all duration-200" onClick={onSubmitPAC} title="Soumettre PAC">
+                  <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onSubmitPAC} title="Soumettre PAC">
                     <Send className="w-4 h-4" />
                   </button>
                 )}
                 {peutSoumettrePreuves && onSubmitPreuves && (
-                  <button className="action-button hover:text-primary hover:bg-primary/10 transition-all duration-200" onClick={onSubmitPreuves} title="Soumettre preuves">
+                  <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onSubmitPreuves} title="Soumettre preuves">
                     <FileText className="w-4 h-4" />
                   </button>
                 )}
 {ecart.statut === 'en_attente_validation_chef' && canValiderChef && onValidationChef && (
-                  <button className="action-button hover:text-amber-600 hover:bg-amber-50 transition-all duration-200" onClick={onValidationChef} title="Valider l'évaluation">
-                    <CheckCircle2 className="w-4 h-4 text-amber-600" />
+                  <button className="action-button hover:text-warning hover:bg-warning-soft transition-all duration-200" onClick={onValidationChef} title="Valider l'évaluation">
+                    <CheckCircle2 className="w-4 h-4 text-warning" />
                   </button>
                 )}
                 {onViewHistory && (
                   <div className="relative inline-block">
-                    <button className="action-button hover:bg-role-primary/10 transition-all duration-200" onClick={() => setShowMenu(v => !v)} title="Plus">
+                    <button className="action-button hover:bg-brand/10 transition-all duration-200" onClick={() => setShowMenu(v => !v)} title="Plus">
                       <ChevronDown className="w-4 h-4" />
                     </button>
                     {showMenu && (
@@ -363,12 +363,12 @@ export function EcartCard({
                         className="absolute right-0 top-full mt-1 z-50 bg-white dark:bg-slate-800 border border-border dark:border-slate-700 rounded-lg shadow-lg py-1 min-w-[160px]"
                         onMouseLeave={() => setShowMenu(false)}
                       >
-                        <button className="w-full text-left px-3 py-2 text-sm text-foreground hover:bg-role-primary-soft flex items-center gap-2" onClick={() => { onViewHistory(); setShowMenu(false) }}>
+                        <button className="w-full text-left px-3 py-2 text-sm text-foreground hover:bg-brand-soft flex items-center gap-2" onClick={() => { onViewHistory(); setShowMenu(false) }}>
                           <History className="w-4 h-4" />
                           Voir historique
                         </button>
                         {ecart.pac && (
-                          <button className="w-full text-left px-3 py-2 text-sm text-foreground hover:bg-role-primary-soft flex items-center gap-2" onClick={() => setShowMenu(false)}>
+                          <button className="w-full text-left px-3 py-2 text-sm text-foreground hover:bg-brand-soft flex items-center gap-2" onClick={() => setShowMenu(false)}>
                             <Download className="w-4 h-4" />
                             Télécharger PAC
                           </button>

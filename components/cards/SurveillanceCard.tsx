@@ -62,7 +62,7 @@ const STATUT_CONFIG: Record<SurveillanceStatut, {
     nextAction: 'Démarrer',
     nextActionIcon: PlayCircle,
     workflowStep: 1,
-    borderColor: 'border-l-role-primary',
+    borderColor: 'border-l-brand',
     borderAnimation: '',
   },
   en_cours: {
@@ -84,7 +84,7 @@ const STATUT_CONFIG: Record<SurveillanceStatut, {
     nextAction: 'Rédiger écarts',
     nextActionIcon: FileSignature,
     workflowStep: 3,
-    borderColor: 'border-l-role-primary',
+    borderColor: 'border-l-brand',
     borderAnimation: '',
   },
   ecarts_signes: {
@@ -95,7 +95,7 @@ const STATUT_CONFIG: Record<SurveillanceStatut, {
     nextAction: 'Rédiger rapport',
     nextActionIcon: FileText,
     workflowStep: 4,
-    borderColor: 'border-l-role-primary',
+    borderColor: 'border-l-brand',
     borderAnimation: '',
   },
   rapport_signe: {
@@ -169,7 +169,7 @@ function getProgressColor(progression: number): string {
 function EntiteIcon({ typeEntite }: { typeEntite?: string }) {
   if (typeEntite === 'helistation') return <span className="flex-shrink-0" style={{ fontSize: '0.95rem', lineHeight: 1 }}>🚁</span>
   if (typeEntite === 'mixte')       return <span className="flex-shrink-0" style={{ fontSize: '0.8rem',  lineHeight: 1 }}>✈🚁</span>
-  return <Plane className="h-4 w-4 text-role-primary flex-shrink-0" />
+  return <Plane className="h-4 w-4 text-brand flex-shrink-0" />
 }
 
 function WorkflowStepButton({
@@ -193,14 +193,14 @@ function WorkflowStepButton({
   let textColorClass = 'text-muted-foreground font-normal'
 
   if (isCompleted) {
-    circleClass = 'bg-success text-white border-success shadow-md'
+    circleClass = 'bg-success text-success-foreground border-success shadow-md'
     textColorClass = 'text-success font-medium'
   } else if (isActive) {
-    circleClass = 'bg-role-gradient text-white border-role-primary animate-pulse shadow-lg'
-    textColorClass = 'text-role-primary font-bold'
+    circleClass = 'bg-brand text-brand-foreground border-brand animate-pulse shadow-lg'
+    textColorClass = 'text-brand font-bold'
   } else {
-    circleClass = 'bg-role-primary-soft text-role-primary border-role-primary/30'
-    textColorClass = 'text-role-primary font-semibold'
+    circleClass = 'bg-brand-soft text-brand border-brand/30'
+    textColorClass = 'text-brand font-semibold'
   }
 
   const labelParts = label.split('\n')
@@ -231,7 +231,7 @@ function WorkflowStepButton({
 function WorkflowConnector({ isCompleted, isActive }: { isCompleted: boolean; isActive: boolean }) {
   let lineClass = 'bg-gray-300'
   if (isCompleted) lineClass = 'bg-success'
-  else if (isActive) lineClass = 'bg-role-primary'
+  else if (isActive) lineClass = 'bg-brand'
   return <div className={`flex-1 h-0.5 ${lineClass} mx-1 transition-all duration-300`} />
 }
 
@@ -310,7 +310,7 @@ export function SurveillanceCard({
   })
 
   const chef = surveillance.chef_id ? utilisateurs.find(u => u.id === surveillance.chef_id) : null
-  const borderCls = `${STATUT_CONFIG[surveillance.statut]?.borderColor || 'border-l-role-primary'} ${STATUT_CONFIG[surveillance.statut]?.borderAnimation || ''}`
+  const borderCls = `${STATUT_CONFIG[surveillance.statut]?.borderColor || 'border-l-brand'} ${STATUT_CONFIG[surveillance.statut]?.borderAnimation || ''}`
   const progressColor = getProgressColor(surveillance.progression || 0)
 
   /**
@@ -460,8 +460,8 @@ export function SurveillanceCard({
             {/* Header */}
             <div className="flex items-start justify-between mb-2">
               <div className="flex items-center gap-2">
-                <div className="p-1.5 bg-role-primary-soft rounded-lg">
-                  <StatutIcon className="h-4 w-4 text-role-primary" />
+                <div className="p-1.5 bg-brand-soft rounded-lg">
+                  <StatutIcon className="h-4 w-4 text-brand" />
                 </div>
                 <div>
                   <h4 className="font-medium text-xs line-clamp-1">
@@ -483,7 +483,7 @@ export function SurveillanceCard({
               </div>
               <button
                 type="button"
-                className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200"
+                className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
                 onClick={(e) => { e.stopPropagation(); onView?.(); }}
                 title="Voir détails"
               >
@@ -493,7 +493,7 @@ export function SurveillanceCard({
 
             {/* Aérodrome */}
             <div className="flex items-center gap-1 mb-1 text-xs">
-              <MapPin className="h-3 w-3 text-role-primary flex-shrink-0" />
+              <MapPin className="h-3 w-3 text-brand flex-shrink-0" />
               <span className="code-oaci-badge text-[10px]">{aerodrome?.code_oaci}</span>
               <span className="text-muted-foreground text-[10px] truncate">{aerodrome?.nom}</span>
               {profilScore !== undefined && profilScore !== null && (
@@ -506,7 +506,7 @@ export function SurveillanceCard({
 
             {/* Dates */}
             <div className="flex items-center gap-2 mb-2 text-[10px] text-muted-foreground">
-              <Calendar className="h-3 w-3 text-role-primary" />
+              <Calendar className="h-3 w-3 text-brand" />
               <span>{dateDebutFormatted} → {dateFinFormatted}</span>
               <span className="badge neutral text-[8px]">{dureeJours}j</span>
             </div>
@@ -546,7 +546,7 @@ export function SurveillanceCard({
                       currentWorkflowStep > step.step
                         ? 'bg-success'
                         : currentWorkflowStep === step.step
-                        ? 'bg-role-primary animate-pulse'
+                        ? 'bg-brand animate-pulse'
                         : 'bg-gray-300 hover:bg-gray-400'
                     }`}
                     title={step.label}
@@ -562,7 +562,7 @@ export function SurveillanceCard({
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); handleViewChecklistClick(); }}
-                  className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200"
+                  className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
                   title="Checklist"
                 >
                   <ClipboardList className="h-3 w-3" />
@@ -572,7 +572,7 @@ export function SurveillanceCard({
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); router.push(`/surveillance/${surveillance.id}/presence`); }}
-                  className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200"
+                  className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
                   title="Feuille de présence"
                 >
                   <Users className="h-3 w-3" />
@@ -583,7 +583,7 @@ export function SurveillanceCard({
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); handleRapportClick(); }}
-                  className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200"
+                  className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
                   title="Rapport"
                 >
                   <FileText className="h-3 w-3" />
@@ -625,8 +625,8 @@ export function SurveillanceCard({
           {/* Header row */}
           <div className="flex items-start justify-between mb-3">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-role-primary-soft rounded-lg">
-                <StatutIcon className="h-5 w-5 text-role-primary" />
+              <div className="p-2 bg-brand-soft rounded-lg">
+                <StatutIcon className="h-5 w-5 text-brand" />
               </div>
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -668,7 +668,7 @@ export function SurveillanceCard({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200"
+                className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
                 onClick={(e) => { e.stopPropagation(); onView?.(); }}
                 title="Voir détails"
               >
@@ -677,7 +677,7 @@ export function SurveillanceCard({
               {surveillance.statut !== 'archivee' && (
                 <button
                   type="button"
-                  className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200"
+                  className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
                   onClick={(e) => { e.stopPropagation(); router.push(`/surveillance/${surveillance.id}/presence`); }}
                   title="Feuille de présence"
                 >
@@ -697,7 +697,7 @@ export function SurveillanceCard({
               {peutEditer && isManager && (
                 <button
                   type="button"
-                  className="action-button hover:text-primary hover:bg-primary/10 transition-all duration-200"
+                  className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
                   onClick={(e) => { e.stopPropagation(); onEdit?.(); }}
                   title="Modifier"
                 >
@@ -717,7 +717,7 @@ export function SurveillanceCard({
               {peutTransmettre && !equipeReadOnly && (
                 <button
                   type="button"
-                  className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200"
+                  className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
                   onClick={(e) => { e.stopPropagation(); onTransmit?.(); }}
                   title="Transmettre à l'exploitant"
                 >
@@ -728,7 +728,7 @@ export function SurveillanceCard({
           </div>
 
           {/* Workflow steps */}
-          <div className="mb-4 bg-role-primary-soft p-4 rounded-lg">
+          <div className="mb-4 bg-brand-soft p-4 rounded-lg">
             <div className="flex items-center justify-between">
               {WORKFLOW_STEPS.map((step, idx) => (
                 <React.Fragment key={step.id}>
@@ -786,19 +786,19 @@ export function SurveillanceCard({
               {chef && <span className="badge outline text-[10px]">Chef</span>}
             </div>
             <div className="flex items-center gap-2 text-muted-foreground">
-              <Calendar className="h-4 w-4 text-role-primary flex-shrink-0" />
+              <Calendar className="h-4 w-4 text-brand flex-shrink-0" />
               <span>Début: {dateDebutFormatted}</span>
             </div>
             <div className="flex items-center gap-2 text-muted-foreground">
-              <Clock className="h-4 w-4 text-role-primary flex-shrink-0" />
+              <Clock className="h-4 w-4 text-brand flex-shrink-0" />
               <span>Fin: {dateFinFormatted}</span>
             </div>
           </div>
 
           {/* Équipe */}
-          <div className="mb-3 p-3 bg-role-primary-soft rounded-lg">
+          <div className="mb-3 p-3 bg-brand-soft rounded-lg">
             <div className="flex items-center gap-2 mb-2">
-              <Users className="h-4 w-4 text-role-primary" />
+              <Users className="h-4 w-4 text-brand" />
               <span className="text-sm font-medium">Équipe de surveillance</span>
               <span className="badge outline ml-auto text-xs">
                 {(surveillance.equipe_ids || []).length} inspecteur(s)
@@ -815,7 +815,7 @@ export function SurveillanceCard({
                     className={`flex items-center gap-1 bg-background px-2 py-1 rounded-full border text-xs ${estChef ? 'border-warning bg-warning/5' : 'border-border'}`}
                     title={estChef ? "Chef d'équipe" : `Inspecteur - ${getInspectorLabel(insp)}`}
                   >
-                    <span className="w-5 h-5 rounded-full bg-role-gradient !text-white text-[9px] flex items-center justify-center font-bold">
+                    <span className="w-5 h-5 rounded-full bg-brand !text-brand-foreground text-[9px] flex items-center justify-center font-bold">
                       {getInitiales(insp.prenom, insp.nom)}
                     </span>
                     <span className="badge outline text-[10px]">
@@ -832,7 +832,7 @@ export function SurveillanceCard({
           {/* Domaines surveillés */}
           <div className="mb-3">
             <div className="flex items-center gap-2 mb-2">
-              <Target className="h-4 w-4 text-role-primary" />
+              <Target className="h-4 w-4 text-brand" />
               <span className="text-sm font-medium">Domaines surveillés</span>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -862,7 +862,7 @@ export function SurveillanceCard({
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); handleViewChecklistClick(); }}
-                className="flex items-center gap-1 text-xs text-primary hover:underline transition-all duration-200"
+                className="flex items-center gap-1 text-xs text-brand hover:underline transition-all duration-200"
               >
                 <ClipboardList className="w-3 h-3" />
                 Voir la checklist
@@ -893,7 +893,7 @@ export function SurveillanceCard({
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); window.open(surveillance.lettre_signee_url, '_blank'); }}
-                className="flex items-center gap-1 text-xs text-primary hover:underline transition-all duration-200"
+                className="flex items-center gap-1 text-xs text-brand hover:underline transition-all duration-200"
               >
                 <Mail className="w-3 h-3" />
                 Voir la lettre

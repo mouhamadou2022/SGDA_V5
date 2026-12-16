@@ -195,14 +195,14 @@ export function KitDocForm({
                 tabIndex={0}
                 onClick={() => setDomDropdown(o => !o)}
                 onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDomDropdown(o => !o) } }}
-                className={`w-full min-h-10 flex flex-wrap items-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-background text-foreground cursor-pointer transition-all ${focusClass} ${formErrors.domaines ? 'border-danger' : ''} ${domDropdown ? 'ring-2 ring-role-primary border-transparent' : ''}`}
+                className={`w-full min-h-10 flex flex-wrap items-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-background text-foreground cursor-pointer transition-all ${focusClass} ${formErrors.domaines ? 'border-danger' : ''} ${domDropdown ? 'ring-2 ring-brand border-transparent' : ''}`}
               >
                 {formData.domaines.length === 0 ? (
                   <span className="text-muted-foreground text-sm">-- Sélectionner des domaines --</span>
                 ) : (
                   formData.domaines.map((d: string) => (
                     <span key={d}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-role-primary-soft/60 text-role-primary"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-brand-soft/60 text-brand"
                       title={DOMAINES.find(x => x.id === d)?.label || d}>
                       {d}
                       <button
@@ -237,9 +237,9 @@ export function KitDocForm({
                               setFormData({...formData, domaines: next})
                             }
                           }}
-                          className={`w-full text-left px-3 py-2.5 text-sm flex items-center gap-2 transition-colors ${selected ? 'bg-role-primary-soft text-role-primary font-medium' : 'text-foreground hover:bg-role-primary-soft'}`}
+                          className={`w-full text-left px-3 py-2.5 text-sm flex items-center gap-2 transition-colors ${selected ? 'bg-brand-soft text-brand font-medium' : 'text-foreground hover:bg-brand-soft'}`}
                         >
-                          <span className={`w-4 h-4 shrink-0 rounded border flex items-center justify-center transition-colors ${selected ? 'bg-role-primary border-role-primary text-white' : 'border-border text-transparent'}`}>
+                          <span className={`w-4 h-4 shrink-0 rounded border flex items-center justify-center transition-colors ${selected ? 'bg-brand border-brand text-brand-foreground' : 'border-border text-transparent'}`}>
                             <Check className="w-3 h-3" />
                           </span>
                           <span className="truncate">{d.label}</span>
@@ -285,7 +285,7 @@ export function KitDocForm({
               <Upload className="w-3 h-3 inline mr-1" />
               Fichier *
             </label>
-            <div className="border-2 border-dashed border-border rounded-xl p-6 text-center hover:border-role-primary transition-colors">
+            <div className="border-2 border-dashed border-border rounded-xl p-6 text-center hover:border-brand transition-colors">
               <input
                 type="file"
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => {

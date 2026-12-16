@@ -118,7 +118,7 @@ export function LettreTransmissionUpload({
         <div className="flex items-center gap-1 flex-shrink-0">
           {uploading ? (
             <div className="flex items-center gap-2 px-2">
-              <Loader2 className="h-4 w-4 text-role-primary animate-spin" />
+              <Loader2 className="h-4 w-4 text-brand animate-spin" />
               <span className="text-xs text-muted">Chargement...</span>
             </div>
           ) : isUploaded ? (

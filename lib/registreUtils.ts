@@ -355,14 +355,14 @@ export const registreUtils = {
 
   getCouleurType(type: string): string {
     const couleurs: Record<string, string> = {
-      'formation': 'bg-blue-100 text-blue-800',
-      'evenement': 'bg-orange-100 text-orange-800',
-      'surveillance': 'bg-purple-100 text-purple-800',
-      'certification': 'bg-green-100 text-green-800',
-      'homologation': 'bg-teal-100 text-teal-800',
-      'ecart': 'bg-red-100 text-red-800',
+      'formation': 'bg-brand-soft text-brand',
+      'evenement': 'bg-warning-soft text-warning',
+      'surveillance': 'bg-brand-soft text-brand',
+      'certification': 'bg-success-soft text-success',
+      'homologation': 'bg-brand-soft text-brand',
+      'ecart': 'bg-danger-soft text-danger',
       'exploitation': 'bg-gray-100 text-gray-800',
-      'dossier': 'bg-role-primary-soft text-role-primary'
+      'dossier': 'bg-brand-soft text-brand'
     }
     return couleurs[type] || 'bg-gray-100 text-gray-800'
   }

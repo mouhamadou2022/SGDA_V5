@@ -117,7 +117,7 @@ export function ChampObservationMixte({
         <button
           type="button"
           onClick={lancerTranscription}
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border border-primary/30 text-primary hover:bg-primary/5"
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border border-brand/30 text-brand hover:bg-brand/5"
           title="Transcrire l'ecriture manuscrite en texte (modele de vision local, a valider)"
         >
           <Sparkles className="w-3 h-3" /> Transcrire le manuscrit
@@ -138,7 +138,7 @@ export function ChampObservationMixte({
         </div>
       )}
       {transcription.phase === 'apercu' && (
-        <div className="rounded border border-primary/30 bg-primary/5 p-1.5 space-y-1.5">
+        <div className="rounded border border-brand/30 bg-brand/5 p-1.5 space-y-1.5">
           <p className="text-[11px] font-medium">Verifiez la transcription avant insertion :</p>
           <textarea
             value={transcription.texte}

@@ -113,8 +113,8 @@ export default function PlanningGanttView({ plannings, aerodromes, selectedYear,
   const getPriorityClass = (priorite: string) => {
     const classes: Record<string, string> = {
       basse: 'bg-gray-200 border-gray-300 hover:bg-gray-300',
-      moyenne: 'bg-role-primary-soft border-role-primary-light hover:bg-role-primary-soft',
-      haute: 'bg-amber-200 border-amber-300 hover:bg-amber-300',
+      moyenne: 'bg-brand-soft border-brand hover:bg-brand-soft',
+      haute: 'bg-warning-soft border-warning/20 hover:bg-warning/30',
       critique: 'bg-gradient-to-r from-danger to-danger/70 border-danger animate-pulse hover:opacity-90',
     };
     return classes[priorite] || 'bg-gray-200';
@@ -156,7 +156,7 @@ export default function PlanningGanttView({ plannings, aerodromes, selectedYear,
                 {/* Colonne inspecteur */}
                 <div className="w-56 flex-shrink-0 pr-3">
                   <div className="flex items-center gap-2">
-                    <Users className={`h-4 w-4 ${inspector.alerteCharge ? 'text-danger' : 'text-role-primary'}`} />
+                    <Users className={`h-4 w-4 ${inspector.alerteCharge ? 'text-danger' : 'text-brand'}`} />
                     <span className="font-medium text-small text-foreground">{inspector.nom}</span>
                     {inspector.alerteCharge && (
                       <span className="badge danger text-[8px] h-4 px-1 animate-pulse">Surcharge</span>
@@ -193,12 +193,12 @@ export default function PlanningGanttView({ plannings, aerodromes, selectedYear,
                     return (
                       <div
                         key={planning.id}
-                        className={`absolute h-10 rounded-md border ${getPriorityClass(planning.priorite)} hover:shadow-role-glow transition-all duration-200 cursor-pointer group/planning`}
+                        className={`absolute h-10 rounded-md border ${getPriorityClass(planning.priorite)} transition-all duration-200 cursor-pointer group/planning`}
                         style={{ left: position.left, width: position.width, top: '5px' }}
                       >
                         <div className="p-1 text-xs truncate flex items-center gap-1 h-full">
                           {getStatusIcon(planning.statut)}
-                          <span className="font-mono font-bold text-role-primary">{aerodrome?.code_oaci}</span>
+                          <span className="font-mono font-bold text-brand">{aerodrome?.code_oaci}</span>
                           <span className="truncate hidden group-hover/planning:inline text-foreground">
                             {planning.type.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
                           </span>
@@ -252,11 +252,11 @@ export default function PlanningGanttView({ plannings, aerodromes, selectedYear,
             <span className="text-small">Priorité basse</span>
           </div>
           <div className="flex items-center gap-1">
-            <div className="w-3 h-3 bg-role-primary-soft rounded border border-role-primary-light" />
+            <div className="w-3 h-3 bg-brand-soft rounded border border-brand" />
             <span className="text-small">Priorité moyenne</span>
           </div>
           <div className="flex items-center gap-1">
-            <div className="w-3 h-3 bg-amber-200 rounded border border-amber-300" />
+            <div className="w-3 h-3 bg-warning-soft rounded border border-warning/20" />
             <span className="text-small">Priorité haute</span>
           </div>
           <div className="flex items-center gap-1">

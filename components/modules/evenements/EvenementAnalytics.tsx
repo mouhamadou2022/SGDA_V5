@@ -216,7 +216,7 @@ export default function EvenementAnalytics({ aerodromeId, userRole = 'inspector'
       {/* KPIs */}
       <div className="kpi-grid">
         <div className="kpi-card">
-          <div className="kpi-icon bg-role-primary-soft"><Activity className="w-5 h-5 text-role-primary" /></div>
+          <div className="kpi-icon bg-brand-soft"><Activity className="w-5 h-5 text-brand" /></div>
           <div className="kpi-content">
             <div className="kpi-label">Total {cetteAnnee}</div>
             <div className="kpi-value">{stats.total}</div>
@@ -341,7 +341,7 @@ export default function EvenementAnalytics({ aerodromeId, userRole = 'inspector'
                   </span>
                 </div>
                 {iaNoteGlobale && (
-                  <p className="text-[10px] text-role-primary italic pt-0.5">{iaNoteGlobale}</p>
+                  <p className="text-[10px] text-brand italic pt-0.5">{iaNoteGlobale}</p>
                 )}
               </>
             )}
@@ -358,7 +358,7 @@ export default function EvenementAnalytics({ aerodromeId, userRole = 'inspector'
             data={icaoMatrixData}
             columns={icaoMatrixColumns}
             keyExtractor={(item) => item.type}
-            headerClassName="bg-role-primary-soft/40"
+            headerClassName="bg-brand-soft/40"
           />
         )}
       </Card>
@@ -370,7 +370,7 @@ export default function EvenementAnalytics({ aerodromeId, userRole = 'inspector'
           columns={columns}
           keyExtractor={(e) => e.id}
           cardProps={{ icon: <AlertTriangle className="text-danger" />, title: 'Événements critiquess récents' }}
-          headerClassName="bg-role-primary-soft/40"
+          headerClassName="bg-brand-soft/40"
           pagination={{ total: recents.length, current: currentPage, pageSize: PAGE_SIZE, onPageChange: setCurrentPage }}
         />
       )}

@@ -93,7 +93,7 @@ function Btn({ active, onClick, title, children, disabled, size = 'sm' }: {
   const sz = size === 'md' ? 'w-7 h-7' : 'w-6 h-6';
   return (
     <button type="button" onMouseDown={(e) => { e.preventDefault(); onClick(); }} disabled={disabled} title={title}
-      className={`inline-flex items-center justify-center ${sz} rounded hover:bg-blue-50 text-gray-700 transition-colors ${active ? 'bg-blue-100 text-blue-700 shadow-inner' : ''} ${disabled ? 'opacity-30 cursor-not-allowed' : 'cursor-pointer'}`}>
+      className={`inline-flex items-center justify-center ${sz} rounded hover:bg-brand-soft text-gray-700 transition-colors ${active ? 'bg-brand-soft text-brand shadow-inner' : ''} ${disabled ? 'opacity-30 cursor-not-allowed' : 'cursor-pointer'}`}>
       {children}
     </button>
   );
@@ -116,7 +116,7 @@ function Drop({ value, options, onChange, title, className }: {
 }) {
   return (
     <select value={value} title={title} onChange={(e) => onChange(e.target.value)}
-      className={`h-6 rounded border border-gray-200 bg-white px-1 text-[10px] leading-tight text-gray-700 hover:border-blue-400 focus:border-blue-500 focus:outline-none cursor-pointer ${className ?? ''}`}>
+      className={`h-6 rounded border border-gray-200 bg-white px-1 text-[10px] leading-tight text-gray-700 hover:border-brand/40 focus:border-brand focus:outline-none cursor-pointer ${className ?? ''}`}>
       {options.map((o, idx) => <option key={`${o.value}-${idx}`} value={o.value}>{o.label}</option>)}
     </select>
   );
@@ -131,7 +131,7 @@ function ColorPicker({ color, onChange, title, icon: Icon }: {
   return (
     <div className="relative">
       <button type="button" onMouseDown={(e) => { e.preventDefault(); setOpen(!open); }} title={title}
-        className="inline-flex items-center justify-center w-6 h-6 rounded hover:bg-blue-50 cursor-pointer relative">
+        className="inline-flex items-center justify-center w-6 h-6 rounded hover:bg-brand-soft cursor-pointer relative">
         <Icon className="w-3.5 h-3.5" />
         <span className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[3px] w-3.5 rounded-sm" style={{ backgroundColor: color || '#000' }} />
       </button>
@@ -279,7 +279,7 @@ function TabAccueil({ exec, currentFont, currentSize }: {
           <Popup open={showParagraph} onClose={() => setShowParagraph(false)} className="w-36">
             {LINE_SPACING.map(ls => (
               <button key={ls.value} type="button" onClick={() => { setLineHeight(ls.value); setShowParagraph(false); }}
-                className={`w-full px-3 py-1 text-left text-xs hover:bg-blue-50 ${lineH === ls.value ? 'bg-blue-50 text-blue-700 font-medium' : ''}`}>
+                className={`w-full px-3 py-1 text-left text-xs hover:bg-brand-soft ${lineH === ls.value ? 'bg-brand-soft text-brand font-medium' : ''}`}>
                 Interligne {ls.label}
               </button>
             ))}
@@ -398,7 +398,7 @@ function TabInserer({ exec }: { exec: (cmd: string, val?: string) => void }) {
             <div className="grid grid-cols-3 gap-1">
               {SHAPES.map(s => (
                 <button key={s.name} type="button" onClick={() => { exec('insertHTML', s.html); setShapesOpen(false); }}
-                  className="flex flex-col items-center gap-1 p-2 rounded hover:bg-blue-50 cursor-pointer" title={s.name}>
+                  className="flex flex-col items-center gap-1 p-2 rounded hover:bg-brand-soft cursor-pointer" title={s.name}>
                   <span dangerouslySetInnerHTML={{ __html: s.svg }} />
                   <span className="text-[8px] text-gray-500">{s.name}</span>
                 </button>
@@ -443,7 +443,7 @@ function TabDesign({ onApplyTheme, currentTheme, exec }: {
         <div className="flex gap-1">
           {THEMES.map(t => (
             <button key={t.name} type="button" onClick={() => onApplyTheme(t)} title={t.name}
-              className={`flex flex-col items-center gap-0.5 p-1.5 rounded border transition-all cursor-pointer ${currentTheme === t.name ? 'border-blue-400 bg-blue-50 shadow-sm' : 'border-gray-200 hover:border-blue-300'}`}>
+              className={`flex flex-col items-center gap-0.5 p-1.5 rounded border transition-all cursor-pointer ${currentTheme === t.name ? 'border-brand/40 bg-brand-soft shadow-sm' : 'border-gray-200 hover:border-brand/20'}`}>
               <div className="flex gap-0.5">
                 <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: t.heading }} />
                 <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: t.accent }} />
@@ -481,7 +481,7 @@ function TabDesign({ onApplyTheme, currentTheme, exec }: {
               { label: 'Épaisse', style: '4px solid #333' },
             ].map(b => (
               <button key={b.label} type="button" onClick={() => { applyPageBorder(b.style, '#000'); setBordersOpen(false); }}
-                className="w-full px-3 py-1.5 text-left text-xs hover:bg-blue-50 flex items-center gap-2">
+                className="w-full px-3 py-1.5 text-left text-xs hover:bg-brand-soft flex items-center gap-2">
                 <div className="w-8 h-6 border" style={{ border: b.style === 'none' ? '1px solid #eee' : b.style }} />
                 {b.label}
               </button>
@@ -519,13 +519,13 @@ function TabLayout({
             {MARGINS_PRESETS.map(m => (
               <button key={m.label} type="button"
                 onClick={() => { onSetMargins(m.top); onSetIndividualMargins?.(m); setMarginsOpen(false); }}
-                className={`w-full px-3 py-1.5 text-left text-xs hover:bg-blue-50 ${currentMargins === m.top ? 'bg-blue-50 text-blue-700 font-medium' : ''}`}>
-                {currentMargins === m.top && <span className="text-blue-500 mr-1">✓</span>}{m.label}
+                className={`w-full px-3 py-1.5 text-left text-xs hover:bg-brand-soft ${currentMargins === m.top ? 'bg-brand-soft text-brand font-medium' : ''}`}>
+                {currentMargins === m.top && <span className="text-brand mr-1">✓</span>}{m.label}
               </button>
             ))}
             <div className="border-t border-gray-100 mt-1 pt-1">
               <button type="button" onClick={() => setCustomMargins(!customMargins)}
-                className="w-full px-3 py-1.5 text-left text-xs hover:bg-blue-50 flex items-center gap-2">
+                className="w-full px-3 py-1.5 text-left text-xs hover:bg-brand-soft flex items-center gap-2">
                 <Settings className="w-3 h-3" /> Marges personnalisées
               </button>
             </div>
@@ -558,8 +558,8 @@ function TabLayout({
           <Popup open={orientOpen} onClose={() => setOrientOpen(false)} className="w-36">
             {(['portrait', 'landscape'] as const).map(o => (
               <button key={o} type="button" onClick={() => { onSetOrientation(o); setOrientOpen(false); }}
-                className={`w-full px-3 py-1.5 text-left text-xs hover:bg-blue-50 ${currentOrientation === o ? 'bg-blue-50 text-blue-700 font-medium' : ''}`}>
-                {currentOrientation === o && <span className="text-blue-500 mr-1">✓</span>}
+                className={`w-full px-3 py-1.5 text-left text-xs hover:bg-brand-soft ${currentOrientation === o ? 'bg-brand-soft text-brand font-medium' : ''}`}>
+                {currentOrientation === o && <span className="text-brand mr-1">✓</span>}
                 {o === 'portrait' ? 'Portrait' : 'Paysage'}
               </button>
             ))}
@@ -575,7 +575,7 @@ function TabLayout({
           <Popup open={colsOpen} onClose={() => setColsOpen(false)} className="w-32">
             {[1, 2, 3].map(n => (
               <button key={n} type="button" onClick={() => { onSetColumns(n); setColsOpen(false); }}
-                className="w-full px-3 py-1.5 text-left text-xs hover:bg-blue-50">
+                className="w-full px-3 py-1.5 text-left text-xs hover:bg-brand-soft">
                 {n} colonne{n > 1 ? 's' : ''}
               </button>
             ))}
@@ -790,7 +790,7 @@ export default function RapportRibbon({
       <div className="flex items-center border-b border-gray-100 px-2 gap-0">
         {tabs.map(t => (
           <button key={t.key} type="button" onClick={() => setActiveTab(t.key)}
-            className={`px-4 py-1.5 text-xs font-medium transition-colors border-b-2 -mb-px ${activeTab === t.key ? 'border-blue-600 text-blue-700 bg-blue-50/50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50'}`}>
+            className={`px-4 py-1.5 text-xs font-medium transition-colors border-b-2 -mb-px ${activeTab === t.key ? 'border-brand text-brand bg-brand-soft/50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50'}`}>
             {t.label}
           </button>
         ))}
@@ -818,7 +818,7 @@ export default function RapportRibbon({
           {!readOnly && !isSigned && (<>
             <button onClick={onRegenerate} className="btn btn-sm px-2 py-0.5 gap-1 text-[10px]"><RefreshCw className="w-3 h-3" /> Régénérer</button>
             <button onClick={() => onToggleChat?.()} className={`btn btn-sm px-2 py-0.5 gap-1 text-[10px] ${chatOpen ? 'btn-primary' : ''}`}><Brain className="w-3 h-3" /> AERORISQ</button>
-            <button onClick={onDictate} className={`btn btn-sm px-2 py-0.5 gap-1 text-[10px] ${isDictating ? 'bg-red-500 text-white' : ''}`}>
+            <button onClick={onDictate} className={`btn btn-sm px-2 py-0.5 gap-1 text-[10px] ${isDictating ? 'bg-danger text-danger-foreground' : ''}`}>
               {isDictating ? <MicOff className="w-3 h-3" /> : <Mic className="w-3 h-3" />}
             </button>
             <button onClick={onShowVersionHistory} className="btn btn-sm px-2 py-0.5 gap-1 text-[10px]"><Clock className="w-3 h-3" /></button>
@@ -827,7 +827,7 @@ export default function RapportRibbon({
           {!readOnly && !isSigned && (
             <button onClick={onSign} className="btn btn-sm px-3 py-1 btn-primary gap-1 text-[10px] font-medium">Signer</button>
           )}
-          {isSigned && <span className="text-[10px] text-green-600 font-medium">✓ Signé</span>}
+          {isSigned && <span className="text-[10px] text-success font-medium">✓ Signé</span>}
         </div>
       </div>
 
@@ -847,7 +847,7 @@ export default function RapportRibbon({
 
       {/* IA Panel */}
       {iaPanelOpen && !readOnly && !isSigned && (
-        <div className="border-t border-gray-100 px-3 py-2 bg-blue-50/50">
+        <div className="border-t border-gray-100 px-3 py-2 bg-brand-soft/50">
           <div className="flex gap-2">
             <input type="text" value={iaInstruction} onChange={(e) => setIaInstruction(e.target.value)}
               placeholder="Ex: Améliore la conclusion, ajoute des recommandations..."
@@ -858,8 +858,8 @@ export default function RapportRibbon({
             </button>
           </div>
           {isIaGenerating && (
-            <div className="flex items-center gap-2 mt-2 px-3 py-2 rounded-lg bg-blue-100 border border-blue-200 text-xs text-blue-800">
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600 shrink-0" />
+            <div className="flex items-center gap-2 mt-2 px-3 py-2 rounded-lg bg-brand-soft border border-brand/20 text-xs text-brand">
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-brand shrink-0" />
               <span>AERORISQ génère la section… Veuillez patienter.</span>
             </div>
           )}
@@ -873,7 +873,7 @@ export default function RapportRibbon({
               <button key={p.label} onClick={() => onIACommand(p.cmd)} className="btn btn-sm px-2 py-0.5 text-[10px]">{p.label}</button>
             ))}
             {onAnalyse && (
-              <button onClick={onAnalyse} className="btn btn-sm px-2 py-0.5 text-[10px] bg-purple-50 hover:bg-purple-100 text-purple-700 border-purple-200">Qualité</button>
+              <button onClick={onAnalyse} className="btn btn-sm px-2 py-0.5 text-[10px] bg-brand-soft hover:bg-brand-soft text-brand border-brand/20">Qualité</button>
             )}
           </div>
         </div>

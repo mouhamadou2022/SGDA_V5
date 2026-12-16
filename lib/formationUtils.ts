@@ -197,10 +197,10 @@ export const formationUtils = {
    */
   getCouleurStatut(statut: string): string {
     const couleurs: Record<string, string> = {
-      'planifiee': 'bg-blue-100 text-blue-800',
-      'en_cours': 'bg-yellow-100 text-yellow-800',
-      'terminee': 'bg-green-100 text-green-800',
-      'annulee': 'bg-red-100 text-red-800'
+      'planifiee': 'bg-brand-soft text-brand',
+      'en_cours': 'bg-warning-soft text-warning',
+      'terminee': 'bg-success-soft text-success',
+      'annulee': 'bg-danger-soft text-danger'
     }
     return couleurs[statut] || 'bg-gray-100 text-gray-800'
   },

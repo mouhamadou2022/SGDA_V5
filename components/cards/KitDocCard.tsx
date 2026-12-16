@@ -53,9 +53,9 @@ export function KitDocCard({
 
   if (compact) {
     return (
-      <div className="card card-compact p-3 hover:shadow-lg transition-all duration-300 border-l-4 border-l-role-primary" data-role={userRole}>
+      <div className="card card-compact p-3 hover:shadow-lg transition-all duration-300 border-l-4 border-l-brand" data-role={userRole}>
         <div className="flex items-center gap-2">
-          <Icon className="w-4 h-4 flex-shrink-0 text-role-primary" />
+          <Icon className="w-4 h-4 flex-shrink-0 text-brand" />
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium line-clamp-1">{document.titre}</p>
             {document.reference && <p className="text-xs text-muted-foreground">{document.reference}</p>}
@@ -68,7 +68,7 @@ export function KitDocCard({
             )}
             {onDownload && (
               <button 
-                className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" 
+                className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
                 onClick={onDownload} 
                 aria-label="Télécharger"
               >
@@ -82,12 +82,12 @@ export function KitDocCard({
   }
 
   return (
-    <div className="card card-accent hover:shadow-xl transition-all duration-300 border-l-4 border-l-role-primary" data-role={userRole}>
+    <div className="card card-accent hover:shadow-xl transition-all duration-300 border-l-4 border-l-brand" data-role={userRole}>
       <div className="card-content p-4">
         <div className="flex items-start justify-between mb-3">
           <div className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-lg bg-role-primary-soft flex items-center justify-center">
-              <Icon className="w-5 h-5 text-role-primary" />
+            <div className="w-10 h-10 rounded-lg bg-brand-soft flex items-center justify-center">
+              <Icon className="w-5 h-5 text-brand" />
             </div>
             <span className="badge outline">{config.label}</span>
           </div>
@@ -109,7 +109,7 @@ export function KitDocCard({
           )}
           {document.date_mise_a_jour && (
             <div className="flex items-center gap-1 text-muted-foreground">
-              <Calendar className="w-3 h-3 text-role-primary" />
+              <Calendar className="w-3 h-3 text-brand" />
               <span>{new Date(document.date_mise_a_jour).toLocaleDateString('fr-FR')}</span>
             </div>
           )}
@@ -126,7 +126,7 @@ export function KitDocCard({
 
         <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
           <button 
-            className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" 
+            className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
             onClick={onViewDetails} 
             aria-label="Voir"
           >
@@ -134,7 +134,7 @@ export function KitDocCard({
           </button>
           {onDownload && (
             <button 
-              className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" 
+              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
               onClick={onDownload} 
               aria-label="Télécharger"
             >
@@ -143,7 +143,7 @@ export function KitDocCard({
           )}
           {canUpdate && onUpdate && (
             <button 
-              className="action-button hover:text-primary hover:bg-primary/10 transition-all duration-200" 
+              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
               onClick={onUpdate} 
               aria-label="Mettre à jour"
             >

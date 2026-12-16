@@ -19,11 +19,11 @@ interface FtaModuleProps {
 }
 
 const GRAVITE_COULEURS: Record<string, string> = {
-  CRITIQUE: '#dc2626',
-  ORANGE: '#ea580c',
-  JAUNE: '#ca8a04',
-  GRIS: '#64748b',
-  BLEU: '#2563eb',
+  CRITIQUE: 'var(--s-danger)',
+  ORANGE: 'var(--s-warn)',
+  JAUNE: 'var(--s-warn)',
+  GRIS: 'var(--s-ink-3)',
+  BLEU: 'var(--s-accent)',
 }
 
 function cycleEtat(noeud: NoeudFTA): boolean | null {
@@ -146,7 +146,7 @@ export function FtaModule({ user: userProp, userRole: userRoleProp, aerodromeId:
               onClick={() => togglePorte(noeud.id)}
               title="Basculer la porte (ET = toutes les causes, OU = au moins une)"
               className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-bold text-white"
-              style={{ backgroundColor: noeud.porte === 'ET' ? '#2563eb' : '#7c3aed' }}
+              style={{ backgroundColor: noeud.porte === 'ET' ? 'var(--s-accent)' : 'var(--s-info)' }}
             >
               {noeud.porte === 'ET' ? 'ET' : 'OU'}
             </button>
@@ -216,7 +216,7 @@ export function FtaModule({ user: userProp, userRole: userRoleProp, aerodromeId:
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Rechercher un événement..."
-                className="rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground outline-none focus:border-role-primary"
+                className="rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground outline-none focus:border-brand"
               />
             </div>
           </div>
@@ -236,18 +236,18 @@ export function FtaModule({ user: userProp, userRole: userRoleProp, aerodromeId:
               <button
                 key={ev.id}
                 onClick={() => setSelectedEvenementId(ev.id)}
-                className={`w-full flex items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors ${estSelectionne ? 'border-role-primary bg-role-primary/5' : 'border-border hover:bg-muted/20'}`}
+                className={`w-full flex items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors ${estSelectionne ? 'border-brand bg-brand/5' : 'border-border hover:bg-muted/20'}`}
               >
                 <span
                   className="shrink-0 w-2 h-8 rounded-full"
-                  style={{ backgroundColor: GRAVITE_COULEURS[ev.gravite] || '#64748b' }}
+                  style={{ backgroundColor: GRAVITE_COULEURS[ev.gravite] || 'var(--s-ink-3)' }}
                 />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-foreground text-sm">{ev.reference}</span>
                     <span className="text-[11px] text-foreground/50">{new Date(ev.date || ev.created_at).toLocaleDateString('fr-FR')}</span>
                     {arbre && (
-                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] text-role-primary">
+                      <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[11px] text-brand">
                         {arbre.probabilite_sommet !== undefined ? `${arbre.probabilite_sommet} %` : 'FTA'}
                       </span>
                     )}
@@ -260,7 +260,7 @@ export function FtaModule({ user: userProp, userRole: userRoleProp, aerodromeId:
                   <span
                     role="button"
                     onClick={(e) => { e.stopPropagation(); analyserEvenement(ev) }}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-md bg-role-primary px-2 py-1 text-xs font-medium text-foreground hover:opacity-90"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md bg-brand px-2 py-1 text-xs font-medium text-foreground hover:opacity-90"
                   >
                     <Plus className="w-3.5 h-3.5" /> Analyser
                   </span>

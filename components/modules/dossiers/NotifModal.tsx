@@ -27,10 +27,10 @@ export function NotifModal({ dossierId, userRole, onClose }: NotifModalProps) {
 
   const getTypeIcon = () => {
     switch(type) {
-      case 'email': return <Mail className="w-4 h-4 text-role-primary" />
-      case 'sms': return <Smartphone className="w-4 h-4 text-role-primary" />
-      case 'in_app': return <Bell className="w-4 h-4 text-role-primary" />
-      default: return <Send className="w-4 h-4 text-role-primary" />
+      case 'email': return <Mail className="w-4 h-4 text-brand" />
+      case 'sms': return <Smartphone className="w-4 h-4 text-brand" />
+      case 'in_app': return <Bell className="w-4 h-4 text-brand" />
+      default: return <Send className="w-4 h-4 text-brand" />
     }
   }
 
@@ -127,8 +127,8 @@ export function NotifModal({ dossierId, userRole, onClose }: NotifModalProps) {
                     onClick={() => setType(t.id)}
                     className={`flex-1 py-2 px-3 rounded-xl border-2 transition-all flex items-center justify-center gap-2 ${
                       type === t.id
-                        ? 'border-role-primary bg-role-primary-soft text-role-primary'
-                        : 'border-border bg-background text-muted-foreground hover:border-role-primary-light'
+                        ? 'border-brand bg-brand-soft text-brand'
+                        : 'border-border bg-background text-muted-foreground hover:border-brand'
                     }`}
                   >
                     <Icon className="w-4 h-4" />
@@ -182,8 +182,8 @@ export function NotifModal({ dossierId, userRole, onClose }: NotifModalProps) {
             </select>
           </div>
 
-          <div className="flex items-center gap-2 p-3 rounded-xl bg-role-primary-soft text-small">
-            <FolderOpen className="w-4 h-4 text-role-primary" />
+          <div className="flex items-center gap-2 p-3 rounded-xl bg-brand-soft text-small">
+            <FolderOpen className="w-4 h-4 text-brand" />
             <span className="text-foreground">Dossier: <span className="font-mono font-medium">{dossier?.reference || dossierId}</span></span>
             <span className={`ml-auto ${getPrioriteClass()}`}>
               {priorite === 'urgente' ? 'Priorité urgente' : priorite === 'haute' ? 'Haute priorité' : 'Priorité normale'}

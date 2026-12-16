@@ -177,19 +177,19 @@ function StepItem({ etape, state, isLast, date, onClick }: StepItemProps) {
 
   const circleClass =
     state === 'completed'
-      ? 'bg-green-500 border-green-500 text-white'
+      ? 'bg-success border-success text-success-foreground'
       : state === 'active'
-      ? 'bg-blue-600 border-blue-600 text-white animate-pulse'
+      ? 'bg-brand border-brand text-brand-foreground animate-pulse'
       : 'bg-white border-gray-300 text-gray-400';
 
   const lineClass =
-    state === 'completed' ? 'bg-green-400' : 'bg-gray-200';
+    state === 'completed' ? 'bg-success/30' : 'bg-gray-200';
 
   const labelClass =
     state === 'completed'
-      ? 'text-green-700 font-semibold'
+      ? 'text-success font-semibold'
       : state === 'active'
-      ? 'text-blue-700 font-semibold'
+      ? 'text-brand font-semibold'
       : 'text-gray-400 font-medium';
 
   const descClass =
@@ -261,15 +261,15 @@ export function SurveillanceStepper({ surveillance, onEtapeClick, sansEcarts = f
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-sm font-medium text-gray-700">Progression du workflow</span>
-          <span className="text-sm font-bold text-blue-700">{progression}%</span>
+          <span className="text-sm font-bold text-brand">{progression}%</span>
         </div>
         <div className="w-full bg-gray-200 rounded-full h-2">
           <div
             className={`h-full rounded-full transition-all duration-500 ${
               currentIndex === 0 ? 'bg-gray-400' :
-              isTerminal ? 'bg-green-500' :
-              currentIndex <= 2 ? 'bg-yellow-500' :
-              'bg-blue-600'
+              isTerminal ? 'bg-success' :
+              currentIndex <= 2 ? 'bg-warning' :
+              'bg-brand'
             }`}
             style={{ width: `${progression}%` }}
           />

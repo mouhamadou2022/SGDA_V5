@@ -623,7 +623,7 @@ export function CopiloteInspecteur() {
         variant="role"
         title="Copilote Inspecteur"
         subtitle="Dialogue libre avec l'IA : posez vos questions, joignez des documents si besoin, et exportez la conversation. Aucun parcours imposé."
-        icon={<MessageSquare className="w-5 h-5 text-role-primary" />}
+        icon={<MessageSquare className="w-5 h-5 text-brand" />}
       >
         <div className="flex flex-wrap items-center gap-3">
           <label className="block">
@@ -693,12 +693,12 @@ export function CopiloteInspecteur() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Pièces jointes (optionnel) */}
         <div className="lg:col-span-3 space-y-3">
-          <Card variant="level" levelColor="primary" title="Documents joints" subtitle="Optionnel — l'IA garde le contexte des pièces déposées." icon={<Paperclip className="w-5 h-5 text-role-primary" />}>
+          <Card variant="level" levelColor="primary" title="Documents joints" subtitle="Optionnel — l'IA garde le contexte des pièces déposées." icon={<Paperclip className="w-5 h-5 text-brand" />}>
             <button
               onClick={() => fileInputRef.current?.click()}
-              className="w-full flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-card p-6 text-center cursor-pointer hover:border-role-primary/40 transition-colors"
+              className="w-full flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-card p-6 text-center cursor-pointer hover:border-brand/40 transition-colors"
             >
-              <Paperclip className="w-6 h-6 text-role-primary mb-2" />
+              <Paperclip className="w-6 h-6 text-brand mb-2" />
               <span className="text-xs font-medium text-foreground">Joindre un document</span>
               <span className="text-[11px] text-muted-foreground mt-1">PDF, Word, Excel, PowerPoint · 20 Mo max</span>
             </button>
@@ -712,7 +712,7 @@ export function CopiloteInspecteur() {
                 )}
                 {pieces.map((p, i) => (
                   <div key={`${p.id}-${i}`} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
-                    <FileText className="w-4 h-4 text-role-primary shrink-0" />
+                    <FileText className="w-4 h-4 text-brand shrink-0" />
                     <div className="flex-1 min-w-0">
                       <div className="truncate text-foreground text-xs">{p.nom}</div>
                       <div className={`text-[11px] ${statutPiece(p) === 'echec' ? 'text-danger' : 'text-muted-foreground'}`} title={p.detailEchec}>
@@ -734,7 +734,7 @@ export function CopiloteInspecteur() {
 
         {/* Conversation */}
         <div className="lg:col-span-9">
-          <Card variant="role" title="Conversation" subtitle="Copilote = conseil. Mode action = l’IA exécute via ses outils (avec votre approbation). Réponses fondées sur les pièces jointes et les référentiels OACI / IATA / ANACIM." icon={<Sparkles className="w-5 h-5 text-role-primary" />}>
+          <Card variant="role" title="Conversation" subtitle="Copilote = conseil. Mode action = l’IA exécute via ses outils (avec votre approbation). Réponses fondées sur les pièces jointes et les référentiels OACI / IATA / ANACIM." icon={<Sparkles className="w-5 h-5 text-brand" />}>
             {modePilote && (
               <p className="mb-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-1.5 text-xs text-foreground">
                 ⚡ Mode action actif : AERORISQ consulte les données et propose des actions — chacune sera soumise à votre approbation.
@@ -751,7 +751,7 @@ export function CopiloteInspecteur() {
                       <button
                         key={i}
                         onClick={() => setQuestion(s)}
-                        className="px-3 py-1.5 rounded-full border border-border bg-card text-xs text-foreground/70 hover:border-role-primary/40 hover:text-role-primary transition-colors"
+                        className="px-3 py-1.5 rounded-full border border-border bg-card text-xs text-foreground/70 hover:border-brand/40 hover:text-brand transition-colors"
                       >
                         {s.length > 70 ? s.slice(0, 70) + '…' : s}
                       </button>
@@ -761,7 +761,7 @@ export function CopiloteInspecteur() {
               )}
               {messages.map((m, i) => (
                 <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[85%] rounded-xl px-3 py-2 text-sm leading-relaxed ${m.role === 'user' ? 'bg-role-primary text-white whitespace-pre-wrap' : 'bg-muted text-foreground'}`}>
+                  <div className={`max-w-[85%] rounded-xl px-3 py-2 text-sm leading-relaxed ${m.role === 'user' ? 'bg-brand text-brand-foreground whitespace-pre-wrap' : 'bg-muted text-foreground'}`}>
                     {m.role === 'user' ? m.content : <Markdown texte={m.content} />}
                   </div>
                 </div>

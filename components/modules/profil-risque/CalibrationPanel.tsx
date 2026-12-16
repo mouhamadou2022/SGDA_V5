@@ -150,7 +150,7 @@ export function CalibrationPanel({ aerodromeId, onClose }: Props) {
             {/* Actions */}
             <div className="flex items-center gap-2">
               {besoin && !applied && (
-                <button onClick={handleApplyCorrection} className="btn btn-sm bg-role-primary hover:bg-role-primary/80 text-white gap-1.5">
+                <button onClick={handleApplyCorrection} className="btn btn-sm bg-brand hover:bg-brand/80 text-brand-foreground gap-1.5">
                   <RefreshCw className="w-3.5 h-3.5" />Appliquer correction
                 </button>
               )}

@@ -344,12 +344,12 @@ export default function DashboardModule({ user: userProp }: DashboardModuleProps
           <div className="card animate-fade-up" style={{ animationDelay: '0.12s' }}>
             <div className="card-header">
               <div className="card-title flex items-center gap-2 text-sm">
-                <Clock className="h-4 w-4 text-role-primary" />
+                <Clock className="h-4 w-4 text-brand" />
                 Aujourd'hui
               </div>
             </div>
             <div className="card-content">
-              <div className="text-2xl font-bold text-role-primary">{mySurveillancesToday.length}</div>
+              <div className="text-2xl font-bold text-brand">{mySurveillancesToday.length}</div>
               <div className="text-xs text-muted-foreground mt-1">surveillance(s) programmée(s)</div>
               {mySurveillancesToday.length > 0 && (
                 <div className="mt-3 space-y-1.5">
@@ -368,12 +368,12 @@ export default function DashboardModule({ user: userProp }: DashboardModuleProps
           <div className="card animate-fade-up" style={{ animationDelay: '0.17s' }}>
             <div className="card-header">
               <div className="card-title flex items-center gap-2 text-sm">
-                <Shield className="h-4 w-4 text-role-primary" />
+                <Shield className="h-4 w-4 text-brand" />
                 PAC à valider
               </div>
             </div>
             <div className="card-content">
-              <div className="text-2xl font-bold text-role-primary">{pacAValider.length}</div>
+              <div className="text-2xl font-bold text-brand">{pacAValider.length}</div>
               <div className="text-xs text-muted-foreground mt-1">PAC soumis en attente de validation</div>
               {pacAValider.length > 0 && (
                 <button
@@ -389,7 +389,7 @@ export default function DashboardModule({ user: userProp }: DashboardModuleProps
           <div className="card animate-fade-up" style={{ animationDelay: '0.22s' }}>
             <div className="card-header">
               <div className="card-title flex items-center gap-2 text-sm">
-                <Calendar className="h-4 w-4 text-role-primary" />
+                <Calendar className="h-4 w-4 text-brand" />
                 Prochainement
               </div>
             </div>
@@ -422,30 +422,30 @@ export default function DashboardModule({ user: userProp }: DashboardModuleProps
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 animate-fade-up" style={{ animationDelay: '0.27s' }}>
         <button
           onClick={() => setActiveModule('surveillance')}
-          className="flex items-center gap-3 p-4 rounded-xl border bg-card hover:bg-role-primary-soft transition-colors text-left"
+          className="flex items-center gap-3 p-4 rounded-xl border bg-card hover:bg-brand-soft transition-colors text-left"
         >
-          <div className="p-2 rounded-lg bg-role-primary-soft"><Plus className="h-5 w-5 text-role-primary" /></div>
+          <div className="p-2 rounded-lg bg-brand-soft"><Plus className="h-5 w-5 text-brand" /></div>
           <div><div className="text-sm font-medium">Nouvelle surveillance</div><div className="text-xs text-muted-foreground">Planifier une mission</div></div>
         </button>
         <button
           onClick={() => setActiveModule('plans-actions')}
-          className="flex items-center gap-3 p-4 rounded-xl border bg-card hover:bg-role-primary-soft transition-colors text-left"
+          className="flex items-center gap-3 p-4 rounded-xl border bg-card hover:bg-brand-soft transition-colors text-left"
         >
-          <div className="p-2 rounded-lg bg-role-primary-soft"><Shield className="h-5 w-5 text-role-primary" /></div>
+          <div className="p-2 rounded-lg bg-brand-soft"><Shield className="h-5 w-5 text-brand" /></div>
           <div><div className="text-sm font-medium">Valider des PAC</div><div className="text-xs text-muted-foreground">Écarts & actions correctives</div></div>
         </button>
         <button
           onClick={() => setActiveModule('evenements')}
-          className="flex items-center gap-3 p-4 rounded-xl border bg-card hover:bg-role-primary-soft transition-colors text-left"
+          className="flex items-center gap-3 p-4 rounded-xl border bg-card hover:bg-brand-soft transition-colors text-left"
         >
-          <div className="p-2 rounded-lg bg-role-primary-soft"><AlertTriangle className="h-5 w-5 text-role-primary" /></div>
+          <div className="p-2 rounded-lg bg-brand-soft"><AlertTriangle className="h-5 w-5 text-brand" /></div>
           <div><div className="text-sm font-medium">Signaler un événement</div><div className="text-xs text-muted-foreground">Événement de sécurité</div></div>
         </button>
         <button
           onClick={() => setActiveModule('planning')}
-          className="flex items-center gap-3 p-4 rounded-xl border bg-card hover:bg-role-primary-soft transition-colors text-left"
+          className="flex items-center gap-3 p-4 rounded-xl border bg-card hover:bg-brand-soft transition-colors text-left"
         >
-          <div className="p-2 rounded-lg bg-role-primary-soft"><Calendar className="h-5 w-5 text-role-primary" /></div>
+          <div className="p-2 rounded-lg bg-brand-soft"><Calendar className="h-5 w-5 text-brand" /></div>
           <div><div className="text-sm font-medium">Mon planning</div><div className="text-xs text-muted-foreground">Voir les missions</div></div>
         </button>
       </div>
@@ -454,7 +454,7 @@ export default function DashboardModule({ user: userProp }: DashboardModuleProps
       <div className="card animate-fade-up" style={{ animationDelay: '0.32s' }}>
         <div className="card-header pb-2">
           <div className="card-title text-sm font-medium flex items-center gap-2">
-            <BarChart3 className="h-4 w-4 text-role-primary" />
+            <BarChart3 className="h-4 w-4 text-brand" />
             Surveillances {new Date().getFullYear()}
           </div>
         </div>
@@ -493,7 +493,7 @@ export default function DashboardModule({ user: userProp }: DashboardModuleProps
             pageSize: PAGE_SIZE,
             onPageChange: setCurrentPage,
           }}
-          headerClassName="bg-role-primary-soft/40"
+          headerClassName="bg-brand-soft/40"
         />
       )}
 
@@ -501,7 +501,7 @@ export default function DashboardModule({ user: userProp }: DashboardModuleProps
       <div className="card animate-fade-up" style={{ animationDelay: '0.42s' }}>
         <div className="card-header">
           <div className="card-title flex items-center gap-2">
-            <Clock className="h-5 w-5 text-role-primary" />
+            <Clock className="h-5 w-5 text-brand" />
             Activité récente
           </div>
         </div>

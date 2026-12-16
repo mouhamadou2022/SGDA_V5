@@ -37,7 +37,7 @@ import { ModuleHeader } from '@/components/layout/ModuleHeader';
 import { auditUtils } from '@/lib/auditUtils';
 import { BarChart } from '@/components/ui/charts/BarChart';
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center',
@@ -254,7 +254,7 @@ export default function AuditModule({ userRole }: AuditModuleProps) {
       render: (log) => (
         <div className="flex items-center gap-2">
           <div className={`w-2 h-2 rounded-full shrink-0 ${
-            log.utilisateur_role === 'admin' ? 'bg-role-primary' :
+            log.utilisateur_role === 'admin' ? 'bg-brand' :
             log.utilisateur_role === 'inspector' ? 'bg-warning' : 'bg-success'
           }`} />
           <div>
@@ -310,7 +310,7 @@ export default function AuditModule({ userRole }: AuditModuleProps) {
       className: 'text-right',
       render: (log) => (
         <button
-          className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200"
+          className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
           onClick={(e) => { e.stopPropagation(); handleOpenDetails(log); }}
           title="Voir détails"
         >
@@ -347,12 +347,12 @@ export default function AuditModule({ userRole }: AuditModuleProps) {
         <Card
           key={log.id}
           variant="role"
-          className="cursor-pointer hover:shadow-role-glow transition-all"
+          className="cursor-pointer transition-all"
           onClick={() => handleOpenDetails(log)}
         >
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-role-primary-soft flex items-center justify-center">
+              <div className="w-8 h-8 rounded-lg bg-brand-soft flex items-center justify-center">
                 {getActionIcon(log.action)}
               </div>
               <div>
@@ -375,7 +375,7 @@ export default function AuditModule({ userRole }: AuditModuleProps) {
           </div>
           <div className="flex justify-end mt-3 pt-2 border-t border-border">
             <button
-              className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200"
+              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
               onClick={(e) => { e.stopPropagation(); handleOpenDetails(log); }}
               title="Voir détails"
             >
@@ -405,7 +405,7 @@ export default function AuditModule({ userRole }: AuditModuleProps) {
                   key={page}
                   className={`px-2.5 py-1 text-xs rounded-md border transition-colors ${
                     page === currentPage
-                      ? 'border-role-primary bg-role-primary-soft text-role-primary font-semibold'
+                      ? 'border-brand bg-brand-soft text-brand font-semibold'
                       : 'border-border hover:bg-muted'
                   }`}
                   onClick={() => handlePageChange(page)}
@@ -448,16 +448,16 @@ export default function AuditModule({ userRole }: AuditModuleProps) {
       {/* KPIs */}
       <div className="kpi-grid animate-fade-up">
         <div className="kpi-card">
-          <div className="kpi-icon bg-role-primary-soft">
-            <FileSearch className="w-5 h-5 text-role-primary" />
+          <div className="kpi-icon bg-brand-soft">
+            <FileSearch className="w-5 h-5 text-brand" />
           </div>
           <div className="kpi-label text-foreground">Total événements</div>
           <div className="kpi-value text-foreground">{stats.total}</div>
         </div>
 
         <div className="kpi-card">
-          <div className="kpi-icon bg-primary-soft">
-            <Users className="w-5 h-5 text-primary" />
+          <div className="kpi-icon bg-brand-soft">
+            <Users className="w-5 h-5 text-brand" />
           </div>
           <div className="kpi-label text-foreground">Utilisateurs actifs</div>
           <div className="kpi-value text-foreground">{stats.utilisateursActifs}</div>
@@ -496,7 +496,7 @@ export default function AuditModule({ userRole }: AuditModuleProps) {
       )}
 
       {/* Filtres */}
-      <Card className="border-primary/20 bg-primary-soft/30" icon={<Filter className="w-4 h-4 text-role-primary" />} title="Filtres & recherche">
+      <Card className="border-brand/20 bg-brand-soft/30" icon={<Filter className="w-4 h-4 text-brand" />} title="Filtres & recherche">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex-1 min-w-[200px] relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground" />
@@ -568,7 +568,7 @@ export default function AuditModule({ userRole }: AuditModuleProps) {
             </button>
           </div>
 
-          <button onClick={handleExportCSV} className="action-button hover:bg-primary/10 transition-all duration-200" title="Exporter CSV">
+          <button onClick={handleExportCSV} className="action-button hover:bg-brand/10 transition-all duration-200" title="Exporter CSV">
             <Download className="w-4 h-4" />
           </button>
         </div>
@@ -641,7 +641,7 @@ export default function AuditModule({ userRole }: AuditModuleProps) {
                 {selectedLog.details && (
                   <div className="form-field">
                     <label className="filter-label">Détails supplémentaires</label>
-                    <pre className="bg-role-primary-soft p-3 rounded-xl text-xs overflow-auto max-h-40 font-mono text-foreground">
+                    <pre className="bg-brand-soft p-3 rounded-xl text-xs overflow-auto max-h-40 font-mono text-foreground">
                       {JSON.stringify(selectedLog.details, null, 2)}
                     </pre>
                   </div>
@@ -651,7 +651,7 @@ export default function AuditModule({ userRole }: AuditModuleProps) {
 
             {activeTab === 'raw' && (
               <div className="animate-fade-in">
-                <pre className="bg-role-primary-soft p-4 rounded-xl text-xs overflow-auto max-h-96 font-mono text-foreground">
+                <pre className="bg-brand-soft p-4 rounded-xl text-xs overflow-auto max-h-96 font-mono text-foreground">
                   {JSON.stringify(selectedLog, null, 2)}
                 </pre>
               </div>

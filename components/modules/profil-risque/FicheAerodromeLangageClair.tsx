@@ -19,10 +19,10 @@ export default function FicheAerodromeLangageClair({ aerodrome }: { aerodrome: A
   if (lignes.length === 0) return null;
   const texte = lignes.join(' ');
   return (
-    <div className="rounded-2xl border border-primary/20 bg-primary-soft/10 p-4" data-module="fiche-aerodrome-langage-clair">
+    <div className="rounded-2xl border border-brand/20 bg-brand-soft/10 p-4" data-module="fiche-aerodrome-langage-clair">
       <button onClick={() => setOuvert((o) => !o)} className="w-full flex items-center justify-between gap-2">
         <span className="flex items-center gap-2 text-sm font-bold text-foreground">
-          <Building2 className="w-4 h-4 text-role-primary" /> Fiche de l'aérodrome — en langage clair
+          <Building2 className="w-4 h-4 text-brand" /> Fiche de l'aérodrome — en langage clair
         </span>
         <span className="flex items-center gap-2">
           {ouvert ? <ChevronUp className="w-4 h-4 text-foreground" /> : <ChevronDown className="w-4 h-4 text-foreground" />}

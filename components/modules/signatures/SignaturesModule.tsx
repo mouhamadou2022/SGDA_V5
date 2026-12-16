@@ -19,12 +19,12 @@ export default function SignaturesModule({ userRole, userId }: SignaturesModuleP
   return (
     <div className="space-y-6 animate-fade-in" data-module="signatures">
       <ModuleHeader
-        icon={<PenLine className="w-6 h-6 text-white" />}
+        icon={<PenLine className="w-6 h-6" />}
         title="Signatures DG"
         description="Signature des rapports et lettres de surveillance"
       />
       <Card
-        icon={<Clock className="h-5 w-5 text-role-primary" />}
+        icon={<Clock className="h-5 w-5 text-brand" />}
         title="Fonctionnalité à implémenter plus tard"
       >
         <div className="py-8 text-center">

@@ -77,7 +77,7 @@ export function OfflineBanner() {
     >
       <div className="relative overflow-hidden">
         {/* Fond avec dégradé et effet glassmorphism */}
-        <div className="absolute inset-0 bg-gradient-to-r from-amber-600/95 to-orange-600/95 backdrop-blur-sm" />
+        <div className="absolute inset-0 bg-gradient-to-r from-warning/95 to-warning/95 backdrop-blur-sm" />
         
         {/* Effet radar en arrière-plan */}
         <div className="absolute inset-0 opacity-20">
@@ -156,7 +156,7 @@ export function OfflineBanner() {
       {/* Toast de reconnexion */}
       {!isVisible && !isOnline && (
         <div className="fixed bottom-6 right-6 z-[9999] animate-slide-right">
-          <div className="bg-gradient-to-r from-emerald-600 to-green-600 text-white rounded-xl shadow-role-glow px-4 py-3 flex items-center gap-3 border border-white/20">
+          <div className="bg-gradient-to-r from-success to-success text-success-foreground rounded-xl px-4 py-3 flex items-center gap-3 border border-white/20">
             <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
               <Wifi className="w-4 h-4 animate-pulse" />
             </div>

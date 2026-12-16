@@ -46,7 +46,7 @@ export const COULEURS_RISQUE: Record<NiveauRisqueCouleur, StyleNiveauRisque> = {
     pastille: 'faible',
     progression: 'progress-faible',
     texte: 'text-success',
-    fond: 'bg-green-600 text-white',
+    fond: 'bg-success text-success-foreground',
     bg: 'bg-success',
     bgSoft: 'bg-success-soft',
     border: 'border-success',
@@ -58,7 +58,7 @@ export const COULEURS_RISQUE: Record<NiveauRisqueCouleur, StyleNiveauRisque> = {
     pastille: 'moyen',
     progression: 'progress-moyen',
     texte: 'text-moyen',
-    fond: 'bg-yellow-500 text-black',
+    fond: 'bg-warning text-black',
     bg: 'bg-moyen',
     bgSoft: 'bg-moyen-soft',
     border: 'border-moyen',
@@ -70,7 +70,7 @@ export const COULEURS_RISQUE: Record<NiveauRisqueCouleur, StyleNiveauRisque> = {
     pastille: 'eleve',
     progression: 'progress-eleve',
     texte: 'text-eleve',
-    fond: 'bg-orange-600 text-white',
+    fond: 'bg-warning text-warning-foreground',
     bg: 'bg-eleve',
     bgSoft: 'bg-eleve-soft',
     border: 'border-eleve',
@@ -82,7 +82,7 @@ export const COULEURS_RISQUE: Record<NiveauRisqueCouleur, StyleNiveauRisque> = {
     pastille: 'critique',
     progression: 'progress-critique',
     texte: 'text-danger',
-    fond: 'bg-red-600 text-white',
+    fond: 'bg-danger text-danger-foreground',
     bg: 'bg-danger',
     bgSoft: 'bg-danger-soft',
     border: 'border-danger',
@@ -147,7 +147,7 @@ export function classeTexteRisque(niveau?: string | null): string {
   return styleNiveauRisque(niveau)?.texte ?? 'text-muted-foreground'
 }
 
-/** Fond plein + texte : `bg-yellow-500 text-black`. */
+/** Fond plein + texte : `bg-warning text-black`. */
 export function classeFondRisque(niveau?: string | null): string {
   return styleNiveauRisque(niveau)?.fond ?? 'bg-gray-200 text-gray-500'
 }
@@ -159,7 +159,7 @@ export function classeBgRisque(niveau?: string | null): string {
 
 /** Fond pastel : `bg-moyen-soft`. */
 export function classeFondSoftRisque(niveau?: string | null): string {
-  return styleNiveauRisque(niveau)?.bgSoft ?? 'bg-role-primary-soft'
+  return styleNiveauRisque(niveau)?.bgSoft ?? 'bg-brand-soft'
 }
 
 /** Bordure tokenisée : `border-moyen`. */

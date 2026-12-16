@@ -36,38 +36,38 @@ ${contexte}`;
 // ── Couleurs hiérarchiques (bleu léger) ─────────────────────
 export const HIERARCHY_COLORS = {
   domaine: {
-    bg: 'bg-blue-600',
+    bg: 'bg-brand',
     text: 'text-white',
-    border: 'border-blue-300/40',
-    shadow: 'shadow-sm shadow-blue-500/10',
-    badge: 'bg-blue-100 text-blue-700',
+    border: 'border-brand/40',
+    shadow: 'shadow-sm shadow-brand/10',
+    badge: 'bg-brand-soft text-brand',
   },
   sousDomaine: {
-    bg: 'bg-blue-500',
+    bg: 'bg-brand',
     text: 'text-white',
-    border: 'border-blue-300/40',
-    shadow: 'shadow-sm shadow-blue-500/10',
-    badge: 'bg-blue-100 text-blue-700',
+    border: 'border-brand/40',
+    shadow: 'shadow-sm shadow-brand/10',
+    badge: 'bg-brand-soft text-brand',
   },
   sousSousDomaine: {
-    bg: 'bg-blue-400',
+    bg: 'bg-brand/30',
     text: 'text-white',
-    border: 'border-blue-300/40',
-    shadow: 'shadow-sm shadow-blue-500/5',
-    badge: 'bg-blue-100 text-blue-700',
+    border: 'border-brand/40',
+    shadow: 'shadow-sm shadow-brand/5',
+    badge: 'bg-brand-soft text-brand',
   },
   tableHeader: {
-    bg: 'bg-blue-700',
+    bg: 'bg-brand',
     text: 'text-white',
   },
 } as const;
 
 // ── Couleurs par état ───────────────────────────────────────
 const RESULTAT_CONFIG: Record<string, { label: string; icon: React.ElementType; color: string }> = {
-  SA: { label: 'Satisfaisant', icon: CheckCircle2, color: 'bg-success-soft text-success border-green-300' },
-  NS: { label: 'Non satisfaisant', icon: XCircle, color: 'bg-danger-soft text-danger border-red-300' },
-  NA: { label: 'Non applicable', icon: MinusCircle, color: 'bg-blue-50 text-blue-600 border-blue-300' },
-  NV: { label: 'Non vérifié', icon: AlertCircle, color: 'bg-warning-soft text-warning border-amber-300' },
+  SA: { label: 'Satisfaisant', icon: CheckCircle2, color: 'bg-success-soft text-success border-success/20' },
+  NS: { label: 'Non satisfaisant', icon: XCircle, color: 'bg-danger-soft text-danger border-danger/20' },
+  NA: { label: 'Non applicable', icon: MinusCircle, color: 'bg-brand-soft text-brand border-brand/20' },
+  NV: { label: 'Non vérifié', icon: AlertCircle, color: 'bg-warning-soft text-warning border-warning/20' },
 };
 
 const STATE_LABELS: Record<string, string> = {
@@ -80,17 +80,17 @@ const STATE_LABELS: Record<string, string> = {
 // ── Sous-composants ─────────────────────────────────────────
 
 function ConfidenceIndicator({ confiance }: { confiance: number }) {
-  let barColor = 'bg-blue-200';
+  let barColor = 'bg-brand-soft';
   let text = 'Faible';
-  if (confiance >= 85) { barColor = 'bg-green-500'; text = 'Très bonne'; }
-  else if (confiance >= 70) { barColor = 'bg-blue-500'; text = 'Bonne'; }
-  else if (confiance >= 50) { barColor = 'bg-yellow-500'; text = 'Moyenne'; }
-  else if (confiance >= 30) { barColor = 'bg-orange-400'; text = 'Faible'; }
-  else { barColor = 'bg-red-500'; text = 'Très faible'; }
+  if (confiance >= 85) { barColor = 'bg-success'; text = 'Très bonne'; }
+  else if (confiance >= 70) { barColor = 'bg-brand'; text = 'Bonne'; }
+  else if (confiance >= 50) { barColor = 'bg-warning'; text = 'Moyenne'; }
+  else if (confiance >= 30) { barColor = 'bg-warning/30'; text = 'Faible'; }
+  else { barColor = 'bg-danger'; text = 'Très faible'; }
 
   return (
     <div className="flex items-center gap-1" title={`Confiance: ${confiance}% — ${text}`}>
-      <div className="w-12 h-1.5 bg-blue-100 dark:bg-blue-900/50 rounded-full overflow-hidden">
+      <div className="w-12 h-1.5 bg-brand-soft dark:bg-brand/50 rounded-full overflow-hidden">
         <div className={`h-full ${barColor}`} style={{ width: `${confiance}%` }} />
       </div>
       <span className="text-[9px] text-muted-foreground">{confiance}%</span>
@@ -99,17 +99,17 @@ function ConfidenceIndicator({ confiance }: { confiance: number }) {
 }
 
 function getConformiteColor(taux: number): string {
-  if (taux >= 80) return 'text-green-600 dark:text-green-400';
-  if (taux >= 60) return 'text-blue-600 dark:text-blue-400';
-  if (taux >= 40) return 'text-yellow-600 dark:text-yellow-400';
-  return 'text-red-600 dark:text-red-400';
+  if (taux >= 80) return 'text-success dark:text-success';
+  if (taux >= 60) return 'text-brand dark:text-brand';
+  if (taux >= 40) return 'text-warning dark:text-warning';
+  return 'text-danger dark:text-danger';
 }
 
 function getProgressBarColor(taux: number): string {
-  if (taux >= 80) return 'bg-green-500';
-  if (taux >= 60) return 'bg-blue-500';
-  if (taux >= 40) return 'bg-yellow-500';
-  return 'bg-red-500';
+  if (taux >= 80) return 'bg-success';
+  if (taux >= 60) return 'bg-brand';
+  if (taux >= 40) return 'bg-warning';
+  return 'bg-danger';
 }
 
 function InfoTooltip({ justification, confiance }: { justification: string; confiance: number }) {
@@ -117,7 +117,7 @@ function InfoTooltip({ justification, confiance }: { justification: string; conf
   return (
     <div className="relative inline-block">
       <button type="button" onClick={() => setShow(!show)}
-        className="p-0.5 rounded hover:bg-role-primary/10 transition-colors"
+        className="p-0.5 rounded hover:bg-brand/10 transition-colors"
         title="Pourquoi cette suggestion ?"
       >
         <Info className="w-3 h-3 text-muted-foreground" />
@@ -187,7 +187,7 @@ function EtatSelector({
             className={`flex items-center gap-0.5 px-1.5 py-1 rounded text-[10px] font-semibold border transition-all ${
               selected
                 ? config.color + ' ring-1 ring-offset-0'
-                : 'bg-transparent text-muted-foreground border-transparent hover:border-blue-200 hover:bg-blue-50/50'
+                : 'bg-transparent text-muted-foreground border-transparent hover:border-brand/20 hover:bg-brand-soft/50'
             }`}
           >
             <Icon className="w-3 h-3" />
@@ -224,7 +224,7 @@ function AutoTextarea({
       value={value || ''}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className={`w-full bg-transparent border-0 p-0 text-xs leading-relaxed resize-none focus:outline-none focus:ring-0 focus:bg-blue-50/50 rounded ${className || ''}`}
+      className={`w-full bg-transparent border-0 p-0 text-xs leading-relaxed resize-none focus:outline-none focus:ring-0 focus:bg-brand-soft/50 rounded ${className || ''}`}
       rows={1}
     />
   );
@@ -256,7 +256,7 @@ function ChecklistTable({
   const isEditable = !!onUpdateItem;
 
   return (
-    <div className="border border-blue-200 rounded-lg overflow-hidden shadow-sm bg-white">
+    <div className="border border-brand/20 rounded-lg overflow-hidden shadow-sm bg-white">
       <table className="w-full" style={{ tableLayout: 'fixed' }}>
         <colgroup>
           {COLUMNS.map((col, i) => (
@@ -264,18 +264,17 @@ function ChecklistTable({
           ))}
         </colgroup>
         <thead>
-          <tr className="bg-blue-700">
+          <tr className="bg-brand">
             {COLUMNS.map((col, i) => (
               <th
                 key={i}
-                className={`px-3 py-2.5 text-xs font-semibold text-left ${i > 0 ? 'border-l border-blue-500/30' : ''}`}
-                style={{ color: '#fff' }}
+                className={`px-3 py-2.5 text-xs font-semibold text-left text-brand-foreground ${i > 0 ? 'border-l border-brand/30' : ''}`}
               >
                 {col.label}
               </th>
             ))}
             {isEditable && (
-              <th className="px-2 py-2.5 border-l border-blue-500/30" style={{ color: '#fff', width: '40px' }} />
+              <th className="px-2 py-2.5 border-l border-brand/30 text-brand-foreground" style={{ width: '40px' }} />
             )}
           </tr>
         </thead>
@@ -287,7 +286,7 @@ function ChecklistTable({
             return (
               <tr
                 key={item.id || idx}
-                className="border-b border-blue-100 last:border-b-0 hover:bg-blue-50/50 transition-colors"
+                className="border-b border-brand/20 last:border-b-0 hover:bg-brand-soft/50 transition-colors"
               >
                 <td className="px-3 py-2 align-top bg-white">
                   <div className="flex items-center gap-1 min-w-0">
@@ -296,16 +295,16 @@ function ChecklistTable({
                         type="text"
                         value={item.numero || ''}
                         onChange={(e) => onUpdateItem?.(item.id, 'numero', e.target.value)}
-                        className="w-full font-mono font-medium text-xs bg-transparent border-0 p-0 focus:outline-none focus:ring-0 focus:bg-blue-50/50 rounded"
+                        className="w-full font-mono font-medium text-xs bg-transparent border-0 p-0 focus:outline-none focus:ring-0 focus:bg-brand-soft/50 rounded"
                       />
                     ) : (
                       <span className="font-mono font-medium shrink-0 text-xs">{item.numero || '-'}</span>
                     )}
-                    {item.alerte && <AlertTriangle className="w-3 h-3 text-amber-500 shrink-0" />}
-                    {item.prefilled && <Sparkles className="w-3 h-3 text-purple-500 shrink-0" />}
+                    {item.alerte && <AlertTriangle className="w-3 h-3 text-warning shrink-0" />}
+                    {item.prefilled && <Sparkles className="w-3 h-3 text-brand shrink-0" />}
                   </div>
                 </td>
-                <td className="px-3 py-2 border-l border-blue-100 align-top bg-white">
+                <td className="px-3 py-2 border-l border-brand/20 align-top bg-white">
                   {isEditable ? (
                     <AutoTextarea
                       value={item.reference_reglementaire || ''}
@@ -316,7 +315,7 @@ function ChecklistTable({
                     <span className="font-medium text-foreground break-words text-xs leading-relaxed">{item.reference_reglementaire || '-'}</span>
                   )}
                 </td>
-                <td className="px-3 py-2 border-l border-blue-100 align-top bg-white">
+                <td className="px-3 py-2 border-l border-brand/20 align-top bg-white">
                   {isEditable ? (
                     <AutoTextarea
                       value={item.point_verification || ''}
@@ -327,7 +326,7 @@ function ChecklistTable({
                     <span className="break-words text-xs leading-relaxed">{item.point_verification || '-'}</span>
                   )}
                 </td>
-                <td className="px-3 py-2 border-l border-blue-100 align-top bg-white">
+                <td className="px-3 py-2 border-l border-brand/20 align-top bg-white">
                   {isEditable ? (
                     <AutoTextarea
                       value={item.directive_preuve || ''}
@@ -338,7 +337,7 @@ function ChecklistTable({
                     <span className="text-muted-foreground break-words text-xs leading-relaxed whitespace-pre-line">{item.directive_preuve || '-'}</span>
                   )}
                 </td>
-                <td className="px-3 py-2 border-l border-blue-100 align-top bg-white">
+                <td className="px-3 py-2 border-l border-brand/20 align-top bg-white">
                   {isEditable ? (
                     <EtatSelector
                       value={item.resultat || item.prediction}
@@ -351,7 +350,7 @@ function ChecklistTable({
                     </div>
                   )}
                 </td>
-                <td className="px-3 py-2 border-l border-blue-100 align-top bg-white">
+                <td className="px-3 py-2 border-l border-brand/20 align-top bg-white">
                   {isEditable ? (
                     <AutoTextarea
                       value={item.observation || item.observations || ''}
@@ -363,11 +362,11 @@ function ChecklistTable({
                   )}
                 </td>
                 {isEditable && (
-                  <td className="px-2 py-2 align-top bg-white border-l border-blue-100">
+                  <td className="px-2 py-2 align-top bg-white border-l border-brand/20">
                     <button
                       type="button"
                       onClick={() => onDeleteItem?.(item.id)}
-                      className="p-1 rounded text-red-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                      className="p-1 rounded text-danger hover:text-danger hover:bg-danger-soft transition-colors"
                       title="Supprimer"
                     >
                       <Trash2 className="w-3 h-3" />
@@ -380,11 +379,11 @@ function ChecklistTable({
         </tbody>
       </table>
       {isEditable && onAddItem && (
-        <div className="px-3 py-2 border-t border-blue-100 bg-blue-50/30">
+        <div className="px-3 py-2 border-t border-brand/20 bg-brand-soft/30">
           <button
             type="button"
             onClick={onAddItem}
-            className="flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800 transition-colors"
+            className="flex items-center gap-1 text-xs font-medium text-brand hover:text-brand transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
             Ajouter une ligne
@@ -694,24 +693,24 @@ export default function KitChecklistPreview({
   const modalContent = asPage ? (
     <><div className="space-y-4">
       {/* ✅ Informations document + analyse */}
-        <div className="bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-950/30 dark:to-purple-950/30 rounded-xl border border-indigo-200/50 p-4">
+        <div className="bg-gradient-to-r from-brand-soft to-brand-soft dark:from-brand/30 dark:to-brand/30 rounded-xl border border-brand/50 p-4">
           <div className="flex items-center gap-6 flex-wrap">
             <div className="flex items-center gap-2">
-              <MapPin className="h-4 w-4 text-indigo-500" />
+              <MapPin className="h-4 w-4 text-brand" />
               <div>
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Référence</p>
                 <p className="text-sm font-medium">{analyse.reference_base}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <FileText className="h-4 w-4 text-indigo-500" />
+              <FileText className="h-4 w-4 text-brand" />
               <div>
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Type OACI</p>
                 <p className="text-sm font-medium">{analyse.type_oaci_detecte}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Calendar className="h-4 w-4 text-indigo-500" />
+              <Calendar className="h-4 w-4 text-brand" />
               <div>
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Analyse le</p>
                 <p className="text-sm font-medium">{new Date(analyse.analysed_at).toLocaleDateString('fr-FR')}</p>
@@ -727,8 +726,8 @@ export default function KitChecklistPreview({
           </div>
 
           {/* Domaines impactés */}
-          <div className="mt-3 pt-3 border-t border-indigo-200/50">
-            <p className="text-xs font-semibold text-indigo-600 uppercase tracking-wide mb-2 flex items-center gap-2">
+          <div className="mt-3 pt-3 border-t border-brand/50">
+            <p className="text-xs font-semibold text-brand uppercase tracking-wide mb-2 flex items-center gap-2">
               <Target className="w-3 h-3" />
               Domaines couverts ({(localPreview || []).length})
             </p>
@@ -736,7 +735,7 @@ export default function KitChecklistPreview({
               {(localPreview || []).map((d: any) => (
                 <span
                   key={d.id}
-                  className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-br from-indigo-600 to-purple-600 shadow-lg shadow-indigo-500/30"
+                  className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-br from-brand to-brand shadow-lg shadow-brand/30"
                   style={{ color: 'white' }}
                 >
                   {d.nom}
@@ -753,10 +752,10 @@ export default function KitChecklistPreview({
               <div className="flex items-center gap-4 flex-wrap">
                 <span className="text-sm font-semibold text-foreground">Items: {stats.total}</span>
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gradient-to-br from-green-500 to-emerald-600" style={{ color: 'white' }} title={STATE_LABELS.SA}>SA: {stats.sa}</span>
-                  <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gradient-to-br from-red-500 to-rose-600" style={{ color: 'white' }} title={STATE_LABELS.NS}>NS: {stats.ns}</span>
-                  <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gradient-to-br from-blue-500 to-blue-600" style={{ color: 'white' }} title={STATE_LABELS.NA}>NA: {stats.na}</span>
-                  <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gradient-to-br from-amber-500 to-orange-600" style={{ color: 'white' }} title={STATE_LABELS.NV}>NV: {stats.nv}</span>
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gradient-to-br from-success to-success" style={{ color: 'white' }} title={STATE_LABELS.SA}>SA: {stats.sa}</span>
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gradient-to-br from-danger to-danger" style={{ color: 'white' }} title={STATE_LABELS.NS}>NS: {stats.ns}</span>
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gradient-to-br from-brand to-brand" style={{ color: 'white' }} title={STATE_LABELS.NA}>NA: {stats.na}</span>
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gradient-to-br from-warning to-warning" style={{ color: 'white' }} title={STATE_LABELS.NV}>NV: {stats.nv}</span>
                 </div>
               </div>
               <span className={`text-sm font-semibold ${getConformiteColor(stats.tauxConformiteReel)}`}>
@@ -764,7 +763,7 @@ export default function KitChecklistPreview({
               </span>
             </div>
             <div className="flex items-center gap-3 mt-3">
-              <div className="progress h-2 flex-1 bg-blue-100 rounded-full overflow-hidden">
+              <div className="progress h-2 flex-1 bg-brand-soft rounded-full overflow-hidden">
                 <div className={`h-full ${getProgressBarColor(stats.progression)} transition-all duration-500`} style={{ width: `${stats.progression}%` }} />
               </div>
               <span className="text-sm font-medium text-foreground w-12">{stats.progression}%</span>
@@ -798,7 +797,7 @@ export default function KitChecklistPreview({
                 (sd.sousSousDomaines || []).reduce((a: number, ssd: any) => a + (ssd.items || []).length, 0), 0);
 
             return (
-              <div key={domaine.id} className="border border-blue-300 rounded-lg overflow-hidden shadow-sm">
+              <div key={domaine.id} className="border border-brand/20 rounded-lg overflow-hidden shadow-sm">
                 <LevelHeader
                   label={`${domaine.nom}${domaine.description ? ` — ${domaine.description}` : ''}`}
                   count={totalItems}
@@ -828,7 +827,7 @@ export default function KitChecklistPreview({
                       const sdItems = (sd.items || []).length +
                         (sd.sousSousDomaines || []).reduce((a: number, ssd: any) => a + (ssd.items || []).length, 0);
                       return (
-                        <div key={sd.id} className="border border-blue-200 rounded-lg overflow-hidden">
+                        <div key={sd.id} className="border border-brand/20 rounded-lg overflow-hidden">
                           <div className="flex items-stretch">
                             <div className="flex-1 min-w-0">
                               <LevelHeader
@@ -842,7 +841,7 @@ export default function KitChecklistPreview({
                             <button
                               type="button"
                               onClick={() => deleteSousDomaine(domaine.id, sd.id)}
-                              className="px-2 bg-blue-500 hover:bg-red-500 text-white transition-colors flex items-center"
+                              className="px-2 bg-brand hover:bg-danger text-brand-foreground transition-colors flex items-center"
                               title="Supprimer le sous-domaine"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -859,7 +858,7 @@ export default function KitChecklistPreview({
                               />
                             )}
                             {(sd.sousSousDomaines || []).map((ssd: any) => (
-                              <div key={ssd.id} className="border border-blue-100 rounded-lg overflow-hidden">
+                              <div key={ssd.id} className="border border-brand/20 rounded-lg overflow-hidden">
                                 <div className="flex items-stretch">
                                   <div className="flex-1 min-w-0">
                                     <LevelHeader
@@ -873,7 +872,7 @@ export default function KitChecklistPreview({
                                   <button
                                     type="button"
                                     onClick={() => deleteSousSousDomaine(domaine.id, sd.id, ssd.id)}
-                                    className="px-2 bg-blue-400 hover:bg-red-500 text-white transition-colors flex items-center"
+                                    className="px-2 bg-brand/20 text-brand hover:bg-danger hover:text-danger-foreground transition-colors flex items-center"
                                     title="Supprimer le sous-sous-domaine"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
@@ -905,14 +904,14 @@ export default function KitChecklistPreview({
                                   <button
                                     type="button"
                                     onClick={() => addItemInPath(domaine.id, sd.id, null)}
-                                    className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800"
+                                    className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:text-brand"
                                   >
                                     <Plus className="w-3 h-3" /> Ajouter un item
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => addSousSousDomaine(domaine.id, sd.id)}
-                                    className="inline-flex items-center gap-1 text-xs font-medium text-teal-600 hover:text-teal-800"
+                                    className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:text-brand"
                                   >
                                     <PlusCircle className="w-3 h-3" /> Sous-sous-domaine
                                   </button>
@@ -924,7 +923,7 @@ export default function KitChecklistPreview({
                                 <button
                                   type="button"
                                   onClick={() => addSousSousDomaine(domaine.id, sd.id)}
-                                  className="inline-flex items-center gap-1 text-[10px] font-medium text-teal-600 hover:text-teal-800 transition-colors"
+                                  className="inline-flex items-center gap-1 text-[10px] font-medium text-brand hover:text-brand transition-colors"
                                 >
                                   <PlusCircle className="w-3 h-3" /> Ajouter un sous-sous-domaine
                                 </button>
@@ -940,7 +939,7 @@ export default function KitChecklistPreview({
                       <button
                         type="button"
                         onClick={() => addSousDomaine(domaine.id)}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800 transition-colors"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:text-brand transition-colors"
                       >
                         <PlusCircle className="w-3.5 h-3.5" /> Ajouter un sous-domaine
                       </button>
@@ -956,9 +955,9 @@ export default function KitChecklistPreview({
       {/* ── Chat IA — overlay fixe ───── */}
       {asPage && chatOpen && (
         <div className="fixed inset-y-0 right-0 z-50 w-96 bg-white border-l border-border shadow-2xl flex flex-col">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-gradient-to-r from-purple-50 to-indigo-50">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-gradient-to-r from-brand-soft to-brand-soft">
             <div className="flex items-center gap-2">
-              <Brain className="w-4 h-4 text-purple-600" />
+              <Brain className="w-4 h-4 text-brand" />
               <span className="text-sm font-semibold text-foreground">Assistant IA</span>
             </div>
             <button onClick={() => setChatOpen(false)} className="btn btn-sm btn-secondary gap-1.5">
@@ -969,7 +968,7 @@ export default function KitChecklistPreview({
           <div className="flex-1 overflow-y-auto p-4 space-y-3">
             {chatMessages.length === 0 && (
               <div className="text-center py-8">
-                <Bot className="w-8 h-8 mx-auto mb-2 text-purple-300" />
+                <Bot className="w-8 h-8 mx-auto mb-2 text-brand/80" />
                 <p className="text-xs text-muted-foreground">
                   Demandez à l'IA d'ajouter, modifier ou supprimer des items de la checklist.
                 </p>
@@ -982,7 +981,7 @@ export default function KitChecklistPreview({
                     <button
                       key={i}
                       onClick={() => { setChatInput(exemple); chatInputRef.current?.focus(); }}
-                      className="block w-full text-left text-[10px] px-2.5 py-1.5 rounded-lg bg-muted/30 hover:bg-role-primary-soft text-muted-foreground hover:text-foreground transition-colors"
+                      className="block w-full text-left text-[10px] px-2.5 py-1.5 rounded-lg bg-muted/30 hover:bg-brand-soft text-muted-foreground hover:text-foreground transition-colors"
                     >
                       {exemple}
                     </button>
@@ -993,34 +992,34 @@ export default function KitChecklistPreview({
             {chatMessages.map((m, i) => (
               <div key={i} className={`flex gap-2 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 {m.role === 'assistant' && (
-                  <div className="w-6 h-6 rounded-full bg-purple-100 dark:bg-purple-900/50 flex items-center justify-center shrink-0 mt-0.5">
-                    <Bot className="w-3.5 h-3.5 text-purple-600" />
+                  <div className="w-6 h-6 rounded-full bg-brand-soft dark:bg-brand/50 flex items-center justify-center shrink-0 mt-0.5">
+                    <Bot className="w-3.5 h-3.5 text-brand" />
                   </div>
                 )}
                 <div className={`max-w-[85%] rounded-xl px-3 py-2 text-xs ${
                   m.role === 'user'
-                    ? 'bg-role-primary text-white rounded-br-sm'
+                    ? 'bg-brand text-brand-foreground rounded-br-sm'
                     : 'bg-muted/50 text-foreground rounded-bl-sm'
                 }`}>
                   {m.role === 'user' ? m.content : <Markdown texte={m.content} />}
                 </div>
                 {m.role === 'user' && (
-                  <div className="w-6 h-6 rounded-full bg-role-primary-soft flex items-center justify-center shrink-0 mt-0.5">
-                    <User className="w-3.5 h-3.5 text-role-primary" />
+                  <div className="w-6 h-6 rounded-full bg-brand-soft flex items-center justify-center shrink-0 mt-0.5">
+                    <User className="w-3.5 h-3.5 text-brand" />
                   </div>
                 )}
               </div>
             ))}
             {chatLoading && (
               <div className="flex gap-2 justify-start">
-                <div className="w-6 h-6 rounded-full bg-purple-100 dark:bg-purple-900/50 flex items-center justify-center shrink-0">
-                  <Bot className="w-3.5 h-3.5 text-purple-600" />
+                <div className="w-6 h-6 rounded-full bg-brand-soft dark:bg-brand/50 flex items-center justify-center shrink-0">
+                  <Bot className="w-3.5 h-3.5 text-brand" />
                 </div>
                 <div className="rounded-xl px-3 py-2 bg-muted/50">
                   <div className="flex gap-1">
-                    <span className="w-1.5 h-1.5 bg-purple-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                    <span className="w-1.5 h-1.5 bg-purple-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                    <span className="w-1.5 h-1.5 bg-purple-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                    <span className="w-1.5 h-1.5 bg-brand/30 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                    <span className="w-1.5 h-1.5 bg-brand/30 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                    <span className="w-1.5 h-1.5 bg-brand/30 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
                   </div>
                 </div>
               </div>
@@ -1038,12 +1037,12 @@ export default function KitChecklistPreview({
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleChatSend(); } }}
                 placeholder="Ajouter, modifier, supprimer..."
                 disabled={chatLoading}
-                className="flex-1 h-9 px-3 text-xs rounded-lg border border-border bg-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-role-primary/50 disabled:opacity-50"
+                className="flex-1 h-9 px-3 text-xs rounded-lg border border-border bg-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand/50 disabled:opacity-50"
               />
               <button
                 onClick={handleChatSend}
                 disabled={chatLoading || !chatInput.trim()}
-                className="h-9 w-9 flex items-center justify-center rounded-lg bg-role-primary text-white hover:bg-role-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all shrink-0"
+                className="h-9 w-9 flex items-center justify-center rounded-lg bg-brand text-brand-foreground hover:bg-brand/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all shrink-0"
               >
                 <Send className="w-3.5 h-3.5" />
               </button>
@@ -1065,12 +1064,12 @@ export default function KitChecklistPreview({
           {/* ── En-tête ───────────────────────────────────── */}
           <div className="form-shell-header">
             <div className="form-shell-title">
-              <span className="form-shell-icon-wrap" style={{ background: 'linear-gradient(135deg, #6366f1, #a855f7)' }}>
+              <span className="form-shell-icon-wrap" style={{ background: 'var(--s-accent-gradient)' }}>
                 <Brain className="w-5 h-5 text-white" />
               </span>
               <div>
                 <span className="form-shell-title-text">
-                  <Sparkles className="w-4 h-4 inline mr-1.5 text-purple-400" />
+                  <Sparkles className="w-4 h-4 inline mr-1.5 text-brand" />
                   Checklist générée par l'IA
                 </span>
                 <span className="form-shell-subtitle">
@@ -1088,24 +1087,24 @@ export default function KitChecklistPreview({
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
 
               {/* ✅ Informations document + analyse */}
-              <div className="bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-950/30 dark:to-purple-950/30 rounded-xl border border-indigo-200/50 p-4">
+              <div className="bg-gradient-to-r from-brand-soft to-brand-soft dark:from-brand/30 dark:to-brand/30 rounded-xl border border-brand/50 p-4">
                 <div className="flex items-center gap-6 flex-wrap">
                   <div className="flex items-center gap-2">
-                    <MapPin className="h-4 w-4 text-indigo-500" />
+                    <MapPin className="h-4 w-4 text-brand" />
                     <div>
                       <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Référence</p>
                       <p className="text-sm font-medium">{analyse.reference_base}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-indigo-500" />
+                    <FileText className="h-4 w-4 text-brand" />
                     <div>
                       <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Type OACI</p>
                       <p className="text-sm font-medium">{analyse.type_oaci_detecte}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Calendar className="h-4 w-4 text-indigo-500" />
+                    <Calendar className="h-4 w-4 text-brand" />
                     <div>
                       <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Analyse le</p>
                       <p className="text-sm font-medium">{new Date(analyse.analysed_at).toLocaleDateString('fr-FR')}</p>
@@ -1114,8 +1113,8 @@ export default function KitChecklistPreview({
                 </div>
 
                 {/* Domaines impactés */}
-                <div className="mt-3 pt-3 border-t border-indigo-200/50">
-                  <p className="text-xs font-semibold text-indigo-600 uppercase tracking-wide mb-2 flex items-center gap-2">
+                <div className="mt-3 pt-3 border-t border-brand/50">
+                  <p className="text-xs font-semibold text-brand uppercase tracking-wide mb-2 flex items-center gap-2">
                     <Target className="w-3 h-3" />
                     Domaines couverts ({(localPreview || []).length})
                   </p>
@@ -1123,7 +1122,7 @@ export default function KitChecklistPreview({
                     {(localPreview || []).map((d: any) => (
                       <span
                         key={d.id}
-                        className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-br from-indigo-600 to-purple-600 shadow-lg shadow-indigo-500/30"
+                        className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-br from-brand to-brand shadow-lg shadow-brand/30"
                         style={{ color: 'white' }}
                       >
                         {d.nom}
@@ -1139,10 +1138,10 @@ export default function KitChecklistPreview({
                   <div className="flex items-center gap-4 flex-wrap">
                     <span className="text-sm font-semibold text-foreground">Items: {stats.total}</span>
                     <div className="flex items-center gap-2">
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gradient-to-br from-green-500 to-emerald-600" style={{ color: 'white' }} title={STATE_LABELS.SA}>SA: {stats.sa}</span>
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gradient-to-br from-red-500 to-rose-600" style={{ color: 'white' }} title={STATE_LABELS.NS}>NS: {stats.ns}</span>
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gradient-to-br from-blue-500 to-blue-600" style={{ color: 'white' }} title={STATE_LABELS.NA}>NA: {stats.na}</span>
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gradient-to-br from-amber-500 to-orange-600" style={{ color: 'white' }} title={STATE_LABELS.NV}>NV: {stats.nv}</span>
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gradient-to-br from-success to-success" style={{ color: 'white' }} title={STATE_LABELS.SA}>SA: {stats.sa}</span>
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gradient-to-br from-danger to-danger" style={{ color: 'white' }} title={STATE_LABELS.NS}>NS: {stats.ns}</span>
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gradient-to-br from-brand to-brand" style={{ color: 'white' }} title={STATE_LABELS.NA}>NA: {stats.na}</span>
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gradient-to-br from-warning to-warning" style={{ color: 'white' }} title={STATE_LABELS.NV}>NV: {stats.nv}</span>
                     </div>
                   </div>
                   <span className={`text-sm font-semibold ${getConformiteColor(stats.tauxConformiteReel)}`}>
@@ -1199,7 +1198,7 @@ export default function KitChecklistPreview({
                             const sdItems = (sd.items || []).length +
                               (sd.sousSousDomaines || []).reduce((a: number, ssd: any) => a + (ssd.items || []).length, 0);
                             return (
-                              <div key={sd.id} className="border border-blue-200/50 dark:border-blue-800/30 rounded-lg overflow-hidden">
+                              <div key={sd.id} className="border border-brand/50 dark:border-brand/30 rounded-lg overflow-hidden">
                                 {/* Niveau 2 : Sous-domaine */}
                                 <div className="flex items-stretch">
                                   <div className="flex-1 min-w-0">
@@ -1214,7 +1213,7 @@ export default function KitChecklistPreview({
                                   <button
                                     type="button"
                                     onClick={() => deleteSousDomaine(domaine.id, sd.id)}
-                                    className="px-2 bg-blue-500 hover:bg-red-500 text-white transition-colors flex items-center"
+                                    className="px-2 bg-brand hover:bg-danger text-brand-foreground transition-colors flex items-center"
                                     title="Supprimer le sous-domaine"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
@@ -1231,7 +1230,7 @@ export default function KitChecklistPreview({
                                     />
                                   )}
                                   {(sd.sousSousDomaines || []).map((ssd: any) => (
-                                    <div key={ssd.id} className="border border-teal-200/50 dark:border-teal-800/30 rounded-lg overflow-hidden">
+                                    <div key={ssd.id} className="border border-brand/50 dark:border-brand/30 rounded-lg overflow-hidden">
                                       {/* Niveau 3 : Sous-sous-domaine */}
                                       <div className="flex items-stretch">
                                         <div className="flex-1 min-w-0">
@@ -1246,7 +1245,7 @@ export default function KitChecklistPreview({
                                         <button
                                           type="button"
                                           onClick={() => deleteSousSousDomaine(domaine.id, sd.id, ssd.id)}
-                                          className="px-2 bg-blue-400 hover:bg-red-500 text-white transition-colors flex items-center"
+                                          className="px-2 bg-brand/20 text-brand hover:bg-danger hover:text-danger-foreground transition-colors flex items-center"
                                           title="Supprimer le sous-sous-domaine"
                                         >
                                           <Trash2 className="w-3.5 h-3.5" />
@@ -1278,14 +1277,14 @@ export default function KitChecklistPreview({
                                         <button
                                           type="button"
                                           onClick={() => addItemInPath(domaine.id, sd.id, null)}
-                                          className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800"
+                                          className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:text-brand"
                                         >
                                           <Plus className="w-3 h-3" /> Ajouter un item
                                         </button>
                                         <button
                                           type="button"
                                           onClick={() => addSousSousDomaine(domaine.id, sd.id)}
-                                          className="inline-flex items-center gap-1 text-xs font-medium text-teal-600 hover:text-teal-800"
+                                          className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:text-brand"
                                         >
                                           <PlusCircle className="w-3 h-3" /> Sous-sous-domaine
                                         </button>
@@ -1297,7 +1296,7 @@ export default function KitChecklistPreview({
                                       <button
                                         type="button"
                                         onClick={() => addSousSousDomaine(domaine.id, sd.id)}
-                                        className="inline-flex items-center gap-1 text-[10px] font-medium text-teal-600 hover:text-teal-800 transition-colors"
+                                        className="inline-flex items-center gap-1 text-[10px] font-medium text-brand hover:text-brand transition-colors"
                                       >
                                         <PlusCircle className="w-3 h-3" /> Ajouter un sous-sous-domaine
                                       </button>
@@ -1313,7 +1312,7 @@ export default function KitChecklistPreview({
                             <button
                               type="button"
                               onClick={() => addSousDomaine(domaine.id)}
-                              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800 transition-colors"
+                              className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:text-brand transition-colors"
                             >
                               <PlusCircle className="w-3.5 h-3.5" /> Ajouter un sous-domaine
                             </button>
@@ -1331,9 +1330,9 @@ export default function KitChecklistPreview({
             {chatOpen && (
             <div className="w-80 shrink-0 border-l border-border flex flex-col bg-background">
               {/* En-tête chat */}
-              <div className="flex items-center justify-between px-3 py-2.5 border-b border-border bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-950/30 dark:to-indigo-950/30">
+              <div className="flex items-center justify-between px-3 py-2.5 border-b border-border bg-gradient-to-r from-brand-soft to-brand-soft dark:from-brand/30 dark:to-brand/30">
                 <div className="flex items-center gap-2">
-                  <Brain className="w-4 h-4 text-purple-600" />
+                  <Brain className="w-4 h-4 text-brand" />
                   <span className="text-sm font-semibold text-foreground">Assistant IA</span>
                 </div>
                 <button onClick={() => setChatOpen(false)} className="action-button p-1">
@@ -1345,7 +1344,7 @@ export default function KitChecklistPreview({
               <div className="flex-1 overflow-y-auto p-3 space-y-3">
                 {chatMessages.length === 0 && (
                   <div className="text-center py-8">
-                    <Bot className="w-8 h-8 mx-auto mb-2 text-purple-300" />
+                    <Bot className="w-8 h-8 mx-auto mb-2 text-brand/80" />
                     <p className="text-xs text-muted-foreground">
                       Demandez à l'IA d'ajouter, modifier ou supprimer des items de la checklist.
                     </p>
@@ -1358,7 +1357,7 @@ export default function KitChecklistPreview({
                         <button
                           key={i}
                           onClick={() => { setChatInput(exemple); chatInputRef.current?.focus(); }}
-                          className="block w-full text-left text-[10px] px-2.5 py-1.5 rounded-lg bg-muted/30 hover:bg-role-primary-soft text-muted-foreground hover:text-foreground transition-colors"
+                          className="block w-full text-left text-[10px] px-2.5 py-1.5 rounded-lg bg-muted/30 hover:bg-brand-soft text-muted-foreground hover:text-foreground transition-colors"
                         >
                           {exemple}
                         </button>
@@ -1369,34 +1368,34 @@ export default function KitChecklistPreview({
                 {chatMessages.map((m, i) => (
                   <div key={i} className={`flex gap-2 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                     {m.role === 'assistant' && (
-                      <div className="w-6 h-6 rounded-full bg-purple-100 dark:bg-purple-900/50 flex items-center justify-center shrink-0 mt-0.5">
-                        <Bot className="w-3.5 h-3.5 text-purple-600" />
+                      <div className="w-6 h-6 rounded-full bg-brand-soft dark:bg-brand/50 flex items-center justify-center shrink-0 mt-0.5">
+                        <Bot className="w-3.5 h-3.5 text-brand" />
                       </div>
                     )}
                     <div className={`max-w-[85%] rounded-xl px-3 py-2 text-xs ${
                       m.role === 'user'
-                        ? 'bg-role-primary text-white rounded-br-sm'
+                        ? 'bg-brand text-brand-foreground rounded-br-sm'
                         : 'bg-muted/50 text-foreground rounded-bl-sm'
                     }`}>
                       {m.role === 'user' ? m.content : <Markdown texte={m.content} />}
                     </div>
                     {m.role === 'user' && (
-                      <div className="w-6 h-6 rounded-full bg-role-primary-soft flex items-center justify-center shrink-0 mt-0.5">
-                        <User className="w-3.5 h-3.5 text-role-primary" />
+                      <div className="w-6 h-6 rounded-full bg-brand-soft flex items-center justify-center shrink-0 mt-0.5">
+                        <User className="w-3.5 h-3.5 text-brand" />
                       </div>
                     )}
                   </div>
                 ))}
                 {chatLoading && (
                   <div className="flex gap-2 justify-start">
-                    <div className="w-6 h-6 rounded-full bg-purple-100 dark:bg-purple-900/50 flex items-center justify-center shrink-0">
-                      <Bot className="w-3.5 h-3.5 text-purple-600" />
+                    <div className="w-6 h-6 rounded-full bg-brand-soft dark:bg-brand/50 flex items-center justify-center shrink-0">
+                      <Bot className="w-3.5 h-3.5 text-brand" />
                     </div>
                     <div className="rounded-xl px-3 py-2 bg-muted/50">
                       <div className="flex gap-1">
-                        <span className="w-1.5 h-1.5 bg-purple-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                        <span className="w-1.5 h-1.5 bg-purple-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                        <span className="w-1.5 h-1.5 bg-purple-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                        <span className="w-1.5 h-1.5 bg-brand/30 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                        <span className="w-1.5 h-1.5 bg-brand/30 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                        <span className="w-1.5 h-1.5 bg-brand/30 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
                       </div>
                     </div>
                   </div>
@@ -1415,12 +1414,12 @@ export default function KitChecklistPreview({
                     onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleChatSend(); } }}
                     placeholder="Ajouter, modifier, supprimer..."
                     disabled={chatLoading}
-                    className="flex-1 h-9 px-3 text-xs rounded-lg border border-border bg-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-role-primary/50 disabled:opacity-50"
+                    className="flex-1 h-9 px-3 text-xs rounded-lg border border-border bg-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand/50 disabled:opacity-50"
                   />
                   <button
                     onClick={handleChatSend}
                     disabled={chatLoading || !chatInput.trim()}
-                    className="h-9 w-9 flex items-center justify-center rounded-lg bg-role-primary text-white hover:bg-role-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all shrink-0"
+                    className="h-9 w-9 flex items-center justify-center rounded-lg bg-brand text-brand-foreground hover:bg-brand/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all shrink-0"
                   >
                     <Send className="w-3.5 h-3.5" />
                   </button>
@@ -1443,7 +1442,7 @@ export default function KitChecklistPreview({
                   Enregistrer
                 </button>
                 <span className="text-xs text-muted-foreground">
-                  <Sparkles className="w-3 h-3 inline mr-1 text-purple-500" />
+                  <Sparkles className="w-3 h-3 inline mr-1 text-brand" />
                   {stats.total} item(s)
                 </span>
                 <button

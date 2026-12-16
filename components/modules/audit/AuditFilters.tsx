@@ -6,7 +6,7 @@
 import { useState } from 'react'
 import { Filter, X } from 'lucide-react'
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 const selectStyle = { backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`, backgroundPosition: 'right 0.75rem center', backgroundRepeat: 'no-repeat' };
 
 const MODULES = [
@@ -94,7 +94,7 @@ export function AuditFilters({ onFilter }: Props) {
       {/* En-tête des filtres */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Filter className="w-4 h-4 text-role-primary" />
+          <Filter className="w-4 h-4 text-brand" />
           <h3 className="text-small font-semibold text-foreground">Filtres avancés</h3>
           {hasActiveFilters() && (
             <span className="badge danger pulse text-[10px]">Actifs</span>
@@ -102,7 +102,7 @@ export function AuditFilters({ onFilter }: Props) {
         </div>
         <button
           onClick={reinitialiser}
-          className="text-muted hover:text-role-primary transition-colors text-xs flex items-center gap-1"
+          className="text-muted hover:text-brand transition-colors text-xs flex items-center gap-1"
         >
           <X className="w-3 h-3" />
           Réinitialiser

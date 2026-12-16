@@ -198,7 +198,7 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
     const cat = CATEGORIES_DOSSIERS.find(c => c.id === categorieId);
     if (!cat) return <FileText className={className || "w-5 h-5"} />;
     const Icon = cat.icon;
-    return <Icon className={className || "w-5 h-5 text-role-primary"} />;
+    return <Icon className={className || "w-5 h-5 text-brand"} />;
   };
 
   // Statut affiché : un dossier dont le travail est soumis passe en
@@ -353,7 +353,7 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
   );
 
   const ExtendModal = () => {
-    const localFocus = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+    const localFocus = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
     const handleExtend = async () => {
       if (!selectedDossier || !extMotif.trim()) return
       const estAdmin = canManageRole(userRole)
@@ -406,16 +406,16 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
       {/* KPIs */}
       <div className="kpi-grid">
         <div className="kpi-card">
-          <div className="kpi-icon bg-role-primary-soft">
-            <FolderOpen className="w-5 h-5 text-role-primary" />
+          <div className="kpi-icon bg-brand-soft">
+            <FolderOpen className="w-5 h-5 text-brand" />
           </div>
           <div className="kpi-label">Total actifs</div>
           <div className="kpi-value">{stats.total}</div>
         </div>
 
         <div className="kpi-card">
-          <div className="kpi-icon bg-role-primary-soft">
-            <Clock className="w-5 h-5 text-role-primary" />
+          <div className="kpi-icon bg-brand-soft">
+            <Clock className="w-5 h-5 text-brand" />
           </div>
           <div className="kpi-label">En cours</div>
           <div className="kpi-value">{stats.enCours}</div>
@@ -447,7 +447,7 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
       </div>
 
       {/* Barre d'outils */}
-          <Card className="border-primary/20 bg-primary-soft/30" icon={<Filter className="w-4 h-4 text-role-primary" />} title="Filtres & recherche">
+          <Card className="border-brand/20 bg-brand-soft/30" icon={<Filter className="w-4 h-4 text-brand" />} title="Filtres & recherche">
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex-1 min-w-[240px] relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -456,14 +456,14 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
                   placeholder="Rechercher un dossier..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full h-10 pl-9 pr-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+                  className="w-full h-10 pl-9 pr-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
                 />
               </div>
 
               <select 
                 value={filters.categorie} 
                 onChange={(e) => setFilters({...filters, categorie: e.target.value})}
-                className="h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent appearance-none"
+                className="h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent appearance-none"
                 style={selectStyle}
               >
                 <option value="tous">Toutes catégories</option>
@@ -475,7 +475,7 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
               <select 
                 value={filters.service} 
                 onChange={(e) => setFilters({...filters, service: e.target.value})}
-                className="h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent appearance-none"
+                className="h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent appearance-none"
                 style={selectStyle}
               >
                 <option value="tous">Tous services</option>
@@ -487,7 +487,7 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
               <select 
                 value={filters.statut} 
                 onChange={(e) => setFilters({...filters, statut: e.target.value})}
-                className="h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent appearance-none"
+                className="h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent appearance-none"
                 style={selectStyle}
               >
                 <option value="tous">Tous statuts</option>
@@ -499,7 +499,7 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
               <select 
                 value={filters.urgence} 
                 onChange={(e) => setFilters({...filters, urgence: e.target.value})}
-                className="h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent appearance-none"
+                className="h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent appearance-none"
                 style={selectStyle}
               >
                 <option value="tous">Toute urgence</option>
@@ -562,7 +562,7 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
                           { key: 'reference', header: 'Référence', render: (d: any) => <span className="font-mono text-sm font-semibold">{d.reference}</span> },
                           { key: 'titre', header: 'Titre', render: (d: any) => (
                             <div className="flex items-center gap-2">
-                              {getIconeCategorie(d.categorie, "w-4 h-4 text-role-primary")}
+                              {getIconeCategorie(d.categorie, "w-4 h-4 text-brand")}
                               <span>{d.titre}</span>
                             </div>
                           ) },
@@ -610,7 +610,7 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
                         keyExtractor={(d: any) => d.id}
                         emptyState={{ icon: FileText, title: 'Aucun dossier' }}
                         pagination={{ total: entries.length, current: currentPage[cat.id] || 1, pageSize: PAGE_SIZE, onPageChange: (page) => setCurrentPage(prev => ({ ...prev, [cat.id]: page })) }}
-                        headerClassName="bg-role-primary-soft/40"
+                        headerClassName="bg-brand-soft/40"
                       />
                     </AccordionSection>
                 );

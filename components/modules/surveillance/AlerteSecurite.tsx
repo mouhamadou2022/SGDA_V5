@@ -75,9 +75,9 @@ const NIVEAU_CONFIG: Record<NiveauAlerte, {
     label: 'Moyen',
     badgeClass: 'badge primary',
     icon: AlertTriangle,
-    iconClass: 'text-primary',
-    bgClass: 'bg-primary/10',
-    borderClass: 'border-primary',
+    iconClass: 'text-brand',
+    bgClass: 'bg-brand/10',
+    borderClass: 'border-brand',
   },
   faible: {
     label: 'Faible',
@@ -111,7 +111,7 @@ const STATUT_CONFIG: Record<StatutAlerte, {
   },
 };
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 
 // Composant: Alerte card (version complète)
 function AlerteSecuriteCardFull({
@@ -228,7 +228,7 @@ function AlerteSecuriteCardFull({
               <div className="space-y-1">
                 {alerte.preuves.map(proof => (
                   <div key={proof.id} className="flex items-center gap-2 text-xs bg-gray-50 p-2 rounded">
-                    <FileText className="w-4 h-4 text-primary" />
+                    <FileText className="w-4 h-4 text-brand" />
                     <span className="flex-1 truncate">{proof.nom}</span>
                     <button
                       className="action-button"
@@ -343,7 +343,7 @@ function AlerteSecuriteCardFull({
                   <div className="mt-2 space-y-1">
                     {preuves.map(proof => (
                       <div key={proof.id} className="flex items-center gap-2 text-xs bg-gray-50 p-2 rounded">
-                        <FileText className="w-3 h-3 text-primary" />
+                        <FileText className="w-3 h-3 text-brand" />
                         <span className="flex-1 truncate">{proof.nom}</span>
                         <button
                           className="action-button danger"

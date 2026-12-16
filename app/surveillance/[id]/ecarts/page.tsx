@@ -32,14 +32,14 @@ import {
 /** Niveaux PAOE par ordre de gravité décroissante (absent = pire) */
 function getConformiteColor(taux: number): string {
   if (taux >= 80) return 'text-success';
-  if (taux >= 60) return 'text-primary';
+  if (taux >= 60) return 'text-brand';
   if (taux >= 40) return 'text-warning';
   return 'text-danger';
 }
 
 function getProgressBarColor(taux: number): string {
   if (taux >= 80) return 'bg-success';
-  if (taux >= 60) return 'bg-primary';
+  if (taux >= 60) return 'bg-brand';
   if (taux >= 40) return 'bg-warning';
   return 'bg-danger';
 }
@@ -72,7 +72,7 @@ export default function EcartsPage() {
   }, [delegations, surveillanceId, user?.id]);
   const estDelegataire = mesDomainesDelegues.length > 0;
 
-  // ── data-role sur body pour les variables CSS de rôle (btn-primary, bg-role-gradient…) ──
+  // ── data-role sur body pour les variables CSS de rôle (btn-primary, bg-brand…) ──
   useEffect(() => {
     if (user?.role) {
       document.body.setAttribute('data-role', user.role);
@@ -372,10 +372,10 @@ export default function EcartsPage() {
         {/* Cartes d'info surveillance */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-start">
           {/* Info Aérodrome */}
-          <div className="card border-l-4 border-l-primary">
+          <div className="card border-l-4 border-l-brand">
             <div className="card-content p-3">
               <div className="flex items-center gap-2 mb-1">
-                <MapPin className="w-4 h-4 text-primary" />
+                <MapPin className="w-4 h-4 text-brand" />
                 <p className="text-xs text-muted-foreground font-medium">Aérodrome</p>
               </div>
               <p className="font-bold text-sm">{aerodrome?.code_oaci} - {aerodrome?.nom}</p>
@@ -383,10 +383,10 @@ export default function EcartsPage() {
           </div>
 
           {/* Info Surveillance */}
-          <div className="card border-l-4 border-l-primary">
+          <div className="card border-l-4 border-l-brand">
             <div className="card-content p-3">
               <div className="flex items-center gap-2 mb-1">
-                <Eye className="w-4 h-4 text-primary" />
+                <Eye className="w-4 h-4 text-brand" />
                 <p className="text-xs text-muted-foreground font-medium">Type</p>
               </div>
               <p className="font-bold text-sm">{surveillance.type}</p>
@@ -401,10 +401,10 @@ export default function EcartsPage() {
           </div>
 
           {/* Équipe */}
-          <div className="card border-l-4 border-l-primary">
+          <div className="card border-l-4 border-l-brand">
             <div className="card-content p-3">
               <div className="flex items-center gap-2 mb-1">
-                <Users className="w-4 h-4 text-primary" />
+                <Users className="w-4 h-4 text-brand" />
                 <p className="text-xs text-muted-foreground font-medium">Équipe</p>
               </div>
               {chefDeMission && (
@@ -516,7 +516,7 @@ export default function EcartsPage() {
                   {parDomaineConformite.map((d) => (
                     <div
                       key={d.domaine}
-                      className={`p-3 rounded-xl border ${d.taux >= 80 ? 'border-success/30 bg-success/5' : d.taux >= 60 ? 'border-primary/30 bg-primary/5' : d.taux >= 40 ? 'border-warning/30 bg-warning/5' : 'border-danger/30 bg-danger/5'}`}
+                      className={`p-3 rounded-xl border ${d.taux >= 80 ? 'border-success/30 bg-success/5' : d.taux >= 60 ? 'border-brand/30 bg-brand/5' : d.taux >= 40 ? 'border-warning/30 bg-warning/5' : 'border-danger/30 bg-danger/5'}`}
                     >
                       <div className="flex items-center justify-between gap-3 flex-wrap">
                         <div className="flex items-center gap-2">
@@ -544,7 +544,7 @@ export default function EcartsPage() {
           {(surveillance.portee || []).includes('SGS') && (surveillance.portee || []).length > 1 && (
             <div className="alert alert-primary flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <Shield className="h-5 w-5 text-role-primary flex-shrink-0" />
+                <Shield className="h-5 w-5 text-brand flex-shrink-0" />
                 <div>
                   <p className="font-semibold text-sm">Surveillance mixte — Domaine SGS inclus</p>
                   <p className="text-xs text-muted-foreground mt-0.5">

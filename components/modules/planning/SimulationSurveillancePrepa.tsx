@@ -175,7 +175,7 @@ export default function SimulationSurveillancePrepa({
 
   return (
     <div className="space-y-3">
-      <div className="rounded-lg border border-border p-3 bg-role-primary-soft/30">
+      <div className="rounded-lg border border-border p-3 bg-brand-soft/30">
         <p className="text-xs text-foreground">
           <span className="font-semibold">Simulation AERORISQ</span> — projette la surveillance « {typeSurveillance.replace(/_/g, ' ')} » sur la base des données réelles (profil C1-C5, {ecartsAerodrome.length} écart(s), historique, items du Kit Inspecteur). Lecture seule — aucune donnée créée ni modifiée.
         </p>
@@ -286,7 +286,7 @@ export default function SimulationSurveillancePrepa({
           )}
           <div className="rounded-lg p-3 text-sm bg-muted/20">
             <div className="flex items-center gap-2 mb-1">
-              <RotateCcw className="w-3.5 h-3.5 text-role-primary" />
+              <RotateCcw className="w-3.5 h-3.5 text-brand" />
               <p className="font-medium text-foreground">Lecture de la simulation</p>
             </div>
             <p className="text-foreground">

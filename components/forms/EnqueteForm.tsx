@@ -15,8 +15,8 @@ import { riskAgent } from '@/lib/ia/agents/riskAgent';
 
 type IaAnalysis = { message: string; priorite: string };
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
-const labelClass = "filter-label text-role-primary text-xs font-semibold uppercase tracking-wide";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
+const labelClass = "filter-label text-brand text-xs font-semibold uppercase tracking-wide";
 const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center',
@@ -296,7 +296,7 @@ export function EnqueteForm({
 
         {/* SECTION 1 : Informations générales */}
         <div className="space-y-4">
-          <p className="text-xs font-semibold text-role-primary uppercase tracking-wide pb-2 border-b border-border flex items-center gap-2">
+          <p className="text-xs font-semibold text-brand uppercase tracking-wide pb-2 border-b border-border flex items-center gap-2">
             <ClipboardList className="w-4 h-4" />Informations générales
           </p>
 
@@ -373,7 +373,7 @@ export function EnqueteForm({
                     className={`flex-1 py-2 px-3 rounded-lg border-2 transition-all ${
                       formData.criticite === opt.value
                         ? `border-${opt.color} bg-${opt.color}/10 text-${opt.color}`
-                        : 'border-border hover:border-role-primary'
+                        : 'border-border hover:border-brand'
                     }`}
                   >
                     {opt.label}
@@ -410,7 +410,7 @@ export function EnqueteForm({
 
         {/* SECTION 2 : Impact et contexte sécurité */}
         <div className="space-y-4">
-          <p className="text-xs font-semibold text-role-primary uppercase tracking-wide pb-2 border-b border-border flex items-center gap-2">
+          <p className="text-xs font-semibold text-brand uppercase tracking-wide pb-2 border-b border-border flex items-center gap-2">
             <Shield className="w-4 h-4" />Impact et contexte sécurité
           </p>
 
@@ -485,7 +485,7 @@ export function EnqueteForm({
 
         {/* SECTION 3 : Aérodromes ciblés */}
         <div className="space-y-4">
-          <p className="text-xs font-semibold text-role-primary uppercase tracking-wide pb-2 border-b border-border flex items-center gap-2">
+          <p className="text-xs font-semibold text-brand uppercase tracking-wide pb-2 border-b border-border flex items-center gap-2">
             <Users className="w-4 h-4" />Aérodromes ciblés <span className="text-danger">*</span>
           </p>
 
@@ -537,10 +537,10 @@ export function EnqueteForm({
                   <div
                     key={id}
                     className={`flex items-center gap-2 px-3 py-1.5 rounded-full ${
-                      sgsNA ? 'bg-muted/30' : profil && profil.c1 < 50 ? 'bg-warning/20' : 'bg-role-primary-soft'
+                      sgsNA ? 'bg-muted/30' : profil && profil.c1 < 50 ? 'bg-warning/20' : 'bg-brand-soft'
                     }`}
                   >
-                    <Plane className="w-3 h-3 text-role-primary" />
+                    <Plane className="w-3 h-3 text-brand" />
                     <span className="text-sm">{aerodrome?.code_oaci} - {aerodrome?.nom}</span>
                     {sgsNA ? (
                       <span className="text-xs text-muted-foreground">SGS N/A</span>
@@ -573,9 +573,9 @@ export function EnqueteForm({
         </div>
 
         {/* Impact sur le profil de risque */}
-        <div className="bg-primary/10 rounded-lg p-3 text-sm">
+        <div className="bg-brand/10 rounded-lg p-3 text-sm">
           <div className="flex items-center gap-2">
-            <Shield className="w-4 h-4 text-primary" />
+            <Shield className="w-4 h-4 text-brand" />
             <span className="font-medium">Impact sur le profil de risque (C1 - Maturité SGS)</span>
           </div>
           <div className="mt-2">

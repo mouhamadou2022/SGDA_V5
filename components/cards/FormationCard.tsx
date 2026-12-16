@@ -54,7 +54,7 @@ export function FormationCard({
 
   if (compact) {
     return (
-      <div className="card card-compact p-3 hover:shadow-lg transition-all duration-300 border-l-4 border-l-role-primary" data-role={userRole}>
+      <div className="card card-compact p-3 hover:shadow-lg transition-all duration-300 border-l-4 border-l-brand" data-role={userRole}>
         <div className="flex items-center justify-between mb-1">
           <span className="badge outline">{formation.domaine}</span>
           <span className={statutBadge.cls}>{statutBadge.label}</span>
@@ -63,7 +63,7 @@ export function FormationCard({
         <p className="text-xs text-muted-foreground mt-1">{new Date(formation.date_debut).toLocaleDateString('fr-FR')}</p>
         <div className="flex items-center justify-end gap-1 mt-1">
           {canManage && onEdit && (
-            <button className="action-button hover:text-primary hover:bg-primary/10 transition-all duration-200" onClick={onEdit}>
+            <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onEdit}>
               <PenSquare className="w-3 h-3" />
             </button>
           )}
@@ -78,12 +78,12 @@ export function FormationCard({
   }
 
   return (
-    <div className="card card-accent hover:shadow-xl transition-all duration-300 border-l-4 border-l-role-primary" data-role={userRole}>
+    <div className="card card-accent hover:shadow-xl transition-all duration-300 border-l-4 border-l-brand" data-role={userRole}>
       <div className="p-4">
         <div className="flex items-start justify-between mb-3">
           <div className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-lg bg-role-primary-soft flex items-center justify-center">
-              <BookOpen className="w-5 h-5 text-role-primary" />
+            <div className="w-10 h-10 rounded-lg bg-brand-soft flex items-center justify-center">
+              <BookOpen className="w-5 h-5 text-brand" />
             </div>
             <span className="badge outline">{formation.domaine}</span>
           </div>
@@ -97,17 +97,17 @@ export function FormationCard({
 
         <div className="grid grid-cols-2 gap-2 mb-3 text-xs">
           <div className="flex items-center gap-1 text-muted-foreground">
-            <Calendar className="w-3 h-3 text-role-primary" />
+            <Calendar className="w-3 h-3 text-brand" />
             <span>{new Date(formation.date_debut).toLocaleDateString('fr-FR')}</span>
           </div>
           {formation.duree_heures && (
             <div className="flex items-center gap-1 text-muted-foreground">
-              <Clock className="w-3 h-3 text-role-primary" />
+              <Clock className="w-3 h-3 text-brand" />
               <span>{formation.duree_heures}h</span>
             </div>
           )}
           <div className="flex items-center gap-1 text-muted-foreground">
-            <Users className="w-3 h-3 text-role-primary" />
+            <Users className="w-3 h-3 text-brand" />
             <span>{formation.participants_count || 0}/{formation.capacite_max || '∞'}</span>
             {isPlein && <span className="text-danger font-medium text-[10px]">Complet</span>}
           </div>
@@ -120,7 +120,7 @@ export function FormationCard({
 
         <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
           <button 
-            className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" 
+            className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
             onClick={onViewDetails} 
             aria-label="Voir détails"
           >
@@ -128,7 +128,7 @@ export function FormationCard({
           </button>
           {canManage && onEdit && (
             <button 
-              className="action-button hover:text-primary hover:bg-primary/10 transition-all duration-200" 
+              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
               onClick={onEdit} 
               aria-label="Modifier"
             >
@@ -155,7 +155,7 @@ export function FormationCard({
           )}
           {onExport && (
             <button 
-              className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" 
+              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
               onClick={onExport} 
               aria-label="Exporter"
             >

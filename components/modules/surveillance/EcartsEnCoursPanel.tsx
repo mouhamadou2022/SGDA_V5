@@ -84,7 +84,7 @@ const ACTIONS: {
   { value: 'amélioré', label: 'Amélioré', icon: ArrowDown, actif: 'bg-success/10 text-success border-success/40' },
   { value: 'résolu', label: 'Résolu', icon: CheckCircle2, actif: 'bg-success/15 text-success border-success/50' },
   { value: 'obsolète', label: 'Obsolète', icon: Archive, actif: 'bg-muted text-muted-foreground border-border' },
-  { value: 'fusionné', label: 'Fusionné', icon: Merge, actif: 'bg-role-primary-soft text-role-primary border-role-primary/40' },
+  { value: 'fusionné', label: 'Fusionné', icon: Merge, actif: 'bg-brand-soft text-brand border-brand/40' },
 ]
 
 const BADGE_NIVEAU: Record<string, string> = Object.fromEntries(
@@ -199,7 +199,7 @@ export default function EcartsEnCoursPanel({
       {/* En-tête de section */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 text-role-primary" />
+          <AlertTriangle className="w-4 h-4 text-brand" />
           <h2 className="text-base font-bold text-foreground">Écarts antérieurs à traiter</h2>
           <span className="badge outline text-xs">{stats.enCours} en cours</span>
         </div>
@@ -215,7 +215,7 @@ export default function EcartsEnCoursPanel({
 
       {/* Indicateurs de charge */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-        <div className="card border-l-4 border-l-role-primary px-3 py-2">
+        <div className="card border-l-4 border-l-brand px-3 py-2">
           <p className="text-xs text-muted-foreground">Écarts en cours</p>
           <p className="text-lg font-bold text-foreground leading-tight">{stats.enCours}</p>
         </div>
@@ -243,7 +243,7 @@ export default function EcartsEnCoursPanel({
               value={recherche}
               onChange={e => setRecherche(e.target.value)}
               placeholder="Rechercher une référence ou un constat…"
-              className="w-full h-9 pl-9 pr-3 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-role-primary/30"
+              className="w-full h-9 pl-9 pr-3 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-brand/30"
             />
           </div>
           <div className="flex items-center gap-1">
@@ -253,7 +253,7 @@ export default function EcartsEnCoursPanel({
                 onClick={() => setStatutFiltre(valeur)}
                 className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                   statutFiltre === valeur
-                    ? 'bg-role-primary text-white border-role-primary'
+                    ? 'bg-brand text-brand-foreground border-brand'
                     : 'bg-background text-muted-foreground border-border hover:bg-muted'
                 }`}
               >
@@ -276,7 +276,7 @@ export default function EcartsEnCoursPanel({
               onClick={() => setDomaineFiltre('tous')}
               className={`px-2 py-1 rounded-md text-xs border transition-colors ${
                 domaineFiltre === 'tous'
-                  ? 'bg-role-primary-soft text-role-primary border-role-primary/40 font-semibold'
+                  ? 'bg-brand-soft text-brand border-brand/40 font-semibold'
                   : 'bg-background text-muted-foreground border-border hover:bg-muted'
               }`}
             >
@@ -289,7 +289,7 @@ export default function EcartsEnCoursPanel({
                 title={libelleDomaine(code)}
                 className={`px-2 py-1 rounded-md text-xs border transition-colors ${
                   domaineFiltre === code
-                    ? 'bg-role-primary-soft text-role-primary border-role-primary/40 font-semibold'
+                    ? 'bg-brand-soft text-brand border-brand/40 font-semibold'
                     : 'bg-background text-muted-foreground border-border hover:bg-muted'
                 }`}
               >
@@ -306,7 +306,7 @@ export default function EcartsEnCoursPanel({
                 onClick={() => setNiveauFiltre(niveau)}
                 className={`px-2 py-1 rounded-md text-xs border transition-colors ${
                   niveauFiltre === niveau
-                    ? 'bg-role-primary-soft text-role-primary border-role-primary/40 font-semibold'
+                    ? 'bg-brand-soft text-brand border-brand/40 font-semibold'
                     : 'bg-background text-muted-foreground border-border hover:bg-muted'
                 }`}
               >
@@ -424,7 +424,7 @@ function EcartRow({
     <div
       className={`rounded-lg border border-border bg-background border-l-4 ${
         BORDURE_NIVEAU[niveau] || 'border-l-border'
-      } ${clos ? 'opacity-70' : ''} ${actionCourante && actionCourante !== 'inchangé' ? 'ring-1 ring-role-primary/20' : ''}`}
+      } ${clos ? 'opacity-70' : ''} ${actionCourante && actionCourante !== 'inchangé' ? 'ring-1 ring-brand/20' : ''}`}
     >
       <div className="p-3 space-y-2">
         {/* Ligne 1 — identité */}
@@ -488,7 +488,7 @@ function EcartRow({
         {/* Observations */}
         {observationsPac && (
           <div className="flex items-start gap-2 rounded-md bg-muted/40 border border-border px-2.5 py-2">
-            <StickyNote className="w-3.5 h-3.5 text-role-primary mt-0.5 shrink-0" />
+            <StickyNote className="w-3.5 h-3.5 text-brand mt-0.5 shrink-0" />
             <p className="text-xs text-foreground">
               <span className="font-semibold">Observations du PAC : </span>
               {observationsPac}
@@ -505,7 +505,7 @@ function EcartRow({
             Régularisation : <span className="font-medium text-foreground">{formatDate(ecart.delai_regularisation)}</span>
           </span>
           {doublon && (
-            <span className="inline-flex items-center gap-1 text-role-primary font-medium">
+            <span className="inline-flex items-center gap-1 text-brand font-medium">
               <Sparkles className="w-3 h-3" /> recoupe l’item {doublon.itemNumero} (
               {Math.round(doublon.score * 100)} %)
             </span>
@@ -514,8 +514,8 @@ function EcartRow({
 
         {/* Proposition issue du suivi */}
         {proposition && (
-          <div className="flex flex-wrap items-center gap-2 rounded-md bg-role-primary-soft/60 border border-role-primary/20 px-2.5 py-2">
-            <Sparkles className="w-3.5 h-3.5 text-role-primary shrink-0" />
+          <div className="flex flex-wrap items-center gap-2 rounded-md bg-brand-soft/60 border border-brand/20 px-2.5 py-2">
+            <Sparkles className="w-3.5 h-3.5 text-brand shrink-0" />
             <p className="text-xs text-foreground">
               <span className="font-semibold">
                 Proposition ({proposition.source === 'suivi' ? 'suivi des écarts' : 'PAC'}) :
@@ -526,8 +526,8 @@ function EcartRow({
               onClick={() => onAction(ecart.id, proposition.action)}
               className={`ml-auto px-2 py-1 rounded-md text-xs font-semibold border transition-colors ${
                 actionCourante === proposition.action
-                  ? 'bg-role-primary text-white border-role-primary'
-                  : 'bg-background text-role-primary border-role-primary/40 hover:bg-role-primary-soft'
+                  ? 'bg-brand text-brand-foreground border-brand'
+                  : 'bg-background text-brand border-brand/40 hover:bg-brand-soft'
               }`}
             >
               Appliquer : {proposition.action}
@@ -582,7 +582,7 @@ function EcartRow({
                 <select
                   value={actionState?.fusionneVersId || ''}
                   onChange={e => onFusionnerVers(ecart.id, e.target.value)}
-                  className="h-8 text-xs px-2 rounded-md border border-role-primary/40 bg-role-primary-soft text-foreground max-w-[420px]"
+                  className="h-8 text-xs px-2 rounded-md border border-brand/40 bg-brand-soft text-foreground max-w-[420px]"
                 >
                   <option value="">Choisir un item NS/NV…</option>
                   {itemsNSNV.map(item => (

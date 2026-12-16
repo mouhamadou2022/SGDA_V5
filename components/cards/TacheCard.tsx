@@ -60,7 +60,7 @@ export function TacheCard({
 
   if (compact) {
     return (
-      <div className={`card card-compact p-3 hover:shadow-lg transition-all duration-300 ${isOverdue ? 'border-l-4 border-l-danger' : 'border-l-4 border-l-role-primary'}`} data-role={userRole}>
+      <div className={`card card-compact p-3 hover:shadow-lg transition-all duration-300 ${isOverdue ? 'border-l-4 border-l-danger' : 'border-l-4 border-l-brand'}`} data-role={userRole}>
         <div className="flex items-center justify-between mb-1">
           <span className={prioriteBadge.cls}>{prioriteBadge.label}</span>
           <span className={statutBadge.cls}>{statutBadge.label}</span>
@@ -83,12 +83,12 @@ export function TacheCard({
   }
 
   return (
-    <div className={`card hover:shadow-xl transition-all duration-300 ${isOverdue ? 'border-l-4 border-l-danger' : 'card-accent border-l-4 border-l-role-primary'}`} data-role={userRole}>
+    <div className={`card hover:shadow-xl transition-all duration-300 ${isOverdue ? 'border-l-4 border-l-danger' : 'card-accent border-l-4 border-l-brand'}`} data-role={userRole}>
       <div className="p-4">
         <div className="flex items-start justify-between mb-3">
           <div className="flex items-center gap-2">
-            <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${tache.statut === 'termine' ? 'bg-success/10' : 'bg-role-primary-soft'}`}>
-              <CheckSquare className={`w-4 h-4 ${tache.statut === 'termine' ? 'text-success' : 'text-role-primary'}`} />
+            <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${tache.statut === 'termine' ? 'bg-success/10' : 'bg-brand-soft'}`}>
+              <CheckSquare className={`w-4 h-4 ${tache.statut === 'termine' ? 'text-success' : 'text-brand'}`} />
             </div>
           </div>
           <div className="flex gap-2">
@@ -103,19 +103,19 @@ export function TacheCard({
         <div className="grid grid-cols-2 gap-2 mb-3 text-xs">
           {tache.assignee_nom && (
             <div className="flex items-center gap-1 text-muted-foreground">
-              <User className="w-3 h-3 text-role-primary" />
+              <User className="w-3 h-3 text-brand" />
               <span className="truncate">{tache.assignee_nom}</span>
             </div>
           )}
           {tache.deadline && (
             <div className={`flex items-center gap-1 ${isOverdue ? 'text-danger font-semibold' : 'text-muted-foreground'}`}>
-              <Clock className="w-3 h-3 text-role-primary" />
+              <Clock className="w-3 h-3 text-brand" />
               <span>{new Date(tache.deadline).toLocaleDateString('fr-FR')}</span>
             </div>
           )}
           {tache.module_origine && (
             <div className="flex items-center gap-1 text-muted-foreground col-span-2">
-              <Flag className="w-3 h-3 text-role-primary" />
+              <Flag className="w-3 h-3 text-brand" />
               <span>{tache.module_origine}</span>
             </div>
           )}
@@ -123,7 +123,7 @@ export function TacheCard({
 
         <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
           <button 
-            className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" 
+            className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
             onClick={onViewDetails} 
             aria-label="Voir détails"
           >
@@ -149,7 +149,7 @@ export function TacheCard({
           )}
           {onReassign && userRole === 'admin' && (
             <button 
-              className="action-button hover:text-primary hover:bg-primary/10 transition-all duration-200" 
+              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
               onClick={onReassign} 
               aria-label="Réassigner"
             >

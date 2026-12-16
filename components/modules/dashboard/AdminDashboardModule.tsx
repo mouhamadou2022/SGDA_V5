@@ -27,7 +27,7 @@ import { FormShell } from '@/components/ui/FormShell';
 import { FileTraitement } from './FileTraitement';
 import { fileTraitementAdmin, alertesTriage, avecAlertes } from '@/lib/triage';
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 
 export default function AdminDashboardModule({ user: _user }: { user: any }) {
   const user = useAppStore(s => s.user);
@@ -188,11 +188,11 @@ export default function AdminDashboardModule({ user: _user }: { user: any }) {
             return (
               <button
                 key={item.id}
-                className="flex items-center gap-3 p-4 rounded-xl border bg-card hover:bg-role-primary-soft transition-colors text-left group"
+                className="flex items-center gap-3 p-4 rounded-xl border bg-card hover:bg-brand-soft transition-colors text-left group"
                 onClick={() => setActiveModule(item.id)}
               >
-                <div className="p-2 rounded-lg bg-role-primary-soft group-hover:scale-110 transition-transform shrink-0">
-                  <Icon className="h-5 w-5 text-role-primary" />
+                <div className="p-2 rounded-lg bg-brand-soft group-hover:scale-110 transition-transform shrink-0">
+                  <Icon className="h-5 w-5 text-brand" />
                 </div>
                 <div className="min-w-0">
                   <div className="text-sm font-medium leading-tight">{item.label}</div>
@@ -212,7 +212,7 @@ export default function AdminDashboardModule({ user: _user }: { user: any }) {
         <Sparkles className="w-3 h-3" />
         <span>SGDA · AERORISQ</span>
         <span className="w-1 h-1 rounded-full bg-muted-foreground/20" />
-        <span className="text-role-primary/40">Administrateur</span>
+        <span className="text-brand/40">Administrateur</span>
       </div>
     </div>
   );
@@ -297,7 +297,7 @@ function ApiKeysManager() {
         columns={columns}
         keyExtractor={(k) => k.id}
         emptyState={{ icon: Key, title: 'Aucune clé API enregistrée', description: 'Les clés dans .env.local sont utilisées par défaut' }}
-        cardProps={{ title: 'Clés API', icon: <Key className="h-5 w-5 text-role-primary" />, badge: <button className="btn btn-primary btn-sm gap-1" onClick={openAdd}><Plus className="w-3.5 h-3.5" />Ajouter</button> }}
+        cardProps={{ title: 'Clés API', icon: <Key className="h-5 w-5 text-brand" />, badge: <button className="btn btn-primary btn-sm gap-1" onClick={openAdd}><Plus className="w-3.5 h-3.5" />Ajouter</button> }}
       />
       {showModal && createPortal(
         <FormShell open={showModal} onClose={() => setShowModal(false)}

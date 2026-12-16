@@ -14,11 +14,11 @@ import { classeBadgeRisque } from '@/lib/risque'
 import { chargerAutoEvaluation, sauvegarderAutoEvaluation } from '@/lib/datastore/selfAssessments'
 
 function getScoreClr(s: number) {
-  if (s >= 80) return 'text-success'; if (s >= 60) return 'text-primary'
+  if (s >= 80) return 'text-success'; if (s >= 60) return 'text-brand'
   if (s >= 30) return 'text-warning'; return 'text-danger'
 }
 function getScoreBg(s: number) {
-  if (s >= 80) return 'bg-success-soft'; if (s >= 60) return 'bg-primary-soft'
+  if (s >= 80) return 'bg-success-soft'; if (s >= 60) return 'bg-brand-soft'
   if (s >= 30) return 'bg-warning-soft'; return 'bg-danger-soft'
 }
 
@@ -220,11 +220,11 @@ export default function BowTieSelfAssessment({
   return createPortal(
     <div className="modal-overlay z-[100]" onClick={onClose}>
       <div className="modal-content max-w-4xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-        <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-role-primary shadow-2xl">
+        <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-brand shadow-2xl">
           {/* Header */}
-          <div className="modal-header border-b border-border bg-gradient-to-r from-role-primary/10 to-transparent">
+          <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
             <div className="modal-title flex items-center gap-2">
-              <FileText className="w-5 h-5 text-role-primary" />
+              <FileText className="w-5 h-5 text-brand" />
               Auto-évaluation — {aerodromeCode}
             </div>
             <button className="modal-close" onClick={onClose}><X className="w-5 h-5" /></button>
@@ -248,7 +248,7 @@ export default function BowTieSelfAssessment({
                 </div>
               </div>
               <div className="progress h-2.5">
-                <div className={`progress-bar ${scoreProjete >= 80 ? 'bg-success' : scoreProjete >= 60 ? 'bg-primary' : scoreProjete >= 30 ? 'bg-warning' : 'bg-danger'}`}
+                <div className={`progress-bar ${scoreProjete >= 80 ? 'bg-success' : scoreProjete >= 60 ? 'bg-brand' : scoreProjete >= 30 ? 'bg-warning' : 'bg-danger'}`}
                   style={{ width: `${scoreProjete}%`, transition: 'width 0.3s ease' }} />
               </div>
             </div>
@@ -275,8 +275,8 @@ export default function BowTieSelfAssessment({
                         <p className="font-semibold text-danger mb-0.5">⚠ Défaillance</p>
                         <p className="text-foreground">{d.defaillance || d.danger}</p>
                       </div>
-                      <div className="bg-primary-soft/10 rounded-lg p-2">
-                        <p className="font-semibold text-primary mb-0.5">🛡 Barrières existantes</p>
+                      <div className="bg-brand-soft/10 rounded-lg p-2">
+                        <p className="font-semibold text-brand mb-0.5">🛡 Barrières existantes</p>
                         {d.barrieres.map(b => (
                           <div key={b.id} className="flex items-center gap-1 text-[9px]">
                             <span className="text-foreground truncate">{b.nom}</span>
@@ -309,7 +309,7 @@ export default function BowTieSelfAssessment({
                                   type="checkbox"
                                   checked={!!checked[a.id]}
                                   onChange={() => setChecked(prev => ({ ...prev, [a.id]: !prev[a.id] }))}
-                                  className="w-4 h-4 rounded border-border accent-role-primary cursor-pointer"
+                                  className="w-4 h-4 rounded border-border accent-brand cursor-pointer"
                                 />
                               </td>
                               <td className="p-1.5">
@@ -319,7 +319,7 @@ export default function BowTieSelfAssessment({
                                     value={a.texte}
                                     onChange={e => handleCustomTextChange(a.id, e.target.value)}
                                     placeholder="Décrivez votre action..."
-                                    className="w-full bg-transparent border-b border-border/50 text-foreground text-xs focus:outline-none focus:border-role-primary"
+                                    className="w-full bg-transparent border-b border-border/50 text-foreground text-xs focus:outline-none focus:border-brand"
                                   />
                                 ) : (
                                   <span className={`text-foreground ${checked[a.id] ? 'line-through text-muted-foreground' : ''}`}>{a.texte}</span>
@@ -347,7 +347,7 @@ export default function BowTieSelfAssessment({
                                   value={observations[a.id] || ''}
                                   onChange={e => setObservations(prev => ({ ...prev, [a.id]: e.target.value }))}
                                   placeholder="Notes personnelles..."
-                                  className="w-full bg-muted/20 rounded px-1.5 py-1 text-[10px] text-foreground placeholder:text-muted-foreground/50 border border-transparent focus:border-role-primary focus:outline-none"
+                                  className="w-full bg-muted/20 rounded px-1.5 py-1 text-[10px] text-foreground placeholder:text-muted-foreground/50 border border-transparent focus:border-brand focus:outline-none"
                                 />
                               </td>
                               {a.isCustom && (
@@ -396,7 +396,7 @@ export default function BowTieSelfAssessment({
                     <div key={a.id} className="flex items-center gap-2 text-xs">
                       <button
                         onClick={() => setChecked(prev => ({ ...prev, [a.id]: !prev[a.id] }))}
-                        className="w-4 h-4 rounded border border-border hover:border-role-primary flex items-center justify-center shrink-0"
+                        className="w-4 h-4 rounded border border-border hover:border-brand flex items-center justify-center shrink-0"
                       >
                         {checked[a.id] && <CheckCircle2 className="w-3 h-3 text-success" />}
                       </button>

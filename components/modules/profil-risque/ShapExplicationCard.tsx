@@ -46,7 +46,7 @@ export default function ShapExplicationCard({ profil }: Props) {
   const sommeExacte = Math.abs(explication.ecart) <= 0.51
 
   return (
-    <Card icon={<BarChart3 className="h-4 w-4 text-role-primary" />} title="Pourquoi ce score ? — Explication SHAP-like" badge={
+    <Card icon={<BarChart3 className="h-4 w-4 text-brand" />} title="Pourquoi ce score ? — Explication SHAP-like" badge={
       <div className="flex items-center gap-1.5">
         <span className="badge text-xs">{explication.baseline.valeur} → {explication.score}</span>
         <span className="badge neutral text-xs">Σ exacte</span>
@@ -63,7 +63,7 @@ export default function ShapExplicationCard({ profil }: Props) {
               key={m.id}
               type="button"
               onClick={() => setMode(m.id)}
-              className={`px-2.5 py-1 rounded-md text-xs ${mode === m.id ? 'bg-role-primary text-white' : 'text-foreground hover:bg-muted/30'}`}
+              className={`px-2.5 py-1 rounded-md text-xs ${mode === m.id ? 'bg-brand text-brand-foreground' : 'text-foreground hover:bg-muted/30'}`}
             >
               {m.label}
             </button>
@@ -104,8 +104,8 @@ export default function ShapExplicationCard({ profil }: Props) {
 
         {/* Narration + vérification */}
         <div className="space-y-3">
-          <h4 className="text-xs font-medium text-foreground flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5 text-role-primary" />Lecture du score</h4>
-          <div className="rounded-lg bg-role-primary-soft/40 p-3 text-sm text-foreground leading-relaxed">
+          <h4 className="text-xs font-medium text-foreground flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5 text-brand" />Lecture du score</h4>
+          <div className="rounded-lg bg-brand-soft/40 p-3 text-sm text-foreground leading-relaxed">
             {construireNarrationShap(explication)}
           </div>
 
@@ -117,7 +117,7 @@ export default function ShapExplicationCard({ profil }: Props) {
               <span className="px-2 py-1 rounded bg-success-soft font-mono">+hausse {explication.totalHausse.toFixed(1)}</span>
               <span className="px-2 py-1 rounded bg-danger-soft font-mono">−baisse {Math.abs(explication.totalBaisse).toFixed(1)}</span>
               <ArrowRight className="w-3 h-3 text-muted-foreground" />
-              <span className="px-2 py-1 rounded bg-role-primary-soft font-mono font-bold">{explication.somme.toFixed(1)} ≈ {explication.score}</span>
+              <span className="px-2 py-1 rounded bg-brand-soft font-mono font-bold">{explication.somme.toFixed(1)} ≈ {explication.score}</span>
             </div>
             <div className="flex items-center gap-2 text-[10px]">
               {sommeExacte ? (

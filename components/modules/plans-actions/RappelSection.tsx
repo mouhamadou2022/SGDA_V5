@@ -141,10 +141,10 @@ L'équipe ANACIM`;
 
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content max-w-2xl border-t-4 border-t-role-primary" onClick={e => e.stopPropagation()}>
+      <div className="modal-content max-w-2xl border-t-4 border-t-brand" onClick={e => e.stopPropagation()}>
         <div className="modal-header">
           <div className="modal-title flex items-center gap-2">
-            <Send className="w-5 h-5 text-role-primary" />
+            <Send className="w-5 h-5 text-brand" />
             Envoyer un rappel
           </div>
           <button className="modal-close" onClick={onClose}>
@@ -177,7 +177,7 @@ L'équipe ANACIM`;
                     }}
                     className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-all ${
                       isSelected
-                        ? 'bg-role-gradient text-white shadow-md'
+                        ? 'bg-brand text-brand-foreground shadow-md'
                         : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                     }`}
                   >
@@ -208,7 +208,7 @@ L'équipe ANACIM`;
                     }}
                     className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-all ${
                       isSelected
-                        ? 'bg-role-gradient text-white shadow-md'
+                        ? 'bg-brand text-brand-foreground shadow-md'
                         : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                     }`}
                   >
@@ -264,9 +264,9 @@ L'équipe ANACIM`;
             {fichiers.length > 0 && (
               <div className="space-y-1 mt-2">
                 {fichiers.map(f => (
-                  <div key={f.id} className="flex items-center justify-between p-2 bg-role-primary-soft rounded-lg">
+                  <div key={f.id} className="flex items-center justify-between p-2 bg-brand-soft rounded-lg">
                     <div className="flex items-center gap-2">
-                      <FileText className="w-4 h-4 text-primary" />
+                      <FileText className="w-4 h-4 text-brand" />
                       <span className="text-sm">{f.nom}</span>
                     </div>
                     <button onClick={() => handleRemoveFile(f.id)} className="action-button text-danger">
@@ -329,10 +329,10 @@ function ConfigRappelModal({
 
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content max-w-md border-t-4 border-t-role-primary" onClick={e => e.stopPropagation()}>
+      <div className="modal-content max-w-md border-t-4 border-t-brand" onClick={e => e.stopPropagation()}>
         <div className="modal-header">
           <div className="modal-title flex items-center gap-2">
-            <Settings className="w-5 h-5 text-role-primary" />
+            <Settings className="w-5 h-5 text-brand" />
             Configuration des rappels - {type === 'pac' ? 'PAC' : 'Preuves'}
           </div>
           <button className="modal-close" onClick={onClose}>
@@ -444,7 +444,7 @@ function ConfigRappelModal({
                     }}
                     className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-all ${
                       isSelected
-                        ? 'bg-role-gradient text-white shadow-md'
+                        ? 'bg-brand text-brand-foreground shadow-md'
                         : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                     }`}
                   >
@@ -527,7 +527,7 @@ export function RappelSection({ ecartId, ecart, readOnly = false, userRole, user
       {/* En-tête avec boutons */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <BellRing className="w-5 h-5 text-role-primary" />
+          <BellRing className="w-5 h-5 text-brand" />
           <span className="font-semibold text-foreground">Gestion des rappels</span>
           <span className="badge neutral text-[10px]">
             {rappelsProgrammes.filter(r => r.statut === 'programme').length} programmé(s)
@@ -566,7 +566,7 @@ export function RappelSection({ ecartId, ecart, readOnly = false, userRole, user
 
       {/* Rappels programmés */}
       {rappelsProgrammes.length > 0 && (
-        <Card icon={<Clock className="w-4 h-4 text-role-primary" />} title="Rappels automatiques programmés">
+        <Card icon={<Clock className="w-4 h-4 text-brand" />} title="Rappels automatiques programmés">
             <div className="space-y-2">
               {rappelsProgrammes.map(rappel => {
                 const dateDeclenchement = new Date(rappel.date_declenchement);
@@ -623,7 +623,7 @@ export function RappelSection({ ecartId, ecart, readOnly = false, userRole, user
 
       {/* Historique des rappels manuels */}
       {rappelsManuels.length > 0 && (
-        <Card icon={<History className="w-4 h-4 text-role-primary" />} title="Historique des rappels">
+        <Card icon={<History className="w-4 h-4 text-brand" />} title="Historique des rappels">
             <div className="space-y-2">
               {rappelsManuels.slice(0, 5).map(rappel => (
                 <div key={rappel.id} className="flex items-start gap-3 p-2 border-b border-border last:border-0">
@@ -661,7 +661,7 @@ export function RappelSection({ ecartId, ecart, readOnly = false, userRole, user
       )}
 
       {/* Projet de courrier de relance */}
-      <Card icon={<FileText className="w-4 h-4 text-role-primary" />} title="Projet de courrier de relance">
+      <Card icon={<FileText className="w-4 h-4 text-brand" />} title="Projet de courrier de relance">
           <div className="space-y-3">
             {!courrier ? (
               <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -683,7 +683,7 @@ export function RappelSection({ ecartId, ecart, readOnly = false, userRole, user
               <>
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <p className="text-sm font-medium text-foreground flex items-center gap-2">
-                    <FileText className="w-3.5 h-3.5 text-role-primary" />
+                    <FileText className="w-3.5 h-3.5 text-brand" />
                     {courrier.titre}
                   </p>
                   <div className="flex items-center gap-2">

@@ -14,7 +14,7 @@ import { useEcartQuestionRefs } from '@/lib/useEcartQuestionRefs';
 import { getCellColor, classeFondRisque } from '@/lib/risque';
 import { evaluatePreuves, type OACICell } from '@/lib/risque/bowTieEngine';
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 
 interface Critere {
   id: string;
@@ -72,7 +72,7 @@ const NIVEAUX_SCORE = [
   { valeur: 0, label: 'Non évalué', color: 'text-muted-foreground', bg: 'bg-muted/30', border: 'border-muted' },
   { valeur: 1, label: 'Insuffisant', color: 'text-danger', bg: 'bg-danger/10', border: 'border-danger' },
   { valeur: 2, label: 'Partiel', color: 'text-warning', bg: 'bg-warning/10', border: 'border-warning' },
-  { valeur: 3, label: 'Satisfaisant', color: 'text-primary', bg: 'bg-primary/10', border: 'border-primary' },
+  { valeur: 3, label: 'Satisfaisant', color: 'text-brand', bg: 'bg-brand/10', border: 'border-brand' },
   { valeur: 4, label: 'Excellent', color: 'text-success', bg: 'bg-success/10', border: 'border-success' },
 ];
 
@@ -473,13 +473,13 @@ export function EvaluationPreuvesForm({
         {/* Actions correctives associées */}
         {ecart.pac?.actions && ecart.pac.actions.length > 0 && (
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-role-primary mb-2 block">
+            <span className="text-xs font-semibold uppercase tracking-wider text-brand mb-2 block">
               Actions correctives ({ecart.pac.actions.length})
             </span>
             <div className="space-y-1.5">
               {ecart.pac.actions.map((action, idx) => (
                 <div key={idx} className="flex items-start gap-3 text-sm py-2 px-3 rounded border border-border">
-                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-role-primary text-white text-[10px] font-bold flex-shrink-0 mt-0.5">{idx + 1}</span>
+                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-brand text-brand-foreground text-[10px] font-bold flex-shrink-0 mt-0.5">{idx + 1}</span>
                   <div className="flex-1 min-w-0">
                     <p className="font-medium">{action.description}</p>
                     <div className="flex flex-wrap gap-3 mt-0.5 text-xs text-muted-foreground">
@@ -498,8 +498,8 @@ export function EvaluationPreuvesForm({
 
         {/* Vérification IA */}
         {isVerifyingIA ? (
-          <div className="card border-primary/30 bg-primary/5 p-4 rounded-lg flex items-center gap-3">
-            <Sparkles className="w-5 h-5 text-primary animate-pulse" />
+          <div className="card border-brand/30 bg-brand/5 p-4 rounded-lg flex items-center gap-3">
+            <Sparkles className="w-5 h-5 text-brand animate-pulse" />
             <div>
               <p className="text-sm font-medium">Vérification AERORISQ en cours...</p>
               <p className="text-xs text-muted-foreground">Analyse des preuves soumises</p>
@@ -508,7 +508,7 @@ export function EvaluationPreuvesForm({
         ) : verificationIA ? (
           <div className={`card p-4 rounded-lg border-2 ${verificationIA.conforme ? 'border-success/30 bg-success/5' : 'border-warning/30 bg-warning/5'}`}>
             <div className="flex items-center gap-2 mb-2">
-              <Sparkles className="w-4 h-4 text-primary" />
+              <Sparkles className="w-4 h-4 text-brand" />
               <p className="text-sm font-semibold">Vérification automatique AERORISQ</p>
               <span className={`text-xs px-2 py-0.5 rounded-full ${verificationIA.conforme ? 'bg-success/20 text-success' : 'bg-warning/20 text-warning'}`}>
                 Confiance: {verificationIA.niveauConfiance}%
@@ -553,14 +553,14 @@ export function EvaluationPreuvesForm({
         {/* Preuves soumises */}
         {preuves.length > 0 && (
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-role-primary mb-2 block">
+            <span className="text-xs font-semibold uppercase tracking-wider text-brand mb-2 block">
               Preuves soumises ({preuves.length})
             </span>
             <div className="space-y-1.5">
               {preuves.map((preuve: any, idx: number) => (
                 <div key={idx} className="flex items-center justify-between p-2 rounded border border-border">
                   <div className="flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-primary" />
+                    <FileText className="w-4 h-4 text-brand" />
                     <div>
                       <span className="text-sm font-medium">{preuve.nom}</span>
                       {preuve.description && <p className="text-[10px] text-muted-foreground">{preuve.description}</p>}
@@ -582,9 +582,9 @@ export function EvaluationPreuvesForm({
         {/* Critères d'évaluation — tableau 5 colonnes */}
         <div>
           <div className="flex items-center justify-between mb-1">
-            <span className="text-xs font-semibold uppercase tracking-wider text-role-primary">Critères d'évaluation des preuves</span>
+            <span className="text-xs font-semibold uppercase tracking-wider text-brand">Critères d'évaluation des preuves</span>
             <button type="button" onClick={() => setShowAiHelp(!showAiHelp)}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20 transition-colors">
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-brand/10 text-brand border border-brand/20 hover:bg-brand/20 transition-colors">
               <Star className="w-3 h-3" /> Aide IA
             </button>
           </div>
@@ -651,9 +651,9 @@ export function EvaluationPreuvesForm({
           {tousNotes && alerteCohérence.length > 0 && (
             <div className="mt-2 space-y-1">
               {alerteCohérence.map((msg, i) => (
-                <div key={i} className="flex items-start gap-1.5 p-2 rounded bg-amber-50 border border-amber-200">
-                  <AlertTriangle className="w-3 h-3 text-amber-600 mt-0.5 flex-shrink-0" />
-                  <span className="text-[11px] text-amber-800">{msg}</span>
+                <div key={i} className="flex items-start gap-1.5 p-2 rounded bg-warning-soft border border-warning/20">
+                  <AlertTriangle className="w-3 h-3 text-warning mt-0.5 flex-shrink-0" />
+                  <span className="text-[11px] text-warning">{msg}</span>
                 </div>
               ))}
             </div>
@@ -682,11 +682,11 @@ export function EvaluationPreuvesForm({
                 {alertes.map((a, i) => (
                   <div key={i} className={`flex items-start gap-1.5 p-2 rounded border ${
                     a.niveau === 'danger' ? 'bg-danger/10 border-danger/30'
-                    : a.niveau === 'warning' ? 'bg-amber-50 border-amber-200'
-                    : 'bg-primary/5 border-primary/20'
+                    : a.niveau === 'warning' ? 'bg-warning-soft border-warning/20'
+                    : 'bg-brand/5 border-brand/20'
                   }`}>
                     <AlertTriangle className={`w-3 h-3 mt-0.5 flex-shrink-0 ${
-                      a.niveau === 'danger' ? 'text-danger' : a.niveau === 'warning' ? 'text-amber-600' : 'text-primary'
+                      a.niveau === 'danger' ? 'text-danger' : a.niveau === 'warning' ? 'text-warning' : 'text-brand'
                     }`} />
                     <span className="text-[11px] text-foreground"><strong>{a.titre}.</strong> {a.detail}</span>
                   </div>
@@ -697,11 +697,11 @@ export function EvaluationPreuvesForm({
 
           {/* Points d'attention critères faibles */}
           {tousNotes && critereFaible.length > 0 && (
-            <div className="mt-2 p-2 rounded bg-red-50 border border-red-200">
-              <p className="text-[10px] font-semibold text-red-700 uppercase mb-1">Points d'attention</p>
+            <div className="mt-2 p-2 rounded bg-danger-soft border border-danger/20">
+              <p className="text-[10px] font-semibold text-danger uppercase mb-1">Points d'attention</p>
               <div className="flex flex-wrap gap-2">
                 {critereFaible.map(c => (
-                  <span key={c.id} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[10px] font-medium">
+                  <span key={c.id} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-danger-soft text-danger text-[10px] font-medium">
                     {c.label}: {c.note}/4 (pèse {Math.round(c.ponderation * 100)}% du score)
                   </span>
                 ))}
@@ -711,31 +711,31 @@ export function EvaluationPreuvesForm({
 
           {/* Aide IA */}
           {showAiHelp && (
-            <div className="mt-2 p-3 rounded bg-blue-50 border border-blue-200 space-y-2">
+            <div className="mt-2 p-3 rounded bg-brand-soft border border-brand/20 space-y-2">
               <div className="flex items-center gap-2">
-                <Star className="w-4 h-4 text-blue-600" />
-                <span className="text-[11px] font-semibold text-blue-800">Analyse AERORISQ de l'évaluation des preuves</span>
+                <Star className="w-4 h-4 text-brand" />
+                <span className="text-[11px] font-semibold text-brand">Analyse AERORISQ de l'évaluation des preuves</span>
               </div>
-              <div className="space-y-1.5 text-[11px] text-blue-900">
+              <div className="space-y-1.5 text-[11px] text-brand">
                 <p>• {tousNotes ? `Score pondéré : ${scorePondere.toFixed(1)}/4 (${scorePourcentage}%)` : 'Évaluez tous les critères pour obtenir une analyse'}</p>
                 <p>• Seuils : Validation ≥ 80%, Réserves ≥ 50%, Refus &lt; 50%</p>
                 {tousNotes && (
                   <>
                     <p>• D'après l'historique ({learningStats.total_feedbacks} évaluations), le taux de concordance est de <strong>{Math.round(learningStats.taux_concordance)}%</strong></p>
                     {scoreEleve && <p className="text-success">✓ Score suffisant — <strong>Validation recommandée</strong></p>}
-                    {!scoreEleve && scoreMoyen && <p className="text-amber-700">⚠ Score partiel — <strong>Réserves recommandées</strong></p>}
-                    {!scoreMoyen && tousNotes && <p className="text-red-700">✗ Score insuffisant — <strong>Refus recommandé</strong></p>}
+                    {!scoreEleve && scoreMoyen && <p className="text-warning">⚠ Score partiel — <strong>Réserves recommandées</strong></p>}
+                    {!scoreMoyen && tousNotes && <p className="text-danger">✗ Score insuffisant — <strong>Refus recommandé</strong></p>}
                     {critereZero.length > 0 && (
-                      <p className="text-red-700">✗ Critères à 0 : <strong>{critereZero.join(', ')}</strong> — un critère non noté bloque la validation</p>
+                      <p className="text-danger">✗ Critères à 0 : <strong>{critereZero.join(', ')}</strong> — un critère non noté bloque la validation</p>
                     )}
                   </>
                 )}
               </div>
               <details>
-                <summary className="text-[10px] text-blue-600 cursor-pointer font-medium">Pondérations apprises par AERORISQ</summary>
+                <summary className="text-[10px] text-brand cursor-pointer font-medium">Pondérations apprises par AERORISQ</summary>
                 <div className="mt-1 grid grid-cols-3 gap-1 text-[10px]">
                   {Object.entries(learningStats.ponderations_criteres).map(([k, v]) => (
-                    <span key={k} className="px-1 py-0.5 rounded bg-blue-100/50">
+                    <span key={k} className="px-1 py-0.5 rounded bg-brand-soft/50">
                       {k}: {v !== undefined ? (v as number).toFixed(2) : 'N/A'}
                     </span>
                   ))}
@@ -769,7 +769,7 @@ export function EvaluationPreuvesForm({
 
         {/* Décision */}
         <div className="space-y-3">
-          <span className="text-xs font-semibold uppercase tracking-wider text-role-primary">Décision</span>
+          <span className="text-xs font-semibold uppercase tracking-wider text-brand">Décision</span>
           <div className="flex gap-3">
             <label className={`flex-1 p-3 rounded border-2 text-center ${decision === 'valide' ? 'border-success bg-success/10' : 'border-border'} ${!peutAccepter && decision !== 'valide' ? 'opacity-50' : ''}`}>
               <input type="radio" name="decision" checked={decision === 'valide'} onChange={() => { userChangedDecision.current = true; setDecision('valide'); }} className="hidden" disabled={!peutAccepter} />
@@ -796,7 +796,7 @@ export function EvaluationPreuvesForm({
           {/* Réserves */}
           {decision === 'reserve' && (
             <div className="space-y-1.5">
-              <span className="text-xs font-semibold uppercase tracking-wider text-role-primary">Réserves</span>
+              <span className="text-xs font-semibold uppercase tracking-wider text-brand">Réserves</span>
               <div className="flex gap-2">
                 <input type="text" value={newReserve} onChange={e => setNewReserve(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addReserve(); } }}
@@ -819,7 +819,7 @@ export function EvaluationPreuvesForm({
           {/* Commentaire */}
           {(decision === 'refuse' || decision === 'reserve') && (
             <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-role-primary">Commentaire</span>
+              <span className="text-xs font-semibold uppercase tracking-wider text-brand">Commentaire</span>
               <textarea value={commentaire} onChange={e => setCommentaire(e.target.value)}
                 placeholder={decision === 'refuse' ? 'Raisons du refus...' : 'Corrections attendues...'}
                 rows={3} className={`form-textarea w-full mt-1 ${focusClass}`} />
@@ -856,7 +856,7 @@ export function EvaluationPreuvesForm({
                 ? <>Cible fixée lors de l'évaluation PAC : <strong>{suggestionResiduelle.niveau === 'eleve' ? 'Élevé' : suggestionResiduelle.niveau.charAt(0).toUpperCase() + suggestionResiduelle.niveau.slice(1)} ({suggestionResiduelle.cellule})</strong></>
                 : <>Suggestion système : <strong>{suggestionResiduelle.niveau === 'eleve' ? 'Élevé' : suggestionResiduelle.niveau.charAt(0).toUpperCase() + suggestionResiduelle.niveau.slice(1)} ({suggestionResiduelle.cellule})</strong></>}
             </span>
-            {userChangedResiduel.current && <span className="text-[9px] text-amber-600">Modifié par l'inspecteur</span>}
+            {userChangedResiduel.current && <span className="text-[9px] text-warning">Modifié par l'inspecteur</span>}
           </div>
           <div className="flex items-center gap-2 mb-2">
             <label className="text-[10px] text-muted-foreground">Niveau cible :</label>
@@ -907,9 +907,9 @@ export function EvaluationPreuvesForm({
               if (!sim.celluleApresPreuves) return null;
               const apres = sim.celluleApresPreuves;
               return (
-                <div className="mt-2 p-2.5 rounded-lg border border-role-primary/30 bg-role-primary-soft/40">
+                <div className="mt-2 p-2.5 rounded-lg border border-brand/30 bg-brand-soft/40">
                   <p className="text-[10px] font-semibold text-foreground flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-role-primary" />
+                    <Sparkles className="w-3.5 h-3.5 text-brand" />
                     Simulation Bow-Tie AERORISQ (moteur evaluatePreuves)
                   </p>
                   <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-foreground">
@@ -946,10 +946,10 @@ export function EvaluationPreuvesForm({
       {/* Modal feedback */}
       {showFeedback && typeof window !== 'undefined' && createPortal(
         <div className="fixed inset-0 z-[10001] flex items-center justify-center p-4 bg-black/50">
-          <div className="bg-background rounded-2xl max-w-md w-full border-t-4 border-t-role-primary">
+          <div className="bg-background rounded-2xl max-w-md w-full border-t-4 border-t-brand">
             <div className="modal-header">
               <div className="modal-title flex items-center gap-2">
-                <HelpCircle className="w-5 h-5 text-role-primary" />
+                <HelpCircle className="w-5 h-5 text-brand" />
                 Votre avis nous intéresse
               </div>
               <button className="modal-close" onClick={() => setShowFeedback(false)}>

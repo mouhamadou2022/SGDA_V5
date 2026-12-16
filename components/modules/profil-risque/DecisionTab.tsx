@@ -184,7 +184,7 @@ export default function DecisionTab({ profil, aerodromeCode, aerodromeName, nbEc
           <div className="space-y-3">
             {otherRisks.map(r => (
               <div key={r.id} className="flex items-start gap-3 p-2 rounded-lg hover:bg-muted/30 transition-colors">
-                <r.icon className="w-4 h-4 mt-0.5 shrink-0 text-primary" />
+                <r.icon className="w-4 h-4 mt-0.5 shrink-0 text-brand" />
                 <div>
                   <p className="text-sm text-foreground">{r.label}</p>
                   <p className="text-xs text-foreground">{r.action}</p>

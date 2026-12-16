@@ -34,8 +34,8 @@ import { classeProgressionRisque } from '@/lib/risque';
 const MiniMap = dynamic(() => import('./LocationPicker'), {
   ssr: false,
   loading: () => (
-    <div className="h-[200px] bg-role-primary-soft rounded-xl flex items-center justify-center animate-pulse">
-      <MapPin className="h-8 w-8 text-role-primary" />
+    <div className="h-[200px] bg-brand-soft rounded-xl flex items-center justify-center animate-pulse">
+      <MapPin className="h-8 w-8 text-brand" />
     </div>
   ),
 });
@@ -77,37 +77,37 @@ export function OngletInfo({ aerodrome, personnelAerodrome, codesActifsAerodrome
               <Card variant="role" title="Informations générales" className="col-span-2">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="text-role-primary text-xs uppercase font-semibold">Code OACI</label>
+                      <label className="text-brand text-xs uppercase font-semibold">Code OACI</label>
                       <p className="code-oaci-badge inline-block">{aerodrome.code_oaci}</p>
                     </div>
                     <div>
-                      <label className="text-role-primary text-xs uppercase font-semibold">Type</label>
+                      <label className="text-brand text-xs uppercase font-semibold">Type</label>
                       <p className="text-foreground">{aerodrome.type === 'international' ? 'International' : 'National'}</p>
                     </div>
                     {/* Nature de l'infrastructure */}
                     <div>
-                      <label className="text-role-primary text-xs uppercase font-semibold">Nature</label>
+                      <label className="text-brand text-xs uppercase font-semibold">Nature</label>
                       <div className="mt-0.5"><AerodromeTypeEntiteBadge typeEntite={aerodrome.type_entite} /></div>
                     </div>
                     <div>
-                      <label className="text-role-primary text-xs uppercase font-semibold">Région</label>
+                      <label className="text-brand text-xs uppercase font-semibold">Région</label>
                       <p className="text-foreground">{aerodrome.region}</p>
                     </div>
                     <div>
-                      <label className="text-role-primary text-xs uppercase font-semibold">Catégorie SSLIA</label>
+                      <label className="text-brand text-xs uppercase font-semibold">Catégorie SSLIA</label>
                       <p className="text-foreground">{aerodrome.categorie_sslia || '-'}</p>
                     </div>
                     <div>
-                      <label className="text-role-primary text-xs uppercase font-semibold">Altitude</label>
+                      <label className="text-brand text-xs uppercase font-semibold">Altitude</label>
                       <p className="text-foreground">{aerodrome.altitude || '-'} m</p>
                     </div>
                     <div>
-                      <label className="text-role-primary text-xs uppercase font-semibold">Coordonnées</label>
+                      <label className="text-brand text-xs uppercase font-semibold">Coordonnées</label>
                       <p className="text-small text-foreground font-mono">{aerodrome.lat && aerodrome.lon ? toDMS(aerodrome.lat, aerodrome.lon) : '-'}</p>
                       <p className="text-[10px] text-muted-foreground">{aerodrome.lat?.toFixed(4) || '-'}°, {aerodrome.lon?.toFixed(4) || '-'}°</p>
                     </div>
                     <div>
-                      <label className="text-role-primary text-xs uppercase font-semibold">Maturité SGS</label>
+                      <label className="text-brand text-xs uppercase font-semibold">Maturité SGS</label>
                       <SgsMaturiteBadge score={aerodrome.maturite_sgs} />
                       {aerodrome.statut_sgs === 'non_applicable' && (
                         <span className="badge neutral text-[10px] ml-2">SGS non applicable</span>
@@ -117,12 +117,12 @@ export function OngletInfo({ aerodrome, personnelAerodrome, codesActifsAerodrome
                       )}
                     </div>
                     <div>
-                      <label className="text-role-primary text-xs uppercase font-semibold">Horaires</label>
+                      <label className="text-brand text-xs uppercase font-semibold">Horaires</label>
                       <p className="text-foreground">{aerodrome.horaires === 'h24' ? 'H24' : aerodrome.horaires === 'jour' ? 'Jour uniquement' : '-'}</p>
                     </div>
                     {aerodrome.aides_visuelles && aerodrome.aides_visuelles.length > 0 && (
                       <div className="col-span-2">
-                        <label className="text-role-primary text-xs uppercase font-semibold">Aides visuelles</label>
+                        <label className="text-brand text-xs uppercase font-semibold">Aides visuelles</label>
                         <div className="flex flex-wrap gap-1.5 mt-1">
                           {aerodrome.aides_visuelles.map((aide: string, i: number) => (
                             <span key={i} className="badge neutral">{aide}</span>
@@ -131,15 +131,15 @@ export function OngletInfo({ aerodrome, personnelAerodrome, codesActifsAerodrome
                       </div>
                     )}
                     <div>
-                      <label className="text-role-primary text-xs uppercase font-semibold">Écarts actifs</label>
+                      <label className="text-brand text-xs uppercase font-semibold">Écarts actifs</label>
                       <span className="badge danger">{ecartsCount}</span>
                     </div>
                     <div>
-                      <label className="text-role-primary text-xs uppercase font-semibold">Surveillances</label>
+                      <label className="text-brand text-xs uppercase font-semibold">Surveillances</label>
                       <span className="badge primary">{nbSurveillances}</span>
                     </div>
                     <div>
-                      <label className="text-role-primary text-xs uppercase font-semibold">Dernière mise à jour</label>
+                      <label className="text-brand text-xs uppercase font-semibold">Dernière mise à jour</label>
                       <p className="text-small text-foreground">
                         {aerodrome.updated_at ? format(new Date(aerodrome.updated_at), 'dd MMM yyyy', { locale: fr }) : '-'}
                       </p>
@@ -163,19 +163,19 @@ export function OngletInfo({ aerodrome, personnelAerodrome, codesActifsAerodrome
                   <div className="grid grid-cols-3 gap-4">
                     {aerodrome.exploitant_nom && (
                       <div>
-                        <label className="text-role-primary text-xs uppercase font-semibold">Nom</label>
+                        <label className="text-brand text-xs uppercase font-semibold">Nom</label>
                         <p className="text-foreground">{aerodrome.exploitant_nom}</p>
                       </div>
                     )}
                     {aerodrome.exploitant_adresse && (
                       <div>
-                        <label className="text-role-primary text-xs uppercase font-semibold">Adresse</label>
+                        <label className="text-brand text-xs uppercase font-semibold">Adresse</label>
                         <p className="text-foreground">{aerodrome.exploitant_adresse}</p>
                       </div>
                     )}
                     {aerodrome.exploitant_telephone && (
                       <div>
-                        <label className="text-role-primary text-xs uppercase font-semibold">Téléphone</label>
+                        <label className="text-brand text-xs uppercase font-semibold">Téléphone</label>
                         <p className="text-foreground flex items-center gap-1">
                           <Phone className="h-3 w-3 text-muted-foreground" />
                           {aerodrome.exploitant_telephone}
@@ -193,8 +193,8 @@ export function OngletInfo({ aerodrome, personnelAerodrome, codesActifsAerodrome
                       const roleLabel = u.role === 'dg_operator' ? 'DG Exploitant' : u.role === 'focal_operator' ? 'Point Focal' : 'Personnel'
                       const roleColor = u.role === 'dg_operator' ? 'badge danger' : u.role === 'focal_operator' ? 'badge primary' : 'badge neutral'
                       return (
-                        <div key={u.id} className="flex items-center gap-3 p-3 rounded-lg bg-role-primary-soft">
-                          <div className="w-10 h-10 rounded-full bg-role-primary flex items-center justify-center text-white text-sm font-bold">
+                        <div key={u.id} className="flex items-center gap-3 p-3 rounded-lg bg-brand-soft">
+                          <div className="w-10 h-10 rounded-full bg-brand flex items-center justify-center text-brand-foreground text-sm font-bold">
                             {u.prenom?.[0]}{u.nom?.[0]}
                           </div>
                           <div>
@@ -219,7 +219,7 @@ export function OngletInfo({ aerodrome, personnelAerodrome, codesActifsAerodrome
                       if (code.staff_prenom || code.staff_nom) items.push({ label: 'Personnel', prenom: code.staff_prenom, nom: code.staff_nom, badge: 'badge neutral' })
                       return items.map((item, idx) => (
                         <div key={`${code.id}-${idx}`} className="flex items-center gap-3 p-3 rounded-lg bg-success-soft">
-                          <div className="w-10 h-10 rounded-full bg-success flex items-center justify-center text-white text-sm font-bold">
+                          <div className="w-10 h-10 rounded-full bg-success flex items-center justify-center text-success-foreground text-sm font-bold">
                             {item.prenom?.[0]}{item.nom?.[0]}
                           </div>
                           <div>
@@ -237,15 +237,15 @@ export function OngletInfo({ aerodrome, personnelAerodrome, codesActifsAerodrome
               <Card variant="role" title="Contacts">
                   <div className="grid grid-cols-2 gap-4">
                     {aerodrome.contacts.map((contact: { nom: string; poste: string; email: string; telephone: string }, index: number) => (
-                      <div key={index} className="p-3 bg-role-primary-soft rounded-xl border border-role-primary-light">
+                      <div key={index} className="p-3 bg-brand-soft rounded-xl border border-brand">
                         <div className="flex items-center gap-2 mb-2">
-                          <User className="h-4 w-4 text-role-primary" />
+                          <User className="h-4 w-4 text-brand" />
                           <span className="font-medium text-foreground">{contact.nom}</span>
                         </div>
                         <p className="text-small text-muted-foreground ml-6">{contact.poste}</p>
                         <div className="flex items-center gap-2 mt-2 text-small ml-6">
                           <Mail className="h-3 w-3 text-muted-foreground" />
-                          <a href={`mailto:${contact.email}`} className="text-role-primary hover:underline">{contact.email}</a>
+                          <a href={`mailto:${contact.email}`} className="text-brand hover:underline">{contact.email}</a>
                         </div>
                         <div className="flex items-center gap-2 mt-1 text-small ml-6">
                           <Phone className="h-3 w-3 text-muted-foreground" />
@@ -327,25 +327,25 @@ export function OngletRisque({ aerodrome, profilRisque, iaAnalysis, isLoadingIA 
                       )}
                   </Card>
 
-                  <Card variant="role" className="col-span-3" icon={<Sparkles className="h-4 w-4 text-role-primary" />} title="Prédictions AERORISQ">
+                  <Card variant="role" className="col-span-3" icon={<Sparkles className="h-4 w-4 text-brand" />} title="Prédictions AERORISQ">
                       <div className="grid grid-cols-3 gap-4">
-                        <div className="text-center p-3 bg-role-primary-soft rounded-xl border border-role-primary-light">
+                        <div className="text-center p-3 bg-brand-soft rounded-xl border border-brand">
                           <p className="text-small text-muted-foreground">Dans 3 mois</p>
-                          <p className="text-2xl font-bold text-role-primary">{predictions?.score3m || profilRisque.prediction_3m || 0}%</p>
+                          <p className="text-2xl font-bold text-brand">{predictions?.score3m || profilRisque.prediction_3m || 0}%</p>
                           {predictions?.intervals?.score3m && (
                             <p className="text-xs text-muted-foreground">IC95%: [{predictions.intervals.score3m[0]}-{predictions.intervals.score3m[1]}]</p>
                           )}
                         </div>
-                        <div className="text-center p-3 bg-role-primary-soft rounded-xl border border-role-primary-light">
+                        <div className="text-center p-3 bg-brand-soft rounded-xl border border-brand">
                           <p className="text-small text-muted-foreground">Dans 6 mois</p>
-                          <p className="text-2xl font-bold text-role-primary">{predictions?.score6m || profilRisque.prediction_6m || 0}%</p>
+                          <p className="text-2xl font-bold text-brand">{predictions?.score6m || profilRisque.prediction_6m || 0}%</p>
                           {predictions?.intervals?.score6m && (
                             <p className="text-xs text-muted-foreground">IC95%: [{predictions.intervals.score6m[0]}-{predictions.intervals.score6m[1]}]</p>
                           )}
                         </div>
-                        <div className="text-center p-3 bg-role-primary-soft rounded-xl border border-role-primary-light">
+                        <div className="text-center p-3 bg-brand-soft rounded-xl border border-brand">
                           <p className="text-small text-muted-foreground">Dans 12 mois</p>
-                          <p className="text-2xl font-bold text-role-primary">{predictions?.score12m || 0}%</p>
+                          <p className="text-2xl font-bold text-brand">{predictions?.score12m || 0}%</p>
                           {predictions?.intervals?.score12m && (
                             <p className="text-xs text-muted-foreground">IC95%: [{predictions.intervals.score12m[0]}-{predictions.intervals.score12m[1]}]</p>
                           )}
@@ -359,7 +359,7 @@ export function OngletRisque({ aerodrome, profilRisque, iaAnalysis, isLoadingIA 
 
                 {/* Modèles avancés (survival, HMM, EVT) */}
                 {(survival || hiddenMarkov || extremeValue) && (
-                  <Card variant="role" headerGradient icon={<Brain className="w-4 h-4 text-role-primary" />} title="Modèles avancés" contentClassName="p-3 space-y-2">
+                  <Card variant="role" headerGradient icon={<Brain className="w-4 h-4 text-brand" />} title="Modèles avancés" contentClassName="p-3 space-y-2">
                       {hiddenMarkov && (
                         <div className="flex items-center gap-2">
                           <div className={`w-2 h-2 rounded-full ${hiddenMarkov.currentState === 'critical' ? 'bg-danger animate-pulse' : hiddenMarkov.currentState === 'degrading' ? 'bg-warning' : 'bg-success'}`} />
@@ -440,17 +440,17 @@ export function OngletRisque({ aerodrome, profilRisque, iaAnalysis, isLoadingIA 
                 {(profilRisque.incident_prediction_3m !== undefined || profilRisque.incident_prediction_6m !== undefined || profilRisque.incident_prediction_12m !== undefined) && (
                   <Card variant="role" icon={<AlertTriangle className="h-4 w-4 text-danger" />} title="Prédiction d'incidents">
                       <div className="grid grid-cols-3 gap-4 text-center">
-                        <div className="p-3 bg-role-primary-soft rounded-xl">
+                        <div className="p-3 bg-brand-soft rounded-xl">
                           <p className="text-xs text-muted-foreground">3 mois</p>
-                          <p className="text-xl font-bold text-role-primary">{profilRisque.incident_prediction_3m!}%</p>
+                          <p className="text-xl font-bold text-brand">{profilRisque.incident_prediction_3m!}%</p>
                         </div>
-                        <div className="p-3 bg-role-primary-soft rounded-xl">
+                        <div className="p-3 bg-brand-soft rounded-xl">
                           <p className="text-xs text-muted-foreground">6 mois</p>
-                          <p className="text-xl font-bold text-role-primary">{profilRisque.incident_prediction_6m!}%</p>
+                          <p className="text-xl font-bold text-brand">{profilRisque.incident_prediction_6m!}%</p>
                         </div>
-                        <div className="p-3 bg-role-primary-soft rounded-xl">
+                        <div className="p-3 bg-brand-soft rounded-xl">
                           <p className="text-xs text-muted-foreground">12 mois</p>
-                          <p className="text-xl font-bold text-role-primary">{profilRisque.incident_prediction_12m!}%</p>
+                          <p className="text-xl font-bold text-brand">{profilRisque.incident_prediction_12m!}%</p>
                         </div>
                       </div>
                       {profilRisque.ensemble_confidence !== undefined && (
@@ -464,16 +464,16 @@ export function OngletRisque({ aerodrome, profilRisque, iaAnalysis, isLoadingIA 
 
                 {/* Bayésien et black swan */}
                 {(profilRisque.bayesian_posterior !== undefined || profilRisque.bayesian_black_swan !== undefined) && (
-                  <Card variant="role" icon={<Zap className="h-4 w-4 text-role-primary" />} title="Analyse bayésienne">
+                  <Card variant="role" icon={<Zap className="h-4 w-4 text-brand" />} title="Analyse bayésienne">
                       <div className="grid grid-cols-2 gap-4">
                         {profilRisque.bayesian_posterior !== undefined && (
-                          <div className="p-3 bg-role-primary-soft rounded-xl text-center">
+                          <div className="p-3 bg-brand-soft rounded-xl text-center">
                             <p className="text-xs text-muted-foreground">Posterior bayésienne</p>
                             <p className="text-lg font-bold">{profilRisque.bayesian_posterior.toFixed(1)}%</p>
                           </div>
                         )}
                         {profilRisque.bayesian_black_swan !== undefined && (
-                          <div className={`p-3 rounded-xl text-center ${profilRisque.bayesian_black_swan ? 'bg-danger-soft animate-pulse' : 'bg-role-primary-soft'}`}>
+                          <div className={`p-3 rounded-xl text-center ${profilRisque.bayesian_black_swan ? 'bg-danger-soft animate-pulse' : 'bg-brand-soft'}`}>
                             <p className="text-xs text-muted-foreground">Black Swan</p>
                             <p className={`text-lg font-bold ${profilRisque.bayesian_black_swan ? 'text-danger' : ''}`}>
                               {profilRisque.bayesian_black_swan ? '⚠️ Détecté' : 'Aucun'}
@@ -486,16 +486,16 @@ export function OngletRisque({ aerodrome, profilRisque, iaAnalysis, isLoadingIA 
 
                 {/* Scénarios */}
                 {profilRisque.scenarios && profilRisque.scenarios.length > 0 && (
-                  <Card variant="role" icon={<Sparkles className="h-4 w-4 text-role-primary" />} title="Scénarios">
+                  <Card variant="role" icon={<Sparkles className="h-4 w-4 text-brand" />} title="Scénarios">
                       <div className="space-y-2">
                         {profilRisque.scenarios.map((s, i) => (
-                          <div key={i} className="flex items-center justify-between p-2 rounded-lg bg-role-primary-soft">
+                          <div key={i} className="flex items-center justify-between p-2 rounded-lg bg-brand-soft">
                             <div className="flex-1">
                               <p className="text-sm font-medium">{s.nom}</p>
                               <p className="text-xs text-muted-foreground">{s.description}</p>
                             </div>
                             <div className="text-right ml-2 shrink-0">
-                              <p className="text-sm font-bold text-role-primary">{s.probabilite.toFixed(0)}%</p>
+                              <p className="text-sm font-bold text-brand">{s.probabilite.toFixed(0)}%</p>
                               <p className="text-xs text-muted-foreground">{s.scoreProjecte}/100</p>
                             </div>
                           </div>
@@ -520,20 +520,20 @@ export function OngletRisque({ aerodrome, profilRisque, iaAnalysis, isLoadingIA 
 
                 {/* Suggestions IA */}
                 {suggestions.length > 0 && (
-                  <Card variant="role" icon={<Sparkles className="h-4 w-4 text-role-primary" />} title={`Suggestions IA (${suggestions.length})`}>
+                  <Card variant="role" icon={<Sparkles className="h-4 w-4 text-brand" />} title={`Suggestions IA (${suggestions.length})`}>
                       <div className="space-y-2">
                         {suggestions.map((s: { titre: string; description: string; priorite: string; domaines?: string[]; confiance: number }, idx: number) => (
                           <div key={idx} className={`p-3 rounded-lg border-l-4 ${
                             s.priorite === 'critique' ? 'border-danger bg-danger/5' : 
                             s.priorite === 'haute' ? 'border-warning bg-warning/5' : 
-                            'border-role-primary bg-role-primary-soft'
+                            'border-brand bg-brand-soft'
                           }`}>
                             <div className="flex items-center justify-between">
                               <p className="font-medium text-foreground">{s.titre}</p>
                               <span className={`text-xs px-2 py-0.5 rounded-full ${
-                                s.priorite === 'critique' ? 'bg-danger text-white' : 
-                                s.priorite === 'haute' ? 'bg-warning text-white' : 
-                                'bg-role-primary text-white'
+                                s.priorite === 'critique' ? 'bg-danger text-danger-foreground' : 
+                                s.priorite === 'haute' ? 'bg-warning text-warning-foreground' : 
+                                'bg-brand text-brand-foreground'
                               }`}>{s.priorite}</span>
                             </div>
                             <p className="text-sm text-muted-foreground mt-1">{s.description}</p>
@@ -601,7 +601,7 @@ export function OngletTechnique({ aerodrome }: {
             {/* ── Piste principale (aérodrome & mixte uniquement) ── */}
             {(aerodrome.type_entite === 'aerodrome' || aerodrome.type_entite === 'mixte' || !aerodrome.type_entite) && (
               <div className="grid grid-cols-2 gap-4">
-                <Card variant="role" icon={<Ruler className="h-5 w-5 text-role-primary" />} title="Piste principale">
+                <Card variant="role" icon={<Ruler className="h-5 w-5 text-brand" />} title="Piste principale">
                     {aerodrome.piste_principale && aerodrome.piste_principale.longueur > 0 ? (
                       <div className="space-y-3">
                         <div className="flex justify-between">
@@ -664,7 +664,7 @@ export function OngletTechnique({ aerodrome }: {
               return (
                 <div className="space-y-4">
                   {/* Identification */}
-                  <Card variant="role" icon={<Navigation className="h-5 w-5 text-role-primary" />} title="Identification FATO / TLOF">
+                  <Card variant="role" icon={<Navigation className="h-5 w-5 text-brand" />} title="Identification FATO / TLOF">
                       <div className="grid grid-cols-2 gap-4">
                         {h?.indicatif_rt && (
                           <div className="flex justify-between">
@@ -708,7 +708,7 @@ export function OngletTechnique({ aerodrome }: {
 
                   {/* Caractéristiques physiques */}
                   <div className="grid grid-cols-2 gap-4">
-                  <Card variant="role" icon={<Ruler className="h-5 w-5 text-role-primary" />} title="Caractéristiques physiques" contentClassName="space-y-3">
+                  <Card variant="role" icon={<Ruler className="h-5 w-5 text-brand" />} title="Caractéristiques physiques" contentClassName="space-y-3">
                         {h?.valeur_d !== undefined && (
                           <div className="flex justify-between">
                             <span className="text-muted-foreground">Valeur D (FATO):</span>
@@ -751,7 +751,7 @@ export function OngletTechnique({ aerodrome }: {
                     </Card>
 
                     {/* Communications & Équipements */}
-                    <Card variant="role" icon={<Radio className="h-5 w-5 text-role-primary" />} title="Communications & Équipements" contentClassName="space-y-3">
+                    <Card variant="role" icon={<Radio className="h-5 w-5 text-brand" />} title="Communications & Équipements" contentClassName="space-y-3">
                         {h?.moyen_com && (
                           <div className="flex justify-between">
                             <span className="text-muted-foreground">Moyen COM:</span>
@@ -802,7 +802,7 @@ export function OngletTechnique({ aerodrome }: {
             })()}
 
             {/* SSLIA — commun à tous types */}
-            <Card variant="role" icon={<Shield className="h-5 w-5 text-role-primary" />} title="SSLIA">
+            <Card variant="role" icon={<Shield className="h-5 w-5 text-brand" />} title="SSLIA">
                 <div className="space-y-3">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Catégorie:</span>
@@ -827,7 +827,7 @@ export function OngletCertification({ aerodrome }: {
                 <div className="text-center py-12">
                   <Shield className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
                   <p className="text-muted-foreground">Aucun processus en cours</p>
-                  <button className="btn btn-link text-role-primary mt-2">
+                  <button className="btn btn-link text-brand mt-2">
                     {aerodrome.type === 'international' ? 'Lancer la certification' : "Lancer l'homologation"}
                   </button>
                 </div>
@@ -868,7 +868,7 @@ export function OngletSurveillances({ data, total, page, onPageChange, pageSize,
               emptyState={{ icon: Eye, title: 'Aucune surveillance enregistrée' }}
               pagination={{ total: total, current: page, pageSize: pageSize, onPageChange: onPageChange }}
               cardProps={{ title: 'Historique des surveillances' }}
-              headerClassName="bg-role-primary-soft/40"
+              headerClassName="bg-brand-soft/40"
             />
           </div>
   );
@@ -898,7 +898,7 @@ export function OngletDocuments({ data, total, page, onPageChange, pageSize }: {
               emptyState={{ icon: FileText, title: 'Aucun document disponible' }}
               pagination={{ total: total, current: page, pageSize: pageSize, onPageChange: onPageChange }}
               cardProps={{ title: 'Documents' }}
-              headerClassName="bg-role-primary-soft/40"
+              headerClassName="bg-brand-soft/40"
             />
           </div>
   );

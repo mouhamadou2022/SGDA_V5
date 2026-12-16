@@ -7,7 +7,7 @@ import { chargeUtils, Tache } from '@/lib/chargeUtils';
 
 const STATUT_SECTIONS = [
   { key: 'en_retard', label: 'En retard', border: 'border-danger/30', bg: 'bg-danger/5', badge: 'badge danger animate-pulse' },
-  { key: 'en_cours',  label: 'En cours',  border: 'border-primary/30', bg: 'bg-role-primary-soft', badge: 'badge primary' },
+  { key: 'en_cours',  label: 'En cours',  border: 'border-brand/30', bg: 'bg-brand-soft', badge: 'badge primary' },
   { key: 'a_faire',   label: 'À faire',   border: 'border-border', bg: 'bg-muted/20', badge: 'badge neutral' },
   { key: 'termine',   label: 'Terminé',   border: 'border-success/30', bg: 'bg-success/5', badge: 'badge success' },
 ] as const;
@@ -252,7 +252,7 @@ export function TachesAccordeon({ userRole, userId }: TachesAccordeonProps) {
                               )}
                             </div>
                             <div className="flex items-center gap-1 shrink-0">
-                              <button className="action-button hover:text-role-primary" title="Voir"><Eye className="w-4 h-4" /></button>
+                              <button className="action-button hover:text-brand" title="Voir"><Eye className="w-4 h-4" /></button>
                               {tache.statut !== 'termine' && tache.statut !== 'en_retard' && (
                                 <button className="action-button hover:text-success" title="Marquer terminé" onClick={() => handleMarkTermine(tache)}>
                                   <CheckCircle2 className="w-4 h-4" />

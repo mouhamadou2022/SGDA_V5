@@ -82,11 +82,11 @@ export function Breadcrumb({ items, onNavigate }: BreadcrumbProps) {
               onMouseLeave={() => setIsHovered(false)}
               title="Retour à l'accueil"
             >
-              <Home className={`h-4 w-4 transition-all duration-300 ${isHovered ? 'scale-110 text-role-primary' : ''}`} />
+              <Home className={`h-4 w-4 transition-all duration-300 ${isHovered ? 'scale-110 text-brand' : ''}`} />
               {/* Effet avion au survol */}
               {isHovered && (
                 <Plane 
-                  className="absolute -top-4 -right-3 w-3 h-3 text-role-primary opacity-70 animate-takeoff"
+                  className="absolute -top-4 -right-3 w-3 h-3 text-brand opacity-70 animate-takeoff"
                   style={{ animationDuration: '0.8s' }}
                 />
               )}
@@ -112,7 +112,7 @@ export function Breadcrumb({ items, onNavigate }: BreadcrumbProps) {
                   {!isLast && parentModule ? (
                     <button
                       onClick={() => parentModule && onNavigate?.(parentModule)}
-                      className="breadcrumb-link hover:text-role-primary transition-colors"
+                      className="breadcrumb-link hover:text-brand transition-colors"
                     >
                       {item.label}
                     </button>
@@ -135,7 +135,7 @@ export function Breadcrumb({ items, onNavigate }: BreadcrumbProps) {
         {/* Indicateur de position (style radar) */}
         {items.length > 0 && (
           <div className="hidden lg:flex items-center gap-2 ml-4">
-            <div className="w-1.5 h-1.5 rounded-full bg-role-primary animate-pulse" />
+            <div className="w-1.5 h-1.5 rounded-full bg-brand animate-pulse" />
             <span className="text-[10px] text-muted uppercase tracking-wider">
               {items[items.length - 1]?.label}
             </span>

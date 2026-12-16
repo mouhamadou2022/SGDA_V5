@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { Save, Lock, Upload, Eye, Trash2, AlertCircle, CheckCircle2 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 
 interface Phase1Props {
   certifId: string

@@ -32,7 +32,7 @@ describe('decouperLibelleEnEcarts', () => {
 describe('getProgressBarColorDynamic', () => {
   test('seuils 80/60/40', () => {
     expect(getProgressBarColorDynamic(90)).toBe('bg-success')
-    expect(getProgressBarColorDynamic(70)).toBe('bg-primary')
+    expect(getProgressBarColorDynamic(70)).toBe('bg-brand')
     expect(getProgressBarColorDynamic(50)).toBe('bg-warning')
     expect(getProgressBarColorDynamic(10)).toBe('bg-danger')
   })

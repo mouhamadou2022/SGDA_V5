@@ -54,7 +54,7 @@ function genererMoisOptions(): { value: string; label: string }[] {
 
 const MOIS_OPTIONS = genererMoisOptions();
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center',
@@ -150,8 +150,8 @@ export function WorkloadView({ userRole }: WorkloadViewProps) {
     <div className="space-y-6 animate-fade-up" data-role={userRole}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
-          <BarChart3 className="h-5 w-5 text-role-primary" />
-          <h2 className="heading-4 text-role-primary">Charge de travail des inspecteurs</h2>
+          <BarChart3 className="h-5 w-5 text-brand" />
+          <h2 className="heading-4 text-brand">Charge de travail des inspecteurs</h2>
           <span className="badge neutral">{moisSelectionne}</span>
         </div>
 
@@ -227,7 +227,7 @@ export function WorkloadView({ userRole }: WorkloadViewProps) {
               />
               <Bar dataKey="missions" radius={[0, 4, 4, 0]}>
                 {dataChart.map((entry, index) => (
-                  <Cell key={index} fill={entry.alerte ? '#ef4444' : 'var(--role-primary)'} />
+                  <Cell key={index} fill={entry.alerte ? 'var(--s-danger)' : 'var(--s-accent)'} />
                 ))}
               </Bar>
             </BarChart>
@@ -253,7 +253,7 @@ export function WorkloadView({ userRole }: WorkloadViewProps) {
             emptyState={{ title: 'Aucune donnée de charge disponible' }}
             pagination={{ total: lignesCharge.length, current: currentPage, pageSize: PAGE_SIZE, onPageChange: setCurrentPage }}
             cardProps={{
-              icon: <Users className="h-4 w-4 text-role-primary" />,
+              icon: <Users className="h-4 w-4 text-brand" />,
               title: `Détail par inspecteur (${lignesCharge.length})`,
               className: "[&>div:last-child]:p-0",
             }}
@@ -263,19 +263,19 @@ export function WorkloadView({ userRole }: WorkloadViewProps) {
 
       <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
         <div className="flex items-center gap-1">
-          <div className="w-3 h-3 rounded-full bg-red-500" />
+          <div className="w-3 h-3 rounded-full bg-danger" />
           <span>Surcharge (≥100 % jours ouvrés)</span>
         </div>
         <div className="flex items-center gap-1">
-          <div className="w-3 h-3 rounded-full bg-orange-500" />
+          <div className="w-3 h-3 rounded-full bg-warning" />
           <span>Chargé (70-100%)</span>
         </div>
         <div className="flex items-center gap-1">
-          <div className="w-3 h-3 rounded-full bg-blue-500" />
+          <div className="w-3 h-3 rounded-full bg-brand" />
           <span>Modéré (40-70%)</span>
         </div>
         <div className="flex items-center gap-1">
-          <div className="w-3 h-3 rounded-full bg-green-500" />
+          <div className="w-3 h-3 rounded-full bg-success" />
           <span>Disponible (&lt;40%)</span>
         </div>
       </div>

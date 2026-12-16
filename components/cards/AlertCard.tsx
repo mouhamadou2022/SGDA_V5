@@ -41,7 +41,7 @@ export function AlertCard({
     critique: {
       icon: AlertOctagon,
       iconClass: 'text-danger',
-      bgClass: 'bg-role-primary-soft',
+      bgClass: 'bg-brand-soft',
       borderClass: 'border-l-4 border-l-danger',
       badgeClass: 'badge danger animate-pulse',
       label: 'Critique',
@@ -49,23 +49,23 @@ export function AlertCard({
     haute: {
       icon: AlertTriangle,
       iconClass: 'text-warning',
-      bgClass: 'bg-role-primary-soft',
+      bgClass: 'bg-brand-soft',
       borderClass: 'border-l-4 border-l-warning',
       badgeClass: 'badge warning',
       label: 'Haute',
     },
     normale: {
       icon: AlertCircle,
-      iconClass: 'text-role-primary',
-      bgClass: 'bg-role-primary-soft',
-      borderClass: 'border-l-2 border-l-role-primary',
+      iconClass: 'text-brand',
+      bgClass: 'bg-brand-soft',
+      borderClass: 'border-l-2 border-l-brand',
       badgeClass: 'badge primary',
       label: 'Normale',
     },
     info: {
       icon: Info,
       iconClass: 'text-muted-foreground',
-      bgClass: 'bg-role-primary-soft',
+      bgClass: 'bg-brand-soft',
       borderClass: '',
       badgeClass: 'badge neutral',
       label: 'Info',
@@ -127,7 +127,7 @@ export function AlertCard({
             <p className="text-xs text-muted-foreground mb-2 line-clamp-3">{alerte.message}</p>
             <div className="flex items-center gap-3 text-xs text-muted-foreground">
               <div className="flex items-center gap-1">
-                <Clock className="w-3 h-3 text-role-primary" />
+                <Clock className="w-3 h-3 text-brand" />
                 <span>{new Date(alerte.date_detection).toLocaleDateString('fr-FR')}</span>
               </div>
               {alerte.aerodrome_code && (
@@ -144,7 +144,7 @@ export function AlertCard({
           <div className="flex items-center justify-end gap-2 pt-3 mt-3 border-t border-border">
             {onViewDetails && (
               <button 
-                className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" 
+                className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
                 onClick={onViewDetails} 
                 aria-label="Voir détails"
               >

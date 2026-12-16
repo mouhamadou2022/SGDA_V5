@@ -33,7 +33,7 @@ import { getBadgeClassFromScore, canManageRole } from '@/lib/config'
 function EntiteIcon({ typeEntite }: { typeEntite?: string }) {
   if (typeEntite === 'helistation') return <span className="flex-shrink-0" style={{ fontSize: '0.95rem', lineHeight: 1 }}>🚁</span>
   if (typeEntite === 'mixte')       return <span className="flex-shrink-0" style={{ fontSize: '0.8rem',  lineHeight: 1 }}>✈🚁</span>
-  return <Plane className="h-4 w-4 text-role-primary flex-shrink-0" />
+  return <Plane className="h-4 w-4 text-brand flex-shrink-0" />
 }
 
 // Hoisté hors de PlanningCard (react-hooks/static-components) : défini dans le
@@ -51,7 +51,7 @@ function TypeIcon({ type }: { type: string }) {
     urgence: AlertTriangle,
   }
   const Icon = icons[type] || Calendar
-  return <Icon className="h-4 w-4 text-role-primary" />
+  return <Icon className="h-4 w-4 text-brand" />
 }
 
 interface PlanningCardProps {
@@ -152,7 +152,7 @@ export function PlanningCard({
     if (planning.priorite === 'haute') return 'border-l-warning'
     if (planning.statut === 'realisee') return 'border-l-success'
     if (planning.statut === 'en_retard') return 'border-l-danger'
-    return 'border-l-role-primary'
+    return 'border-l-brand'
   }
   
   const startDate = new Date(planning.date_debut).toLocaleDateString('fr-FR', {
@@ -225,7 +225,7 @@ export function PlanningCard({
             <div className="flex items-center gap-3">
               <div
                 className={`p-2 rounded-lg ${
-                  isProposition ? 'bg-warning/10' : 'bg-role-primary-soft'
+                  isProposition ? 'bg-warning/10' : 'bg-brand-soft'
                 }`}
               >
                 <TypeIcon type={planning.type} />
@@ -258,7 +258,7 @@ export function PlanningCard({
                  <>
                    {canPrepare && (
                      <button
-                       className="action-button hover:text-primary hover:bg-primary/10 transition-all duration-200"
+                       className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
                        onClick={handlePrepareClick}
                        title="Préparer la surveillance"
                      >
@@ -286,7 +286,7 @@ export function PlanningCard({
                  </button>
                )}
                <button
-                 className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200"
+                 className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
                  onClick={() => onView?.(planning)}
                  title="Voir détails"
                >
@@ -294,7 +294,7 @@ export function PlanningCard({
                </button>
                {canManage && !isLancee && (
                  <button
-                   className="action-button hover:text-primary hover:bg-primary/10 transition-all duration-200"
+                   className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
                    onClick={() => onEdit?.(planning)}
                    title="Modifier"
                  >
@@ -328,7 +328,7 @@ export function PlanningCard({
 
           {/* Objectifs */}
           {planning.objectifs && (
-            <p className="text-sm text-muted-foreground mb-3 line-clamp-2 bg-role-primary-soft p-2 rounded">
+            <p className="text-sm text-muted-foreground mb-3 line-clamp-2 bg-brand-soft p-2 rounded">
               {planning.objectifs}
             </p>
           )}
@@ -346,7 +346,7 @@ export function PlanningCard({
               </div>
             </div>
             <div className="flex items-center gap-2 text-muted-foreground">
-              <Calendar className="h-4 w-4 text-role-primary flex-shrink-0" />
+              <Calendar className="h-4 w-4 text-brand flex-shrink-0" />
               <div className="text-xs">
                 <span className="font-medium">{startDate}</span>
                 <span className="text-muted-foreground ml-1">{startTime}</span>
@@ -368,9 +368,9 @@ export function PlanningCard({
           )}
           
           {/* Équipe */}
-          <div className="mb-3 p-3 bg-role-primary-soft rounded-lg">
+          <div className="mb-3 p-3 bg-brand-soft rounded-lg">
             <div className="flex items-center gap-2 mb-2">
-              <Users className="h-4 w-4 text-role-primary" />
+              <Users className="h-4 w-4 text-brand" />
               <span className="text-sm font-medium">Équipe de surveillance</span>
               <span className="badge outline ml-auto text-xs">
                 {(planning.equipe_ids ?? []).length} inspecteur(s)
@@ -378,7 +378,7 @@ export function PlanningCard({
             </div>
             {chef && (
               <div className="flex items-center gap-2 mb-2 pb-2 border-b border-border">
-                <span className="w-7 h-7 rounded-full bg-role-gradient !text-white text-xs flex items-center justify-center font-bold flex-shrink-0">
+                <span className="w-7 h-7 rounded-full bg-brand !text-brand-foreground text-xs flex items-center justify-center font-bold flex-shrink-0">
                   {getInitiales(chef.prenom, chef.nom)}
                 </span>
                 <div>
@@ -399,7 +399,7 @@ export function PlanningCard({
                     key={id}
                     className="flex items-center gap-1 bg-background px-2 py-1 rounded-full border border-border text-xs"
                   >
-                    <span className="w-5 h-5 rounded-full bg-role-gradient !text-white text-[10px] flex items-center justify-center font-bold">
+                    <span className="w-5 h-5 rounded-full bg-brand !text-brand-foreground text-[10px] flex items-center justify-center font-bold">
                       {getInitiales(insp.prenom, insp.nom)}
                     </span>
                     <span>
@@ -414,7 +414,7 @@ export function PlanningCard({
           {/* Domaines surveillés */}
           <div className="mb-3">
             <div className="flex items-center gap-2 mb-2">
-              <Target className="h-4 w-4 text-role-primary" />
+              <Target className="h-4 w-4 text-brand" />
               <span className="text-sm font-medium">Domaines surveillés</span>
             </div>
             <div className="flex flex-wrap gap-2">

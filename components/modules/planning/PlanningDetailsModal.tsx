@@ -126,12 +126,12 @@ export default function PlanningDetailsModal({ planning, aerodrome, surveillance
     <>
       <div className="modal-overlay" data-role={userRole} onClick={onClose}>
         <div className="modal-content max-w-3xl max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-          <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-role-primary">
+          <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-brand">
 
             {/* Header */}
-            <div className="modal-header border-b border-border bg-gradient-to-r from-role-primary/10 to-transparent">
+            <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
               <div className="modal-title flex items-center gap-2">
-                <FileText className="w-5 h-5 text-role-primary" />
+                <FileText className="w-5 h-5 text-brand" />
                 Détails de la surveillance — {aerodrome?.code_oaci} {aerodrome?.nom}
               </div>
               <button className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
@@ -167,24 +167,24 @@ export default function PlanningDetailsModal({ planning, aerodrome, surveillance
               <Card className="[&>div:last-child]:p-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-role-primary shrink-0" />
+                    <MapPin className="w-4 h-4 text-brand shrink-0" />
                     <div><p className="text-xs text-muted-foreground">Aérodrome</p><p className="font-medium text-sm">{aerodrome?.code_oaci} — {aerodrome?.nom}</p></div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-role-primary shrink-0" />
+                    <Calendar className="w-4 h-4 text-brand shrink-0" />
                     <div><p className="text-xs text-muted-foreground">Période</p><p className="font-medium text-sm">{new Date(planning.date_debut).toLocaleDateString('fr-FR')} → {new Date(planning.date_fin).toLocaleDateString('fr-FR')}</p></div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <ClipboardList className="w-4 h-4 text-role-primary shrink-0" />
+                    <ClipboardList className="w-4 h-4 text-brand shrink-0" />
                     <div><p className="text-xs text-muted-foreground">Déclencheur</p><p className="font-medium text-sm">{DECLENCHEUR_LABELS[planning.declencheur ?? ''] || planning.declencheur || 'Manuel'}</p></div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Target className="w-4 h-4 text-role-primary shrink-0" />
+                    <Target className="w-4 h-4 text-brand shrink-0" />
                     <div><p className="text-xs text-muted-foreground">Année cible</p><p className="font-medium text-sm">{planning.annee_cible}</p></div>
                   </div>
                 </div>
                 {planning.objectifs && (
-                  <div className="mt-4 p-3 rounded-lg bg-role-primary-soft/40 border border-role-primary/20">
+                  <div className="mt-4 p-3 rounded-lg bg-brand-soft/40 border border-brand/20">
                     <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Objectifs</p>
                     <p className="text-sm text-foreground">{planning.objectifs}</p>
                   </div>
@@ -196,7 +196,7 @@ export default function PlanningDetailsModal({ planning, aerodrome, surveillance
                 <div className="space-y-2">
                   {chef && (
                     <div className="flex items-center gap-2">
-                      <span className="w-8 h-8 rounded-full bg-role-gradient !text-white text-xs flex items-center justify-center font-bold shrink-0">
+                      <span className="w-8 h-8 rounded-full bg-brand !text-brand-foreground text-xs flex items-center justify-center font-bold shrink-0">
                         {getInitiales(chef.prenom, chef.nom)}
                       </span>
                       <div className="flex-1 min-w-0">
@@ -211,7 +211,7 @@ export default function PlanningDetailsModal({ planning, aerodrome, surveillance
                     if (!insp || id === planning.chef_id) return null
                     return (
                       <div key={id} className="flex items-center gap-2 pl-1">
-                        <span className="w-8 h-8 rounded-full bg-role-gradient !text-white text-xs flex items-center justify-center font-bold shrink-0">
+                        <span className="w-8 h-8 rounded-full bg-brand !text-brand-foreground text-xs flex items-center justify-center font-bold shrink-0">
                           {getInitiales(insp.prenom, insp.nom)}
                         </span>
                         <div className="flex-1 min-w-0">
@@ -250,7 +250,7 @@ export default function PlanningDetailsModal({ planning, aerodrome, surveillance
               <div>
                 <div className="flex items-center justify-between flex-wrap gap-2 mb-2">
                   <p className="text-sm font-semibold text-foreground flex items-center gap-2">
-                    <ClipboardList className="w-4 h-4 text-role-primary" />
+                    <ClipboardList className="w-4 h-4 text-brand" />
                     État de la préparation de la surveillance
                   </p>
                   <span className={`badge ${progressionPrepa === 100 ? 'success' : 'warning'}`}>
@@ -258,7 +258,7 @@ export default function PlanningDetailsModal({ planning, aerodrome, surveillance
                   </span>
                 </div>
                 <div className="progress h-1.5 mb-3">
-                  <div className={`progress-bar ${progressionPrepa === 100 ? 'bg-success' : progressionPrepa >= 50 ? 'bg-warning' : 'bg-role-primary'}`} style={{ width: `${progressionPrepa}%` }} />
+                  <div className={`progress-bar ${progressionPrepa === 100 ? 'bg-success' : progressionPrepa >= 50 ? 'bg-warning' : 'bg-brand'}`} style={{ width: `${progressionPrepa}%` }} />
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   {etats.map(etat => (
@@ -277,10 +277,10 @@ export default function PlanningDetailsModal({ planning, aerodrome, surveillance
 
               {/* Briefing */}
               {briefing && (
-                <div className="p-4 rounded-xl border border-role-primary/30 bg-role-primary-soft/30">
+                <div className="p-4 rounded-xl border border-brand/30 bg-brand-soft/30">
                   <div className="flex items-center justify-between flex-wrap gap-2 mb-2">
                     <p className="text-sm font-semibold text-foreground flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-role-primary" />
+                      <Sparkles className="w-4 h-4 text-brand" />
                       Fiche de briefing — {briefing.reference}
                     </p>
                     <span className="text-[10px] text-muted-foreground">
@@ -294,7 +294,7 @@ export default function PlanningDetailsModal({ planning, aerodrome, surveillance
                       <div><p className="font-medium text-warning mb-1">Points d&apos;attention</p><ul className="space-y-0.5">{briefing.points_attention.map((pa, i) => <li key={i} className="text-foreground">• {pa}</li>)}</ul></div>
                     )}
                     {briefing.recommandations?.length > 0 && (
-                      <div><p className="font-medium text-role-primary mb-1">Recommandations</p><ul className="space-y-0.5">{briefing.recommandations.map((r, i) => <li key={i} className="text-foreground">• {r}</li>)}</ul></div>
+                      <div><p className="font-medium text-brand mb-1">Recommandations</p><ul className="space-y-0.5">{briefing.recommandations.map((r, i) => <li key={i} className="text-foreground">• {r}</li>)}</ul></div>
                     )}
                   </div>
                 </div>
@@ -321,9 +321,9 @@ export default function PlanningDetailsModal({ planning, aerodrome, surveillance
 
               {/* Surveillance liée */}
               {survLiee && (
-                <div className={`p-4 rounded-xl border ${survLiee.statut === 'rapport_signe' ? 'border-success/40 bg-success/5' : 'border-role-primary/30 bg-role-primary-soft/30'}`}>
+                <div className={`p-4 rounded-xl border ${survLiee.statut === 'rapport_signe' ? 'border-success/40 bg-success/5' : 'border-brand/30 bg-brand-soft/30'}`}>
                   <p className="text-sm font-semibold text-foreground flex items-center gap-2 mb-1">
-                    <Send className="w-4 h-4 text-role-primary" />
+                    <Send className="w-4 h-4 text-brand" />
                     Surveillance liée — {survLiee.type?.replace(/_/g, ' ')}
                   </p>
                   <p className="text-xs text-muted-foreground mb-2">

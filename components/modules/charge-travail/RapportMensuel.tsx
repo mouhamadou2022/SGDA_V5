@@ -9,7 +9,7 @@ import { Printer, Download, TrendingUp, TrendingDown, Calendar, Users, CheckCirc
 import { Card } from '@/components/ui/card';
 import { DataTable } from '@/components/ui/DataTable';
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 const selectStyle = { backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`, backgroundPosition: 'right 0.75rem center', backgroundRepeat: 'no-repeat' };
 
 interface RapportMensuelProps {
@@ -145,7 +145,7 @@ export function RapportMensuel({ userRole }: RapportMensuelProps) {
     <div className="space-y-6 animate-fade-in" data-role={userRole} data-module="rapport-mensuel">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="heading-3 text-role-primary">Rapport mensuel</h3>
+          <h3 className="heading-3 text-brand">Rapport mensuel</h3>
           <p className="text-small text-muted">Analyse de la charge de travail par inspecteur</p>
         </div>
         <div className="flex items-center gap-2">
@@ -154,7 +154,7 @@ export function RapportMensuel({ userRole }: RapportMensuelProps) {
         </div>
       </div>
 
-      <Card className="border-primary/20 bg-primary-soft/30" icon={<Filter className="w-4 h-4 text-role-primary" />} title="Filtres & recherche">
+      <Card className="border-brand/20 bg-brand-soft/30" icon={<Filter className="w-4 h-4 text-brand" />} title="Filtres & recherche">
         <div className="flex flex-wrap items-end gap-4">
             <div className="form-field">
               <label className="filter-label">Mois</label>
@@ -220,7 +220,7 @@ export function RapportMensuel({ userRole }: RapportMensuelProps) {
         <div className="card animate-fade-up" style={{ animationDelay: '0.3s' }}>
           <div className="card-header">
             <h3 className="card-title flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-role-primary" />
+              <TrendingUp className="h-4 w-4 text-brand" />
               Missions par semaine — {MOIS[moisNum]} {anneeNum}
             </h3>
           </div>
@@ -232,7 +232,7 @@ export function RapportMensuel({ userRole }: RapportMensuelProps) {
                 <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} />
                 <Tooltip content={<CustomTooltip />} />
                 <Legend wrapperStyle={{ fontSize: 11, color: 'var(--foreground)' }} formatter={(value) => <span className="text-muted-foreground">{value}</span>} />
-                <Bar dataKey="planifiees" name="Planifiées" fill="var(--role-primary)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="planifiees" name="Planifiées" fill="var(--s-accent)" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="realisees" name="Réalisées" fill="var(--success)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -243,7 +243,7 @@ export function RapportMensuel({ userRole }: RapportMensuelProps) {
       <div className="card animate-fade-up" style={{ animationDelay: '0.35s' }}>
         <div className="card-header">
           <h3 className="card-title flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 text-role-primary" />
+            <AlertCircle className="h-4 w-4 text-brand" />
             Synthèse des performances
           </h3>
         </div>

@@ -53,7 +53,7 @@ interface PlanningEnrichi extends Planning {
   nbExemptions?: number;
 }
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center',
@@ -460,7 +460,7 @@ export function SmartAssignment({ userRole = '' }: SmartAssignmentProps) {
     <div className="space-y-6 animate-fade-up" data-role={userRole}>
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="heading-4 text-role-primary">Assignation intelligente</h2>
+          <h2 className="heading-4 text-brand">Assignation intelligente</h2>
           <p className="text-small text-muted-foreground mt-1">
             {planningsSansEquipe.length} planning{planningsSansEquipe.length !== 1 ? 's' : ''} en attente d&apos;assignation
           </p>
@@ -518,7 +518,7 @@ export function SmartAssignment({ userRole = '' }: SmartAssignmentProps) {
 
       {/* Charge de travail par inspecteur */}
       <Card
-        icon={<Briefcase className="w-4 h-4 text-role-primary" />}
+        icon={<Briefcase className="w-4 h-4 text-brand" />}
         title="Charge de travail actuelle"
       >
           {inspecteurs.map((insp) => {
@@ -633,7 +633,7 @@ export function SmartAssignment({ userRole = '' }: SmartAssignmentProps) {
                         <button
                           onClick={() => getIaSuggestion(planning)}
                           disabled={isIaLoading}
-                          className="action-button text-role-primary"
+                          className="action-button text-brand"
                           title="Suggestion IA"
                         >
                           {isIaLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Brain className="w-4 h-4" />}
@@ -727,9 +727,9 @@ export function SmartAssignment({ userRole = '' }: SmartAssignmentProps) {
                       </p>
                       <div className="space-y-2">
                         {suggestions.map((insp) => (
-                          <div key={insp.id} className="flex items-center justify-between p-3 rounded-xl bg-role-primary-soft border border-role-primary-light">
+                          <div key={insp.id} className="flex items-center justify-between p-3 rounded-xl bg-brand-soft border border-brand">
                             <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 rounded-full bg-role-primary flex items-center justify-center !text-white font-bold">
+                              <div className="w-10 h-10 rounded-full bg-brand flex items-center justify-center !text-brand-foreground font-bold">
                                 {insp.prenom?.[0]}{insp.nom?.[0]}
                               </div>
                               <div>
@@ -753,7 +753,7 @@ export function SmartAssignment({ userRole = '' }: SmartAssignmentProps) {
                               </div>
                             </div>
                             <div className="text-right">
-                              <div className="text-xl font-bold text-role-primary">{insp.score}pts</div>
+                              <div className="text-xl font-bold text-brand">{insp.score}pts</div>
                               <div className="text-xs text-muted-foreground">{insp.chargeMissions} missions</div>
                               <div className="text-xs text-muted-foreground">Score compétence: {insp.competenceScore}%</div>
                             </div>

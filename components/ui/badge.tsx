@@ -25,6 +25,7 @@ const badgeVariants = cva(
         "navy-filled":  "primary",
         "amber-filled": "warning",
         "green-filled": "success",
+        role:           "",
         pulse:          "danger pulse",
       },
     },

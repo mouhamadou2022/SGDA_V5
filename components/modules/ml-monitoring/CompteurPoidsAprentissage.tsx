@@ -34,7 +34,7 @@ export function CompteurPoidsAprentissage() {
         </span>
       </div>
       <div className="h-1.5 mt-1.5 rounded bg-muted overflow-hidden">
-        <div className="h-full rounded bg-role-primary transition-all" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded bg-brand transition-all" style={{ width: `${pct}%` }} />
       </div>
       <p className="text-muted-foreground mt-1">
         Chaque checklist signée alimente le dataset (échantillon local + central). Au seuil, les poids appris prennent le relais des règles ±3 (ajustements journalisés).

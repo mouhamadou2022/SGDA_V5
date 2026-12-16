@@ -411,7 +411,7 @@ export function AIAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
       <button
         ref={buttonRef}
         onClick={() => ouvrirRef.current()}
-        className="fixed z-50 w-12 h-12 rounded-full bg-role-gradient shadow-role-glow flex items-center justify-center hover:scale-110 transition-all duration-300 cursor-grab active:cursor-grabbing"
+        className="fixed z-50 w-12 h-12 rounded-full bg-brand flex items-center justify-center hover:scale-110 transition-all duration-300 cursor-grab active:cursor-grabbing"
         style={{ left: position.x, top: position.y }}
         onMouseDown={handleMouseDown}
       >
@@ -427,11 +427,11 @@ export function AIAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
       style={{ left: position.x, top: position.y }}
     >
       <div
-        className="flex items-center justify-between p-3 border-b border-border bg-gradient-to-r from-role-primary/10 to-transparent rounded-t-2xl cursor-grab active:cursor-grabbing"
+        className="flex items-center justify-between p-3 border-b border-border bg-gradient-to-r from-brand/10 to-transparent rounded-t-2xl cursor-grab active:cursor-grabbing"
         onMouseDown={handlePanelMouseDown}
       >
         <div className="flex items-center gap-2">
-          <Brain className="w-5 h-5 text-role-primary" />
+          <Brain className="w-5 h-5 text-brand" />
           <span className="font-semibold text-sm">Assistant AERORISQ</span>
           <span className="text-[10px] text-muted-foreground">Ctrl+J</span>
         </div>
@@ -489,7 +489,7 @@ export function AIAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
             ) : (
               conversation.map(msg => (
                 <div key={msg.id} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[80%] p-3 rounded-lg ${msg.role === 'user' ? 'bg-role-primary text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200'}`}>
+                  <div className={`max-w-[80%] p-3 rounded-lg ${msg.role === 'user' ? 'bg-brand text-brand-foreground' : 'bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200'}`}>
                     {msg.role === 'user'
                       ? <p className="text-sm">{msg.content}</p>
                       : <Markdown texte={msg.content} className="text-sm" />}

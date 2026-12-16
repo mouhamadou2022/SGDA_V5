@@ -72,7 +72,7 @@ export function HistoriqueDossierModal({ isOpen, onClose, dossierId, userRole }:
                     <span>{item.utilisateur}</span>
                   </div>
                   {item.commentaire && (
-                    <div className="mt-2 text-small bg-role-primary-soft p-3 rounded-xl">
+                    <div className="mt-2 text-small bg-brand-soft p-3 rounded-xl">
                       {item.commentaire}
                     </div>
                   )}

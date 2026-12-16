@@ -27,13 +27,13 @@ function SignatureBlock({ userId, dateLabel, label }: { userId: string; dateLabe
   const initiales = ((prenom?.charAt(0) || '') + (nom?.charAt(0) || '')).toUpperCase() || '??'
 
   return (
-    <div className="flex items-center gap-3 p-3 rounded-lg border border-border bg-gradient-to-r from-primary/5 to-transparent">
-      <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-sm font-bold text-primary flex-shrink-0">
+    <div className="flex items-center gap-3 p-3 rounded-lg border border-border bg-gradient-to-r from-brand/5 to-transparent">
+      <div className="w-10 h-10 rounded-full bg-brand/20 flex items-center justify-center text-sm font-bold text-brand flex-shrink-0">
         {initiales}
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+          <ShieldCheck className="w-3.5 h-3.5 text-brand" />
           <span className="text-xs text-muted-foreground uppercase">{label}</span>
         </div>
         <p className="text-sm font-semibold truncate">
@@ -86,7 +86,7 @@ function SignatureLine({ userId, dateStr, label }: { userId: string; dateStr: st
 
   return (
     <div className="flex items-center gap-2 text-xs">
-      <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center text-[9px] font-bold text-primary flex-shrink-0">
+      <div className="w-6 h-6 rounded-full bg-brand/20 flex items-center justify-center text-[9px] font-bold text-brand flex-shrink-0">
         {initiales}
       </div>
       <span className="font-medium">{prenom} {nom}</span>
@@ -147,10 +147,10 @@ export function ValidationChefModal({ isOpen, onClose, ecartId }: ValidationChef
 
   return createPortal(
     <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
-      <div className="bg-background rounded-2xl w-full max-w-3xl max-h-[95vh] overflow-hidden border-t-4 border-t-role-primary flex flex-col">
-        <div className="modal-header border-b border-border bg-gradient-to-r from-role-primary/10 to-transparent">
+      <div className="bg-background rounded-2xl w-full max-w-3xl max-h-[95vh] overflow-hidden border-t-4 border-t-brand flex flex-col">
+        <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
           <div className="modal-title flex items-center gap-2">
-            <ArrowLeftRight className="w-5 h-5 text-role-primary" />
+            <ArrowLeftRight className="w-5 h-5 text-brand" />
             Validation chef — {ecart.reference}
           </div>
           <button type="button" className="action-button" onClick={onClose}><X className="w-5 h-5" /></button>
@@ -176,7 +176,7 @@ export function ValidationChefModal({ isOpen, onClose, ecartId }: ValidationChef
               </div>
               <div>
                 <p className="text-[10px] text-muted-foreground uppercase">Statut</p>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-warning-soft text-warning">
                   <AlertTriangle className="w-3 h-3" /> En attente
                 </span>
               </div>
@@ -187,7 +187,7 @@ export function ValidationChefModal({ isOpen, onClose, ecartId }: ValidationChef
           {/* Évaluation PAC */}
           {isPAC && evaluation && (
             <div className="space-y-3">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-role-primary">Évaluation de l'inspecteur</h4>
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-brand">Évaluation de l'inspecteur</h4>
 
               {/* Délai inspecteur */}
               <DelaiBadge deadline={evaluation.deadline} evalueLe={evaluation.evalue_le} label="Délai d'évaluation PAC" />
@@ -213,7 +213,7 @@ export function ValidationChefModal({ isOpen, onClose, ecartId }: ValidationChef
               </div>
 
               {/* Note globale + décision */}
-              <div className="p-3 rounded border-2 border-primary/30 bg-primary/5 flex items-center justify-between">
+              <div className="p-3 rounded border-2 border-brand/30 bg-brand/5 flex items-center justify-between">
                 <div>
                   <p className="text-xs text-muted-foreground">Note globale</p>
                   <p className="text-xl font-bold">{evaluation.note_globale ?? '—'}/4</p>
@@ -257,7 +257,7 @@ export function ValidationChefModal({ isOpen, onClose, ecartId }: ValidationChef
           {/* Validation preuves */}
           {isPreuves && validation && (
             <div className="space-y-3">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-role-primary">Validation de l'inspecteur</h4>
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-brand">Validation de l'inspecteur</h4>
 
               {/* Délai inspecteur */}
               <DelaiBadge deadline={validation.deadline} evalueLe={validation.valide_le} label="Délai de validation preuves" />
@@ -284,7 +284,7 @@ export function ValidationChefModal({ isOpen, onClose, ecartId }: ValidationChef
               )}
 
               {/* Note globale + décision */}
-              <div className="p-3 rounded border-2 border-primary/30 bg-primary/5 flex items-center justify-between">
+              <div className="p-3 rounded border-2 border-brand/30 bg-brand/5 flex items-center justify-between">
                 <div>
                   <p className="text-xs text-muted-foreground">Note globale</p>
                   <p className="text-xl font-bold">{validation.note_globale ?? '—'}/4</p>
@@ -316,7 +316,7 @@ export function ValidationChefModal({ isOpen, onClose, ecartId }: ValidationChef
                 </div>
               )}
               {validation.verification_ia && (
-                <div className="p-2 rounded bg-primary/5 border border-primary/20 text-xs">
+                <div className="p-2 rounded bg-brand/5 border border-brand/20 text-xs">
                   <p className="font-semibold mb-1">Vérification AERORISQ</p>
                   <p>Conforme: {validation.verification_ia.conforme ? '✓' : '✗'} — Confiance: {validation.verification_ia.niveauConfiance}%</p>
                   {validation.verification_ia.elementsManquants.length > 0 && (

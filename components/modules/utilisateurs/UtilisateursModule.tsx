@@ -13,7 +13,7 @@ import { FormShell } from '@/components/ui/FormShell';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { DemandesAccesPanel } from '@/components/modules/utilisateurs/DemandesAccesPanel';
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 const selectStyle = { backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`, backgroundPosition: 'right 0.75rem center', backgroundRepeat: 'no-repeat' };
 
 interface UtilisateursModuleProps {
@@ -43,8 +43,8 @@ const STATUTS = [
 
 // Couleurs pour les KPIs
 const KPI_COLORS = {
-  purple: 'bg-purple-100 text-purple-600',
-  teal: 'bg-teal-100 text-teal-600',
+  purple: 'bg-brand-soft text-brand',
+  teal: 'bg-brand-soft text-brand',
 };
 
 // Main component
@@ -111,12 +111,12 @@ export default function UtilisateursModule({ userRole }: UtilisateursModuleProps
 
   const getRoleBadge = (role: string) => {
     const variants: Record<string, { label: string; className: string }> = {
-      'admin': { label: 'Admin', className: 'bg-role-gradient' },
-      'inspector': { label: 'Inspecteur', className: 'bg-role-gradient' },
-      'dg_anacim': { label: 'DG ANACIM', className: 'bg-role-gradient' },
-      'dg_operator': { label: 'DG Exploitant', className: 'bg-role-gradient' },
-      'focal_operator': { label: 'Focal', className: 'bg-role-gradient' },
-      'staff_operator': { label: 'Staff', className: 'bg-role-gradient' },
+      'admin': { label: 'Admin', className: 'bg-brand' },
+      'inspector': { label: 'Inspecteur', className: 'bg-brand' },
+      'dg_anacim': { label: 'DG ANACIM', className: 'bg-brand' },
+      'dg_operator': { label: 'DG Exploitant', className: 'bg-brand' },
+      'focal_operator': { label: 'Focal', className: 'bg-brand' },
+      'staff_operator': { label: 'Staff', className: 'bg-brand' },
       'guest': { label: 'Invité', className: '' },
     };
     const config = variants[role] || { label: role, className: '' };
@@ -189,7 +189,7 @@ export default function UtilisateursModule({ userRole }: UtilisateursModuleProps
       header: 'Utilisateur',
       render: (user) => (
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-role-gradient flex items-center justify-center text-white font-bold text-sm shrink-0">
+          <div className="w-10 h-10 rounded-full bg-brand flex items-center justify-center text-brand-foreground font-bold text-sm shrink-0">
             {getInitials(user.prenom, user.nom)}
           </div>
           <div>
@@ -313,8 +313,8 @@ export default function UtilisateursModule({ userRole }: UtilisateursModuleProps
       {/* KPIs - 6 cartes */}
       <div className="kpi-grid">
         <div className="kpi-card">
-          <div className="kpi-icon bg-role-primary-soft">
-            <Users className="w-5 h-5 text-role-primary" />
+          <div className="kpi-icon bg-brand-soft">
+            <Users className="w-5 h-5 text-brand" />
           </div>
           <div className="kpi-label">Total</div>
           <div className="kpi-value">{stats.total}</div>
@@ -345,16 +345,16 @@ export default function UtilisateursModule({ userRole }: UtilisateursModuleProps
         </div>
 
         <div className="kpi-card">
-          <div className="kpi-icon bg-purple-100">
-            <Shield className="w-5 h-5 text-purple-600" />
+          <div className="kpi-icon bg-brand-soft">
+            <Shield className="w-5 h-5 text-brand" />
           </div>
           <div className="kpi-label">Inspecteurs</div>
           <div className="kpi-value">{stats.inspecteurs}</div>
         </div>
 
         <div className="kpi-card">
-          <div className="kpi-icon bg-teal-100">
-            <Building className="w-5 h-5 text-teal-600" />
+          <div className="kpi-icon bg-brand-soft">
+            <Building className="w-5 h-5 text-brand" />
           </div>
           <div className="kpi-label">Exploitants</div>
           <div className="kpi-value">{stats.exploitants}</div>
@@ -363,13 +363,13 @@ export default function UtilisateursModule({ userRole }: UtilisateursModuleProps
 
       {/* Demandes d'accès au système (admin / DG ANACIM) */}
       {(userRole === 'admin' || userRole === 'dg_anacim') && (
-        <Card className="border-role-primary/20 bg-role-primary-soft/20">
+        <Card className="border-brand/20 bg-brand-soft/20">
           <DemandesAccesPanel />
         </Card>
       )}
 
       {/* Barre d'outils */}
-      <Card className="border-primary/20 bg-primary-soft/30" icon={<Filter className="w-4 h-4 text-role-primary" />} title="Filtres & recherche">
+      <Card className="border-brand/20 bg-brand-soft/30" icon={<Filter className="w-4 h-4 text-brand" />} title="Filtres & recherche">
         <div className="flex flex-wrap items-center gap-3">
           {/* Recherche */}
           <div className="flex-1 min-w-[200px] relative">
@@ -459,7 +459,7 @@ export default function UtilisateursModule({ userRole }: UtilisateursModuleProps
           keyExtractor={(user) => user.id}
           emptyState={{ icon: Users, title: 'Aucun utilisateur trouvé', description: 'Essayez de modifier vos filtres ou votre recherche.' }}
           pagination={{ total: filteredUtilisateurs.length, current: currentPage, pageSize: PAGE_SIZE, onPageChange: setCurrentPage }}
-          headerClassName="bg-role-primary-soft/40"
+          headerClassName="bg-brand-soft/40"
         />
       )}
 
@@ -477,7 +477,7 @@ export default function UtilisateursModule({ userRole }: UtilisateursModuleProps
                 heading={
                   <div className="flex items-start justify-between w-full">
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-full bg-role-gradient flex items-center justify-center text-white font-bold text-lg shrink-0">
+                      <div className="w-12 h-12 rounded-full bg-brand flex items-center justify-center text-brand-foreground font-bold text-lg shrink-0">
                         {getInitials(user.prenom, user.nom)}
                       </div>
                       <div>
@@ -587,8 +587,8 @@ export default function UtilisateursModule({ userRole }: UtilisateursModuleProps
         {/* Tab: Informations */}
         {activeTab === 'informations' && selectedUtilisateur && (
           <div className="space-y-4 animate-fade-in">
-            <div className="flex items-center gap-4 p-4 bg-role-primary-soft rounded-lg">
-              <div className="w-16 h-16 rounded-full bg-role-gradient flex items-center justify-center text-white font-bold text-xl shrink-0">
+            <div className="flex items-center gap-4 p-4 bg-brand-soft rounded-lg">
+              <div className="w-16 h-16 rounded-full bg-brand flex items-center justify-center text-brand-foreground font-bold text-xl shrink-0">
                 {getInitials(selectedUtilisateur.prenom, selectedUtilisateur.nom)}
               </div>
               <div className="flex-1">
@@ -684,7 +684,7 @@ export default function UtilisateursModule({ userRole }: UtilisateursModuleProps
             <div className="form-field">
               <p className="filter-label mb-2">Préférences de notification</p>
               <div className="space-y-2">
-                <div className="flex items-center justify-between p-2 bg-role-primary-soft rounded">
+                <div className="flex items-center justify-between p-2 bg-brand-soft rounded">
                   <span className="text-small">Notifications par email</span>
                   {selectedUtilisateur.notifications_email ? (
                     <span className="badge success">Activées</span>
@@ -692,7 +692,7 @@ export default function UtilisateursModule({ userRole }: UtilisateursModuleProps
                     <span className="badge neutral">Désactivées</span>
                   )}
                 </div>
-                <div className="flex items-center justify-between p-2 bg-role-primary-soft rounded">
+                <div className="flex items-center justify-between p-2 bg-brand-soft rounded">
                   <span className="text-small">Notifications par SMS</span>
                   {selectedUtilisateur.notifications_sms ? (
                     <span className="badge success">Activées</span>
@@ -714,7 +714,7 @@ export default function UtilisateursModule({ userRole }: UtilisateursModuleProps
               </button>
 
               {resetResult && (
-                <div className={`mt-3 p-3 rounded-md text-small ${resetResult.isError ? 'bg-red-50 text-red-600' : 'bg-role-primary-soft'}`}>
+                <div className={`mt-3 p-3 rounded-md text-small ${resetResult.isError ? 'bg-danger-soft text-danger' : 'bg-brand-soft'}`}>
                   <p className="font-medium">{resetResult.message}</p>
                   {resetResult.motDePasse && !resetResult.isError && (
                     <div className="mt-2 flex flex-col gap-2">

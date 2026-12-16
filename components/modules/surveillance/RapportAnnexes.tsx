@@ -60,7 +60,7 @@ function AnnexePresence({ surveillanceId }: { surveillanceId: string }) {
           tabIndex={0}
           onKeyDown={(e) => e.key === 'Enter' && setExpanded(!expanded)}
         >
-          <Users className="w-5 h-5 text-role-primary" />
+          <Users className="w-5 h-5 text-brand" />
           <span className="font-semibold text-foreground">Annexe A-1: Fiches de présence</span>
           <span className="badge outline text-xs">{stats.total} participant(s)</span>
           <span className="badge success text-xs">{stats.signees}/{stats.total} signé(s)</span>
@@ -390,7 +390,7 @@ function AnnexeEcarts({ surveillanceId }: { surveillanceId: string }) {
     return (
       <div key={ecart.id} className="border border-border rounded-xl overflow-hidden bg-white">
         {/* En-tête: Aérodrome · Date · Référence */}
-        <div className="flex items-center justify-between px-4 py-2 bg-blue-50 border-b border-border">
+        <div className="flex items-center justify-between px-4 py-2 bg-brand-soft border-b border-border">
           <div className="flex items-center gap-3 text-xs text-foreground">
             <span className="flex items-center gap-1">
               <MapPin className="w-3 h-3" />
@@ -483,7 +483,7 @@ function AnnexeEcarts({ surveillanceId }: { surveillanceId: string }) {
           tabIndex={0}
           onKeyDown={(e) => e.key === 'Enter' && setExpanded(!expanded)}
         >
-          <AlertTriangle className="w-5 h-5 text-role-primary" />
+          <AlertTriangle className="w-5 h-5 text-brand" />
           <span className="font-semibold text-foreground">Annexe A-2: Écarts constatés</span>
           <span className="badge outline text-xs">{stats.total} écart(s)</span>
           {stats.critiques > 0 && (
@@ -510,8 +510,8 @@ function AnnexeEcarts({ surveillanceId }: { surveillanceId: string }) {
               <div className="text-lg font-bold text-warning">{stats.eleves}</div>
               <div className="text-xs text-muted-foreground">Élevé</div>
             </div>
-            <div className="text-center p-2 bg-primary-soft rounded-lg">
-              <div className="text-lg font-bold text-primary">{stats.moyens}</div>
+            <div className="text-center p-2 bg-brand-soft rounded-lg">
+              <div className="text-lg font-bold text-brand">{stats.moyens}</div>
               <div className="text-xs text-muted-foreground">Moyen</div>
             </div>
             <div className="text-center p-2 bg-gray-100 rounded-lg">
@@ -534,7 +534,7 @@ function AnnexeEcarts({ surveillanceId }: { surveillanceId: string }) {
                   </div>
                   {sgsGroups.map(group => (
                     <div key={group.composante} className="border border-border rounded-xl overflow-hidden">
-                      <div className="flex items-center justify-between gap-2 px-4 py-2 bg-role-primary/10 border-b border-border flex-wrap">
+                      <div className="flex items-center justify-between gap-2 px-4 py-2 bg-brand/10 border-b border-border flex-wrap">
                         <span className="text-sm font-semibold text-foreground">{group.composante}</span>
                         <span className={`${getPAOEBadgeNiveau(group.maturiteNiveau || 'absent')} text-xs`}>
                           Maturité : {group.maturiteNiveau ? PAOE_LABELS[group.maturiteNiveau] : 'N/A'}
@@ -602,7 +602,7 @@ function AnnexeProfilRisque({ aerodromeId, readOnly }: { aerodromeId: string; re
 
   const getNiveauConfig = (score: number) => {
     if (score >= 80) return { label: 'Excellent', color: 'text-success', bg: 'bg-success-soft', badge: 'success' };
-    if (score >= 60) return { label: 'Bon', color: 'text-primary', bg: 'bg-primary-soft', badge: 'primary' };
+    if (score >= 60) return { label: 'Bon', color: 'text-brand', bg: 'bg-brand-soft', badge: 'primary' };
     if (score >= 30) return { label: 'Modéré', color: 'text-warning', bg: 'bg-warning-soft', badge: 'warning' };
     return { label: 'Critique', color: 'text-danger', bg: 'bg-danger-soft', badge: 'danger' };
   };
@@ -647,7 +647,7 @@ function AnnexeProfilRisque({ aerodromeId, readOnly }: { aerodromeId: string; re
           onClick={() => setExpanded(!expanded)}
         >
           <div className="flex items-center gap-3">
-            <BarChart3 className="w-5 h-5 text-role-primary" />
+            <BarChart3 className="w-5 h-5 text-brand" />
             <span className="font-semibold text-foreground">Annexe A-3: Profil de risque</span>
           </div>
           <ChevronDown className={`w-4 h-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />
@@ -672,7 +672,7 @@ function AnnexeProfilRisque({ aerodromeId, readOnly }: { aerodromeId: string; re
           tabIndex={0}
           onKeyDown={(e) => e.key === 'Enter' && setExpanded(!expanded)}
         >
-          <BarChart3 className="w-5 h-5 text-role-primary" />
+          <BarChart3 className="w-5 h-5 text-brand" />
           <span className="font-semibold text-foreground">Annexe A-3: Profil de risque</span>
           <span className={`badge ${niveauConfig?.badge}`}>{niveauConfig?.label}</span>
           <div className="flex items-center gap-1">
@@ -818,7 +818,7 @@ export function RapportAnnexes({
     <div className="space-y-4" data-role={userRole}>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <FileText className="w-5 h-5 text-role-primary" />
+          <FileText className="w-5 h-5 text-brand" />
           <h3 className="font-semibold text-foreground">Annexes du rapport</h3>
           <span className="badge outline text-xs">A-1, A-2, A-3</span>
         </div>

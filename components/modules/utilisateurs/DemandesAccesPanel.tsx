@@ -104,7 +104,7 @@ export function DemandesAccesPanel() {
     <div className="space-y-4 animate-fade-in">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-role-gradient flex items-center justify-center shadow-role-glow">
+          <div className="w-10 h-10 rounded-xl bg-brand flex items-center justify-center">
             <Inbox className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -121,7 +121,7 @@ export function DemandesAccesPanel() {
           <select
             value={filter}
             onChange={(e) => setFilter(e.target.value as typeof filter)}
-            className="h-9 px-3 pr-8 rounded-lg border border-border bg-background text-sm text-foreground cursor-pointer appearance-none focus:outline-none focus:ring-2 focus:ring-role-primary/40"
+            className="h-9 px-3 pr-8 rounded-lg border border-border bg-background text-sm text-foreground cursor-pointer appearance-none focus:outline-none focus:ring-2 focus:ring-brand/40"
           >
             <option value="toutes">Tous les statuts</option>
             <option value="nouveau">Nouvelles</option>
@@ -145,7 +145,7 @@ export function DemandesAccesPanel() {
 
       {loading ? (
         <div className="flex items-center justify-center gap-3 py-10 text-sm text-muted-foreground">
-          <Loader2 className="w-5 h-5 animate-spin text-role-primary" />
+          <Loader2 className="w-5 h-5 animate-spin text-brand" />
           Chargement des demandes…
         </div>
       ) : demandesFiltrees.length === 0 ? (
@@ -176,7 +176,7 @@ export function DemandesAccesPanel() {
 
                 <div className="flex items-center gap-2">
                   {updatingId === d.id ? (
-                    <Loader2 className="w-5 h-5 animate-spin text-role-primary" />
+                    <Loader2 className="w-5 h-5 animate-spin text-brand" />
                   ) : d.statut !== 'traitee' && d.statut !== 'rejetee' ? (
                     <>
                       <a

@@ -90,12 +90,12 @@ export function ModeleAnalyseSelector({ input, selected, onSelect, modelesDispon
 
   return (
     <Card variant="role" heading="Modèle d'analyse — recommandation AERORISQ" icon={<Sparkles className="w-5 h-5" />} className={className}>
-      <div className="flex items-start gap-3 mb-4 rounded-xl border border-role-primary/20 bg-role-primary/5 p-3">
-        <div className="w-8 h-8 rounded-lg bg-role-primary-soft flex items-center justify-center shrink-0">
-          {iaEnCours ? <Loader2 className="w-4 h-4 text-role-primary animate-spin" /> : <Sparkles className="w-4 h-4 text-role-primary" />}
+      <div className="flex items-start gap-3 mb-4 rounded-xl border border-brand/20 bg-brand/5 p-3">
+        <div className="w-8 h-8 rounded-lg bg-brand-soft flex items-center justify-center shrink-0">
+          {iaEnCours ? <Loader2 className="w-4 h-4 text-brand animate-spin" /> : <Sparkles className="w-4 h-4 text-brand" />}
         </div>
         <div className="text-sm text-foreground leading-relaxed">
-          <span className="font-semibold text-role-primary">{MODELE_LABELS[rec.recommande]}</span> recommandé
+          <span className="font-semibold text-brand">{MODELE_LABELS[rec.recommande]}</span> recommandé
           {rec.fallbackDeterministe && <span className="badge outline ml-2">déterministe</span>}
           {estTraduit && <span className="badge primary ml-2">langage clair AERORISQ</span>}
           <p className="mt-1">{justification}</p>
@@ -111,16 +111,16 @@ export function ModeleAnalyseSelector({ input, selected, onSelect, modelesDispon
             <button
               key={s.modele}
               onClick={() => onSelect(s.modele)}
-              className={`text-left rounded-xl border p-3 transition-all ${actif ? 'border-role-primary bg-role-primary/10 shadow-role-glow' : 'border-border hover:border-role-primary/40 hover:bg-muted/20'}`}
+              className={`text-left rounded-xl border p-3 transition-all ${actif ? 'border-brand bg-brand/10' : 'border-border hover:border-brand/40 hover:bg-muted/20'}`}
             >
               <div className="flex items-center justify-between mb-2">
                 <span className="flex items-center gap-2">
-                  <Icone className={`w-4 h-4 ${actif ? 'text-role-primary' : 'text-foreground/60'}`} />
-                  <span className={`text-sm font-semibold ${actif ? 'text-role-primary' : 'text-foreground'}`}>{MODELE_LABELS[s.modele]}</span>
+                  <Icone className={`w-4 h-4 ${actif ? 'text-brand' : 'text-foreground/60'}`} />
+                  <span className={`text-sm font-semibold ${actif ? 'text-brand' : 'text-foreground'}`}>{MODELE_LABELS[s.modele]}</span>
                 </span>
                 <div className="flex items-center gap-1.5">
                   {estRecommande && <span className="rounded-full bg-success/15 text-success text-[10px] px-1.5 py-0.5 font-medium">Recommandé</span>}
-                  {actif && <CheckCircle2 className="w-4 h-4 text-role-primary" />}
+                  {actif && <CheckCircle2 className="w-4 h-4 text-brand" />}
                 </div>
               </div>
 

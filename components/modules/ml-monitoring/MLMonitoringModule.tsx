@@ -280,11 +280,11 @@ export default function MLMonitoringModule({ user }: Props) {
     if (!outcome) setBenchmarkError("Benchmark impossible — il faut au moins 10 échantillons d'entraînement (collectés via les profils et le decisionTracker).")
   }
 
-  const barColor = 'var(--role-primary)'
+  const barColor = 'var(--s-accent)'
 
   return (
     <div className="space-y-6 animate-fade-in" data-module="ml-monitoring" data-role={user?.role}>
-      <ModuleHeader icon={<Brain className="h-8 w-8 text-role-primary" />} title="Monitoring ML" description="Performance, entraînement et calibration des modèles d'intelligence artificielle"
+      <ModuleHeader icon={<Brain className="h-8 w-8 text-brand" />} title="Monitoring ML" description="Performance, entraînement et calibration des modèles d'intelligence artificielle"
         actions={<div className="flex items-center gap-2">
           <button onClick={() => setShowHelp(true)} className="btn btn-sm btn-secondary gap-1.5"><BookOpen className="w-3.5 h-3.5" />Aide</button>
           <button onClick={handleExportPDF} disabled={exportingPdf} className="btn btn-sm btn-primary gap-1.5"><FileText className="h-4 w-4" />{exportingPdf ? 'Génération…' : 'Rapport PDF'}</button>
@@ -403,7 +403,7 @@ function MLModelsCard({ benchmarkOutcome, isBenchmarking, activeModelId, activeM
   }
 
   return (
-    <Card icon={<Cpu className="h-4 w-4 text-role-primary" />} title="1. Modèles Machine Learning — comparaison & sélection" badge={
+    <Card icon={<Cpu className="h-4 w-4 text-brand" />} title="1. Modèles Machine Learning — comparaison & sélection" badge={
       <div className="flex items-center gap-2">
         {activeModelName && <span className="badge badge-primary text-xs">{activeModelName} <CheckCircle2 className="w-3 h-3 inline ml-1" /></span>}
         {activeModelName && <span className={provenanceBadgeClass(activeProvenance.source)} title={activeProvenance.detail}>{isLearned(activeProvenance.source) ? '\u2713 ' : ''}{activeProvenance.label}</span>}
@@ -425,7 +425,7 @@ function MLModelsCard({ benchmarkOutcome, isBenchmarking, activeModelId, activeM
       {showSettings && isAdmin && (
         <div className="mb-5 rounded-lg border border-border p-4">
           <div className="flex items-center justify-between mb-3">
-            <h4 className="text-sm flex items-center gap-1.5"><SlidersHorizontal className="w-3.5 h-3.5 text-role-primary" />Hyperparamètres par modèle</h4>
+            <h4 className="text-sm flex items-center gap-1.5"><SlidersHorizontal className="w-3.5 h-3.5 text-brand" />Hyperparamètres par modèle</h4>
             <button onClick={() => onSetConfig(DEFAULT_BENCHMARK_CONFIG)} className="btn btn-sm btn-secondary gap-1.5">
               <RotateCcw className="h-3.5 w-3.5" />Réinitialiser
             </button>
@@ -507,7 +507,7 @@ function MLModelsCard({ benchmarkOutcome, isBenchmarking, activeModelId, activeM
                   const isBest = benchmarkOutcome.bestModelId === id
                   const isActive = activeModelId === id
                   return (
-                    <tr key={id} className={`border-b border-border/50 hover:bg-muted/10 ${isActive ? 'bg-role-primary-soft/40' : ''}`}>
+                    <tr key={id} className={`border-b border-border/50 hover:bg-muted/10 ${isActive ? 'bg-brand-soft/40' : ''}`}>
                       <td className="py-2 pr-3 font-medium">
                         <span className="flex items-center gap-1.5">
                           {r.nom}
@@ -518,7 +518,7 @@ function MLModelsCard({ benchmarkOutcome, isBenchmarking, activeModelId, activeM
                       <td className="py-2 pr-3 text-right">{(r.precision * 100).toFixed(1)}%</td>
                       <td className="py-2 pr-3 text-right">{(r.recall * 100).toFixed(1)}%</td>
                       <td className="py-2 pr-3 text-right">{(r.f1Score * 100).toFixed(1)}%</td>
-                      <td className="py-2 pr-3 text-right font-medium text-role-primary">{(r.rocAuc * 100).toFixed(1)}%</td>
+                      <td className="py-2 pr-3 text-right font-medium text-brand">{(r.rocAuc * 100).toFixed(1)}%</td>
                       <td className="py-2 pr-3 text-right">{typeof r.brierScore === 'number' ? r.brierScore.toFixed(3) : '—'}</td>
                       <td className="py-2 pr-3 text-right">{typeof r.ece === 'number' ? `${(r.ece * 100).toFixed(1)}%` : '—'}</td>
                       <td className="py-2 pr-3 text-right text-muted-foreground">{r.trainTimeMs}ms</td>
@@ -527,7 +527,7 @@ function MLModelsCard({ benchmarkOutcome, isBenchmarking, activeModelId, activeM
                       <td className="py-2 text-center">
                         {isAdmin ? (
                           <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                            <input type="radio" name="active-model" checked={isActive} onChange={() => onSelectModel(id)} className="accent-role-primary" />
+                            <input type="radio" name="active-model" checked={isActive} onChange={() => onSelectModel(id)} className="accent-brand" />
                             <span className="text-xs text-muted-foreground">{isActive ? 'Utilisé' : 'Choisir'}</span>
                           </label>
                         ) : (
@@ -561,7 +561,7 @@ function MLModelsCard({ benchmarkOutcome, isBenchmarking, activeModelId, activeM
               ) : (
                 <div className="space-y-2 max-h-40 overflow-y-auto">
                   {pendingAlerts.slice(0, 5).map(a => (
-                    <div key={a.id} className={`p-2 rounded-lg text-xs ${a.niveau === 'critical' ? 'bg-danger-soft' : a.niveau === 'warning' ? 'bg-warning-soft' : 'bg-primary-soft'}`}>
+                    <div key={a.id} className={`p-2 rounded-lg text-xs ${a.niveau === 'critical' ? 'bg-danger-soft' : a.niveau === 'warning' ? 'bg-warning-soft' : 'bg-brand-soft'}`}>
                       <p className="font-medium">{a.message}</p>
                       <p className="text-muted-foreground mt-0.5">{new Date(a.date).toLocaleDateString('fr-FR')}</p>
                     </div>
@@ -579,7 +579,7 @@ function MLModelsCard({ benchmarkOutcome, isBenchmarking, activeModelId, activeM
               <h4 className="text-sm mb-2 flex items-center gap-1.5"><TrendingUp className="w-3.5 h-3.5" />Évolution de la précision (historique)</h4>
               {rfModelInfo ? (
                 <div className="flex items-center gap-4">
-                  <div className="text-center flex-1 p-3 rounded-lg bg-role-primary-soft">
+                  <div className="text-center flex-1 p-3 rounded-lg bg-brand-soft">
                     <p className="text-xs text-muted-foreground">Précision (apprentissage)</p>
                     <p className="text-2xl font-bold text-success">{(rfModelInfo.accuracy * 100).toFixed(0)}%</p>
                     <p className="text-[10px] text-muted-foreground">v{rfModelInfo.version} · {new Date(rfModelInfo.trained_at).toLocaleDateString('fr-FR')}</p>
@@ -642,7 +642,7 @@ function RiskModelsCard({ profilsRisque, ecarts, surveillances, amdecAnalyses, f
   }, [profilsRisque])
 
   return (
-    <Card icon={<Target className="h-4 w-4 text-role-primary" />} title="2. Modèles de risques — précision, maturité, simulation" badge={
+    <Card icon={<Target className="h-4 w-4 text-brand" />} title="2. Modèles de risques — précision, maturité, simulation" badge={
       <span className="badge text-xs">{recommandation.recommande}</span>
     }>
       <EnClairNote module="ml-card-2" aerodromeId={premierProfil?.aerodrome_id} aQuoiCaSert="Mesure à quel point les modèles de risque (Bow-Tie, FTA, AMDEC, ML) concordent avec les scores réels, et recommande le modèle le plus adapté pour analyser un aérodrome." commentLire="La « Convergence ML ↔ Risque » et l'« Alignement C1-C5 » indiquent la cohérence entre modèles et réalité (plus haut = plus fiable). Le badge du titre est le modèle recommandé pour l'analyse en cours." />
@@ -650,20 +650,20 @@ function RiskModelsCard({ profilsRisque, ecarts, surveillances, amdecAnalyses, f
         {/* Précision / maturité */}
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
-            <div className="bg-role-primary-soft rounded-lg p-3 text-center">
+            <div className="bg-brand-soft rounded-lg p-3 text-center">
               <p className="text-xs text-muted-foreground">Convergence ML ↔ Risque</p>
               <p className={`text-xl font-bold ${mlRiskCorrelation.convergenceScore >= 60 ? 'text-success' : 'text-warning'}`}>{mlRiskCorrelation.convergenceScore}%</p>
             </div>
-            <div className="bg-role-primary-soft rounded-lg p-3 text-center">
+            <div className="bg-brand-soft rounded-lg p-3 text-center">
               <p className="text-xs text-muted-foreground">Score risque moyen</p>
               <p className="text-xl font-bold">{mlRiskCorrelation.avgRiskScore}/100</p>
               <p className="text-xs text-muted-foreground">{mlRiskCorrelation.aerodromeCount} aérodromes</p>
             </div>
-            <div className="bg-role-primary-soft rounded-lg p-3 text-center">
+            <div className="bg-brand-soft rounded-lg p-3 text-center">
               <p className="text-xs text-muted-foreground">Alignement C1-C5</p>
               <p className={`text-xl font-bold ${mlRiskCorrelation.alignmentScore >= 60 ? 'text-success' : 'text-warning'}`}>{mlRiskCorrelation.alignmentScore}%</p>
             </div>
-            <div className="bg-role-primary-soft rounded-lg p-3 text-center">
+            <div className="bg-brand-soft rounded-lg p-3 text-center">
               <p className="text-xs text-muted-foreground">Modèles Bow-Tie</p>
               <p className="text-xl font-bold">{totalBowTies}</p>
             </div>
@@ -702,7 +702,7 @@ function RiskModelsCard({ profilsRisque, ecarts, surveillances, amdecAnalyses, f
         <div className="space-y-4">
           <div className="rounded-lg border border-border p-3">
             <h4 className="text-sm mb-1 flex items-center gap-1.5"><Play className="w-3.5 h-3.5" />Simulation — modèle recommandé</h4>
-            <p className="text-sm font-medium text-role-primary">{recommandation.justification}</p>
+            <p className="text-sm font-medium text-brand">{recommandation.justification}</p>
             <div className="grid grid-cols-3 gap-2 mt-3">
               {recommandation.scores.slice(0, 6).map(s => (
                 <div key={s.modele} className="p-2 rounded bg-muted/20">
@@ -747,7 +747,7 @@ function AgentsCard({ engineStats, inspecteurStats, aerodromeId }: {
   aerodromeId?: string
 }) {
   return (
-    <Card icon={<Users className="h-4 w-4 text-role-primary" />} title="3. Agents IA — précision & maturité">
+    <Card icon={<Users className="h-4 w-4 text-brand" />} title="3. Agents IA — précision & maturité">
       <EnClairNote module="ml-card-3" aerodromeId={aerodromeId} aQuoiCaSert="Montre la fiabilité des agents IA (AERORISQ et inspecteur virtuel) mesurée à partir de vos retours : accepter, corriger ou ignorer leurs suggestions." commentLire="Le taux de pertinence indique la part de suggestions jugées utiles (visé ≥ 60%). La maturité /100 par capacité (checklist, écarts, rapports...) suit votre taux d'acceptation. Plus vous validez, plus l'agent apprend et devient fiable." />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Agents décisionnels AERORISQ */}
@@ -779,20 +779,20 @@ function AgentsCard({ engineStats, inspecteurStats, aerodromeId }: {
           {inspecteurStats && inspecteurStats.totalFeedbacks > 0 ? (
             <div className="space-y-2">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
-                <div className="bg-role-primary-soft rounded-lg p-2.5 text-center">
+                <div className="bg-brand-soft rounded-lg p-2.5 text-center">
                   <p className="text-[10px] text-muted-foreground">Maturité globale</p>
                   <p className="text-lg font-bold">{inspecteurStats.maturiteGlobale}/100</p>
-                  <p className="text-[10px] font-semibold text-role-primary">{inspecteurStats.maturiteGlobaleLabel}</p>
+                  <p className="text-[10px] font-semibold text-brand">{inspecteurStats.maturiteGlobaleLabel}</p>
                 </div>
-                <div className="bg-role-primary-soft rounded-lg p-2.5 text-center">
+                <div className="bg-brand-soft rounded-lg p-2.5 text-center">
                   <p className="text-[10px] text-muted-foreground">Retours</p>
                   <p className="text-lg font-bold">{inspecteurStats.totalFeedbacks}</p>
                 </div>
-                <div className="bg-role-primary-soft rounded-lg p-2.5 text-center">
+                <div className="bg-brand-soft rounded-lg p-2.5 text-center">
                   <p className="text-[10px] text-muted-foreground">Capacités</p>
                   <p className="text-lg font-bold">{CAPACITES_INSPECTEUR.filter(c => inspecteurStats.parCapacite[c].total > 0).length}/{CAPACITES_INSPECTEUR.length}</p>
                 </div>
-                <div className="bg-role-primary-soft rounded-lg p-2.5 text-center">
+                <div className="bg-brand-soft rounded-lg p-2.5 text-center">
                   <p className="text-[10px] text-muted-foreground">Capacité la plus faible</p>
                   {(() => {
                     const evaluees = CAPACITES_INSPECTEUR
@@ -803,7 +803,7 @@ function AgentsCard({ engineStats, inspecteurStats, aerodromeId }: {
                     return (
                       <>
                         <p className={`text-lg font-bold ${pire.s.maturite >= 60 ? 'text-success' : pire.s.maturite >= 40 ? 'text-warning' : 'text-danger'}`}>{pire.s.maturite}/100</p>
-                        <p className="text-[10px] font-semibold text-role-primary truncate">{CAPACITE_LABELS[pire.c]}</p>
+                        <p className="text-[10px] font-semibold text-brand truncate">{CAPACITE_LABELS[pire.c]}</p>
                       </>
                     )
                   })()}
@@ -903,7 +903,7 @@ function AerorisqCard({ isAdmin, pacStats, detailedStats, stats, currentModel, m
   aerodromeId?: string
 }) {
   return (
-    <Card icon={<Brain className="h-4 w-4 text-role-primary" />} title="4. AERORISQ — simulation, entraînement & expérimentation">
+    <Card icon={<Brain className="h-4 w-4 text-brand" />} title="4. AERORISQ — simulation, entraînement & expérimentation">
       <EnClairNote module="ml-card-4" aerodromeId={aerodromeId} aQuoiCaSert="Gère le moteur de décision global : calibration du modèle, tests A/B (formules vs réseaux de neurones), apprentissage PAC et configuration de l'auto-entraînement." commentLire="La précision globale et les taux de faux positifs/négatifs reflètent la qualité du modèle courant. Le test A/B montre quel moteur gagne le plus souvent : Neural Net ou Formules. « Recalibrer » ré-entraîne le modèle sur vos retours." />
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Entraînement / modèle courant */}
@@ -999,9 +999,9 @@ function HistorySection({ getTrainingHistory, getTrainingStats, exportTrainingHi
       </div>
       {stats && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-          <MetricCard label="Entraînements" value={`${stats.total_trainings}`} color="text-role-primary" />
+          <MetricCard label="Entraînements" value={`${stats.total_trainings}`} color="text-brand" />
           <MetricCard label="Dernière précision" value={`${(stats.last_accuracy * 100).toFixed(1)}%`} color="text-success" />
-          <MetricCard label="Meilleure" value={`${(stats.best_accuracy * 100).toFixed(1)}%`} color="text-role-primary" />
+          <MetricCard label="Meilleure" value={`${(stats.best_accuracy * 100).toFixed(1)}%`} color="text-brand" />
           <MetricCard label="Tendance" value={stats.accuracy_trend === 'up' ? 'Hausse' : stats.accuracy_trend === 'down' ? 'Baisse' : 'Stable'} color="text-warning" />
         </div>
       )}
@@ -1039,8 +1039,8 @@ function ABTestingSection({ isAdmin }: { isAdmin: boolean }) {
       {abStats ? (
         <div className="space-y-2 text-sm">
           <div className="flex justify-between"><span className="text-muted">Tests A/B</span><span className="font-bold">{abStats.total}</span></div>
-          <div className="flex justify-between"><span className="text-green-600">Neural Net</span><span>{abStats.neuralWins} ({Math.round(abStats.neuralWinRate * 100)}%)</span></div>
-          <div className="flex justify-between"><span className="text-orange-600">Formules</span><span>{abStats.formulasWins} ({Math.round(abStats.formulasWinRate * 100)}%)</span></div>
+          <div className="flex justify-between"><span className="text-success">Neural Net</span><span>{abStats.neuralWins} ({Math.round(abStats.neuralWinRate * 100)}%)</span></div>
+          <div className="flex justify-between"><span className="text-warning">Formules</span><span>{abStats.formulasWins} ({Math.round(abStats.formulasWinRate * 100)}%)</span></div>
           {isAdmin && <button onClick={() => { clearABHistory(); setAbStats(getABStats()) }} className="btn btn-sm btn-secondary w-full mt-1 gap-1"><RotateCcw className="h-3.5 w-3.5" />Réinitialiser</button>}
         </div>
       ) : <p className="text-sm text-muted">Aucun test A/B. Créés automatiquement à chaque prédiction.</p>}

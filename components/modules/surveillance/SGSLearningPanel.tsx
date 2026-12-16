@@ -33,9 +33,9 @@ export function SGSLearningPanel({ aerodromeId }: Props) {
         className="w-full flex items-center justify-between p-3 hover:bg-black/5 transition-colors"
       >
         <div className="flex items-center gap-2">
-          <Brain className="w-4 h-4 text-blue-600" />
+          <Brain className="w-4 h-4 text-brand" />
           <span className="text-sm font-semibold">Apprentissage SGS</span>
-          <span className="badge bg-blue-100 text-blue-700 border-blue-200 text-[10px]">
+          <span className="badge bg-brand-soft text-brand border-brand/20 text-[10px]">
             {stats.total_corrections} correction{stats.total_corrections > 1 ? 's' : ''}
           </span>
           <span className={`badge text-[10px] ${stats.confiance_moyenne >= 70 ? 'bg-success/10 text-success border-success/20' : stats.confiance_moyenne >= 50 ? 'bg-warning/10 text-warning border-warning/20' : 'bg-danger/10 text-danger border-danger/20'}`}>
@@ -51,20 +51,20 @@ export function SGSLearningPanel({ aerodromeId }: Props) {
       </button>
 
       {expanded && (
-        <div className="px-3 pb-3 space-y-3 border-t border-blue-100 pt-2">
+        <div className="px-3 pb-3 space-y-3 border-t border-brand/20 pt-2">
           {/* Stats clés */}
           <div className="grid grid-cols-3 gap-2">
-            <div className="bg-blue-50 rounded-lg p-2 text-center">
-              <p className="text-lg font-bold text-blue-700">{stats.confiance_moyenne}%</p>
-              <p className="text-[10px] text-blue-500">Confiance moyenne</p>
+            <div className="bg-brand-soft rounded-lg p-2 text-center">
+              <p className="text-lg font-bold text-brand">{stats.confiance_moyenne}%</p>
+              <p className="text-[10px] text-brand">Confiance moyenne</p>
             </div>
-            <div className="bg-purple-50 rounded-lg p-2 text-center">
-              <p className="text-lg font-bold text-purple-700">{stats.total_corrections}</p>
-              <p className="text-[10px] text-purple-500">Corrections PAOE</p>
+            <div className="bg-brand-soft rounded-lg p-2 text-center">
+              <p className="text-lg font-bold text-brand">{stats.total_corrections}</p>
+              <p className="text-[10px] text-brand">Corrections PAOE</p>
             </div>
-            <div className="bg-amber-50 rounded-lg p-2 text-center">
-              <p className="text-lg font-bold text-amber-700">{stats.items_problematiques}</p>
-              <p className="text-[10px] text-amber-500">Éléments problématiques</p>
+            <div className="bg-warning-soft rounded-lg p-2 text-center">
+              <p className="text-lg font-bold text-warning">{stats.items_problematiques}</p>
+              <p className="text-[10px] text-warning">Éléments problématiques</p>
             </div>
           </div>
 

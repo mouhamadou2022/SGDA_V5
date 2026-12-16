@@ -14,13 +14,13 @@ import { useFormProgress } from '@/hooks/useFormProgress';
 import { FormProgressContext } from '@/components/ui/FormShell';
 import { uploadFile } from '@/lib/datastore';
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center',
   backgroundRepeat: 'no-repeat',
 }
-const labelClass = "filter-label text-role-primary text-xs font-semibold uppercase tracking-wide"
+const labelClass = "filter-label text-brand text-xs font-semibold uppercase tracking-wide"
 
 interface RegistreFormProps {
   mode: 'creation' | 'modification';
@@ -339,7 +339,7 @@ export function RegistreForm({
       <form onSubmit={handleSubmit}>
         <div className="space-y-4 animate-fade-in">
           <div className="space-y-4">
-            <p className="text-xs font-semibold text-role-primary uppercase tracking-wide pb-2 border-b border-border">Détails de l'entrée</p>
+            <p className="text-xs font-semibold text-brand uppercase tracking-wide pb-2 border-b border-border">Détails de l'entrée</p>
               <div className="form-grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="form-field">
                   <label className={labelClass}>Type de registre</label>
@@ -433,8 +433,8 @@ export function RegistreForm({
               </div>
 
               {/* Signataire */}
-              <div className="p-3 bg-role-primary-soft rounded-lg space-y-3">
-                <p className="text-xs font-semibold text-role-primary uppercase tracking-wide">
+              <div className="p-3 bg-brand-soft rounded-lg space-y-3">
+                <p className="text-xs font-semibold text-brand uppercase tracking-wide">
                   {isCertification || isHomologation ? 'DG ANACIM (signataire)' : 'Signataire'}
                 </p>
                 <div className="form-grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -467,8 +467,8 @@ export function RegistreForm({
               </div>
 
               {isCertification && (
-                <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg space-y-3">
-                  <p className="text-xs font-semibold text-amber-700 uppercase tracking-wide flex items-center gap-1">
+                <div className="p-3 bg-warning-soft border border-warning/20 rounded-lg space-y-3">
+                  <p className="text-xs font-semibold text-warning uppercase tracking-wide flex items-center gap-1">
                     <Shield className="w-3.5 h-3.5" /> Données de certification
                   </p>
                   <div className="form-grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -517,8 +517,8 @@ export function RegistreForm({
                       rows={2} placeholder="Limitations d'exploitation, conditions particulières..."
                       className={`form-textarea ${focusClass}`} />
                   </div>
-                  <div className="p-3 bg-white rounded-lg border border-amber-100">
-                    <p className="text-xs font-semibold text-amber-700 uppercase tracking-wide mb-2">Exemption</p>
+                  <div className="p-3 bg-white rounded-lg border border-warning/20">
+                    <p className="text-xs font-semibold text-warning uppercase tracking-wide mb-2">Exemption</p>
                     <div className="form-grid grid-cols-1 md:grid-cols-3 gap-3">
                       <div className="form-field">
                         <label className="filter-label">Date</label>
@@ -544,8 +544,8 @@ export function RegistreForm({
               )}
 
               {isHomologation && (
-                <div className="p-3 bg-teal-50 border border-teal-200 rounded-lg space-y-3">
-                  <p className="text-xs font-semibold text-teal-700 uppercase tracking-wide flex items-center gap-1">
+                <div className="p-3 bg-brand-soft border border-brand/20 rounded-lg space-y-3">
+                  <p className="text-xs font-semibold text-brand uppercase tracking-wide flex items-center gap-1">
                     <Scale className="w-3.5 h-3.5" /> Données d'homologation
                   </p>
                   <div className="form-grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -580,8 +580,8 @@ export function RegistreForm({
                       rows={2} placeholder="Limitations d'exploitation, conditions particulières..."
                       className={`form-textarea ${focusClass}`} />
                   </div>
-                  <div className="p-3 bg-white rounded-lg border border-teal-100">
-                    <p className="text-xs font-semibold text-teal-700 uppercase tracking-wide mb-2">Exemption</p>
+                  <div className="p-3 bg-white rounded-lg border border-brand/20">
+                    <p className="text-xs font-semibold text-brand uppercase tracking-wide mb-2">Exemption</p>
                     <div className="form-grid grid-cols-1 md:grid-cols-3 gap-3">
                       <div className="form-field">
                         <label className="filter-label">Date</label>
@@ -607,8 +607,8 @@ export function RegistreForm({
               )}
 
               {formData.lien_id && (
-                <div className="p-3 bg-role-primary-soft rounded-lg flex items-center gap-2">
-                  <LinkIcon className="w-4 h-4 text-role-primary" />
+                <div className="p-3 bg-brand-soft rounded-lg flex items-center gap-2">
+                  <LinkIcon className="w-4 h-4 text-brand" />
                   <span className="text-small">Lié à l'entité : {formData.lien_type} #{formData.lien_id}</span>
                 </div>
               )}
@@ -616,14 +616,14 @@ export function RegistreForm({
 
           {/* Pièces justificatives */}
           <div className="space-y-4">
-            <p className="text-xs font-semibold text-role-primary uppercase tracking-wide pb-2 border-b border-border">Pièces justificatives</p>
+            <p className="text-xs font-semibold text-brand uppercase tracking-wide pb-2 border-b border-border">Pièces justificatives</p>
               {existingFichiers.length > 0 && (
                 <div className="space-y-2">
                   <p className={labelClass}>Documents déjà joints</p>
                   {existingFichiers.map((f, idx) => (
-                    <div key={idx} className="flex items-center justify-between p-3 bg-role-primary-soft rounded-lg">
+                    <div key={idx} className="flex items-center justify-between p-3 bg-brand-soft rounded-lg">
                       <div className="flex items-center gap-3">
-                        <FileText className="w-5 h-5 text-role-primary" />
+                        <FileText className="w-5 h-5 text-brand" />
                         <div>
                           <p className="font-medium text-small">{f.nom}</p>
                           <p className="text-xs text-muted-foreground">
@@ -641,7 +641,7 @@ export function RegistreForm({
 
               <div className="form-field">
                 <p className={labelClass}>Ajouter des documents</p>
-                <div className="border-2 border-dashed border-border rounded-lg p-6 text-center hover:border-role-primary transition-colors">
+                <div className="border-2 border-dashed border-border rounded-lg p-6 text-center hover:border-brand transition-colors">
                   <input
                     type="file"
                     multiple
@@ -662,9 +662,9 @@ export function RegistreForm({
                 <div className="space-y-2 mt-4">
                   <p className={labelClass}>Nouveaux documents à ajouter</p>
                   {formData.fichiers.map((file, idx) => (
-                    <div key={idx} className="flex items-center justify-between p-3 bg-role-primary-soft rounded-lg">
+                    <div key={idx} className="flex items-center justify-between p-3 bg-brand-soft rounded-lg">
                       <div className="flex items-center gap-3">
-                        <FileText className="w-5 h-5 text-role-primary" />
+                        <FileText className="w-5 h-5 text-brand" />
                         <div>
                           <p className="font-medium text-small">{file.name}</p>
                           <p className="text-xs text-muted-foreground">{(file.size / 1024).toFixed(1)} Ko</p>

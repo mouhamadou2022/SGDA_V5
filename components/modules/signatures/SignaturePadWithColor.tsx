@@ -154,7 +154,7 @@ export function SignaturePadWithColor({
                   {COLORS.map((c) => (
                     <button
                       key={c.value}
-                      className={`h-8 rounded-md border-2 transition-all ${color === c.value ? 'border-role-primary scale-105 ring-2 ring-gray-200' : 'border-transparent'}`}
+                      className={`h-8 rounded-md border-2 transition-all ${color === c.value ? 'border-brand scale-105 ring-2 ring-gray-200' : 'border-transparent'}`}
                       style={{ backgroundColor: c.value }}
                       onClick={() => { setColor(c.value); setShowColorPicker(false); }}
                       title={c.name}

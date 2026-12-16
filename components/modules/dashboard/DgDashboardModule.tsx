@@ -172,28 +172,22 @@ export default function DgDashboardModule({ user: _user }: { user: any }) {
     <div className="space-y-6 animate-fade-in" data-role={user?.role || 'dg_anacim'} data-module="dg-dashboard">
 
       <ModuleHeader
-        icon={<Globe className="h-8 w-8 text-white" />}
+        icon={<Globe className="h-8 w-8" />}
         title="Vue Nationale"
         description="Cockpit stratégique — Direction Générale ANACIM"
         actions={
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-3">
             <span className="badge primary text-xs">DG ANACIM</span>
-            <span className="badge neutral bg-white/20 text-white border border-white/30 whitespace-nowrap">
+            <span className="badge neutral text-xs whitespace-nowrap">
               {new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
             </span>
-            <div className="flex items-center gap-2 ml-2 pl-3 border-l border-white/30">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-role-primary to-role-secondary flex items-center justify-center text-white text-xs font-bold shadow-sm">
-                {user?.prenom?.[0]}{user?.nom?.[0]}
-              </div>
-              <span className="text-white text-sm font-medium">{user?.prenom} {user?.nom}</span>
-            </div>
           </div>
         }
       />
 
       {/* Résumé en langage clair — IA si disponible, fallback sinon */}
-      <div className="p-4 rounded-xl border border-role-primary/20 bg-role-primary-soft/40 flex items-start gap-3">
-        <Shield className="w-5 h-5 text-role-primary flex-shrink-0 mt-0.5" />
+      <div className="p-4 rounded-xl border border-brand/20 bg-brand-soft/40 flex items-start gap-3">
+        <Shield className="w-5 h-5 text-brand flex-shrink-0 mt-0.5" />
         <div className="flex-1">
           <p className="text-sm text-foreground">{synthese.resume}</p>
           {!synthese.fallbackIA && (
@@ -208,7 +202,7 @@ export default function DgDashboardModule({ user: _user }: { user: any }) {
       <div className="kpi-grid">
         <div className="kpi-card">
           <div className="flex items-center gap-3">
-            <div className="kpi-icon bg-role-primary/10"><Gauge className="w-5 h-5 text-role-primary" /></div>
+            <div className="kpi-icon bg-brand/10"><Gauge className="w-5 h-5 text-brand" /></div>
             <div className="flex-1">
               <div className="kpi-label">Santé globale du réseau</div>
               <div className="kpi-value">{stats?.scoreNational ?? '—'}%</div>
@@ -255,7 +249,7 @@ export default function DgDashboardModule({ user: _user }: { user: any }) {
         </div>
         <div className="kpi-card">
           <div className="flex items-center gap-3">
-            <div className="kpi-icon bg-primary-soft"><Eye className="w-5 h-5 text-primary" /></div>
+            <div className="kpi-icon bg-brand-soft"><Eye className="w-5 h-5 text-brand" /></div>
             <div className="flex-1">
               <div className="kpi-label">Missions réalisées (12 mois)</div>
               <div className="kpi-value">{stats?.surveillancesAn ?? 0}</div>
@@ -265,7 +259,7 @@ export default function DgDashboardModule({ user: _user }: { user: any }) {
         </div>
         <div className="kpi-card">
           <div className="flex items-center gap-3">
-            <div className="kpi-icon bg-role-primary/10"><Activity className="w-5 h-5 text-role-primary" /></div>
+            <div className="kpi-icon bg-brand/10"><Activity className="w-5 h-5 text-brand" /></div>
             <div className="flex-1">
               <div className="kpi-label">Sites certifiés / homologués</div>
               <div className="kpi-value">
@@ -323,7 +317,7 @@ export default function DgDashboardModule({ user: _user }: { user: any }) {
         {/* Tendance nationale + Prédiction IA */}
         <Card
           className="col-span-1"
-          icon={<TrendingUp className="h-5 w-5 text-role-primary" />}
+          icon={<TrendingUp className="h-5 w-5 text-brand" />}
           title="Tendance sécurité nationale"
           subtitle="Évolution du score moyen + prédiction IA"
         >
@@ -331,7 +325,7 @@ export default function DgDashboardModule({ user: _user }: { user: any }) {
             <div className="space-y-3">
               <div className="flex items-center justify-between p-3 bg-muted/10 rounded-lg">
                 <span className="text-sm text-muted-foreground">Score actuel</span>
-                <span className="text-lg font-bold text-role-primary">{stats.scoreNational}%</span>
+                <span className="text-lg font-bold text-brand">{stats.scoreNational}%</span>
                 {prediction && (
                   <>
                     <span className="text-xs text-muted-foreground">→ Prévision 6 mois</span>
@@ -382,8 +376,8 @@ export default function DgDashboardModule({ user: _user }: { user: any }) {
                 ))}
               </div>
 
-              <div className="p-2 bg-role-primary/5 border border-role-primary/20 rounded-lg flex items-center gap-2">
-                <Brain className="w-4 h-4 text-role-primary flex-shrink-0" />
+              <div className="p-2 bg-brand/5 border border-brand/20 rounded-lg flex items-center gap-2">
+                <Brain className="w-4 h-4 text-brand flex-shrink-0" />
                 <div className="flex-1">
                   {prediction ? (
                     <p className="text-xs text-muted-foreground">
@@ -415,14 +409,14 @@ export default function DgDashboardModule({ user: _user }: { user: any }) {
         {/* Carte de chaleur par région */}
         <Card
           className="col-span-1"
-          icon={<Globe className="h-5 w-5 text-role-primary" />}
+          icon={<Globe className="h-5 w-5 text-brand" />}
           title="Situation par région"
           subtitle="Score moyen et aérodromes critiques"
         >
           {stats?.regions && stats.regions.length > 0 ? (
             <div className="space-y-3">
-              <div className="p-2 bg-role-primary/5 border border-role-primary/20 rounded-lg flex items-center gap-2">
-                <Brain className="w-4 h-4 text-role-primary flex-shrink-0" />
+              <div className="p-2 bg-brand/5 border border-brand/20 rounded-lg flex items-center gap-2">
+                <Brain className="w-4 h-4 text-brand flex-shrink-0" />
                 <p className="text-xs text-foreground">{synthese.regions}</p>
               </div>
               <div className="space-y-1">

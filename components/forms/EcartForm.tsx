@@ -13,7 +13,7 @@ import { useFormProgress } from '@/hooks/useFormProgress'
 import { FormProgressContext } from '@/components/ui/FormShell'
 import { NiveauRisqueMatrix, CRITERES_NIVEAU_RISQUE } from '@/components/modules/plans-actions/NiveauRisqueMatrix'
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center',
@@ -21,13 +21,13 @@ const selectStyle = {
 }
 
 const badgeVariants: Record<string, string> = {
-  danger: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-white bg-danger",
-  warning: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-white bg-warning",
-  primary: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-white bg-primary",
-  success: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-white bg-success",
+  danger: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-danger-foreground bg-danger",
+  warning: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-warning-foreground bg-warning",
+  primary: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-brand-foreground bg-brand",
+  success: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-success-foreground bg-success",
 }
-const monoBadge = "inline-flex items-center px-2 py-0.5 rounded-md bg-role-primary-soft text-role-primary text-xs font-mono font-semibold"
-const labelClass = "filter-label text-role-primary text-xs font-semibold uppercase tracking-wide"
+const monoBadge = "inline-flex items-center px-2 py-0.5 rounded-md bg-brand-soft text-brand text-xs font-mono font-semibold"
+const labelClass = "filter-label text-brand text-xs font-semibold uppercase tracking-wide"
 
 interface EcartFormProps {
   mode: 'creation' | 'modification'
@@ -278,8 +278,8 @@ export const EcartForm = memo(function EcartForm({
     <div className="form-container animate-fade-up" data-role={userRole}>
       <form onSubmit={handleSubmit}>
         {/* En-tête */}
-        <div className="flex items-center gap-3 mb-6 p-4 bg-gradient-to-r from-role-primary/5 to-transparent rounded-lg border-l-4 border-l-role-primary">
-          <div className="p-2 bg-role-gradient rounded-lg">
+        <div className="flex items-center gap-3 mb-6 p-4 bg-gradient-to-r from-brand/5 to-transparent rounded-lg border-l-4 border-l-brand">
+          <div className="p-2 bg-brand rounded-lg">
             <AlertTriangle className="w-6 h-6 text-white" />
           </div>
           <div className="flex-1">
@@ -343,12 +343,12 @@ export const EcartForm = memo(function EcartForm({
             onClick={() => setShowRiskMatrix(!showRiskMatrix)}
             className={`w-full flex items-center justify-between p-3 rounded-lg border-2 transition-all ${
               showRiskMatrix
-                ? 'border-role-primary bg-role-primary/5'
+                ? 'border-brand bg-brand/5'
                 : 'border-border hover:bg-muted/50'
             }`}
           >
             <div className="flex items-center gap-3">
-              <AlertTriangle className={`w-5 h-5 ${showRiskMatrix ? 'text-role-primary' : 'text-muted-foreground'}`} />
+              <AlertTriangle className={`w-5 h-5 ${showRiskMatrix ? 'text-brand' : 'text-muted-foreground'}`} />
               <div className="text-left">
                 <p className="text-sm font-semibold">Matrice d'évaluation du niveau de risque</p>
                 <p className="text-[10px] text-muted-foreground">5 critères objectifs pour déterminer le niveau de risque</p>
@@ -400,12 +400,12 @@ export const EcartForm = memo(function EcartForm({
         {/* Onglet Informations */}
         <div className={activeTab === 'informations' ? 'space-y-4 animate-fade-in' : 'hidden'}>
           <div className="space-y-4">
-            <p className="text-xs font-semibold text-role-primary uppercase tracking-wide pb-2 border-b border-border">Détails de l'écart</p>
+            <p className="text-xs font-semibold text-brand uppercase tracking-wide pb-2 border-b border-border">Détails de l'écart</p>
               {mode === 'modification' && (
                 <div className="form-field">
                   <label htmlFor="reference" className={labelClass}><Tag className="w-4 h-4" />Référence</label>
                   <input id="reference" value={formData.reference} disabled
-                    className="form-input bg-role-primary-soft opacity-70"
+                    className="form-input bg-brand-soft opacity-70"
                   />
                   <p className="field-description">La référence est générée automatiquement</p>
                 </div>
@@ -511,10 +511,10 @@ export const EcartForm = memo(function EcartForm({
               )}
 
               {(surveillanceId || evenementId) && (
-                <div className={`p-3 rounded-lg ${surveillanceId ? 'bg-role-primary-soft' : 'bg-warning/10'}`}>
+                <div className={`p-3 rounded-lg ${surveillanceId ? 'bg-brand-soft' : 'bg-warning/10'}`}>
                   <div className="flex items-center gap-2 text-sm">
                     {surveillanceId
-                      ? <><AlertCircle className="w-4 h-4 text-role-primary" /><span>Écart lié à la surveillance</span></>
+                      ? <><AlertCircle className="w-4 h-4 text-brand" /><span>Écart lié à la surveillance</span></>
                       : <><AlertTriangle className="w-4 h-4 text-warning" /><span>Écart lié à l'événement de sécurité</span></>
                     }
                   </div>
@@ -526,7 +526,7 @@ export const EcartForm = memo(function EcartForm({
         {/* Onglet Délais & coûts */}
         <div className={activeTab === 'delais' ? 'space-y-4 animate-fade-in' : 'hidden'}>
           <div className="space-y-4">
-            <p className="text-xs font-semibold text-role-primary uppercase tracking-wide pb-2 border-b border-border">Délais et coûts</p>
+            <p className="text-xs font-semibold text-brand uppercase tracking-wide pb-2 border-b border-border">Délais et coûts</p>
               <div className="form-grid grid-cols-2 gap-4">
                 <div className="form-field">
                   <label htmlFor="delai_pac" className={labelClass}>
@@ -554,12 +554,12 @@ export const EcartForm = memo(function EcartForm({
                 </div>
               </div>
 
-              <div className="p-3 bg-role-primary-soft rounded-lg space-y-4">
+              <div className="p-3 bg-brand-soft rounded-lg space-y-4">
                 <h4 className="text-sm font-medium mb-2">Délais recommandés par niveau de risque</h4>
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   {NIVEAUX_RISQUE.map(niveau => (
                     <div key={niveau.id}>
-                      <p className={`${niveau.id === formData.niveau_risque ? 'font-bold text-role-primary' : 'text-muted-foreground'}`}>
+                      <p className={`${niveau.id === formData.niveau_risque ? 'font-bold text-brand' : 'text-muted-foreground'}`}>
                         {niveau.label}:
                       </p>
                       <p className={monoBadge}>PAC: {niveau.delais.pac}j • Régul: {niveau.delais.regularisation}j</p>
@@ -581,7 +581,7 @@ export const EcartForm = memo(function EcartForm({
               </div>
 
               {formData.delai_pac && formData.delai_regularisation && (
-                <div className="p-4 bg-role-primary-soft rounded-lg">
+                <div className="p-4 bg-brand-soft rounded-lg">
                   <h4 className="text-sm font-medium mb-2">Récapitulatif des délais</h4>
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
@@ -623,7 +623,7 @@ export const EcartForm = memo(function EcartForm({
                     <div key={key} className="flex items-center justify-between">
                       <span className="text-muted-foreground text-xs">{critere.label}</span>
                       <span className={`font-bold ${
-                        value >= 4 ? 'text-danger' : value >= 3 ? 'text-warning' : value >= 2 ? 'text-primary' : 'text-success'
+                        value >= 4 ? 'text-danger' : value >= 3 ? 'text-warning' : value >= 2 ? 'text-brand' : 'text-success'
                       }`}>
                         {value}/4
                       </span>

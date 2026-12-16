@@ -154,7 +154,7 @@ export default function ChecklistTemplatesPage() {
         <Card variant="level" levelColor="primary" className="mb-6">
           <div
             className={`border-2 border-dashed rounded-xl p-10 text-center transition-colors cursor-pointer
-              ${dragOver ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50 hover:bg-gray-50'}`}
+              ${dragOver ? 'border-brand bg-brand/5' : 'border-border hover:border-brand/50 hover:bg-gray-50'}`}
             onDragOver={e => { e.preventDefault(); setDragOver(true) }}
             onDragLeave={() => setDragOver(false)}
             onDrop={handleDrop}
@@ -168,7 +168,7 @@ export default function ChecklistTemplatesPage() {
           >
             {parsing ? (
               <div className="flex flex-col items-center gap-2">
-                <Loader2 className="w-8 h-8 text-primary animate-spin" />
+                <Loader2 className="w-8 h-8 text-brand animate-spin" />
                 <p className="text-sm text-muted-foreground">Analyse du document en cours...</p>
               </div>
             ) : (
@@ -190,7 +190,7 @@ export default function ChecklistTemplatesPage() {
                   <h3 className="font-semibold text-foreground">{preview.template.nom}</h3>
                   <p className="text-xs text-muted-foreground mt-1">{preview.filename}</p>
                 </div>
-                <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary">
+                <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-brand/10 text-brand">
                   {TYPE_LABELS[preview.template.type] || preview.template.type}
                 </span>
               </div>
@@ -236,7 +236,7 @@ export default function ChecklistTemplatesPage() {
                 <button
                   onClick={handleImport}
                   disabled={importing}
-                  className="flex items-center gap-2 px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary/90 disabled:opacity-50 transition-colors"
+                  className="flex items-center gap-2 px-4 py-2 bg-brand text-brand-foreground text-sm font-medium rounded-lg hover:bg-brand/90 disabled:opacity-50 transition-colors"
                 >
                   {importing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                   {importing ? 'Import...' : 'Importer ce template'}

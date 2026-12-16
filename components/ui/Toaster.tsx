@@ -5,17 +5,17 @@ import { CheckCircle2, XCircle, AlertTriangle, Info, X } from 'lucide-react'
 import { useToastStore, type ToastType } from '@/lib/toast'
 
 const ICONS: Record<ToastType, React.ReactNode> = {
-  success: <CheckCircle2 className="w-5 h-5 text-green-500" />,
-  error: <XCircle className="w-5 h-5 text-red-500" />,
-  warning: <AlertTriangle className="w-5 h-5 text-yellow-500" />,
-  info: <Info className="w-5 h-5 text-blue-500" />,
+  success: <CheckCircle2 className="w-5 h-5 text-success" />,
+  error: <XCircle className="w-5 h-5 text-danger" />,
+  warning: <AlertTriangle className="w-5 h-5 text-warning" />,
+  info: <Info className="w-5 h-5 text-brand" />,
 }
 
 const BG_CLASSES: Record<ToastType, string> = {
-  success: 'border-l-green-500 bg-green-50 dark:bg-green-950/20',
-  error: 'border-l-red-500 bg-red-50 dark:bg-red-950/20',
-  warning: 'border-l-yellow-500 bg-yellow-50 dark:bg-yellow-950/20',
-  info: 'border-l-blue-500 bg-blue-50 dark:bg-blue-950/20',
+  success: 'border-l-success bg-success-soft dark:bg-success/20',
+  error: 'border-l-danger bg-danger-soft dark:bg-danger/20',
+  warning: 'border-l-warning bg-warning-soft dark:bg-warning/20',
+  info: 'border-l-brand bg-brand-soft dark:bg-brand/20',
 }
 
 function ToastItem({ toast: t }: { toast: { id: string; type: ToastType; title?: string; message: string; duration: number } }) {

@@ -10,13 +10,13 @@ import { useAppStore } from '@/lib/store';
 import { codeAccesUtils, CODE_TYPES } from '@/lib/codeAccesUtils';
 import { FormProgressContext } from '@/components/ui/FormShell';
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center',
   backgroundRepeat: 'no-repeat',
 };
-const labelClass = "filter-label text-role-primary text-xs font-semibold uppercase tracking-wide";
+const labelClass = "filter-label text-brand text-xs font-semibold uppercase tracking-wide";
 
 interface CodeAccesFormProps {
   mode: 'generation' | 'revocation';
@@ -282,16 +282,16 @@ export function CodeAccesForm({
           </div>
 
           {/* Identité du titulaire */}
-          <div className="bg-role-primary-soft rounded-xl border border-border p-4 space-y-4">
+          <div className="bg-brand-soft rounded-xl border border-border p-4 space-y-4">
             <div className="flex items-center gap-2 mb-2">
-              <User className="w-4 h-4 text-role-primary" />
+              <User className="w-4 h-4 text-brand" />
               <label className={labelClass}>Identité du titulaire</label>
             </div>
 
             {(formData.code_type === 'DG' || formData.code_type === 'ALL') && (
               <div className="grid grid-cols-2 gap-4">
                 <div className="form-field">
-                  <label className="text-xs font-medium text-role-primary">Prénom du DG</label>
+                  <label className="text-xs font-medium text-brand">Prénom du DG</label>
                   <input
                     type="text"
                     className={`form-input ${focusClass}`}
@@ -301,7 +301,7 @@ export function CodeAccesForm({
                   />
                 </div>
                 <div className="form-field">
-                  <label className="text-xs font-medium text-role-primary">Nom du DG</label>
+                  <label className="text-xs font-medium text-brand">Nom du DG</label>
                   <input
                     type="text"
                     className={`form-input ${focusClass}`}
@@ -316,7 +316,7 @@ export function CodeAccesForm({
             {(formData.code_type === 'FP' || formData.code_type === 'ALL') && (
               <div className="grid grid-cols-2 gap-4">
                 <div className="form-field">
-                  <label className="text-xs font-medium text-role-primary">Prénom du Point Focal</label>
+                  <label className="text-xs font-medium text-brand">Prénom du Point Focal</label>
                   <input
                     type="text"
                     className={`form-input ${focusClass}`}
@@ -326,7 +326,7 @@ export function CodeAccesForm({
                   />
                 </div>
                 <div className="form-field">
-                  <label className="text-xs font-medium text-role-primary">Nom du Point Focal</label>
+                  <label className="text-xs font-medium text-brand">Nom du Point Focal</label>
                   <input
                     type="text"
                     className={`form-input ${focusClass}`}
@@ -341,7 +341,7 @@ export function CodeAccesForm({
             {(formData.code_type === 'STAFF' || formData.code_type === 'ALL') && (
               <div className="grid grid-cols-2 gap-4">
                 <div className="form-field">
-                  <label className="text-xs font-medium text-role-primary">Prénom du Personnel</label>
+                  <label className="text-xs font-medium text-brand">Prénom du Personnel</label>
                   <input
                     type="text"
                     className={`form-input ${focusClass}`}
@@ -351,7 +351,7 @@ export function CodeAccesForm({
                   />
                 </div>
                 <div className="form-field">
-                  <label className="text-xs font-medium text-role-primary">Nom du Personnel</label>
+                  <label className="text-xs font-medium text-brand">Nom du Personnel</label>
                   <input
                     type="text"
                     className={`form-input ${focusClass}`}
@@ -415,7 +415,7 @@ export function CodeAccesForm({
           </div>
 
           {/* Code généré */}
-          <div className="bg-role-primary-soft rounded-xl border border-border p-4">
+          <div className="bg-brand-soft rounded-xl border border-border p-4">
             <div className="flex items-center justify-between mb-2">
               <label className={labelClass}>Code d'accès généré</label>
               <button
@@ -470,7 +470,7 @@ export function CodeAccesForm({
 
           {/* Informations sur l'aérodrome sélectionné */}
           {aerodrome && (
-            <div className="p-3 bg-role-primary-soft rounded-lg">
+            <div className="p-3 bg-brand-soft rounded-lg">
               <p className="text-sm text-foreground">
                 <strong>Code pour :</strong> {aerodrome.nom} ({aerodrome.code_oaci})
               </p>

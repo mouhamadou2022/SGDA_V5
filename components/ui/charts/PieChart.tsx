@@ -14,16 +14,16 @@ import { useAppStore } from '@/lib/store'
 
 // Palette de couleurs premium harmonisée avec le design system
 const PREMIUM_COLORS = {
-  danger: '#ef4444',
-  warning: '#f59e0b',
-  info: '#3b82f6',
-  success: '#10b981',
-  purple: '#8b5cf6',
-  cyan: '#06b6d4',
-  pink: '#ec4899',
-  indigo: '#6366f1',
-  emerald: '#059669',
-  amber: '#d97706',
+  danger: 'var(--s-danger)',
+  warning: 'var(--s-warn)',
+  info: 'var(--s-info)',
+  success: 'var(--s-ok)',
+  purple: 'var(--s-accent)',
+  cyan: 'var(--s-info)',
+  pink: 'var(--s-accent)',
+  indigo: 'var(--s-accent)',
+  emerald: 'var(--s-ok)',
+  amber: 'var(--s-accent)',
 }
 
 const DEFAULT_COLORS = [
@@ -54,7 +54,7 @@ const CustomTooltip = ({ active, payload }: any) => {
   return (
     <div className="bg-popover backdrop-blur-sm rounded-lg border border-border shadow-lg p-3">
       <div className="flex items-center gap-2">
-        <div className="w-3 h-3 rounded-full" style={{ backgroundColor: payload[0]?.payload.fill || '#3b82f6' }} />
+        <div className="w-3 h-3 rounded-full" style={{ backgroundColor: payload[0]?.payload.fill || 'var(--s-accent)' }} />
         <span className="text-sm font-semibold text-foreground">{payload[0]?.name}</span>
       </div>
       <p className="text-xs text-muted-foreground mt-1">

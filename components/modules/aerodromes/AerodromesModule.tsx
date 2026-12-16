@@ -35,8 +35,8 @@ const OPERATOR_ROLES = ['dg_operator', 'focal_operator', 'staff_operator'];
 const AerodromeMap = dynamic(() => import('@/components/modules/aerodromes/AerodromeMap'), {
   ssr: false,
   loading: () => (
-    <div className="h-[400px] bg-role-primary-soft rounded-xl flex items-center justify-center animate-pulse">
-      <MapPin className="h-8 w-8 text-role-primary" />
+    <div className="h-[400px] bg-brand-soft rounded-xl flex items-center justify-center animate-pulse">
+      <MapPin className="h-8 w-8 text-brand" />
     </div>
   ),
 });
@@ -48,7 +48,7 @@ const selectStyle = {
   backgroundPosition: 'right 0.75rem center',
   backgroundRepeat: 'no-repeat',
 };
-const focusClass = 'focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all';
+const focusClass = 'focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all';
 
 // ── Helpers d'affichage ──────────────────────────────────────────────────────
 // getTypeBadge / getStatutBadge / EntiteIcon ont été unifiés dans
@@ -301,7 +301,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
         onRowClick={(a) => handleViewDetails(a)}
         emptyState={{ icon: MapPin, title: 'Aucune infrastructure correspondant aux critères' }}
         pagination={{ total: filteredAerodromes.length, current: currentPage, pageSize: PAGE_SIZE, onPageChange: setCurrentPage }}
-        headerClassName="bg-role-primary-soft/40"
+        headerClassName="bg-brand-soft/40"
       />
     );
   };
@@ -317,16 +317,16 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
       ) : filteredAerodromes.map(aerodrome => {
         const profil = profilsRisque[aerodrome.id];
         const ecartsOuverts = ecarts.filter(e => e.aerodrome_id === aerodrome.id && e.statut !== 'cloture').length;
-        const borderColor = profil?.niveau === 'critique' ? 'border-danger' : profil?.niveau === 'eleve' ? 'border-warning' : 'border-role-primary';
+        const borderColor = profil?.niveau === 'critique' ? 'border-danger' : profil?.niveau === 'eleve' ? 'border-warning' : 'border-brand';
 
         return (
           <div key={aerodrome.id}
-            className={`card cursor-pointer hover:shadow-role-glow transition-all border-l-4 ${borderColor}`}
+            className={`card cursor-pointer transition-all border-l-4 ${borderColor}`}
             onClick={() => handleViewDetails(aerodrome)}>
             <div className="card-header flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-role-primary-soft flex items-center justify-center">
-                  <EntiteIcon typeEntite={aerodrome.type_entite} className="w-4 h-4 text-role-primary" />
+                <div className="w-8 h-8 rounded-xl bg-brand-soft flex items-center justify-center">
+                  <EntiteIcon typeEntite={aerodrome.type_entite} className="w-4 h-4 text-brand" />
                 </div>
                 <span className="code-oaci-badge">{aerodrome.code_oaci}</span>
               </div>
@@ -335,7 +335,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
             <div className="card-content">
               <h4 className="heading-4 font-semibold mb-2 truncate">{aerodrome.nom}</h4>
               <div className="flex items-center gap-1 text-small text-muted-foreground mb-3">
-                <MapPin className="w-4 h-4 text-role-primary" />{aerodrome.region}
+                <MapPin className="w-4 h-4 text-brand" />{aerodrome.region}
               </div>
               {profil && (
                 <div className="mb-3">
@@ -356,7 +356,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
               </div>
             </div>
             <div className="card-footer flex justify-between items-center">
-              <span className="text-small text-role-primary hover:underline cursor-pointer">Voir fiche</span>
+              <span className="text-small text-brand hover:underline cursor-pointer">Voir fiche</span>
               <div className="flex gap-1">
                 <button className="action-button" onClick={e => { e.stopPropagation(); setSelectedAerodrome(aerodrome); setShowQrDialog(true); }} title="QR Code"><QrCode className="w-4 h-4"/></button>
                 {isManager && <button className="action-button" onClick={e => { e.stopPropagation(); handleDirectEdit(aerodrome); }}><PenSquare className="w-4 h-4"/></button>}
@@ -374,8 +374,8 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
   <div className="card overflow-hidden">
     <div className="card-content p-0">
       {!mapLoaded && viewMode === 'carte' && (
-        <div className="h-[400px] bg-role-primary-soft rounded-xl flex items-center justify-center animate-pulse">
-          <MapPin className="h-8 w-8 text-role-primary" />
+        <div className="h-[400px] bg-brand-soft rounded-xl flex items-center justify-center animate-pulse">
+          <MapPin className="h-8 w-8 text-brand" />
           <span className="ml-2 text-muted-foreground">Chargement de la carte...</span>
         </div>
       )}
@@ -413,7 +413,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
       {/* ── KPIs ─────────────────────────────────────────────────────────── */}
       <div className="kpi-grid">
         {[
-          { icon: Plane,      bg: 'bg-role-primary-soft', color: 'text-role-primary', label: 'Total',              value: stats.total },
+          { icon: Plane,      bg: 'bg-brand-soft', color: 'text-brand', label: 'Total',              value: stats.total },
           { icon: Building2,  bg: 'bg-neutral-soft',      color: 'text-foreground',   label: 'Aérodromes',        value: stats.aerodromes },
           ...(stats.helistations > 0 || !isOperator ? [{
             icon: Shield, bg: 'bg-warning-soft', color: 'text-warning', label: 'Hélistations / Mixtes', value: stats.helistations + stats.mixtes,
@@ -432,7 +432,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
 
       {/* ── Barre de filtres ──────────────────────────────────────────────── */}
       {!isOperator && (
-        <Card className="border-primary/20 bg-primary-soft/30" icon={<Filter className="w-4 h-4 text-role-primary" />} title="Filtres & recherche">
+        <Card className="border-brand/20 bg-brand-soft/30" icon={<Filter className="w-4 h-4 text-brand" />} title="Filtres & recherche">
           <div className="flex flex-wrap items-center gap-3">
             {/* Recherche */}
             <div className="flex-1 min-w-[200px] relative">
@@ -516,13 +516,13 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
       {/* ── Modale Suppression (inline — type stable) ── */}
       {showDeleteDialog && selectedAerodrome && createPortal(
         <div className="modal-overlay" data-role={currentUserRole} onClick={() => setShowDeleteDialog(false)}>
-          <div className="modal-content max-w-md rounded-2xl overflow-hidden border-t-4 border-t-role-primary" onClick={e => e.stopPropagation()}>
-            <div className="modal-header border-b border-border bg-gradient-to-r from-role-primary/10 to-transparent">
+          <div className="modal-content max-w-md rounded-2xl overflow-hidden border-t-4 border-t-brand" onClick={e => e.stopPropagation()}>
+            <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
               <div className="modal-title text-danger flex items-center gap-2"><AlertTriangle className="w-5 h-5"/>Confirmer la suppression</div>
               <button className="modal-close" onClick={() => setShowDeleteDialog(false)}><X className="w-4 h-4"/></button>
             </div>
             <div className="modal-body p-5 space-y-4">
-              <p className="text-body">Êtes-vous sûr de vouloir supprimer <span className="font-semibold text-role-primary">{selectedAerodrome.code_oaci}</span> ?</p>
+              <p className="text-body">Êtes-vous sûr de vouloir supprimer <span className="font-semibold text-brand">{selectedAerodrome.code_oaci}</span> ?</p>
               <p className="text-small text-muted-foreground mt-2">Cette action est irréversible.</p>
             </div>
             <div className="modal-footer border-t border-border p-4 flex justify-end gap-2">
@@ -572,10 +572,10 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
       {/* ── Modale QR Code ── */}
       {showQrDialog && selectedAerodrome && createPortal(
         <div className="modal-overlay" onClick={() => setShowQrDialog(false)}>
-          <div className="modal-content max-w-md rounded-2xl overflow-hidden border-t-4 border-t-role-primary" onClick={e => e.stopPropagation()}>
-            <div className="modal-header border-b border-border bg-gradient-to-r from-role-primary/10 to-transparent">
+          <div className="modal-content max-w-md rounded-2xl overflow-hidden border-t-4 border-t-brand" onClick={e => e.stopPropagation()}>
+            <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
               <div className="modal-title">
-                <QrCode className="w-5 h-5 text-role-primary" />
+                <QrCode className="w-5 h-5 text-brand" />
                 QR Code — {selectedAerodrome.code_oaci}
               </div>
               <button className="modal-close" onClick={() => setShowQrDialog(false)}>
@@ -593,10 +593,10 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
       {/* ── Modale Sélection Export ── */}
       {showExportModal && createPortal(
         <div className="modal-overlay" onClick={() => setShowExportModal(false)}>
-          <div className="modal-content max-w-2xl max-h-[85vh] rounded-2xl overflow-hidden border-t-4 border-t-role-primary flex flex-col" onClick={e => e.stopPropagation()}>
-            <div className="modal-header border-b border-border bg-gradient-to-r from-role-primary/10 to-transparent">
+          <div className="modal-content max-w-2xl max-h-[85vh] rounded-2xl overflow-hidden border-t-4 border-t-brand flex flex-col" onClick={e => e.stopPropagation()}>
+            <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
               <div className="modal-title">
-                <Download className="w-5 h-5 text-role-primary" />
+                <Download className="w-5 h-5 text-brand" />
                 Exporter une fiche aérodrome
               </div>
               <button className="modal-close" onClick={() => setShowExportModal(false)}>
@@ -611,7 +611,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground"/>
                 <input type="text" placeholder="Rechercher par nom ou code OACI…" value={exportSearch}
                   onChange={e => setExportSearch(e.target.value)}
-                  className="w-full h-10 pl-9 pr-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-role-primary"/>
+                  className="w-full h-10 pl-9 pr-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand"/>
               </div>
               <div className="overflow-y-auto border border-border rounded-xl divide-y divide-border min-h-[220px] max-h-[40vh]">
                 {exportList.length === 0 ? (
@@ -624,10 +624,10 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
                   const ecartsN = ecarts.filter(e => e.aerodrome_id === a.id && e.statut !== 'cloture').length;
                   return (
                     <button key={a.id} onClick={() => handleExportFichePDF(a)} disabled={exportingPdf}
-                      className="w-full flex items-center justify-between gap-3 px-4 py-3 hover:bg-role-primary-soft/60 transition-colors text-left disabled:opacity-60">
+                      className="w-full flex items-center justify-between gap-3 px-4 py-3 hover:bg-brand-soft/60 transition-colors text-left disabled:opacity-60">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-8 h-8 rounded-xl bg-role-primary-soft flex items-center justify-center shrink-0">
-                          <EntiteIcon typeEntite={a.type_entite} className="w-4 h-4 text-role-primary" />
+                        <div className="w-8 h-8 rounded-xl bg-brand-soft flex items-center justify-center shrink-0">
+                          <EntiteIcon typeEntite={a.type_entite} className="w-4 h-4 text-brand" />
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
@@ -641,7 +641,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
                           </div>
                         </div>
                       </div>
-                      <span className="text-xs text-role-primary whitespace-nowrap shrink-0">
+                      <span className="text-xs text-brand whitespace-nowrap shrink-0">
                         <Download className="w-4 h-4" />
                       </span>
                     </button>

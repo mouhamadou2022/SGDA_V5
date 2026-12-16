@@ -44,7 +44,7 @@ interface ArchiveSurveillance {
   ecarts_url?: string;
 }
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center',
@@ -101,13 +101,13 @@ function ArchiveCard({
   return (
     <div className="card border-border mb-3 hover:shadow-lg transition-all">
       <div
-        className="flex items-center justify-between p-4 cursor-pointer hover:bg-role-primary-soft transition-colors"
+        className="flex items-center justify-between p-4 cursor-pointer hover:bg-brand-soft transition-colors"
         onClick={() => setExpanded(!expanded)}
       >
         <div className="flex items-center gap-4 flex-1 flex-wrap">
           <div className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-full bg-role-primary-soft flex items-center justify-center">
-              <FileText className="w-5 h-5 text-role-primary" />
+            <div className="w-10 h-10 rounded-full bg-brand-soft flex items-center justify-center">
+              <FileText className="w-5 h-5 text-brand" />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -173,17 +173,17 @@ function ArchiveCard({
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
             {/* Rapport */}
             <div
-              className="p-4 rounded-xl bg-gradient-to-r from-primary/10 to-transparent border border-primary/20 cursor-pointer hover:shadow-md transition-all"
+              className="p-4 rounded-xl bg-gradient-to-r from-brand/10 to-transparent border border-brand/20 cursor-pointer hover:shadow-md transition-all"
               onClick={() => onView(surveillance.id, 'rapport')}
             >
-              <FileText className="w-8 h-8 text-primary mb-2" />
+              <FileText className="w-8 h-8 text-brand mb-2" />
               <p className="font-semibold text-sm text-foreground">Rapport de surveillance</p>
               <p className="text-xs text-muted-foreground mt-1">
                 Rapport complet signé le {surveillance.transmitted_at ? new Date(surveillance.transmitted_at).toLocaleDateString('fr-FR') : 'N/A'}
               </p>
               <div className="flex items-center gap-2 mt-3">
-                <Eye className="w-4 h-4 text-primary" />
-                <span className="text-xs text-primary">Voir le rapport</span>
+                <Eye className="w-4 h-4 text-brand" />
+                <span className="text-xs text-brand">Voir le rapport</span>
               </div>
             </div>
 
@@ -249,7 +249,7 @@ export default function ArchivePage() {
   const user = useAppStore(s => s.user)
   const storeAerodromes = useAppStore(s => s.aerodromes);
 
-  // ── data-role sur body pour les variables CSS de rôle (btn-primary, bg-role-gradient…) ──
+  // ── data-role sur body pour les variables CSS de rôle (btn-primary, bg-brand…) ──
   useEffect(() => {
     if (user?.role) {
       document.body.setAttribute('data-role', user.role);
@@ -506,7 +506,7 @@ export default function ArchivePage() {
               </button>
               <div>
                 <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
-                  <Archive className="w-5 h-5 text-role-primary" />
+                  <Archive className="w-5 h-5 text-brand" />
                   Archive des surveillances
                 </h1>
                 <p className="text-xs text-muted-foreground">
@@ -522,15 +522,15 @@ export default function ArchivePage() {
         {/* KPIs */}
         <div className="kpi-grid mb-6">
           <div className="kpi-card">
-            <div className="kpi-icon bg-role-primary-soft">
-              <HardDrive className="w-5 h-5 text-role-primary" />
+            <div className="kpi-icon bg-brand-soft">
+              <HardDrive className="w-5 h-5 text-brand" />
             </div>
             <div className="kpi-label">Total archivées</div>
             <div className="kpi-value">{stats.total}</div>
           </div>
           <div className="kpi-card">
-            <div className="kpi-icon bg-primary-soft">
-              <Send className="w-5 h-5 text-primary" />
+            <div className="kpi-icon bg-brand-soft">
+              <Send className="w-5 h-5 text-brand" />
             </div>
             <div className="kpi-label">Transmises</div>
             <div className="kpi-value">{stats.transmises}</div>
@@ -665,11 +665,11 @@ export default function ArchivePage() {
               return (
                 <div key={year} className="card border-border overflow-hidden">
                   <button
-                    className="w-full flex items-center justify-between p-4 bg-gradient-to-r from-role-primary/5 to-transparent hover:bg-role-primary-soft transition-colors"
+                    className="w-full flex items-center justify-between p-4 bg-gradient-to-r from-brand/5 to-transparent hover:bg-brand-soft transition-colors"
                     onClick={() => toggleYear(year)}
                   >
                     <div className="flex items-center gap-3">
-                      <Calendar className="w-5 h-5 text-role-primary" />
+                      <Calendar className="w-5 h-5 text-brand" />
                       <span className="font-bold text-lg text-foreground">Année {year}</span>
                       <span className="badge outline">{surveillances.length} surveillance(s)</span>
                     </div>
@@ -689,7 +689,7 @@ export default function ArchivePage() {
                               onClick={() => toggleAerodrome(year, aerodromeKey)}
                             >
                               <div className="flex items-center gap-3">
-                                <MapPin className="w-4 h-4 text-role-primary" />
+                                <MapPin className="w-4 h-4 text-brand" />
                                 <span className="font-semibold text-sm">
                                   {aerodrome.aerodrome_code} - {aerodrome.aerodrome_nom}
                                 </span>

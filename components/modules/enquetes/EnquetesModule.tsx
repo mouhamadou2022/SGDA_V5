@@ -23,7 +23,7 @@ interface EnquetesModuleProps {
   aerodromeId?: string;
 }
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center',
@@ -279,7 +279,7 @@ export function EnquetesModule({ user, aerodromeId }: EnquetesModuleProps) {
             {question.options?.map((opt: string, i: number) => (
               <label
                 key={i}
-                className="form-radio p-2 hover:bg-role-primary-soft rounded-lg cursor-pointer transition-colors"
+                className="form-radio p-2 hover:bg-brand-soft rounded-lg cursor-pointer transition-colors"
               >
                 <input
                   type="radio"
@@ -300,7 +300,7 @@ export function EnquetesModule({ user, aerodromeId }: EnquetesModuleProps) {
             {question.options?.map((opt: string, i: number) => (
               <label
                 key={i}
-                className="form-checkbox p-2 hover:bg-role-primary-soft rounded-lg cursor-pointer transition-colors"
+                className="form-checkbox p-2 hover:bg-brand-soft rounded-lg cursor-pointer transition-colors"
               >
                 <input
                   type="checkbox"
@@ -330,8 +330,8 @@ export function EnquetesModule({ user, aerodromeId }: EnquetesModuleProps) {
                   onClick={() => setReponses({ ...reponses, [question.id]: val })}
                   className={`flex-1 p-3 rounded-lg transition-all ${
                     reponses[question.id] === val
-                      ? 'bg-role-gradient text-white shadow-lg scale-105'
-                      : 'bg-role-primary-soft hover:bg-role-primary-light'
+                      ? 'bg-brand text-brand-foreground shadow-lg scale-105'
+                      : 'bg-brand-soft hover:bg-brand'
                   }`}
                 >
                   {val}
@@ -524,8 +524,8 @@ export function EnquetesModule({ user, aerodromeId }: EnquetesModuleProps) {
     if (!statsOpen || !currentEnquete) return null;
     return createPortal(
       <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => setStatsOpen(false)}>
-        <div className="bg-background rounded-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden border-t-4 border-t-role-primary flex flex-col">
-          <div className="modal-header border-b border-border bg-gradient-to-r from-role-primary/10 to-transparent">
+        <div className="bg-background rounded-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden border-t-4 border-t-brand flex flex-col">
+          <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
             <div className="modal-title">Statistiques - {currentEnquete.titre}</div>
             <button className="modal-close" onClick={() => setStatsOpen(false)}>
               <X className="w-4 h-4" />
@@ -545,8 +545,8 @@ export function EnquetesModule({ user, aerodromeId }: EnquetesModuleProps) {
     if (!exportOpen || !currentEnquete) return null;
     return createPortal(
       <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => setExportOpen(false)}>
-        <div className="bg-background rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden border-t-4 border-t-role-primary flex flex-col">
-          <div className="modal-header border-b border-border bg-gradient-to-r from-role-primary/10 to-transparent">
+        <div className="bg-background rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden border-t-4 border-t-brand flex flex-col">
+          <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
             <div className="modal-title">Export - {currentEnquete.titre}</div>
             <button className="modal-close" onClick={() => setExportOpen(false)}>
               <X className="w-4 h-4" />
@@ -566,8 +566,8 @@ export function EnquetesModule({ user, aerodromeId }: EnquetesModuleProps) {
     if (!evaluationEnquete) return null
     return createPortal(
       <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => setEvaluationEnquete(null)}>
-        <div className="bg-background rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden border-t-4 border-t-role-primary flex flex-col">
-          <div className="modal-header border-b border-border bg-gradient-to-r from-role-primary/10 to-transparent">
+        <div className="bg-background rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden border-t-4 border-t-brand flex flex-col">
+          <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
             <div className="modal-title">Évaluation — {evaluationEnquete.titre}</div>
             <button className="modal-close" onClick={() => setEvaluationEnquete(null)}>
               <X className="w-4 h-4" />
@@ -645,8 +645,8 @@ export function EnquetesModule({ user, aerodromeId }: EnquetesModuleProps) {
       {/* KPIs */}
       <div className="kpi-grid">
         <div className="kpi-card">
-          <div className="kpi-icon bg-role-primary-soft">
-            <ClipboardList className="w-5 h-5 text-role-primary" />
+          <div className="kpi-icon bg-brand-soft">
+            <ClipboardList className="w-5 h-5 text-brand" />
           </div>
           <div className="kpi-label">Total enquêtes</div>
           <div className="kpi-value">{stats.total}</div>
@@ -659,8 +659,8 @@ export function EnquetesModule({ user, aerodromeId }: EnquetesModuleProps) {
           <div className="kpi-value">{stats.actives}</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-icon bg-primary-soft">
-            <BarChart3 className="w-5 h-5 text-primary" />
+          <div className="kpi-icon bg-brand-soft">
+            <BarChart3 className="w-5 h-5 text-brand" />
           </div>
           <div className="kpi-label">Terminées</div>
           <div className="kpi-value">{stats.terminees}</div>
@@ -675,7 +675,7 @@ export function EnquetesModule({ user, aerodromeId }: EnquetesModuleProps) {
       </div>
 
       {/* Barre d'outils */}
-      <Card className="border-primary/20 bg-primary-soft/30" icon={<Filter className="w-4 h-4 text-role-primary" />} title="Filtres & recherche">
+      <Card className="border-brand/20 bg-brand-soft/30" icon={<Filter className="w-4 h-4 text-brand" />} title="Filtres & recherche">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex-1 min-w-[200px] relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -731,7 +731,7 @@ export function EnquetesModule({ user, aerodromeId }: EnquetesModuleProps) {
           const retourRecu = enquete.evaluation_statut === 'retournee';
 
           return (
-            <Card key={enquete.id} className="hover:shadow-role-glow transition-all">
+            <Card key={enquete.id} className=" transition-all">
               <div className="flex items-start justify-between flex-wrap gap-4">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-2 flex-wrap">

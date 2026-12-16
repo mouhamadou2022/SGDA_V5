@@ -109,7 +109,7 @@ export function getEvolutionColor(direction: 'hausse' | 'baisse' | 'stable'): st
 
 export function getHealthLevel(score: number): { niveau: string; color: string; bg: string } {
   if (score >= 80) return { niveau: 'Excellent', color: 'text-success', bg: 'bg-success/10' }
-  if (score >= 60) return { niveau: 'Bon', color: 'text-primary', bg: 'bg-primary/10' }
+  if (score >= 60) return { niveau: 'Bon', color: 'text-brand', bg: 'bg-brand/10' }
   if (score >= 40) return { niveau: 'Moyen', color: 'text-warning', bg: 'bg-warning/10' }
   if (score >= 20) return { niveau: 'Faible', color: 'text-danger', bg: 'bg-danger/10' }
   return { niveau: 'Critique', color: 'text-destructive', bg: 'bg-destructive/10' }

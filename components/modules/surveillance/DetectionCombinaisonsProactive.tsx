@@ -88,7 +88,7 @@ export default function DetectionCombinaisonsProactive({
       >
         <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-border sticky top-0 bg-background">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-amber-600" />
+            <Sparkles className="w-5 h-5 text-warning" />
             <h3 className="text-base font-semibold text-foreground">
               Combinaisons de questions possibles
             </h3>
@@ -173,7 +173,7 @@ export default function DetectionCombinaisonsProactive({
       <button
         type="button"
         onClick={() => setShowModal(true)}
-        className={`ai-proposed-row inline-flex items-center gap-1.5 rounded-lg border border-amber-400/60 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100 shrink-0 animate-pulse ${buttonClassName}`.trim()}
+        className={`ai-proposed-row inline-flex items-center gap-1.5 rounded-lg border border-warning/60 bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning transition-colors hover:bg-warning-soft shrink-0 animate-pulse ${buttonClassName}`.trim()}
         title={`${combos.length} combinaison(s) de questions non traitées détectée(s) sur la même référence réglementaire — cliquer pour les examiner`}
       >
         <Sparkles className="w-3.5 h-3.5" />

@@ -59,12 +59,12 @@ function EvenementRapport({ evenementId, onClose }: EvenementRapportProps) {
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.6; color: #1a1a1a; background: white; }
   .header { text-align: center; margin-bottom: 30pt; }
-  .header .logo { width: 60px; height: 60px; border-radius: 50%; background: #1a237e; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 20pt; margin: 0 auto 10pt; }
+  .header .logo { width: 60px; height: 60px; border-radius: 50%; background: #8a5a12; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 20pt; margin: 0 auto 10pt; }
   .header .republique { font-size: 10pt; color: #666; }
   .header .agence { font-size: 14pt; font-weight: 600; }
-  .header .rapport-titre { border: 2pt solid #1a237e; padding: 12pt 30pt; display: inline-block; margin-top: 15pt; }
-  .header .rapport-titre h1 { font-size: 18pt; font-weight: 700; color: #1a237e; }
-  h2 { font-size: 13pt; font-weight: 700; margin: 18pt 0 10pt; color: #1a237e; border-bottom: 1pt solid #1a237e; padding-bottom: 4pt; }
+  .header .rapport-titre { border: 2pt solid #8a5a12; padding: 12pt 30pt; display: inline-block; margin-top: 15pt; }
+  .header .rapport-titre h1 { font-size: 18pt; font-weight: 700; color: #8a5a12; }
+  h2 { font-size: 13pt; font-weight: 700; margin: 18pt 0 10pt; color: #8a5a12; border-bottom: 1pt solid #8a5a12; padding-bottom: 4pt; }
   .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
   .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10pt; }
   .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10pt; }
@@ -102,21 +102,21 @@ function EvenementRapport({ evenementId, onClose }: EvenementRapportProps) {
 
 <h2>3. Parties impliquées</h2>
 ${evt.aeronef ? `
-<p style="font-weight:600;color:#1a237e">Aéronef impliqué:</p>
+<p style="font-weight:600;color:#8a5a12">Aéronef impliqué:</p>
 <div class="grid-3">
   <div><span class="label">Immatriculation:</span> ${evt.aeronef.immatriculation}</div>
   <div><span class="label">Type:</span> ${evt.aeronef.type}</div>
   <div><span class="label">Exploitant:</span> ${evt.aeronef.exploitant}</div>
 </div>` : ''}
 ${evt.blesses ? `
-<p style="font-weight:600;color:#1a237e;margin-top:10pt">Bilan humain:</p>
+<p style="font-weight:600;color:#8a5a12;margin-top:10pt">Bilan humain:</p>
 <div class="grid-4">
   <div><span class="label">Décès:</span> ${evt.blesses.mortels}</div>
   <div><span class="label">Graves:</span> ${evt.blesses.graves}</div>
   <div><span class="label">Légers:</span> ${evt.blesses.legers}</div>
   <div><span class="label">Indemnes:</span> ${evt.blesses.indemnes}</div>
 </div>` : ''}
-<p style="font-weight:600;color:#1a237e;margin-top:10pt">Services alertés:</p>
+<p style="font-weight:600;color:#8a5a12;margin-top:10pt">Services alertés:</p>
 <ul>${evt.services_alertes.map(s => `<li>${s}</li>`).join('')}</ul>
 
 <h2>4. Actions immédiates</h2>
@@ -257,10 +257,10 @@ ${ecartLie?.pac?.observations ? `<p>${ecartLie.pac.observations}</p>` : '<p styl
   }
 
   return (
-    <div className="bg-background rounded-2xl overflow-hidden shadow-2xl border border-border border-t-4 border-t-role-primary">
-      <div className="modal-header border-b border-border bg-role-primary-soft">
+    <div className="bg-background rounded-2xl overflow-hidden shadow-2xl border border-border border-t-4 border-t-brand">
+      <div className="modal-header border-b border-border bg-brand-soft">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-role-gradient flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-brand flex items-center justify-center">
             <FileText className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -283,15 +283,15 @@ ${ecartLie?.pac?.observations ? `<p>${ecartLie.pac.observations}</p>` : '<p styl
       <div className="modal-body p-8">
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-4 mb-4">
-            <div className="w-16 h-16 rounded-full bg-role-primary flex items-center justify-center text-white font-bold text-xl">AN</div>
+            <div className="w-16 h-16 rounded-full bg-brand flex items-center justify-center text-brand-foreground font-bold text-xl">AN</div>
             <div>
               <p className="text-small font-medium text-muted-foreground">REPUBLIQUE DU SÉNÉGAL</p>
               <p className="text-base font-semibold text-foreground">Agence Nationale de l'Aviation Civile et de la Météorologie</p>
               <p className="text-xs text-muted-foreground">ANACIM</p>
             </div>
           </div>
-          <div className="border-2 border-role-primary py-3 px-6 inline-block rounded-xl">
-            <p className="text-lg font-bold tracking-wide text-role-primary">RAPPORT D'ÉVÉNEMENT DE SÉCURITÉ</p>
+          <div className="border-2 border-brand py-3 px-6 inline-block rounded-xl">
+            <p className="text-lg font-bold tracking-wide text-brand">RAPPORT D'ÉVÉNEMENT DE SÉCURITÉ</p>
             <p className="text-small font-medium mt-1">Référence: {evt.reference}</p>
             <p className="text-small text-muted-foreground">Date: {evt.date} à {evt.heure}</p>
           </div>
@@ -300,7 +300,7 @@ ${ecartLie?.pac?.observations ? `<p>${ecartLie.pac.observations}</p>` : '<p styl
         <div className="border-t border-border my-6" />
 
         <section className="mb-6">
-          <h2 className="text-base font-bold uppercase tracking-wide border-b border-role-primary pb-1 mb-3 text-role-primary">1. Identification de l'événement</h2>
+          <h2 className="text-base font-bold uppercase tracking-wide border-b border-brand pb-1 mb-3 text-brand">1. Identification de l'événement</h2>
           <div className="grid grid-cols-2 gap-x-8 gap-y-3 text-small">
             <div><span className="font-medium text-muted-foreground">Type d'événement:</span> {evt.type}</div>
             <div><span className="font-medium text-muted-foreground">Niveau de gravité:</span> <strong>{GRAVITE_LABELS[evt.gravite] || evt.gravite}</strong></div>
@@ -312,15 +312,15 @@ ${ecartLie?.pac?.observations ? `<p>${ecartLie.pac.observations}</p>` : '<p styl
         </section>
 
         <section className="mb-6">
-          <h2 className="text-base font-bold uppercase tracking-wide border-b border-role-primary pb-1 mb-3 text-role-primary">2. Description des faits</h2>
+          <h2 className="text-base font-bold uppercase tracking-wide border-b border-brand pb-1 mb-3 text-brand">2. Description des faits</h2>
           <p className="text-small leading-relaxed">{evt.description}</p>
         </section>
 
         <section className="mb-6">
-          <h2 className="text-base font-bold uppercase tracking-wide border-b border-role-primary pb-1 mb-3 text-role-primary">3. Parties impliquées</h2>
+          <h2 className="text-base font-bold uppercase tracking-wide border-b border-brand pb-1 mb-3 text-brand">3. Parties impliquées</h2>
           {evt.aeronef && (
             <div className="mb-4">
-              <p className="text-small font-medium mb-2 text-role-primary">Aéronef impliqué:</p>
+              <p className="text-small font-medium mb-2 text-brand">Aéronef impliqué:</p>
               <div className="grid grid-cols-3 gap-4 text-small pl-4">
                 <div><span className="text-muted-foreground">Immatriculation:</span> {evt.aeronef.immatriculation}</div>
                 <div><span className="text-muted-foreground">Type:</span> {evt.aeronef.type}</div>
@@ -330,7 +330,7 @@ ${ecartLie?.pac?.observations ? `<p>${ecartLie.pac.observations}</p>` : '<p styl
           )}
           {evt.blesses && (
             <div className="mb-4">
-              <p className="text-small font-medium mb-2 text-role-primary">Bilan humain:</p>
+              <p className="text-small font-medium mb-2 text-brand">Bilan humain:</p>
               <div className="grid grid-cols-4 gap-4 text-small pl-4">
                 <div><span className="text-muted-foreground">Décès:</span> {evt.blesses.mortels}</div>
                 <div><span className="text-muted-foreground">Graves:</span> {evt.blesses.graves}</div>
@@ -340,18 +340,18 @@ ${ecartLie?.pac?.observations ? `<p>${ecartLie.pac.observations}</p>` : '<p styl
             </div>
           )}
           <div>
-            <p className="text-small font-medium mb-2 text-role-primary">Services alertés:</p>
+            <p className="text-small font-medium mb-2 text-brand">Services alertés:</p>
             <ul className="list-disc pl-8 text-small">{evt.services_alertes.map((s, i) => <li key={i}>{s}</li>)}</ul>
           </div>
         </section>
 
         <section className="mb-6">
-          <h2 className="text-base font-bold uppercase tracking-wide border-b border-role-primary pb-1 mb-3 text-role-primary">4. Actions immédiates</h2>
+          <h2 className="text-base font-bold uppercase tracking-wide border-b border-brand pb-1 mb-3 text-brand">4. Actions immédiates</h2>
           <p className="text-small leading-relaxed">{evt.actions_immediates}</p>
         </section>
 
         <section className="mb-6">
-          <h2 className="text-base font-bold uppercase tracking-wide border-b border-role-primary pb-1 mb-3 text-role-primary">5. Analyse des causes</h2>
+          <h2 className="text-base font-bold uppercase tracking-wide border-b border-brand pb-1 mb-3 text-brand">5. Analyse des causes</h2>
           {ecartLie ? (
             <div>
               <p className="text-small font-medium mb-2">Écart lié: <span className="font-mono">{ecartLie.reference}</span></p>
@@ -373,13 +373,13 @@ ${ecartLie?.pac?.observations ? `<p>${ecartLie.pac.observations}</p>` : '<p styl
         </section>
 
         <section className="mb-6">
-          <h2 className="text-base font-bold uppercase tracking-wide border-b border-role-primary pb-1 mb-3 text-role-primary">6. Recommandations</h2>
+          <h2 className="text-base font-bold uppercase tracking-wide border-b border-brand pb-1 mb-3 text-brand">6. Recommandations</h2>
           {ecartLie?.pac?.observations ? <p className="text-small leading-relaxed">{ecartLie.pac.observations}</p>
             : <p className="text-small leading-relaxed text-muted-foreground italic">Recommandations en cours d'élaboration.</p>}
         </section>
 
         <section className="mb-8">
-          <h2 className="text-base font-bold uppercase tracking-wide border-b border-role-primary pb-1 mb-4 text-role-primary">7. Signature de l'inspecteur responsable</h2>
+          <h2 className="text-base font-bold uppercase tracking-wide border-b border-brand pb-1 mb-4 text-brand">7. Signature de l'inspecteur responsable</h2>
           <div className="grid grid-cols-2 gap-8">
             <div>
               <p className="text-small font-medium text-muted-foreground">Nom:</p>

@@ -77,7 +77,7 @@ export function EnqueteCard({
       case 'active':    return 'border-l-success'
       case 'fermee':    return 'border-l-warning'
       case 'archivee':  return 'border-l-neutral'
-      default: return 'border-l-role-primary'
+      default: return 'border-l-brand'
     }
   }
 
@@ -121,8 +121,8 @@ export function EnqueteCard({
         {/* En-tête */}
         <div className="flex items-start justify-between mb-3">
           <div className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-lg bg-role-primary-soft flex items-center justify-center">
-              <ClipboardList className="w-5 h-5 text-role-primary" />
+            <div className="w-10 h-10 rounded-lg bg-brand-soft flex items-center justify-center">
+              <ClipboardList className="w-5 h-5 text-brand" />
             </div>
             <span className="badge outline">{enquete.type}</span>
             <span className={criticiteBadge.cls}>{criticiteBadge.label}</span>
@@ -136,7 +136,7 @@ export function EnqueteCard({
         {/* Description courte */}
         {enquete.impact_securite && (
           <div className="flex items-center gap-1 mb-2 text-xs text-muted-foreground">
-            <Shield className="w-3 h-3 text-role-primary" />
+            <Shield className="w-3 h-3 text-brand" />
             <span className="truncate">{enquete.impact_securite?.substring(0, 60)}...</span>
           </div>
         )}
@@ -161,13 +161,13 @@ export function EnqueteCard({
         <div className="grid grid-cols-2 gap-2 mb-3 text-xs">
           {enquete.date_debut && (
             <div className="flex items-center gap-1 text-muted-foreground">
-              <Calendar className="w-3 h-3 text-role-primary" />
+              <Calendar className="w-3 h-3 text-brand" />
               <span>Du {new Date(enquete.date_debut).toLocaleDateString('fr-FR')}</span>
             </div>
           )}
           {enquete.date_fin && (
             <div className="flex items-center gap-1 text-muted-foreground">
-              <Calendar className="w-3 h-3 text-role-primary" />
+              <Calendar className="w-3 h-3 text-brand" />
               <span>Au {new Date(enquete.date_fin).toLocaleDateString('fr-FR')}</span>
             </div>
           )}
@@ -185,7 +185,7 @@ export function EnqueteCard({
           {enquete.statut === 'brouillon' && (
             <>
               <button 
-                className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" 
+                className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
                 onClick={onViewDetails} 
                 title="Voir détails"
               >
@@ -193,7 +193,7 @@ export function EnqueteCard({
               </button>
               {canPrepare && onPrepare && (
                 <button 
-                  className="action-button hover:text-primary hover:bg-primary/10 transition-all duration-200" 
+                  className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
                   onClick={onPrepare} 
                   title="Préparer le questionnaire"
                 >
@@ -202,7 +202,7 @@ export function EnqueteCard({
               )}
               {canEdit && onEdit && (
                 <button 
-                  className="action-button hover:text-primary hover:bg-primary/10 transition-all duration-200" 
+                  className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
                   onClick={onEdit} 
                   title="Modifier"
                 >
@@ -234,7 +234,7 @@ export function EnqueteCard({
           {enquete.statut === 'active' && (
             <>
               <button 
-                className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" 
+                className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
                 onClick={onViewDetails} 
                 title="Voir détails"
               >
@@ -242,7 +242,7 @@ export function EnqueteCard({
               </button>
               {canRespond && onRespond && (
                 <button 
-                  className="action-button hover:text-primary hover:bg-primary/10 transition-all duration-200" 
+                  className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
                   onClick={onRespond} 
                   title="Répondre"
                 >
@@ -260,7 +260,7 @@ export function EnqueteCard({
               )}
               {canRelance && onRelance && (
                 <button 
-                  className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" 
+                  className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
                   onClick={onRelance} 
                   title="Relancer"
                 >
@@ -269,7 +269,7 @@ export function EnqueteCard({
               )}
               {canExport && onExport && (
                 <button 
-                  className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" 
+                  className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
                   onClick={onExport} 
                   title="Exporter"
                 >
@@ -283,7 +283,7 @@ export function EnqueteCard({
           {(enquete.statut === 'fermee' || enquete.statut === 'archivee') && (
             <>
               <button 
-                className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" 
+                className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
                 onClick={onViewDetails} 
                 title="Voir résultats"
               >
@@ -291,7 +291,7 @@ export function EnqueteCard({
               </button>
               {canExport && onExport && (
                 <button 
-                  className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" 
+                  className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
                   onClick={onExport} 
                   title="Exporter"
                 >

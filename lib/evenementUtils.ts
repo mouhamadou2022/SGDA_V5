@@ -266,11 +266,11 @@ export const evenementUtils = {
    */
   getCouleurStatut(statut: string): string {
     const couleurs: Record<string, string> = {
-      'recu': 'bg-purple-100 text-purple-800',
-      'en_cours': 'bg-blue-100 text-blue-800',
-      'analyse': 'bg-yellow-100 text-yellow-800',
-      'ecart_cree': 'bg-indigo-100 text-indigo-800',
-      'rapport_redige': 'bg-green-100 text-green-800',
+      'recu': 'bg-brand-soft text-brand',
+      'en_cours': 'bg-brand-soft text-brand',
+      'analyse': 'bg-warning-soft text-warning',
+      'ecart_cree': 'bg-brand-soft text-brand',
+      'rapport_redige': 'bg-success-soft text-success',
       'cloture': 'bg-gray-100 text-gray-800'
     }
     return couleurs[statut] || 'bg-gray-100 text-gray-800'

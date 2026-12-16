@@ -99,12 +99,12 @@ export function TriggersSection({ profil, nbEcartsCritiques }: Props) {
       }
     >
       {iaEnCours && actifs.length > 0 && (
-        <p className="flex items-center gap-2 text-xs text-primary mb-3">
+        <p className="flex items-center gap-2 text-xs text-brand mb-3">
           <Loader2 className="w-3.5 h-3.5 animate-spin" /> Explication IA en cours…
         </p>
       )}
       {!iaEnCours && iaActif && actifs.length > 0 && (
-        <p className="flex items-center gap-1.5 text-[11px] text-primary mb-3">
+        <p className="flex items-center gap-1.5 text-[11px] text-brand mb-3">
           <Sparkles className="w-3.5 h-3.5" /> Langage clair IA
         </p>
       )}

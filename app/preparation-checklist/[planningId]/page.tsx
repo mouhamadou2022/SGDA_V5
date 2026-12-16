@@ -204,11 +204,11 @@ function PreuveModal({ isOpen, onClose, itemRef, preuves, onAdd, onRemove }: {
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
-        <div className="border-t-4 border-t-role-primary rounded-2xl overflow-hidden">
+        <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
           <div className="modal-header">
             <div className="modal-title flex items-center gap-2">
-              <FileText className="w-4 h-4 text-role-primary" />
-              Preuves — <span className="font-mono font-bold text-role-primary">{itemRef}</span>
+              <FileText className="w-4 h-4 text-brand" />
+              Preuves — <span className="font-mono font-bold text-brand">{itemRef}</span>
             </div>
             <button className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
           </div>
@@ -219,19 +219,19 @@ function PreuveModal({ isOpen, onClose, itemRef, preuves, onAdd, onRemove }: {
                 <div className="space-y-1.5 max-h-48 overflow-y-auto">
                   {preuves.map(p => (
                     <div key={p.id} className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg border border-border">
-                      <div className="w-7 h-7 rounded bg-role-gradient flex items-center justify-center flex-shrink-0">
+                      <div className="w-7 h-7 rounded bg-brand flex items-center justify-center flex-shrink-0">
                         <FileText className="w-3.5 h-3.5 text-white" />
                       </div>
                       <p className="flex-1 text-[12px] font-medium truncate">{p.nom}</p>
                       <button onClick={() => window.open(p.url, '_blank')} className="btn btn-sm px-1.5 py-1 btn-ghost"><Eye className="w-3 h-3" /></button>
-                      <button onClick={() => onRemove(p.id)} className="btn btn-sm px-1.5 py-1 btn-ghost text-red-600"><Trash2 className="w-3 h-3" /></button>
+                      <button onClick={() => onRemove(p.id)} className="btn btn-sm px-1.5 py-1 btn-ghost text-danger"><Trash2 className="w-3 h-3" /></button>
                     </div>
                   ))}
                 </div>
               </div>
             )}
             <div className="border border-border rounded-lg p-3 bg-gray-50 space-y-2">
-              <p className="text-[12px] font-semibold flex items-center gap-1"><Upload className="w-3.5 h-3.5 text-role-primary" /> Ajouter une preuve</p>
+              <p className="text-[12px] font-semibold flex items-center gap-1"><Upload className="w-3.5 h-3.5 text-brand" /> Ajouter une preuve</p>
               <input type="text" value={nom} onChange={e => setNom(e.target.value)} placeholder="Nom de la preuve…" className="form-input w-full text-xs" />
               <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e => { const f = e.target.files?.[0] || null; setFile(f); if (f && !nom) setNom(f.name); }} className="form-input w-full text-xs" />
               <button type="button" onClick={handleAdd} disabled={!file}
@@ -330,18 +330,18 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
   };
 
   return (
-    <div className={`border border-border rounded-lg mb-3 overflow-hidden ${isPrefilled ? 'border-l-4 border-l-purple-400' : 'border-l-4 border-l-role-primary'} ${item.alerte ? 'border-l-danger' : ''}`}>
+    <div className={`border border-border rounded-lg mb-3 overflow-hidden ${isPrefilled ? 'border-l-4 border-l-brand/40' : 'border-l-4 border-l-brand'} ${item.alerte ? 'border-l-danger' : ''}`}>
       {/* En-tête */}
-      <div className="flex items-center justify-between px-3 py-2 bg-gradient-to-r from-role-primary/5 to-transparent cursor-pointer hover:bg-role-primary-soft transition-colors"
+      <div className="flex items-center justify-between px-3 py-2 bg-gradient-to-r from-brand/5 to-transparent cursor-pointer hover:bg-brand-soft transition-colors"
         onClick={() => setExpanded(!expanded)}>
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center justify-center w-7 h-6 rounded-md text-[11px] font-bold bg-blue-900 text-white">{getDomaineCode(item.domaine || 'SGS')}</span>
+          <span className="inline-flex items-center justify-center w-7 h-6 rounded-md text-[11px] font-bold bg-brand text-brand-foreground">{getDomaineCode(item.domaine || 'SGS')}</span>
           <span className="text-[12px] font-medium text-foreground">{getDomaineLabel(getDomaineCode(item.domaine || 'SGS'))}</span>
           {item.reference && <span className="code-oaci-badge text-[12px]">{item.reference}</span>}
           <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${currentResultat === 'SA' ? 'badge success' : currentResultat === 'NS' ? 'badge danger' : 'badge warning'}`}>
             {currentResultat}
           </span>
-          {isPrefilled && <Sparkles className="w-3 h-3 text-purple-500" />}
+          {isPrefilled && <Sparkles className="w-3 h-3 text-brand" />}
         </div>
         <div className="flex items-center gap-2">
           <span className="text-[12px] text-muted-foreground">Action {item.ordre + 1}</span>
@@ -356,8 +356,8 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
 
       {/* Rappel écart source */}
       {item.ecart_libelle && (
-        <div className={`px-3 py-1.5 ${item.ecart_niveau_risque === 'critique' ? 'bg-gradient-to-r from-red-50 to-red-100 border-red-200' : item.ecart_niveau_risque === 'eleve' ? 'bg-gradient-to-r from-amber-50 to-amber-100 border-amber-200' : item.ecart_niveau_risque === 'moyen' ? 'bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200' : 'bg-gradient-to-r from-emerald-50 to-emerald-100 border-emerald-200'} border-b flex items-center gap-3 flex-wrap`}>
-          <span className={`text-[12px] font-medium ${item.ecart_niveau_risque === 'critique' ? 'text-red-900' : item.ecart_niveau_risque === 'eleve' ? 'text-amber-900' : item.ecart_niveau_risque === 'moyen' ? 'text-blue-900' : 'text-emerald-900'}`}>Écart : {item.ecart_libelle}</span>
+        <div className={`px-3 py-1.5 ${item.ecart_niveau_risque === 'critique' ? 'bg-gradient-to-r from-danger-soft to-danger-soft border-danger/20' : item.ecart_niveau_risque === 'eleve' ? 'bg-gradient-to-r from-warning-soft to-warning-soft border-warning/20' : item.ecart_niveau_risque === 'moyen' ? 'bg-gradient-to-r from-brand-soft to-brand-soft border-brand/20' : 'bg-gradient-to-r from-success-soft to-success-soft border-success/20'} border-b flex items-center gap-3 flex-wrap`}>
+          <span className={`text-[12px] font-medium ${item.ecart_niveau_risque === 'critique' ? 'text-danger' : item.ecart_niveau_risque === 'eleve' ? 'text-warning' : item.ecart_niveau_risque === 'moyen' ? 'text-brand' : 'text-success'}`}>Écart : {item.ecart_libelle}</span>
           {item.ecart_niveau_risque && (
               <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${classeBadgeRisqueAnimee(item.ecart_niveau_risque)}`}>
               {item.ecart_niveau_risque}
@@ -374,19 +374,19 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
       {expanded && (
         <div className="bg-gray-50/70">
           {/* Table 4 colonnes */}
-          <div className="border border-blue-100 rounded-lg mx-3 my-2 overflow-hidden">
+          <div className="border border-brand/20 rounded-lg mx-3 my-2 overflow-hidden">
             <table className="w-full" style={{ tableLayout: 'fixed' }}>
               <thead>
-                <tr className="bg-blue-50 border-b border-blue-200">
-                  <th className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-blue-100 w-[35%]">Action corrective</th>
-                  <th className="p-1.5 text-center text-[11px] font-bold text-foreground border-r border-blue-100 w-32 min-w-[7rem] max-w-[9rem]">Preuve</th>
-                  <th className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-blue-100 w-[20%]">État</th>
+                <tr className="bg-brand-soft border-b border-brand/20">
+                  <th className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[35%]">Action corrective</th>
+                  <th className="p-1.5 text-center text-[11px] font-bold text-foreground border-r border-brand/20 w-32 min-w-[7rem] max-w-[9rem]">Preuve</th>
+                  <th className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[20%]">État</th>
                   <th className="p-1.5 text-left text-[11px] font-bold text-foreground w-[30%]">Observation</th>
                 </tr>
               </thead>
               <tbody>
-                <tr className="border-b border-blue-100">
-                  <td className="p-1.5 border-r border-blue-100 align-top">
+                <tr className="border-b border-brand/20">
+                  <td className="p-1.5 border-r border-brand/20 align-top">
                     <div className="flex flex-col gap-1">
                       <span className="text-[12px] text-foreground font-medium">{item.description}</span>
                       <div className="flex flex-col gap-0.5 text-[11px] text-muted-foreground">
@@ -402,15 +402,15 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
                       )}
                     </div>
                   </td>
-                  <td className="p-1.5 text-center border-r border-blue-100 w-32 min-w-[7rem] max-w-[9rem] align-middle">
+                  <td className="p-1.5 text-center border-r border-brand/20 w-32 min-w-[7rem] max-w-[9rem] align-middle">
                     <button type="button" onClick={() => setPreuveOpen(true)}
-                      className="inline-flex flex-col items-center gap-0.5 px-2 py-1 rounded text-muted-foreground hover:text-primary hover:bg-primary/5 w-full justify-center">
+                      className="inline-flex flex-col items-center gap-0.5 px-2 py-1 rounded text-muted-foreground hover:text-brand hover:bg-brand/5 w-full justify-center">
                       <FileText className="w-3.5 h-3.5" />
                       {item.preuves && item.preuves.length > 0 ? (
                         <div className="flex flex-col items-center gap-0.5 w-full">
-                          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary/10 text-[11px] font-bold text-primary">{item.preuves.length}</span>
+                          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-brand/10 text-[11px] font-bold text-brand">{item.preuves.length}</span>
                           {item.preuves.slice(0, 2).map(p => (
-                            <span key={p.id} className="text-[9px] text-primary truncate max-w-[90px] text-center">{p.nom}</span>
+                            <span key={p.id} className="text-[9px] text-brand truncate max-w-[90px] text-center">{p.nom}</span>
                           ))}
                           {item.preuves.length > 2 && <span className="text-[9px] text-muted-foreground">+{item.preuves.length - 2}</span>}
                         </div>
@@ -419,12 +419,12 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
                       )}
                     </button>
                   </td>
-                  <td className="p-1.5 border-r border-blue-100 align-top">
+                  <td className="p-1.5 border-r border-brand/20 align-top">
                     <div className="flex flex-col gap-1">
                       <div className="flex gap-1">
                         {(['SA', 'NS', 'NV'] as const).map(r => (
                           <button key={r} type="button" onClick={() => handleResultatChange(r)}
-                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all ${selectedResultat === r ? (r === 'SA' ? 'bg-success text-white border-success' : r === 'NS' ? 'bg-danger text-white border-danger' : 'bg-warning text-white border-warning') : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>{r === 'SA' ? 'Réalisée' : r === 'NS' ? 'Non réalisée' : 'En cours'}</button>
+                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all ${selectedResultat === r ? (r === 'SA' ? 'bg-success text-success-foreground border-success' : r === 'NS' ? 'bg-danger text-success-foreground border-danger' : 'bg-warning text-success-foreground border-warning') : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>{r === 'SA' ? 'Réalisée' : r === 'NS' ? 'Non réalisée' : 'En cours'}</button>
                         ))}
                       </div>
                       {preuveWarning && (
@@ -446,13 +446,13 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
 
           {/* Prédiction système */}
           {!item.resultat && item.prediction && item.confiance && (
-            <div className="mx-3 mb-2 p-2 bg-primary/5 rounded-lg border border-primary/20">
+            <div className="mx-3 mb-2 p-2 bg-brand/5 rounded-lg border border-brand/20">
               <div className="flex items-center gap-2 text-[11px]">
-                <Brain className="w-3 h-3 text-primary" />
-                <span className="font-medium text-primary">
+                <Brain className="w-3 h-3 text-brand" />
+                <span className="font-medium text-brand">
                   Prédiction : {item.prediction === 'SA' ? 'Satisfaisant (SA)' : 'Non satisfaisant (NS)'}
                 </span>
-                <span className="text-[11px] text-primary font-medium">({item.confiance}%)</span>
+                <span className="text-[11px] text-brand font-medium">({item.confiance}%)</span>
                 {item.justification && (
                   <span className="text-[10px] text-muted-foreground ml-1">{item.justification}</span>
                 )}
@@ -463,7 +463,7 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
           {/* Évaluation 6 critères */}
           <div className="mx-3 mb-2">
             <p className="text-[12px] font-semibold text-muted-foreground mb-1">Évaluation des critères</p>
-            <div className="border border-blue-100 rounded-lg overflow-hidden">
+            <div className="border border-brand/20 rounded-lg overflow-hidden">
               <div className="grid grid-cols-6">
                 {([
                   { key: 'realisation' as const, label: 'Réalisation' },
@@ -473,13 +473,13 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
                   { key: 'preuves' as const, label: 'Preuves' },
                   { key: 'effetsSecondaires' as const, label: 'Effets second.' },
                 ]).map(({ key, label }) => (
-                  <div key={key} className="border-r border-blue-100 last:border-r-0">
-                    <div className="p-1 text-[10px] font-semibold text-center text-muted-foreground bg-blue-50/50 border-b border-blue-100">{label}</div>
+                  <div key={key} className="border-r border-brand/20 last:border-r-0">
+                    <div className="p-1 text-[10px] font-semibold text-center text-muted-foreground bg-brand-soft/50 border-b border-brand/20">{label}</div>
                     <div className="flex gap-0.5 justify-center p-1">
                       <button type="button" onClick={() => handleCriteriaToggle(key, true)}
-                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition-all ${criteriaState[key] === true ? 'bg-success text-white border-success' : 'bg-gray-100 text-gray-400 border-gray-200 hover:bg-gray-200'}`}>Oui</button>
+                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition-all ${criteriaState[key] === true ? 'bg-success text-success-foreground border-success' : 'bg-gray-100 text-gray-400 border-gray-200 hover:bg-gray-200'}`}>Oui</button>
                       <button type="button" onClick={() => handleCriteriaToggle(key, false)}
-                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition-all ${criteriaState[key] === false ? 'bg-danger text-white border-danger' : 'bg-gray-100 text-gray-400 border-gray-200 hover:bg-gray-200'}`}>Non</button>
+                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition-all ${criteriaState[key] === false ? 'bg-danger text-danger-foreground border-danger' : 'bg-gray-100 text-gray-400 border-gray-200 hover:bg-gray-200'}`}>Non</button>
                     </div>
                   </div>
                 ))}
@@ -495,7 +495,7 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
               {criteriaScore.decision !== 'non_evaluee' && (
                 <div className="flex items-center gap-2">
                   <span className="text-[11px] font-semibold text-muted-foreground">Conclusion :</span>
-                  <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${criteriaScore.score >= 75 ? 'bg-success text-white border-success' : 'bg-danger text-white border-danger'}`}>
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${criteriaScore.score >= 75 ? 'bg-success text-success-foreground border-success' : 'bg-danger text-success-foreground border-danger'}`}>
                     {criteriaScore.score >= 75 ? 'SA' : 'NS'}
                   </span>
                   <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${criteriaScore.score >= 75 ? 'bg-success/20 text-success border-success' : criteriaScore.score >= 25 ? 'bg-warning/20 text-warning border-warning' : 'bg-danger/20 text-danger border-danger'}`}>
@@ -521,7 +521,7 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
                   oaciEditing ? (
                     <input type="text" value={risqueResiduelOACI} onChange={e => handleRisqueResiduelOACIChange(e.target.value)}
                       onBlur={() => setOaciEditing(false)} autoFocus maxLength={2}
-                      className="w-14 text-center text-[11px] font-bold border border-blue-300 rounded bg-white px-1 py-0.5" />
+                      className="w-14 text-center text-[11px] font-bold border border-brand/20 rounded bg-white px-1 py-0.5" />
                   ) : (
                     <button type="button" onClick={() => setOaciEditing(true)}
                       className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border min-w-[2.5rem] ${!/^[1-5][A-E]$/.test(risqueResiduelOACI) ? 'bg-gray-100 text-gray-400 border-gray-200' : getCellColor(risqueResiduelOACI)}`}>
@@ -662,11 +662,11 @@ function StandardContent({
     <>
       {/* Bouton PAOE SGS — uniquement si domaine SGS présent */}
       {hasSGSDomain && (
-        <div className="card border-l-4 border-l-role-primary bg-gradient-to-r from-role-primary/5 to-transparent">
+        <div className="card border-l-4 border-l-brand bg-gradient-to-r from-brand/5 to-transparent">
           <div className="card-content p-4">
             <div className="flex items-center justify-between flex-wrap gap-3">
               <div className="flex items-center gap-3">
-                <Brain className="w-6 h-6 text-role-primary" />
+                <Brain className="w-6 h-6 text-brand" />
                 <div>
                   <p className="font-semibold text-sm">Évaluation de la maturité SGS</p>
                   <p className="text-xs text-muted-foreground">
@@ -888,7 +888,7 @@ export default function PreparationChecklistPage() {
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
   }, []);
 
-  // ── data-role sur body pour les variables CSS de rôle (btn-primary, bg-role-gradient…) ──
+  // ── data-role sur body pour les variables CSS de rôle (btn-primary, bg-brand…) ──
   useEffect(() => {
     if (user?.role) {
       document.body.setAttribute('data-role', user.role);
@@ -1338,7 +1338,7 @@ export default function PreparationChecklistPage() {
   );
   if (isLoading) return (
     <div className="min-h-screen bg-background p-6 flex items-center justify-center">
-      <div className="w-8 h-8 border-2 border-role-primary border-t-transparent rounded-full animate-spin mr-3" />
+      <div className="w-8 h-8 border-2 border-brand border-t-transparent rounded-full animate-spin mr-3" />
       <p className="text-muted-foreground">Génération de la checklist...</p>
     </div>
   );
@@ -1396,14 +1396,14 @@ export default function PreparationChecklistPage() {
   const scoreColor = scoreRisque == null ? 'text-muted-foreground'
     : scoreRisque >= 80 ? 'text-success' : scoreRisque >= 60 ? 'text-warning' : 'text-danger';
   const niveauBadgeClass = niveauRisque === 'faible' ? 'bg-success/20 text-success border-success'
-    : niveauRisque === 'moyen' ? 'bg-yellow-500/20 text-yellow-600 border-yellow-500'
-    : niveauRisque === 'eleve' ? 'bg-orange-100 text-orange-700 border-orange-300'
+    : niveauRisque === 'moyen' ? 'bg-warning/20 text-warning border-warning'
+    : niveauRisque === 'eleve' ? 'bg-warning-soft text-warning border-warning/20'
     : 'bg-danger/20 text-danger border-danger';
 
   return (
     <div className="min-h-screen bg-background" data-module="preparation-checklist">
       {/* ── Header sticky premium ─────────────────────────────── */}
-      <div className="sticky top-0 z-50 bg-background/95 backdrop-blur border-b border-border shadow-role-glow">
+      <div className="sticky top-0 z-50 bg-background/95 backdrop-blur border-b border-border">
         <div className="max-w-6xl mx-auto px-4 py-3 space-y-2">
 
           {/* Ligne 1 : retour + icône + titre + actions */}
@@ -1414,10 +1414,10 @@ export default function PreparationChecklistPage() {
               </button>
               {/* Icône type de checklist */}
               <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                checklistType === 'pac'   ? 'bg-gradient-to-br from-green-500 to-emerald-600' :
-                checklistType === 'suivi' ? 'bg-gradient-to-br from-amber-500 to-orange-600' :
-                checklistType === 'mixte' ? 'bg-gradient-to-br from-purple-500 to-purple-600' :
-                                            'bg-role-gradient'
+                checklistType === 'pac'   ? 'bg-gradient-to-br from-success to-success' :
+                checklistType === 'suivi' ? 'bg-gradient-to-br from-warning to-warning' :
+                checklistType === 'mixte' ? 'bg-gradient-to-br from-brand to-brand' :
+                                            'bg-brand'
               }`}>
                 {typeIcons[checklistType]}
               </div>
@@ -1426,7 +1426,7 @@ export default function PreparationChecklistPage() {
                   {typeLabels[checklistType]}
                 </h1>
                 <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                  <span className="font-semibold text-role-primary text-xs">{aerodrome?.code_oaci}</span>
+                  <span className="font-semibold text-brand text-xs">{aerodrome?.code_oaci}</span>
                   <span className="text-xs text-muted-foreground">{aerodrome?.nom}</span>
                   <span className="text-xs text-border">·</span>
                   <span className="text-xs text-muted-foreground capitalize">{planning.type.replace(/_/g, ' ')}</span>
@@ -1553,17 +1553,17 @@ export default function PreparationChecklistPage() {
         <div className={showAiAssistant ? 'flex-1 space-y-4' : ''}>
         {/* Bandeau IA */}
         {iaPrefilledCount > 0 && (
-          <div className="card border-l-4 border-l-purple-500 bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-950/30 dark:to-indigo-950/30">
+          <div className="card border-l-4 border-l-brand bg-gradient-to-r from-brand-soft to-brand-soft dark:from-brand/30 dark:to-brand/30">
             <div className="card-content p-3">
               <div className="flex items-start gap-3">
-                <div className="rounded-full bg-purple-100 dark:bg-purple-900/50 p-1.5 flex-shrink-0">
-                  <Brain className="w-4 h-4 text-purple-600" />
+                <div className="rounded-full bg-brand-soft dark:bg-brand/50 p-1.5 flex-shrink-0">
+                  <Brain className="w-4 h-4 text-brand" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-purple-700 dark:text-purple-300 flex items-center gap-1.5">
+                  <p className="text-sm font-semibold text-brand dark:text-brand/80 flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5" /> Pré-remplissage IA actif
                   </p>
-                  <p className="text-xs text-purple-600 dark:text-purple-400 mt-0.5">
+                  <p className="text-xs text-brand dark:text-brand mt-0.5">
                     {iaPrefilledCount} item{iaPrefilledCount > 1 ? 's' : ''} pré-rempli{iaPrefilledCount > 1 ? 's' : ''} via profil de risque et historique.
                   </p>
                 </div>
@@ -1608,7 +1608,7 @@ export default function PreparationChecklistPage() {
             className="w-full flex items-center justify-between gap-3 p-4 text-left"
           >
             <div className="flex items-center gap-2">
-              <FileText className="w-4 h-4 text-role-primary" />
+              <FileText className="w-4 h-4 text-brand" />
               <span className="text-sm font-semibold text-foreground">Briefing de mission</span>
               {briefing && (
                 <span className="badge success text-[10px]">Généré {new Date(briefing.genere_le).toLocaleDateString('fr-FR')}</span>
@@ -1644,7 +1644,7 @@ export default function PreparationChecklistPage() {
                       <ul className="space-y-1">
                         {briefing.objectifs.map((o, i) => (
                           <li key={i} className="text-xs text-foreground flex items-start gap-1.5">
-                            <Target className="w-3 h-3 text-role-primary mt-0.5 shrink-0" /> {o}
+                            <Target className="w-3 h-3 text-brand mt-0.5 shrink-0" /> {o}
                           </li>
                         ))}
                       </ul>
@@ -1666,8 +1666,8 @@ export default function PreparationChecklistPage() {
                         <p className="text-xs font-semibold text-foreground mb-1">Équipe</p>
                         <div className="flex flex-wrap gap-1.5">
                           {briefing.equipe.map((n, i) => (
-                            <span key={i} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-role-primary-soft text-[10px] font-medium text-foreground">
-                              <Users className="w-3 h-3 text-role-primary" /> {n}
+                            <span key={i} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand-soft text-[10px] font-medium text-foreground">
+                              <Users className="w-3 h-3 text-brand" /> {n}
                             </span>
                           ))}
                         </div>
@@ -1696,17 +1696,17 @@ export default function PreparationChecklistPage() {
                   )}
                   {briefing.recommandations.length > 0 && (
                     <div className="border-t border-border pt-2">
-                      <p className="text-xs font-semibold text-foreground mb-1 flex items-center gap-1"><Sparkles className="w-3 h-3 text-role-primary" /> Recommandations IA</p>
+                      <p className="text-xs font-semibold text-foreground mb-1 flex items-center gap-1"><Sparkles className="w-3 h-3 text-brand" /> Recommandations IA</p>
                       <ul className="space-y-1">
                         {briefing.recommandations.map((r, i) => (
-                          <li key={i} className="text-xs text-foreground flex items-start gap-1.5"><FileText className="w-3 h-3 text-role-primary mt-0.5 shrink-0" /> {r}</li>
+                          <li key={i} className="text-xs text-foreground flex items-start gap-1.5"><FileText className="w-3 h-3 text-brand mt-0.5 shrink-0" /> {r}</li>
                         ))}
                       </ul>
                     </div>
                   )}
                   {briefing.synthese && (
                     <div className="border-t border-border pt-2">
-                      <p className="text-xs font-semibold text-foreground mb-1 flex items-center gap-1"><Sparkles className="w-3 h-3 text-role-primary" /> Synthèse AERORISQ</p>
+                      <p className="text-xs font-semibold text-foreground mb-1 flex items-center gap-1"><Sparkles className="w-3 h-3 text-brand" /> Synthèse AERORISQ</p>
                       <p className="text-xs text-foreground leading-relaxed">{briefing.synthese}</p>
                     </div>
                   )}
@@ -1846,12 +1846,12 @@ export default function PreparationChecklistPage() {
           </div>
         )}
         {activeContent === 'standard' && standardDomaines.length > 0 && filteredDomaines.length === 0 && (
-          <div className="mb-3 rounded-xl border border-primary/30 bg-primary/5 p-3">
+          <div className="mb-3 rounded-xl border border-brand/30 bg-brand/5 p-3">
             <p className="text-sm text-foreground">Tous les domaines sont assignés à d’autres inspecteurs — aucun ne vous est délégué sur cette mission.</p>
           </div>
         )}
         {activeContent === 'standard' && planning?.type === 'maintien' && (
-          <div className="mb-3 rounded-xl border border-role-primary/30 bg-role-primary/5 p-3">
+          <div className="mb-3 rounded-xl border border-brand/30 bg-brand/5 p-3">
             <p className="text-sm font-semibold text-foreground">Maintien — revérification ciblée</p>
             <p className="text-xs text-foreground/80 mt-1">
               La checklist reprend les items conformes (SA) de la dernière inspection de l’aérodrome, sur la portée et les domaines à risque. Le SGS est évalué séparément (PAOE). Les écarts antérieurs ne sont pas à revérifier : ils sont suivis avec les écarts.

@@ -26,7 +26,7 @@ export interface PresenceEntry {
   ordre: number;
 }
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 
 // Conversion locale (surveillanceId) → store (surveillance_id) pour le slice fichesPresence
 const toStoreEntry = (e: PresenceEntry): import('@/lib/store').PresenceEntry => ({
@@ -222,19 +222,19 @@ export function PresenceSheet({
       {/* En-tête */}
       <div className="bg-white border border-border rounded-xl p-4 flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
-          <div className="p-2 bg-role-primary-soft rounded-lg"><Users className="w-5 h-5 text-role-primary" /></div>
+          <div className="p-2 bg-brand-soft rounded-lg"><Users className="w-5 h-5 text-brand" /></div>
           <div>
             <h3 className="font-semibold text-foreground text-sm">Fiche de présence</h3>
             <p className="text-xs text-muted-foreground">{stats.signes}/{stats.total} signatures &middot; {stats.anacim} ANACIM &middot; {stats.exploitant} Exploitant(s)</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={getIaSuggestion} disabled={isIaLoading} className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" title="Suggestion AERORISQ">
+          <button onClick={getIaSuggestion} disabled={isIaLoading} className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" title="Suggestion AERORISQ">
             {isIaLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Brain className="w-4 h-4" />}
           </button>
           {!readOnly && <button onClick={handleAddRow} className="btn btn-secondary btn-sm gap-2"><UserPlus className="w-4 h-4" /> Ajouter</button>}
-          <button onClick={handleExportPDF} className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" title="Exporter PDF"><Download className="w-4 h-4" /></button>
-          <button onClick={handlePrint} className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" title="Imprimer"><Printer className="w-4 h-4" /></button>
+          <button onClick={handleExportPDF} className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" title="Exporter PDF"><Download className="w-4 h-4" /></button>
+          <button onClick={handlePrint} className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" title="Imprimer"><Printer className="w-4 h-4" /></button>
         </div>
       </div>
 
@@ -250,14 +250,14 @@ export function PresenceSheet({
         <div className="overflow-x-auto">
           <table className="w-full" style={{ borderCollapse: 'collapse' }}>
             <thead>
-              <tr className="text-xs uppercase tracking-wide" style={{ backgroundColor: '#1e3a8a', color: '#ffffff' }}>
-                <th className="p-2 border-r font-semibold text-left whitespace-nowrap" style={{ borderColor: '#3b5b9f' }}>Nom complet</th>
-                <th className="p-2 border-r font-semibold text-left whitespace-nowrap" style={{ borderColor: '#3b5b9f' }}>Structure</th>
-                <th className="p-2 border-r font-semibold text-left whitespace-nowrap" style={{ borderColor: '#3b5b9f' }}>Fonction</th>
-                <th className="p-2 border-r font-semibold text-left whitespace-nowrap" style={{ borderColor: '#3b5b9f' }}>Téléphone</th>
-                <th className="p-2 border-r font-semibold text-left whitespace-nowrap" style={{ borderColor: '#3b5b9f' }}>Email</th>
-                <th className="p-2 border-r font-semibold text-center whitespace-nowrap" style={{ borderColor: '#3b5b9f' }}>Signature</th>
-                <th className="p-2 font-semibold text-center whitespace-nowrap" style={{ color: '#ffffff' }}>Actions</th>
+              <tr className="text-xs uppercase tracking-wide" style={{ backgroundColor: 'var(--s-accent)', color: 'var(--s-accent-ink)' }}>
+                <th className="p-2 border-r font-semibold text-left whitespace-nowrap" style={{ borderColor: 'var(--s-line)' }}>Nom complet</th>
+                <th className="p-2 border-r font-semibold text-left whitespace-nowrap" style={{ borderColor: 'var(--s-line)' }}>Structure</th>
+                <th className="p-2 border-r font-semibold text-left whitespace-nowrap" style={{ borderColor: 'var(--s-line)' }}>Fonction</th>
+                <th className="p-2 border-r font-semibold text-left whitespace-nowrap" style={{ borderColor: 'var(--s-line)' }}>Téléphone</th>
+                <th className="p-2 border-r font-semibold text-left whitespace-nowrap" style={{ borderColor: 'var(--s-line)' }}>Email</th>
+                <th className="p-2 border-r font-semibold text-center whitespace-nowrap" style={{ borderColor: 'var(--s-line)' }}>Signature</th>
+                <th className="p-2 font-semibold text-center whitespace-nowrap" style={{ color: 'var(--s-accent-ink)' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -274,7 +274,7 @@ export function PresenceSheet({
         {entry.signature_url ? (
           <div className="flex items-center justify-center gap-1">
             <span className="badge success text-xs flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> Signé</span>
-            {!readOnly && <button onClick={() => setSigningId(entry.id)} className="action-button hover:text-role-primary hover:bg-role-primary/10" title="Re-signer"><Signature className="w-3.5 h-3.5" /></button>}
+            {!readOnly && <button onClick={() => setSigningId(entry.id)} className="action-button hover:text-brand hover:bg-brand/10" title="Re-signer"><Signature className="w-3.5 h-3.5" /></button>}
           </div>
         ) : !readOnly ? (
           <button onClick={() => setSigningId(entry.id)} className="btn btn-secondary btn-sm gap-1"><Signature className="w-3 h-3" /> Signer</button>

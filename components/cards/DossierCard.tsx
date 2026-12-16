@@ -70,7 +70,7 @@ export function DossierCard({
     if (joursRestants !== undefined && joursRestants < 0) return 'border-l-danger'
     if (statut === 'termine') return 'border-l-success'
     if (statut === 'en_attente') return 'border-l-warning'
-    return 'border-l-role-primary'
+    return 'border-l-brand'
   }
 
   const delai = getDelaiIndicator(dossier.date_limite)
@@ -83,7 +83,7 @@ export function DossierCard({
       <div className={`card card-compact p-3 hover:shadow-lg transition-all duration-300 border-l-4 ${borderColor}`} data-role={userRole}>
         <div className="flex items-start justify-between mb-2">
           <div className="flex items-center gap-2">
-            <FolderOpen className="w-4 h-4 text-role-primary" />
+            <FolderOpen className="w-4 h-4 text-brand" />
             <span className="code-oaci-badge text-xs">{dossier.reference}</span>
           </div>
           <span className={statutBadge.cls}>{statutBadge.label}</span>
@@ -99,7 +99,7 @@ export function DossierCard({
           </span>
           <div className="flex items-center gap-1">
             {canManage && onEdit && (
-              <button className="action-button hover:text-primary hover:bg-primary/10 transition-all duration-200" onClick={onEdit}>
+              <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onEdit}>
                 <PenSquare className="w-3 h-3" />
               </button>
             )}
@@ -109,7 +109,7 @@ export function DossierCard({
               </button>
             )}
             <button 
-              className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" 
+              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
               onClick={onViewDetails}
             >
               <Eye className="w-3 h-3" />
@@ -125,7 +125,7 @@ export function DossierCard({
       {/* Header */}
       <div className="card-header pb-2 flex items-start justify-between">
         <div className="flex items-center gap-2">
-          <FolderOpen className="w-5 h-5 text-role-primary" />
+          <FolderOpen className="w-5 h-5 text-brand" />
           <div>
             <p className="code-oaci-badge text-xs">{dossier.reference}</p>
             <p className="text-sm font-medium line-clamp-1">{dossier.titre}</p>
@@ -135,7 +135,7 @@ export function DossierCard({
         {/* Native dropdown */}
         <div className="relative inline-block">
           <button
-            className="action-button hover:bg-role-primary/10 transition-all duration-200"
+            className="action-button hover:bg-brand/10 transition-all duration-200"
             onClick={() => setShowMenu(v => !v)}
             aria-label="Options"
           >
@@ -208,12 +208,12 @@ export function DossierCard({
 
         <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border">
           <div className="flex items-center gap-1">
-            <User className="w-3 h-3 text-role-primary" />
+            <User className="w-3 h-3 text-brand" />
             <span>{dossier.assignments?.map((a: any) => a.inspecteur_nom).join(', ') || 'Inspecteur assigné'}</span>
           </div>
           <div className="flex items-center gap-1">
             {canManage && onEdit && (
-              <button className="action-button hover:text-primary hover:bg-primary/10 transition-all duration-200" onClick={onEdit}>
+              <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onEdit}>
                 <PenSquare className="w-3 h-3" />
               </button>
             )}
@@ -222,7 +222,7 @@ export function DossierCard({
                 <Trash2 className="w-3 h-3" />
               </button>
             )}
-            <Calendar className="w-3 h-3 text-role-primary" />
+            <Calendar className="w-3 h-3 text-brand" />
             <span>{new Date(dossier.date_limite).toLocaleDateString('fr-FR')}</span>
           </div>
         </div>

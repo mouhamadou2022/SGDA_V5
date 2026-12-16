@@ -57,9 +57,9 @@ export interface ChecklistStatsProps {
 }
 
 const RESULTAT_COLORS = {
-  SA: { bg: 'bg-success', text: 'text-success', icon: CheckCircle2, label: 'Satisfaisant' },
-  NS: { bg: 'bg-danger', text: 'text-danger', icon: AlertCircle, label: 'Non satisfaisant' },
-  NV: { bg: 'bg-warning', text: 'text-warning', icon: AlertTriangle, label: 'Non vérifié' },
+  SA: { bg: 'bg-success', text: 'text-success-foreground', icon: CheckCircle2, label: 'Satisfaisant' },
+  NS: { bg: 'bg-danger', text: 'text-danger-foreground', icon: AlertCircle, label: 'Non satisfaisant' },
+  NV: { bg: 'bg-warning', text: 'text-warning-foreground', icon: AlertTriangle, label: 'Non vérifié' },
   NA: { bg: 'bg-gray-400', text: 'text-gray-500', icon: MinusCircle, label: 'Non applicable' },
 };
 
@@ -145,7 +145,7 @@ export function calculateStatsByDomaine(items: ChecklistItemStats[]): StatsParDo
  */
 export function getProgressColor(taux: number): string {
   if (taux >= 80) return 'bg-success';
-  if (taux >= 60) return 'bg-primary';
+  if (taux >= 60) return 'bg-brand';
   if (taux >= 40) return 'bg-warning';
   return 'bg-danger';
 }
@@ -222,7 +222,7 @@ function DomaineStatsRowCompact({ stat, onClick }: { stat: StatsParDomaine; onCl
 
   return (
     <div
-      className="flex items-center gap-3 py-2 border-b border-border last:border-0 cursor-pointer hover:bg-role-primary-soft transition-colors"
+      className="flex items-center gap-3 py-2 border-b border-border last:border-0 cursor-pointer hover:bg-brand-soft transition-colors"
       onClick={onClick}
     >
       <div className="w-16 text-sm font-medium text-foreground">{stat.domaine}</div>
@@ -255,7 +255,7 @@ function DomaineStatsRowDetailed({ stat, onClick }: { stat: StatsParDomaine; onC
     >
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
-          <Target className="w-4 h-4 text-role-primary" />
+          <Target className="w-4 h-4 text-brand" />
           <span className="font-semibold text-sm text-foreground">{stat.domaine}</span>
           <span className={`text-xs ${badgeClass}`}>{stat.tauxConformiteReel}%</span>
         </div>
@@ -284,7 +284,7 @@ function DomaineStatsRowDetailed({ stat, onClick }: { stat: StatsParDomaine; onC
             <span className="font-medium">{stat.progression}%</span>
           </div>
           <div className="progress h-1">
-            <div className="progress-bar bg-primary" style={{ width: `${stat.progression}%` }} />
+            <div className="progress-bar bg-brand" style={{ width: `${stat.progression}%` }} />
           </div>
         </div>
 
@@ -370,7 +370,7 @@ export function ChecklistStats({
       {/* En-tête */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <BarChart3 className="w-5 h-5 text-role-primary" />
+          <BarChart3 className="w-5 h-5 text-brand" />
           <h3 className="font-semibold text-foreground">{title}</h3>
           <span className="badge outline text-xs">{statsGlobal.total} items</span>
         </div>
@@ -409,7 +409,7 @@ export function ChecklistStats({
       {showDetails && statsByDomaine.length > 0 && (
         <div>
           <div className="flex items-center gap-2 mb-3">
-            <PieChart className="w-4 h-4 text-role-primary" />
+            <PieChart className="w-4 h-4 text-brand" />
             <span className="text-sm font-medium">Par domaine</span>
           </div>
 

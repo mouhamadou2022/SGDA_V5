@@ -29,8 +29,8 @@ import { TYPE_INSTALLATION_LABELS, MOYEN_COM_LABELS } from '@/lib/types/helistat
 const LocationPicker = dynamic(() => import('@/components/modules/aerodromes/LocationPicker'), {
   ssr: false,
   loading: () => (
-    <div className="h-[400px] bg-role-primary-soft rounded-xl flex flex-col items-center justify-center gap-2 animate-pulse">
-      <MapPin className="h-8 w-8 text-role-primary" />
+    <div className="h-[400px] bg-brand-soft rounded-xl flex flex-col items-center justify-center gap-2 animate-pulse">
+      <MapPin className="h-8 w-8 text-brand" />
       <p className="text-small text-muted-foreground">Chargement de la carte…</p>
     </div>
   ),
@@ -52,7 +52,7 @@ const TYPE_ENTITE_OPTIONS: { value: TypeEntiteAerodrome; label: string; descript
   { value: 'mixte',       label: 'Mixte',       icon: '✈ / 🚁', description: 'Piste(s) + FATO — deux référentiels' },
 ];
 
-const focusClass = 'focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all';
+const focusClass = 'focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all';
 const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center',
@@ -633,21 +633,21 @@ const coordinateUtils = {
 // ── Composants UI partagés ───────────────────────────────────────────────────
 const Label = ({ icon: Icon, children, required }: { icon?: React.ElementType; children: React.ReactNode; required?: boolean }) => (
   <label className="text-xs font-medium text-foreground flex items-center gap-1.5 mb-1.5">
-    {Icon && <Icon className="w-3.5 h-3.5 text-role-primary" />}
+    {Icon && <Icon className="w-3.5 h-3.5 text-brand" />}
     <span>{children}</span>
     {required && <span className="text-danger text-xs ml-0.5">*</span>}
   </label>
 );
 
 const SectionTitle = ({ icon: Icon, children }: { icon?: React.ElementType; children: React.ReactNode }) => (
-  <h3 className="text-base font-bold text-role-primary uppercase tracking-wide flex items-center gap-2 mb-6 pb-2 border-b border-role-primary/20">
+  <h3 className="text-base font-bold text-brand uppercase tracking-wide flex items-center gap-2 mb-6 pb-2 border-b border-brand/20">
     {Icon && <Icon className="w-5 h-5" />}{children}
   </h3>
 );
 
 const SubSectionTitle = ({ icon: Icon, children }: { icon?: React.ElementType; children: React.ReactNode }) => (
   <h4 className="text-sm font-semibold text-foreground flex items-center gap-2 mt-6 mb-4">
-    {Icon && <Icon className="w-4 h-4 text-role-primary" />}{children}
+    {Icon && <Icon className="w-4 h-4 text-brand" />}{children}
   </h4>
 );
 
@@ -655,13 +655,13 @@ function BooleanToggle({ label, icon: Icon, value, onChange, description }: {
   label: string; icon?: React.ElementType; value: boolean; onChange: (v: boolean) => void; description?: string;
 }) {
   return (
-    <label className={`flex items-center gap-3 p-4 rounded-xl border cursor-pointer transition-all duration-200 ${value ? 'border-role-primary/40 bg-role-primary-soft/20' : 'border-border hover:border-role-primary/20'}`}>
-      {Icon && <Icon className={`w-5 h-5 shrink-0 ${value ? 'text-role-primary' : 'text-muted-foreground'}`} />}
+    <label className={`flex items-center gap-3 p-4 rounded-xl border cursor-pointer transition-all duration-200 ${value ? 'border-brand/40 bg-brand-soft/20' : 'border-border hover:border-brand/20'}`}>
+      {Icon && <Icon className={`w-5 h-5 shrink-0 ${value ? 'text-brand' : 'text-muted-foreground'}`} />}
       <div className="flex-1 min-w-0">
-        <p className={`text-sm font-medium ${value ? 'text-role-primary' : 'text-foreground'}`}>{label}</p>
+        <p className={`text-sm font-medium ${value ? 'text-brand' : 'text-foreground'}`}>{label}</p>
         {description && <p className="text-xs text-muted-foreground mt-0.5">{description}</p>}
       </div>
-      <div onClick={() => onChange(!value)} className={`relative w-11 h-6 rounded-full transition-colors duration-200 shrink-0 ${value ? 'bg-role-primary' : 'bg-border'}`}>
+      <div onClick={() => onChange(!value)} className={`relative w-11 h-6 rounded-full transition-colors duration-200 shrink-0 ${value ? 'bg-brand' : 'bg-border'}`}>
         <span className={`absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-all duration-200 ${value ? 'left-6' : 'left-1'}`} />
       </div>
     </label>
@@ -713,7 +713,7 @@ const SmartCoordinateInput = React.memo(function SmartCoordinateInput({ latitude
             className={`btn gap-2 transition-all duration-200 ${
               mode === m
                 ? 'btn-primary shadow-md'
-                : 'btn-secondary hover:bg-role-primary-soft'
+                : 'btn-secondary hover:bg-brand-soft'
             }`}>
             {m==='coords' ? <Globe className="w-4 h-4" /> : <SearchIcon className="w-4 h-4" />}
             {m==='coords' ? 'Coordonnées' : 'Recherche lieu'}
@@ -722,7 +722,7 @@ const SmartCoordinateInput = React.memo(function SmartCoordinateInput({ latitude
       </div>
       {mode === 'search' ? (
         <>
-        <div className="flex gap-3 p-4 bg-role-primary-soft/30 rounded-xl">
+        <div className="flex gap-3 p-4 bg-brand-soft/30 rounded-xl">
           <div className="flex-1 relative">
             <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <input type="text" value={searchQuery} onChange={e=>setSearchQuery(e.target.value)}
@@ -739,7 +739,7 @@ const SmartCoordinateInput = React.memo(function SmartCoordinateInput({ latitude
         <div className="space-y-4">
           <div className="flex gap-3">
             <div className="relative flex-1">
-              <Globe className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-4 h-4 text-role-primary" />
+              <Globe className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-4 h-4 text-brand" />
               <input type="text" value={inputValue} onChange={e=>setInputValue(e.target.value)}
                 onBlur={e=>confirmCoords(e.target.value)} onKeyDown={e=>e.key==='Enter'&&confirmCoords(e.currentTarget.value)}
                 placeholder="14.7168, -17.4675 ou 14°43'0.5 N 17°28'3.5 W"
@@ -758,14 +758,14 @@ const SmartCoordinateInput = React.memo(function SmartCoordinateInput({ latitude
           </div>
           {coordsError && <p className="text-xs text-danger flex items-center gap-1"><AlertCircle className="w-3 h-3" />{coordsError}</p>}
           {!isNaN(latitude)&&!isNaN(longitude)&&(
-            <div className="p-3 bg-role-primary-soft/30 rounded-lg space-y-1 text-[11px] font-mono text-muted-foreground">
-              <div className="flex gap-2"><Compass className="w-3.5 h-3.5 text-role-primary"/>{coordinateUtils.toDMS(latitude, longitude)}</div>
-              <div className="flex gap-2"><Globe className="w-3.5 h-3.5 text-role-primary"/>{latitude.toFixed(6)}°, {longitude.toFixed(6)}°</div>
+            <div className="p-3 bg-brand-soft/30 rounded-lg space-y-1 text-[11px] font-mono text-muted-foreground">
+              <div className="flex gap-2"><Compass className="w-3.5 h-3.5 text-brand"/>{coordinateUtils.toDMS(latitude, longitude)}</div>
+              <div className="flex gap-2"><Globe className="w-3.5 h-3.5 text-brand"/>{latitude.toFixed(6)}°, {longitude.toFixed(6)}°</div>
             </div>
           )}
           {showHelper && (
-            <div className="p-4 bg-role-primary-soft rounded-lg text-xs border-l-4 border-l-role-primary">
-              <p className="font-semibold text-role-primary mb-2 flex items-center gap-2"><Sparkles className="w-4 h-4"/>Formats acceptés (détection auto)</p>
+            <div className="p-4 bg-brand-soft rounded-lg text-xs border-l-4 border-l-brand">
+              <p className="font-semibold text-brand mb-2 flex items-center gap-2"><Sparkles className="w-4 h-4"/>Formats acceptés (détection auto)</p>
               <div className="grid grid-cols-2 gap-3">
                 <div><p className="text-muted-foreground text-[10px] uppercase tracking-wide mb-1">Décimal</p><code className="font-mono bg-background px-2 py-1 rounded block">14.7168, -17.4675</code></div>
                 <div><p className="text-muted-foreground text-[10px] uppercase tracking-wide mb-1">DMS</p><code className="font-mono bg-background px-2 py-1 rounded block">14°43'0.5 N 17°28'3.5 W</code></div>
@@ -806,7 +806,7 @@ function StepIndicator({ currentStep, completedSteps, typeEntite, onStepClick }:
               <div
                 className={`w-9 h-9 rounded-full flex items-center justify-center border-2 transition-all duration-300 ${
                   isActive
-                    ? 'bg-role-primary border-role-primary shadow-md'
+                    ? 'bg-brand border-brand shadow-md'
                     : 'bg-background border-border'
                 }`}
               >
@@ -816,7 +816,7 @@ function StepIndicator({ currentStep, completedSteps, typeEntite, onStepClick }:
               {/* Texte : vert si complété, bleu si actif, gris sinon */}
               <span
                 className={`text-[9px] font-medium text-center leading-tight max-w-[52px] transition-colors ${
-                  isActive ? 'text-role-primary font-bold' : isDone ? 'text-success' : 'text-muted-foreground'
+                  isActive ? 'text-brand font-bold' : isDone ? 'text-success' : 'text-muted-foreground'
                 }`}
               >
                 {label}
@@ -1065,14 +1065,14 @@ function AiSuggestionFieldRow({ field, value, onAccept, isAccepted, isRejected, 
       isRejected ? 'border-danger/50 bg-danger/5 opacity-80' :
       isAccepted ? 'border-success bg-success/5' :
       isLow ? 'border-warning/40 bg-warning/5' :
-      isHigh ? 'border-role-primary/20 bg-role-primary/5' :
-      'border-border bg-background hover:border-role-primary/30'
+      isHigh ? 'border-brand/20 bg-brand/5' :
+      'border-border bg-background hover:border-brand/30'
     }`}>
       <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
         isRejected ? 'bg-danger/20 text-danger' :
-        isAccepted ? 'bg-success text-white' :
+        isAccepted ? 'bg-success text-success-foreground' :
         isLow ? 'bg-warning/20 text-warning' :
-        'bg-role-primary-soft text-role-primary'
+        'bg-brand-soft text-brand'
       }`}>
         <field.icon className="w-4 h-4" />
       </div>
@@ -1135,7 +1135,7 @@ function AiSuggestionFieldRow({ field, value, onAccept, isAccepted, isRejected, 
       <div className="flex flex-col items-stretch gap-1 shrink-0">
         <button onClick={editing ? handleSave : handleAcceptSimple}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-            isAccepted ? 'bg-success/10 text-success' : 'bg-role-primary/10 text-role-primary hover:bg-role-primary/20'
+            isAccepted ? 'bg-success/10 text-success' : 'bg-brand/10 text-brand hover:bg-brand/20'
           }`}>
           {isAccepted ? <><Check className="w-3.5 h-3.5"/>Accepté</> : <><Plus className="w-3.5 h-3.5"/>{editing ? 'Valider' : 'Accepter'}</>}
         </button>
@@ -1149,7 +1149,7 @@ function AiSuggestionFieldRow({ field, value, onAccept, isAccepted, isRejected, 
           <>
             {!editing && (
               <button onClick={handleEdit}
-                className="flex items-center justify-center gap-1 px-3 py-1 rounded-lg text-[11px] font-medium text-role-primary/80 hover:text-role-primary hover:bg-role-primary/10 transition-all"
+                className="flex items-center justify-center gap-1 px-3 py-1 rounded-lg text-[11px] font-medium text-brand/80 hover:text-brand hover:bg-brand/10 transition-all"
                 title="Modifier la valeur suggérée (la correction est reprise dans le formulaire et l'IA l'apprend)">
                 <Pencil className="w-3 h-3"/>Modifier
               </button>
@@ -1175,7 +1175,7 @@ function AiSuggestionPanel({ suggestion, isLoading, llmError, diagnosticEchec, a
 }) {
   if (isLoading) return (
     <div className="flex flex-col items-center justify-center py-20 gap-5 text-center">
-      <div className="relative"><Brain className="w-14 h-14 text-role-primary"/><Loader2 className="w-5 h-5 text-role-primary animate-spin absolute -bottom-1 -right-1"/></div>
+      <div className="relative"><Brain className="w-14 h-14 text-brand"/><Loader2 className="w-5 h-5 text-brand animate-spin absolute -bottom-1 -right-1"/></div>
       <p className="font-semibold text-foreground text-lg">Analyse AERORISQ en cours…</p>
     </div>
   );
@@ -1221,9 +1221,9 @@ function AiSuggestionPanel({ suggestion, isLoading, llmError, diagnosticEchec, a
 
   return (
     <div className="space-y-5 animate-fade-up">
-      <div className="flex items-center justify-between p-4 bg-gradient-to-r from-role-primary/10 to-transparent rounded-xl border-l-4 border-l-role-primary">
+      <div className="flex items-center justify-between p-4 bg-gradient-to-r from-brand/10 to-transparent rounded-xl border-l-4 border-l-brand">
         <div className="flex items-center gap-3 min-w-0">
-          <Sparkles className="w-5 h-5 text-role-primary shrink-0"/>
+          <Sparkles className="w-5 h-5 text-brand shrink-0"/>
           <div className="min-w-0">
             <p className="font-semibold text-foreground truncate">
               Suggestions IA — {suggestion.nom?.value || suggestion.code_oaci?.value || 'Aérodrome'}
@@ -1255,7 +1255,7 @@ function AiSuggestionPanel({ suggestion, isLoading, llmError, diagnosticEchec, a
           if (!sectionFields.length) return null;
           return (
             <div key={section.id}>
-              <h4 className="text-xs font-bold text-role-primary uppercase tracking-wider mb-2 flex items-center gap-1.5">
+              <h4 className="text-xs font-bold text-brand uppercase tracking-wider mb-2 flex items-center gap-1.5">
                 <section.icon className="w-3.5 h-3.5" /> {section.title}
               </h4>
               <div className="space-y-1.5">
@@ -1279,7 +1279,7 @@ function AiSuggestionPanel({ suggestion, isLoading, llmError, diagnosticEchec, a
       )}
 
       {suggestion.notes && (
-        <div className="flex items-start gap-2 p-3 bg-role-primary-soft/30 rounded-xl text-xs text-role-primary border-l-4 border-l-role-primary">
+        <div className="flex items-start gap-2 p-3 bg-brand-soft/30 rounded-xl text-xs text-brand border-l-4 border-l-brand">
           <Info className="w-4 h-4 shrink-0 mt-0.5"/>
           <span>{suggestion.notes}</span>
         </div>
@@ -2090,14 +2090,14 @@ useEffect(() => {
                   {TYPE_ENTITE_OPTIONS.map(opt => {
                     const selected = watchTypeEntite===opt.value;
                     return (
-                      <label key={opt.value} className={`flex flex-col gap-2 p-4 rounded-xl border-2 cursor-pointer transition-all duration-200 ${selected?'border-role-primary bg-role-primary-soft/20 shadow-md':'border-border hover:border-role-primary/30'}`}>
+                      <label key={opt.value} className={`flex flex-col gap-2 p-4 rounded-xl border-2 cursor-pointer transition-all duration-200 ${selected?'border-brand bg-brand-soft/20 shadow-md':'border-border hover:border-brand/30'}`}>
                         <input type="radio" value={opt.value} {...form.register('type_entite')} className="sr-only"/>
                         <div className="flex items-center justify-between">
                           <span className="text-2xl">{opt.icon}</span>
-                          {selected && <Check className="w-4 h-4 text-role-primary"/>}
+                          {selected && <Check className="w-4 h-4 text-brand"/>}
                         </div>
                         <div>
-                          <p className={`text-sm font-semibold ${selected?'text-role-primary':'text-foreground'}`}>{opt.label}</p>
+                          <p className={`text-sm font-semibold ${selected?'text-brand':'text-foreground'}`}>{opt.label}</p>
                           <p className="text-[10px] text-muted-foreground mt-0.5">{opt.description}</p>
                         </div>
                       </label>
@@ -2323,7 +2323,7 @@ useEffect(() => {
                           const cur=form.getValues('aides_visuelles')||[];
                           form.setValue('aides_visuelles',checked?cur.filter(v=>v!==aide.value):[...cur,aide.value],{shouldDirty:true});
                         }}/>
-                        <IconComp className={`w-4 h-4 ${checked?'text-role-primary':'text-muted-foreground'}`} />
+                        <IconComp className={`w-4 h-4 ${checked?'text-brand':'text-muted-foreground'}`} />
                         <span className="text-xs">{aide.label}</span>
                       </label>
                     );
@@ -2339,7 +2339,7 @@ useEffect(() => {
           <div className="animate-fade-up space-y-6">
             <SectionTitle icon={Gauge}>SGS & Statut</SectionTitle>
             {!aerodrome && (maturiteMoyenne || aiSuggestion?.maturite_sgs_suggered?.value) && (
-              <div className="alert alert-info border-l-4 border-l-role-primary">
+              <div className="alert alert-info border-l-4 border-l-brand">
                 <Sparkles className="alert-icon"/>
                 <div className="alert-content flex-1">
                   <div className="alert-title">Suggestion AERORISQ</div>
@@ -2367,15 +2367,15 @@ useEffect(() => {
                 </select>
                 <p className="field-description mt-1">{MATURITE_SGS.find(n=>n.value===watchMaturite)?.description}</p>
                 {aiSuggestion?.maturite_sgs_suggered?.value && !aerodrome && (
-                  <div className="mt-2 p-2 bg-role-primary-soft/20 rounded-lg text-xs flex items-center justify-between border-l-4 border-l-role-primary">
+                  <div className="mt-2 p-2 bg-brand-soft/20 rounded-lg text-xs flex items-center justify-between border-l-4 border-l-brand">
                     <span className="flex items-center gap-1.5">
-                      <Sparkles className="h-3.5 w-3.5 text-role-primary"/>
+                      <Sparkles className="h-3.5 w-3.5 text-brand"/>
 Suggestion AERORISQ: <strong>N{aiSuggestion.maturite_sgs_suggered.value}</strong>
                       <span className={`badge text-[9px] ${aiSuggestion.maturite_sgs_suggered.confidence >= 80 ? 'success' : aiSuggestion.maturite_sgs_suggered.confidence >= 50 ? 'warning' : 'danger'}`}>
                         {aiSuggestion.maturite_sgs_suggered.confidence}%
                       </span>
                     </span>
-                    <button type="button" onClick={()=>form.setValue('maturite_sgs',Number(aiSuggestion.maturite_sgs_suggered.value))} className="action-button hover:text-role-primary gap-1"><Check className="w-3.5 h-3.5" />Appliquer</button>
+                    <button type="button" onClick={()=>form.setValue('maturite_sgs',Number(aiSuggestion.maturite_sgs_suggered.value))} className="action-button hover:text-brand gap-1"><Check className="w-3.5 h-3.5" />Appliquer</button>
                   </div>
                 )}
                 {form.formState.errors.maturite_sgs && <span className="field-error">{form.formState.errors.maturite_sgs.message}</span>}</div>
@@ -2469,8 +2469,8 @@ Suggestion AERORISQ: <strong>N{aiSuggestion.maturite_sgs_suggered.value}</strong
                 <Plus className="h-3.5 w-3.5"/>Ajouter un contact
               </button>
               {contactFields.map((field,index)=>(
-                <div key={field.id} className="relative p-4 mb-3 bg-role-primary-soft/30 rounded-xl border border-role-primary/10">
-                  <button type="button" className="absolute top-2 right-2 p-1 rounded-full hover:bg-role-primary-soft/50 transition-all" onClick={()=>removeContact(index)}><X className="h-4 w-4 text-muted-foreground"/></button>
+                <div key={field.id} className="relative p-4 mb-3 bg-brand-soft/30 rounded-xl border border-brand/10">
+                  <button type="button" className="absolute top-2 right-2 p-1 rounded-full hover:bg-brand-soft/50 transition-all" onClick={()=>removeContact(index)}><X className="h-4 w-4 text-muted-foreground"/></button>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="form-field"><Label icon={User}>Nom</Label><input type="text" className={`form-input w-full bg-background border-border py-2 px-3 rounded-lg ${focusClass}`} {...form.register(`contacts.${index}.nom`)}/></div>
                     <div className="form-field"><Label icon={Building2}>Poste</Label><input type="text" className={`form-input w-full bg-background border-border py-2 px-3 rounded-lg ${focusClass}`} {...form.register(`contacts.${index}.poste`)}/></div>
@@ -2493,7 +2493,7 @@ Suggestion AERORISQ: <strong>N{aiSuggestion.maturite_sgs_suggered.value}</strong
                   {label:'Région',     value:watchRegion||'—'},
                   {label:'Coordonnées',value:`${currentLatitude?.toFixed(4)}, ${currentLongitude?.toFixed(4)}`},
                 ].map(({label,value})=>(
-                  <div key={label} className="p-3 bg-role-primary-soft/30 rounded-xl">
+                  <div key={label} className="p-3 bg-brand-soft/30 rounded-xl">
                     <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{label}</p>
                     <p className="text-sm font-semibold text-foreground truncate">{value}</p>
                   </div>
@@ -2531,8 +2531,8 @@ Suggestion AERORISQ: <strong>N{aiSuggestion.maturite_sgs_suggered.value}</strong
           <div className="modal-content max-w-md" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-role-primary-soft flex items-center justify-center">
-                  <Shield className="w-5 h-5 text-role-primary" />
+                <div className="w-10 h-10 rounded-xl bg-brand-soft flex items-center justify-center">
+                  <Shield className="w-5 h-5 text-brand" />
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-foreground">

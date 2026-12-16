@@ -27,7 +27,7 @@ function PlaneSVG() {
       <path d="M87 24 Q97 24 95 22 Q90 20 85 22 Z" fill="#cbd5e1" />
       <path d="M87 24 Q97 24 95 26 Q90 28 85 26 Z" fill="#cbd5e1" />
       {/* Pare-brise cockpit */}
-      <path d="M78 21 Q84 19 88 21 L86 23 Q81 22 78 23 Z" fill="#7dd3fc" opacity="0.85" />
+      <path d="M78 21 Q84 19 88 21 L86 23 Q81 22 78 23 Z" fill="#f2a33c" opacity="0.85" />
       {/* Aile principale haute */}
       <path d="M44 22 L22 5 L34 21 Z" fill="#94a3b8" />
       {/* Aile principale basse */}
@@ -43,9 +43,9 @@ function PlaneSVG() {
       {/* Entrée d'air */}
       <ellipse cx="23" cy="27" rx="3" ry="2.5" fill="#1e293b" />
       {/* Flamme moteur */}
-      <ellipse cx="24" cy="27" rx="2" ry="1.5" fill="#fb923c" opacity="0.9" />
+      <ellipse cx="24" cy="27" rx="2" ry="1.5" fill="#f2a33c" opacity="0.9" />
       {/* Traînée chaleur */}
-      <path d="M22 27 Q16 25 10 27 Q16 29 22 27Z" fill="#fde68a" opacity="0.35" />
+      <path d="M22 27 Q16 25 10 27 Q16 29 22 27Z" fill="#ffcd88" opacity="0.35" />
       {/* Train d'atterrissage principal */}
       <line x1="46" y1="27" x2="46" y2="35" stroke="#64748b" strokeWidth="2" strokeLinecap="round" />
       <ellipse cx="46" cy="37" rx="3.5" ry="2.5" fill="#334155" />
@@ -53,8 +53,8 @@ function PlaneSVG() {
       <line x1="32" y1="30" x2="32" y2="37" stroke="#64748b" strokeWidth="1.5" strokeLinecap="round" />
       <ellipse cx="32" cy="38.5" rx="2.5" ry="2" fill="#334155" />
       {/* Hublots */}
-      <circle cx="62" cy="24" r="2" fill="#7dd3fc" opacity="0.5" />
-      <circle cx="70" cy="24" r="2" fill="#7dd3fc" opacity="0.5" />
+      <circle cx="62" cy="24" r="2" fill="#f2a33c" opacity="0.5" />
+      <circle cx="70" cy="24" r="2" fill="#f2a33c" opacity="0.5" />
     </svg>
   )
 }
@@ -71,7 +71,7 @@ export function TakeoffSplash() {
   return (
     <div
       className="fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden select-none"
-      style={{ background: 'linear-gradient(160deg, #06091f 0%, #0f172a 55%, #1a2744 100%)' }}
+      style={{ position: 'fixed', inset: 0, background: 'linear-gradient(160deg, #070b13 0%, #0b1220 55%, #131c2e 100%)' }}
     >
       {/* ── Keyframes (inline pour éviter les imports CSS globaux) ─────────── */}
       <style>{`
@@ -124,7 +124,7 @@ export function TakeoffSplash() {
         className="absolute inset-0 pointer-events-none"
         style={{
           backgroundImage:
-            'radial-gradient(circle at 1px 1px, rgba(56,189,248,0.05) 1px, transparent 1px)',
+            'radial-gradient(circle at 1px 1px, rgba(242,163,60,0.05) 1px, transparent 1px)',
           backgroundSize: '52px 52px',
         }}
       />
@@ -137,7 +137,7 @@ export function TakeoffSplash() {
           style={{
             top: '38%', left: '50%',
             width: '480px', height: '480px',
-            borderColor: 'rgba(56,189,248,0.12)',
+            borderColor: 'rgba(242,163,60,0.12)',
             animation: `sgda-radar-ring 4.2s ease-out infinite`,
             animationDelay: `${delay}s`,
           }}
@@ -150,7 +150,7 @@ export function TakeoffSplash() {
         style={{
           top: '38%', left: '50%',
           width: '520px', height: '520px',
-          background: 'radial-gradient(circle, rgba(56,189,248,0.1) 0%, transparent 70%)',
+          background: 'radial-gradient(circle, rgba(242,163,60,0.10) 0%, transparent 70%)',
           animation: 'sgda-beacon-pulse 3s ease-in-out infinite',
         }}
       />
@@ -161,7 +161,7 @@ export function TakeoffSplash() {
         style={{ animation: 'sgda-fadeup 0.7s ease-out forwards' }}
       >
         <div className="mb-5 rounded-2xl overflow-hidden shadow-2xl"
-             style={{ filter: 'drop-shadow(0 0 24px rgba(56,189,248,0.45))' }}>
+             style={{ filter: 'drop-shadow(0 0 24px rgba(242,163,60,0.40))' }}>
           <Image
             src="/logo-anacim.png"
             alt="ANACIM"
@@ -180,9 +180,9 @@ export function TakeoffSplash() {
         <div
           className="mt-3 px-3 py-1.5 rounded-full border text-[10px] font-semibold tracking-wider"
           style={{
-            borderColor: 'rgba(56,189,248,0.3)',
-            color: 'rgba(56,189,248,0.8)',
-            background: 'rgba(56,189,248,0.08)',
+            borderColor: 'rgba(242,163,60,0.30)',
+            color: 'rgba(242,163,60,0.85)',
+            background: 'rgba(242,163,60,0.10)',
             animation: 'sgda-edge-light 2.5s ease-in-out infinite',
           }}
         >
@@ -308,7 +308,7 @@ export function TakeoffSplash() {
           <div
             className="h-full rounded-full"
             style={{
-              background: 'linear-gradient(to right, #3b82f6, #818cf8, #6366f1)',
+              background: 'linear-gradient(to right, #b8791a, #f2a33c, #ffb95c)',
               animation: 'sgda-progress-bar 6s ease-out infinite',
             }}
           />
@@ -319,7 +319,7 @@ export function TakeoffSplash() {
           <div
             className="w-1.5 h-1.5 rounded-full"
             style={{
-              background: '#34d399',
+              background: '#3ed69b',
               animation: 'sgda-edge-light 1.4s ease-in-out infinite',
             }}
           />

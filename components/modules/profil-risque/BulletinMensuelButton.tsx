@@ -202,7 +202,7 @@ export function BulletinMensuelButton() {
                 <button
                   type="button"
                   onClick={reselectionnerTous}
-                  className="text-[11px] text-role-primary hover:underline"
+                  className="text-[11px] text-brand hover:underline"
                 >
                   Tout sélectionner
                 </button>
@@ -221,7 +221,7 @@ export function BulletinMensuelButton() {
                       Administration ({admins.length})
                     </p>
                     <div className="flex gap-2">
-                      <button type="button" onClick={() => toggleGroupe(admins, true)} className="text-[11px] text-role-primary hover:underline">Tous</button>
+                      <button type="button" onClick={() => toggleGroupe(admins, true)} className="text-[11px] text-brand hover:underline">Tous</button>
                       <button type="button" onClick={() => toggleGroupe(admins, false)} className="text-[11px] text-foreground/50 hover:underline">Aucun</button>
                     </div>
                   </div>
@@ -238,7 +238,7 @@ export function BulletinMensuelButton() {
                       Inspecteurs ({inspecteurs.length})
                     </p>
                     <div className="flex gap-2">
-                      <button type="button" onClick={() => toggleGroupe(inspecteurs, true)} className="text-[11px] text-role-primary hover:underline">Tous</button>
+                      <button type="button" onClick={() => toggleGroupe(inspecteurs, true)} className="text-[11px] text-brand hover:underline">Tous</button>
                       <button type="button" onClick={() => toggleGroupe(inspecteurs, false)} className="text-[11px] text-foreground/50 hover:underline">Aucun</button>
                     </div>
                   </div>
@@ -264,7 +264,7 @@ export function BulletinMensuelButton() {
               {busy === 'download' ? 'Génération...' : 'Télécharger PDF'}
             </button>
             {estAdmin && (
-              <button onClick={handleEmail} className="btn btn-secondary gap-1.5 text-role-primary border-role-primary/30" disabled={!!busy}>
+              <button onClick={handleEmail} className="btn btn-secondary gap-1.5 text-brand border-brand/30" disabled={!!busy}>
                 {busy === 'email' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
                 {busy === 'email' ? 'Envoi...' : 'Envoyer par email'}
               </button>
@@ -282,7 +282,7 @@ export function BulletinMensuelButton() {
         className="btn btn-sm btn-secondary gap-1.5"
         title="Générer et envoyer le bulletin mensuel de sécurité"
       >
-        <FileText className="w-3.5 h-3.5 text-role-primary" />
+        <FileText className="w-3.5 h-3.5 text-brand" />
         Bulletin mensuel
       </button>
       {open && createPortal(modal, document.body)}

@@ -26,7 +26,7 @@ export function CollapseSection({ userRole, title, icon, children }: CollapseSec
         className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-muted/20 transition-colors"
       >
         <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
-          <ChevronDown className={`w-4 h-4 text-role-primary transition-transform ${open ? 'rotate-180' : ''}`} />
+          <ChevronDown className={`w-4 h-4 text-brand transition-transform ${open ? 'rotate-180' : ''}`} />
           {icon}
           {title}
         </span>

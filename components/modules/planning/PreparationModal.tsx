@@ -367,12 +367,12 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
     <>
       <div className="modal-overlay" data-role={userRole} onClick={onClose}>
         <div className="modal-content max-w-4xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-          <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-role-primary">
+          <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-brand">
 
             {/* Header */}
-            <div className="modal-header border-b border-border bg-gradient-to-r from-role-primary/10 to-transparent">
+            <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
               <div className="modal-title flex items-center gap-2">
-                <FileText className="w-5 h-5 text-role-primary" />
+                <FileText className="w-5 h-5 text-brand" />
                 Préparation de la surveillance - {aerodrome?.code_oaci} {aerodrome?.nom}
               </div>
               <button className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
@@ -385,19 +385,19 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
               <Card className="[&>div:last-child]:p-4">
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <div className="flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-role-primary" />
+                    <MapPin className="w-4 h-4 text-brand" />
                     <div><p className="text-xs text-muted-foreground">Aérodrome</p><p className="font-medium text-sm">{aerodrome?.code_oaci} - {aerodrome?.nom}</p></div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-role-primary" />
+                    <Calendar className="w-4 h-4 text-brand" />
                     <div><p className="text-xs text-muted-foreground">Période</p><p className="font-medium text-sm">{new Date(planning.date_debut).toLocaleDateString('fr-FR')} → {new Date(planning.date_fin).toLocaleDateString('fr-FR')}</p></div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Users className="w-4 h-4 text-role-primary" />
+                    <Users className="w-4 h-4 text-brand" />
                     <div><p className="text-xs text-muted-foreground">Équipe</p><p className="font-medium text-sm">{planning.equipe_ids?.length || 0} inspecteur(s)</p></div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Target className="w-4 h-4 text-role-primary" />
+                    <Target className="w-4 h-4 text-brand" />
                     <div><p className="text-xs text-muted-foreground">Type</p><p className="font-medium text-sm capitalize">{planning.type?.replace(/_/g, ' ')}</p></div>
                   </div>
                 </div>
@@ -476,7 +476,7 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                   )}
 
                   {/* Points d'attention */}
-                  <div className="p-3 rounded-lg border border-border bg-role-primary-soft/30">
+                  <div className="p-3 rounded-lg border border-border bg-brand-soft/30">
                     <p className="text-xs font-semibold mb-2 flex items-center gap-1">
                       <AlertTriangle className="w-3 h-3 text-warning" /> Points d'attention AERORISQ
                     </p>
@@ -499,7 +499,7 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
 
                           {decisionData.recommandations.length > 0 && (
                             <div>
-                              <p className="text-xs font-medium text-role-primary mb-1">Recommandations</p>
+                              <p className="text-xs font-medium text-brand mb-1">Recommandations</p>
                               <ul className="space-y-1">
                                 {decisionData.recommandations.slice(0, 4).map((r, i) => (
                                   <li key={i} className="text-xs flex items-start gap-1.5">
@@ -620,7 +620,7 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                             <div className="mt-2 flex flex-wrap gap-1.5">
                               {s.rapport_pdf_url || s.rapport_sig_url || s.rapport_fichier_url ? (
                                 <a href={s.rapport_pdf_url || s.rapport_fichier_url || s.rapport_sig_url} target="_blank" rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-medium bg-role-primary-soft text-role-primary hover:bg-role-primary-soft/80 transition-colors">
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-medium bg-brand-soft text-brand hover:bg-brand-soft/80 transition-colors">
                                   <FileText className="w-3 h-3" /> {s.rapport_pdf_url ? 'Rapport signé (PDF)' : 'Rapport signé'}
                                 </a>
                               ) : null}
@@ -682,7 +682,7 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
               {/* ========== ONGLET CHECKLIST ========== */}
               {activeTab === 'checklist' && (
                 <div className="tab-content space-y-3">
-                  <div className={`alert ${checklistType === 'mixte' ? 'alert-warning' : isSgsPortee ? 'alert-info border-purple-300 bg-purple-50' : 'alert-info'}`}>
+                  <div className={`alert ${checklistType === 'mixte' ? 'alert-warning' : isSgsPortee ? 'alert-info border-brand/20 bg-brand-soft' : 'alert-info'}`}>
                     <div className="flex items-start gap-3">
                       {getTypeIcon()}
                       <div className="flex-1">
@@ -836,9 +836,9 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
       {showTypeChoice && (
         <div className="modal-overlay" data-role={userRole} onClick={() => setShowTypeChoice(false)}>
           <div className="modal-content max-w-md" onClick={(e) => e.stopPropagation()}>
-            <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-role-primary">
-              <div className="modal-header border-b border-border bg-gradient-to-r from-role-primary/10 to-transparent p-5">
-                <div className="modal-title flex items-center gap-2"><ClipboardList className="w-5 h-5 text-role-primary" />Choisir le type de checklist</div>
+            <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-brand">
+              <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent p-5">
+                <div className="modal-title flex items-center gap-2"><ClipboardList className="w-5 h-5 text-brand" />Choisir le type de checklist</div>
                 <button className="modal-close" onClick={() => setShowTypeChoice(false)}><X className="w-4 h-4" /></button>
               </div>
               <div className="modal-body py-5 px-5 space-y-4">
@@ -855,7 +855,7 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                   if (ecartsA.some((e: Ecart) => e.pac)) opts.push({ type: 'pac', label: 'Mise en œuvre PAC', desc: 'Plans d\'action corrective', icon: CheckCircle2 })
                   return opts
                 })().map(opt => (
-                  <button key={opt.type} type="button" className="w-full flex items-center gap-4 p-4 rounded-xl border border-border hover:bg-role-primary-soft/30 transition-all text-left" onClick={() => {
+                  <button key={opt.type} type="button" className="w-full flex items-center gap-4 p-4 rounded-xl border border-border hover:bg-brand-soft/30 transition-all text-left" onClick={() => {
                     setShowTypeChoice(false)
                     onClose()
                     if (opt.type === 'sgs') {
@@ -864,7 +864,7 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                       router.push(`/preparation-checklist/${planning?.id}?type=${opt.type}`)
                     }
                   }}>
-                    <div className="w-10 h-10 rounded-xl bg-role-primary-soft flex items-center justify-center shrink-0"><opt.icon className="w-5 h-5 text-role-primary" /></div>
+                    <div className="w-10 h-10 rounded-xl bg-brand-soft flex items-center justify-center shrink-0"><opt.icon className="w-5 h-5 text-brand" /></div>
                     <div className="flex-1 min-w-0"><p className="text-sm font-semibold text-foreground">{opt.label}</p><p className="text-xs text-muted-foreground">{opt.desc}</p></div>
                     <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
                   </button>

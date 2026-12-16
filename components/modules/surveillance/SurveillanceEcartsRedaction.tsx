@@ -1112,7 +1112,7 @@ useState<Record<string, string>>({});
       {/* Liste des écarts signés — consultation en lecture seule */}
       {readOnly && (
         <Card
-          icon={<FileText className="w-4 h-4 text-role-primary" />}
+          icon={<FileText className="w-4 h-4 text-brand" />}
           title={`Écarts signés (${ecarts.length} fiche${ecarts.length > 1 ? 's' : ''})`}
         >
           {ecarts.length === 0 ? (
@@ -1178,7 +1178,7 @@ useState<Record<string, string>>({});
 
         {/* Colonne gauche: Items à traiter */}
         <Card
-          icon={<Target className="w-4 h-4 text-role-primary" />}
+          icon={<Target className="w-4 h-4 text-brand" />}
           heading={
             <div className="w-full">
               <div className="flex flex-wrap items-center gap-2">
@@ -1203,7 +1203,7 @@ useState<Record<string, string>>({});
                 {/* État IA sur les items sélectionnés : analyse en cours → bouton prêt */}
                 {selectedItems.length > 0 && (
                   isIaGenerating ? (
-                    <span className="ai-proposed-row inline-flex items-center gap-1.5 rounded-lg border border-amber-400/60 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ml-auto shrink-0 animate-pulse">
+                    <span className="ai-proposed-row inline-flex items-center gap-1.5 rounded-lg border border-warning/60 bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning ml-auto shrink-0 animate-pulse">
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       AERORISQ analyse...
                     </span>
@@ -1211,7 +1211,7 @@ useState<Record<string, string>>({});
                     <button
                       type="button"
                       onClick={revealIaSuggestion}
-                      className="ai-proposed-row inline-flex items-center gap-1.5 rounded-lg border border-amber-400/60 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100 ml-auto shrink-0"
+                      className="ai-proposed-row inline-flex items-center gap-1.5 rounded-lg border border-warning/60 bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning transition-colors hover:bg-warning-soft ml-auto shrink-0"
                       title="Cliquer pour valider / ajuster / régénérer la suggestion AERORISQ"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
@@ -1242,7 +1242,7 @@ useState<Record<string, string>>({});
                 value={rechercheItem}
                 onChange={e => setRechercheItem(e.target.value)}
                 placeholder="Rechercher un item, une référence, une observation…"
-                className="h-8 w-full rounded-lg border border-border bg-background pl-8 pr-3 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-role-primary/30"
+                className="h-8 w-full rounded-lg border border-border bg-background pl-8 pr-3 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-brand/30"
               />
             </div>
             <div className="flex items-center gap-1">
@@ -1253,7 +1253,7 @@ useState<Record<string, string>>({});
                   onClick={() => setFiltreResultat(valeur)}
                   className={`rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
                     filtreResultat === valeur
-                      ? 'border-role-primary bg-role-primary text-white'
+                      ? 'border-brand bg-brand text-brand-foreground'
                       : 'border-border bg-background text-muted-foreground hover:bg-muted'
                   }`}
                 >
@@ -1303,11 +1303,11 @@ useState<Record<string, string>>({});
                   return (
                     <div key={domaine} className="border border-border rounded-lg overflow-hidden">
                       <button
-                        className="w-full flex items-center justify-between gap-2 p-2 bg-muted/20 hover:bg-role-primary-soft transition-colors"
+                        className="w-full flex items-center justify-between gap-2 p-2 bg-muted/20 hover:bg-brand-soft transition-colors"
                         onClick={() => toggleDomaineExpand(domaine)}
                       >
                         <div className="flex flex-wrap items-center gap-2">
-                          <FolderTree className="w-3.5 h-3.5 text-role-primary" />
+                          <FolderTree className="w-3.5 h-3.5 text-brand" />
                           <span className="font-medium text-sm text-foreground">{domaine}</span>
                           <span className="badge outline text-[11px]">{items.length} item(s)</span>
                           {items.some(i => i.resultat === 'NS') && (
@@ -1330,8 +1330,8 @@ useState<Record<string, string>>({});
                               key={`${item.id}-${idx}`}
                               className={`flex items-start gap-2 p-2 border border-border rounded-lg cursor-pointer transition-colors ${
                                 selectedItems.includes(item.id) 
-                                  ? 'border-role-primary bg-role-primary/5' 
-                                  : 'hover:bg-role-primary-soft'
+                                  ? 'border-brand bg-brand/5' 
+                                  : 'hover:bg-brand-soft'
                               }`}
                               onClick={() => toggleItemSelection(item.id)}
                             >
@@ -1386,7 +1386,7 @@ useState<Record<string, string>>({});
         {/* Colonne droite: Formulaire de saisie avec IA */}
         {!readOnly && (
         <Card
-          icon={<PenLine className="w-4 h-4 text-role-primary" />}
+          icon={<PenLine className="w-4 h-4 text-brand" />}
           title={`${editingId ? 'Modifier' : 'Nouvel'} écart`}
           badge={selectedItems.length > 0 ? (
             <span className="badge primary text-[10px]">{selectedItems.length} item(s) sélectionné(s)</span>
@@ -1507,7 +1507,7 @@ useState<Record<string, string>>({});
                     type="button"
                     onClick={handleSuggesterLibelle}
                     disabled={isSuggestingLibelle}
-                    className="btn btn-ghost btn-sm !p-1 !h-5 text-role-primary"
+                    className="btn btn-ghost btn-sm !p-1 !h-5 text-brand"
                     title={(formEcart.libelle || '').trim().length > 0 ? "Reformuler la constatation avec l'IA" : "Générer le libellé avec l'IA"}
                   >
                     {isSuggestingLibelle
@@ -1532,9 +1532,9 @@ useState<Record<string, string>>({});
                 </p>
               )}
               {classificationLibelle && selectedItems.length === 0 && (
-                <div className="mt-2 p-2.5 rounded-lg border border-role-primary/30 bg-role-primary-soft/40">
+                <div className="mt-2 p-2.5 rounded-lg border border-brand/30 bg-brand-soft/40">
                   <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-role-primary" />
+                    <Sparkles className="w-3.5 h-3.5 text-brand" />
                     Classification AERORISQ (libellé)
                   </p>
                   <div className="flex flex-wrap items-center gap-2 mt-1.5">
@@ -1567,7 +1567,7 @@ useState<Record<string, string>>({});
               )}
             </div>
 
-            <div className="bg-role-primary-soft p-3 rounded-lg">
+            <div className="bg-brand-soft p-3 rounded-lg">
               <p className="text-sm text-foreground">
                 Items sélectionnés: <span className="font-bold">{selectedItems.length}</span>
               </p>
@@ -1648,7 +1648,7 @@ useState<Record<string, string>>({});
       {/* Liste des écarts rédigés — masqué en lecture seule (déjà dans "Écarts déjà rédigés") */}
       {!readOnly && (
       <Card
-        icon={<FileText className="w-4 h-4 text-role-primary" />}
+        icon={<FileText className="w-4 h-4 text-brand" />}
         title={`Écarts rédigés (${ecarts.length} fiches · ${stats.traites}/${stats.total} items couverts)`}
         badge={stats.restants === 0 && (ecarts.length > 0 || stats.total === 0) && !readOnly ? (
           <button onClick={handleSigner} className="btn btn-success btn-sm gap-2">
@@ -1723,7 +1723,7 @@ useState<Record<string, string>>({});
             <p className="text-xs font-semibold">Second regard AERORISQ — avant sauvegarde :</p>
             {alertes.map((a, i) => (
               <div key={i} className="flex items-start gap-1.5">
-                <AlertCircle className={`w-3 h-3 mt-0.5 flex-shrink-0 ${a.niveau === 'danger' ? 'text-danger' : a.niveau === 'warning' ? 'text-amber-600' : 'text-primary'}`} />
+                <AlertCircle className={`w-3 h-3 mt-0.5 flex-shrink-0 ${a.niveau === 'danger' ? 'text-danger' : a.niveau === 'warning' ? 'text-warning' : 'text-brand'}`} />
                 <span className="text-[11px] text-foreground"><strong>{a.titre}.</strong> {a.detail}</span>
               </div>
             ))}
@@ -1814,7 +1814,7 @@ useState<Record<string, string>>({});
       {/* Modal signature */}
       {signatureDialogOpen && typeof window !== 'undefined' && createPortal(
         <div className="modal-overlay" onClick={() => setSignatureDialogOpen(false)}>
-          <div className="modal-content max-w-2xl border-t-4 border-t-role-primary" data-role={userRole} onClick={e => e.stopPropagation()}>
+          <div className="modal-content max-w-2xl border-t-4 border-t-brand" data-role={userRole} onClick={e => e.stopPropagation()}>
             <div className="modal-header">
               <h2 className="modal-title">Signature du document des écarts</h2>
               <button className="modal-close" onClick={() => setSignatureDialogOpen(false)}>

@@ -36,7 +36,7 @@ function HydrationGate({ children }: { children: React.ReactNode }) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-background to-muted/20">
         <div className="flex flex-col items-center gap-4">
-          <Loader2 className="w-10 h-10 animate-spin text-role-primary" />
+          <Loader2 className="w-10 h-10 animate-spin text-brand" />
           <p className="text-sm text-muted-foreground">Chargement de l'application...</p>
         </div>
       </div>

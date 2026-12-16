@@ -248,14 +248,14 @@ export default function ConformiteControleModule({ user: _user }: { user: any })
     <div className="space-y-6 animate-fade-in" data-role="dg_anacim" data-module="dg-conformite-controle">
 
       <ModuleHeader
-        icon={<Shield className="h-8 w-8 text-white" />}
+        icon={<Shield className="h-8 w-8" />}
         title="Conformité & Contrôle"
         description="Qui est en règle, quoi renouveler, quoi planifier"
       />
 
       {/* Synthèse DG en langage clair (IA si disponible, fallback sinon) */}
-      <div className="p-4 rounded-xl border border-role-primary/20 bg-role-primary-soft/40 flex items-start gap-3">
-        <Shield className="w-5 h-5 text-role-primary flex-shrink-0 mt-0.5" />
+      <div className="p-4 rounded-xl border border-brand/20 bg-brand-soft/40 flex items-start gap-3">
+        <Shield className="w-5 h-5 text-brand flex-shrink-0 mt-0.5" />
         <div className="flex-1">
           <p className="text-sm text-foreground">{synthese.texte}</p>
           {!synthese.fallbackIA && (
@@ -343,9 +343,9 @@ export default function ConformiteControleModule({ user: _user }: { user: any })
       })()}
 
       <div className="kpi-grid">
-        <div className="kpi-card border-l-4 border-l-role-primary">
+        <div className="kpi-card border-l-4 border-l-brand">
           <div className="flex items-center gap-3">
-            <div className="kpi-icon bg-role-primary/10"><BarChart3 className="w-5 h-5 text-role-primary" /></div>
+            <div className="kpi-icon bg-brand/10"><BarChart3 className="w-5 h-5 text-brand" /></div>
             <div className="flex-1">
               <div className="kpi-label">Taux de conformité</div>
               <div className="kpi-value">{data?.tauxConformite ?? 0}%</div>
@@ -363,9 +363,9 @@ export default function ConformiteControleModule({ user: _user }: { user: any })
             </div>
           </div>
         </div>
-        <div className="kpi-card border-l-4 border-l-primary">
+        <div className="kpi-card border-l-4 border-l-brand">
           <div className="flex items-center gap-3">
-            <div className="kpi-icon bg-primary-soft"><Eye className="w-5 h-5 text-primary" /></div>
+            <div className="kpi-icon bg-brand-soft"><Eye className="w-5 h-5 text-brand" /></div>
             <div className="flex-1">
               <div className="kpi-label">Surveillances planifiées</div>
               <div className="kpi-value">{data?.planifiees.length ?? 0}</div>
@@ -381,9 +381,9 @@ export default function ConformiteControleModule({ user: _user }: { user: any })
             </div>
           </div>
         </div>
-        <div className="kpi-card border-l-4 border-l-primary">
+        <div className="kpi-card border-l-4 border-l-brand">
           <div className="flex items-center gap-3">
-            <div className="kpi-icon bg-primary-soft"><FileText className="w-5 h-5 text-primary" /></div>
+            <div className="kpi-icon bg-brand-soft"><FileText className="w-5 h-5 text-brand" /></div>
             <div className="flex-1">
               <div className="kpi-label">Processus en cours</div>
               <div className="kpi-value">{data?.processusEnCours.length || 0}</div>
@@ -415,7 +415,7 @@ export default function ConformiteControleModule({ user: _user }: { user: any })
                   if (aero) setSelectedAerodromeId(aero.id);
                 }} title="Voir la fiche détaillée" className="flex items-center justify-between p-3 bg-warning/5 border border-warning/20 rounded-lg cursor-pointer hover:shadow-md transition-shadow">
                   <div className="flex items-center gap-2">
-                    {e.type === 'Certification' ? <Shield className="w-4 h-4 text-success" /> : <Scale className="w-4 h-4 text-primary" />}
+                    {e.type === 'Certification' ? <Shield className="w-4 h-4 text-success" /> : <Scale className="w-4 h-4 text-brand" />}
                     <div>
                       <p className="text-sm font-medium">{e.aerodrome}</p>
                       <p className="text-xs text-muted-foreground">{e.type}</p>
@@ -479,7 +479,7 @@ export default function ConformiteControleModule({ user: _user }: { user: any })
 
       {/* Processus en cours — suivi temps réel, blocages d'abord */}
       <Card
-        icon={<FileText className="h-5 w-5 text-primary" />}
+        icon={<FileText className="h-5 w-5 text-brand" />}
         title="Processus en cours"
         subtitle="Certifications et homologations — ce qui se passe, où ça bloque"
         badge={data?.processusEnCours.length ? (
@@ -499,7 +499,7 @@ export default function ConformiteControleModule({ user: _user }: { user: any })
               }`}>
                 {p.type === 'Certification'
                   ? <Shield className={`w-5 h-5 flex-shrink-0 ${p.statut === 'bloque' ? 'text-danger' : 'text-success'}`} />
-                  : <Scale className={`w-5 h-5 flex-shrink-0 ${p.statut === 'bloque' ? 'text-danger' : 'text-primary'}`} />}
+                  : <Scale className={`w-5 h-5 flex-shrink-0 ${p.statut === 'bloque' ? 'text-danger' : 'text-brand'}`} />}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-sm font-semibold">{p.aerodrome}</span>
@@ -526,7 +526,7 @@ export default function ConformiteControleModule({ user: _user }: { user: any })
 
       {/* Prochaines surveillances planifiées — timeline détaillée */}
       <Card
-        icon={<Calendar className="h-5 w-5 text-role-primary" />}
+        icon={<Calendar className="h-5 w-5 text-brand" />}
         title="Prochaines surveillances"
         subtitle="Pourquoi, quels domaines, quand — par ordre d'échéance"
         badge={data?.prochaines.length ? <span className="badge neutral">{data.prochaines.length}</span> : undefined}

@@ -179,8 +179,8 @@ export default function RapportPage() {
                 Retour
               </button>
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-role-primary-soft flex items-center justify-center">
-                  <FileText className="w-5 h-5 text-role-primary" />
+                <div className="w-10 h-10 rounded-xl bg-brand-soft flex items-center justify-center">
+                  <FileText className="w-5 h-5 text-brand" />
                 </div>
                 <div>
                   <h1 className="text-xl font-bold text-foreground">
@@ -224,7 +224,7 @@ export default function RapportPage() {
             <div className="card">
               <div className="card-content p-3 flex items-center justify-between flex-wrap gap-2">
                 <div className="flex items-center gap-3">
-                  <Eye className="h-4 w-4 text-role-primary" />
+                  <Eye className="h-4 w-4 text-brand" />
                   <span className="text-sm font-medium text-foreground">
                     {surveillance.rapport_fichier_nom || 'Fichier chargé'}
                   </span>

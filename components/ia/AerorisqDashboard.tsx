@@ -13,17 +13,17 @@ interface Props {
 }
 
 const STATUS_LABEL: Record<string, { label: string; color: string }> = {
-  pending: { label: 'En attente', color: '#f59e0b' },
-  applied: { label: 'Appliquée', color: '#16a34a' },
-  dismissed: { label: 'Rejetée', color: '#dc2626' },
-  expired: { label: 'Expirée', color: '#6b7280' },
+  pending: { label: 'En attente', color: 'var(--s-warn)' },
+  applied: { label: 'Appliquée', color: 'var(--s-ok)' },
+  dismissed: { label: 'Rejetée', color: 'var(--s-danger)' },
+  expired: { label: 'Expirée', color: 'var(--s-ink-3)' },
 }
 
 const EFF_LABEL: Record<EffectivenessRating, { label: string; color: string; icon: React.ComponentType<{ className?: string; color?: string }> }> = {
-  efficace: { label: 'Efficace', color: '#16a34a', icon: ThumbsUp },
-  partiel: { label: 'Partiel', color: '#f59e0b', icon: Minus },
-  inefficace: { label: 'Inefficace', color: '#dc2626', icon: ThumbsDown },
-  non_evalue: { label: 'Non évalué', color: '#6b7280', icon: Minus },
+  efficace: { label: 'Efficace', color: 'var(--s-ok)', icon: ThumbsUp },
+  partiel: { label: 'Partiel', color: 'var(--s-warn)', icon: Minus },
+  inefficace: { label: 'Inefficace', color: 'var(--s-danger)', icon: ThumbsDown },
+  non_evalue: { label: 'Non évalué', color: 'var(--s-ink-3)', icon: Minus },
 }
 
 function formatDate(iso: string): string {
@@ -68,7 +68,7 @@ export default function AerorisqDashboard({ aerodromeId }: Props) {
       </div>
 
       {/* Prédictions vs Réalité */}
-      <Card icon={<BarChart3 className="h-4 w-4 text-role-primary" />} title="Prédictions ML vs réalité">
+      <Card icon={<BarChart3 className="h-4 w-4 text-brand" />} title="Prédictions ML vs réalité">
         {engineStats.totalFeedbacks > 0 ? (
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
@@ -77,7 +77,7 @@ export default function AerorisqDashboard({ aerodromeId }: Props) {
             </div>
             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border">
               {(Object.entries(engineStats.parEngine) as [string, { total: number; pertinents: number; taux: number }][]).map(([engine, data]) => (
-                <div key={engine} className="bg-role-primary-soft rounded p-2">
+                <div key={engine} className="bg-brand-soft rounded p-2">
                   <p className="text-xs text-muted-foreground capitalize">
                     {engine === 'riskProfile' ? 'Profil risque' : engine === 'compliance' ? 'Conformité' : engine === 'certificate' ? 'Certificat' : engine === 'team' ? 'Équipe' : 'Recommandations'}
                   </p>
@@ -95,7 +95,7 @@ export default function AerorisqDashboard({ aerodromeId }: Props) {
       </Card>
 
       {/* Décisions récentes */}
-      <Card icon={<Brain className="h-4 w-4 text-role-primary" />} title="Décisions AERORISQ">
+      <Card icon={<Brain className="h-4 w-4 text-brand" />} title="Décisions AERORISQ">
         {/* Filtres */}
         <div className="flex gap-2 mb-3 flex-wrap">
           {(['all', 'recommendation', 'certificat', 'declencheur', 'type_suggestion'] as const).map(f => (
@@ -104,7 +104,7 @@ export default function AerorisqDashboard({ aerodromeId }: Props) {
               type="button"
               onClick={() => setFilter(f)}
               className={`text-[10px] px-2.5 py-1 rounded-full border transition-colors ${
-                filter === f ? 'bg-role-primary text-white border-role-primary' : 'bg-transparent text-muted-foreground border-border hover:border-role-primary'
+                filter === f ? 'bg-brand text-brand-foreground border-brand' : 'bg-transparent text-muted-foreground border-border hover:border-brand'
               }`}
             >
               {f === 'all' ? 'Tous' : f === 'recommendation' ? 'Recommandations' : f === 'certificat' ? 'Certificat' : f === 'declencheur' ? 'Déclencheurs' : 'Suggestions ML'}
@@ -121,13 +121,13 @@ export default function AerorisqDashboard({ aerodromeId }: Props) {
               const eff = EFF_LABEL[d.effectiveness]
               const EffIcon = eff.icon
               return (
-                <div key={d.id} className="p-3 rounded-lg border border-border bg-role-primary-soft/30 space-y-1.5">
+                <div key={d.id} className="p-3 rounded-lg border border-border bg-brand-soft/30 space-y-1.5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      {d.type === 'recommendation' && <Eye className="h-3.5 w-3.5 text-role-primary" />}
-                      {d.type === 'certificat' && <Target className="h-3.5 w-3.5 text-role-primary" />}
+                      {d.type === 'recommendation' && <Eye className="h-3.5 w-3.5 text-brand" />}
+                      {d.type === 'certificat' && <Target className="h-3.5 w-3.5 text-brand" />}
                       {d.type === 'declencheur' && <AlertTriangle className="h-3.5 w-3.5 text-warning" />}
-                      {d.type === 'type_suggestion' && <Brain className="h-3.5 w-3.5 text-role-primary" />}
+                      {d.type === 'type_suggestion' && <Brain className="h-3.5 w-3.5 text-brand" />}
                       <span className="text-xs font-semibold text-foreground">
                         {d.type === 'recommendation' ? d.recommendation?.action
                           : d.type === 'certificat' ? `Certificat: ${d.certificatAction}`
@@ -135,7 +135,7 @@ export default function AerorisqDashboard({ aerodromeId }: Props) {
                           : `ML: ${d.suggestionType} (${d.suggestionConfiance}%)`}
                       </span>
                     </div>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full" style={{ background: s.color + '20', color: s.color }}>
+                    <span className="text-[10px] px-2 py-0.5 rounded-full" style={{ background: `color-mix(in srgb, ${s.color} 14%, transparent)`, color: s.color }}>
                       {s.label}
                     </span>
                   </div>
@@ -158,7 +158,7 @@ export default function AerorisqDashboard({ aerodromeId }: Props) {
                       <div className="flex items-center gap-1">
                         <span className="text-[10px] text-muted-foreground">Efficacité:</span>
                         {(['efficace', 'partiel', 'inefficace'] as const).map(r => (
-                          <button key={r} type="button" onClick={() => evaluer(d.id, r)} className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded bg-role-primary-soft hover:bg-role-primary/20 transition-colors">
+                          <button key={r} type="button" onClick={() => evaluer(d.id, r)} className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded bg-brand-soft hover:bg-brand/20 transition-colors">
                             {r === 'efficace' ? <ThumbsUp className="h-3 w-3" /> : r === 'inefficace' ? <ThumbsDown className="h-3 w-3" /> : <Minus className="h-3 w-3" />}
                             {r === 'efficace' ? 'Efficace' : r === 'partiel' ? 'Partiel' : 'Inefficace'}
                           </button>
@@ -181,14 +181,14 @@ export default function AerorisqDashboard({ aerodromeId }: Props) {
       </Card>
 
       {/* Ajustements auto */}
-      <Card icon={<FileText className="h-4 w-4 text-role-primary" />} title="Ajustements automatiques des seuils">
+      <Card icon={<FileText className="h-4 w-4 text-brand" />} title="Ajustements automatiques des seuils">
         {ajustements.length === 0 ? (
           <p className="text-sm text-muted py-2">Aucun ajustement automatique pour l'instant.</p>
         ) : (
           <div className="space-y-1.5 max-h-48 overflow-y-auto">
             {ajustements.slice(-15).reverse().map((h, i) => (
-              <div key={i} className="flex items-start gap-2 p-2 rounded bg-role-primary-soft/50 text-xs">
-                <Brain className="h-3 w-3 text-role-primary mt-0.5" />
+              <div key={i} className="flex items-start gap-2 p-2 rounded bg-brand-soft/50 text-xs">
+                <Brain className="h-3 w-3 text-brand mt-0.5" />
                 <div>
                   <p className="text-foreground font-medium">{h.parametre}: {h.ancienneValeur} → {h.nouvelleValeur}</p>
                   <p className="text-muted-foreground">{h.raison} — {formatDate(h.date)}</p>
@@ -201,7 +201,7 @@ export default function AerorisqDashboard({ aerodromeId }: Props) {
 
       {/* Recommandations actives */}
       {analysis && analysis.recommandations.length > 0 && (
-        <Card icon={<Target className="h-4 w-4 text-role-primary" />} title="Recommandations actives AERORISQ">
+        <Card icon={<Target className="h-4 w-4 text-brand" />} title="Recommandations actives AERORISQ">
           <div className="space-y-2">
             {analysis.recommandations.slice(0, 5).map((r, i) => (
               <div key={i} className="p-2.5 rounded-lg border-l-4 text-sm" style={{
@@ -229,7 +229,7 @@ export default function AerorisqDashboard({ aerodromeId }: Props) {
                 a.href = url; a.download = `decisions_aerorisq_${aerodromeId.slice(0, 8)}.txt`
                 document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url)
               }}
-              className="text-role-primary hover:underline inline-flex items-center gap-1">
+              className="text-brand hover:underline inline-flex items-center gap-1">
                 <Download className="h-3 w-3" /> Exporter l'historique
               </button>
             </p>

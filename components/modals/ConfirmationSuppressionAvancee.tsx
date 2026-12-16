@@ -112,7 +112,7 @@ export default function ConfirmationSuppressionAvancee({
             <div>
               <button
                 onClick={() => setShowDetails(!showDetails)}
-                className="flex items-center gap-2 text-sm font-semibold mb-3 hover:text-primary transition-colors"
+                className="flex items-center gap-2 text-sm font-semibold mb-3 hover:text-brand transition-colors"
               >
                 <Eye className="w-4 h-4" />
                 Éléments qui seront conservés (archivés/terminés)

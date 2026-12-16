@@ -229,11 +229,11 @@ export function DiagnosticTab({ profil, surveillances, ecarts, evenementsCount, 
         icon={<AlertTriangle className={`w-5 h-5 ${ceQuiNeVaPas && ceQuiNeVaPas.points.some(p => p.gravite === 'critique') ? 'text-danger' : ceQuiNeVaPas && ceQuiNeVaPas.points.length > 0 ? 'text-warning' : 'text-success'}`} />}
         badge={
           ceQuiNeVaPasEnCours ? (
-            <span className="inline-flex items-center gap-2 text-xs text-primary">
+            <span className="inline-flex items-center gap-2 text-xs text-brand">
               <Loader2 className="w-4 h-4 animate-spin" /> Analyse AERORISQ en cours…
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-primary bg-primary/10 px-2 py-1 rounded-full">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-brand bg-brand/10 px-2 py-1 rounded-full">
               <Sparkles className="w-3.5 h-3.5" />
               {ceQuiNeVaPas?.fallbackIA ? 'Analyse déterministe' : 'Diagnostic AERORISQ'}
             </span>
@@ -251,7 +251,7 @@ export function DiagnosticTab({ profil, surveillances, ecarts, evenementsCount, 
             {ceQuiNeVaPas.points.map((p) => (
               <div key={p.cle} className="rounded-lg border border-border bg-card p-4">
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className={`inline-flex items-center gap-1.5 text-sm font-semibold ${p.gravite === 'critique' ? 'text-danger' : p.gravite === 'eleve' ? 'text-warning' : 'text-primary'}`}>
+                  <span className={`inline-flex items-center gap-1.5 text-sm font-semibold ${p.gravite === 'critique' ? 'text-danger' : p.gravite === 'eleve' ? 'text-warning' : 'text-brand'}`}>
                     <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${getProgressColor(p.gravite)}`} />
                     {p.constat}
                   </span>
@@ -314,11 +314,11 @@ export function DiagnosticTab({ profil, surveillances, ecarts, evenementsCount, 
         icon={<BarChart3 className="w-5 h-5" />}
         badge={
           explicationIAEnCours ? (
-            <span className="inline-flex items-center gap-2 text-xs text-primary">
+            <span className="inline-flex items-center gap-2 text-xs text-brand">
               <Loader2 className="w-4 h-4 animate-spin" /> Analyse IA en cours…
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-primary bg-primary/10 px-2 py-1 rounded-full">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-brand bg-brand/10 px-2 py-1 rounded-full">
               <Sparkles className="w-3.5 h-3.5" />
               {explicationIAActif ? 'Langage clair AERORISQ' : 'Analyse déterministe'}
             </span>
@@ -350,7 +350,7 @@ export function DiagnosticTab({ profil, surveillances, ecarts, evenementsCount, 
                 </div>
                 {isMaturite && !exempt && (
                   <div className="mb-2">
-                    <span className="text-sm font-semibold text-primary">{getSgsMaturiteLabel(score)}</span>
+                    <span className="text-sm font-semibold text-brand">{getSgsMaturiteLabel(score)}</span>
                   </div>
                 )}
                 <div className="w-full bg-muted rounded-full h-2 mb-2">
@@ -476,7 +476,7 @@ export function DiagnosticTab({ profil, surveillances, ecarts, evenementsCount, 
       )}
 
       {/* ═══ Analyses complémentaires — repliées par défaut pour l'inspecteur ═══ */}
-      <CollapseSection userRole={userRole} title="Analyses complémentaires" icon={<Zap className="w-4 h-4 text-role-primary" />}>
+      <CollapseSection userRole={userRole} title="Analyses complémentaires" icon={<Zap className="w-4 h-4 text-brand" />}>
       {/* ── Dépendance entre critères ── */}
       {profil.copula_metrics && (
         <Card
@@ -489,12 +489,12 @@ export function DiagnosticTab({ profil, surveillances, ecarts, evenementsCount, 
               <div className="flex-1">
                 <div className="w-full bg-muted rounded-full h-3">
                   <div
-                    className={`h-3 rounded-full transition-all ${profil.copula_metrics.maxTailDependence > 0.6 ? 'bg-danger' : profil.copula_metrics.maxTailDependence > 0.3 ? 'bg-warning' : 'bg-primary'}`}
+                    className={`h-3 rounded-full transition-all ${profil.copula_metrics.maxTailDependence > 0.6 ? 'bg-danger' : profil.copula_metrics.maxTailDependence > 0.3 ? 'bg-warning' : 'bg-brand'}`}
                     style={{ width: `${Math.min(100, profil.copula_metrics.maxTailDependence * 100)}%` }}
                   />
                 </div>
               </div>
-              <span className={`text-sm font-bold ${profil.copula_metrics.maxTailDependence > 0.6 ? 'text-danger' : profil.copula_metrics.maxTailDependence > 0.3 ? 'text-warning' : 'text-primary'}`}>
+              <span className={`text-sm font-bold ${profil.copula_metrics.maxTailDependence > 0.6 ? 'text-danger' : profil.copula_metrics.maxTailDependence > 0.3 ? 'text-warning' : 'text-brand'}`}>
                 {(profil.copula_metrics.maxTailDependence * 100).toFixed(0)} %
               </span>
             </div>
@@ -520,7 +520,7 @@ export function DiagnosticTab({ profil, surveillances, ecarts, evenementsCount, 
         <Card
           variant="role"
           heading="Variabilité des incidents"
-          icon={<Activity className="w-5 h-5 text-primary" />}
+          icon={<Activity className="w-5 h-5 text-brand" />}
         >
           <p className="text-sm text-foreground leading-relaxed">
             Forte variabilité des incidents détectée — le nombre d&apos;incidents fluctue par grappes.

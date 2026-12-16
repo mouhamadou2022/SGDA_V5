@@ -137,7 +137,7 @@ interface PlanningEnrichi extends Planning {
   estRetard: boolean;
 }
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center',
@@ -898,15 +898,15 @@ const tableColumns = buildPlanningTableColumns({
       {/* KPIs */}
       <div className="kpi-grid">
         <div className="kpi-card">
-          <div className="kpi-icon bg-role-primary-soft">
-            <CalendarDays className="w-5 h-5 text-role-primary" />
+          <div className="kpi-icon bg-brand-soft">
+            <CalendarDays className="w-5 h-5 text-brand" />
           </div>
           <div className="kpi-label">Total</div>
           <div className="kpi-value">{stats.total}</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-icon bg-primary-soft">
-            <Clock className="w-5 h-5 text-primary" />
+          <div className="kpi-icon bg-brand-soft">
+            <Clock className="w-5 h-5 text-brand" />
           </div>
           <div className="kpi-label">Planifiées</div>
           <div className="kpi-value">{stats.planifiees}</div>
@@ -961,8 +961,8 @@ const tableColumns = buildPlanningTableColumns({
       )}
 
       {/* Bilan d'activité de l'année : programmées, exécutées, en retard */}
-      <div className="p-3 rounded-lg border border-primary/20 bg-primary-soft/20 flex items-start gap-2">
-        <Calendar className="w-4 h-4 text-role-primary shrink-0 mt-0.5" />
+      <div className="p-3 rounded-lg border border-brand/20 bg-brand-soft/20 flex items-start gap-2">
+        <Calendar className="w-4 h-4 text-brand shrink-0 mt-0.5" />
         <p className="text-xs">
           <span className="font-semibold text-foreground">
             {selectedYear || new Date().getFullYear()} : {stats.total} mission(s) programmée(s), {stats.realisees} exécutée(s){stats.enRetard > 0 ? `, ${stats.enRetard} en retard` : ''}.
@@ -987,7 +987,7 @@ const tableColumns = buildPlanningTableColumns({
       )}
 
       {/* Barre d'outils */}
-      <Card className="border-primary/20 bg-primary-soft/30" icon={<Filter className="w-4 h-4 text-role-primary" />} title="Filtres & recherche">
+      <Card className="border-brand/20 bg-brand-soft/30" icon={<Filter className="w-4 h-4 text-brand" />} title="Filtres & recherche">
         <div className="flex flex-wrap items-center gap-2">
            <div className="view-toggle">
              {viewButtons.map((view) => {
@@ -1044,7 +1044,7 @@ const tableColumns = buildPlanningTableColumns({
 
               if (aDesNouvelles) return (
                 <div className="relative inline-flex shrink-0">
-                  <span className="absolute inset-0 rounded-md animate-ping bg-primary/35 pointer-events-none" />
+                  <span className="absolute inset-0 rounded-md animate-ping bg-brand/35 pointer-events-none" />
                   <button
                     onClick={() => setShowIaSuggestionModal(true)}
                     className="btn btn-primary gap-2 animate-pulse relative"
@@ -1196,14 +1196,14 @@ const tableColumns = buildPlanningTableColumns({
             </button>
           </div>
           {iaAnswer && (
-            <div className="mt-2 p-3 bg-primary-soft/50 rounded-lg border border-primary/20">
+            <div className="mt-2 p-3 bg-brand-soft/50 rounded-lg border border-brand/20">
               <div className="flex items-start justify-between gap-2 mb-1">
-                <span className="flex items-center gap-1 text-xs font-medium text-role-primary">
+                <span className="flex items-center gap-1 text-xs font-medium text-brand">
                   <Brain className="w-3 h-3" /> Réponse AERORISQ
                 </span>
                 <div className="flex items-center gap-1">
                   <button onClick={() => { setIaAnswer(''); setIaQuestion(''); }}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium text-role-primary bg-role-primary-soft hover:bg-role-primary-soft/80 transition-colors">
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium text-brand bg-brand-soft hover:bg-brand-soft/80 transition-colors">
                     <RefreshCw className="w-3 h-3" /> Nouvelle question
                   </button>
                   <button onClick={() => setIaAnswer('')}
@@ -1304,7 +1304,7 @@ const tableColumns = buildPlanningTableColumns({
                   <div className="flex items-center gap-3 text-small text-muted-foreground">
                     <span className="flex items-center gap-1"><CheckCircle2 className="w-3 h-3 text-success" />{aeroStats.realisees}</span>
                     <span className="flex items-center gap-1"><AlertCircle className="w-3 h-3 text-danger" />{aeroStats.enRetard}</span>
-                    <span className="flex items-center gap-1"><Clock className="w-3 h-3 text-primary" />{aeroStats.planifiees}</span>
+                    <span className="flex items-center gap-1"><Clock className="w-3 h-3 text-brand" />{aeroStats.planifiees}</span>
                     <div className="progress w-24 h-1.5">
                       <div className="progress-bar" style={{ width: `${aeroStats.total > 0 ? (aeroStats.realisees / aeroStats.total) * 100 : 0}%` }} />
                     </div>
@@ -1334,20 +1334,20 @@ const tableColumns = buildPlanningTableColumns({
                 )}
 
                 {risqueData && risqueData.frequenceSuggestion && (
-                  <Card className="bg-primary/5 border-primary/20">
-                    <p className="text-xs font-semibold text-primary flex items-center gap-2">
+                  <Card className="bg-brand/5 border-brand/20">
+                    <p className="text-xs font-semibold text-brand flex items-center gap-2">
                       <Target className="w-3.5 h-3.5" />
                       Analyse prédictive - Recommandations
                     </p>
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mt-2 text-sm">
                       <div className="bg-background rounded p-2 text-center">
                         <span className="text-xs text-muted-foreground">Fréquence</span>
-                        <p className="font-bold text-primary">{risqueData.frequenceSuggestion.label}</p>
+                        <p className="font-bold text-brand">{risqueData.frequenceSuggestion.label}</p>
                         <p className="text-xs text-muted-foreground">{risqueData.frequenceSuggestion.justification}</p>
                       </div>
                       <div className="bg-background rounded p-2 text-center">
                         <span className="text-xs text-muted-foreground">Type suggéré</span>
-                        <p className="font-bold text-primary capitalize">
+                        <p className="font-bold text-brand capitalize">
                           {risqueData.decisionSurveillance.type === 'maintien' ? 'Maintien' :
                            risqueData.decisionSurveillance.type === 'inopine' ? 'Inopinée' :
                            risqueData.decisionSurveillance.type === 'periodique' ? 'Périodique' : risqueData.decisionSurveillance.type}

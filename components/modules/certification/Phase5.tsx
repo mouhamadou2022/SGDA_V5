@@ -7,7 +7,7 @@ import { useOptimizedStore } from '@/lib/performance/globalOptimizer'
 import { Card } from '@/components/ui/card'
 import type { Certification } from '@/lib/store'
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 
 interface Phase5Props {
   certifId: string
@@ -108,8 +108,8 @@ export function Phase5({ certifId, phaseData, estActive, onUpdate, certification
 
           {/* Résumé du dossier */}
           {certification && (
-            <div className="p-4 rounded-xl bg-role-primary-soft border border-role-primary/20">
-              <p className="text-xs font-bold text-role-primary flex items-center gap-2 mb-3">
+            <div className="p-4 rounded-xl bg-brand-soft border border-brand/20">
+              <p className="text-xs font-bold text-brand flex items-center gap-2 mb-3">
                 <FileText className="h-3.5 w-3.5" />
                 Récapitulatif du dossier de certification
               </p>

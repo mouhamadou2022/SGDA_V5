@@ -81,10 +81,10 @@ export const CRITERES_NIVEAU_RISQUE: CritereNiveauRisque[] = [
 ];
 
 function getNiveauFromScore(score: number): { label: string; icon: React.ComponentType<{ className?: string }>; color: string; badge: string } {
-  if (score >= 17) return { label: 'Critique', icon: Flame, color: 'text-danger', badge: 'bg-danger text-white' };
-  if (score >= 13) return { label: 'Élevé', icon: AlertOctagon, color: 'text-warning', badge: 'bg-warning text-white' };
-  if (score >= 9) return { label: 'Moyen', icon: AlertTriangle, color: 'text-primary', badge: 'bg-primary text-white' };
-  return { label: 'Faible', icon: Info, color: 'text-success', badge: 'bg-success text-white' };
+  if (score >= 17) return { label: 'Critique', icon: Flame, color: 'text-danger-foreground', badge: 'bg-danger text-danger-foreground' };
+  if (score >= 13) return { label: 'Élevé', icon: AlertOctagon, color: 'text-warning-foreground', badge: 'bg-warning text-warning-foreground' };
+  if (score >= 9) return { label: 'Moyen', icon: AlertTriangle, color: 'text-brand-foreground', badge: 'bg-brand text-brand-foreground' };
+  return { label: 'Faible', icon: Info, color: 'text-success-foreground', badge: 'bg-success text-success-foreground' };
 }
 
 interface NiveauRisqueMatrixProps {
@@ -128,8 +128,8 @@ export function NiveauRisqueMatrix({ onNiveauChange, initialNotes }: NiveauRisqu
   return (
     <div className="space-y-4">
       {/* En-tête */}
-      <div className="flex items-center gap-3 p-4 bg-gradient-to-r from-role-primary/5 to-transparent rounded-lg border-l-4 border-l-role-primary">
-        <div className="p-2 bg-role-gradient rounded-lg">
+      <div className="flex items-center gap-3 p-4 bg-gradient-to-r from-brand/5 to-transparent rounded-lg border-l-4 border-l-brand">
+        <div className="p-2 bg-brand rounded-lg">
           <AlertTriangle className="w-5 h-5 text-white" />
         </div>
         <div className="flex-1">
@@ -159,9 +159,9 @@ export function NiveauRisqueMatrix({ onNiveauChange, initialNotes }: NiveauRisqu
           <p className="font-semibold text-warning">Élevé</p>
           <p className="text-[10px] text-muted-foreground">13-16</p>
         </div>
-        <div className="p-2 rounded bg-primary/10 border border-primary/20">
-          <AlertTriangle className="w-3.5 h-3.5 text-primary mx-auto mb-1" />
-          <p className="font-semibold text-primary">Moyen</p>
+        <div className="p-2 rounded bg-brand/10 border border-brand/20">
+          <AlertTriangle className="w-3.5 h-3.5 text-brand mx-auto mb-1" />
+          <p className="font-semibold text-brand">Moyen</p>
           <p className="text-[10px] text-muted-foreground">9-12</p>
         </div>
         <div className="p-2 rounded bg-success/10 border border-success/20">
@@ -187,7 +187,7 @@ export function NiveauRisqueMatrix({ onNiveauChange, initialNotes }: NiveauRisqu
                 className="w-full flex items-center justify-between p-3 hover:bg-muted/50 transition-colors"
               >
                 <div className="flex items-center gap-3">
-                  <CritereIcon className={`w-4 h-4 ${noteActuelle > 0 ? 'text-role-primary' : 'text-muted-foreground'}`} />
+                  <CritereIcon className={`w-4 h-4 ${noteActuelle > 0 ? 'text-brand' : 'text-muted-foreground'}`} />
                   <div className="text-left">
                     <p className="text-sm font-semibold">{critere.label}</p>
                     <p className="text-[10px] text-muted-foreground">{critere.description}</p>
@@ -198,7 +198,7 @@ export function NiveauRisqueMatrix({ onNiveauChange, initialNotes }: NiveauRisqu
                     <span className={`text-sm font-bold ${
                       noteActuelle >= 4 ? 'text-danger' :
                       noteActuelle >= 3 ? 'text-warning' :
-                      noteActuelle >= 2 ? 'text-primary' : 'text-success'
+                      noteActuelle >= 2 ? 'text-brand' : 'text-success'
                     }`}>
                       {noteActuelle}/4
                     </span>
@@ -216,8 +216,8 @@ export function NiveauRisqueMatrix({ onNiveauChange, initialNotes }: NiveauRisqu
                     {critere.niveaux.map((niveau) => {
                       const isSelected = noteActuelle === niveau.valeur;
                       const Icon = niveau.valeur >= 4 ? Flame : niveau.valeur >= 3 ? AlertOctagon : niveau.valeur >= 2 ? AlertTriangle : Info;
-                      const colorClass = niveau.valeur >= 4 ? 'border-danger bg-danger/5' : niveau.valeur >= 3 ? 'border-warning bg-warning/5' : niveau.valeur >= 2 ? 'border-primary bg-primary/5' : 'border-success bg-success/5';
-                      const textClass = niveau.valeur >= 4 ? 'text-danger' : niveau.valeur >= 3 ? 'text-warning' : niveau.valeur >= 2 ? 'text-primary' : 'text-success';
+                      const colorClass = niveau.valeur >= 4 ? 'border-danger bg-danger/5' : niveau.valeur >= 3 ? 'border-warning bg-warning/5' : niveau.valeur >= 2 ? 'border-brand bg-brand/5' : 'border-success bg-success/5';
+                      const textClass = niveau.valeur >= 4 ? 'text-danger' : niveau.valeur >= 3 ? 'text-warning' : niveau.valeur >= 2 ? 'text-brand' : 'text-success';
 
                       return (
                         <button
@@ -226,7 +226,7 @@ export function NiveauRisqueMatrix({ onNiveauChange, initialNotes }: NiveauRisqu
                           onClick={() => handleNoteChange(critere.id, niveau.valeur)}
                           className={`p-2.5 rounded-lg border-2 text-left transition-all ${
                             isSelected
-                              ? `${colorClass} border-current ring-2 ring-offset-1 ring-role-primary`
+                              ? `${colorClass} border-current ring-2 ring-offset-1 ring-brand`
                               : 'border-border hover:bg-muted/50'
                           }`}
                         >
@@ -252,7 +252,7 @@ export function NiveauRisqueMatrix({ onNiveauChange, initialNotes }: NiveauRisqu
         <div className={`p-4 rounded-lg border-2 ${
           niveau.label === 'Critique' ? 'border-danger bg-danger/5' :
           niveau.label === 'Élevé' ? 'border-warning bg-warning/5' :
-          niveau.label === 'Moyen' ? 'border-primary bg-primary/5' :
+          niveau.label === 'Moyen' ? 'border-brand bg-brand/5' :
           'border-success bg-success/5'
         }`}>
           <div className="flex items-center gap-3">

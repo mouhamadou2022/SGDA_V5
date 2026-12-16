@@ -12,14 +12,14 @@ import type { RiskAnalysisResult } from '@/lib/ia/agents/riskAgent'
 import { useFormProgress } from '@/hooks/useFormProgress'
 import { FormProgressContext } from '@/components/ui/FormShell'
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center',
   backgroundRepeat: 'no-repeat',
 }
-const monoBadge = "inline-flex items-center px-2 py-0.5 rounded-md bg-role-primary-soft text-role-primary text-xs font-mono font-semibold"
-const labelClass = "filter-label text-role-primary text-xs font-semibold uppercase tracking-wide"
+const monoBadge = "inline-flex items-center px-2 py-0.5 rounded-md bg-brand-soft text-brand text-xs font-mono font-semibold"
+const labelClass = "filter-label text-brand text-xs font-semibold uppercase tracking-wide"
 
 const GRAVITE_WEIGHTS = {
   critique: { valeur: 5, delaiNotification: 24, niveau: 'critique' },
@@ -393,7 +393,7 @@ export function EvenementForm({
         {/* Onglet Informations */}
         <div className={activeTab === 'informations' ? 'space-y-4 animate-fade-in' : 'hidden'}>
           <div className="space-y-4">
-            <p className="text-xs font-semibold text-role-primary uppercase tracking-wide pb-2 border-b border-border">Informations générales</p>
+            <p className="text-xs font-semibold text-brand uppercase tracking-wide pb-2 border-b border-border">Informations générales</p>
               {!aerodromeId && (
                 <div className="form-field">
                   <label htmlFor="aerodrome" className={labelClass}>
@@ -515,10 +515,10 @@ export function EvenementForm({
                   )}
                 </div>
                 {showIaSuggestion && iaSuggestion && (
-                  <div className="mt-3 p-3 rounded-xl border border-role-primary/30 bg-gradient-to-r from-role-primary/5 to-transparent animate-fade-in">
+                  <div className="mt-3 p-3 rounded-xl border border-brand/30 bg-gradient-to-r from-brand/5 to-transparent animate-fade-in">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex-1 space-y-2">
-                        <p className="text-xs font-semibold text-role-primary uppercase tracking-wide flex items-center gap-1.5">
+                        <p className="text-xs font-semibold text-brand uppercase tracking-wide flex items-center gap-1.5">
                           <Sparkles className="w-3.5 h-3.5" />Suggestion AERORISQ — validez avant application
                         </p>
                         <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
@@ -584,7 +584,7 @@ export function EvenementForm({
         {/* Onglet Détails */}
         <div className={activeTab === 'details' ? 'space-y-4 animate-fade-in' : 'hidden'}>
           <div className="space-y-4">
-            <p className="text-xs font-semibold text-role-primary uppercase tracking-wide pb-2 border-b border-border">Aéronef impliqué</p>
+            <p className="text-xs font-semibold text-brand uppercase tracking-wide pb-2 border-b border-border">Aéronef impliqué</p>
             <div className="form-grid grid-cols-1 md:grid-cols-3 gap-4">
               {[
                 { id: 'aeronef_immatriculation', label: 'Immatriculation', placeholder: 'F-XXXX', key: 'aeronef_immatriculation' },
@@ -607,7 +607,7 @@ export function EvenementForm({
           </div>
 
           <div className="space-y-4">
-            <p className="text-xs font-semibold text-role-primary uppercase tracking-wide pb-2 border-b border-border flex items-center gap-2">
+            <p className="text-xs font-semibold text-brand uppercase tracking-wide pb-2 border-b border-border flex items-center gap-2">
               <Users className="w-4 h-4" />
               Blessés
             </p>
@@ -634,7 +634,7 @@ export function EvenementForm({
           </div>
 
           <div className="space-y-4">
-            <p className="text-xs font-semibold text-role-primary uppercase tracking-wide pb-2 border-b border-border">Dégâts matériels</p>
+            <p className="text-xs font-semibold text-brand uppercase tracking-wide pb-2 border-b border-border">Dégâts matériels</p>
             <div className="form-field">
               <textarea
                 value={formData.dommages_desc}
@@ -652,7 +652,7 @@ export function EvenementForm({
         {mode === 'instruction' && (
           <div className={activeTab === 'instruction' ? 'space-y-4 animate-fade-in' : 'hidden'}>
             <div className="space-y-4">
-              <p className="text-xs font-semibold text-role-primary uppercase tracking-wide pb-2 border-b border-border">Instruction de l'événement</p>
+              <p className="text-xs font-semibold text-brand uppercase tracking-wide pb-2 border-b border-border">Instruction de l'événement</p>
                 <div className="form-field">
                   <label htmlFor="statut" className={labelClass}>Statut</label>
                   <select
@@ -706,7 +706,7 @@ export function EvenementForm({
                   </div>
                 </div>
 
-                <div className="p-4 bg-role-primary-soft rounded-lg">
+                <div className="p-4 bg-brand-soft rounded-lg">
                   <h4 className="text-sm font-medium mb-2">Actions rapides</h4>
                   <div className="flex gap-2">
                     <button type="button" className="btn btn-secondary">
@@ -769,7 +769,7 @@ export function EvenementForm({
               <p className="text-xs font-semibold">Second regard AERORISQ — avant déclaration :</p>
               {alertes.map((a, i) => (
                 <div key={i} className="flex items-start gap-1.5">
-                  <AlertCircle className={`w-3 h-3 mt-0.5 flex-shrink-0 ${a.niveau === 'danger' ? 'text-danger' : a.niveau === 'warning' ? 'text-amber-600' : 'text-primary'}`} />
+                  <AlertCircle className={`w-3 h-3 mt-0.5 flex-shrink-0 ${a.niveau === 'danger' ? 'text-danger' : a.niveau === 'warning' ? 'text-warning' : 'text-brand'}`} />
                   <span className="text-[11px] text-foreground"><strong>{a.titre}.</strong> {a.detail}</span>
                 </div>
               ))}

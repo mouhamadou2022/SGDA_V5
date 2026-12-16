@@ -52,21 +52,21 @@ export default function DecisionLangageClair({
   }, [profil, aerodromeCode, aerodromeName, nbEcartsCritiques])
 
   return (
-    <div className="rounded-2xl border border-primary/20 bg-primary-soft/10 p-4" data-module="decision-langage-clair">
+    <div className="rounded-2xl border border-brand/20 bg-brand-soft/10 p-4" data-module="decision-langage-clair">
       <button onClick={() => setOuvert((o) => !o)} className="w-full flex items-center justify-between gap-2">
         <span className="flex items-center gap-2 text-sm font-bold text-foreground">
-          <Sparkles className="w-4 h-4 text-role-primary" /> En langage clair
+          <Sparkles className="w-4 h-4 text-brand" /> En langage clair
         </span>
         <span className="flex items-center gap-2">
           {!iaEnCours && iaActif && <span className="badge primary text-[10px]">Langage clair AERORISQ</span>}
-          {iaEnCours ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : ouvert ? <ChevronUp className="w-4 h-4 text-foreground" /> : <ChevronDown className="w-4 h-4 text-foreground" />}
+          {iaEnCours ? <Loader2 className="w-4 h-4 animate-spin text-brand" /> : ouvert ? <ChevronUp className="w-4 h-4 text-foreground" /> : <ChevronDown className="w-4 h-4 text-foreground" />}
         </span>
       </button>
 
       {ouvert && (
         <div className="mt-3 text-xs text-foreground">
           {iaEnCours ? (
-            <p className="flex items-center gap-1.5 text-primary">
+            <p className="flex items-center gap-1.5 text-brand">
               <Loader2 className="w-3 h-3 animate-spin" /> Analyse en cours…
             </p>
           ) : (
@@ -80,7 +80,7 @@ export default function DecisionLangageClair({
                   { label: 'Écarts & surveillances', texte: explication.ecarts },
                 ].map((s) => (
                   <div key={s.label} className="bg-background/60 rounded-lg p-2.5">
-                    <p className="text-[10px] font-semibold uppercase text-primary mb-1">{s.label}</p>
+                    <p className="text-[10px] font-semibold uppercase text-brand mb-1">{s.label}</p>
                     <p className="leading-relaxed">{s.texte}</p>
                   </div>
                 ))}

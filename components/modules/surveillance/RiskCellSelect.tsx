@@ -34,7 +34,7 @@ export function RiskCellSelect<T extends string | number>({ value, options, onCh
       <button
         type="button"
         onClick={() => setOpen(v => !v)}
-        className="flex items-center justify-between gap-1.5 h-8 w-full px-2 rounded-lg border-2 border-[hsl(var(--border))] bg-white text-sm font-semibold text-foreground hover:border-[var(--role-primary)] transition-all"
+        className="flex items-center justify-between gap-1.5 h-8 w-full px-2 rounded-lg border-2 border-[hsl(var(--border))] bg-white text-sm font-semibold text-foreground hover:border-[var(--s-accent)] transition-all"
       >
         <span>{selectedLabel}</span>
         <ChevronDown className={`w-3.5 h-3.5 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} />
@@ -46,7 +46,7 @@ export function RiskCellSelect<T extends string | number>({ value, options, onCh
               key={String(o.value)}
               type="button"
               onClick={() => { onChange(o.value); setOpen(false); }}
-              className={`block w-full text-left px-2.5 py-1.5 text-sm hover:bg-[hsl(var(--muted))] transition-colors ${o.value === value ? 'font-bold text-[var(--role-primary)] bg-[hsl(var(--muted))]' : 'text-foreground'}`}
+              className={`block w-full text-left px-2.5 py-1.5 text-sm hover:bg-[hsl(var(--muted))] transition-colors ${o.value === value ? 'font-bold text-[var(--s-accent)] bg-[hsl(var(--muted))]' : 'text-foreground'}`}
             >
               {o.label}
             </button>

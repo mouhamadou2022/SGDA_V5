@@ -17,8 +17,8 @@ interface Props {
 export function EnClairNote({ module, aerodromeId, aQuoiCaSert, commentLire }: Props) {
   const texte = `À quoi ça sert ? ${aQuoiCaSert} Comment lire les résultats ? ${commentLire}`
   return (
-    <div className="rounded-lg bg-role-primary-soft/30 border border-role-primary/20 p-3 text-xs mb-4">
-      <p className="flex items-center gap-1.5 font-semibold text-role-primary uppercase tracking-wide mb-1.5">
+    <div className="rounded-lg bg-brand-soft/30 border border-brand/20 p-3 text-xs mb-4">
+      <p className="flex items-center gap-1.5 font-semibold text-brand uppercase tracking-wide mb-1.5">
         <BookOpen className="w-3.5 h-3.5" /> En clair
       </p>
       <p className="text-foreground leading-relaxed">

@@ -410,7 +410,7 @@ export function CommandPalette({ onNavigate }: CommandPaletteProps) {
           module: 'formation',
           type: 'recommandation',
           message: `🎓 ${inspecteursSansFormation.length} inspecteur(s) sans formation depuis plus d'un an`,
-          icon: <GraduationCap className="w-4 h-4 text-primary" />,
+          icon: <GraduationCap className="w-4 h-4 text-brand" />,
           action: () => { setActiveModule('formation'); onNavigate?.('formation', { filter: 'needs_training' }); setOpen(false) },
           confidence: 75
         })
@@ -474,12 +474,12 @@ export function CommandPalette({ onNavigate }: CommandPaletteProps) {
           />
           {isSearching && (
             <div className="absolute right-3 top-1/2 -translate-y-1/2">
-              <Loader2 className="w-5 h-5 text-role-primary animate-spin" />
+              <Loader2 className="w-5 h-5 text-brand animate-spin" />
             </div>
           )}
           {!isSearching && searchValue && (
             <div className="absolute right-3 top-1/2 -translate-y-1/2">
-              <Sparkles className="w-5 h-5 text-role-primary animate-pulse" />
+              <Sparkles className="w-5 h-5 text-brand animate-pulse" />
             </div>
           )}
         </div>
@@ -507,7 +507,7 @@ export function CommandPalette({ onNavigate }: CommandPaletteProps) {
                   <Badge variant="primary" className="text-[10px] px-2 py-0.5">
                     IA {sug.confidence}%
                   </Badge>
-                  <ChevronRight className="ml-3 w-4 h-4 text-muted group-hover:text-role-primary group-hover:translate-x-1 transition-all" />
+                  <ChevronRight className="ml-3 w-4 h-4 text-muted group-hover:text-brand group-hover:translate-x-1 transition-all" />
                 </CommandItem>
               ))}
             </CommandGroup>
@@ -535,7 +535,7 @@ export function CommandPalette({ onNavigate }: CommandPaletteProps) {
                       {result.badge}
                     </Badge>
                   )}
-                  <ChevronRight className="ml-3 w-4 h-4 text-muted group-hover:text-role-primary group-hover:translate-x-1 transition-all" />
+                  <ChevronRight className="ml-3 w-4 h-4 text-muted group-hover:text-brand group-hover:translate-x-1 transition-all" />
                 </CommandItem>
               ))}
             </CommandGroup>
@@ -566,7 +566,7 @@ export function CommandPalette({ onNavigate }: CommandPaletteProps) {
                   {cmd.badge.label}
                 </Badge>
               )}
-              <ChevronRight className="ml-3 w-4 h-4 text-muted group-hover:text-role-primary group-hover:translate-x-1 transition-all" />
+              <ChevronRight className="ml-3 w-4 h-4 text-muted group-hover:text-brand group-hover:translate-x-1 transition-all" />
             </CommandItem>
           ))}
         </CommandGroup>
@@ -590,9 +590,9 @@ export function CommandPalette({ onNavigate }: CommandPaletteProps) {
               }}
               className="group cursor-pointer py-3 my-1"
             >
-              <div className="mr-3 text-muted group-hover:text-role-primary transition-colors">{cmd.icon}</div>
+              <div className="mr-3 text-muted group-hover:text-brand transition-colors">{cmd.icon}</div>
               <span className="flex-1">{cmd.label}</span>
-              <ChevronRight className="ml-3 w-4 h-4 text-muted group-hover:text-role-primary group-hover:translate-x-1 transition-all" />
+              <ChevronRight className="ml-3 w-4 h-4 text-muted group-hover:text-brand group-hover:translate-x-1 transition-all" />
             </CommandItem>
           ))}
         </CommandGroup>
@@ -617,7 +617,7 @@ export function CommandPalette({ onNavigate }: CommandPaletteProps) {
             </div>
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-3.5 h-3.5 text-role-primary" />
+                <Sparkles className="w-3.5 h-3.5 text-brand" />
                   <span>Commandes AERORISQ</span>
               </div>
               <div className="flex items-center gap-2">
@@ -661,7 +661,7 @@ export function CommandPaletteTrigger() {
         <kbd className="hidden sm:inline-flex items-center justify-center h-6 min-w-[26px] px-1.5 rounded-md bg-muted text-muted-foreground text-[11px] font-mono">K</kbd>
       </div>
       {isHovered && (
-        <Sparkles className="absolute -right-1 -top-1 w-3 h-3 text-role-primary animate-pulse" />
+        <Sparkles className="absolute -right-1 -top-1 w-3 h-3 text-brand animate-pulse" />
       )}
     </button>
   )

@@ -87,7 +87,7 @@ export function AppHeader({ user, onLogout }: AppHeaderProps) {
             <span className="logo-wordmark">SGDA · ANACIM</span>
           </div>
         </div>
-        <Badge className="badge role flex items-center gap-1">
+        <Badge variant="role" className="role flex items-center gap-1">
           {getRoleIcon(user.role)}
           {getRoleLabel(user.role)}
         </Badge>
@@ -107,17 +107,17 @@ export function AppHeader({ user, onLogout }: AppHeaderProps) {
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="dropdown-menu animate-scale" align="end">
-              <DropdownMenuLabel className="text-small font-semibold text-role-primary">Département</DropdownMenuLabel>
+              <DropdownMenuLabel className="text-small font-semibold text-brand">Département</DropdownMenuLabel>
               <DropdownMenuSeparator className="dropdown-divider" />
               <DropdownMenuItem
-                className={`dropdown-item cursor-pointer ${activeDepartement === 'DNSA' ? 'text-role-primary' : ''}`}
+                className={`dropdown-item cursor-pointer ${activeDepartement === 'DNSA' ? 'text-brand' : ''}`}
                 onClick={() => { setActiveDepartement('DNSA'); setDepartementOpen(false) }}
               >
                 <Plane className="w-4 h-4 mr-2" />
                 DNSA — Aérodromes
               </DropdownMenuItem>
               <DropdownMenuItem
-                className={`dropdown-item cursor-pointer ${activeDepartement === 'DNA' ? 'text-role-primary' : ''}`}
+                className={`dropdown-item cursor-pointer ${activeDepartement === 'DNA' ? 'text-brand' : ''}`}
                 onClick={() => { setActiveDepartement('DNA'); setDepartementOpen(false) }}
               >
                 <TowerControl className="w-4 h-4 mr-2" />
@@ -149,24 +149,24 @@ export function AppHeader({ user, onLogout }: AppHeaderProps) {
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="dropdown-menu animate-scale" align="end">
-            <DropdownMenuLabel className="text-small font-semibold text-role-primary">Thème</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-small font-semibold text-brand">Thème</DropdownMenuLabel>
             <DropdownMenuSeparator className="dropdown-divider" />
             <DropdownMenuItem 
-              className={`dropdown-item cursor-pointer ${theme === 'light' ? 'text-role-primary' : ''}`}
+              className={`dropdown-item cursor-pointer ${theme === 'light' ? 'text-brand' : ''}`}
               onClick={() => setTheme('light')}
             >
               <Sun className="w-4 h-4 mr-2" />
               Clair
             </DropdownMenuItem>
             <DropdownMenuItem 
-              className={`dropdown-item cursor-pointer ${theme === 'dark' ? 'text-role-primary' : ''}`}
+              className={`dropdown-item cursor-pointer ${theme === 'dark' ? 'text-brand' : ''}`}
               onClick={() => setTheme('dark')}
             >
               <Moon className="w-4 h-4 mr-2" />
               Sombre
             </DropdownMenuItem>
             <DropdownMenuItem 
-              className={`dropdown-item cursor-pointer ${theme === 'system' ? 'text-role-primary' : ''}`}
+              className={`dropdown-item cursor-pointer ${theme === 'system' ? 'text-brand' : ''}`}
               onClick={() => setTheme('system')}
             >
               <Monitor className="w-4 h-4 mr-2" />
@@ -185,7 +185,7 @@ export function AppHeader({ user, onLogout }: AppHeaderProps) {
         
         {/* Avatar cliquable */}
         <div 
-          className="user-avatar group-hover:shadow-role-glow transition-all cursor-pointer"
+          className="user-avatar transition-all cursor-pointer"
           onClick={handleAvatarClick}
           title="Mon profil"
         >
@@ -200,7 +200,7 @@ export function AppHeader({ user, onLogout }: AppHeaderProps) {
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="dropdown-menu animate-scale" align="end">
-            <DropdownMenuLabel className="text-small font-semibold text-role-primary">
+            <DropdownMenuLabel className="text-small font-semibold text-brand">
               {user.prenom} {user.nom}
             </DropdownMenuLabel>
             <DropdownMenuLabel className="text-xs text-muted pb-2">

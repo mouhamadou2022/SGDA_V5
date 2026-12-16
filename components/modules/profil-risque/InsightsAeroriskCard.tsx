@@ -30,7 +30,7 @@ interface Props {
 function getScoreTextColor(s: number | undefined) {
   if (s == null || !Number.isFinite(s)) return 'text-muted-foreground'
   if (s >= 80) return 'text-success'
-  if (s >= 60) return 'text-primary'
+  if (s >= 60) return 'text-brand'
   if (s >= 30) return 'text-warning'
   return 'text-danger'
 }
@@ -80,9 +80,9 @@ export function InsightsAeroriskCard({ aerodromeId }: Props) {
 
   if (isLoading) {
     return (
-      <Card variant="level" levelColor="primary" heading={<div className="flex items-center gap-2"><Sparkles className="w-4 h-4 text-role-primary" />Prédictions AERORISQ</div>}>
+      <Card variant="level" levelColor="primary" heading={<div className="flex items-center gap-2"><Sparkles className="w-4 h-4 text-brand" />Prédictions AERORISQ</div>}>
         <div className="flex items-center gap-2 text-xs text-foreground py-2">
-          <Loader2 className="w-4 h-4 animate-spin text-role-primary" />
+          <Loader2 className="w-4 h-4 animate-spin text-brand" />
           Analyse locale en cours (cache 1h)…
         </div>
       </Card>
@@ -93,7 +93,7 @@ export function InsightsAeroriskCard({ aerodromeId }: Props) {
   const aAfficher = !!(predictions && (finiteScore(predictions.score3m) || finiteScore(predictions.score6m) || finiteScore(predictions.score12m)))
 
   return (
-    <Card variant="level" levelColor="primary" heading={<div className="flex items-center gap-2"><Sparkles className="w-4 h-4 text-role-primary" />Prédictions AERORISQ</div>}>
+    <Card variant="level" levelColor="primary" heading={<div className="flex items-center gap-2"><Sparkles className="w-4 h-4 text-brand" />Prédictions AERORISQ</div>}>
       {aAfficher ? (
         <>
           <div className="grid grid-cols-3 gap-3">
@@ -105,7 +105,7 @@ export function InsightsAeroriskCard({ aerodromeId }: Props) {
               const val = finiteScore(p.val) ? Math.round(p.val) : null
               const icOk = p.ic && Number.isFinite(p.ic[0]) && Number.isFinite(p.ic[1])
               return (
-              <div key={p.label} className="text-center p-3 bg-role-primary-soft rounded-xl border border-role-primary-light">
+              <div key={p.label} className="text-center p-3 bg-brand-soft rounded-xl border border-brand">
                 <p className="text-[10px] text-foreground">Dans {p.label}</p>
                 <p className={`text-xl font-bold ${getScoreTextColor(p.val)}`}>{val != null ? `${val}%` : '—'}</p>
                 {icOk && val != null && (

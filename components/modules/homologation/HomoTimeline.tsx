@@ -50,19 +50,19 @@ export function HomoTimeline({ homologation, userRole = 'inspector' }: HomoTimel
 
           const dotClass = {
             complete: 'bg-success border-success',
-            actif: 'bg-role-primary border-role-primary animate-pulse',
+            actif: 'bg-brand border-brand animate-pulse',
             futur: 'bg-background border-border',
           }[statut]
 
           const labelClass = {
             complete: 'text-success',
-            actif: 'text-role-primary font-bold',
+            actif: 'text-brand font-bold',
             futur: 'text-muted-foreground',
           }[statut]
 
           const StatusIcon = {
             complete: <CheckCircle2 className="h-3.5 w-3.5 text-success" />,
-            actif: <Circle className="h-3.5 w-3.5 text-role-primary" />,
+            actif: <Circle className="h-3.5 w-3.5 text-brand" />,
             futur: <Lock className="h-3.5 w-3.5 text-muted-foreground" />,
           }[statut]
 

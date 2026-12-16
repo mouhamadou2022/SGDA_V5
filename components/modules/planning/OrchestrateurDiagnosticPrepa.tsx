@@ -54,7 +54,7 @@ export default function OrchestrateurDiagnosticPrepa({ aerodromeId, aerodromeNom
   }
 
   return (
-    <Card icon={<Workflow className="h-4 w-4 text-role-primary" />} title="Diagnostic multi-agents AERORISQ" badge={
+    <Card icon={<Workflow className="h-4 w-4 text-brand" />} title="Diagnostic multi-agents AERORISQ" badge={
       resultat ? <span className={`badge text-xs ${NIVEAU_BADGE[resultat.niveau] ?? 'primary'}`}>{resultat.niveau}</span> : undefined
     }>
       <p className="text-sm text-muted-foreground mb-3">
@@ -69,15 +69,15 @@ export default function OrchestrateurDiagnosticPrepa({ aerodromeId, aerodromeNom
       ) : (
         <div className="mt-3 space-y-3">
           <div className="grid grid-cols-3 gap-2">
-            <div className="bg-role-primary-soft rounded-lg p-2 text-center">
+            <div className="bg-brand-soft rounded-lg p-2 text-center">
               <p className="text-[10px] text-muted-foreground">Dégradation</p>
               <p className={`text-xl font-bold ${resultat.indiceGlobal >= 65 ? 'text-danger' : resultat.indiceGlobal >= 40 ? 'text-warning' : 'text-success'}`}>{resultat.indiceGlobal}/100</p>
             </div>
-            <div className="bg-role-primary-soft rounded-lg p-2 text-center">
+            <div className="bg-brand-soft rounded-lg p-2 text-center">
               <p className="text-[10px] text-muted-foreground">Niveau</p>
               <p className="text-xl font-bold capitalize">{resultat.niveau}</p>
             </div>
-            <div className="bg-role-primary-soft rounded-lg p-2 text-center">
+            <div className="bg-brand-soft rounded-lg p-2 text-center">
               <p className="text-[10px] text-muted-foreground">Confiance</p>
               <p className="text-xl font-bold">{resultat.confianceGlobale}%</p>
             </div>
@@ -85,13 +85,13 @@ export default function OrchestrateurDiagnosticPrepa({ aerodromeId, aerodromeNom
 
           <p className="text-sm text-foreground">{resultat.interpretation}</p>
 
-          <div className="rounded-lg bg-role-primary-soft/40 p-3 text-sm">
+          <div className="rounded-lg bg-brand-soft/40 p-3 text-sm">
             <p className="font-medium mb-1">Recommandation de l&apos;orchestrateur :</p>
             <p className="text-muted-foreground">{resultat.recommandation}</p>
           </div>
 
           <div>
-            <h4 className="text-xs mb-1.5 flex items-center gap-1.5"><Sparkles className="w-3 h-3 text-role-primary" />Votes des agents</h4>
+            <h4 className="text-xs mb-1.5 flex items-center gap-1.5"><Sparkles className="w-3 h-3 text-brand" />Votes des agents</h4>
             <div className="space-y-1.5">
               {resultat.votes.map(v => (
                 <div key={v.agent} className="p-2 rounded-lg border border-border/60 text-xs">

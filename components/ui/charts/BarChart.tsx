@@ -52,15 +52,15 @@ export function BarChart({ data, xKey, bars, height = 300 }: BarChartProps) {
   // Utiliser la couleur du rôle comme couleur par défaut
   const getRoleColor = () => {
     const roleColors: Record<string, string> = {
-      admin: '#1a237e',
-      inspector: '#b45309',
-      dg_anacim: '#1b4332',
-      dg_operator: '#065f46',
-      focal_operator: '#0f766e',
-      staff_operator: '#0d9488',
-      guest: '#475569',
+      admin: 'var(--s-accent)',
+      inspector: 'var(--s-accent)',
+      dg_anacim: 'var(--s-ink)',
+      dg_operator: 'var(--s-ink-2)',
+      focal_operator: 'var(--s-ink-2)',
+      staff_operator: 'var(--s-ink-3)',
+      guest: 'var(--s-ink-3)',
     }
-    return roleColors[user?.role || 'guest'] || '#3b82f6'
+    return roleColors[user?.role || 'guest'] || 'var(--s-accent)'
   }
 
   return (

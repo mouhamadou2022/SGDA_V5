@@ -107,7 +107,7 @@ export function FormationSuggestions({ userRole }: Props) {
           )}
 
           {nonPrises.map(s => (
-            <div key={s.id} className={`card p-4 border-l-4 ${s.priorite === 'CRITIQUE' ? 'border-l-danger' : s.priorite === 'HAUTE' ? 'border-l-warning' : 'border-l-role-primary'}`}>
+            <div key={s.id} className={`card p-4 border-l-4 ${s.priorite === 'CRITIQUE' ? 'border-l-danger' : s.priorite === 'HAUTE' ? 'border-l-warning' : 'border-l-brand'}`}>
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
@@ -125,13 +125,13 @@ export function FormationSuggestions({ userRole }: Props) {
 
       {view === 'planning' && (
         <div className="space-y-4">
-          <p className="text-sm font-semibold flex items-center gap-2"><TrendingUp className="w-4 h-4 text-role-primary" />Plan annuel de formation des inspecteurs</p>
+          <p className="text-sm font-semibold flex items-center gap-2"><TrendingUp className="w-4 h-4 text-brand" />Plan annuel de formation des inspecteurs</p>
           {actifs.map(ins => {
             const plan = planningParInsp[ins.id]
             if (!plan) return null
             return (
               <Card key={ins.id} className="overflow-hidden border-border"
-                heading={<div className="flex items-center gap-2"><User className="w-4 h-4 text-role-primary" /><span className="font-semibold">{ins.prenom} {ins.nom}</span><span className="text-xs text-muted-foreground">{ins.service}</span></div>}
+                heading={<div className="flex items-center gap-2"><User className="w-4 h-4 text-brand" /><span className="font-semibold">{ins.prenom} {ins.nom}</span><span className="text-xs text-muted-foreground">{ins.service}</span></div>}
               >
                   <table className="table table-compact w-full">
                     <thead><tr><th>Période</th><th>Formation</th><th>Priorité</th></tr></thead>

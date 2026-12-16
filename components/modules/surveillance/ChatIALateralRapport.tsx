@@ -135,46 +135,46 @@ export function ChatIALateralRapport({ sections, rapportType, onSectionsUpdate, 
       ]
 
   return collapsed ? (
-    <div className="w-9 h-full shrink-0 border-r border-blue-200 bg-blue-50 flex flex-col items-center py-2 gap-2">
+    <div className="w-9 h-full shrink-0 border-r border-brand/20 bg-brand-soft flex flex-col items-center py-2 gap-2">
       <button type="button" onClick={() => setCollapsed(false)}
-        className="p-1.5 rounded text-blue-600 hover:bg-blue-100 transition-colors"
+        className="p-1.5 rounded text-brand hover:bg-brand-soft transition-colors"
         title="Déplier le chat AERORISQ">
         <ChevronRight className="w-4 h-4" />
       </button>
       <div className="flex-1 flex items-center justify-center">
-        <Brain className="w-4 h-4 text-blue-400" />
+        <Brain className="w-4 h-4 text-brand" />
       </div>
       <button type="button" onClick={() => setCollapsed(false)}
-        className="p-1.5 rounded text-blue-600 hover:bg-blue-100 transition-colors"
+        className="p-1.5 rounded text-brand hover:bg-brand-soft transition-colors"
         title="Déplier le chat AERORISQ">
         <Sparkles className="w-3.5 h-3.5" />
       </button>
       {onClose && (
         <button type="button" onClick={onClose}
-          className="p-1 rounded text-blue-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+          className="p-1 rounded text-brand hover:text-danger hover:bg-danger-soft transition-colors"
           title="Fermer le chat">
           <X className="w-3.5 h-3.5" />
         </button>
       )}
     </div>
   ) : (
-    <div className="w-80 h-full shrink-0 border-r border-blue-200 flex flex-col bg-white">
+    <div className="w-80 h-full shrink-0 border-r border-brand/20 flex flex-col bg-white">
       {/* Header */}
-      <div className="flex items-center justify-between px-3 py-2.5 border-b border-blue-100 bg-blue-50">
+      <div className="flex items-center justify-between px-3 py-2.5 border-b border-brand/20 bg-brand-soft">
         <div className="flex items-center gap-2">
-          <Brain className="w-4 h-4 text-blue-600" />
-          <span className="text-sm font-semibold text-blue-800">Assistant AERORISQ</span>
-          <Sparkles className="w-3 h-3 text-blue-400" />
+          <Brain className="w-4 h-4 text-brand" />
+          <span className="text-sm font-semibold text-brand">Assistant AERORISQ</span>
+          <Sparkles className="w-3 h-3 text-brand" />
         </div>
         <div className="flex items-center gap-0.5">
           <button type="button" onClick={() => setCollapsed(true)}
-            className="p-1 rounded text-blue-400 hover:text-blue-700 hover:bg-blue-100 transition-colors"
+            className="p-1 rounded text-brand hover:text-brand hover:bg-brand-soft transition-colors"
             title="Replier le chat AERORISQ">
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
           {onClose && (
             <button type="button" onClick={onClose}
-              className="p-1 rounded text-blue-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+              className="p-1 rounded text-brand hover:text-danger hover:bg-danger-soft transition-colors"
               title="Fermer le chat">
               <X className="w-3.5 h-3.5" />
             </button>
@@ -186,14 +186,14 @@ export function ChatIALateralRapport({ sections, rapportType, onSectionsUpdate, 
       <div className="flex-1 overflow-y-auto p-3 space-y-3">
         {messages.length === 0 && (
           <div className="text-center py-6">
-            <Bot className="w-8 h-8 mx-auto mb-2 text-blue-300" />
-            <p className="text-xs text-blue-400 mb-3">
+            <Bot className="w-8 h-8 mx-auto mb-2 text-brand/80" />
+            <p className="text-xs text-brand mb-3">
               Demandez à AERORISQ de modifier, supprimer ou réécrire des sections du rapport.
             </p>
             <div className="space-y-1.5">
               {examples.map((ex, i) => (
                 <button key={i} onClick={() => { setInput(ex); inputRef.current?.focus() }}
-                  className="block w-full text-left text-[10px] px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-500 hover:text-blue-700 transition-colors">
+                  className="block w-full text-left text-[10px] px-2.5 py-1.5 rounded-lg bg-brand-soft hover:bg-brand-soft text-brand hover:text-brand transition-colors">
                   {ex}
                 </button>
               ))}
@@ -203,34 +203,34 @@ export function ChatIALateralRapport({ sections, rapportType, onSectionsUpdate, 
         {messages.map((m, i) => (
           <div key={i} className={`flex gap-2 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             {m.role === 'assistant' && (
-              <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center shrink-0 mt-0.5">
-                <Bot className="w-3.5 h-3.5 text-blue-600" />
+              <div className="w-6 h-6 rounded-full bg-brand-soft flex items-center justify-center shrink-0 mt-0.5">
+                <Bot className="w-3.5 h-3.5 text-brand" />
               </div>
             )}
             <div className={`max-w-[85%] rounded-xl px-3 py-2 text-xs ${
               m.role === 'user'
-                ? 'bg-blue-600 text-white rounded-br-sm'
-                : 'bg-blue-50 text-blue-800 rounded-bl-sm'
+                ? 'bg-brand text-brand-foreground rounded-br-sm'
+                : 'bg-brand-soft text-brand rounded-bl-sm'
             }`}>
               {m.role === 'user' ? m.content : <Markdown texte={m.content} />}
             </div>
             {m.role === 'user' && (
-              <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center shrink-0 mt-0.5">
-                <User className="w-3.5 h-3.5 text-blue-600" />
+              <div className="w-6 h-6 rounded-full bg-brand-soft flex items-center justify-center shrink-0 mt-0.5">
+                <User className="w-3.5 h-3.5 text-brand" />
               </div>
             )}
           </div>
         ))}
         {loading && (
           <div className="flex gap-2 justify-start">
-            <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center shrink-0">
-              <Bot className="w-3.5 h-3.5 text-blue-600" />
+            <div className="w-6 h-6 rounded-full bg-brand-soft flex items-center justify-center shrink-0">
+              <Bot className="w-3.5 h-3.5 text-brand" />
             </div>
-            <div className="rounded-xl px-3 py-2 bg-blue-50">
+            <div className="rounded-xl px-3 py-2 bg-brand-soft">
               <div className="flex gap-1">
-                <span className="w-1.5 h-1.5 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                <span className="w-1.5 h-1.5 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                <span className="w-1.5 h-1.5 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                <span className="w-1.5 h-1.5 bg-brand/30 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                <span className="w-1.5 h-1.5 bg-brand/30 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                <span className="w-1.5 h-1.5 bg-brand/30 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
               </div>
             </div>
           </div>
@@ -239,7 +239,7 @@ export function ChatIALateralRapport({ sections, rapportType, onSectionsUpdate, 
       </div>
 
       {/* Input */}
-      <div className="border-t border-blue-100 p-2.5">
+      <div className="border-t border-brand/20 p-2.5">
         <div className="flex gap-2">
           <input
             ref={inputRef}
@@ -249,10 +249,10 @@ export function ChatIALateralRapport({ sections, rapportType, onSectionsUpdate, 
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend() } }}
             placeholder="Modifier, supprimer, réécrire..."
             disabled={loading}
-            className="flex-1 h-9 px-3 text-xs rounded-lg border border-blue-200 bg-white placeholder:text-blue-300 focus:outline-none focus:ring-2 focus:ring-blue-400/50 disabled:opacity-50"
+            className="flex-1 h-9 px-3 text-xs rounded-lg border border-brand/20 bg-white placeholder:text-brand/80 focus:outline-none focus:ring-2 focus:ring-brand/50 disabled:opacity-50"
           />
           <button onClick={handleSend} disabled={loading || !input.trim()}
-            className="h-9 w-9 flex items-center justify-center rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all shrink-0">
+            className="h-9 w-9 flex items-center justify-center rounded-lg bg-brand text-brand-foreground hover:bg-brand disabled:opacity-40 disabled:cursor-not-allowed transition-all shrink-0">
             {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
           </button>
         </div>

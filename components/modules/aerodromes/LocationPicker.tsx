@@ -148,25 +148,25 @@ export default function LocationPicker({
           <button
             onClick={searchByName}
             disabled={isSearching}
-            className="px-3 py-2 bg-role-primary-soft hover:bg-role-primary-light transition-colors"
+            className="px-3 py-2 bg-brand-soft hover:bg-brand transition-colors"
           >
             {isSearching ? (
-              <Loader2 className="h-4 w-4 animate-spin text-role-primary" />
+              <Loader2 className="h-4 w-4 animate-spin text-brand" />
             ) : (
-              <Search className="h-4 w-4 text-role-primary" />
+              <Search className="h-4 w-4 text-brand" />
             )}
           </button>
         </div>
         <button
           onClick={getUserLocation}
           disabled={isLocating}
-          className="px-3 py-2 bg-background rounded-lg shadow-lg border border-border hover:bg-role-primary-soft transition-colors"
+          className="px-3 py-2 bg-background rounded-lg shadow-lg border border-border hover:bg-brand-soft transition-colors"
           title="Ma position"
         >
           {isLocating ? (
-            <Loader2 className="h-4 w-4 animate-spin text-role-primary" />
+            <Loader2 className="h-4 w-4 animate-spin text-brand" />
           ) : (
-            <Navigation className="h-4 w-4 text-role-primary" />
+            <Navigation className="h-4 w-4 text-brand" />
           )}
         </button>
       </div>
@@ -191,7 +191,7 @@ export default function LocationPicker({
 
       {/* Info-bulle de coordonnées */}
       <div className="absolute bottom-3 right-3 z-[1000] bg-background/90 backdrop-blur-sm rounded-lg px-3 py-1.5 text-xs font-mono text-foreground border border-border shadow-md space-y-0.5">
-        <div className="flex items-center gap-1.5"><MapPin className="w-3 h-3 text-role-primary"/>{toDMS(latitude, longitude)}</div>
+        <div className="flex items-center gap-1.5"><MapPin className="w-3 h-3 text-brand"/>{toDMS(latitude, longitude)}</div>
         <div className="text-[10px] text-muted-foreground">{latitude.toFixed(6)}°, {longitude.toFixed(6)}°</div>
       </div>
     </div>

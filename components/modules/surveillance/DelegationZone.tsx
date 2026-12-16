@@ -91,7 +91,7 @@ export interface DelegationZoneProps {
   userRole?: string;
 }
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 
 // Expansion des compétences AGA/XXX vers les codes domaines individuels
 const AGA_COMPETENCES_MAP: Record<string, string[]> = {
@@ -161,7 +161,7 @@ function getPrioriteBadge(priorite: 'haute' | 'moyenne' | 'basse') {
 
 function getDomaineBadge(code: DomaineCode) {
   return (
-    <span className="inline-flex items-center justify-center w-10 h-6 rounded-md text-[10px] font-bold bg-role-primary text-white tracking-wide">
+    <span className="inline-flex items-center justify-center w-10 h-6 rounded-md text-[10px] font-bold bg-brand text-brand-foreground tracking-wide">
       {code}
     </span>
   );
@@ -184,7 +184,7 @@ function DomaineCard({
 }) {
   return (
     <div
-      className="border rounded-lg p-3 mb-2 cursor-grab transition-all bg-white hover:shadow-md hover:border-role-primary"
+      className="border rounded-lg p-3 mb-2 cursor-grab transition-all bg-white hover:shadow-md hover:border-brand"
       draggable
       onDragStart={() => onDragStart(domaine)}
       onDragEnd={onDragEnd}
@@ -241,7 +241,7 @@ function InspecteurCard({
   return (
     <div
       className={`border rounded-lg p-3 mb-3 transition-all bg-white ${
-        isDragOver ? 'border-role-primary bg-role-primary/5 shadow-md' : 'border-border'
+        isDragOver ? 'border-brand bg-brand/5 shadow-md' : 'border-border'
       } ${!inspecteur.estDisponible ? 'opacity-60 bg-muted/20' : ''}`}
       onDragOver={(e) => onDragOver(e, inspecteur.id)}
       onDragLeave={onDragLeave}
@@ -250,7 +250,7 @@ function InspecteurCard({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold ${
-            inspecteur.estChef ? 'bg-role-primary' : 'bg-muted-foreground'
+            inspecteur.estChef ? 'bg-brand' : 'bg-muted-foreground'
           }`}>
             {inspecteur.prenom.charAt(0)}{inspecteur.nom.charAt(0)}
           </div>
@@ -271,7 +271,7 @@ function InspecteurCard({
         <div className="text-right">
           <span className="text-xs text-muted-foreground">{assignedDomainesList.length} domaine(s)</span>
           {assignedDomainesList.length > 0 && (
-            <div className="text-xs font-semibold text-role-primary">{moyenneProgression}%</div>
+            <div className="text-xs font-semibold text-brand">{moyenneProgression}%</div>
           )}
           {totalAlertes > 0 && (
             <div className="flex items-center gap-1 text-xs text-danger font-medium">
@@ -317,7 +317,7 @@ function InspecteurCard({
       )}
 
       {!inspecteur.estDisponible && (
-        <div className="mt-2 text-xs text-amber-600 flex items-center gap-1">
+        <div className="mt-2 text-xs text-warning flex items-center gap-1">
           <Clock className="w-3 h-3" />
           Indisponible
         </div>
@@ -380,9 +380,9 @@ function StatsDashboard({
     <div className="space-y-3">
       <div className="flex items-center gap-4">
         <div className="flex items-center gap-2">
-          <BarChart3 className="w-4 h-4 text-role-primary" />
+          <BarChart3 className="w-4 h-4 text-brand" />
           <span className="text-sm font-medium text-foreground">Progression globale</span>
-          <span className="text-lg font-bold text-role-primary">{progressionGlobale}%</span>
+          <span className="text-lg font-bold text-brand">{progressionGlobale}%</span>
         </div>
         {totalAlertes > 0 && (
           <div className="flex items-center gap-1 px-2 py-1 rounded-full badge danger">
@@ -394,9 +394,9 @@ function StatsDashboard({
       <div className="progress h-2 w-full">
         <div
           className={`h-full rounded-full transition-all ${
-            progressionGlobale >= 80 ? 'bg-green-500' :
-            progressionGlobale >= 50 ? 'bg-blue-500' :
-            progressionGlobale >= 25 ? 'bg-amber-500' : 'bg-red-500'
+            progressionGlobale >= 80 ? 'bg-success' :
+            progressionGlobale >= 50 ? 'bg-brand' :
+            progressionGlobale >= 25 ? 'bg-warning' : 'bg-danger'
           }`}
           style={{ width: `${progressionGlobale}%` }}
         />
@@ -414,7 +414,7 @@ function StatsDashboard({
               {s.itemsVerifies}/{s.itemsTotal} items · {s.domainesAssignes} domaine(s)
             </div>
             {s.alertesActives > 0 && (
-              <div className="flex items-center gap-1 mt-1 text-[10px] text-red-600 font-medium">
+              <div className="flex items-center gap-1 mt-1 text-[10px] text-danger font-medium">
                 <AlertTriangle className="w-3 h-3" />
                 {s.alertesActives} alerte(s)
               </div>
@@ -755,7 +755,7 @@ export function DelegationZone({
 
   if (readOnly) {
     return (
-      <Card icon={<Users className="w-4 h-4 text-blue-600" />} title="Délégations actuelles" badge={getTypeBadge(typeSurveillance)}>
+      <Card icon={<Users className="w-4 h-4 text-brand" />} title="Délégations actuelles" badge={getTypeBadge(typeSurveillance)}>
         {delegations.length === 0 ? (
           <p className="text-center text-muted-foreground text-sm py-4">
             Aucune délégation configurée
@@ -765,7 +765,7 @@ export function DelegationZone({
             {delegationsParInspecteur.filter(i => i.delegations.length > 0).map(insp => (
               <div key={insp.id} className="border rounded-lg p-3 bg-white">
                 <div className="flex items-center gap-2 mb-2">
-                  <UserCheck className="w-4 h-4 text-blue-600" />
+                  <UserCheck className="w-4 h-4 text-brand" />
                   <span className="font-medium text-sm">{insp.prenom} {insp.nom}</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -789,7 +789,7 @@ export function DelegationZone({
     <div className="space-y-4">
       {/* Stats Dashboard */}
       {delegations.length > 0 && (
-        <Card icon={<BarChart3 className="w-4 h-4 text-blue-600" />} title="Tableau de bord du chef"
+        <Card icon={<BarChart3 className="w-4 h-4 text-brand" />} title="Tableau de bord du chef"
           badge={<button onClick={() => setShowStats(!showStats)} className="btn btn-sm px-3 py-1 btn-ghost">{showStats ? 'Masquer' : 'Détails'}</button>}
         >
           <StatsDashboard delegations={delegations} inspecteurs={inspecteurs} />
@@ -799,13 +799,13 @@ export function DelegationZone({
       {/* Zone de drag & drop - 2 colonnes */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Colonne gauche : Domaines à assigner */}
-        <Card icon={<Target className="w-4 h-4 text-blue-600" />} title="Domaines à couvrir"
+        <Card icon={<Target className="w-4 h-4 text-brand" />} title="Domaines à couvrir"
           badge={<span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600 border border-gray-200">{domainesNonAssignesList.length} restant(s)</span>}
           className="max-h-[500px] overflow-y-auto"
         >
           {domainesNonAssignesList.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
-              <CheckCircle2 className="w-10 h-10 mx-auto mb-2 text-green-500" />
+              <CheckCircle2 className="w-10 h-10 mx-auto mb-2 text-success" />
               <p className="text-sm">Tous les domaines sont assignés</p>
             </div>
           ) : (
@@ -828,14 +828,14 @@ export function DelegationZone({
         </Card>
 
         {/* Colonne droite : Inspecteurs disponibles */}
-        <Card icon={<Users className="w-4 h-4 text-blue-600" />} title="Équipe de surveillance"
+        <Card icon={<Users className="w-4 h-4 text-brand" />} title="Équipe de surveillance"
           subtitle="Glissez-déposez un domaine sur un inspecteur pour assigner"
           badge={<span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600 border border-gray-200">{inspecteurs.filter(i => i.estDisponible).length} disponible(s)</span>}
           className="max-h-[500px] overflow-y-auto"
         >
           {inspecteurs.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
-              <AlertCircle className="w-10 h-10 mx-auto mb-2 text-amber-500" />
+              <AlertCircle className="w-10 h-10 mx-auto mb-2 text-warning" />
               <p className="text-sm font-medium text-foreground">Aucun membre de l'équipe</p>
               <p className="text-xs mt-1">
                 Les inspecteurs affichés sont uniquement les membres de l'équipe de cette surveillance.
@@ -860,19 +860,19 @@ export function DelegationZone({
       {/* Résumé des délégations */}
       {delegations.length > 0 && (
         <Card className="border-border"
-          heading={<div className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-green-500" />Délégations configurées ({delegations.length})</div>}
+          heading={<div className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-success" />Délégations configurées ({delegations.length})</div>}
           badge={<button onClick={handleSave} disabled={isSaving} className="btn btn-sm px-3 py-1 btn-primary"><Save className="w-4 h-4" />{isSaving ? 'Sauvegarde...' : 'Sauvegarder'}</button>}
         >
           <AccordionGroup spacing="sm">
             {delegationsParInspecteur.filter(i => i.delegations.length > 0).map(insp => (
               <AccordionSection
                 key={insp.id}
-                icon={<UserCheck className="w-4 h-4 text-role-primary" />}
+                icon={<UserCheck className="w-4 h-4 text-brand" />}
                 title={`${insp.prenom} ${insp.nom}`}
                 badges={<span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600 border border-gray-200">{insp.delegations.length} domaine(s)</span>}
               >
                 {insp.delegations.map(d => (
-                  <div key={d.id} className="flex items-center justify-between p-2.5 bg-blue-50 rounded-lg">
+                  <div key={d.id} className="flex items-center justify-between p-2.5 bg-brand-soft rounded-lg">
                     <div className="flex items-center gap-2">
                       {getDomaineBadge(d.domaineCode)}
                       <div>
@@ -882,9 +882,9 @@ export function DelegationZone({
                           <div className="w-24 h-1.5 bg-gray-200 rounded-full overflow-hidden">
                             <div
                               className={`h-full rounded-full ${
-                                d.progression >= 80 ? 'bg-green-500' :
-                                d.progression >= 50 ? 'bg-blue-500' :
-                                d.progression >= 25 ? 'bg-amber-500' : 'bg-red-500'
+                                d.progression >= 80 ? 'bg-success' :
+                                d.progression >= 50 ? 'bg-brand' :
+                                d.progression >= 25 ? 'bg-warning' : 'bg-danger'
                               }`}
                               style={{ width: `${d.progression}%` }}
                             />
@@ -928,8 +928,8 @@ export function DelegationZone({
                       onClick={() => setSelectedTypeSurveillance(t.code as TypeSurveillanceContinue)}
                       className={`p-2 rounded-lg border text-xs font-medium transition-all ${
                         selectedTypeSurveillance === t.code
-                          ? 'border-blue-600 bg-blue-50 text-blue-700'
-                          : 'border-border hover:border-blue-300'
+                          ? 'border-brand bg-brand-soft text-brand'
+                          : 'border-border hover:border-brand/20'
                       }`}
                     >
                       {getTypeSurveillanceLabel(t.code)}

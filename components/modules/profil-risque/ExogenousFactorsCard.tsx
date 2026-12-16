@@ -58,12 +58,12 @@ export function ExogenousFactorsCard({ profil, nbEcartsCritiques }: Props) {
       <div className="space-y-3">
         {/* Mois et saison */}
         <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/20 border border-border">
-          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${saisonActive ? 'bg-danger/10' : 'bg-primary-soft'}`}>
+          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${saisonActive ? 'bg-danger/10' : 'bg-brand-soft'}`}>
             {month >= 6 && month <= 8
-              ? <CloudRain className={`w-5 h-5 ${saisonActive ? 'text-danger' : 'text-role-primary'}`} />
+              ? <CloudRain className={`w-5 h-5 ${saisonActive ? 'text-danger' : 'text-brand'}`} />
               : month >= 11 || month <= 1
-                ? <Sun className={`w-5 h-5 ${saisonActive ? 'text-danger' : 'text-role-primary'}`} />
-                : <Calendar className={`w-5 h-5 ${saisonActive ? 'text-danger' : 'text-role-primary'}`} />}
+                ? <Sun className={`w-5 h-5 ${saisonActive ? 'text-danger' : 'text-brand'}`} />
+                : <Calendar className={`w-5 h-5 ${saisonActive ? 'text-danger' : 'text-brand'}`} />}
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
@@ -71,7 +71,7 @@ export function ExogenousFactorsCard({ profil, nbEcartsCritiques }: Props) {
               {saisonActive && <span className="badge danger text-[10px] animate-pulse">Saison des pluies</span>}
             </div>
             {iaEnCours ? (
-              <p className="flex items-center gap-1.5 text-[11px] text-primary mt-1">
+              <p className="flex items-center gap-1.5 text-[11px] text-brand mt-1">
                 <Loader2 className="w-3 h-3 animate-spin" /> Risques saisonniers en analyse…
               </p>
             ) : (
@@ -84,7 +84,7 @@ export function ExogenousFactorsCard({ profil, nbEcartsCritiques }: Props) {
               </div>
             )}
             {!iaEnCours && iaActif && risques.length > 0 && (
-              <p className="flex items-center gap-1.5 text-[10px] text-primary mt-1">
+              <p className="flex items-center gap-1.5 text-[10px] text-brand mt-1">
                 <Sparkles className="w-3 h-3" /> Langage clair IA
               </p>
             )}
@@ -94,7 +94,7 @@ export function ExogenousFactorsCard({ profil, nbEcartsCritiques }: Props) {
         {/* Profil infrastructure */}
         {profil.infrastructure && (
           <div className="flex items-center gap-2 pt-2 border-t border-border text-xs text-foreground">
-            <Shield className="w-3 h-3 shrink-0 text-role-primary" />
+            <Shield className="w-3 h-3 shrink-0 text-brand" />
             <span>
               {profil.infrastructure.type_entite.replace('_', ' ')} · {profil.infrastructure.horaires === 'h24' ? 'H24' : 'Jour'} · 
               Cat. {profil.infrastructure.categorie_sslia}

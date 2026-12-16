@@ -47,7 +47,7 @@ function pct(v?: number | null): number | null {
 function LangageClair({ texte, iaEnCours, iaActif }: { texte: string; iaEnCours: boolean; iaActif: boolean }) {
   if (iaEnCours) {
     return (
-      <p className="flex items-center gap-1.5 text-[11px] text-primary mt-3 pt-2 border-t border-border">
+      <p className="flex items-center gap-1.5 text-[11px] text-brand mt-3 pt-2 border-t border-border">
         <Loader2 className="w-3 h-3 animate-spin" /> Interprétation en cours…
       </p>
     )
@@ -56,7 +56,7 @@ function LangageClair({ texte, iaEnCours, iaActif }: { texte: string; iaEnCours:
     <div className="mt-3 pt-2 border-t border-border">
       <p className="text-xs text-foreground leading-relaxed">{texte}</p>
       {iaActif && (
-        <p className="flex items-center gap-1.5 text-[10px] text-primary mt-1">
+        <p className="flex items-center gap-1.5 text-[10px] text-brand mt-1">
           <Sparkles className="w-3 h-3" /> Langage clair IA
         </p>
       )}
@@ -141,7 +141,7 @@ export default function AnticipationTab({ profil, evenements, aerodromeCode, use
       </Card>
 
       {/* ═══ ROW 2 — Analyses prédictives & scénarios (repliées par défaut) ═══ */}
-      <CollapseSection userRole={userRole} title="Analyses prédictives & scénarios" icon={<Target className="w-4 h-4 text-role-primary" />}>
+      <CollapseSection userRole={userRole} title="Analyses prédictives & scénarios" icon={<Target className="w-4 h-4 text-brand" />}>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card variant="role" title="Prédictions temporelles" icon={<Target className="w-4 h-4" />} size="sm">
             <div className="flex items-center justify-around">
@@ -154,7 +154,7 @@ export default function AnticipationTab({ profil, evenements, aerodromeCode, use
                 // Score projeté : ≥80 = sain (vert), <30 = critique (rouge).
                 // L'échelle précédente était inversée — une projection à 86 %
                 // s'affichait en rouge « danger ».
-                const cls = p.val >= 80 ? 'text-success' : p.val >= 60 ? 'text-primary' : p.val >= 30 ? 'text-warning' : 'text-danger'
+                const cls = p.val >= 80 ? 'text-success' : p.val >= 60 ? 'text-brand' : p.val >= 30 ? 'text-warning' : 'text-danger'
                 return (
                   <div key={p.label} className="text-center">
                     <div className={`text-2xl font-bold ${cls}`}>{Math.round(p.val)}</div>
@@ -185,7 +185,7 @@ export default function AnticipationTab({ profil, evenements, aerodromeCode, use
               {([
                 { label: 'Incident 3m', val: profil.incident_prediction_3m, cls: 'text-danger', bg: 'bg-danger/5' },
                 { label: 'Incident 6m', val: profil.incident_prediction_6m, cls: 'text-warning', bg: 'bg-warning/5' },
-                { label: 'Incident 12m', val: profil.incident_prediction_12m, cls: 'text-role-primary', bg: 'bg-role-primary-soft' },
+                { label: 'Incident 12m', val: profil.incident_prediction_12m, cls: 'text-brand', bg: 'bg-brand-soft' },
               ]).map(({ label, val, cls, bg }) => {
                 const v = pct(val)
                 return (
@@ -231,9 +231,9 @@ export default function AnticipationTab({ profil, evenements, aerodromeCode, use
                   const prob = Math.min(95, Math.round((count / Math.max(1, evenements.length)) * ((profil.incident_prediction_6m ?? 0) > 0 ? profil.incident_prediction_6m! : 50)))
                   return (
                     <div key={type} className={`flex items-center justify-between gap-3 p-2 rounded-lg ${prob > 50 ? 'bg-danger-soft' : prob > 30 ? 'bg-warning-soft' : 'bg-muted/20'}`}>
-                      <span className={`w-2 h-2 rounded-full shrink-0 ${prob > 50 ? 'bg-danger' : prob > 30 ? 'bg-warning' : 'bg-primary'}`} />
+                      <span className={`w-2 h-2 rounded-full shrink-0 ${prob > 50 ? 'bg-danger' : prob > 30 ? 'bg-warning' : 'bg-brand'}`} />
                       <span className="text-xs text-foreground flex-1 capitalize">{type.toLowerCase().replace(/_/g, ' ')}</span>
-                      <span className={`text-xs font-bold ${prob > 50 ? 'text-danger' : prob > 30 ? 'text-warning' : 'text-primary'}`}>{prob}%</span>
+                      <span className={`text-xs font-bold ${prob > 50 ? 'text-danger' : prob > 30 ? 'text-warning' : 'text-brand'}`}>{prob}%</span>
                       <span className="text-[10px] text-foreground">({count} occ.)</span>
                     </div>
                   )
@@ -255,7 +255,7 @@ function ActionCard({ action }: { action: ActionConcrete }) {
     <div className={`rounded-xl border ${action.priorite === 'immediate' ? 'border-danger/30 bg-danger-soft' : action.priorite === 'haute' ? 'border-warning/30 bg-warning-soft' : 'border-border bg-background/30'}`}>
       <div className="p-4">
         <div className="flex items-start gap-3">
-          <span className={`mt-1 w-2 h-2 rounded-full shrink-0 ${action.priorite === 'immediate' ? 'bg-danger' : action.priorite === 'haute' ? 'bg-warning' : 'bg-role-primary'}`} />
+          <span className={`mt-1 w-2 h-2 rounded-full shrink-0 ${action.priorite === 'immediate' ? 'bg-danger' : action.priorite === 'haute' ? 'bg-warning' : 'bg-brand'}`} />
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <p className="text-sm font-semibold text-foreground">{action.titre}</p>
@@ -268,7 +268,7 @@ function ActionCard({ action }: { action: ActionConcrete }) {
 
             <div className="mt-2 p-3 rounded-lg bg-background/60 border border-border/50">
               <p className="text-xs font-medium text-foreground flex items-center gap-1.5">
-                <Target className="w-3 h-3 text-role-primary" />
+                <Target className="w-3 h-3 text-brand" />
                 Vérification recommandée :
               </p>
               <p className="text-xs text-foreground mt-1">{action.verification}</p>

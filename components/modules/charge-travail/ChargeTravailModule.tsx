@@ -41,7 +41,7 @@ import { ModuleHeader } from '@/components/layout/ModuleHeader';
 import { chargeUtils, Tache } from '@/lib/chargeUtils';
 import { AuthUser } from '@/lib/auth';
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center',
@@ -56,7 +56,7 @@ type MainTab = 'ma_charge' | 'equipe' | 'stats';
 
 const STATUT_SECTIONS = [
   { key: 'en_retard', label: 'En retard', badgeClass: 'badge danger animate-pulse', borderClass: 'border-l-4 border-l-danger', bgClass: 'bg-danger-soft', iconClass: 'text-danger', Icon: Flame },
-  { key: 'en_cours',  label: 'En cours',  badgeClass: 'badge primary',              borderClass: 'border-l-4 border-l-role-primary', bgClass: 'bg-role-primary-soft', iconClass: 'text-role-primary', Icon: Clock },
+  { key: 'en_cours',  label: 'En cours',  badgeClass: 'badge primary',              borderClass: 'border-l-4 border-l-brand', bgClass: 'bg-brand-soft', iconClass: 'text-brand', Icon: Clock },
   { key: 'a_faire',   label: 'À faire',   badgeClass: 'badge neutral',              borderClass: 'border-l-2 border-l-border', bgClass: 'bg-muted/20', iconClass: 'text-muted-foreground', Icon: ListTodo },
   { key: 'termine',   label: 'Terminé',   badgeClass: 'badge success',              borderClass: 'border-l-4 border-l-success', bgClass: 'bg-success-soft', iconClass: 'text-success', Icon: CheckCircle2 },
 ] as const;
@@ -468,7 +468,7 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
           {/* KPIs personnels */}
           <div className="kpi-grid">
             <div className="kpi-card animate-fade-up" style={{ animationDelay: '0.05s' }}>
-              <div className="kpi-icon bg-role-primary-soft"><ListTodo className="w-5 h-5 text-role-primary" /></div>
+              <div className="kpi-icon bg-brand-soft"><ListTodo className="w-5 h-5 text-brand" /></div>
               <div className="kpi-content">
                 <div className="kpi-label">Total tâches</div>
                 <div className="kpi-value">{kpisMC.total}</div>
@@ -482,7 +482,7 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
               </div>
             </div>
             <div className="kpi-card animate-fade-up" style={{ animationDelay: '0.15s' }}>
-              <div className="kpi-icon bg-role-primary-soft"><Clock className="w-5 h-5 text-role-primary" /></div>
+              <div className="kpi-icon bg-brand-soft"><Clock className="w-5 h-5 text-brand" /></div>
               <div className="kpi-content">
                 <div className="kpi-label">En cours</div>
                 <div className="kpi-value">{kpisMC.en_cours}</div>
@@ -508,7 +508,7 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
           </div>
 
           {/* Filtres — une seule ligne, style Planning */}
-          <Card className="border-primary/20 bg-primary-soft/30 animate-fade-up" style={{ animationDelay: '0.3s' }} icon={<Filter className="w-4 h-4 text-role-primary" />} title="Filtres & recherche">
+          <Card className="border-brand/20 bg-brand-soft/30 animate-fade-up" style={{ animationDelay: '0.3s' }} icon={<Filter className="w-4 h-4 text-brand" />} title="Filtres & recherche">
             <div className="flex flex-wrap items-center gap-3">
               {/* Période */}
               <select
@@ -631,7 +631,7 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
                                 )}
                               </div>
                               <div className="flex items-center gap-1 flex-shrink-0">
-                                <button className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" aria-label="Voir"
+                                <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" aria-label="Voir"
                                   onClick={() => { setSelectedInspecteur(tache.lien_id); setShowDetails(true); setDetailTab('liste'); }}>
                                   <Eye className="w-4 h-4" />
                                 </button>
@@ -686,7 +686,7 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
           </div>
 
           {/* Filtres équipe — une seule ligne, style Planning */}
-          <Card className="border-primary/20 bg-primary-soft/30 animate-fade-up" style={{ animationDelay: '0.25s' }} icon={<Filter className="w-4 h-4 text-role-primary" />} title="Filtres & recherche">
+          <Card className="border-brand/20 bg-brand-soft/30 animate-fade-up" style={{ animationDelay: '0.25s' }} icon={<Filter className="w-4 h-4 text-brand" />} title="Filtres & recherche">
             <div className="flex flex-wrap items-center gap-3">
               <select
                 className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
@@ -700,7 +700,7 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
                 <option value="60">60 jours</option>
               </select>
               <button className="btn btn-secondary h-7 px-2.5 text-xs gap-1.5" onClick={handleExport} title="Exporter le rapport">
-                <Download className="w-3.5 h-3.5 text-role-primary" />
+                <Download className="w-3.5 h-3.5 text-brand" />
                 Rapport
               </button>
               <div className="w-px h-6 bg-border" />
@@ -782,13 +782,13 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
               return (
                 <div
                   key={charge.inspecteur_id}
-                  className={`card ${isOverloaded ? 'border-l-4 border-l-danger' : 'border-l-4 border-l-role-primary'} hover:shadow-xl transition-all duration-300 animate-fade-up`}
+                  className={`card ${isOverloaded ? 'border-l-4 border-l-danger' : 'border-l-4 border-l-brand'} hover:shadow-xl transition-all duration-300 animate-fade-up`}
                   style={{ animationDelay: `${0.3 + idx * 0.05}s` }}
                 >
                   <div className="card-content p-4">
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex items-center gap-4">
-                        <span className="w-12 h-12 rounded-full bg-role-gradient !text-white flex items-center justify-center text-xs font-bold shrink-0">{initials}</span>
+                        <span className="w-12 h-12 rounded-full bg-brand !text-brand-foreground flex items-center justify-center text-xs font-bold shrink-0">{initials}</span>
                         <div>
                           <h3 className="font-semibold text-foreground text-lg">{charge.inspecteur_nom}</h3>
                           <div className="flex items-center gap-2 mt-1 flex-wrap">
@@ -824,13 +824,13 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
                     </div>
                     <div className="grid grid-cols-4 gap-4 mt-4">
                       <div><p className="text-xs text-muted-foreground">À faire</p><p className="text-lg font-semibold">{charge.taches_par_statut.a_faire}</p></div>
-                      <div><p className="text-xs text-muted-foreground">En cours</p><p className="text-lg font-semibold text-role-primary">{charge.taches_par_statut.en_cours}</p></div>
+                      <div><p className="text-xs text-muted-foreground">En cours</p><p className="text-lg font-semibold text-brand">{charge.taches_par_statut.en_cours}</p></div>
                       <div><p className="text-xs text-muted-foreground">Terminé</p><p className="text-lg font-semibold text-success">{charge.taches_par_statut.termine}</p></div>
                       <div><p className="text-xs text-muted-foreground">Progression</p><p className="text-lg font-semibold">{charge.progression_globale}%</p></div>
                     </div>
                     <div className="flex items-center justify-end gap-2 pt-3 mt-3 border-t border-border">
                       <button
-                        className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200"
+                        className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
                         onClick={() => { setSelectedInspecteur(charge.inspecteur_id); setShowDetails(true); setDetailTab('liste'); }}
                       >
                         <Eye className="w-4 h-4 mr-1" />
@@ -857,10 +857,10 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
       {mainTab === 'stats' && (
         <div className="space-y-6 animate-fade-up">
           {/* Stats inspecteur connecté */}
-          <div className="card border-l-4 border-l-role-primary">
+          <div className="card border-l-4 border-l-brand">
             <div className="card-header">
               <h3 className="card-title flex items-center gap-2">
-                <User className="w-4 h-4 text-role-primary" />
+                <User className="w-4 h-4 text-brand" />
                 {nomConnecte} — Ma répartition
               </h3>
             </div>
@@ -890,7 +890,7 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
             <div className="card">
               <div className="card-header">
                 <h3 className="card-title flex items-center gap-2">
-                  <Users className="w-4 h-4 text-role-primary" />
+                  <Users className="w-4 h-4 text-brand" />
                   Charge par inspecteur
                 </h3>
               </div>
@@ -916,8 +916,8 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
               data={perfPaginated}
               columns={perfColumns}
               keyExtractor={(r) => r.id}
-              cardProps={{ icon: <BarChart3 className="w-4 h-4 text-role-primary" />, title: 'Performance des inspecteurs', className: 'border-l-4 border-l-role-primary' }}
-              headerClassName="bg-role-primary-soft/40"
+              cardProps={{ icon: <BarChart3 className="w-4 h-4 text-brand" />, title: 'Performance des inspecteurs', className: 'border-l-4 border-l-brand' }}
+              headerClassName="bg-brand-soft/40"
               pagination={{ total: perfData.length, current: perfPage, pageSize: PERF_PAGE_SIZE, onPageChange: setPerfPage }}
             />
           )}
@@ -983,7 +983,7 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
                                   )}
                                 </div>
                                 <div className="flex items-center gap-1 flex-shrink-0">
-                                  <button className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" aria-label="Voir"
+                                  <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" aria-label="Voir"
                                     onClick={() => { setSelectedInspecteur(tache.lien_id); setShowDetails(true); setDetailTab('liste'); }}>
                                     <Eye className="w-4 h-4" />
                                   </button>

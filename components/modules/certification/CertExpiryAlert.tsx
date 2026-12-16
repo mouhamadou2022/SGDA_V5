@@ -97,7 +97,7 @@ export function CertExpiryAlert({ certification, onRenouvellement, onDismiss }: 
           </div>
           <div className="alert-content flex-1">
             <div className="flex items-center gap-3 flex-wrap">
-              <p className={`alert-title ${variant === 'critical' ? 'text-danger' : variant === 'warning' ? 'text-warning' : 'text-primary'}`}>
+              <p className={`alert-title ${variant === 'critical' ? 'text-danger' : variant === 'warning' ? 'text-warning' : 'text-brand'}`}>
                 {message}
               </p>
               <span className={getBadgeClass()}>

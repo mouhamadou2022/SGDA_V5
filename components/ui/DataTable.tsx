@@ -60,7 +60,7 @@ export function DataTable<T extends Record<string, any>>({
         <TableRow>
           <TableCell colSpan={columns.length} className="text-center py-12">
             <div className="flex flex-col items-center gap-3">
-              <div className="w-6 h-6 border-2 border-role-primary border-t-transparent rounded-full animate-spin" />
+              <div className="w-6 h-6 border-2 border-brand border-t-transparent rounded-full animate-spin" />
               <span className="text-sm text-muted-foreground">Chargement...</span>
             </div>
           </TableCell>
@@ -138,7 +138,7 @@ export function DataTable<T extends Record<string, any>>({
                   className={cn(
                     'px-2.5 py-1 text-xs rounded-md border transition-colors',
                     page === pagination.current
-                      ? 'border-role-primary bg-role-primary-soft text-role-primary font-semibold'
+                      ? 'border-brand bg-brand-soft text-brand font-semibold'
                       : 'border-border hover:bg-muted'
                   )}
                   onClick={() => pagination.onPageChange(page)}

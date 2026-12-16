@@ -56,7 +56,7 @@ export function OperatorEcartCard({
   if (compact) {
     return (
       <div
-        className={`card card-compact p-3 hover:shadow-lg transition-all duration-300 ${isOverdue ? 'border-l-4 border-l-danger' : 'border-l-4 border-l-role-primary'}`}
+        className={`card card-compact p-3 hover:shadow-lg transition-all duration-300 ${isOverdue ? 'border-l-4 border-l-danger' : 'border-l-4 border-l-brand'}`}
         data-role={userRole}
       >
         <div className="flex items-center justify-between mb-1">
@@ -75,7 +75,7 @@ export function OperatorEcartCard({
 
   return (
     <div
-      className={`card hover:shadow-xl transition-all duration-300 ${isOverdue ? 'border-l-4 border-l-danger animate-pulse' : 'card-accent border-l-4 border-l-role-primary'}`}
+      className={`card hover:shadow-xl transition-all duration-300 ${isOverdue ? 'border-l-4 border-l-danger animate-pulse' : 'card-accent border-l-4 border-l-brand'}`}
       data-role={userRole}
     >
       <div className="card-content p-4">
@@ -99,12 +99,12 @@ export function OperatorEcartCard({
 
         <div className="grid grid-cols-2 gap-2 mb-3 text-xs">
           <div className="flex items-center gap-1 text-muted-foreground">
-            <AlertTriangle className="w-3 h-3 text-role-primary" />
+            <AlertTriangle className="w-3 h-3 text-brand" />
             <span>{new Date(ecart.date_creation).toLocaleDateString('fr-FR')}</span>
           </div>
           {ecart.delai_pac && (
             <div className={`flex items-center gap-1 ${isOverdue ? 'text-danger font-semibold' : 'text-muted-foreground'}`}>
-              <Clock className="w-3 h-3 text-role-primary" />
+              <Clock className="w-3 h-3 text-brand" />
               <span>{new Date(ecart.delai_pac).toLocaleDateString('fr-FR')}</span>
             </div>
           )}
@@ -112,7 +112,7 @@ export function OperatorEcartCard({
 
         <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
           <button 
-            className="action-button hover:text-role-primary hover:bg-role-primary/10 transition-all duration-200" 
+            className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
             onClick={onViewDetails} 
             aria-label="Voir détails"
           >
@@ -120,7 +120,7 @@ export function OperatorEcartCard({
           </button>
           {peutSoumettrePAC && onSubmitPAC && (
             <button 
-              className="action-button hover:text-primary hover:bg-primary/10 transition-all duration-200" 
+              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
               onClick={onSubmitPAC} 
               aria-label="Soumettre PAC"
             >
@@ -129,7 +129,7 @@ export function OperatorEcartCard({
           )}
           {peutSoumettrePreuves && onSubmitPreuves && (
             <button 
-              className="action-button hover:text-primary hover:bg-primary/10 transition-all duration-200" 
+              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
               onClick={onSubmitPreuves} 
               aria-label="Soumettre preuves"
             >

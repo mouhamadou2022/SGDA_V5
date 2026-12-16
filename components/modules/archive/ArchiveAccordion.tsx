@@ -13,7 +13,7 @@ interface ArchiveAccordionProps {
   onRestore?: (item: any) => void;
 }
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all";
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 
 export function ArchiveAccordion({ items, type, onRestore }: ArchiveAccordionProps) {
   const aerodromes = useAppStore(s => s.aerodromes);
@@ -101,7 +101,7 @@ export function ArchiveAccordion({ items, type, onRestore }: ArchiveAccordionPro
   return (
     <div className="space-y-4">
       {/* Filtres */}
-      <Card className="border-primary/20 bg-primary-soft/30" icon={<Filter className="w-4 h-4 text-role-primary" />} title="Filtres & recherche">
+      <Card className="border-brand/20 bg-brand-soft/30" icon={<Filter className="w-4 h-4 text-brand" />} title="Filtres & recherche">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex-1 min-w-[200px] relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -167,13 +167,13 @@ export function ArchiveAccordion({ items, type, onRestore }: ArchiveAccordionPro
               {/* En-tête année */}
               <button
                 onClick={() => toggleYear(year)}
-                className="w-full flex items-center justify-between p-4 bg-role-primary-soft/30 hover:bg-role-primary-soft/50 transition-colors"
+                className="w-full flex items-center justify-between p-4 bg-brand-soft/30 hover:bg-brand-soft/50 transition-colors"
               >
                 <div className="flex items-center gap-3">
                   {expandedYears[year] ? (
-                    <ChevronDown className="h-4 w-4 text-role-primary" />
+                    <ChevronDown className="h-4 w-4 text-brand" />
                   ) : (
-                    <ChevronRight className="h-4 w-4 text-role-primary" />
+                    <ChevronRight className="h-4 w-4 text-brand" />
                   )}
                   <span className="font-semibold text-lg">{year}</span>
                   <span className="badge neutral">
@@ -214,11 +214,11 @@ export function ArchiveAccordion({ items, type, onRestore }: ArchiveAccordionPro
                         {expandedAerodromes[aeroKey] && (
                           <div className="accordion-content divide-y divide-border">
                             {aeroItems.map(item => (
-                              <div key={item.id} className="p-3 hover:bg-role-primary-soft/30 transition-colors">
+                              <div key={item.id} className="p-3 hover:bg-brand-soft/30 transition-colors">
                                 <div className="flex items-center justify-between flex-wrap gap-3">
                                   <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-2 flex-wrap">
-                                      <span className="font-mono text-sm font-semibold text-role-primary">
+                                      <span className="font-mono text-sm font-semibold text-brand">
                                         {item.reference}
                                       </span>
                                       <span className="badge success text-xs">

@@ -107,7 +107,7 @@ export function CertTimeline({ certification }: CertTimelineProps) {
         const getTitleClass = () => {
           switch (statut) {
             case 'complete': return 'text-success'
-            case 'actif': return 'text-role-primary font-semibold'
+            case 'actif': return 'text-brand font-semibold'
             case 'bloque': return 'text-danger'
             default: return 'text-muted'
           }
@@ -125,7 +125,7 @@ export function CertTimeline({ certification }: CertTimelineProps) {
             <div className="timeline-content">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div className="flex items-center gap-2">
-                  <Icon className={`h-4 w-4 ${statut === 'futur' ? 'text-muted' : 'text-role-primary'}`} />
+                  <Icon className={`h-4 w-4 ${statut === 'futur' ? 'text-muted' : 'text-brand'}`} />
                   <div className={`timeline-title ${getTitleClass()}`}>
                     Phase {phase.num} — {phase.label}
                   </div>

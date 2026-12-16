@@ -40,7 +40,7 @@ const STATUT_CONFIG: Record<SurveillanceStatut, {
 }> = {
   planifiee: {
     label: 'Planifiée',
-    badgeCls: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-white bg-primary',
+    badgeCls: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-brand-foreground bg-brand',
     icon: CalendarCheck,
     description: 'Surveillance planifiée, en attente de démarrage',
     nextAction: 'Démarrer',
@@ -49,7 +49,7 @@ const STATUT_CONFIG: Record<SurveillanceStatut, {
   },
   en_cours: {
     label: 'En cours',
-    badgeCls: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-white bg-warning',
+    badgeCls: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-warning-foreground bg-warning',
     icon: ClipboardList,
     description: 'Checklist en cours de renseignement',
     nextAction: 'Continuer',
@@ -58,7 +58,7 @@ const STATUT_CONFIG: Record<SurveillanceStatut, {
   },
   checklist_signee: {
     label: 'Checklist signée',
-    badgeCls: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-white bg-primary',
+    badgeCls: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-brand-foreground bg-brand',
     icon: PenLine,
     description: 'Checklist signée, en attente de rédaction des écarts',
     nextAction: 'Rédiger écarts',
@@ -67,7 +67,7 @@ const STATUT_CONFIG: Record<SurveillanceStatut, {
   },
   ecarts_signes: {
     label: 'Écarts signés',
-    badgeCls: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-white bg-primary',
+    badgeCls: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-brand-foreground bg-brand',
     icon: FileSignature,
     description: 'Écarts rédigés et signés',
     nextAction: 'Rédiger rapport',
@@ -76,7 +76,7 @@ const STATUT_CONFIG: Record<SurveillanceStatut, {
   },
   rapport_signe: {
     label: 'Rapport signé',
-    badgeCls: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-white bg-success',
+    badgeCls: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-success-foreground bg-success',
     icon: FileText,
     description: 'Rapport signé, en attente de lettre',
     nextAction: 'Rédiger lettre',
@@ -85,7 +85,7 @@ const STATUT_CONFIG: Record<SurveillanceStatut, {
   },
   lettre_signee: {
     label: 'Lettre signée DG',
-    badgeCls: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-white bg-success',
+    badgeCls: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-success-foreground bg-success',
     icon: Mail,
     description: 'Lettre signée par le DG, prête à transmettre',
     nextAction: 'Transmettre',
@@ -94,7 +94,7 @@ const STATUT_CONFIG: Record<SurveillanceStatut, {
   },
   transmise: {
     label: 'Transmise',
-    badgeCls: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-white bg-success',
+    badgeCls: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-success-foreground bg-success',
     icon: Send,
     description: "Transmise à l'exploitant",
     workflowStep: 7,
@@ -127,11 +127,11 @@ const MOCK_INSPECTEURS: Record<string, { nom: string; prenom: string; domaine?: 
 }
 
 const borderByStatut: Record<string, string> = {
-   planifiee: 'border-l-role-primary',
+   planifiee: 'border-l-brand',
 
-   checklist_signee: 'border-l-role-primary',
+   checklist_signee: 'border-l-brand',
 
-   ecarts_signes: 'border-l-role-primary',
+   ecarts_signes: 'border-l-brand',
   rapport_signe: 'border-l-success',
   lettre_signee: 'border-l-success',
   transmise: 'border-l-success',
@@ -167,10 +167,10 @@ function WorkflowStepButton({
   let hoverClass = 'hover:bg-gray-300 hover:scale-105'
 
   if (isCompleted) {
-    statusClass = 'bg-success text-white border-success'
+    statusClass = 'bg-success text-success-foreground border-success'
     hoverClass = 'hover:bg-success-dark hover:scale-110'
   } else if (isActive) {
-    statusClass = 'bg-role-gradient text-white border-role-primary animate-pulse'
+    statusClass = 'bg-brand text-brand-foreground border-brand animate-pulse'
     hoverClass = 'hover:scale-110'
   } else {
     hoverClass = 'hover:bg-gray-300 hover:scale-105'
@@ -195,7 +195,7 @@ function WorkflowStepButton({
       </div>
       <div className="text-[10px] mt-1.5 text-center leading-tight">
         {labelParts.map((part, idx) => (
-          <span key={idx} className={`block ${isActive ? 'text-role-primary font-semibold' : isCompleted ? 'text-success' : 'text-muted-foreground'}`}>
+          <span key={idx} className={`block ${isActive ? 'text-brand font-semibold' : isCompleted ? 'text-success' : 'text-muted-foreground'}`}>
             {part}
           </span>
         ))}
@@ -207,7 +207,7 @@ function WorkflowStepButton({
 function WorkflowConnector({ isCompleted, isActive }: { isCompleted: boolean; isActive: boolean }) {
   let lineClass = 'bg-gray-300'
   if (isCompleted) lineClass = 'bg-success'
-  else if (isActive) lineClass = 'bg-role-primary'
+  else if (isActive) lineClass = 'bg-brand'
   return <div className={`flex-1 h-0.5 ${lineClass} mx-1 transition-all duration-300`} />
 }
 
@@ -263,7 +263,7 @@ export function SurveillanceCard({
   })
 
   const chef = surveillance.chef_id ? MOCK_INSPECTEURS[surveillance.chef_id] : null
-  const borderCls = borderByStatut[surveillance.statut] || 'border-l-role-primary'
+  const borderCls = borderByStatut[surveillance.statut] || 'border-l-brand'
   const progressColor = getProgressColor(surveillance.progression || 0)
 
   // Navigation checklist avec logique SGS
@@ -388,8 +388,8 @@ export function SurveillanceCard({
           {/* Header */}
           <div className="flex items-start justify-between mb-2">
             <div className="flex items-center gap-2">
-              <div className="p-1.5 bg-role-primary-soft rounded-lg">
-                <StatutIcon className="h-4 w-4 text-role-primary" />
+              <div className="p-1.5 bg-brand-soft rounded-lg">
+                <StatutIcon className="h-4 w-4 text-brand" />
               </div>
               <div>
                 <h4 className="font-medium text-xs line-clamp-1">
@@ -412,7 +412,7 @@ export function SurveillanceCard({
 
           {/* Aérodrome */}
           <div className="flex items-center gap-1 mb-2 text-xs">
-            <MapPin className="h-3 w-3 text-role-primary flex-shrink-0" />
+            <MapPin className="h-3 w-3 text-brand flex-shrink-0" />
             <span className="code-oaci-badge text-[10px]">{aerodrome?.code_oaci}</span>
             <span className="text-muted-foreground text-[10px] truncate">{aerodrome?.nom}</span>
           </div>
@@ -458,7 +458,7 @@ export function SurveillanceCard({
                       currentWorkflowStep >= step.step
                         ? 'bg-success'
                         : currentWorkflowStep === step.step - 1
-                        ? 'bg-role-primary'
+                        ? 'bg-brand'
                         : 'bg-gray-300'
                     } ${step.step <= currentWorkflowStep + 1 ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}`}
                     title={step.label}
@@ -503,8 +503,8 @@ export function SurveillanceCard({
         {/* Header row */}
         <div className="flex items-start justify-between mb-3">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-role-primary-soft rounded-lg">
-              <StatutIcon className="h-5 w-5 text-role-primary" />
+            <div className="p-2 bg-brand-soft rounded-lg">
+              <StatutIcon className="h-5 w-5 text-brand" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
@@ -564,7 +564,7 @@ export function SurveillanceCard({
             )}
             {peutTransmettre && (
               <button
-                className="btn btn-ghost text-role-primary"
+                className="btn btn-ghost text-brand"
                 onClick={onTransmit}
                 title="Transmettre à l'exploitant"
               >
@@ -619,7 +619,7 @@ export function SurveillanceCard({
         {/* Infos grid */}
         <div className="grid grid-cols-2 gap-3 mb-3 text-xs">
           <div className="flex items-center gap-2 text-muted-foreground">
-            <MapPin className="h-4 w-4 text-role-primary flex-shrink-0" />
+            <MapPin className="h-4 w-4 text-brand flex-shrink-0" />
             <span className="font-medium truncate">
               <span className="code-oaci-badge mr-1">{aerodrome?.code_oaci}</span>
               {aerodrome?.nom}
@@ -631,19 +631,19 @@ export function SurveillanceCard({
             {chef && <span className="badge outline text-[10px]">Chef</span>}
           </div>
           <div className="flex items-center gap-2 text-muted-foreground">
-            <Calendar className="h-4 w-4 text-role-primary flex-shrink-0" />
+            <Calendar className="h-4 w-4 text-brand flex-shrink-0" />
             <span>Début: {dateDebutFormatted}</span>
           </div>
           <div className="flex items-center gap-2 text-muted-foreground">
-            <Clock className="h-4 w-4 text-role-primary flex-shrink-0" />
+            <Clock className="h-4 w-4 text-brand flex-shrink-0" />
             <span>Fin: {dateFinFormatted}</span>
           </div>
         </div>
 
         {/* Équipe */}
-        <div className="mb-3 p-3 bg-role-primary-soft rounded-lg">
+        <div className="mb-3 p-3 bg-brand-soft rounded-lg">
           <div className="flex items-center gap-2 mb-2">
-            <Users className="h-4 w-4 text-role-primary" />
+            <Users className="h-4 w-4 text-brand" />
             <span className="text-sm font-medium">Équipe de surveillance</span>
             <span className="badge outline ml-auto text-xs">
               {getSurveillanceEquipeIds(surveillance, plannings).length} inspecteur(s)
@@ -657,10 +657,10 @@ export function SurveillanceCard({
               return (
                 <div
                   key={id}
-                  className={`flex items-center gap-1 bg-background px-2 py-1 rounded-full border text-xs ${estChef ? 'border-warning bg-role-primary-soft' : 'border-border'}`}
+                  className={`flex items-center gap-1 bg-background px-2 py-1 rounded-full border text-xs ${estChef ? 'border-warning bg-brand-soft' : 'border-border'}`}
                   title={estChef ? "Chef d'équipe" : `Inspecteur - ${insp.domaine}`}
                 >
-                  <span className="w-5 h-5 rounded-full bg-role-gradient text-white text-[9px] flex items-center justify-center font-bold">
+                  <span className="w-5 h-5 rounded-full bg-brand text-brand-foreground text-[9px] flex items-center justify-center font-bold">
                     {getInitiales(id)}
                   </span>
                   <span className="text-xs">{insp.prenom} {insp.nom}</span>
@@ -675,7 +675,7 @@ export function SurveillanceCard({
         {/* Domaines */}
         <div className="mb-3">
           <div className="flex items-center gap-2 mb-2">
-            <Target className="h-4 w-4 text-role-primary" />
+            <Target className="h-4 w-4 text-brand" />
             <span className="text-sm font-medium">Domaines surveillés</span>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -704,7 +704,7 @@ export function SurveillanceCard({
           {peutAfficherChecklist && (
             <button
               onClick={handleViewChecklistClick}
-              className="flex items-center gap-1 text-xs text-primary hover:underline transition-colors"
+              className="flex items-center gap-1 text-xs text-brand hover:underline transition-colors"
             >
               <ClipboardList className="w-3 h-3" />
               Voir la checklist
@@ -731,7 +731,7 @@ export function SurveillanceCard({
           {peutAfficherLettre && surveillance.lettre_signee_url && (
             <button
               onClick={() => window.open(surveillance.lettre_signee_url, '_blank')}
-              className="flex items-center gap-1 text-xs text-primary hover:underline transition-colors"
+              className="flex items-center gap-1 text-xs text-brand hover:underline transition-colors"
             >
               <Mail className="w-3 h-3" />
               Voir la lettre

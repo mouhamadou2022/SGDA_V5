@@ -74,7 +74,7 @@ interface KitInspecteurModuleProps {
 
 // Mapping des couleurs pour les classes CSS (non dynamiques)
 const TYPE_COLOR_CLASSES: Record<string, string> = {
-  primary: 'text-primary',
+  primary: 'text-brand',
   success: 'text-success',
   info: 'text-info',
   warning: 'text-warning',
@@ -83,7 +83,7 @@ const TYPE_COLOR_CLASSES: Record<string, string> = {
 };
 
 const TYPE_BG_COLOR_CLASSES: Record<string, string> = {
-  primary: 'bg-primary-soft',
+  primary: 'bg-brand-soft',
   success: 'bg-success-soft',
   info: 'bg-info-soft',
   warning: 'bg-warning-soft',
@@ -91,7 +91,7 @@ const TYPE_BG_COLOR_CLASSES: Record<string, string> = {
   neutral: 'bg-muted/20',
 };
 
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] focus:border-transparent transition-all"
+const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
   backgroundPosition: 'right 0.75rem center',
@@ -165,7 +165,7 @@ function DetailModal({ showDetails, selectedDocument, setShowDetails, handleDown
       }
     >
       <>
-        <div className="flex items-center gap-3 p-4 bg-role-primary-soft rounded-xl mb-4">
+        <div className="flex items-center gap-3 p-4 bg-brand-soft rounded-xl mb-4">
           {getTypeIcon(selectedDocument.type_document, "w-8 h-8")}
           <div>
             <h3 className="font-semibold text-foreground">{selectedDocument.nom}</h3>
@@ -993,7 +993,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
     const type = TYPES_DOCUMENTS.find(t => t.id === typeId);
     if (!type) return <FileText className={className || "w-5 h-5"} />;
     const Icon = type.icon;
-    const colorClass = TYPE_COLOR_CLASSES[type.color] || 'text-primary';
+    const colorClass = TYPE_COLOR_CLASSES[type.color] || 'text-brand';
     return <Icon className={`${className || "w-5 h-5"} ${colorClass}`} />;
   };
 
@@ -1182,14 +1182,14 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
 
   const getHeaderBgClass = (typeId: string) => {
     const type = TYPES_DOCUMENTS.find(t => t.id === typeId);
-    if (!type) return 'bg-gradient-to-r from-role-primary/5 to-transparent';
+    if (!type) return 'bg-gradient-to-r from-brand/5 to-transparent';
     switch (type.color) {
-      case 'primary': return 'bg-gradient-to-r from-primary-soft to-transparent';
+      case 'primary': return 'bg-gradient-to-r from-brand-soft to-transparent';
       case 'success': return 'bg-gradient-to-r from-success-soft to-transparent';
       case 'info': return 'bg-gradient-to-r from-info-soft to-transparent';
       case 'warning': return 'bg-gradient-to-r from-warning-soft to-transparent';
       case 'danger': return 'bg-gradient-to-r from-danger-soft to-transparent';
-      default: return 'bg-gradient-to-r from-role-primary/5 to-transparent';
+      default: return 'bg-gradient-to-r from-brand/5 to-transparent';
     }
   };
 
@@ -1310,7 +1310,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
           <button
             className={`tab px-4 py-2 font-medium transition-all ${
               sousTab === 'documents'
-                ? 'active border-b-2 border-role-primary text-role-primary'
+                ? 'active border-b-2 border-brand text-brand'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
             onClick={() => setSousTab('documents')}
@@ -1321,7 +1321,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
           <button
             className={`tab px-4 py-2 font-medium transition-all ${
               sousTab === 'templates'
-                ? 'active border-b-2 border-role-primary text-role-primary'
+                ? 'active border-b-2 border-brand text-brand'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
             onClick={() => setSousTab('templates')}
@@ -1338,8 +1338,8 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
       {/* KPIs Documents */}
       <div className="kpi-grid">
         <div className="kpi-card">
-          <div className="kpi-icon bg-role-primary-soft">
-            <FileText className="w-5 h-5 text-role-primary" />
+          <div className="kpi-icon bg-brand-soft">
+            <FileText className="w-5 h-5 text-brand" />
           </div>
           <div className="kpi-label">Total</div>
           <div className="kpi-value">{stats.total}</div>
@@ -1381,29 +1381,29 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
           {/* Stats templates */}
           <div className="kpi-grid">
             <div className="kpi-card">
-              <div className="kpi-icon bg-purple-50">
-                <FileText className="w-5 h-5 text-purple-600" />
+              <div className="kpi-icon bg-brand-soft">
+                <FileText className="w-5 h-5 text-brand" />
               </div>
               <div className="kpi-label">Templates</div>
               <div className="kpi-value">{templateStats.total}</div>
             </div>
             <div className="kpi-card">
-              <div className="kpi-icon bg-blue-50">
-                <ClipboardList className="w-5 h-5 text-blue-600" />
+              <div className="kpi-icon bg-brand-soft">
+                <ClipboardList className="w-5 h-5 text-brand" />
               </div>
               <div className="kpi-label">Total items</div>
               <div className="kpi-value">{templateStats.totalItems}</div>
             </div>
             <div className="kpi-card">
-              <div className="kpi-icon bg-green-50">
-                <Layers className="w-5 h-5 text-green-600" />
+              <div className="kpi-icon bg-success-soft">
+                <Layers className="w-5 h-5 text-success" />
               </div>
               <div className="kpi-label">Types</div>
               <div className="kpi-value">{Object.keys(templateStats.types).length}</div>
             </div>
             <div className="kpi-card">
-              <div className="kpi-icon bg-orange-50">
-                <Archive className="w-5 h-5 text-orange-600" />
+              <div className="kpi-icon bg-warning-soft">
+                <Archive className="w-5 h-5 text-warning" />
               </div>
               <div className="kpi-label">Archivés</div>
               <div className="kpi-value">{Object.keys(archivedMasterChecklists).length}</div>
@@ -1411,7 +1411,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
           </div>
 
           {/* Barre de recherche et filtres — design SurveillanceModule */}
-          <Card className="border-primary/20 bg-primary-soft/30" icon={<Filter className="w-4 h-4 text-role-primary" />} title="Filtres">
+          <Card className="border-brand/20 bg-brand-soft/30" icon={<Filter className="w-4 h-4 text-brand" />} title="Filtres">
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex-1 min-w-[200px] relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -1534,7 +1534,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
             const totalVisible = Object.values(grouped).reduce((acc, entries) => acc + entries.length, 0)
 
             return totalVisible === 0 ? (
-              <Card title="Templates" icon={<FileText className="w-4 h-4 text-role-primary" />}>
+              <Card title="Templates" icon={<FileText className="w-4 h-4 text-brand" />}>
                 <p className="text-sm text-foreground/60 py-4 text-center">
                   {showArchived ? 'Aucun template (actif ou archivé) trouvé.' : 'Aucun template trouvé.'}
                 </p>
@@ -1564,7 +1564,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                         if (duDomaine.length === 0) return null
                         return (
                           <div key={dom}>
-                            <p className="text-[11px] font-semibold text-role-primary uppercase tracking-wide mt-2 mb-1">
+                            <p className="text-[11px] font-semibold text-brand uppercase tracking-wide mt-2 mb-1">
                               Domaine {dom} — {duDomaine.length} checklist{duDomaine.length > 1 ? 's' : ''}
                             </p>
                             {duDomaine.map(e => {
@@ -1575,7 +1575,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                               <div className="flex items-center gap-2 flex-wrap">
                                 <span className="text-xs font-mono text-foreground">{e.key}</span>
                                 <span className="text-xs text-muted-foreground">— {e.itemsCount} item{e.itemsCount > 1 ? 's' : ''}</span>
-                                {e.version && <span className="text-[10px] px-1.5 py-0.5 rounded bg-role-primary-soft/40 text-role-primary font-medium">v{e.version}</span>}
+                                {e.version && <span className="text-[10px] px-1.5 py-0.5 rounded bg-brand-soft/40 text-brand font-medium">v{e.version}</span>}
                                 {isArchived && <span className="badge neutral text-[10px]">Archivé</span>}
                                 {e.key.startsWith('QSC_') && (
                                   <span className={`badge text-[10px] font-bold ${e.regime === 'certifie' ? 'success' : e.regime === 'homologue' ? 'primary' : 'neutral'}`}>
@@ -1588,7 +1588,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                               </div>
                               <div className="flex flex-wrap gap-1 mt-1">
                                 {e.domaines.map(d => (
-                                  <span key={d} className="text-[10px] px-1.5 py-0.5 rounded bg-primary-soft/50 text-role-primary">{d}</span>
+                                  <span key={d} className="text-[10px] px-1.5 py-0.5 rounded bg-brand-soft/50 text-brand">{d}</span>
                                 ))}
                               </div>
                               {(e.updatedAt || e.updatedByName) && (
@@ -1600,7 +1600,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                               )}
                               {(e.versionsCount || 0) > 1 && (
                                 <details className="mt-1.5">
-                                  <summary className="text-[10px] text-role-primary cursor-pointer hover:underline">Historique des versions</summary>
+                                  <summary className="text-[10px] text-brand cursor-pointer hover:underline">Historique des versions</summary>
                                   <div className="mt-1 space-y-0.5">
                                     {(supaByTheme[e.key] || []).map(t => (
                                       <div key={t.id} className="flex items-center gap-2 text-[10px] text-muted-foreground">
@@ -1765,7 +1765,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="text-xs font-medium text-foreground">{t.nom}</span>
                               <span className="text-xs text-muted-foreground font-mono">{themeKey}</span>
-                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-role-primary-soft/40 text-role-primary font-medium">v{t.version || '—'}</span>
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-brand-soft/40 text-brand font-medium">v{t.version || '—'}</span>
                               <span className={`text-[10px] px-1.5 py-0.5 rounded ${t.etat === 'publie' ? 'bg-success/15 text-success' : 'bg-warning/15 text-warning'}`}>{t.etat}</span>
                             </div>
                             <div className="flex items-center gap-1.5 mt-1 text-[10px] text-muted-foreground">
@@ -1805,7 +1805,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
       {/* Contenu Documents */}
       {sousTab === 'documents' && (<>
       {/* Barre d'outils */}
-      <Card className="border-primary/20 bg-primary-soft/30" icon={<Filter className="w-4 h-4 text-role-primary" />} title="Filtres & recherche">
+      <Card className="border-brand/20 bg-brand-soft/30" icon={<Filter className="w-4 h-4 text-brand" />} title="Filtres & recherche">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex-1 min-w-[200px] relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -1909,7 +1909,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
             const headerBgClass = getHeaderBgClass(doc.type_document);
             
             return (
-              <div key={doc.id} className="card hover:shadow-role-glow transition-all overflow-hidden">
+              <div key={doc.id} className="card transition-all overflow-hidden">
                 <div className={`card-header pb-2 ${headerBgClass}`}>
                   <div className="card-title text-sm flex items-center justify-between">
                     <div className="flex items-center gap-2">
@@ -1998,8 +1998,8 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                     diffHierarchieVersions(versions[i + 1]?.hierarchie, v.hierarchie))
                   return versions.map((v, i) => (
                     <div key={v.id} className="flex items-start gap-3 p-3 rounded-lg border border-border">
-                      <div className="w-8 h-8 rounded-full bg-primary-soft flex items-center justify-center shrink-0">
-                        <span className="text-xs font-bold text-role-primary">v{v.version}</span>
+                      <div className="w-8 h-8 rounded-full bg-brand-soft flex items-center justify-center shrink-0">
+                        <span className="text-xs font-bold text-brand">v{v.version}</span>
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
@@ -2051,9 +2051,9 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
 
               <div className="form-shell-body space-y-5">
                 {/* Mode de génération */}
-                <div className="flex items-center gap-2 p-3 bg-blue-50 rounded-lg border border-blue-200">
-                  <PenSquare className="w-4 h-4 text-blue-600" />
-                  <span className="text-xs font-medium text-blue-800">Mode génération manuelle — Vous contrôlez tout</span>
+                <div className="flex items-center gap-2 p-3 bg-brand-soft rounded-lg border border-brand/20">
+                  <PenSquare className="w-4 h-4 text-brand" />
+                  <span className="text-xs font-medium text-brand">Mode génération manuelle — Vous contrôlez tout</span>
                 </div>
 
                 {/* Type d'entité */}
@@ -2094,8 +2094,8 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                       const selected = genPortee.includes(d.code)
                       return (
                         <label key={d.code} className={`flex items-center gap-3 px-3 py-2 rounded-xl border cursor-pointer transition-colors ${
-                          d.code === 'AGA' && selected ? 'border-purple-300 bg-purple-50' :
-                          selected ? 'border-role-primary/30 bg-role-primary-soft/15' : 'border-border hover:bg-role-primary-soft/10'
+                          d.code === 'AGA' && selected ? 'border-brand/20 bg-brand-soft' :
+                          selected ? 'border-brand/30 bg-brand-soft/15' : 'border-border hover:bg-brand-soft/10'
                         }`}>
                           <input type="checkbox" checked={selected} onChange={() => {
                             if (d.code === 'AGA') {
@@ -2108,7 +2108,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                             }
                           }} className="form-checkbox rounded" />
                           <div>
-                            <span className={`text-sm font-semibold ${d.code === 'AGA' ? 'text-purple-700' : 'text-foreground'}`}>{d.code}</span>
+                            <span className={`text-sm font-semibold ${d.code === 'AGA' ? 'text-brand' : 'text-foreground'}`}>{d.code}</span>
                             <span className="text-xs text-muted-foreground ml-2">{d.label}</span>
                           </div>
                         </label>
@@ -2188,8 +2188,8 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                     { id: 'confirmation', label: '3. Validation' },
                   ].map((s, i) => (
                     <React.Fragment key={s.id}>
-                      {i > 0 && <div className={`h-px flex-1 ${importStep === s.id ? 'bg-role-primary' : 'bg-border'}`} />}
-                      <span className={`px-2.5 py-1 rounded-full font-medium whitespace-nowrap ${importStep === s.id ? 'bg-role-primary text-white' : 'bg-muted text-muted-foreground'}`}>
+                      {i > 0 && <div className={`h-px flex-1 ${importStep === s.id ? 'bg-brand' : 'bg-border'}`} />}
+                      <span className={`px-2.5 py-1 rounded-full font-medium whitespace-nowrap ${importStep === s.id ? 'bg-brand text-brand-foreground' : 'bg-muted text-muted-foreground'}`}>
                         {s.label}
                       </span>
                     </React.Fragment>
@@ -2209,7 +2209,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                   {!importPreview && !importParsing && (
                   <div
                     className={`border-2 border-dashed rounded-xl p-10 text-center transition-colors cursor-pointer
-                      ${importDragOver ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50 hover:bg-gray-50'}`}
+                      ${importDragOver ? 'border-brand bg-brand/5' : 'border-border hover:border-brand/50 hover:bg-gray-50'}`}
                     onDragOver={e => { e.preventDefault(); setImportDragOver(true) }}
                     onDragLeave={() => setImportDragOver(false)}
                     onDrop={e => { e.preventDefault(); setImportDragOver(false); if (e.dataTransfer.files[0]) handleImportFile(e.dataTransfer.files[0]) }}
@@ -2231,7 +2231,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
 
                 {importParsing && (
                   <div className="flex flex-col items-center gap-2 py-12">
-                    <RefreshCw className="w-8 h-8 text-role-primary animate-spin" />
+                    <RefreshCw className="w-8 h-8 text-brand animate-spin" />
                     <p className="text-sm text-muted-foreground">Analyse du document en cours...</p>
                   </div>
                 )}
@@ -2250,14 +2250,14 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                     {/* Famille métier */}
                     <div>
                       <p className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5">
-                        <Layers className="w-3.5 h-3.5 text-role-primary" />
+                        <Layers className="w-3.5 h-3.5 text-brand" />
                         Famille de la checklist
                       </p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                         {IMPORT_CATEGORIES.map(cat => (
                           <button key={cat.value}
                             onClick={() => setImportCategorie(cat.value)}
-                            className={`p-2.5 rounded-xl border text-left transition-colors ${importCategorie === cat.value ? 'border-role-primary bg-role-primary-soft/10 shadow-[0_0_0_1px_var(--role-primary)]' : 'border-border hover:border-role-primary/40 bg-background'}`}
+                            className={`p-2.5 rounded-xl border text-left transition-colors ${importCategorie === cat.value ? 'border-brand bg-brand-soft/10 shadow-[0_0_0_1px_var(--s-accent)]' : 'border-border hover:border-brand/40 bg-background'}`}
                           >
                             <span className="block text-xs font-semibold text-foreground">{cat.label}</span>
                             <span className="block text-[10px] text-muted-foreground mt-0.5">{cat.desc}</span>
@@ -2267,7 +2267,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                     </div>
 
                     {/* Détails selon la famille */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 bg-role-primary-soft/20 rounded-xl">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 bg-brand-soft/20 rounded-xl">
                       <div className="col-span-2 sm:col-span-1">
                         <p className="text-xs text-muted-foreground mb-1">Type</p>
                         {importCategorie === 'certification' && (
@@ -2275,7 +2275,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                             {CERTIFICATION_SUBTYPES.map(st => (
                               <button key={st.value}
                                 onClick={() => setImportSousType(st.value)}
-                                className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${importSousType === st.value ? 'bg-role-primary text-white' : 'bg-muted text-muted-foreground hover:text-foreground'}`}>
+                                className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${importSousType === st.value ? 'bg-brand text-brand-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}>
                                 {st.label}
                               </button>
                             ))}
@@ -2290,7 +2290,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                               {['PHY', 'ELEC', 'MFP', 'OLS', 'SLI', 'RA'].map(d => (
                                 <button key={d}
                                   onClick={() => setImportITDomaines(prev => prev.includes(d) ? prev.filter(x => x !== d) : [...prev, d])}
-                                  className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${importITDomaines.includes(d) ? 'bg-role-primary text-white' : 'bg-muted text-muted-foreground hover:text-foreground'}`}>
+                                  className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${importITDomaines.includes(d) ? 'bg-brand text-brand-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}>
                                   {d}
                                 </button>
                               ))}
@@ -2304,7 +2304,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                           <div className="flex flex-wrap gap-1.5">
                             {(['aerodrome', 'helistation'] as const).map(t => (
                               <button key={t} onClick={() => setImportTypeEntite(t)}
-                                className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${importTypeEntite === t ? 'bg-role-primary text-white' : 'bg-muted text-muted-foreground hover:text-foreground'}`}>
+                                className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${importTypeEntite === t ? 'bg-brand text-brand-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}>
                                 {t === 'aerodrome' ? 'Aérodrome' : 'Hélistation'}
                               </button>
                             ))}
@@ -2317,7 +2317,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                                 <button key={st.value}
                                   onClick={() => setImportSousEntite(st.value)}
                                   title={st.description}
-                                  className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${importSousEntite === st.value ? 'bg-role-primary text-white' : 'bg-muted text-muted-foreground hover:text-foreground'}`}>
+                                  className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${importSousEntite === st.value ? 'bg-brand text-brand-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}>
                                   {st.label}
                                 </button>
                               ))}
@@ -2328,7 +2328,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                           <div className="flex flex-wrap gap-1.5">
                             {(['aerodrome', 'helistation'] as const).map(t => (
                               <button key={t} onClick={() => setImportTypeEntite(t)}
-                                className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${importTypeEntite === t ? 'bg-role-primary text-white' : 'bg-muted text-muted-foreground hover:text-foreground'}`}>
+                                className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${importTypeEntite === t ? 'bg-brand text-brand-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}>
                                 {t === 'aerodrome' ? 'Aérodrome' : 'Hélistation'}
                               </button>
                             ))}
@@ -2337,7 +2337,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                                 <span className="w-px bg-border mx-0.5" />
                                 {(['certifie', 'homologue'] as const).map(r => (
                                   <button key={r} onClick={() => setImportRegime(r)}
-                                    className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${importRegime === r ? 'bg-success text-white' : 'bg-muted text-muted-foreground hover:text-foreground'}`}>
+                                    className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${importRegime === r ? 'bg-success text-success-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}>
                                     {r === 'certifie' ? 'Certifié' : 'Homologué'}
                                   </button>
                                 ))}
@@ -2350,7 +2350,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                             value={importCodeLibre}
                             onChange={e => setImportCodeLibre(e.target.value)}
                             placeholder="Code libre (ex: ETUDE_SECURITE)"
-                            className="w-full h-7 text-xs px-2 rounded-lg border border-border bg-background text-foreground focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)]"
+                            className="w-full h-7 text-xs px-2 rounded-lg border border-border bg-background text-foreground focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)]"
                           />
                         )}
                       </div>
@@ -2364,7 +2364,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                           value={importVersion}
                           onChange={e => setImportVersion(e.target.value)}
                           placeholder={importPreview.template.version || '1.0'}
-                          className="w-full h-7 text-xs px-2 rounded-lg border border-border bg-background text-foreground focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)]"
+                          className="w-full h-7 text-xs px-2 rounded-lg border border-border bg-background text-foreground focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)]"
                         />
                       </div>
                       <div>
@@ -2373,7 +2373,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                           type="date"
                           value={importEditionDate}
                           onChange={e => setImportEditionDate(e.target.value)}
-                          className="w-full h-7 text-xs px-2 rounded-lg border border-border bg-background text-foreground focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)]"
+                          className="w-full h-7 text-xs px-2 rounded-lg border border-border bg-background text-foreground focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)]"
                         />
                       </div>
                     </div>
@@ -2382,7 +2382,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                           Portée
                           <button
                             onClick={() => setPorteeManuallyEdited(false)}
-                            className="text-role-primary text-[10px] ml-2 underline hover:no-underline"
+                            className="text-brand text-[10px] ml-2 underline hover:no-underline"
                             title="Réinitialiser depuis les sections"
                           >
                             auto
@@ -2391,7 +2391,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                         <div className="flex flex-wrap gap-1 mb-1">
                           {importPorteeEdit.map(code => (
                             <span key={code}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-role-primary-soft/20 text-role-primary">
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-brand-soft/20 text-brand">
                               {code}
                               <button
                                 onClick={() => {
@@ -2417,7 +2417,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                               setPorteeManuallyEdited(true)
                             }
                           }}
-                          className="w-full h-7 text-xs px-2 rounded-md border border-border bg-background text-foreground focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] appearance-none cursor-pointer"
+                          className="w-full h-7 text-xs px-2 rounded-md border border-border bg-background text-foreground focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] appearance-none cursor-pointer"
                           style={{ backgroundImage: 'url("data:image/svg+xml,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3e%3cpath fill=%27none%27 stroke=%27%23343a40%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 stroke-width=%272%27 d=%27M2 5l6 6 6-6%27/%3e%3c/svg%3e")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.3rem center', backgroundSize: '10px' }}
                         >
                           <option value="">+ Ajouter un domaine...</option>
@@ -2434,15 +2434,15 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                       </div>
 
                     {(importTypeEdit === 'SGS') && aerodromes.length > 0 && (
-                      <div className="p-3 bg-role-primary-soft/10 rounded-xl border border-role-primary/20">
+                      <div className="p-3 bg-brand-soft/10 rounded-xl border border-brand/20">
                         <p className="text-xs font-medium text-foreground mb-2 flex items-center gap-1.5">
-                          <Shield className="w-3.5 h-3.5 text-role-primary" />
+                          <Shield className="w-3.5 h-3.5 text-brand" />
                           Enregistrer aussi comme template SGS pour un aérodrome
                         </p>
                         <select
                           value={importSGSAerodrome}
                           onChange={e => setImportSGSAerodrome(e.target.value)}
-                          className={`w-full h-9 text-xs px-3 rounded-xl border border-border bg-background text-foreground focus:outline-none focus:shadow-[0_0_0_2px_var(--role-primary)] appearance-none cursor-pointer ${focusClass}`}
+                          className={`w-full h-9 text-xs px-3 rounded-xl border border-border bg-background text-foreground focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] appearance-none cursor-pointer ${focusClass}`}
                           style={{ backgroundImage: 'url("data:image/svg+xml,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3e%3cpath fill=%27none%27 stroke=%27%23343a40%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 stroke-width=%272%27 d=%27M2 5l6 6 6-6%27/%3e%3c/svg%3e")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.5rem center', backgroundSize: '12px', paddingRight: '2rem' }}
                         >
                           <option value="">Ne pas enregistrer (import standard uniquement)</option>
@@ -2482,15 +2482,15 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                             }))
                             .filter(comp => comp.elements.length > 0)
                           return comps.length > 0 ? comps.map(comp => (
-                            <div key={comp.id} className="border border-role-primary/20 rounded-xl overflow-hidden">
-                              <div className="px-3 py-2 bg-role-primary-soft/10 font-semibold text-xs text-foreground flex items-center gap-2">
-                                <Shield className="w-3.5 h-3.5 text-role-primary" />
+                            <div key={comp.id} className="border border-brand/20 rounded-xl overflow-hidden">
+                              <div className="px-3 py-2 bg-brand-soft/10 font-semibold text-xs text-foreground flex items-center gap-2">
+                                <Shield className="w-3.5 h-3.5 text-brand" />
                                 <span>Composante {comp.id} — {comp.label} <span className="text-muted-foreground font-normal">({comp.elements.reduce((s, el) => s + byElement[el.id].length, 0)} items)</span></span>
                               </div>
                               {comp.elements.map(el => (
                                 <div key={el.id} className="border-t border-border/50">
                                   <div className="px-3 py-1.5 text-xs font-medium text-foreground bg-muted/20 flex items-center gap-2">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-role-primary" />
+                                    <span className="w-1.5 h-1.5 rounded-full bg-brand" />
                                     Élément {el.id} — {el.label}
                                   </div>
                                   <div className="divide-y divide-border/30">
@@ -2526,7 +2526,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                                 <select
                                   value={overridden}
                                   onChange={e => setImportDomaineOverrides(prev => ({ ...prev, [i]: e.target.value }))}
-                                  className="w-16 text-xs font-medium bg-transparent border border-dashed border-border rounded px-1 py-0.5 text-role-primary hover:border-role-primary focus:border-role-primary focus:outline-none cursor-pointer"
+                                  className="w-16 text-xs font-medium bg-transparent border border-dashed border-border rounded px-1 py-0.5 text-brand hover:border-brand focus:border-brand focus:outline-none cursor-pointer"
                                   title="Code domaine"
                                 >
                                   {allCodes.map(c => (
@@ -2547,9 +2547,9 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                 {/* Étape 3 — Validation */}
                 {importStep === 'confirmation' && importPreview && (
                   <div className="space-y-4">
-                    <div className="rounded-xl border border-role-primary/20 bg-role-primary-soft/10 p-4">
+                    <div className="rounded-xl border border-brand/20 bg-brand-soft/10 p-4">
                       <p className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5">
-                        <ClipboardList className="w-3.5 h-3.5 text-role-primary" />
+                        <ClipboardList className="w-3.5 h-3.5 text-brand" />
                         Récapitulatif
                       </p>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
@@ -2579,7 +2579,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
 
                     {checkingDup ? (
                       <div className="flex items-center gap-2 text-sm text-muted-foreground py-4 justify-center">
-                        <RefreshCw className="w-4 h-4 animate-spin text-role-primary" />
+                        <RefreshCw className="w-4 h-4 animate-spin text-brand" />
                         Vérification des versions existantes...
                       </div>
                     ) : (
@@ -2643,11 +2643,11 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                               </button>
                               <div className="flex items-center gap-1.5">
                                 <button onClick={() => setImportDecision('replace')}
-                                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${importDecision === 'replace' ? 'bg-role-primary text-white' : 'bg-muted text-muted-foreground'}`}>
+                                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${importDecision === 'replace' ? 'bg-brand text-brand-foreground' : 'bg-muted text-muted-foreground'}`}>
                                   Remplacer (archiver l'existant)
                                 </button>
                                 <button onClick={() => setImportDecision('keep')}
-                                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${importDecision === 'keep' ? 'bg-warning text-white' : 'bg-muted text-muted-foreground'}`}>
+                                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${importDecision === 'keep' ? 'bg-warning text-warning-foreground' : 'bg-muted text-muted-foreground'}`}>
                                   Garder l'existant
                                 </button>
                               </div>

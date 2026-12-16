@@ -97,13 +97,13 @@ export default function PresencePage() {
             <button onClick={() => router.push(`/surveillance/${surveillanceId}`)} className="btn btn-ghost p-2 shrink-0 mt-0.5">
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <div className="w-10 h-10 rounded-xl bg-role-gradient flex items-center justify-center shadow-sm shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-brand flex items-center justify-center shadow-sm shrink-0">
               <Users className="w-5 h-5 text-white" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-base font-bold text-foreground leading-tight">
-                  <span className="text-role-primary">{aerodrome?.code_oaci}</span>&nbsp;— {aerodrome?.nom}
+                  <span className="text-brand">{aerodrome?.code_oaci}</span>&nbsp;— {aerodrome?.nom}
                 </h1>
                 <span className={statutBadges[surveillance.statut] || 'badge neutral'}>
                   {statutLabels[surveillance.statut] || surveillance.statut}

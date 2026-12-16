@@ -42,7 +42,7 @@ function getNiveauBadge(score: number): string {
   if (score >= 30) return 'badge warning'; return 'badge danger'
 }
 function getNiveauColor(score: number): string {
-  if (score >= 80) return 'text-success'; if (score >= 60) return 'text-primary'
+  if (score >= 80) return 'text-success'; if (score >= 60) return 'text-brand'
   if (score >= 30) return 'text-warning'; return 'text-danger'
 }
 
@@ -107,7 +107,7 @@ export default function ScenarioSimulator({ profil, aerodromeName, userRole }: P
   };
   const NIVEAU_CALIBRE_TXT: Record<NiveauCle, { label: string; badge: string; color: string }> = {
     FAIBLE: { label: 'Excellent', badge: 'badge success', color: 'text-success' },
-    MOYEN: { label: 'Bon', badge: 'badge primary', color: 'text-primary' },
+    MOYEN: { label: 'Bon', badge: 'badge primary', color: 'text-brand' },
     ELEVE: { label: 'Modéré', badge: 'badge warning', color: 'text-warning' },
     CRITIQUE: { label: 'Critique', badge: 'badge danger', color: 'text-danger' },
   };
@@ -189,13 +189,13 @@ export default function ScenarioSimulator({ profil, aerodromeName, userRole }: P
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-xl bg-role-primary-soft flex items-center justify-center"><FlaskConical className="w-5 h-5 text-role-primary" /></div><div><h2 className="text-base font-semibold text-foreground">Simulateur de Scénarios</h2><p className="text-xs text-foreground">{aerodromeName} — Analyse what-if</p></div><span className={`badge text-[10px] ${poidsPersonnalises ? 'primary' : 'neutral'}`} title={poidsPersonnalises ? 'Mêmes poids que le moteur de score (appris par l’IA)' : 'Poids par défaut — identiques au moteur faute d’apprentissage'}>{poidsPersonnalises ? 'Poids IA appris' : 'Poids par défaut'}</span></div>
+        <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-xl bg-brand-soft flex items-center justify-center"><FlaskConical className="w-5 h-5 text-brand" /></div><div><h2 className="text-base font-semibold text-foreground">Simulateur de Scénarios</h2><p className="text-xs text-foreground">{aerodromeName} — Analyse what-if</p></div><span className={`badge text-[10px] ${poidsPersonnalises ? 'primary' : 'neutral'}`} title={poidsPersonnalises ? 'Mêmes poids que le moteur de score (appris par l’IA)' : 'Poids par défaut — identiques au moteur faute d’apprentissage'}>{poidsPersonnalises ? 'Poids IA appris' : 'Poids par défaut'}</span></div>
         <div className="flex items-center gap-2">
           {peutCalibrer && (
             <div className="inline-flex rounded-lg border border-border overflow-hidden" role="tablist" aria-label="Mode du simulateur">
               {(['valeurs', 'regles'] as const).map(m => (
                 <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)}
-                  className={`px-3 py-1.5 text-xs font-medium transition-colors ${mode === m ? 'bg-role-primary text-white' : 'text-muted-foreground hover:text-foreground'}`}>
+                  className={`px-3 py-1.5 text-xs font-medium transition-colors ${mode === m ? 'bg-brand text-brand-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
                   {m === 'valeurs' ? 'Valeurs C1-C5' : 'Règles (poids/seuils)'}
                 </button>
               ))}
@@ -207,7 +207,7 @@ export default function ScenarioSimulator({ profil, aerodromeName, userRole }: P
 
       {mode === 'regles' && peutCalibrer ? (
       <div className="space-y-6 animate-fade-up">
-        <Card variant="role" title="Règles simulées — rien n’est appliqué" subtitle="Poids C1-C5 et seuils de niveaux modifiables pour voir l’impact. La C1 reste dérivée du PAOE (méthodologie non modifiable ici)." icon={<FlaskConical className="w-4 h-4 text-role-primary" />} size="sm">
+        <Card variant="role" title="Règles simulées — rien n’est appliqué" subtitle="Poids C1-C5 et seuils de niveaux modifiables pour voir l’impact. La C1 reste dérivée du PAOE (méthodologie non modifiable ici)." icon={<FlaskConical className="w-4 h-4 text-brand" />} size="sm">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
               <p className="text-xs font-semibold text-foreground">Poids C1-C5 (normalisés à 100{poidsSim ? '' : ' — suit le moteur'})</p>
@@ -220,7 +220,7 @@ export default function ScenarioSimulator({ profil, aerodromeName, userRole }: P
                       <span className="text-xs font-medium text-foreground">{c.label}</span>
                       <span className="text-xs text-foreground">{brut} → <strong>{effectif}%</strong></span>
                     </div>
-                    <input type="range" value={brut} onChange={e => setPoidsSim({ ...poidsBrutsSim, [c.key]: Number(e.target.value) })} min={5} max={60} step={1} className="w-full h-1.5 rounded-lg cursor-pointer accent-role-primary" disabled={isReadOnly} aria-label={`Poids ${c.label}`} />
+                    <input type="range" value={brut} onChange={e => setPoidsSim({ ...poidsBrutsSim, [c.key]: Number(e.target.value) })} min={5} max={60} step={1} className="w-full h-1.5 rounded-lg cursor-pointer accent-brand" disabled={isReadOnly} aria-label={`Poids ${c.label}`} />
                   </div>
                 );
               })}
@@ -252,7 +252,7 @@ export default function ScenarioSimulator({ profil, aerodromeName, userRole }: P
           </div>
         </Card>
 
-        <Card variant="role" title={`Impact multi-aérodromes — ${impacts.changements.length} changement(s) sur ${impacts.total}`} icon={<TrendingUp className="w-4 h-4 text-role-primary" />} size="sm">
+        <Card variant="role" title={`Impact multi-aérodromes — ${impacts.changements.length} changement(s) sur ${impacts.total}`} icon={<TrendingUp className="w-4 h-4 text-brand" />} size="sm">
           {erreurSeuils ? (
             <p className="text-sm text-foreground">Corrigez les seuils pour voir l’impact.</p>
           ) : impacts.changements.length === 0 ? (
@@ -275,7 +275,7 @@ export default function ScenarioSimulator({ profil, aerodromeName, userRole }: P
         {!isReadOnly && (
           <div className="flex flex-wrap items-center gap-2">
             <input type="text" value={nomBrouillon} onChange={e => setNomBrouillon(e.target.value)} placeholder="Nom du brouillon (ex : C2 renforcé)" maxLength={60} className="form-input flex-1 min-w-40 py-1.5 px-3 text-sm" aria-label="Nom du brouillon" />
-            <button onClick={sauvegarderBrouillon} disabled={!nomBrouillon.trim() || brouillons.length >= 5} className="btn btn-sm gap-2 bg-role-primary hover:bg-role-primary/80 text-white disabled:opacity-40"><Save className="w-4 h-4" />Enregistrer le brouillon</button>
+            <button onClick={sauvegarderBrouillon} disabled={!nomBrouillon.trim() || brouillons.length >= 5} className="btn btn-sm gap-2 bg-brand hover:bg-brand/80 text-brand-foreground disabled:opacity-40"><Save className="w-4 h-4" />Enregistrer le brouillon</button>
             <span className="text-[11px] text-muted-foreground">Local uniquement — rien n’est appliqué au moteur.</span>
           </div>
         )}
@@ -283,7 +283,7 @@ export default function ScenarioSimulator({ profil, aerodromeName, userRole }: P
           <Card variant="role" title={`Brouillons (${brouillons.length}/5)`} size="sm">
             <div className="space-y-2">
               {brouillons.map(b => (
-                <div key={b.id} className="flex items-center justify-between gap-3 p-2 rounded-lg border border-border hover:border-role-primary/30 cursor-pointer" onClick={() => chargerBrouillon(b.id)}>
+                <div key={b.id} className="flex items-center justify-between gap-3 p-2 rounded-lg border border-border hover:border-brand/30 cursor-pointer" onClick={() => chargerBrouillon(b.id)}>
                   <div><p className="text-sm font-medium text-foreground">{b.nom}</p><p className="text-[11px] text-muted-foreground">{new Date(b.createdAt).toLocaleDateString('fr-FR')}</p></div>
                   <button onClick={e => { e.stopPropagation(); supprimerBrouillon(b.id); }} className="btn btn-ghost btn-sm p-0 w-8 h-8 text-foreground hover:text-danger" aria-label={`Supprimer ${b.nom}`}><Trash2 className="w-4 h-4" /></button>
                 </div>
@@ -296,17 +296,17 @@ export default function ScenarioSimulator({ profil, aerodromeName, userRole }: P
       <>
 
       {mode === 'valeurs' && showSuggestions && (
-        <Card heading={<div className="flex items-center justify-between w-full"><div className="flex items-center gap-2"><Brain className="w-4 h-4 text-role-primary" />Scénarios AERORISQ</div><button className="btn btn-ghost btn-sm p-0 w-7 h-7" onClick={() => setShowSuggestions(false)}><X className="w-4 h-4" /></button></div>}>
+        <Card heading={<div className="flex items-center justify-between w-full"><div className="flex items-center gap-2"><Brain className="w-4 h-4 text-brand" />Scénarios AERORISQ</div><button className="btn btn-ghost btn-sm p-0 w-7 h-7" onClick={() => setShowSuggestions(false)}><X className="w-4 h-4" /></button></div>}>
           <div className="space-y-2">
             {suggestions.map(s => (
-              <div key={s.id} className="p-3 rounded-xl border border-border hover:border-role-primary/30 cursor-pointer" onClick={() => handleApplySuggestion(s)}>
+              <div key={s.id} className="p-3 rounded-xl border border-border hover:border-brand/30 cursor-pointer" onClick={() => handleApplySuggestion(s)}>
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap"><h4 className="text-sm font-semibold text-foreground">{s.titre}</h4><span className={`badge text-xs ${s.probabiliteSucces >= 70 ? 'success' : s.probabiliteSucces >= 50 ? 'warning' : 'neutral'}`}>{s.probabiliteSucces}% succès</span></div>
                     <p className="text-xs text-foreground mt-1">{s.description}</p>
-                    <div className="flex items-center gap-3 mt-1 text-xs"><span className="text-success font-medium">+{s.gainEstime} pts</span><span className={s.effort === 'faible' ? 'text-success' : s.effort === 'moyen' ? 'text-warning' : 'text-danger'}>{s.effort === 'faible' ? 'Facile' : s.effort === 'moyen' ? 'Moyen' : 'Difficile'}</span><span className="text-primary">ROI {s.roi}x</span></div>
+                    <div className="flex items-center gap-3 mt-1 text-xs"><span className="text-success font-medium">+{s.gainEstime} pts</span><span className={s.effort === 'faible' ? 'text-success' : s.effort === 'moyen' ? 'text-warning' : 'text-danger'}>{s.effort === 'faible' ? 'Facile' : s.effort === 'moyen' ? 'Moyen' : 'Difficile'}</span><span className="text-brand">ROI {s.roi}x</span></div>
                   </div>
-                  <ArrowRight className="w-4 h-4 text-role-primary shrink-0" />
+                  <ArrowRight className="w-4 h-4 text-brand shrink-0" />
                 </div>
               </div>
             ))}
@@ -316,7 +316,7 @@ export default function ScenarioSimulator({ profil, aerodromeName, userRole }: P
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Actuel */}
-        <Card variant="role" title="Scénario actuel" icon={<span className="w-2 h-2 rounded-full bg-primary animate-pulse" />} size="sm">
+        <Card variant="role" title="Scénario actuel" icon={<span className="w-2 h-2 rounded-full bg-brand animate-pulse" />} size="sm">
           <div className="space-y-3">
             <div className="text-center">
               <span className={`text-2xl font-bold ${getNiveauColor(profil.score_global)}`}>{profil.score_global}</span>
@@ -332,7 +332,7 @@ export default function ScenarioSimulator({ profil, aerodromeName, userRole }: P
                   </div>
                   <div className="flex items-center gap-1.5">
                     <div className="progress w-24 h-2">
-                      <div className={`progress-bar ${v >= 80 ? 'bg-success' : v >= 60 ? 'bg-primary' : v >= 30 ? 'bg-warning' : 'bg-danger'}`} style={{ width: `${v}%` }} />
+                      <div className={`progress-bar ${v >= 80 ? 'bg-success' : v >= 60 ? 'bg-brand' : v >= 30 ? 'bg-warning' : 'bg-danger'}`} style={{ width: `${v}%` }} />
                     </div>
                     <span className={`text-xs font-semibold ${getNiveauColor(v)} w-6 text-right`}>{v}</span>
                   </div>
@@ -343,7 +343,7 @@ export default function ScenarioSimulator({ profil, aerodromeName, userRole }: P
         </Card>
 
         {/* Simulé */}
-        <Card variant="role" heading={<div className="flex items-center justify-between w-full"><div className="flex items-center gap-2"><Sparkles className="w-4 h-4 text-role-primary" />Scénario simulé</div><button onClick={() => { setSimC1(profil.c1); setSimC2(profil.c2); setSimC3(profil.c3); setSimC4(profil.c4); setSimC5(profil.c5) }} className="btn btn-ghost btn-sm text-xs" disabled={isReadOnly}><RotateCcw className="w-3 h-3" /></button></div>} size="sm">
+        <Card variant="role" heading={<div className="flex items-center justify-between w-full"><div className="flex items-center gap-2"><Sparkles className="w-4 h-4 text-brand" />Scénario simulé</div><button onClick={() => { setSimC1(profil.c1); setSimC2(profil.c2); setSimC3(profil.c3); setSimC4(profil.c4); setSimC5(profil.c5) }} className="btn btn-ghost btn-sm text-xs" disabled={isReadOnly}><RotateCcw className="w-3 h-3" /></button></div>} size="sm">
           <div className="space-y-3">
             <div className="text-center">
               <span className={`text-2xl font-bold ${getNiveauColor(scoreSimule)}`}>{scoreSimule}</span>
@@ -362,7 +362,7 @@ export default function ScenarioSimulator({ profil, aerodromeName, userRole }: P
                       {delta !== 0 && <span className={`badge text-[10px] ${delta > 0 ? 'success' : 'danger'}`}>{delta > 0 ? '+' : ''}{delta}</span>}
                     </div>
                   </div>
-                  <input type="range" value={simValues[c.key]} onChange={e => setters[c.key](Number(e.target.value))} min={0} max={100} step={5} className="w-full h-1.5 rounded-lg cursor-pointer accent-role-primary" disabled={isReadOnly} />
+                  <input type="range" value={simValues[c.key]} onChange={e => setters[c.key](Number(e.target.value))} min={0} max={100} step={5} className="w-full h-1.5 rounded-lg cursor-pointer accent-brand" disabled={isReadOnly} />
                 </div>)
               })}
             </div>
@@ -385,19 +385,19 @@ export default function ScenarioSimulator({ profil, aerodromeName, userRole }: P
       {/* Actions */}
       {!isReadOnly && (<div className="flex flex-wrap items-center gap-3">
         <button onClick={() => { setSimC1(profil.c1); setSimC2(profil.c2); setSimC3(profil.c3); setSimC4(profil.c4); setSimC5(profil.c5) }} className="btn btn-secondary btn-sm gap-2"><RotateCcw className="w-4 h-4" />Réinitialiser</button>
-        <button onClick={() => { setDialogOpen(true); setNomScenario(''); setSaveError('') }} className="btn btn-sm gap-2 bg-role-primary hover:bg-role-primary/80 text-white"><Save className="w-4 h-4" />Sauvegarder</button>
+        <button onClick={() => { setDialogOpen(true); setNomScenario(''); setSaveError('') }} className="btn btn-sm gap-2 bg-brand hover:bg-brand/80 text-brand-foreground"><Save className="w-4 h-4" />Sauvegarder</button>
         {scenarios.length > 0 && <button className="text-xs text-foreground underline" onClick={() => setListOpen(v => !v)}>{scenarios.length} sauvegardé(s) {listOpen ? <ChevronUp className="w-3 h-3 inline" /> : <ChevronDown className="w-3 h-3 inline" />}</button>}
       </div>)}
 
       {/* Scénarios sauvegardés */}
       {listOpen && scenarios.length > 0 && (<Card variant="role" title={`Sauvegardés (${scenarios.length}/8)`}>
         <div className="space-y-2 max-h-64 overflow-y-auto">
-          {scenarios.map(s => (<div key={s.id} className="flex items-center justify-between gap-3 p-3 rounded-xl border border-border hover:border-role-primary/30 hover:bg-role-primary-soft cursor-pointer group" onClick={() => handleLoad(s)}><div className="flex-1"><p className="text-sm font-medium text-foreground">{s.nom}</p><div className="flex items-center gap-2 mt-1 text-xs"><span className={getNiveauColor(s.scoreSimule)}>{s.scoreSimule}/100</span><span className="text-foreground">{new Date(s.createdAt).toLocaleDateString('fr-FR')}</span></div></div><button onClick={e => { e.stopPropagation(); handleDelete(s.id) }} className="btn btn-ghost btn-sm p-0 w-8 h-8 text-foreground hover:text-danger opacity-0 group-hover:opacity-100"><Trash2 className="w-4 h-4" /></button></div>))}
+          {scenarios.map(s => (<div key={s.id} className="flex items-center justify-between gap-3 p-3 rounded-xl border border-border hover:border-brand/30 hover:bg-brand-soft cursor-pointer group" onClick={() => handleLoad(s)}><div className="flex-1"><p className="text-sm font-medium text-foreground">{s.nom}</p><div className="flex items-center gap-2 mt-1 text-xs"><span className={getNiveauColor(s.scoreSimule)}>{s.scoreSimule}/100</span><span className="text-foreground">{new Date(s.createdAt).toLocaleDateString('fr-FR')}</span></div></div><button onClick={e => { e.stopPropagation(); handleDelete(s.id) }} className="btn btn-ghost btn-sm p-0 w-8 h-8 text-foreground hover:text-danger opacity-0 group-hover:opacity-100"><Trash2 className="w-4 h-4" /></button></div>))}
         </div>
       </Card>)}
 
       {/* Save dialog */}
-      {dialogOpen && createPortal(<div className="modal-overlay" onClick={() => setDialogOpen(false)}><div className="modal-content max-w-md" onClick={e => e.stopPropagation()}><div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-role-primary"><div className="modal-header border-b border-border"><div className="modal-title flex items-center gap-2"><Save className="w-4 h-4 text-role-primary" />Nommer le scénario</div><button className="modal-close" onClick={() => setDialogOpen(false)}><X className="w-4 h-4" /></button></div><div className="modal-body space-y-4 py-4"><input type="text" value={nomScenario} onChange={e => { setNomScenario(e.target.value); setSaveError('') }} placeholder="Ex: Amélioration C2 et C4" className="form-input w-full" maxLength={60} autoFocus onKeyDown={e => { if (e.key === 'Enter') handleSave() }} />{saveError && <p className="text-xs text-danger">{saveError}</p>}<div className={`rounded-xl p-3 ${scoreSimule >= 80 ? 'bg-success-soft' : scoreSimule >= 60 ? 'bg-primary-soft' : scoreSimule >= 30 ? 'bg-warning-soft' : 'bg-danger-soft'}`}><div className="flex justify-between"><span className="text-xs text-foreground">Score</span><span className={`text-lg font-bold ${getNiveauColor(scoreSimule)}`}>{scoreSimule}/100</span></div><div className="grid grid-cols-5 gap-1 mt-2 text-center text-xs font-mono text-foreground"><span>C1:{simC1}</span><span>C2:{simC2}</span><span>C3:{simC3}</span><span>C4:{simC4}</span><span>C5:{simC5}</span></div></div></div><div className="modal-footer border-t border-border gap-2"><button className="btn btn-secondary btn-sm" onClick={() => setDialogOpen(false)}>Annuler</button><button className="btn btn-sm bg-role-primary hover:bg-role-primary/80 text-white" onClick={handleSave}>Sauvegarder</button></div></div></div></div>, document.body)}
+      {dialogOpen && createPortal(<div className="modal-overlay" onClick={() => setDialogOpen(false)}><div className="modal-content max-w-md" onClick={e => e.stopPropagation()}><div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-brand"><div className="modal-header border-b border-border"><div className="modal-title flex items-center gap-2"><Save className="w-4 h-4 text-brand-foreground" />Nommer le scénario</div><button className="modal-close" onClick={() => setDialogOpen(false)}><X className="w-4 h-4" /></button></div><div className="modal-body space-y-4 py-4"><input type="text" value={nomScenario} onChange={e => { setNomScenario(e.target.value); setSaveError('') }} placeholder="Ex: Amélioration C2 et C4" className="form-input w-full" maxLength={60} autoFocus onKeyDown={e => { if (e.key === 'Enter') handleSave() }} />{saveError && <p className="text-xs text-danger">{saveError}</p>}<div className={`rounded-xl p-3 ${scoreSimule >= 80 ? 'bg-success-soft' : scoreSimule >= 60 ? 'bg-brand-soft' : scoreSimule >= 30 ? 'bg-warning-soft' : 'bg-danger-soft'}`}><div className="flex justify-between"><span className="text-xs text-foreground">Score</span><span className={`text-lg font-bold ${getNiveauColor(scoreSimule)}`}>{scoreSimule}/100</span></div><div className="grid grid-cols-5 gap-1 mt-2 text-center text-xs font-mono text-foreground"><span>C1:{simC1}</span><span>C2:{simC2}</span><span>C3:{simC3}</span><span>C4:{simC4}</span><span>C5:{simC5}</span></div></div></div><div className="modal-footer border-t border-border gap-2"><button className="btn btn-secondary btn-sm" onClick={() => setDialogOpen(false)}>Annuler</button><button className="btn btn-sm bg-brand hover:bg-brand/80 text-brand-foreground" onClick={handleSave}>Sauvegarder</button></div></div></div></div>, document.body)}
       </>
       )}
     </div>
