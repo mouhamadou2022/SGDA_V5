@@ -98,7 +98,7 @@ export default function OrchestrateurDiagnosticPrepa({ aerodromeId, aerodromeNom
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-foreground font-medium truncate">{v.label}</span>
                     {v.statut === 'erreur'
-                      ? <span className="badge badge-secondary text-[9px] shrink-0">Non applicable</span>
+                      ? <span className="badge neutral text-[9px] shrink-0">Non applicable</span>
                       : <span className="text-foreground font-bold shrink-0">{v.degradation}/100</span>}
                   </div>
                   <p className="text-muted-foreground mt-0.5 line-clamp-2">{v.interpretation}</p>

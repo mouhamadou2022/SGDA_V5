@@ -21,7 +21,7 @@ const badgeVariants = cva(
         teal:           "teal",
         moyen:          "moyen",
         eleve:          "eleve",
-        info:           "primary",
+        info:           "info",
         "navy-filled":  "primary",
         "amber-filled": "warning",
         "green-filled": "success",

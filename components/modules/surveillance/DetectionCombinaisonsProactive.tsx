@@ -178,7 +178,7 @@ export default function DetectionCombinaisonsProactive({
       >
         <Sparkles className="w-3.5 h-3.5" />
         Combinaisons possibles
-        <span className="badge badge-primary text-[10px]">{combos.length}</span>
+        <span className="badge primary text-[10px]">{combos.length}</span>
       </button>
       {showModal && typeof window !== 'undefined' && createPortal(modalContent, document.body)}
     </>

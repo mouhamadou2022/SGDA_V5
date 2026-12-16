@@ -405,7 +405,7 @@ function MLModelsCard({ benchmarkOutcome, isBenchmarking, activeModelId, activeM
   return (
     <Card icon={<Cpu className="h-4 w-4 text-brand" />} title="1. Modèles Machine Learning — comparaison & sélection" badge={
       <div className="flex items-center gap-2">
-        {activeModelName && <span className="badge badge-primary text-xs">{activeModelName} <CheckCircle2 className="w-3 h-3 inline ml-1" /></span>}
+        {activeModelName && <span className="badge primary text-xs">{activeModelName} <CheckCircle2 className="w-3 h-3 inline ml-1" /></span>}
         {activeModelName && <span className={provenanceBadgeClass(activeProvenance.source)} title={activeProvenance.detail}>{isLearned(activeProvenance.source) ? '\u2713 ' : ''}{activeProvenance.label}</span>}
         {customParams && isAdmin && <span className="badge warning text-xs">Paramètres personnalisés</span>}
         {isAdmin && (

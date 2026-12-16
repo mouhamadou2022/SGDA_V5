@@ -640,7 +640,7 @@ export default function UtilisateursModule({ userRole }: UtilisateursModuleProps
                       {((selectedUtilisateur as any).specialites || []).length > 0
                         ? (selectedUtilisateur as any).specialites.map((sp: string) => {
                             const found = SPECIALITES_INSPECTEUR.find(s => s.code === sp)
-                            return <span key={sp} className="badge badge-info text-xs">{found?.label || sp}</span>
+                            return <span key={sp} className="badge info text-xs">{found?.label || sp}</span>
                           })
                         : <p className="font-medium text-small text-muted-foreground">Non définie</p>
                       }

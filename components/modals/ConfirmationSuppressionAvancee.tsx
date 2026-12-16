@@ -98,7 +98,7 @@ export default function ConfirmationSuppressionAvancee({
                         </span>
                       )}
                     </div>
-                    <span className="badge badge-danger">
+                    <span className="badge danger">
                       {item.count} élément(s)
                     </span>
                   </div>
@@ -139,7 +139,7 @@ export default function ConfirmationSuppressionAvancee({
                           </span>
                         )}
                       </div>
-                      <span className="badge badge-success">
+                      <span className="badge success">
                         {item.count} élément(s)
                       </span>
                     </div>

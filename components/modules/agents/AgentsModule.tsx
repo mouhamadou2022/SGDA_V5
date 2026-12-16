@@ -248,7 +248,7 @@ export function AgentsModule({ user }: Props) {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="font-medium text-foreground text-sm">{task.nom}</span>
-                          <span className="badge badge-primary">{task.agentId}</span>
+                          <span className="badge primary">{task.agentId}</span>
                         </div>
                         <p className="text-sm text-foreground/70 mt-1">{task.description}</p>
                       </div>
@@ -371,7 +371,7 @@ function ResultCard({
       icon={result.vote === 'down' ? <ThumbsDown className="w-5 h-5" /> : <CheckCircle2 className="w-5 h-5" />}
       badge={
         result.confidence !== undefined ? (
-          <span className="badge badge-primary">Confiance {result.confidence}%</span>
+          <span className="badge primary">Confiance {result.confidence}%</span>
         ) : undefined
       }
     >

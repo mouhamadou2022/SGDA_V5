@@ -1,6 +1,6 @@
 // app/layout.tsx
 import type { Metadata, Viewport } from 'next'
-import { Sora, JetBrains_Mono } from 'next/font/google'
+import { Inter, Sora, JetBrains_Mono } from 'next/font/google'
 import { GlobalOptimizer } from '@/components/providers/GlobalOptimizer'
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister'
 import { ThemeScript } from './ThemeScript'
@@ -8,6 +8,14 @@ import './globals.css'
 // Système de design « OPS » : tokens, chrome et primitives. Chargé après
 // globals.css pour faire autorité sur le shell (une seule source de vérité).
 import './styles/design-system.css'
+
+const inter = Inter({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-inter',
+  weight: ['400', '500', '600', '700'],
+  preload: true,
+})
 
 const sora = Sora({
   subsets: ['latin'],
@@ -130,7 +138,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html 
       lang="fr" 
       suppressHydrationWarning 
-      className={`${sora.variable} ${jetbrainsMono.variable}`}
+      className={`${inter.variable} ${sora.variable} ${jetbrainsMono.variable}`}
     >
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -154,7 +162,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="ICBM" content="14.6937, -17.4441" />
       </head>
       <body
-        className={`${sora.className} antialiased min-h-screen bg-gradient-to-br from-background to-muted/20`}
+        className="antialiased min-h-screen bg-gradient-to-br from-background to-muted/20"
         suppressHydrationWarning
       >
         <ThemeScript themeScript={themeScript} />

@@ -1217,7 +1217,7 @@ useState<Record<string, string>>({});
                       <Sparkles className="w-3.5 h-3.5" />
                       Suggestion AERORISQ
                       {typeof iaSuggestion.nbEcarts === 'number' && iaSuggestion.nbEcarts >= 1 && (
-                        <span className="badge badge-primary text-[10px]">
+                        <span className="badge primary text-[10px]">
                           {iaSuggestion.nbEcarts} écart{iaSuggestion.nbEcarts > 1 ? 's' : ''}
                         </span>
                       )}

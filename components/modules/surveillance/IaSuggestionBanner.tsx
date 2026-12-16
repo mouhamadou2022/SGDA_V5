@@ -181,7 +181,7 @@ export function IaSuggestionBanner({
               </span>
               <span className="text-foreground">{suggestion.avis}</span>
               {typeof suggestion.nbEcarts === 'number' && suggestion.nbEcarts >= 1 && (
-                <span className="badge badge-primary ml-auto shrink-0 whitespace-nowrap">{suggestion.nbEcarts} écart{suggestion.nbEcarts > 1 ? 's' : ''} recommandé{suggestion.nbEcarts > 1 ? 's' : ''}</span>
+                <span className="badge primary ml-auto shrink-0 whitespace-nowrap">{suggestion.nbEcarts} écart{suggestion.nbEcarts > 1 ? 's' : ''} recommandé{suggestion.nbEcarts > 1 ? 's' : ''}</span>
               )}
             </div>
           )}

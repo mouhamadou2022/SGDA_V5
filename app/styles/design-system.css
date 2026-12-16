@@ -45,12 +45,15 @@
   --s-ok: #0e8a5f;
   --s-ok-soft: rgba(14, 138, 95, 0.10);
   --s-ok-ink: #ffffff;
+  --s-ok-strong: #0b7350;
   --s-warn: #b06d10;
   --s-warn-soft: rgba(176, 109, 16, 0.10);
   --s-warn-ink: #ffffff;
+  --s-warn-strong: #8f590d;
   --s-danger: #c53a3a;
   --s-danger-soft: rgba(197, 58, 58, 0.10);
   --s-danger-ink: #ffffff;
+  --s-danger-strong: #a92f2f;
   --s-info: #1f6fd0;
   --s-info-soft: rgba(31, 111, 208, 0.10);
   --s-info-ink: #ffffff;
@@ -68,7 +71,7 @@
   --s-shadow-3: 0 2px 4px rgba(13, 23, 38, 0.06), 0 18px 48px rgba(13, 23, 38, 0.12);
 
   /* Typographie */
-  --s-font-ui: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --s-font-ui: var(--font-inter), 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --s-font-display: var(--font-sora), 'Sora', 'Inter', system-ui, sans-serif;
   --s-font-num: var(--font-mono), 'JetBrains Mono', ui-monospace, monospace;
 
@@ -109,12 +112,15 @@ html.dark {
   --s-ok: #3ed69b;
   --s-ok-soft: rgba(62, 214, 155, 0.12);
   --s-ok-ink: #04150e;
+  --s-ok-strong: #2fbf87;
   --s-warn: #f5b54a;
   --s-warn-soft: rgba(245, 181, 74, 0.12);
   --s-warn-ink: #1a1206;
+  --s-warn-strong: #d99a32;
   --s-danger: #ff6b6b;
   --s-danger-soft: rgba(255, 107, 107, 0.12);
   --s-danger-ink: #1f0707;
+  --s-danger-strong: #e85555;
   --s-info: #58b7ff;
   --s-info-soft: rgba(88, 183, 255, 0.12);
   --s-info-ink: #06131f;
@@ -1081,6 +1087,72 @@ html.dark .btn-ghost,
 .btn-ghost { color: var(--s-ink-2); }
 html.dark .btn-ghost:hover,
 .btn-ghost:hover { color: var(--s-ink); background: var(--s-surface-2); }
+
+/* ── Jeu complet de boutons : une seule géométrie, un seul accent.
+   Les variantes sémantiques (danger/succès/alerte) ne servent qu'au statut. ── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  min-width: 0;
+  border-radius: var(--s-r-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--s-ink);
+  font-family: var(--s-font-ui);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  box-shadow: none;
+  overflow: visible;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background var(--s-t-fast), border-color var(--s-t-fast), color var(--s-t-fast);
+}
+.btn:focus-visible { outline: 2px solid var(--s-accent); outline-offset: 2px; }
+.btn:disabled,
+.btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+
+.btn-primary { background: var(--s-accent); color: var(--s-accent-ink); border-color: transparent; box-shadow: none; }
+.btn-primary:hover { background: var(--s-accent-strong); color: var(--s-accent-ink); transform: none; box-shadow: none; }
+
+html.dark .btn-secondary,
+.btn-secondary { background: var(--s-surface-2); border-color: var(--s-line); color: var(--s-ink-2); }
+html.dark .btn-secondary:hover,
+.btn-secondary:hover { background: var(--s-surface-3); border-color: var(--s-line-strong); color: var(--s-ink); transform: none; box-shadow: none; }
+
+html.dark .btn-ghost,
+.btn-ghost { background: transparent; border-color: transparent; color: var(--s-ink-2); padding: 8px 12px; min-width: 0; }
+html.dark .btn-ghost:hover,
+.btn-ghost:hover { background: var(--s-surface-2); color: var(--s-ink); transform: none; }
+.btn-ghost::after { display: none !important; }
+
+.btn-outline { background: transparent; border-color: var(--s-line-strong); color: var(--s-ink-2); }
+.btn-outline:hover { background: var(--s-accent-soft); border-color: var(--s-accent); color: var(--s-accent); transform: none; box-shadow: none; }
+
+.btn-danger { background: var(--s-danger); border-color: transparent; color: var(--s-danger-ink); box-shadow: none; animation: none; }
+.btn-danger:hover { background: var(--s-danger-strong); color: var(--s-danger-ink); transform: none; box-shadow: none; }
+.btn-success { background: var(--s-ok); border-color: transparent; color: var(--s-ok-ink); box-shadow: none; animation: none; }
+.btn-success:hover { background: var(--s-ok-strong); color: var(--s-ok-ink); transform: none; box-shadow: none; }
+.btn-warning { background: var(--s-warn); border-color: transparent; color: var(--s-warn-ink); box-shadow: none; animation: none; }
+.btn-warning:hover { background: var(--s-warn-strong); color: var(--s-warn-ink); transform: none; box-shadow: none; }
+
+.btn-link { background: transparent; border-color: transparent; color: var(--s-accent); padding: 0; min-width: 0; }
+.btn-link:hover { background: transparent; color: var(--s-accent-strong); text-decoration: underline; }
+
+.btn.btn-sm { padding: 5px 10px; font-size: 11.5px; gap: 5px; min-width: 0; border-radius: var(--s-r-xs); }
+.btn.btn-xs { padding: 3px 8px; font-size: 10.5px; gap: 4px; min-width: 0; border-radius: var(--s-r-xs); }
+.btn.btn-lg { padding: 10px 18px; font-size: 13.5px; border-radius: var(--s-r-md); }
+.btn.btn-icon-only { width: 32px; height: 32px; padding: 0; min-width: 0; border-radius: var(--s-r-sm); }
+.btn.btn-circle { width: 36px; height: 36px; padding: 0; min-width: 0; border-radius: 999px; background: var(--s-surface-2); border: 1px solid var(--s-line); color: var(--s-ink-2); }
+.btn.btn-circle::before { display: none !important; }
+.btn.btn-circle:hover { background: var(--s-surface-3); color: var(--s-ink); transform: none; }
+
+html.dark .badge.info,
+.badge.info { background: var(--s-info-soft); color: var(--s-info); }
 
 /* ── 11. CHAMPS ──────────────────────────────────────────────────────────── */
 
