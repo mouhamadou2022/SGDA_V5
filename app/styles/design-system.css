@@ -492,7 +492,7 @@ body[data-role] .timer-bar {
   position: sticky;
   top: var(--shell-sticky-top);
   z-index: 29;
-  background: color-mix(in srgb, var(--s-bg) 88%, transparent);
+  background: color-mix(in srgb, var(--s-bg) 96%, transparent);
   backdrop-filter: blur(10px);
 }
 
@@ -824,6 +824,30 @@ body[data-role] .app-nav,
   border-bottom: 1px solid var(--s-line);
 }
 
+/* Cartes écrites à la main (hors composant Card) : même densité. */
+.card-header {
+  padding: 13px 16px;
+  background: transparent;
+  border-bottom: 1px solid var(--s-line);
+}
+
+.card-content { padding: 16px; }
+
+.card-footer {
+  padding: 12px 16px;
+  background: transparent;
+  border-top: 1px solid var(--s-line);
+}
+
+.card-title {
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--s-ink);
+}
+
+.card-subtitle { color: var(--s-ink-3); font-size: 12.5px; }
+
 /* Indicateurs clés : tuiles compactes, lisibles en colonne.
    Le gabarit reste vertical (icône → libellé → valeur) pour ne pas casser
    les 42 modules qui utilisent .kpi-card ; seule la densité change. */
@@ -856,6 +880,30 @@ body[data-role] .app-nav,
   height: 30px;
   border-radius: var(--s-r-xs);
   margin-bottom: 9px;
+}
+
+/* Un seul accent pour les indicateurs : la couleur d'icône ne sert qu'au
+   statut (vert = conforme, ambre = vigilance, rouge = alerte). Les métriques
+   neutres (total, volume, taux) passent donc à l'ambre de marque. */
+.kpi-card .kpi-icon { background: var(--s-accent-soft); }
+
+.kpi-card .kpi-icon svg:not(.text-success):not(.text-warning):not(.text-danger) {
+  color: var(--s-accent);
+}
+
+.kpi-card:has(.kpi-icon svg.text-success) .kpi-icon { background: var(--s-ok-soft); }
+.kpi-card:has(.kpi-icon svg.text-warning) .kpi-icon { background: var(--s-warn-soft); }
+.kpi-card:has(.kpi-icon svg.text-danger)  .kpi-icon { background: var(--s-danger-soft); }
+
+.kpi-card.cursor-pointer,
+.kpi-card[role="button"] { cursor: pointer; }
+
+.kpi-card.cursor-pointer:hover,
+.kpi-card[role="button"]:hover,
+.kpi-card.cursor-pointer:focus-visible,
+.kpi-card[role="button"]:focus-visible {
+  border-color: color-mix(in srgb, var(--s-accent) 38%, var(--s-line));
+  background: color-mix(in srgb, var(--s-accent) 3%, var(--s-surface));
 }
 
 .kpi-icon svg { width: 15px; height: 15px; }
@@ -983,6 +1031,64 @@ html.dark .search-box input,
 .form-input::placeholder,
 .form-textarea::placeholder { color: var(--s-ink-3); }
 
+/* Champs hérités de .form-field (spécificité supérieure dans globals.css) :
+   même rendu que .form-input, sinon les modales gardaient l'ancien style. */
+html.dark .form-field input,
+html.dark .form-field select,
+html.dark .form-field textarea,
+.form-field input,
+.form-field select,
+.form-field textarea {
+  padding: 10px 12px;
+  background: var(--s-surface-2);
+  border: 1px solid var(--s-line);
+  border-radius: var(--s-r-sm);
+  color: var(--s-ink);
+  font-family: var(--s-font-ui);
+  font-size: 13px;
+  box-shadow: none;
+  transition: border-color var(--s-t-fast), background var(--s-t-fast);
+}
+
+html.dark .form-field input:hover,
+html.dark .form-field select:hover,
+html.dark .form-field textarea:hover,
+.form-field input:hover,
+.form-field select:hover,
+.form-field textarea:hover { border-color: var(--s-line-strong); }
+
+html.dark .form-field input:focus,
+html.dark .form-field select:focus,
+html.dark .form-field textarea:focus,
+.form-field input:focus,
+.form-field select:focus,
+.form-field textarea:focus {
+  outline: none;
+  border-color: var(--s-accent);
+  background: var(--s-surface);
+  box-shadow: 0 0 0 3px var(--s-accent-soft);
+  transform: none;
+}
+
+html.dark .form-field label,
+.form-field label {
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  color: var(--s-ink-2);
+  gap: 6px;
+}
+
+html.dark .form-field label svg,
+.form-field label svg {
+  width: 13px;
+  height: 13px;
+  color: var(--s-ink-3);
+}
+
+.form-field input::placeholder,
+.form-field textarea::placeholder { color: var(--s-ink-3); }
+
 /* ── 12. TABLEAUX ────────────────────────────────────────────────────────── */
 
 table { font-variant-numeric: tabular-nums; }
@@ -1106,6 +1212,158 @@ thead th {
   font-weight: 650;
 }
 
+/* Recherche : même hauteur et même focus que les autres champs. */
+.search-box {
+  position: relative;
+  flex: 1 1 260px;
+  min-width: 220px;
+}
+
+.search-box svg {
+  left: 12px;
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  transform: translateY(-50%);
+  color: var(--s-ink-3);
+}
+
+.search-box input {
+  width: 100%;
+  height: 38px;
+  padding: 8px 12px 8px 36px;
+  background: var(--s-surface-2);
+  border: 1px solid var(--s-line);
+  border-radius: var(--s-r-sm);
+  color: var(--s-ink);
+  font-size: 13px;
+  box-shadow: none;
+  transition: border-color var(--s-t-fast), background var(--s-t-fast), box-shadow var(--s-t-fast);
+}
+
+.search-box input:hover { border-color: var(--s-line-strong); box-shadow: none; }
+
+.search-box input:focus {
+  outline: none;
+  border-color: var(--s-accent);
+  background: var(--s-surface);
+  box-shadow: 0 0 0 3px var(--s-accent-soft);
+  transform: none;
+}
+
+.search-box:focus-within svg { color: var(--s-accent); }
+
+/* Barre de filtres : une seule rangée quand la place le permet, sans
+   étirer chaque liste sur toute la largeur. */
+.filter-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-toolbar > select {
+  height: 38px;
+  flex: 1 1 150px;
+  min-width: 150px;
+  max-width: 260px;
+  border-radius: var(--s-r-sm);
+  border: 1px solid var(--s-line);
+  background-color: var(--s-surface-2);
+  color: var(--s-ink);
+  font-size: 12.5px;
+}
+
+.filter-toolbar > select:hover { border-color: var(--s-line-strong); }
+.filter-toolbar > select:focus { border-color: var(--s-accent); box-shadow: 0 0 0 3px var(--s-accent-soft); }
+
+.filter-toolbar > div:first-child { flex: 2 1 280px; min-width: 200px; }
+
+.filter-toolbar input[type="text"] {
+  height: 38px;
+  border-radius: var(--s-r-sm);
+  border: 1px solid var(--s-line);
+  background: var(--s-surface-2);
+  color: var(--s-ink);
+  font-size: 12.5px;
+}
+
+.filter-toolbar input[type="text"]:focus {
+  border-color: var(--s-accent);
+  box-shadow: 0 0 0 3px var(--s-accent-soft);
+}
+
+/* ── 15 bis. LIGNES DE TÂCHES (file de traitement) ───────────────────────── */
+
+.task-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--s-line);
+  border-left: 2px solid var(--s-line-strong);
+  border-radius: var(--s-r-sm);
+  background: var(--s-surface-2);
+  transition: border-color var(--s-t-fast), background var(--s-t-fast);
+}
+
+.task-row:hover { background: var(--s-surface-3); }
+.task-row.danger { border-left-color: var(--s-danger); }
+.task-row.warning { border-left-color: var(--s-warn); }
+.task-row.info { border-left-color: var(--s-accent); }
+
+.task-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--s-ink);
+}
+
+.task-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 3px;
+}
+
+.task-level {
+  font-family: var(--s-font-num);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--s-ink-3);
+}
+
+.task-level.danger { color: var(--s-danger); }
+.task-level.warning { color: var(--s-warn); }
+.task-level.info { color: var(--s-accent); }
+
+.task-detail {
+  font-size: 12px;
+  color: var(--s-ink-3);
+  margin-top: 3px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.task-late {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--s-danger);
+  margin-top: 4px;
+}
+
+.task-due {
+  font-size: 11px;
+  color: var(--s-ink-3);
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ── 16. FENÊTRES MODALES ────────────────────────────────────────────────── */
 
 .modal-overlay {
@@ -1147,6 +1405,135 @@ thead th {
   background: var(--s-surface-3);
   color: var(--s-ink);
   transform: none;
+}
+
+/* Coquille de formulaire (FormShell) : même grammaire que les modales,
+   accent ambre au lieu de la couleur de rôle, barre de progression fine. */
+.form-shell-content {
+  background: var(--s-surface);
+  border: 1px solid var(--s-line-strong);
+  border-radius: var(--s-r-lg);
+  box-shadow: var(--s-shadow-3);
+  animation: s-pop 180ms var(--s-ease);
+}
+
+@keyframes s-pop {
+  from { opacity: 0; transform: translateY(6px) scale(0.985); }
+  to   { opacity: 1; transform: none; }
+}
+
+.form-shell-inner {
+  border-top: 2px solid var(--s-accent);
+  border-radius: var(--s-r-lg);
+}
+
+.form-shell-header {
+  padding: 16px 20px;
+  background: var(--s-surface);
+  border-bottom: 1px solid var(--s-line);
+  gap: 12px;
+}
+
+.form-shell-icon-wrap {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--s-r-sm);
+  background: var(--s-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--s-accent) 32%, transparent);
+  box-shadow: none;
+  color: var(--s-accent);
+}
+
+.form-shell-icon-wrap svg { color: var(--s-accent) !important; }
+
+.form-shell-title-text {
+  font-family: var(--s-font-display);
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--s-ink);
+}
+
+.form-shell-subtitle {
+  font-size: 12px;
+  color: var(--s-ink-3);
+  margin-top: 2px;
+}
+
+.form-shell-progress-track {
+  height: 3px;
+  background: var(--s-surface-3);
+}
+
+.form-shell-progress-fill {
+  background: var(--s-accent);
+  border-radius: 0 999px 999px 0;
+}
+
+.form-shell-progress-fill::after { display: none; }
+
+.form-shell-progress-label {
+  top: 9px;
+  right: 20px;
+  font-family: var(--s-font-num);
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--s-ink-3);
+}
+
+.form-shell-tabs {
+  background: var(--s-surface);
+  border-bottom: 1px solid var(--s-line);
+  padding-top: 0;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+.form-shell-body {
+  padding: 20px 22px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--s-line-strong) transparent;
+}
+
+.form-shell-body::-webkit-scrollbar { width: 8px; }
+.form-shell-body::-webkit-scrollbar-track { background: transparent; }
+.form-shell-body::-webkit-scrollbar-thumb {
+  background: var(--s-line-strong);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.form-shell-footer {
+  padding: 14px 20px;
+  background: var(--s-surface-2);
+  border-top: 1px solid var(--s-line);
+}
+
+/* Étiquettes de formulaire : encre secondaire, jamais la couleur de rôle */
+.form-shell-body .filter-label,
+.form-shell-body .form-label,
+.modal-content .form-label,
+.modal-content .filter-label {
+  color: var(--s-ink-2);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+}
+
+.form-shell-body .filter-label svg,
+.modal-content .filter-label svg { color: var(--s-ink-3); }
+
+.form-shell-body .form-input:focus,
+.form-shell-body .form-select:focus,
+.form-shell-body .form-textarea:focus,
+.modal-content .form-input:focus,
+.modal-content .form-select:focus,
+.modal-content .form-textarea:focus {
+  border-color: var(--s-accent);
+  box-shadow: 0 0 0 3px var(--s-accent-soft) !important;
 }
 
 /* ── 17. ALERTES EN LIGNE ────────────────────────────────────────────────── */
@@ -1250,6 +1637,8 @@ html.dark .bg-emerald-50 { background-color: var(--s-ok-soft); }
   border: 1px solid var(--s-line-strong);
   border-radius: var(--s-r-lg);
   box-shadow: var(--s-shadow-3);
+  max-width: 460px;
+  width: 100%;
 }
 
 .auth-card-head {
@@ -1270,6 +1659,14 @@ html.dark .bg-emerald-50 { background-color: var(--s-ok-soft); }
   background: var(--s-accent-soft);
   border: 1px solid color-mix(in srgb, var(--s-accent) 30%, transparent);
   color: var(--s-accent);
+}
+
+/* Le badge « Sécurisé » garde le gris de l'en-tête, pas le bleu du variant. */
+.auth-shell .badge.outline,
+.auth-shell .badge.neutral {
+  background: var(--s-surface-2);
+  border: 1px solid var(--s-line);
+  color: var(--s-ink-3);
 }
 
 /* Champs : focus à l'accent, pas de halo bleu */.auth-shell input,
@@ -1298,7 +1695,122 @@ html.dark .bg-emerald-50 { background-color: var(--s-ok-soft); }
   .auth-shell .container { padding-top: 100px; }
 }
 
-/* ── 20. ACCESSIBILITÉ ───────────────────────────────────────────────────── */
+/* ── 20. CONTRÔLES ET PANNEAUX DES MODULES ───────────────────────────────────
+   Harmonise les briques que chaque module redéfinissait à sa façon :
+   sélecteur de vue, panneau de filtres, en-tête de détail, accordéons,
+   pagination, menus déroulants, conteneurs de formulaire. */
+
+/* Sélecteur de vue : contrôle segmenté, pas de dégradé */
+.view-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--s-line);
+  border-radius: var(--s-r-sm);
+  background: var(--s-surface-2);
+  box-shadow: none;
+  overflow: visible;
+}
+
+.view-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--s-ink-3);
+  font-family: var(--s-font-ui);
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: -0.005em;
+  transition: background var(--s-t-fast), color var(--s-t-fast), box-shadow var(--s-t-fast);
+}
+
+.view-toggle button svg { width: 14px; height: 14px; opacity: 0.8; }
+
+.view-toggle button:hover {
+  background: var(--s-surface-3);
+  color: var(--s-ink);
+}
+
+.view-toggle button.active {
+  background: var(--s-surface);
+  color: var(--s-ink);
+  box-shadow: inset 0 0 0 1px var(--s-line-strong), 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+.view-toggle button.active svg { color: var(--s-accent); opacity: 1; }
+
+/* Panneaux */
+.filters-panel,
+.form-container,
+.detail-header,
+.card-glass {
+  background: var(--s-surface);
+  border: 1px solid var(--s-line);
+  border-radius: var(--s-r-md);
+  box-shadow: none;
+}
+
+.detail-header { border-radius: var(--s-r-md); }
+
+/* Accordéons */
+.accordion-trigger {
+  background: transparent;
+  color: var(--s-ink);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.accordion-trigger:hover { background: var(--s-surface-2); }
+
+/* Pagination */
+.pagination-item {
+  background: var(--s-surface-2);
+  border: 1px solid var(--s-line);
+  color: var(--s-ink-2);
+  border-radius: var(--s-r-xs);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pagination-item:hover { background: var(--s-surface-3); color: var(--s-ink); }
+
+.pagination-item.active {
+  background: var(--s-accent-soft);
+  border-color: color-mix(in srgb, var(--s-accent) 40%, transparent);
+  color: var(--s-accent);
+  font-weight: 650;
+}
+
+/* Menus déroulants */
+.select-dropdown,
+.dropdown-menu {
+  background: var(--s-surface);
+  border: 1px solid var(--s-line-strong);
+  border-radius: var(--s-r-sm);
+  box-shadow: var(--s-shadow-2);
+}
+
+.select-dropdown button,
+.dropdown-item {
+  color: var(--s-ink-2);
+  font-size: 12.5px;
+}
+
+.select-dropdown button:hover,
+.dropdown-item:hover {
+  background: var(--s-surface-2);
+  color: var(--s-ink);
+}
+
+/* Le liseré lumineux des anciens boutons primaires est neutralisé */
+.btn-primary::before { display: none !important; }
+
+/* ── 21. ACCESSIBILITÉ ───────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

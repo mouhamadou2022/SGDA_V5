@@ -19,6 +19,14 @@ const NIVEAU_STYLE: Record<TriageItem['niveau'], { bordure: string; icone: React
   info: { bordure: 'border-l-primary', icone: <Info className="w-4 h-4 text-primary" />, libelle: 'Info' },
 };
 
+/** Les échéances arrivent parfois en ISO complet (2026-10-18T09:02:30.186Z) :
+ *  on n'affiche que la date, au format français. */
+function formatEcheance(valeur?: string | null): string {
+  if (!valeur) return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(valeur));
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : String(valeur);
+}
+
 const COMPTEURS_ORDRE: Array<{ cle: TriageFiltre; valeur: (c: TriageCompteurs) => number }> = [
   { cle: 'nonAssignes', valeur: (c) => c.nonAssignes },
   { cle: 'enRetard', valeur: (c) => c.enRetard },
@@ -54,6 +62,7 @@ export function FileTraitement({ titre, sousTitre, items, compteurs, onOuvrir, o
 
   return (
     <Card
+      className="file-traitement"
       icon={<Inbox className="h-4 w-4 text-role-primary" />}
       title={titre}
       subtitle={sousTitre || 'Ce qui attend une action — par urgence'}
@@ -61,11 +70,11 @@ export function FileTraitement({ titre, sousTitre, items, compteurs, onOuvrir, o
         ? <span className="badge danger text-xs">{compteurs.total}</span>
         : <span className="badge success text-xs">À jour ✓</span>}
     >
-      <div className="flex flex-wrap gap-1.5 mb-3">
+      <div className="filter-chips flex flex-wrap mb-3">
         <button
           type="button"
           onClick={() => setFiltre(null)}
-          className={`badge text-xs cursor-pointer ${filtre === null ? 'badge-primary' : 'badge-outline'}`}
+          className={`filter-chip ${filtre === null ? 'active' : ''}`}
         >
           Tous ({compteurs.total})
         </button>
@@ -74,7 +83,7 @@ export function FileTraitement({ titre, sousTitre, items, compteurs, onOuvrir, o
             key={cle}
             type="button"
             onClick={() => setFiltre(filtre === cle ? null : cle)}
-            className={`badge text-xs cursor-pointer ${filtre === cle ? 'badge-primary' : 'badge-outline'}`}
+            className={`filter-chip ${filtre === cle ? 'active' : ''}`}
           >
             {libelle(cle)} ({valeur(compteurs)})
           </button>
@@ -90,25 +99,29 @@ export function FileTraitement({ titre, sousTitre, items, compteurs, onOuvrir, o
             const relancable = !!item.relance && !!onRelancer;
             const dejaRelance = relancesEnvoyees.has(item.id);
             return (
-              <div key={item.id} className={`flex items-center gap-3 p-2.5 rounded-lg border border-border/50 border-l-4 ${style.bordure} bg-muted/20`}>
-                <span className="shrink-0">{style.icone}</span>
+              <div key={item.id} className={`task-row ${item.niveau}`}>
+                <span className="shrink-0 mt-0.5">{style.icone}</span>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">
-                    {item.titre} <span className="text-[10px] font-normal text-muted-foreground">· {style.libelle}</span>
+                  <p className="task-title">{item.titre}</p>
+                  <div className="task-meta">
+                    <span className={`task-level ${item.niveau}`}>{style.libelle}</span>
                     {item.niveauRisque && (
-                      <span className={`badge text-[10px] ml-1.5 ${badgeNiveauRisque(item.niveauRisque)}`}>
+                      <span className={`badge text-[10px] ${badgeNiveauRisque(item.niveauRisque)}`}>
                         {item.niveauRisque}
                       </span>
                     )}
                     {item.camp && (
-                      <span className="badge neutral text-[10px] ml-1.5" title="Chez qui est la balle">
+                      <span className="badge neutral text-[10px]" title="Chez qui est la balle">
                         Côté {item.camp}
                       </span>
                     )}
-                  </p>
-                  {item.detail && <p className="text-xs text-muted-foreground truncate">{item.detail}</p>}
-                  {item.enRetard && <p className="text-[11px] text-danger font-medium">En retard{item.echeance ? ` depuis le ${item.echeance}` : ''}</p>}
-                  {!item.enRetard && item.echeance && <p className="text-[11px] text-muted-foreground">Échéance : {item.echeance}</p>}
+                  </div>
+                  {item.detail && <p className="task-detail">{item.detail}</p>}
+                  {item.enRetard ? (
+                    <p className="task-late">En retard{item.echeance ? ` depuis le ${formatEcheance(item.echeance)}` : ''}</p>
+                  ) : item.echeance ? (
+                    <p className="task-due">Échéance : {formatEcheance(item.echeance)}</p>
+                  ) : null}
                 </div>
                 {relancable ? (
                   <button

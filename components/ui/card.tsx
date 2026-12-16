@@ -82,10 +82,10 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
 
     const isSm = size === "sm"
     const isLg = size === "lg"
-    const bodyV = isSm ? "py-5" : isLg ? "py-8" : "py-7"
-    const bodyH = isSm ? "px-5" : isLg ? "px-8" : "px-7"
-    const hdrV = isSm ? "py-3" : isLg ? "py-5" : "py-5"
-    const hdrH = isSm ? "px-5" : isLg ? "px-8" : "px-7"
+    const bodyV = isSm ? "py-4" : isLg ? "py-6" : "py-5"
+    const bodyH = isSm ? "px-5" : isLg ? "px-7" : "px-6"
+    const hdrV = isSm ? "py-3" : isLg ? "py-4" : "py-4"
+    const hdrH = isSm ? "px-5" : isLg ? "px-7" : "px-6"
 
     return (
       <div

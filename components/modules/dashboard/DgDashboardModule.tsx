@@ -206,7 +206,7 @@ export default function DgDashboardModule({ user: _user }: { user: any }) {
 
       {/* KPIs Nationaux — libellés métier + interprétation */}
       <div className="kpi-grid">
-        <div className="kpi-card border-l-4 border-l-role-primary">
+        <div className="kpi-card">
           <div className="flex items-center gap-3">
             <div className="kpi-icon bg-role-primary/10"><Gauge className="w-5 h-5 text-role-primary" /></div>
             <div className="flex-1">
@@ -219,7 +219,7 @@ export default function DgDashboardModule({ user: _user }: { user: any }) {
             </div>
           </div>
         </div>
-        <div className="kpi-card border-l-4 border-l-danger">
+        <div className="kpi-card">
           <div className="flex items-center gap-3">
             <div className="kpi-icon bg-danger-soft"><Flame className="w-5 h-5 text-danger" /></div>
             <div className="flex-1">
@@ -229,7 +229,7 @@ export default function DgDashboardModule({ user: _user }: { user: any }) {
             </div>
           </div>
         </div>
-        <div className="kpi-card border-l-4 border-l-warning">
+        <div className="kpi-card">
           <div className="flex items-center gap-3">
             <div className="kpi-icon bg-warning-soft"><Clock className="w-5 h-5 text-warning" /></div>
             <div className="flex-1">
@@ -239,7 +239,7 @@ export default function DgDashboardModule({ user: _user }: { user: any }) {
             </div>
           </div>
         </div>
-        <div className="kpi-card border-l-4 border-l-danger">
+        <div className="kpi-card">
           <div className="flex items-center gap-3">
             <div className="kpi-icon bg-danger-soft"><AlertTriangle className="w-5 h-5 text-danger" /></div>
             <div className="flex-1">
@@ -249,7 +249,7 @@ export default function DgDashboardModule({ user: _user }: { user: any }) {
             </div>
           </div>
         </div>
-        <div className="kpi-card border-l-4 border-l-primary">
+        <div className="kpi-card">
           <div className="flex items-center gap-3">
             <div className="kpi-icon bg-primary-soft"><Eye className="w-5 h-5 text-primary" /></div>
             <div className="flex-1">
@@ -259,7 +259,7 @@ export default function DgDashboardModule({ user: _user }: { user: any }) {
             </div>
           </div>
         </div>
-        <div className="kpi-card border-l-4 border-l-role-primary">
+        <div className="kpi-card">
           <div className="flex items-center gap-3">
             <div className="kpi-icon bg-role-primary/10"><Activity className="w-5 h-5 text-role-primary" /></div>
             <div className="flex-1">

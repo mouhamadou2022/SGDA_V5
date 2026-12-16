@@ -139,24 +139,32 @@ export default function AdminDashboardModule({ user: _user }: { user: any }) {
       />
 
       {/* ==================== KPIs ==================== */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+      <div className="kpi-grid">
         {([
-          { value: stats.totalUsers, label: 'Utilisateurs', sub: `${stats.activeUsers} actifs`, icon: Users, delay: '0.05s', module: 'utilisateurs' },
-          { value: stats.totalAerodromes, label: 'Aérodromes', sub: 'actifs', icon: Plane, delay: '0.1s', module: 'aerodromes' },
-          { value: stats.ecartsOuverts, label: 'Écarts ouverts', sub: stats.ecartsCritiques > 0 ? `${stats.ecartsCritiques} critiques` : '', icon: AlertCircle, delay: '0.15s', module: 'plans-actions' },
-          { value: stats.surveillancesCeMois, label: 'Surveillances', sub: 'ce mois', icon: Eye, delay: '0.2s', module: 'surveillance' },
-          { value: stats.codesActifs, label: 'Codes actifs', sub: '', icon: Key, delay: '0.25s', module: 'codes' },
+          { value: stats.totalUsers, label: 'Utilisateurs', sub: `${stats.activeUsers} actifs`, icon: Users, delay: '0.05s', module: 'utilisateurs', tone: 'neutral' },
+          { value: stats.totalAerodromes, label: 'Aérodromes', sub: 'actifs', icon: Plane, delay: '0.1s', module: 'aerodromes', tone: 'neutral' },
+          { value: stats.ecartsOuverts, label: 'Écarts ouverts', sub: stats.ecartsCritiques > 0 ? `${stats.ecartsCritiques} critiques` : '', icon: AlertCircle, delay: '0.15s', module: 'plans-actions', tone: stats.ecartsCritiques > 0 ? 'danger' : 'neutral' },
+          { value: stats.surveillancesCeMois, label: 'Surveillances', sub: 'ce mois', icon: Eye, delay: '0.2s', module: 'surveillance', tone: 'neutral' },
+          { value: stats.codesActifs, label: 'Codes actifs', sub: '', icon: Key, delay: '0.25s', module: 'codes', tone: 'neutral' },
         ] as const).map((kpi, i) => (
           <div key={i}
+            role="button"
+            tabIndex={0}
+            aria-label={`Ouvrir ${kpi.label}`}
             className="kpi-card cursor-pointer animate-fade-up"
             style={{ animationDelay: kpi.delay }}
             onClick={() => setActiveModule(kpi.module)}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveModule(kpi.module) } }}
           >
             <div className="kpi-icon"><kpi.icon className="h-5 w-5" /></div>
             <div className="kpi-content">
-              <div className="kpi-value">{kpi.value}</div>
               <div className="kpi-label">{kpi.label}</div>
-              {kpi.sub && <div className="text-xs text-danger mt-1 flex items-center gap-1">{kpi.sub}</div>}
+              <div className="kpi-value">{kpi.value}</div>
+              {kpi.sub && (
+                <div className={`text-xs mt-1 flex items-center gap-1 ${kpi.tone === 'danger' ? 'text-danger' : 'text-muted-foreground'}`}>
+                  {kpi.sub}
+                </div>
+              )}
             </div>
           </div>
         ))}
@@ -165,7 +173,7 @@ export default function AdminDashboardModule({ user: _user }: { user: any }) {
       {/* ==================== ACTIONS RAPIDES ==================== */}
       <div className="animate-fade-up" style={{ animationDelay: '0.27s' }}>
         <h3 className="text-sm font-semibold text-foreground/60 mb-3 tracking-wide">Modules</h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
           {([
             { id: 'utilisateurs', label: 'Gérer les utilisateurs', desc: 'Comptes et permissions', icon: Users },
             { id: 'codes', label: "Codes d'accès", desc: 'Génération et révocation', icon: Key },
@@ -183,12 +191,12 @@ export default function AdminDashboardModule({ user: _user }: { user: any }) {
                 className="flex items-center gap-3 p-4 rounded-xl border bg-card hover:bg-role-primary-soft transition-colors text-left group"
                 onClick={() => setActiveModule(item.id)}
               >
-                <div className="p-2 rounded-lg bg-role-primary-soft group-hover:scale-110 transition-transform">
+                <div className="p-2 rounded-lg bg-role-primary-soft group-hover:scale-110 transition-transform shrink-0">
                   <Icon className="h-5 w-5 text-role-primary" />
                 </div>
-                <div>
-                  <div className="text-sm font-medium">{item.label}</div>
-                  <div className="text-xs text-muted-foreground">{item.desc}</div>
+                <div className="min-w-0">
+                  <div className="text-sm font-medium leading-tight">{item.label}</div>
+                  <div className="text-xs text-muted-foreground truncate">{item.desc}</div>
                 </div>
               </button>
             );

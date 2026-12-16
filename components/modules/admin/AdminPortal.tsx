@@ -47,7 +47,9 @@ function parseDeptContent(aiText: string): Record<string, DeptContent> | null {
       const msgMatch = aiText.match(new RegExp(`\\[${dep}_MSG\\]\\s*([\\s\\S]+?)(?=\\[(?:${dep === 'DNSA' ? 'DNA' : 'END'})_|$)`))
       if (titleMatch && descMatch && msgMatch) {
         const messages = msgMatch[1].split('\n').map(l => l.trim().replace(/^[-\*]\s*/, '')).filter(Boolean)
-        result[dep] = { titre: titleMatch[1].trim(), description: descMatch[1].trim(), messages }
+        // Le titre est une donnée institutionnelle : il ne doit jamais venir
+        // de l'IA (elle confondait DNSA et DNA). Seule la prose est générée.
+        result[dep] = { titre: FALLBACK[dep].titre, description: descMatch[1].trim(), messages }
       }
     }
     return result.DNSA && result.DNA ? result : null
@@ -212,8 +214,8 @@ Chaque message doit être une phrase percutante sur les capacités AERORISQ. Ré
 
       {/* Contenu principal */}
       <div className="relative z-10 min-h-screen flex flex-col">
-        <div className="flex-1 flex items-center">
-          <div className="container mx-auto px-8 lg:px-16 py-8">
+        <div className="flex-1 flex items-start">
+          <div className="container mx-auto px-8 lg:px-16 pt-24 pb-10">
             <div className="max-w-5xl mx-auto">
               {/* Header */}
               <div className="text-center mb-12">
