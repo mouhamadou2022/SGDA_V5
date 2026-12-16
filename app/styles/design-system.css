@@ -1107,6 +1107,29 @@ thead th {
 
 /* ── 13. DÉTAILS ─────────────────────────────────────────────────────────── */
 
+/* Barres de progression : la piste était blanche en dur (#e2e8f0), ce qui
+   faisait une barre éblouissante en thème sombre. */
+.progress {
+  height: 6px;
+  background: var(--s-surface-3);
+  box-shadow: none;
+  border-radius: 999px;
+}
+
+.progress-bar {
+  background: var(--s-accent);
+  border-radius: 999px;
+}
+
+.progress-bar::after { display: none; }
+
+/* Les couleurs de statut des barres redeviennent effectives (les utilitaires
+   Tailwind perdaient contre le dégradé de rôle). */
+.progress-bar.bg-success { background: var(--s-ok); }
+.progress-bar.bg-warning { background: var(--s-warn); }
+.progress-bar.bg-danger { background: var(--s-danger); }
+.progress-bar.bg-primary { background: var(--s-info); }
+
 .status-dot {
   display: inline-block;
   width: 6px;

@@ -110,6 +110,16 @@ export default function DashboardModule({ user: userProp }: DashboardModuleProps
     };
   }, [aerodromes, surveillances, ecarts, profilsRisque, certifications, formations]);
 
+  // Indicateurs cliquables : chaque carte ouvre le module correspondant.
+  const ouvrir = (module: string) => ({
+    role: 'button' as const,
+    tabIndex: 0,
+    onClick: () => setActiveModule(module),
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveModule(module) }
+    },
+  });
+
   // Graphique surveillance — 6 derniers mois
   const chartData = useMemo(() => {
     const moisLabels = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
@@ -256,7 +266,7 @@ export default function DashboardModule({ user: userProp }: DashboardModuleProps
 
       {/* KPIs Grid */}
       <div className="kpi-grid">
-        <div className="kpi-card animate-fade-up" style={{ animationDelay: '0.05s' }}>
+        <div className="kpi-card cursor-pointer animate-fade-up" style={{ animationDelay: '0.05s' }} {...ouvrir('aerodromes')}>
           <div className="kpi-icon"><Plane className="h-5 w-5" /></div>
           <div className="kpi-content">
             <div className="kpi-label">Aérodromes</div>
@@ -265,7 +275,7 @@ export default function DashboardModule({ user: userProp }: DashboardModuleProps
           </div>
         </div>
 
-        <div className="kpi-card animate-fade-up" style={{ animationDelay: '0.1s' }}>
+        <div className="kpi-card cursor-pointer animate-fade-up" style={{ animationDelay: '0.1s' }} {...ouvrir('certification')}>
           <div className="kpi-icon"><Shield className="h-5 w-5" /></div>
           <div className="kpi-content">
             <div className="kpi-label">Certifications</div>
@@ -278,7 +288,7 @@ export default function DashboardModule({ user: userProp }: DashboardModuleProps
           </div>
         </div>
 
-        <div className="kpi-card animate-fade-up" style={{ animationDelay: '0.15s' }}>
+        <div className="kpi-card cursor-pointer animate-fade-up" style={{ animationDelay: '0.15s' }} {...ouvrir('surveillance')}>
           <div className="kpi-icon"><Eye className="h-5 w-5" /></div>
           <div className="kpi-content">
             <div className="kpi-label">Surveillances ce mois</div>
@@ -287,28 +297,38 @@ export default function DashboardModule({ user: userProp }: DashboardModuleProps
           </div>
         </div>
 
-        <div className="kpi-card animate-fade-up" style={{ animationDelay: '0.2s' }}>
+        <div className="kpi-card cursor-pointer animate-fade-up" style={{ animationDelay: '0.2s' }} {...ouvrir('plans-actions')}>
           <div className="kpi-icon"><AlertCircle className="h-5 w-5" /></div>
           <div className="kpi-content">
             <div className="kpi-label">Écarts ouverts</div>
             <div className="kpi-value">{stats.ecartsOuverts}</div>
             <div className="flex items-center gap-1 mt-1">
-              <Flame className="w-3 h-3 text-danger" />
-              <span className="text-xs text-danger">{stats.ecartsCritiques} critiques</span>
+              {stats.ecartsCritiques > 0 ? (
+                <>
+                  <Flame className="w-3 h-3 text-danger" />
+                  <span className="text-xs text-danger">{stats.ecartsCritiques} critiques</span>
+                </>
+              ) : (
+                <span className="text-xs text-muted-foreground">Aucun écart critique</span>
+              )}
             </div>
           </div>
         </div>
 
-        <div className="kpi-card animate-fade-up" style={{ animationDelay: '0.25s' }}>
+        <div className="kpi-card cursor-pointer animate-fade-up" style={{ animationDelay: '0.25s' }} {...ouvrir('risque')}>
           <div className="kpi-icon"><Gauge className="h-5 w-5" /></div>
           <div className="kpi-content">
             <div className="kpi-label">Aérodromes critiques</div>
             <div className="kpi-value">{stats.aerodromesCritiques}</div>
-            <div className="kpi-trend down">Niveau de risque élevé</div>
+            {stats.aerodromesCritiques > 0 ? (
+              <div className="kpi-trend down">Niveau de risque élevé</div>
+            ) : (
+              <div className="kpi-trend text-muted-foreground">Aucun site critique</div>
+            )}
           </div>
         </div>
 
-        <div className="kpi-card animate-fade-up" style={{ animationDelay: '0.3s' }}>
+        <div className="kpi-card cursor-pointer animate-fade-up" style={{ animationDelay: '0.3s' }} {...ouvrir('formation')}>
           <div className="kpi-icon"><GraduationCap className="h-5 w-5" /></div>
           <div className="kpi-content">
             <div className="kpi-label">Formations planifiées</div>
@@ -336,7 +356,7 @@ export default function DashboardModule({ user: userProp }: DashboardModuleProps
                   {mySurveillancesToday.slice(0, 3).map(s => (
                     <div key={s.id} className="flex items-center gap-2 text-xs">
                       <Eye className="w-3 h-3 text-muted-foreground shrink-0" />
-                      <span>{aerodromes.find(a => a.id === s.aerodrome_id)?.code_oaci || 'N/A'}</span>
+                      <span>{aerodromes.find(a => a.id === s.aerodrome_id)?.code_oaci || '—'}</span>
                       <span className="ml-auto text-muted-foreground capitalize">{s.type.replace(/_/g, ' ')}</span>
                     </div>
                   ))}
@@ -380,7 +400,7 @@ export default function DashboardModule({ user: userProp }: DashboardModuleProps
                     <div key={s.id} className="flex items-center gap-2 text-xs">
                       <Calendar className="w-3 h-3 text-muted-foreground shrink-0" />
                       <span className="font-medium">{new Date(s.date_debut).toLocaleDateString('fr-FR')}</span>
-                      <span className="text-muted-foreground">{aerodromes.find(a => a.id === s.aerodrome_id)?.code_oaci || 'N/A'}</span>
+                      <span className="text-muted-foreground">{aerodromes.find(a => a.id === s.aerodrome_id)?.code_oaci || '—'}</span>
                     </div>
                   ))}
                 </div>
