@@ -1954,15 +1954,24 @@ html.dark .bg-emerald-50 { background-color: var(--s-ok-soft); }
 
 .detail-header { border-radius: var(--s-r-md); }
 
-/* Accordéons */
+/* Accordéons — un seul niveau de divulgation, en-tête = bouton accessible */
+.accordion-section.card > div:first-child { border-bottom: 0; }
+
 .accordion-trigger {
   background: transparent;
   color: var(--s-ink);
   font-weight: 600;
   font-size: 13px;
+  padding: 4px 6px;
+  margin: -4px -6px;
 }
 
 .accordion-trigger:hover { background: var(--s-surface-2); }
+
+.accordion-trigger:focus-visible {
+  outline: 2px solid var(--s-accent);
+  outline-offset: 0;
+}
 
 /* Pagination */
 .pagination-item {

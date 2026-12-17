@@ -2,8 +2,10 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { ChevronDown, ChevronRight, Search, Eye, Download, Calendar, Filter } from 'lucide-react'
+import { Search, Eye, Download, Calendar, Filter } from 'lucide-react'
 import { Card } from '@/components/ui/card';
+import { AccordionSection, AccordionGroup } from '@/components/ui/AccordionSection';
+import { Subsection } from '@/components/ui/Subsection';
 import { useAppStore, type Certification, type Homologation } from '@/lib/store';
 import ArchiveViewer from './ArchiveViewer';
 
@@ -20,8 +22,6 @@ export function ArchiveAccordion({ items, type, onRestore }: ArchiveAccordionPro
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedYear, setSelectedYear] = useState<string>('all');
   const [selectedType, setSelectedType] = useState<string>('all');
-  const [expandedYears, setExpandedYears] = useState<Record<string, boolean>>({});
-  const [expandedAerodromes, setExpandedAerodromes] = useState<Record<string, boolean>>({});
   const [selectedItem, setSelectedItem] = useState<Certification | Homologation | null>(null);
   const [viewerOpen, setViewerOpen] = useState(false);
 
@@ -48,20 +48,20 @@ export function ArchiveAccordion({ items, type, onRestore }: ArchiveAccordionPro
   // Grouper par année puis par aérodrome
   const groupedItems = useMemo(() => {
     const grouped: Record<string, Record<string, any[]>> = {};
-    
+
     filteredItems.forEach(item => {
       const year = new Date(item.updated_at).getFullYear().toString();
       const aerodromeId = item.aerodrome_id;
-      
+
       if (!grouped[year]) grouped[year] = {};
       if (!grouped[year][aerodromeId]) grouped[year][aerodromeId] = [];
       grouped[year][aerodromeId].push(item);
     });
-    
+
     // Trier les années décroissantes
     const sortedYears = Object.keys(grouped).sort((a, b) => parseInt(b) - parseInt(a));
     const result: { year: string; aerodromes: { id: string; items: any[] }[] }[] = [];
-    
+
     for (const year of sortedYears) {
       const aerodromeEntries = Object.entries(grouped[year]);
       const aerodromesList = aerodromeEntries.map(([id, items]) => ({
@@ -70,17 +70,9 @@ export function ArchiveAccordion({ items, type, onRestore }: ArchiveAccordionPro
       }));
       result.push({ year, aerodromes: aerodromesList });
     }
-    
+
     return result;
   }, [filteredItems]);
-
-  const toggleYear = (year: string) => {
-    setExpandedYears(prev => ({ ...prev, [year]: !prev[year] }));
-  };
-
-  const toggleAerodrome = (key: string) => {
-    setExpandedAerodromes(prev => ({ ...prev, [key]: !prev[key] }));
-  };
 
   const handleView = (item: any) => {
     setSelectedItem(item);
@@ -161,120 +153,90 @@ export function ArchiveAccordion({ items, type, onRestore }: ArchiveAccordionPro
           </div>
         </div>
       ) : (
-        <div className="space-y-3">
-          {groupedItems.map(({ year, aerodromes: aeroList }) => (
-            <div key={year} className="card overflow-hidden">
-              {/* En-tête année */}
-              <button
-                onClick={() => toggleYear(year)}
-                className="w-full flex items-center justify-between p-4 bg-brand-soft/30 hover:bg-brand-soft/50 transition-colors"
+        <AccordionGroup spacing="md">
+          {groupedItems.map(({ year, aerodromes: aeroList }) => {
+            const total = aeroList.reduce((acc, a) => acc + a.items.length, 0);
+            return (
+              <AccordionSection
+                key={year}
+                icon={<Calendar className="w-4 h-4 text-white" />}
+                title={year}
+                badges={<span className="badge outline">{total} dossier(s)</span>}
+                defaultOpen={groupedItems.length === 1}
+                persistKey={`archive-${type}-${year}`}
               >
-                <div className="flex items-center gap-3">
-                  {expandedYears[year] ? (
-                    <ChevronDown className="h-4 w-4 text-brand" />
-                  ) : (
-                    <ChevronRight className="h-4 w-4 text-brand" />
-                  )}
-                  <span className="font-semibold text-lg">{year}</span>
-                  <span className="badge neutral">
-                    {aeroList.reduce((acc, a) => acc + a.items.length, 0)} dossier(s)
-                  </span>
-                </div>
-              </button>
-
-              {/* Contenu année */}
-              {expandedYears[year] && (
-                <div className="p-4 space-y-3">
+                <div className="space-y-4">
                   {aeroList.map(({ id: aerodromeId, items: aeroItems }) => {
                     const aerodrome = aerodromes.find(a => a.id === aerodromeId);
-                    const aeroKey = `${year}-${aerodromeId}`;
-                    
-                    return (
-                      <div key={aerodromeId} className="accordion">
-                        {/* En-tête aérodrome */}
-                        <button
-                          onClick={() => toggleAerodrome(aeroKey)}
-                          className="accordion-trigger w-full text-left"
-                        >
-                          <div className="flex items-center gap-3">
-                            <span className="code-oaci-badge">{aerodrome?.code_oaci}</span>
-                            <span className="text-foreground font-medium">{aerodrome?.nom}</span>
-                            <span className="badge outline text-xs">
-                              {aeroItems.length}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-4 mr-4">
-                            <svg className={`w-4 h-4 text-muted transition-transform ${expandedAerodromes[aeroKey] ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                            </svg>
-                          </div>
-                        </button>
 
-                        {/* Liste des dossiers de cet aérodrome */}
-                        {expandedAerodromes[aeroKey] && (
-                          <div className="accordion-content divide-y divide-border">
-                            {aeroItems.map(item => (
-                              <div key={item.id} className="p-3 hover:bg-brand-soft/30 transition-colors">
-                                <div className="flex items-center justify-between flex-wrap gap-3">
-                                  <div className="flex-1 min-w-0">
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                      <span className="font-mono text-sm font-semibold text-brand">
-                                        {item.reference}
-                                      </span>
-                                      <span className="badge success text-xs">
-                                        {type === 'certification' ? 'Certifié' : 'Homologué'}
-                                      </span>
-                                      {item.type_certification === 'renouvellement' && (
-                                        <span className="badge outline text-xs">Renouvellement</span>
-                                      )}
-                                    </div>
-                                    <p className="text-sm text-foreground mt-1 line-clamp-1">
-                                      {item.titre || type === 'certification' ? 'Certification' : 'Homologation'}
-                                    </p>
-                                    <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
-                                      <span className="flex items-center gap-1">
-                                        <Calendar className="h-3 w-3" />
-                                        Terminé le {new Date(item.updated_at).toLocaleDateString('fr-FR')}
-                                      </span>
-                                      {type === 'certification' && item.numero_cert && (
-                                        <span className="font-mono">Certificat: {item.numero_cert}</span>
-                                      )}
-                                      {type === 'homologation' && item.numero_decision && (
-                                        <span className="font-mono">Décision: {item.numero_decision}</span>
-                                      )}
-                                    </div>
+                    return (
+                      <Subsection
+                        key={aerodromeId}
+                        title={`${aerodrome?.code_oaci || '—'} — ${aerodrome?.nom || 'Aérodrome inconnu'}`}
+                        badges={<span className="badge outline text-xs">{aeroItems.length}</span>}
+                      >
+                        <div className="divide-y divide-border rounded-lg border border-border overflow-hidden">
+                          {aeroItems.map(item => (
+                            <div key={item.id} className="p-3 hover:bg-brand-soft/30 transition-colors">
+                              <div className="flex items-center justify-between flex-wrap gap-3">
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="font-mono text-sm font-semibold text-brand">
+                                      {item.reference}
+                                    </span>
+                                    <span className="badge success text-xs">
+                                      {type === 'certification' ? 'Certifié' : 'Homologué'}
+                                    </span>
+                                    {item.type_certification === 'renouvellement' && (
+                                      <span className="badge outline text-xs">Renouvellement</span>
+                                    )}
                                   </div>
-                                  <div className="flex gap-2">
-                                    <button
-                                      className="action-button"
-                                      onClick={() => handleView(item)}
-                                      title="Voir le dossier complet"
-                                    >
-                                      <Eye className="h-4 w-4" />
-                                    </button>
-                                    {onRestore && (
-                                      <button
-                                        className="action-button text-warning hover:text-warning"
-                                        onClick={() => onRestore(item)}
-                                        title="Restaurer ce dossier"
-                                      >
-                                        <Download className="h-4 w-4" />
-                                      </button>
+                                  <p className="text-sm text-foreground mt-1 line-clamp-1">
+                                    {item.titre || (type === 'certification' ? 'Certification' : 'Homologation')}
+                                  </p>
+                                  <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
+                                    <span className="flex items-center gap-1">
+                                      <Calendar className="h-3 w-3" />
+                                      Terminé le {new Date(item.updated_at).toLocaleDateString('fr-FR')}
+                                    </span>
+                                    {type === 'certification' && item.numero_cert && (
+                                      <span className="font-mono">Certificat: {item.numero_cert}</span>
+                                    )}
+                                    {type === 'homologation' && item.numero_decision && (
+                                      <span className="font-mono">Décision: {item.numero_decision}</span>
                                     )}
                                   </div>
                                 </div>
+                                <div className="flex gap-2">
+                                  <button
+                                    className="action-button"
+                                    onClick={() => handleView(item)}
+                                    title="Voir le dossier complet"
+                                  >
+                                    <Eye className="h-4 w-4" />
+                                  </button>
+                                  {onRestore && (
+                                    <button
+                                      className="action-button text-warning hover:text-warning"
+                                      onClick={() => onRestore(item)}
+                                      title="Restaurer ce dossier"
+                                    >
+                                      <Download className="h-4 w-4" />
+                                    </button>
+                                  )}
+                                </div>
                               </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
+                            </div>
+                          ))}
+                        </div>
+                      </Subsection>
                     );
                   })}
                 </div>
-              )}
-            </div>
-          ))}
-        </div>
+              </AccordionSection>
+            );
+          })}
+        </AccordionGroup>
       )}
 
       {/* Modal de visualisation */}

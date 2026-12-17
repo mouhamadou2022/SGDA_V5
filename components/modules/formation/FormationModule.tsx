@@ -4,9 +4,10 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react'
 import { FormShell } from '@/components/ui/FormShell';
 import { Card } from '@/components/ui/card';
+import { AccordionSection } from '@/components/ui/AccordionSection';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { useDebounce } from '@/hooks/useDebounce';
-import { GraduationCap, Users, Calendar, Clock, MapPin, FileText, Download, Eye, PenSquare, Trash2, Plus, Search, Filter, CheckCircle2, AlertCircle, AlertTriangle, Star, Award, BarChart3, TrendingUp, User as UserIcon, Briefcase, BookOpen, ChevronDown, ChevronRight, PlayCircle, RotateCcw, Upload, Mail, Phone, Activity, Sparkles, List, Grid3x3, PieChart } from 'lucide-react'
+import { GraduationCap, Users, Calendar, Clock, MapPin, FileText, Download, Eye, PenSquare, Trash2, Plus, Search, Filter, CheckCircle2, AlertCircle, AlertTriangle, Star, Award, BarChart3, TrendingUp, User as UserIcon, Briefcase, BookOpen, PlayCircle, RotateCcw, Upload, Mail, Phone, Activity, Sparkles, List, Grid3x3, PieChart } from 'lucide-react'
 import { CompetenceMatrix } from './CompetenceMatrix';
 
 import { FormationSuggestions } from './FormationSuggestions';
@@ -113,8 +114,6 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
   const [viewMode, setViewMode] = useState<'dashboard' | 'liste' | 'grille' | 'calendrier' | 'matrice' | 'suggestions'>('dashboard');
   const [calendarPeriod, setCalendarPeriod] = useState<'mois' | 'six_mois' | 'annee'>('mois');
   const [calendarDate, setCalendarDate] = useState(new Date());
-  const [expandedInspectors, setExpandedInspectors] = useState<Record<string, boolean>>({});
-  const [expandedTypes, setExpandedTypes] = useState<Record<string, boolean>>({});
   const [mounted, setMounted] = useState(false);
 
   const [currentPage, setCurrentPage] = useState(1)
@@ -284,14 +283,6 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
     const taux = total > 0 ? Math.round((executees / total) * 100) : 0;
     return { annee, total, executees, enCours, enRetard, taux };
   }, [listeFormations]);
-
-  const toggleInspector = (id: string) => {
-    setExpandedInspectors(prev => ({ ...prev, [id]: !prev[id] }));
-  };
-
-  const toggleType = (key: string) => {
-    setExpandedTypes(prev => ({ ...prev, [key]: !prev[key] }));
-  };
 
   // Calendar helpers
   const getCalendarData = useMemo(() => {
@@ -1542,61 +1533,50 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
           {listeInspecteurs.map(ins => {
             const grouped = formationsParInspecteurEtType[ins.id];
             const totalCount = (grouped?.planifiees?.length || 0) + (grouped?.en_cours?.length || 0) + (grouped?.terminees?.length || 0);
-            const isExpanded = expandedInspectors[ins.id] !== false;
 
             return (
-              <Card key={ins.id} className="overflow-hidden border-border">
-                {/* Header inspecteur */}
-                <div
-                  role="button"
-                  tabIndex={0}
-                  className="w-full flex items-center justify-between p-4 bg-gradient-to-r from-brand/5 to-transparent border-b border-border hover:bg-brand/10 transition-all cursor-pointer"
-                  onClick={() => toggleInspector(ins.id)}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleInspector(ins.id); } }}
-                >
-                    <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-full bg-brand flex items-center justify-center !text-brand-foreground font-semibold text-sm">
-                      {getInitials(ins.prenom, ins.nom)}
-                    </div>
-                    <div className="text-left">
-                      <p className="font-medium">{ins.prenom} {ins.nom}</p>
-                      <p className="text-xs text-muted-foreground">{ins.matricule}</p>
-                    </div>
+              <AccordionSection
+                key={ins.id}
+                iconBare
+                icon={
+                  <span className="w-10 h-10 rounded-full bg-brand flex items-center justify-center text-brand-foreground font-semibold text-sm">
+                    {getInitials(ins.prenom, ins.nom)}
+                  </span>
+                }
+                title={`${ins.prenom} ${ins.nom}`}
+                subtitle={ins.matricule}
+                badges={
+                  totalCount > 0 ? (
+                    <>
+                      {grouped.planifiees.length > 0 && <span className="badge primary text-[10px]">{grouped.planifiees.length} planifiée(s)</span>}
+                      {grouped.en_cours.length > 0 && <span className="badge warning text-[10px]">{grouped.en_cours.length} en cours</span>}
+                      {grouped.terminees.length > 0 && <span className="badge success text-[10px]">{grouped.terminees.length} terminée(s)</span>}
+                    </>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">Aucune formation</span>
+                  )
+                }
+                actions={
+                  <div className="flex gap-1">
+                    <button className="action-button" onClick={() => handleViewInspecteur(ins.id)} title="Voir"><Eye className="w-4 h-4"/></button>
+                    {canManage && <button className="action-button" onClick={() => setActiveModule('utilisateurs')} title="Modifier"><PenSquare className="w-4 h-4"/></button>}
+                    {canManage && <button className="action-button danger" onClick={() => handleDeleteInspecteur(ins.id)} title="Supprimer"><Trash2 className="w-4 h-4"/></button>}
                   </div>
-                    <div className="flex items-center gap-3">
-                    {totalCount > 0 ? (
-                      <div className="flex items-center gap-1.5">
-                        {grouped.planifiees.length > 0 && <span className="badge primary text-[10px]">{grouped.planifiees.length} planifiée(s)</span>}
-                        {grouped.en_cours.length > 0 && <span className="badge warning text-[10px]">{grouped.en_cours.length} en cours</span>}
-                        {grouped.terminees.length > 0 && <span className="badge success text-[10px]">{grouped.terminees.length} terminée(s)</span>}
-                      </div>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">Aucune formation</span>
-                    )}
-                    <div className="flex gap-1 border-l border-border pl-3 ml-1">
-                      <button className="action-button" onClick={(e) => { e.stopPropagation(); handleViewInspecteur(ins.id); }} title="Voir"><Eye className="w-4 h-4"/></button>
-                      {canManage && <button className="action-button" onClick={(e) => { e.stopPropagation(); setActiveModule('utilisateurs'); }} title="Modifier"><PenSquare className="w-4 h-4"/></button>}
-                      {canManage && <button className="action-button danger" onClick={(e) => { e.stopPropagation(); handleDeleteInspecteur(ins.id); }} title="Supprimer"><Trash2 className="w-4 h-4"/></button>}
-                    </div>
-                    {isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
-                  </div>
-                </div>
-
-                {/* Contenu accordéon */}
-                {isExpanded && totalCount > 0 && (
-                  <div className="p-4 space-y-4">
+                }
+                defaultOpen
+                persistKey={`formation-liste-${ins.id}`}
+              >
+                {totalCount === 0 ? (
+                  <p className="text-xs text-muted-foreground">Aucune formation enregistrée pour cet inspecteur.</p>
+                ) : (
+                  <div className="space-y-4">
                     {/* Planifiées */}
                     {grouped.planifiees.length > 0 && (
                       <div className="space-y-2">
-                        <button
-                          className="flex items-center gap-2 text-sm font-medium text-brand cursor-pointer"
-                          onClick={() => toggleType(`planifiee-${ins.id}`)}
-                        >
-                          {expandedTypes[`planifiee-${ins.id}`] ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
-                          Planifiées ({grouped.planifiees.length})
-                        </button>
-                        {expandedTypes[`planifiee-${ins.id}`] !== false && (
-                          <div className="space-y-2 pl-4">
+                        <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-brand">
+                          Planifiées <span className="badge primary text-[10px]">{grouped.planifiees.length}</span>
+                        </p>
+                        <div className="space-y-2 pl-4">
                             {grouped.planifiees.map((f: Formation) => {
                               const expiree = estExpiree(f);
                               return (
@@ -1622,23 +1602,17 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                                 </Card>
                               );
                             })}
-                          </div>
-                        )}
+                        </div>
                       </div>
                     )}
 
                     {/* En cours */}
                     {grouped.en_cours.length > 0 && (
                       <div className="space-y-2">
-                        <button
-                          className="flex items-center gap-2 text-sm font-medium text-warning cursor-pointer"
-                          onClick={() => toggleType(`en_cours-${ins.id}`)}
-                        >
-                          {expandedTypes[`en_cours-${ins.id}`] ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
-                          En cours ({grouped.en_cours.length})
-                        </button>
-                        {expandedTypes[`en_cours-${ins.id}`] !== false && (
-                          <div className="space-y-2 pl-4">
+                        <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-warning">
+                          En cours <span className="badge warning text-[10px]">{grouped.en_cours.length}</span>
+                        </p>
+                        <div className="space-y-2 pl-4">
                             {grouped.en_cours.map((f: Formation) => (
                               <Card key={f.id} variant="level" levelColor="warning" className="">
                                   <div className="flex items-start justify-between flex-wrap gap-3">
@@ -1659,23 +1633,17 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                                   </div>
                               </Card>
                             ))}
-                          </div>
-                        )}
+                        </div>
                       </div>
                     )}
 
                     {/* Terminées */}
                     {grouped.terminees.length > 0 && (
                       <div className="space-y-2">
-                        <button
-                          className="flex items-center gap-2 text-sm font-medium text-success cursor-pointer"
-                          onClick={() => toggleType(`terminee-${ins.id}`)}
-                        >
-                          {expandedTypes[`terminee-${ins.id}`] ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
-                          Terminées ({grouped.terminees.length})
-                        </button>
-                        {expandedTypes[`terminee-${ins.id}`] !== false && (
-                          <div className="space-y-2 pl-4">
+                        <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-success">
+                          Terminées <span className="badge success text-[10px]">{grouped.terminees.length}</span>
+                        </p>
+                        <div className="space-y-2 pl-4">
                             {grouped.terminees.map((f: Formation) => (
                               <Card key={f.id} variant="level" levelColor="success" className="">
                                   <div className="flex items-start justify-between flex-wrap gap-3">
@@ -1703,13 +1671,12 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                                   </div>
                               </Card>
                             ))}
-                          </div>
-                        )}
+                        </div>
                       </div>
                     )}
                   </div>
                 )}
-              </Card>
+              </AccordionSection>
             );
           })}
         </div>
@@ -1721,43 +1688,43 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
           {listeInspecteurs.map(ins => {
             const grouped = formationsParInspecteurEtType[ins.id];
             const totalCount = (grouped?.planifiees?.length || 0) + (grouped?.en_cours?.length || 0) + (grouped?.terminees?.length || 0);
-            const isExpanded = expandedInspectors[ins.id] !== false;
 
             return (
-              <Card key={ins.id} className="overflow-hidden border-border">
-                <button
-                  className="w-full flex items-center justify-between p-4 bg-gradient-to-r from-brand/5 to-transparent border-b border-border hover:bg-brand/10 transition-all cursor-pointer"
-                  onClick={() => toggleInspector(ins.id)}
-                >
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-full bg-brand flex items-center justify-center !text-brand-foreground font-semibold text-sm">
-                      {getInitials(ins.prenom, ins.nom)}
-                    </div>
-                    <div className="text-left">
-                      <p className="font-medium">{ins.prenom} {ins.nom}</p>
-                      <p className="text-xs text-muted-foreground">{ins.matricule}</p>
-                    </div>
+              <AccordionSection
+                key={ins.id}
+                iconBare
+                icon={
+                  <span className="w-10 h-10 rounded-full bg-brand flex items-center justify-center text-brand-foreground font-semibold text-sm">
+                    {getInitials(ins.prenom, ins.nom)}
+                  </span>
+                }
+                title={`${ins.prenom} ${ins.nom}`}
+                subtitle={ins.matricule}
+                badges={
+                  totalCount > 0 ? (
+                    <>
+                      {grouped.planifiees.length > 0 && <span className="badge primary text-[10px]">{grouped.planifiees.length} planifiée(s)</span>}
+                      {grouped.en_cours.length > 0 && <span className="badge warning text-[10px]">{grouped.en_cours.length} en cours</span>}
+                      {grouped.terminees.length > 0 && <span className="badge success text-[10px]">{grouped.terminees.length} terminée(s)</span>}
+                    </>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">Aucune formation</span>
+                  )
+                }
+                actions={
+                  <div className="flex gap-1">
+                    <button className="action-button" onClick={() => handleViewInspecteur(ins.id)} title="Voir"><Eye className="w-4 h-4"/></button>
+                    {canManage && <button className="action-button" onClick={() => setActiveModule('utilisateurs')} title="Modifier"><PenSquare className="w-4 h-4"/></button>}
+                    {canManage && <button className="action-button danger" onClick={() => handleDeleteInspecteur(ins.id)} title="Supprimer"><Trash2 className="w-4 h-4"/></button>}
                   </div>
-                  <div className="flex items-center gap-3">
-                    {totalCount > 0 ? (
-                      <div className="flex items-center gap-1.5">
-                        {grouped.planifiees.length > 0 && <span className="badge primary text-[10px]">{grouped.planifiees.length} planifiée(s)</span>}
-                        {grouped.terminees.length > 0 && <span className="badge success text-[10px]">{grouped.terminees.length} terminée(s)</span>}
-                      </div>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">Aucune formation</span>
-                    )}
-                    <div className="flex gap-1 border-l border-border pl-3 ml-1">
-                      <button className="action-button" onClick={(e) => { e.stopPropagation(); handleViewInspecteur(ins.id); }} title="Voir"><Eye className="w-4 h-4"/></button>
-                      {canManage && <button className="action-button" onClick={(e) => { e.stopPropagation(); setActiveModule('utilisateurs'); }} title="Modifier"><PenSquare className="w-4 h-4"/></button>}
-                      {canManage && <button className="action-button danger" onClick={(e) => { e.stopPropagation(); handleDeleteInspecteur(ins.id); }} title="Supprimer"><Trash2 className="w-4 h-4"/></button>}
-                    </div>
-                    {isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
-                  </div>
-                </button>
-
-                {isExpanded && totalCount > 0 && (
-                  <div className="p-4 space-y-4">
+                }
+                defaultOpen
+                persistKey={`formation-grille-${ins.id}`}
+              >
+                {totalCount === 0 ? (
+                  <p className="text-xs text-muted-foreground">Aucune formation enregistrée pour cet inspecteur.</p>
+                ) : (
+                  <div className="space-y-4">
                     {[
                       { key: 'planifiee', label: 'Planifiées', data: grouped.planifiees, icon: Calendar, color: 'primary' as const },
                       { key: 'en_cours', label: 'En cours', data: grouped.en_cours, icon: Clock, color: 'warning' as const },
@@ -1766,16 +1733,13 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                       if (section.data.length === 0) return null;
                       return (
                         <div key={section.key} className="space-y-2">
-                          <button
-                            className="flex items-center gap-2 text-sm font-medium cursor-pointer"
+                          <p
+                            className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide"
                             style={{ color: `var(--${section.color})` }}
-                            onClick={() => toggleType(`${section.key}-grid-${ins.id}`)}
                           >
-                            {expandedTypes[`${section.key}-grid-${ins.id}`] ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
-                            {section.label} ({section.data.length})
-                          </button>
-                          {expandedTypes[`${section.key}-grid-${ins.id}`] !== false && (
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pl-4">
+                            {section.label} <span className="badge outline text-[10px]">{section.data.length}</span>
+                          </p>
+                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pl-4">
                               {section.data.map((f: Formation) => {
                                 const expiree = estExpiree(f);
                                 return (
@@ -1800,14 +1764,13 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                                   </Card>
                                 );
                               })}
-                            </div>
-                          )}
+                          </div>
                         </div>
                       );
                     })}
                   </div>
                 )}
-              </Card>
+              </AccordionSection>
             );
           })}
         </div>

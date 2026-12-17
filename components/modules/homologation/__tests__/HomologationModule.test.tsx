@@ -4,7 +4,7 @@
 
 import '@testing-library/jest-dom'
 import React from 'react'
-import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react'
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
 
@@ -158,11 +158,18 @@ function renderModule() {
   return render(<HomologationModule userRole="inspector" />)
 }
 
+// Helper : panneau associé au bouton d'un aérodrome (aria-controls)
+function getAccordionPanel(codeOaci: string): HTMLElement {
+  const trigger = screen.getByText(codeOaci).closest('button')!
+  return document.getElementById(trigger.getAttribute('aria-controls')!)!
+}
+
 // Helper : ouvre l'accordéon d'un aérodrome via son code OACI
 function openAccordion(codeOaci: string) {
   const badge = screen.getByText(codeOaci)
   const trigger = badge.closest('button')!
   fireEvent.click(trigger)
+  return getAccordionPanel(codeOaci)
 }
 
 // Helper : le select de statut est le 3e combobox (aérodrome, phase, statut)
@@ -273,44 +280,46 @@ describe('HomologationModule', () => {
   describe('Accordéon et affichage des phases', () => {
     it('les phases ne sont pas visibles avant l\'ouverture de l\'accordéon', () => {
       renderModule()
-      expect(screen.queryByText(/demande formelle/i)).not.toBeInTheDocument()
+      expect(getAccordionPanel('GOOK')).toHaveAttribute('hidden')
+      expect(within(getAccordionPanel('GOOK')).getByText(/demande formelle/i)).not.toBeVisible()
     })
 
     it('ouvre l\'accordéon GOOK et affiche les 3 phases', () => {
       renderModule()
-      openAccordion('GOOK')
-      expect(screen.getByText(/demande formelle/i)).toBeInTheDocument()
-      expect(screen.getAllByText(/vérification sur site/i).length).toBeGreaterThan(0)
-      expect(screen.getAllByText(/délivrance décision/i).length).toBeGreaterThan(0)
+      const panel = openAccordion('GOOK')
+      expect(within(panel).getByText(/demande formelle/i)).toBeVisible()
+      expect(within(panel).getAllByText(/vérification sur site/i).length).toBeGreaterThan(0)
+      expect(within(panel).getAllByText(/délivrance décision/i).length).toBeGreaterThan(0)
     })
 
     it('affiche "Complété" pour la phase 1 (GOOK, phase_active=2)', () => {
       renderModule()
-      openAccordion('GOOK')
-      const completedBadges = screen.getAllByText('Complété')
+      const panel = openAccordion('GOOK')
+      const completedBadges = within(panel).getAllByText('Complété')
       expect(completedBadges.length).toBe(1)
     })
 
-    it('affiche "En cours" pour la phase active (phase 2, GOOK)', () => {
+    it('affiche "En attente vérification sur site" pour la phase active (phase 2, GOOK)', () => {
       renderModule()
-      openAccordion('GOOK')
-      const enCoursBadges = screen.getAllByText('En cours')
+      const panel = openAccordion('GOOK')
+      const enCoursBadges = within(panel).getAllByText('En attente vérification sur site')
       expect(enCoursBadges.length).toBeGreaterThan(0)
     })
 
     it('affiche "Verrouillé" pour la phase future (phase 3, GOOK)', () => {
       renderModule()
-      openAccordion('GOOK')
-      const lockedBadges = screen.getAllByText('Verrouillé')
+      const panel = openAccordion('GOOK')
+      const lockedBadges = within(panel).getAllByText('Verrouillé')
       expect(lockedBadges.length).toBe(1)
     })
 
     it('ferme l\'accordéon au second clic', () => {
       renderModule()
+      const panel = openAccordion('GOOK')
+      expect(within(panel).getByText(/demande formelle/i)).toBeVisible()
       openAccordion('GOOK')
-      expect(screen.getByText(/demande formelle/i)).toBeInTheDocument()
-      openAccordion('GOOK')
-      expect(screen.queryByText(/demande formelle/i)).not.toBeInTheDocument()
+      expect(panel).toHaveAttribute('hidden')
+      expect(within(panel).getByText(/demande formelle/i)).not.toBeVisible()
     })
 
     it('affiche le badge de progression "Phase 2/3" pour GOOK', () => {

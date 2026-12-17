@@ -8,7 +8,8 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { FormShell } from '@/components/ui/FormShell';
-import { AccordionSection, AccordionGroup, AccordionSubGroup, AccordionSubItem } from '@/components/ui/AccordionSection';
+import { AccordionSection, AccordionGroup } from '@/components/ui/AccordionSection';
+import { Subsection } from '@/components/ui/Subsection';
 import { Archive, Search, Grid3x3, List, Plus, Eye, Trash2, Download, Shield, Scale, AlertTriangle, Clock, MapPin, Brain, Loader2, Send, Sparkles, GraduationCap, AlertCircle, Calendar, User, FileText, History, PenSquare, CheckCircle, XCircle, FileCheck, LayoutDashboard, TrendingUp, ClipboardList, Mail, Printer, Filter } from 'lucide-react'
 import { useAppStore, RegistreEntry, CertificationMetadata, HomologationMetadata } from '@/lib/store';
 import { nomActeur } from '@/lib/acteurs';
@@ -420,19 +421,17 @@ function CertificationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) =>
         return (
           <AccordionSection
             key={year}
-            icon={<Calendar className="w-5 h-5 text-brand" />}
+            icon={<Calendar className="w-5 h-5 text-white" />}
             title={`Année ${year}`}
             badges={<span className="badge outline">{certs.length} certification(s)</span>}
           >
-            <AccordionSubGroup>
+            <div className="space-y-4">
               {Object.entries(aerodromeGroups).map(([aerodromeId, aerodromeCerts]) => {
                 const aerodrome = aerodromes.find(a => a.id === aerodromeId);
                 
                 return (
-                  <AccordionSubItem
-                    key={aerodromeId}
-                    itemKey={aerodromeId}
-                    title={`${aerodrome?.nom} (${aerodrome?.code_oaci})`}
+                  <Subsection
+                    key={aerodromeId}                    title={`${aerodrome?.nom} (${aerodrome?.code_oaci})`}
                     badges={<span className="badge outline">{aerodromeCerts.length}</span>}
                   >
                     <DataTable
@@ -498,10 +497,10 @@ function CertificationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) =>
                       emptyState={{ icon: Shield, title: 'Aucune certification', description: 'Aucune certification pour cet aérodrome' }}
                       headerClassName="bg-brand-soft/40"
                     />
-                  </AccordionSubItem>
+                  </Subsection>
                 );
               })}
-            </AccordionSubGroup>
+            </div>
           </AccordionSection>
         );
       })}
@@ -660,19 +659,17 @@ function HomologationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) => 
         return (
           <AccordionSection
             key={year}
-            icon={<Calendar className="w-5 h-5 text-brand" />}
+            icon={<Calendar className="w-5 h-5 text-white" />}
             title={`Année ${year}`}
             badges={<span className="badge outline">{homos.length} homologation(s)</span>}
           >
-            <AccordionSubGroup>
+            <div className="space-y-4">
               {Object.entries(aerodromeGroups).map(([aerodromeId, aerodromeHomos]) => {
                 const aerodrome = aerodromes.find(a => a.id === aerodromeId);
                 
                 return (
-                  <AccordionSubItem
-                    key={aerodromeId}
-                    itemKey={aerodromeId}
-                    title={`${aerodrome?.nom} (${aerodrome?.code_oaci})`}
+                  <Subsection
+                    key={aerodromeId}                    title={`${aerodrome?.nom} (${aerodrome?.code_oaci})`}
                     badges={<span className="badge outline">{aerodromeHomos.length}</span>}
                   >
                     <DataTable
@@ -732,10 +729,10 @@ function HomologationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) => 
                       emptyState={{ icon: Scale, title: 'Aucune homologation', description: 'Aucune homologation pour cet aérodrome' }}
                       headerClassName="bg-brand-soft/40"
                     />
-                  </AccordionSubItem>
+                  </Subsection>
                 );
               })}
-            </AccordionSubGroup>
+            </div>
           </AccordionSection>
         );
       })}
@@ -877,19 +874,17 @@ function SurveillancesTab() {
         return (
           <AccordionSection
             key={year}
-            icon={<Calendar className="w-5 h-5 text-brand" />}
+            icon={<Calendar className="w-5 h-5 text-white" />}
             title={`Année ${year}`}
             badges={<span className="badge outline">{survs.length} surveillance(s)</span>}
           >
-            <AccordionSubGroup>
+            <div className="space-y-4">
               {Object.entries(aerodromeGroups).map(([aerodromeId, aerodromeSurvs]) => {
                 const aerodrome = aerodromes.find(a => a.id === aerodromeId);
                 
                 return (
-                  <AccordionSubItem
-                    key={aerodromeId}
-                    itemKey={aerodromeId}
-                    title={`${aerodrome?.nom} (${aerodrome?.code_oaci})`}
+                  <Subsection
+                    key={aerodromeId}                    title={`${aerodrome?.nom} (${aerodrome?.code_oaci})`}
                     badges={<span className="badge outline">{aerodromeSurvs.length}</span>}
                   >
                     <DataTable
@@ -922,10 +917,10 @@ function SurveillancesTab() {
                       emptyState={{ icon: Eye, title: 'Aucune surveillance', description: 'Aucune surveillance archivée pour cet aérodrome' }}
                       headerClassName="bg-brand-soft/40"
                     />
-                  </AccordionSubItem>
+                  </Subsection>
                 );
               })}
-            </AccordionSubGroup>
+            </div>
           </AccordionSection>
         );
       })}
@@ -1112,19 +1107,17 @@ function EcartsTab() {
         return (
           <AccordionSection
             key={year}
-            icon={<Calendar className="w-5 h-5 text-brand" />}
+            icon={<Calendar className="w-5 h-5 text-white" />}
             title={`Année ${year}`}
             badges={<span className="badge outline">{ecartsList.length} écart(s)</span>}
           >
-            <AccordionSubGroup>
+            <div className="space-y-4">
               {Object.entries(aerodromeGroups).map(([aerodromeId, aerodromeEcarts]) => {
                 const aerodrome = aerodromes.find(a => a.id === aerodromeId);
                 
                 return (
-                  <AccordionSubItem
-                    key={aerodromeId}
-                    itemKey={aerodromeId}
-                    title={`${aerodrome?.nom} (${aerodrome?.code_oaci})`}
+                  <Subsection
+                    key={aerodromeId}                    title={`${aerodrome?.nom} (${aerodrome?.code_oaci})`}
                     badges={<span className="badge outline">{aerodromeEcarts.length}</span>}
                   >
                     <DataTable
@@ -1149,10 +1142,10 @@ function EcartsTab() {
                       emptyState={{ icon: AlertTriangle, title: 'Aucun écart', description: 'Aucun écart clôturé pour cet aérodrome' }}
                       headerClassName="bg-brand-soft/40"
                     />
-                  </AccordionSubItem>
+                  </Subsection>
                 );
               })}
-            </AccordionSubGroup>
+            </div>
           </AccordionSection>
         );
       })}
@@ -1294,19 +1287,17 @@ function EvenementsTab() {
         return (
           <AccordionSection
             key={year}
-            icon={<Calendar className="w-5 h-5 text-brand" />}
+            icon={<Calendar className="w-5 h-5 text-white" />}
             title={`Année ${year}`}
             badges={<span className="badge outline">{events.length} événement(s)</span>}
           >
-            <AccordionSubGroup>
+            <div className="space-y-4">
               {Object.entries(aerodromeGroups).map(([aerodromeId, aerodromeEvents]) => {
                 const aerodrome = aerodromes.find(a => a.id === aerodromeId);
                 
                 return (
-                  <AccordionSubItem
-                    key={aerodromeId}
-                    itemKey={aerodromeId}
-                    title={`${aerodrome?.nom} (${aerodrome?.code_oaci})`}
+                  <Subsection
+                    key={aerodromeId}                    title={`${aerodrome?.nom} (${aerodrome?.code_oaci})`}
                     badges={<span className="badge outline">{aerodromeEvents.length}</span>}
                   >
                     <DataTable
@@ -1327,10 +1318,10 @@ function EvenementsTab() {
                       emptyState={{ icon: AlertCircle, title: 'Aucun événement', description: 'Aucun événement clôturé pour cet aérodrome' }}
                       headerClassName="bg-brand-soft/40"
                     />
-                  </AccordionSubItem>
+                  </Subsection>
                 );
               })}
-            </AccordionSubGroup>
+            </div>
           </AccordionSection>
         );
       })}
@@ -1470,19 +1461,17 @@ function FormationsTab() {
         return (
           <AccordionSection
             key={year}
-            icon={<Calendar className="w-5 h-5 text-brand" />}
+            icon={<Calendar className="w-5 h-5 text-white" />}
             title={`Année ${year}`}
             badges={<span className="badge outline">{formationsList.length} formation(s)</span>}
           >
-            <AccordionSubGroup>
+            <div className="space-y-4">
               {Object.entries(inspectorGroups).map(([inspectorId, inspectorFormations]) => {
                 const inspectorName = getInspectorName([inspectorId]);
                 
                 return (
-                  <AccordionSubItem
-                    key={inspectorId}
-                    itemKey={inspectorId}
-                    title={inspectorName}
+                  <Subsection
+                    key={inspectorId}                    title={inspectorName}
                     badges={<span className="badge outline">{inspectorFormations.length}</span>}
                   >
                     <DataTable
@@ -1503,10 +1492,10 @@ function FormationsTab() {
                       emptyState={{ icon: GraduationCap, title: 'Aucune formation', description: 'Aucune formation dans cette catégorie' }}
                       headerClassName="bg-brand-soft/40"
                     />
-                  </AccordionSubItem>
+                  </Subsection>
                 );
               })}
-            </AccordionSubGroup>
+            </div>
           </AccordionSection>
         );
       })}
@@ -1729,17 +1718,15 @@ function DocumentsTab({ viewMode, searchTerm, selectedYear, onViewDetails, filte
         return (
           <AccordionSection
             key={year}
-            icon={<Calendar className="w-5 h-5 text-brand" />}
+            icon={<Calendar className="w-5 h-5 text-white" />}
             title={`Année ${year}`}
             badges={<span className="badge outline">{entries.length} document(s)</span>}
           >
-            <AccordionSubGroup>
+            <div className="space-y-4">
               {Object.entries(typeGroups).map(([docType, typeEntries]) => {
                 return (
-                  <AccordionSubItem
-                    key={docType}
-                    itemKey={docType}
-                    title={docType}
+                  <Subsection
+                    key={docType}                    title={docType}
                     badges={<span className="badge outline">{typeEntries.length}</span>}
                   >
                     <DataTable
@@ -1764,10 +1751,10 @@ function DocumentsTab({ viewMode, searchTerm, selectedYear, onViewDetails, filte
                       emptyState={{ icon: FileText, title: 'Aucun document', description: 'Aucun document dans cette catégorie' }}
                       headerClassName="bg-brand-soft/40"
                     />
-                  </AccordionSubItem>
+                  </Subsection>
                 );
               })}
-            </AccordionSubGroup>
+            </div>
           </AccordionSection>
         );
       })}

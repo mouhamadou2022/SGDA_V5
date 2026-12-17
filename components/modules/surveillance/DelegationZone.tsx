@@ -867,7 +867,7 @@ export function DelegationZone({
             {delegationsParInspecteur.filter(i => i.delegations.length > 0).map(insp => (
               <AccordionSection
                 key={insp.id}
-                icon={<UserCheck className="w-4 h-4 text-brand" />}
+                icon={<UserCheck className="w-4 h-4 text-white" />}
                 title={`${insp.prenom} ${insp.nom}`}
                 badges={<span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600 border border-gray-200">{insp.delegations.length} domaine(s)</span>}
               >

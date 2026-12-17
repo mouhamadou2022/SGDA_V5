@@ -14,7 +14,8 @@ import { useAppStore, type Aerodrome, type TypeEntiteAerodrome } from '@/lib/sto
 import { ModuleHeader } from '@/components/layout/ModuleHeader';
 import { getProcessusActifs } from '@/lib/processus';
 import { canManageRole } from '@/lib/config';
-import { AccordionSection, AccordionGroup, AccordionSubItem } from '@/components/ui/AccordionSection';
+import { AccordionSection, AccordionGroup } from '@/components/ui/AccordionSection';
+import { Subsection } from '@/components/ui/Subsection';
 import { prioriteSurveillance } from '@/lib/processusTri';
 
 // Composants du module
@@ -314,7 +315,7 @@ function ArchiveView({
             return (
               <AccordionSection
                 key={year}
-                icon={<Calendar className="w-5 h-5 text-brand" />}
+                icon={<Calendar className="w-5 h-5 text-white" />}
                 title={`Année ${year}`}
                 badges={<>
                   <span className="badge outline">{yearSurveillances.length} surveillance(s)</span>
@@ -327,10 +328,8 @@ function ArchiveView({
                   const aerodrome = aerodromes.find(a => a.id === aerodromeId);
 
                   return (
-                    <AccordionSubItem
-                      key={aerodromeId}
-                      itemKey={aerodromeId}
-                      title={`${aerodrome?.code_oaci || aerodromeId} - ${aerodrome?.nom || 'Aérodrome'}`}
+                    <Subsection
+                      key={aerodromeId}                      title={`${aerodrome?.code_oaci || aerodromeId} - ${aerodrome?.nom || 'Aérodrome'}`}
                       badges={<span className="badge outline">{aeroSurveillances.length} surveillance(s)</span>}
                     >
                       {aeroSurveillances.map(surveillance => (
@@ -385,7 +384,7 @@ function ArchiveView({
                               </div>
                           </Card>
                               ))}
-                            </AccordionSubItem>
+                            </Subsection>
                           );
                         })}
                       </AccordionSection>

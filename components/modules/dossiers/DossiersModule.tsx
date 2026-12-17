@@ -536,7 +536,7 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
                 return (
                   <AccordionSection
                     key={cat.id}
-                    icon={getIconeCategorie(cat.id)}
+                    icon={getIconeCategorie(cat.id, "w-4 h-4 text-white")}
                     title={cat.label}
                     badges={
                       <div className="flex items-center gap-2">

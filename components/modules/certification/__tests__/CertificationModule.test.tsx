@@ -4,7 +4,7 @@
 
 import '@testing-library/jest-dom'
 import React from 'react'
-import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react'
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
 
@@ -178,11 +178,18 @@ function renderModule() {
   return render(<CertificationModule userRole="inspector" />)
 }
 
+// Helper : panneau associé au bouton d'un aérodrome (aria-controls)
+function getAccordionPanel(codeOaci: string): HTMLElement {
+  const trigger = screen.getByText(codeOaci).closest('button')!
+  return document.getElementById(trigger.getAttribute('aria-controls')!)!
+}
+
 // Helper : ouvre l'accordéon d'un aérodrome donné
 function openAccordion(codeOaci: string) {
   const badge = screen.getByText(codeOaci)
   const trigger = badge.closest('button')!
   fireEvent.click(trigger)
+  return getAccordionPanel(codeOaci)
 }
 
 // Helper : le select de statut est le 3e combobox (aérodrome, phase, statut)
@@ -273,49 +280,51 @@ describe('CertificationModule', () => {
   describe('Accordéon et affichage des phases', () => {
     it('les phases ne sont pas visibles avant l\'ouverture de l\'accordéon', () => {
       renderModule()
-      expect(screen.queryByText(/expression d'intérêt/i)).not.toBeInTheDocument()
+      expect(getAccordionPanel('GOOY')).toHaveAttribute('hidden')
+      expect(within(getAccordionPanel('GOOY')).getByText(/expression d'intérêt/i)).not.toBeVisible()
     })
 
     it('ouvre l\'accordéon GOOY et affiche les 5 phases', () => {
       renderModule()
-      openAccordion('GOOY')
-      expect(screen.getByText(/expression d'intérêt/i)).toBeInTheDocument()
+      const panel = openAccordion('GOOY')
+      expect(within(panel).getByText(/expression d'intérêt/i)).toBeVisible()
       // "Demande Formelle" et "Vérification" peuvent apparaître plusieurs fois (h4 + p description)
-      expect(screen.getAllByText(/demande formelle/i).length).toBeGreaterThan(0)
-      expect(screen.getAllByText(/vérification sur site/i).length).toBeGreaterThan(0)
-      expect(screen.getAllByText(/délivrance du certificat/i).length).toBeGreaterThan(0)
-      expect(screen.getByText(/publication statut/i)).toBeInTheDocument()
+      expect(within(panel).getAllByText(/demande formelle/i).length).toBeGreaterThan(0)
+      expect(within(panel).getAllByText(/vérification sur site/i).length).toBeGreaterThan(0)
+      expect(within(panel).getAllByText(/délivrance du certificat/i).length).toBeGreaterThan(0)
+      expect(within(panel).getByText(/publication statut/i)).toBeVisible()
     })
 
-    it('affiche le badge "En cours" pour la phase active (phase 3)', () => {
+    it('affiche "En attente vérification sur site" pour la phase active (phase 3)', () => {
       renderModule()
-      openAccordion('GOOY')
-      const enCoursBadges = screen.getAllByText('En cours')
+      const panel = openAccordion('GOOY')
+      const enCoursBadges = within(panel).getAllByText('En attente vérification sur site')
       expect(enCoursBadges.length).toBeGreaterThan(0)
     })
 
     it('affiche les badges "Complété" pour les phases terminées (1 et 2)', () => {
       renderModule()
-      openAccordion('GOOY')
-      const completedBadges = screen.getAllByText('Complété')
+      const panel = openAccordion('GOOY')
+      const completedBadges = within(panel).getAllByText('Complété')
       // phases 1 et 2 sont complétées (phase_active = 3)
       expect(completedBadges.length).toBe(2)
     })
 
     it('affiche "Verrouillé" pour les phases futures (4 et 5)', () => {
       renderModule()
-      openAccordion('GOOY')
-      const lockedBadges = screen.getAllByText('Verrouillé')
+      const panel = openAccordion('GOOY')
+      const lockedBadges = within(panel).getAllByText('Verrouillé')
       // phases 4 et 5 sont verrouillées
       expect(lockedBadges.length).toBe(2)
     })
 
     it('ferme l\'accordéon au second clic', () => {
       renderModule()
+      const panel = openAccordion('GOOY')
+      expect(within(panel).getByText(/expression d'intérêt/i)).toBeVisible()
       openAccordion('GOOY')
-      expect(screen.getByText(/expression d'intérêt/i)).toBeInTheDocument()
-      openAccordion('GOOY')
-      expect(screen.queryByText(/expression d'intérêt/i)).not.toBeInTheDocument()
+      expect(panel).toHaveAttribute('hidden')
+      expect(within(panel).getByText(/expression d'intérêt/i)).not.toBeVisible()
     })
 
     it('affiche le badge "Phase 3/5" dans l\'accordéon GOOY', () => {
