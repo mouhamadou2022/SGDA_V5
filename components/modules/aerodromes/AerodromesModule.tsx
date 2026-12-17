@@ -298,6 +298,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
         data={paginatedAerodromes}
         columns={columns}
         keyExtractor={(a) => a.id}
+        ariaLabel="Liste des aérodromes"
         onRowClick={(a) => handleViewDetails(a)}
         emptyState={{ icon: MapPin, title: 'Aucune infrastructure correspondant aux critères' }}
         pagination={{ total: filteredAerodromes.length, current: currentPage, pageSize: PAGE_SIZE, onPageChange: setCurrentPage }}

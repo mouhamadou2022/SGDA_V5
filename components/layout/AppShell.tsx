@@ -293,6 +293,7 @@ export function AppShell({ user, children, onLogout }: AppShellProps) {
 
   return (
     <div className="shell" data-role={user.role}>
+      <a href="#main-content" className="skip-link">Aller au contenu principal</a>
       <OfflineBanner />
       <TimerBar />
       <AppHeader user={user} onLogout={onLogout} />
@@ -319,7 +320,7 @@ export function AppShell({ user, children, onLogout }: AppShellProps) {
         <div className="shell-main">
           <Breadcrumb items={breadcrumbItems} onNavigate={setActiveModule} />
 
-          <main className="shell-content">
+          <main id="main-content" className="shell-content" tabIndex={-1}>
             <div className={`container pt-6 ${noBottomPad ? 'pb-0' : 'pb-8'} transition-opacity duration-200 ${isTransitioning ? 'opacity-0' : 'opacity-100'}`}>
               {children}
             </div>

@@ -457,6 +457,7 @@ export default function UtilisateursModule({ userRole }: UtilisateursModuleProps
           data={paginatedData}
           columns={columns}
           keyExtractor={(user) => user.id}
+          ariaLabel="Liste des utilisateurs"
           emptyState={{ icon: Users, title: 'Aucun utilisateur trouvé', description: 'Essayez de modifier vos filtres ou votre recherche.' }}
           pagination={{ total: filteredUtilisateurs.length, current: currentPage, pageSize: PAGE_SIZE, onPageChange: setCurrentPage }}
           headerClassName="bg-brand-soft/40"

@@ -558,6 +558,7 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
                     >
                       <DataTable
                         data={paginatedEntries[cat.id] || []}
+                        ariaLabel={`Dossiers — ${cat.label}`}
                         columns={[
                           { key: 'reference', header: 'Référence', render: (d: any) => <span className="font-mono text-sm font-semibold">{d.reference}</span> },
                           { key: 'titre', header: 'Titre', render: (d: any) => (

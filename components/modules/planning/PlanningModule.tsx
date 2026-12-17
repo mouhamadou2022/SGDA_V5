@@ -1452,6 +1452,7 @@ const tableColumns = buildPlanningTableColumns({
           data={tablePlannings}
           columns={tableColumns}
           keyExtractor={(item) => item.id}
+          ariaLabel="Planning des surveillances"
           emptyState={{ icon: Calendar, title: 'Aucun planning' }}
           onRowClick={handleView}
         />

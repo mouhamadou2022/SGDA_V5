@@ -38,6 +38,8 @@ export interface DataTableProps<T> {
   cardProps?: Omit<CardProps, 'children' | 'variant'>
   headerClassName?: string
   className?: string
+  /** Libellé accessible du tableau (lecteurs d'écran). */
+  ariaLabel?: string
 }
 
 export function DataTable<T extends Record<string, any>>({
@@ -51,8 +53,10 @@ export function DataTable<T extends Record<string, any>>({
   cardProps,
   headerClassName,
   className,
+  ariaLabel,
 }: DataTableProps<T>) {
   const totalPages = pagination ? Math.ceil(pagination.total / pagination.pageSize) : 0
+  const tableLabel = ariaLabel ?? cardProps?.title ?? cardProps?.heading
 
   const renderBody = () => {
     if (loading) {
@@ -88,8 +92,20 @@ export function DataTable<T extends Record<string, any>>({
     return data.map((item) => (
       <TableRow
         key={keyExtractor(item)}
-        className={cn(onRowClick && 'cursor-pointer')}
+        className={cn(onRowClick && 'cursor-pointer data-table-row-clickable')}
         onClick={() => onRowClick?.(item)}
+        onKeyDown={
+          onRowClick
+            ? (e) => {
+                if (e.target !== e.currentTarget) return
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  onRowClick(item)
+                }
+              }
+            : undefined
+        }
+        tabIndex={onRowClick ? 0 : undefined}
       >
         {columns.map((col) => (
           <TableCell key={col.key} className={col.className}>
@@ -101,8 +117,8 @@ export function DataTable<T extends Record<string, any>>({
   }
 
   return (
-    <Card variant="glass" {...cardProps}>
-      <Table>
+    <Card variant="glass" {...cardProps} className={cn(cardProps?.className, className)}>
+      <Table containerClassName="data-table-scroll" aria-label={typeof tableLabel === 'string' ? tableLabel : undefined}>
         <TableHeader className={headerClassName}>
           <TableRow>
             {columns.map((col) => (
@@ -116,12 +132,14 @@ export function DataTable<T extends Record<string, any>>({
       </Table>
 
       {pagination && totalPages > 1 && (
-        <div className="flex items-center justify-between px-4 py-3 border-t border-border">
-          <span className="text-xs text-muted-foreground">
+        <nav aria-label="Pagination" className="flex items-center justify-between px-4 py-3 border-t border-border">
+          <span className="text-xs text-muted-foreground" aria-live="polite">
             {pagination.total} résultat{pagination.total !== 1 ? 's' : ''}
           </span>
           <div className="flex items-center gap-1">
             <button
+              type="button"
+              aria-label="Page précédente"
               className="px-2.5 py-1 text-xs rounded-md border border-border hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
               disabled={pagination.current <= 1}
               onClick={() => pagination.onPageChange(pagination.current - 1)}
@@ -134,7 +152,10 @@ export function DataTable<T extends Record<string, any>>({
               if (page > totalPages) return null
               return (
                 <button
+                  type="button"
                   key={page}
+                  aria-label={`Page ${page}`}
+                  aria-current={page === pagination.current ? 'page' : undefined}
                   className={cn(
                     'px-2.5 py-1 text-xs rounded-md border transition-colors',
                     page === pagination.current
@@ -148,6 +169,8 @@ export function DataTable<T extends Record<string, any>>({
               )
             })}
             <button
+              type="button"
+              aria-label="Page suivante"
               className="px-2.5 py-1 text-xs rounded-md border border-border hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
               disabled={pagination.current >= totalPages}
               onClick={() => pagination.onPageChange(pagination.current + 1)}
@@ -155,7 +178,7 @@ export function DataTable<T extends Record<string, any>>({
               →
             </button>
           </div>
-        </div>
+        </nav>
       )}
     </Card>
   )
