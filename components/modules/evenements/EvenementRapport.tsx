@@ -5,6 +5,7 @@ import { useState, useCallback } from 'react'
 import { useAppStore } from '@/lib/store'
 import { Download, Printer, FileText, X, Loader2 } from 'lucide-react'
 import { downloadBlob } from '@/lib/pdfGenerator'
+import { formatDateCourte } from '@/lib/utils'
 
 interface EvenementRapportProps {
   evenementId: string
@@ -57,33 +58,33 @@ function EvenementRapport({ evenementId, onClose }: EvenementRapportProps) {
   @page { margin: 20mm 15mm; size: A4; }
   @media print { html, body { background: white; } }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.6; color: #1a1a1a; background: white; }
+  body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.6; color: #0d1726; background: white; }
   .header { text-align: center; margin-bottom: 30pt; }
-  .header .logo { width: 60px; height: 60px; border-radius: 50%; background: #8a5a12; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 20pt; margin: 0 auto 10pt; }
-  .header .republique { font-size: 10pt; color: #666; }
+  .header .logo { width: 60px; height: 60px; border-radius: 50%; background: #965f10; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 20pt; margin: 0 auto 10pt; }
+  .header .republique { font-size: 10pt; color: #48566e; }
   .header .agence { font-size: 14pt; font-weight: 600; }
-  .header .rapport-titre { border: 2pt solid #8a5a12; padding: 12pt 30pt; display: inline-block; margin-top: 15pt; }
-  .header .rapport-titre h1 { font-size: 18pt; font-weight: 700; color: #8a5a12; }
-  h2 { font-size: 13pt; font-weight: 700; margin: 18pt 0 10pt; color: #8a5a12; border-bottom: 1pt solid #8a5a12; padding-bottom: 4pt; }
+  .header .rapport-titre { border: 2pt solid #965f10; padding: 12pt 30pt; display: inline-block; margin-top: 15pt; }
+  .header .rapport-titre h1 { font-size: 18pt; font-weight: 700; color: #965f10; }
+  h2 { font-size: 13pt; font-weight: 700; margin: 18pt 0 10pt; color: #965f10; border-bottom: 1pt solid #965f10; padding-bottom: 4pt; }
   .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
   .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10pt; }
   .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10pt; }
-  .label { color: #666; }
+  .label { color: #48566e; }
   p { margin: 6pt 0; text-align: justify; }
   ul { padding-left: 20pt; margin: 6pt 0; }
   .signature-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30pt; margin-top: 20pt; }
-  .signature-line { border-bottom: 1pt solid #333; width: 180pt; margin-top: 40pt; }
-  footer { margin-top: 20pt; padding-top: 10pt; border-top: 1pt solid #ccc; text-align: center; font-size: 9pt; color: #666; }
+  .signature-line { border-bottom: 1pt solid #48566e; width: 180pt; margin-top: 40pt; }
+  footer { margin-top: 20pt; padding-top: 10pt; border-top: 1pt solid #cbd5e3; text-align: center; font-size: 9pt; color: #48566e; }
 </style></head><body>
 <div class="header">
   <div class="logo">AN</div>
   <p class="republique">RÉPUBLIQUE DU SÉNÉGAL</p>
   <p class="agence">Agence Nationale de l'Aviation Civile et de la Météorologie</p>
-  <p style="font-size:9pt;color:#666">ANACIM</p>
+  <p style="font-size:9pt;color:#48566e">ANACIM</p>
   <div class="rapport-titre">
     <h1>RAPPORT D'ÉVÉNEMENT DE SÉCURITÉ</h1>
     <p style="margin-top:4pt">Référence: ${evt.reference}</p>
-    <p style="font-size:10pt;color:#666">Date: ${evt.date} à ${evt.heure}</p>
+    <p style="font-size:10pt;color:#48566e">Date: ${evt.date} à ${evt.heure}</p>
   </div>
 </div>
 
@@ -102,21 +103,21 @@ function EvenementRapport({ evenementId, onClose }: EvenementRapportProps) {
 
 <h2>3. Parties impliquées</h2>
 ${evt.aeronef ? `
-<p style="font-weight:600;color:#8a5a12">Aéronef impliqué:</p>
+<p style="font-weight:600;color:#965f10">Aéronef impliqué:</p>
 <div class="grid-3">
   <div><span class="label">Immatriculation:</span> ${evt.aeronef.immatriculation}</div>
   <div><span class="label">Type:</span> ${evt.aeronef.type}</div>
   <div><span class="label">Exploitant:</span> ${evt.aeronef.exploitant}</div>
 </div>` : ''}
 ${evt.blesses ? `
-<p style="font-weight:600;color:#8a5a12;margin-top:10pt">Bilan humain:</p>
+<p style="font-weight:600;color:#965f10;margin-top:10pt">Bilan humain:</p>
 <div class="grid-4">
   <div><span class="label">Décès:</span> ${evt.blesses.mortels}</div>
   <div><span class="label">Graves:</span> ${evt.blesses.graves}</div>
   <div><span class="label">Légers:</span> ${evt.blesses.legers}</div>
   <div><span class="label">Indemnes:</span> ${evt.blesses.indemnes}</div>
 </div>` : ''}
-<p style="font-weight:600;color:#8a5a12;margin-top:10pt">Services alertés:</p>
+<p style="font-weight:600;color:#965f10;margin-top:10pt">Services alertés:</p>
 <ul>${evt.services_alertes.map(s => `<li>${s}</li>`).join('')}</ul>
 
 <h2>4. Actions immédiates</h2>
@@ -129,22 +130,22 @@ ${ecartLie ? `
 ${ecartLie.pac?.actions?.length ? `
 <p style="font-weight:600;margin-top:10pt">Actions correctives:</p>
 <ul>${ecartLie.pac.actions.map((a: any) => `<li>${a.description} — Resp: ${a.responsable}</li>`).join('')}</ul>` : ''}
-` : '<p style="font-style:italic;color:#666">Analyse en cours — rapport d\'investigation à joindre après clôture de l\'enquête.</p>'}
+` : '<p style="font-style:italic;color:#48566e">Analyse en cours — rapport d\'investigation à joindre après clôture de l\'enquête.</p>'}
 
 <h2>6. Recommandations</h2>
-${ecartLie?.pac?.observations ? `<p>${ecartLie.pac.observations}</p>` : '<p style="font-style:italic;color:#666">Recommandations en cours d\'élaboration.</p>'}
+${ecartLie?.pac?.observations ? `<p>${ecartLie.pac.observations}</p>` : '<p style="font-style:italic;color:#48566e">Recommandations en cours d\'élaboration.</p>'}
 
 <h2>7. Signature de l'inspecteur responsable</h2>
 <div class="signature-grid">
   <div>
     <p><span class="label">Nom:</span> ${inspecteur ? `${inspecteur.prenom} ${inspecteur.nom}` : 'Inspecteur non assigné'}</p>
     <p style="margin-top:10pt"><span class="label">Qualité:</span> Inspecteur — ANACIM</p>
-    <p style="margin-top:10pt"><span class="label">Date:</span> ${new Date().toLocaleDateString('fr-FR')}</p>
+    <p style="margin-top:10pt"><span class="label">Date:</span> ${formatDateCourte(new Date())}</p>
   </div>
   <div>
     <p class="label" style="margin-bottom:30pt">Signature:</p>
     <div class="signature-line"></div>
-    <p style="font-size:9pt;color:#666;margin-top:4pt">Signature et cachet ANACIM</p>
+    <p style="font-size:9pt;color:#48566e;margin-top:4pt">Signature et cachet ANACIM</p>
   </div>
 </div>
 
@@ -244,7 +245,7 @@ ${ecartLie?.pac?.observations ? `<p>${ecartLie.pac.observations}</p>` : '<p styl
       pdf.signatureBlock([
         { label: 'Nom', value: inspecteur ? `${inspecteur.prenom} ${inspecteur.nom}` : 'Inspecteur non assigné' },
         { label: 'Qualité', value: 'Inspecteur — ANACIM' },
-        { label: 'Date', value: new Date().toLocaleDateString('fr-FR') },
+        { label: 'Date', value: formatDateCourte(new Date()) },
       ])
 
       pdf.drawFooter(`ANACIM — Rapport d'événement ${evt.reference} — Document officiel`)
@@ -387,7 +388,7 @@ ${ecartLie?.pac?.observations ? `<p>${ecartLie.pac.observations}</p>` : '<p styl
               <p className="text-small font-medium mt-3 text-muted-foreground">Qualité:</p>
               <p className="text-small mt-1">Inspecteur — ANACIM</p>
               <p className="text-small font-medium mt-3 text-muted-foreground">Date:</p>
-              <p className="text-small mt-1">{new Date().toLocaleDateString('fr-FR')}</p>
+              <p className="text-small mt-1">{formatDateCourte(new Date())}</p>
             </div>
             <div>
               <p className="text-small font-medium mb-8 text-muted-foreground">Signature:</p>

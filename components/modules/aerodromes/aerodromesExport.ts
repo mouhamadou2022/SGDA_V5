@@ -1,4 +1,3 @@
-import { formatDateCourte } from '@/lib/utils';
 // components/modules/aerodromes/aerodromesExport.ts
 // Exports PDF extraits de AerodromesModule (comportement identique) :
 // liste filtrée (HTML → PDF) et fiche aérodrome (rapport structuré).
@@ -6,6 +5,7 @@ import { formatDateCourte } from '@/lib/utils';
 
 import { generatePDFFromHTMLString, downloadBlob } from '@/lib/pdfGenerator';
 import { creerRapportPdf, PDF_COLORS } from '@/lib/services/pdfRapport';
+import { formatDateCourte } from '@/lib/utils';
 import { toast } from '@/lib/toast';
 import type {
   Aerodrome, Certification, Homologation, Ecart, Surveillance, ProfilRisque,
@@ -40,37 +40,37 @@ export async function exporterListePDF(args: {
       const risque = profil?.niveau || '—';
       return `
         <tr>
-          <td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;font-size:11px;">${i + 1}</td>
-          <td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;font-size:11px;font-weight:600;">${a.nom}</td>
-          <td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;font-size:11px;">${a.code_oaci}</td>
-          <td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;font-size:11px;">${a.region}</td>
-          <td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;font-size:11px;">${a.type === 'international' ? 'International' : 'National'} · ${a.type_entite === 'helistation' ? 'Hélistation' : a.type_entite === 'mixte' ? 'Mixte' : 'Aérodrome'}</td>
-          <td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;font-size:11px;text-transform:capitalize;">${a.statut}</td>
-          <td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;font-size:11px;text-transform:capitalize;">${risque}</td>
+          <td style="padding:5px 8px;border-bottom:1px solid #e2e8f1;font-size:11px;">${i + 1}</td>
+          <td style="padding:5px 8px;border-bottom:1px solid #e2e8f1;font-size:11px;font-weight:600;">${a.nom}</td>
+          <td style="padding:5px 8px;border-bottom:1px solid #e2e8f1;font-size:11px;">${a.code_oaci}</td>
+          <td style="padding:5px 8px;border-bottom:1px solid #e2e8f1;font-size:11px;">${a.region}</td>
+          <td style="padding:5px 8px;border-bottom:1px solid #e2e8f1;font-size:11px;">${a.type === 'international' ? 'International' : 'National'} · ${a.type_entite === 'helistation' ? 'Hélistation' : a.type_entite === 'mixte' ? 'Mixte' : 'Aérodrome'}</td>
+          <td style="padding:5px 8px;border-bottom:1px solid #e2e8f1;font-size:11px;text-transform:capitalize;">${a.statut}</td>
+          <td style="padding:5px 8px;border-bottom:1px solid #e2e8f1;font-size:11px;text-transform:capitalize;">${risque}</td>
         </tr>`;
     }).join('');
 
     const html = `
       <html><head><meta charset="utf-8" /></head>
-      <body style="font-family:Arial,Helvetica,sans-serif;color:#0f172a;margin:0;padding:0;">
+      <body style="font-family:Arial,Helvetica,sans-serif;color:#0d1726;margin:0;padding:0;">
         <div style="padding:0 4px;">
-          <div style="border-bottom:3px solid #0f766e;padding-bottom:10px;margin-bottom:16px;">
-            <h1 style="font-size:20px;margin:0;color:#0f766e;">Liste des aérodromes</h1>
-            <div style="font-size:11px;color:#475569;margin-top:4px;">SGDA V5 — ${filteredAerodromes.length} aérodrome${filteredAerodromes.length > 1 ? 's' : ''} — généré le ${new Date().toLocaleDateString('fr-FR')}</div>
+          <div style="border-bottom:3px solid #965f10;padding-bottom:10px;margin-bottom:16px;">
+            <h1 style="font-size:20px;margin:0;color:#965f10;">Liste des aérodromes</h1>
+            <div style="font-size:11px;color:#48566e;margin-top:4px;">SGDA V5 — ${filteredAerodromes.length} aérodrome${filteredAerodromes.length > 1 ? 's' : ''} — généré le ${formatDateCourte(new Date())}</div>
           </div>
           <table style="width:100%;border-collapse:collapse;">
-            <tr style="background:#f1f5f9;">
-              <th scope="col" style="padding:5px 8px;font-size:10px;text-align:left;color:#475569;">#</th>
-              <th scope="col" style="padding:5px 8px;font-size:10px;text-align:left;color:#475569;">Nom</th>
-              <th scope="col" style="padding:5px 8px;font-size:10px;text-align:left;color:#475569;">Code OACI</th>
-              <th scope="col" style="padding:5px 8px;font-size:10px;text-align:left;color:#475569;">Région</th>
-              <th scope="col" style="padding:5px 8px;font-size:10px;text-align:left;color:#475569;">Type</th>
-              <th scope="col" style="padding:5px 8px;font-size:10px;text-align:left;color:#475569;">Statut</th>
-              <th scope="col" style="padding:5px 8px;font-size:10px;text-align:left;color:#475569;">Risque</th>
+            <tr style="background:#eef2f8;">
+              <th scope="col" style="padding:5px 8px;font-size:10px;text-align:left;color:#48566e;">#</th>
+              <th scope="col" style="padding:5px 8px;font-size:10px;text-align:left;color:#48566e;">Nom</th>
+              <th scope="col" style="padding:5px 8px;font-size:10px;text-align:left;color:#48566e;">Code OACI</th>
+              <th scope="col" style="padding:5px 8px;font-size:10px;text-align:left;color:#48566e;">Région</th>
+              <th scope="col" style="padding:5px 8px;font-size:10px;text-align:left;color:#48566e;">Type</th>
+              <th scope="col" style="padding:5px 8px;font-size:10px;text-align:left;color:#48566e;">Statut</th>
+              <th scope="col" style="padding:5px 8px;font-size:10px;text-align:left;color:#48566e;">Risque</th>
             </tr>
             ${rows}
           </table>
-          <div style="margin-top:16px;border-top:1px solid #e2e8f0;padding-top:8px;font-size:10px;color:#94a3b8;">
+          <div style="margin-top:16px;border-top:1px solid #e2e8f1;padding-top:8px;font-size:10px;color:#5f6c82;">
             Ce rapport reflète les filtres actifs au moment de l'export (recherche, région, type, statut, niveau de risque).
           </div>
         </div>

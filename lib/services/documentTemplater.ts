@@ -42,14 +42,15 @@ const RESULTAT_LABELS: Record<string, string> = {
   SA: 'Satisfaisant', NS: 'Non Satisfaisant', NV: 'Non Validé', NA: 'Non Applicable',
 };
 
+// Palette « papier » SGDA (miroir des tokens --doc-*, sans #)
 const RESULTAT_COLORS: Record<string, string> = {
-  SA: '16A34A', NS: 'DC2626', NV: 'D97706', NA: '64748B',
+  SA: '0B7A54', NS: 'BD3434', NV: '945C0C', NA: '48566E',
 };
 
-const COLOR_PRIMARY = '1E4073';
-const COLOR_PRIMARY_LIGHT = 'EAF0F8';
-const COLOR_ORIENTATION_BG = 'F5F7FA';
-const COLOR_BORDER = 'C9D2DE';
+const COLOR_PRIMARY = '965F10';
+const COLOR_PRIMARY_LIGHT = 'F6EFE4';
+const COLOR_ORIENTATION_BG = 'F7F9FC';
+const COLOR_BORDER = 'CBD5E3';
 
 function getAllItemsFlat(domaines: DomaineChecklist[]): ChecklistItem[] {
   const items: ChecklistItem[] = [];
@@ -244,7 +245,7 @@ export async function generateChecklistDOCX(domaines: DomaineChecklist[], meta: 
     body.push(new Paragraph({
       alignment: AlignmentType.CENTER,
       spacing: { after: 40 },
-      children: [new TextRun({ text: line, size: 18, color: '444444' })],
+      children: [new TextRun({ text: line, size: 18, color: '48566E' })],
     }));
   }
   body.push(new Paragraph({ spacing: { after: 200 }, children: [] }));
@@ -304,7 +305,7 @@ export async function generateChecklistDOCX(domaines: DomaineChecklist[], meta: 
         default: new Header({
           children: [new Paragraph({
             alignment: AlignmentType.RIGHT,
-            children: [new TextRun({ text: 'ANACIM', size: 16, color: '888888' })],
+            children: [new TextRun({ text: 'ANACIM', size: 16, color: '5F6C82' })],
           })],
         }),
       },
@@ -313,10 +314,10 @@ export async function generateChecklistDOCX(domaines: DomaineChecklist[], meta: 
           children: [new Paragraph({
             alignment: AlignmentType.CENTER,
             children: [
-              new TextRun({ text: `${meta.titre || 'Checklist'} — Page `, size: 14, color: '888888' }),
-              new TextRun({ children: [PageNumber.CURRENT], size: 14, color: '888888' }),
-              new TextRun({ text: ' / ', size: 14, color: '888888' }),
-              new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 14, color: '888888' }),
+              new TextRun({ text: `${meta.titre || 'Checklist'} — Page `, size: 14, color: '5F6C82' }),
+              new TextRun({ children: [PageNumber.CURRENT], size: 14, color: '5F6C82' }),
+              new TextRun({ text: ' / ', size: 14, color: '5F6C82' }),
+              new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 14, color: '5F6C82' }),
             ],
           })],
         }),

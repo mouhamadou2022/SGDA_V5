@@ -1,6 +1,7 @@
 // lib/services/pdfRapport.ts
 // Bibliothèque de rendu PDF NATIF partagé — style ANACIM institutionnel
-// (Times, bleu institutionnel, couverture, sections soulignées, tables).
+// (Times, accent ambre, couverture, sections soulignées, tables).
+// Palette « papier » SGDA : miroir en RGB des tokens --doc-* (app/globals.css).
 // Reprend le langage de design validé du bulletin mensuel (bulletinMensuel.ts)
 // pour tous les exports PDF : rapport de surveillance, rapport d'événement,
 // registres, checklist. Texte réel (searchable), pagination automatique,
@@ -13,19 +14,19 @@ import { textePdf } from '@/lib/pdfText'
 export type RGB = [number, number, number]
 
 export const PDF_COLORS: Record<string, RGB> = {
-  primary: [0x1e, 0x40, 0x73],
-  green: [0x16, 0xa3, 0x4a],
-  red: [0xdc, 0x26, 0x26],
-  amber: [0xd9, 0x77, 0x06],
-  blue: [0x25, 0x63, 0xeb],
-  gray: [0x64, 0x74, 0x8b],
-  dark: [0x1a, 0x1a, 0x1a],
-  lightGreenBg: [0xf0, 0xfd, 0xf4],
-  greenBorder: [0x22, 0xc5, 0x5e],
-  lightRedBg: [0xfe, 0xf2, 0xf2],
-  redBorder: [0xfc, 0xa5, 0xa5],
-  lightAmberBg: [0xfe, 0xf9, 0xc3],
-  amberBorder: [0xf5, 0x9e, 0x0b],
+  primary: [0x96, 0x5f, 0x10],
+  green: [0x0b, 0x7a, 0x54],
+  red: [0xbd, 0x34, 0x34],
+  amber: [0x94, 0x5c, 0x0c],
+  blue: [0x1a, 0x63, 0xc2],
+  gray: [0x48, 0x56, 0x6e],
+  dark: [0x0d, 0x17, 0x26],
+  lightGreenBg: [0xe7, 0xf2, 0xee],
+  greenBorder: [0xb9, 0xd9, 0xcc],
+  lightRedBg: [0xf8, 0xeb, 0xeb],
+  redBorder: [0xe9, 0xc2, 0xc2],
+  lightAmberBg: [0xf3, 0xee, 0xe5],
+  amberBorder: [0xe2, 0xd0, 0xb6],
 }
 
 export interface PdfRapportOptions {
@@ -227,7 +228,7 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
           api.ensure(boxH + 4)
         }
         const x = margin + (i % cols) * (boxW + gap)
-        doc.setDrawColor(0xe2, 0xe8, 0xf0)
+        doc.setDrawColor(0xe2, 0xe8, 0xf1)
         doc.setLineWidth(0.4)
         doc.roundedRect(x, y, boxW, boxH, 2, 2)
         doc.setFont('times', 'bold')
@@ -277,7 +278,7 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
       const entete = ['RÉPUBLIQUE DU SÉNÉGAL', "AGENCE NATIONALE DE L'AVIATION CIVILE ET DE LA MÉTÉOROLOGIE"]
       entete.forEach((l, i) => doc.text(l, pageW / 2, 62 + i * 7, { align: 'center' }))
 
-      doc.setDrawColor(0xcb, 0xd5, 0xe1)
+      doc.setDrawColor(0xcb, 0xd5, 0xe3)
       doc.setLineWidth(0.6)
       doc.line(pageW / 2 - 45, 82, pageW / 2 + 45, 82)
 
@@ -297,7 +298,7 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
         bottom += 8 + subLines.length * 6
       }
 
-      doc.setDrawColor(0xcb, 0xd5, 0xe1)
+      doc.setDrawColor(0xcb, 0xd5, 0xe3)
       doc.setLineWidth(0.6)
       doc.line(pageW / 2 - 45, bottom + 14, pageW / 2 + 45, bottom + 14)
 
@@ -348,7 +349,7 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
         my += 4
       }
       const sigY = Math.max(y + 45, my - 10)
-      doc.setDrawColor(0x33, 0x33, 0x33)
+      doc.setDrawColor(0x48, 0x56, 0x6e)
       doc.setLineWidth(0.5)
       doc.line(margin + leftW + 10, sigY, pageW - margin, sigY)
       doc.setFontSize(8.5)

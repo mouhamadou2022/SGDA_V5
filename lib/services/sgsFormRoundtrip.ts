@@ -29,10 +29,10 @@ function elementIdOf(numero: string | undefined): string | null {
   return `${parts[0]}.${parts[1]}`;
 }
 
-const COLOR_PRIMARY = '1E4073';
-const COLOR_PRIMARY_LIGHT = 'EAF0F8';
-const COLOR_ORIENTATION_BG = 'F5F7FA';
-const COLOR_BORDER = 'C9D2DE';
+const COLOR_PRIMARY = '965F10';
+const COLOR_PRIMARY_LIGHT = 'F6EFE4';
+const COLOR_ORIENTATION_BG = 'F7F9FC';
+const COLOR_BORDER = 'CBD5E3';
 
 // ─────────────────────────────────────────────────────────────
 // EXPORT : formulaire fidèle au design original, cases cochables
@@ -183,7 +183,7 @@ export async function generateSGSFormDOCX(
     `Date d'édition : ${new Date().toLocaleDateString('fr-FR')}`,
   ];
   for (const line of infoLines) {
-    body.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 30 }, children: [new TextRun({ text: line, size: 17, color: '444444' })] }));
+    body.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 30 }, children: [new TextRun({ text: line, size: 17, color: '48566E' })] }));
   }
   body.push(new Paragraph({ spacing: { after: 160 }, children: [] }));
 
@@ -222,7 +222,7 @@ export async function generateSGSFormDOCX(
       properties: { page: { margin: { top: 720, bottom: 720, left: 600, right: 600 } } },
       headers: {
         default: new Header({
-          children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: 'ANACIM', size: 16, color: '888888' })] })],
+          children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: 'ANACIM', size: 16, color: '5F6C82' })] })],
         }),
       },
       footers: {
@@ -230,10 +230,10 @@ export async function generateSGSFormDOCX(
           children: [new Paragraph({
             alignment: AlignmentType.CENTER,
             children: [
-              new TextRun({ text: `${meta.titre || 'Checklist SGS'} — Page `, size: 14, color: '888888' }),
-              new TextRun({ children: [PageNumber.CURRENT], size: 14, color: '888888' }),
-              new TextRun({ text: ' / ', size: 14, color: '888888' }),
-              new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 14, color: '888888' }),
+              new TextRun({ text: `${meta.titre || 'Checklist SGS'} — Page `, size: 14, color: '5F6C82' }),
+              new TextRun({ children: [PageNumber.CURRENT], size: 14, color: '5F6C82' }),
+              new TextRun({ text: ' / ', size: 14, color: '5F6C82' }),
+              new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 14, color: '5F6C82' }),
             ],
           })],
         }),

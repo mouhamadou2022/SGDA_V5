@@ -55,7 +55,7 @@ async function buildRapportConversationPDF(data: RapportConversationInput): Prom
       pdf.subHeading('INSPECTEUR — QUESTION')
       pdf.paragraph(texte, 10)
     } else {
-      pdf.subHeading('COPILOTE IA — RÉPONSE', { color: [0x0f, 0x62, 0x38] })
+      pdf.subHeading('COPILOTE IA — RÉPONSE', { color: [0x0b, 0x7a, 0x54] })
       pdf.paragraph(texte, 10)
     }
     pdf.setY(pdf.y + 3)

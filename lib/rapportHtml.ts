@@ -35,7 +35,7 @@ export function generateResultsSimpleHtml(
 ): string {
   const denominator = stats.sa + stats.ns;
   const taux = denominator > 0 ? Math.round((stats.sa / denominator) * 100) : 0;
-  const color = taux >= 70 ? '#10b981' : taux >= 50 ? '#f59e0b' : '#ef4444';
+  const color = taux >= 70 ? '#0b7a54' : taux >= 50 ? '#945c0c' : '#bd3434';
   return `
     <div>
       <h3>Synthèse des constats</h3>

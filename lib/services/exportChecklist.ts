@@ -6,16 +6,20 @@ applyPlugin(jsPDF);
 import type { DomaineChecklist, ChecklistItem } from '@/types/checklist';
 import type { ExportMeta, SGSTemplateEntry } from './documentTemplater';
 import { textePdf } from '@/lib/pdfText';
+import { formatDateCourte } from '@/lib/utils';
 
 const RESULTAT_LABELS: Record<string, string> = {
   SA: 'Satisfaisant', NS: 'Non Satisfaisant', NV: 'Non Validé', NA: 'Non Applicable',
 };
 
 const RESULTAT_RGB: Record<string, [number, number, number]> = {
-  SA: [0x16, 0xa3, 0x4a], NS: [0xdc, 0x26, 0x26], NV: [0xd9, 0x77, 0x06], NA: [0x64, 0x74, 0x8b],
+  SA: [0x0b, 0x7a, 0x54], NS: [0xbd, 0x34, 0x34], NV: [0x94, 0x5c, 0x0c], NA: [0x48, 0x56, 0x6e],
 };
 
-const PRIMARY_RGB: [number, number, number] = [0x1e, 0x40, 0x73];
+const PRIMARY_RGB: [number, number, number] = [0x96, 0x5f, 0x10];
+const INK_RGB: [number, number, number] = [0x0d, 0x17, 0x26];
+const INK_2_RGB: [number, number, number] = [0x48, 0x56, 0x6e];
+const INK_3_RGB: [number, number, number] = [0x5f, 0x6c, 0x82];
 
 function getAllItemsFlat(domaines: DomaineChecklist[]): ChecklistItem[] {
   const items: ChecklistItem[] = [];
@@ -101,12 +105,12 @@ async function buildChecklistDoc(
   // Infos
   doc.setFontSize(9);
   doc.setFont('times', 'normal');
-  doc.setTextColor(60);
+  doc.setTextColor(...INK_2_RGB);
   const infos = [
     `Code : ${meta.code || '—'}  |  Version : ${meta.version || '—'}`,
     `Portée : ${(meta.portee || []).join(', ') || '—'}`,
     `Aérodrome : ${meta.aerodrome || '—'}  |  Inspecteur(s) : ${meta.inspecteurs || '—'}`,
-    `Date : ${new Date().toLocaleDateString('fr-FR')}`,
+    `Date : ${formatDateCourte(new Date())}`,
   ];
   for (const line of infos) {
     doc.text(line, margin, y);
@@ -196,7 +200,7 @@ async function buildChecklistDoc(
           y += 4;
           doc.setFont('times', 'normal');
           doc.setFontSize(7.5);
-          doc.setTextColor(30);
+          doc.setTextColor(...INK_RGB);
           for (const action of allActions) {
             const wrapped = doc.splitTextToSize(`•  ${action}`, pageW - margin * 2 - 3);
             ensureSpace(wrapped.length * 3.2 + 1);
@@ -237,7 +241,7 @@ async function buildChecklistDoc(
       const items = getAllItemsFlat([domaine]);
       if (items.length === 0) {
         doc.setFontSize(9);
-        doc.setTextColor(100);
+        doc.setTextColor(...INK_3_RGB);
         doc.text('Aucun item', margin + 2, y);
         y += 5;
       } else {
@@ -289,9 +293,9 @@ async function buildChecklistDoc(
     doc.setPage(i);
     doc.setFontSize(7.5);
     doc.setFont('times', 'normal');
-    doc.setTextColor(100);
+    doc.setTextColor(...INK_3_RGB);
     doc.text(
-      `ANACIM — ${meta.titre || 'Checklist'} — Généré le ${new Date().toLocaleDateString('fr-FR')}`,
+      `ANACIM — ${meta.titre || 'Checklist'} — Généré le ${formatDateCourte(new Date())}`,
       margin,
       205,
     );

@@ -41,11 +41,11 @@ async function construireDocument(input: DocumentWordInput): Promise<Blob> {
     PageNumber, PageBreak, BorderStyle, WidthType, Table, TableRow, TableCell, VerticalAlign,
   } = await import('docx');
 
-  const C_PRIMARY = '1E4073';
-  const C_GRAY = '444444';
-  const C_LIGHT = '888888';
-  const C_DARK = '1A1A1A';
-  const C_RULE = 'CBD5E1';
+  const C_PRIMARY = '965F10';
+  const C_GRAY = '48566E';
+  const C_LIGHT = '5F6C82';
+  const C_DARK = '0D1726';
+  const C_RULE = 'CBD5E3';
 
   const cover = (text: string, opts: { bold?: boolean; size?: number; color?: string; before?: number; after?: number; rule?: boolean } = {}) =>
     new Paragraph({
@@ -60,7 +60,7 @@ async function construireDocument(input: DocumentWordInput): Promise<Blob> {
   const cellule = (text: string, opts: { bold?: boolean; entete?: boolean } = {}) =>
     new TableCell({
       verticalAlign: VerticalAlign.CENTER,
-      shading: opts.entete ? { fill: '1E4073' } : undefined,
+      shading: opts.entete ? { fill: C_PRIMARY } : undefined,
       children: [new Paragraph({
         children: [new TextRun({
           text,

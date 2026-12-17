@@ -12,7 +12,7 @@ import { SignaturePadWithColor } from '@/components/modules/signatures/Signature
 import { generateEquipeTableHtml, generateEcartsTableHtml } from '@/lib/rapportHtml';
 import { getSurveillanceEquipeIds, getSurveillanceChefId } from '@/lib/surveillanceTeam';
 import { estResultatValide, qualiteCompte, signatairesRequisRapport } from '@/lib/domaines';
-import { getSgsMaturiteLabel, formatDateCourte } from '@/lib/utils';
+import { getSgsMaturiteLabel, formatDateCourte, formatDateHeure } from '@/lib/utils';
 import { PAOE_LABELS, type PAOELevel } from '@/types/checklist';
 import { reportAgent } from '@/lib/ia/agents/reportAgent';
 import RapportRibbon from './RapportRibbon';
@@ -1256,7 +1256,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
       // Ajouter synthèse globale de l'aérodrome (tous PAC confondus)
       if (aerodromePacStats.total > 0) {
         evolutionPacData.push({
-          date_evol: `${new Date().toLocaleDateString('fr-FR')} (global aérodrome)`,
+          date_evol: `${formatDateCourte(new Date())} (global aérodrome)`,
           ouverts_evol: aerodromePacStats.open + aerodromePacStats.inReview,
           fermes_evol: aerodromePacStats.closed,
           taux_evol: `${aerodromePacStats.taux}%`,
@@ -1298,7 +1298,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
         chef_equipe: `${user?.prenom || ''} ${user?.nom || ''}`,
         equipe_inspecteurs: equipeNoms,
         niveau_risque: profil ? `${profil.score_global}/100 — ${profil.niveau.toUpperCase()}` : 'Non évalué',
-        date_signature: new Date().toLocaleDateString('fr-FR'),
+        date_signature: formatDateCourte(new Date()),
 
         // TOC
         toc: 'Résumé exécutif, Introduction et vue d\'ensemble, Information générale, Portée, Méthodologie, Référentiel, Déroulement, Résultats, Rencontre exploitant, Recommandations, Annexes',
@@ -1328,7 +1328,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
         nas_analyse: `Le niveau acceptable de sécurité (NAS) est évalué à travers les indicateurs C1-C5. ${profil ? `Score C1 (Maturité SGS): ${profil.c1}/100. ` : ''}La tendance globale est ${profil?.tendance === 'hausse' ? 'positive' : profil?.tendance === 'baisse' ? 'préoccupante' : 'stable'}.`,
         rencontre_exploitant: stripHtml(sections.preoccupations) || 'Aucune rencontre spécifique.',
         recommandations_conclusions: stripHtml(sections.recommandations + ' ' + sections.conclusion) || 'À compléter...',
-        annexe_fiche_constatations: `Annexe au rapport de surveillance ${aerodrome?.code_oaci || ''} — ${new Date().toLocaleDateString('fr-FR')}. Fiche récapitulative des constatations, non-conformités et références réglementaires.`,
+        annexe_fiche_constatations: `Annexe au rapport de surveillance ${aerodrome?.code_oaci || ''} — ${formatDateCourte(new Date())}. Fiche récapitulative des constatations, non-conformités et références réglementaires.`,
 
         // Équipe
         equipe_membres: equipeMembresData,
@@ -1443,7 +1443,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
         <div><div class="num">${nvCount}</div><div class="label">NV</div></div>
       </div>
       <p>Taux de conformité : <strong>${tauxConformite}%</strong></p>
-      ${critCount > 0 ? `<div style="background:#fde8e8;border:1px solid #fecaca;border-radius:4pt;padding:8pt 12pt;margin:12pt 0"><strong style="color:#c53030">⚠ Attention :</strong> ${critCount} écart(s) critique(s) nécessitent une action immédiate.</div>` : ''}
+      ${critCount > 0 ? `<div style="background:#f8ebeb;border:1px solid #e9c2c2;border-radius:4pt;padding:8pt 12pt;margin:12pt 0"><strong style="color:#bd3434">⚠ Attention :</strong> ${critCount} écart(s) critique(s) nécessitent une action immédiate.</div>` : ''}
       <h3>6.3 Détail par domaine</h3>
       <table>
         <thead><tr><th scope="col">Domaine</th><th scope="col">SA</th><th scope="col">NS</th><th scope="col">NV</th><th scope="col">Taux</th></tr></thead>
@@ -1459,44 +1459,44 @@ N'inclus PAS le titre de la section dans le contenu.`;
   @page { margin: 20mm 15mm; size: A4; }
   @media print { html, body { background: white; } }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.6; color: #1a1a1a; }
-  h1 { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 20pt; font-weight: 700; margin: 24pt 0 12pt; color: #1a1a1a; }
-  h2 { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 14pt; font-weight: 600; margin: 20pt 0 10pt; color: #1a1a1a; border-bottom: 1px solid #ccc; padding-bottom: 4pt; }
-  h3 { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 12pt; font-weight: 600; margin: 16pt 0 8pt; color: #333; }
+  body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.6; color: #0d1726; }
+  h1 { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 20pt; font-weight: 700; margin: 24pt 0 12pt; color: #0d1726; }
+  h2 { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 14pt; font-weight: 600; margin: 20pt 0 10pt; color: #0d1726; border-bottom: 1px solid #cbd5e3; padding-bottom: 4pt; }
+  h3 { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 12pt; font-weight: 600; margin: 16pt 0 8pt; color: #48566e; }
   p { margin: 6pt 0; text-align: justify; }
   table { width: 100%; border-collapse: collapse; margin: 12pt 0; font-size: 10pt; }
-  th, td { border: 1px solid #999; padding: 6pt 8pt; text-align: left; vertical-align: top; }
-  th { background: #f0f0f0; font-weight: 600; }
+  th, td { border: 1px solid #cbd5e3; padding: 6pt 8pt; text-align: left; vertical-align: top; }
+  th { background: #eef2f8; font-weight: 600; }
   .page-break { page-break-before: always; }
   .page-garde { text-align: center; padding-top: 60pt; }
   .page-garde .devise { font-size: 11pt; font-weight: 700; margin-bottom: 2pt; }
-  .page-garde .devise-sous { font-size: 10pt; font-style: italic; margin-bottom: 16pt; color: #555; }
-  .page-garde .sep { border: none; border-top: 2px solid #333; margin: 16pt auto; width: 60%; }
+  .page-garde .devise-sous { font-size: 10pt; font-style: italic; margin-bottom: 16pt; color: #48566e; }
+  .page-garde .sep { border: none; border-top: 2px solid #48566e; margin: 16pt auto; width: 60%; }
   .page-garde .ministere { font-size: 10pt; font-weight: 600; margin-bottom: 12pt; }
   .page-garde .logo-placeholder { height: 48pt; margin: 12pt 0; }
   .page-garde .anacim { font-size: 10pt; font-weight: 700; margin-bottom: 4pt; }
   .page-garde .direction { font-size: 10pt; margin-bottom: 12pt; }
   .page-garde .titre-rapport { font-size: 20pt; font-weight: 700; margin: 20pt 0 8pt; border: none; }
-  .page-garde .sous-titre { font-size: 14pt; font-weight: 500; margin-bottom: 12pt; border: none; color: #555; }
+  .page-garde .sous-titre { font-size: 14pt; font-weight: 500; margin-bottom: 12pt; border: none; color: #48566e; }
   .page-garde .infos { width: auto; margin: 16pt auto; border: none; }
   .page-garde .infos td { border: none; padding: 4pt 8pt; text-align: left; }
   .page-garde .mandataire { margin-top: 24pt; font-size: 10pt; }
   .sommaire { margin: 24pt 0; }
   .sommaire h2 { border: none; text-align: center; font-size: 14pt; margin-bottom: 16pt; }
   .sommaire ul { list-style: none; padding: 0; }
-  .sommaire li { padding: 4pt 0; font-size: 12pt; border-bottom: 1px dotted #ccc; }
+  .sommaire li { padding: 4pt 0; font-size: 12pt; border-bottom: 1px dotted #cbd5e3; }
   .section-content { margin: 8pt 0; }
   ul, ol { margin: 6pt 0; padding-left: 24pt; }
   li { margin: 2pt 0; }
   .badge { display: inline-block; padding: 1pt 6pt; border-radius: 2pt; font-size: 9pt; font-weight: 600; }
-  .badge.danger { background: #fde8e8; color: #c53030; }
-  .badge.warning { background: #fef3c7; color: #b45309; }
-  .badge.primary { background: #fdf3e3; color: #8a5a12; }
-  .code-oaci-badge { font-family: 'Courier New', monospace; background: #f5f5f5; padding: 1pt 4pt; border-radius: 2pt; font-size: 9pt; }
+  .badge.danger { background: #f8ebeb; color: #bd3434; }
+  .badge.warning { background: #f3eee5; color: #945c0c; }
+  .badge.primary { background: #f6efe4; color: #965f10; }
+  .code-oaci-badge { font-family: 'Courier New', monospace; background: #eef2f8; padding: 1pt 4pt; border-radius: 2pt; font-size: 9pt; }
   .stats-grid { display: flex; gap: 12pt; margin: 12pt 0; }
-  .stats-grid > div { flex: 1; text-align: center; padding: 8pt; border: 1px solid #ddd; border-radius: 4pt; }
+  .stats-grid > div { flex: 1; text-align: center; padding: 8pt; border: 1px solid #e2e8f1; border-radius: 4pt; }
   .stats-grid .num { font-size: 18pt; font-weight: 700; }
-  .stats-grid .label { font-size: 9pt; color: #666; }
+  .stats-grid .label { font-size: 9pt; color: #48566e; }
 </style>
 </head>
 <body>
@@ -2181,7 +2181,7 @@ ${pageGardeHtml}
                             <p className="font-semibold flex items-center gap-2">
                               Version {v.version}
                               <span className="text-xs font-normal text-muted-foreground">
-                                {new Date(v.modifie_le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                {formatDateHeure(v.modifie_le)}
                               </span>
                             </p>
                             <p className="text-xs text-muted-foreground">par {v.modifie_par_nom}</p>

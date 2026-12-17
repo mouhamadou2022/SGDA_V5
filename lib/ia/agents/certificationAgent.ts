@@ -1134,7 +1134,7 @@ ${signataire}`
     h1 { color: #965f10; border-bottom: 2px solid #965f10; }
     .header { text-align: center; margin-bottom: 30px; }
     .signature { margin-top: 50px; }
-    .footer { margin-top: 50px; font-size: 12px; text-align: center; border-top: 1px solid #ccc; padding-top: 20px; }
+    .footer { margin-top: 50px; font-size: 12px; text-align: center; border-top: 1px solid #cbd5e3; padding-top: 20px; }
   </style>
 </head>
 <body>

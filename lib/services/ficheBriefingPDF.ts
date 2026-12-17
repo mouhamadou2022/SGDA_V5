@@ -9,14 +9,14 @@
 import { downloadBlob } from '@/lib/pdfGenerator'
 import type { FicheBriefing } from '@/lib/store'
 
-const PRIMARY: [number, number, number] = [0x1e, 0x40, 0x73]
-const GREEN: [number, number, number] = [0x16, 0xa3, 0x4a]
-const RED: [number, number, number] = [0xdc, 0x26, 0x26]
-const AMBER: [number, number, number] = [0xd9, 0x77, 0x06]
-const BLUE: [number, number, number] = [0x25, 0x63, 0xeb]
-const GRAY: [number, number, number] = [0x64, 0x74, 0x8b]
-const LIGHT_GREEN_BG: [number, number, number] = [0xf0, 0xfd, 0xf4]
-const GREEN_BORDER: [number, number, number] = [0x22, 0xc5, 0x5e]
+const PRIMARY: [number, number, number] = [0x96, 0x5f, 0x10]
+const GREEN: [number, number, number] = [0x0b, 0x7a, 0x54]
+const RED: [number, number, number] = [0xbd, 0x34, 0x34]
+const AMBER: [number, number, number] = [0x94, 0x5c, 0x0c]
+const BLUE: [number, number, number] = [0x1a, 0x63, 0xc2]
+const GRAY: [number, number, number] = [0x48, 0x56, 0x6e]
+const LIGHT_GREEN_BG: [number, number, number] = [0xe7, 0xf2, 0xee]
+const GREEN_BORDER: [number, number, number] = [0xb9, 0xd9, 0xcc]
 
 const PAGE_W = 210
 const MARGIN = 18
@@ -129,7 +129,7 @@ async function buildBriefingPDF(data: FicheBriefingPDFInput): Promise<{ blob: Bl
       ensure(lineH)
       doc.setFont('times', opts.bold ? 'bold' : 'normal')
       doc.setFontSize(size)
-      doc.setTextColor(...(opts.color || [0x1a, 0x1a, 0x1a]))
+      doc.setTextColor(...(opts.color || [0x0d, 0x17, 0x26]))
       doc.text(line, MARGIN + (opts.indent || 0), y)
       y += lineH
     }
@@ -144,7 +144,7 @@ async function buildBriefingPDF(data: FicheBriefingPDFInput): Promise<{ blob: Bl
         ensure(lineH)
         doc.setFont('times', 'normal')
         doc.setFontSize(size)
-        doc.setTextColor(0x1a, 0x1a, 0x1a)
+        doc.setTextColor(0x0d, 0x17, 0x26)
         doc.text(line, MARGIN + 4, y)
         y += lineH
       }
@@ -207,12 +207,12 @@ async function buildBriefingPDF(data: FicheBriefingPDFInput): Promise<{ blob: Bl
   doc.setTextColor(...GRAY)
   doc.text(`Surveillance — ${codeAero}`, PAGE_W / 2, 114, { align: 'center' })
 
-  doc.setDrawColor(0xcb, 0xd5, 0xe1)
+  doc.setDrawColor(0xcb, 0xd5, 0xe3)
   doc.setLineWidth(0.6)
   doc.line(PAGE_W / 2 - 40, 122, PAGE_W / 2 + 40, 122)
 
   doc.setFontSize(10)
-  doc.setTextColor(0x47, 0x55, 0x69)
+  doc.setTextColor(0x48, 0x56, 0x6e)
   const dateGenere = fiche.genere_le ? new Date(fiche.genere_le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
   doc.text(`Émis le ${dateGenere}`, PAGE_W / 2, 138, { align: 'center' })
   if (redacteur) {
@@ -244,7 +244,7 @@ async function buildBriefingPDF(data: FicheBriefingPDFInput): Promise<{ blob: Bl
   ensure(boxH + 4)
   kpis.forEach((kpi, i) => {
     const x = MARGIN + i * (boxW + gap)
-    doc.setDrawColor(0xe2, 0xe8, 0xf0)
+    doc.setDrawColor(0xe2, 0xe8, 0xf1)
     doc.setLineWidth(0.4)
     doc.roundedRect(x, y, boxW, boxH, 2, 2)
     doc.setFont('times', 'bold')
@@ -377,7 +377,7 @@ async function buildBriefingPDF(data: FicheBriefingPDFInput): Promise<{ blob: Bl
     doc.rect(MARGIN, y, 2.5, recH, 'F')
     doc.setFont('times', 'normal')
     doc.setFontSize(10)
-    doc.setTextColor(0x1a, 0x1a, 0x1a)
+    doc.setTextColor(0x0d, 0x17, 0x26)
     doc.text(recLines, MARGIN + 6, y + 6.5)
     y += recH + 8
   }

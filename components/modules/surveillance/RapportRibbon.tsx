@@ -40,20 +40,20 @@ const BG_COLORS = [
 ];
 
 const THEMES = [
-  { name: 'Défaut', heading: '#1a3a6b', body: '#1a1a1a', accent: '#2563eb' },
-  { name: 'ANACIM Bleu', heading: '#0d3b66', body: '#1a1a1a', accent: '#1e5fa8' },
-  { name: 'Sombre', heading: '#374151', body: '#1f2937', accent: '#4b5563' },
-  { name: 'Classique', heading: '#7c2d12', body: '#1a1a1a', accent: '#c2410c' },
-  { name: 'Moderne', heading: '#1e293b', body: '#0f172a', accent: '#0ea5e9' },
+  { name: 'Défaut', heading: '#0d1726', body: '#0d1726', accent: '#965f10' },
+  { name: 'ANACIM', heading: '#965f10', body: '#0d1726', accent: '#7d4e0b' },
+  { name: 'Sombre', heading: '#0d1726', body: '#48566e', accent: '#5f6c82' },
+  { name: 'Classique', heading: '#7d4e0b', body: '#0d1726', accent: '#945c0c' },
+  { name: 'Moderne', heading: '#48566e', body: '#0d1726', accent: '#1a63c2' },
 ];
 
 const SHAPES = [
-  { name: 'Rectangle', svg: '<svg width="40" height="30"><rect x="2" y="2" width="36" height="26" fill="#4A86E8" stroke="#1a3a6b" rx="2"/></svg>', html: '<div style="display:inline-block;width:120px;height:80px;background:#4A86E8;border:1px solid #1a3a6b;border-radius:4px;vertical-align:middle"></div>' },
-  { name: 'Cercle', svg: '<svg width="40" height="30"><circle cx="20" cy="15" r="13" fill="#E06666" stroke="#980000"/></svg>', html: '<div style="display:inline-block;width:100px;height:100px;background:#E06660;border:1px solid #980000;border-radius:50%;vertical-align:middle"></div>' },
-  { name: 'Triangle', svg: '<svg width="40" height="30"><polygon points="20,2 38,28 2,28" fill="#93C47D" stroke="#38761D"/></svg>', html: '<svg width="100" height="86" style="vertical-align:middle"><polygon points="50,0 100,86 0,86" fill="#93C47D" stroke="#38761D" stroke-width="2"/></svg>' },
-  { name: 'Étoile', svg: '<svg width="40" height="30"><polygon points="20,2 24,12 35,12 26,18 30,28 20,22 10,28 14,18 5,12 16,12" fill="#F1C232" stroke="#B45F06"/></svg>', html: '<svg width="80" height="80" style="vertical-align:middle"><polygon points="40,4 48,28 74,28 52,44 60,72 40,56 20,72 28,44 6,28 32,28" fill="#F1C232" stroke="#B45F06" stroke-width="2"/></svg>' },
-  { name: 'Flèche', svg: '<svg width="40" height="30"><polygon points="0,10 25,10 25,2 40,15 25,28 25,20 0,20" fill="#6D9EEB" stroke="#1C4587"/></svg>', html: '<svg width="120" height="40" style="vertical-align:middle"><polygon points="0,12 70,12 70,2 120,20 70,38 70,28 0,28" fill="#6D9EEB" stroke="#1C4587" stroke-width="2"/></svg>' },
-  { name: 'Losange', svg: '<svg width="40" height="30"><polygon points="20,2 38,15 20,28 2,15" fill="#B4A7D6" stroke="#351C75"/></svg>', html: '<svg width="80" height="80" style="vertical-align:middle"><polygon points="40,4 76,40 40,76 4,40" fill="#B4A7D6" stroke="#351C75" stroke-width="2"/></svg>' },
+  { name: 'Rectangle', svg: '<svg width="40" height="30"><rect x="2" y="2" width="36" height="26" fill="#965f10" stroke="#7d4e0b" rx="2"/></svg>', html: '<div style="display:inline-block;width:120px;height:80px;background:#965f10;border:1px solid #7d4e0b;border-radius:4px;vertical-align:middle"></div>' },
+  { name: 'Cercle', svg: '<svg width="40" height="30"><circle cx="20" cy="15" r="13" fill="#bd3434" stroke="#a92f2f"/></svg>', html: '<div style="display:inline-block;width:100px;height:100px;background:#bd3434;border:1px solid #a92f2f;border-radius:50%;vertical-align:middle"></div>' },
+  { name: 'Triangle', svg: '<svg width="40" height="30"><polygon points="20,2 38,28 2,28" fill="#0b7a54" stroke="#0b7350"/></svg>', html: '<svg width="100" height="86" style="vertical-align:middle"><polygon points="50,0 100,86 0,86" fill="#0b7a54" stroke="#0b7350" stroke-width="2"/></svg>' },
+  { name: 'Étoile', svg: '<svg width="40" height="30"><polygon points="20,2 24,12 35,12 26,18 30,28 20,22 10,28 14,18 5,12 16,12" fill="#f3eee5" stroke="#965f10"/></svg>', html: '<svg width="80" height="80" style="vertical-align:middle"><polygon points="40,4 48,28 74,28 52,44 60,72 40,56 20,72 28,44 6,28 32,28" fill="#f3eee5" stroke="#965f10" stroke-width="2"/></svg>' },
+  { name: 'Flèche', svg: '<svg width="40" height="30"><polygon points="0,10 25,10 25,2 40,15 25,28 25,20 0,20" fill="#1a63c2" stroke="#154f9c"/></svg>', html: '<svg width="120" height="40" style="vertical-align:middle"><polygon points="0,12 70,12 70,2 120,20 70,38 70,28 0,28" fill="#1a63c2" stroke="#154f9c" stroke-width="2"/></svg>' },
+  { name: 'Losange', svg: '<svg width="40" height="30"><polygon points="20,2 38,15 20,28 2,15" fill="#48566e" stroke="#0d1726"/></svg>', html: '<svg width="80" height="80" style="vertical-align:middle"><polygon points="40,4 76,40 40,76 4,40" fill="#48566e" stroke="#0d1726" stroke-width="2"/></svg>' },
 ];
 
 const MARGINS_PRESETS = [
@@ -133,7 +133,7 @@ function ColorPicker({ color, onChange, title, icon: Icon }: {
       <button type="button" onMouseDown={(e) => { e.preventDefault(); setOpen(!open); }} title={title}
         className="inline-flex items-center justify-center w-6 h-6 rounded hover:bg-brand-soft cursor-pointer relative">
         <Icon className="w-3.5 h-3.5" />
-        <span className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[3px] w-3.5 rounded-sm" style={{ backgroundColor: color || '#000' }} />
+        <span className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[3px] w-3.5 rounded-sm" style={{ backgroundColor: color || '#0d1726' }} />
       </button>
       {open && (<>
         <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
@@ -147,7 +147,7 @@ function ColorPicker({ color, onChange, title, icon: Icon }: {
           </div>
           <div className="flex items-center gap-2 mt-2 pt-2 border-t border-gray-100">
             <span className="text-[10px] text-gray-500">Custom:</span>
-            <input type="color" value={color || '#000000'}
+            <input type="color" value={color || '#0d1726'}
               onChange={(e) => { onChange(e.target.value); setOpen(false); }}
               className="w-5 h-5 cursor-pointer border-0 p-0" />
           </div>
@@ -176,9 +176,9 @@ function TabAccueil({ exec, currentFont, currentSize }: {
   exec: (cmd: string, val?: string) => void;
   currentFont: string; currentSize: string;
 }) {
-  const [textColor, setTextColor] = useState('#000000');
-  const [hlColor, setHlColor] = useState('#FFFF00');
-  const [bgColor, setBgColor] = useState('#FFFFFF');
+  const [textColor, setTextColor] = useState('#0d1726');
+  const [hlColor, setHlColor] = useState('#f6e3c2');
+  const [bgColor, setBgColor] = useState('#ffffff');
   const [showParagraph, setShowParagraph] = useState(false);
   const [spacing, setSpacing] = useState('8pt');
   const [lineH, setLineH] = useState('1.15');
@@ -309,9 +309,9 @@ function TabAccueil({ exec, currentFont, currentSize }: {
       <Sep />
 
       <Group label="Bordures">
-        <Btn onClick={() => exec('insertHTML', '<table style="border:2px solid #000;width:100%;margin:8px 0;border-collapse:collapse"><tr><td style="padding:8px;border:1px solid #000">&nbsp;</td></tr></table>')}
+        <Btn onClick={() => exec('insertHTML', '<table style="border:2px solid #0d1726;width:100%;margin:8px 0;border-collapse:collapse"><tr><td style="padding:8px;border:1px solid #0d1726">&nbsp;</td></tr></table>')}
           title="Bordure externe"><Grid3x3 className="w-3.5 h-3.5" /></Btn>
-        <Btn onClick={() => exec('insertHTML', '<div style="border:1px solid #ccc;padding:8px;margin:8px 0;background:#f9f9f9">Encadré</div>')}
+        <Btn onClick={() => exec('insertHTML', '<div style="border:1px solid #cbd5e3;padding:8px;margin:8px 0;background:#f7f9fc">Encadré</div>')}
           title="Encadré"><Frame className="w-3.5 h-3.5" /></Btn>
       </Group>
 
@@ -343,8 +343,8 @@ function TabInserer({ exec }: { exec: (cmd: string, val?: string) => void }) {
       h += '<tr>';
       for (let j = 0; j < parseInt(cols); j++) {
         h += i === 0
-          ? '<th scope="col" style="padding:6px 10px;background:#dce6f4;font-weight:700;border:1px solid #000;text-align:center">&nbsp;</th>'
-          : '<td style="padding:6px 10px;border:1px solid #000">&nbsp;</td>';
+          ? '<th scope="col" style="padding:6px 10px;background:#f6efe4;font-weight:700;border:1px solid #0d1726;text-align:center">&nbsp;</th>'
+          : '<td style="padding:6px 10px;border:1px solid #0d1726">&nbsp;</td>';
       }
       h += '</tr>';
     }
@@ -353,21 +353,21 @@ function TabInserer({ exec }: { exec: (cmd: string, val?: string) => void }) {
   };
 
   const insertPageNumber = () => {
-    exec('insertHTML', '<span style="font-size:9pt;color:#666" data-page-number="true">— Page 1 —</span>');
+    exec('insertHTML', '<span style="font-size:9pt;color:#48566e" data-page-number="true">— Page 1 —</span>');
   };
 
   const insertHeader = () => {
-    exec('insertHTML', '<div contenteditable="false" style="border-bottom:1px solid #ccc;padding:4px 0;margin-bottom:12px;font-size:9pt;color:#666;text-align:center"><em>En-tête du document — cliquez pour modifier</em></div>');
+    exec('insertHTML', '<div contenteditable="false" style="border-bottom:1px solid #cbd5e3;padding:4px 0;margin-bottom:12px;font-size:9pt;color:#48566e;text-align:center"><em>En-tête du document — cliquez pour modifier</em></div>');
   };
 
   const insertFooter = () => {
-    exec('insertHTML', '<div contenteditable="false" style="border-top:1px solid #ccc;padding:4px 0;margin-top:12px;font-size:9pt;color:#666;text-align:center"><em>Pied de page — cliquez pour modifier</em></div>');
+    exec('insertHTML', '<div contenteditable="false" style="border-top:1px solid #cbd5e3;padding:4px 0;margin-top:12px;font-size:9pt;color:#48566e;text-align:center"><em>Pied de page — cliquez pour modifier</em></div>');
   };
 
   const insertPageBorders = () => {
     const el = document.querySelector('.rapport-a4') as HTMLElement | null;
     if (el) {
-      el.style.border = el.style.border ? '' : '3px double #1a3a6b';
+      el.style.border = el.style.border ? '' : '3px double #965f10';
       el.style.padding = el.style.border ? '15mm' : '';
     }
   };
@@ -375,7 +375,7 @@ function TabInserer({ exec }: { exec: (cmd: string, val?: string) => void }) {
   return (
     <div className="flex items-stretch gap-1 px-2 py-1.5 overflow-x-visible">
       <Group label="Pages">
-        <Btn onClick={() => exec('insertHTML', '<div style="page-break-after:always;border-bottom:2px dashed #ccc;margin:16px 0;padding-bottom:8px"><span style="font-size:9px;color:#999">— Saut de page —</span></div>')} title="Saut de page"><CornerDownLeft className="w-3.5 h-3.5" /></Btn>
+        <Btn onClick={() => exec('insertHTML', '<div style="page-break-after:always;border-bottom:2px dashed #cbd5e3;margin:16px 0;padding-bottom:8px"><span style="font-size:9px;color:#5f6c82">— Saut de page —</span></div>')} title="Saut de page"><CornerDownLeft className="w-3.5 h-3.5" /></Btn>
         <Btn onClick={insertHeader} title="En-tête"><FileSignature className="w-3.5 h-3.5" /></Btn>
         <Btn onClick={insertFooter} title="Pied de page"><Stamp className="w-3.5 h-3.5" /></Btn>
         <Btn onClick={insertPageNumber} title="Numéro de page"><Hash className="w-3.5 h-3.5" /></Btn>
@@ -417,7 +417,7 @@ function TabInserer({ exec }: { exec: (cmd: string, val?: string) => void }) {
       <Sep />
 
       <Group label="Texte">
-        <Btn onClick={() => exec('insertHTML', '<div style="border:1px dashed #999;padding:12px;margin:8px 0;color:#999;font-style:italic">Zone de texte — cliquez pour éditer</div>')} title="Zone de texte"><Type className="w-3.5 h-3.5" /></Btn>
+        <Btn onClick={() => exec('insertHTML', '<div style="border:1px dashed #cbd5e3;padding:12px;margin:8px 0;color:#5f6c82;font-style:italic">Zone de texte — cliquez pour éditer</div>')} title="Zone de texte"><Type className="w-3.5 h-3.5" /></Btn>
       </Group>
     </div>
   );
@@ -432,9 +432,9 @@ function TabDesign({ onApplyTheme, currentTheme, exec }: {
 }) {
   const [bordersOpen, setBordersOpen] = useState(false);
 
-  const applyPageBorder = (style: string, color: string) => {
+  const applyPageBorder = (style: string) => {
     const el = document.querySelector('.rapport-a4') as HTMLElement | null;
-    if (el) el.style.border = `${style} ${color}`;
+    if (el) el.style.border = style;
   };
 
   return (
@@ -475,14 +475,14 @@ function TabDesign({ onApplyTheme, currentTheme, exec }: {
           <Popup open={bordersOpen} onClose={() => setBordersOpen(false)} className="w-48 p-2">
             {[
               { label: 'Aucune', style: 'none' },
-              { label: 'Simple', style: '1px solid #000' },
-              { label: 'Double', style: '3px double #1a3a6b' },
-              { label: 'Pointillée', style: '2px dashed #999' },
-              { label: 'Épaisse', style: '4px solid #333' },
+              { label: 'Simple', style: '1px solid #0d1726' },
+              { label: 'Double', style: '3px double #965f10' },
+              { label: 'Pointillée', style: '2px dashed #5f6c82' },
+              { label: 'Épaisse', style: '4px solid #0d1726' },
             ].map(b => (
-              <button key={b.label} type="button" onClick={() => { applyPageBorder(b.style, '#000'); setBordersOpen(false); }}
+              <button key={b.label} type="button" onClick={() => { applyPageBorder(b.style); setBordersOpen(false); }}
                 className="w-full px-3 py-1.5 text-left text-xs hover:bg-brand-soft flex items-center gap-2">
-                <div className="w-8 h-6 border" style={{ border: b.style === 'none' ? '1px solid #eee' : b.style }} />
+                <div className="w-8 h-6 border" style={{ border: b.style === 'none' ? '1px solid #e2e8f1' : b.style }} />
                 {b.label}
               </button>
             ))}
@@ -687,8 +687,8 @@ function TabReview({
           if (!text) return;
           const range = sel.getRangeAt(0);
           const mark = document.createElement('mark');
-          mark.style.backgroundColor = '#FFF176';
-          mark.style.borderBottom = '2px solid #F59E0B';
+          mark.style.backgroundColor = '#f6e3c2';
+          mark.style.borderBottom = '2px solid #965f10';
           mark.title = `Commentaire: ${text}`;
           range.surroundContents(mark);
           sel.removeAllRanges();

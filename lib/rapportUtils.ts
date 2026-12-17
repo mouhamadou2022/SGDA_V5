@@ -3,6 +3,7 @@
 
 import { ProfilRisque, Ecart, ChecklistItem } from './store'
 import { pctBayes } from './risque/bayesian';
+import { formatDateCourte } from './utils';
 
 // Types
 
@@ -224,20 +225,20 @@ export function generatePageGardeHTML(
   reference: string,
   chefEquipe?: string
 ): string {
-  const dateDebutFormatted = new Date(dateDebut).toLocaleDateString('fr-FR');
-  const dateFinFormatted = new Date(dateFin).toLocaleDateString('fr-FR');
+  const dateDebutFormatted = formatDateCourte(dateDebut);
+  const dateFinFormatted = formatDateCourte(dateFin);
 
   return `
       <div style="text-align: center; margin-bottom: 40px; page-break-after: avoid;">
         <div style="margin-bottom: 30px;">
-          <h1 style="font-size: 20pt; margin: 20px 0; color: #1a56db;">ANACIM</h1>
-          <h2 style="font-size: 14pt; margin-bottom: 10px; color: #374151;">Agence Nationale de l'Aviation Civile du Sénégal</h2>
-          <h3 style="font-size: 12pt; margin-bottom: 30px; color: #4b5563;">Direction de la Sécurité des Aérodromes</h3>
+          <h1 style="font-size: 20pt; margin: 20px 0; color: #965f10;">ANACIM</h1>
+          <h2 style="font-size: 14pt; margin-bottom: 10px; color: #0d1726;">Agence Nationale de l'Aviation Civile du Sénégal</h2>
+          <h3 style="font-size: 12pt; margin-bottom: 30px; color: #48566e;">Direction de la Sécurité des Aérodromes</h3>
         </div>
-        <hr style="margin: 30px 0; border-color: #e5e7eb;">
-        <h1 style="font-size: 20pt; margin: 40px 0; color: #1a56db;">RAPPORT DE SURVEILLANCE</h1>
+        <hr style="margin: 30px 0; border-color: #e2e8f1;">
+        <h1 style="font-size: 20pt; margin: 40px 0; color: #965f10;">RAPPORT DE SURVEILLANCE</h1>
         <p style="font-size: 12pt; margin: 10px 0;"><strong>Réf:</strong> ${reference}</p>
-        <hr style="margin: 30px 0; border-color: #e5e7eb;">
+        <hr style="margin: 30px 0; border-color: #e2e8f1;">
       <table style="width: 100%; margin-top: 40px; border-collapse: collapse; font-size: 10pt;">
         <tr><td style="padding: 8px;"><strong>Aérodrome:</strong></td><td>${aerodromeNom} (${aerodromeCode})</td></tr>
         <tr><td style="padding: 8px;"><strong>Date de la surveillance:</strong></td><td>${dateDebutFormatted} → ${dateFinFormatted}</td></tr>
@@ -245,7 +246,7 @@ export function generatePageGardeHTML(
         ${chefEquipe ? `<tr><td style="padding: 8px;"><strong>Chef d'équipe:</strong></td><td>${chefEquipe}</td></tr>` : ''}
       </table>
       <div style="margin-top: 60px;">
-        <p style="font-size: 10pt; color: #6b7280;">Document confidentiel - ANACIM</p>
+        <p style="font-size: 10pt; color: #48566e;">Document confidentiel - ANACIM</p>
       </div>
     </div>
   `;
@@ -280,10 +281,10 @@ export function generateEquipeInspectionHTML(presences: RapportPresence[]): stri
   [...anacimMembers, ...exploitantMembers].forEach(p => {
     tableRows += `
       <tr>
-        <td style="padding: 8px; border: 1px solid #e5e7eb;">${p.prenom_nom}</td>
-        <td style="padding: 8px; border: 1px solid #e5e7eb;">${p.structure}</td>
-        <td style="padding: 8px; border: 1px solid #e5e7eb;">${p.fonction || '-'}</td>
-        <td style="padding: 8px; border: 1px solid #e5e7eb;">${p.signature_url ? '✅ Signé' : '❌ Non signé'}</td>
+        <td style="padding: 8px; border: 1px solid #e2e8f1;">${p.prenom_nom}</td>
+        <td style="padding: 8px; border: 1px solid #e2e8f1;">${p.structure}</td>
+        <td style="padding: 8px; border: 1px solid #e2e8f1;">${p.fonction || '-'}</td>
+        <td style="padding: 8px; border: 1px solid #e2e8f1;">${p.signature_url ? '✅ Signé' : '❌ Non signé'}</td>
       </tr>
     `;
   });
@@ -293,11 +294,11 @@ export function generateEquipeInspectionHTML(presences: RapportPresence[]): stri
       <h2>Équipe d'inspection</h2>
       <table style="width: 100%; border-collapse: collapse; margin-top: 15px;">
         <thead>
-          <tr style="background-color: #f3f4f6;">
-            <th style="padding: 10px; border: 1px solid #e5e7eb; text-align: left;">Nom</th>
-            <th style="padding: 10px; border: 1px solid #e5e7eb; text-align: left;">Structure</th>
-            <th style="padding: 10px; border: 1px solid #e5e7eb; text-align: left;">Fonction</th>
-            <th style="padding: 10px; border: 1px solid #e5e7eb; text-align: left;">Signature</th>
+          <tr style="background-color: #eef2f8;">
+            <th style="padding: 10px; border: 1px solid #e2e8f1; text-align: left;">Nom</th>
+            <th style="padding: 10px; border: 1px solid #e2e8f1; text-align: left;">Structure</th>
+            <th style="padding: 10px; border: 1px solid #e2e8f1; text-align: left;">Fonction</th>
+            <th style="padding: 10px; border: 1px solid #e2e8f1; text-align: left;">Signature</th>
           </tr>
         </thead>
         <tbody>
@@ -309,10 +310,10 @@ export function generateEquipeInspectionHTML(presences: RapportPresence[]): stri
 }
 
 function getScoreColor(score: number): string {
-  if (score >= 70) return '#10b981';
-  if (score >= 50) return '#f59e0b';
-  if (score >= 30) return '#ef4444';
-  return '#7c3aed';
+  if (score >= 70) return '#0b7a54';
+  if (score >= 50) return '#945c0c';
+  if (score >= 30) return '#bd3434';
+  return '#bd3434';
 }
 
 function getNiveauLabel(score: number): string {
@@ -335,9 +336,9 @@ export function generateResultatsHTML(
   }
 ): string {
   const getTauxColor = (taux: number): string => {
-    if (taux >= 70) return '#10b981';
-    if (taux >= 50) return '#f59e0b';
-    return '#ef4444';
+    if (taux >= 70) return '#0b7a54';
+    if (taux >= 50) return '#945c0c';
+    return '#bd3434';
   };
 
   const profil = options?.profil;
@@ -354,13 +355,13 @@ export function generateResultatsHTML(
 
   const domaineRows = statsByDomaine.map(d => `
     <tr>
-      <td style="padding: 8px; border: 1px solid #e5e7eb;">${d.domaine}${d.taux < 50 ? ' ⚠️' : ''}</td>
-      <td style="padding: 8px; border: 1px solid #e5e7eb; text-align: center;">${d.sa}</td>
-      <td style="padding: 8px; border: 1px solid #e5e7eb; text-align: center;">${d.ns}</td>
-      <td style="padding: 8px; border: 1px solid #e5e7eb; text-align: center;">${d.nv}</td>
-      <td style="padding: 8px; border: 1px solid #e5e7eb; text-align: center;">${d.total}</td>
-      <td style="padding: 8px; border: 1px solid #e5e7eb;">
-        <div style="background-color: #e5e7eb; border-radius: 8px; height: 12px; width: 100%; overflow: hidden;">
+      <td style="padding: 8px; border: 1px solid #e2e8f1;">${d.domaine}${d.taux < 50 ? ' ⚠️' : ''}</td>
+      <td style="padding: 8px; border: 1px solid #e2e8f1; text-align: center;">${d.sa}</td>
+      <td style="padding: 8px; border: 1px solid #e2e8f1; text-align: center;">${d.ns}</td>
+      <td style="padding: 8px; border: 1px solid #e2e8f1; text-align: center;">${d.nv}</td>
+      <td style="padding: 8px; border: 1px solid #e2e8f1; text-align: center;">${d.total}</td>
+      <td style="padding: 8px; border: 1px solid #e2e8f1;">
+        <div style="background-color: #e2e8f1; border-radius: 8px; height: 12px; width: 100%; overflow: hidden;">
           <div style="background-color: ${getTauxColor(d.taux)}; width: ${d.taux}%; height: 100%;"></div>
         </div>
         <span style="font-size: 11px;">${d.taux}%</span>
@@ -372,17 +373,17 @@ export function generateResultatsHTML(
   const sgsHtml = profil ? `
     <div style="margin-top: 30px;">
       <h3>Système de Gestion de la Sécurité (SGS)</h3>
-      <div style="margin: 15px 0; padding: 15px; background-color: #f8fafc; border: 1px solid #e5e7eb; border-radius: 8px;">
+      <div style="margin: 15px 0; padding: 15px; background-color: #f7f9fc; border: 1px solid #e2e8f1; border-radius: 8px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
           <span><strong>Maturité SGS (C1):</strong></span>
           <span style="font-size: 14pt; font-weight: bold; color: ${getScoreColor(profil.c1)};">
             ${profil.c1}/100 — ${profil.sgs_maturity_label || getNiveauLabel(profil.c1)}
           </span>
         </div>
-        <div style="margin: 10px 0; background-color: #e5e7eb; border-radius: 8px; height: 16px; overflow: hidden;">
+        <div style="margin: 10px 0; background-color: #e2e8f1; border-radius: 8px; height: 16px; overflow: hidden;">
           <div style="background-color: ${getScoreColor(profil.c1)}; width: ${profil.c1}%; height: 100%;"></div>
         </div>
-        <p style="margin-top: 10px; font-size: 12pt; color: #6b7280;">
+        <p style="margin-top: 10px; font-size: 12pt; color: #48566e;">
           ${profil.c1 >= 80 ? 'Le SGS est mature et pleinement opérationnel.' :
             profil.c1 >= 60 ? 'Le SGS est significatif mais des améliorations sont possibles.' :
             profil.c1 >= 40 ? 'Le SGS est partiellement déployé. Des actions correctives sont nécessaires.' :
@@ -390,7 +391,7 @@ export function generateResultatsHTML(
             'Le SGS est inexistant ou non documenté. Action prioritaire requise.'}
         </p>
         ${sgsDomaine ? `
-          <p style="font-size: 12pt; color: #6b7280;">
+          <p style="font-size: 12pt; color: #48566e;">
             <strong>Domaine SGS:</strong> ${sgsDomaine.domaine} — Taux de conformité: ${sgsDomaine.taux}%
             ${sgsDomaine.taux < 50 ? ' ⚠️ Nécessite une attention immédiate.' : ''}
           </p>
@@ -403,7 +404,7 @@ export function generateResultatsHTML(
   const criticalHtml = criticalDomains.length > 0 ? `
     <div style="margin-top: 25px;">
       <h3>Domaines critiques</h3>
-      <p style="color: #ef4444; font-size: 12pt;">⚠️ Les domaines suivants ont un taux de conformité inférieur à 50% :</p>
+      <p style="color: #bd3434; font-size: 12pt;">⚠️ Les domaines suivants ont un taux de conformité inférieur à 50% :</p>
       <ul style="margin-top: 10px;">
         ${criticalDomains.map(d => `
           <li style="margin: 5px 0; font-size: 12pt;">
@@ -419,24 +420,24 @@ export function generateResultatsHTML(
   const scenariosHtml = profil?.scenarios && profil.scenarios.length > 0 ? `
     <div style="margin-top: 25px;">
       <h3>Scénarios de risque projetés</h3>
-      <p style="font-size: 12pt; color: #6b7280; margin-bottom: 15px;">
+      <p style="font-size: 12pt; color: #48566e; margin-bottom: 15px;">
         Analyse bayésienne et modélisation des scénarios potentiels (confiance ensemble: ${profil.ensemble_confidence ? `${profil.ensemble_confidence}%` : 'N/A'})
       </p>
       ${profil.scenarios.map(s => `
-        <div style="margin: 12px 0; padding: 12px; border: 1px solid #e5e7eb; border-radius: 8px; background-color: #fafafa;">
+        <div style="margin: 12px 0; padding: 12px; border: 1px solid #e2e8f1; border-radius: 8px; background-color: #f7f9fc;">
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <strong style="font-size: 12pt;">${s.nom}</strong>
             <span style="font-size: 12pt; color: ${getScoreColor(s.scoreProjecte)};">
               Score projeté: ${s.scoreProjecte}/100
             </span>
           </div>
-          <p style="margin: 8px 0; font-size: 12pt; color: #374151;">${s.description}</p>
-          <div style="display: flex; gap: 20px; margin: 8px 0; font-size: 10pt; color: #6b7280;">
+          <p style="margin: 8px 0; font-size: 12pt; color: #0d1726;">${s.description}</p>
+          <div style="display: flex; gap: 20px; margin: 8px 0; font-size: 10pt; color: #48566e;">
             <span><strong>Probabilité:</strong> ${s.probabilite}%</span>
             <span><strong>Intervalle de confiance:</strong> [${s.intervalleConfiance[0]}, ${s.intervalleConfiance[1]}]</span>
           </div>
           <div style="margin: 8px 0;">
-            <div style="background-color: #e5e7eb; border-radius: 4px; height: 8px; overflow: hidden;">
+            <div style="background-color: #e2e8f1; border-radius: 4px; height: 8px; overflow: hidden;">
               <div style="background-color: ${getScoreColor(s.scoreProjecte)}; width: ${s.probabilite}%; height: 100%;"></div>
             </div>
           </div>
@@ -451,8 +452,8 @@ export function generateResultatsHTML(
         </div>
       `).join('')}
       ${profil.bayesian_black_swan ? `
-        <div style="margin-top: 10px; padding: 10px; background-color: #fef2f2; border: 1px solid #fecaca; border-radius: 8px;">
-          <p style="font-size: 12pt; color: #ef4444;"><strong>⚠️ Risque cygne noir détecté</strong> — événement à faible probabilité mais à très fort impact identifié par l'analyse bayésienne.</p>
+        <div style="margin-top: 10px; padding: 10px; background-color: #f8ebeb; border: 1px solid #e9c2c2; border-radius: 8px;">
+          <p style="font-size: 12pt; color: #bd3434;"><strong>⚠️ Risque cygne noir détecté</strong> — événement à faible probabilité mais à très fort impact identifié par l'analyse bayésienne.</p>
         </div>
       ` : ''}
     </div>
@@ -462,40 +463,40 @@ export function generateResultatsHTML(
   const predictionsHtml = profil?.prediction_3m != null ? `
     <div style="margin-top: 25px;">
       <h3>Tendance avancée du profil de risque</h3>
-      <div style="margin: 15px 0; padding: 15px; background-color: #f8fafc; border: 1px solid #e5e7eb; border-radius: 8px;">
+      <div style="margin: 15px 0; padding: 15px; background-color: #f7f9fc; border: 1px solid #e2e8f1; border-radius: 8px;">
         <div style="display: flex; gap: 20px; flex-wrap: wrap; justify-content: space-around;">
           <div style="text-align: center; min-width: 100px;">
             <div style="font-size: 18pt; font-weight: bold; color: ${getScoreColor(profil.score_global)};">${profil.score_global}</div>
-            <div style="font-size: 10pt; color: #6b7280;">Actuel</div>
+            <div style="font-size: 10pt; color: #48566e;">Actuel</div>
           </div>
           <div style="text-align: center; min-width: 100px;">
             <div style="font-size: 18pt; font-weight: bold; color: ${getScoreColor(profil.prediction_3m)};">${profil.prediction_3m}</div>
-            <div style="font-size: 10pt; color: #6b7280;">3 mois${profil.prediction_interval_3m ? ` [${profil.prediction_interval_3m.lower}-${profil.prediction_interval_3m.upper}]` : ''}</div>
+            <div style="font-size: 10pt; color: #48566e;">3 mois${profil.prediction_interval_3m ? ` [${profil.prediction_interval_3m.lower}-${profil.prediction_interval_3m.upper}]` : ''}</div>
           </div>
           ${profil.prediction_6m != null ? `
           <div style="text-align: center; min-width: 100px;">
             <div style="font-size: 18pt; font-weight: bold; color: ${getScoreColor(profil.prediction_6m)};">${profil.prediction_6m}</div>
-            <div style="font-size: 10pt; color: #6b7280;">6 mois${profil.prediction_interval_6m ? ` [${profil.prediction_interval_6m.lower}-${profil.prediction_interval_6m.upper}]` : ''}</div>
+            <div style="font-size: 10pt; color: #48566e;">6 mois${profil.prediction_interval_6m ? ` [${profil.prediction_interval_6m.lower}-${profil.prediction_interval_6m.upper}]` : ''}</div>
           </div>
           ` : ''}
           ${profil.prediction_12m != null ? `
           <div style="text-align: center; min-width: 100px;">
             <div style="font-size: 18pt; font-weight: bold; color: ${getScoreColor(profil.prediction_12m)};">${profil.prediction_12m}</div>
-            <div style="font-size: 10pt; color: #6b7280;">12 mois</div>
+            <div style="font-size: 10pt; color: #48566e;">12 mois</div>
           </div>
           ` : ''}
         </div>
         <!-- Barre de tendance visuelle -->
         <div style="margin-top: 15px; display: flex; align-items: center; gap: 10px;">
-          <span style="font-size: 10pt; color: #6b7280; min-width: 50px;">Actuel</span>
-          <div style="flex: 1; height: 6px; background-color: #e5e7eb; border-radius: 3px; position: relative;">
-            <div style="position: absolute; left: ${profil.score_global}%; width: 2px; height: 14px; top: -4px; background-color: #374151;"></div>
+          <span style="font-size: 10pt; color: #48566e; min-width: 50px;">Actuel</span>
+          <div style="flex: 1; height: 6px; background-color: #e2e8f1; border-radius: 3px; position: relative;">
+            <div style="position: absolute; left: ${profil.score_global}%; width: 2px; height: 14px; top: -4px; background-color: #0d1726;"></div>
             ${profil.prediction_3m != null ? `<div style="position: absolute; left: ${profil.prediction_3m}%; width: 2px; height: 10px; top: -2px; background-color: ${getScoreColor(profil.prediction_3m)};"></div>` : ''}
             ${profil.prediction_6m != null ? `<div style="position: absolute; left: ${profil.prediction_6m}%; width: 2px; height: 10px; top: -2px; background-color: ${getScoreColor(profil.prediction_6m)};"></div>` : ''}
           </div>
-          <span style="font-size: 10pt; color: #6b7280; min-width: 50px; text-align: right;">12mois</span>
+          <span style="font-size: 10pt; color: #48566e; min-width: 50px; text-align: right;">12mois</span>
         </div>
-        <p style="margin-top: 10px; font-size: 12pt; color: #6b7280;">
+        <p style="margin-top: 10px; font-size: 12pt; color: #48566e;">
           <strong>Tendance:</strong> ${profil.tendance === 'hausse' ? '📈 Amélioration' : profil.tendance === 'baisse' ? '📉 Dégradation' : '➡️ Stable'}
           ${profil.event_trend_acceleration != null ? ` | <strong>Accélération de la tendance:</strong> ${profil.event_trend_acceleration > 0 ? '+':''}${(profil.event_trend_acceleration * 100).toFixed(1)}%` : ''}
           ${profil.ensemble_confidence != null ? ` | <strong>Confiance du modèle:</strong> ${profil.ensemble_confidence}%` : ''}
@@ -508,12 +509,12 @@ export function generateResultatsHTML(
   const pacHtml = profil?.effectiveness_score != null ? `
     <div style="margin-top: 20px;">
       <h3>Efficacité des actions correctives (PAC)</h3>
-      <div style="margin: 10px 0; padding: 12px; background-color: #f8fafc; border: 1px solid #e5e7eb; border-radius: 8px;">
+      <div style="margin: 10px 0; padding: 12px; background-color: #f7f9fc; border: 1px solid #e2e8f1; border-radius: 8px;">
         <div style="display: flex; justify-content: space-between; align-items: center;">
           <span><strong>Score d'efficacité:</strong></span>
           <span style="font-size: 14pt; font-weight: bold; color: ${getScoreColor(profil.effectiveness_score)};">${profil.effectiveness_score}/100</span>
         </div>
-        <div style="margin: 8px 0; background-color: #e5e7eb; border-radius: 8px; height: 12px; overflow: hidden;">
+        <div style="margin: 8px 0; background-color: #e2e8f1; border-radius: 8px; height: 12px; overflow: hidden;">
           <div style="background-color: ${getScoreColor(profil.effectiveness_score)}; width: ${profil.effectiveness_score}%; height: 100%;"></div>
         </div>
       </div>
@@ -527,39 +528,39 @@ export function generateResultatsHTML(
       <div style="margin: 20px 0;">
         <div style="display: flex; gap: 20px; flex-wrap: wrap; justify-content: center;">
           <div style="text-align: center; min-width: 80px;">
-            <div style="font-size: 18pt; font-weight: bold; color: #10b981;">${stats.sa}</div>
+            <div style="font-size: 18pt; font-weight: bold; color: #0b7a54;">${stats.sa}</div>
             <div style="font-size: 10pt;">Satisfaisant</div>
           </div>
           <div style="text-align: center; min-width: 80px;">
-            <div style="font-size: 18pt; font-weight: bold; color: #ef4444;">${stats.ns}</div>
+            <div style="font-size: 18pt; font-weight: bold; color: #bd3434;">${stats.ns}</div>
             <div style="font-size: 10pt;">Non satisfaisant</div>
           </div>
           <div style="text-align: center; min-width: 80px;">
-            <div style="font-size: 18pt; font-weight: bold; color: #f59e0b;">${stats.nv}</div>
+            <div style="font-size: 18pt; font-weight: bold; color: #945c0c;">${stats.nv}</div>
             <div style="font-size: 10pt;">Non vérifié</div>
           </div>
           <div style="text-align: center; min-width: 80px;">
-            <div style="font-size: 18pt; font-weight: bold; color: #6b7280;">${stats.na}</div>
+            <div style="font-size: 18pt; font-weight: bold; color: #48566e;">${stats.na}</div>
             <div style="font-size: 10pt;">Non applicable</div>
           </div>
         </div>
       </div>
 
       <p><strong>Taux de conformité réel (NV=NS):</strong> ${stats.taux_conformite_reel}%</p>
-      <div style="margin: 15px 0; background-color: #e5e7eb; border-radius: 8px; height: 20px; overflow: hidden;">
+      <div style="margin: 15px 0; background-color: #e2e8f1; border-radius: 8px; height: 20px; overflow: hidden;">
         <div style="background-color: ${getTauxColor(stats.taux_conformite_reel)}; width: ${stats.taux_conformite_reel}%; height: 100%;"></div>
       </div>
 
       <h3 style="margin-top: 25px;">Détail par domaine</h3>
       <table style="width: 100%; border-collapse: collapse; margin-top: 15px;">
         <thead>
-          <tr style="background-color: #f3f4f6;">
-            <th style="padding: 10px; border: 1px solid #e5e7eb;">Domaine</th>
-            <th style="padding: 10px; border: 1px solid #e5e7eb;">SA</th>
-            <th style="padding: 10px; border: 1px solid #e5e7eb;">NS</th>
-            <th style="padding: 10px; border: 1px solid #e5e7eb;">NV</th>
-            <th style="padding: 10px; border: 1px solid #e5e7eb;">Total</th>
-            <th style="padding: 10px; border: 1px solid #e5e7eb;">Conformité</th>
+          <tr style="background-color: #eef2f8;">
+            <th style="padding: 10px; border: 1px solid #e2e8f1;">Domaine</th>
+            <th style="padding: 10px; border: 1px solid #e2e8f1;">SA</th>
+            <th style="padding: 10px; border: 1px solid #e2e8f1;">NS</th>
+            <th style="padding: 10px; border: 1px solid #e2e8f1;">NV</th>
+            <th style="padding: 10px; border: 1px solid #e2e8f1;">Total</th>
+            <th style="padding: 10px; border: 1px solid #e2e8f1;">Conformité</th>
           </tr>
         </thead>
         <tbody>
@@ -588,21 +589,21 @@ export function generateAnnexesHTML(
   // Fiches de présence
   const presenceRows = presences.map(p => `
     <tr>
-      <td style="padding: 8px; border: 1px solid #e5e7eb;">${p.prenom_nom}</td>
-      <td style="padding: 8px; border: 1px solid #e5e7eb;">${p.structure}</td>
-      <td style="padding: 8px; border: 1px solid #e5e7eb;">${p.fonction || '-'}</td>
-      <td style="padding: 8px; border: 1px solid #e5e7eb;">${p.signature_url ? '✅ Signé le ' + new Date(p.signature_date).toLocaleDateString('fr-FR') : '❌ Non signé'}</td>
+      <td style="padding: 8px; border: 1px solid #e2e8f1;">${p.prenom_nom}</td>
+      <td style="padding: 8px; border: 1px solid #e2e8f1;">${p.structure}</td>
+      <td style="padding: 8px; border: 1px solid #e2e8f1;">${p.fonction || '-'}</td>
+      <td style="padding: 8px; border: 1px solid #e2e8f1;">${p.signature_url ? '✅ Signé le ' + formatDateCourte(p.signature_date) : '❌ Non signé'}</td>
     </tr>
   `).join('');
 
   // Écarts
   const ecartRows = ecarts.map(e => `
     <tr>
-      <td style="padding: 8px; border: 1px solid #e5e7eb;">${e.reference}</td>
-      <td style="padding: 8px; border: 1px solid #e5e7eb;">${e.ref_reglementaire}</td>
-      <td style="padding: 8px; border: 1px solid #e5e7eb;">${e.libelle}</td>
-      <td style="padding: 8px; border: 1px solid #e5e7eb;">
-        <span style="display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 9pt; font-weight: 500; color: white; background-color: ${e.niveau === 'critique' ? '#ef4444' : e.niveau === 'eleve' ? '#f59e0b' : '#3b82f6'};">${e.niveau}</span>
+      <td style="padding: 8px; border: 1px solid #e2e8f1;">${e.reference}</td>
+      <td style="padding: 8px; border: 1px solid #e2e8f1;">${e.ref_reglementaire}</td>
+      <td style="padding: 8px; border: 1px solid #e2e8f1;">${e.libelle}</td>
+      <td style="padding: 8px; border: 1px solid #e2e8f1;">
+        <span style="display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 9pt; font-weight: 500; color: white; background-color: ${e.niveau === 'critique' ? '#bd3434' : e.niveau === 'eleve' ? '#945c0c' : '#1a63c2'};">${e.niveau}</span>
       </td>
     </tr>
   `).join('');
@@ -618,10 +619,10 @@ export function generateAnnexesHTML(
   }
 
   const getResultatColor = (r?: string) => {
-    if (r === 'SA') return '#10b981';
-    if (r === 'NS') return '#ef4444';
-    if (r === 'NA') return '#6b7280';
-    return '#f59e0b';
+    if (r === 'SA') return '#0b7a54';
+    if (r === 'NS') return '#bd3434';
+    if (r === 'NA') return '#48566e';
+    return '#945c0c';
   };
 
   const checklistHtml = Object.keys(checklistByDomaine).length > 0 ? `
@@ -631,26 +632,26 @@ export function generateAnnexesHTML(
         <p style="font-weight: bold; font-size: 12pt; margin-bottom: 8px;">Domaine: ${domaine} (${items.length} points)</p>
         <table style="width: 100%; border-collapse: collapse; font-size: 10pt;">
           <thead>
-            <tr style="background-color: #f3f4f6;">
-              <th style="padding: 6px; border: 1px solid #e5e7eb;">N°</th>
-              <th style="padding: 6px; border: 1px solid #e5e7eb;">Réf. RAS14</th>
-              <th style="padding: 6px; border: 1px solid #e5e7eb;">Point de vérification</th>
-              <th style="padding: 6px; border: 1px solid #e5e7eb;">Résultat</th>
-              <th style="padding: 6px; border: 1px solid #e5e7eb;">Observation</th>
+            <tr style="background-color: #eef2f8;">
+              <th style="padding: 6px; border: 1px solid #e2e8f1;">N°</th>
+              <th style="padding: 6px; border: 1px solid #e2e8f1;">Réf. RAS14</th>
+              <th style="padding: 6px; border: 1px solid #e2e8f1;">Point de vérification</th>
+              <th style="padding: 6px; border: 1px solid #e2e8f1;">Résultat</th>
+              <th style="padding: 6px; border: 1px solid #e2e8f1;">Observation</th>
             </tr>
           </thead>
           <tbody>
             ${items.map((item, idx) => `
               <tr>
-                <td style="padding: 6px; border: 1px solid #e5e7eb; text-align: center;">${idx + 1}</td>
-                <td style="padding: 6px; border: 1px solid #e5e7eb;">${item.reference_ras14 || '-'}</td>
-                <td style="padding: 6px; border: 1px solid #e5e7eb;">${item.description || item.point_verification || '-'}</td>
-                <td style="padding: 6px; border: 1px solid #e5e7eb; text-align: center;">
+                <td style="padding: 6px; border: 1px solid #e2e8f1; text-align: center;">${idx + 1}</td>
+                <td style="padding: 6px; border: 1px solid #e2e8f1;">${item.reference_ras14 || '-'}</td>
+                <td style="padding: 6px; border: 1px solid #e2e8f1;">${item.description || item.point_verification || '-'}</td>
+                <td style="padding: 6px; border: 1px solid #e2e8f1; text-align: center;">
                   <span style="display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 9pt; font-weight: 600; color: white; background-color: ${getResultatColor(item.resultat)};">
                     ${item.resultat || 'NV'}
                   </span>
                 </td>
-                <td style="padding: 6px; border: 1px solid #e5e7eb; font-size: 10pt;">${item.observation || '-'}</td>
+                <td style="padding: 6px; border: 1px solid #e2e8f1; font-size: 10pt;">${item.observation || '-'}</td>
               </tr>
             `).join('')}
           </tbody>
@@ -665,12 +666,12 @@ export function generateAnnexesHTML(
   const profilHtml = profil ? `
     <h3>Annexe A-4: Profil de risque détaillé</h3>
     <div style="margin-bottom: 20px;">
-      <div style="padding: 15px; border: 1px solid #e5e7eb; border-radius: 8px; background-color: #fafafa;">
+      <div style="padding: 15px; border: 1px solid #e2e8f1; border-radius: 8px; background-color: #f7f9fc;">
         <table style="width: 100%; border-collapse: collapse;">
           <tr>
             <td style="padding: 6px; width: 200px;"><strong>Score global:</strong></td>
             <td style="padding: 6px;">
-              <span style="font-size: 14pt; font-weight: bold; color: ${niveauConfig?.color || '#f59e0b'};">${profil.score_global}/100</span>
+              <span style="font-size: 14pt; font-weight: bold; color: ${niveauConfig?.color || '#945c0c'};">${profil.score_global}/100</span>
               — ${niveauConfig?.label || profil.niveau}
             </td>
           </tr>
@@ -680,7 +681,7 @@ export function generateAnnexesHTML(
           </tr>
           <tr>
             <td style="padding: 6px;"><strong>Dernier calcul:</strong></td>
-            <td style="padding: 6px;">${new Date(profil.computed_at).toLocaleDateString('fr-FR')}</td>
+            <td style="padding: 6px;">${formatDateCourte(profil.computed_at)}</td>
           </tr>
           ${profil.prediction_3m != null ? `
           <tr>
@@ -747,7 +748,7 @@ export function generateAnnexesHTML(
                 <span>${c.label}</span>
                 <span style="font-weight: bold; color: ${getNiveauConfigHTML(c.value).color};">${c.value}/100</span>
               </div>
-              <div style="margin-top: 3px; background-color: #e5e7eb; border-radius: 4px; height: 8px; overflow: hidden;">
+              <div style="margin-top: 3px; background-color: #e2e8f1; border-radius: 4px; height: 8px; overflow: hidden;">
                 <div style="background-color: ${getNiveauConfigHTML(c.value).color}; width: ${c.value}%; height: 100%;"></div>
               </div>
             </div>
@@ -761,18 +762,18 @@ export function generateAnnexesHTML(
   const scenariosHtml = profil?.scenarios && profil.scenarios.length > 0 ? `
     <h3>Annexe A-5: Analyse des scénarios et projections</h3>
     ${profil.scenarios.map(s => `
-      <div style="margin: 12px 0; padding: 12px; border: 1px solid #e5e7eb; border-radius: 8px;">
+      <div style="margin: 12px 0; padding: 12px; border: 1px solid #e2e8f1; border-radius: 8px;">
         <div style="display: flex; justify-content: space-between; align-items: center;">
           <strong>${s.nom}</strong>
           <span style="font-size: 12pt; color: ${getNiveauConfigHTML(s.scoreProjecte).color};">
             Score: ${s.scoreProjecte}/100 — Probabilité: ${s.probabilite}%
           </span>
         </div>
-        <p style="margin: 8px 0; font-size: 12pt; color: #374151;">${s.description}</p>
-        <div style="margin: 5px 0; background-color: #e5e7eb; border-radius: 4px; height: 8px; overflow: hidden;">
+        <p style="margin: 8px 0; font-size: 12pt; color: #0d1726;">${s.description}</p>
+        <div style="margin: 5px 0; background-color: #e2e8f1; border-radius: 4px; height: 8px; overflow: hidden;">
           <div style="background-color: ${getNiveauConfigHTML(s.scoreProjecte).color}; width: ${s.probabilite}%; height: 100%;"></div>
         </div>
-        <div style="font-size: 10pt; color: #6b7280; margin: 5px 0;">
+        <div style="font-size: 10pt; color: #48566e; margin: 5px 0;">
           Intervalle de confiance: [${s.intervalleConfiance[0]}, ${s.intervalleConfiance[1]}]
         </div>
         ${s.actionsRecommandees.length > 0 ? `
@@ -794,11 +795,11 @@ export function generateAnnexesHTML(
       <h3>Annexe A-1: Fiches de présence</h3>
       <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
         <thead>
-          <tr style="background-color: #f3f4f6;">
-            <th style="padding: 10px; border: 1px solid #e5e7eb;">Nom</th>
-            <th style="padding: 10px; border: 1px solid #e5e7eb;">Structure</th>
-            <th style="padding: 10px; border: 1px solid #e5e7eb;">Fonction</th>
-            <th style="padding: 10px; border: 1px solid #e5e7eb;">Signature</th>
+          <tr style="background-color: #eef2f8;">
+            <th style="padding: 10px; border: 1px solid #e2e8f1;">Nom</th>
+            <th style="padding: 10px; border: 1px solid #e2e8f1;">Structure</th>
+            <th style="padding: 10px; border: 1px solid #e2e8f1;">Fonction</th>
+            <th style="padding: 10px; border: 1px solid #e2e8f1;">Signature</th>
           </tr>
         </thead>
         <tbody>
@@ -811,11 +812,11 @@ export function generateAnnexesHTML(
       <h3>Annexe A-3: Écarts constatés</h3>
       <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
         <thead>
-          <tr style="background-color: #f3f4f6;">
-            <th style="padding: 10px; border: 1px solid #e5e7eb;">Référence</th>
-            <th style="padding: 10px; border: 1px solid #e5e7eb;">Réf. réglementaire</th>
-            <th style="padding: 10px; border: 1px solid #e5e7eb;">Libellé</th>
-            <th style="padding: 10px; border: 1px solid #e5e7eb;">Niveau</th>
+          <tr style="background-color: #eef2f8;">
+            <th style="padding: 10px; border: 1px solid #e2e8f1;">Référence</th>
+            <th style="padding: 10px; border: 1px solid #e2e8f1;">Réf. réglementaire</th>
+            <th style="padding: 10px; border: 1px solid #e2e8f1;">Libellé</th>
+            <th style="padding: 10px; border: 1px solid #e2e8f1;">Niveau</th>
           </tr>
         </thead>
         <tbody>
@@ -833,10 +834,10 @@ export function generateAnnexesHTML(
  * Obtenir la configuration HTML d'un niveau de score
  */
 function getNiveauConfigHTML(score: number): { label: string; color: string } {
-  if (score >= 80) return { label: 'Excellent', color: '#10b981' };
-  if (score >= 60) return { label: 'Bon', color: '#3b82f6' };
-  if (score >= 30) return { label: 'Modéré', color: '#f59e0b' };
-  return { label: 'Critique', color: '#ef4444' };
+  if (score >= 80) return { label: 'Excellent', color: '#0b7a54' };
+  if (score >= 60) return { label: 'Bon', color: '#1a63c2' };
+  if (score >= 30) return { label: 'Modéré', color: '#945c0c' };
+  return { label: 'Critique', color: '#bd3434' };
 }
 
 /**
@@ -859,7 +860,7 @@ export function generateRapportCompletHTML(
         font-family: 'Times New Roman', Times, serif;
         margin: 0;
         padding: 20px;
-        background-color: #f3f4f6;
+        background-color: #eef2f8;
       }
       .rapport-container {
         max-width: 210mm;
@@ -871,22 +872,22 @@ export function generateRapportCompletHTML(
         padding: 40px;
       }
       h1, h2, h3, h4 {
-        color: #1a56db;
+        color: #965f10;
       }
       h1 { font-size: 20pt; }
-      h2 { font-size: 14pt; margin-top: 30px; border-bottom: 1px solid #e5e7eb; padding-bottom: 8px; }
+      h2 { font-size: 14pt; margin-top: 30px; border-bottom: 1px solid #e2e8f1; padding-bottom: 8px; }
       h3 { font-size: 12pt; margin-top: 20px; }
       table {
         width: 100%;
         border-collapse: collapse;
       }
       th, td {
-        border: 1px solid #e5e7eb;
+        border: 1px solid #e2e8f1;
         padding: 8px;
         text-align: left;
       }
       th {
-        background-color: #f3f4f6;
+        background-color: #eef2f8;
       }
       @media print {
         body {

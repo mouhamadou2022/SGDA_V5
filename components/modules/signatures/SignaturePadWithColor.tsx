@@ -4,6 +4,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import SignaturePad from 'signature_pad';
 import { Paintbrush, RotateCcw, Check, X, PenLine } from 'lucide-react';
+import { formatDateCourte } from '@/lib/utils';
 
 interface SignaturePadWithColorProps {
   onSave: (signatureUrl: string) => void;
@@ -14,12 +15,12 @@ interface SignaturePadWithColorProps {
 }
 
 const COLORS = [
-  { name: 'Noir', value: '#000000' },
-  { name: 'Bleu', value: '#2563eb' },
-  { name: 'Rouge', value: '#dc2626' },
-  { name: 'Vert', value: '#16a34a' },
-  { name: 'Orange', value: '#ea580c' },
-  { name: 'Violet', value: '#9333ea' },
+  { name: 'Encre', value: '#0d1726' },
+  { name: 'Ambre', value: '#965f10' },
+  { name: 'Rouge', value: '#bd3434' },
+  { name: 'Vert', value: '#0b7a54' },
+  { name: 'Bleu', value: '#1a63c2' },
+  { name: 'Ardoise', value: '#48566e' },
 ];
 
 export function SignaturePadWithColor({
@@ -31,7 +32,7 @@ export function SignaturePadWithColor({
 }: SignaturePadWithColorProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [signaturePad, setSignaturePad] = useState<SignaturePad | null>(null);
-  const [color, setColor] = useState('#000000');
+  const [color, setColor] = useState('#0d1726');
   const [isDrawing, setIsDrawing] = useState(false);
   const [penSize, setPenSize] = useState(2);
   const [showColorPicker, setShowColorPicker] = useState(false);
@@ -55,7 +56,7 @@ export function SignaturePadWithColor({
       ctx.fillRect(0, 0, width, height);
 
       // Ajouter une ligne de guidage
-      ctx.strokeStyle = '#e2e8f0';
+      ctx.strokeStyle = '#e2e8f1';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(20, height - 30);
@@ -64,7 +65,7 @@ export function SignaturePadWithColor({
 
       // Ajouter un texte indicatif
       ctx.font = '12px Inter, sans-serif';
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = '#5f6c82';
       ctx.fillText('Signez ici', 20, height - 40);
     }
 
@@ -107,7 +108,7 @@ export function SignaturePadWithColor({
         ctx.fillRect(0, 0, width, height);
 
         // Remettre la ligne de guidage
-        ctx.strokeStyle = '#e2e8f0';
+        ctx.strokeStyle = '#e2e8f1';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(20, height - 30);
@@ -115,7 +116,7 @@ export function SignaturePadWithColor({
         ctx.stroke();
 
         ctx.font = '12px Inter, sans-serif';
-        ctx.fillStyle = '#94a3b8';
+        ctx.fillStyle = '#5f6c82';
         ctx.fillText('Signez ici', 20, height - 40);
       }
     }
@@ -226,7 +227,7 @@ export function SignaturePadWithColor({
       {/* Informations du signataire */}
       <div className="flex items-center justify-between text-xs text-gray-400">
         <div>Signataire: {signataireNom}</div>
-        <div>Date: {new Date().toLocaleDateString('fr-FR')}</div>
+        <div>Date: {formatDateCourte(new Date())}</div>
       </div>
 
       {/* Boutons d'action */}
