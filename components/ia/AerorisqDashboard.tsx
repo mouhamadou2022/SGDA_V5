@@ -203,21 +203,24 @@ export default function AerorisqDashboard({ aerodromeId }: Props) {
       {analysis && analysis.recommandations.length > 0 && (
         <Card icon={<Target className="h-4 w-4 text-brand" />} title="Recommandations actives AERORISQ">
           <div className="space-y-2">
-            {analysis.recommandations.slice(0, 5).map((r, i) => (
+            {analysis.recommandations.slice(0, 5).map((r, i) => {
+              const urgenceColor = r.urgence === 'immediate' ? 'var(--s-danger)' : r.urgence === '3_mois' ? 'var(--s-warn)' : r.urgence === '6_mois' ? 'var(--s-info)' : 'var(--s-ink-3)'
+              return (
               <div key={i} className="p-2.5 rounded-lg border-l-4 text-sm" style={{
-                borderLeftColor: r.urgence === 'immediate' ? '#dc2626' : r.urgence === '3_mois' ? '#f59e0b' : r.urgence === '6_mois' ? '#3b82f6' : '#6b7280',
-                background: '#f9fafb',
+                borderLeftColor: urgenceColor,
+                background: 'var(--s-surface-2)',
               }}>
                 <div className="flex items-center justify-between">
                   <span className="font-medium text-foreground">{r.action}</span>
                   <span className="text-[10px] px-2 py-0.5 rounded-full" style={{
-                    background: r.urgence === 'immediate' ? '#dc262615' : r.urgence === '3_mois' ? '#f59e0b15' : r.urgence === '6_mois' ? '#3b82f615' : '#6b728015',
-                    color: r.urgence === 'immediate' ? '#dc2626' : r.urgence === '3_mois' ? '#f59e0b' : r.urgence === '6_mois' ? '#3b82f6' : '#6b7280',
+                    background: `color-mix(in srgb, ${urgenceColor} 15%, transparent)`,
+                    color: urgenceColor,
                   }}>{r.urgence}</span>
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">{r.justification}</p>
               </div>
-            ))}
+              )
+            })}
             <p className="text-xs text-muted-foreground text-right mt-1">
               <button type="button" onClick={() => {
                 const html = decisionTracker.getDecisionsByAerodrome(aerodromeId).map(d =>

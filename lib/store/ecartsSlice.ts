@@ -10,6 +10,7 @@ import type { AppStore } from '../store'
 import { storeEvents } from './eventBus'
 import type { Surveillance } from './surveillancesSlice'
 import { NIVEAUX_RISQUE_ECART } from '../config'
+import { COULEURS_RISQUE } from '../risque/couleurs'
 import { evaluatePAC } from '../risque/bowTieEngine'
 import * as datastore from '../datastore'
 import { plansActionsUtils } from '../plansActionsUtils'
@@ -245,7 +246,7 @@ export const createEcartsSlice: StateCreator<AppStore, [], [], EcartSlice> = (se
         let pacCellule: string | undefined
         let pacJustification: string | undefined
         try {
-          const celluleInit = { probabilite: ecart.probabilite_risque || 3, gravite: ecart.gravite_risque || 'C', cellule: ecart.cellule_risque_oaci || '3C', niveau: (ecart.niveau_risque || 'moyen') as 'critique' | 'eleve' | 'moyen' | 'faible', couleur: '#eab308' }
+          const celluleInit = { probabilite: ecart.probabilite_risque || 3, gravite: ecart.gravite_risque || 'C', cellule: ecart.cellule_risque_oaci || '3C', niveau: (ecart.niveau_risque || 'moyen') as 'critique' | 'eleve' | 'moyen' | 'faible', couleur: COULEURS_RISQUE.moyen.hex }
           const nbActions = (pacData.actions || []).length
           const assessment = evaluatePAC(celluleInit, nbActions, pacData.actions || [])
           if (assessment.celluleResiduelle) {

@@ -370,11 +370,11 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
   return (
     <div className="min-h-screen relative overflow-hidden auth-shell">
       {/* Fond premium avec dégradé profond */}
-      <div className="absolute inset-0 bg-gradient-to-br from-[#0a0f2a] via-[#0f172a] to-[#1a1f3a]" />
+      <div className="absolute inset-0" style={{ background: 'linear-gradient(135deg, var(--s-bg), var(--s-surface), var(--s-surface-3))' }} />
       
       {/* Grille radar élégante */}
       <div className="absolute inset-0" style={{
-        backgroundImage: `radial-gradient(circle at 1px 1px, rgba(56, 189, 248, 0.06) 1px, transparent 1px)`,
+        backgroundImage: `radial-gradient(circle at 1px 1px, rgba(242, 163, 60, 0.06) 1px, transparent 1px)`,
         backgroundSize: '48px 48px'
       }} />
       
@@ -433,7 +433,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                   </div>
                   <h2 className="text-white text-4xl lg:text-5xl font-bold leading-tight tracking-tight">
                     Sécurité, Sûreté et<br />
-                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#f2a33c] via-[#ffcd88] to-[#f2a33c]">
+                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--s-accent)] via-[var(--s-accent-strong)] to-[var(--s-accent)]">
                       Développement Durable
                     </span>
                   </h2>

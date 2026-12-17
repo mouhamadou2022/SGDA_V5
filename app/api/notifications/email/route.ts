@@ -9,7 +9,7 @@ export async function POST(request: Request) {
     }
 
     const html = link
-      ? `<p>${message}</p><p><a href="${link}" style="display:inline-block;padding:10px 20px;background:#b8791a;color:#fff;text-decoration:none;border-radius:8px">Voir les détails</a></p>`
+      ? `<p>${message}</p><p><a href="${link}" style="display:inline-block;padding:10px 20px;background:#965f10;color:#ffffff;text-decoration:none;border-radius:8px">Voir les détails</a></p>`
       : `<p>${message}</p>`;
 
     let ResendClient: { new(apiKey: string): { emails: { send: (payload: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }> } } } | undefined

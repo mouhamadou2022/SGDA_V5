@@ -21,16 +21,6 @@ export const ROLES = [
 
 export type Role = typeof ROLES[number]
 
-export const ROLE_COLORS = {
-  admin: { primary: '#1a237e', gradient: '#283593' },
-  inspector: { primary: '#b45309', gradient: '#d97706' },
-  dg_anacim: { primary: '#1b4332', gradient: '#166534' },
-  dg_operator: { primary: '#065f46', gradient: '#047857' },
-  focal_operator: { primary: '#0f766e', gradient: '#0d9488' },
-  staff_operator: { primary: '#0d9488', gradient: '#14b8a6' },
-  guest: { primary: '#475569', gradient: '#64748b' }
-} as const
-
 // ============================================================
 // PERMISSIONS PAR MODULE
 // ============================================================

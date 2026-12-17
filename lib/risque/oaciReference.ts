@@ -67,10 +67,10 @@ export function getOACIRiskLevel(cellule: string): { niveau: string; couleur: st
       if (process.env.NODE_ENV !== 'production') {
         console.warn(`[oaciReference] Cellule inconnue: "${cellule}"`)
       }
-      return { niveau: 'faible', couleur: '#16a34a' }
+      return { niveau: 'faible', couleur: COULEURS_RISQUE.faible.hex }
   }
   const niveau = URGENCE_TO_NIVEAU[entry.urgence] || 'faible'
-  return { niveau, couleur: NIVEAU_COULEURS[niveau] || '#16a34a' }
+  return { niveau, couleur: NIVEAU_COULEURS[niveau] || COULEURS_RISQUE.faible.hex }
 }
 
 /**

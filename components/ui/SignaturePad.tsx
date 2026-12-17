@@ -50,12 +50,12 @@ export function SignaturePadComponent({
       ctx.scale(ratio, ratio)
       ctx.fillStyle = 'white'
       ctx.fillRect(0, 0, width, height)
-      ctx.strokeStyle = '#1a237e'
+      ctx.strokeStyle = '#0d1726'
       ctx.lineWidth = 2
     }
 
     const pad = new SignaturePad(canvas, {
-      penColor: '#1a237e',
+      penColor: '#0d1726',
       backgroundColor: 'white',
       minWidth: 1,
       maxWidth: 3,

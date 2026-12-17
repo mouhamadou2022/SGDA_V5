@@ -1,6 +1,7 @@
 // lib/notifications.ts - Système de notifications pour suppressions en cascade
 
 import type { AppStore } from './store'
+import { formatDateHeure } from './utils'
 
 let _getState: (() => AppStore) | null = null
 async function getState(): Promise<AppStore> {
@@ -73,17 +74,17 @@ export async function notifyDeletionCascade(
   
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-      <h2 style="color: #dc2626;">⚠️ Suppression en cascade</h2>
+      <h2 style="color: #bd3434;">⚠️ Suppression en cascade</h2>
       <p>Un <strong>${entityType}</strong> a été supprimé avec cascade.</p>
       
-      <div style="background: #fef2f2; border: 1px solid #fecaca; padding: 15px; border-radius: 8px; margin: 20px 0;">
+      <div style="background: #fbf0f0; border: 1px solid #efd0d0; padding: 15px; border-radius: 8px; margin: 20px 0;">
         <p><strong>Élément supprimé :</strong> ${entityName}</p>
         <p><strong>Supprimé par :</strong> ${deletedBy}</p>
-        <p><strong>Date :</strong> ${new Date().toLocaleString('fr-FR')}</p>
+        <p><strong>Date :</strong> ${formatDateHeure(new Date())}</p>
       </div>
       
       ${itemsToDelete.length > 0 ? `
-        <h3 style="color: #dc2626;">Éléments supprimés en cascade :</h3>
+        <h3 style="color: #bd3434;">Éléments supprimés en cascade :</h3>
         <ul>
           ${itemsToDelete.map(item => `
             <li>${item.type} (${item.status || 'N/A'}) : ${item.count} élément(s)</li>
@@ -92,7 +93,7 @@ export async function notifyDeletionCascade(
       ` : ''}
       
       ${itemsKept.length > 0 ? `
-        <h3 style="color: #16a34a;">Éléments conservés (archivés/terminés) :</h3>
+        <h3 style="color: #0b7a54;">Éléments conservés (archivés/terminés) :</h3>
         <ul>
           ${itemsKept.map(item => `
             <li>${item.type} (${item.status || 'N/A'}) : ${item.count} élément(s)</li>
@@ -100,7 +101,7 @@ export async function notifyDeletionCascade(
         </ul>
       ` : ''}
       
-      <p style="margin-top: 30px; font-size: 12px; color: #666;">
+      <p style="margin-top: 30px; font-size: 12px; color: #48566e;">
         Ceci est une notification automatique du système SGDA.
       </p>
     </div>
@@ -219,16 +220,16 @@ export async function notifyAerodromeDeleted(
   
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-      <h2 style="color: #dc2626;">⚠️ Aérodrome supprimé</h2>
+      <h2 style="color: #bd3434;">⚠️ Aérodrome supprimé</h2>
       <p>L'aérodrome <strong>${aerodromeNom}</strong> (${aerodromeCodeOaci}) a été supprimé du système SGDA.</p>
       
-      <div style="background: #fef2f2; border: 1px solid #fecaca; padding: 15px; border-radius: 8px; margin: 20px 0;">
+      <div style="background: #fbf0f0; border: 1px solid #efd0d0; padding: 15px; border-radius: 8px; margin: 20px 0;">
         <p><strong>Aérodrome :</strong> ${aerodromeNom} (${aerodromeCodeOaci})</p>
         <p><strong>Supprimé par :</strong> ${deletedBy}</p>
-        <p><strong>Date :</strong> ${new Date().toLocaleString('fr-FR')}</p>
+        <p><strong>Date :</strong> ${formatDateHeure(new Date())}</p>
       </div>
       
-      <h3 style="color: #dc2626;">Éléments supprimés en cascade :</h3>
+      <h3 style="color: #bd3434;">Éléments supprimés en cascade :</h3>
       <ul>
         <li>Surveillances associées</li>
         <li>Certifications et homologations</li>
@@ -238,7 +239,7 @@ export async function notifyAerodromeDeleted(
         <li>Profils de risque</li>
       </ul>
       
-      <p style="margin-top: 30px; font-size: 12px; color: #666;">
+      <p style="margin-top: 30px; font-size: 12px; color: #48566e;">
         Ceci est une notification automatique du système SGDA.
       </p>
     </div>
@@ -277,18 +278,18 @@ export async function notifyInspecteurDeleted(
   
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-      <h2 style="color: #dc2626;">⚠️ Compte inspecteur supprimé</h2>
+      <h2 style="color: #bd3434;">⚠️ Compte inspecteur supprimé</h2>
       <p>Bonjour ${inspecteurPrenom},</p>
       <p>Votre compte inspecteur <strong>${inspecteurPrenom} ${inspecteurNom}</strong> a été supprimé du système SGDA.</p>
       
-      <div style="background: #fef2f2; border: 1px solid #fecaca; padding: 15px; border-radius: 8px; margin: 20px 0;">
+      <div style="background: #fbf0f0; border: 1px solid #efd0d0; padding: 15px; border-radius: 8px; margin: 20px 0;">
         <p><strong>Supprimé par :</strong> ${deletedBy}</p>
-        <p><strong>Date :</strong> ${new Date().toLocaleString('fr-FR')}</p>
+        <p><strong>Date :</strong> ${formatDateHeure(new Date())}</p>
       </div>
       
       <p>Vos participations aux formations et surveillances en cours ont été annulées.</p>
       
-      <p style="margin-top: 30px; font-size: 12px; color: #666;">
+      <p style="margin-top: 30px; font-size: 12px; color: #48566e;">
         Ceci est une notification automatique du système SGDA.
       </p>
     </div>

@@ -173,7 +173,7 @@ Chaque message doit être une phrase percutante sur les capacités AERORISQ. Ré
   }
 
   return (
-    <div className="min-h-screen relative overflow-hidden" style={{ backgroundColor: '#0b1120' }}>
+    <div className="ops-dark min-h-screen relative overflow-hidden">
       {/* Grille radar */}
       <div className="absolute inset-0" style={{
         backgroundImage: `radial-gradient(circle at 1px 1px, rgba(245, 158, 11, 0.06) 1px, transparent 1px)`,
@@ -196,9 +196,9 @@ Chaque message doit être une phrase percutante sur les capacités AERORISQ. Ré
 
       {/* Lignes de vol */}
       <svg className="absolute inset-0 w-full h-full opacity-5 pointer-events-none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M0,200 Q200,100 400,200 T800,150 T1200,250" fill="none" stroke="#f59e0b" strokeWidth="1.5" />
-        <path d="M0,400 Q300,300 600,400 T1000,350 T1400,450" fill="none" stroke="#f59e0b" strokeWidth="1" />
-        <path d="M0,600 Q400,500 800,600 T1400,550" fill="none" stroke="#f59e0b" strokeWidth="0.5" />
+        <path d="M0,200 Q200,100 400,200 T800,150 T1200,250" fill="none" stroke="var(--s-accent)" strokeWidth="1.5" />
+        <path d="M0,400 Q300,300 600,400 T1000,350 T1400,450" fill="none" stroke="var(--s-accent)" strokeWidth="1" />
+        <path d="M0,600 Q400,500 800,600 T1400,550" fill="none" stroke="var(--s-accent)" strokeWidth="0.5" />
       </svg>
 
       {/* Logo en haut à gauche */}

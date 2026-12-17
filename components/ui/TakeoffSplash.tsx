@@ -70,8 +70,8 @@ export function TakeoffSplash() {
 
   return (
     <div
-      className="fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden select-none"
-      style={{ position: 'fixed', inset: 0, background: 'linear-gradient(160deg, #070b13 0%, #0b1220 55%, #131c2e 100%)' }}
+      className="ops-dark fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden select-none"
+      style={{ position: 'fixed', inset: 0, background: 'linear-gradient(160deg, var(--s-bg) 0%, var(--s-surface) 55%, var(--s-surface-3) 100%)' }}
     >
       {/* ── Keyframes (inline pour éviter les imports CSS globaux) ─────────── */}
       <style>{`
@@ -201,7 +201,7 @@ export function TakeoffSplash() {
           className="absolute bottom-0 left-0 right-0"
           style={{
             height: '56px',
-            background: 'linear-gradient(to bottom, #1e293b 0%, #0f172a 100%)',
+            background: 'linear-gradient(to bottom, var(--s-surface-3) 0%, var(--s-surface) 100%)',
             borderTop: '2px solid rgba(255,255,255,0.08)',
           }}
         />
@@ -243,7 +243,7 @@ export function TakeoffSplash() {
               style={{
                 width: '6px', height: '6px',
                 borderRadius: '50%',
-                background: i < 3 || i > 18 ? '#fbbf24' : '#ffffff',
+                background: i < 3 || i > 18 ? 'var(--s-accent)' : 'var(--s-ink)',
                 animation: `sgda-edge-light ${1.6 + (i % 4) * 0.25}s ease-in-out infinite`,
                 animationDelay: `${i * 0.09}s`,
               }}
@@ -266,7 +266,7 @@ export function TakeoffSplash() {
             bottom: '72px',
             left: 0,
             height: '2px',
-            background: 'linear-gradient(to right, transparent, rgba(147,197,253,0.5), rgba(147,197,253,0.1), transparent)',
+            background: 'linear-gradient(to right, transparent, rgba(var(--s-accent-rgb), 0.5), rgba(var(--s-accent-rgb), 0.1), transparent)',
             borderRadius: '999px',
             animation: 'sgda-contrail 5s cubic-bezier(0.4,0,0.6,1) infinite',
           }}
@@ -308,7 +308,7 @@ export function TakeoffSplash() {
           <div
             className="h-full rounded-full"
             style={{
-              background: 'linear-gradient(to right, #b8791a, #f2a33c, #ffb95c)',
+              background: 'linear-gradient(to right, var(--s-accent), var(--s-accent-strong), var(--s-accent))',
               animation: 'sgda-progress-bar 6s ease-out infinite',
             }}
           />
@@ -319,7 +319,7 @@ export function TakeoffSplash() {
           <div
             className="w-1.5 h-1.5 rounded-full"
             style={{
-              background: '#3ed69b',
+              background: 'var(--s-ok)',
               animation: 'sgda-edge-light 1.4s ease-in-out infinite',
             }}
           />

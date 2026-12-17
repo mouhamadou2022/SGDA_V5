@@ -112,9 +112,9 @@ function MapInner({ userRole }: { userRole: string }) {
         <div className="font-semibold text-gray-700 mb-1">Score risque</div>
         {[
           { couleur: 'var(--s-danger)', label: 'Critique (< 30)' },
-          { couleur: '#f97316', label: 'Modéré (30–59)' },
-          { couleur: '#3b82f6', label: 'Bon (60–79)' },
-          { couleur: '#22c55e', label: 'Excellent (≥ 80)' },
+          { couleur: 'var(--s-warn)', label: 'Modéré (30–59)' },
+          { couleur: 'var(--s-info)', label: 'Bon (60–79)' },
+          { couleur: 'var(--s-ok)', label: 'Excellent (≥ 80)' },
         ].map(({ couleur, label }) => (
           <div key={label} className="flex items-center gap-2">
             <span

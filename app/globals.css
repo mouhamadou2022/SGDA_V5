@@ -68,6 +68,7 @@
   --risk-faible-clair:            #34d399;
   --risk-moyen:                   #eab308;
   --risk-moyen-clair:             #facc15;
+  --risk-moyen-ink:               #422006;
   --risk-eleve:                   #c2410c;
   --risk-eleve-clair:             #ea580c;
   --risk-critique:                #ef4444;
@@ -255,9 +256,9 @@ html {
 
 body {
   font-family: var(--s-font-ui);
-  background: #f1f5f9;
+  background: var(--s-bg);
   min-height: 100vh;
-  color: #1e293b;
+  color: var(--s-ink);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -357,9 +358,8 @@ body {
 .timer-bar .date,
 .timer-bar .date span {
   font-weight: 800 !important;
-  color: #ffffff !important;
+  color: var(--s-ink) !important;
   font-size: 0.8rem !important;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35) !important;
   letter-spacing: 0.01em !important;
 }
 
@@ -372,52 +372,23 @@ body {
 .timer-bar .date svg {
   width: 1rem;
   height: 1rem;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--s-ink-3);
 }
 
 .timer-bar .time {
   font-family: var(--s-font-num);
-  background: rgba(255,255,255,0.1);
+  background: var(--s-surface-2);
   padding: var(--spacing-xs) var(--spacing-md);
   border-radius: var(--border-radius-full);
   font-weight: var(--font-weight-medium);
-  border: 1px solid rgba(255,255,255,0.2);
+  border: 1px solid var(--s-line);
+  color: var(--s-ink-2);
 }
 
-/* TimerBar par rôle */
-body[data-role="admin"] .timer-bar {
-  background: linear-gradient(135deg, #1a237e, #283593);
-  border-bottom: 2px solid #5c6bc0;
-}
-
-body[data-role="inspector"] .timer-bar {
-  background: linear-gradient(135deg, #b45309, #d97706);
-  border-bottom: 2px solid #f59e0b;
-}
-
-body[data-role="dg_anacim"] .timer-bar {
-  background: linear-gradient(135deg, #1b4332, #2d6a4f);
-  border-bottom: 2px solid #40916c;
-}
-
-body[data-role="dg_operator"] .timer-bar {
-  background: linear-gradient(135deg, #065f46, #059669);
-  border-bottom: 2px solid #10b981;
-}
-
-body[data-role="focal_operator"] .timer-bar {
-  background: linear-gradient(135deg, #0f766e, #14b8a6);
-  border-bottom: 2px solid #2dd4bf;
-}
-
-body[data-role="staff_operator"] .timer-bar {
-  background: linear-gradient(135deg, #0d9488, #2dd4bf);
-  border-bottom: 2px solid #5eead4;
-}
-
-body[data-role="guest"] .timer-bar {
-  background: linear-gradient(135deg, #475569, #64748b);
-  border-bottom: 2px solid #94a3b8;
+/* TimerBar par rôle (repli si le design system n'est pas chargé) */
+body[data-role] .timer-bar {
+  background: var(--role-gradient);
+  border-bottom: 2px solid var(--role-primary-light);
 }
 
 /* ── 11. APPHEADER PREMIUM ────────────────────────────────── */
@@ -648,7 +619,7 @@ body[data-role="guest"] .timer-bar {
   padding: var(--spacing-md) var(--spacing-xs);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
-  color: #475569;
+  color: var(--s-ink-2);
   border-bottom: 2px solid transparent;
   transition: var(--transition-base);
   cursor: pointer;
@@ -751,7 +722,7 @@ body[data-role="guest"] .timer-bar {
 
 .badge.moyen {
   background: var(--risk-moyen);
-  color: #422006; /* texte foncé : le blanc sur jaune est illisible */
+  color: var(--risk-moyen-ink); /* texte foncé : le blanc sur jaune est illisible */
   box-shadow: 0 2px 8px rgba(234, 179, 8, 0.3);
 }
 
@@ -882,15 +853,15 @@ body[data-role="guest"] .timer-bar {
 }
 
 .btn-danger {
-  background: linear-gradient(145deg, #ef4444, #dc2626);
-  color: white;
+  background: var(--s-danger);
+  color: var(--s-danger-ink);
   box-shadow: var(--shadow-md);
   animation: pulse 2s infinite;
 }
 
 .btn-danger:hover {
   transform: scale(1.05);
-  box-shadow: 0 0 30px rgba(239, 68, 68, 0.5);
+  box-shadow: 0 0 30px color-mix(in srgb, var(--s-danger) 50%, transparent);
 }
 
 .btn-danger:active {
@@ -898,14 +869,14 @@ body[data-role="guest"] .timer-bar {
 }
 
 .btn-success {
-  background: linear-gradient(145deg, #10b981, #059669);
-  color: white;
+  background: var(--s-ok);
+  color: var(--s-ok-ink);
   box-shadow: var(--shadow-md);
 }
 
 .btn-success:hover {
   transform: scale(1.05);
-  box-shadow: 0 0 30px rgba(16, 185, 129, 0.5);
+  box-shadow: 0 0 30px color-mix(in srgb, var(--s-ok) 50%, transparent);
 }
 
 .btn-ghost {
@@ -942,8 +913,8 @@ body[data-role="guest"] .timer-bar {
   padding: 0;
   min-width: auto;
   border-radius: var(--border-radius-full);
-  background: #1e293b;
-  color: white;
+  background: var(--s-surface-3);
+  color: var(--s-ink);
   position: relative;
 }
 
@@ -958,7 +929,7 @@ body[data-role="guest"] .timer-bar {
 }
 
 .btn-circle:hover {
-  background: #334155;
+  background: var(--s-line-strong);
   transform: scale(1.1);
 }
 
@@ -1060,24 +1031,24 @@ body[data-role="guest"] .timer-bar {
 }
 
 .card-tech {
-  background: #0f172a;
-  color: white;
-  border: 1px solid rgba(6, 182, 212, 0.3);
-  box-shadow: 0 0 30px rgba(6, 182, 212, 0.1);
+  background: var(--s-surface-2);
+  color: var(--s-ink);
+  border: 1px solid var(--s-line);
+  box-shadow: var(--s-shadow-2);
 }
 
 .card-tech .card-title {
-  color: white;
+  color: var(--s-ink);
 }
 
 .card-tech .card-subtitle {
-  color: #94a3b8;
+  color: var(--s-ink-3);
 }
 
 .card-header {
   padding: var(--spacing-lg);
   border-bottom: 1px solid hsl(var(--border));
-  background: linear-gradient(145deg, #fafafa, #ffffff);
+  background: var(--s-surface-2);
 }
 
 .card-title {
@@ -1099,7 +1070,7 @@ body[data-role="guest"] .timer-bar {
 .card-footer {
   padding: var(--spacing-md) var(--spacing-lg);
   border-top: 1px solid hsl(var(--border));
-  background: linear-gradient(145deg, #fafafa, #f8fafc);
+  background: var(--s-surface-2);
 }
 
 .card-static:hover {
@@ -1374,7 +1345,7 @@ input:checked + .form-toggle-slider:before {
 .progress {
   width: 100%;
   height: 0.5rem;
-  background: #e2e8f0;
+  background: var(--s-line);
   border-radius: var(--border-radius-full);
   overflow: hidden;
   box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
@@ -1400,7 +1371,7 @@ input:checked + .form-toggle-slider:before {
 }
 
 .progress-faible {
-  background: linear-gradient(90deg, #10b981, #34d399);
+  background: var(--s-ok);
 }
 
 .progress-moyen {
@@ -1412,7 +1383,7 @@ input:checked + .form-toggle-slider:before {
 }
 
 .progress-critique {
-  background: linear-gradient(90deg, #ef4444, #f87171);
+  background: var(--s-danger);
   animation: pulse 2s infinite;
 }
 
@@ -1451,7 +1422,7 @@ input:checked + .form-toggle-slider:before {
   height: 1rem;
   border-radius: var(--border-radius-full);
   background: var(--s-accent-gradient);
-  border: 3px solid white;
+  border: 3px solid var(--s-surface);
   box-shadow: var(--shadow-md);
   transition: var(--transition-base);
   z-index: 1;
@@ -1463,15 +1434,15 @@ input:checked + .form-toggle-slider:before {
 }
 
 .timeline-dot-success {
-  background: linear-gradient(145deg, #10b981, #059669);
+  background: var(--s-ok);
 }
 
 .timeline-dot-warning {
-  background: linear-gradient(145deg, #f59e0b, #d97706);
+  background: var(--s-warn);
 }
 
 .timeline-dot-danger {
-  background: linear-gradient(145deg, #ef4444, #dc2626);
+  background: var(--s-danger);
   animation: pulse 2s infinite;
 }
 
@@ -1589,27 +1560,27 @@ input:checked + .form-toggle-slider:before {
 }
 
 .alert-error {
-  background: linear-gradient(145deg, #fee2e2, #fecaca);
-  border-color: #fecaca;
-  color: #991b1b;
+  background: var(--s-danger-soft);
+  border-color: color-mix(in srgb, var(--s-danger) 32%, transparent);
+  color: var(--s-danger);
 }
 
 .alert-success {
-  background: linear-gradient(145deg, #dcfce7, #bbf7d0);
-  border-color: #bbf7d0;
-  color: #166534;
+  background: var(--s-ok-soft);
+  border-color: color-mix(in srgb, var(--s-ok) 32%, transparent);
+  color: var(--s-ok);
 }
 
 .alert-warning {
-  background: linear-gradient(145deg, #fef3c7, #fde68a);
-  border-color: #fde68a;
-  color: #92400e;
+  background: var(--s-warn-soft);
+  border-color: color-mix(in srgb, var(--s-warn) 32%, transparent);
+  color: var(--s-warn);
 }
 
 .alert-info {
-  background: linear-gradient(145deg, #dbeafe, #bfdbfe);
-  border-color: #bfdbfe;
-  color: #1e40af;
+  background: var(--s-info-soft);
+  border-color: color-mix(in srgb, var(--s-info) 32%, transparent);
+  color: var(--s-info);
 }
 
 .alert-icon {
@@ -1712,7 +1683,7 @@ input:checked + .form-toggle-slider:before {
 }
 
 .dropdown-item.danger:hover {
-  background: #fee2e2;
+  background: var(--s-danger-soft);
 }
 
 .dropdown-divider {
@@ -1899,11 +1870,11 @@ input:checked + .form-toggle-slider:before {
   bottom: 100%;
   left: 50%;
   transform: translateX(-50%);
-  background: #1e293b;
-  color: #fff;
+  background: var(--s-ink);
+  color: var(--s-surface);
   padding: var(--spacing-xs) var(--spacing-md);
   border-radius: var(--border-radius-lg);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid color-mix(in srgb, var(--s-surface) 18%, transparent);
   font-size: var(--font-size-xs);
   white-space: pre-wrap;
   z-index: 999;
@@ -1927,7 +1898,7 @@ input:checked + .form-toggle-slider:before {
   left: 50%;
   transform: translateX(-50%);
   border: 5px solid transparent;
-  border-top-color: #1e293b;
+  border-top-color: var(--s-ink);
 }
 
 .tooltip:hover .tooltip-text {
@@ -1942,7 +1913,7 @@ input:checked + .form-toggle-slider:before {
   position: fixed;
   z-index: 2000;
   background: var(--s-accent-gradient);
-  color: #fff;
+  color: var(--s-accent-ink);
   padding: var(--spacing-sm) var(--spacing-md);
   border-radius: var(--border-radius-lg);
   border: 1px solid rgba(var(--s-accent-rgb), 0.55);
@@ -2316,11 +2287,11 @@ input:checked + .form-toggle-slider:before {
 }
 
 .kpi-trend.up {
-  color: #10b981;
+  color: var(--s-ok);
 }
 
 .kpi-trend.down {
-  color: #ef4444;
+  color: var(--s-danger);
 }
 
 .kpi-content {
@@ -2389,7 +2360,7 @@ input:checked + .form-toggle-slider:before {
 /* ── 35. CODE OACI BADGE ──────────────────────────────────── */
 .code-oaci-badge {
   font-family: var(--s-font-num);
-  background: linear-gradient(145deg, var(--s-accent-soft), color-mix(in srgb, var(--s-accent) 14%, #ffffff));
+  background: linear-gradient(145deg, var(--s-accent-soft), color-mix(in srgb, var(--s-accent) 14%, var(--s-surface)));
   color: var(--s-accent);
   padding: var(--spacing-xs) var(--spacing-md);
   border-radius: var(--border-radius-full);
@@ -2423,7 +2394,7 @@ input:checked + .form-toggle-slider:before {
 
 .risk-badge.moyen {
   background: linear-gradient(145deg, var(--risk-moyen), var(--risk-moyen-clair));
-  color: #422006; /* jaune : texte foncé obligatoire (blanc illisible) */
+  color: var(--risk-moyen-ink); /* jaune : texte foncé obligatoire (blanc illisible) */
   box-shadow: 0 4px 12px rgba(234, 179, 8, 0.3);
 }
 
@@ -2577,8 +2548,8 @@ input:checked + .form-toggle-slider:before {
 }
 
 .action-button.danger:hover {
-  background: #ef4444;
-  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+  background: var(--s-danger);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--s-danger) 40%, transparent);
 }
 
 .action-button.danger:hover::before {
@@ -2852,7 +2823,7 @@ html.dark .search-box input::placeholder {
 
 html.dark .code-oaci-badge {
   background: linear-gradient(145deg, rgba(var(--s-accent-rgb), 0.18), rgba(var(--s-accent-rgb), 0.08));
-  color: #c7d2fe;
+  color: var(--s-accent);
   border-left-color: var(--s-accent-strong);
 }
 
@@ -2873,7 +2844,7 @@ html.dark .form-upload {
 }
 
 html.dark .form-upload:hover {
-  background: #2d3748;
+  background: var(--s-surface-3);
 }
 
 html.dark .accordion-trigger {
@@ -2894,11 +2865,11 @@ html.dark .view-toggle button {
 }
 
 html.dark .view-toggle button:hover {
-  background: #2d3748;
+  background: var(--s-surface-3);
 }
 
 html.dark .filter-chip {
-  background: #2d3748;
+  background: var(--s-surface-3);
   color: var(--s-ink-2);
 }
 
@@ -2915,34 +2886,8 @@ html.dark .timeline-dot {
   border-color: var(--s-surface-2);
 }
 
-html.dark .alert {
-  background: var(--s-surface-2);
-  border-color: var(--s-line-strong);
-}
-
-html.dark .alert-info {
-  background: linear-gradient(145deg, rgba(30, 64, 175, 0.35), rgba(30, 58, 95, 0.6));
-  border-color: rgba(59, 130, 246, 0.4);
-  color: #bfdbfe;
-}
-
-html.dark .alert-success {
-  background: linear-gradient(145deg, rgba(6, 78, 59, 0.45), rgba(20, 83, 45, 0.6));
-  border-color: rgba(16, 185, 129, 0.35);
-  color: #a7f3d0;
-}
-
-html.dark .alert-warning {
-  background: linear-gradient(145deg, rgba(120, 53, 15, 0.45), rgba(113, 63, 18, 0.6));
-  border-color: rgba(245, 158, 11, 0.35);
-  color: #fde68a;
-}
-
-html.dark .alert-error {
-  background: linear-gradient(145deg, rgba(127, 29, 29, 0.45), rgba(153, 27, 27, 0.55));
-  border-color: rgba(239, 68, 68, 0.35);
-  color: #fecaca;
-}
+/* Les alertes sont tokenisées dans app/styles/design-system.css (elles suivent
+   automatiquement le thème clair/sombre) : pas de surcharge sombre ici. */
 
 /* ── 39.b. PALETTES DE RÔLE EN MODE NUIT ────────────────────
    En nuit, --role-primary devient une couleur CLAIRE destinée au
@@ -3072,7 +3017,7 @@ html.dark .btn-secondary {
 html.dark .btn-secondary:hover {
   background: var(--s-accent-gradient);
   border-color: var(--s-accent);
-  color: #ffffff;
+  color: var(--s-accent-ink);
 }
 
 html.dark .btn-ghost {
@@ -3080,7 +3025,7 @@ html.dark .btn-ghost {
 }
 
 html.dark .btn-ghost:hover {
-  color: #ffffff;
+  color: var(--s-ink);
 }
 
 /* ── Formulaires ─────────────────────────────────────────── */
@@ -3135,7 +3080,7 @@ html.dark .pagination-item:hover {
 
 html.dark .pagination-item.active {
   background: var(--s-accent-gradient);
-  color: #ffffff;
+  color: var(--s-accent-ink);
   border-color: transparent;
 }
 
@@ -3169,7 +3114,7 @@ html.dark .checklist-items-wrap {
 }
 
 html.dark .checklist-row:hover {
-  background: #24334a;
+  background: var(--s-surface-3);
 }
 
 html.dark .checklist-ssd {
@@ -3220,7 +3165,7 @@ html.dark .checklist-stylus-clear:hover {
   }
   
   .card {
-    border: 1px solid #000;
+    border: 1px solid black;
     box-shadow: none;
   }
 }
@@ -3396,23 +3341,23 @@ html.dark .checklist-stylus-clear:hover {
 
 /* ── 41. CHECKLIST TABLE ──────────────────────────────────── */
 .checklist-table {
-  border: 1px solid #bfdbfe;
+  border: 1px solid var(--s-line);
   border-radius: var(--border-radius-xl);
   overflow: hidden;
-  background: white;
-  box-shadow: var(--shadow-sm);
+  background: var(--s-surface);
+  box-shadow: var(--s-shadow-1);
 }
 
 .checklist-header {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  border-bottom: 2px solid #bfdbfe;
-  background: linear-gradient(to bottom, #eff6ff, #dbeafe);
+  border-bottom: 1px solid var(--s-line);
+  background: var(--s-surface-2);
   font-size: 10px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #1e40af;
+  color: var(--s-ink-2);
 }
 
 .checklist-header-cell {
@@ -3420,8 +3365,8 @@ html.dark .checklist-stylus-clear:hover {
   align-items: center;
   justify-content: center;
   padding: 8px 4px;
-  color: #1e40af;
-  border-right: 1px solid rgba(59, 130, 246, 0.2);
+  color: var(--s-ink-2);
+  border-right: 1px solid var(--s-line);
   font-weight: 800;
 }
 
@@ -3442,11 +3387,11 @@ html.dark .checklist-stylus-clear:hover {
   padding: 4px 8px;
   border-radius: var(--border-radius-md);
   border: none;
-  background: #dbeafe;
-  color: #2563eb;
+  background: var(--s-accent-soft);
+  color: var(--s-accent);
   cursor: pointer;
   transition: var(--transition-base);
-  box-shadow: 0 1px 4px rgba(59, 130, 246, 0.12);
+  box-shadow: none;
   flex-shrink: 0;
   font-size: 11px;
   font-weight: 600;
@@ -3454,16 +3399,16 @@ html.dark .checklist-stylus-clear:hover {
 
 .checklist-header-obs-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 3px 10px rgba(59, 130, 246, 0.25);
-  background: #bfdbfe;
+  background: color-mix(in srgb, var(--s-accent) 16%, transparent);
+  box-shadow: none;
 }
 
 .checklist-header-obs-btn.active {
   transform: translateY(-1px);
-  box-shadow: 0 3px 10px rgba(59, 130, 246, 0.35);
-  background: #3b82f6;
-  color: white;
-  outline: 2px solid #93c5fd;
+  box-shadow: none;
+  background: var(--s-accent);
+  color: var(--s-accent-ink);
+  outline: 2px solid var(--s-accent-soft);
   outline-offset: 1px;
 }
 
@@ -3480,37 +3425,33 @@ html.dark .checklist-stylus-clear:hover {
 .checklist-row {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  border-bottom: 1px solid hsl(var(--border)/0.6);
+  border-bottom: 1px solid var(--s-line);
   transition: var(--transition-base);
-  background: #ffffff;
+  background: var(--s-surface);
 }
 
 .checklist-row:hover {
-  background: #f0f7ff;
-  box-shadow: var(--shadow-sm);
+  background: var(--s-surface-2);
+  box-shadow: var(--s-shadow-1);
 }
 
-.checklist-row.status-sa {
-  background: #ffffff;
-}
-
-.checklist-row.status-ns {
-  background: #ffffff;
-}
-
-.checklist-row.status-na {
-  background: #ffffff;
-}
-
+.checklist-row.status-sa,
+.checklist-row.status-ns,
+.checklist-row.status-na,
 .checklist-row.status-nv {
-  background: #ffffff;
+  background: var(--s-surface);
 }
+
+html.dark .checklist-row.status-sa { background: color-mix(in srgb, var(--s-ok) 12%, var(--s-surface)); }
+html.dark .checklist-row.status-ns { background: color-mix(in srgb, var(--s-warn) 12%, var(--s-surface)); }
+html.dark .checklist-row.status-na { background: color-mix(in srgb, var(--s-danger) 12%, var(--s-surface)); }
+html.dark .checklist-row.status-nv { background: color-mix(in srgb, var(--s-ink-3) 12%, var(--s-surface)); }
 
 .checklist-cell {
   display: flex;
   align-items: flex-start;
   padding: 6px 8px;
-  border-right: 1px solid rgba(59, 130, 246, 0.15);
+  border-right: 1px solid var(--s-line);
   overflow: hidden;
 }
 
@@ -3523,7 +3464,7 @@ html.dark .checklist-stylus-clear:hover {
   align-items: flex-start;
   justify-content: center;
   padding: 6px 4px;
-  border-right: 1px solid rgba(59, 130, 246, 0.15);
+  border-right: 1px solid var(--s-line);
 }
 
 .checklist-col-obs {
@@ -3541,19 +3482,20 @@ html.dark .checklist-stylus-clear:hover {
   width: 100%;
   background: transparent;
   border-color: transparent;
+  color: var(--s-ink);
 }
 
 .checklist-cell .form-input:focus,
 .checklist-cell .form-textarea:focus {
-  border-color: #3b82f6;
-  background: white;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+  border-color: var(--s-accent);
+  background: var(--s-surface);
+  box-shadow: 0 0 0 2px var(--s-accent-soft);
   transform: none;
 }
 
 .checklist-cell .form-input::placeholder,
 .checklist-cell .form-textarea::placeholder {
-  color: rgba(59, 130, 246, 0.4);
+  color: var(--s-ink-3);
   font-style: italic;
 }
 
@@ -3589,9 +3531,9 @@ html.dark .checklist-stylus-clear:hover {
   font-weight: 700;
   cursor: pointer;
   transition: var(--transition-base);
-  background: #f1f5f9;
-  color: #64748b;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  background: var(--s-surface-3);
+  color: var(--s-ink-2);
+  box-shadow: var(--s-shadow-1);
   min-width: 34px;
   height: 22px;
   letter-spacing: 0.02em;
@@ -3606,52 +3548,45 @@ html.dark .checklist-stylus-clear:hover {
 
 .checklist-etat-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  background: var(--s-line);
+  box-shadow: var(--s-shadow-1);
 }
 
 .checklist-etat-btn.active-sa {
-  background: #10b981;
-  color: white;
-  border-color: #10b981;
-  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.35);
+  background: var(--s-ok);
+  color: var(--s-ok-ink);
+  border-color: var(--s-ok);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--s-ok) 35%, transparent);
 }
 
-.checklist-etat-btn.active-sa svg {
-  color: white;
-}
+.checklist-etat-btn.active-sa svg { color: inherit; }
 
 .checklist-etat-btn.active-ns {
-  background: #ef4444;
-  color: white;
-  border-color: #ef4444;
-  box-shadow: 0 2px 6px rgba(239, 68, 68, 0.35);
+  background: var(--s-danger);
+  color: var(--s-danger-ink);
+  border-color: var(--s-danger);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--s-danger) 35%, transparent);
 }
 
-.checklist-etat-btn.active-ns svg {
-  color: white;
-}
+.checklist-etat-btn.active-ns svg { color: inherit; }
 
 .checklist-etat-btn.active-na {
-  background: #94a3b8;
-  color: white;
-  border-color: #94a3b8;
-  box-shadow: 0 2px 6px rgba(148, 163, 184, 0.35);
+  background: var(--s-ink-3);
+  color: var(--s-surface);
+  border-color: var(--s-ink-3);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--s-ink-3) 35%, transparent);
 }
 
-.checklist-etat-btn.active-na svg {
-  color: white;
-}
+.checklist-etat-btn.active-na svg { color: inherit; }
 
 .checklist-etat-btn.active-nv {
-  background: #f59e0b;
-  color: white;
-  border-color: #f59e0b;
-  box-shadow: 0 2px 6px rgba(245, 158, 11, 0.35);
+  background: var(--s-warn);
+  color: var(--s-warn-ink);
+  border-color: var(--s-warn);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--s-warn) 35%, transparent);
 }
 
-.checklist-etat-btn.active-nv svg {
-  color: white;
-}
+.checklist-etat-btn.active-nv svg { color: inherit; }
 
 /* Observation column */
 .checklist-obs-toolbar {
@@ -3670,13 +3605,13 @@ html.dark .checklist-stylus-clear:hover {
 }
 
 .checklist-header-obs-btn.danger {
-  background: #fee2e2;
-  color: #dc2626;
+  background: var(--s-danger-soft);
+  color: var(--s-danger);
 }
 
 .checklist-header-obs-btn.danger:hover {
-  background: #fecaca;
-  color: #b91c1c;
+  background: color-mix(in srgb, var(--s-danger) 18%, transparent);
+  color: var(--s-danger-strong);
 }
 
 .checklist-obs-content {
@@ -3685,7 +3620,7 @@ html.dark .checklist-stylus-clear:hover {
   gap: 6px;
   width: 100%;
   font-size: 12px;
-  color: #2563eb;
+  color: var(--s-ink-2);
 }
 
 .checklist-actions-bar {
@@ -3701,10 +3636,10 @@ html.dark .checklist-stylus-clear:hover {
   align-items: center;
   gap: var(--spacing-sm);
   padding: 0.35rem 0.5rem 0.35rem 0.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid var(--s-line);
   border-radius: var(--border-radius-md);
-  background: #2563eb;
-  color: #ffffff;
+  background: var(--s-accent);
+  color: var(--s-accent-ink);
   font-size: 12px;
   font-weight: 600;
 }
@@ -3717,8 +3652,8 @@ html.dark .checklist-stylus-clear:hover {
   border-radius: var(--border-radius-md);
   font-size: var(--font-size-xs);
   border: 1px solid transparent;
-  background: hsl(var(--muted));
-  color: hsl(var(--muted-foreground));
+  background: var(--s-surface-3);
+  color: var(--s-ink-2);
   cursor: pointer;
   transition: var(--transition-base);
 }
@@ -3735,7 +3670,7 @@ html.dark .checklist-stylus-clear:hover {
 
 .checklist-obs-mode-btn.active {
   background: var(--s-accent-gradient);
-  color: white;
+  color: var(--s-accent-ink);
   border-color: transparent;
 }
 
@@ -3746,8 +3681,8 @@ html.dark .checklist-stylus-clear:hover {
   padding: var(--spacing-xs) var(--spacing-sm);
   border-radius: var(--border-radius-md);
   font-size: var(--font-size-xs);
-  background: hsl(var(--muted));
-  color: hsl(var(--muted-foreground));
+  background: var(--s-surface-3);
+  color: var(--s-ink-2);
   cursor: pointer;
   transition: var(--transition-base);
   border: 1px solid transparent;
@@ -3767,9 +3702,10 @@ html.dark .checklist-stylus-clear:hover {
 .checklist-obs-area {
   width: 100%;
   padding: var(--spacing-sm) var(--spacing-md);
-  border: 1px solid rgba(59, 130, 246, 0.25);
+  border: 1px solid var(--s-line);
   border-radius: var(--border-radius-md);
-  background: rgba(255, 255, 255, 0.6);
+  background: var(--s-surface);
+  color: var(--s-ink);
   font-size: var(--font-size-sm);
   transition: var(--transition-base);
   resize: none;
@@ -3780,21 +3716,21 @@ html.dark .checklist-stylus-clear:hover {
 
 .checklist-obs-area:focus {
   outline: none;
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
-  background: white;
+  border-color: var(--s-accent);
+  box-shadow: 0 0 0 2px var(--s-accent-soft);
+  background: var(--s-surface);
 }
 
 .checklist-obs-area::placeholder {
-  color: rgba(59, 130, 246, 0.4);
+  color: var(--s-ink-3);
   font-style: italic;
 }
 
 .checklist-stylus-canvas {
   position: relative;
-  border: 1px solid rgba(59, 130, 246, 0.3);
+  border: 1px solid var(--s-line);
   border-radius: var(--border-radius-md);
-  background: white;
+  background: var(--s-surface);
 }
 
 .checklist-stylus-canvas canvas {
@@ -3809,17 +3745,17 @@ html.dark .checklist-stylus-clear:hover {
   right: var(--spacing-xs);
   padding: var(--spacing-xs);
   border-radius: var(--border-radius-sm);
-  background: rgba(255, 255, 255, 0.8);
-  border: 1px solid rgba(59, 130, 246, 0.3);
+  background: var(--s-surface);
+  border: 1px solid var(--s-line);
   cursor: pointer;
   transition: var(--transition-base);
-  color: #3b82f6;
+  color: var(--s-ink-2);
   display: flex;
 }
 
 .checklist-stylus-clear:hover {
-  background: white;
-  color: #ef4444;
+  background: var(--s-surface-2);
+  color: var(--s-danger);
 }
 
 .checklist-stylus-clear svg {
@@ -3834,7 +3770,7 @@ html.dark .checklist-stylus-clear:hover {
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  color: rgba(59, 130, 246, 0.4);
+  color: var(--s-ink-3);
   font-size: var(--font-size-xs);
 }
 
@@ -3843,16 +3779,17 @@ html.dark .checklist-stylus-clear:hover {
   align-items: center;
   gap: var(--spacing-xs);
   padding: var(--spacing-xs) var(--spacing-sm);
-  background: rgba(239, 246, 255, 0.7);
-  border: 1px solid rgba(59, 130, 246, 0.25);
+  background: var(--s-surface-2);
+  border: 1px solid var(--s-line);
   border-radius: var(--border-radius-md);
+  color: var(--s-ink-2);
   font-size: var(--font-size-xs);
 }
 
 .checklist-file-tag svg {
   width: var(--font-size-sm);
   height: var(--font-size-sm);
-  color: #3b82f6;
+  color: var(--s-accent);
   flex-shrink: 0;
 }
 
@@ -3868,17 +3805,17 @@ html.dark .checklist-stylus-clear:hover {
   background: transparent;
   border: none;
   cursor: pointer;
-  color: hsl(var(--muted-foreground));
+  color: var(--s-ink-3);
   transition: var(--transition-base);
   display: flex;
 }
 
 .checklist-file-tag button:hover {
-  color: #3b82f6;
+  color: var(--s-accent);
 }
 
 .checklist-file-tag button.delete:hover {
-  color: #ef4444;
+  color: var(--s-danger);
 }
 
 /* Checklist row actions */
@@ -3891,11 +3828,11 @@ html.dark .checklist-stylus-clear:hover {
 .checklist-row-actions .action-button {
   opacity: 0;
   transition: var(--transition-base);
-  color: #3b82f6;
+  color: var(--s-accent);
 }
 
 .checklist-row-actions .action-button:hover {
-  color: #1d4ed8;
+  color: var(--s-accent-strong);
 }
 
 .checklist-row:hover .checklist-row-actions .action-button {
@@ -3912,7 +3849,7 @@ html.dark .checklist-stylus-clear:hover {
 
 /* Checklist sub-domaine header */
 .checklist-sd-header {
-  background: linear-gradient(135deg, #dbeafe, transparent);
+  background: linear-gradient(135deg, var(--s-accent-soft), transparent);
   padding: var(--spacing-md);
   display: flex;
   align-items: center;
@@ -3932,7 +3869,7 @@ html.dark .checklist-stylus-clear:hover {
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  color: rgba(59, 130, 246, 0.4);
+  color: var(--s-ink-3);
   font-size: 11px;
 }
 
@@ -3943,12 +3880,12 @@ html.dark .checklist-stylus-clear:hover {
   align-items: center;
   justify-content: center;
   padding: var(--spacing-xl) var(--spacing-lg);
-  color: #3b82f6;
+  color: var(--s-accent);
   font-size: var(--font-size-sm);
-  border: 2px dashed #bfdbfe;
+  border: 2px dashed var(--s-line-strong);
   border-radius: var(--border-radius-xl);
   text-align: center;
-  background: #eff6ff;
+  background: var(--s-surface-2);
 }
 
 .checklist-empty svg {
@@ -3964,14 +3901,14 @@ html.dark .checklist-stylus-clear:hover {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-xs);
-  background: #f0f7ff;
+  background: var(--s-surface-2);
 }
 
 /* Sous-sous-domaine */
 .checklist-ssd {
   margin-left: var(--spacing-lg);
   margin-top: var(--spacing-sm);
-  border-left: 2px solid #bfdbfe;
+  border-left: 2px solid var(--s-line);
   padding-left: var(--spacing-md);
 }
 
@@ -3984,147 +3921,7 @@ html.dark .checklist-stylus-clear:hover {
 
 .checklist-ssd-header span {
   font-weight: var(--font-weight-semibold);
-  color: #2563eb;
-}
-
-/* Dark mode checklist */
-html.dark .checklist-table {
-  background: #1e293b;
-  border-color: rgba(59, 130, 246, 0.3);
-}
-
-html.dark .checklist-header {
-  background: linear-gradient(to bottom, #1e3a5f, #1e293b);
-  border-bottom-color: #3b82f6;
-  color: #93c5fd;
-}
-
-html.dark .checklist-header-cell {
-  color: #93c5fd;
-  border-right-color: rgba(59, 130, 246, 0.2);
-}
-
-html.dark .checklist-header-obs-btn {
-  background: rgba(59, 130, 246, 0.2);
-  color: #93c5fd;
-  box-shadow: 0 2px 6px rgba(59, 130, 246, 0.2);
-}
-
-html.dark .checklist-header-obs-btn:hover {
-  background: rgba(59, 130, 246, 0.35);
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
-}
-
-html.dark .checklist-header-obs-btn.active {
-  background: #3b82f6;
-  color: white;
-  box-shadow: 0 3px 10px rgba(59, 130, 246, 0.5);
-}
-
-html.dark .checklist-row.status-sa { background: rgba(16, 185, 129, 0.12); }
-html.dark .checklist-row.status-ns { background: rgba(245, 158, 11, 0.12); }
-html.dark .checklist-row.status-na { background: rgba(239, 68, 68, 0.12); }
-html.dark .checklist-row.status-nv { background: rgba(148, 163, 184, 0.12); }
-html.dark .checklist-row { background: #0f172a; }
-html.dark .checklist-row:hover { background: #1e293b; }
-
-html.dark .checklist-cell {
-  border-right-color: rgba(59, 130, 246, 0.15);
-}
-
-html.dark .checklist-etat {
-  gap: 5px;
-}
-
-html.dark .checklist-etat-btn {
-  background: #1e293b;
-  color: #94a3b8;
-  border-color: transparent;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-  min-width: 34px;
-  height: 22px;
-  font-size: 10px;
-  padding: 3px 6px;
-  border-radius: 8px;
-}
-
-html.dark .checklist-etat-btn svg {
-  width: 11px;
-  height: 11px;
-}
-
-html.dark .checklist-etat-btn:hover:not(:disabled) {
-  background: #334155;
-  transform: translateY(-1px);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-}
-
-html.dark .checklist-etat-btn.active-sa {
-  background: #10b981;
-  color: white;
-  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.4);
-}
-
-html.dark .checklist-etat-btn.active-ns {
-  background: #ef4444;
-  color: white;
-  box-shadow: 0 2px 6px rgba(239, 68, 68, 0.4);
-}
-
-html.dark .checklist-etat-btn.active-na {
-  background: #94a3b8;
-  color: white;
-  box-shadow: 0 2px 6px rgba(148, 163, 184, 0.4);
-}
-
-html.dark .checklist-etat-btn.active-nv {
-  background: #f59e0b;
-  color: white;
-  box-shadow: 0 2px 6px rgba(245, 158, 11, 0.4);
-}
-
-html.dark .checklist-obs-area {
-  background: rgba(15, 23, 42, 0.6);
-  border-color: rgba(59, 130, 246, 0.2);
-  color: #e2e8f0;
-}
-
-html.dark .checklist-obs-area:focus {
-  background: #0f172a;
-}
-
-html.dark .checklist-file-tag {
-  background: rgba(30, 58, 95, 0.5);
-  border-color: rgba(59, 130, 246, 0.2);
-  color: #cbd5e1;
-}
-
-html.dark .checklist-stylus-canvas {
-  border-color: rgba(59, 130, 246, 0.2);
-  background: #0f172a;
-}
-
-html.dark .checklist-stylus-clear {
-  background: rgba(15, 23, 42, 0.8);
-  border-color: rgba(59, 130, 246, 0.3);
-}
-
-html.dark .checklist-section {
-  background: rgba(30, 58, 95, 0.2);
-}
-
-html.dark .checklist-empty {
-  border-color: rgba(59, 130, 246, 0.3);
-  background: rgba(30, 58, 95, 0.3);
-  color: #93c5fd;
-}
-
-html.dark .checklist-ssd {
-  border-left-color: rgba(59, 130, 246, 0.3);
-}
-
-html.dark .checklist-ssd-header span {
-  color: #93c5fd;
+  color: var(--s-accent);
 }
 
 /* ── 42. CHECKLIST ACTION BUTTONS ─────────────────────────── */
@@ -4141,7 +3938,7 @@ html.dark .checklist-ssd-header span {
   cursor: pointer;
   border: none;
   background: var(--s-accent-gradient);
-  color: #ffffff;
+  color: var(--s-accent-ink);
   box-shadow: var(--shadow-md);
   min-width: auto;
   position: relative;
@@ -4160,7 +3957,7 @@ html.dark .checklist-ssd-header span {
 .checklist-add-btn:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-lg), var(--s-accent-glow);
-  color: #ffffff;
+  color: var(--s-accent-ink);
 }
 
 .checklist-add-btn:hover::before {
@@ -4201,11 +3998,11 @@ html.dark .checklist-add-btn:hover {
   padding: 4px 10px;
   border-radius: var(--border-radius-md);
   border: none;
-  background: #dbeafe;
-  color: #2563eb;
+  background: var(--s-surface-3);
+  color: var(--s-ink-2);
   cursor: pointer;
   transition: var(--transition-base);
-  box-shadow: 0 1px 4px rgba(59, 130, 246, 0.12);
+  box-shadow: var(--s-shadow-1);
   font-size: 11px;
   font-weight: 600;
   line-height: 1.4;
@@ -4213,21 +4010,22 @@ html.dark .checklist-add-btn:hover {
 
 .cl-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 3px 10px rgba(59, 130, 246, 0.25);
-  background: #bfdbfe;
+  background: var(--s-line);
+  color: var(--s-ink);
+  box-shadow: none;
 }
 
 .cl-btn:active {
   transform: translateY(0);
-  box-shadow: 0 1px 4px rgba(59, 130, 246, 0.15);
+  box-shadow: none;
 }
 
 .cl-btn.active,
 .cl-btn[aria-pressed="true"],
 .cl-btn[data-active="true"] {
-  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-  color: white;
-  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+  background: var(--s-accent);
+  color: var(--s-accent-ink);
+  box-shadow: none;
 }
 
 .cl-btn svg {
@@ -4247,8 +4045,8 @@ html.dark .checklist-add-btn:hover {
   margin-right: 12px;
   margin-top: 4px;
   margin-bottom: 4px;
-  background: white;
-  border: 1px solid hsl(var(--border));
+  background: var(--s-surface);
+  border: 1px solid var(--s-line);
   border-radius: 2px;
 }
 
@@ -4282,100 +4080,41 @@ html.dark .checklist-add-btn:hover {
 }
 
 .cl-btn-danger {
-  background: #fee2e2;
-  color: #dc2626;
+  background: var(--s-danger-soft);
+  color: var(--s-danger);
 }
 
 .cl-btn-danger:hover {
-  background: #fecaca;
-  box-shadow: 0 3px 10px rgba(220, 38, 38, 0.25);
+  background: color-mix(in srgb, var(--s-danger) 18%, transparent);
+  color: var(--s-danger);
+  box-shadow: none;
 }
 
 .cl-btn-danger.active,
 .cl-btn-danger[data-active="true"] {
-  background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
-  color: white;
-  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);
+  background: var(--s-danger);
+  color: var(--s-danger-ink);
+  box-shadow: none;
 }
 
 .cl-btn-success {
-  background: #dcfce7;
-  color: #16a34a;
+  background: var(--s-ok-soft);
+  color: var(--s-ok);
 }
 
 .cl-btn-success:hover {
-  background: #bbf7d0;
-  box-shadow: 0 3px 10px rgba(22, 163, 74, 0.25);
+  background: color-mix(in srgb, var(--s-ok) 18%, transparent);
+  color: var(--s-ok);
+  box-shadow: none;
 }
 
 .cl-btn-success.active,
 .cl-btn-success[data-active="true"] {
-  background: linear-gradient(135deg, #22c55e 0%, #15803d 100%);
-  color: white;
-  box-shadow: 0 2px 8px rgba(34, 197, 94, 0.3);
+  background: var(--s-ok);
+  color: var(--s-ok-ink);
+  box-shadow: none;
 }
 
-/* Dark mode for cl-btn */
-html.dark .cl-btn {
-  background: #1e3a5f;
-  color: #93c5fd;
-  box-shadow: 0 1px 4px rgba(59, 130, 246, 0.2);
-}
-
-html.dark .cl-btn:hover {
-  background: #1e40af;
-  color: #bfdbfe;
-  box-shadow: 0 3px 10px rgba(59, 130, 246, 0.3);
-}
-
-html.dark .cl-btn.active,
-html.dark .cl-btn[aria-pressed="true"] {
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-  color: white;
-}
-
-html.dark .cl-btn-primary {
-  background: #1e3a5f;
-  color: #93c5fd;
-}
-html.dark .cl-btn-primary:hover {
-  background: #1e40af;
-  color: white;
-}
-html.dark .cl-btn-primary.active {
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-  color: white;
-}
-
-html.dark .cl-btn-danger {
-  background: #450a0a;
-  color: #fca5a5;
-}
-
-html.dark .cl-btn-danger:hover {
-  background: #7f1d1d;
-  color: #fee2e2;
-}
-
-html.dark .cl-btn-danger.active {
-  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-  color: white;
-}
-
-html.dark .cl-btn-success {
-  background: #052e16;
-  color: #86efac;
-}
-
-html.dark .cl-btn-success:hover {
-  background: #14532d;
-  color: #bbf7d0;
-}
-
-html.dark .cl-btn-success.active {
-  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
-  color: white;
-}
 
 /* ── 49b. DARK MODE — remap des bleus en dur ───────────
    Beaucoup de composants utilisent des bleus Tailwind fixes (bg-blue-50,
@@ -4386,23 +4125,23 @@ html.dark .cl-btn-success.active {
 html.dark .bg-blue-50 { background-color: rgb(59 130 246 / 0.12); }
 html.dark .bg-blue-100 { background-color: rgb(59 130 246 / 0.22); }
 html.dark .bg-blue-200 { background-color: rgb(59 130 246 / 0.30); }
-html.dark .text-blue-300 { color: #bfdbfe; }
-html.dark .text-blue-400 { color: #93c5fd; }
-html.dark .text-blue-500 { color: #60a5fa; }
-html.dark .text-blue-600 { color: #60a5fa; }
-html.dark .text-blue-700 { color: #93c5fd; }
-html.dark .text-blue-800 { color: #bfdbfe; }
-html.dark .text-blue-900 { color: #dbeafe; }
-html.dark .border-blue-100 { border-color: rgb(147 197 253 / 0.22); }
-html.dark .border-blue-200 { border-color: rgb(147 197 253 / 0.30); }
-html.dark .border-blue-300 { border-color: rgb(147 197 253 / 0.45); }
-html.dark .hover\:bg-blue-50:hover { background-color: rgb(59 130 246 / 0.18); }
-html.dark .hover\:bg-blue-100:hover { background-color: rgb(59 130 246 / 0.30); }
-html.dark .hover\:text-blue-600:hover { color: #60a5fa; }
-html.dark .hover\:text-blue-700:hover { color: #93c5fd; }
-html.dark .from-blue-50 { --tw-gradient-from: rgb(59 130 246 / 0.18); }
-html.dark .to-blue-100 { --tw-gradient-to: rgb(59 130 246 / 0.05); }
-html.dark .divide-blue-200 > :not([hidden]) ~ :not([hidden]) { border-color: rgb(147 197 253 / 0.30); }
+html.dark .text-blue-300 { color: color-mix(in srgb, var(--s-info) 70%, var(--s-ink)); }
+html.dark .text-blue-400 { color: var(--s-info); }
+html.dark .text-blue-500 { color: var(--s-info); }
+html.dark .text-blue-600 { color: var(--s-info); }
+html.dark .text-blue-700 { color: var(--s-info); }
+html.dark .text-blue-800 { color: color-mix(in srgb, var(--s-info) 70%, var(--s-ink)); }
+html.dark .text-blue-900 { color: var(--s-ink); }
+html.dark .border-blue-100 { border-color: color-mix(in srgb, var(--s-info) 22%, transparent); }
+html.dark .border-blue-200 { border-color: color-mix(in srgb, var(--s-info) 30%, transparent); }
+html.dark .border-blue-300 { border-color: color-mix(in srgb, var(--s-info) 45%, transparent); }
+html.dark .hover\:bg-blue-50:hover { background-color: var(--s-info-soft); }
+html.dark .hover\:bg-blue-100:hover { background-color: color-mix(in srgb, var(--s-info) 18%, transparent); }
+html.dark .hover\:text-blue-600:hover { color: var(--s-info); }
+html.dark .hover\:text-blue-700:hover { color: var(--s-info); }
+html.dark .from-blue-50 { --tw-gradient-from: var(--s-info-soft); }
+html.dark .to-blue-100 { --tw-gradient-to: color-mix(in srgb, var(--s-info) 5%, transparent); }
+html.dark .divide-blue-200 > :not([hidden]) ~ :not([hidden]) { border-color: color-mix(in srgb, var(--s-info) 30%, transparent); }
 
 
 

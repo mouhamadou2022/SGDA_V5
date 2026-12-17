@@ -1131,7 +1131,7 @@ ${signataire}`
   <title>${titre}</title>
   <style>
     body { font-family: Arial, sans-serif; margin: 40px; line-height: 1.6; }
-    h1 { color: #1a237e; border-bottom: 2px solid #1a237e; }
+    h1 { color: #965f10; border-bottom: 2px solid #965f10; }
     .header { text-align: center; margin-bottom: 30px; }
     .signature { margin-top: 50px; }
     .footer { margin-top: 50px; font-size: 12px; text-align: center; border-top: 1px solid #ccc; padding-top: 20px; }

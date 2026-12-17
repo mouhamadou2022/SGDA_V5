@@ -112,8 +112,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#1a237e' },
-    { media: '(prefers-color-scheme: dark)', color: '#0f172a' },
+    { media: '(prefers-color-scheme: light)', color: '#f2f5f9' },
+    { media: '(prefers-color-scheme: dark)', color: '#070b13' },
   ],
   colorScheme: 'light dark',
 }
@@ -152,8 +152,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="SGDA" />
         <meta name="mobile-web-app-capable" content="yes" />
-        <meta name="theme-color" content="#0f172a" />
-        <meta name="color-scheme" content="dark light" />
+        <meta name="color-scheme" content="light dark" />
         <meta name="description" content="SGDA — Système de Gestion des Données Aéroportuaires de l'ANACIM" />
         <meta name="author" content="ANACIM Sénégal" />
         <meta name="geo.region" content="SN" />
