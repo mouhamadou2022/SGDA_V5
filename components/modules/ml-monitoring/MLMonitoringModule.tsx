@@ -486,18 +486,18 @@ function MLModelsCard({ benchmarkOutcome, isBenchmarking, activeModelId, activeM
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-muted-foreground text-xs uppercase">
-                  <th className="py-2 pr-3">Modèle</th>
-                  <th className="py-2 pr-3 text-right">Accuracy</th>
-                  <th className="py-2 pr-3 text-right">Precision</th>
-                  <th className="py-2 pr-3 text-right">Recall</th>
-                  <th className="py-2 pr-3 text-right">F1</th>
-                  <th className="py-2 pr-3 text-right">ROC-AUC</th>
-                  <th className="py-2 pr-3 text-right" title="Brier score : qualité des probabilités (plus bas = mieux)">Brier</th>
-                  <th className="py-2 pr-3 text-right" title="Expected Calibration Error : 0 = parfaitement calibré">ECE</th>
-                  <th className="py-2 pr-3 text-right">Train</th>
-                  <th className="py-2 pr-3 text-right">Prédict</th>
-                  <th className="py-2 pr-3 text-center">Maturité</th>
-                  <th className="py-2 text-center">Actif</th>
+                  <th scope="col" className="py-2 pr-3">Modèle</th>
+                  <th scope="col" className="py-2 pr-3 text-right">Accuracy</th>
+                  <th scope="col" className="py-2 pr-3 text-right">Precision</th>
+                  <th scope="col" className="py-2 pr-3 text-right">Recall</th>
+                  <th scope="col" className="py-2 pr-3 text-right">F1</th>
+                  <th scope="col" className="py-2 pr-3 text-right">ROC-AUC</th>
+                  <th scope="col" className="py-2 pr-3 text-right" title="Brier score : qualité des probabilités (plus bas = mieux)">Brier</th>
+                  <th scope="col" className="py-2 pr-3 text-right" title="Expected Calibration Error : 0 = parfaitement calibré">ECE</th>
+                  <th scope="col" className="py-2 pr-3 text-right">Train</th>
+                  <th scope="col" className="py-2 pr-3 text-right">Prédict</th>
+                  <th scope="col" className="py-2 pr-3 text-center">Maturité</th>
+                  <th scope="col" className="py-2 text-center">Actif</th>
                 </tr>
               </thead>
               <tbody>
@@ -1008,7 +1008,7 @@ function HistorySection({ getTrainingHistory, getTrainingStats, exportTrainingHi
       {history.length > 0 ? (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead><tr className="border-b border-border text-left text-muted-foreground text-xs uppercase"><th className="py-2 pr-4">Date</th><th className="py-2 pr-4">Précision</th><th className="py-2 pr-4">Échantillons</th><th className="py-2 pr-4">Arbres</th><th className="py-2">Durée</th></tr></thead>
+            <thead><tr className="border-b border-border text-left text-muted-foreground text-xs uppercase"><th scope="col" className="py-2 pr-4">Date</th><th scope="col" className="py-2 pr-4">Précision</th><th scope="col" className="py-2 pr-4">Échantillons</th><th scope="col" className="py-2 pr-4">Arbres</th><th scope="col" className="py-2">Durée</th></tr></thead>
             <tbody>{history.slice().reverse().map((e, i) => (
               <tr key={i} className="border-b border-border/50 hover:bg-muted/10"><td className="py-2 pr-4 text-muted-foreground">{new Date(e.date).toLocaleDateString('fr-FR')}</td><td className={`py-2 pr-4 font-semibold ${e.accuracy >= 0.8 ? 'text-success' : e.accuracy >= 0.6 ? 'text-warning' : 'text-danger'}`}>{(e.accuracy * 100).toFixed(1)}%</td><td className="py-2 pr-4">{e.dataset_size}</td><td className="py-2 pr-4">{e.n_trees}</td><td className="py-2 text-muted-foreground">{e.duration_ms}ms</td></tr>
             ))}</tbody>

@@ -1,5 +1,6 @@
 // components/modules/aerodromes/AerodromesModule.tsx
 'use client';
+import { formatDateCourte } from '@/lib/utils';
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
@@ -250,7 +251,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
           return derniereSurv ? (
             <div className="flex items-center gap-1">
               <Clock className="w-3 h-3 text-muted-foreground" />
-              <span className="text-small">{new Date(derniereSurv.date_fin).toLocaleDateString('fr-FR')}</span>
+              <span className="text-small">{formatDateCourte(derniereSurv.date_fin)}</span>
             </div>
           ) : <span className="text-muted-foreground">-</span>;
         },

@@ -1,4 +1,5 @@
 'use client'
+import { formatDateCourte } from '@/lib/utils';
 
 import React, { useState, useEffect, useMemo, memo } from 'react'
 import { FileText, Upload, X, Calendar, User, AlertCircle, Save, Clock, AlertTriangle, Trash2 } from 'lucide-react'
@@ -282,7 +283,7 @@ export const DossierForm = memo(function DossierForm({
           </span>
           {dateLimite && (
             <span className="ml-auto text-xs font-medium text-muted-foreground">
-              {new Date(dateLimite).toLocaleDateString('fr-FR')}
+              {formatDateCourte(dateLimite)}
             </span>
           )}
         </div>

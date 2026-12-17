@@ -1,5 +1,6 @@
 // components/modules/surveillance/SurveillanceEcartsRedaction.tsx
 'use client';
+import { formatDateCourte } from '@/lib/utils';
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -1424,73 +1425,83 @@ useState<Record<string, string>>({});
             )}
 
             {errors.selectItems && (
-              <div className="alert alert-danger p-2 text-sm">
+              <div role="alert" className="alert alert-danger p-2 text-sm">
                 <AlertCircle className="alert-icon w-4 h-4" />
                 {errors.selectItems}
               </div>
             )}
 
             <div className="form-field">
-              <label className="filter-label">Référence (auto-générée)</label>
+              <label htmlFor="redac-reference" className="filter-label">Référence (auto-générée)</label>
               <input
+                id="redac-reference"
                 type="text"
                 value={formEcart.reference || (editingId ? '' : getNouvelleReference())}
                 onChange={(e) => setFormEcart({ ...formEcart, reference: e.target.value })}
                 placeholder="2026-GOBD-CERT-SDT-01"
+                aria-describedby="redac-reference-description"
                 className={`form-input bg-gray-50 ${focusClass}`}
                 disabled={!editingId}
               />
-              <p className="field-description">Année-Code OACI-Type-Prefix-Numéro</p>
+              <p id="redac-reference-description" className="field-description">Année-Code OACI-Type-Prefix-Numéro</p>
             </div>
 
             <div className="form-field">
-              <label className="filter-label">Référence réglementaire</label>
+              <label htmlFor="redac-ref-reglementaire" className="filter-label">Référence réglementaire</label>
               <textarea
+                id="redac-ref-reglementaire"
                 ref={refReglementaireRef}
                 value={formEcart.ref_reglementaire || ''}
                 readOnly
                 rows={2}
+                aria-describedby="redac-ref-reglementaire-description"
                 className="form-textarea bg-gray-50 cursor-not-allowed overflow-hidden resize-none !min-h-[3.25rem]"
               />
-              <p className="field-description">Auto-tirée des items checklist sélectionnés</p>
+              <p id="redac-ref-reglementaire-description" className="field-description">Auto-tirée des items checklist sélectionnés</p>
             </div>
 
             {/* Délais manuels — SGS uniquement */}
             {isAllSGSDomain && (
               <div className="grid grid-cols-2 gap-3">
                 <div className="form-field">
-                  <label className="filter-label">Délai PAC (jours) <span className="text-danger">*</span></label>
+                  <label htmlFor="redac-delai-pac" className="filter-label">Délai PAC (jours) <span className="text-danger">*</span></label>
                   <input
+                    id="redac-delai-pac"
                     type="number"
                     min={1}
                     max={365}
                     value={formEcart.delai_pac ?? ''}
                     onChange={(e) => setFormEcart({ ...formEcart, delai_pac: parseInt(e.target.value) || undefined })}
+                    aria-invalid={errors.delai_pac ? true : undefined}
+                    aria-describedby={errors.delai_pac ? 'redac-delai-pac-error redac-delai-pac-description' : 'redac-delai-pac-description'}
                     className={`form-input ${errors.delai_pac ? 'border-danger' : ''} ${focusClass}`}
                     placeholder="ex: 15"
                   />
-                  <p className="field-description">Soumission du plan d'actions correctives</p>
+                  <p id="redac-delai-pac-description" className="field-description">Soumission du plan d'actions correctives</p>
                   {errors.delai_pac && (
-                    <p className="field-error text-xs mt-1 text-danger flex items-center gap-1">
+                    <p id="redac-delai-pac-error" role="alert" className="field-error text-xs mt-1 text-danger flex items-center gap-1">
                       <AlertCircle className="w-3 h-3" />
                       {errors.delai_pac}
                     </p>
                   )}
                 </div>
                 <div className="form-field">
-                  <label className="filter-label">Délai régularisation (jours) <span className="text-danger">*</span></label>
+                  <label htmlFor="redac-delai-regularisation" className="filter-label">Délai régularisation (jours) <span className="text-danger">*</span></label>
                   <input
+                    id="redac-delai-regularisation"
                     type="number"
                     min={1}
                     max={365}
                     value={formEcart.delai_regularisation ?? ''}
                     onChange={(e) => setFormEcart({ ...formEcart, delai_regularisation: parseInt(e.target.value) || undefined })}
+                    aria-invalid={errors.delai_regularisation ? true : undefined}
+                    aria-describedby={errors.delai_regularisation ? 'redac-delai-regularisation-error redac-delai-regularisation-description' : 'redac-delai-regularisation-description'}
                     className={`form-input ${errors.delai_regularisation ? 'border-danger' : ''} ${focusClass}`}
                     placeholder="ex: 90"
                   />
-                  <p className="field-description">Régularisation complète de l'écart</p>
+                  <p id="redac-delai-regularisation-description" className="field-description">Régularisation complète de l'écart</p>
                   {errors.delai_regularisation && (
-                    <p className="field-error text-xs mt-1 text-danger flex items-center gap-1">
+                    <p id="redac-delai-regularisation-error" role="alert" className="field-error text-xs mt-1 text-danger flex items-center gap-1">
                       <AlertCircle className="w-3 h-3" />
                       {errors.delai_regularisation}
                     </p>
@@ -1500,7 +1511,7 @@ useState<Record<string, string>>({});
             )}
 
             <div className="form-field">
-              <label className="filter-label flex items-center gap-2">
+              <label htmlFor="redac-libelle" className="filter-label flex items-center gap-2">
                 Libellé constatation <span className="text-danger">*</span>
                 {((formEcart.libelle || '').trim().length > 0 || selectedItems.length > 0) && (
                   <button
@@ -1518,15 +1529,18 @@ useState<Record<string, string>>({});
                 )}
               </label>
               <textarea
+                id="redac-libelle"
                 ref={libelleRef}
                 value={formEcart.libelle || ''}
                 onChange={(e) => { setFormEcart({ ...formEcart, libelle: e.target.value }); autoResize(e.target as HTMLTextAreaElement); }}
                 onInput={(e) => autoResize(e.target as HTMLTextAreaElement)}
+                aria-invalid={errors.libelle ? true : undefined}
+                aria-describedby={errors.libelle ? 'redac-libelle-error' : undefined}
                 placeholder="Description détaillée de l'écart..."
                 className={`form-textarea overflow-hidden ${errors.libelle ? 'border-danger' : ''} ${focusClass}`}
               />
               {errors.libelle && (
-                <p className="field-error text-xs mt-1 text-danger flex items-center gap-1">
+                <p id="redac-libelle-error" role="alert" className="field-error text-xs mt-1 text-danger flex items-center gap-1">
                   <AlertCircle className="w-3 h-3" />
                   {errors.libelle}
                 </p>
@@ -1783,11 +1797,11 @@ useState<Record<string, string>>({});
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">Créé le</p>
-                  <p className="text-sm">{new Date(selectedEcartDetails.created_at).toLocaleDateString('fr-FR')}</p>
+                  <p className="text-sm">{formatDateCourte(selectedEcartDetails.created_at)}</p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">Modifié le</p>
-                  <p className="text-sm">{new Date(selectedEcartDetails.updated_at).toLocaleDateString('fr-FR')}</p>
+                  <p className="text-sm">{formatDateCourte(selectedEcartDetails.updated_at)}</p>
                 </div>
                 <div className="col-span-2">
                   <p className="text-xs text-muted-foreground">Questions associées</p>

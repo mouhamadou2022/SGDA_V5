@@ -1,4 +1,5 @@
 'use client'
+import { formatDateCourte, formatDateHeure } from '@/lib/utils';
 
 import { useState, useMemo } from 'react'
 import { createPortal } from 'react-dom'
@@ -95,7 +96,7 @@ function SignatureLine({ userId, dateStr, label }: { userId: string; dateStr: st
       <span className="text-muted-foreground">{label}</span>
       <span className="text-muted-foreground">·</span>
       <Calendar className="w-3 h-3 text-muted-foreground" />
-      <span className="text-muted-foreground">{new Date(dateStr).toLocaleDateString('fr-FR')}</span>
+      <span className="text-muted-foreground">{formatDateCourte(dateStr)}</span>
     </div>
   )
 }
@@ -193,7 +194,7 @@ export function ValidationChefModal({ isOpen, onClose, ecartId }: ValidationChef
               <DelaiBadge deadline={evaluation.deadline} evalueLe={evaluation.evalue_le} label="Délai d'évaluation PAC" />
 
               {/* Signature inspecteur */}
-              <SignatureBlock userId={evaluation.evalue_par} dateLabel={new Date(evaluation.evalue_le).toLocaleString('fr-FR')} label="Évalué par" />
+              <SignatureBlock userId={evaluation.evalue_par} dateLabel={formatDateHeure(evaluation.evalue_le)} label="Évalué par" />
 
               {/* Grille des notes */}
               <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
@@ -263,7 +264,7 @@ export function ValidationChefModal({ isOpen, onClose, ecartId }: ValidationChef
               <DelaiBadge deadline={validation.deadline} evalueLe={validation.valide_le} label="Délai de validation preuves" />
 
               {/* Signature inspecteur */}
-              <SignatureBlock userId={validation.valide_par} dateLabel={new Date(validation.valide_le).toLocaleString('fr-FR')} label="Validé par" />
+              <SignatureBlock userId={validation.valide_par} dateLabel={formatDateHeure(validation.valide_le)} label="Validé par" />
 
               {/* Grille des notes */}
               {validation.notes_criteres && (

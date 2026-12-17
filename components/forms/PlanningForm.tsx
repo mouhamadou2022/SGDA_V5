@@ -8,6 +8,7 @@
 // 0 style inline, 0 fetch direct
 
 'use client';
+import { formatDateCourte } from '@/lib/utils';
 
 import React, { useState, useMemo, useEffect, useRef, memo } from 'react';
 import { useForm } from 'react-hook-form';
@@ -442,10 +443,10 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
       const aeroTarget = aerodromes.find(a => a.id === data.aerodrome_id);
       const typeLabel = (data.type as string)?.replace(/_/g, ' ') ?? 'surveillance';
       const dateDebut = data.date_debut
-        ? new Date(data.date_debut).toLocaleDateString('fr-FR')
+        ? formatDateCourte(data.date_debut)
         : '—';
       const dateFin = data.date_fin
-        ? new Date(data.date_fin).toLocaleDateString('fr-FR')
+        ? formatDateCourte(data.date_fin)
         : '—';
       // ── Notifier l'équipe désignée (chef + inspecteurs) ──────
       // Avant, seuls les exploitants étaient prévenus : l'équipe découvrait
@@ -572,7 +573,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="form-container animate-fade-up">
       {error && (
-        <div className="alert alert-error flex items-center gap-2 mb-6">
+        <div role="alert" className="alert alert-error flex items-center gap-2 mb-6">
           <AlertCircle className="w-4 h-4 flex-shrink-0" />
           <span>{error}</span>
         </div>
@@ -677,12 +678,15 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
       <div className="space-y-6">
         {/* Aérodrome avec affichage du risque */}
         <div className="form-field">
-          <label className={`${labelClass} flex items-center gap-2`}>
+          <label htmlFor="planning-aerodrome" className={`${labelClass} flex items-center gap-2`}>
             <Shield className="w-4 h-4" />
             Aérodrome *
           </label>
           <select
+            id="planning-aerodrome"
             {...register('aerodrome_id')}
+            aria-invalid={errors.aerodrome_id ? true : undefined}
+            aria-describedby={errors.aerodrome_id ? 'planning-aerodrome-error' : undefined}
             onChange={(e) => {
               register('aerodrome_id').onChange(e);
               handleAerodromeChange(e.target.value);
@@ -731,18 +735,21 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
               )}
             </div>
           )}
-          {errors.aerodrome_id && <p className="field-error">{errors.aerodrome_id.message}</p>}
+          {errors.aerodrome_id && <p id="planning-aerodrome-error" role="alert" className="field-error">{errors.aerodrome_id.message}</p>}
         </div>
 
         {/* Type et dates */}
         <div className="form-grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="form-field">
-            <label className={`${labelClass} flex items-center gap-2`}>
+            <label htmlFor="planning-type" className={`${labelClass} flex items-center gap-2`}>
               <Target className="w-4 h-4" />
               Type de surveillance *
             </label>
             <select
+              id="planning-type"
               {...register('type')}
+              aria-invalid={errors.type ? true : undefined}
+              aria-describedby={errors.type ? 'planning-type-error' : undefined}
               className={`form-select ${focusClass}${errors.type ? ' border-danger' : ''}`}
               style={selectStyle}
             >
@@ -758,37 +765,43 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
             {watchType === 'suivi_ecarts' && (
               <p className="text-xs text-info mt-1">📋 Suivi des écarts - priorité aux non-conformités ouvertes</p>
             )}
-            {errors.type && <p className="field-error">{errors.type.message}</p>}
+            {errors.type && <p id="planning-type-error" role="alert" className="field-error">{errors.type.message}</p>}
           </div>
 
           <div className="form-field">
-            <label className={labelClass}>
+            <label htmlFor="planning-date-debut" className={labelClass}>
               <Calendar className="w-4 h-4" />Date début *
             </label>
             <input
+              id="planning-date-debut"
               type="datetime-local"
               {...register('date_debut')}
+              aria-invalid={errors.date_debut ? true : undefined}
+              aria-describedby={errors.date_debut ? 'planning-date-debut-error' : undefined}
               className={`form-input ${focusClass}${errors.date_debut ? ' border-danger' : ''}`}
             />
-            {errors.date_debut && <p className="field-error">{errors.date_debut.message}</p>}
+            {errors.date_debut && <p id="planning-date-debut-error" role="alert" className="field-error">{errors.date_debut.message}</p>}
           </div>
 
           <div className="form-field">
-            <label className={labelClass}>
+            <label htmlFor="planning-date-fin" className={labelClass}>
               <Calendar className="w-4 h-4" />Date fin *
             </label>
             <input
+              id="planning-date-fin"
               type="datetime-local"
               {...register('date_fin')}
+              aria-invalid={errors.date_fin ? true : undefined}
+              aria-describedby={errors.date_fin ? 'planning-date-fin-error' : undefined}
               className={`form-input ${focusClass}${errors.date_fin ? ' border-danger' : ''}`}
             />
-            {errors.date_fin && <p className="field-error">{errors.date_fin.message}</p>}
+            {errors.date_fin && <p id="planning-date-fin-error" role="alert" className="field-error">{errors.date_fin.message}</p>}
           </div>
         </div>
 
         {/* Domaines concernés - avec mise en évidence des suggestions */}
         <div className="form-field">
-          <label className={`${labelClass} flex items-center gap-2`}>
+          <label id="planning-portee-label" className={`${labelClass} flex items-center gap-2`}>
             <Target className="w-4 h-4" />
             Domaines concernés *
           </label>
@@ -796,6 +809,11 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
             <div
               role="button"
               tabIndex={0}
+              aria-labelledby="planning-portee-label"
+              aria-haspopup="listbox"
+              aria-expanded={porteeDropdown}
+              aria-invalid={errors.portee ? true : undefined}
+              aria-describedby={errors.portee ? 'planning-portee-error' : undefined}
               onClick={() => setPorteeDropdown(o => !o)}
               onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPorteeDropdown(o => !o) } }}
               className={`w-full min-h-10 flex flex-wrap items-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-background text-foreground cursor-pointer transition-all ${focusClass} ${errors.portee ? 'border-danger' : ''} ${porteeDropdown ? 'ring-2 ring-brand border-transparent' : ''}`}
@@ -865,18 +883,23 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
             </p>
           )}
           <p className="field-description">Cliquez pour ouvrir, cochez les domaines — les sélections s'affichent en étiquettes</p>
-          {errors.portee && <p className="field-error">{errors.portee.message}</p>}
+          {errors.portee && <p id="planning-portee-error" role="alert" className="field-error">{errors.portee.message}</p>}
         </div>
 
         {/* Équipe d'inspecteurs */}
         <div className="form-field">
-          <label className={labelClass}>
+          <label id="planning-equipe-label" className={labelClass}>
             <Users className="w-4 h-4" />Équipe d'inspecteurs *
           </label>
           <div ref={equipeDropdownRef} className="relative">
             <div
               role="button"
               tabIndex={0}
+              aria-labelledby="planning-equipe-label"
+              aria-haspopup="listbox"
+              aria-expanded={equipeDropdown}
+              aria-invalid={errors.equipe_ids ? true : undefined}
+              aria-describedby={errors.equipe_ids ? 'planning-equipe-error' : undefined}
               onClick={() => setEquipeDropdown(o => !o)}
               onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setEquipeDropdown(o => !o) } }}
               className={`w-full min-h-10 flex flex-wrap items-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-background text-foreground cursor-pointer transition-all ${focusClass} ${errors.equipe_ids ? 'border-danger' : ''} ${equipeDropdown ? 'ring-2 ring-brand border-transparent' : ''}`}
@@ -954,17 +977,20 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
             )}
           </div>
           <p className="field-description">Cliquez pour ouvrir, cochez les inspecteurs — prénoms et noms complets s'affichent en étiquettes</p>
-          {errors.equipe_ids && <p className="field-error">{errors.equipe_ids.message}</p>}
+          {errors.equipe_ids && <p id="planning-equipe-error" role="alert" className="field-error">{errors.equipe_ids.message}</p>}
         </div>
 
         {/* Chef d'équipe avec suggestion automatique */}
         {watchEquipe.length > 0 && (
           <div className="form-field">
-            <label className={labelClass}>
+            <label htmlFor="planning-chef" className={labelClass}>
               <UserCheck className="w-4 h-4" />Chef d'équipe *
             </label>
             <select
+              id="planning-chef"
               {...register('chef_id')}
+              aria-invalid={errors.chef_id ? true : undefined}
+              aria-describedby={errors.chef_id ? 'planning-chef-error' : undefined}
               className={`form-select ${focusClass}${errors.chef_id ? ' border-danger' : ''}`}
               style={selectStyle}
             >
@@ -986,18 +1012,21 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
             {watchChef && (
               <p className="field-description text-success">✓ Chef d'équipe sélectionné</p>
             )}
-            {errors.chef_id && <p className="field-error">{errors.chef_id.message}</p>}
+            {errors.chef_id && <p id="planning-chef-error" role="alert" className="field-error">{errors.chef_id.message}</p>}
           </div>
         )}
 
         {/* Objectifs avec suggestion */}
         <div className="form-field">
-          <label className={`${labelClass} flex items-center gap-2`}>
+          <label htmlFor="planning-objectifs" className={`${labelClass} flex items-center gap-2`}>
             <Target className="w-4 h-4" />
             Objectifs *
           </label>
           <textarea
+            id="planning-objectifs"
             {...register('objectifs')}
+            aria-invalid={errors.objectifs ? true : undefined}
+            aria-describedby={`${errors.objectifs ? 'planning-objectifs-error ' : ''}planning-objectifs-description`}
             placeholder="Décrivez les objectifs de cette surveillance..."
             rows={4}
             className={`form-textarea ${focusClass}${errors.objectifs ? ' border-danger' : ''}`}
@@ -1015,16 +1044,19 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
               </button>
             </div>
           )}
-          <p className="field-description">Minimum 30 caractères. Soyez précis sur les points à vérifier.</p>
-          {errors.objectifs && <p className="field-error">{errors.objectifs.message}</p>}
+          <p id="planning-objectifs-description" className="field-description">Minimum 30 caractères. Soyez précis sur les points à vérifier.</p>
+          {errors.objectifs && <p id="planning-objectifs-error" role="alert" className="field-error">{errors.objectifs.message}</p>}
         </div>
 
         {/* Priorité et déclencheur */}
         <div className="form-grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="form-field">
-            <label className={labelClass}>Priorité *</label>
+            <label htmlFor="planning-priorite" className={labelClass}>Priorité *</label>
             <select
+              id="planning-priorite"
               {...register('priorite')}
+              aria-invalid={errors.priorite ? true : undefined}
+              aria-describedby={errors.priorite ? 'planning-priorite-error' : undefined}
               className={`form-select ${focusClass}${errors.priorite ? ' border-danger' : ''}`}
               style={selectStyle}
             >
@@ -1038,12 +1070,13 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
                 ⚠️ La priorité suggérée est <strong>{getPrioriteSuggerer(profilAerodrome)}</strong> basée sur le score {profilAerodrome.score_global}/100
               </p>
             )}
-            {errors.priorite && <p className="field-error">{errors.priorite.message}</p>}
+            {errors.priorite && <p id="planning-priorite-error" role="alert" className="field-error">{errors.priorite.message}</p>}
           </div>
 
           <div className="form-field">
-            <label className={labelClass}>Déclencheur</label>
+            <label htmlFor="planning-declencheur" className={labelClass}>Déclencheur</label>
             <select
+              id="planning-declencheur"
               {...register('declencheur')}
               className={`form-select ${focusClass}`}
               style={selectStyle}
@@ -1059,10 +1092,11 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
 
         {/* Observations */}
         <div className="form-field">
-          <label className={labelClass}>
+          <label htmlFor="planning-observations" className={labelClass}>
             <Clock className="w-4 h-4" />Observations
           </label>
           <textarea
+            id="planning-observations"
             {...register('observations')}
             placeholder="Observations complémentaires, contraintes particulières..."
             rows={3}

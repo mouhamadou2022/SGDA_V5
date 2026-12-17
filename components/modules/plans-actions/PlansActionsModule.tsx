@@ -7,6 +7,7 @@
 // ✅ Assistant IA pour aide contextuelle
 // AJOUT: Onglet Archive pour les écarts clôturés
 'use client'
+import { formatDateCourte } from '@/lib/utils';
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { createPortal } from 'react-dom'
@@ -972,7 +973,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
                   key={survId}
                   icon={<FileText className="w-4 h-4 text-white" />}
                   title={<><span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600 border border-gray-200 mr-2">{getTypeSurveillanceLabel(surveillance.type_surveillance || surveillance.type)}</span>{aerodrome?.code_oaci} - {aerodrome?.nom}</>}
-                  subtitle={new Date(surveillance.date_debut).toLocaleDateString('fr-FR')}
+                  subtitle={formatDateCourte(surveillance.date_debut)}
                   badges={
                     <>
                       {enRetard > 0 && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-danger-soft text-danger border border-danger/20">{enRetard} en retard</span>}
@@ -1074,7 +1075,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
                   key={evId}
                   icon={<AlertTriangle className="w-4 h-4 text-white" />}
                   title={<><span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border mr-2 ${evenement.gravite === 'critique' ? 'bg-danger-soft text-danger border-danger/20' : 'bg-warning-soft text-warning border-warning/20'}`}>{evenement.type}</span>{aerodrome?.code_oaci}</>}
-                  subtitle={new Date(evenement.date).toLocaleDateString('fr-FR')}
+                  subtitle={formatDateCourte(evenement.date)}
                   badges={
                     <>
                       {critiques > 0 && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-danger-soft text-danger border border-danger/20">{critiques} critique(s)</span>}

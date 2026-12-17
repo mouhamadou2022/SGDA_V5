@@ -1,5 +1,6 @@
 // components/modules/surveillance/AlerteSecurite.tsx
 'use client';
+import { formatDateHeure } from '@/lib/utils';
 
 import React, { useState } from 'react'
 import { AlertTriangle, AlertOctagon, Flame, CheckCircle2, Eye, Download, Trash2, X, Clock, UserCheck, FileText, Send, Bell, BellRing, ChevronDown } from 'lucide-react'
@@ -186,7 +187,7 @@ function AlerteSecuriteCardFull({
                 </span>
                 <span className="flex items-center gap-1">
                   <Clock className="w-3 h-3" />
-                  {new Date(alerte.declencheeLe).toLocaleString('fr-FR')}
+                  {formatDateHeure(alerte.declencheeLe)}
                 </span>
                 {alerte.notifieChef && (
                   <span className="flex items-center gap-1 text-success">
@@ -260,7 +261,7 @@ function AlerteSecuriteCardFull({
               <p className="text-sm mt-1">{alerte.commentaireTraitement}</p>
               {alerte.traiteePar && (
                 <p className="text-xs text-muted-foreground mt-1">
-                  Traité par {alerte.traiteePar} le {new Date(alerte.traiteeLe || '').toLocaleString('fr-FR')}
+                  Traité par {alerte.traiteePar} le {formatDateHeure(alerte.traiteeLe || '')}
                 </p>
               )}
             </div>
@@ -317,7 +318,7 @@ function AlerteSecuriteCardFull({
                 </p>
                 <p className="text-sm mt-1">{alerte.itemDescription}</p>
                 <p className="text-xs text-muted-foreground mt-2">
-                  Signalé par {alerte.declencheurNom} le {new Date(alerte.declencheeLe).toLocaleString('fr-FR')}
+                  Signalé par {alerte.declencheurNom} le {formatDateHeure(alerte.declencheeLe)}
                 </p>
               </div>
 

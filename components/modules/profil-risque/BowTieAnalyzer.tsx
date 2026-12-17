@@ -194,13 +194,13 @@ export default function BowTieAnalyzer({ profil, ecarts, surveillances, evenemen
           <table className="w-full border-collapse text-xs">
             <thead>
               <tr className="border-b border-border">
-                <th className="p-2 text-left text-foreground font-medium">Domaine</th>
-                <th className="p-2 text-center text-foreground font-medium">AERORISQ</th>
-                <th className="p-2 text-center text-foreground font-medium">Écarts</th>
-                <th className="p-2 text-center text-foreground font-medium">Risque résiduel</th>
-                <th className="p-2 text-center text-foreground font-medium">Barrière prév. faible</th>
-                <th className="p-2 text-center text-foreground font-medium">Barrière corr. faible</th>
-                <th className="p-2 text-center text-foreground font-medium">Gain estimé</th>
+                <th scope="col" className="p-2 text-left text-foreground font-medium">Domaine</th>
+                <th scope="col" className="p-2 text-center text-foreground font-medium">AERORISQ</th>
+                <th scope="col" className="p-2 text-center text-foreground font-medium">Écarts</th>
+                <th scope="col" className="p-2 text-center text-foreground font-medium">Risque résiduel</th>
+                <th scope="col" className="p-2 text-center text-foreground font-medium">Barrière prév. faible</th>
+                <th scope="col" className="p-2 text-center text-foreground font-medium">Barrière corr. faible</th>
+                <th scope="col" className="p-2 text-center text-foreground font-medium">Gain estimé</th>
               </tr>
             </thead>
             <tbody>

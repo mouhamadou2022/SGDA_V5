@@ -1,3 +1,4 @@
+import { formatDateCourte } from '@/lib/utils';
 // components/modules/planning/useLancerSurveillance.ts
 // Orchestration du lancement planning → surveillance, extraite de
 // PlanningModule (comportement identique). La logique pure vit dans
@@ -240,7 +241,7 @@ export function useLancerSurveillance(deps: DepsLancement) {
             addNotification({
               user_id: user?.id || '', type: 'info',
               title: 'Checklist de maintien préparée',
-              message: `${resultat.nbItems} item(s) conformes (SA) de l'inspection du ${precedente.date_debut ? new Date(precedente.date_debut).toLocaleDateString('fr-FR') : '—'} à revérifier`
+              message: `${resultat.nbItems} item(s) conformes (SA) de l'inspection du ${precedente.date_debut ? formatDateCourte(precedente.date_debut) : '—'} à revérifier`
                 + `${resultat.pointsAttention.length > 0 ? ` — ${resultat.pointsAttention.length} point(s) d'attention (écarts antérieurs)` : ''}.`,
               canal: 'in_app',
             });
@@ -331,8 +332,8 @@ export function useLancerSurveillance(deps: DepsLancement) {
     {
       const typeLabel = (planning.type as string)?.replace(/_/g, ' ') ?? 'surveillance';
       const domainesLabels = (planning.portee || []).map(getDomaineLabel).join(', ');
-      const dateDebut = new Date(dateDebutReelleISO).toLocaleDateString('fr-FR');
-      const dateFin = new Date(dateFinReelleISO).toLocaleDateString('fr-FR');
+      const dateDebut = formatDateCourte(dateDebutReelleISO);
+      const dateFin = formatDateCourte(dateFinReelleISO);
       const equipeNoms = nomsEquipe(planning.equipe_ids || [], utilisateurs);
       const aerodrome = aerodromes.find(a => a.id === planning.aerodrome_id);
       const aeroCode = aerodrome?.code_oaci || '';

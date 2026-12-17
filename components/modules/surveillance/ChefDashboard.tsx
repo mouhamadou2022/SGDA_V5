@@ -3,6 +3,7 @@
 // Objectif : répondre en un coup d'œil à « qui fait quoi, où ça bloque, qui
 // relancer ». Aucune logique métier ici : lecture du store + notifications.
 'use client';
+import { formatDateCourte } from '@/lib/utils';
 
 import React, { useState, useMemo, useEffect } from 'react';
 import {
@@ -234,7 +235,7 @@ function DelegationTransmissionCard({ delegation, now, onRelancer, relance, nom 
       {delegation.transmis_le && (
         <p className="text-[10px] text-success mt-1.5 flex items-center gap-1">
           <CheckCircle2 className="w-3 h-3" />
-          Transmis le {new Date(delegation.transmis_le).toLocaleDateString('fr-FR')} à{' '}
+          Transmis le {formatDateCourte(delegation.transmis_le)} à{' '}
           {new Date(delegation.transmis_le).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
         </p>
       )}

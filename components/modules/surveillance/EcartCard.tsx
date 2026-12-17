@@ -1,6 +1,7 @@
 // components/modules/surveillance/EcartCard.tsx
 // Extrait de SurveillanceEcartsRedaction (comportement identique).
 'use client';
+import { formatDateCourte } from '@/lib/utils';
 
 import { Target, FileText, PenLine, Trash2, Eye, Clock } from 'lucide-react';
 import { AccordionSection } from '@/components/ui/AccordionSection';
@@ -160,11 +161,11 @@ export function EcartCard({
             <div className="flex items-center gap-3 text-xs text-muted-foreground pt-2">
               <span className="flex items-center gap-1">
                 <Clock className="w-3 h-3" />
-                Créé le {new Date(ecart.created_at).toLocaleDateString('fr-FR')}
+                Créé le {formatDateCourte(ecart.created_at)}
               </span>
               <span className="flex items-center gap-1">
                 <Clock className="w-3 h-3" />
-                Modifié le {new Date(ecart.updated_at).toLocaleDateString('fr-FR')}
+                Modifié le {formatDateCourte(ecart.updated_at)}
               </span>
             </div>
     </AccordionSection>

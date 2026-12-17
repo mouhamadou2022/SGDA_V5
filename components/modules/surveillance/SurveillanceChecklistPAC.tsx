@@ -1,5 +1,6 @@
 // components/modules/surveillance/SurveillanceChecklistPAC.tsx
 'use client';
+import { formatDateCourte } from '@/lib/utils';
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -483,10 +484,10 @@ function ItemCard({
             <table className="w-full" style={{ tableLayout: 'fixed' }}>
               <thead>
                 <tr className="bg-brand-soft border-b border-brand/20">
-                  <th className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[35%]">Action corrective</th>
-                  <th className="p-1.5 text-center text-[11px] font-bold text-foreground border-r border-brand/20 w-32 min-w-[7rem] max-w-[9rem]">Preuve</th>
-                  <th className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[20%]">État</th>
-                  <th className="p-1.5 text-left text-[11px] font-bold text-foreground w-[25%]">Observation</th>
+                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[35%]">Action corrective</th>
+                  <th scope="col" className="p-1.5 text-center text-[11px] font-bold text-foreground border-r border-brand/20 w-32 min-w-[7rem] max-w-[9rem]">Preuve</th>
+                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[20%]">État</th>
+                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground w-[25%]">Observation</th>
                 </tr>
               </thead>
               <tbody>
@@ -496,7 +497,7 @@ function ItemCard({
                       <span className="text-[12px] text-foreground font-medium">{item.description}</span>
                       <div className="flex flex-col gap-0.5 text-[11px] text-muted-foreground">
                         <span>Responsable : {item.responsable}</span>
-                        <span className={getEcheanceClass()}>Échéance : {new Date(item.date_prevue).toLocaleDateString('fr-FR')}</span>
+                        <span className={getEcheanceClass()}>Échéance : {formatDateCourte(item.date_prevue)}</span>
                       </div>
                       {item.livrables && item.livrables.length > 0 && (
                         <div className="flex flex-wrap gap-1 mt-1">
@@ -1158,7 +1159,7 @@ export function SurveillanceChecklistPAC({
     for (const ec of ecartsPACAcceptes) {
       if (ec.statut !== 'preuves_soumises') continue
       const fichiers = ec.preuves?.fichiers || []
-      const depotLe = ec.preuves?.soumis_le ? new Date(ec.preuves.soumis_le).toLocaleDateString('fr-FR') : 'date inconnue'
+      const depotLe = ec.preuves?.soumis_le ? formatDateCourte(ec.preuves.soumis_le) : 'date inconnue'
       items.push({
         id: `preuve-${Date.now()}-${itemCounter}`,
         type: 'verification_preuve',

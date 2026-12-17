@@ -343,7 +343,7 @@ function TabInserer({ exec }: { exec: (cmd: string, val?: string) => void }) {
       h += '<tr>';
       for (let j = 0; j < parseInt(cols); j++) {
         h += i === 0
-          ? '<th style="padding:6px 10px;background:#dce6f4;font-weight:700;border:1px solid #000;text-align:center">&nbsp;</th>'
+          ? '<th scope="col" style="padding:6px 10px;background:#dce6f4;font-weight:700;border:1px solid #000;text-align:center">&nbsp;</th>'
           : '<td style="padding:6px 10px;border:1px solid #000">&nbsp;</td>';
       }
       h += '</tr>';

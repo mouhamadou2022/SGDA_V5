@@ -36,6 +36,7 @@ import { getDomaineLabel, getDomaineCode } from '@/lib/domaines';
 import { getCellColor, isSGSApplicable, classeBadgeRisqueAnimee } from '@/lib/risque';
 import { buildSGSTemplateFromMaster } from '@/lib/services/checklistParser';
 import { ChatIALateral } from '@/components/checklist-editor/ChatIALateral';
+import { ModuleSkeleton } from '@/components/ui/skeleton';
 import { fusionnerDomainesIA } from '@/lib/checklistMerge';
 import { normaliserQuestionsEtReferences } from '@/lib/checklistNumerotation';
 import { checklistAgent } from '@/lib/ia/agents/checklistAgent';
@@ -378,10 +379,10 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
             <table className="w-full" style={{ tableLayout: 'fixed' }}>
               <thead>
                 <tr className="bg-brand-soft border-b border-brand/20">
-                  <th className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[35%]">Action corrective</th>
-                  <th className="p-1.5 text-center text-[11px] font-bold text-foreground border-r border-brand/20 w-32 min-w-[7rem] max-w-[9rem]">Preuve</th>
-                  <th className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[20%]">État</th>
-                  <th className="p-1.5 text-left text-[11px] font-bold text-foreground w-[30%]">Observation</th>
+                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[35%]">Action corrective</th>
+                  <th scope="col" className="p-1.5 text-center text-[11px] font-bold text-foreground border-r border-brand/20 w-32 min-w-[7rem] max-w-[9rem]">Preuve</th>
+                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[20%]">État</th>
+                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground w-[30%]">Observation</th>
                 </tr>
               </thead>
               <tbody>
@@ -1336,12 +1337,7 @@ export default function PreparationChecklistPage() {
       <p className="text-muted-foreground">Planning non trouvé</p>
     </div>
   );
-  if (isLoading) return (
-    <div className="min-h-screen bg-background p-6 flex items-center justify-center">
-      <div className="w-8 h-8 border-2 border-brand border-t-transparent rounded-full animate-spin mr-3" />
-      <p className="text-muted-foreground">Génération de la checklist...</p>
-    </div>
-  );
+  if (isLoading) return <ModuleSkeleton label="Génération de la checklist…" />;
 
   // Mode SGS — page entière dédiée (pas de layout standard)
   if (isSgsMode) {

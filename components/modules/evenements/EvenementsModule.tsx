@@ -1,5 +1,6 @@
 ﻿// components/modules/evenements/EvenementsModule.tsx
 'use client'
+import { formatDateCourte } from '@/lib/utils';
 
 import { useState, useEffect } from 'react'
 import EvenementAnalytics from './EvenementAnalytics'
@@ -478,7 +479,7 @@ export function EvenementsModule({ user: userProp, userRole: userRoleProp, aerod
                             <div className="flex items-center gap-4 text-xs text-muted-foreground mt-2">
                               <span className="flex items-center gap-1">
                                 <Calendar className="w-3 h-3" />
-                                {evt.date ? new Date(evt.date).toLocaleDateString('fr-FR') : 'N/A'}
+                                {evt.date ? formatDateCourte(evt.date) : 'N/A'}
                               </span>
                               <span className="flex items-center gap-1">
                                 <MapPin className="w-3 h-3" />

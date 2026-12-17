@@ -1,5 +1,6 @@
 ﻿// components/modules/planning/PlanningCalendarView.tsx
 'use client';
+import { formatDateCourte } from '@/lib/utils';
 
 import React, { useState, useMemo, useCallback } from 'react';
 import { Calendar, momentLocalizer } from 'react-big-calendar'
@@ -177,7 +178,7 @@ function EventDetailModal({ planning, aerodrome, onClose, onView, onEdit, onDele
           </div>
           <div className="modal-body p-5 space-y-4">
             <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-brand" /><span className="font-medium">{aerodrome?.code_oaci} - {aerodrome?.nom}</span></div>
-            <div className="flex items-center gap-2"><CalendarIcon className="w-4 h-4 text-brand" /><span>{new Date(planning.date_debut).toLocaleDateString('fr-FR')} → {new Date(planning.date_fin).toLocaleDateString('fr-FR')}</span></div>
+            <div className="flex items-center gap-2"><CalendarIcon className="w-4 h-4 text-brand" /><span>{formatDateCourte(planning.date_debut)} → {formatDateCourte(planning.date_fin)}</span></div>
             <div className="flex items-center gap-2 flex-wrap">
               <Target className="w-4 h-4 text-brand" />
               <span className="capitalize">{planning.type?.replace(/_/g, ' ')}</span>

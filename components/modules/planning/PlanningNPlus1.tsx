@@ -1,6 +1,7 @@
 ﻿// components/modules/planning/PlanningNPlus1.tsx
 // N+1 : génération + revue individuelle avec réajustements + consolidation style AerodromeDetail
 'use client'
+import { formatDateCourte } from '@/lib/utils';
 
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
@@ -295,7 +296,7 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
                     <div className="flex items-center gap-2">
                       {TYPE_ICONS[normalizePlanningType(p.type)] || <Calendar className="w-4 h-4" />}
                       <span className="font-medium">{getPlanningTypeLabel(p.type)}</span>
-                      <span className="text-muted-foreground">{p.date_debut ? new Date(p.date_debut).toLocaleDateString('fr-FR') : '?'}</span>
+                      <span className="text-muted-foreground">{p.date_debut ? formatDateCourte(p.date_debut) : '?'}</span>
                     </div>
                     {p.portee?.length > 0 && <p className="text-sm text-muted-foreground mt-0.5">{p.portee.slice(0, 4).join(', ')}</p>}
                   </div>
@@ -366,7 +367,7 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
                         {conflict && <span className="badge warning text-xs">Conflit</span>}
                       </div>
                       <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1.5">
-                        <span>{prop.date_debut ? new Date(prop.date_debut).toLocaleDateString('fr-FR') : '?'} → {prop.date_fin ? new Date(prop.date_fin).toLocaleDateString('fr-FR') : '?'}</span>
+                        <span>{prop.date_debut ? formatDateCourte(prop.date_debut) : '?'} → {prop.date_fin ? formatDateCourte(prop.date_fin) : '?'}</span>
                         {prop.portee?.length > 0 && <span className="font-medium text-foreground">{prop.portee.slice(0, 4).join(', ')}</span>}
                       </div>
                       {source?.raison && <p className="text-xs text-muted-foreground mt-1 italic">{source.raison}</p>}
@@ -444,7 +445,7 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
                             <Calendar className="w-4 h-4 text-brand mt-0.5 shrink-0" />
                             <div>
                               <p className="text-xs text-muted-foreground">Période</p>
-                              <p className="text-sm font-medium">{prop.date_debut ? new Date(prop.date_debut).toLocaleDateString('fr-FR') : '?'} → {prop.date_fin ? new Date(prop.date_fin).toLocaleDateString('fr-FR') : '?'}</p>
+                              <p className="text-sm font-medium">{prop.date_debut ? formatDateCourte(prop.date_debut) : '?'} → {prop.date_fin ? formatDateCourte(prop.date_fin) : '?'}</p>
                             </div>
                           </div>
                           <div className="flex items-start gap-2">

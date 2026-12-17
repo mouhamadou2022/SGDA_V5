@@ -1,4 +1,5 @@
 'use client';
+import { formatDateCourte } from '@/lib/utils';
 
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
@@ -413,13 +414,13 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
           <table className="w-full text-sm">
             <thead>
                <tr className="bg-gray-50 border-b border-brand/20">
-                <th className="text-left p-2 text-sm font-bold text-foreground w-14 min-w-[3.5rem] max-w-[3.5rem] border-r border-brand/20">Réf</th>
-                <th className="text-left p-2 text-sm font-bold text-foreground w-28 min-w-[7rem] max-w-[7rem] border-r border-brand/20">Réf. réglementaire</th>
-                <th className="text-left p-2 text-sm font-bold text-foreground min-w-[14rem] max-w-[20rem] border-r border-brand/20">Question</th>
-                <th className="text-center p-2 text-sm font-bold text-foreground w-28 min-w-[7rem] max-w-[7rem] border-r border-brand/20">État</th>
-                <th className="text-center p-2 text-sm font-bold text-foreground w-28 min-w-[7rem] max-w-[8rem] border-r border-brand/20">Preuves</th>
-                <th className="text-left p-2 text-sm font-bold text-foreground min-w-[8rem] max-w-[12rem]">Observations</th>
-                {!structureReadOnly && <th className="w-8 min-w-[2rem] max-w-[2rem]"></th>}
+                <th scope="col" className="text-left p-2 text-sm font-bold text-foreground w-14 min-w-[3.5rem] max-w-[3.5rem] border-r border-brand/20">Réf</th>
+                <th scope="col" className="text-left p-2 text-sm font-bold text-foreground w-28 min-w-[7rem] max-w-[7rem] border-r border-brand/20">Réf. réglementaire</th>
+                <th scope="col" className="text-left p-2 text-sm font-bold text-foreground min-w-[14rem] max-w-[20rem] border-r border-brand/20">Question</th>
+                <th scope="col" className="text-center p-2 text-sm font-bold text-foreground w-28 min-w-[7rem] max-w-[7rem] border-r border-brand/20">État</th>
+                <th scope="col" className="text-center p-2 text-sm font-bold text-foreground w-28 min-w-[7rem] max-w-[8rem] border-r border-brand/20">Preuves</th>
+                <th scope="col" className="text-left p-2 text-sm font-bold text-foreground min-w-[8rem] max-w-[12rem]">Observations</th>
+                {!structureReadOnly && <th scope="col" className="w-8 min-w-[2rem] max-w-[2rem]"></th>}
               </tr>
             </thead>
             <tbody>
@@ -1364,7 +1365,7 @@ export function SGSEvaluationModal({
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
                 <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-brand" /><div><p className="text-[10px] text-muted-foreground">Aérodrome</p><p className="font-medium">{aerodromeNom || aerodromeId}</p></div></div>
                 <div className="flex items-center gap-2"><Shield className="w-4 h-4 text-brand" /><div><p className="text-[10px] text-muted-foreground">Type</p><p className="font-medium">{surveillanceType || '—'}</p></div></div>
-                <div className="flex items-center gap-2"><Calendar className="w-4 h-4 text-brand" /><div><p className="text-[10px] text-muted-foreground">Date</p><p className="font-medium">{surveillanceDate ? new Date(surveillanceDate).toLocaleDateString('fr-FR') : '—'}</p></div></div>
+                <div className="flex items-center gap-2"><Calendar className="w-4 h-4 text-brand" /><div><p className="text-[10px] text-muted-foreground">Date</p><p className="font-medium">{surveillanceDate ? formatDateCourte(surveillanceDate) : '—'}</p></div></div>
                 <div className="flex items-center gap-2"><Users className="w-4 h-4 text-brand" /><div><p className="text-[10px] text-muted-foreground">Équipe</p><EquipeNoms surveillanceId={surveillanceId} /></div></div>
               </div>
             </div>
@@ -2004,7 +2005,7 @@ export function SGSEvaluationContent({
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
             <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-brand" /><div><p className="text-[10px] text-muted-foreground">Aérodrome</p><p className="font-medium">{aerodromeNom || aerodromeId}</p></div></div>
             <div className="flex items-center gap-2"><Shield className="w-4 h-4 text-brand" /><div><p className="text-[10px] text-muted-foreground">Type</p><p className="font-medium">{surveillanceType || '—'}</p></div></div>
-            <div className="flex items-center gap-2"><Calendar className="w-4 h-4 text-brand" /><div><p className="text-[10px] text-muted-foreground">Date</p><p className="font-medium">{surveillanceDate ? new Date(surveillanceDate).toLocaleDateString('fr-FR') : '—'}</p></div></div>
+            <div className="flex items-center gap-2"><Calendar className="w-4 h-4 text-brand" /><div><p className="text-[10px] text-muted-foreground">Date</p><p className="font-medium">{surveillanceDate ? formatDateCourte(surveillanceDate) : '—'}</p></div></div>
             <div className="flex items-center gap-2"><Users className="w-4 h-4 text-brand" /><div><p className="text-[10px] text-muted-foreground">Équipe</p><EquipeNoms surveillanceId={surveillanceId} /></div></div>
           </div>
         </div>

@@ -3,6 +3,7 @@
 // Piloté par le profil de risque (C5)
 
 'use client'
+import { formatDateCourte } from '@/lib/utils';
 
 import React, { useMemo, useState, useCallback } from 'react'
 import { useAppStore, type EvenementSecurite } from '@/lib/store'
@@ -194,7 +195,7 @@ export default function EvenementAnalytics({ aerodromeId, userRole = 'inspector'
   }, [recents, currentPage])
 
   const columns: Column<EvenementSecurite>[] = [
-    { key: 'date', header: 'Date', render: (e) => <span>{new Date(e.date).toLocaleDateString('fr-FR')}</span> },
+    { key: 'date', header: 'Date', render: (e) => <span>{formatDateCourte(e.date)}</span> },
     { key: 'reference', header: 'Référence', render: (e) => <span className="font-mono">{e.reference}</span> },
     { key: 'type', header: 'Type', render: (e) => <span>{e.type?.replace(/_/g, ' ') || '-'}</span> },
     { key: 'gravite', header: 'Gravité', render: (e) => (

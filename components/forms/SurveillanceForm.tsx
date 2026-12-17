@@ -378,12 +378,15 @@ export const SurveillanceForm = memo(function SurveillanceForm({
 
    {/* Aérodrome avec affichage du risque */}
    <div className="form-field">
-     <label className={`${labelClass} flex items-center gap-2`}>
+     <label htmlFor="surv-aerodrome" className={`${labelClass} flex items-center gap-2`}>
        <Shield className="w-4 h-4" />
        Aérodrome *
      </label>
      <select
+       id="surv-aerodrome"
        {...register('aerodrome_id')}
+       aria-invalid={errors.aerodrome_id ? true : undefined}
+       aria-describedby={errors.aerodrome_id ? 'surv-aerodrome-error' : undefined}
        className={`form-select ${focusClass}${errors.aerodrome_id ? ' border-danger' : ''}`}
        style={selectStyle}
      >
@@ -399,7 +402,7 @@ export const SurveillanceForm = memo(function SurveillanceForm({
           )
         })}
      </select>
-     {errors.aerodrome_id && <p className="field-error">{errors.aerodrome_id.message}</p>}
+     {errors.aerodrome_id && <p id="surv-aerodrome-error" role="alert" className="field-error">{errors.aerodrome_id.message}</p>}
    </div>
 
       {/* Affichage profil risque si sélectionné */}
@@ -435,12 +438,15 @@ export const SurveillanceForm = memo(function SurveillanceForm({
        {/* Type et dates */}
        <div className="form-grid grid-cols-1 md:grid-cols-3 gap-4">
          <div className="form-field">
-           <label className={`${labelClass} flex items-center gap-2`}>
+           <label htmlFor="surv-type" className={`${labelClass} flex items-center gap-2`}>
              <Target className="w-4 h-4" />
              Type de surveillance *
            </label>
            <select
+             id="surv-type"
              {...register('type')}
+             aria-invalid={errors.type ? true : undefined}
+             aria-describedby={errors.type ? 'surv-type-error' : undefined}
              className={`form-select ${focusClass}${errors.type ? ' border-danger' : ''}`}
              style={selectStyle}
             >
@@ -456,41 +462,53 @@ export const SurveillanceForm = memo(function SurveillanceForm({
            {watchType === 'suivi_ecarts' && (
              <p className="text-xs text-info mt-1">📋 Suivi des écarts - priorité aux non-conformités ouvertes</p>
            )}
-           {errors.type && <p className="field-error">{errors.type.message}</p>}
+           {errors.type && <p id="surv-type-error" role="alert" className="field-error">{errors.type.message}</p>}
          </div>
 
         <div className="form-field">
-          <label className={labelClass}>
+          <label htmlFor="surv-date-debut" className={labelClass}>
             <Calendar className="w-4 h-4" />Date début *
           </label>
           <input
+            id="surv-date-debut"
             type="date"
             {...register('date_debut')}
+            aria-invalid={errors.date_debut ? true : undefined}
+            aria-describedby={errors.date_debut ? 'surv-date-debut-error' : undefined}
             className={`form-input ${focusClass}${errors.date_debut ? ' border-danger' : ''}`}
           />
-          {errors.date_debut && <p className="field-error">{errors.date_debut.message}</p>}
+          {errors.date_debut && <p id="surv-date-debut-error" role="alert" className="field-error">{errors.date_debut.message}</p>}
         </div>
 
         <div className="form-field">
-          <label className={labelClass}>
+          <label htmlFor="surv-date-fin" className={labelClass}>
             <Calendar className="w-4 h-4" />Date fin *
           </label>
           <input
+            id="surv-date-fin"
             type="date"
             {...register('date_fin')}
+            aria-invalid={errors.date_fin ? true : undefined}
+            aria-describedby={errors.date_fin ? 'surv-date-fin-error' : undefined}
             className={`form-input ${focusClass}${errors.date_fin ? ' border-danger' : ''}`}
           />
-          {errors.date_fin && <p className="field-error">{errors.date_fin.message}</p>}
+          {errors.date_fin && <p id="surv-date-fin-error" role="alert" className="field-error">{errors.date_fin.message}</p>}
         </div>
       </div>
 
        {/* Domaines concernés */}
        <div className="form-field">
-         <label className={`${labelClass} flex items-center gap-2`}>
+         <label id="surv-portee-label" className={`${labelClass} flex items-center gap-2`}>
            <Target className="w-4 h-4" />
            Domaines concernés *
          </label>
-          <div className="border border-border rounded-lg p-3 space-y-2 max-h-48 overflow-y-auto">
+          <div
+            role="group"
+            aria-labelledby="surv-portee-label"
+            aria-invalid={errors.portee ? true : undefined}
+            aria-describedby={errors.portee ? 'surv-portee-error' : undefined}
+            className="border border-border rounded-lg p-3 space-y-2 max-h-48 overflow-y-auto"
+          >
             {(SURVEILLANCE_DOMAINS as unknown as { code: string; label: string }[]).map(d => {
               const isSuggested = suggestedDomains.includes(d.code)
               return (
@@ -517,15 +535,21 @@ export const SurveillanceForm = memo(function SurveillanceForm({
              ⭐ Domaines prioritaires suggérés: {suggestedDomains.join(', ')} (basés sur le profil de risque)
            </p>
          )}
-         {errors.portee && <p className="field-error">{errors.portee.message}</p>}
+         {errors.portee && <p id="surv-portee-error" role="alert" className="field-error">{errors.portee.message}</p>}
        </div>
 
       {/* Équipe d'inspecteurs */}
       <div className="form-field">
-        <label className={labelClass}>
+        <label id="surv-equipe-label" className={labelClass}>
           <Users className="w-4 h-4" />Équipe d'inspecteurs *
         </label>
-        <div className="border border-border rounded-lg p-3 space-y-2 max-h-48 overflow-y-auto">
+        <div
+          role="group"
+          aria-labelledby="surv-equipe-label"
+          aria-invalid={errors.equipe_ids ? true : undefined}
+          aria-describedby={errors.equipe_ids ? 'surv-equipe-error' : undefined}
+          className="border border-border rounded-lg p-3 space-y-2 max-h-48 overflow-y-auto"
+        >
           {inspecteursReels.map(insp => (
             <label key={insp.id} className="flex items-center gap-2 cursor-pointer text-sm p-1 rounded hover:bg-brand-soft">
               <input
@@ -556,17 +580,20 @@ export const SurveillanceForm = memo(function SurveillanceForm({
             </label>
           ))}
         </div>
-        {errors.equipe_ids && <p className="field-error">{errors.equipe_ids.message}</p>}
+        {errors.equipe_ids && <p id="surv-equipe-error" role="alert" className="field-error">{errors.equipe_ids.message}</p>}
       </div>
 
        {/* Chef d'équipe */}
        {watchEquipe.length > 0 && (
          <div className="form-field">
-           <label className={labelClass}>
+           <label htmlFor="surv-chef" className={labelClass}>
              <Users className="w-4 h-4" />Chef d'équipe *
            </label>
            <select
+             id="surv-chef"
              {...register('chef_id')}
+             aria-invalid={errors.chef_id ? true : undefined}
+             aria-describedby={errors.chef_id ? 'surv-chef-error' : undefined}
              className={`form-select ${focusClass}${errors.chef_id ? ' border-danger' : ''}`}
              style={selectStyle}
            >
@@ -585,18 +612,21 @@ export const SurveillanceForm = memo(function SurveillanceForm({
                  <option value="" disabled>Aucun inspecteur éligible (titulaire/principal requis)</option>
                )}
            </select>
-           {errors.chef_id && <p className="field-error">{errors.chef_id.message}</p>}
+           {errors.chef_id && <p id="surv-chef-error" role="alert" className="field-error">{errors.chef_id.message}</p>}
          </div>
        )}
 
        {/* Objectifs */}
        <div className="form-field">
-         <label className={`${labelClass} flex items-center gap-2`}>
+         <label htmlFor="surv-objectifs" className={`${labelClass} flex items-center gap-2`}>
            <FileText className="w-4 h-4" />
            Objectifs *
          </label>
          <textarea
+           id="surv-objectifs"
            {...register('objectifs')}
+           aria-invalid={errors.objectifs ? true : undefined}
+           aria-describedby={`${errors.objectifs ? 'surv-objectifs-error ' : ''}surv-objectifs-description`}
            placeholder="Décrivez les objectifs de cette surveillance..."
            rows={4}
            className={`form-textarea ${focusClass}${errors.objectifs ? ' border-danger' : ''}`}
@@ -617,16 +647,17 @@ export const SurveillanceForm = memo(function SurveillanceForm({
              </button>
            </div>
          )}
-         <p className="field-description">Minimum 10 caractères. Soyez précis sur les points à vérifier.</p>
-         {errors.objectifs && <p className="field-error">{errors.objectifs.message}</p>}
+         <p id="surv-objectifs-description" className="field-description">Minimum 10 caractères. Soyez précis sur les points à vérifier.</p>
+         {errors.objectifs && <p id="surv-objectifs-error" role="alert" className="field-error">{errors.objectifs.message}</p>}
        </div>
 
       {/* Observations */}
       <div className="form-field">
-        <label className={labelClass}>
+        <label htmlFor="surv-observations" className={labelClass}>
           <Zap className="w-4 h-4" />Observations générales
         </label>
         <textarea
+          id="surv-observations"
           {...register('observations')}
           placeholder="Observations complémentaires, contraintes particulières..."
           rows={3}

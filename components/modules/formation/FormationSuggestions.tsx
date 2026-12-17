@@ -134,7 +134,7 @@ export function FormationSuggestions({ userRole }: Props) {
                 heading={<div className="flex items-center gap-2"><User className="w-4 h-4 text-brand" /><span className="font-semibold">{ins.prenom} {ins.nom}</span><span className="text-xs text-muted-foreground">{ins.service}</span></div>}
               >
                   <table className="table table-compact w-full">
-                    <thead><tr><th>Période</th><th>Formation</th><th>Priorité</th></tr></thead>
+                    <thead><tr><th scope="col">Période</th><th scope="col">Formation</th><th scope="col">Priorité</th></tr></thead>
                     <tbody>
                       {plan.map((p, i) => (
                         <tr key={i}>

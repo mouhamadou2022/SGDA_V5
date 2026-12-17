@@ -4,6 +4,7 @@
 // (les callbacks viennent du parent).
 
 'use client';
+import { formatDateCourte } from '@/lib/utils';
 
 import { createPortal } from 'react-dom';
 import {
@@ -76,7 +77,7 @@ export function ModaleExecution({ executeConfirmOpen, executeTarget, setExecuteC
             <div className="p-3 bg-brand-soft rounded-lg">
               <p className="text-sm font-medium">Aérodrome: <span className="text-foreground">{aerodrome?.code_oaci} — {aerodrome?.nom}</span></p>
               <p className="text-sm font-medium mt-1">Type: <span className="text-foreground">{executeTarget.type.replace('_', ' ')}</span></p>
-              <p className="text-sm font-medium mt-1">Période programmée: <span className="text-foreground">{new Date(executeTarget.date_debut).toLocaleDateString('fr-FR')} → {new Date(executeTarget.date_fin).toLocaleDateString('fr-FR')}</span></p>
+              <p className="text-sm font-medium mt-1">Période programmée: <span className="text-foreground">{formatDateCourte(executeTarget.date_debut)} → {formatDateCourte(executeTarget.date_fin)}</span></p>
             </div>
 
             {/* Dates réelles d'exécution — ajustables par le chef d'équipe */}
@@ -233,8 +234,8 @@ export function ModaleSuggestionsIA({ open, onClose, suggestions, aerodromesActi
                     ))}
                   </div>
                   <div className="flex items-center gap-3 text-xs text-muted-foreground mb-3 flex-wrap">
-                    <span>Début: {new Date(s.date_debut).toLocaleDateString('fr-FR')}</span>
-                    <span>Fin: {new Date(s.date_fin).toLocaleDateString('fr-FR')}</span>
+                    <span>Début: {formatDateCourte(s.date_debut)}</span>
+                    <span>Fin: {formatDateCourte(s.date_fin)}</span>
                   </div>
                   {s.equipe_ids.length > 0 && (
                     <div className="mb-3 p-3 rounded-lg bg-brand-soft border border-brand">

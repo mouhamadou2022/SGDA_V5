@@ -988,12 +988,12 @@ function ItemsTableBody({ items, onUpdate, onDeleteItem, onAddItem, onSplitDomai
         <table className="w-full">
           <thead>
             <tr className="bg-gray-50 border-b border-brand/20">
-              <th className="text-left p-1.5 text-[13px] font-bold text-foreground w-16 min-w-[4rem] max-w-[4rem] border-r border-brand/20">Réf</th>
-              <th className="text-left p-1.5 text-[13px] font-bold text-foreground w-28 min-w-[7rem] max-w-[7rem] border-r border-brand/20">Réf. réglementaire</th>
-              <th className="text-left p-1.5 text-[13px] font-bold text-foreground min-w-[10rem] max-w-[15rem] border-r border-brand/20">Question</th>
-              <th className="text-center p-1.5 text-[13px] font-bold text-foreground w-28 min-w-[7rem] max-w-[7rem] border-r border-brand/20">État</th>
-              <th className="text-center p-1.5 text-[13px] font-bold text-foreground w-32 min-w-[7rem] max-w-[9rem] border-r border-brand/20">Preuves</th>
-              <th className="text-left p-1.5 text-[13px] font-bold text-foreground min-w-[13rem] max-w-[20rem]">Observations</th>
+              <th scope="col" className="text-left p-1.5 text-[13px] font-bold text-foreground w-16 min-w-[4rem] max-w-[4rem] border-r border-brand/20">Réf</th>
+              <th scope="col" className="text-left p-1.5 text-[13px] font-bold text-foreground w-28 min-w-[7rem] max-w-[7rem] border-r border-brand/20">Réf. réglementaire</th>
+              <th scope="col" className="text-left p-1.5 text-[13px] font-bold text-foreground min-w-[10rem] max-w-[15rem] border-r border-brand/20">Question</th>
+              <th scope="col" className="text-center p-1.5 text-[13px] font-bold text-foreground w-28 min-w-[7rem] max-w-[7rem] border-r border-brand/20">État</th>
+              <th scope="col" className="text-center p-1.5 text-[13px] font-bold text-foreground w-32 min-w-[7rem] max-w-[9rem] border-r border-brand/20">Preuves</th>
+              <th scope="col" className="text-left p-1.5 text-[13px] font-bold text-foreground min-w-[13rem] max-w-[20rem]">Observations</th>
             </tr>
           </thead>
           <tbody>

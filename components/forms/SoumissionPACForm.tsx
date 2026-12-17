@@ -1,4 +1,5 @@
 'use client';
+import { formatDateCourte } from '@/lib/utils';
 
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -234,7 +235,7 @@ export function SoumissionPACForm({
               </div>
             )}
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1"><CalendarDays className="w-3 h-3" />Délais : PAC {ecart.delai_pac ? new Date(ecart.delai_pac).toLocaleDateString('fr-FR') : '—'} · régularisation {ecart.delai_regularisation ? new Date(ecart.delai_regularisation).toLocaleDateString('fr-FR') : '—'}</span>
+              <span className="flex items-center gap-1"><CalendarDays className="w-3 h-3" />Délais : PAC {ecart.delai_pac ? formatDateCourte(ecart.delai_pac) : '—'} · régularisation {ecart.delai_regularisation ? formatDateCourte(ecart.delai_regularisation) : '—'}</span>
               {!isSgs && niveauCfg && <span className={niveauCfg.badgeClass}>{niveauCfg.label}</span>}
               <span className={`px-2 py-0.5 rounded-full text-success-foreground font-semibold ${progression === 100 ? 'bg-success' : 'bg-warning'}`}>{progression}%</span>
             </div>
@@ -273,7 +274,7 @@ export function SoumissionPACForm({
             )}
             <p className="text-[11px] text-muted-foreground mt-1.5 flex items-center gap-3">
               {ecart.evaluation_pac.evalue_par && <span className="flex items-center gap-1"><User className="w-3 h-3" />{nomActeur(ecart.evaluation_pac.evalue_par, personnes)}</span>}
-              {ecart.evaluation_pac.evalue_le && <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{new Date(ecart.evaluation_pac.evalue_le).toLocaleDateString('fr-FR')}</span>}
+              {ecart.evaluation_pac.evalue_le && <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{formatDateCourte(ecart.evaluation_pac.evalue_le)}</span>}
             </p>
           </div>
         )}
@@ -291,7 +292,7 @@ export function SoumissionPACForm({
                   <div key={r.id} className="text-xs bg-background border border-border/60 rounded-lg p-2">
                     <p className="font-medium text-foreground">
                       {r.type === 'validation_preuves' ? 'Preuves' : 'PAC'} — {d.decision === 'reserve' ? 'avec réserves' : 'refusé'}
-                      <span className="font-normal text-muted-foreground"> · {new Date(r.date).toLocaleDateString('fr-FR')} · {nomActeur(r.acteur, personnes)}</span>
+                      <span className="font-normal text-muted-foreground"> · {formatDateCourte(r.date)} · {nomActeur(r.acteur, personnes)}</span>
                     </p>
                     {typeof d.note_globale === 'number' && (
                       <p className="text-muted-foreground mt-0.5">Note : <strong className="text-foreground">{d.note_globale}</strong></p>

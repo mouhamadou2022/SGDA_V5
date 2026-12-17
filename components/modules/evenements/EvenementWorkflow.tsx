@@ -1,5 +1,6 @@
 // components/modules/evenements/EvenementWorkflow.tsx
 'use client'
+import { formatDateCourte, formatDateHeure } from '@/lib/utils';
 
 import { useState, useCallback, useEffect } from 'react'
 import { useAppStore, type EvenementSecurite } from '@/lib/store'
@@ -169,7 +170,7 @@ function AssignationEquipeEvenement({ evenementId, focusClass, selectStyle }: {
       </button>
       {evt.assigne_le && (
         <p className="text-[11px] text-muted-foreground">
-          En place depuis le {new Date(evt.assigne_le).toLocaleDateString('fr-FR')}
+          En place depuis le {formatDateCourte(evt.assigne_le)}
           {evt.assigne_par ? ` (${evt.assigne_par})` : ''}
         </p>
       )}
@@ -649,7 +650,7 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
                   <p className="text-xs text-muted-foreground mt-1">Experts : {(evt.externes || []).map(x => x.nom).join(', ')}</p>
                 )}
                 <p className="text-xs text-muted-foreground mt-1">Statut : {statutLabel(evt.statut)}</p>
-                {evt.date_assignation && <p className="text-xs text-muted-foreground">Le {new Date(evt.date_assignation).toLocaleString('fr-FR')}</p>}
+                {evt.date_assignation && <p className="text-xs text-muted-foreground">Le {formatDateHeure(evt.date_assignation)}</p>}
               </Card>
             )}
 
@@ -660,13 +661,13 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
                 <div className="space-y-1.5">
                   {evt.date_assignation && (
                     <div className="flex gap-2 text-xs">
-                      <span className="text-muted-foreground w-32 shrink-0">{new Date(evt.date_assignation).toLocaleString('fr-FR')}</span>
+                      <span className="text-muted-foreground w-32 shrink-0">{formatDateHeure(evt.date_assignation)}</span>
                       <span className="text-foreground">Assigné à {inspecteurNom?.prenom} {inspecteurNom?.nom}</span>
                     </div>
                   )}
                   {evt.date_acceptation && (
                     <div className="flex gap-2 text-xs">
-                      <span className="text-muted-foreground w-32 shrink-0">{new Date(evt.date_acceptation).toLocaleString('fr-FR')}</span>
+                      <span className="text-muted-foreground w-32 shrink-0">{formatDateHeure(evt.date_acceptation)}</span>
                       <span className="text-success font-medium">Accepté par l'inspecteur</span>
                     </div>
                   )}
@@ -684,7 +685,7 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
                   )}
                   {evt.reponse_operateur && evt.date_reponse_operateur && (
                     <div className="flex gap-2 text-xs">
-                      <span className="text-muted-foreground w-32 shrink-0">{new Date(evt.date_reponse_operateur).toLocaleString('fr-FR')}</span>
+                      <span className="text-muted-foreground w-32 shrink-0">{formatDateHeure(evt.date_reponse_operateur)}</span>
                       <span className="text-success font-medium">Réponse exploitant reçue</span>
                     </div>
                   )}
@@ -696,7 +697,7 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
                   )}
                   {evt.statut === 'cloture' && evt.date_cloture && (
                     <div className="flex gap-2 text-xs">
-                      <span className="text-muted-foreground w-32 shrink-0">{new Date(evt.date_cloture).toLocaleString('fr-FR')}</span>
+                      <span className="text-muted-foreground w-32 shrink-0">{formatDateHeure(evt.date_cloture)}</span>
                       <span className="text-success font-medium">Clôturé</span>
                     </div>
                   )}
@@ -740,7 +741,7 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
             )}
 
             {evt.date_assignation && (
-              <div className="text-xs text-muted-foreground">Assigné le {new Date(evt.date_assignation).toLocaleString('fr-FR')}</div>
+              <div className="text-xs text-muted-foreground">Assigné le {formatDateHeure(evt.date_assignation)}</div>
             )}
 
             {evt.motif_refus && (
@@ -769,7 +770,7 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
               <Card variant="level" levelColor="success" size="sm" className="bg-success/5">
                 <p className="font-medium text-success flex items-center gap-2"><MessageSquare className="w-4 h-4" />Réponse de l'exploitant</p>
                 <p className="text-sm mt-1">{evt.reponse_operateur}</p>
-                {evt.date_reponse_operateur && <p className="text-xs text-muted-foreground mt-1">Reçu le {new Date(evt.date_reponse_operateur).toLocaleString('fr-FR')}</p>}
+                {evt.date_reponse_operateur && <p className="text-xs text-muted-foreground mt-1">Reçu le {formatDateHeure(evt.date_reponse_operateur)}</p>}
               </Card>
             )}
             <div className="form-field">
@@ -1053,7 +1054,7 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
               <Card variant="level" levelColor="success" size="sm" className="bg-success/5">
                 <p className="font-medium flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-success" />Événement validé et clôturé</p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Validation effectuée{evt.date_cloture ? ` le ${new Date(evt.date_cloture).toLocaleString('fr-FR')}` : ''}.
+                  Validation effectuée{evt.date_cloture ? ` le ${formatDateHeure(evt.date_cloture)}` : ''}.
                 </p>
                 {(evt.analyse_preliminaire || evt.recommandations) && (
                   <div className="mt-3 space-y-2 border-t border-border pt-3">

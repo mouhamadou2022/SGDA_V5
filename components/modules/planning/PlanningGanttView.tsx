@@ -1,5 +1,6 @@
 ﻿// components/modules/planning/PlanningGanttView.tsx
 'use client';
+import { formatDateCourte } from '@/lib/utils';
 
 import React from 'react';
 import { Planning, Aerodrome, Utilisateur } from '@/lib/store';
@@ -210,7 +211,7 @@ export default function PlanningGanttView({ plannings, aerodromes, selectedYear,
                             <div className="font-bold">{aerodrome?.nom} ({aerodrome?.code_oaci})</div>
                             <div>{planning.type} - Priorité {planning.priorite}</div>
                             <div className="text-gray-300">
-                              {new Date(planning.date_debut).toLocaleDateString('fr-FR')} → {new Date(planning.date_fin).toLocaleDateString('fr-FR')}
+                              {formatDateCourte(planning.date_debut)} → {formatDateCourte(planning.date_fin)}
                             </div>
                             <div className="text-gray-300">Équipe: {planning.equipe_ids.length} inspecteur(s)</div>
                           </div>

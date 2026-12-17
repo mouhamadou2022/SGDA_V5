@@ -1,5 +1,6 @@
 // components/modules/surveillance/SurveillanceLettre.tsx
 'use client';
+import { formatDateCourte } from '@/lib/utils';
 
 import React, { useState } from 'react';
 import {
@@ -115,7 +116,7 @@ export default function SurveillanceLettre({
                 {lettreDate && (
                   <p className="text-small mt-0.5 flex items-center gap-1">
                     <Calendar className="w-3 h-3" />
-                    Chargée le {new Date(lettreDate).toLocaleDateString('fr-FR')}
+                    Chargée le {formatDateCourte(lettreDate)}
                   </p>
                 )}
               </div>
@@ -248,7 +249,7 @@ export default function SurveillanceLettre({
                 <p className="text-xs text-muted-foreground uppercase tracking-wide">Date début</p>
                 <p className="text-sm font-medium">
                   {surveillance.date_debut
-                    ? new Date(surveillance.date_debut).toLocaleDateString('fr-FR')
+                    ? formatDateCourte(surveillance.date_debut)
                     : '—'}
                 </p>
               </div>
@@ -261,7 +262,7 @@ export default function SurveillanceLettre({
                 <p className="text-xs text-muted-foreground uppercase tracking-wide">Date fin</p>
                 <p className="text-sm font-medium">
                   {surveillance.date_fin
-                    ? new Date(surveillance.date_fin).toLocaleDateString('fr-FR')
+                    ? formatDateCourte(surveillance.date_fin)
                     : '—'}
                 </p>
               </div>

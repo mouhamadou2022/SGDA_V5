@@ -12,7 +12,7 @@ import { SignaturePadWithColor } from '@/components/modules/signatures/Signature
 import { generateEquipeTableHtml, generateEcartsTableHtml } from '@/lib/rapportHtml';
 import { getSurveillanceEquipeIds, getSurveillanceChefId } from '@/lib/surveillanceTeam';
 import { estResultatValide, qualiteCompte, signatairesRequisRapport } from '@/lib/domaines';
-import { getSgsMaturiteLabel } from '@/lib/utils';
+import { getSgsMaturiteLabel, formatDateCourte } from '@/lib/utils';
 import { PAOE_LABELS, type PAOELevel } from '@/types/checklist';
 import { reportAgent } from '@/lib/ia/agents/reportAgent';
 import RapportRibbon from './RapportRibbon';
@@ -74,7 +74,7 @@ function PageGarde({
   const [direction, setDirection] = useState(values?.direction ?? "DIRECTION DE LA NAVIGATION AERIENNE ET DES AERODROMES");
   const [titreLigne1, setTitreLigne1] = useState(values?.titreLigne1 ?? "Rapport de surveillance");
   const [titreLigne2, setTitreLigne2] = useState(values?.titreLigne2 ?? `Aéroport de ${aerodrome?.nom || ''} (${aerodrome?.code_oaci || ''})`);
-  const [dateInspection, setDateInspection] = useState(values?.dateInspection ?? `du ${new Date(surveillance?.date_debut).toLocaleDateString('fr-FR')} au ${new Date(surveillance?.date_fin).toLocaleDateString('fr-FR')}`);
+  const [dateInspection, setDateInspection] = useState(values?.dateInspection ?? `du ${formatDateCourte(surveillance?.date_debut)} au ${formatDateCourte(surveillance?.date_fin)}`);
   const [referentiel, setReferentiel] = useState(values?.referentiel ?? `${new Date().getFullYear()}_01_${aerodrome?.code_oaci || 'XXX'}_SURV`);
   const [isEditing, setIsEditing] = useState(false);
 
@@ -813,7 +813,7 @@ TYPE DE SURVEILLANCE: ${typeLabel} (${surveillance?.type})
 INSTRUCTIONS SPÉCIFIQUES: ${typeFocus}
 
 AÉRODROME: ${aerodrome?.nom} (${aerodrome?.code_oaci})
-PÉRIODE: ${surveillance?.date_debut ? new Date(surveillance.date_debut).toLocaleDateString('fr-FR') : 'N/A'} → ${surveillance?.date_fin ? new Date(surveillance.date_fin).toLocaleDateString('fr-FR') : 'N/A'}
+PÉRIODE: ${surveillance?.date_debut ? formatDateCourte(surveillance.date_debut) : 'N/A'} → ${surveillance?.date_fin ? formatDateCourte(surveillance.date_fin) : 'N/A'}
 PORTÉE: ${portee}
 SCORE RISQUE: ${profil?.score_global || 'N/A'}/100 — NIVEAU: ${profil?.niveau || 'N/A'} — TENDANCE: ${profil?.tendance || 'stable'}
 
@@ -1006,7 +1006,7 @@ SCORE RISQUE: ${profil?.score_global || 'N/A'}/100 — TENDANCE: ${profil?.tenda
 `;
       }
       const context = `Aérodrome: ${aerodrome?.nom} (${aerodrome?.code_oaci})
-Date: ${surveillance?.date_debut ? new Date(surveillance.date_debut).toLocaleDateString('fr-FR') : 'N/A'} au ${surveillance?.date_fin ? new Date(surveillance.date_fin).toLocaleDateString('fr-FR') : 'N/A'}
+Date: ${surveillance?.date_debut ? formatDateCourte(surveillance.date_debut) : 'N/A'} au ${surveillance?.date_fin ? formatDateCourte(surveillance.date_fin) : 'N/A'}
 Type: ${surveillance?.type}
 Score risque: ${profil?.score_global || 'N/A'}/100
 Tendance: ${profil?.tendance || 'stable'}
@@ -1235,7 +1235,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
           domaine_ecart: e.domaine || '—',
           constat_ecart: e.libelle || '—',
           criticite_ecart: risqueLabels[e.niveau_risque] || e.niveau_risque,
-          delai_ecart: e.delai_pac ? new Date(e.delai_pac).toLocaleDateString('fr-FR') : '—',
+          delai_ecart: e.delai_pac ? formatDateCourte(e.delai_pac) : '—',
         }));
 
       // Évolution PAC depuis historique du profil + données aérodrome
@@ -1245,7 +1245,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
           if (h.date) {
             const score = h.score || 0;
             evolutionPacData.push({
-              date_evol: new Date(h.date).toLocaleDateString('fr-FR'),
+              date_evol: formatDateCourte(h.date),
               ouverts_evol: Math.round((100 - score) / 2),
               fermes_evol: Math.round(score / 2),
               taux_evol: `${score}%`,
@@ -1291,8 +1291,8 @@ N'inclus PAS le titre de la section dans le contenu.`;
         aerodrome_categorie_sslia: aerodrome?.categorie_sslia || '—',
         aerodrome_region: aerodrome?.region || '—',
         aerodrome_exploitant: aerodrome?.exploitant_nom || '—',
-        date_debut: surveillance?.date_debut ? new Date(surveillance.date_debut).toLocaleDateString('fr-FR') : 'N/A',
-        date_fin: surveillance?.date_fin ? new Date(surveillance.date_fin).toLocaleDateString('fr-FR') : 'N/A',
+        date_debut: surveillance?.date_debut ? formatDateCourte(surveillance.date_debut) : 'N/A',
+        date_fin: surveillance?.date_fin ? formatDateCourte(surveillance.date_fin) : 'N/A',
         type_surveillance: surveillance?.type?.replace(/_/g, ' ') || '',
         reference: `${aerodrome?.code_oaci || 'XXX'}_${new Date().getFullYear()}_SURV`,
         chef_equipe: `${user?.prenom || ''} ${user?.nom || ''}`,
@@ -1413,7 +1413,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
         <h2 class="sous-titre">${pgFields.titreLigne2 || `Aéroport de ${aero?.nom || ''} (${aero?.code_oaci || ''})`}</h2>
         <hr class="sep" />
         <table class="infos">
-          <tr><td><strong>Date de l'inspection :</strong></td><td>${pgFields.dateInspection || `du ${surv?.date_debut ? new Date(surv.date_debut).toLocaleDateString('fr-FR') : 'N/A'} au ${surv?.date_fin ? new Date(surv.date_fin).toLocaleDateString('fr-FR') : 'N/A'}`}</td></tr>
+          <tr><td><strong>Date de l'inspection :</strong></td><td>${pgFields.dateInspection || `du ${surv?.date_debut ? formatDateCourte(surv.date_debut) : 'N/A'} au ${surv?.date_fin ? formatDateCourte(surv.date_fin) : 'N/A'}`}</td></tr>
           <tr><td><strong>Référentiel :</strong></td><td>${pgFields.referentiel || ref}</td></tr>
         </table>
         <hr class="sep" />
@@ -1429,7 +1429,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
       <h3>6.1 Score de risque</h3>
       <p>Score global : <strong>${profil?.score_global || 'N/A'}/100</strong> (tendance : ${profil?.tendance || 'stable'})</p>
       <table>
-        <tr><th>Critère</th><th>Valeur</th></tr>
+        <tr><th scope="col">Critère</th><th scope="col">Valeur</th></tr>
         <tr><td>C1 — Maturité SGS</td><td>${profil?.c1 ?? 'N/A'}/100${profil?.c1 != null ? ` (${getSgsMaturiteLabel(profil.c1)})` : ''}</td></tr>
         <tr><td>C2 — Efficacité PAC</td><td>${profil?.c2 ?? 'N/A'}/100</td></tr>
         <tr><td>C3 — Conformité</td><td>${profil?.c3 ?? 'N/A'}/100</td></tr>
@@ -1446,7 +1446,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
       ${critCount > 0 ? `<div style="background:#fde8e8;border:1px solid #fecaca;border-radius:4pt;padding:8pt 12pt;margin:12pt 0"><strong style="color:#c53030">⚠ Attention :</strong> ${critCount} écart(s) critique(s) nécessitent une action immédiate.</div>` : ''}
       <h3>6.3 Détail par domaine</h3>
       <table>
-        <thead><tr><th>Domaine</th><th>SA</th><th>NS</th><th>NV</th><th>Taux</th></tr></thead>
+        <thead><tr><th scope="col">Domaine</th><th scope="col">SA</th><th scope="col">NS</th><th scope="col">NV</th><th scope="col">Taux</th></tr></thead>
         <tbody>${byDomaineRows || '<tr><td colspan="5">Aucun domaine évalué</td></tr>'}</tbody>
       </table>`;
 
@@ -2231,7 +2231,7 @@ ${pageGardeHtml}
                 <div className="space-y-2">
                   {savedReports.map(report => (
                     <div key={report.id} className="flex items-center justify-between p-3 border border-border rounded-lg hover:bg-brand-soft cursor-pointer" onClick={() => handleSelectReport(report)}>
-                      <div><p className="font-medium">Rapport du {new Date(report.date).toLocaleDateString('fr-FR')}</p><p className="text-xs text-muted-foreground">{report.preview.substring(0, 100)}...</p></div>
+                      <div><p className="font-medium">Rapport du {formatDateCourte(report.date)}</p><p className="text-xs text-muted-foreground">{report.preview.substring(0, 100)}...</p></div>
                       <File className="w-4 h-4 text-muted-foreground" />
                     </div>
                   ))}

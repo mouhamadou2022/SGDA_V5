@@ -1,5 +1,6 @@
 // components/modules/plans-actions/RappelSection.tsx
 'use client';
+import { formatDateCourte } from '@/lib/utils';
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
@@ -61,7 +62,7 @@ function EnvoiRappelModal({
   const addNotification = useAppStore(s => s.addNotification);
 
   const getMessageParDefaut = () => {
-    const delaiPAC = ecart?.delai_pac ? new Date(ecart.delai_pac).toLocaleDateString('fr-FR') : 'non définie';
+    const delaiPAC = ecart?.delai_pac ? formatDateCourte(ecart.delai_pac) : 'non définie';
     return `Bonjour,
 
 Le délai de soumission du Plan d'Actions Correctives (PAC) pour l'écart ${ecart?.reference} expire le ${delaiPAC}.
@@ -235,7 +236,7 @@ L'équipe ANACIM`;
                 setIsGeneratingIA(true)
                 try {
                   const { assistantAgent } = await import('@/lib/ia/agents/assistantAgent')
-                  const delaiPAC = ecart?.delai_pac ? new Date(ecart.delai_pac).toLocaleDateString('fr-FR') : 'non définie'
+                  const delaiPAC = ecart?.delai_pac ? formatDateCourte(ecart.delai_pac) : 'non définie'
                   const nbRappels = rappelEngine.getRappelsManuels(ecartId).length + 1
                   const storeUser = useAppStore.getState().user
                   const resp = await assistantAgent.chat({
@@ -629,7 +630,7 @@ export function RappelSection({ ecartId, ecart, readOnly = false, userRole, user
                 <div key={rappel.id} className="flex items-start gap-3 p-2 border-b border-border last:border-0">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs font-medium">{new Date(rappel.date_envoi).toLocaleDateString('fr-FR')}</span>
+                      <span className="text-xs font-medium">{formatDateCourte(rappel.date_envoi)}</span>
                       <span className="badge primary text-[10px]">Manuel</span>
                       <span className="text-xs text-muted-foreground">par {rappel.expediteur_nom}</span>
                     </div>
@@ -707,7 +708,7 @@ export function RappelSection({ ecartId, ecart, readOnly = false, userRole, user
                   {courrier.contenu}
                 </div>
                 <p className="text-[10px] text-muted-foreground">
-                  Échéance considérée : {new Date(courrier.delai).toLocaleDateString('fr-FR')} — à adapter avant envoi.
+                  Échéance considérée : {formatDateCourte(courrier.delai)} — à adapter avant envoi.
                 </p>
               </>
             )}

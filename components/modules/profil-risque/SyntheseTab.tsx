@@ -478,13 +478,13 @@ export function SyntheseTab({
                 <table className="w-full border-collapse text-center text-xs">
                   <thead>
                     <tr>
-                      <th className="p-2 text-foreground font-medium text-left">Type</th>
-                      <th className="p-2 text-foreground font-medium">Fréq./an</th>
-                      <th className="p-2 text-foreground font-medium">Probabilité</th>
-                      <th className="p-2 text-foreground font-medium">Grav. moy.</th>
-                      <th className="p-2 text-foreground font-medium">Sévérité</th>
-                      <th className="p-2 text-foreground font-medium">Risque</th>
-                      <th className="p-2 text-foreground font-medium">Nb</th>
+                      <th scope="col" className="p-2 text-foreground font-medium text-left">Type</th>
+                      <th scope="col" className="p-2 text-foreground font-medium">Fréq./an</th>
+                      <th scope="col" className="p-2 text-foreground font-medium">Probabilité</th>
+                      <th scope="col" className="p-2 text-foreground font-medium">Grav. moy.</th>
+                      <th scope="col" className="p-2 text-foreground font-medium">Sévérité</th>
+                      <th scope="col" className="p-2 text-foreground font-medium">Risque</th>
+                      <th scope="col" className="p-2 text-foreground font-medium">Nb</th>
                     </tr>
                   </thead>
                   <tbody>

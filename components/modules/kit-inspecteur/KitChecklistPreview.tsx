@@ -266,7 +266,7 @@ function ChecklistTable({
         <thead>
           <tr className="bg-brand">
             {COLUMNS.map((col, i) => (
-              <th
+              <th scope="col"
                 key={i}
                 className={`px-3 py-2.5 text-xs font-semibold text-left text-brand-foreground ${i > 0 ? 'border-l border-brand/30' : ''}`}
               >
@@ -274,7 +274,7 @@ function ChecklistTable({
               </th>
             ))}
             {isEditable && (
-              <th className="px-2 py-2.5 border-l border-brand/30 text-brand-foreground" style={{ width: '40px' }} />
+              <th scope="col" className="px-2 py-2.5 border-l border-brand/30 text-brand-foreground" style={{ width: '40px' }} />
             )}
           </tr>
         </thead>

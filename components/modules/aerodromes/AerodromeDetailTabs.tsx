@@ -4,6 +4,7 @@
 // dans AerodromeDetail ; ici uniquement le rendu.
 
 'use client';
+import { formatDateCourte } from '@/lib/utils';
 
 import dynamic from 'next/dynamic';
 import { format } from 'date-fns';
@@ -570,7 +571,7 @@ export function OngletRisque({ aerodrome, profilRisque, iaAnalysis, isLoadingIA 
                       <div className="space-y-2">
                         {iaAnalysis.changePoints.slice(0, 3).map((cp: { date: string; scoreBefore: number; scoreAfter: number; magnitude: number; direction: string; probableCause: string | null }, idx: number) => (
                           <div key={idx} className="flex justify-between items-center text-sm">
-                            <span className="text-muted-foreground">{new Date(cp.date).toLocaleDateString('fr-FR')}</span>
+                            <span className="text-muted-foreground">{formatDateCourte(cp.date)}</span>
                             <span className={cp.direction === 'degradation' ? 'text-danger' : 'text-success'}>
                               {cp.direction === 'degradation' ? '▼' : '▲'} {cp.magnitude} pts
                             </span>
@@ -696,7 +697,7 @@ export function OngletTechnique({ aerodrome }: {
                           <div className="flex justify-between col-span-2">
                             <span className="text-muted-foreground">Date de révision:</span>
                             <span className="font-medium text-foreground">
-                              {new Date(h.date_revision).toLocaleDateString('fr-FR')}
+                              {formatDateCourte(h.date_revision)}
                             </span>
                           </div>
                         )}

@@ -19,6 +19,7 @@ import AerorisqDNAState from '@/components/modules/admin/AerorisqDNAState'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { TakeoffSplash } from '@/components/ui/TakeoffSplash'
+import { ModuleSkeleton } from '@/components/ui/skeleton'
 
 // ============================================================
 // DONNÉES MOCKÉES
@@ -1529,14 +1530,7 @@ function ActiveModuleRenderer({ moduleKey, user }: { moduleKey: string; user: Au
 
   return (
     <ChunkErrorBoundary>
-      <Suspense fallback={
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <div className="text-center">
-            <div className="w-16 h-16 border-4 border-brand border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-            <p className="text-muted">Chargement du module...</p>
-          </div>
-        </div>
-      }>
+      <Suspense fallback={<ModuleSkeleton label="Chargement du module…" />}>
         <ModuleComponent key={resolvedKey} user={user} userRole={user.role} />
       </Suspense>
     </ChunkErrorBoundary>

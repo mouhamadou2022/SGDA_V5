@@ -2,6 +2,7 @@
 // Panel affiché à un inspecteur qui a des domaines délégués pour cette surveillance
 // Permet de suivre ses tâches et de transmettre au chef d'équipe
 'use client';
+import { formatDateCourte } from '@/lib/utils';
 
 import React, { useState } from 'react';
 import { CheckCircle2, Send, ChevronRight, Shield, FileSignature, Loader2, Info, Siren } from 'lucide-react'
@@ -221,7 +222,7 @@ function DelegationTaskCard({
               {delegation.items_count ?? delegation.items_ids.length} item{(delegation.items_count ?? 1) > 1 ? 's' : ''}
               {' • '}
               <span className="font-semibold text-foreground">{delegation.progression ?? 0}%</span> complété
-              {' • '}Assigné le {new Date(delegation.assigne_le).toLocaleDateString('fr-FR')}
+              {' • '}Assigné le {formatDateCourte(delegation.assigne_le)}
             </p>
             <div className="mt-1.5 h-1.5 w-full max-w-[220px] rounded-full bg-muted overflow-hidden">
               <div

@@ -1,5 +1,6 @@
 // components/modules/surveillance/SurveillanceModule.tsx
 'use client';
+import { formatDateCourte } from '@/lib/utils';
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -342,7 +343,7 @@ function ArchiveView({
                                       {getStatutLabel(surveillance.statut)}
                                     </span>
                                     <span className="text-xs text-muted-foreground">
-                                      {new Date(surveillance.date_debut).toLocaleDateString('fr-FR')} → {new Date(surveillance.date_fin).toLocaleDateString('fr-FR')}
+                                      {formatDateCourte(surveillance.date_debut)} → {formatDateCourte(surveillance.date_fin)}
                                     </span>
                                   </div>
                                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -353,7 +354,7 @@ function ArchiveView({
                                     {surveillance.transmitted_at && (
                                       <span className="flex items-center gap-1">
                                         <Send className="w-3 h-3" />
-                                        Transmis le {new Date(surveillance.transmitted_at).toLocaleDateString('fr-FR')}
+                                        Transmis le {formatDateCourte(surveillance.transmitted_at)}
                                       </span>
                                     )}
                                   </div>

@@ -1,5 +1,6 @@
 import React from 'react'
 import { cn } from '@/lib/utils'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Card, type CardProps } from '@/components/ui/card'
 import {
   Table,
@@ -60,16 +61,18 @@ export function DataTable<T extends Record<string, any>>({
 
   const renderBody = () => {
     if (loading) {
-      return (
-        <TableRow>
-          <TableCell colSpan={columns.length} className="text-center py-12">
-            <div className="flex flex-col items-center gap-3">
-              <div className="w-6 h-6 border-2 border-brand border-t-transparent rounded-full animate-spin" />
-              <span className="text-sm text-muted-foreground">Chargement...</span>
-            </div>
-          </TableCell>
+      return Array.from({ length: 5 }).map((_, r) => (
+        <TableRow key={`skeleton-${r}`} className="hover:bg-transparent">
+          {columns.map((col, c) => (
+            <TableCell key={col.key}>
+              {r === 0 && c === 0 && (
+                <span role="status" className="sr-only">Chargement…</span>
+              )}
+              <Skeleton className={cn('h-4', c === 0 ? 'w-3/4' : 'w-1/2')} />
+            </TableCell>
+          ))}
         </TableRow>
-      )
+      ))
     }
 
     if (data.length === 0) {
@@ -118,7 +121,11 @@ export function DataTable<T extends Record<string, any>>({
 
   return (
     <Card variant="glass" {...cardProps} className={cn(cardProps?.className, className)}>
-      <Table containerClassName="data-table-scroll" aria-label={typeof tableLabel === 'string' ? tableLabel : undefined}>
+      <Table
+        aria-label={typeof tableLabel === 'string' ? tableLabel : undefined}
+        aria-busy={loading || undefined}
+        containerClassName="data-table-scroll"
+      >
         <TableHeader className={headerClassName}>
           <TableRow>
             {columns.map((col) => (

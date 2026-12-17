@@ -9,6 +9,7 @@
 // 0 style inline, 0 fetch direct
 
 'use client';
+import { formatDateCourte } from '@/lib/utils';
 
 import { useState, useMemo, useEffect, useCallback, startTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -773,8 +774,8 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
       return [
         p.aeroCode,
         p.type,
-        new Date(p.date_debut).toLocaleDateString('fr-FR'),
-        new Date(p.date_fin).toLocaleDateString('fr-FR'),
+        formatDateCourte(p.date_debut),
+        formatDateCourte(p.date_fin),
         p.statut,
         p.priorite,
         p.profilScore || '-',

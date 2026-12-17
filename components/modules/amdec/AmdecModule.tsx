@@ -262,16 +262,16 @@ export function AmdecModule({ user: userProp, userRole: userRoleProp, aerodromeI
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-border text-left">
-                        <th className="px-2 py-2 font-medium text-foreground/60">Mode de défaillance</th>
-                        <th className="px-2 py-2 font-medium text-foreground/60 hidden lg:table-cell">Effet</th>
-                        <th className="px-2 py-2 font-medium text-foreground/60 hidden xl:table-cell">Cause</th>
-                        <th className="px-2 py-2 font-medium text-foreground/60 hidden xl:table-cell">Détection</th>
-                        <th className="px-2 py-2 font-medium text-foreground/60">G</th>
-                        <th className="px-2 py-2 font-medium text-foreground/60">P</th>
-                        <th className="px-2 py-2 font-medium text-foreground/60">D</th>
-                        <th className="px-2 py-2 font-medium text-foreground/60 text-right">IPR</th>
-                        <th className="px-2 py-2 font-medium text-foreground/60">Statut</th>
-                        <th className="px-2 py-2 font-medium text-foreground/60 text-right">Actions</th>
+                        <th scope="col" className="px-2 py-2 font-medium text-foreground/60">Mode de défaillance</th>
+                        <th scope="col" className="px-2 py-2 font-medium text-foreground/60 hidden lg:table-cell">Effet</th>
+                        <th scope="col" className="px-2 py-2 font-medium text-foreground/60 hidden xl:table-cell">Cause</th>
+                        <th scope="col" className="px-2 py-2 font-medium text-foreground/60 hidden xl:table-cell">Détection</th>
+                        <th scope="col" className="px-2 py-2 font-medium text-foreground/60">G</th>
+                        <th scope="col" className="px-2 py-2 font-medium text-foreground/60">P</th>
+                        <th scope="col" className="px-2 py-2 font-medium text-foreground/60">D</th>
+                        <th scope="col" className="px-2 py-2 font-medium text-foreground/60 text-right">IPR</th>
+                        <th scope="col" className="px-2 py-2 font-medium text-foreground/60">Statut</th>
+                        <th scope="col" className="px-2 py-2 font-medium text-foreground/60 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody>

@@ -2,8 +2,8 @@
 'use client';
 
 import { useEffect } from 'react';
-import { Loader2 } from 'lucide-react';
 import { PerformanceProvider } from '@/lib/performance/globalOptimizer';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useAppStore } from '@/lib/store';
 import { Toaster } from '@/components/ui/Toaster';
 import { SessionBootstrap } from './SessionBootstrap';
@@ -34,10 +34,21 @@ function HydrationGate({ children }: { children: React.ReactNode }) {
 
   if (!hydrated) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-background to-muted/20">
-        <div className="flex flex-col items-center gap-4">
-          <Loader2 className="w-10 h-10 animate-spin text-brand" />
-          <p className="text-sm text-muted-foreground">Chargement de l'application...</p>
+      <div
+        role="status"
+        aria-live="polite"
+        className="flex items-center justify-center min-h-screen bg-background p-6"
+      >
+        <span className="sr-only">Chargement de l'application…</span>
+        <div className="w-full max-w-5xl space-y-4" aria-hidden="true">
+          <Skeleton className="h-8 w-48" />
+          <Skeleton className="h-4 w-72 max-w-full" />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4">
+            <Skeleton className="h-24 rounded-xl" />
+            <Skeleton className="h-24 rounded-xl" />
+            <Skeleton className="h-24 rounded-xl" />
+          </div>
+          <Skeleton className="h-64 rounded-xl" />
         </div>
       </div>
     )

@@ -1,4 +1,5 @@
 'use client';
+import { formatDateCourte } from '@/lib/utils';
 
 import React, { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -487,7 +488,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
                     Réconciliation — {aerodrome?.code_oaci} {aerodrome?.nom}
                   </h1>
                   <p className="text-xs text-muted-foreground">
-                    {surveillance.type} • {new Date(surveillance.date_debut).toLocaleDateString('fr-FR')}
+                    {surveillance.type} • {formatDateCourte(surveillance.date_debut)}
                   </p>
                 </div>
               </div>

@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useAppStore } from '@/lib/store'
 import KitChecklistPreview from '@/components/modules/kit-inspecteur/KitChecklistPreview'
+import { ModuleSkeleton } from '@/components/ui/skeleton'
 import { ArrowLeft, Brain, FileText } from 'lucide-react'
 
 export default function KitChecklistPreviewPage() {
@@ -41,14 +42,7 @@ export default function KitChecklistPreviewPage() {
   }, [kitPreviewDoc, id, kitDocuments, router])
 
   if (!kitPreviewDoc || !kitPreviewData || !kitAnalyseIA) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-8 h-8 border-2 border-brand border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-sm text-muted-foreground">Chargement de la checklist...</p>
-        </div>
-      </div>
-    )
+    return <ModuleSkeleton label="Chargement de la checklist…" />
   }
 
   return (

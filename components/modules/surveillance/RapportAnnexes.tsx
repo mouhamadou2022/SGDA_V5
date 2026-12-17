@@ -30,7 +30,7 @@ import { useOptimizedStore } from '@/lib/performance/globalOptimizer';
 import { useAppStore, type EcartRedaction } from '@/lib/store';
 import { fetchEcartsRedactionBySurveillance } from '@/lib/datastore';
 import { getCellColor, classeBadgeRisqueAnimee } from '@/lib/risque';
-import { getSgsMaturiteLabel } from '@/lib/utils';
+import { getSgsMaturiteLabel, formatDateCourte, formatDateHeure } from '@/lib/utils';
 import { PAOE_LABELS } from '@/types/checklist';
 import type { PAOELevel } from '@/types/checklist';
 
@@ -400,7 +400,7 @@ function AnnexeEcarts({ surveillanceId }: { surveillanceId: string }) {
             <span className="flex items-center gap-1">
               <Calendar className="w-3 h-3" />
               {surveillance?.date_fin
-                ? new Date(surveillance.date_fin).toLocaleDateString('fr-FR')
+                ? formatDateCourte(surveillance.date_fin)
                 : 'N/A'}
             </span>
           </div>
@@ -466,7 +466,7 @@ function AnnexeEcarts({ surveillanceId }: { surveillanceId: string }) {
             </div>
           )}
           <span className="text-xs text-muted-foreground ml-auto">
-            {new Date(ecart.created_at).toLocaleDateString('fr-FR')}
+            {formatDateCourte(ecart.created_at)}
           </span>
         </div>
       </div>
@@ -775,7 +775,7 @@ function AnnexeProfilRisque({ aerodromeId, readOnly }: { aerodromeId: string; re
 
           <div className="mt-3 p-3 bg-gray-50 rounded-lg">
             <p className="text-xs text-muted-foreground">Dernier calcul du profil</p>
-            <p className="text-sm">{new Date(profil.computed_at).toLocaleString('fr-FR')}</p>
+            <p className="text-sm">{formatDateHeure(profil.computed_at)}</p>
           </div>
         </div>
       )}

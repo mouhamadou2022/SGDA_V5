@@ -295,10 +295,10 @@ export default function BowTieSelfAssessment({
                       <table className="w-full text-xs border-collapse">
                         <thead>
                           <tr className="border-b border-border/50">
-                            <th className="text-left p-1.5 text-foreground font-semibold w-8"></th>
-                            <th className="text-left p-1.5 text-foreground font-semibold">Actions à mener</th>
-                            <th className="text-center p-1.5 text-foreground font-semibold w-16">Gain</th>
-                            <th className="text-left p-1.5 text-foreground font-semibold">Observations</th>
+                            <th scope="col" className="text-left p-1.5 text-foreground font-semibold w-8"></th>
+                            <th scope="col" className="text-left p-1.5 text-foreground font-semibold">Actions à mener</th>
+                            <th scope="col" className="text-center p-1.5 text-foreground font-semibold w-16">Gain</th>
+                            <th scope="col" className="text-left p-1.5 text-foreground font-semibold">Observations</th>
                           </tr>
                         </thead>
                         <tbody>

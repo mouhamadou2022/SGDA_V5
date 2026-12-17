@@ -1,3 +1,4 @@
+import { formatDateCourte } from '@/lib/utils';
 // components/modules/aerodromes/aerodromesExport.ts
 // Exports PDF extraits de AerodromesModule (comportement identique) :
 // liste filtrée (HTML → PDF) et fiche aérodrome (rapport structuré).
@@ -59,13 +60,13 @@ export async function exporterListePDF(args: {
           </div>
           <table style="width:100%;border-collapse:collapse;">
             <tr style="background:#f1f5f9;">
-              <th style="padding:5px 8px;font-size:10px;text-align:left;color:#475569;">#</th>
-              <th style="padding:5px 8px;font-size:10px;text-align:left;color:#475569;">Nom</th>
-              <th style="padding:5px 8px;font-size:10px;text-align:left;color:#475569;">Code OACI</th>
-              <th style="padding:5px 8px;font-size:10px;text-align:left;color:#475569;">Région</th>
-              <th style="padding:5px 8px;font-size:10px;text-align:left;color:#475569;">Type</th>
-              <th style="padding:5px 8px;font-size:10px;text-align:left;color:#475569;">Statut</th>
-              <th style="padding:5px 8px;font-size:10px;text-align:left;color:#475569;">Risque</th>
+              <th scope="col" style="padding:5px 8px;font-size:10px;text-align:left;color:#475569;">#</th>
+              <th scope="col" style="padding:5px 8px;font-size:10px;text-align:left;color:#475569;">Nom</th>
+              <th scope="col" style="padding:5px 8px;font-size:10px;text-align:left;color:#475569;">Code OACI</th>
+              <th scope="col" style="padding:5px 8px;font-size:10px;text-align:left;color:#475569;">Région</th>
+              <th scope="col" style="padding:5px 8px;font-size:10px;text-align:left;color:#475569;">Type</th>
+              <th scope="col" style="padding:5px 8px;font-size:10px;text-align:left;color:#475569;">Statut</th>
+              <th scope="col" style="padding:5px 8px;font-size:10px;text-align:left;color:#475569;">Risque</th>
             </tr>
             ${rows}
           </table>
@@ -122,7 +123,7 @@ export async function exporterFichePDF(args: {
     const derniereSurv = surveillancesAero.find(s => s.statut === 'transmise');
     const typeApp = aero.type_entite === 'helistation' ? 'Hélistation' : aero.type_entite === 'mixte' ? 'Site mixte' : 'Aérodrome';
     const date = new Date().toISOString().split('T')[0];
-    const fmt = (d?: string | null) => d ? new Date(d).toLocaleDateString('fr-FR') : '—';
+    const fmt = (d?: string | null) => d ? formatDateCourte(d) : '—';
 
     pdf.coverPage({
       titre: 'FICHE D’INFORMATION AÉRODROME',
@@ -146,7 +147,7 @@ export async function exporterFichePDF(args: {
       { value: `${ecartsOuverts.length}`, label: 'Écarts ouverts', color: ecartsOuverts.length > 0 ? PDF_COLORS.red : PDF_COLORS.green },
       { value: aero.statut_sgs === 'non_applicable' ? 'Non applicable' : profil ? `${Math.round(profil.c1)}/100` : '—', label: 'Maturité SGS (C1)', color: aero.statut_sgs === 'non_applicable' ? PDF_COLORS.gray : PDF_COLORS.blue },
       { value: `${surveillancesAero.length}`, label: 'Surveillances', color: PDF_COLORS.primary },
-      { value: derniereSurv ? new Date(derniereSurv.date_fin).toLocaleDateString('fr-FR') : '—', label: 'Dernière transmise', color: PDF_COLORS.gray },
+      { value: derniereSurv ? formatDateCourte(derniereSurv.date_fin) : '—', label: 'Dernière transmise', color: PDF_COLORS.gray },
     ]);
 
     pdf.sectionTitle('1. Identification');
@@ -254,7 +255,7 @@ export async function exporterFichePDF(args: {
         head: [['#', 'Réf.', 'Libellé', 'Risque', 'Échéance PAC']],
         body: ecartsOuverts.map((e, i) => [
           String(i + 1), e.reference || '—', e.libelle, e.niveau_risque,
-          e.delai_pac ? new Date(e.delai_pac).toLocaleDateString('fr-FR') : '—',
+          e.delai_pac ? formatDateCourte(e.delai_pac) : '—',
         ]),
       });
     } else {
@@ -267,8 +268,8 @@ export async function exporterFichePDF(args: {
         head: [['#', 'Type', 'Début', 'Fin', 'Statut']],
         body: surveillancesAero.slice(0, 10).map((s, i) => [
           String(i + 1), s.type,
-          s.date_debut ? new Date(s.date_debut).toLocaleDateString('fr-FR') : '—',
-          s.date_fin ? new Date(s.date_fin).toLocaleDateString('fr-FR') : '—',
+          s.date_debut ? formatDateCourte(s.date_debut) : '—',
+          s.date_fin ? formatDateCourte(s.date_fin) : '—',
           s.statut,
         ]),
       });
@@ -276,7 +277,7 @@ export async function exporterFichePDF(args: {
       pdf.paragraph('Aucune surveillance enregistrée.');
     }
 
-    pdf.paragraph(`Fiche d'information aérodrome générée par SGDA V5 à partir des données locales du poste (consultable hors ligne).${derniereSurv ? ` Dernière surveillance transmise : ${new Date(derniereSurv.date_fin).toLocaleDateString('fr-FR')}.` : ''}`, 8, { color: PDF_COLORS.gray, italic: true });
+    pdf.paragraph(`Fiche d'information aérodrome générée par SGDA V5 à partir des données locales du poste (consultable hors ligne).${derniereSurv ? ` Dernière surveillance transmise : ${formatDateCourte(derniereSurv.date_fin)}.` : ''}`, 8, { color: PDF_COLORS.gray, italic: true });
 
     pdf.drawFooter('SGDA V5 — FICHE AÉRODROME — ANACIM / Direction de la Navigation Aérienne');
     const blob = pdf.blob();

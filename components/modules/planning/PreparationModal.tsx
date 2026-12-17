@@ -2,6 +2,7 @@
 // Modale de préparation de surveillance avec 4 onglets
 // + envoi checklist aux exploitants (in-app + email)
 'use client'
+import { formatDateCourte } from '@/lib/utils';
 
 import React, { useState, useMemo, useEffect } from 'react'
 import { createPortal } from 'react-dom'
@@ -390,7 +391,7 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                   </div>
                   <div className="flex items-center gap-2">
                     <Calendar className="w-4 h-4 text-brand" />
-                    <div><p className="text-xs text-muted-foreground">Période</p><p className="font-medium text-sm">{new Date(planning.date_debut).toLocaleDateString('fr-FR')} → {new Date(planning.date_fin).toLocaleDateString('fr-FR')}</p></div>
+                    <div><p className="text-xs text-muted-foreground">Période</p><p className="font-medium text-sm">{formatDateCourte(planning.date_debut)} → {formatDateCourte(planning.date_fin)}</p></div>
                   </div>
                   <div className="flex items-center gap-2">
                     <Users className="w-4 h-4 text-brand" />
@@ -557,7 +558,7 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                             <div key={ec.id} className="text-xs mb-1 p-1.5 rounded bg-success/5">
                               <p className="font-medium">{ec.ref_reglementaire || ec.reference}</p>
                               {ec.pac?.actions && ec.pac.actions.length > 0 && (
-                                <p className="text-muted-foreground ml-2">{ec.pac.actions.length} action(s) planifiee(s) - echeance: {ec.delai_pac ? new Date(ec.delai_pac).toLocaleDateString('fr-FR') : 'N/A'}</p>
+                                <p className="text-muted-foreground ml-2">{ec.pac.actions.length} action(s) planifiee(s) - echeance: {ec.delai_pac ? formatDateCourte(ec.delai_pac) : 'N/A'}</p>
                               )}
                             </div>
                           ))}
@@ -605,7 +606,7 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                                 <p className="text-sm font-medium capitalize">{s.type?.replace(/_/g, ' ')}</p>
                                 {statutIcon}
                               </div>
-                              <p className="text-xs text-muted-foreground">{new Date(s.date_debut).toLocaleDateString('fr-FR')} → {new Date(s.date_fin).toLocaleDateString('fr-FR')}</p>
+                              <p className="text-xs text-muted-foreground">{formatDateCourte(s.date_debut)} → {formatDateCourte(s.date_fin)}</p>
                               {s.portee && s.portee.length > 0 && (
                                 <div className="flex flex-wrap gap-1 mt-1">
                                   {s.portee.map(d => <span key={d} className="code-oaci-badge text-[9px]">{d}</span>)}
@@ -627,7 +628,7 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                               {s.rapport_signe_par && (
                                 <span className="text-[9px] text-muted-foreground">
                                   Signé par {utilisateurs.find(u => u.id === s.rapport_signe_par)?.prenom || ''} {utilisateurs.find(u => u.id === s.rapport_signe_par)?.nom || ''}
-                                  {s.rapport_signe_le && ` le ${new Date(s.rapport_signe_le).toLocaleDateString('fr-FR')}`}
+                                  {s.rapport_signe_le && ` le ${formatDateCourte(s.rapport_signe_le)}`}
                                 </span>
                               )}
                               {s.rapport_html && (

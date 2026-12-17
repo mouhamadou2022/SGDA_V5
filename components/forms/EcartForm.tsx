@@ -1,5 +1,6 @@
 // components/forms/EcartForm.tsx
 'use client'
+import { formatDateCourte } from '@/lib/utils';
 
 import React, { useState, useEffect, useRef, memo } from 'react'
 import { AlertTriangle, FileText, Calendar, User, Tag, Save, AlertCircle, Flame, AlertOctagon, Info, DollarSign, X, Sparkles, Target } from 'lucide-react'
@@ -340,6 +341,8 @@ export const EcartForm = memo(function EcartForm({
         <div className="mb-4">
           <button
             type="button"
+            aria-expanded={showRiskMatrix}
+            aria-controls="ecart-risk-matrix"
             onClick={() => setShowRiskMatrix(!showRiskMatrix)}
             className={`w-full flex items-center justify-between p-3 rounded-lg border-2 transition-all ${
               showRiskMatrix
@@ -369,7 +372,7 @@ export const EcartForm = memo(function EcartForm({
 
         {/* Matrice d'évaluation */}
         {showRiskMatrix && (
-          <div className="mb-6 animate-fade-in">
+          <div id="ecart-risk-matrix" className="mb-6 animate-fade-in">
             <NiveauRisqueMatrix
               onNiveauChange={handleRiskMatrixChange}
               initialNotes={Object.keys(riskMatrixNotes).length > 0 ? riskMatrixNotes : undefined}
@@ -379,7 +382,7 @@ export const EcartForm = memo(function EcartForm({
         )}
 
         {/* Tabs */}
-        <div className="tabs mb-6">
+        <div className="tabs mb-6" role="tablist" aria-label="Sections de l'écart">
           {[
             { id: 'informations', label: 'Informations', icon: FileText },
             { id: 'delais', label: 'Délais & coûts', icon: Calendar },
@@ -388,6 +391,10 @@ export const EcartForm = memo(function EcartForm({
             const TabIcon = tab.icon
             return (
               <button key={tab.id} type="button"
+                role="tab"
+                id={`ecart-tab-${tab.id}`}
+                aria-selected={activeTab === tab.id}
+                aria-controls={`ecart-panel-${tab.id}`}
                 className={`tab${activeTab === tab.id ? ' active' : ''}`}
                 onClick={() => setActiveTab(tab.id)}
               >
@@ -398,7 +405,12 @@ export const EcartForm = memo(function EcartForm({
         </div>
 
         {/* Onglet Informations */}
-        <div className={activeTab === 'informations' ? 'space-y-4 animate-fade-in' : 'hidden'}>
+        <div
+          id="ecart-panel-informations"
+          role="tabpanel"
+          aria-labelledby="ecart-tab-informations"
+          className={activeTab === 'informations' ? 'space-y-4 animate-fade-in' : 'hidden'}
+        >
           <div className="space-y-4">
             <p className="text-xs font-semibold text-brand uppercase tracking-wide pb-2 border-b border-border">Détails de l'écart</p>
               {mode === 'modification' && (
@@ -418,11 +430,13 @@ export const EcartForm = memo(function EcartForm({
                 </label>
                 <input id="ref_reglementaire" value={formData.ref_reglementaire}
                   onChange={e => setFormData({ ...formData, ref_reglementaire: e.target.value })}
+                  aria-invalid={errors.ref_reglementaire ? true : undefined}
+                  aria-describedby={errors.ref_reglementaire ? 'ecart-ref-reglementaire-error ecart-ref-reglementaire-description' : 'ecart-ref-reglementaire-description'}
                   placeholder="Ex: RAS 14 - Section 9.2"
                   className={`form-input ${focusClass}${errors.ref_reglementaire ? ' border-danger' : ''}`}
                 />
-                {errors.ref_reglementaire && <p className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.ref_reglementaire}</p>}
-                <p className="field-description">Référence à la réglementation (RAS 14, etc.)</p>
+                {errors.ref_reglementaire && <p id="ecart-ref-reglementaire-error" role="alert" className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.ref_reglementaire}</p>}
+                <p id="ecart-ref-reglementaire-description" className="field-description">Référence à la réglementation (RAS 14, etc.)</p>
               </div>
 
               <div className="form-field">
@@ -434,6 +448,8 @@ export const EcartForm = memo(function EcartForm({
                   id="domaine"
                   value={formData.domaine}
                   onChange={e => setFormData({ ...formData, domaine: e.target.value })}
+                  aria-invalid={errors.domaine ? true : undefined}
+                  aria-describedby={errors.domaine ? 'ecart-domaine-error ecart-domaine-description' : 'ecart-domaine-description'}
                   className={`form-select ${focusClass}`}
                   style={selectStyle}
                 >
@@ -442,8 +458,8 @@ export const EcartForm = memo(function EcartForm({
                     <option key={d.code} value={d.code}>{d.label}</option>
                   ))}
                 </select>
-                {errors.domaine && <p className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.domaine}</p>}
-                <p className="field-description">Domaine technique concerné par l'écart</p>
+                {errors.domaine && <p id="ecart-domaine-error" role="alert" className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.domaine}</p>}
+                <p id="ecart-domaine-description" className="field-description">Domaine technique concerné par l'écart</p>
               </div>
 
               <div className="form-field">
@@ -453,12 +469,14 @@ export const EcartForm = memo(function EcartForm({
                 </label>
                 <textarea id="libelle" value={formData.libelle}
                   onChange={e => setFormData({ ...formData, libelle: e.target.value })}
+                  aria-invalid={errors.libelle ? true : undefined}
+                  aria-describedby={errors.libelle ? 'ecart-libelle-error ecart-libelle-description' : 'ecart-libelle-description'}
                   placeholder="Décrivez l'écart observé..."
                   rows={4}
                   className={`form-textarea ${focusClass}${errors.libelle ? ' border-danger' : ''}`}
                 />
-                {errors.libelle && <p className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.libelle}</p>}
-                <p className="field-description">Minimum 10 caractères. Soyez précis et factuel.</p>
+                {errors.libelle && <p id="ecart-libelle-error" role="alert" className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.libelle}</p>}
+                <p id="ecart-libelle-description" className="field-description">Minimum 10 caractères. Soyez précis et factuel.</p>
               </div>
 
               <div className="form-grid grid-cols-2 gap-4">
@@ -524,7 +542,12 @@ export const EcartForm = memo(function EcartForm({
         </div>
 
         {/* Onglet Délais & coûts */}
-        <div className={activeTab === 'delais' ? 'space-y-4 animate-fade-in' : 'hidden'}>
+        <div
+          id="ecart-panel-delais"
+          role="tabpanel"
+          aria-labelledby="ecart-tab-delais"
+          className={activeTab === 'delais' ? 'space-y-4 animate-fade-in' : 'hidden'}
+        >
           <div className="space-y-4">
             <p className="text-xs font-semibold text-brand uppercase tracking-wide pb-2 border-b border-border">Délais et coûts</p>
               <div className="form-grid grid-cols-2 gap-4">
@@ -535,10 +558,12 @@ export const EcartForm = memo(function EcartForm({
                   <input id="delai_pac" type="date" value={formData.delai_pac}
                     onChange={e => setFormData({ ...formData, delai_pac: e.target.value })}
                     min={new Date().toISOString().split('T')[0]}
+                    aria-invalid={errors.delai_pac ? true : undefined}
+                    aria-describedby={errors.delai_pac ? 'ecart-delai-pac-error ecart-delai-pac-description' : 'ecart-delai-pac-description'}
                     className={`form-input ${focusClass}${errors.delai_pac ? ' border-danger' : ''}`}
                   />
-                  {errors.delai_pac && <p className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.delai_pac}</p>}
-                  <p className="field-description">Date limite de soumission du PAC</p>
+                  {errors.delai_pac && <p id="ecart-delai-pac-error" role="alert" className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.delai_pac}</p>}
+                  <p id="ecart-delai-pac-description" className="field-description">Date limite de soumission du PAC</p>
                 </div>
                 <div className="form-field">
                   <label htmlFor="delai_regularisation" className={labelClass}>
@@ -547,10 +572,12 @@ export const EcartForm = memo(function EcartForm({
                   <input id="delai_regularisation" type="date" value={formData.delai_regularisation}
                     onChange={e => setFormData({ ...formData, delai_regularisation: e.target.value })}
                     min={formData.delai_pac}
+                    aria-invalid={errors.delai_regularisation ? true : undefined}
+                    aria-describedby={errors.delai_regularisation ? 'ecart-delai-regularisation-error ecart-delai-regularisation-description' : 'ecart-delai-regularisation-description'}
                     className={`form-input ${focusClass}${errors.delai_regularisation ? ' border-danger' : ''}`}
                   />
-                  {errors.delai_regularisation && <p className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.delai_regularisation}</p>}
-                  <p className="field-description">Date limite de régularisation complète</p>
+                  {errors.delai_regularisation && <p id="ecart-delai-regularisation-error" role="alert" className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.delai_regularisation}</p>}
+                  <p id="ecart-delai-regularisation-description" className="field-description">Date limite de régularisation complète</p>
                 </div>
               </div>
 
@@ -586,11 +613,11 @@ export const EcartForm = memo(function EcartForm({
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">PAC à soumettre avant:</span>
-                      <span className={monoBadge}>{new Date(formData.delai_pac).toLocaleDateString('fr-FR')}</span>
+                      <span className={monoBadge}>{formatDateCourte(formData.delai_pac)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Régularisation avant:</span>
-                      <span className={monoBadge}>{new Date(formData.delai_regularisation).toLocaleDateString('fr-FR')}</span>
+                      <span className={monoBadge}>{formatDateCourte(formData.delai_regularisation)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Délai total:</span>
@@ -605,7 +632,12 @@ export const EcartForm = memo(function EcartForm({
         </div>
 
         {/* Onglet Évaluation risque */}
-        <div className={activeTab === 'evaluation' ? 'space-y-4 animate-fade-in' : 'hidden'}>
+        <div
+          id="ecart-panel-evaluation"
+          role="tabpanel"
+          aria-labelledby="ecart-tab-evaluation"
+          className={activeTab === 'evaluation' ? 'space-y-4 animate-fade-in' : 'hidden'}
+        >
           <NiveauRisqueMatrix
             onNiveauChange={handleRiskMatrixChange}
             initialNotes={Object.keys(riskMatrixNotes).length > 0 ? riskMatrixNotes : undefined}

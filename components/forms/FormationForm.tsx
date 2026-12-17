@@ -1,5 +1,6 @@
 // components/forms/FormationForm.tsx
 'use client';
+import { formatDateCourte } from '@/lib/utils';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   GraduationCap, FileText, Upload, X, Calendar,
@@ -382,7 +383,7 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
                             <div>
                               <p className="font-medium text-small">{doc.nom}</p>
                               <p className="text-xs text-muted-foreground">
-                                {doc.date_upload ? new Date(doc.date_upload).toLocaleDateString('fr-FR') : 'Date inconnue'}
+                                {doc.date_upload ? formatDateCourte(doc.date_upload) : 'Date inconnue'}
                               </p>
                             </div>
                           </div>

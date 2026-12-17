@@ -36,6 +36,28 @@ export function formatDate(date: string | Date, format: 'short' | 'long' | 'rela
   return d.toLocaleDateString('fr-FR')
 }
 
+/** Date courte uniforme : jj/mm/aaaa (— si absente ou invalide). */
+export function formatDateCourte(value?: string | Date | null): string {
+  if (!value) return '—'
+  const d = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(d.getTime())) return '—'
+  return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+}
+
+/** Date et heure uniformes : jj/mm/aaaa hh:mm (— si absente ou invalide). */
+export function formatDateHeure(value?: string | Date | null): string {
+  if (!value) return '—'
+  const d = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(d.getTime())) return '—'
+  return d.toLocaleString('fr-FR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
 export function generateId(): string {
   return crypto.randomUUID()
 }

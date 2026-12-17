@@ -1,4 +1,5 @@
 'use client';
+import { formatDateCourte } from '@/lib/utils';
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
@@ -995,7 +996,7 @@ export function SurveillanceChecklistStandard({
                 <div className="w-9 h-9 rounded-lg bg-brand-soft flex items-center justify-center">
                   <Calendar className="h-4 w-4 text-brand" />
                 </div>
-                <div><p className="filter-label text-xs">Date</p><p className="font-medium text-small">{new Date(surveillance.date_debut).toLocaleDateString('fr-FR')}</p></div>
+                <div><p className="filter-label text-xs">Date</p><p className="font-medium text-small">{formatDateCourte(surveillance.date_debut)}</p></div>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -1086,7 +1087,7 @@ export function SurveillanceChecklistStandard({
                 <p className="text-[12px] text-foreground/80 mt-0.5">
                   {maintien.nbItems} item{maintien.nbItems > 1 ? 's' : ''} déjà conforme{maintien.nbItems > 1 ? 's' : ''} (SA)
                   {' '}repris de l&apos;inspection du{' '}
-                  <span className="font-medium">{new Date(maintien.source.date).toLocaleDateString('fr-FR')}</span>
+                  <span className="font-medium">{formatDateCourte(maintien.source.date)}</span>
                   {' '}({maintien.source.type}) — domaines de la portée et domaines à risque. Le SGS reste évalué séparément (PAOE).
                 </p>
               ) : (

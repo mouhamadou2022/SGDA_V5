@@ -412,11 +412,11 @@ export function EcartEvaluationCard({
             <table className="w-full" style={{ tableLayout: 'fixed' }}>
               <thead>
                 <tr className="bg-brand-soft border-b border-brand/20">
-                  <th className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[15%]">Mesure prévue ou mise en œuvre</th>
-                  <th className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[30%]">Description</th>
-                  <th className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[20%]">Incidence sur l'écart</th>
-                  <th className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[15%]">Preuves</th>
-                  <th className="p-1.5 text-left text-[11px] font-bold text-foreground w-[20%]">Observations</th>
+                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[15%]">Mesure prévue ou mise en œuvre</th>
+                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[30%]">Description</th>
+                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[20%]">Incidence sur l'écart</th>
+                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[15%]">Preuves</th>
+                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground w-[20%]">Observations</th>
                 </tr>
               </thead>
               <tbody>

@@ -1,4 +1,5 @@
 'use client';
+import { formatDateCourte } from '@/lib/utils';
 
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -365,7 +366,7 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
               </div>
             </div>
             <div><p className="text-[10px] text-muted-foreground uppercase">Aérodrome</p><p className="font-medium">{aerodromes?.find((a: any) => a.id === ecart.aerodrome_id)?.nom || ecart.aerodrome_id}</p></div>
-            <div><p className="text-[10px] text-muted-foreground uppercase">Soumis le</p><p className="font-medium">{ecart.pac?.soumis_le ? new Date(ecart.pac.soumis_le).toLocaleDateString('fr-FR') : '—'}</p></div>
+            <div><p className="text-[10px] text-muted-foreground uppercase">Soumis le</p><p className="font-medium">{ecart.pac?.soumis_le ? formatDateCourte(ecart.pac.soumis_le) : '—'}</p></div>
           </div>
           <p className="text-sm mt-2">{ecart.libelle}</p>
           {ecart.ref_reglementaire && (
@@ -423,8 +424,8 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
                     <p className="font-medium">{action.description}</p>
                     <div className="flex flex-wrap gap-3 mt-0.5 text-xs text-muted-foreground">
                       <span className="flex items-center gap-1"><User className="w-3 h-3" />{action.responsable}</span>
-                      {action.date_debut && <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{new Date(action.date_debut).toLocaleDateString('fr-FR')}</span>}
-                      {action.date_prevue && <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{new Date(action.date_prevue).toLocaleDateString('fr-FR')}</span>}
+                      {action.date_debut && <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{formatDateCourte(action.date_debut)}</span>}
+                      {action.date_prevue && <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{formatDateCourte(action.date_prevue)}</span>}
                     </div>
                   </div>
                 </div>
@@ -454,7 +455,7 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
               <thead>
                 <tr className="border-b border-border bg-muted/20">
                   {CRITERES.map((critere) => (
-                    <th key={critere.id} className="px-1 py-2 border-r border-border last:border-r-0 text-[11px] font-bold text-foreground" title={critere.description}>
+                    <th scope="col" key={critere.id} className="px-1 py-2 border-r border-border last:border-r-0 text-[11px] font-bold text-foreground" title={critere.description}>
                       {critere.label}
                       <span className="block text-[10px] font-medium text-muted-foreground mt-0.5">{Math.round(critere.ponderation * 100)}%</span>
                     </th>

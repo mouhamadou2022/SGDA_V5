@@ -1,5 +1,6 @@
 // components/forms/RegistreForm.tsx
 'use client';
+import { formatDateCourte } from '@/lib/utils';
 // ZÉRO @/components/ui/ import
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -627,7 +628,7 @@ export function RegistreForm({
                         <div>
                           <p className="font-medium text-small">{f.nom}</p>
                           <p className="text-xs text-muted-foreground">
-                            {f.date_upload ? new Date(f.date_upload).toLocaleDateString('fr-FR') : 'Date inconnue'} • {Math.round(f.taille / 1024)} Ko
+                            {f.date_upload ? formatDateCourte(f.date_upload) : 'Date inconnue'} • {Math.round(f.taille / 1024)} Ko
                           </p>
                         </div>
                       </div>

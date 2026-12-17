@@ -251,13 +251,13 @@ export function PresenceSheet({
           <table className="w-full" style={{ borderCollapse: 'collapse' }}>
             <thead>
               <tr className="text-xs uppercase tracking-wide" style={{ backgroundColor: 'var(--s-accent)', color: 'var(--s-accent-ink)' }}>
-                <th className="p-2 border-r font-semibold text-left whitespace-nowrap" style={{ borderColor: 'var(--s-line)' }}>Nom complet</th>
-                <th className="p-2 border-r font-semibold text-left whitespace-nowrap" style={{ borderColor: 'var(--s-line)' }}>Structure</th>
-                <th className="p-2 border-r font-semibold text-left whitespace-nowrap" style={{ borderColor: 'var(--s-line)' }}>Fonction</th>
-                <th className="p-2 border-r font-semibold text-left whitespace-nowrap" style={{ borderColor: 'var(--s-line)' }}>Téléphone</th>
-                <th className="p-2 border-r font-semibold text-left whitespace-nowrap" style={{ borderColor: 'var(--s-line)' }}>Email</th>
-                <th className="p-2 border-r font-semibold text-center whitespace-nowrap" style={{ borderColor: 'var(--s-line)' }}>Signature</th>
-                <th className="p-2 font-semibold text-center whitespace-nowrap" style={{ color: 'var(--s-accent-ink)' }}>Actions</th>
+                <th scope="col" className="p-2 border-r font-semibold text-left whitespace-nowrap" style={{ borderColor: 'var(--s-line)' }}>Nom complet</th>
+                <th scope="col" className="p-2 border-r font-semibold text-left whitespace-nowrap" style={{ borderColor: 'var(--s-line)' }}>Structure</th>
+                <th scope="col" className="p-2 border-r font-semibold text-left whitespace-nowrap" style={{ borderColor: 'var(--s-line)' }}>Fonction</th>
+                <th scope="col" className="p-2 border-r font-semibold text-left whitespace-nowrap" style={{ borderColor: 'var(--s-line)' }}>Téléphone</th>
+                <th scope="col" className="p-2 border-r font-semibold text-left whitespace-nowrap" style={{ borderColor: 'var(--s-line)' }}>Email</th>
+                <th scope="col" className="p-2 border-r font-semibold text-center whitespace-nowrap" style={{ borderColor: 'var(--s-line)' }}>Signature</th>
+                <th scope="col" className="p-2 font-semibold text-center whitespace-nowrap" style={{ color: 'var(--s-accent-ink)' }}>Actions</th>
               </tr>
             </thead>
             <tbody>

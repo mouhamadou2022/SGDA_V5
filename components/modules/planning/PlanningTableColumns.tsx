@@ -1,3 +1,4 @@
+import { formatDateCourte } from '@/lib/utils';
 // components/modules/planning/PlanningTableColumns.tsx
 // Colonnes DataTable de la vue Tableau, extraites de PlanningModule
 // (comportement identique). Fonction pure : les permissions par ligne sont
@@ -68,7 +69,7 @@ export function buildPlanningTableColumns({
       header: 'Période',
       render: (item) => (
         <span className="text-xs text-muted-foreground">
-          {item.date_debut ? new Date(item.date_debut).toLocaleDateString('fr-FR') : '?'} → {item.date_fin ? new Date(item.date_fin).toLocaleDateString('fr-FR') : '?'}
+          {item.date_debut ? formatDateCourte(item.date_debut) : '?'} → {item.date_fin ? formatDateCourte(item.date_fin) : '?'}
         </span>
       ),
     },

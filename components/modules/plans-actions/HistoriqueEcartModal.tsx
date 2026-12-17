@@ -1,5 +1,6 @@
 // components/modules/plans-actions/HistoriqueEcartModal.tsx
 'use client';
+import { formatDateCourte } from '@/lib/utils';
 
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
@@ -312,7 +313,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
                 </div>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <Calendar className="w-3 h-3" />
-                  Créé le {new Date(ecart.created_at).toLocaleDateString('fr-FR')}
+                  Créé le {formatDateCourte(ecart.created_at)}
                 </div>
               </div>
               <p className="text-sm text-foreground">{ecart.libelle}</p>
@@ -531,10 +532,10 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
                             <table className="w-full text-xs">
                               <thead>
                                 <tr className="bg-muted/30">
-                                  <th className="text-left p-2 font-medium">Action</th>
-                                  <th className="text-left p-2 font-medium">Responsable</th>
-                                  <th className="text-left p-2 font-medium">Date prévue</th>
-                                  <th className="text-left p-2 font-medium">Livrables</th>
+                                  <th scope="col" className="text-left p-2 font-medium">Action</th>
+                                  <th scope="col" className="text-left p-2 font-medium">Responsable</th>
+                                  <th scope="col" className="text-left p-2 font-medium">Date prévue</th>
+                                  <th scope="col" className="text-left p-2 font-medium">Livrables</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -542,7 +543,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
                                   <tr key={i} className={i % 2 === 0 ? 'bg-background' : 'bg-muted/10'}>
                                     <td className="p-2 align-top break-words">{a.description}</td>
                                     <td className="p-2 align-top">{a.responsable}</td>
-                                    <td className="p-2 whitespace-nowrap align-top">{a.date_prevue ? new Date(a.date_prevue).toLocaleDateString('fr-FR') : '-'}</td>
+                                    <td className="p-2 whitespace-nowrap align-top">{a.date_prevue ? formatDateCourte(a.date_prevue) : '-'}</td>
                                     <td className="p-2 align-top break-words">{(a.livrables || []).join(', ') || '-'}</td>
                                   </tr>
                                 ))}

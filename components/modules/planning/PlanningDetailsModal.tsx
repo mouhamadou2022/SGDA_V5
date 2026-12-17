@@ -2,6 +2,7 @@
 // Grande modale de consultation d'un planning : toutes les infos de la
 // mission à venir + état de la préparation de la surveillance.
 'use client'
+import { formatDateCourte } from '@/lib/utils';
 
 import React from 'react'
 import { createPortal } from 'react-dom'
@@ -69,10 +70,10 @@ export default function PlanningDetailsModal({ planning, aerodrome, surveillance
   // ── État de préparation de la surveillance ──
   const etats = [
     { cle: 'equipe', label: 'Équipe désignée', ok: !!planning.chef_id && (planning.equipe_ids?.length ?? 0) > 0, detail: planning.chef_id ? `${(planning.equipe_ids ?? []).length} inspecteur(s) — chef désigné` : 'Aucun chef désigné' },
-    { cle: 'briefing', label: 'Fiche de briefing générée', ok: !!planning.briefing_fiche, detail: planning.briefing_fiche ? `Générée le ${new Date(planning.briefing_fiche.genere_le).toLocaleDateString('fr-FR')}` : 'Non générée' },
+    { cle: 'briefing', label: 'Fiche de briefing générée', ok: !!planning.briefing_fiche, detail: planning.briefing_fiche ? `Générée le ${formatDateCourte(planning.briefing_fiche.genere_le)}` : 'Non générée' },
     { cle: 'checklist', label: 'Checklist préparée', ok: !!(planning.checklist_hierarchy && planning.checklist_hierarchy.length > 0), detail: planning.checklist_hierarchy?.length ? `${planning.checklist_hierarchy.length} domaine(s) préparé(s)` : 'Non préparée' },
     { cle: 'delegations', label: 'Délégations des domaines', ok: Object.keys(planning.delegations ?? {}).length > 0, detail: Object.keys(planning.delegations ?? {}).length > 0 ? `${Object.keys(planning.delegations ?? {}).length} domaine(s) réparti(s)` : 'Répartition non effectuée' },
-    { cle: 'confirmation', label: 'Confirmation de l\'inspecteur', ok: !!planning.confirme_le, detail: planning.confirme_le ? `Confirmée le ${new Date(planning.confirme_le).toLocaleDateString('fr-FR')}` : 'Non confirmée' },
+    { cle: 'confirmation', label: 'Confirmation de l\'inspecteur', ok: !!planning.confirme_le, detail: planning.confirme_le ? `Confirmée le ${formatDateCourte(planning.confirme_le)}` : 'Non confirmée' },
     { cle: 'lancement', label: 'Surveillance lancée', ok: isLancee, detail: isLancee ? 'Mission en cours' : 'Non lancée' },
   ]
   const etapesFaites = etats.filter(e => e.ok).length
@@ -89,7 +90,7 @@ export default function PlanningDetailsModal({ planning, aerodrome, surveillance
 
   const briefing: FicheBriefing | null | undefined = planning.briefing_fiche
   // Léger utilitaire de formatage pour le champ "generer_le" (variante de clef historique)
-  const formatDate = (v?: string) => (v ? new Date(v).toLocaleDateString('fr-FR') : '—')
+  const formatDate = (v?: string) => (v ? formatDateCourte(v) : '—')
 
   const getStatutBadge = (statut: string): { cls: string; label: string } => {
     const variants: Record<string, { cls: string; label: string }> = {
@@ -172,7 +173,7 @@ export default function PlanningDetailsModal({ planning, aerodrome, surveillance
                   </div>
                   <div className="flex items-center gap-2">
                     <Calendar className="w-4 h-4 text-brand shrink-0" />
-                    <div><p className="text-xs text-muted-foreground">Période</p><p className="font-medium text-sm">{new Date(planning.date_debut).toLocaleDateString('fr-FR')} → {new Date(planning.date_fin).toLocaleDateString('fr-FR')}</p></div>
+                    <div><p className="text-xs text-muted-foreground">Période</p><p className="font-medium text-sm">{formatDateCourte(planning.date_debut)} → {formatDateCourte(planning.date_fin)}</p></div>
                   </div>
                   <div className="flex items-center gap-2">
                     <ClipboardList className="w-4 h-4 text-brand shrink-0" />
