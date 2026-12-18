@@ -75,7 +75,7 @@ export const EcartForm = memo(function EcartForm({
   const getPredictionForItem = useAppStore(s => s.getPredictionForItem)
   const profilsRisque = useAppStore(s => s.profilsRisque)
   const addNotification = useAppStore(s => s.addNotification)
-  
+
   const aerodrome = aerodromes.find(a => a.id === aerodromeId)
   const profilAerodrome = profilsRisque?.[aerodromeId]
 
@@ -123,7 +123,7 @@ export const EcartForm = memo(function EcartForm({
 
   // Calcul de l'indice de risque (1A, 2B, etc.)
   const [riskIndex, setRiskIndex] = useState<RiskIndex | null>(null)
-  
+
   useEffect(() => {
     if (profilAerodrome && formData.domaine) {
       // Importer computeRiskIndex dynamiquement
@@ -136,7 +136,7 @@ export const EcartForm = memo(function EcartForm({
           nbNV: 0,
         })
         setRiskIndex(index)
-        
+
         // Suggérer automatiquement le niveau de risque basé sur l'indice
         if (index && mode === 'creation') {
           const niveauMap: Record<string, string> = {
@@ -428,7 +428,7 @@ export const EcartForm = memo(function EcartForm({
                   <Tag className="w-4 h-4" />
                   Référence réglementaire <span className="text-danger">*</span>
                 </label>
-                <input id="ref_reglementaire" value={formData.ref_reglementaire}
+                <input aria-label="Ex: RAS 14 - Section 9.2" id="ref_reglementaire" value={formData.ref_reglementaire}
                   onChange={e => setFormData({ ...formData, ref_reglementaire: e.target.value })}
                   aria-invalid={errors.ref_reglementaire ? true : undefined}
                   aria-describedby={errors.ref_reglementaire ? 'ecart-ref-reglementaire-error ecart-ref-reglementaire-description' : 'ecart-ref-reglementaire-description'}
@@ -444,7 +444,7 @@ export const EcartForm = memo(function EcartForm({
                   <Target className="w-4 h-4" />
                   Domaine <span className="text-danger">*</span>
                 </label>
-                <select 
+                <select
                   id="domaine"
                   value={formData.domaine}
                   onChange={e => setFormData({ ...formData, domaine: e.target.value })}
@@ -467,7 +467,7 @@ export const EcartForm = memo(function EcartForm({
                   <FileText className="w-4 h-4" />
                   Libellé de la constatation <span className="text-danger">*</span>
                 </label>
-                <textarea id="libelle" value={formData.libelle}
+                <textarea aria-label="Décrivez l'écart observé..." id="libelle" value={formData.libelle}
                   onChange={e => setFormData({ ...formData, libelle: e.target.value })}
                   aria-invalid={errors.libelle ? true : undefined}
                   aria-describedby={errors.libelle ? 'ecart-libelle-error ecart-libelle-description' : 'ecart-libelle-description'}
@@ -599,7 +599,7 @@ export const EcartForm = memo(function EcartForm({
                 <label htmlFor="cout_estime" className={labelClass}>
                   <DollarSign className="w-4 h-4" />Coût estimé (FCFA)
                 </label>
-                <input id="cout_estime" type="number" min="0" value={formData.cout_estime}
+                <input aria-label="0" id="cout_estime" type="number" min="0" value={formData.cout_estime}
                   onChange={e => setFormData({ ...formData, cout_estime: parseInt(e.target.value) || 0 })}
                   placeholder="0"
                   className={`form-input ${focusClass}`}

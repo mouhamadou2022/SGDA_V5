@@ -298,7 +298,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
             <History className="w-5 h-5 text-brand" />
             Historique complet - {ecart.reference}
           </div>
-          <button className="modal-close" onClick={onClose}>
+          <button aria-label="Fermer" className="modal-close" onClick={onClose}>
             <X className="w-4 h-4" />
           </button>
         </div>

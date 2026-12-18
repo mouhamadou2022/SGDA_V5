@@ -87,7 +87,7 @@ export function HomoPhase1({ homoId, phaseData, estActive, onUpdate, userRole = 
                 <Calendar className="h-3 w-3" />
                 Date de réception
               </label>
-              <input
+              <input aria-label="Date de réception"
                 type="date"
                 value={form.date_reception}
                 onChange={e => setValue('date_reception', e.target.value)}
@@ -101,7 +101,7 @@ export function HomoPhase1({ homoId, phaseData, estActive, onUpdate, userRole = 
                 Responsable
               </label>
               {readOnly ? (
-                <input
+                <input aria-label="Responsable"
                   value={
                     utilisateurs.find(u => u.id === form.responsable_id)
                       ? `${utilisateurs.find(u => u.id === form.responsable_id)!.prenom} ${utilisateurs.find(u => u.id === form.responsable_id)!.nom}`
@@ -111,8 +111,8 @@ export function HomoPhase1({ homoId, phaseData, estActive, onUpdate, userRole = 
                   className={`form-input w-full bg-muted text-muted-foreground py-3 px-4 rounded-xl cursor-not-allowed`}
                 />
               ) : (
-                <select 
-                  value={form.responsable_id} 
+                <select
+                  value={form.responsable_id}
                   onChange={e => setValue('responsable_id', e.target.value)}
                   className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl appearance-none ${focusClass}`}
                   style={selectStyle}
@@ -166,7 +166,7 @@ export function HomoPhase1({ homoId, phaseData, estActive, onUpdate, userRole = 
               <AlertCircle className="h-3 w-3" />
               Observations
             </label>
-            <textarea
+            <textarea aria-label="Observations sur l'instruction du dossier…"
               value={form.observations}
               onChange={e => setValue('observations', e.target.value)}
               readOnly={readOnly}

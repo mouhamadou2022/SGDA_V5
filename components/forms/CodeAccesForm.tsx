@@ -244,7 +244,7 @@ export function CodeAccesForm({
             <label className={labelClass}>
               Aérodrome <span className="text-danger">*</span>
             </label>
-            <select
+            <select aria-label="Aérodrome"
               className={`form-select ${focusClass}${errors.aerodrome_id ? ' border-danger' : ''}`}
               style={selectStyle}
               value={formData.aerodrome_id}
@@ -269,7 +269,7 @@ export function CodeAccesForm({
             <label className={labelClass}>
               Type de code <span className="text-danger">*</span>
             </label>
-            <select
+            <select aria-label="Type de code"
               className={`form-select ${focusClass}`}
               style={selectStyle}
               value={formData.code_type}
@@ -292,7 +292,7 @@ export function CodeAccesForm({
               <div className="grid grid-cols-2 gap-4">
                 <div className="form-field">
                   <label className="text-xs font-medium text-brand">Prénom du DG</label>
-                  <input
+                  <input aria-label="Prénom"
                     type="text"
                     className={`form-input ${focusClass}`}
                     value={formData.dg_prenom}
@@ -302,7 +302,7 @@ export function CodeAccesForm({
                 </div>
                 <div className="form-field">
                   <label className="text-xs font-medium text-brand">Nom du DG</label>
-                  <input
+                  <input aria-label="Nom"
                     type="text"
                     className={`form-input ${focusClass}`}
                     value={formData.dg_nom}
@@ -317,7 +317,7 @@ export function CodeAccesForm({
               <div className="grid grid-cols-2 gap-4">
                 <div className="form-field">
                   <label className="text-xs font-medium text-brand">Prénom du Point Focal</label>
-                  <input
+                  <input aria-label="Prénom"
                     type="text"
                     className={`form-input ${focusClass}`}
                     value={formData.focal_prenom}
@@ -327,7 +327,7 @@ export function CodeAccesForm({
                 </div>
                 <div className="form-field">
                   <label className="text-xs font-medium text-brand">Nom du Point Focal</label>
-                  <input
+                  <input aria-label="Nom"
                     type="text"
                     className={`form-input ${focusClass}`}
                     value={formData.focal_nom}
@@ -342,7 +342,7 @@ export function CodeAccesForm({
               <div className="grid grid-cols-2 gap-4">
                 <div className="form-field">
                   <label className="text-xs font-medium text-brand">Prénom du Personnel</label>
-                  <input
+                  <input aria-label="Prénom"
                     type="text"
                     className={`form-input ${focusClass}`}
                     value={formData.staff_prenom}
@@ -352,7 +352,7 @@ export function CodeAccesForm({
                 </div>
                 <div className="form-field">
                   <label className="text-xs font-medium text-brand">Nom du Personnel</label>
-                  <input
+                  <input aria-label="Nom"
                     type="text"
                     className={`form-input ${focusClass}`}
                     value={formData.staff_nom}
@@ -368,11 +368,11 @@ export function CodeAccesForm({
           <div className="grid grid-cols-2 gap-4">
             <div className="form-field">
               <label className={labelClass}><Phone className="w-3.5 h-3.5 inline mr-1" />Téléphone</label>
-              <input type="tel" className={`form-input ${focusClass}`} value={formData.telephone} onChange={e => setFormData({ ...formData, telephone: e.target.value })} placeholder="+221 77 123 45 67" />
+              <input aria-label="+221 77 123 45 67" type="tel" className={`form-input ${focusClass}`} value={formData.telephone} onChange={e => setFormData({ ...formData, telephone: e.target.value })} placeholder="+221 77 123 45 67" />
             </div>
             <div className="form-field">
               <label className={labelClass}><Mail className="w-3.5 h-3.5 inline mr-1" />Email</label>
-              <input type="email" className={`form-input ${focusClass}${errors.email ? ' border-danger' : ''}`} value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })} placeholder="exploitant@exemple.com" />
+              <input aria-label="exploitant@exemple.com" type="email" className={`form-input ${focusClass}${errors.email ? ' border-danger' : ''}`} value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })} placeholder="exploitant@exemple.com" />
               {errors.email && <p className="field-error flex items-center gap-1"><AlertCircle className="w-3 h-3" />{errors.email}</p>}
             </div>
           </div>
@@ -383,7 +383,7 @@ export function CodeAccesForm({
               <FileText className="w-4 h-4" />
               Description
             </label>
-            <textarea
+            <textarea aria-label="Ex: Code pour accès portail exploitant - GOBD"
               className={`form-textarea ${focusClass}`}
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
@@ -399,7 +399,7 @@ export function CodeAccesForm({
               <Calendar className="w-4 h-4" />
               Date d'expiration (optionnelle)
             </label>
-            <input
+            <input aria-label="Date d'expiration (optionnelle)"
               type="date"
               className={`form-input ${focusClass}${errors.expires_at ? ' border-danger' : ''}`}
               value={formData.expires_at}
@@ -443,7 +443,7 @@ export function CodeAccesForm({
                 >
                   {showCode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
-                <button
+                <button aria-label="Copier le code"
                   type="button"
                   onClick={handleCopyCode}
                   className="action-button p-1"

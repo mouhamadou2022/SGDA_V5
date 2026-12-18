@@ -108,7 +108,7 @@ export function AccordionSection({
     <div className={cn('card accordion-section overflow-hidden shadow-sm', className)}>
       <div className={cn('flex items-center gap-2', dense ? 'px-3 py-1.5' : 'px-4 py-2.5', headerClassName)}>
         <h3 className="flex-1 min-w-0 m-0">
-          <button
+          <button aria-label="Déplier"
             id={buttonId}
             type="button"
             aria-expanded={isOpen}

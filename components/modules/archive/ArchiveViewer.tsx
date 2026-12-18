@@ -37,9 +37,9 @@ export function ArchiveViewer({ item, type, onClose, onRestore }: ArchiveViewerP
   const aerodrome = aerodromes?.find(a => a.id === item.aerodrome_id);
   const itemExemptions = exemptions?.filter((e: any) => e.parent_id === item.id) || [];
   const itemSurveillances = surveillances?.filter((s: any) => s.certification_id === item.id || s.homologation_id === item.id) || [];
-  
+
   // Récupérer les écarts liés via les surveillances
-  const itemEcarts = ecarts?.filter((e: any) => 
+  const itemEcarts = ecarts?.filter((e: any) =>
     itemSurveillances.some((s: any) => s.id === e.surveillance_id)
   ) || [];
 
@@ -350,7 +350,7 @@ export function ArchiveViewer({ item, type, onClose, onRestore }: ArchiveViewerP
       {phases.map(phase => {
         const docs = phase.documents;
         if (!docs) return null;
-        
+
         const docEntries = Object.entries(docs);
         if (docEntries.length === 0) return null;
 
@@ -452,7 +452,7 @@ export function ArchiveViewer({ item, type, onClose, onRestore }: ArchiveViewerP
             </div>
             <div className="card-content space-y-3">
               <p className="text-sm">{ex.description}</p>
-              
+
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <div>
                   <p className="text-xs text-muted-foreground">Date début</p>
@@ -563,7 +563,7 @@ export function ArchiveViewer({ item, type, onClose, onRestore }: ArchiveViewerP
 
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content max-w-5xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-5xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
           {/* Header */}
           <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
@@ -584,7 +584,7 @@ export function ArchiveViewer({ item, type, onClose, onRestore }: ArchiveViewerP
                 </p>
               </div>
             </div>
-            <button className="modal-close" onClick={onClose}>
+            <button aria-label="Fermer" className="modal-close" onClick={onClose}>
               <X className="h-5 w-5" />
             </button>
           </div>

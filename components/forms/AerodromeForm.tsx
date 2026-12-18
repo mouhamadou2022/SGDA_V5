@@ -725,7 +725,7 @@ const SmartCoordinateInput = React.memo(function SmartCoordinateInput({ latitude
         <div className="flex gap-3 p-4 bg-brand-soft/30 rounded-xl">
           <div className="flex-1 relative">
             <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input type="text" value={searchQuery} onChange={e=>setSearchQuery(e.target.value)}
+            <input aria-label="Ex: Dakar, GOBD, Aéroport Blaise Diagne…" type="text" value={searchQuery} onChange={e=>setSearchQuery(e.target.value)}
               onKeyDown={e=>e.key==='Enter'&&handleSearch()} placeholder="Ex: Dakar, GOBD, Aéroport Blaise Diagne…"
               className={`form-input w-full pl-10 py-3 text-sm ${focusClass}`} />
           </div>
@@ -740,7 +740,7 @@ const SmartCoordinateInput = React.memo(function SmartCoordinateInput({ latitude
           <div className="flex gap-3">
             <div className="relative flex-1">
               <Globe className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-4 h-4 text-brand" />
-              <input type="text" value={inputValue} onChange={e=>setInputValue(e.target.value)}
+              <input aria-label="14.7168, -17.4675 ou 14°43'0.5 N 17°28'3.5 W" type="text" value={inputValue} onChange={e=>setInputValue(e.target.value)}
                 onBlur={e=>confirmCoords(e.target.value)} onKeyDown={e=>e.key==='Enter'&&confirmCoords(e.currentTarget.value)}
                 placeholder="14.7168, -17.4675 ou 14°43'0.5 N 17°28'3.5 W"
                 className={`form-input w-full pl-10 pr-12 py-3 text-sm font-mono ${focusClass} ${error?'border-danger':'border-border'}`} />
@@ -791,7 +791,7 @@ function StepIndicator({ currentStep, completedSteps, typeEntite, onStepClick }:
         const isDone = completedSteps.has(step.id);
         const canClick = step.id === 1 || isDone || completedSteps.has(step.id - 1);
         const label = step.id === 5 ? getStep5Label(typeEntite) : step.label;
-        
+
         return (
           <React.Fragment key={step.id}>
             <button
@@ -812,7 +812,7 @@ function StepIndicator({ currentStep, completedSteps, typeEntite, onStepClick }:
               >
                 <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-muted-foreground'}`} />
               </div>
-              
+
               {/* Texte : vert si complété, bleu si actif, gris sinon */}
               <span
                 className={`text-[9px] font-medium text-center leading-tight max-w-[52px] transition-colors ${
@@ -822,7 +822,7 @@ function StepIndicator({ currentStep, completedSteps, typeEntite, onStepClick }:
                 {label}
               </span>
             </button>
-            
+
             {/* Ligne de connexion */}
             {index < BASE_STEPS.length - 1 && (
               <div
@@ -2028,7 +2028,7 @@ useEffect(() => {
               error={form.formState.errors.latitude?.message||form.formState.errors.longitude?.message}/>
             <div className="form-field">
               <Label icon={ArrowUp} required>Altitude (mètres)</Label>
-              <input type="number" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+              <input aria-label="0" type="number" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 {...form.register('altitude',{valueAsNumber:true})} placeholder="0"/>
               {form.formState.errors.altitude && <span className="field-error">{form.formState.errors.altitude.message}</span>}
             </div>
@@ -2064,19 +2064,19 @@ useEffect(() => {
             <div className="grid grid-cols-2 gap-5">
               <div className="form-field col-span-2">
                 <Label icon={Plane} required>Nom complet</Label>
-                <input type="text" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                <input aria-label="Aéroport International Blaise Diagne" type="text" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                   {...form.register('nom')} placeholder="Aéroport International Blaise Diagne"/>
                 {form.formState.errors.nom && <span className="field-error">{form.formState.errors.nom.message}</span>}
               </div>
               {showCodeOaci && <div className="form-field">
                 <Label icon={Globe} required>Code OACI</Label>
-                <input type="text" className={`form-input w-full font-mono bg-background border-border text-foreground py-3 px-4 rounded-xl uppercase ${focusClass}`}
+                <input aria-label="GOBD" type="text" className={`form-input w-full font-mono bg-background border-border text-foreground py-3 px-4 rounded-xl uppercase ${focusClass}`}
                   {...form.register('code_oaci',{setValueAs:(v:string)=>v.toUpperCase()})} placeholder="GOBD" maxLength={4}/>
                 {form.formState.errors.code_oaci && <span className="field-error">{form.formState.errors.code_oaci.message}</span>}
               </div>}
               <div className="form-field">
                 <Label icon={Plane} required>Type</Label>
-                <select className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                <select aria-label="Type" className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                   style={selectStyle} {...form.register('type')} disabled={!!aerodrome}>
                   <option value="international">International</option>
                   <option value="national">National</option>
@@ -2109,7 +2109,7 @@ useEffect(() => {
 
               <div className="form-field">
                 <Label icon={Gauge} required>Catégorie SSLIA</Label>
-                <select className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('categorie_sslia')}>
+                <select aria-label="Catégorie SSLIA" className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('categorie_sslia')}>
                   <option value="">Sélectionner</option>
                   {CATEGORIES_SSLIA.map(c=><option key={c} value={c}>Catégorie {c}</option>)}
                 </select>
@@ -2117,7 +2117,7 @@ useEffect(() => {
               </div>
               <div className="form-field">
                 <Label icon={Flag} required>Région</Label>
-                <select className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('region')}>
+                <select aria-label="Région" className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('region')}>
                   <option value="">Sélectionner</option>
                   {REGIONS.map(r=><option key={r} value={r}>{r}</option>)}
                 </select>
@@ -2133,11 +2133,11 @@ useEffect(() => {
             <SectionTitle icon={Building2}>Exploitant</SectionTitle>
             <div className="grid grid-cols-1 gap-5">
               <div className="form-field"><Label icon={Building2}>Nom de l'exploitant</Label>
-                <input type="text" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('exploitant_nom')} placeholder="Nom de la société"/></div>
+                <input aria-label="Nom de la société" type="text" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('exploitant_nom')} placeholder="Nom de la société"/></div>
               <div className="form-field"><Label icon={MapPin}>Adresse</Label>
-                <input type="text" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('exploitant_adresse')}/></div>
+                <input aria-label="Adresse" type="text" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('exploitant_adresse')}/></div>
               <div className="form-field"><Label icon={Phone}>Téléphone</Label>
-                <input type="tel" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('exploitant_telephone')} placeholder="+221 33 XXX XX XX"/></div>
+                <input aria-label="+221 33 XXX XX XX" type="tel" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('exploitant_telephone')} placeholder="+221 33 XXX XX XX"/></div>
             </div>
           </div>
         )}
@@ -2152,29 +2152,29 @@ useEffect(() => {
                 <SectionTitle icon={Ruler}>Piste principale</SectionTitle>
                 <div className="grid grid-cols-2 gap-5">
                   <div className="form-field"><Label icon={Ruler} required>Longueur (m)</Label>
-                    <input type="number" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('piste_principale.longueur',{valueAsNumber:true})} placeholder="3000"/>
+                    <input aria-label="3000" type="number" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('piste_principale.longueur',{valueAsNumber:true})} placeholder="3000"/>
                     {form.formState.errors.piste_principale?.longueur && <span className="field-error">{form.formState.errors.piste_principale.longueur.message}</span>}</div>
                   <div className="form-field"><Label icon={Ruler} required>Largeur (m)</Label>
-                    <input type="number" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('piste_principale.largeur',{valueAsNumber:true})} placeholder="45"/>
+                    <input aria-label="45" type="number" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('piste_principale.largeur',{valueAsNumber:true})} placeholder="45"/>
                     {form.formState.errors.piste_principale?.largeur && <span className="field-error">{form.formState.errors.piste_principale.largeur.message}</span>}</div>
                   <div className="form-field"><Label icon={Compass} required>Orientation</Label>
-                    <input type="text" placeholder="18/36" className={`form-input w-full font-mono bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('piste_principale.orientation')}/>
+                    <input aria-label="18/36" type="text" placeholder="18/36" className={`form-input w-full font-mono bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('piste_principale.orientation')}/>
                     {form.formState.errors.piste_principale?.orientation && <span className="field-error">{form.formState.errors.piste_principale.orientation.message}</span>}</div>
                   <div className="form-field"><Label icon={Gauge} required>Revêtement</Label>
-                    <select className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('piste_principale.revetement')}>
+                    <select aria-label="Revêtement" className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('piste_principale.revetement')}>
                       <option value="">Sélectionner</option>
                       {REVETEMENTS.map(r=><option key={r} value={r}>{r}</option>)}
                     </select>
                     {form.formState.errors.piste_principale?.revetement && <span className="field-error">{form.formState.errors.piste_principale.revetement.message}</span>}</div>
                   <div className="form-field"><Label icon={Gauge} required>PCR</Label>
-                    <input type="number" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('piste_principale.pcr',{valueAsNumber:true})} placeholder="80"/></div>
+                    <input aria-label="80" type="number" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('piste_principale.pcr',{valueAsNumber:true})} placeholder="80"/></div>
                   <div className="form-field"><Label icon={Plane} required>Code référence</Label>
-                    <input type="text" placeholder="4E" className={`form-input w-full font-mono bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('piste_principale.code_reference')}/>
+                    <input aria-label="4E" type="text" placeholder="4E" className={`form-input w-full font-mono bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('piste_principale.code_reference')}/>
                     {form.formState.errors.piste_principale?.code_reference && <span className="field-error">{form.formState.errors.piste_principale.code_reference.message}</span>}</div>
                   <div className="form-field"><Label icon={Plane}>Avion de référence</Label>
-                    <input type="text" placeholder="Boeing 737-800…" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('piste_principale.avion_reference')}/></div>
+                    <input aria-label="Boeing 737-800…" type="text" placeholder="Boeing 737-800…" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('piste_principale.avion_reference')}/></div>
                   <div className="form-field"><Label icon={Compass}>Type d'approche</Label>
-                    <select className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('piste_principale.type_approche')}>
+                    <select aria-label="Type d'approche" className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('piste_principale.type_approche')}>
                       <option value="">Sélectionner</option>
                       <option value="a_vue">À vue</option><option value="classique">Classique</option>
                       <option value="cat1">CAT I</option><option value="cat2">CAT II</option>
@@ -2192,9 +2192,9 @@ useEffect(() => {
                 </p>
                 <div className="grid grid-cols-2 gap-5">
                   <div className="form-field"><Label icon={Hash}>Nombre de pistes</Label>
-                    <input type="number" min={1} className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('infrastructure_complexite.nombre_pistes',{ setValueAs: nombreOuVide })} placeholder="1"/></div>
+                    <input aria-label="1" type="number" min={1} className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('infrastructure_complexite.nombre_pistes',{ setValueAs: nombreOuVide })} placeholder="1"/></div>
                   <div className="form-field"><Label icon={Compass}>Configuration des pistes</Label>
-                    <select className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('infrastructure_complexite.configuration_pistes',{ setValueAs: texteOuVide })}>
+                    <select aria-label="Configuration des pistes" className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('infrastructure_complexite.configuration_pistes',{ setValueAs: texteOuVide })}>
                       <option value="">Sélectionner</option>
                       <option value="unique">Piste unique</option>
                       <option value="paralleles">Pistes parallèles</option>
@@ -2202,13 +2202,13 @@ useEffect(() => {
                       <option value="mixte">Configuration mixte</option>
                     </select></div>
                   <div className="form-field"><Label icon={Navigation}>Voies de circulation</Label>
-                    <input type="number" min={0} className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('infrastructure_complexite.nombre_voies_circulation',{ setValueAs: nombreOuVide })} placeholder="0"/></div>
+                    <input aria-label="0" type="number" min={0} className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('infrastructure_complexite.nombre_voies_circulation',{ setValueAs: nombreOuVide })} placeholder="0"/></div>
                   <div className="form-field"><Label icon={Navigation}>Accès de piste</Label>
-                    <input type="number" min={0} className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('infrastructure_complexite.nombre_acces_piste',{ setValueAs: nombreOuVide })} placeholder="0"/></div>
+                    <input aria-label="0" type="number" min={0} className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('infrastructure_complexite.nombre_acces_piste',{ setValueAs: nombreOuVide })} placeholder="0"/></div>
                   <div className="form-field"><Label icon={Plane}>Postes de stationnement</Label>
-                    <input type="number" min={0} className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('infrastructure_complexite.nombre_postes_stationnement',{ setValueAs: nombreOuVide })} placeholder="0"/></div>
+                    <input aria-label="0" type="number" min={0} className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('infrastructure_complexite.nombre_postes_stationnement',{ setValueAs: nombreOuVide })} placeholder="0"/></div>
                   <div className="form-field"><Label icon={AlertCircle}>Points chauds</Label>
-                    <input type="number" min={0} className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('infrastructure_complexite.points_chauds',{ setValueAs: nombreOuVide })} placeholder="0"/></div>
+                    <input aria-label="0" type="number" min={0} className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('infrastructure_complexite.points_chauds',{ setValueAs: nombreOuVide })} placeholder="0"/></div>
                 </div>
               </div>
             )}
@@ -2230,15 +2230,15 @@ useEffect(() => {
                 <SubSectionTitle icon={Flag}>Identification</SubSectionTitle>
                 <div className="grid grid-cols-2 gap-5">
                   <div className="form-field"><Label icon={Radio}>Indicatif d'appel R/T</Label>
-                    <input type="text" placeholder="HUB RADIO" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('helistation.indicatif_rt')}/>
+                    <input aria-label="HUB RADIO" type="text" placeholder="HUB RADIO" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('helistation.indicatif_rt')}/>
                     <p className="field-description mt-1">Indicatif radiotelephonique (ex: GOLF HOTEL UNIFORM)</p></div>
                   <div className="form-field"><Label icon={Flag}>Identification officielle</Label>
-                    <input type="text" placeholder="GTA HUB" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('helistation.identification')}/></div>
+                    <input aria-label="GTA HUB" type="text" placeholder="GTA HUB" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('helistation.identification')}/></div>
                   <div className="form-field"><Label icon={Flag}>Marque distinctive latérale</Label>
-                    <input type="text" placeholder="GTA HUB" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('helistation.marque_distinctive')}/>
+                    <input aria-label="GTA HUB" type="text" placeholder="GTA HUB" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('helistation.marque_distinctive')}/>
                     <p className="field-description mt-1">Marque visible depuis l'air</p></div>
                   <div className="form-field"><Label icon={Building2}>Type d'installation</Label>
-                    <select className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('helistation.type_installation')}>
+                    <select aria-label="Type d'installation" className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('helistation.type_installation')}>
                       <option value="">Sélectionner</option>
                       {(Object.entries(TYPE_INSTALLATION_LABELS) as [TypeInstallation,string][]).map(([v,l])=>(
                         <option key={v} value={v}>{l}</option>
@@ -2249,38 +2249,38 @@ useEffect(() => {
                 <SubSectionTitle icon={Ruler}>Caractéristiques physiques</SubSectionTitle>
                 <div className="grid grid-cols-2 gap-5">
                   <div className="form-field"><Label icon={Ruler} required>Valeur D — Diamètre FATO (m)</Label>
-                    <input type="number" step="0.1" placeholder="21" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('helistation.valeur_d',{valueAsNumber:true})}/>
+                    <input aria-label="21" type="number" step="0.1" placeholder="21" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('helistation.valeur_d',{valueAsNumber:true})}/>
                     <p className="field-description mt-1">Diamètre de l'aéronef le plus grand admis (m)</p>
                     {form.formState.errors.helistation?.valeur_d && <span className="field-error">{form.formState.errors.helistation.valeur_d.message}</span>}</div>
                   <div className="form-field"><Label icon={Navigation} required>Cap de l'hélistation (°)</Label>
-                    <input type="number" step="1" min="0" max="360" placeholder="100" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('helistation.cap',{valueAsNumber:true})}/>
+                    <input aria-label="100" type="number" step="1" min="0" max="360" placeholder="100" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('helistation.cap',{valueAsNumber:true})}/>
                     <p className="field-description mt-1">Cap magnétique 0°–360°</p>
                     {form.formState.errors.helistation?.cap && <span className="field-error">{form.formState.errors.helistation.cap.message}</span>}</div>
                   <div className="form-field"><Label icon={ArrowUp}>Altitude (pieds)</Label>
-                    <input type="number" placeholder="104" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('helistation.altitude_ft',{valueAsNumber:true})}/>
+                    <input aria-label="104" type="number" placeholder="104" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('helistation.altitude_ft',{valueAsNumber:true})}/>
                     <p className="field-description mt-1">Au-dessus du niveau de la mer (ft)</p></div>
                   <div className="form-field"><Label icon={ArrowUp}>Hauteur maximale (pieds)</Label>
-                    <input type="number" placeholder="216" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('helistation.hauteur_maximale_ft',{valueAsNumber:true})}/>
+                    <input aria-label="216" type="number" placeholder="216" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('helistation.hauteur_maximale_ft',{valueAsNumber:true})}/>
                     <p className="field-description mt-1">Hauteur maximale de la structure (ft)</p></div>
                   <div className="form-field"><Label icon={Waves}>Hauteur obstacle le plus élevé (ft)</Label>
-                    <input type="number" placeholder="132" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('helistation.hauteur_obstacle_ft',{valueAsNumber:true})}/>
+                    <input aria-label="132" type="number" placeholder="132" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('helistation.hauteur_obstacle_ft',{valueAsNumber:true})}/>
                     <p className="field-description mt-1">Obstacle le plus élevé sur la plate-forme (ft)</p></div>
                   <div className="form-field"><Label icon={Weight}>MTOM (tonnes)</Label>
-                    <input type="number" step="0.1" placeholder="12.6" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('helistation.mtom',{valueAsNumber:true})}/>
+                    <input aria-label="12.6" type="number" step="0.1" placeholder="12.6" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('helistation.mtom',{valueAsNumber:true})}/>
                     <p className="field-description mt-1">Masse maximale au décollage admise (t)</p></div>
                 </div>
 
                 <SubSectionTitle icon={Radio}>Communications</SubSectionTitle>
                 <div className="grid grid-cols-2 gap-5">
                   <div className="form-field"><Label icon={Radio}>Moyen de communication</Label>
-                    <select className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('helistation.moyen_com')}>
+                    <select aria-label="Moyen de communication" className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('helistation.moyen_com')}>
                       <option value="">Sélectionner</option>
                       {(Object.entries(MOYEN_COM_LABELS) as [MoyenCom,string][]).map(([v,l])=>(
                         <option key={v} value={v}>{l}</option>
                       ))}
                     </select></div>
                   <div className="form-field"><Label icon={Radio}>Fréquence COM (MHz)</Label>
-                    <input type="text" placeholder="133.4" className={`form-input w-full font-mono bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('helistation.frequence_com')}/></div>
+                    <input aria-label="133.4" type="text" placeholder="133.4" className={`form-input w-full font-mono bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('helistation.frequence_com')}/></div>
                 </div>
 
                 <SubSectionTitle icon={Zap}>Équipements & Services</SubSectionTitle>
@@ -2291,14 +2291,14 @@ useEffect(() => {
                     value={!!watchGpu} onChange={v=>form.setValue('helistation.gpu',v,{shouldDirty:true})}/>
                 </div>
                 <div className="form-field"><Label icon={Flame}>Équipement de lutte contre l'incendie</Label>
-                  <input type="text" placeholder="3% AFFF et DIFFS Émulseur de performance B…"
+                  <input aria-label="3% AFFF et DIFFS Émulseur de performance B…" type="text" placeholder="3% AFFF et DIFFS Émulseur de performance B…"
                     className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                     {...form.register('helistation.equipement_incendie')}/>
                   <p className="field-description mt-1">Description complète des agents et systèmes</p></div>
 
                 <SubSectionTitle icon={CalendarDays}>Suivi documentaire</SubSectionTitle>
                 <div className="form-field max-w-xs"><Label icon={CalendarDays}>Date de révision</Label>
-                  <input type="date" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('helistation.date_revision')}/>
+                  <input aria-label="Date de révision" type="date" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('helistation.date_revision')}/>
                   <p className="field-description mt-1">Dernière révision de la fiche technique</p></div>
               </div>
             )}
@@ -2307,7 +2307,7 @@ useEffect(() => {
             <div className="pt-4 border-t border-border space-y-4">
               <SubSectionTitle icon={Clock}>Horaires & Aides visuelles</SubSectionTitle>
               <div className="form-field max-w-xs"><Label icon={Clock}>Horaires d'exploitation</Label>
-                <select className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('horaires')}>
+                <select aria-label="Horaires d'exploitation" className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('horaires')}>
                   <option value="">Sélectionner</option>
                   <option value="jour">Jour (08h – 19h)</option>
                   <option value="h24">H24</option>
@@ -2361,7 +2361,7 @@ useEffect(() => {
             )}
             <div className="grid grid-cols-2 gap-5">
               <div className="form-field"><Label icon={Gauge} required>Maturité SGS</Label>
-                <select className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('maturite_sgs',{valueAsNumber:true})}>
+                <select aria-label="Maturité SGS" className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('maturite_sgs',{valueAsNumber:true})}>
                   <option value="">Sélectionner</option>
                   {MATURITE_SGS.map(n=><option key={n.value} value={n.value}>{n.label}</option>)}
                 </select>
@@ -2380,7 +2380,7 @@ Suggestion AERORISQ: <strong>N{aiSuggestion.maturite_sgs_suggered.value}</strong
                 )}
                 {form.formState.errors.maturite_sgs && <span className="field-error">{form.formState.errors.maturite_sgs.message}</span>}</div>
               <div className="form-field"><Label icon={Shield}>Type de SGS</Label>
-                <select className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('statut_sgs')}>
+                <select aria-label="Type de SGS" className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('statut_sgs')}>
                   <option value="complet">SGS complet (personnel sur site)</option>
                   <option value="simplifie">SGS simplifié</option>
                   <option value="non_applicable">Non applicable (piste isolée, pas de personnel)</option>
@@ -2391,7 +2391,7 @@ Suggestion AERORISQ: <strong>N{aiSuggestion.maturite_sgs_suggered.value}</strong
                   {watchStatutSgs==='non_applicable'&&'Pas d\'évaluation SGS requise (infrastructure sans personnel)'}
                 </p></div>
               <div className="form-field"><Label icon={Plane} required>État</Label>
-                <select className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('statut')}>
+                <select aria-label="État" className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('statut')}>
                   <option value="brouillon">Brouillon</option><option value="actif">En service</option>
                   <option value="suspendu">Suspendu</option><option value="ferme">Fermé</option>
                 </select>
@@ -2429,11 +2429,11 @@ Suggestion AERORISQ: <strong>N{aiSuggestion.maturite_sgs_suggered.value}</strong
                     <>
                       <div className="form-field">
                         <Label icon={CalendarDays}>Certifié le</Label>
-                        <input type="date" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('certifie_le')}/>
+                        <input aria-label="Certifié le" type="date" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('certifie_le')}/>
                       </div>
                       <div className="form-field">
                         <Label icon={Hash}>N° certificat</Label>
-                        <input type="text" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('numero_certificat')} placeholder="Ex: ANACIM/2024/001"/>
+                        <input aria-label="Ex: ANACIM/2024/001" type="text" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('numero_certificat')} placeholder="Ex: ANACIM/2024/001"/>
                       </div>
                     </>
                   )}
@@ -2441,11 +2441,11 @@ Suggestion AERORISQ: <strong>N{aiSuggestion.maturite_sgs_suggered.value}</strong
                     <>
                       <div className="form-field">
                         <Label icon={CalendarDays}>Homologué le</Label>
-                        <input type="date" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('homologue_le')}/>
+                        <input aria-label="Homologué le" type="date" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('homologue_le')}/>
                       </div>
                       <div className="form-field">
                         <Label icon={Hash}>N° homologation</Label>
-                        <input type="text" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('numero_homologation')} placeholder="Ex: HOM/ANACIM/2024/001"/>
+                        <input aria-label="Ex: HOM/ANACIM/2024/001" type="text" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('numero_homologation')} placeholder="Ex: HOM/ANACIM/2024/001"/>
                       </div>
                     </>
                   )}
@@ -2472,11 +2472,11 @@ Suggestion AERORISQ: <strong>N{aiSuggestion.maturite_sgs_suggered.value}</strong
                 <div key={field.id} className="relative p-4 mb-3 bg-brand-soft/30 rounded-xl border border-brand/10">
                   <button type="button" className="absolute top-2 right-2 p-1 rounded-full hover:bg-brand-soft/50 transition-all" onClick={()=>removeContact(index)}><X className="h-4 w-4 text-muted-foreground"/></button>
                   <div className="grid grid-cols-2 gap-4">
-                    <div className="form-field"><Label icon={User}>Nom</Label><input type="text" className={`form-input w-full bg-background border-border py-2 px-3 rounded-lg ${focusClass}`} {...form.register(`contacts.${index}.nom`)}/></div>
-                    <div className="form-field"><Label icon={Building2}>Poste</Label><input type="text" className={`form-input w-full bg-background border-border py-2 px-3 rounded-lg ${focusClass}`} {...form.register(`contacts.${index}.poste`)}/></div>
-                    <div className="form-field"><Label icon={Mail}>Email</Label><input type="email" className={`form-input w-full bg-background border-border py-2 px-3 rounded-lg ${focusClass}`} {...form.register(`contacts.${index}.email`)}/>
+                    <div className="form-field"><Label icon={User}>Nom</Label><input aria-label="Nom" type="text" className={`form-input w-full bg-background border-border py-2 px-3 rounded-lg ${focusClass}`} {...form.register(`contacts.${index}.nom`)}/></div>
+                    <div className="form-field"><Label icon={Building2}>Poste</Label><input aria-label="Poste" type="text" className={`form-input w-full bg-background border-border py-2 px-3 rounded-lg ${focusClass}`} {...form.register(`contacts.${index}.poste`)}/></div>
+                    <div className="form-field"><Label icon={Mail}>Email</Label><input aria-label="Email" type="email" className={`form-input w-full bg-background border-border py-2 px-3 rounded-lg ${focusClass}`} {...form.register(`contacts.${index}.email`)}/>
                       {form.formState.errors.contacts?.[index]?.email && <span className="field-error">{form.formState.errors.contacts[index]?.email?.message}</span>}</div>
-                    <div className="form-field"><Label icon={Phone}>Téléphone</Label><input type="tel" className={`form-input w-full bg-background border-border py-2 px-3 rounded-lg ${focusClass}`} {...form.register(`contacts.${index}.telephone`)}/></div>
+                    <div className="form-field"><Label icon={Phone}>Téléphone</Label><input aria-label="Téléphone" type="tel" className={`form-input w-full bg-background border-border py-2 px-3 rounded-lg ${focusClass}`} {...form.register(`contacts.${index}.telephone`)}/></div>
                   </div>
                 </div>
               ))}
@@ -2528,7 +2528,7 @@ Suggestion AERORISQ: <strong>N{aiSuggestion.maturite_sgs_suggered.value}</strong
       {/* ── Modale de redirection certification/homologation ─────────────── */}
       {showRedirectModal && redirectTarget && createPortal(
         <div className="modal-overlay">
-          <div className="modal-content max-w-md" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-md" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-brand-soft flex items-center justify-center">

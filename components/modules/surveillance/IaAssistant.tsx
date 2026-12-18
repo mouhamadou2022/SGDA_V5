@@ -38,7 +38,7 @@ export function IaAssistant({ onQuestion, isAsking }: { onQuestion: (question: s
             <span className="text-sm font-semibold">Assistant AERORISQ</span>
           </div>
           <div className="flex gap-2">
-            <input
+            <input aria-label="Posez une question sur la rédaction des écarts..."
               type="text"
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
@@ -46,7 +46,7 @@ export function IaAssistant({ onQuestion, isAsking }: { onQuestion: (question: s
               className={`flex-1 form-input text-sm ${focusClass}`}
               onKeyDown={(e) => e.key === 'Enter' && handleAsk()}
             />
-            <button
+            <button aria-label="Demander à l'IA"
               onClick={handleAsk}
               disabled={isAsking || !question.trim()}
               className="btn btn-sm px-3 py-1 btn-primary"

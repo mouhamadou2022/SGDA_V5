@@ -12,6 +12,7 @@ import { getCellColor } from '@/lib/risque'
 import { verifierEquipeInstruction, peutEtreChefInstruction, type ExpertExterne } from '@/lib/instructionHabilitation'
 import { FtaEvenementPanel } from './FtaEvenementPanel'
 import { ModeleAnalyseSelector } from '@/components/ui/ModeleAnalyseSelector'
+import { clavierActivation } from '@/lib/a11y';
 
 interface EvenementWorkflowProps {
   evenementId: string
@@ -134,7 +135,7 @@ function AssignationEquipeEvenement({ evenementId, focusClass, selectStyle }: {
           ))}
         </div>
         <div className="mt-1.5 flex gap-1.5">
-          <input value={nomExterne} onChange={(e) => setNomExterne(e.target.value)}
+          <input aria-label="Expert externe — nom + Entrée" value={nomExterne} onChange={(e) => setNomExterne(e.target.value)}
             onKeyDown={(e) => {
               if (e.key !== 'Enter' || !nomExterne.trim()) return
               e.preventDefault()
@@ -538,7 +539,7 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
           {evt.statut === 'attente_operateur' && (
             <span className="badge warning animate-pulse text-xs">En attente exploitant</span>
           )}
-          <button className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
+          <button aria-label="Fermer" className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
         </div>
       </div>
 
@@ -720,7 +721,7 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <textarea className={`form-textarea w-full bg-background text-foreground py-2 px-3 rounded-xl text-sm ${focusClass}`} placeholder="Motif du refus…" value={motifRefus} onChange={(e) => setMotifRefus(e.target.value)} rows={3} />
+                    <textarea aria-label="Motif du refus…" className={`form-textarea w-full bg-background text-foreground py-2 px-3 rounded-xl text-sm ${focusClass}`} placeholder="Motif du refus…" value={motifRefus} onChange={(e) => setMotifRefus(e.target.value)} rows={3} />
                     <div className="flex gap-2">
                       <button className="btn btn-danger gap-2" onClick={handleRefuser} disabled={isLoading || !motifRefus.trim()}>
                         {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />}Confirmer le refus
@@ -775,7 +776,7 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
             )}
             <div className="form-field">
               <label className="text-brand text-xs uppercase font-semibold">Analyse <span className="text-danger">*</span></label>
-              <textarea className={`form-textarea w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} placeholder="Analyse préliminaire de l'événement…" value={analysePreliminaire} onChange={(e) => setAnalysePreliminaire(e.target.value)} rows={4} />
+              <textarea aria-label="Analyse préliminaire de l'événement…" className={`form-textarea w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} placeholder="Analyse préliminaire de l'événement…" value={analysePreliminaire} onChange={(e) => setAnalysePreliminaire(e.target.value)} rows={4} />
             </div>
             <div className="form-field">
               <label className="text-brand text-xs uppercase font-semibold">Classification <span className="text-danger">*</span></label>
@@ -802,7 +803,7 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
               <p className="text-xs font-semibold text-brand uppercase flex items-center gap-2"><MessageSquare className="w-4 h-4" />Demander un complément d'information à l'exploitant</p>
               {evt.statut !== 'attente_operateur' ? (
                 <div className="flex gap-2">
-                  <input type="text" className={`flex-1 py-2 px-3 rounded-xl border border-border bg-background text-foreground text-sm ${focusClass}`} placeholder="Votre question…" value={demandeComplement} onChange={(e) => setDemandeComplement(e.target.value)} />
+                  <input aria-label="Votre question…" type="text" className={`flex-1 py-2 px-3 rounded-xl border border-border bg-background text-foreground text-sm ${focusClass}`} placeholder="Votre question…" value={demandeComplement} onChange={(e) => setDemandeComplement(e.target.value)} />
                   <button className="btn btn-primary" disabled={!demandeComplement.trim() || isLoading} onClick={handleDemanderComplement}>
                     {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}Envoyer
                   </button>
@@ -830,7 +831,7 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
                 </div>
                 <div className="form-field">
                   <label className="text-brand text-xs uppercase font-semibold">Recommandations</label>
-                  <textarea className={`form-textarea w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} placeholder="Recommandations à transmettre à l'exploitant…" value={recommandations} onChange={(e) => setRecommandations(e.target.value)} rows={4} />
+                  <textarea aria-label="Recommandations à transmettre à l'exploitant…" className={`form-textarea w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} placeholder="Recommandations à transmettre à l'exploitant…" value={recommandations} onChange={(e) => setRecommandations(e.target.value)} rows={4} />
                 </div>
               </>
             )}
@@ -847,7 +848,7 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
             </Card>
             <div className="form-field">
               <label className="text-brand text-xs uppercase font-semibold">Votre réponse</label>
-              <textarea className={`form-textarea w-full bg-background text-foreground py-3 px-4 rounded-xl ${focusClass}`} placeholder="Réponse à l'inspecteur…" value={reponseOperateur} onChange={(e) => setReponseOperateur(e.target.value)} rows={4} />
+              <textarea aria-label="Réponse à l'inspecteur…" className={`form-textarea w-full bg-background text-foreground py-3 px-4 rounded-xl ${focusClass}`} placeholder="Réponse à l'inspecteur…" value={reponseOperateur} onChange={(e) => setReponseOperateur(e.target.value)} rows={4} />
             </div>
             <button className="btn btn-primary gap-2" disabled={!reponseOperateur.trim() || isLoading} onClick={handleRepondreComplement}>
               {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}Envoyer la réponse
@@ -889,7 +890,7 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
               <div className="flex items-center justify-between">
                 <label className="text-brand text-xs uppercase font-semibold">Rapport d'investigation <span className="text-danger">*</span></label>
               </div>
-              <textarea className={`form-textarea w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} placeholder="Conclusions de l'investigation…" value={rapportInvestigation} onChange={(e) => setRapportInvestigation(e.target.value)} rows={4} />
+              <textarea aria-label="Conclusions de l'investigation…" className={`form-textarea w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} placeholder="Conclusions de l'investigation…" value={rapportInvestigation} onChange={(e) => setRapportInvestigation(e.target.value)} rows={4} />
             </div>
             <div className="form-field">
               <div className="flex items-center justify-between">
@@ -900,7 +901,7 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
                 </button>
               </div>
               <div className="flex gap-2 mt-2">
-                <input type="text" placeholder="Ajouter une cause…" value={nouvelCause} onChange={(e) => setNouvelCause(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleAddCause()} className={`flex-1 py-3 px-4 rounded-xl border border-border bg-background text-foreground ${focusClass}`} />
+                <input aria-label="Ajouter une cause…" type="text" placeholder="Ajouter une cause…" value={nouvelCause} onChange={(e) => setNouvelCause(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleAddCause()} className={`flex-1 py-3 px-4 rounded-xl border border-border bg-background text-foreground ${focusClass}`} />
                 <button className="btn btn-secondary" onClick={handleAddCause}>Ajouter</button>
               </div>
               {causes.map((c, idx) => (
@@ -961,7 +962,7 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
             </Card>
             <div className="form-field">
               <label className="text-brand text-xs uppercase font-semibold">Recommandations</label>
-              <textarea className={`form-textarea w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} placeholder="Recommandations à transmettre à l'exploitant…" value={recommandations} onChange={(e) => setRecommandations(e.target.value)} rows={4} />
+              <textarea aria-label="Recommandations à transmettre à l'exploitant…" className={`form-textarea w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} placeholder="Recommandations à transmettre à l'exploitant…" value={recommandations} onChange={(e) => setRecommandations(e.target.value)} rows={4} />
             </div>
           </div>
         )}
@@ -975,7 +976,7 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
                 <p className="text-small text-muted-foreground">Pour un {classification}, la création d'un écart réglementaire est recommandée.</p>
                 <div className="form-field">
                   <label className="text-brand text-xs uppercase font-semibold">Libellé de l'écart</label>
-                  <textarea className={`form-textarea w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} placeholder="Décrivez l'écart…" value={ecartLibelle} onChange={(e) => setEcartLibelle(e.target.value)} rows={3} />
+                  <textarea aria-label="Décrivez l'écart…" className={`form-textarea w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} placeholder="Décrivez l'écart…" value={ecartLibelle} onChange={(e) => setEcartLibelle(e.target.value)} rows={3} />
                 </div>
                 <div className="flex gap-3 flex-wrap">
                   <button className="btn btn-primary gap-2" onClick={handleCreerEcart}><AlertTriangle className="w-4 h-4" />Créer un écart lié</button>
@@ -1004,7 +1005,7 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
             <h3 className="heading-4 text-brand">Rapport final</h3>
             <div className="form-field">
               <label className="text-brand text-xs uppercase font-semibold">Rapport <span className="text-danger">*</span></label>
-              <textarea className={`form-textarea w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} placeholder="Rapport final complet…" value={rapportFinal} onChange={(e) => setRapportFinal(e.target.value)} rows={8} />
+              <textarea aria-label="Rapport final complet…" className={`form-textarea w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} placeholder="Rapport final complet…" value={rapportFinal} onChange={(e) => setRapportFinal(e.target.value)} rows={8} />
             </div>
             {recommandations && (
               <Card variant="role" size="sm" className="bg-brand/5">
@@ -1025,17 +1026,17 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
             {/* INSPECTEUR : Soumettre */}
             {isInspector && isMonEvenement && evt.statut !== 'soumis_validation' && evt.statut !== 'cloture' && (
               <div className="space-y-4">
-                <Card heading={<div className="flex items-center justify-between cursor-pointer hover:bg-brand-soft transition-colors" onClick={() => toggleStep('step1')}>
+                <Card heading={<div role="button" tabIndex={0} onKeyDown={clavierActivation} className="flex items-center justify-between cursor-pointer hover:bg-brand-soft transition-colors" onClick={() => toggleStep('step1')}>
                   <div className="flex items-center gap-2"><div className="w-6 h-6 rounded-full bg-success-soft flex items-center justify-center"><CheckCircle2 className="w-4 h-4 text-success" /></div><span className="font-medium">Réception</span></div>
                   {expandedSteps.includes('step1') ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                 </div>}>{expandedSteps.includes('step1') && <div className="space-y-2"><p className="text-small"><span className="font-medium text-muted-foreground">Type:</span> {evt.type}</p><p className="text-small"><span className="font-medium text-muted-foreground">Gravité:</span> <span className={getBadgeGravite(evt.gravite)}>{getLabelGravite(evt.gravite)}</span></p></div>}</Card>
 
-                <Card heading={<div className="flex items-center justify-between cursor-pointer hover:bg-brand-soft transition-colors" onClick={() => toggleStep('step2')}>
+                <Card heading={<div role="button" tabIndex={0} onKeyDown={clavierActivation} className="flex items-center justify-between cursor-pointer hover:bg-brand-soft transition-colors" onClick={() => toggleStep('step2')}>
                   <div className="flex items-center gap-2"><div className="w-6 h-6 rounded-full bg-success-soft flex items-center justify-center"><CheckCircle2 className="w-4 h-4 text-success" /></div><span className="font-medium">Analyse</span></div>
                   {expandedSteps.includes('step2') ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                 </div>}>{expandedSteps.includes('step2') && <div className="space-y-2"><p className="text-small"><span className="font-medium text-muted-foreground">Classification:</span> {classification === 'incident_grave' ? 'incident grave' : classification}{!isAccidentGrave && ` — Impact ${impactSecurite}`}</p><p className="text-small"><span className="font-medium text-muted-foreground">Analyse:</span> {analysePreliminaire || '—'}</p></div>}</Card>
 
-                {isAccidentGrave && <Card heading={<div className="flex items-center justify-between cursor-pointer hover:bg-brand-soft transition-colors" onClick={() => toggleStep('step3')}>
+                {isAccidentGrave && <Card heading={<div role="button" tabIndex={0} onKeyDown={clavierActivation} className="flex items-center justify-between cursor-pointer hover:bg-brand-soft transition-colors" onClick={() => toggleStep('step3')}>
                   <div className="flex items-center gap-2"><div className="w-6 h-6 rounded-full bg-success-soft flex items-center justify-center"><CheckCircle2 className="w-4 h-4 text-success" /></div><span className="font-medium">Investigation</span></div>
                   {expandedSteps.includes('step3') ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                 </div>}>{expandedSteps.includes('step3') && <div className="space-y-2"><p className="text-small">{rapportInvestigation || '—'}</p>{causes.length > 0 && <><p className="text-small font-medium text-muted-foreground">Causes:</p><ul className="list-disc pl-4 text-small">{causes.map((c, i) => <li key={i}>{c}</li>)}</ul></>}</div>}</Card>}
@@ -1081,17 +1082,17 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
                 </Card>
 
                 <div className="space-y-3">
-                  <Card heading={<div className="flex items-center justify-between cursor-pointer hover:bg-brand-soft transition-colors" onClick={() => toggleStep('step1')}>
+                  <Card heading={<div role="button" tabIndex={0} onKeyDown={clavierActivation} className="flex items-center justify-between cursor-pointer hover:bg-brand-soft transition-colors" onClick={() => toggleStep('step1')}>
                     <div className="flex items-center gap-2"><div className="w-6 h-6 rounded-full bg-brand-soft flex items-center justify-center"><FileText className="w-4 h-4 text-brand" /></div><span className="font-medium">Analyse</span></div>
                     {expandedSteps.includes('step1') ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                   </div>}>{expandedSteps.includes('step1') && <p className="text-small">{analysePreliminaire || evt.analyse_preliminaire || '—'}</p>}</Card>
 
-                  {isAccidentGrave && <Card heading={<div className="flex items-center justify-between cursor-pointer hover:bg-brand-soft transition-colors" onClick={() => toggleStep('step2')}>
+                  {isAccidentGrave && <Card heading={<div role="button" tabIndex={0} onKeyDown={clavierActivation} className="flex items-center justify-between cursor-pointer hover:bg-brand-soft transition-colors" onClick={() => toggleStep('step2')}>
                     <div className="flex items-center gap-2"><div className="w-6 h-6 rounded-full bg-brand-soft flex items-center justify-center"><FileText className="w-4 h-4 text-brand" /></div><span className="font-medium">Investigation</span></div>
                     {expandedSteps.includes('step2') ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                   </div>}>{expandedSteps.includes('step2') && <p className="text-small">{evt.rapport_investigation || rapportInvestigation || '—'}</p>}</Card>}
 
-                  {isAccidentGrave && <Card heading={<div className="flex items-center justify-between cursor-pointer hover:bg-brand-soft transition-colors" onClick={() => toggleStep('step3')}>
+                  {isAccidentGrave && <Card heading={<div role="button" tabIndex={0} onKeyDown={clavierActivation} className="flex items-center justify-between cursor-pointer hover:bg-brand-soft transition-colors" onClick={() => toggleStep('step3')}>
                     <div className="flex items-center gap-2"><div className="w-6 h-6 rounded-full bg-brand-soft flex items-center justify-center"><FileText className="w-4 h-4 text-brand" /></div><span className="font-medium">Rapport final</span></div>
                     {expandedSteps.includes('step3') ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                   </div>}>{expandedSteps.includes('step3') && <p className="text-small">{evt.rapport_final_contenu || rapportFinal || '—'}</p>}</Card>}
@@ -1105,7 +1106,7 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
                     Valider et clôturer
                   </button>
                   <div className="flex-1">
-                    <textarea className={`w-full py-2 px-3 rounded-xl border border-border bg-background text-foreground text-sm ${focusClass}`} placeholder="Motif du retour…" value={commentaireRetour} onChange={(e) => setCommentaireRetour(e.target.value)} rows={2} />
+                    <textarea aria-label="Motif du retour…" className={`w-full py-2 px-3 rounded-xl border border-border bg-background text-foreground text-sm ${focusClass}`} placeholder="Motif du retour…" value={commentaireRetour} onChange={(e) => setCommentaireRetour(e.target.value)} rows={2} />
                     <button className="btn btn-warning gap-2 mt-2 w-full" onClick={handleRetourner} disabled={isLoading || !commentaireRetour.trim()}>
                       Retourner à l'inspecteur
                     </button>

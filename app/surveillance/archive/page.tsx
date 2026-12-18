@@ -22,6 +22,7 @@ import {
   Send,
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
+import { clavierActivation } from '@/lib/a11y';
 
 // Types
 interface ArchiveSurveillance {
@@ -100,7 +101,7 @@ function ArchiveCard({
 
   return (
     <div className="card border-border mb-3 hover:shadow-lg transition-all">
-      <div
+      <div role="button" tabIndex={0} onKeyDown={clavierActivation}
         className="flex items-center justify-between p-4 cursor-pointer hover:bg-brand-soft transition-colors"
         onClick={() => setExpanded(!expanded)}
       >
@@ -162,7 +163,7 @@ function ArchiveCard({
           <button className="action-button" onClick={(e) => { e.stopPropagation(); onExport(surveillance.id); }} title="Exporter">
             <Download className="w-4 h-4" />
           </button>
-          <button className="action-button">
+          <button aria-label="Déplier" className="action-button">
             {expanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
           </button>
         </div>
@@ -172,7 +173,7 @@ function ArchiveCard({
         <div className="p-4 pt-0 border-t border-border animate-fade-in">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
             {/* Rapport */}
-            <div
+            <div role="button" tabIndex={0} onKeyDown={clavierActivation}
               className="p-4 rounded-xl bg-gradient-to-r from-brand/10 to-transparent border border-brand/20 cursor-pointer hover:shadow-md transition-all"
               onClick={() => onView(surveillance.id, 'rapport')}
             >
@@ -188,7 +189,7 @@ function ArchiveCard({
             </div>
 
             {/* Checklist */}
-            <div
+            <div role="button" tabIndex={0} onKeyDown={clavierActivation}
               className="p-4 rounded-xl bg-gradient-to-r from-success/10 to-transparent border border-success/20 cursor-pointer hover:shadow-md transition-all"
               onClick={() => onView(surveillance.id, 'checklist')}
             >
@@ -204,7 +205,7 @@ function ArchiveCard({
             </div>
 
             {/* Écarts */}
-            <div
+            <div role="button" tabIndex={0} onKeyDown={clavierActivation}
               className="p-4 rounded-xl bg-gradient-to-r from-warning/10 to-transparent border border-warning/20 cursor-pointer hover:shadow-md transition-all"
               onClick={() => onView(surveillance.id, 'ecarts')}
             >
@@ -554,7 +555,7 @@ export default function ArchivePage() {
               </label>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <input
+                <input aria-label="Aérodrome, code OACI, type..."
                   type="text"
                   placeholder="Aérodrome, code OACI, type..."
                   value={searchTerm}
@@ -569,7 +570,7 @@ export default function ArchivePage() {
               <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide block mb-2">
                 Année
               </label>
-              <select
+              <select aria-label="Année"
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(e.target.value)}
                 className={`h-10 px-3 pr-8 rounded-lg border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
@@ -587,7 +588,7 @@ export default function ArchivePage() {
               <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide block mb-2">
                 Aérodrome
               </label>
-              <select
+              <select aria-label="Aérodrome"
                 value={selectedAerodrome}
                 onChange={(e) => setSelectedAerodrome(e.target.value)}
                 className={`h-10 px-3 pr-8 rounded-lg border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
@@ -605,7 +606,7 @@ export default function ArchivePage() {
               <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide block mb-2">
                 Type
               </label>
-              <select
+              <select aria-label="Type"
                 value={selectedType}
                 onChange={(e) => setSelectedType(e.target.value)}
                 className={`h-10 px-3 pr-8 rounded-lg border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
@@ -622,7 +623,7 @@ export default function ArchivePage() {
               <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide block mb-2">
                 Statut
               </label>
-              <select
+              <select aria-label="Statut"
                 value={selectedStatut}
                 onChange={(e) => setSelectedStatut(e.target.value)}
                 className={`h-10 px-3 pr-8 rounded-lg border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}

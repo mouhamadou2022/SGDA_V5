@@ -270,7 +270,7 @@ export function ConflictsView({ userRole }: ConflictsViewProps) {
       {/* Modal de résolution */}
       {resolutionId && typeof window !== 'undefined' && createPortal(
         <div className="modal-overlay" onClick={() => setResolutionId(null)}>
-          <div className="modal-content max-w-md" data-role={userRole} onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-md" data-role={userRole} onClick={e => e.stopPropagation()}>
             <div className="modal-header border-t-4 border-t-brand">
               <h2 className="modal-title flex items-center gap-2">
                 <AlertTriangle className="w-5 h-5 text-danger" />

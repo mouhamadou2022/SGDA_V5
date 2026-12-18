@@ -525,7 +525,7 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
               {/* Recherche */}
               <div className="flex-1 min-w-[200px] relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <input
+                <input aria-label="Rechercher une tâche..."
                   type="text"
                   placeholder="Rechercher une tâche..."
                   value={searchMC}
@@ -706,7 +706,7 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
               <div className="w-px h-6 bg-border" />
               <div className="flex-1 min-w-[200px] relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <input
+                <input aria-label="Rechercher une tâche..."
                   type="text"
                   placeholder="Rechercher une tâche..."
                   value={searchEq}

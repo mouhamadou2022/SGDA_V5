@@ -158,13 +158,13 @@ export function RapportMensuel({ userRole }: RapportMensuelProps) {
         <div className="flex flex-wrap items-end gap-4">
             <div className="form-field">
               <label className="filter-label">Mois</label>
-              <select className={`form-select ${focusClass} w-36`} style={selectStyle} value={mois} onChange={e => setMois(e.target.value)}>
+              <select aria-label="Mois" className={`form-select ${focusClass} w-36`} style={selectStyle} value={mois} onChange={e => setMois(e.target.value)}>
                 {MOIS.map((m, i) => (<option key={i + 1} value={String(i + 1)}>{m}</option>))}
               </select>
             </div>
             <div className="form-field">
               <label className="filter-label">Année</label>
-              <select className={`form-select ${focusClass} w-28`} style={selectStyle} value={annee} onChange={e => setAnnee(e.target.value)}>
+              <select aria-label="Année" className={`form-select ${focusClass} w-28`} style={selectStyle} value={annee} onChange={e => setAnnee(e.target.value)}>
                 {ANNEES.map(a => (<option key={a} value={String(a)}>{a}</option>))}
               </select>
             </div>

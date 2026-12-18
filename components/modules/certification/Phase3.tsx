@@ -122,16 +122,16 @@ export function Phase3({ certifId, phaseData, estActive, onUpdate }: Phase3Props
           {/* Date vérification */}
           <div className="form-field">
             <label className="filter-label"><Calendar className="h-3 w-3 mr-1 inline" />Date de vérification *</label>
-            <input type="date" value={form.date_verification} onChange={e => set('date_verification', e.target.value)} readOnly={readOnly} className={inputClass} />
+            <input aria-label="Date de vérification" type="date" value={form.date_verification} onChange={e => set('date_verification', e.target.value)} readOnly={readOnly} className={inputClass} />
           </div>
 
           {/* Chef d'équipe */}
           <div className="form-field">
             <label className="filter-label"><Users className="h-3 w-3 mr-1 inline" />Chef d'équipe *</label>
             {readOnly ? (
-              <input value={inspecteurs.find(u => u.id === form.chef_id)?.nom || form.chef_id} readOnly className={inputClass} />
+              <input aria-label="Chef d'équipe" value={inspecteurs.find(u => u.id === form.chef_id)?.nom || form.chef_id} readOnly className={inputClass} />
             ) : (
-              <select className={`form-select ${focusClass}`} style={selectStyle} value={form.chef_id} onChange={e => set('chef_id', e.target.value)}>
+              <select aria-label="Chef d'équipe" className={`form-select ${focusClass}`} style={selectStyle} value={form.chef_id} onChange={e => set('chef_id', e.target.value)}>
                 <option value="">Chef d'équipe</option>
                 {inspecteurs.map(u => <option key={u.id} value={u.id}>{u.prenom} {u.nom}</option>)}
               </select>
@@ -179,11 +179,11 @@ export function Phase3({ certifId, phaseData, estActive, onUpdate }: Phase3Props
           <div className="form-grid">
             <div className="form-field">
               <label className="filter-label">Non-conformités relevées</label>
-              <input type="number" min="0" value={form.nc_relevees} onChange={e => set('nc_relevees', parseInt(e.target.value))} readOnly={readOnly} className={inputClass} />
+              <input aria-label="Non-conformités relevées" type="number" min="0" value={form.nc_relevees} onChange={e => set('nc_relevees', parseInt(e.target.value))} readOnly={readOnly} className={inputClass} />
             </div>
             <div className="form-field">
               <label className="filter-label">Dont critiques</label>
-              <input type="number" min="0" value={form.nc_critiques} onChange={e => set('nc_critiques', parseInt(e.target.value))} readOnly={readOnly} className={inputClass} />
+              <input aria-label="Dont critiques" type="number" min="0" value={form.nc_critiques} onChange={e => set('nc_critiques', parseInt(e.target.value))} readOnly={readOnly} className={inputClass} />
               {form.nc_critiques > 0 && (
                 <p className="field-error flex items-center gap-1 mt-1">
                   <AlertTriangle className="h-3 w-3" />{form.nc_critiques} non-conformité(s) critique(s) à traiter
@@ -195,12 +195,12 @@ export function Phase3({ certifId, phaseData, estActive, onUpdate }: Phase3Props
           {/* Conditions */}
           <div className="form-field">
             <label className="filter-label">Conditions imposées</label>
-            <textarea value={form.conditions} onChange={e => set('conditions', e.target.value)} readOnly={readOnly} className={`form-textarea min-h-20 ${focusClass}`} rows={3} placeholder="Décrire les conditions à respecter..." />
+            <textarea aria-label="Décrire les conditions à respecter..." value={form.conditions} onChange={e => set('conditions', e.target.value)} readOnly={readOnly} className={`form-textarea min-h-20 ${focusClass}`} rows={3} placeholder="Décrire les conditions à respecter..." />
           </div>
 
           <div className="form-field">
             <label className="filter-label">Délai de levée des conditions</label>
-            <input type="date" value={form.delai_conditions} onChange={e => set('delai_conditions', e.target.value)} readOnly={readOnly} className={inputClass} />
+            <input aria-label="Délai de levée des conditions" type="date" value={form.delai_conditions} onChange={e => set('delai_conditions', e.target.value)} readOnly={readOnly} className={inputClass} />
           </div>
 
           {/* Conclusion */}
@@ -245,7 +245,7 @@ export function Phase3({ certifId, phaseData, estActive, onUpdate }: Phase3Props
           )}
 
           {estActive && (
-            <button onClick={handleSubmit} disabled={!isComplete || isSubmitting} className={`btn btn-primary w-full gap-2 ${!isComplete ? 'opacity-50 cursor-not-allowed' : ''}`}>
+            <button aria-label="Enregistrer" onClick={handleSubmit} disabled={!isComplete || isSubmitting} className={`btn btn-primary w-full gap-2 ${!isComplete ? 'opacity-50 cursor-not-allowed' : ''}`}>
               {isSubmitting ? <><div className="spinner-sm" />Enregistrement...</> : <><Save className="h-4 w-4" />Clôturer Phase 3</>}
             </button>
           )}

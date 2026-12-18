@@ -3,6 +3,7 @@
 
 import { useState } from 'react'
 import { X } from 'lucide-react'
+import { clavierActivation } from '@/lib/a11y';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
@@ -66,7 +67,7 @@ export function MessageForm({ onSubmit, onCancel, defaultDestinataires = [] }: P
       <div className="form-field">
         <label className={labelClass}>Destinataires</label>
         <div className="flex gap-2">
-          <input
+          <input aria-label="Nom ou email + Entrée"
             type="text"
             placeholder="Nom ou email + Entrée"
             value={inputDest}
@@ -85,7 +86,7 @@ export function MessageForm({ onSubmit, onCancel, defaultDestinataires = [] }: P
         {destinataires.length > 0 && (
           <div className="flex flex-wrap gap-2 mt-2">
             {destinataires.map(d => (
-              <span
+              <span role="button" tabIndex={0} onKeyDown={clavierActivation}
                 key={d}
                 className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-white bg-slate-200 text-slate-700 cursor-pointer hover:bg-slate-300 transition-colors"
                 onClick={() => supprimerDestinataire(d)}
@@ -102,7 +103,7 @@ export function MessageForm({ onSubmit, onCancel, defaultDestinataires = [] }: P
       {/* Objet */}
       <div className="form-field">
         <label className={labelClass}>Objet *</label>
-        <input
+        <input aria-label="Objet du message"
           type="text"
           placeholder="Objet du message"
           value={objet}
@@ -115,7 +116,7 @@ export function MessageForm({ onSubmit, onCancel, defaultDestinataires = [] }: P
       {/* Corps */}
       <div className="form-field">
         <label className={labelClass}>Message *</label>
-        <textarea
+        <textarea aria-label="Rédigez votre message..."
           placeholder="Rédigez votre message..."
           rows={5}
           value={corps}
@@ -128,7 +129,7 @@ export function MessageForm({ onSubmit, onCancel, defaultDestinataires = [] }: P
       {/* Priorité */}
       <div className="form-field">
         <label className={labelClass}>Priorité</label>
-        <select
+        <select aria-label="Priorité"
           value={priorite}
           onChange={e => setPriorite(e.target.value)}
           className={`form-select ${focusClass}`}

@@ -304,7 +304,7 @@ export function EcartDetail({ ecartId, onClose }: EcartDetailProps) {
             </div>
           </div>
         </div>
-        <button className="btn btn-secondary btn-sm flex-shrink-0" onClick={onClose}>
+        <button aria-label="Fermer" className="btn btn-secondary btn-sm flex-shrink-0" onClick={onClose}>
           <X className="w-4 h-4" />
         </button>
       </div>
@@ -383,7 +383,7 @@ export function EcartDetail({ ecartId, onClose }: EcartDetailProps) {
                     </div>
                     <label className="block text-xs text-gray-500">
                       Motif du réajustement (convenu avec l'exploitant)
-                      <input
+                      <input aria-label="Ex. accord téléphonique du 12/03, contrainte pièces"
                         type="text"
                         value={motifDelaisInput}
                         onChange={ev => setMotifDelaisInput(ev.target.value)}

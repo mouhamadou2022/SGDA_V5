@@ -98,7 +98,7 @@ function KitPartage({ userRole }: KitPartageProps) {
     if (!dialogOpen) return null
     return createPortal(
       <div className="modal-overlay" data-role={userRole} onClick={() => setDialogOpen(false)}>
-        <div className="modal-content max-w-md" onClick={(e) => e.stopPropagation()}>
+        <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-md" onClick={(e) => e.stopPropagation()}>
           <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-brand">
             <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
               <div className="modal-title flex items-center gap-2">
@@ -112,7 +112,7 @@ function KitPartage({ userRole }: KitPartageProps) {
             <div className="modal-body p-5 space-y-4">
               <div className="form-field">
                 <label className="text-brand text-xs uppercase font-semibold">Document</label>
-                <select
+                <select aria-label="Document"
                   value={selectedDoc}
                   onChange={e => setSelectedDoc(e.target.value)}
                   className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl appearance-none ${focusClass}`}
@@ -124,7 +124,7 @@ function KitPartage({ userRole }: KitPartageProps) {
               </div>
               <div className="form-field">
                 <label className="text-brand text-xs uppercase font-semibold">Aérodrome cible</label>
-                <select
+                <select aria-label="Aérodrome cible"
                   value={selectedAerodrome}
                   onChange={e => setSelectedAerodrome(e.target.value)}
                   className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl appearance-none ${focusClass}`}
@@ -136,7 +136,7 @@ function KitPartage({ userRole }: KitPartageProps) {
               </div>
               <div className="form-field">
                 <label className="text-brand text-xs uppercase font-semibold">Message (optionnel)</label>
-                <textarea
+                <textarea aria-label="Message d'accompagnement…"
                   value={message}
                   onChange={e => setMessage(e.target.value)}
                   className={`form-textarea w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}

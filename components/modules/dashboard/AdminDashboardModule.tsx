@@ -308,20 +308,20 @@ function ApiKeysManager() {
           <div className="space-y-4">
             <div className="form-field">
               <label className="filter-label">Service</label>
-              <select className={`form-select ${focusClass}`} style={selectStyle}
+              <select aria-label="Service" className={`form-select ${focusClass}`} style={selectStyle}
                 value={form.service} onChange={e => setForm({ ...form, service: e.target.value })}>
                 {services.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
               </select>
             </div>
             <div className="form-field">
               <label className="filter-label">Clé API</label>
-              <input className={`form-input ${focusClass}`} value={form.key_value}
+              <input aria-label="sk-or-... ou gsk_... ou re_..." className={`form-input ${focusClass}`} value={form.key_value}
                 onChange={e => setForm({ ...form, key_value: e.target.value })}
                 placeholder="sk-or-... ou gsk_... ou re_..." />
             </div>
             <div className="form-field">
               <label className="filter-label">Libellé (optionnel)</label>
-              <input className={`form-input ${focusClass}`} value={form.label}
+              <input aria-label="ex: Clé principale Groq" className={`form-input ${focusClass}`} value={form.label}
                 onChange={e => setForm({ ...form, label: e.target.value })}
                 placeholder="ex: Clé principale Groq" />
             </div>

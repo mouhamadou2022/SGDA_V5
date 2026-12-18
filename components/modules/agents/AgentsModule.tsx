@@ -186,7 +186,7 @@ export function AgentsModule({ user }: Props) {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <label className="block">
                   <span className="text-sm font-medium text-foreground">Nom de la tâche</span>
-                  <input
+                  <input aria-label="ex : Vérifier la conformité SSLIA"
                     value={customForm.nom}
                     onChange={(e) => setCustomForm({ ...customForm, nom: e.target.value })}
                     placeholder="ex : Vérifier la conformité SSLIA"
@@ -208,7 +208,7 @@ export function AgentsModule({ user }: Props) {
                 </label>
                 <label className="block">
                   <span className="text-sm font-medium text-foreground">Description</span>
-                  <textarea
+                  <textarea aria-label="Précisez le contexte et la demande."
                     value={customForm.description}
                     onChange={(e) => setCustomForm({ ...customForm, description: e.target.value })}
                     placeholder="Précisez le contexte et la demande."
@@ -218,7 +218,7 @@ export function AgentsModule({ user }: Props) {
                 </label>
                 <label className="block">
                   <span className="text-sm font-medium text-foreground">Demande complémentaire (optionnel)</span>
-                  <textarea
+                  <textarea aria-label="Instructions supplémentaires pour l'agent."
                     value={customForm.prompt}
                     onChange={(e) => setCustomForm({ ...customForm, prompt: e.target.value })}
                     placeholder="Instructions supplémentaires pour l'agent."
@@ -382,7 +382,7 @@ function ResultCard({
       {result.vote === 'down' && (
         <div className="mb-4 rounded-lg bg-warning-soft border border-warning/20 p-3 space-y-2">
           <p className="text-sm font-medium text-foreground">Votre correction améliore l&apos;entraînement d&apos;AERORISQ :</p>
-          <textarea
+          <textarea aria-label="Indiquez la réponse / l'approche attendue…"
             value={correction}
             onChange={(e) => setCorrection(e.target.value)}
             placeholder="Indiquez la réponse / l'approche attendue…"
@@ -454,7 +454,7 @@ function ResultCard({
           <p className="mb-2 text-xs text-danger">{erreurSuivi}</p>
         )}
         <div className="flex items-center gap-2">
-          <input
+          <input aria-label="Ex : détaille le point 2, ou reformule pour un DG…"
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') envoyerSuivi() }}

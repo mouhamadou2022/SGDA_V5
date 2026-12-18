@@ -125,7 +125,7 @@ export function EnqueteEvaluation({ enqueteId, userRole = 'admin', onClose }: En
             <label className="text-brand text-xs uppercase font-semibold">
               Synthèse de l'évaluation <span className="text-danger">*</span>
             </label>
-            <textarea
+            <textarea aria-label="Analyse des réponses, points saillants, niveau de maturité constaté…"
               className={`form-textarea w-full bg-background text-foreground py-3 px-4 rounded-xl ${focusClass}`}
               rows={5}
               value={evaluation}
@@ -138,7 +138,7 @@ export function EnqueteEvaluation({ enqueteId, userRole = 'admin', onClose }: En
           </div>
           <div className="form-field">
             <label className="text-brand text-xs uppercase font-semibold">Avis et recommandations (optionnel)</label>
-            <textarea
+            <textarea aria-label="Recommandations à l'attention de l'admin…"
               className={`form-textarea w-full bg-background text-foreground py-3 px-4 rounded-xl ${focusClass}`}
               rows={3}
               value={avis}

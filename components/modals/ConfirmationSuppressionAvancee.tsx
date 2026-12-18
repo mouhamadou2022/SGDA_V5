@@ -37,7 +37,7 @@ export default function ConfirmationSuppressionAvancee({
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div 
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue"
         className="modal-content max-w-2xl max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
@@ -56,7 +56,7 @@ export default function ConfirmationSuppressionAvancee({
               </p>
             </div>
           </div>
-          <button 
+          <button aria-label="Fermer"
             onClick={onClose}
             className="modal-close-btn"
             disabled={isLoading}
@@ -82,10 +82,10 @@ export default function ConfirmationSuppressionAvancee({
                 <Trash2 className="w-4 h-4 text-danger" />
                 Éléments qui seront supprimés
               </h3>
-              
+
               <div className="space-y-2">
                 {itemsToDelete.map((item, idx) => (
-                  <div 
+                  <div
                     key={idx}
                     className="flex items-center justify-between p-3 bg-danger/5 border border-danger/20 rounded-lg"
                   >
@@ -122,11 +122,11 @@ export default function ConfirmationSuppressionAvancee({
                   <ChevronDown className="w-4 h-4" />
                 )}
               </button>
-              
+
               {showDetails && (
                 <div className="space-y-2 ml-6">
                   {itemsKept.map((item, idx) => (
-                    <div 
+                    <div
                       key={idx}
                       className="flex items-center justify-between p-3 bg-success/5 border border-success/20 rounded-lg"
                     >
@@ -174,7 +174,7 @@ export default function ConfirmationSuppressionAvancee({
           >
             Annuler
           </button>
-          <button
+          <button aria-label="Supprimer"
             onClick={onConfirm}
             className="btn btn-danger gap-2"
             disabled={!doubleConfirm || isLoading}

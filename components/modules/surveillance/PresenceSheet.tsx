@@ -265,11 +265,11 @@ export function PresenceSheet({
     const inputClass = readOnly ? `bg-muted-soft p-2 w-full rounded text-sm border border-border ${focusClass}` : `form-input p-2 w-full text-sm ${focusClass}`;
     return (
     <tr key={entry.id} className="border-b border-border hover:bg-muted/30 transition-colors">
-      <td className="p-2 border-r border-border"><input type="text" value={entry.prenom_nom} onChange={e => handleUpdateEntry({ ...entry, prenom_nom: e.target.value })} placeholder="Nom et prénom" className={inputClass} disabled={readOnly} /></td>
-      <td className="p-2 border-r border-border"><input type="text" value={entry.structure} onChange={e => handleUpdateEntry({ ...entry, structure: e.target.value })} placeholder="ANACIM, Exploitant, …" className={inputClass} disabled={readOnly} /></td>
-      <td className="p-2 border-r border-border"><input type="text" value={entry.fonction} onChange={e => handleUpdateEntry({ ...entry, fonction: e.target.value })} placeholder="Fonction" className={inputClass} disabled={readOnly} /></td>
-      <td className="p-2 border-r border-border"><input type="tel" value={entry.telephone} onChange={e => handleUpdateEntry({ ...entry, telephone: e.target.value })} placeholder="Téléphone" className={inputClass} disabled={readOnly} /></td>
-      <td className="p-2 border-r border-border"><input type="email" value={entry.email} onChange={e => handleUpdateEntry({ ...entry, email: e.target.value })} placeholder="Email" className={inputClass} disabled={readOnly} /></td>
+      <td className="p-2 border-r border-border"><input aria-label="Nom et prénom" type="text" value={entry.prenom_nom} onChange={e => handleUpdateEntry({ ...entry, prenom_nom: e.target.value })} placeholder="Nom et prénom" className={inputClass} disabled={readOnly} /></td>
+      <td className="p-2 border-r border-border"><input aria-label="ANACIM, Exploitant, …" type="text" value={entry.structure} onChange={e => handleUpdateEntry({ ...entry, structure: e.target.value })} placeholder="ANACIM, Exploitant, …" className={inputClass} disabled={readOnly} /></td>
+      <td className="p-2 border-r border-border"><input aria-label="Fonction" type="text" value={entry.fonction} onChange={e => handleUpdateEntry({ ...entry, fonction: e.target.value })} placeholder="Fonction" className={inputClass} disabled={readOnly} /></td>
+      <td className="p-2 border-r border-border"><input aria-label="Téléphone" type="tel" value={entry.telephone} onChange={e => handleUpdateEntry({ ...entry, telephone: e.target.value })} placeholder="Téléphone" className={inputClass} disabled={readOnly} /></td>
+      <td className="p-2 border-r border-border"><input aria-label="Email" type="email" value={entry.email} onChange={e => handleUpdateEntry({ ...entry, email: e.target.value })} placeholder="Email" className={inputClass} disabled={readOnly} /></td>
       <td className="p-2 border-r border-border text-center">
         {entry.signature_url ? (
           <div className="flex items-center justify-center gap-1">
@@ -307,7 +307,7 @@ export function PresenceSheet({
       {/* Modal Signature */}
       {signingId && createPortal(
         <div className="modal-overlay" data-role={userRole} onClick={() => setSigningId(null)}>
-          <div className="modal-content max-w-xl" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-xl" onClick={e => e.stopPropagation()}>
             <SignaturePadWithColor
               onSave={(url) => {
                 const entry = entries.find(e => e.id === signingId)

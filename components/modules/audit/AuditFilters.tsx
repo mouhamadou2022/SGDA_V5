@@ -113,7 +113,7 @@ export function AuditFilters({ onFilter }: Props) {
       <div className="form-grid">
         <div className="form-field">
           <label className="filter-label">Module</label>
-          <select className={`form-select ${focusClass}`} style={selectStyle} value={form.module} onChange={e => set('module', e.target.value)}>
+          <select aria-label="Module" className={`form-select ${focusClass}`} style={selectStyle} value={form.module} onChange={e => set('module', e.target.value)}>
             {MODULES.map(m => (
               <option key={m.value} value={m.value}>{m.label}</option>
             ))}
@@ -122,7 +122,7 @@ export function AuditFilters({ onFilter }: Props) {
 
         <div className="form-field">
           <label className="filter-label">Action</label>
-          <select className={`form-select ${focusClass}`} style={selectStyle} value={form.action} onChange={e => set('action', e.target.value)}>
+          <select aria-label="Action" className={`form-select ${focusClass}`} style={selectStyle} value={form.action} onChange={e => set('action', e.target.value)}>
             {ACTIONS.map(a => (
               <option key={a.value} value={a.value}>{a.label}</option>
             ))}
@@ -131,7 +131,7 @@ export function AuditFilters({ onFilter }: Props) {
 
         <div className="form-field">
           <label className="filter-label">Utilisateur</label>
-          <input
+          <input aria-label="Nom ou identifiant..."
             className={`form-input ${focusClass}`}
             placeholder="Nom ou identifiant..."
             value={form.utilisateur}
@@ -141,7 +141,7 @@ export function AuditFilters({ onFilter }: Props) {
 
         <div className="form-field">
           <label className="filter-label">Rôle</label>
-          <select className={`form-select ${focusClass}`} style={selectStyle} value={form.role} onChange={e => set('role', e.target.value)}>
+          <select aria-label="Rôle" className={`form-select ${focusClass}`} style={selectStyle} value={form.role} onChange={e => set('role', e.target.value)}>
             {ROLES.map(r => (
               <option key={r.value} value={r.value}>{r.label}</option>
             ))}
@@ -150,7 +150,7 @@ export function AuditFilters({ onFilter }: Props) {
 
         <div className="form-field">
           <label className="filter-label">Date de</label>
-          <input
+          <input aria-label="Date de"
             type="date"
             className={`form-input ${focusClass}`}
             value={form.date_de}
@@ -160,7 +160,7 @@ export function AuditFilters({ onFilter }: Props) {
 
         <div className="form-field">
           <label className="filter-label">Date à</label>
-          <input
+          <input aria-label="Date à"
             type="date"
             className={`form-input ${focusClass}`}
             value={form.date_a}

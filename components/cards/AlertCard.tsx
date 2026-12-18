@@ -97,7 +97,7 @@ export function AlertCard({
           </div>
           <div className="flex items-center gap-1">
             {canDelete && onDelete && (
-              <button className="action-button danger hover:bg-danger/10 transition-all duration-200" onClick={onDelete}>
+              <button aria-label="Supprimer" className="action-button danger hover:bg-danger/10 transition-all duration-200" onClick={onDelete}>
                 <Trash2 className="w-3 h-3" />
               </button>
             )}
@@ -143,9 +143,9 @@ export function AlertCard({
         {!alerte.acquittee && (
           <div className="flex items-center justify-end gap-2 pt-3 mt-3 border-t border-border">
             {onViewDetails && (
-              <button 
-                className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
-                onClick={onViewDetails} 
+              <button
+                className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
+                onClick={onViewDetails}
                 aria-label="Voir détails"
               >
                 <Eye className="w-4 h-4" />
@@ -161,18 +161,18 @@ export function AlertCard({
               </button>
             )}
             {canAcknowledge && onAcknowledge && (
-              <button 
-                className="action-button hover:text-success hover:bg-success/10 transition-all duration-200" 
-                onClick={onAcknowledge} 
+              <button
+                className="action-button hover:text-success hover:bg-success/10 transition-all duration-200"
+                onClick={onAcknowledge}
                 aria-label="Acquitter"
               >
                 <CheckCircle2 className="w-4 h-4" />
               </button>
             )}
             {onDismiss && (
-              <button 
-                className="action-button hover:text-danger hover:bg-danger/10 transition-all duration-200" 
-                onClick={onDismiss} 
+              <button
+                className="action-button hover:text-danger hover:bg-danger/10 transition-all duration-200"
+                onClick={onDismiss}
                 aria-label="Ignorer"
               >
                 <X className="w-4 h-4" />

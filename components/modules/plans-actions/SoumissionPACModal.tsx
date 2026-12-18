@@ -29,7 +29,7 @@ export function SoumissionPACModal({ isOpen, onClose, ecartId }: SoumissionPACMo
 
   return typeof window !== 'undefined' ? createPortal(
     <div className="modal-overlay" onClick={onClose}>
-      <div
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue"
         className="modal-content max-w-6xl w-full max-h-[95vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
@@ -39,7 +39,7 @@ export function SoumissionPACModal({ isOpen, onClose, ecartId }: SoumissionPACMo
               <FileText className="w-5 h-5 text-brand" />
               Soumettre un Plan d'Actions Correctives (PAC)
             </h2>
-            <button type="button" className="modal-close" onClick={onClose}>
+            <button aria-label="Fermer" type="button" className="modal-close" onClick={onClose}>
               <X className="w-5 h-5" />
             </button>
           </div>

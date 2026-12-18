@@ -24,6 +24,7 @@ import type {
   DomaineChecklist, ChecklistItem, ResultatChecklist,
   SousDomaine, SousSousDomaine, ModeSaisie,
 } from '@/types/checklist';
+import { clavierActivation } from '@/lib/a11y';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -521,14 +522,14 @@ function PreuveModal({ isOpen, onClose, itemRef, preuves, onAdd, onRemove, uploa
 
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
         <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
           <div className="modal-header">
             <div className="modal-title flex items-center gap-2">
               <FileText className="w-4 h-4 text-brand" />
               Preuves — <span className="font-mono font-bold text-brand">{itemRef}</span>
             </div>
-            <button className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
+            <button aria-label="Fermer" className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
           </div>
           <div className="modal-body p-4 space-y-3">
             {preuves.length > 0 && (
@@ -550,9 +551,9 @@ function PreuveModal({ isOpen, onClose, itemRef, preuves, onAdd, onRemove, uploa
             )}
             <div className="border border-border rounded-lg p-3 bg-gray-50 space-y-2">
               <p className="text-[12px] font-semibold flex items-center gap-1"><Upload className="w-3.5 h-3.5 text-brand" /> Ajouter une preuve</p>
-              <input type="text" value={nom} onChange={e => setNom(e.target.value)} placeholder="Nom de la preuve…" className="form-input w-full text-xs" />
+              <input aria-label="Nom de la preuve…" type="text" value={nom} onChange={e => setNom(e.target.value)} placeholder="Nom de la preuve…" className="form-input w-full text-xs" />
               <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e => { const f = e.target.files?.[0] || null; setFile(f); if (f && !nom) setNom(f.name); }} className="form-input w-full text-xs" />
-              <button type="button" onClick={handleAdd} disabled={!file || uploading}
+              <button aria-label="Enregistrer" type="button" onClick={handleAdd} disabled={!file || uploading}
                 className={`btn btn-sm w-full gap-1.5 ${!file || uploading ? 'opacity-50 cursor-not-allowed' : 'btn-primary'}`}>
                 {uploading ? <><span className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Upload...</> : <><Upload className="w-3 h-3" /> Ajouter</>}
               </button>
@@ -792,7 +793,7 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
             {obsEdit ? (
               <div className="space-y-1 w-full">
                 {showKeyboard && (
-                  <textarea value={obsTemp} onChange={e => setObsTemp(e.target.value)}
+                  <textarea aria-label="Observation…" value={obsTemp} onChange={e => setObsTemp(e.target.value)}
                     placeholder="Observation…" rows={2} autoFocus
                     className="form-textarea w-full text-[13px]" />
                 )}
@@ -1084,7 +1085,7 @@ function ElementSection({
   return (
     <div className="mb-1">
       {/* ── Sous-domaine header ── */}
-      <div
+      <div role="button" tabIndex={0} onKeyDown={clavierActivation}
         className="flex items-center justify-between px-2 py-1.5 bg-brand-soft cursor-pointer hover:bg-brand-soft transition-colors"
         onClick={onToggle}
       >
@@ -1181,7 +1182,7 @@ function ElementSection({
             <div className="px-2 py-1 border-t border-dashed border-brand/20 bg-brand-soft/30">
               {addingSsd ? (
                 <div className="flex items-center gap-2">
-                  <input className="form-input flex-1 text-[13px]"
+                  <input aria-label="Nom du groupe…" className="form-input flex-1 text-[13px]"
                     placeholder="Nom du groupe…" value={newSsdName}
                     onChange={e => setNewSsdName(e.target.value)}
                     onKeyDown={e => { if (e.key === 'Enter') addSsd(); if (e.key === 'Escape') setAddingSsd(false); }}
@@ -1294,7 +1295,7 @@ export function ChecklistStandardTable({
           <div key={domaine.id} className="card border-border overflow-hidden">
 
             {/* ── Domaine header ── */}
-            <div className="cursor-pointer bg-brand hover:bg-brand transition-colors"
+            <div role="button" tabIndex={0} onKeyDown={clavierActivation} className="cursor-pointer bg-brand hover:bg-brand transition-colors"
               onClick={() => toggleDomaine(domaine.id)}>
               <div className="px-3 py-2.5 flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -1392,7 +1393,7 @@ export function ChecklistStandardTable({
                   <div className="px-2 py-1.5 border-t border-dashed border-brand/40 bg-brand/5">
                     {addingSd === domaine.id ? (
                       <div className="flex items-center gap-2">
-                        <input className="form-input flex-1 text-[13px]"
+                        <input aria-label="Nom du sous-domaine…" className="form-input flex-1 text-[13px]"
                           placeholder="Nom du sous-domaine…" value={newSdName}
                           onChange={e => setNewSdName(e.target.value)}
                           onKeyDown={e => { if (e.key === 'Enter') addSousDomaine(domaine.id); if (e.key === 'Escape') setAddingSd(null); }}

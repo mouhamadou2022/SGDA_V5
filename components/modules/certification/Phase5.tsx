@@ -152,11 +152,11 @@ export function Phase5({ certifId, phaseData, estActive, onUpdate, certification
           <div className="form-grid">
             <div className="form-field">
               <label className="filter-label"><Calendar className="h-3 w-3 mr-1 inline" />Date publication AIP *</label>
-              <input type="date" value={form.date_publication_aip} onChange={e => set('date_publication_aip', e.target.value)} readOnly={readOnly} className={inputClass} />
+              <input aria-label="Date publication AIP" type="date" value={form.date_publication_aip} onChange={e => set('date_publication_aip', e.target.value)} readOnly={readOnly} className={inputClass} />
             </div>
             <div className="form-field">
               <label className="filter-label"><FileText className="h-3 w-3 mr-1 inline" />Référence AIP *</label>
-              <input value={form.reference_aip} onChange={e => set('reference_aip', e.target.value)} readOnly={readOnly} className={inputClass} placeholder="AIP SNE AD 2.GOxx" />
+              <input aria-label="AIP SNE AD 2.GOxx" value={form.reference_aip} onChange={e => set('reference_aip', e.target.value)} readOnly={readOnly} className={inputClass} placeholder="AIP SNE AD 2.GOxx" />
               <p className="field-description">Référence dans la publication AIP du Sénégal</p>
             </div>
           </div>
@@ -164,7 +164,7 @@ export function Phase5({ certifId, phaseData, estActive, onUpdate, certification
           {/* NOTAM */}
           <div className="form-field">
             <label className="filter-label">NOTAM associé</label>
-            <input value={form.notam} onChange={e => set('notam', e.target.value)} readOnly={readOnly} className={inputClass} placeholder="A0001/25 NOTAM..." />
+            <input aria-label="A0001/25 NOTAM..." value={form.notam} onChange={e => set('notam', e.target.value)} readOnly={readOnly} className={inputClass} placeholder="A0001/25 NOTAM..." />
             <p className="field-description">NOTAM publié pour informer les usagers</p>
           </div>
 
@@ -199,7 +199,7 @@ export function Phase5({ certifId, phaseData, estActive, onUpdate, certification
           {/* Commentaires finaux */}
           <div className="form-field">
             <label className="filter-label">Commentaires finaux</label>
-            <textarea value={form.commentaires} onChange={e => set('commentaires', e.target.value)} readOnly={readOnly} className={`form-textarea min-h-20 ${focusClass}`} rows={3} placeholder="Observations ou remarques finales..." />
+            <textarea aria-label="Observations ou remarques finales..." value={form.commentaires} onChange={e => set('commentaires', e.target.value)} readOnly={readOnly} className={`form-textarea min-h-20 ${focusClass}`} rows={3} placeholder="Observations ou remarques finales..." />
           </div>
 
           {/* Résumé statut */}
@@ -235,7 +235,7 @@ export function Phase5({ certifId, phaseData, estActive, onUpdate, certification
           )}
 
           {estActive && (
-            <button onClick={handleSubmit} disabled={!isComplete || isSubmitting} className={`btn btn-primary w-full gap-2 ${!isComplete ? 'opacity-50 cursor-not-allowed' : ''}`}>
+            <button aria-label="Enregistrer" onClick={handleSubmit} disabled={!isComplete || isSubmitting} className={`btn btn-primary w-full gap-2 ${!isComplete ? 'opacity-50 cursor-not-allowed' : ''}`}>
               {isSubmitting ? <><div className="spinner-sm" />Finalisation...</> : <><Award className="h-4 w-4" />Finaliser la certification</>}
             </button>
           )}

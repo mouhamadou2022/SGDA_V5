@@ -11,6 +11,7 @@ import { Mail, Send, Inbox, FileText, Paperclip, Download, Trash2, Archive, Star
 import { ComposeMessage } from './ComposeMessage'
 import type { AuthUser } from '@/lib/auth'
 import { subscribeToMessages } from '@/lib/datastore'
+import { clavierActivation } from '@/lib/a11y';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
@@ -193,7 +194,7 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
 
   return (
     <div className="space-y-6 animate-fade-up" data-role={userRole} data-module="messagerie">
-      
+
       {/* En-tête */}
       <ModuleHeader
         icon={<Mail />}
@@ -207,7 +208,7 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
       {/* Barre d'outils - Style view-toggle comme PlanningModule */}
       <Card className="border-brand/20 bg-brand-soft/30" icon={<Filter className="w-4 h-4 text-brand" />} title="Filtres & recherche">
         <div className="flex flex-wrap items-center gap-3">
-          
+
           {/* Groupe CANAL - Style view-toggle avec icône + texte */}
           <div className="view-toggle">
             <button
@@ -285,7 +286,7 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
           {/* Recherche */}
           <div className="flex-1 min-w-[200px] relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input
+            <input aria-label="Rechercher un message..."
               type="text"
               placeholder="Rechercher un message..."
               value={searchTerm}
@@ -298,7 +299,7 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
 
       {/* Grille des messages */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
+
         {/* Liste des messages */}
         <div className="card col-span-1 overflow-hidden animate-fade-in border-border shadow-md">
           <div className="card-header bg-gradient-to-r from-brand/5 to-transparent border-b border-border py-3 px-4">
@@ -320,12 +321,12 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
                 {filteredMessages
                   .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
                   .map((msg, idx) => {
-                    const estNonLu = view === 'inbox' && !msg.read_at && 
+                    const estNonLu = view === 'inbox' && !msg.read_at &&
                       (Array.isArray(msg.to_id) ? !msg.read_by?.includes(userId) : msg.to_id === userId && !msg.read_at)
                     const msgAny = msg as any; const estEnCC = msgAny.cc_id && Array.isArray(msgAny.cc_id) && msgAny.cc_id.includes(userId)
-                    
+
                     return (
-                      <div
+                      <div role="button" tabIndex={0} onKeyDown={clavierActivation}
                         key={msg.id}
                         className={`p-4 cursor-pointer hover:bg-brand-soft transition-all duration-200 ${
                           estNonLu ? 'bg-brand-soft' : ''
@@ -459,7 +460,7 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
                     <label className="text-brand text-xs uppercase font-semibold mb-2 block">
                       ✏️ Votre réponse
                     </label>
-                    <textarea
+                    <textarea aria-label="Écrivez votre réponse..."
                       value={replyContent}
                       onChange={(e) => setReplyContent(e.target.value)}
                       placeholder="Écrivez votre réponse..."

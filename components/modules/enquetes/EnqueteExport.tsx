@@ -103,7 +103,7 @@ export function EnqueteExport({ enqueteId, userRole = 'inspector' }: EnqueteExpo
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="form-field">
             <label className="filter-label">Aérodrome</label>
-            <select
+            <select aria-label="Aérodrome"
               className={`form-select w-full ${focusClass}`}
               style={selectStyle}
               value={aerodrome}
@@ -116,11 +116,11 @@ export function EnqueteExport({ enqueteId, userRole = 'inspector' }: EnqueteExpo
           </div>
           <div className="form-field">
             <label className="filter-label">Date de début</label>
-            <input type="date" className={`form-input w-full ${focusClass}`} value={dateDebut} onChange={(e) => setDateDebut(e.target.value)} />
+            <input aria-label="Date de début" type="date" className={`form-input w-full ${focusClass}`} value={dateDebut} onChange={(e) => setDateDebut(e.target.value)} />
           </div>
           <div className="form-field">
             <label className="filter-label">Date de fin</label>
-            <input type="date" className={`form-input w-full ${focusClass}`} value={dateFin} onChange={(e) => setDateFin(e.target.value)} />
+            <input aria-label="Date de fin" type="date" className={`form-input w-full ${focusClass}`} value={dateFin} onChange={(e) => setDateFin(e.target.value)} />
           </div>
         </div>
       </Card>

@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react'
 import { Save, Lock, CheckCircle2, AlertCircle, Calendar, FileText, User, Award, Clock, Eye, Upload, Trash2 } from 'lucide-react'
 import { useOptimizedStore } from '@/lib/performance/globalOptimizer'
 import { Card } from '@/components/ui/card'
+import { clavierActivation } from '@/lib/a11y';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 const selectStyle = { backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`, backgroundPosition: 'right 0.75rem center', backgroundRepeat: 'no-repeat' };
@@ -131,7 +132,7 @@ export function Phase4({ certifId, phaseData, estActive, onUpdate }: Phase4Props
           {/* Numéro certificat */}
           <div className="form-field">
             <label className="filter-label"><Award className="h-3 w-3 mr-1 inline" />N° certificat *</label>
-            <input value={form.numero_certificat} onChange={e => set('numero_certificat', e.target.value)} readOnly={readOnly} className={inputClass} placeholder="ANACIM/CERT/OACI/2025/001" />
+            <input aria-label="ANACIM/CERT/OACI/2025/001" value={form.numero_certificat} onChange={e => set('numero_certificat', e.target.value)} readOnly={readOnly} className={inputClass} placeholder="ANACIM/CERT/OACI/2025/001" />
             <p className="field-description">Format: ANACIM/CERT/OACI/AAAA/NNN</p>
           </div>
 
@@ -139,11 +140,11 @@ export function Phase4({ certifId, phaseData, estActive, onUpdate }: Phase4Props
           <div className="form-grid">
             <div className="form-field">
               <label className="filter-label"><Calendar className="h-3 w-3 mr-1 inline" />Date de délivrance *</label>
-              <input type="date" value={form.date_delivrance} onChange={e => set('date_delivrance', e.target.value)} readOnly={readOnly} className={inputClass} />
+              <input aria-label="Date de délivrance" type="date" value={form.date_delivrance} onChange={e => set('date_delivrance', e.target.value)} readOnly={readOnly} className={inputClass} />
             </div>
             <div className="form-field">
               <label className="filter-label"><Clock className="h-3 w-3 mr-1 inline" />Date d'expiration *</label>
-              <input type="date" value={form.date_expiration} onChange={e => set('date_expiration', e.target.value)} readOnly={readOnly} className={inputClass} />
+              <input aria-label="Date d'expiration" type="date" value={form.date_expiration} onChange={e => set('date_expiration', e.target.value)} readOnly={readOnly} className={inputClass} />
               <p className="field-description">Généralement 5 ans après la délivrance (auto-calculé)</p>
             </div>
           </div>
@@ -152,9 +153,9 @@ export function Phase4({ certifId, phaseData, estActive, onUpdate }: Phase4Props
           <div className="form-field">
             <label className="filter-label"><User className="h-3 w-3 mr-1 inline" />Signataire *</label>
             {readOnly ? (
-              <input value={signataires.find(u => u.id === form.signataire_id)?.nom || form.signataire_id} readOnly className={inputClass} />
+              <input aria-label="Signataire" value={signataires.find(u => u.id === form.signataire_id)?.nom || form.signataire_id} readOnly className={inputClass} />
             ) : (
-              <select className={`form-select ${focusClass}`} style={selectStyle} value={form.signataire_id} onChange={e => set('signataire_id', e.target.value)}>
+              <select aria-label="Signataire" className={`form-select ${focusClass}`} style={selectStyle} value={form.signataire_id} onChange={e => set('signataire_id', e.target.value)}>
                 <option value="">Sélectionner le signataire</option>
                 {signataires.map(u => <option key={u.id} value={u.id}>{u.prenom} {u.nom} ({u.role === 'admin' ? 'Administrateur' : 'DG ANACIM'})</option>)}
               </select>
@@ -164,13 +165,13 @@ export function Phase4({ certifId, phaseData, estActive, onUpdate }: Phase4Props
           {/* Conditions exploitation */}
           <div className="form-field">
             <label className="filter-label">Conditions d'exploitation</label>
-            <textarea value={form.conditions_exploitation} onChange={e => set('conditions_exploitation', e.target.value)} readOnly={readOnly} className={`form-textarea min-h-20 ${focusClass}`} rows={3} placeholder="Conditions particulières d'exploitation..." />
+            <textarea aria-label="Conditions particulières d'exploitation..." value={form.conditions_exploitation} onChange={e => set('conditions_exploitation', e.target.value)} readOnly={readOnly} className={`form-textarea min-h-20 ${focusClass}`} rows={3} placeholder="Conditions particulières d'exploitation..." />
           </div>
 
           {/* Limitations opérationnelles */}
           <div className="form-field">
             <label className="filter-label">Limitations opérationnelles</label>
-            <textarea value={form.limitations} onChange={e => set('limitations', e.target.value)} readOnly={readOnly} className={`form-textarea min-h-20 ${focusClass}`} rows={3} placeholder="Limitations opérationnelles..." />
+            <textarea aria-label="Limitations opérationnelles..." value={form.limitations} onChange={e => set('limitations', e.target.value)} readOnly={readOnly} className={`form-textarea min-h-20 ${focusClass}`} rows={3} placeholder="Limitations opérationnelles..." />
           </div>
 
           {/* Certificat PDF */}
@@ -194,7 +195,7 @@ export function Phase4({ certifId, phaseData, estActive, onUpdate }: Phase4Props
                   </div>
                 </div>
               ) : !readOnly && (
-                <div className="cursor-pointer text-center" onClick={() => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.pdf'; i.onchange = (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) handleFileUpload(f); }; i.click(); }}>
+                <div role="button" tabIndex={0} onKeyDown={clavierActivation} className="cursor-pointer text-center" onClick={() => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.pdf'; i.onchange = (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) handleFileUpload(f); }; i.click(); }}>
                   {uploading ? (
                     <div className="flex flex-col items-center gap-2 py-4"><div className="spinner-sm" /><p className="text-small text-muted">Upload en cours...</p></div>
                   ) : (
@@ -224,7 +225,7 @@ export function Phase4({ certifId, phaseData, estActive, onUpdate }: Phase4Props
           )}
 
           {estActive && (
-            <button onClick={handleSubmit} disabled={!isComplete || isSubmitting} className={`btn btn-primary w-full gap-2 ${!isComplete ? 'opacity-50 cursor-not-allowed' : ''}`}>
+            <button aria-label="Enregistrer" onClick={handleSubmit} disabled={!isComplete || isSubmitting} className={`btn btn-primary w-full gap-2 ${!isComplete ? 'opacity-50 cursor-not-allowed' : ''}`}>
               {isSubmitting ? <><div className="spinner-sm" />Enregistrement...</> : <><Save className="h-4 w-4" />Clôturer Phase 4</>}
             </button>
           )}

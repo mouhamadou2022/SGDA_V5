@@ -296,7 +296,7 @@ export function IaSuggestionBanner({
               </div>
               <div>
                 <label className="text-xs font-semibold text-foreground">Instruction pour l'IA :</label>
-                <textarea
+                <textarea aria-label="Ex : insister sur le défaut d'éclairage de piste..."
                   ref={regenInstructionRef}
                   value={regenInstruction}
                   onChange={e => { setRegenInstruction(e.target.value); autoResize(e.target); }}
@@ -371,7 +371,7 @@ export function IaSuggestionBanner({
               </div>
               <div>
                 <label className="text-xs font-semibold text-foreground">Ajuster la constatation :</label>
-                <textarea
+                <textarea aria-label="Ajuster la constatation :"
                   ref={adjLibelleRef}
                   rows={1}
                   value={adjLibelle}

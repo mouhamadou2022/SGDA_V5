@@ -175,7 +175,7 @@ export function AmdecModule({ user: userProp, userRole: userRoleProp, aerodromeI
         <Card variant="role" size="sm">
           <div className="flex flex-wrap items-center gap-3">
             <label className="text-sm font-medium text-foreground">Aérodrome :</label>
-            <select
+            <select aria-label="Aérodrome :"
               value={selectedAerodrome}
               onChange={(e) => setSelectedAerodrome(e.target.value)}
               className="appearance-none rounded-md border border-border bg-card px-3 py-2 pr-8 text-sm text-foreground"

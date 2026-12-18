@@ -83,7 +83,7 @@ export default function SurveillanceTransmission({
 
   return typeof window !== 'undefined' ? createPortal(
     <div className="modal-overlay" onClick={onClose}>
-      <div
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue"
         className="modal-content max-w-2xl border-t-4 border-t-brand"
         data-role={userRole}
         data-module="surveillance-transmission"
@@ -94,7 +94,7 @@ export default function SurveillanceTransmission({
             <Send className="h-5 w-5 text-brand" />
             Transmission au portail exploitant
           </h2>
-          <button className="action-button" onClick={onClose}>
+          <button aria-label="Fermer" className="action-button" onClick={onClose}>
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -171,7 +171,7 @@ export default function SurveillanceTransmission({
           <div className="space-y-4">
             <div className="form-field">
               <label className="filter-label">Date limite de réponse PAC</label>
-              <input
+              <input aria-label="Date limite de réponse PAC"
                 type="date"
                 value={dateLimitePAC}
                 onChange={(e) => setDateLimitePAC(e.target.value)}
@@ -185,7 +185,7 @@ export default function SurveillanceTransmission({
 
             <div className="form-field">
               <label className="filter-label">Message personnalisé (optionnel)</label>
-              <textarea
+              <textarea aria-label="Ajoutez un message à destination de l'exploitant..."
                 value={messagePersonnalise}
                 onChange={(e) => setMessagePersonnalise(e.target.value)}
                 placeholder="Ajoutez un message à destination de l'exploitant..."

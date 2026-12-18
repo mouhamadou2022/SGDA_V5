@@ -85,7 +85,7 @@ export function KitDocForm({
               <FileText className="w-3 h-3 inline mr-1" />
               Nom du document *
             </label>
-            <input
+            <input aria-label="Ex: RAS 14 - Section 9.2"
               type="text"
               value={formData.nom}
               onChange={(e) => setFormData({...formData, nom: e.target.value})}
@@ -97,7 +97,7 @@ export function KitDocForm({
 
           <div className="form-field">
             <label className="filter-label">Catégorie *</label>
-            <select
+            <select aria-label="Catégorie"
               value={formData.type_document}
               onChange={(e) => setFormData({...formData, type_document: e.target.value})}
               className={`form-select w-full ${focusClass}`}
@@ -114,7 +114,7 @@ export function KitDocForm({
               <Brain className="w-3 h-3 inline mr-1" />
               Type OACI / Référence
             </label>
-            <select
+            <select aria-label="Type OACI / Référence"
               value={formData.type_document_oaci}
               onChange={(e) => setFormData({...formData, type_document_oaci: e.target.value as TypeDocumentOACI | ''})}
               className={`form-select w-full ${focusClass}`}
@@ -130,7 +130,7 @@ export function KitDocForm({
 
           <div className="form-field">
             <label className="filter-label">Version *</label>
-            <input
+            <input aria-label="v1.0"
               type="text"
               value={formData.version}
               onChange={(e) => setFormData({...formData, version: e.target.value})}
@@ -142,7 +142,7 @@ export function KitDocForm({
 
           <div className="form-field">
             <label className="filter-label">Format</label>
-            <select
+            <select aria-label="Format"
               value={formData.format}
               onChange={(e) => setFormData({...formData, format: e.target.value as FormatDocument})}
               className={`form-select w-full ${focusClass}`}
@@ -159,7 +159,7 @@ export function KitDocForm({
               <Calendar className="w-3 h-3 inline mr-1" />
               Date de révision *
             </label>
-            <input
+            <input aria-label="Date de révision"
               type="date"
               value={formData.date_revision}
               onChange={(e) => setFormData({...formData, date_revision: e.target.value})}
@@ -172,7 +172,7 @@ export function KitDocForm({
               <RefreshCw className="w-3 h-3 inline mr-1" />
               État *
             </label>
-            <select
+            <select aria-label="État"
               value={formData.etat}
               onChange={(e) => setFormData({...formData, etat: e.target.value})}
               className={`form-select w-full ${focusClass}`}
@@ -259,7 +259,7 @@ export function KitDocForm({
               <Tag className="w-3 h-3 inline mr-1" />
               Mots-clés
             </label>
-            <input
+            <input aria-label="sgs, sécurité, inspection..."
               type="text"
               value={formData.mots_cles.join(', ')}
               onChange={(e) => setFormData({...formData, mots_cles: e.target.value.split(',').map((s: string) => s.trim()).filter(Boolean)})}
@@ -271,7 +271,7 @@ export function KitDocForm({
 
           <div className="form-field col-span-2">
             <label className="filter-label">Résumé</label>
-            <textarea
+            <textarea aria-label="Description succincte du document..."
               value={formData.resume}
               onChange={(e) => setFormData({...formData, resume: e.target.value})}
               placeholder="Description succincte du document..."

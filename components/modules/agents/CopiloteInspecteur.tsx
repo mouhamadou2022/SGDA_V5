@@ -639,7 +639,7 @@ export function CopiloteInspecteur() {
           </label>
           <label className="block flex-1 min-w-[220px]">
             <span className="text-xs text-muted-foreground">Contexte de travail (optionnel)</span>
-            <input
+            <input aria-label="Ex : étude de sécurité, aéroport de Diass — je prépare un avis technique."
               value={contexte}
               onChange={(e) => setContexte(e.target.value)}
               placeholder="Ex : étude de sécurité, aéroport de Diass — je prépare un avis technique."
@@ -811,7 +811,7 @@ export function CopiloteInspecteur() {
               <div ref={finRef} />
             </div>
             <div className="flex items-center gap-2 border-t border-border pt-3">
-              <textarea
+              <textarea aria-label="Votre demande, votre question… ou dictez-la au micro"
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); envoyer() } }}

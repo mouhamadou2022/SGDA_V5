@@ -111,7 +111,7 @@ export function AuditExport({ entries }: Props) {
               <Calendar className="w-3 h-3" />
               Date de
             </label>
-            <input
+            <input aria-label="Date de"
               type="date"
               className={`form-input ${focusClass}`}
               value={dateDe}
@@ -123,7 +123,7 @@ export function AuditExport({ entries }: Props) {
               <Calendar className="w-3 h-3" />
               Date à
             </label>
-            <input
+            <input aria-label="Date à"
               type="date"
               className={`form-input ${focusClass}`}
               value={dateA}

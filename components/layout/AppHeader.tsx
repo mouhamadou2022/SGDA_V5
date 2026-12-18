@@ -17,6 +17,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { clavierActivation } from '@/lib/a11y';
 
 interface AppHeaderProps {
   user: AuthUser;
@@ -32,7 +33,7 @@ export function AppHeader({ user, onLogout }: AppHeaderProps) {
   const [departementOpen, setDepartementOpen] = useState(false);
   const activeDepartement = useAppStore(s => s.activeDepartement);
   const setActiveDepartement = useAppStore(s => s.setActiveDepartement);
-  
+
   const aerodrome = React.useMemo(
     () => aerodromes.find(a => a.id === user?.aerodrome_id),
     [aerodromes, user?.aerodrome_id]
@@ -75,7 +76,7 @@ export function AppHeader({ user, onLogout }: AppHeaderProps) {
   return (
     <header className="app-header" data-role={user.role}>
       {/* Marque — sobre : le produit avant le décor */}
-      <div className="flex items-center gap-4 cursor-pointer" onClick={handleLogoClick}>
+      <div role="button" tabIndex={0} onKeyDown={clavierActivation} className="flex items-center gap-4 cursor-pointer" onClick={handleLogoClick}>
         <div className="logo flex items-center gap-2.5">
           <span className="brand-mark" aria-hidden="true">
             <TowerControl className="h-4 w-4" />
@@ -151,21 +152,21 @@ export function AppHeader({ user, onLogout }: AppHeaderProps) {
           <DropdownMenuContent className="dropdown-menu animate-scale" align="end">
             <DropdownMenuLabel className="text-small font-semibold text-brand">Thème</DropdownMenuLabel>
             <DropdownMenuSeparator className="dropdown-divider" />
-            <DropdownMenuItem 
+            <DropdownMenuItem
               className={`dropdown-item cursor-pointer ${theme === 'light' ? 'text-brand' : ''}`}
               onClick={() => setTheme('light')}
             >
               <Sun className="w-4 h-4 mr-2" />
               Clair
             </DropdownMenuItem>
-            <DropdownMenuItem 
+            <DropdownMenuItem
               className={`dropdown-item cursor-pointer ${theme === 'dark' ? 'text-brand' : ''}`}
               onClick={() => setTheme('dark')}
             >
               <Moon className="w-4 h-4 mr-2" />
               Sombre
             </DropdownMenuItem>
-            <DropdownMenuItem 
+            <DropdownMenuItem
               className={`dropdown-item cursor-pointer ${theme === 'system' ? 'text-brand' : ''}`}
               onClick={() => setTheme('system')}
             >
@@ -182,16 +183,16 @@ export function AppHeader({ user, onLogout }: AppHeaderProps) {
         <span className="user-name hidden sm:inline">
           {user.prenom} {user.nom}
         </span>
-        
+
         {/* Avatar cliquable */}
-        <div 
+        <div role="button" tabIndex={0} onKeyDown={clavierActivation}
           className="user-avatar transition-all cursor-pointer"
           onClick={handleAvatarClick}
           title="Mon profil"
         >
           {getInitials(user.prenom, user.nom)}
         </div>
-        
+
         {/* Menu déroulant */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -207,7 +208,7 @@ export function AppHeader({ user, onLogout }: AppHeaderProps) {
               {getRoleLabel(user.role)}
             </DropdownMenuLabel>
             <DropdownMenuSeparator className="dropdown-divider" />
-            <DropdownMenuItem 
+            <DropdownMenuItem
               className="dropdown-item cursor-pointer"
               onClick={() => router.push('/profile')}
             >
@@ -215,7 +216,7 @@ export function AppHeader({ user, onLogout }: AppHeaderProps) {
               Mon profil
             </DropdownMenuItem>
             <DropdownMenuSeparator className="dropdown-divider" />
-            <DropdownMenuItem 
+            <DropdownMenuItem
               className="dropdown-item danger cursor-pointer"
               onClick={onLogout}
             >

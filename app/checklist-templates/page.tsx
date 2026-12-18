@@ -9,6 +9,7 @@ import {
   ArrowLeft, Upload, FileText, CheckCircle2, XCircle, Loader2,
   Trash2, AlertTriangle, Download,
 } from 'lucide-react'
+import { clavierActivation } from '@/lib/a11y';
 
 const TYPE_LABELS: Record<string, string> = {
   IT: 'Inspection Technique',
@@ -152,7 +153,7 @@ export default function ChecklistTemplatesPage() {
 
         {/* Upload zone */}
         <Card variant="level" levelColor="primary" className="mb-6">
-          <div
+          <div role="button" tabIndex={0} onKeyDown={clavierActivation}
             className={`border-2 border-dashed rounded-xl p-10 text-center transition-colors cursor-pointer
               ${dragOver ? 'border-brand bg-brand/5' : 'border-border hover:border-brand/50 hover:bg-gray-50'}`}
             onDragOver={e => { e.preventDefault(); setDragOver(true) }}

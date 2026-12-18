@@ -85,13 +85,13 @@ export default function JumeauNumeriqueCard({ profil, ecarts }: Props) {
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label className="text-xs text-muted-foreground">Horizon</label>
-              <select value={leviers.horizon} onChange={e => setLevier({ horizon: Number(e.target.value) })} className="form-select text-sm w-full mt-1">
+              <select aria-label="Horizon" value={leviers.horizon} onChange={e => setLevier({ horizon: Number(e.target.value) })} className="form-select text-sm w-full mt-1">
                 <option value={3}>3 mois</option><option value={6}>6 mois</option><option value={12}>12 mois</option>
               </select>
             </div>
             <div>
               <label className="text-xs text-muted-foreground">Facteurs aggravants</label>
-              <select value={leviers.aggravators} onChange={e => setLevier({ aggravators: Number(e.target.value) })} className="form-select text-sm w-full mt-1">
+              <select aria-label="Facteurs aggravants" value={leviers.aggravators} onChange={e => setLevier({ aggravators: Number(e.target.value) })} className="form-select text-sm w-full mt-1">
                 <option value={0}>Aucun</option><option value={1}>Normal</option><option value={2}>Élevés</option><option value={3}>Sévères</option>
               </select>
             </div>

@@ -86,7 +86,7 @@ export function HomoPhase3({ homoId, phaseData, estActive, onUpdate, homologatio
               <FileText className="h-3 w-3" />
               N° de décision
             </label>
-            <input
+            <input aria-label="ANACIM-HOMO-2024-XXX"
               value={form.numero_decision}
               onChange={e => setValue('numero_decision', e.target.value)}
               readOnly={readOnly}
@@ -101,7 +101,7 @@ export function HomoPhase3({ homoId, phaseData, estActive, onUpdate, homologatio
                 <Calendar className="h-3 w-3" />
                 Date de délivrance
               </label>
-              <input
+              <input aria-label="Date de délivrance"
                 type="date"
                 value={form.date_delivrance}
                 onChange={e => setValue('date_delivrance', e.target.value)}
@@ -114,7 +114,7 @@ export function HomoPhase3({ homoId, phaseData, estActive, onUpdate, homologatio
                 <Clock className="h-3 w-3" />
                 Durée validité (mois)
               </label>
-              <input
+              <input aria-label="Durée validité (mois)"
                 type="number"
                 min={1}
                 max={120}
@@ -129,7 +129,7 @@ export function HomoPhase3({ homoId, phaseData, estActive, onUpdate, homologatio
                 <Calendar className="h-3 w-3" />
                 Date d'expiration
               </label>
-              <input
+              <input aria-label="Date d'expiration"
                 type="date"
                 value={form.date_expiration}
                 onChange={e => setValue('date_expiration', e.target.value)}
@@ -173,7 +173,7 @@ export function HomoPhase3({ homoId, phaseData, estActive, onUpdate, homologatio
               <AlertCircle className="h-3 w-3" />
               Conditions d'exploitation
             </label>
-            <textarea
+            <textarea aria-label="Conditions particulières d'exploitation liées à l'homologation…"
               value={form.conditions_exploitation}
               onChange={e => setValue('conditions_exploitation', e.target.value)}
               readOnly={readOnly}
@@ -189,7 +189,7 @@ export function HomoPhase3({ homoId, phaseData, estActive, onUpdate, homologatio
               Signataire
             </label>
             {readOnly ? (
-              <input
+              <input aria-label="Signataire"
                 value={
                   utilisateurs.find(u => u.id === form.signataire_id)
                     ? `${utilisateurs.find(u => u.id === form.signataire_id)!.prenom} ${utilisateurs.find(u => u.id === form.signataire_id)!.nom}`
@@ -199,8 +199,8 @@ export function HomoPhase3({ homoId, phaseData, estActive, onUpdate, homologatio
                 className={`form-input w-full bg-muted text-muted-foreground py-3 px-4 rounded-xl cursor-not-allowed`}
               />
             ) : (
-              <select 
-                value={form.signataire_id} 
+              <select
+                value={form.signataire_id}
                 onChange={e => setValue('signataire_id', e.target.value)}
                 className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl appearance-none ${focusClass}`}
                 style={selectStyle}

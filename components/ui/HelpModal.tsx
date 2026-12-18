@@ -32,7 +32,7 @@ export function HelpModal({ isOpen, onClose, title, subtitle, sections }: HelpMo
 
   const modal = (
     <div className="modal-overlay">
-      <div className="form-shell-content max-w-xl">
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="form-shell-content max-w-xl">
         <div className="form-shell-inner">
           <div className="form-shell-header">
             <div className="form-shell-title">

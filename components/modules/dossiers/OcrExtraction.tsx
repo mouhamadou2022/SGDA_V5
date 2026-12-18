@@ -3,6 +3,7 @@
 
 import { useState, useRef } from 'react'
 import { FileText, Copy, CheckCircle2, Loader2, Scan, FileUp } from 'lucide-react'
+import { clavierActivation } from '@/lib/a11y';
 
 const TEXTE_SIMULE = `RAPPORT D'INSPECTION AERODROME — ANACIM
 Date: 25/04/2026
@@ -74,10 +75,10 @@ export function OcrExtraction({ onExtract, userRole = 'inspector' }: OcrExtracti
   return (
     <div className="space-y-5" data-role={userRole}>
       {/* Zone d'upload */}
-      <div
+      <div role="button" tabIndex={0} onKeyDown={clavierActivation}
         className={`border-2 border-dashed rounded-2xl p-8 flex flex-col items-center justify-center gap-4 cursor-pointer transition-all duration-200 ${
-          dragging 
-            ? 'border-brand bg-brand-soft' 
+          dragging
+            ? 'border-brand bg-brand-soft'
             : 'border-border bg-background hover:border-brand hover:bg-brand-soft/50'
         }`}
         onDragOver={e => { e.preventDefault(); setDragging(true) }}
@@ -111,9 +112,9 @@ export function OcrExtraction({ onExtract, userRole = 'inspector' }: OcrExtracti
       </div>
 
       {/* Bouton extraction */}
-      <button 
-        onClick={extraire} 
-        disabled={!fichier || loading} 
+      <button aria-label="Extraire le texte"
+        onClick={extraire}
+        disabled={!fichier || loading}
         className="btn btn-primary w-full gap-2"
       >
         {loading ? (
@@ -134,7 +135,7 @@ export function OcrExtraction({ onExtract, userRole = 'inspector' }: OcrExtracti
         <div className="space-y-3 animate-fade-in">
           <div className="flex items-center justify-between">
             <label className="text-small font-semibold text-foreground">Texte extrait (éditable)</label>
-            <button onClick={copier} className="btn btn-ghost btn-sm gap-1">
+            <button aria-label="Copier le code" onClick={copier} className="btn btn-ghost btn-sm gap-1">
               {copie ? (
                 <>
                   <CheckCircle2 className="w-3 h-3 text-success" />

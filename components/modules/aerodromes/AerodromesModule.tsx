@@ -30,6 +30,7 @@ import {
 } from './aerodromeBadges';
 import { classePastilleRisque, classeProgressionRisque } from '@/lib/risque';
 import { exporterListePDF, exporterFichePDF } from './aerodromesExport';
+import { clavierActivation } from '@/lib/a11y';
 
 const OPERATOR_ROLES = ['dg_operator', 'focal_operator', 'staff_operator'];
 
@@ -322,7 +323,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
         const borderColor = profil?.niveau === 'critique' ? 'border-danger' : profil?.niveau === 'eleve' ? 'border-warning' : 'border-brand';
 
         return (
-          <div key={aerodrome.id}
+          <div role="button" tabIndex={0} onKeyDown={clavierActivation} key={aerodrome.id}
             className={`card cursor-pointer transition-all border-l-4 ${borderColor}`}
             onClick={() => handleViewDetails(aerodrome)}>
             <div className="card-header flex items-center justify-between">
@@ -439,7 +440,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
             {/* Recherche */}
             <div className="flex-1 min-w-[200px] relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground"/>
-              <input type="text" placeholder="Rechercher par nom ou code OACI…" value={searchTerm}
+              <input aria-label="Rechercher par nom ou code OACI…" type="text" placeholder="Rechercher par nom ou code OACI…" value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
                 className={`w-full h-10 pl-9 pr-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground ${focusClass}`}/>
             </div>
@@ -518,7 +519,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
       {/* ── Modale Suppression (inline — type stable) ── */}
       {showDeleteDialog && selectedAerodrome && createPortal(
         <div className="modal-overlay" data-role={currentUserRole} onClick={() => setShowDeleteDialog(false)}>
-          <div className="modal-content max-w-md rounded-2xl overflow-hidden border-t-4 border-t-brand" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-md rounded-2xl overflow-hidden border-t-4 border-t-brand" onClick={e => e.stopPropagation()}>
             <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
               <div className="modal-title text-danger flex items-center gap-2"><AlertTriangle className="w-5 h-5"/>Confirmer la suppression</div>
               <button className="modal-close" onClick={() => setShowDeleteDialog(false)}><X className="w-4 h-4"/></button>
@@ -545,7 +546,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
       {/* ── Modale Détail (inline — type stable) ── */}
       {showDetailDialog && selectedAerodrome && createPortal(
         <div className="modal-overlay" data-role={currentUserRole} onClick={() => setShowDetailDialog(false)}>
-          <div className="modal-content max-w-7xl max-h-[90vh] overflow-y-auto p-0" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-7xl max-h-[90vh] overflow-y-auto p-0" onClick={e => e.stopPropagation()}>
             <AerodromeDetail aerodrome={selectedAerodrome} onClose={() => setShowDetailDialog(false)} onEdit={handleEdit} userRole={currentUserRole} />
           </div>
         </div>,
@@ -574,7 +575,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
       {/* ── Modale QR Code ── */}
       {showQrDialog && selectedAerodrome && createPortal(
         <div className="modal-overlay" onClick={() => setShowQrDialog(false)}>
-          <div className="modal-content max-w-md rounded-2xl overflow-hidden border-t-4 border-t-brand" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-md rounded-2xl overflow-hidden border-t-4 border-t-brand" onClick={e => e.stopPropagation()}>
             <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
               <div className="modal-title">
                 <QrCode className="w-5 h-5 text-brand" />
@@ -595,7 +596,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
       {/* ── Modale Sélection Export ── */}
       {showExportModal && createPortal(
         <div className="modal-overlay" onClick={() => setShowExportModal(false)}>
-          <div className="modal-content max-w-2xl max-h-[85vh] rounded-2xl overflow-hidden border-t-4 border-t-brand flex flex-col" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-2xl max-h-[85vh] rounded-2xl overflow-hidden border-t-4 border-t-brand flex flex-col" onClick={e => e.stopPropagation()}>
             <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
               <div className="modal-title">
                 <Download className="w-5 h-5 text-brand" />
@@ -611,7 +612,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
               </p>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground"/>
-                <input type="text" placeholder="Rechercher par nom ou code OACI…" value={exportSearch}
+                <input aria-label="Rechercher par nom ou code OACI…" type="text" placeholder="Rechercher par nom ou code OACI…" value={exportSearch}
                   onChange={e => setExportSearch(e.target.value)}
                   className="w-full h-10 pl-9 pr-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand"/>
               </div>

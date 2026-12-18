@@ -108,11 +108,11 @@ export function Phase2({ certifId, phaseData, estActive, onUpdate }: Phase2Props
           <div className="form-grid">
             <div className="form-field">
               <label className="filter-label"><Calendar className="h-3 w-3 mr-1 inline" />Date réception dossier *</label>
-              <input type="date" value={form.date_reception} onChange={e => set('date_reception', e.target.value)} readOnly={readOnly} className={inputClass} />
+              <input aria-label="Date réception dossier" type="date" value={form.date_reception} onChange={e => set('date_reception', e.target.value)} readOnly={readOnly} className={inputClass} />
             </div>
             <div className="form-field">
               <label className="filter-label"><FileText className="h-3 w-3 mr-1 inline" />N° dossier *</label>
-              <input value={form.numero_dossier} onChange={e => set('numero_dossier', e.target.value)} readOnly={readOnly} className={inputClass} placeholder="CERT-2024-XXX" />
+              <input aria-label="CERT-2024-XXX" value={form.numero_dossier} onChange={e => set('numero_dossier', e.target.value)} readOnly={readOnly} className={inputClass} placeholder="CERT-2024-XXX" />
             </div>
           </div>
 
@@ -120,9 +120,9 @@ export function Phase2({ certifId, phaseData, estActive, onUpdate }: Phase2Props
           <div className="form-field">
             <label className="filter-label"><Users className="h-3 w-3 mr-1 inline" />Responsable instruction *</label>
             {readOnly ? (
-              <input value={inspecteurs.find(u => u.id === form.responsable_id)?.nom || form.responsable_id} readOnly className={inputClass} />
+              <input aria-label="Responsable instruction" value={inspecteurs.find(u => u.id === form.responsable_id)?.nom || form.responsable_id} readOnly className={inputClass} />
             ) : (
-              <select className={`form-select ${focusClass}`} style={selectStyle} value={form.responsable_id} onChange={e => set('responsable_id', e.target.value)}>
+              <select aria-label="Responsable instruction" className={`form-select ${focusClass}`} style={selectStyle} value={form.responsable_id} onChange={e => set('responsable_id', e.target.value)}>
                 <option value="">Sélectionner un responsable</option>
                 {inspecteurs.map(u => <option key={u.id} value={u.id}>{u.prenom} {u.nom}</option>)}
               </select>
@@ -176,7 +176,7 @@ export function Phase2({ certifId, phaseData, estActive, onUpdate }: Phase2Props
           {(form.avis === 'favorable_reserves' || form.avis === 'defavorable') && (
             <div className="form-field animate-fade-up">
               <label className="filter-label">{form.avis === 'favorable_reserves' ? 'Détail des réserves' : 'Motif du refus'} *</label>
-              <textarea value={form.details_reserves} onChange={e => set('details_reserves', e.target.value)} readOnly={readOnly} className={`form-textarea min-h-24 ${focusClass}`} rows={4} placeholder={form.avis === 'favorable_reserves' ? "Préciser les réserves..." : "Expliquer les motifs du refus..."} />
+              <textarea aria-label={form.avis === 'favorable_reserves' ? "Préciser les réserves..." : "Expliquer les motifs du refus..."} value={form.details_reserves} onChange={e => set('details_reserves', e.target.value)} readOnly={readOnly} className={`form-textarea min-h-24 ${focusClass}`} rows={4} placeholder={form.avis === 'favorable_reserves' ? "Préciser les réserves..." : "Expliquer les motifs du refus..."} />
             </div>
           )}
 
@@ -195,7 +195,7 @@ export function Phase2({ certifId, phaseData, estActive, onUpdate }: Phase2Props
           )}
 
           {estActive && (
-            <button onClick={handleSubmit} disabled={!isComplete || isSubmitting} className={`btn btn-primary w-full gap-2 ${!isComplete ? 'opacity-50 cursor-not-allowed' : ''}`}>
+            <button aria-label="Enregistrer" onClick={handleSubmit} disabled={!isComplete || isSubmitting} className={`btn btn-primary w-full gap-2 ${!isComplete ? 'opacity-50 cursor-not-allowed' : ''}`}>
               {isSubmitting ? <><div className="spinner-sm" />Enregistrement...</> : <><Save className="h-4 w-4" />Clôturer Phase 2</>}
             </button>
           )}

@@ -302,7 +302,7 @@ export function EnqueteForm({
 
           <div className="form-field">
             <label className={labelClass}>Titre <span className="text-danger">*</span></label>
-            <input
+            <input aria-label="Ex: Évaluation de la culture SGS 2026"
               type="text"
               value={formData.titre}
               onChange={e => setFormData({ ...formData, titre: e.target.value })}
@@ -318,7 +318,7 @@ export function EnqueteForm({
 
           <div className="form-field">
             <label className={labelClass}>Description <span className="text-danger">*</span></label>
-            <textarea
+            <textarea aria-label="Objectif et contexte de l'enquête..."
               value={formData.description}
               onChange={e => setFormData({ ...formData, description: e.target.value })}
               placeholder="Objectif et contexte de l'enquête..."
@@ -335,7 +335,7 @@ export function EnqueteForm({
           <div className="form-grid grid-cols-2 gap-4">
             <div className="form-field">
               <label className={labelClass}>Type d'enquête</label>
-              <select
+              <select aria-label="Type d'enquête"
                 value={(TYPES_ENQUETE as readonly string[]).includes(formData.type_enquete) ? formData.type_enquete : TYPE_ENQUETE_AUTRE}
                 onChange={e => setFormData({ ...formData, type_enquete: e.target.value })}
                 className={`form-select w-full ${focusClass}${errors.type_enquete ? ' border-danger' : ''}`}
@@ -346,7 +346,7 @@ export function EnqueteForm({
                 ))}
               </select>
               {formData.type_enquete === TYPE_ENQUETE_AUTRE && (
-                <input
+                <input aria-label="Saisissez le type d'enquête à mener…"
                   type="text"
                   value={formData.type_enquete_personnalise}
                   onChange={e => setFormData({ ...formData, type_enquete_personnalise: e.target.value })}
@@ -386,7 +386,7 @@ export function EnqueteForm({
           <div className="form-grid grid-cols-2 gap-4">
             <div className="form-field">
               <label className={labelClass}>Date de début <span className="text-danger">*</span></label>
-              <input
+              <input aria-label="Date de début"
                 type="date"
                 value={formData.date_debut}
                 onChange={e => setFormData({ ...formData, date_debut: e.target.value })}
@@ -396,7 +396,7 @@ export function EnqueteForm({
             </div>
             <div className="form-field">
               <label className={labelClass}>Date de fin <span className="text-danger">*</span></label>
-              <input
+              <input aria-label="Date de fin"
                 type="date"
                 value={formData.date_fin}
                 onChange={e => setFormData({ ...formData, date_fin: e.target.value })}
@@ -419,7 +419,7 @@ export function EnqueteForm({
               <Target className="w-3 h-3" />
               Contexte de l'enquête (pourquoi ?)
             </label>
-            <textarea
+            <textarea aria-label="Expliquez le contexte et les raisons de cette enquête..."
               value={formData.contexte_securite}
               onChange={e => setFormData({ ...formData, contexte_securite: e.target.value })}
               placeholder="Expliquez le contexte et les raisons de cette enquête..."
@@ -433,7 +433,7 @@ export function EnqueteForm({
               <AlertCircle className="w-3 h-3" />
               Impact attendu sur la sécurité
             </label>
-            <select
+            <select aria-label="Impact attendu sur la sécurité"
               value={formData.impact_securite}
               onChange={e => setFormData({ ...formData, impact_securite: e.target.value })}
               className={`form-select w-full ${focusClass}`}
@@ -445,7 +445,7 @@ export function EnqueteForm({
               ))}
             </select>
             {formData.impact_securite === 'personnalise' && (
-              <input
+              <input aria-label="Saisissez votre impact personnalisé..."
                 type="text"
                 value={formData.impact_securite_personnalise}
                 onChange={e => setFormData({ ...formData, impact_securite_personnalise: e.target.value })}
@@ -460,7 +460,7 @@ export function EnqueteForm({
               <TrendingUp className="w-3 h-3" />
               Objectif stratégique
             </label>
-            <select
+            <select aria-label="Objectif stratégique"
               value={formData.objectif_strategique}
               onChange={e => setFormData({ ...formData, objectif_strategique: e.target.value })}
               className={`form-select w-full ${focusClass}`}
@@ -472,7 +472,7 @@ export function EnqueteForm({
               ))}
             </select>
             {formData.objectif_strategique === 'personnalise' && (
-              <input
+              <input aria-label="Saisissez votre objectif personnalisé..."
                 type="text"
                 value={formData.objectif_strategique_personnalise}
                 onChange={e => setFormData({ ...formData, objectif_strategique_personnalise: e.target.value })}

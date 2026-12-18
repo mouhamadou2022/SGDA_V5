@@ -316,7 +316,7 @@ export function UtilisateurForm({
             ].map(f => (
               <div className="form-field" key={f.id}>
                 <label htmlFor={f.id} className={labelClass}>{f.label} <span className="text-danger">*</span></label>
-                <input id={f.id} value={(formData as any)[f.key]} onChange={e => setFormData({ ...formData, [f.key]: e.target.value })}
+                <input aria-label={f.placeholder} id={f.id} value={(formData as any)[f.key]} onChange={e => setFormData({ ...formData, [f.key]: e.target.value })}
                   placeholder={f.placeholder} className={`form-input ${focusClass}${errors[f.key] ? ' border-danger' : ''}`} />
                 {errors[f.key] && <p className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors[f.key]}</p>}
               </div>
@@ -325,11 +325,11 @@ export function UtilisateurForm({
 
           <div className="form-field">
             <label className={labelClass}><Mail className="w-4 h-4 inline mr-1 text-brand" />Email</label>
-            <input type="email" value={formData.email} readOnly
+            <input aria-label="Email" type="email" value={formData.email} readOnly
               className={`form-input ${focusClass} bg-brand-soft cursor-not-allowed`} />
             {formData.role !== 'guest' && !isExploitantRole && <p className="field-description">Email auto-généré d'après le prénom et le nom</p>}
             {(formData.role === 'guest' || isExploitantRole) && (
-              <input type="email" value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })}
+              <input aria-label="email@exemple.com" type="email" value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })}
                 placeholder="email@exemple.com" className={`form-input ${focusClass} mt-2${errors.email ? ' border-danger' : ''}`} />
             )}
             {errors.email && <p className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.email}</p>}
@@ -337,12 +337,12 @@ export function UtilisateurForm({
 
           <div className="form-field">
             <label htmlFor="telephone" className={labelClass}><Phone className="w-4 h-4 inline mr-1 text-brand" />Téléphone</label>
-            <input id="telephone" value={formData.telephone} onChange={e => setFormData({ ...formData, telephone: e.target.value })} placeholder="+221 77 123 45 67" className={`form-input ${focusClass}`} />
+            <input aria-label="+221 77 123 45 67" id="telephone" value={formData.telephone} onChange={e => setFormData({ ...formData, telephone: e.target.value })} placeholder="+221 77 123 45 67" className={`form-input ${focusClass}`} />
           </div>
 
           <div className="form-field">
             <label htmlFor="matricule" className={labelClass}><span className="w-4 h-4 inline mr-1" />Matricule</label>
-            <input id="matricule" value={formData.matricule} onChange={e => setFormData({ ...formData, matricule: e.target.value })} placeholder="Ex: INS-001" className={`form-input ${focusClass}`} />
+            <input aria-label="Ex: INS-001" id="matricule" value={formData.matricule} onChange={e => setFormData({ ...formData, matricule: e.target.value })} placeholder="Ex: INS-001" className={`form-input ${focusClass}`} />
           </div>
         </div>
 
@@ -385,7 +385,7 @@ export function UtilisateurForm({
             <div className="grid grid-cols-2 gap-4 p-3 bg-brand-soft rounded-lg">
               <div className="form-field">
                 <label className={labelClass}>Type d'inspecteur</label>
-                <select value={formData.type_inspecteur || ''} onChange={e => setFormData({ ...formData, type_inspecteur: e.target.value })}
+                <select aria-label="Type d'inspecteur" value={formData.type_inspecteur || ''} onChange={e => setFormData({ ...formData, type_inspecteur: e.target.value })}
                   className={`form-select ${focusClass}${errors.type_inspecteur ? ' border-danger' : ''}`} style={selectStyle}>
                   <option value="">Sélectionner</option>
                   <option value="cadre_technique">Cadre Technique</option>
@@ -396,7 +396,7 @@ export function UtilisateurForm({
               </div>
               <div className="form-field">
                 <label className={labelClass}>Service</label>
-                <select value={formData.service || ''} onChange={e => setFormData({ ...formData, service: e.target.value })}
+                <select aria-label="Service" value={formData.service || ''} onChange={e => setFormData({ ...formData, service: e.target.value })}
                   className={`form-select ${focusClass}`} style={selectStyle}>
                   <option value="">Sélectionner</option>
                   <option value="normes_aerodromes">Normes des Aérodromes</option>
@@ -405,7 +405,7 @@ export function UtilisateurForm({
               </div>
               <div className="form-field">
                 <label className={labelClass}>Poste hiérarchique</label>
-                <select value={formData.poste || ''} onChange={e => setFormData({ ...formData, poste: e.target.value })}
+                <select aria-label="Poste hiérarchique" value={formData.poste || ''} onChange={e => setFormData({ ...formData, poste: e.target.value })}
                   className={`form-select ${focusClass}`} style={selectStyle}>
                   <option value="">Sans poste</option>
                   {['inspecteur','chef_ssa','chef_sna','chef_dnsa'].map(p => (
@@ -415,7 +415,7 @@ export function UtilisateurForm({
               </div>
               <div className="form-field">
                 <label className={labelClass}>Supérieur hiérarchique</label>
-                <select value={formData.superieur_id || ''} onChange={e => setFormData({ ...formData, superieur_id: e.target.value })}
+                <select aria-label="Supérieur hiérarchique" value={formData.superieur_id || ''} onChange={e => setFormData({ ...formData, superieur_id: e.target.value })}
                   className={`form-select ${focusClass}`} style={selectStyle}>
                   <option value="">Aucun</option>
                   {utilisateurs.filter(u => ['chef_ssa','chef_sna','chef_dnsa','admin'].includes(u.poste || '')).map(c => (
@@ -460,7 +460,7 @@ export function UtilisateurForm({
           {ROLE_EXPLOITANT.includes(formData.role) && (
             <div className="form-field">
               <label className={labelClass}>Aérodrome rattaché <span className="text-danger">*</span></label>
-              <select value={formData.aerodrome_id} onChange={e => setFormData({ ...formData, aerodrome_id: e.target.value })}
+              <select aria-label="Aérodrome rattaché" value={formData.aerodrome_id} onChange={e => setFormData({ ...formData, aerodrome_id: e.target.value })}
                 className={`form-select ${focusClass}${!formData.aerodrome_id ? ' border-warning' : ''}`} style={selectStyle}>
                 <option value="">Sélectionner un aérodrome</option>
                 {aerodromes.filter(a => !a.deleted_at).map(a => (
@@ -517,7 +517,7 @@ export function UtilisateurForm({
           {ROLE_EXPLOITANT.includes(formData.role) && (
             <div className="form-field mt-4">
               <label className={labelClass}>Email de notification <span className="text-xs text-muted-foreground">(optionnel)</span></label>
-              <input type="email" value={formData.notification_email} onChange={e => setFormData({ ...formData, notification_email: e.target.value })}
+              <input aria-label="notification@exemple.com" type="email" value={formData.notification_email} onChange={e => setFormData({ ...formData, notification_email: e.target.value })}
                 placeholder="notification@exemple.com"
                 className={`form-input ${focusClass}`} />
               <p className="text-xs text-muted-foreground mt-1">Cet email sera utilisé pour les notifications de surveillance. Par défaut, l'email principal est utilisé.</p>

@@ -589,7 +589,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative flex-1 min-w-[220px]">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <input
+                <input aria-label="Rechercher un constat, une référence, une observation…"
                   type="search"
                   value={rechercheItem}
                   onChange={e => setRechercheItem(e.target.value)}
@@ -816,7 +816,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
               <FileSignature className="w-3 h-3" /> Passer à la rédaction directe
             </button>
           </div>
-          <button onClick={handleValidate}
+          <button aria-label="Valider" onClick={handleValidate}
             disabled={Object.keys(ecartActions).length === 0 && nouveauxEcarts.length === 0}
             className={`btn gap-2 ${validated ? 'btn-success' : 'btn-primary'}`}>
             {validated ? (

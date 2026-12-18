@@ -63,12 +63,12 @@ export function FormationCard({
         <p className="text-xs text-muted-foreground mt-1">{new Date(formation.date_debut).toLocaleDateString('fr-FR')}</p>
         <div className="flex items-center justify-end gap-1 mt-1">
           {canManage && onEdit && (
-            <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onEdit}>
+            <button aria-label="Modifier" className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onEdit}>
               <PenSquare className="w-3 h-3" />
             </button>
           )}
           {canManage && onDelete && (
-            <button className="action-button danger hover:bg-danger/10 transition-all duration-200" onClick={onDelete}>
+            <button aria-label="Supprimer" className="action-button danger hover:bg-danger/10 transition-all duration-200" onClick={onDelete}>
               <Trash2 className="w-3 h-3" />
             </button>
           )}
@@ -119,44 +119,44 @@ export function FormationCard({
         </div>
 
         <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
-          <button 
-            className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
-            onClick={onViewDetails} 
+          <button
+            className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
+            onClick={onViewDetails}
             aria-label="Voir détails"
           >
             <Eye className="w-4 h-4" />
           </button>
           {canManage && onEdit && (
-            <button 
-              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
-              onClick={onEdit} 
+            <button
+              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
+              onClick={onEdit}
               aria-label="Modifier"
             >
               <PenSquare className="w-4 h-4" />
             </button>
           )}
           {canManage && onDelete && (
-            <button 
-              className="action-button danger hover:bg-danger/10 transition-all duration-200" 
-              onClick={onDelete} 
+            <button
+              className="action-button danger hover:bg-danger/10 transition-all duration-200"
+              onClick={onDelete}
               aria-label="Supprimer"
             >
               <Trash2 className="w-4 h-4" />
             </button>
           )}
           {canEnroll && onEnroll && !isPlein && (
-            <button 
-              className="action-button hover:text-success hover:bg-success/10 transition-all duration-200" 
-              onClick={onEnroll} 
+            <button
+              className="action-button hover:text-success hover:bg-success/10 transition-all duration-200"
+              onClick={onEnroll}
               aria-label="S'inscrire"
             >
               <UserPlus className="w-4 h-4" />
             </button>
           )}
           {onExport && (
-            <button 
-              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
-              onClick={onExport} 
+            <button
+              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
+              onClick={onExport}
               aria-label="Exporter"
             >
               <Download className="w-4 h-4" />

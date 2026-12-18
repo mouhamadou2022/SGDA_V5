@@ -277,7 +277,7 @@ ${ecartLie?.pac?.observations ? `<p>${ecartLie.pac.observations}</p>` : '<p styl
             {isExporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
             {isExporting ? 'Génération...' : 'Télécharger'}
           </button>
-          {onClose && <button className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>}
+          {onClose && <button aria-label="Fermer" className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>}
         </div>
       </div>
 

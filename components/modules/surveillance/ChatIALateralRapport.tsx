@@ -241,7 +241,7 @@ export function ChatIALateralRapport({ sections, rapportType, onSectionsUpdate, 
       {/* Input */}
       <div className="border-t border-brand/20 p-2.5">
         <div className="flex gap-2">
-          <input
+          <input aria-label="Modifier, supprimer, réécrire..."
             ref={inputRef}
             type="text"
             value={input}
@@ -251,7 +251,7 @@ export function ChatIALateralRapport({ sections, rapportType, onSectionsUpdate, 
             disabled={loading}
             className="flex-1 h-9 px-3 text-xs rounded-lg border border-brand/20 bg-white placeholder:text-brand/80 focus:outline-none focus:ring-2 focus:ring-brand/50 disabled:opacity-50"
           />
-          <button onClick={handleSend} disabled={loading || !input.trim()}
+          <button aria-label="Envoyer" onClick={handleSend} disabled={loading || !input.trim()}
             className="h-9 w-9 flex items-center justify-center rounded-lg bg-brand text-brand-foreground hover:bg-brand disabled:opacity-40 disabled:cursor-not-allowed transition-all shrink-0">
             {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
           </button>

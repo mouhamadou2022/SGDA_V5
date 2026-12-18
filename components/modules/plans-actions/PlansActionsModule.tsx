@@ -233,7 +233,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
   const [showValidationChefModal, setShowValidationChefModal] = useState(false)
   const [activeTab, setActiveTab] = useState('surveillances')
   const [showAnalytics, setShowAnalytics] = useState(false)
-  
+
   // États pour l'IA
   const [isIaGenerating, setIsIaGenerating] = useState(false)
   const [iaSuggestion, setIaSuggestion] = useState<GenerateEcartResult | EvaluatePACResult | null>(null)
@@ -241,7 +241,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
   const [iaQuestion, setIaQuestion] = useState('')
   const [iaAnswer, setIaAnswer] = useState('')
   const [isAskingIa, setIsAskingIa] = useState(false)
-  
+
   // État des brouillons d'évaluation (localStorage)
   const EVAL_DRAFT_KEY = 'sgda_evaluation_drafts'
   const [evalDrafts, setEvalDrafts] = useState<Record<string, any>>({})
@@ -364,10 +364,10 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
           default: return { niveau: 'basse', raison: 'Écart faible', points: 5 }
         }
       }
-      
+
       let points = 0
       const raisons: string[] = []
-      
+
       // Score de base selon niveau d'écart
       switch (ecart.niveau_risque) {
         case 'critique': points += 40; raisons.push('Écart critique'); break
@@ -375,7 +375,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
         case 'moyen': points += 15; raisons.push('Écart moyen'); break
         default: points += 5; raisons.push('Écart faible')
       }
-      
+
       // Ajustement selon score global de l'aérodrome
       if (profil.score_global < 30) {
         points += 30
@@ -387,26 +387,26 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
         points += 10
         raisons.push(`Tendance à la dégradation`)
       }
-      
+
       // Ajustement selon C4 (charge critique)
       if (profil.c4 < 40) {
         points += 20
         raisons.push(`Charge critique élevée (C4: ${profil.c4}/100)`)
       }
-      
+
       // Ajustement selon délai expiré
       const estEnRetard = ecart.statut === 'en_retard'
       if (estEnRetard) {
         points += 25
         raisons.push('Délai expiré')
       }
-      
+
       let niveau: 'critique' | 'haute' | 'normale' | 'basse'
       if (points >= 70) niveau = 'critique'
       else if (points >= 45) niveau = 'haute'
       else if (points >= 25) niveau = 'normale'
       else niveau = 'basse'
-      
+
       return { niveau, raison: raisons.join(' · '), points }
     }
   }, [profilsRisque])
@@ -435,7 +435,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
   const handleIaGenerateEcart = async (surveillanceId: string) => {
     const items = getCurrentSurveillanceItems(surveillanceId)
     const itemsNSNV = items.filter(i => i.resultat === 'NS' || i.resultat === 'NV')
-    
+
     if (itemsNSNV.length === 0) {
       addNotification({
         user_id: user?.id || '',
@@ -446,12 +446,12 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
       })
       return
     }
-    
+
     setIsIaGenerating(true)
     try {
       const surveillance = surveillances.find(s => s.id === surveillanceId)
       const profil = surveillance ? profilsRisque[surveillance.aerodrome_id] : undefined
-      
+
       const result = await ecartAgent.generateEcart({
         itemsNSNV: itemsNSNV.map(item => ({
           id: item.id,
@@ -465,10 +465,10 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
         surveillanceId: surveillanceId,
         profil: profil
       }, {})
-      
+
       setIaSuggestion(result)
       startTransition(() => setShowIaModal(true))
-      
+
       addNotification({
         user_id: user?.id || '',
         type: 'success',
@@ -496,10 +496,10 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
         ecartId,
         pac: pacData
       }, {})
-      
+
       setIaSuggestion(result)
       startTransition(() => setShowIaModal(true))
-      
+
       addNotification({
         user_id: user?.id || '',
         type: 'success',
@@ -522,7 +522,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
 
   const handleAskAssistant = async () => {
     if (!iaQuestion.trim()) return
-    
+
     setIsAskingIa(true)
     try {
       const result = await assistantAgent.chat({
@@ -628,16 +628,16 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
   }, [evalDrafts])
 
   const stats = getStatistiquesPAC(aerodromeId)
-  
+
   // Statistiques avancées
   const statsAvancees = useMemo(() => {
     const critiquesAvecProfil = sortedEcarts.filter(e => e.prioriteDynamique === 'critique').length
     const urgentes = sortedEcarts.filter(e => e.prioriteDynamique === 'critique' || e.prioriteDynamique === 'haute').length
     const risqueCascade = aerodromeId ? getHawkesRisk(aerodromeId).riskNext30Days : null
-    
+
     // Nombre d'écarts clôturés (pour l'onglet archive)
     const clotures = ecarts.filter(e => e.statut === 'cloture').length
-    
+
     return { critiquesAvecProfil, urgentes, risqueCascade, clotures }
   }, [sortedEcarts, aerodromeId, getHawkesRisk, ecarts])
 
@@ -667,7 +667,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
             <span className="text-sm font-medium">Assistant AERORISQ - Posez une question</span>
           </div>
           <div className="flex gap-2">
-            <input
+            <input aria-label="Ex: Quels sont les écarts prioritaires ? Comment évaluer un PAC ?"
               type="text"
               value={iaQuestion}
               onChange={(e) => setIaQuestion(e.target.value)}
@@ -744,7 +744,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
                 <>
                   <p className="text-2xl font-bold text-info">{statsAvancees.risqueCascade}%</p>
                   <div className="progress h-2 mt-2">
-                    <div className={`progress-bar ${statsAvancees.risqueCascade && statsAvancees.risqueCascade > 50 ? 'progress-critique' : 'progress-moyen'}`} 
+                    <div className={`progress-bar ${statsAvancees.risqueCascade && statsAvancees.risqueCascade > 50 ? 'progress-critique' : 'progress-moyen'}`}
                          style={{ width: `${statsAvancees.risqueCascade || 0}%` }} />
                   </div>
                   <p className="text-xs text-muted-foreground mt-2">
@@ -777,7 +777,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
           <div className="flex-1 w-full lg:w-auto">
             <div className="search-box">
               <Search />
-              <input
+              <input aria-label="Rechercher par référence, libellé, réglementation..."
                 type="text"
                 placeholder="Rechercher par référence, libellé, réglementation..."
                 value={searchTerm}
@@ -848,7 +848,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
               {filters.prioritaire ? 'Priorité ON' : 'Tous écarts'}
             </button>
 
-            <button className="btn btn-sm px-3 py-1 btn-secondary h-10 px-3">
+            <button aria-label="Télécharger" className="btn btn-sm px-3 py-1 btn-secondary h-10 px-3">
               <Download className="w-4 h-4" />
             </button>
           </div>
@@ -1467,7 +1467,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
           />
         </>
       )}
-      
+
       {/* Modal confirmation transmission groupée évaluations */}
       {showEvalTransmissionModal && pendingEvalGroup && typeof window !== 'undefined' && createPortal(
         <div className="fixed inset-0 z-[10002] flex items-center justify-center p-4 bg-black/50">

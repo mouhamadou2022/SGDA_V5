@@ -939,7 +939,7 @@ export function DelegationZone({
               </div>
               <div className="form-field">
                 <label className="filter-label">Inspecteur</label>
-                <select
+                <select aria-label="Inspecteur"
                   value={selectedInspecteurId}
                   onChange={(e) => setSelectedInspecteurId(e.target.value)}
                   className={`form-select w-full ${focusClass}`}

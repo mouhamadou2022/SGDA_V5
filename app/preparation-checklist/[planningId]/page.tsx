@@ -40,6 +40,7 @@ import { ModuleSkeleton } from '@/components/ui/skeleton';
 import { fusionnerDomainesIA } from '@/lib/checklistMerge';
 import { normaliserQuestionsEtReferences } from '@/lib/checklistNumerotation';
 import { checklistAgent } from '@/lib/ia/agents/checklistAgent';
+import { clavierActivation } from '@/lib/a11y';
 
 // ─────────────────────────────────────────────────────────────
 // Helper — normalisation des domaines chargés
@@ -204,14 +205,14 @@ function PreuveModal({ isOpen, onClose, itemRef, preuves, onAdd, onRemove }: {
 
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
         <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
           <div className="modal-header">
             <div className="modal-title flex items-center gap-2">
               <FileText className="w-4 h-4 text-brand" />
               Preuves — <span className="font-mono font-bold text-brand">{itemRef}</span>
             </div>
-            <button className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
+            <button aria-label="Fermer" className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
           </div>
           <div className="modal-body p-4 space-y-3">
             {preuves.length > 0 && (
@@ -233,7 +234,7 @@ function PreuveModal({ isOpen, onClose, itemRef, preuves, onAdd, onRemove }: {
             )}
             <div className="border border-border rounded-lg p-3 bg-gray-50 space-y-2">
               <p className="text-[12px] font-semibold flex items-center gap-1"><Upload className="w-3.5 h-3.5 text-brand" /> Ajouter une preuve</p>
-              <input type="text" value={nom} onChange={e => setNom(e.target.value)} placeholder="Nom de la preuve…" className="form-input w-full text-xs" />
+              <input aria-label="Nom de la preuve…" type="text" value={nom} onChange={e => setNom(e.target.value)} placeholder="Nom de la preuve…" className="form-input w-full text-xs" />
               <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e => { const f = e.target.files?.[0] || null; setFile(f); if (f && !nom) setNom(f.name); }} className="form-input w-full text-xs" />
               <button type="button" onClick={handleAdd} disabled={!file}
                 className={`btn btn-sm w-full gap-1.5 ${!file ? 'opacity-50 cursor-not-allowed' : 'btn-primary'}`}>
@@ -333,7 +334,7 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
   return (
     <div className={`border border-border rounded-lg mb-3 overflow-hidden ${isPrefilled ? 'border-l-4 border-l-brand/40' : 'border-l-4 border-l-brand'} ${item.alerte ? 'border-l-danger' : ''}`}>
       {/* En-tête */}
-      <div className="flex items-center justify-between px-3 py-2 bg-gradient-to-r from-brand/5 to-transparent cursor-pointer hover:bg-brand-soft transition-colors"
+      <div role="button" tabIndex={0} onKeyDown={clavierActivation} className="flex items-center justify-between px-3 py-2 bg-gradient-to-r from-brand/5 to-transparent cursor-pointer hover:bg-brand-soft transition-colors"
         onClick={() => setExpanded(!expanded)}>
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center justify-center w-7 h-6 rounded-md text-[11px] font-bold bg-brand text-brand-foreground">{getDomaineCode(item.domaine || 'SGS')}</span>
@@ -436,7 +437,7 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
                     </div>
                   </td>
                   <td className="p-1.5 align-top">
-                    <textarea value={observation} onChange={e => handleObservationChange(e.target.value)}
+                    <textarea aria-label="Observation terrain..." value={observation} onChange={e => handleObservationChange(e.target.value)}
                       placeholder="Observation terrain..." rows={2}
                       className="form-textarea w-full text-[13px] resize-none" />
                   </td>

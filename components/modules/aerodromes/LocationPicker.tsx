@@ -46,11 +46,11 @@ function MapController({ latitude, longitude }: { latitude: number; longitude: n
 }
 
 // Composant pour gérer les clics sur la carte
-function LocationMarker({ 
-  position, 
-  onPositionChange 
-}: { 
-  position: [number, number]; 
+function LocationMarker({
+  position,
+  onPositionChange
+}: {
+  position: [number, number];
   onPositionChange: (lat: number, lng: number) => void;
 }) {
   const map = useMapEvents({
@@ -69,10 +69,10 @@ interface LocationPickerProps {
   onPositionChange: (lat: number, lng: number) => void;
 }
 
-export default function LocationPicker({ 
-  latitude, 
-  longitude, 
-  onPositionChange 
+export default function LocationPicker({
+  latitude,
+  longitude,
+  onPositionChange
 }: LocationPickerProps) {
   const [searchAddress, setSearchAddress] = useState('');
   const [isSearching, setIsSearching] = useState(false);
@@ -81,14 +81,14 @@ export default function LocationPicker({
   // Recherche par nom d'adresse
   const searchByName = async () => {
     if (!searchAddress.trim()) return;
-    
+
     setIsSearching(true);
     try {
       const response = await fetch(
         `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchAddress)}&limit=1`
       );
       const data = await response.json();
-      
+
       if (data && data.length > 0) {
         const lat = parseFloat(data[0].lat);
         const lon = parseFloat(data[0].lon);
@@ -137,7 +137,7 @@ export default function LocationPicker({
       {/* Barre de recherche intégrée à la carte */}
       <div className="absolute top-3 left-3 right-3 z-[1000] flex gap-2">
         <div className="flex-1 bg-background rounded-lg shadow-lg border border-border overflow-hidden flex">
-          <input
+          <input aria-label="Rechercher un lieu (aérodrome, ville, région)..."
             type="text"
             value={searchAddress}
             onChange={(e) => setSearchAddress(e.target.value)}
@@ -145,7 +145,7 @@ export default function LocationPicker({
             placeholder="Rechercher un lieu (aérodrome, ville, région)..."
             className="flex-1 px-3 py-2 text-sm bg-background text-foreground outline-none"
           />
-          <button
+          <button aria-label="Rechercher"
             onClick={searchByName}
             disabled={isSearching}
             className="px-3 py-2 bg-brand-soft hover:bg-brand transition-colors"
@@ -183,8 +183,8 @@ export default function LocationPicker({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <MapController latitude={latitude} longitude={longitude} />
-        <LocationMarker 
-          position={[latitude, longitude]} 
+        <LocationMarker
+          position={[latitude, longitude]}
           onPositionChange={onPositionChange}
         />
       </MapContainer>

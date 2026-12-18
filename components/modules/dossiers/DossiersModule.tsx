@@ -95,7 +95,7 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
   // Archivage automatique des dossiers terminés (admin uniquement)
   useEffect(() => {
     if (!dossiers || !canManage) return;
-    
+
     const dossiersTermines = dossiers.filter(
       d => d.statut === 'termine'
     );
@@ -155,17 +155,17 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
   // Grouper par catégorie pour les actifs
   const dossiersParCategorie = useMemo(() => {
     const grouped: Record<string, Dossier[]> = {};
-    
+
     CATEGORIES_DOSSIERS.forEach(c => {
       grouped[c.id] = [];
     });
-    
+
     filteredDossiers.forEach(d => {
       if (grouped[d.categorie]) {
         grouped[d.categorie].push(d);
       }
     });
-    
+
     return grouped;
   }, [filteredDossiers]);
 
@@ -233,7 +233,7 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
 
   const getDelaiIndicator = (dateLimite: string) => {
     const { jours } = dossierUtils.getDelaiRestant(dateLimite);
-    
+
     if (jours <= 0) {
       const overdue = Math.abs(jours);
       return {
@@ -378,7 +378,7 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
           </div>
           <div className="form-field">
             <label className="filter-label">Motif <span className="text-danger">*</span></label>
-            <textarea className={`form-textarea ${localFocus}`} rows={3} value={extMotif} onChange={e => setExtMotif(e.target.value)} placeholder="Raison de l'extension..." />
+            <textarea aria-label="Raison de l'extension..." className={`form-textarea ${localFocus}`} rows={3} value={extMotif} onChange={e => setExtMotif(e.target.value)} placeholder="Raison de l'extension..." />
           </div>
         </div>
       </FormShell>
@@ -387,7 +387,7 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
 
   return (
     <div className="space-y-6 animate-fade-up" data-role={userRole} data-module="dossiers">
-      
+
       {/* En-tête */}
       <ModuleHeader
         icon={<FolderOpen />}
@@ -451,7 +451,7 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex-1 min-w-[240px] relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <input
+                <input aria-label="Rechercher un dossier..."
                   type="text"
                   placeholder="Rechercher un dossier..."
                   value={searchTerm}
@@ -460,8 +460,8 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
                 />
               </div>
 
-              <select 
-                value={filters.categorie} 
+              <select
+                value={filters.categorie}
                 onChange={(e) => setFilters({...filters, categorie: e.target.value})}
                 className="h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent appearance-none"
                 style={selectStyle}
@@ -472,8 +472,8 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
                 ))}
               </select>
 
-              <select 
-                value={filters.service} 
+              <select
+                value={filters.service}
                 onChange={(e) => setFilters({...filters, service: e.target.value})}
                 className="h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent appearance-none"
                 style={selectStyle}
@@ -484,8 +484,8 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
                 ))}
               </select>
 
-              <select 
-                value={filters.statut} 
+              <select
+                value={filters.statut}
                 onChange={(e) => setFilters({...filters, statut: e.target.value})}
                 className="h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent appearance-none"
                 style={selectStyle}
@@ -496,8 +496,8 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
                 <option value="termine">Terminé</option>
               </select>
 
-              <select 
-                value={filters.urgence} 
+              <select
+                value={filters.urgence}
                 onChange={(e) => setFilters({...filters, urgence: e.target.value})}
                 className="h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent appearance-none"
                 style={selectStyle}

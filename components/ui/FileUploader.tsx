@@ -13,13 +13,13 @@ interface FileUploaderProps {
   userRole?: string;
 }
 
-export function FileUploader({ 
-  onUpload, 
-  onRemove, 
-  accept = ".pdf,.jpg,.jpeg,.png", 
+export function FileUploader({
+  onUpload,
+  onRemove,
+  accept = ".pdf,.jpg,.jpeg,.png",
   maxSize = 10,
   uploadedFile = null,
-  userRole 
+  userRole
 }: FileUploaderProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -33,7 +33,7 @@ export function FileUploader({
     }
 
     const fakeUrl = URL.createObjectURL(file);
-    
+
     onUpload({
       nom: file.name,
       url: fakeUrl,
@@ -56,7 +56,7 @@ export function FileUploader({
             </div>
           </div>
           {onRemove && (
-            <button
+            <button aria-label="Retirer le fichier"
               type="button"
               onClick={onRemove}
               className="action-button !p-1 hover:text-danger"

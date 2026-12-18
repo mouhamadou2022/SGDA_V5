@@ -467,7 +467,7 @@ export function EvenementForm({
                   <label htmlFor="localisation" className={labelClass}>
                     <MapPin className="w-4 h-4" />Localisation <span className="text-danger">*</span>
                   </label>
-                  <input
+                  <input aria-label="Piste, parking, zone technique..."
                     id="localisation"
                     value={formData.localisation}
                     onChange={e => setFormData({ ...formData, localisation: e.target.value })}
@@ -485,7 +485,7 @@ export function EvenementForm({
                 <label htmlFor="description" className={labelClass}>
                   Description détaillée <span className="text-danger">*</span>
                 </label>
-                <textarea
+                <textarea aria-label="Décrivez l'événement de manière précise..."
                   id="description"
                   value={formData.description}
                   onChange={e => setFormData({ ...formData, description: e.target.value })}
@@ -500,7 +500,7 @@ export function EvenementForm({
                 <div className="flex items-center justify-between mt-1">
                   <p className="field-description">Minimum 20 caractères. Incluez les faits objectifs.</p>
                   {formData.description.trim().length >= 20 && mode === 'declaration' && (
-                    <button
+                    <button aria-label="Proposer une suggestion IA"
                       type="button"
                       onClick={handleIaSuggestion}
                       disabled={iaSuggestLoading}
@@ -548,7 +548,7 @@ export function EvenementForm({
                 <label htmlFor="actions_immediates" className={labelClass}>
                   Actions immédiates <span className="text-danger">*</span>
                 </label>
-                <textarea
+                <textarea aria-label="Actions prises immédiatement après l'événement..."
                   id="actions_immediates"
                   value={formData.actions_immediates}
                   onChange={e => setFormData({ ...formData, actions_immediates: e.target.value })}
@@ -593,7 +593,7 @@ export function EvenementForm({
               ].map(f => (
                 <div className="form-field" key={f.id}>
                   <label htmlFor={f.id} className={labelClass}>{f.label}</label>
-                  <input
+                  <input aria-label={f.placeholder}
                     id={f.id}
                     value={(formData as any)[f.key]}
                     onChange={e => setFormData({ ...formData, [f.key]: e.target.value })}
@@ -636,7 +636,7 @@ export function EvenementForm({
           <div className="space-y-4">
             <p className="text-xs font-semibold text-brand uppercase tracking-wide pb-2 border-b border-border">Dégâts matériels</p>
             <div className="form-field">
-              <textarea
+              <textarea aria-label="Description des dégâts matériels..."
                 value={formData.dommages_desc}
                 onChange={e => setFormData({ ...formData, dommages_desc: e.target.value })}
                 placeholder="Description des dégâts matériels..."

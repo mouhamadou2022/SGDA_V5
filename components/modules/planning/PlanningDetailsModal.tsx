@@ -126,7 +126,7 @@ export default function PlanningDetailsModal({ planning, aerodrome, surveillance
   return createPortal(
     <>
       <div className="modal-overlay" data-role={userRole} onClick={onClose}>
-        <div className="modal-content max-w-3xl max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-3xl max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
           <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-brand">
 
             {/* Header */}
@@ -135,7 +135,7 @@ export default function PlanningDetailsModal({ planning, aerodrome, surveillance
                 <FileText className="w-5 h-5 text-brand" />
                 Détails de la surveillance — {aerodrome?.code_oaci} {aerodrome?.nom}
               </div>
-              <button className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
+              <button aria-label="Fermer" className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
             </div>
 
             {/* Body */}

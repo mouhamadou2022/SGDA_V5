@@ -17,6 +17,7 @@ import {
 } from '@/lib/ia/synthesesDgIA';
 import { DOMAINES_SURVEILLANCE } from '@/lib/domaines';
 import { getPlanningTypeLabel } from '@/lib/planning';
+import { clavierActivation } from '@/lib/a11y';
 
 export default function ConformiteControleModule({ user: _user }: { user: any }) {
   const user = useAppStore(s => s.user);
@@ -410,7 +411,7 @@ export default function ConformiteControleModule({ user: _user }: { user: any })
           {data?.expiresBientot && data.expiresBientot.length > 0 ? (
             <div className="space-y-2">
               {data.expiresBientot.map((e, i) => (
-                <div key={i} onClick={() => {
+                <div role="button" tabIndex={0} onKeyDown={clavierActivation} key={i} onClick={() => {
                   const aero = (aerodromes || []).find(a => a.code_oaci === e.aerodrome);
                   if (aero) setSelectedAerodromeId(aero.id);
                 }} title="Voir la fiche détaillée" className="flex items-center justify-between p-3 bg-warning/5 border border-warning/20 rounded-lg cursor-pointer hover:shadow-md transition-shadow">
@@ -444,7 +445,7 @@ export default function ConformiteControleModule({ user: _user }: { user: any })
           {data?.sansSurveillanceAn && data.sansSurveillanceAn.length > 0 ? (
             <div className="space-y-1">
               {data.sansSurveillanceAn.slice(0, 10).map(a => (
-                <div key={a.code} onClick={() => {
+                <div role="button" tabIndex={0} onKeyDown={clavierActivation} key={a.code} onClick={() => {
                   const aero = (aerodromes || []).find(x => x.code_oaci === a.code);
                   if (aero) setSelectedAerodromeId(aero.id);
                 }} title="Voir la fiche détaillée" className="flex items-center justify-between py-2 px-3 bg-muted/5 rounded-lg text-sm cursor-pointer hover:shadow-md transition-shadow">

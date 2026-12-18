@@ -174,14 +174,14 @@ export function AssignationInstruction({ type, dossierId, phase, current, userRo
           <div>
             <span className="text-[11px] text-muted-foreground">Experts externes (sans compte — membres à part entière)</span>
             <div className="mt-1 flex gap-1.5">
-              <input
+              <input aria-label="Nom de l’expert"
                 value={nomExterne}
                 onChange={e => setNomExterne(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); ajouterExterne() } }}
                 placeholder="Nom de l’expert"
                 className="flex-1 rounded-lg border border-border bg-card px-2 py-1.5 text-xs text-foreground"
               />
-              <input
+              <input aria-label="Spécialité (optionnel)"
                 value={specExterne}
                 onChange={e => setSpecExterne(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); ajouterExterne() } }}

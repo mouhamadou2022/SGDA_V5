@@ -142,13 +142,13 @@ L'équipe ANACIM`;
 
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content max-w-2xl border-t-4 border-t-brand" onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-2xl border-t-4 border-t-brand" onClick={e => e.stopPropagation()}>
         <div className="modal-header">
           <div className="modal-title flex items-center gap-2">
             <Send className="w-5 h-5 text-brand" />
             Envoyer un rappel
           </div>
-          <button className="modal-close" onClick={onClose}>
+          <button aria-label="Fermer" className="modal-close" onClick={onClose}>
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -223,7 +223,7 @@ L'équipe ANACIM`;
 
           <div className="form-field">
             <label className="filter-label">Message</label>
-            <textarea
+            <textarea aria-label="Votre message..."
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               rows={6}
@@ -330,13 +330,13 @@ function ConfigRappelModal({
 
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content max-w-md border-t-4 border-t-brand" onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-md border-t-4 border-t-brand" onClick={e => e.stopPropagation()}>
         <div className="modal-header">
           <div className="modal-title flex items-center gap-2">
             <Settings className="w-5 h-5 text-brand" />
             Configuration des rappels - {type === 'pac' ? 'PAC' : 'Preuves'}
           </div>
-          <button className="modal-close" onClick={onClose}>
+          <button aria-label="Fermer" className="modal-close" onClick={onClose}>
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -346,7 +346,7 @@ function ConfigRappelModal({
             <label className="filter-label">Jours avant échéance</label>
             <div className="flex gap-2">
               {config.delais_jours.map((jour, idx) => (
-                <input
+                <input aria-label="Jours avant échéance"
                   key={idx}
                   type="number"
                   value={jour}
@@ -379,7 +379,7 @@ function ConfigRappelModal({
             <>
               <div className="form-field">
                 <label className="filter-label">Intervalle entre relances (jours)</label>
-                <input
+                <input aria-label="Intervalle entre relances (jours)"
                   type="number"
                   value={config.intervalle_relance_jours}
                   onChange={(e) => setConfig({ ...config, intervalle_relance_jours: parseInt(e.target.value) || 7 })}
@@ -390,7 +390,7 @@ function ConfigRappelModal({
 
               <div className="form-field">
                 <label className="filter-label">Nombre max de relances</label>
-                <input
+                <input aria-label="Nombre max de relances"
                   type="number"
                   value={config.max_relances}
                   onChange={(e) => setConfig({ ...config, max_relances: parseInt(e.target.value) || 3 })}
@@ -413,7 +413,7 @@ function ConfigRappelModal({
                 {config.escalade_automatique && (
                   <div className="mt-2">
                     <label className="filter-label">Jours avant escalade</label>
-                    <input
+                    <input aria-label="Jours avant escalade"
                       type="number"
                       value={config.escalade_apres_jours}
                       onChange={(e) => setConfig({ ...config, escalade_apres_jours: parseInt(e.target.value) || 15 })}
@@ -574,7 +574,7 @@ export function RappelSection({ ecartId, ecart, readOnly = false, userRole, user
                 const estDepasse = dateDeclenchement < new Date();
                 const niveauClass = rappel.niveau_urgence === 'danger' ? 'text-danger' : rappel.niveau_urgence === 'warning' ? 'text-warning' : 'text-muted-foreground';
                 const niveauBg = rappel.niveau_urgence === 'danger' ? 'bg-danger/10' : rappel.niveau_urgence === 'warning' ? 'bg-warning/10' : 'bg-gray-100';
-                
+
                 return (
                   <div key={rappel.id} className={`flex items-center justify-between p-2 ${niveauBg} rounded-lg`}>
                     <div className="flex items-center gap-3">

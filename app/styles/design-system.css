@@ -2079,6 +2079,39 @@ html.dark .bg-emerald-50 { background-color: var(--s-ok-soft); }
   }
 }
 
+/* Écrans tactiles : cibles de 44 px minimum (WCAG 2.5.5) et champs à 16 px
+   pour éviter le zoom automatique d'iOS au focus. */
+@media (pointer: coarse) {
+  .btn,
+  .btn.btn-sm,
+  .btn.btn-xs {
+    min-height: 44px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  .action-button {
+    width: 44px;
+    height: 44px;
+  }
+  .modal-close,
+  .modal-close-btn {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .form-input,
+  .form-select,
+  .form-textarea,
+  .form-field input,
+  .form-field select,
+  .form-field textarea {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
+
 @media (max-width: 1024px) {
   .container { padding-left: 16px; padding-right: 16px; }
   .timer-bar { padding: 0 16px; }

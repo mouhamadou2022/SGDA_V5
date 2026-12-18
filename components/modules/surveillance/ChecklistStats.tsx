@@ -15,6 +15,7 @@ import {
   PieChart,
 } from 'lucide-react';
 import type { ResultatChecklist } from '@/types/checklist'
+import { clavierActivation } from '@/lib/a11y';
 
 export interface ChecklistItemStats {
   id: string;
@@ -221,7 +222,7 @@ function DomaineStatsRowCompact({ stat, onClick }: { stat: StatsParDomaine; onCl
   const badgeClass = getBadgeClass(stat.tauxConformiteReel);
 
   return (
-    <div
+    <div role="button" tabIndex={0} onKeyDown={clavierActivation}
       className="flex items-center gap-3 py-2 border-b border-border last:border-0 cursor-pointer hover:bg-brand-soft transition-colors"
       onClick={onClick}
     >
@@ -249,7 +250,7 @@ function DomaineStatsRowDetailed({ stat, onClick }: { stat: StatsParDomaine; onC
   const badgeClass = getBadgeClass(stat.tauxConformiteReel);
 
   return (
-    <div
+    <div role="button" tabIndex={0} onKeyDown={clavierActivation}
       className="border rounded-lg p-3 cursor-pointer hover:shadow-md transition-all"
       onClick={onClick}
     >

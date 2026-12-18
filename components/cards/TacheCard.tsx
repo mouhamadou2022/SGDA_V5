@@ -73,7 +73,7 @@ export function TacheCard({
         )}
         <div className="flex items-center justify-end gap-1 mt-1">
           {canDelete && onDelete && (
-            <button className="action-button danger hover:bg-danger/10 transition-all duration-200" onClick={onDelete}>
+            <button aria-label="Supprimer" className="action-button danger hover:bg-danger/10 transition-all duration-200" onClick={onDelete}>
               <Trash2 className="w-3 h-3" />
             </button>
           )}
@@ -122,9 +122,9 @@ export function TacheCard({
         </div>
 
         <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
-          <button 
-            className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
-            onClick={onViewDetails} 
+          <button
+            className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
+            onClick={onViewDetails}
             aria-label="Voir détails"
           >
             <Eye className="w-4 h-4" />
@@ -139,18 +139,18 @@ export function TacheCard({
             </button>
           )}
           {canComplete && onMarkDone && (
-            <button 
-              className="action-button hover:text-success hover:bg-success/10 transition-all duration-200" 
-              onClick={onMarkDone} 
+            <button
+              className="action-button hover:text-success hover:bg-success/10 transition-all duration-200"
+              onClick={onMarkDone}
               aria-label="Marquer terminé"
             >
               <CheckCircle2 className="w-4 h-4" />
             </button>
           )}
           {onReassign && userRole === 'admin' && (
-            <button 
-              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
-              onClick={onReassign} 
+            <button
+              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
+              onClick={onReassign}
               aria-label="Réassigner"
             >
               <RefreshCcw className="w-4 h-4" />

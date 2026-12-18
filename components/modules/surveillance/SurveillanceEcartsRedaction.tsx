@@ -50,6 +50,7 @@ import { NotesInspecteurPopover } from './NotesInspecteurPopover';
 import { EcartCard } from './EcartCard';
 import { IaSuggestionBanner } from './IaSuggestionBanner';
 import { focusClass, NIVEAUX, isValidOACI, decouperLibelleEnEcarts } from './ecartsRedactionUtils'
+import { clavierActivation } from '@/lib/a11y';
 
 interface SurveillanceEcartsRedactionProps {
   surveillanceId: string;
@@ -123,7 +124,7 @@ useState<Record<string, string>>({});
   // Ergonomie : retrouver un constat parmi des dizaines d'items NS/NV.
   const [rechercheItem, setRechercheItem] = useState('');
   const [filtreResultat, setFiltreResultat] = useState<'tous' | 'NS' | 'NV'>('tous');
-  
+
   // États IA
   const [iaSuggestion, setIaSuggestion] = useState<{ libelle: string; niveau: string; ref_reglementaire: string; justification: string; confiance: number; cellule: string; probabilite: 1 | 2 | 3 | 4 | 5; gravite: 'A' | 'B' | 'C' | 'D' | 'E'; avis?: string; nbEcarts?: number; pourquoi?: string; intervalleConfiance?: { min: number; max: number } } | null>(null);
   const [isIaGenerating, setIsIaGenerating] = useState(false);
@@ -235,7 +236,7 @@ useState<Record<string, string>>({});
       setShowIaSuggestion(false);
       try {
         const selectedQuestions = itemsNSNV.filter(item => selectedItems.includes(item.id));
-        
+
         const result = await ecartAgent.generateEcart({
           itemsNSNV: selectedQuestions.map(item => ({
             id: item.id,
@@ -324,7 +325,7 @@ useState<Record<string, string>>({});
       const selectedQuestions = itemsNSNV.filter(item => selectedItems.includes(item.id));
       const uniqueRefs = [...new Set(selectedQuestions.map(q => q.reference_reglementaire).filter(Boolean))];
       const refReglementaire = uniqueRefs.join(', ');
-      
+
       setFormEcart(prev => ({
         ...prev,
         ref_reglementaire: refReglementaire || prev.ref_reglementaire || '',
@@ -828,7 +829,7 @@ useState<Record<string, string>>({});
       if (!formEcart.delai_pac) newErrors.delai_pac = "Le délai PAC est requis pour les écarts SGS";
       if (!formEcart.delai_regularisation) newErrors.delai_regularisation = "Le délai de régularisation est requis pour les écarts SGS";
     }
-    
+
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
       return;
@@ -1238,7 +1239,7 @@ useState<Record<string, string>>({});
           <div className="flex flex-wrap items-center gap-2 mb-2">
             <div className="relative flex-1 min-w-[180px]">
               <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-              <input
+              <input aria-label="Rechercher un item, une référence, une observation…"
                 type="search"
                 value={rechercheItem}
                 onChange={e => setRechercheItem(e.target.value)}
@@ -1327,11 +1328,11 @@ useState<Record<string, string>>({});
                       {isExpanded && (
                         <div className="p-2 space-y-2">
                           {items.map((item, idx) => (
-                            <div
+                            <div role="button" tabIndex={0} onKeyDown={clavierActivation}
                               key={`${item.id}-${idx}`}
                               className={`flex items-start gap-2 p-2 border border-border rounded-lg cursor-pointer transition-colors ${
-                                selectedItems.includes(item.id) 
-                                  ? 'border-brand bg-brand/5' 
+                                selectedItems.includes(item.id)
+                                  ? 'border-brand bg-brand/5'
                                   : 'hover:bg-brand-soft'
                               }`}
                               onClick={() => toggleItemSelection(item.id)}
@@ -1394,7 +1395,7 @@ useState<Record<string, string>>({});
           ) : undefined}
         >
           <div className="space-y-4">
-            
+
             {/* Suggestion IA */}
             <div id="suggestion-ia-panel">
             {showIaSuggestion && selectedItems.length > 0 && (
@@ -1433,7 +1434,7 @@ useState<Record<string, string>>({});
 
             <div className="form-field">
               <label htmlFor="redac-reference" className="filter-label">Référence (auto-générée)</label>
-              <input
+              <input aria-label="2026-GOBD-CERT-SDT-01"
                 id="redac-reference"
                 type="text"
                 value={formEcart.reference || (editingId ? '' : getNouvelleReference())}
@@ -1465,7 +1466,7 @@ useState<Record<string, string>>({});
               <div className="grid grid-cols-2 gap-3">
                 <div className="form-field">
                   <label htmlFor="redac-delai-pac" className="filter-label">Délai PAC (jours) <span className="text-danger">*</span></label>
-                  <input
+                  <input aria-label="ex: 15"
                     id="redac-delai-pac"
                     type="number"
                     min={1}
@@ -1487,7 +1488,7 @@ useState<Record<string, string>>({});
                 </div>
                 <div className="form-field">
                   <label htmlFor="redac-delai-regularisation" className="filter-label">Délai régularisation (jours) <span className="text-danger">*</span></label>
-                  <input
+                  <input aria-label="ex: 90"
                     id="redac-delai-regularisation"
                     type="number"
                     min={1}
@@ -1528,7 +1529,7 @@ useState<Record<string, string>>({});
                   </button>
                 )}
               </label>
-              <textarea
+              <textarea aria-label="Description détaillée de l'écart..."
                 id="redac-libelle"
                 ref={libelleRef}
                 value={formEcart.libelle || ''}
@@ -1828,7 +1829,7 @@ useState<Record<string, string>>({});
       {/* Modal signature */}
       {signatureDialogOpen && typeof window !== 'undefined' && createPortal(
         <div className="modal-overlay" onClick={() => setSignatureDialogOpen(false)}>
-          <div className="modal-content max-w-2xl border-t-4 border-t-brand" data-role={userRole} onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-2xl border-t-4 border-t-brand" data-role={userRole} onClick={e => e.stopPropagation()}>
             <div className="modal-header">
               <h2 className="modal-title">Signature du document des écarts</h2>
               <button className="modal-close" onClick={() => setSignatureDialogOpen(false)}>

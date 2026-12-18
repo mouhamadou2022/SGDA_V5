@@ -938,7 +938,7 @@ export default function SurveillanceDetailPage() {
           data-role={user?.role}
           onClick={() => setShowLettreModal(false)}
         >
-          <div
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue"
             className="modal-content max-w-2xl w-full max-h-[90vh] overflow-y-auto"
             onClick={e => e.stopPropagation()}
           >
@@ -977,7 +977,7 @@ export default function SurveillanceDetailPage() {
       {/* Modale — Choix SGS/Standard pour checklist ou écarts */}
       {showSgsChoice && createPortal(
         <div className="modal-overlay" data-role={user?.role} onClick={() => setShowSgsChoice(null)}>
-          <div className="modal-content max-w-md" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-md" onClick={e => e.stopPropagation()}>
             <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
               <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
                 <div className="modal-title flex items-center gap-2">

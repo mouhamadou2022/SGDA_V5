@@ -183,7 +183,7 @@ export default function BowTieAnalyzer({ profil, ecarts, surveillances, evenemen
           Vue globale
         </label>
         {!showAll && domainesDisponibles.length > 0 && (
-          <select className="form-select py-1.5 text-sm" value={selectedDomaine === '__all__' || !domainesDisponibles.includes(selectedDomaine) ? domainesDisponibles[0] : selectedDomaine} onChange={e => setSelectedDomaine(e.target.value)}>
+          <select aria-label="} className=&quot;form-checkbox&quot; /> Vue globale" className="form-select py-1.5 text-sm" value={selectedDomaine === '__all__' || !domainesDisponibles.includes(selectedDomaine) ? domainesDisponibles[0] : selectedDomaine} onChange={e => setSelectedDomaine(e.target.value)}>
             {domainesDisponibles.map(d => <option key={d} value={d}>{d}</option>)}
           </select>
         )}

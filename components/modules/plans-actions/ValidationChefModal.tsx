@@ -154,7 +154,7 @@ export function ValidationChefModal({ isOpen, onClose, ecartId }: ValidationChef
             <ArrowLeftRight className="w-5 h-5 text-brand" />
             Validation chef — {ecart.reference}
           </div>
-          <button type="button" className="action-button" onClick={onClose}><X className="w-5 h-5" /></button>
+          <button aria-label="Fermer" type="button" className="action-button" onClick={onClose}><X className="w-5 h-5" /></button>
         </div>
 
         <div className="modal-body overflow-y-auto space-y-4">
@@ -337,7 +337,7 @@ export function ValidationChefModal({ isOpen, onClose, ecartId }: ValidationChef
             {action === 'revision' && (
               <div>
                 <label className="text-xs font-semibold text-muted-foreground uppercase">Motif de la révision</label>
-                <textarea value={commentaire} onChange={e => setCommentaire(e.target.value)}
+                <textarea aria-label="Expliquez à l'inspecteur ce qui doit être revu..." value={commentaire} onChange={e => setCommentaire(e.target.value)}
                   placeholder="Expliquez à l'inspecteur ce qui doit être revu..."
                   rows={3} className="form-textarea w-full mt-1" />
               </div>

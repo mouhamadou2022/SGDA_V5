@@ -199,7 +199,7 @@ export function FtaModule({ user: userProp, userRole: userRoleProp, aerodromeId:
         <Card variant="role" size="sm">
           <div className="flex flex-wrap items-center gap-3">
             <label className="text-sm font-medium text-foreground">Aérodrome :</label>
-            <select
+            <select aria-label="Aérodrome :"
               value={selectedAerodrome}
               onChange={(e) => setSelectedAerodrome(e.target.value)}
               className="appearance-none rounded-md border border-border bg-card px-3 py-2 pr-8 text-sm text-foreground"
@@ -212,7 +212,7 @@ export function FtaModule({ user: userProp, userRole: userRoleProp, aerodromeId:
             </select>
             <div className="flex items-center gap-2 text-sm text-foreground/50">
               <Search className="w-4 h-4" />
-              <input
+              <input aria-label="Rechercher un événement..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Rechercher un événement..."

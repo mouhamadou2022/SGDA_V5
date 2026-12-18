@@ -344,7 +344,7 @@ export function RegistreForm({
               <div className="form-grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="form-field">
                   <label className={labelClass}>Type de registre</label>
-                  <select
+                  <select aria-label="Type de registre"
                     value={formData.type}
                     onChange={e => setFormData({ ...formData, type: e.target.value })}
                     disabled={mode === 'modification' || isCertification || isHomologation || !!sourceData}
@@ -360,7 +360,7 @@ export function RegistreForm({
                   <label className={labelClass}>
                     <Calendar className="w-4 h-4" />Date <span className="text-danger">*</span>
                   </label>
-                  <input
+                  <input aria-label="Date"
                     type="date"
                     value={formData.date_entree}
                     onChange={e => setFormData({ ...formData, date_entree: e.target.value })}
@@ -376,7 +376,7 @@ export function RegistreForm({
                   <label className={labelClass}>
                     <Tag className="w-4 h-4" />Objet <span className="text-danger">*</span>
                   </label>
-                  <input
+                  <input aria-label="Objet de l'entrée"
                     type="text"
                     value={formData.objet}
                     onChange={e => setFormData({ ...formData, objet: e.target.value })}
@@ -390,7 +390,7 @@ export function RegistreForm({
               {!isCertification && !isHomologation && (
               <div className="form-field">
                 <label className={labelClass}>Description détaillée <span className="text-danger">*</span></label>
-                <textarea
+                <textarea aria-label="Description complète..."
                   value={formData.description}
                   onChange={e => setFormData({ ...formData, description: e.target.value })}
                   placeholder="Description complète..."
@@ -404,7 +404,7 @@ export function RegistreForm({
               <div className="form-grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="form-field">
                   <label className={labelClass}>Aérodrome</label>
-                  <select
+                  <select aria-label="Aérodrome"
                     value={formData.aerodrome_id}
                     onChange={e => setFormData({ ...formData, aerodrome_id: e.target.value })}
                     disabled={isCertification || isHomologation || !!sourceData}
@@ -421,7 +421,7 @@ export function RegistreForm({
                 {!isCertification && !isHomologation && (
                 <div className="form-field">
                   <label className={labelClass}>Statut</label>
-                  <select
+                  <select aria-label="Statut"
                     value={formData.statut}
                     onChange={e => setFormData({ ...formData, statut: e.target.value as any })}
                     className={`form-select ${focusClass}`}
@@ -441,7 +441,7 @@ export function RegistreForm({
                 <div className="form-grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="form-field">
                     <label className={labelClass}>ID Signataire</label>
-                    <input
+                    <input aria-label={isCertification || isHomologation ? 'DG ANACIM' : "ID de l'utilisateur"}
                       type="text"
                       value={formData.signataire_id}
                       onChange={e => setFormData({ ...formData, signataire_id: e.target.value })}
@@ -451,7 +451,7 @@ export function RegistreForm({
                   </div>
                   <div className="form-field">
                     <label className={labelClass}>Nom du signataire</label>
-                    <input
+                    <input aria-label={dgUser ? `${dgUser.prenom} ${dgUser.nom}` : 'Nom complet'}
                       type="text"
                       value={formData.signataire_nom}
                       onChange={e => setFormData({ ...formData, signataire_nom: e.target.value })}
@@ -475,19 +475,19 @@ export function RegistreForm({
                   <div className="form-grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="form-field">
                       <label className="filter-label">Numéro de certificat</label>
-                      <input type="text" value={formData.numero_certificat}
+                      <input aria-label="Ex: 02122/ANACIM/DG" type="text" value={formData.numero_certificat}
                         onChange={e => setFormData({ ...formData, numero_certificat: e.target.value })}
                         placeholder="Ex: 02122/ANACIM/DG" className={`form-input ${focusClass}`} />
                     </div>
                     <div className="form-field">
                       <label className="filter-label">Date de délivrance</label>
-                      <input type="date" value={formData.date_delivrance}
+                      <input aria-label="Date de délivrance" type="date" value={formData.date_delivrance}
                         onChange={e => setFormData({ ...formData, date_delivrance: e.target.value })}
                         className={`form-input ${focusClass}`} />
                     </div>
                     <div className="form-field">
                       <label className="filter-label">Durée (ans)</label>
-                      <input type="number" value={formData.duree}
+                      <input aria-label="Durée (ans)" type="number" value={formData.duree}
                         onChange={e => setFormData({ ...formData, duree: Number(e.target.value) })}
                         min={1} max={10} className={`form-input ${focusClass}`} />
                     </div>
@@ -495,13 +495,13 @@ export function RegistreForm({
                   <div className="form-grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="form-field">
                       <label className="filter-label">Référence AIP</label>
-                      <input type="text" value={formData.reference_aip}
+                      <input aria-label="Ex: AIP Sénégal AD 1.5" type="text" value={formData.reference_aip}
                         onChange={e => setFormData({ ...formData, reference_aip: e.target.value })}
                         placeholder="Ex: AIP Sénégal AD 1.5" className={`form-input ${focusClass}`} />
                     </div>
                     <div className="form-field">
                       <label className="filter-label">Statut officiel</label>
-                      <select value={formData.statut_officiel}
+                      <select aria-label="Statut officiel" value={formData.statut_officiel}
                         onChange={e => setFormData({ ...formData, statut_officiel: e.target.value as any })}
                         className={`form-select ${focusClass}`} style={selectStyle}>
                         <option value="en_cours">En cours</option>
@@ -513,7 +513,7 @@ export function RegistreForm({
                   </div>
                   <div className="form-field">
                     <label className="filter-label">Restriction éventuelle</label>
-                    <textarea value={formData.restriction}
+                    <textarea aria-label="Limitations d'exploitation, conditions particulières..." value={formData.restriction}
                       onChange={e => setFormData({ ...formData, restriction: e.target.value })}
                       rows={2} placeholder="Limitations d'exploitation, conditions particulières..."
                       className={`form-textarea ${focusClass}`} />
@@ -523,19 +523,19 @@ export function RegistreForm({
                     <div className="form-grid grid-cols-1 md:grid-cols-3 gap-3">
                       <div className="form-field">
                         <label className="filter-label">Date</label>
-                        <input type="date" value={formData.exemption_date}
+                        <input aria-label="Date" type="date" value={formData.exemption_date}
                           onChange={e => setFormData({ ...formData, exemption_date: e.target.value })}
                           className={`form-input ${focusClass}`} />
                       </div>
                       <div className="form-field">
                         <label className="filter-label">Type</label>
-                        <input type="text" value={formData.exemption_type}
+                        <input aria-label="Type d'exemption" type="text" value={formData.exemption_type}
                           onChange={e => setFormData({ ...formData, exemption_type: e.target.value })}
                           placeholder="Type d'exemption" className={`form-input ${focusClass}`} />
                       </div>
                       <div className="form-field">
                         <label className="filter-label">Numéro</label>
-                        <input type="text" value={formData.exemption_numero}
+                        <input aria-label="N° exemption" type="text" value={formData.exemption_numero}
                           onChange={e => setFormData({ ...formData, exemption_numero: e.target.value })}
                           placeholder="N° exemption" className={`form-input ${focusClass}`} />
                       </div>
@@ -552,20 +552,20 @@ export function RegistreForm({
                   <div className="form-grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="form-field">
                       <label className="filter-label">Numéro de décision</label>
-                      <input type="text" value={formData.numero_decision}
+                      <input aria-label="Ex: 02122/ANACIM/DG" type="text" value={formData.numero_decision}
                         onChange={e => setFormData({ ...formData, numero_decision: e.target.value })}
                         placeholder="Ex: 02122/ANACIM/DG" className={`form-input ${focusClass}`} />
                     </div>
                     <div className="form-field">
                       <label className="filter-label">Date de délivrance</label>
-                      <input type="date" value={formData.date_delivrance}
+                      <input aria-label="Date de délivrance" type="date" value={formData.date_delivrance}
                         onChange={e => setFormData({ ...formData, date_delivrance: e.target.value })}
                         className={`form-input ${focusClass}`} />
                     </div>
                   </div>
                   <div className="form-field">
                     <label className="filter-label">Statut officiel</label>
-                    <select value={formData.statut_officiel}
+                    <select aria-label="Statut officiel" value={formData.statut_officiel}
                       onChange={e => setFormData({ ...formData, statut_officiel: e.target.value as any })}
                       className={`form-select ${focusClass}`} style={selectStyle}>
                       <option value="en_cours">En cours</option>
@@ -576,7 +576,7 @@ export function RegistreForm({
                   </div>
                   <div className="form-field">
                     <label className="filter-label">Restriction éventuelle</label>
-                    <textarea value={formData.restriction}
+                    <textarea aria-label="Limitations d'exploitation, conditions particulières..." value={formData.restriction}
                       onChange={e => setFormData({ ...formData, restriction: e.target.value })}
                       rows={2} placeholder="Limitations d'exploitation, conditions particulières..."
                       className={`form-textarea ${focusClass}`} />
@@ -586,19 +586,19 @@ export function RegistreForm({
                     <div className="form-grid grid-cols-1 md:grid-cols-3 gap-3">
                       <div className="form-field">
                         <label className="filter-label">Date</label>
-                        <input type="date" value={formData.exemption_date}
+                        <input aria-label="Date" type="date" value={formData.exemption_date}
                           onChange={e => setFormData({ ...formData, exemption_date: e.target.value })}
                           className={`form-input ${focusClass}`} />
                       </div>
                       <div className="form-field">
                         <label className="filter-label">Type</label>
-                        <input type="text" value={formData.exemption_type}
+                        <input aria-label="Type d'exemption" type="text" value={formData.exemption_type}
                           onChange={e => setFormData({ ...formData, exemption_type: e.target.value })}
                           placeholder="Type d'exemption" className={`form-input ${focusClass}`} />
                       </div>
                       <div className="form-field">
                         <label className="filter-label">Numéro</label>
-                        <input type="text" value={formData.exemption_numero}
+                        <input aria-label="N° exemption" type="text" value={formData.exemption_numero}
                           onChange={e => setFormData({ ...formData, exemption_numero: e.target.value })}
                           placeholder="N° exemption" className={`form-input ${focusClass}`} />
                       </div>

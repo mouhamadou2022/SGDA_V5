@@ -143,7 +143,7 @@ export function SignatureInterface({ userId, userRole }: Props) {
       {/* Dialog Signature */}
       {mounted && !!signerDoc && createPortal(
         <div className="modal-overlay" onClick={() => setSignerDoc(null)}>
-          <div className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
             <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden bg-background">
               <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent border-b border-border">
                 <div className="modal-title">Signer le document</div>
@@ -166,7 +166,7 @@ export function SignatureInterface({ userId, userRole }: Props) {
       {/* Dialog Refus */}
       {mounted && !!refuserDoc && createPortal(
         <div className="modal-overlay" onClick={() => setRefuserDoc(null)}>
-          <div className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
             <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden bg-background">
               <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent border-b border-border">
                 <div className="modal-title">Refuser le document</div>
@@ -176,7 +176,7 @@ export function SignatureInterface({ userId, userRole }: Props) {
                 <p className="text-sm font-medium">{refuserDoc.titre}</p>
                 <div className="space-y-1">
                   <label className="text-brand text-xs uppercase font-semibold">Motif du refus</label>
-                  <textarea
+                  <textarea aria-label="Expliquez la raison du refus..."
                     className="form-textarea"
                     rows={4}
                     placeholder="Expliquez la raison du refus..."

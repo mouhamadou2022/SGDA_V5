@@ -97,17 +97,17 @@ export function RegistreCard({
           )}
           <div className="flex items-center gap-1">
             {canManage && onEdit && (
-              <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onEdit}>
+              <button aria-label="Modifier" className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onEdit}>
                 <PenSquare className="w-3 h-3" />
               </button>
             )}
             {canManage && onDelete && (
-              <button className="action-button danger hover:bg-danger/10 transition-all duration-200" onClick={onDelete}>
+              <button aria-label="Supprimer" className="action-button danger hover:bg-danger/10 transition-all duration-200" onClick={onDelete}>
                 <Trash2 className="w-3 h-3" />
               </button>
             )}
-            <button 
-              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
+            <button aria-label="Voir le détail"
+              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
               onClick={onViewDetails}
             >
               <Eye className="w-3 h-3" />
@@ -157,24 +157,24 @@ export function RegistreCard({
               {statutBadge.label}
             </span>
             {canManage && onEdit && (
-              <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onEdit}>
+              <button aria-label="Modifier" className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onEdit}>
                 <PenSquare className="w-3 h-3" />
               </button>
             )}
             {canManage && onDelete && (
-              <button className="action-button danger hover:bg-danger/10 transition-all duration-200" onClick={onDelete}>
+              <button aria-label="Supprimer" className="action-button danger hover:bg-danger/10 transition-all duration-200" onClick={onDelete}>
                 <Trash2 className="w-3 h-3" />
               </button>
             )}
-            <button 
-              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
+            <button aria-label="Voir le détail"
+              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
               onClick={onViewDetails}
             >
               <Eye className="w-3 h-3" />
             </button>
             {onDownload && (
-              <button 
-                className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
+              <button aria-label="Télécharger"
+                className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
                 onClick={onDownload}
               >
                 <Download className="w-3 h-3" />

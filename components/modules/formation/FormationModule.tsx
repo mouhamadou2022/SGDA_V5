@@ -418,7 +418,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
       });
     } else {
       // Vérification rapide côté client (cache local)
-      const matriculeExistant = inspecteurs.find(i => 
+      const matriculeExistant = inspecteurs.find(i =>
         !i.deleted_at && i.matricule?.trim().toLowerCase() === inspecteurData.matricule.trim().toLowerCase()
       );
       if (matriculeExistant) {
@@ -661,7 +661,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
           <div className="grid grid-cols-2 gap-4">
             <div className="form-field col-span-2">
               <label className="filter-label text-brand">Titre de la formation *</label>
-              <input
+              <input aria-label="Titre de la formation"
                 type="text"
                 className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 value={formData.titre}
@@ -672,7 +672,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
 
             <div className="form-field">
               <label className="filter-label text-brand">Type *</label>
-              <select
+              <select aria-label="Type"
                 value={formData.type}
                 onChange={(e) => setFormData({...formData, type: e.target.value as Formation['type']})}
                 className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
@@ -686,7 +686,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
 
             <div className="form-field">
               <label className="filter-label text-brand">Domaines</label>
-              <select
+              <select aria-label="Domaines"
                 multiple
                 value={formData.domaines}
                 onChange={(e) => {
@@ -706,7 +706,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
 
             <div className="form-field">
               <label className="filter-label text-brand">Date *</label>
-              <input
+              <input aria-label="Date"
                 type="date"
                 className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 value={formData.date}
@@ -717,7 +717,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
 
             <div className="form-field">
               <label className="filter-label text-brand">Durée (heures) *</label>
-              <input
+              <input aria-label="Durée (heures)"
                 type="number"
                 min="1"
                 className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
@@ -729,7 +729,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
 
             <div className="form-field">
               <label className="filter-label text-brand">Lieu *</label>
-              <input
+              <input aria-label="Lieu"
                 type="text"
                 className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 value={formData.lieu}
@@ -740,7 +740,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
 
             <div className="form-field">
               <label className="filter-label text-brand">Formateur *</label>
-              <input
+              <input aria-label="Formateur"
                 type="text"
                 className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 value={formData.formateur}
@@ -751,7 +751,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
 
             <div className="form-field col-span-2">
               <label className="filter-label text-brand">Participants</label>
-              <select
+              <select aria-label="Participants"
                 multiple
                 value={formData.participants}
                 onChange={(e) => {
@@ -773,7 +773,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
 
             <div className="form-field col-span-2">
               <label className="filter-label text-brand">Objectifs pédagogiques</label>
-              <textarea
+              <textarea aria-label="Objectifs pédagogiques"
                 className={`form-textarea w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 value={formData.objectifs}
                 onChange={(e) => setFormData({...formData, objectifs: e.target.value})}
@@ -784,7 +784,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
 
             <div className="form-field col-span-2">
               <label className="filter-label text-brand">Programme détaillé</label>
-              <textarea
+              <textarea aria-label="Programme détaillé"
                 className={`form-textarea w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 value={formData.programme}
                 onChange={(e) => setFormData({...formData, programme: e.target.value})}
@@ -794,7 +794,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
 
             <div className="form-field">
               <label className="filter-label text-brand">Budget (FCFA)</label>
-              <input
+              <input aria-label="Budget (FCFA)"
                 type="number"
                 min="0"
                 className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
@@ -805,7 +805,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
 
             <div className="form-field">
               <label className="filter-label text-brand">Statut</label>
-              <select
+              <select aria-label="Statut"
                 value={formData.statut}
                 onChange={(e) => setFormData({...formData, statut: e.target.value as Formation['statut']})}
                 className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
@@ -853,7 +853,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
           <div className="grid grid-cols-2 gap-4">
             <div className="form-field">
               <label className="filter-label text-brand">Matricule *</label>
-              <input
+              <input aria-label="Matricule"
                 type="text"
                 className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass} ${formErrors.matricule ? 'border-danger' : ''}`}
                 value={inspecteurData.matricule}
@@ -864,7 +864,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
             </div>
             <div className="form-field">
               <label className="filter-label text-brand">Prénom *</label>
-              <input
+              <input aria-label="Prénom"
                 type="text"
                 className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 value={inspecteurData.prenom}
@@ -874,7 +874,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
             </div>
             <div className="form-field">
               <label className="filter-label text-brand">Nom *</label>
-              <input
+              <input aria-label="Nom"
                 type="text"
                 className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 value={inspecteurData.nom}
@@ -903,7 +903,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
             )}
             <div className="form-field">
               <label className="filter-label text-brand">Téléphone</label>
-              <input
+              <input aria-label="Téléphone"
                 type="tel"
                 className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 value={inspecteurData.telephone}
@@ -912,7 +912,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
             </div>
             <div className="form-field">
               <label className="filter-label text-brand">Type d'inspecteur *</label>
-              <select
+              <select aria-label="Type d'inspecteur"
                 value={inspecteurData.type}
                 onChange={(e) => setInspecteurData({...inspecteurData, type: e.target.value as Inspecteur['type']})}
                 className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
@@ -925,7 +925,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
             </div>
             <div className="form-field">
               <label className="filter-label text-brand">Service rattaché *</label>
-              <select
+              <select aria-label="Service rattaché"
                 value={inspecteurData.service}
                 onChange={(e) => setInspecteurData({...inspecteurData, service: e.target.value as Inspecteur['service']})}
                 className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
@@ -937,7 +937,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
             </div>
             <div className="form-field">
               <label className="filter-label text-brand">Domaine principal *</label>
-              <select
+              <select aria-label="Domaine principal"
                 value={inspecteurData.domaine_principal}
                 onChange={(e) => setInspecteurData({...inspecteurData, domaine_principal: e.target.value as Inspecteur['domaine_principal']})}
                 className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
@@ -950,7 +950,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
             </div>
             <div className="form-field">
               <label className="filter-label text-brand">Statut</label>
-              <select
+              <select aria-label="Statut"
                 value={inspecteurData.statut}
                 onChange={(e) => setInspecteurData({...inspecteurData, statut: e.target.value as Inspecteur['statut']})}
                 className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
@@ -1290,7 +1290,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex-1 min-w-[200px] relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input
+            <input aria-label="Rechercher une formation..."
               type="text"
               placeholder="Rechercher une formation..."
               value={searchTerm}
@@ -2081,7 +2081,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
           </div>
           <div className="form-field">
             <label className="filter-label text-brand">Date de début effective</label>
-            <input
+            <input aria-label="Date de début effective"
               type="date"
               className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
               value={executeDate}
@@ -2090,7 +2090,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
           </div>
           <div className="form-field">
             <label className="filter-label text-brand">Durée (heures)</label>
-            <input
+            <input aria-label="Durée (heures)"
               type="number"
               min="1"
               className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
@@ -2172,7 +2172,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
           </div>
           <div className="form-field">
             <label className="filter-label text-brand">Nouvelle date</label>
-            <input
+            <input aria-label="Nouvelle date"
               type="date"
               className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
               value={newDate}
@@ -2181,7 +2181,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
           </div>
           <div className="form-field">
             <label className="filter-label text-brand">Nouvelle durée (heures)</label>
-            <input
+            <input aria-label="Nouvelle durée (heures)"
               type="number"
               min="1"
               className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}

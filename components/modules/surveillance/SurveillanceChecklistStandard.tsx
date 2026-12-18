@@ -1328,7 +1328,7 @@ export function SurveillanceChecklistStandard({
 
       {signatureDialogOpen && typeof window !== 'undefined' && createPortal(
         <div className="modal-overlay" onClick={() => setSignatureDialogOpen(false)}>
-          <div className="modal-content max-w-2xl" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-2xl" onClick={e => e.stopPropagation()}>
             <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
               <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
                 <div className="modal-title">Signature de la checklist</div>

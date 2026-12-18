@@ -200,7 +200,7 @@ export function AideMemoirePAC({ type, trigger, position = 'bottom-right' }: Aid
           <HelpCircle className="w-4 h-4 text-brand" />
           {title}
         </div>
-        <button className="modal-close" onClick={handleClose}>
+        <button aria-label="Fermer" className="modal-close" onClick={handleClose}>
           <X className="w-3 h-3" />
         </button>
       </div>

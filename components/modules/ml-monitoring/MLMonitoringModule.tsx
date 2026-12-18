@@ -945,7 +945,7 @@ function AerorisqCard({ isAdmin, pacStats, detailedStats, stats, currentModel, m
               <p className="text-xs font-medium">Entraînement auto</p>
               <label className="form-toggle"><input type="checkbox" checked={modelTrainingConfig?.auto_train_enabled ?? false} onChange={e => onSetAutoTrain(e.target.checked)} /><span className="form-toggle-slider" /></label>
             </div>
-            <select value={modelTrainingConfig?.train_interval_hours ?? 24} onChange={e => onSetInterval(parseInt(e.target.value))} className="form-select text-sm w-full">
+            <select aria-label="onSetAutoTrain(e.target.checked)} />" value={modelTrainingConfig?.train_interval_hours ?? 24} onChange={e => onSetInterval(parseInt(e.target.value))} className="form-select text-sm w-full">
               <option value={6}>6 heures</option><option value={24}>24 heures</option><option value={168}>1 semaine</option>
             </select>
             <div className="grid grid-cols-2 gap-2">
@@ -993,7 +993,7 @@ function HistorySection({ getTrainingHistory, getTrainingStats, exportTrainingHi
       <div className="flex items-center justify-between mb-3">
         <h4 className="text-sm">Historique des entraînements</h4>
         <div className="flex gap-2">
-          <button onClick={load} className="btn btn-sm btn-secondary gap-1"><RefreshCw className="h-4 w-4" /></button>
+          <button aria-label="Actualiser" onClick={load} className="btn btn-sm btn-secondary gap-1"><RefreshCw className="h-4 w-4" /></button>
           <button onClick={handleExport} className="btn btn-sm btn-primary gap-1"><Download className="h-4 w-4" />CSV</button>
         </div>
       </div>

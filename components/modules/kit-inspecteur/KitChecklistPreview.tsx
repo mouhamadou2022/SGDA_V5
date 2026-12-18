@@ -219,7 +219,7 @@ function AutoTextarea({
     }
   }, [value]);
   return (
-    <textarea
+    <textarea aria-label={placeholder}
       ref={ref}
       value={value || ''}
       onChange={(e) => onChange(e.target.value)}
@@ -1029,7 +1029,7 @@ export default function KitChecklistPreview({
 
           <div className="border-t border-border p-3">
             <div className="flex gap-2">
-              <input
+              <input aria-label="Ajouter, modifier, supprimer..."
                 ref={chatInputRef}
                 type="text"
                 value={chatInput}
@@ -1039,7 +1039,7 @@ export default function KitChecklistPreview({
                 disabled={chatLoading}
                 className="flex-1 h-9 px-3 text-xs rounded-lg border border-border bg-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand/50 disabled:opacity-50"
               />
-              <button
+              <button aria-label="Envoyer"
                 onClick={handleChatSend}
                 disabled={chatLoading || !chatInput.trim()}
                 className="h-9 w-9 flex items-center justify-center rounded-lg bg-brand text-brand-foreground hover:bg-brand/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all shrink-0"
@@ -1058,7 +1058,7 @@ export default function KitChecklistPreview({
       onClick={handleOverlayClick}
       data-module="kit-checklist-preview"
     >
-      <div className="form-shell-content max-w-5xl">
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="form-shell-content max-w-5xl">
         <div className="form-shell-inner">
 
           {/* ── En-tête ───────────────────────────────────── */}
@@ -1406,7 +1406,7 @@ export default function KitChecklistPreview({
               {/* Input */}
               <div className="border-t border-border p-2.5">
                 <div className="flex gap-2">
-                  <input
+                  <input aria-label="Ajouter, modifier, supprimer..."
                     ref={chatInputRef}
                     type="text"
                     value={chatInput}
@@ -1416,7 +1416,7 @@ export default function KitChecklistPreview({
                     disabled={chatLoading}
                     className="flex-1 h-9 px-3 text-xs rounded-lg border border-border bg-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand/50 disabled:opacity-50"
                   />
-                  <button
+                  <button aria-label="Envoyer"
                     onClick={handleChatSend}
                     disabled={chatLoading || !chatInput.trim()}
                     className="h-9 w-9 flex items-center justify-center rounded-lg bg-brand text-brand-foreground hover:bg-brand/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all shrink-0"

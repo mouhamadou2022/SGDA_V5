@@ -8,6 +8,7 @@ import { useOptimizedStore } from '@/lib/performance/globalOptimizer';
 import { useAppStore } from '@/lib/store';
 import { FileUploader } from '@/components/ui/FileUploader';
 import { createPortal } from 'react-dom';
+import { clavierActivation } from '@/lib/a11y';
 
 // Types
 export type NiveauAlerte = 'critique' | 'eleve' | 'moyen' | 'faible';
@@ -157,7 +158,7 @@ function AlerteSecuriteCardFull({
 
   return (
     <div className={`border-l-4 ${niveauConfig.borderClass} rounded-lg bg-white shadow-sm mb-3`}>
-      <div
+      <div role="button" tabIndex={0} onKeyDown={clavierActivation}
         className="p-4 cursor-pointer hover:bg-gray-50 transition-colors"
         onClick={() => setExpanded(!expanded)}
       >
@@ -206,7 +207,7 @@ function AlerteSecuriteCardFull({
             >
               <Eye className="w-4 h-4" />
             </button>
-            <button className="action-button">
+            <button aria-label="Déplier" className="action-button">
               <ChevronDown className={`w-4 h-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />
             </button>
           </div>
@@ -304,7 +305,7 @@ function AlerteSecuriteCardFull({
       {/* Modal de traitement */}
       {showTraiterModal && typeof window !== 'undefined' && createPortal(
         <div className="modal-overlay" onClick={() => setShowTraiterModal(false)}>
-          <div className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
               <h2 className="modal-title">Traiter l'alerte</h2>
               <button className="modal-close" onClick={() => setShowTraiterModal(false)}>
@@ -326,7 +327,7 @@ function AlerteSecuriteCardFull({
                 <label className="filter-label">
                   Commentaire de traitement <span className="text-danger">*</span>
                 </label>
-                <textarea
+                <textarea aria-label="Décrivez les actions entreprises..."
                   value={commentaire}
                   onChange={(e) => setCommentaire(e.target.value)}
                   placeholder="Décrivez les actions entreprises..."
@@ -387,7 +388,7 @@ function AlerteSecuriteCardCompact({
   const NiveauIcon = niveauConfig.icon;
 
   return (
-    <div
+    <div role="button" tabIndex={0} onKeyDown={clavierActivation}
       className={`flex items-center justify-between p-2 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors ${niveauConfig.bgClass}`}
       onClick={() => onVoirDetails?.(alerte.id)}
     >

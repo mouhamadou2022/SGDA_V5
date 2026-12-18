@@ -252,7 +252,7 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
             <div className="card-content space-y-4">
               <div className="form-field">
                 <label className={labelClass}>Titre de la formation <span className="text-danger">*</span></label>
-                <input
+                <input aria-label="Ex: Formation SLI - Niveau 1"
                   type="text"
                   value={formData.titre}
                   onChange={e => setFormData({ ...formData, titre: e.target.value })}
@@ -266,7 +266,7 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
               <div className="form-grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="form-field">
                   <label className={labelClass}>Type *</label>
-                  <select
+                  <select aria-label="Type"
                     value={formData.type}
                     onChange={e => setFormData({ ...formData, type: e.target.value })}
                     disabled={mode === 'evaluation'}
@@ -278,7 +278,7 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
                 </div>
                 <div className="form-field">
                   <label className={labelClass}>Statut</label>
-                  <select
+                  <select aria-label="Statut"
                     value={formData.statut}
                     onChange={e => setFormData({ ...formData, statut: e.target.value })}
                     disabled={mode === 'evaluation'}
@@ -321,7 +321,7 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
                   <label className={labelClass}>
                     <Calendar className="w-4 h-4" />Date <span className="text-danger">*</span>
                   </label>
-                  <input type="date" value={formData.date}
+                  <input aria-label="Date" type="date" value={formData.date}
                     onChange={e => setFormData({ ...formData, date: e.target.value })}
                     disabled={mode === 'evaluation'}
                     className={`form-input ${focusClass}${errors.date ? ' border-danger' : ''}`}
@@ -332,7 +332,7 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
                   <label className={labelClass}>
                     <Clock className="w-4 h-4" />Durée (heures) <span className="text-danger">*</span>
                   </label>
-                  <input type="number" min="1" value={formData.duree_heures}
+                  <input aria-label="Durée (heures)" type="number" min="1" value={formData.duree_heures}
                     onChange={e => setFormData({ ...formData, duree_heures: parseInt(e.target.value) })}
                     disabled={mode === 'evaluation'}
                     className={`form-input ${focusClass}${errors.duree_heures ? ' border-danger' : ''}`}
@@ -346,7 +346,7 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
                   <label className={labelClass}>
                     <MapPin className="w-4 h-4" />Lieu <span className="text-danger">*</span>
                   </label>
-                  <input type="text" value={formData.lieu}
+                  <input aria-label="Dakar, Thiès, etc." type="text" value={formData.lieu}
                     onChange={e => setFormData({ ...formData, lieu: e.target.value })}
                     placeholder="Dakar, Thiès, etc."
                     disabled={mode === 'evaluation'}
@@ -358,7 +358,7 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
                   <label className={labelClass}>
                     <DollarSign className="w-4 h-4" />Budget (FCFA)
                   </label>
-                  <input
+                  <input aria-label="Budget (FCFA)"
                     type="number"
                     min="0"
                     value={formData.budget || ''}

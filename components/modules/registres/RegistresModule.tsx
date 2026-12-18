@@ -196,7 +196,7 @@ function DashboardTab() {
   const formations = useAppStore((s) => s.formations);
   const aerodromes = useAppStore((s) => s.aerodromes);
   const [selectedEntry, setSelectedEntry] = useState<RegistreEntry | null>(null);
-  
+
   const stats = useMemo(() => ({
     total: registreEntries?.length || 0,
     certifications: certifications?.filter(c => c.statut_global === 'certifie').length || 0,
@@ -207,7 +207,7 @@ function DashboardTab() {
     formations: formations?.filter(f => f.statut === 'terminee').length || 0,
     documents: registreEntries?.filter(e => e.type === 'document').length || 0,
   }), [registreEntries, certifications, homologations, surveillances, ecarts, evenements, formations]);
-  
+
   // Entrées par mois pour le graphique (tendance)
   const entriesByMonth = useMemo(() => {
     const months: Record<string, number> = {};
@@ -225,16 +225,16 @@ function DashboardTab() {
     });
     return last6Months.map(m => ({ month: m, count: months[m] || 0 }));
   }, [registreEntries]);
-  
+
   // Dernières entrées
   const recentEntries = useMemo(() => {
     return [...(registreEntries || [])]
       .sort((a, b) => new Date(b.date_entree).getTime() - new Date(a.date_entree).getTime())
       .slice(0, 5);
   }, [registreEntries]);
-  
+
   const maxCount = Math.max(...entriesByMonth.map(e => e.count), 1);
-  
+
   return (<>
     <div className="space-y-6">
       {/* Graphique tendance */}
@@ -253,7 +253,7 @@ function DashboardTab() {
           })}
         </div>
       </Card>
-      
+
       {/* Dernières entrées */}
       <DataTable
         data={recentEntries}
@@ -363,7 +363,7 @@ function CertificationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) =>
   const isManager = canManageRole(userRole);
   const [selectedCert, setSelectedCert] = useState<any | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  
+
   const groupedData = useMemo(() => {
     const byYear: Record<string, any[]> = {};
     const certMap = new Map(allCertifications?.map(c => [c.id, c]) || [])
@@ -383,7 +383,7 @@ function CertificationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) =>
     deleteRegistreEntry(entryId)
     setConfirmDeleteId(null)
   }
-  
+
   const getStatutBadge = (statut: string) => {
     switch(statut) {
       case 'certifie': return 'badge success';
@@ -392,7 +392,7 @@ function CertificationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) =>
       default: return 'badge primary';
     }
   };
-  
+
   const getStatutLabel = (statut: string) => {
     switch(statut) {
       case 'certifie': return 'Certifié';
@@ -401,13 +401,13 @@ function CertificationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) =>
       default: return 'En cours';
     }
   };
-  
+
   const getJoursRestants = (dateExpiration: string | undefined) => {
     if (!dateExpiration) return null;
     const jours = Math.floor((new Date(dateExpiration).getTime() - Date.now()) / 86400000);
     return jours;
   };
-  
+
   return (<>
     <AccordionGroup spacing="md">
       {groupedData.map(([year, certs]) => {
@@ -417,7 +417,7 @@ function CertificationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) =>
           if (!aerodromeGroups[key]) aerodromeGroups[key] = [];
           aerodromeGroups[key].push(cert);
         });
-        
+
         return (
           <AccordionSection
             key={year}
@@ -428,7 +428,7 @@ function CertificationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) =>
             <div className="space-y-4">
               {Object.entries(aerodromeGroups).map(([aerodromeId, aerodromeCerts]) => {
                 const aerodrome = aerodromes.find(a => a.id === aerodromeId);
-                
+
                 return (
                   <Subsection
                     key={aerodromeId}                    title={`${aerodrome?.nom} (${aerodrome?.code_oaci})`}
@@ -504,7 +504,7 @@ function CertificationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) =>
           </AccordionSection>
         );
       })}
-      
+
       {groupedData.length === 0 && (
         <Card className="py-8 text-center text-muted-foreground">
           <Shield className="w-12 h-12 mx-auto mb-4 opacity-30" />
@@ -607,7 +607,7 @@ function HomologationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) => 
   const isManager = canManageRole(userRole);
   const [selectedHomo, setSelectedHomo] = useState<any | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  
+
   const groupedData = useMemo(() => {
     const byYear: Record<string, any[]> = {};
     const homoMap = new Map(allHomologations?.map(h => [h.id, h]) || [])
@@ -627,7 +627,7 @@ function HomologationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) => 
     deleteRegistreEntry(entryId)
     setConfirmDeleteId(null)
   }
-  
+
   const getStatutBadge = (statut: string) => {
     switch(statut) {
       case 'homologue': return 'badge success';
@@ -636,7 +636,7 @@ function HomologationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) => 
       default: return 'badge primary';
     }
   };
-  
+
   const getStatutLabel = (statut: string) => {
     switch(statut) {
       case 'homologue': return 'Homologué';
@@ -645,7 +645,7 @@ function HomologationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) => 
       default: return 'En cours';
     }
   };
-  
+
   return (<>
     <AccordionGroup spacing="md">
       {groupedData.map(([year, homos]) => {
@@ -655,7 +655,7 @@ function HomologationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) => 
           if (!aerodromeGroups[key]) aerodromeGroups[key] = [];
           aerodromeGroups[key].push(homo);
         });
-        
+
         return (
           <AccordionSection
             key={year}
@@ -666,7 +666,7 @@ function HomologationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) => 
             <div className="space-y-4">
               {Object.entries(aerodromeGroups).map(([aerodromeId, aerodromeHomos]) => {
                 const aerodrome = aerodromes.find(a => a.id === aerodromeId);
-                
+
                 return (
                   <Subsection
                     key={aerodromeId}                    title={`${aerodrome?.nom} (${aerodrome?.code_oaci})`}
@@ -736,7 +736,7 @@ function HomologationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) => 
           </AccordionSection>
         );
       })}
-      
+
       {groupedData.length === 0 && (
         <Card className="py-8 text-center text-muted-foreground">
           <Scale className="w-12 h-12 mx-auto mb-4 opacity-30" />
@@ -828,7 +828,7 @@ function SurveillancesTab() {
   const archivedSurveillances = useMemo(() => {
     return surveillances.filter(s => s.statut === 'transmise' || s.statut === 'archivee');
   }, [surveillances]);
-  
+
   const groupedData = useMemo(() => {
     const byYear: Record<string, any[]> = {};
     archivedSurveillances.forEach(surv => {
@@ -839,7 +839,7 @@ function SurveillancesTab() {
     });
     return Object.entries(byYear).sort((a, b) => parseInt(b[0]) - parseInt(a[0]));
   }, [archivedSurveillances, aerodromes]);
-  
+
   const getTypeLabel = (type: string) => {
     const labels: Record<string, string> = {
       programmee: 'Programmée',
@@ -854,13 +854,13 @@ function SurveillancesTab() {
     };
     return labels[type] || type;
   };
-  
+
   const getStatutBadge = (statut: string) => {
     if (statut === 'transmise') return 'badge primary';
     if (statut === 'archivee') return 'badge neutral';
     return 'badge warning';
   };
-  
+
   return (<>
     <AccordionGroup spacing="md">
       {groupedData.map(([year, survs]) => {
@@ -870,7 +870,7 @@ function SurveillancesTab() {
           if (!aerodromeGroups[key]) aerodromeGroups[key] = [];
           aerodromeGroups[key].push(surv);
         });
-        
+
         return (
           <AccordionSection
             key={year}
@@ -881,7 +881,7 @@ function SurveillancesTab() {
             <div className="space-y-4">
               {Object.entries(aerodromeGroups).map(([aerodromeId, aerodromeSurvs]) => {
                 const aerodrome = aerodromes.find(a => a.id === aerodromeId);
-                
+
                 return (
                   <Subsection
                     key={aerodromeId}                    title={`${aerodrome?.nom} (${aerodrome?.code_oaci})`}
@@ -924,7 +924,7 @@ function SurveillancesTab() {
           </AccordionSection>
         );
       })}
-      
+
       {groupedData.length === 0 && (
         <Card className="py-8 text-center text-muted-foreground">
           <Eye className="w-12 h-12 mx-auto mb-4 opacity-30" />
@@ -1065,11 +1065,11 @@ function EcartsTab() {
   const ecarts = useAppStore((s) => s.ecarts);
   const aerodromes = useAppStore((s) => s.aerodromes);
   const [selectedEcart, setSelectedEcart] = useState<any | null>(null);
-  
+
   const closedEcarts = useMemo(() => {
     return ecarts.filter(e => e.statut === 'cloture');
   }, [ecarts]);
-  
+
   const groupedData = useMemo(() => {
     const byYear: Record<string, any[]> = {};
     closedEcarts.forEach(ecart => {
@@ -1080,7 +1080,7 @@ function EcartsTab() {
     });
     return Object.entries(byYear).sort((a, b) => parseInt(b[0]) - parseInt(a[0]));
   }, [closedEcarts, aerodromes]);
-  
+
   const getNiveauBadge = (niveau: string) => {
     switch(niveau) {
       case 'critique': return 'badge danger';
@@ -1089,11 +1089,11 @@ function EcartsTab() {
       default: return 'badge neutral';
     }
   };
-  
+
   const getDecisionBadge = (decision: string) => {
     return decision === 'refuse' ? 'badge danger' : 'badge success';
   };
-  
+
   return (<>
     <AccordionGroup spacing="md">
       {groupedData.map(([year, ecartsList]) => {
@@ -1103,7 +1103,7 @@ function EcartsTab() {
           if (!aerodromeGroups[key]) aerodromeGroups[key] = [];
           aerodromeGroups[key].push(ecart);
         });
-        
+
         return (
           <AccordionSection
             key={year}
@@ -1114,7 +1114,7 @@ function EcartsTab() {
             <div className="space-y-4">
               {Object.entries(aerodromeGroups).map(([aerodromeId, aerodromeEcarts]) => {
                 const aerodrome = aerodromes.find(a => a.id === aerodromeId);
-                
+
                 return (
                   <Subsection
                     key={aerodromeId}                    title={`${aerodrome?.nom} (${aerodrome?.code_oaci})`}
@@ -1149,7 +1149,7 @@ function EcartsTab() {
           </AccordionSection>
         );
       })}
-      
+
       {groupedData.length === 0 && (
         <Card className="py-8 text-center text-muted-foreground">
           <AlertTriangle className="w-12 h-12 mx-auto mb-4 opacity-30" />
@@ -1258,11 +1258,11 @@ function EvenementsTab() {
   const evenements = useAppStore((s) => s.evenements);
   const aerodromes = useAppStore((s) => s.aerodromes);
   const [selectedEvent, setSelectedEvent] = useState<any | null>(null);
-  
+
   const closedEvenements = useMemo(() => {
     return evenements?.filter(e => e.statut === 'cloture') || [];
   }, [evenements]);
-  
+
   const groupedData = useMemo(() => {
     const byYear: Record<string, any[]> = {};
     closedEvenements.forEach(event => {
@@ -1273,7 +1273,7 @@ function EvenementsTab() {
     });
     return Object.entries(byYear).sort((a, b) => parseInt(b[0]) - parseInt(a[0]));
   }, [closedEvenements, aerodromes]);
-  
+
   return (<>
     <AccordionGroup spacing="md">
       {groupedData.map(([year, events]) => {
@@ -1283,7 +1283,7 @@ function EvenementsTab() {
           if (!aerodromeGroups[key]) aerodromeGroups[key] = [];
           aerodromeGroups[key].push(event);
         });
-        
+
         return (
           <AccordionSection
             key={year}
@@ -1294,7 +1294,7 @@ function EvenementsTab() {
             <div className="space-y-4">
               {Object.entries(aerodromeGroups).map(([aerodromeId, aerodromeEvents]) => {
                 const aerodrome = aerodromes.find(a => a.id === aerodromeId);
-                
+
                 return (
                   <Subsection
                     key={aerodromeId}                    title={`${aerodrome?.nom} (${aerodrome?.code_oaci})`}
@@ -1325,7 +1325,7 @@ function EvenementsTab() {
           </AccordionSection>
         );
       })}
-      
+
       {groupedData.length === 0 && (
         <Card className="py-8 text-center text-muted-foreground">
           <AlertCircle className="w-12 h-12 mx-auto mb-4 opacity-30" />
@@ -1415,11 +1415,11 @@ function FormationsTab() {
   const formations = useAppStore((s) => s.formations);
   const utilisateurs = useAppStore((s) => s.utilisateurs);
   const [selectedFormation, setSelectedFormation] = useState<any | null>(null);
-  
+
   const completedFormations = useMemo(() => {
     return formations?.filter(f => f.statut === 'terminee') || [];
   }, [formations]);
-  
+
   const groupedData = useMemo(() => {
     const byYear: Record<string, any[]> = {};
     completedFormations.forEach(formation => {
@@ -1429,25 +1429,25 @@ function FormationsTab() {
     });
     return Object.entries(byYear).sort((a, b) => parseInt(b[0]) - parseInt(a[0]));
   }, [completedFormations]);
-  
+
   const getInspectorName = (participantIds: string[]) => {
     if (!participantIds || participantIds.length === 0) return 'Inconnu';
     const inspector = utilisateurs?.find(u => u.id === participantIds[0]);
     return inspector ? `${inspector.prenom} ${inspector.nom}` : 'Inconnu';
   };
-  
+
   const getDocumentsCount = (documents: any[]) => {
     if (!documents) return 0;
     return documents.length;
   };
-  
+
   const getNoteMoyenne = (evaluation: Record<string, number> | undefined) => {
     if (!evaluation || Object.keys(evaluation).length === 0) return null;
     const values = Object.values(evaluation);
     const sum = values.reduce((acc, v) => acc + v, 0);
     return (sum / values.length).toFixed(1);
   };
-  
+
   return (<>
     <AccordionGroup spacing="md">
       {groupedData.map(([year, formationsList]) => {
@@ -1457,7 +1457,7 @@ function FormationsTab() {
           if (!inspectorGroups[inspectorId]) inspectorGroups[inspectorId] = [];
           inspectorGroups[inspectorId].push(formation);
         });
-        
+
         return (
           <AccordionSection
             key={year}
@@ -1468,7 +1468,7 @@ function FormationsTab() {
             <div className="space-y-4">
               {Object.entries(inspectorGroups).map(([inspectorId, inspectorFormations]) => {
                 const inspectorName = getInspectorName([inspectorId]);
-                
+
                 return (
                   <Subsection
                     key={inspectorId}                    title={inspectorName}
@@ -1499,7 +1499,7 @@ function FormationsTab() {
           </AccordionSection>
         );
       })}
-      
+
       {groupedData.length === 0 && (
         <Card className="py-8 text-center text-muted-foreground">
           <GraduationCap className="w-12 h-12 mx-auto mb-4 opacity-30" />
@@ -1600,18 +1600,18 @@ function FormationsTab() {
 // ============================================================
 // SOUS-ONGLET: DOCUMENTS
 // ============================================================
-function DocumentsTab({ viewMode, searchTerm, selectedYear, onViewDetails, filterType }: { 
-  viewMode: ViewMode; 
-  searchTerm: string; 
+function DocumentsTab({ viewMode, searchTerm, selectedYear, onViewDetails, filterType }: {
+  viewMode: ViewMode;
+  searchTerm: string;
   selectedYear: string;
   onViewDetails: (entry: RegistreEntry) => void;
   filterType?: string;
 }) {
   const registreEntries = useAppStore((s) => s.registreEntries);
-  
+
   const documentEntries = useMemo(() => {
     let entries = (registreEntries || []).filter(e => e.type === (filterType || 'document'));
-    
+
     if (searchTerm) {
       const term = searchTerm.toLowerCase();
       entries = entries.filter(e =>
@@ -1620,14 +1620,14 @@ function DocumentsTab({ viewMode, searchTerm, selectedYear, onViewDetails, filte
         e.reference.toLowerCase().includes(term)
       );
     }
-    
+
     if (selectedYear !== 'all') {
       entries = entries.filter(e => e.date_entree.startsWith(selectedYear));
     }
-    
+
     return entries;
   }, [registreEntries, searchTerm, selectedYear]);
-  
+
   const groupedData = useMemo(() => {
     const byYear: Record<string, any[]> = {};
     documentEntries.forEach(entry => {
@@ -1637,7 +1637,7 @@ function DocumentsTab({ viewMode, searchTerm, selectedYear, onViewDetails, filte
     });
     return Object.entries(byYear).sort((a, b) => parseInt(b[0]) - parseInt(a[0]));
   }, [documentEntries]);
-  
+
   const getDocumentType = (entry: RegistreEntry): string => {
     const titre = entry.titre.toLowerCase();
     if (titre.includes('décret') || titre.includes('decret')) return 'Décrets';
@@ -1647,7 +1647,7 @@ function DocumentsTab({ viewMode, searchTerm, selectedYear, onViewDetails, filte
     if (titre.includes('rapport')) return 'Rapports';
     return 'Autres documents';
   };
-  
+
   const getDocumentTypeIcon = (type: string) => {
     switch(type) {
       case 'Décrets': return <FileCheck className="w-4 h-4" />;
@@ -1656,7 +1656,7 @@ function DocumentsTab({ viewMode, searchTerm, selectedYear, onViewDetails, filte
       default: return <FileText className="w-4 h-4" />;
     }
   };
-  
+
   const renderGridView = () => (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {documentEntries.map(entry => {
@@ -1704,7 +1704,7 @@ function DocumentsTab({ viewMode, searchTerm, selectedYear, onViewDetails, filte
       })}
     </div>
   );
-  
+
   const renderListView = () => (
     <AccordionGroup spacing="md">
       {groupedData.map(([year, entries]) => {
@@ -1714,7 +1714,7 @@ function DocumentsTab({ viewMode, searchTerm, selectedYear, onViewDetails, filte
           if (!typeGroups[docType]) typeGroups[docType] = [];
           typeGroups[docType].push(entry);
         });
-        
+
         return (
           <AccordionSection
             key={year}
@@ -1758,7 +1758,7 @@ function DocumentsTab({ viewMode, searchTerm, selectedYear, onViewDetails, filte
           </AccordionSection>
         );
       })}
-      
+
       {groupedData.length === 0 && (
         <Card className="py-8 text-center text-muted-foreground">
           <FileText className="w-12 h-12 mx-auto mb-4 opacity-30" />
@@ -1767,7 +1767,7 @@ function DocumentsTab({ viewMode, searchTerm, selectedYear, onViewDetails, filte
       )}
     </AccordionGroup>
   );
-  
+
   return viewMode === 'liste' ? renderListView() : renderGridView();
 }
 
@@ -1784,7 +1784,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
   const isManager = canManageRole(userRole);
   const regulationAnalyses = useAppStore((s) => s.regulationAnalyses);
   const formationSuggestions = useAppStore((s) => s.formationSuggestions);
-  
+
   const pendingRegistreSource = useAppStore((s) => s.pendingRegistreSource);
   const setPendingRegistreSource = useAppStore((s) => s.setPendingRegistreSource);
   const certifications = useAppStore((s) => s.certifications);
@@ -1821,25 +1821,25 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
   const [isAnalyzingNeeds, setIsAnalyzingNeeds] = useState(false);
   const [showTrainingNeeds, setShowTrainingNeeds] = useState(false);
   const aerodromes = useAppStore((s) => s.aerodromes);
-  
+
   const availableYears = useMemo(() => {
     const years = new Set<string>();
     (registreEntries || []).forEach(entry => years.add(entry.date_entree.slice(0, 4)));
     return Array.from(years).sort((a, b) => parseInt(b) - parseInt(a));
   }, [registreEntries]);
-  
+
   const pendingRegulationAlerts = useMemo(() => {
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-    return (regulationAnalyses || []).filter(a => 
+    return (regulationAnalyses || []).filter(a =>
       new Date(a.date_analyse) > thirtyDaysAgo && a.impact !== 'aucun'
     );
   }, [regulationAnalyses]);
-  
+
   const activeFormationSuggestions = useMemo(() => {
     return (formationSuggestions || []).filter(s => s.status === 'suggested');
   }, [formationSuggestions]);
-  
+
   const stats = useMemo(() => ({
     total: registreEntries?.length || 0,
     certifications: registreEntries?.filter(e => e.type === 'certification').length || 0,
@@ -1851,7 +1851,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
     documents: registreEntries?.filter(e => e.type === 'document').length || 0,
     dossiers: registreEntries?.filter(e => e.type === 'dossier').length || 0,
   }), [registreEntries]);
-  
+
   const handleIACommand = async () => {
     if (!iaCommand.trim()) return;
     setIsIaProcessing(true);
@@ -1877,7 +1877,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
       setIaCommand('');
     }
   };
-  
+
   const handleTrainingNeedsAnalysis = async () => {
     setIsAnalyzingNeeds(true);
     try {
@@ -1903,7 +1903,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
       setIsAnalyzingNeeds(false);
     }
   };
-  
+
   const handleManualAdd = async (formData: any) => {
     if (!isManager) return;
     try {
@@ -1924,7 +1924,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
         created_at: new Date().toISOString(),
         created_by: user?.id || 'unknown',
       };
-      
+
       addRegistreEntry(newEntry);
       setShowFormModal(false);
       addNotification({
@@ -1944,7 +1944,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
       });
     }
   };
-  
+
   const renderTabContent = () => {
     switch (activeTab) {
       case 'dashboard':
@@ -1998,14 +1998,14 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
         return null;
     }
   };
-  
+
   const showFilters = activeTab !== 'dashboard';
   const showYearFilter = activeTab !== 'dashboard' && activeTab !== 'cert-homo';
   const showAerodromeFilter = ['cert-homo', 'surv-ecarts', 'evenements-formations', 'documents-dossiers'].includes(activeTab);
-  
+
   return (
     <div className="space-y-6 animate-fade-up" data-role={userRole} data-module="registre">
-      
+
       {/* En-tête */}
       <ModuleHeader
         icon={<Archive className="h-6 w-6" />}
@@ -2016,7 +2016,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
           Ajouter un document
         </button> : undefined}
       />
-      
+
       {/* Intelligence réglementaire */}
       {(pendingRegulationAlerts.length > 0 || activeFormationSuggestions.length > 0) && (
         <div className="space-y-4">
@@ -2035,7 +2035,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
               Analyser les besoins
             </button>
           </div>
-          
+
           {pendingRegulationAlerts.length > 0 && (
             <Card variant="level" levelColor="danger" className="border-danger" icon={<AlertCircle className="w-4 h-4 text-danger" />} title="Évolutions réglementaires" badge={<span className="badge danger">{pendingRegulationAlerts.length}</span>}>
                 {pendingRegulationAlerts.map(alert => (
@@ -2058,7 +2058,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
                 ))}
             </Card>
           )}
-          
+
           {activeFormationSuggestions.length > 0 && (
             <Card variant="level" levelColor="primary" className="border-brand" icon={<GraduationCap className="w-4 h-4 text-brand" />} title="Formations recommandées" badge={<span className="badge primary">{activeFormationSuggestions.length}</span>}>
                 {activeFormationSuggestions.slice(0, 3).map(suggestion => (
@@ -2079,11 +2079,11 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
           )}
         </div>
       )}
-      
+
       {/* Assistant IA */}
       <Card className="border-brand/20 bg-brand-soft/30" icon={<Brain className="w-4 h-4 text-brand" />} title="Assistant Registre">
         <div className="flex gap-2">
-          <input
+          <input aria-label="Ex: statistiques, tendances, analyse besoins formation..."
             type="text"
             value={iaCommand}
             onChange={(e) => setIaCommand(e.target.value)}
@@ -2105,7 +2105,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
           </div>
         )}
       </Card>
-      
+
       {/* Barre d'outils - UNE SEULE LIGNE */}
       {showFilters && (
         <Card className="border-brand/20 bg-brand-soft/30" icon={<Filter className="w-4 h-4 text-brand" />} title="Filtres & recherche">
@@ -2114,7 +2114,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
             {activeTab === 'documents-dossiers' && (
               <div className="flex-1 min-w-[200px] relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <input
+                <input aria-label="Rechercher dans les documents..."
                   type="text"
                   placeholder="Rechercher dans les documents..."
                   value={searchTerm}
@@ -2123,7 +2123,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
                 />
               </div>
             )}
-            
+
             {/* Filtre année */}
             {showYearFilter && (
               <select
@@ -2136,7 +2136,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
                 {availableYears.map(year => <option key={year} value={year}>{year}</option>)}
               </select>
             )}
-            
+
             {/* Filtre aérodrome */}
             {showAerodromeFilter && (
               <select
@@ -2149,7 +2149,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
                 {aerodromes?.map(a => <option key={a.id} value={a.id}>{a.code_oaci} - {a.nom}</option>)}
               </select>
             )}
-            
+
             {/* Vue liste/grille */}
             {activeTab === 'documents-dossiers' && (
               <div className="view-toggle">
@@ -2161,7 +2161,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
                 </button>
               </div>
             )}
-            
+
             {/* Export CSV */}
             <button className="action-button hover:scale-105 transition-all duration-200" title="Exporter">
               <Download className="w-4 h-4" />
@@ -2209,10 +2209,10 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
           })}
         </div>
       </div>
-      
+
       {/* Contenu */}
       {renderTabContent()}
-      
+
       {/* Modal d'ajout/modification */}
       <FormShell
         open={showFormModal}

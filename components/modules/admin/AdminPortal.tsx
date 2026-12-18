@@ -5,6 +5,7 @@ import { useAppStore } from '@/lib/store'
 import { Plane, TowerControl, ArrowRight, Sparkles, Brain, Loader2, Compass, ShieldCheck, Activity, TrendingUp, MapPin } from 'lucide-react'
 import type { AuthUser } from '@/lib/auth'
 import { useAerorisqText } from '@/lib/ia/client/aerorisqText'
+import { clavierActivation } from '@/lib/a11y';
 
 interface Props {
   user: AuthUser
@@ -108,7 +109,7 @@ Chaque message doit être une phrase percutante sur les capacités AERORISQ. Ré
     const IconComponent = dep === 'DNSA' ? Plane : TowerControl
 
     return (
-      <div
+      <div role="button" tabIndex={0} onKeyDown={clavierActivation}
         className={`relative rounded-2xl border p-8 cursor-pointer transition-all duration-300 ${
           isActive
             ? 'border-warning/50 bg-gradient-to-br from-warning/10 to-transparent shadow-lg shadow-warning/10'

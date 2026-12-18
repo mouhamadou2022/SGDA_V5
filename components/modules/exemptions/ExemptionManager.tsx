@@ -155,7 +155,7 @@ function AssignationEquipeExemption(props: {
         ))}
       </div>
       <div className="flex gap-1.5">
-        <input value={nomExterne} onChange={e => setNomExterne(e.target.value)}
+        <input aria-label="Expert externe — nom + Entrée" value={nomExterne} onChange={e => setNomExterne(e.target.value)}
           onKeyDown={e => {
             if (e.key !== 'Enter' || !nomExterne.trim()) return;
             e.preventDefault();
@@ -207,7 +207,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
   const user = useAppStore(s => s.user)
   const getExemptionsByAerodrome = useAppStore(s => s.getExemptionsByAerodrome)
   const updateMesureAtténuation = useAppStore(s => s.updateMesureAtténuation);
-  
+
   const [exemptions, setExemptions] = useState<Exemption[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [editingExemption, setEditingExemption] = useState<Exemption | null>(null);
@@ -297,13 +297,13 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
   };
 
   const handleUpdateMesureStatut = (mesureId: string, newStatut: Mesure['statut']) => {
-    setMesures(mesures.map(m => 
+    setMesures(mesures.map(m =>
       m.id === mesureId ? { ...m, statut: newStatut } : m
     ));
   };
 
   const handleUpdateMesureEfficacite = (mesureId: string, efficacite: number) => {
-    setMesures(mesures.map(m => 
+    setMesures(mesures.map(m =>
       m.id === mesureId ? { ...m, efficacite_validee: efficacite } : m
     ));
     setEfficaciteSliderOpen(null);
@@ -566,9 +566,9 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
 
   return createPortal(
     <div className="modal-overlay" data-role={userRole} onClick={() => onOpenChange(false)}>
-      <div className="modal-content max-w-4xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-4xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
-          
+
           {/* Header */}
           <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
             <div className="modal-title flex items-center gap-2">
@@ -733,7 +733,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                                           <span className="text-success">Réalisée le {formatDate(mesure.date_fin_reelle)}</span>
                                         )}
                                       </div>
-                                      
+
                                       {/* Barre de progression */}
                                       <div className="mt-2">
                                         <div className="flex items-center justify-between text-xs mb-1">
@@ -913,7 +913,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                                 <div className="space-y-3">
                                   <div className="form-field">
                                     <label className="filter-label text-xs">Commentaires</label>
-                                    <textarea className={`form-textarea text-sm ${focusClass}`} value={instructComment} onChange={e => setInstructComment(e.target.value)} rows={3} placeholder="Avis, observations, demandes de compléments..." />
+                                    <textarea aria-label="Avis, observations, demandes de compléments..." className={`form-textarea text-sm ${focusClass}`} value={instructComment} onChange={e => setInstructComment(e.target.value)} rows={3} placeholder="Avis, observations, demandes de compléments..." />
                                   </div>
                                   <div className="form-field">
                                     <label className="filter-label text-xs">Fichiers d'instruction</label>
@@ -1023,7 +1023,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
               <div className="space-y-5">
                 <div className="form-field">
                   <label className="filter-label">Description de l'exemption *</label>
-                  <textarea
+                  <textarea aria-label="Décrire la demande d'exemption et sa justification..."
                     className={`form-textarea ${focusClass}`}
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
@@ -1058,7 +1058,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
 
                 <div className="form-field">
                   <label className="filter-label">Étude de sécurité (PDF)</label>
-                  <input
+                  <input aria-label="045/DG/ANACIM/2025"
                     type="file"
                     accept=".pdf"
                     className="block w-full text-small text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-brand-soft file:text-brand hover:file:bg-brand"

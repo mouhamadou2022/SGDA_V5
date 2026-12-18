@@ -374,7 +374,7 @@ export default function UtilisateursModule({ userRole }: UtilisateursModuleProps
           {/* Recherche */}
           <div className="flex-1 min-w-[200px] relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input
+            <input aria-label="Rechercher un utilisateur (nom, email, téléphone)..."
               type="text"
               placeholder="Rechercher un utilisateur (nom, email, téléphone)..."
               value={searchTerm}

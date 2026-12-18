@@ -707,7 +707,7 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
             <div className="space-y-1.5">
               <span className="text-xs font-semibold uppercase tracking-wider text-brand">Réserves</span>
               <div className="flex gap-2">
-                <input type="text" value={newReserve} onChange={e => setNewReserve(e.target.value)}
+                <input aria-label="Ajouter une réserve..." type="text" value={newReserve} onChange={e => setNewReserve(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addReserve(); } }}
                   placeholder="Ajouter une réserve..." className="flex-1 h-9 px-3 rounded border border-border text-sm" />
                 <button type="button" onClick={addReserve} className="btn btn-sm btn-primary">Ajouter</button>
@@ -728,7 +728,7 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
           {(decision === 'refuse' || decision === 'reserve') && (
             <div>
               <span className="text-xs font-semibold uppercase tracking-wider text-brand">Commentaire</span>
-              <textarea value={commentaire} onChange={e => setCommentaire(e.target.value)}
+              <textarea aria-label={decision === 'refuse' ? 'Raisons du refus...' : 'Corrections attendues...'} value={commentaire} onChange={e => setCommentaire(e.target.value)}
                 placeholder={decision === 'refuse' ? 'Raisons du refus...' : 'Corrections attendues...'}
                 rows={3} className={`form-textarea w-full mt-1 ${focusClass}`} />
             </div>

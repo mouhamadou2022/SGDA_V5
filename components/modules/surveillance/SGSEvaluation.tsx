@@ -31,6 +31,7 @@ import {
   buildEvaluationSGS,
   getPAOENiveauFromScore,
 } from '@/types/checklist';
+import { clavierActivation } from '@/lib/a11y';
 
 type ModeSaisie = 'clavier' | 'stylet' | 'mixte';
 
@@ -135,14 +136,14 @@ function PreuveModal({ isOpen, onClose, questionRef, preuves, onAddPreuve, onRem
 
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
         <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
           <div className="modal-header">
             <div className="modal-title flex items-center gap-2">
               <FileText className="w-4 h-4 text-brand" />
               <span>Preuves — Question <span className="font-mono font-bold text-brand">{questionRef}</span></span>
             </div>
-            <button className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
+            <button aria-label="Fermer" className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
           </div>
           <div className="modal-body p-4">
             {/* Preuves existantes */}
@@ -175,7 +176,7 @@ function PreuveModal({ isOpen, onClose, questionRef, preuves, onAddPreuve, onRem
               <div className="space-y-2">
                 <div>
                   <label className="text-[10px] font-medium text-muted-foreground mb-0.5 block">Nom de la preuve</label>
-                  <input
+                  <input aria-label="Ex: Photo installation, Capture écran..."
                     type="text"
                     value={newPreuveNom}
                     onChange={(e) => setNewPreuveNom(e.target.value)}
@@ -198,7 +199,7 @@ function PreuveModal({ isOpen, onClose, questionRef, preuves, onAddPreuve, onRem
                     className={`form-input w-full text-xs ${focusClass}`}
                   />
                 </div>
-                <button
+                <button aria-label="Enregistrer"
                   type="button"
                   onClick={handleAddPreuve}
                   disabled={!newPreuveFile || uploading}
@@ -395,7 +396,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
       {showAddQuestion && !structureReadOnly && (
         <div className="p-3 bg-brand/5 border-b border-border">
           <div className="flex gap-2">
-            <input
+            <input aria-label="Nouvelle question d'évaluation..."
               type="text"
               value={newQuestionText}
               onChange={(e) => setNewQuestionText(e.target.value)}
@@ -440,14 +441,14 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                           autoFocus
                         />
                       ) : (
-                        <span className="text-[11px] font-mono text-foreground cursor-pointer hover:bg-brand-soft px-1 py-0.5 rounded block" onClick={() => { setEditingRef(q.id); setEditingRefTemp(q.ref); }}>{q.ref}</span>
+                        <span role="button" tabIndex={0} onKeyDown={clavierActivation} className="text-[11px] font-mono text-foreground cursor-pointer hover:bg-brand-soft px-1 py-0.5 rounded block" onClick={() => { setEditingRef(q.id); setEditingRefTemp(q.ref); }}>{q.ref}</span>
                       )}
                     </td>
 
                     {/* ── Référence réglementaire ── */}
                     <td className="p-2 border-r border-brand/20 bg-white min-w-[7rem] max-w-[7rem]">
                       {editingSourceReg === q.id ? (
-                        <input
+                        <input aria-label="RAS 14.x.x"
                           type="text"
                           value={editingSourceRegTemp}
                           onChange={(e) => setEditingSourceRegTemp(e.target.value)}
@@ -458,7 +459,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                           autoFocus
                         />
                       ) : (
-                        <span
+                        <span role="button" tabIndex={0} onKeyDown={clavierActivation}
                           onClick={() => { if (!structureReadOnly) { setEditingSourceReg(q.id); setEditingSourceRegTemp(q.sourceReglementaire || ''); } }}
                           className={`block text-[11px] font-mono leading-tight px-1 py-0.5 rounded ${q.sourceReglementaire ? 'text-brand bg-brand-soft cursor-pointer hover:bg-brand-soft' : 'text-gray-300 cursor-pointer hover:bg-brand-soft'}`}
                           title={q.sourceReglementaire || 'Cliquer pour ajouter une référence'}
@@ -482,7 +483,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                         />
                       ) : (
                         <div className="flex items-start gap-1.5">
-                          <span className={`${structureReadOnly ? '' : 'cursor-pointer hover:bg-brand-soft'} px-1 py-0.5 rounded flex-1 text-sm text-foreground leading-snug`} onClick={() => { if (!structureReadOnly) { setEditingQuestion(q.id); setEditingQuestionTemp(q.texte); } }}>{q.texte}</span>
+                          <span role="button" tabIndex={0} onKeyDown={clavierActivation} className={`${structureReadOnly ? '' : 'cursor-pointer hover:bg-brand-soft'} px-1 py-0.5 rounded flex-1 text-sm text-foreground leading-snug`} onClick={() => { if (!structureReadOnly) { setEditingQuestion(q.id); setEditingQuestionTemp(q.texte); } }}>{q.texte}</span>
                           <div className="flex flex-col gap-0.5 flex-shrink-0">
                             {q.generatedByIA && (
                               <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-medium border ${
@@ -521,11 +522,11 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
   <div className="grid grid-cols-5 gap-1" onMouseDown={e => e.stopPropagation()}>
     {PAOE_ORDER.map(level => {
       const isSelected = q.niveau === level;
-      const shortLabel = level === 'absent' ? '—' : 
+      const shortLabel = level === 'absent' ? '—' :
                         level === 'present' ? 'P' :
                         level === 'approprie' ? 'A' :
                         level === 'operationnel' ? 'O' : 'E';
-      
+
       // Style sélectionné avec dégradé
       const selectedStyle = (() => {
         switch (level) {
@@ -541,7 +542,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
             return 'bg-gradient-to-br from-success to-success text-success-foreground border-success/50 shadow-lg shadow-success/25';
         }
       })();
-      
+
       // Style non sélectionné
       const unselectedStyle = (() => {
         switch (level) {
@@ -557,7 +558,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
             return 'bg-white text-success border border-success/20 hover:bg-success-soft hover:border-success/20';
         }
       })();
-      
+
       return (
         <button
           key={level}
@@ -605,7 +606,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                       {observationEdit === q.id ? (
                         <div className="space-y-1">
                           {showKeyboard && (
-                            <textarea
+                            <textarea aria-label="Observation..."
                               value={observationTemp}
                               onChange={(e) => setObservationTemp(e.target.value)}
                               placeholder="Observation..."
@@ -666,7 +667,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
               <span className="text-[11px] font-semibold text-brand flex items-center gap-1"><PenLine className="w-3 h-3" /> Note inspecteur — Questions</span>
               <button type="button" onClick={() => setNoteQuestionsOpen(false)} className="text-muted-foreground hover:text-foreground text-[10px]">▲ Réduire</button>
             </div>
-            <textarea
+            <textarea aria-label="Ajouter une note sur les questions de cet élément (constats, contexte, remarques terrain…)"
               value={noteQuestions || ''}
               onChange={(e) => onNoteChange?.('questions', e.target.value)}
               placeholder="Ajouter une note sur les questions de cet élément (constats, contexte, remarques terrain…)"
@@ -769,7 +770,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                           autoFocus
                         />
                       ) : (
-                        <span className="flex-1 cursor-pointer hover:bg-brand-soft px-0.5 rounded text-[12px] text-brand" onClick={() => { setEditingGuideAction({ etapeIdx, actionIdx }); setEditingGuideActionTemp(a); }}>{a}</span>
+                        <span role="button" tabIndex={0} onKeyDown={clavierActivation} className="flex-1 cursor-pointer hover:bg-brand-soft px-0.5 rounded text-[12px] text-brand" onClick={() => { setEditingGuideAction({ etapeIdx, actionIdx }); setEditingGuideActionTemp(a); }}>{a}</span>
                       )}
                     </li>
                   ))}
@@ -788,7 +789,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
               <span className="text-[11px] font-semibold text-brand flex items-center gap-1"><PenLine className="w-3 h-3" /> Note inspecteur — Guide terrain</span>
               <button type="button" onClick={() => setNoteGuideOpen(false)} className="text-muted-foreground hover:text-brand text-[10px]">▲ Réduire</button>
             </div>
-            <textarea
+            <textarea aria-label="Ajouter une note sur le déroulement terrain (difficultés, constats d'étapes, points de vigilance…)"
               value={noteGuide || ''}
               onChange={(e) => onNoteChange?.('guide', e.target.value)}
               placeholder="Ajouter une note sur le déroulement terrain (difficultés, constats d'étapes, points de vigilance…)"
@@ -865,7 +866,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                         autoFocus
                       />
                     ) : (
-                      <span className="flex-1 cursor-pointer hover:bg-brand-soft px-0.5 rounded" onClick={() => { setEditingDirective({ level, index: i }); setEditingDirectiveTemp(d); }}>{d}</span>
+                      <span role="button" tabIndex={0} onKeyDown={clavierActivation} className="flex-1 cursor-pointer hover:bg-brand-soft px-0.5 rounded" onClick={() => { setEditingDirective({ level, index: i }); setEditingDirectiveTemp(d); }}>{d}</span>
                     )}
                   </li>
                 ))}
@@ -883,7 +884,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
               <span className="text-[11px] font-semibold text-brand flex items-center gap-1"><PenLine className="w-3 h-3" /> Note inspecteur — Directives</span>
               <button type="button" onClick={() => setNoteDirectivesOpen(false)} className="text-muted-foreground hover:text-foreground text-[10px]">▲ Réduire</button>
             </div>
-            <textarea
+            <textarea aria-label="Ajouter une note sur les directives d'évaluation (écarts observés, difficultés d'application…)"
               value={noteDirectives || ''}
               onChange={(e) => onNoteChange?.('directives', e.target.value)}
               placeholder="Ajouter une note sur les directives d'évaluation (écarts observés, difficultés d'application…)"
@@ -1349,14 +1350,14 @@ export function SGSEvaluationModal({
 
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content max-w-6xl max-h-[95vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-6xl max-h-[95vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
           <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent sticky top-0 z-10">
             <div className="modal-title">
               <Brain className="w-5 h-5 text-brand" />
               Évaluation de la maturité SGS — Modèle PAOE (RAS 19 et RAS 14)
             </div>
-            <button className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
+            <button aria-label="Fermer" className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
           </div>
 
           <div className="modal-body p-5">
@@ -1448,7 +1449,7 @@ export function SGSEvaluationModal({
 
               return (
                 <Card key={compDef.id} className="mb-4 overflow-hidden [&>div:last-child]:p-0">
-                  <div
+                  <div role="button" tabIndex={0} onKeyDown={clavierActivation}
                     className={`flex items-center gap-3 px-7 py-5 border-b border-border cursor-pointer transition-colors ${isExpanded ? 'bg-brand/5' : 'bg-gray-50'} hover:bg-brand-soft`}
                     onClick={() => toggleComposante(compDef.id)}
                   >
@@ -1473,7 +1474,7 @@ export function SGSEvaluationModal({
 
                         return (
                           <div key={elemDef.id} className="mb-2">
-                            <div
+                            <div role="button" tabIndex={0} onKeyDown={clavierActivation}
                               id={`sgs-elem-${elemDef.id}`}
                               className="flex items-center justify-between p-2 bg-gray-50 rounded cursor-pointer hover:bg-gray-100 scroll-mt-32"
                               onClick={() => toggleElement(elemDef.id)}
@@ -1531,7 +1532,7 @@ export function SGSEvaluationModal({
             {!readOnly && (
               <div className="mt-4">
                 <label className="text-xs text-muted-foreground mb-1 block">Observations générales</label>
-                <textarea
+                <textarea aria-label="Observations sur la maturité globale du SGS..."
                   value={observations}
                   onChange={(e) => setObservations(e.target.value)}
                   placeholder="Observations sur la maturité globale du SGS..."
@@ -1975,7 +1976,7 @@ export function SGSEvaluationContent({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               {onBack && (
-                <button onClick={onBack} className="btn btn-ghost p-2">
+                <button aria-label="Retour" onClick={onBack} className="btn btn-ghost p-2">
                   <ArrowLeft className="w-5 h-5" />
                 </button>
               )}
@@ -2098,7 +2099,7 @@ export function SGSEvaluationContent({
           return (
             <div key={compDef.id} className="mb-3 border border-border rounded-lg overflow-hidden">
               {/* Composante header — fond bleu sombre, police blanche */}
-              <div
+              <div role="button" tabIndex={0} onKeyDown={clavierActivation}
                 className="cursor-pointer bg-brand text-brand-foreground px-4 py-3 flex items-center justify-between"
                 onClick={() => toggleComposante(compDef.id)}
               >
@@ -2126,7 +2127,7 @@ export function SGSEvaluationContent({
                     return (
                       <div key={elemDef.id} className="border-t border-brand/20">
                         {/* Élément header — fond bleu léger, police blanche */}
-                        <div
+                        <div role="button" tabIndex={0} onKeyDown={clavierActivation}
                           id={`sgs-elem-${elemDef.id}`}
                           className="flex items-center justify-between px-4 py-2 bg-brand text-brand-foreground cursor-pointer hover:bg-brand scroll-mt-32"
                           onClick={() => toggleElement(elemDef.id)}
@@ -2185,7 +2186,7 @@ export function SGSEvaluationContent({
         {!readOnly && (
           <div className="mt-4">
             <label className="text-xs text-muted-foreground mb-1 block">Observations générales</label>
-            <textarea
+            <textarea aria-label="Observations sur la maturité globale du SGS..."
               value={observations}
               onChange={(e) => setObservations(e.target.value)}
               placeholder="Observations sur la maturité globale du SGS..."
@@ -2244,7 +2245,7 @@ export function SGSEvaluationContent({
 
       {signatureDialogOpen && typeof window !== 'undefined' && createPortal(
         <div className="modal-overlay" onClick={() => setSignatureDialogOpen(false)}>
-          <div className="modal-content max-w-2xl" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-2xl" onClick={e => e.stopPropagation()}>
             <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
               <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
                 <div className="modal-title">Signature de l'évaluation SGS</div>

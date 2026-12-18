@@ -191,9 +191,9 @@ export function EnqueteBuilder({ enquete, onSave, onClose }: EnqueteBuilderProps
             {/* En-tête de l'enquête avec contexte sécurité */}
             <Card variant="role" heading={<h2 className="text-xl font-bold">{enquete.titre}</h2>} badge={<span className={`badge ${criticiteInfo.badge}`}>{criticiteInfo.label}</span>}>
               <div className="space-y-4">
-                
+
                 <p className="text-muted-foreground">{enquete.description}</p>
-                
+
                 {(enquete as any).contexte_securite && (
                   <div className="bg-brand/10 rounded-lg p-3">
                     <div className="flex items-center gap-2 text-brand">
@@ -213,7 +213,7 @@ export function EnqueteBuilder({ enquete, onSave, onClose }: EnqueteBuilderProps
                     <p className="text-sm text-muted-foreground mt-1">{impactLabel || (enquete as any).impact_securite}</p>
                   </div>
                 )}
-                
+
                 <div className="flex items-center gap-4 text-sm text-muted-foreground">
                   <span className="flex items-center gap-1">
                     <Calendar className="w-3 h-3" />
@@ -258,7 +258,7 @@ export function EnqueteBuilder({ enquete, onSave, onClose }: EnqueteBuilderProps
                         )}
                       </div>
                     </div>
-                    
+
                     <div className="ml-6">
                       {q.type === 'choix_unique' && (
                         <div className="space-y-1">
@@ -280,7 +280,7 @@ export function EnqueteBuilder({ enquete, onSave, onClose }: EnqueteBuilderProps
                         </div>
                       )}
                       {q.type === 'texte_libre' && (
-                        <textarea className="form-textarea w-full" rows={2} placeholder="Votre réponse…" readOnly disabled />
+                        <textarea aria-label="Votre réponse…" className="form-textarea w-full" rows={2} placeholder="Votre réponse…" readOnly disabled />
                       )}
                       {q.type === 'oui_non' && (
                         <div className="flex gap-4">
@@ -325,21 +325,21 @@ export function EnqueteBuilder({ enquete, onSave, onClose }: EnqueteBuilderProps
   return (
     <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
       <div className="bg-background rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden border-t-4 border-t-brand flex flex-col">
-        
+
         <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
           <div className="modal-title">
             <ClipboardList className="w-5 h-5 text-brand" />
             Construire le questionnaire
           </div>
           {onClose && (
-            <button className="modal-close" onClick={onClose}>
+            <button aria-label="Fermer" className="modal-close" onClick={onClose}>
               <X className="w-4 h-4" />
             </button>
           )}
         </div>
 
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
-          
+
           {/* Résumé de l'enquête */}
           <Card variant="role" heading={<h3 className="font-semibold">{enquete.titre}</h3>} badge={<span className={`badge ${criticiteInfo.badge}`}>{criticiteInfo.label}</span>} className="bg-gradient-to-r from-brand/5 to-transparent">
             <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{enquete.description}</p>
@@ -406,7 +406,7 @@ export function EnqueteBuilder({ enquete, onSave, onClose }: EnqueteBuilderProps
                   </div>
                 </div>
 
-                <input
+                <input aria-label="Texte de la question…"
                   type="text"
                   className={`form-input w-full ${focusClass}`}
                   placeholder="Texte de la question…"
@@ -442,7 +442,7 @@ export function EnqueteBuilder({ enquete, onSave, onClose }: EnqueteBuilderProps
                   <div className="space-y-2 pl-2">
                     {q.options?.map((opt, optIdx) => (
                       <div key={optIdx} className="flex gap-2">
-                        <input
+                        <input aria-label={`Option ${optIdx + 1}`}
                           type="text"
                           value={opt}
                           onChange={(e) => updateOption(q.id, optIdx, e.target.value)}

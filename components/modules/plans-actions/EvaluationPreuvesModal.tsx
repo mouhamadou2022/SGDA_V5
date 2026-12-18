@@ -33,7 +33,7 @@ export function EvaluationPreuvesModal({ isOpen, onClose, ecartId, userRole }: E
             Évaluation des preuves — {ecart.reference}
             <AideMemoirePAC type="preuves" />
           </div>
-          <button type="button" className="action-button" onClick={onClose}>
+          <button aria-label="Fermer" type="button" className="action-button" onClick={onClose}>
             <X className="w-5 h-5" />
           </button>
         </div>

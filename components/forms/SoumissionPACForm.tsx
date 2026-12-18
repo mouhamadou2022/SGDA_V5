@@ -371,7 +371,7 @@ export function SoumissionPACForm({
                     <div>
                       <label className={labelClass}>Description de l'action</label>
                       <div className="relative mt-1">
-                        <textarea ref={el => { textareaRefs.current[ligne.id] = el; }}
+                        <textarea aria-label="Décrivez l'action corrective..." ref={el => { textareaRefs.current[ligne.id] = el; }}
                           value={ligne.action} onChange={e => { updateLigne(ligne.id, 'action', e.target.value); autoResize(ligne.id); }}
                           placeholder="Décrivez l'action corrective..."
                           rows={3}
@@ -391,7 +391,7 @@ export function SoumissionPACForm({
                         <label className={labelClass}>Responsable</label>
                         <div className="relative mt-1">
                           <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                          <input type="text" value={ligne.responsable}
+                          <input aria-label="Responsable" type="text" value={ligne.responsable}
                             onChange={e => updateLigne(ligne.id, 'responsable', e.target.value)}
                             placeholder="Responsable"
                             className={`form-input text-sm pl-9 w-full ${focusClass} ${errors[`${ligne.id}_responsable`] ? 'border-danger' : ''}`} />
@@ -402,7 +402,7 @@ export function SoumissionPACForm({
                         <label className={labelClass}>Date début</label>
                         <div className="relative mt-1">
                           <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                          <input type="date" value={ligne.date_debut}
+                          <input aria-label="Date début" type="date" value={ligne.date_debut}
                             onChange={e => updateLigne(ligne.id, 'date_debut', e.target.value)}
                             min={today}
                             className={`form-input text-sm pl-9 w-full ${focusClass} ${errors[`${ligne.id}_date_debut`] ? 'border-danger' : ''}`} />
@@ -413,7 +413,7 @@ export function SoumissionPACForm({
                         <label className={labelClass}>Date fin</label>
                         <div className="relative mt-1">
                           <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                          <input type="date" value={ligne.date_fin}
+                          <input aria-label="Date fin" type="date" value={ligne.date_fin}
                             onChange={e => updateLigne(ligne.id, 'date_fin', e.target.value)}
                             min={ligne.date_debut ? new Date(new Date(ligne.date_debut).getTime() + 86400000).toISOString().split('T')[0] : undefined}
                             max={!delaiRegPasse ? delaiReg || undefined : undefined}

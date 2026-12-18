@@ -586,7 +586,7 @@ export function AIAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
             >
               {isDictating ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
             </button>
-            <input
+            <input aria-label={isDictating ? '🎙️ Parlez maintenant...' : 'Posez votre question...'}
               id="ia-message-input"
               type="text"
               value={message}
@@ -595,7 +595,7 @@ export function AIAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
               placeholder={isDictating ? '🎙️ Parlez maintenant...' : 'Posez votre question...'}
               className="flex-1 form-input text-sm"
             />
-            <button
+            <button aria-label="Envoyer"
               onClick={handleSend}
               disabled={isLoading || !message.trim()}
               className="btn btn-primary gap-1 h-9"

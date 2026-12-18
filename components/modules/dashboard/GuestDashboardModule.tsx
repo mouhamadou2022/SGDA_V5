@@ -395,7 +395,7 @@ export function GuestDashboardModule() {
               {/* Champ de saisie */}
               <form onSubmit={handleSubmit} className="flex items-center gap-2">
                 <div className="relative flex-1">
-                  <input
+                  <input aria-label="Ex : Comment se passe la certification d'un aérodrome ?"
                     type="text"
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
@@ -633,7 +633,7 @@ export function GuestDashboardModule() {
 
                   <div>
                     <label className="block text-xs font-medium text-muted-foreground mb-1.5">Nom complet *</label>
-                    <input
+                    <input aria-label="Votre nom et prénom"
                       type="text"
                       required
                       value={accessForm.nom}
@@ -645,7 +645,7 @@ export function GuestDashboardModule() {
 
                   <div>
                     <label className="block text-xs font-medium text-muted-foreground mb-1.5">Adresse email *</label>
-                    <input
+                    <input aria-label="vous@entreprise.sn"
                       type="email"
                       required
                       value={accessForm.email}
@@ -657,7 +657,7 @@ export function GuestDashboardModule() {
 
                   <div>
                     <label className="block text-xs font-medium text-muted-foreground mb-1.5">Structure / société</label>
-                    <input
+                    <input aria-label="Exploitant, société, administration…"
                       type="text"
                       value={accessForm.structure}
                       onChange={(e) => setAccessForm(f => ({ ...f, structure: e.target.value }))}
@@ -668,7 +668,7 @@ export function GuestDashboardModule() {
 
                   <div>
                     <label className="block text-xs font-medium text-muted-foreground mb-1.5">Message (facultatif)</label>
-                    <textarea
+                    <textarea aria-label="Précisez vos besoins d'accès (type de compte, aérodromes concernés…)"
                       value={accessForm.message}
                       onChange={(e) => setAccessForm(f => ({ ...f, message: e.target.value }))}
                       placeholder="Précisez vos besoins d'accès (type de compte, aérodromes concernés…)"

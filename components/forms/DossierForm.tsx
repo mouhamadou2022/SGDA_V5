@@ -296,7 +296,7 @@ export const DossierForm = memo(function DossierForm({
 
           <div className="form-field">
             <label className={labelClass}>Titre du dossier *</label>
-            <input value={titre}
+            <input aria-label="Ex: Demande d'avis technique - GOBD" value={titre}
               onChange={e => setTitre(e.target.value)}
               placeholder="Ex: Demande d'avis technique - GOBD"
               className={`form-input ${focusClass}${errors.titre ? ' border-danger' : ''}`}
@@ -307,7 +307,7 @@ export const DossierForm = memo(function DossierForm({
           <div className="grid grid-cols-2 gap-4">
             <div className="form-field">
               <label className={labelClass}>Catégorie</label>
-              <select value={categorie}
+              <select aria-label="Catégorie" value={categorie}
                 onChange={e => setCategorie(e.target.value)}
                 className={`form-select ${focusClass}`} style={selectStyle}
               >
@@ -316,7 +316,7 @@ export const DossierForm = memo(function DossierForm({
             </div>
             <div className="form-field">
               <label className={labelClass}>Urgence</label>
-              <select value={urgence}
+              <select aria-label="Urgence" value={urgence}
                 onChange={e => setUrgence(e.target.value)}
                 className={`form-select ${focusClass}`} style={selectStyle}
               >
@@ -328,7 +328,7 @@ export const DossierForm = memo(function DossierForm({
           <div className="grid grid-cols-2 gap-4">
             <div className="form-field">
               <label className={labelClass}>Aérodrome concerné</label>
-              <select value={aerodromeIdState}
+              <select aria-label="Aérodrome concerné" value={aerodromeIdState}
                 onChange={e => setAerodromeIdState(e.target.value)}
                 className={`form-select ${focusClass}`} style={selectStyle}
               >
@@ -340,7 +340,7 @@ export const DossierForm = memo(function DossierForm({
             </div>
             <div className="form-field">
               <label className={labelClass}>Service assigné</label>
-              <select value={serviceAssigne}
+              <select aria-label="Service assigné" value={serviceAssigne}
                 onChange={e => setServiceAssigne(e.target.value)}
                 className={`form-select ${focusClass}`} style={selectStyle}
               >
@@ -357,7 +357,7 @@ export const DossierForm = memo(function DossierForm({
             <div className="grid grid-cols-3 gap-4">
               <div className="form-field">
                 <label className={labelClass}>Nom</label>
-                <input value={demandeurNom}
+                <input aria-label="Nom du demandeur" value={demandeurNom}
                   onChange={e => setDemandeurNom(e.target.value)}
                   placeholder="Nom du demandeur"
                   className={`form-input ${focusClass}`}
@@ -365,7 +365,7 @@ export const DossierForm = memo(function DossierForm({
               </div>
               <div className="form-field">
                 <label className={labelClass}>Organisation</label>
-                <input value={demandeurOrg}
+                <input aria-label="Organisation" value={demandeurOrg}
                   onChange={e => setDemandeurOrg(e.target.value)}
                   placeholder="Organisation"
                   className={`form-input ${focusClass}`}
@@ -373,7 +373,7 @@ export const DossierForm = memo(function DossierForm({
               </div>
               <div className="form-field">
                 <label className={labelClass}>Contact</label>
-                <input value={demandeurContact}
+                <input aria-label="Email/Téléphone" value={demandeurContact}
                   onChange={e => setDemandeurContact(e.target.value)}
                   placeholder="Email/Téléphone"
                   className={`form-input ${focusClass}`}
@@ -384,7 +384,7 @@ export const DossierForm = memo(function DossierForm({
 
           <div className="form-field">
             <label className={labelClass}>Instructions particulières</label>
-            <textarea value={instructions}
+            <textarea aria-label="Directives de traitement, priorités..." value={instructions}
               onChange={e => setInstructions(e.target.value)}
               placeholder="Directives de traitement, priorités..." rows={3}
               className={`form-textarea ${focusClass}`}
@@ -395,7 +395,7 @@ export const DossierForm = memo(function DossierForm({
             <label className={labelClass}>
               <Calendar className="w-4 h-4 inline mr-1" />Date limite de traitement *
             </label>
-            <input type="date" value={dateLimite}
+            <input aria-label="Date limite de traitement" type="date" value={dateLimite}
               onChange={e => setDateLimite(e.target.value)}
               min={new Date().toISOString().split('T')[0]}
               className={`form-input ${focusClass}${errors.dateLimite ? ' border-danger' : ''}`}
@@ -418,7 +418,7 @@ export const DossierForm = memo(function DossierForm({
               <div className="flex gap-2 items-end">
                 <div className="flex-1 form-field">
                   <label className={labelClass}>Ajouter un inspecteur</label>
-                  <select key={selectKey}
+                  <select aria-label="Ajouter un inspecteur" key={selectKey}
                     onChange={e => {
                       const id = e.target.value;
                       if (!id) return;

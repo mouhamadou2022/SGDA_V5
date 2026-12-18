@@ -67,6 +67,7 @@ import type { TemplateDiff } from '@/lib/services/checklistTemplateService';
 import { diffHierarchieVersions, type DiffHierarchie } from '@/lib/checklistDiff';
 import { KitDocForm } from '@/components/forms';
 import { TYPES_DOCUMENTS, DOMAINES, ETATS_DOCUMENT } from '@/lib/kitOptions';
+import { clavierActivation } from '@/lib/a11y';
 
 interface KitInspecteurModuleProps {
   userRole: string;
@@ -780,7 +781,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
       // Id au format TYPE_CODE (comme les imports) pour que l'éditeur reconnaisse
       // la checklist et la save aussi en base : sans cela elle resterait locale.
       const generationId = `QSC_${releaseCode}`;
-      
+
       const typeEntite = genTypeEntite
 
       const result = await generateKitChecklist({
@@ -849,7 +850,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
           user_id: user?.id || '',
           type: 'success',
           title: 'Checklist générée',
-          message: genInstructions.trim() 
+          message: genInstructions.trim()
             ? `Checklist générée avec vos instructions : "${genInstructions.substring(0, 50)}..."`
             : 'Checklist générée avec succès',
           canal: 'in_app',
@@ -879,11 +880,11 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
           }
         }).catch(() => {})
       }
-      
+
       setShowGenModal(false)
       setGenPortee([])
       setGenInstructions('')
-      
+
       router.push(`/kit-checklist/${generationId}`)
     } catch (err) {
       console.error('[KitInspecteur] Erreur génération checklist:', err)
@@ -928,7 +929,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
     return listeDocuments.filter(doc => {
       if (searchTerm) {
         const term = searchTerm.toLowerCase();
-        const matches = 
+        const matches =
           doc.nom?.toLowerCase().includes(term) ||
           doc.mots_cles?.some((m: string) => m.toLowerCase().includes(term)) ||
           doc.resume?.toLowerCase().includes(term);
@@ -1415,7 +1416,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex-1 min-w-[200px] relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <input type="text" value={templateSearch} onChange={e => setTemplateSearch(e.target.value)}
+                <input aria-label="Référence, domaine, type..." type="text" value={templateSearch} onChange={e => setTemplateSearch(e.target.value)}
                   placeholder="Référence, domaine, type..."
                   className={`w-full h-10 pl-9 pr-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm ${focusClass}`} />
               </div>
@@ -1809,7 +1810,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex-1 min-w-[200px] relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input
+            <input aria-label="Rechercher un document..."
               type="text"
               placeholder="Rechercher un document..."
               value={searchTerm}
@@ -1907,7 +1908,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
           {filteredDocuments.map(doc => {
             const type = TYPES_DOCUMENTS.find(t => t.id === doc.type_document);
             const headerBgClass = getHeaderBgClass(doc.type_document);
-            
+
             return (
               <div key={doc.id} className="card transition-all overflow-hidden">
                 <div className={`card-header pb-2 ${headerBgClass}`}>
@@ -1970,7 +1971,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
       {/* Historique des versions */}
       {showVersionHistory && createPortal(
         <div className="modal-overlay" onClick={() => setShowVersionHistory(null)}>
-          <div className="form-shell-content max-w-lg" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="form-shell-content max-w-lg" onClick={e => e.stopPropagation()}>
             <div className="form-shell-inner" data-role={userRole}>
               <div className="form-shell-header">
                 <div className="form-shell-title">
@@ -2032,7 +2033,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
 
       {showGenModal && createPortal(
         <div className="modal-overlay" onClick={() => setShowGenModal(false)}>
-          <div className="form-shell-content max-w-lg" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="form-shell-content max-w-lg" onClick={e => e.stopPropagation()}>
             <div className="form-shell-inner" data-role={userRole} data-module="kit-generate-modal">
               <div className="form-shell-header">
                 <div className="form-shell-title">
@@ -2059,7 +2060,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                 {/* Type d'entité */}
                 <div>
                   <label className="text-xs font-semibold text-foreground block mb-2">Type d'entité</label>
-                  <select
+                  <select aria-label="Type d'entité"
                     value={genTypeEntite}
                     onChange={(e) => setGenTypeEntite(e.target.value as 'aerodrome' | 'helistation' | 'mixte')}
                     className="form-select w-full"
@@ -2073,7 +2074,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                 {/* Type de surveillance */}
                 <div>
                   <label className="text-xs font-semibold text-foreground block mb-2">Type de surveillance</label>
-                  <select
+                  <select aria-label="Type de surveillance"
                     value={genTypeSurveillance}
                     onChange={(e) => setGenTypeSurveillance(e.target.value as 'periodique' | 'inopine' | 'maintien')}
                     className="form-select w-full"
@@ -2084,7 +2085,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                   </select>
                 </div>
 
-                
+
 
                 {/* Sélection des domaines */}
                 <div>
@@ -2123,7 +2124,11 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                     Instructions pour l'IA
                     <span className="text-muted-foreground font-normal ml-1">(optionnel)</span>
                   </label>
-                  <textarea
+                  <textarea aria-label="Exemples d'instructions :
+- Nombre de questions: 15-20 par domaine
+- Focus documentaire: Doc 9137 Partie 1, RAS 14 Vol II
+- Priorités: balisage lumineux, extincteurs, aire de manœuvre
+- Points critiques: vérification des feux de piste, état des pistes..."
                     value={genInstructions}
                     onChange={(e) => setGenInstructions(e.target.value)}
                     placeholder="Exemples d'instructions :
@@ -2163,7 +2168,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
       {/* Modal Import modèle ANACIM */}
       {showImportModal && createPortal(
         <div className="modal-overlay" onClick={() => { setShowImportModal(false); setImportPreview(null); setImportError(null); setImportStep('upload'); }}>
-          <div className="form-shell-content max-w-3xl" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="form-shell-content max-w-3xl" onClick={e => e.stopPropagation()}>
             <div className="form-shell-inner">
               <div className="form-shell-header">
                 <div className="form-shell-title">
@@ -2207,7 +2212,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
 
                 {importStep === 'upload' && (<>
                   {!importPreview && !importParsing && (
-                  <div
+                  <div role="button" tabIndex={0} onKeyDown={clavierActivation}
                     className={`border-2 border-dashed rounded-xl p-10 text-center transition-colors cursor-pointer
                       ${importDragOver ? 'border-brand bg-brand/5' : 'border-border hover:border-brand/50 hover:bg-gray-50'}`}
                     onDragOver={e => { e.preventDefault(); setImportDragOver(true) }}
@@ -2346,7 +2351,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                           </div>
                         )}
                         {importCategorie === 'autres' && (
-                          <input
+                          <input aria-label="Code libre (ex: ETUDE_SECURITE)"
                             value={importCodeLibre}
                             onChange={e => setImportCodeLibre(e.target.value)}
                             placeholder="Code libre (ex: ETUDE_SECURITE)"
@@ -2360,7 +2365,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                       </div>
                       <div>
                         <p className="text-xs text-muted-foreground mb-1">Version</p>
-                        <input
+                        <input aria-label={importPreview.template.version || '1.0'}
                           value={importVersion}
                           onChange={e => setImportVersion(e.target.value)}
                           placeholder={importPreview.template.version || '1.0'}

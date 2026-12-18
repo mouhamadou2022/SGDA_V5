@@ -657,10 +657,10 @@ function TabReview({
 
       {findOpen && (
         <div className="flex items-center gap-2 px-2">
-          <input type="text" value={findText} onChange={(e) => setFindText(e.target.value)}
+          <input aria-label="Rechercher..." type="text" value={findText} onChange={(e) => setFindText(e.target.value)}
             placeholder="Rechercher..." onKeyDown={(e) => e.key === 'Enter' && doFind()}
             className="h-6 w-32 text-[10px] border border-gray-200 rounded px-2" autoFocus />
-          <input type="text" value={replaceText} onChange={(e) => setReplaceText(e.target.value)}
+          <input aria-label="Remplacer par..." type="text" value={replaceText} onChange={(e) => setReplaceText(e.target.value)}
             placeholder="Remplacer par..." className="h-6 w-32 text-[10px] border border-gray-200 rounded px-2" />
           <Btn onClick={doFind} title="Rechercher"><Search className="w-3 h-3" /></Btn>
           <Btn onClick={doReplace} title="Remplacer"><Replace className="w-3 h-3" /></Btn>
@@ -818,10 +818,10 @@ export default function RapportRibbon({
           {!readOnly && !isSigned && (<>
             <button onClick={onRegenerate} className="btn btn-sm px-2 py-0.5 gap-1 text-[10px]"><RefreshCw className="w-3 h-3" /> Régénérer</button>
             <button onClick={() => onToggleChat?.()} className={`btn btn-sm px-2 py-0.5 gap-1 text-[10px] ${chatOpen ? 'btn-primary' : ''}`}><Brain className="w-3 h-3" /> AERORISQ</button>
-            <button onClick={onDictate} className={`btn btn-sm px-2 py-0.5 gap-1 text-[10px] ${isDictating ? 'bg-danger text-danger-foreground' : ''}`}>
+            <button aria-label={isDictating ? 'Arrêter la dictée' : 'Dicter le texte'} onClick={onDictate} className={`btn btn-sm px-2 py-0.5 gap-1 text-[10px] ${isDictating ? 'bg-danger text-danger-foreground' : ''}`}>
               {isDictating ? <MicOff className="w-3 h-3" /> : <Mic className="w-3 h-3" />}
             </button>
-            <button onClick={onShowVersionHistory} className="btn btn-sm px-2 py-0.5 gap-1 text-[10px]"><Clock className="w-3 h-3" /></button>
+            <button aria-label="Historique des versions" onClick={onShowVersionHistory} className="btn btn-sm px-2 py-0.5 gap-1 text-[10px]"><Clock className="w-3 h-3" /></button>
             <div className="w-px h-4 bg-gray-200 mx-1" />
           </>)}
           {!readOnly && !isSigned && (
@@ -849,7 +849,7 @@ export default function RapportRibbon({
       {iaPanelOpen && !readOnly && !isSigned && (
         <div className="border-t border-gray-100 px-3 py-2 bg-brand-soft/50">
           <div className="flex gap-2">
-            <input type="text" value={iaInstruction} onChange={(e) => setIaInstruction(e.target.value)}
+            <input aria-label="Ex: Améliore la conclusion, ajoute des recommandations..." type="text" value={iaInstruction} onChange={(e) => setIaInstruction(e.target.value)}
               placeholder="Ex: Améliore la conclusion, ajoute des recommandations..."
               className="flex-1 form-input text-xs" onKeyDown={(e) => e.key === 'Enter' && handleIA()} />
             <button onClick={handleIA} disabled={isIaGenerating || !iaInstruction.trim()} className="btn btn-sm px-3 py-1 btn-primary gap-1 text-xs">

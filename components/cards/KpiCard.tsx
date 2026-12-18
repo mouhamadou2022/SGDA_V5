@@ -4,6 +4,7 @@
 
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react'
 import { type LucideIcon } from 'lucide-react'
+import { clavierActivation } from '@/lib/a11y'
 
 interface KpiCardProps {
   label: string
@@ -39,7 +40,14 @@ export function KpiCard({
   const TrendIcon = trendInfo?.icon
 
   return (
-    <div className="kpi-card" onClick={onClick} style={onClick ? { cursor: 'pointer' } : {}}>
+    <div
+      className={`kpi-card${onClick ? ' cursor-pointer' : ''}`}
+      onClick={onClick}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={onClick ? clavierActivation : undefined}
+      style={onClick ? { cursor: 'pointer' } : {}}
+    >
       <div className="kpi-icon">
         <Icon className="w-5 h-5 text-brand" />
       </div>

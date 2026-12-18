@@ -246,7 +246,7 @@ export default function DashboardModule({ user: userProp }: DashboardModuleProps
     }},
     { key: 'actions', header: 'Actions', className: 'text-right', render: () => (
       <div className="action-buttons">
-        <button className="action-button transition-transform hover:scale-110">
+        <button aria-label="Voir le détail" className="action-button transition-transform hover:scale-110">
           <Eye className="w-4 h-4" />
         </button>
       </div>

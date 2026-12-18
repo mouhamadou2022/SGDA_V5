@@ -37,7 +37,7 @@ function ToastItem({ toast: t }: { toast: { id: string; type: ToastType; title?:
         {t.title && <p className="text-sm font-semibold">{t.title}</p>}
         <p className="text-sm text-muted-foreground">{t.message}</p>
       </div>
-      <button onClick={() => removeToast(t.id)} className="shrink-0 p-0.5 hover:bg-black/5 dark:hover:bg-white/5 rounded">
+      <button aria-label="Fermer la notification" onClick={() => removeToast(t.id)} className="shrink-0 p-0.5 hover:bg-black/5 dark:hover:bg-white/5 rounded">
         <X className="w-4 h-4 text-muted-foreground" />
       </button>
     </div>

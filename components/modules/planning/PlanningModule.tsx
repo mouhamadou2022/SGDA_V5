@@ -489,11 +489,11 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
       const aerodrome = aerodromesActifs.find(a => a.id === planning.aerodrome_id) || aerodromes.find(a => a.id === planning.aerodrome_id);
       const profil = profilsRisque[planning.aerodrome_id];
       const risqueData = aerodromesRisque.find(a => a.id === planning.aerodrome_id);
-      
+
       const surveillanceLiee = surveillances.find(s => s.planning_id === planning.id);
       const isLancee = !!surveillanceLiee;
       const surveillanceId = surveillanceLiee?.id;
-      
+
       return {
         ...planning,
         aerodromeNom: aerodrome?.nom,
@@ -515,7 +515,7 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
   // Grouper par aérodrome pour la vue liste
   const planningsByAerodrome = useMemo(() => {
     const grouped = new Map();
-    
+
     planningsEnrichis.forEach(planning => {
       const aerodrome = aerodromesActifs.find(a => a.id === planning.aerodrome_id) || aerodromes.find(a => a.id === planning.aerodrome_id);
       if (!aerodrome) return;
@@ -529,15 +529,15 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
           aDesMesuresEnRetard: planning.aDesMesuresEnRetard,
         });
       }
-      
+
       const group = grouped.get(planning.aerodrome_id);
       group.plannings.push(planning);
       group.stats.total++;
-      
+
       if (isPlanningRealise(planning, surveillances)) group.stats.realisees++;
       if (planning.statut === 'en_retard' || estPlanningEnRetard(planning, surveillances)) group.stats.enRetard++;
       if (planning.statut === 'planifiee') group.stats.planifiees++;
-      
+
       if (planning.aDesExemptions) group.aDesExemptions = true;
       if (planning.aDesMesuresEnRetard) group.aDesMesuresEnRetard = true;
     });
@@ -593,11 +593,11 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
     suggestionAcceptee: boolean,
     _raison?: string
   ) => {
-    // Ancien appel à learningEngine.recordLearningFeedback retiré — 
+    // Ancien appel à learningEngine.recordLearningFeedback retiré —
     // il enregistrait des données non-checklist ('planning'/'SA'/'SA')
     // qui corrompaient l'entraînement du Random Forest.
     // Le feedback planning sera réimplémenté via engineFeedback/decisionTracker.
-    
+
     addNotification({
       user_id: user?.id || '',
       type: suggestionAcceptee ? 'success' : 'info',
@@ -853,7 +853,7 @@ const tableColumns = buildPlanningTableColumns({
 
   return (
     <div className="space-y-6 animate-fade-up" data-role={userRole} data-module="planning">
-      
+
       {/* Bandeau d'alerte sur les mesures d'atténuation en retard */}
       {hasMesuresEnRetard && (
         <div className="alert alert-danger">
@@ -861,7 +861,7 @@ const tableColumns = buildPlanningTableColumns({
           <div className="alert-content flex-1">
             <div className="alert-title">⚠️ Mesures d&apos;atténuation en retard</div>
             <div className="alert-description">
-              Des mesures d&apos;atténuation liées à des exemptions sont en retard. 
+              Des mesures d&apos;atténuation liées à des exemptions sont en retard.
               Une inspection de type &quot;Mise en œuvre PAC&quot; est recommandée.
             </div>
           </div>
@@ -1037,7 +1037,7 @@ const tableColumns = buildPlanningTableColumns({
               })()}
             </div>
             )}
-            
+
             {/* Bouton Suggestions AERORISQ — badge des suggestions en attente (admin uniquement) */}
             {isManager && (() => {
               const badgeCount = iaSuggestionsExistantes.length;
@@ -1074,7 +1074,7 @@ const tableColumns = buildPlanningTableColumns({
         <div className="filter-toolbar">
           <div className="flex-1 min-w-[200px] relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input
+            <input aria-label="Nom, code OACI ou type..."
               type="text"
               placeholder="Nom, code OACI ou type..."
               value={searchTerm}
@@ -1177,7 +1177,7 @@ const tableColumns = buildPlanningTableColumns({
         {/* Assistant IA */}
         <div className="mt-3 pt-3 border-t border-border">
           <div className="flex gap-2">
-            <input
+            <input aria-label="Demandez conseil à AERORISQ pour la planification..."
               type="text"
               value={iaQuestion}
               onChange={(e) => setIaQuestion(e.target.value)}
@@ -1273,7 +1273,7 @@ const tableColumns = buildPlanningTableColumns({
           {planningsByAerodrome.map(({ aerodrome, plannings: aeroPlannings, stats: aeroStats, aDesExemptions, aDesMesuresEnRetard }) => {
             const risqueData = aerodromesRisque.find(a => a.id === aerodrome.id);
             const hasRisque = risqueData?.niveauAlerte === 'critique' || risqueData?.niveauAlerte === 'haute';
-            
+
             return (
               <AccordionSection
                 key={aerodrome.id}
@@ -1373,7 +1373,7 @@ const tableColumns = buildPlanningTableColumns({
                     </div>
                   </Card>
                 )}
-                
+
                 {aeroPlannings.filter((p: PlanningEnrichi) => {
                   if (visibilityFilter === 'all') return true
                   if (visibilityFilter === 'active') return p.statut === 'planifiee' || p.statut === 'en_cours'
@@ -1487,7 +1487,7 @@ const tableColumns = buildPlanningTableColumns({
       {/* ── Modale Planning N+1 ── */}
       {showNPlus1Modal && createPortal(
         <div className="modal-overlay" data-role={userRole} onClick={() => setShowNPlus1Modal(false)}>
-          <div className="modal-content max-w-7xl max-h-[92vh] overflow-y-auto p-0" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-7xl max-h-[92vh] overflow-y-auto p-0" onClick={e => e.stopPropagation()}>
             <PlanningNPlus1 onClose={() => setShowNPlus1Modal(false)} userRole={userRole} />
           </div>
         </div>,

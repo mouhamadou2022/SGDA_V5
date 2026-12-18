@@ -65,7 +65,7 @@ export function AutoTextarea({
   }, []);
   useEffect(() => { adjustHeight(); }, [value, adjustHeight]);
   return (
-    <textarea ref={textareaRef} value={value} onChange={onChange} onBlur={onBlur}
+    <textarea aria-label={placeholder} ref={textareaRef} value={value} onChange={onChange} onBlur={onBlur}
       placeholder={placeholder} className={`${className ?? ''} auto-textarea`} disabled={disabled} rows={minRows} />
   );
 }
@@ -222,7 +222,7 @@ export function ObservationModal({
 
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
-      <div
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue"
         className="modal-content max-w-2xl max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
@@ -232,7 +232,7 @@ export function ObservationModal({
               <Upload className="w-5 h-5 text-brand" />
               Ajouter une preuve — {item.numero}
             </div>
-            <button className="modal-close" onClick={onClose}>
+            <button aria-label="Fermer" className="modal-close" onClick={onClose}>
               <X className="w-4 h-4 text-brand" />
             </button>
           </div>
@@ -260,7 +260,7 @@ export function ObservationModal({
 
             <div>
               <label className="filter-label text-xs">Nom de la preuve</label>
-              <input
+              <input aria-label="Ex: Photo du balisage, extrait RAS 14, etc."
                 type="text"
                 value={preuveNom}
                 onChange={(e) => setPreuveNom(e.target.value)}
@@ -353,25 +353,25 @@ export function AddModal({ isOpen, onClose, onAdd, type, parentName }: {
   const typeLabels = { domaine: 'Domaine', 'sous-domaine': 'Sous-domaine', 'sous-sous-domaine': 'Sous-sous-domaine', item: 'Ligne(s)' };
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content max-w-md" onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-md" onClick={e => e.stopPropagation()}>
         <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
           <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
             <div className="modal-title"><Plus className="w-5 h-5 text-brand" /> Ajouter {typeLabels[type]}</div>
-            <button className="modal-close" onClick={onClose}><X className="w-4 h-4 text-brand" /></button>
+            <button aria-label="Fermer" className="modal-close" onClick={onClose}><X className="w-4 h-4 text-brand" /></button>
           </div>
           <div className="modal-body p-5 space-y-4">
             {parentName && <div className="p-2 bg-brand-soft rounded-lg text-sm border border-brand/20">Dans : <span className="font-medium">{parentName}</span></div>}
             {type !== 'item' && (
               <div className="form-field">
                 <label className="filter-label">Nom</label>
-                <input type="text" value={name} onChange={e => setName(e.target.value)}
+                <input aria-label={`Nom du ${typeLabels[type]}`} type="text" value={name} onChange={e => setName(e.target.value)}
                   placeholder={`Nom du ${typeLabels[type]}`} className={`form-input w-full ${focusClass}`} autoFocus />
               </div>
             )}
             {type === 'item' && (
               <div className="form-field">
                 <label className="filter-label">Nombre de lignes à ajouter</label>
-                <input type="number" min={1} max={50} value={rowCount}
+                <input aria-label="Nombre de lignes à ajouter" type="number" min={1} max={50} value={rowCount}
                   onChange={e => setRowCount(Math.max(1, Math.min(50, parseInt(e.target.value) || 1)))}
                   className={`form-input w-full ${focusClass}`} autoFocus />
                 <p className="field-description mt-1">Entre 1 et 50 lignes</p>
@@ -447,7 +447,7 @@ function ChecklistItemRow({ item, readOnly, onUpdate, onDelete, onAddFile, onDel
   return (
     <div className={`checklist-row ${currentResultat === 'SA' ? 'status-sa' : currentResultat === 'NS' ? 'status-ns' : currentResultat === 'NA' ? 'status-na' : 'status-nv'}`}>
       <div className="checklist-cell checklist-col-ref">
-        <input type="text" value={localData.numero} onChange={e => saveLocal({ numero: e.target.value })}
+        <input aria-label="QSC002" type="text" value={localData.numero} onChange={e => saveLocal({ numero: e.target.value })}
           className="form-input" placeholder="QSC002" disabled={readOnly} />
         <div className="flex-shrink-0 ml-1 mt-1">
           {isPrefilled && <Sparkles className="w-3.5 h-3.5 text-brand" />}
@@ -655,7 +655,7 @@ function SousSousDomaineSection({ ssd, readOnly, onUpdate, onDelete, onAddItem, 
           <div className="flex items-center gap-1">
             <input type="text" value={newName} onChange={e => setNewName(e.target.value)}
               className={`form-input text-sm py-0.5 px-2 ${focusClass}`} autoFocus />
-            <button onClick={handleRename} className="btn btn-sm btn-primary gap-2"><Check className="w-3 h-3" /></button>
+            <button aria-label="Renommer" onClick={handleRename} className="btn btn-sm btn-primary gap-2"><Check className="w-3 h-3" /></button>
             <button onClick={() => setRenaming(false)} className="btn btn-sm btn-danger gap-2"><X className="w-3 h-3" /></button>
           </div>
         ) : (
@@ -764,7 +764,7 @@ function SousDomaineSection({ sd, readOnly, onUpdate, onDelete, onAddSsd, onUpda
               <div className="flex items-center gap-1">
                 <input type="text" value={newName} onChange={e => setNewName(e.target.value)}
                   className={`form-input text-sm py-0.5 px-2 ${focusClass}`} autoFocus />
-                <button onClick={handleRename} className="btn btn-sm btn-primary gap-2"><Check className="w-3 h-3" /></button>
+                <button aria-label="Renommer" onClick={handleRename} className="btn btn-sm btn-primary gap-2"><Check className="w-3 h-3" /></button>
                 <button onClick={() => setRenaming(false)} className="btn btn-sm btn-danger gap-2"><X className="w-3 h-3" /></button>
               </div>
             ) : (

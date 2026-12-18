@@ -238,7 +238,7 @@ export default function EcartsEnCoursPanel({
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[220px]">
             <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
+            <input aria-label="Rechercher une référence ou un constat…"
               type="search"
               value={recherche}
               onChange={e => setRecherche(e.target.value)}

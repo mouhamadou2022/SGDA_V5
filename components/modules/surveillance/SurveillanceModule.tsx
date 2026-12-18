@@ -108,7 +108,7 @@ function ArchiveView({
   const plannings = useAppStore(s => s.plannings);
 
   // Filtrer les surveillances terminées/archivées
-  const archiveSurveillances = surveillances.filter(s => 
+  const archiveSurveillances = surveillances.filter(s =>
     s.statut === 'transmise' || s.statut === 'archivee'
   );
 
@@ -240,7 +240,7 @@ function ArchiveView({
           {/* Recherche */}
           <div className="flex-1 min-w-[200px] relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input
+            <input aria-label="Aérodrome, code OACI, type..."
               type="text"
               placeholder="Aérodrome, code OACI, type..."
               value={searchTerm}
@@ -304,7 +304,7 @@ function ArchiveView({
       ) : (
         <div className="space-y-4">
           {Object.entries(groupedByYear).map(([year, yearSurveillances]) => {
-            
+
             // Grouper par aérodrome à l'intérieur de l'année
             const aerodromeGroups: Record<string, Surveillance[]> = {};
             yearSurveillances.forEach(s => {
@@ -401,7 +401,7 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
   const router = useRouter();
   const { startTransition } = useGlobalTransition();
   const isManager = canManageRole(userRole);
-  
+
   // Store
   const user = useOptimizedStore(s => s.user)
   const aerodromes = useOptimizedStore(s => s.aerodromes)
@@ -824,7 +824,7 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
               {/* Recherche plein texte (type, OACI, nom) */}
               <div className="flex-1 min-w-[240px] relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <input
+                <input aria-label="Rechercher (type, OACI, nom)..."
                   type="text"
                   placeholder="Rechercher (type, OACI, nom)..."
                   value={filters.recherche}
@@ -1111,7 +1111,7 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
           data-role={userRole}
           onClick={() => setLettreModalOpen(false)}
         >
-          <div
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue"
             className="modal-content max-w-2xl w-full max-h-[90vh] overflow-y-auto"
             onClick={e => e.stopPropagation()}
           >
@@ -1144,7 +1144,7 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
       {/* Choix Écarts SGS/Standard */}
       {mounted && showEcartChoice && ecartChoiceSurveillance && createPortal(
         <div className="modal-overlay" data-role={userRole} onClick={() => setShowEcartChoice(false)}>
-          <div className="modal-content max-w-md" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-md" onClick={e => e.stopPropagation()}>
             <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
               <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
                 <div className="modal-title flex items-center gap-2">

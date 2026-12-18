@@ -164,7 +164,7 @@ export function BulletinMensuelButton() {
 
   const modal = (
     <div className="modal-overlay" onClick={() => !busy && setOpen(false)}>
-      <div className="form-shell-content max-w-lg" onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="form-shell-content max-w-lg" onClick={e => e.stopPropagation()}>
         <div className="form-shell-inner">
           <div className="form-shell-header">
             <div className="form-shell-title">

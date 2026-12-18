@@ -62,14 +62,14 @@ export function KitDocCard({
           </div>
           <div className="flex items-center gap-1">
             {canDelete && onDelete && (
-              <button className="action-button danger hover:bg-danger/10 transition-all duration-200" onClick={onDelete}>
+              <button aria-label="Supprimer" className="action-button danger hover:bg-danger/10 transition-all duration-200" onClick={onDelete}>
                 <Trash2 className="w-3 h-3" />
               </button>
             )}
             {onDownload && (
-              <button 
-                className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
-                onClick={onDownload} 
+              <button
+                className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
+                onClick={onDownload}
                 aria-label="Télécharger"
               >
                 <Download className="w-3 h-3" />
@@ -125,26 +125,26 @@ export function KitDocCard({
         </div>
 
         <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
-          <button 
-            className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
-            onClick={onViewDetails} 
+          <button
+            className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
+            onClick={onViewDetails}
             aria-label="Voir"
           >
             <Eye className="w-4 h-4" />
           </button>
           {onDownload && (
-            <button 
-              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
-              onClick={onDownload} 
+            <button
+              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
+              onClick={onDownload}
               aria-label="Télécharger"
             >
               <Download className="w-4 h-4" />
             </button>
           )}
           {canUpdate && onUpdate && (
-            <button 
-              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
-              onClick={onUpdate} 
+            <button
+              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
+              onClick={onUpdate}
               aria-label="Mettre à jour"
             >
               <RefreshCw className="w-4 h-4" />

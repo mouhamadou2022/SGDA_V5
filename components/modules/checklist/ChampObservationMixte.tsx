@@ -96,7 +96,7 @@ export function ChampObservationMixte({
   return (
     <div className="space-y-1.5">
       {showClavier && (
-        <textarea
+        <textarea aria-label={placeholder}
           value={texte}
           onChange={e => handleTexte(e.target.value)}
           placeholder={placeholder}

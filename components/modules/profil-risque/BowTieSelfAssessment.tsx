@@ -219,7 +219,7 @@ export default function BowTieSelfAssessment({
 
   return createPortal(
     <div className="modal-overlay z-[100]" onClick={onClose}>
-      <div className="modal-content max-w-4xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-4xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-brand shadow-2xl">
           {/* Header */}
           <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
@@ -227,7 +227,7 @@ export default function BowTieSelfAssessment({
               <FileText className="w-5 h-5 text-brand" />
               Auto-évaluation — {aerodromeCode}
             </div>
-            <button className="modal-close" onClick={onClose}><X className="w-5 h-5" /></button>
+            <button aria-label="Fermer" className="modal-close" onClick={onClose}><X className="w-5 h-5" /></button>
           </div>
 
           <div className="modal-body p-5 space-y-5">
@@ -314,7 +314,7 @@ export default function BowTieSelfAssessment({
                               </td>
                               <td className="p-1.5">
                                 {a.isCustom ? (
-                                  <input
+                                  <input aria-label="Décrivez votre action..."
                                     type="text"
                                     value={a.texte}
                                     onChange={e => handleCustomTextChange(a.id, e.target.value)}
@@ -342,7 +342,7 @@ export default function BowTieSelfAssessment({
                                 )}
                               </td>
                               <td className="p-1.5">
-                                <input
+                                <input aria-label="Notes personnelles..."
                                   type="text"
                                   value={observations[a.id] || ''}
                                   onChange={e => setObservations(prev => ({ ...prev, [a.id]: e.target.value }))}

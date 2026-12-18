@@ -83,8 +83,8 @@ export function EvenementCard({
               <p className="text-xs mt-1 line-clamp-2 text-foreground">{evenement.description}</p>
             </div>
           </div>
-          <button 
-            className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
+          <button aria-label="Voir le détail"
+            className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
             onClick={onViewDetails}
           >
             <Eye className="w-3 h-3" />
@@ -102,12 +102,12 @@ export function EvenementCard({
         </div>
         <div className="flex items-center justify-end gap-1 mt-1">
           {canManage && onEdit && (
-            <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onEdit}>
+            <button aria-label="Modifier" className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onEdit}>
               <PenSquare className="w-3 h-3" />
             </button>
           )}
           {canManage && onDelete && (
-            <button className="action-button danger hover:bg-danger/10 transition-all duration-200" onClick={onDelete}>
+            <button aria-label="Supprimer" className="action-button danger hover:bg-danger/10 transition-all duration-200" onClick={onDelete}>
               <Trash2 className="w-3 h-3" />
             </button>
           )}
@@ -172,31 +172,31 @@ export function EvenementCard({
           </div>
 
           <div className="flex gap-1">
-            <button 
-              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
+            <button aria-label="Voir le détail"
+              className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
               onClick={onViewDetails}
             >
               <Eye className="w-4 h-4" />
             </button>
             {canManage && onEdit && (
-              <button 
-                className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
+              <button aria-label="Modifier"
+                className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
                 onClick={onEdit}
               >
                 <PenSquare className="w-4 h-4" />
               </button>
             )}
             {canManage && onDelete && (
-              <button 
-                className="action-button danger hover:bg-danger/10 transition-all duration-200" 
+              <button aria-label="Supprimer"
+                className="action-button danger hover:bg-danger/10 transition-all duration-200"
                 onClick={onDelete}
               >
                 <Trash2 className="w-4 h-4" />
               </button>
             )}
             {onViewRapport && evenement.rapport_final_url && (
-              <button 
-                className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
+              <button aria-label="Voir le rapport"
+                className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
                 onClick={onViewRapport}
               >
                 <FileText className="w-4 h-4" />

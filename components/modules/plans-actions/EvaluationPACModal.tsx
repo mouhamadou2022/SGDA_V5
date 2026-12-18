@@ -36,7 +36,7 @@ export function EvaluationPACModal({ isOpen, onClose, ecartId, userRole, onSaveD
             Évaluation du PAC - {ecart.reference}
             <AideMemoirePAC type="pac" />
           </div>
-          <button type="button" className="action-button" onClick={onClose}>
+          <button aria-label="Fermer" type="button" className="action-button" onClick={onClose}>
             <X className="w-5 h-5" />
           </button>
         </div>

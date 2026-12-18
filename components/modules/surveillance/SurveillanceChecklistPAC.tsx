@@ -20,6 +20,7 @@ import { getCellColor, classeBadgeRisqueAnimee } from '@/lib/risque';
 import { isEcartProcessusActif } from '@/lib/processus/isEcartProcessusActif';
 import { inspecteurMonitoring } from '@/lib/ia/engines/inspecteurMonitoring';
 import { veillerItemPACAction } from '@/lib/ia/watchdogEvaluation';
+import { clavierActivation } from '@/lib/a11y';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 
@@ -38,7 +39,7 @@ export interface ItemVerification {
   id: string;
   type: ItemType;
   domaine?: DomaineCode;
-  
+
   // Données originales
   source_id: string;
   reference: string;
@@ -48,7 +49,7 @@ export interface ItemVerification {
   date_prevue: string;
   livrables?: string[];
   exemption_id?: string;
-  
+
   // Évaluation terrain
   resultat?: ResultatItem;
   observation?: string;
@@ -58,29 +59,29 @@ export interface ItemVerification {
   ordre: number;
   // R2 — auteur du résultat (brouillon observateur jusqu'à reprise).
   modified_by?: string;
-  
+
   // Pour PAC : prédiction SA/NS
   prediction?: 'SA' | 'NS' | 'NV';
   confiance?: number;
   justification?: string;
   prefill?: boolean;
   alerte?: boolean;
-  
+
   // Pour mesure : suggestion d'efficacité
   efficacite_suggeree?: number;
   impact_c3_suggere?: number;
   efficacite_validee?: number;
   commentaire_feedback?: string;
-  
+
   // Données écart source (rappel inspecteur)
   ecart_libelle?: string;
   ecart_niveau_risque?: string;
   ecart_cellule_oaci?: string;
-  
+
   // Risque résiduel évalué par l'inspecteur
   risque_residuel?: string;
   risque_residuel_oaci?: string;
-  
+
   // Évaluation 6 critères terrain (PAC uniquement)
   evaluation_action?: EvaluationAction;
 }
@@ -111,7 +112,7 @@ function ConfidenceIndicator({ confiance }: { confiance: number }) {
   else if (confiance >= 50) color = 'bg-warning';
   else if (confiance >= 30) color = 'bg-warning/30';
   else color = 'bg-danger';
-  
+
   return (
     <div className="flex items-center gap-1" title={`Confiance: ${confiance}%`}>
       <div className="w-12 h-1.5 bg-gray-200 rounded-full overflow-hidden">
@@ -126,7 +127,7 @@ function ConfidenceIndicator({ confiance }: { confiance: number }) {
 function SuggestionInfoButton({ justification, confiance, type }: { justification: string; confiance: number; type: ItemType }) {
   const [showPopup, setShowPopup] = useState(false);
   const popupRef = useRef<HTMLDivElement>(null);
-  
+
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (popupRef.current && !popupRef.current.contains(e.target as Node)) {
@@ -136,9 +137,9 @@ function SuggestionInfoButton({ justification, confiance, type }: { justificatio
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
-  
+
   const title = type === 'action_pac' ? 'Pourquoi cette prédiction ?' : 'Pourquoi cette efficacité ?';
-  
+
   return (
     <div className="relative inline-block" ref={popupRef}>
       <button
@@ -176,7 +177,7 @@ function EfficaciteSlider({
   impactC3?: number;
 }) {
   const impactReel = Math.round((valeur / 100) * (impactC3 || 20));
-  
+
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
@@ -227,14 +228,14 @@ function PreuveModal({ isOpen, onClose, itemRef, preuves, onAdd, onRemove }: {
 
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
         <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
           <div className="modal-header">
             <div className="modal-title flex items-center gap-2">
               <FileText className="w-4 h-4 text-brand" />
               Preuves — <span className="font-mono font-bold text-brand">{itemRef}</span>
             </div>
-            <button className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
+            <button aria-label="Fermer" className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
           </div>
           <div className="modal-body p-4 space-y-3">
             {preuves.length > 0 && (
@@ -256,7 +257,7 @@ function PreuveModal({ isOpen, onClose, itemRef, preuves, onAdd, onRemove }: {
             )}
             <div className="border border-border rounded-lg p-3 bg-gray-50 space-y-2">
               <p className="text-[12px] font-semibold flex items-center gap-1"><Upload className="w-3.5 h-3.5 text-brand" /> Ajouter une preuve</p>
-              <input type="text" value={nom} onChange={e => setNom(e.target.value)} placeholder="Nom de la preuve…" className="form-input w-full text-xs" />
+              <input aria-label="Nom de la preuve…" type="text" value={nom} onChange={e => setNom(e.target.value)} placeholder="Nom de la preuve…" className="form-input w-full text-xs" />
               <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e => { const f = e.target.files?.[0] || null; setFile(f); if (f && !nom) setNom(f.name); }} className="form-input w-full text-xs" />
               <button type="button" onClick={handleAdd} disabled={!file}
                 className={`btn btn-sm w-full gap-1.5 ${!file ? 'opacity-50 cursor-not-allowed' : 'btn-primary'}`}>
@@ -316,7 +317,7 @@ function ItemCard({
     effetsSecondaires: item.evaluation_action?.effetsSecondaires ?? null,
     observation: item.evaluation_action?.observation || '',
   });
-  
+
   const isPAC = item.type === 'action_pac';
   const isPreuve = item.type === 'verification_preuve';
   const isMesure = item.type === 'mesure_atténuation';
@@ -327,9 +328,9 @@ function ItemCard({
   const hasPrediction = isPAC && item.prediction && !item.resultat;
   const isPrefilled = item.prefill === true;
   const isAlerte = item.alerte === true;
-  
+
   const criteriaScore = useMemo(() => computeEvaluationActionScore(criteriaState), [criteriaState]);
-  
+
   // Auto-sauvegarde évaluation dès qu'un critère change
   useEffect(() => {
     onUpdate({ ...item, evaluation_action: { ...criteriaState, ...criteriaScore } });
@@ -338,7 +339,7 @@ function ItemCard({
   const handleCriteriaToggle = (key: keyof Omit<EvaluationAction, 'score' | 'decision'>, value: boolean) => {
     setCriteriaState(prev => ({ ...prev, [key]: prev[key] === value ? null : value }));
   };
-  
+
   const getEcheanceClass = () => {
     const echeance = new Date(item.date_prevue);
     const aujourdhui = new Date();
@@ -347,7 +348,7 @@ function ItemCard({
     if (diffJours < 7) return 'text-warning';
     return 'text-muted-foreground';
   };
-  
+
   const handleResultatChange = (resultat: ResultatItem) => {
     if ((resultat === 'SA' || resultat === 'NV') && (!item.preuves || item.preuves.length === 0)) {
       setPreuveWarning(resultat);
@@ -364,33 +365,33 @@ function ItemCard({
     }
     onUpdate({ ...item, resultat });
   };
-  
+
   const handleRisqueResiduelChange = (niveau: string) => {
     setRisqueResiduel(niveau);
     onUpdate({ ...item, risque_residuel: niveau });
   };
-  
+
   const handleRisqueResiduelOACIChange = (val: string) => {
     const upper = val.toUpperCase().replace(/[^A-E1-5]/g, '').slice(0, 2);
     setRisqueResiduelOACI(upper);
     onUpdate({ ...item, risque_residuel_oaci: upper });
   };
-  
+
   const coherenceOk = criteriaScore.decision === 'non_evaluee' || !risqueResiduel ? null
     : (criteriaScore.score >= 75 && (risqueResiduel === 'eleve' || risqueResiduel === 'critique')) ? false
     : (criteriaScore.score < 75 && risqueResiduel === 'faible') ? false
     : true;
-  
+
   const handleObservationChange = (obs: string, stylusData?: string) => {
     setObservation(obs);
     setObservationStylus(stylusData || '');
     onUpdate({ ...item, observation: obs, observation_stylus_data: stylusData });
   };
-  
+
   const handleEfficaciteChange = (value: number) => {
     setEfficaciteTemp(value);
   };
-  
+
   const handleValidateEfficacite = () => {
     if (onValidateEfficacite) {
       onValidateEfficacite(item.id, efficaciteTemp);
@@ -398,15 +399,15 @@ function ItemCard({
     }
     setShowEfficaciteSlider(false);
   };
-  
+
   const currentResultat = item.resultat || 'NV';
   const resultatConfig = RESULTAT_LABELS[currentResultat];
   const ResultatIcon = resultatConfig.icon;
-  
+
   return (
     <div id={`pac-item-${item.id}`} className={`card border-border mb-3 overflow-hidden ${isAlerte ? 'border-l-4 border-l-danger' : 'border-l-4 border-l-brand'}`}>
       {/* En-tête */}
-      <div
+      <div role="button" tabIndex={0} onKeyDown={clavierActivation}
         className="flex items-center justify-between px-3 py-2 bg-gradient-to-r from-brand/5 to-transparent cursor-pointer hover:bg-brand-soft transition-colors"
         onClick={() => setIsExpanded(!isExpanded)}
       >
@@ -745,15 +746,15 @@ function SuggestionsBanner({
 }) {
   const [expanded, setExpanded] = useState(true);
   const [accepted, setAccepted] = useState<string[]>([]);
-  
+
   if (suggestions.length === 0) return null;
-  
+
   const remainingSuggestions = suggestions.filter(s => !accepted.includes(s.itemId));
-  
+
   if (remainingSuggestions.length === 0) return null;
-  
+
   const title = type === 'action_pac' ? 'Prédictions intelligentes' : 'Suggestions d\'efficacité';
-  
+
   return (
     <Card variant="role" className="bg-brand/5 mb-4">
       <button
@@ -782,7 +783,7 @@ function SuggestionsBanner({
           <ChevronDown className={`w-4 h-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />
         </div>
       </button>
-      
+
       {expanded && (
         <div className="p-4 pt-0 space-y-2">
           {remainingSuggestions.map(suggestion => (
@@ -823,28 +824,28 @@ function GeneralObservationsModal({
   readOnly: boolean;
 }) {
   const [tempObservations, setTempObservations] = useState(observations);
-  
+
   useEffect(() => {
     setTempObservations(observations);
   }, [observations]);
-  
+
   if (!isOpen) return null;
-  
+
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content max-w-2xl" onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-2xl" onClick={e => e.stopPropagation()}>
         <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
           <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
             <div className="modal-title">
               <FileText className="w-5 h-5 text-brand" />
               Observations générales
             </div>
-            <button className="modal-close" onClick={onClose}>
+            <button aria-label="Fermer" className="modal-close" onClick={onClose}>
               <X className="w-4 h-4" />
             </button>
           </div>
           <div className="modal-body p-5">
-            <textarea
+            <textarea aria-label="Observations générales sur la vérification..."
               value={tempObservations}
               onChange={(e) => setTempObservations(e.target.value)}
               placeholder="Observations générales sur la vérification..."
@@ -942,14 +943,14 @@ function EvaluationActionModal({
 
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content max-w-2xl" onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-2xl" onClick={e => e.stopPropagation()}>
         <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
           <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
             <div className="modal-title">
               <Shield className="w-5 h-5 text-brand" />
               Évaluation terrain — Action corrective
             </div>
-            <button className="modal-close" onClick={onClose}>
+            <button aria-label="Fermer" className="modal-close" onClick={onClose}>
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -1001,7 +1002,7 @@ function EvaluationActionModal({
 
             <div className="mt-4">
               <label className="text-xs text-muted-foreground mb-1 block">Observation (optionnel)</label>
-              <textarea
+              <textarea aria-label="Précisez vos observations..."
                 value={criteria.observation || ''}
                 onChange={(e) => updateCriterion('observation', e.target.value as any)}
                 placeholder="Précisez vos observations..."
@@ -1073,7 +1074,7 @@ export function SurveillanceChecklistPAC({
   const homologations = useAppStore(s => s.homologations);
   const surveillances = useAppStore(s => s.surveillances);
   const surveillance = useMemo(() => surveillances.find(s => s.id === surveillanceId), [surveillances, surveillanceId]);
-  
+
   // État principal
   const [checklistData, setChecklistData] = useState<ChecklistMixteData | null>(null);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
@@ -1083,8 +1084,8 @@ export function SurveillanceChecklistPAC({
   const [observationsModalOpen, setObservationsModalOpen] = useState(false);
   const [suggestionsPAC, setSuggestionsPAC] = useState<{ itemId: string; description: string; justification: string; confiance: number }[]>([]);
   const [suggestionsMesures, setSuggestionsMesures] = useState<{ itemId: string; description: string; justification: string; confiance: number }[]>([]);
-  
-  
+
+
   // Détection offline
   useEffect(() => {
     const handleOnline = () => setIsOffline(false);
@@ -1097,7 +1098,7 @@ export function SurveillanceChecklistPAC({
       window.removeEventListener('offline', handleOffline);
     };
   }, []);
-  
+
   // Écarts à PAC accepté (retard-accepté inclus — règle canonique
   // releveChecklistPAC). Exclut les écarts de certification/homologation
   // non terminée.
@@ -1108,18 +1109,18 @@ export function SurveillanceChecklistPAC({
       !isEcartProcessusActif(e.surveillance_id, aerodromeId, certifications, homologations)
     )
   }, [ecarts, aerodromeId, certifications, homologations])
-  
+
   // Trouver les exemptions actives (pour mesures)
   const exemptionsActives = useMemo(() => {
     const now = new Date();
-    return (exemptions || []).filter(e => 
+    return (exemptions || []).filter(e =>
       e.aerodrome_id === aerodromeId &&
       e.statut === 'active' &&
       e.date_fin &&
       new Date(e.date_fin) >= now
     );
   }, [exemptions, aerodromeId]);
-  
+
   // Initialisation des items
   useEffect(() => {
     const items: ItemVerification[] = [];
@@ -1153,7 +1154,7 @@ export function SurveillanceChecklistPAC({
         });
       });
     }
-    
+
     // 1b. Preuves soumises en attente : à vérifier sur site en priorité
     // (le cas le plus important — l'exploitant affirme que c'est fait).
     for (const ec of ecartsPACAcceptes) {
@@ -1206,7 +1207,7 @@ export function SurveillanceChecklistPAC({
         }
       }
     }
-    
+
     // Tri : le retard prime toujours, le risque tranche, puis l'échéance.
     // Les mesures d'exemptions (autre famille) restent après les items PAC.
     const estMesureExemption = (i: ItemVerification) => i.type === 'mesure_atténuation'
@@ -1283,7 +1284,7 @@ export function SurveillanceChecklistPAC({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ecartsPACAcceptes, exemptionsActives, aerodromeId]);
-  
+
   // Générer les suggestions
   useEffect(() => {
     if (checklistData && !readOnly && !isSigned) {
@@ -1296,7 +1297,7 @@ export function SurveillanceChecklistPAC({
           confiance: item.confiance || 0,
         }));
       setSuggestionsPAC(pacSuggestions);
-      
+
       const mesuresSuggestions = checklistData.items
         .filter(item => item.type === 'mesure_atténuation' && !item.resultat && (item.efficacite_suggeree || 0) >= 70)
         .map(item => ({
@@ -1308,7 +1309,7 @@ export function SurveillanceChecklistPAC({
       setSuggestionsMesures(mesuresSuggestions);
     }
   }, [checklistData, readOnly, isSigned]);
-  
+
   // Mettre à jour la progression
   // R2 — validité des résultats (brouillons observateurs exclus des comptes).
   const fichesInspecteursPAC = useOptimizedStore(s => s.inspecteurs);
@@ -1341,31 +1342,31 @@ export function SurveillanceChecklistPAC({
       return { ...prev, items: newItems };
     });
   }, [updateProgression, user?.id]);
-  
+
   const handleAddFile = useCallback((itemId: string, file: Preuve) => {
     setChecklistData(prev => {
       if (!prev) return prev;
-      const newItems = prev.items.map(i => 
-        i.id === itemId 
+      const newItems = prev.items.map(i =>
+        i.id === itemId
           ? { ...i, preuves: [...(i.preuves || []), file] }
           : i
       );
       return { ...prev, items: newItems };
     });
   }, []);
-  
+
   const handleDeleteFile = useCallback((itemId: string, fileId: string) => {
     setChecklistData(prev => {
       if (!prev) return prev;
-      const newItems = prev.items.map(i => 
-        i.id === itemId 
+      const newItems = prev.items.map(i =>
+        i.id === itemId
           ? { ...i, preuves: i.preuves?.filter(p => p.id !== fileId) || [] }
           : i
       );
       return { ...prev, items: newItems };
     });
   }, []);
-  
+
   const handleValidateEfficacite = useCallback((itemId: string, efficacite: number) => {
     addNotification({
       user_id: user?.id || '',
@@ -1375,7 +1376,7 @@ export function SurveillanceChecklistPAC({
       canal: 'in_app',
     });
   }, [user, addNotification]);
-  
+
   const handleSaveObservations = useCallback((observations: string) => {
     setChecklistData(prev => prev ? { ...prev, observations_generales: observations } : null);
     setLastSaved(new Date());
@@ -1387,7 +1388,7 @@ export function SurveillanceChecklistPAC({
       canal: 'in_app',
     });
   }, [user, addNotification]);
-  
+
   // Auto-save
   useEffect(() => {
     const interval = setInterval(() => {
@@ -1398,7 +1399,7 @@ export function SurveillanceChecklistPAC({
     }, 2000);
     return () => clearInterval(interval);
   }, [checklistData, readOnly, isSigned, onSave]);
-  
+
   // Accepter toutes les suggestions PAC
   const handleAcceptAllSuggestionsPAC = () => {
     setChecklistData(prev => {
@@ -1425,7 +1426,7 @@ export function SurveillanceChecklistPAC({
       canal: 'in_app',
     });
   };
-  
+
   // Accepter toutes les suggestions mesures
   const handleAcceptAllSuggestionsMesures = () => {
     setChecklistData(prev => {
@@ -1452,21 +1453,21 @@ export function SurveillanceChecklistPAC({
       canal: 'in_app',
     });
   };
-  
+
   const handleIgnoreSuggestionsPAC = () => {
     for (const s of suggestionsPAC) {
       inspecteurMonitoring.enregistrer({ capacite: 'ecart', action: 'rejetee', aerodromeId, surveillanceId, confiance: s.confiance, inspecteurId: user?.id })
     }
     setSuggestionsPAC([]);
   };
-  
+
   const handleIgnoreSuggestionsMesures = () => {
     for (const s of suggestionsMesures) {
       inspecteurMonitoring.enregistrer({ capacite: 'ecart', action: 'rejetee', aerodromeId, surveillanceId, confiance: s.confiance, inspecteurId: user?.id })
     }
     setSuggestionsMesures([]);
   };
-  
+
   // Calcul du statut de clôture de l'écart (R2 : évaluations brouillons exclues).
   const ecartClosureStatus = useMemo((): EcartClosureStatus | null => {
     if (!checklistData) return null;
@@ -1475,7 +1476,7 @@ export function SurveillanceChecklistPAC({
     const evaluations = pacItems.map(i => i.evaluation_action);
     return computeEcartClosureStatus(evaluations);
   }, [checklistData, estValidePAC]);
-  
+
   // Signature
   const handleSign = () => {
     if (checklistData && checklistData.progression < 100) {
@@ -1504,7 +1505,7 @@ export function SurveillanceChecklistPAC({
         return;
       }
     }
-    
+
     if (ecartClosureStatus && ecartClosureStatus.decision !== 'cloturable') {
       addNotification({
         user_id: user?.id || '',
@@ -1515,10 +1516,10 @@ export function SurveillanceChecklistPAC({
       });
       return;
     }
-    
+
     setSignatureDialogOpen(true);
   };
-  
+
   const onSignatureSave = async (signatureUrl: string) => {
     setIsSigned(true);
     setSignatureDialogOpen(false);
@@ -1551,7 +1552,7 @@ export function SurveillanceChecklistPAC({
       canal: 'in_app',
     });
   };
-  
+
   // Calcul des stats : terminés = valides OU NV motivés ; le reste = à vérifier.
   const stats = useMemo(() => {
     if (!checklistData) return { total: 0, sa: 0, ns: 0, nv: 0, progression: 0 };
@@ -1588,7 +1589,7 @@ export function SurveillanceChecklistPAC({
   const allerAItem = useCallback((id: string) => {
     document.getElementById(`pac-item-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, []);
-  
+
   if (!checklistData) {
     return (
       <Card className="text-center text-muted-foreground">
@@ -1600,14 +1601,14 @@ export function SurveillanceChecklistPAC({
       </Card>
     );
   }
-  
+
   // Famille PAC : actions + vérifications de preuves (même mission terrain).
   const hasPACItems = checklistData.items.some(i => i.type === 'action_pac' || i.type === 'verification_preuve');
   const hasMesureItems = checklistData.items.some(i => i.type === 'mesure_atténuation');
-  
+
   return (
     <div className="space-y-6" data-role={userRole} data-module="checklist-pac">
-      
+
       {/* En-tête */}
       <Card variant="level" levelColor="success">
         <div className="flex items-center justify-between flex-wrap gap-4 mb-4">
@@ -1617,16 +1618,16 @@ export function SurveillanceChecklistPAC({
             </div>
             <div>
               <p className="text-xs text-muted-foreground">
-                {hasPACItems && hasMesureItems 
-                  ? 'VÉRIFICATION MIXTE' 
-                  : hasPACItems 
-                    ? 'MISE EN ŒUVRE PAC' 
+                {hasPACItems && hasMesureItems
+                  ? 'VÉRIFICATION MIXTE'
+                  : hasPACItems
+                    ? 'MISE EN ŒUVRE PAC'
                     : 'MESURES D\'ATTÉNUATION'}
               </p>
               <p className="font-bold text-small">
-                {hasPACItems && hasMesureItems 
+                {hasPACItems && hasMesureItems
                   ? 'Vérification des actions PAC et mesures d\'atténuation'
-                  : hasPACItems 
+                  : hasPACItems
                     ? 'Vérification terrain des actions correctives'
                     : 'Suivi des mesures d\'atténuation des exemptions'}
               </p>
@@ -1651,7 +1652,7 @@ export function SurveillanceChecklistPAC({
             )}
           </div>
         </div>
-        
+
         {/* Alertes exemptions actives */}
         {(checklistData.exemptions_actives && checklistData.exemptions_actives.length > 0) && (
           <div className="alert alert-warning mb-4">
@@ -1659,7 +1660,7 @@ export function SurveillanceChecklistPAC({
             <div className="alert-content">
               <p className="font-medium">⚠️ Exemptions actives détectées</p>
               <p className="text-sm mt-1">
-                Cet aérodrome bénéficie d'exemption(s) active(s) : 
+                Cet aérodrome bénéficie d'exemption(s) active(s) :
                 {checklistData.exemptions_actives.map(e => ` ${e.reference}`).join(', ')}
               </p>
               <p className="text-xs text-muted-foreground mt-1">
@@ -1668,7 +1669,7 @@ export function SurveillanceChecklistPAC({
             </div>
           </div>
         )}
-        
+
         {/* Informations */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="flex items-center gap-2">
@@ -1693,7 +1694,7 @@ export function SurveillanceChecklistPAC({
             <EquipeNoms surveillanceId={surveillanceId} />
           </div>
         </div>
-        
+
         {/* Info écart si présent */}
         {checklistData.ecart_concerne && (
           <div className="border-t border-success/20 pt-3 mt-2">
@@ -1710,7 +1711,7 @@ export function SurveillanceChecklistPAC({
           </div>
         )}
       </Card>
-      
+
       {/* Barre de progression */}
       <Card>
         <div className="space-y-3">
@@ -1827,7 +1828,7 @@ export function SurveillanceChecklistPAC({
               {ecartClosureStatus.decision === 'cloturable' ? '✅ ÉCART CLÔTURABLE' : ecartClosureStatus.decision === 'non_cloturable' ? '🔴 NON CLÔTURABLE' : ecartClosureStatus.decision === 'conditionnelle' ? '🟠 CLÔTURE CONDITIONNELLE' : '⚪ EN ATTENTE'}
             </span>
           </div>
-          
+
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-3">
             <div className="text-center p-2 bg-white rounded-lg border">
               <p className="text-xs text-muted-foreground">Total actions</p>
@@ -1850,7 +1851,7 @@ export function SurveillanceChecklistPAC({
               <p className="text-xl font-bold">{ecartClosureStatus.actionsNonEvaluees}</p>
             </div>
           </div>
-          
+
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs text-muted-foreground">Score agrégé</p>
@@ -1872,7 +1873,7 @@ export function SurveillanceChecklistPAC({
           </div>
         </Card>
       )}
-      
+
       {/* Suggestions PAC */}
       {suggestionsPAC.length > 0 && (
         <SuggestionsBanner
@@ -1882,7 +1883,7 @@ export function SurveillanceChecklistPAC({
           type="action_pac"
         />
       )}
-      
+
       {/* Suggestions Mesures */}
       {suggestionsMesures.length > 0 && (
         <SuggestionsBanner
@@ -1892,7 +1893,7 @@ export function SurveillanceChecklistPAC({
           type="mesure_atténuation"
         />
       )}
-      
+
       {/* Second regard AERORISQ : synthèse des points à revoir */}
       {(() => {
         if (!checklistData || readOnly) return null
@@ -1951,7 +1952,7 @@ export function SurveillanceChecklistPAC({
           </div>
         );
       })()}
-      
+
       {/* Observations générales */}
       <Card icon={<FileText className="w-4 h-4 text-brand" />} title="Observations générales">
         <div className="flex items-start gap-3">
@@ -1971,7 +1972,7 @@ export function SurveillanceChecklistPAC({
           )}
         </div>
       </Card>
-      
+
       {/* Signature */}
       {!readOnly && !isSigned && (
         <Card className={`border-2 border-dashed text-center ${stats.progression === 100 ? 'border-success bg-success/10' : 'border-gray-300 bg-gray-50 opacity-50'}`}>
@@ -1991,7 +1992,7 @@ export function SurveillanceChecklistPAC({
           )}
         </Card>
       )}
-      
+
       {/* Modal observations générales */}
       <GeneralObservationsModal
         isOpen={observationsModalOpen}
@@ -2000,11 +2001,11 @@ export function SurveillanceChecklistPAC({
         onSave={handleSaveObservations}
         readOnly={readOnly || isSigned}
       />
-      
+
       {/* Modal signature */}
       {signatureDialogOpen && typeof window !== 'undefined' && createPortal(
         <div className="modal-overlay" onClick={() => setSignatureDialogOpen(false)}>
-          <div className="modal-content max-w-2xl" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-2xl" onClick={e => e.stopPropagation()}>
             <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
               <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
                 <div className="modal-title">Signature de la vérification</div>

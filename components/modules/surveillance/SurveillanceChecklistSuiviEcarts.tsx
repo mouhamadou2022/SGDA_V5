@@ -237,14 +237,14 @@ function PreuveModal({ isOpen, onClose, itemRef, preuves, onAdd, onRemove }: {
 
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
         <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
           <div className="modal-header">
             <div className="modal-title flex items-center gap-2">
               <FileText className="w-4 h-4 text-brand" />
               Preuves — <span className="font-mono font-bold text-brand">{itemRef}</span>
             </div>
-            <button className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
+            <button aria-label="Fermer" className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
           </div>
           <div className="modal-body p-4 space-y-3">
             {preuves.length > 0 && (
@@ -266,7 +266,7 @@ function PreuveModal({ isOpen, onClose, itemRef, preuves, onAdd, onRemove }: {
             )}
             <div className="border border-border rounded-lg p-3 bg-gray-50 space-y-2">
               <p className="text-[12px] font-semibold flex items-center gap-1"><Upload className="w-3.5 h-3.5 text-brand" /> Ajouter une preuve</p>
-              <input type="text" value={nom} onChange={e => setNom(e.target.value)} placeholder="Nom de la preuve…" className="form-input w-full text-xs" />
+              <input aria-label="Nom de la preuve…" type="text" value={nom} onChange={e => setNom(e.target.value)} placeholder="Nom de la preuve…" className="form-input w-full text-xs" />
               <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e => { const f = e.target.files?.[0] || null; setFile(f); if (f && !nom) setNom(f.name); }} className="form-input w-full text-xs" />
               <button type="button" onClick={handleAdd} disabled={!file}
                 className={`btn btn-sm w-full gap-1.5 ${!file ? 'opacity-50 cursor-not-allowed' : 'btn-primary'}`}>
@@ -432,12 +432,12 @@ export function EcartEvaluationCard({
                     </div>
                   </td>
                   <td className="p-1 border-r border-brand/20 align-top">
-                    <textarea value={item.mesure_description || ''} onChange={e => onUpdate({ ...item, mesure_description: e.target.value })}
+                    <textarea aria-label="Décrivez la mesure..." value={item.mesure_description || ''} onChange={e => onUpdate({ ...item, mesure_description: e.target.value })}
                       placeholder="Décrivez la mesure..." rows={2} disabled={readOnly}
                       className="form-textarea w-full text-[13px] resize-none" />
                   </td>
                   <td className="p-1 border-r border-brand/20 align-top">
-                    <textarea value={item.mesure_incidence || ''} onChange={e => onUpdate({ ...item, mesure_incidence: e.target.value })}
+                    <textarea aria-label="Impact de la mesure..." value={item.mesure_incidence || ''} onChange={e => onUpdate({ ...item, mesure_incidence: e.target.value })}
                       placeholder="Impact de la mesure..." rows={2} disabled={readOnly}
                       className="form-textarea w-full text-[13px] resize-none" />
                   </td>
@@ -501,7 +501,7 @@ export function EcartEvaluationCard({
                     )}
                   </div>
                   {critere.valeur === true && (
-                    <textarea value={critere.justification || ''} onChange={e => handleCritereJustification(key, e.target.value)}
+                    <textarea aria-label="Justification..." value={critere.justification || ''} onChange={e => handleCritereJustification(key, e.target.value)}
                       placeholder="Justification..." rows={2} disabled={readOnly}
                       className="form-textarea w-full text-[11px] resize-none" />
                   )}
@@ -651,14 +651,14 @@ function GeneralObservationsModal({
   if (!isOpen) return null;
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content max-w-2xl" onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-2xl" onClick={e => e.stopPropagation()}>
         <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
           <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
             <div className="modal-title"><FileText className="w-5 h-5 text-brand" /> Observations générales</div>
-            <button className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
+            <button aria-label="Fermer" className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
           </div>
           <div className="modal-body p-5">
-            <textarea value={tempObservations} onChange={(e) => setTempObservations(e.target.value)} placeholder="Observations générales sur le suivi des écarts..." rows={6} className={`form-textarea w-full ${focusClass}`} disabled={readOnly} />
+            <textarea aria-label="Observations générales sur le suivi des écarts..." value={tempObservations} onChange={(e) => setTempObservations(e.target.value)} placeholder="Observations générales sur le suivi des écarts..." rows={6} className={`form-textarea w-full ${focusClass}`} disabled={readOnly} />
           </div>
           <div className="modal-footer">
             <button className="btn btn-sm px-3 py-1 btn-secondary" onClick={onClose}>Annuler</button>
@@ -1162,7 +1162,7 @@ export function SurveillanceChecklistSuiviEcarts({
 
       {signatureDialogOpen && typeof window !== 'undefined' && createPortal(
         <div className="modal-overlay" onClick={() => setSignatureDialogOpen(false)}>
-          <div className="modal-content max-w-2xl" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-2xl" onClick={e => e.stopPropagation()}>
             <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
               <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
                 <div className="modal-title">Signature du suivi des écarts</div>

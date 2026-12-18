@@ -92,8 +92,8 @@ export function HomoPhase2({ homoId, phaseData, estActive, onUpdate, userRole = 
                 )}
               </div>
             ) : (
-              <select 
-                value={form.surveillance_id} 
+              <select
+                value={form.surveillance_id}
                 onChange={e => setValue('surveillance_id', e.target.value)}
                 className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl appearance-none ${focusClass}`}
                 style={selectStyle}
@@ -114,7 +114,7 @@ export function HomoPhase2({ homoId, phaseData, estActive, onUpdate, userRole = 
                 <Calendar className="h-3 w-3" />
                 Date de vérification
               </label>
-              <input
+              <input aria-label="Date de vérification"
                 type="date"
                 value={form.date_verification}
                 onChange={e => setValue('date_verification', e.target.value)}
@@ -128,7 +128,7 @@ export function HomoPhase2({ homoId, phaseData, estActive, onUpdate, userRole = 
                 Chef d'équipe
               </label>
               {readOnly ? (
-                <input
+                <input aria-label="Chef d'équipe"
                   value={
                     utilisateurs.find(u => u.id === form.chef_id)
                       ? `${utilisateurs.find(u => u.id === form.chef_id)!.prenom} ${utilisateurs.find(u => u.id === form.chef_id)!.nom}`
@@ -138,8 +138,8 @@ export function HomoPhase2({ homoId, phaseData, estActive, onUpdate, userRole = 
                   className={`form-input w-full bg-muted text-muted-foreground py-3 px-4 rounded-xl cursor-not-allowed`}
                 />
               ) : (
-                <select 
-                  value={form.chef_id} 
+                <select
+                  value={form.chef_id}
                   onChange={e => setValue('chef_id', e.target.value)}
                   className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl appearance-none ${focusClass}`}
                   style={selectStyle}
@@ -218,7 +218,7 @@ export function HomoPhase2({ homoId, phaseData, estActive, onUpdate, userRole = 
               <AlertCircle className="h-3 w-3" />
               Non-conformités relevées
             </label>
-            <input
+            <input aria-label="Non-conformités relevées"
               type="number"
               min={0}
               value={form.nc_relevees}
@@ -262,7 +262,7 @@ export function HomoPhase2({ homoId, phaseData, estActive, onUpdate, userRole = 
                 <AlertCircle className="h-3 w-3" />
                 Conditions imposées
               </label>
-              <textarea
+              <textarea aria-label="Conditions imposées avant homologation…"
                 value={form.conditions}
                 onChange={e => setValue('conditions', e.target.value)}
                 readOnly={readOnly}

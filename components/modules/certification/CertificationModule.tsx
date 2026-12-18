@@ -829,7 +829,7 @@ function PhaseModal({
                 {/* Commentaires — zone d'évaluation principale */}
                 <div className="form-field">
                   <label className="filter-label"><AlertCircle className="h-3.5 w-3.5 mr-1 inline" />Avis de l'inspecteur</label>
-                  <textarea
+                  <textarea aria-label="Évaluez la demande : conformité, complétude, observations..."
                     className={`form-textarea ${focusClass}`}
                     value={phaseData.inspecteur_commentaires || ''}
                     onChange={(e) => setPhaseData({ ...phaseData, inspecteur_commentaires: e.target.value })}
@@ -857,7 +857,7 @@ function PhaseModal({
                     <p className="text-sm font-semibold text-foreground">
                       ✋ Avis proposé : « {propositionEnAttente} » — validation du chef requise
                     </p>
-                    <input
+                    <input aria-label="Motif du retour (si refus de l’avis)…"
                       value={commentaireRetour}
                       onChange={e => setCommentaireRetour(e.target.value)}
                       placeholder="Motif du retour (si refus de l’avis)…"
@@ -1110,7 +1110,7 @@ function PhaseModal({
 
                 <div className="form-field">
                   <label className="filter-label"><AlertCircle className="h-3.5 w-3.5 mr-1 inline" />Avis de l'inspecteur</label>
-                  <textarea
+                  <textarea aria-label="Évaluez la demande : conformité du dossier, complétude, observations..."
                     className={`form-textarea ${focusClass}`}
                     value={phaseData.inspecteur_commentaires || ''}
                     onChange={(e) => setPhaseData({ ...phaseData, inspecteur_commentaires: e.target.value })}
@@ -1137,7 +1137,7 @@ function PhaseModal({
                     <p className="text-sm font-semibold text-foreground">
                       ✋ Avis proposé : « {propositionEnAttente} » — validation du chef requise
                     </p>
-                    <input
+                    <input aria-label="Motif du retour (si refus de l’avis)…"
                       value={commentaireRetour}
                       onChange={e => setCommentaireRetour(e.target.value)}
                       placeholder="Motif du retour (si refus de l’avis)…"
@@ -1300,11 +1300,11 @@ function PhaseModal({
             <div className="grid grid-cols-2 gap-4">
               <div className="form-field">
                 <label className="filter-label"><Calendar className="h-3.5 w-3.5 mr-1 inline" />Date début *</label>
-                <input type="date" className={`form-input ${focusClass}`} max={phaseData.date_fin || undefined} value={phaseData.date_debut || phaseData.date_verification || ''} onChange={(e) => setPhaseData({ ...phaseData, date_debut: e.target.value })} disabled={isLocked || isCompleted} />
+                <input aria-label="Date début" type="date" className={`form-input ${focusClass}`} max={phaseData.date_fin || undefined} value={phaseData.date_debut || phaseData.date_verification || ''} onChange={(e) => setPhaseData({ ...phaseData, date_debut: e.target.value })} disabled={isLocked || isCompleted} />
               </div>
               <div className="form-field">
                 <label className="filter-label"><Calendar className="h-3.5 w-3.5 mr-1 inline" />Date fin *</label>
-                <input type="date" className={`form-input ${focusClass}`} min={phaseData.date_debut || today} value={phaseData.date_fin || ''} onChange={(e) => setPhaseData({ ...phaseData, date_fin: e.target.value })} disabled={isLocked || isCompleted} />
+                <input aria-label="Date fin" type="date" className={`form-input ${focusClass}`} min={phaseData.date_debut || today} value={phaseData.date_fin || ''} onChange={(e) => setPhaseData({ ...phaseData, date_fin: e.target.value })} disabled={isLocked || isCompleted} />
               </div>
             </div>
 
@@ -1321,7 +1321,7 @@ function PhaseModal({
               <div className="space-y-3">
                 <div className="form-field">
                   <label className="text-xs text-muted-foreground">Chef d'équipe *</label>
-                  <select className={`form-select ${focusClass}`} style={selectStyle} value={phaseData.chef_id || ''} onChange={(e) => setPhaseData({ ...phaseData, chef_id: e.target.value })} disabled={isLocked || isCompleted}>
+                  <select aria-label="Chef d'équipe" className={`form-select ${focusClass}`} style={selectStyle} value={phaseData.chef_id || ''} onChange={(e) => setPhaseData({ ...phaseData, chef_id: e.target.value })} disabled={isLocked || isCompleted}>
                     <option value="">Sélectionner</option>
                     {utilisateurs.filter(u => peutInstruireRole(u.role)).map(u => (
                       <option key={u.id} value={u.id}>{u.prenom} {u.nom}</option>
@@ -1516,15 +1516,15 @@ function PhaseModal({
             <div className="grid grid-cols-3 gap-4">
               <div className="form-field">
                 <label className="filter-label"><FileText className="h-3.5 w-3.5 mr-1 inline" />N° certificat *</label>
-                <input className={`form-input ${focusClass}`} value={phaseData.numero_certificat || ''} onChange={(e) => setPhaseData({ ...phaseData, numero_certificat: e.target.value })} disabled={isLocked || isCompleted || !peutChargerFichiers} placeholder="ANACIM/CERT/AAAA/NNN" />
+                <input aria-label="ANACIM/CERT/AAAA/NNN" className={`form-input ${focusClass}`} value={phaseData.numero_certificat || ''} onChange={(e) => setPhaseData({ ...phaseData, numero_certificat: e.target.value })} disabled={isLocked || isCompleted || !peutChargerFichiers} placeholder="ANACIM/CERT/AAAA/NNN" />
               </div>
               <div className="form-field">
                 <label className="filter-label"><Calendar className="h-3.5 w-3.5 mr-1 inline" />Date délivrance *</label>
-                <input type="date" className={`form-input ${focusClass}`} value={phaseData.date_delivrance || ''} onChange={(e) => setPhaseData({ ...phaseData, date_delivrance: e.target.value })} disabled={isLocked || isCompleted || !peutChargerFichiers} />
+                <input aria-label="Date délivrance" type="date" className={`form-input ${focusClass}`} value={phaseData.date_delivrance || ''} onChange={(e) => setPhaseData({ ...phaseData, date_delivrance: e.target.value })} disabled={isLocked || isCompleted || !peutChargerFichiers} />
               </div>
               <div className="form-field">
                 <label className="filter-label"><Calendar className="h-3.5 w-3.5 mr-1 inline" />Date expiration *</label>
-                <input type="date" className={`form-input ${focusClass}`} value={phaseData.date_expiration || ''} onChange={(e) => setPhaseData({ ...phaseData, date_expiration: e.target.value })} disabled={isLocked || isCompleted || !peutChargerFichiers} />
+                <input aria-label="Date expiration" type="date" className={`form-input ${focusClass}`} value={phaseData.date_expiration || ''} onChange={(e) => setPhaseData({ ...phaseData, date_expiration: e.target.value })} disabled={isLocked || isCompleted || !peutChargerFichiers} />
               </div>
             </div>
 
@@ -1575,7 +1575,7 @@ function PhaseModal({
             <div className="p-4 bg-card border border-border rounded-xl">
               <div className="form-field">
                 <label className="filter-label"><Globe className="h-3.5 w-3.5 mr-1 inline" />Statut officiel *</label>
-                <select className={`form-select ${focusClass}`} style={selectStyle} value={phaseData.statut_officiel || ''} onChange={(e) => setPhaseData({ ...phaseData, statut_officiel: e.target.value as any })} disabled={isLocked || isCompleted || !peutChargerFichiers}>
+                <select aria-label="Statut officiel" className={`form-select ${focusClass}`} style={selectStyle} value={phaseData.statut_officiel || ''} onChange={(e) => setPhaseData({ ...phaseData, statut_officiel: e.target.value as any })} disabled={isLocked || isCompleted || !peutChargerFichiers}>
                   <option value="">Sélectionner</option>
                   <option value="certifie">Certifié</option>
                   <option value="certifie_restrictions">Certifié avec restrictions</option>
@@ -1586,11 +1586,11 @@ function PhaseModal({
             <div className="grid grid-cols-2 gap-4">
               <div className="form-field">
                 <label className="filter-label"><Calendar className="h-3.5 w-3.5 mr-1 inline" />Date publication AIP *</label>
-                <input type="date" className={`form-input ${focusClass}`} value={phaseData.date_publication_aip || ''} onChange={(e) => setPhaseData({ ...phaseData, date_publication_aip: e.target.value })} disabled={isLocked || isCompleted || !peutChargerFichiers} />
+                <input aria-label="Date publication AIP" type="date" className={`form-input ${focusClass}`} value={phaseData.date_publication_aip || ''} onChange={(e) => setPhaseData({ ...phaseData, date_publication_aip: e.target.value })} disabled={isLocked || isCompleted || !peutChargerFichiers} />
               </div>
               <div className="form-field">
                 <label className="filter-label"><FileText className="h-3.5 w-3.5 mr-1 inline" />Référence AIP</label>
-                <input className={`form-input ${focusClass}`} value={phaseData.reference_aip || ''} onChange={(e) => setPhaseData({ ...phaseData, reference_aip: e.target.value })} disabled={isLocked || isCompleted || !peutChargerFichiers} placeholder="AIP/AAAA/NNN" />
+                <input aria-label="AIP/AAAA/NNN" className={`form-input ${focusClass}`} value={phaseData.reference_aip || ''} onChange={(e) => setPhaseData({ ...phaseData, reference_aip: e.target.value })} disabled={isLocked || isCompleted || !peutChargerFichiers} placeholder="AIP/AAAA/NNN" />
               </div>
             </div>
           </div>
@@ -1720,7 +1720,7 @@ function PhaseModal({
 
     {typeof window !== 'undefined' && showTypeChoice && createPortal(
       <div className="modal-overlay" data-role={userRole} onClick={() => setShowTypeChoice(null)}>
-        <div className="modal-content max-w-md" onClick={e => e.stopPropagation()}>
+        <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-md" onClick={e => e.stopPropagation()}>
           <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-brand">
             <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent p-5">
               <div className="modal-title flex items-center gap-2"><ClipboardList className="w-5 h-5 text-brand" />Choisir le type de checklist</div>
@@ -2233,7 +2233,7 @@ export default function CertificationModule({ userRole: userRoleProp, user: user
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex-1 min-w-[200px] relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input
+            <input aria-label="Rechercher un aérodrome..."
               type="text"
               placeholder="Rechercher un aérodrome..."
               value={searchTerm}

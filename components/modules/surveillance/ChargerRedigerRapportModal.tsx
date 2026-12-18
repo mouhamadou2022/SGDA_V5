@@ -109,13 +109,13 @@ export function ChargerRedigerRapportModal({ surveillanceId, onClose }: ChargerR
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content max-w-lg" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-lg" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div className="modal-title">
             <FileText className="h-5 w-5 text-brand" />
             Rapport de {typeLabel}
           </div>
-          <button onClick={onClose} className="modal-close">
+          <button aria-label="Fermer" onClick={onClose} className="modal-close">
             <X className="h-5 w-5" />
           </button>
         </div>

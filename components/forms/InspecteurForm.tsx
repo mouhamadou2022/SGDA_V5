@@ -111,56 +111,56 @@ export function InspecteurForm({ inspecteurId, initial, onSubmit, onCancel }: Pr
       <div className="grid grid-cols-2 gap-4">
         <div className="form-field">
           <label className={labelClass}>Matricule *</label>
-          <input className={`form-input ${focusClass}`} value={form.matricule} onChange={e => setForm({ ...form, matricule: e.target.value })} placeholder="AGAx/2025/001" />
+          <input aria-label="AGAx/2025/001" className={`form-input ${focusClass}`} value={form.matricule} onChange={e => setForm({ ...form, matricule: e.target.value })} placeholder="AGAx/2025/001" />
         </div>
         <div className="form-field">
           <label className={labelClass}>Type *</label>
-          <select className={`form-select ${focusClass}`} style={selectStyle} value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}>
+          <select aria-label="Type" className={`form-select ${focusClass}`} style={selectStyle} value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}>
             {TYPES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
           </select>
         </div>
         <div className="form-field">
           <label className={labelClass}>Prénom *</label>
-          <input className={`form-input ${focusClass}`} value={form.prenom} onChange={e => setForm({ ...form, prenom: e.target.value })} />
+          <input aria-label="Prénom" className={`form-input ${focusClass}`} value={form.prenom} onChange={e => setForm({ ...form, prenom: e.target.value })} />
         </div>
         <div className="form-field">
           <label className={labelClass}>Nom *</label>
-          <input className={`form-input ${focusClass}`} value={form.nom} onChange={e => setForm({ ...form, nom: e.target.value })} />
+          <input aria-label="Nom" className={`form-input ${focusClass}`} value={form.nom} onChange={e => setForm({ ...form, nom: e.target.value })} />
         </div>
         <div className="form-field">
           <label className={labelClass}>Email *</label>
-          <input className={`form-input ${focusClass}`} type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
+          <input aria-label="Email" className={`form-input ${focusClass}`} type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
         </div>
         <div className="form-field">
           <label className={labelClass}>Téléphone</label>
-          <input className={`form-input ${focusClass}`} value={form.telephone} onChange={e => setForm({ ...form, telephone: e.target.value })} />
+          <input aria-label="Téléphone" className={`form-input ${focusClass}`} value={form.telephone} onChange={e => setForm({ ...form, telephone: e.target.value })} />
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div className="form-field">
           <label className={labelClass}>Service *</label>
-          <select className={`form-select ${focusClass}`} style={selectStyle} value={form.service} onChange={e => setForm({ ...form, service: e.target.value })}>
+          <select aria-label="Service" className={`form-select ${focusClass}`} style={selectStyle} value={form.service} onChange={e => setForm({ ...form, service: e.target.value })}>
             {SERVICES.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
           </select>
         </div>
         <div className="form-field">
           <label className={labelClass}>Poste hiérarchique</label>
-          <select className={`form-select ${focusClass}`} style={selectStyle} value={form.poste} onChange={e => setForm({ ...form, poste: e.target.value })}>
+          <select aria-label="Poste hiérarchique" className={`form-select ${focusClass}`} style={selectStyle} value={form.poste} onChange={e => setForm({ ...form, poste: e.target.value })}>
             <option value="">Sans poste</option>
             {POSTES.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
           </select>
         </div>
         <div className="form-field">
           <label className={labelClass}>Supérieur hiérarchique</label>
-          <select className={`form-select ${focusClass}`} style={selectStyle} value={form.superieur_id} onChange={e => setForm({ ...form, superieur_id: e.target.value })}>
+          <select aria-label="Supérieur hiérarchique" className={`form-select ${focusClass}`} style={selectStyle} value={form.superieur_id} onChange={e => setForm({ ...form, superieur_id: e.target.value })}>
             <option value="">Aucun</option>
             {chefs.map(c => <option key={c.id} value={c.id}>{c.prenom} {c.nom} ({c.poste})</option>)}
           </select>
         </div>
         <div className="form-field">
           <label className={labelClass}>Statut *</label>
-          <select className={`form-select ${focusClass}`} style={selectStyle} value={form.statut} onChange={e => setForm({ ...form, statut: e.target.value })}>
+          <select aria-label="Statut" className={`form-select ${focusClass}`} style={selectStyle} value={form.statut} onChange={e => setForm({ ...form, statut: e.target.value })}>
             {STATUTS.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
           </select>
         </div>
@@ -176,7 +176,7 @@ export function InspecteurForm({ inspecteurId, initial, onSubmit, onCancel }: Pr
                 <span className="text-sm font-medium">{d}</span>
               </label>
               {domaines[d].coche && (
-                <select value={domaines[d].niveau} onChange={e => setNiveau(d, e.target.value)} className={`form-select text-sm w-44 ${focusClass}`} style={selectStyle}>
+                <select aria-label="toggleDomaine(d)} className=&quot;form-checkbox&quot; />" value={domaines[d].niveau} onChange={e => setNiveau(d, e.target.value)} className={`form-select text-sm w-44 ${focusClass}`} style={selectStyle}>
                   {NIVEAUX.map(n => <option key={n.value} value={n.value}>{n.label}</option>)}
                 </select>
               )}
@@ -187,7 +187,7 @@ export function InspecteurForm({ inspecteurId, initial, onSubmit, onCancel }: Pr
 
       <div className="form-field">
         <label className={labelClass}>Disponibilité (jours/mois)</label>
-        <input type="number" min={1} max={22} value={form.disponibilite} onChange={e => setForm({ ...form, disponibilite: e.target.value })} className={`form-input ${focusClass}${invalide ? ' border-danger' : ''}`} />
+        <input aria-label="Disponibilité (jours/mois)" type="number" min={1} max={22} value={form.disponibilite} onChange={e => setForm({ ...form, disponibilite: e.target.value })} className={`form-input ${focusClass}${invalide ? ' border-danger' : ''}`} />
         {invalide && <p className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />Valeur entre 1 et 22 jours</p>}
       </div>
 

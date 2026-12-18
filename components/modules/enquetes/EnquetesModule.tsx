@@ -123,7 +123,7 @@ export function EnquetesModule({ user, aerodromeId }: EnquetesModuleProps) {
   const [selectedEnquete, setSelectedEnquete] = useState<string | null>(null);
   const [reponses, setReponses] = useState<Record<string, any>>({});
 
-  
+
   // États pour le builder et les stats/export
   const [builderOpen, setBuilderOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
@@ -264,7 +264,7 @@ export function EnquetesModule({ user, aerodromeId }: EnquetesModuleProps) {
     switch (question.type) {
       case 'texte_libre':
         return (
-          <textarea
+          <textarea aria-label="Votre réponse..."
             className={`form-textarea w-full ${focusClass}`}
             rows={3}
             value={reponses[question.id] || ''}
@@ -679,7 +679,7 @@ export function EnquetesModule({ user, aerodromeId }: EnquetesModuleProps) {
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex-1 min-w-[200px] relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input
+            <input aria-label="Rechercher enquête..."
               type="text"
               placeholder="Rechercher enquête..."
               value={searchTerm}

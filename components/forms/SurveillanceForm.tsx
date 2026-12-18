@@ -63,9 +63,9 @@ interface SurveillanceFormProps {
 // Récupérer les domaines prioritaires basés sur le profil
 const getDomainesPrioritaires = (profil: any): string[] => {
   if (!profil) return []
-  
+
   const domaines: string[] = []
-  
+
   if (profil.c1 < 60) domaines.push('SGS')
   if (profil.c2 < 60) domaines.push('PAC')
   if (profil.c3 < 60) {
@@ -74,7 +74,7 @@ const getDomainesPrioritaires = (profil: any): string[] => {
   }
   if (profil.c4 < 60) domaines.push('Écarts')
   if (profil.c5 < 60) domaines.push('SLI')
-  
+
   return [...new Set(domaines)]
 }
 
@@ -90,11 +90,11 @@ const getPrioriteSuggerer = (profil: any): 'basse' | 'moyenne' | 'haute' | 'crit
 // Générer les objectifs suggérés
 const genererObjectifsSuggeres = (profil: any, domaines: string[]): string => {
   if (!profil) return ''
-  
+
   const parties: string[] = []
-  
+
   parties.push(`Dans le cadre du suivi du profil de risque (score ${profil.score_global}/100, tendance ${profil.tendance}),`)
-  
+
   if (profil.score_global < 30) {
     parties.push(`cette surveillance a pour objectif de vérifier les mesures d'urgence suite au passage en zone critique.`)
   } else if (profil.tendance === 'baisse') {
@@ -102,7 +102,7 @@ const genererObjectifsSuggeres = (profil: any, domaines: string[]): string => {
   } else {
     parties.push(`cette surveillance programmée vise à maintenir le niveau de conformité et identifier les axes d'amélioration.`)
   }
-  
+
   if (domaines.includes('SGS')) {
     parties.push(`Vérifier la mise en œuvre du Système de Gestion de la Sécurité (SGS) et son efficacité.`)
   }
@@ -121,7 +121,7 @@ const genererObjectifsSuggeres = (profil: any, domaines: string[]): string => {
   if (domaines.includes('Écarts')) {
     parties.push(`Suivre l'avancement des écarts critiques et vérifier la clôture des actions.`)
   }
-  
+
   return parties.join(' ')
 }
 
@@ -137,7 +137,7 @@ export const SurveillanceForm = memo(function SurveillanceForm({
   const updateSurveillance = useAppStore(s => s.updateSurveillance)
   const getProfilRisque = useAppStore(s => s.getProfilRisque)
   const addNotification = useAppStore(s => s.addNotification)
-  
+
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [suggestedDomains, setSuggestedDomains] = useState<string[]>([])
   const [showSuggestions, setShowSuggestions] = useState(true)
@@ -193,19 +193,19 @@ export const SurveillanceForm = memo(function SurveillanceForm({
      if (profilAerodrome) {
        const domaines = getDomainesPrioritaires(profilAerodrome)
        setSuggestedDomains(domaines)
-       
+
        // Suggérer le type de mission
        if (watchType === 'programmee' && profilAerodrome.score_global < 50) {
          if (profilAerodrome.score_global < 30) setValue('type', 'audit_complet')
          else if (profilAerodrome.c4 < 40) setValue('type', 'suivi_ecarts')
          else if (profilAerodrome.c2 < 50) setValue('type', 'mise_oeuvre_pac')
        }
-       
+
        // Suggérer les domaines si non déjà sélectionnés
        if (domaines.length > 0 && watchPortee.length === 0) {
          setValue('portee', domaines.slice(0, 4))
        }
-       
+
        // Suggérer les objectifs
        if (!watch('objectifs')) {
          setValue('objectifs', genererObjectifsSuggeres(profilAerodrome, domaines))
@@ -225,11 +225,11 @@ export const SurveillanceForm = memo(function SurveillanceForm({
       const domaines = getDomainesPrioritaires(profilAerodrome)
       setValue('portee', domaines.slice(0, 4))
       setValue('objectifs', genererObjectifsSuggeres(profilAerodrome, domaines))
-      
+
       if (profilAerodrome.score_global < 30) setValue('type', 'audit_complet')
       else if (profilAerodrome.c4 < 40) setValue('type', 'suivi_ecarts')
       else if (profilAerodrome.c2 < 50) setValue('type', 'mise_oeuvre_pac')
-      
+
       addNotification({
         user_id: user?.id || '',
         type: 'info',
@@ -273,10 +273,10 @@ export const SurveillanceForm = memo(function SurveillanceForm({
       }
 
       if (surveillance) {
-        await updateSurveillance(surveillance.id, { 
-          ...data, 
-          updated_at: now, 
-          updated_by: user?.id 
+        await updateSurveillance(surveillance.id, {
+          ...data,
+          updated_at: now,
+          updated_by: user?.id
         })
         addNotification({
           user_id: user?.id || '',
@@ -286,11 +286,11 @@ export const SurveillanceForm = memo(function SurveillanceForm({
           canal: 'in_app'
         })
       } else {
-        await addSurveillance({ 
-          ...data, 
-          statut: 'planifiee', 
-          progression: 0, 
-          created_by: user?.id, 
+        await addSurveillance({
+          ...data,
+          statut: 'planifiee',
+          progression: 0,
+          created_by: user?.id,
           updated_by: user?.id,
         })
         addNotification({
@@ -622,7 +622,7 @@ export const SurveillanceForm = memo(function SurveillanceForm({
            <FileText className="w-4 h-4" />
            Objectifs *
          </label>
-         <textarea
+         <textarea aria-label="Décrivez les objectifs de cette surveillance..."
            id="surv-objectifs"
            {...register('objectifs')}
            aria-invalid={errors.objectifs ? true : undefined}
@@ -636,7 +636,7 @@ export const SurveillanceForm = memo(function SurveillanceForm({
               <p className="font-semibold text-info">💡 Suggestion basée sur le profil de risque :</p>
               <p className="text-muted-foreground">{suggestedObjectifs}</p>
               <button
-               type="button" 
+               type="button"
                onClick={() => {
                  const suggested = genererObjectifsSuggeres(profilAerodrome, suggestedDomains);
                  setValue('objectifs', suggested);
@@ -656,7 +656,7 @@ export const SurveillanceForm = memo(function SurveillanceForm({
         <label htmlFor="surv-observations" className={labelClass}>
           <Zap className="w-4 h-4" />Observations générales
         </label>
-        <textarea
+        <textarea aria-label="Observations complémentaires, contraintes particulières..."
           id="surv-observations"
           {...register('observations')}
           placeholder="Observations complémentaires, contraintes particulières..."

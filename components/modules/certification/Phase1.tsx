@@ -123,7 +123,7 @@ export function Phase1({ certifId, phaseData, estActive, onUpdate }: Phase1Props
           {/* Date réception */}
           <div className="form-field">
             <label className="filter-label">Date de réception du courrier *</label>
-            <input
+            <input aria-label="Date de réception du courrier"
               type="date"
               value={form.date_reception}
               onChange={e => set('date_reception', e.target.value)}
@@ -137,16 +137,16 @@ export function Phase1({ certifId, phaseData, estActive, onUpdate }: Phase1Props
             <label className="filter-label">Coordonnées du demandeur *</label>
             <div className="form-grid">
               <div className="form-field">
-                <input value={form.coordonnees_nom} onChange={e => set('coordonnees_nom', e.target.value)} readOnly={readOnly} className={inputClass} placeholder="Nom complet" />
+                <input aria-label="Nom complet" value={form.coordonnees_nom} onChange={e => set('coordonnees_nom', e.target.value)} readOnly={readOnly} className={inputClass} placeholder="Nom complet" />
               </div>
               <div className="form-field">
-                <input value={form.coordonnees_poste} onChange={e => set('coordonnees_poste', e.target.value)} readOnly={readOnly} className={inputClass} placeholder="Poste / Fonction" />
+                <input aria-label="Poste / Fonction" value={form.coordonnees_poste} onChange={e => set('coordonnees_poste', e.target.value)} readOnly={readOnly} className={inputClass} placeholder="Poste / Fonction" />
               </div>
               <div className="form-field">
-                <input type="email" value={form.coordonnees_email} onChange={e => set('coordonnees_email', e.target.value)} readOnly={readOnly} className={inputClass} placeholder="Email" />
+                <input aria-label="Email" type="email" value={form.coordonnees_email} onChange={e => set('coordonnees_email', e.target.value)} readOnly={readOnly} className={inputClass} placeholder="Email" />
               </div>
               <div className="form-field">
-                <input type="tel" value={form.coordonnees_tel} onChange={e => set('coordonnees_tel', e.target.value)} readOnly={readOnly} className={inputClass} placeholder="Téléphone" />
+                <input aria-label="Téléphone" type="tel" value={form.coordonnees_tel} onChange={e => set('coordonnees_tel', e.target.value)} readOnly={readOnly} className={inputClass} placeholder="Téléphone" />
               </div>
             </div>
           </div>
@@ -154,13 +154,13 @@ export function Phase1({ certifId, phaseData, estActive, onUpdate }: Phase1Props
           {/* Nature demande */}
           <div className="form-field">
             <label className="filter-label">Nature de la demande</label>
-            <input value={form.nature_demande} onChange={e => set('nature_demande', e.target.value)} readOnly={readOnly} className={inputClass} placeholder="Première certification / Renouvellement / Extension..." />
+            <input aria-label="Première certification / Renouvellement / Extension..." value={form.nature_demande} onChange={e => set('nature_demande', e.target.value)} readOnly={readOnly} className={inputClass} placeholder="Première certification / Renouvellement / Extension..." />
           </div>
 
           {/* Description */}
           <div className="form-field">
             <label className="filter-label">Description sommaire *</label>
-            <textarea
+            <textarea aria-label="Description détaillée de la demande..."
               value={form.description}
               onChange={e => set('description', e.target.value)}
               readOnly={readOnly}
@@ -253,7 +253,7 @@ export function Phase1({ certifId, phaseData, estActive, onUpdate }: Phase1Props
           )}
 
           {estActive && (
-            <button onClick={handleSubmit} disabled={!isComplete || isSubmitting} className={`btn btn-primary w-full gap-2 ${!isComplete ? 'opacity-50 cursor-not-allowed' : ''}`}>
+            <button aria-label="Enregistrer" onClick={handleSubmit} disabled={!isComplete || isSubmitting} className={`btn btn-primary w-full gap-2 ${!isComplete ? 'opacity-50 cursor-not-allowed' : ''}`}>
               {isSubmitting ? <><div className="spinner-sm" />Enregistrement...</> : <><Save className="h-4 w-4" />Clôturer Phase 1</>}
             </button>
           )}

@@ -80,7 +80,7 @@ export function NotifModal({ dossierId, userRole, onClose }: NotifModalProps) {
             <button className="btn btn-secondary" onClick={onClose} disabled={envoi}>
               Annuler
             </button>
-            <button
+            <button aria-label="Envoyer"
               className="btn btn-primary gap-2"
               onClick={envoyer}
               disabled={envoi || !destinataire || !sujet || !message}
@@ -141,7 +141,7 @@ export function NotifModal({ dossierId, userRole, onClose }: NotifModalProps) {
 
           <div className="form-field">
             <label>Destinataire *</label>
-            <input
+            <input aria-label={type === 'email' ? 'email@exemple.sn' : 'Numéro de téléphone ou nom'}
               type="text"
               placeholder={type === 'email' ? 'email@exemple.sn' : 'Numéro de téléphone ou nom'}
               value={destinataire}
@@ -151,7 +151,7 @@ export function NotifModal({ dossierId, userRole, onClose }: NotifModalProps) {
 
           <div className="form-field">
             <label>Sujet *</label>
-            <input
+            <input aria-label="Sujet de la notification"
               type="text"
               placeholder="Sujet de la notification"
               value={sujet}
@@ -161,7 +161,7 @@ export function NotifModal({ dossierId, userRole, onClose }: NotifModalProps) {
 
           <div className="form-field">
             <label>Message *</label>
-            <textarea
+            <textarea aria-label="Corps du message..."
               placeholder="Corps du message..."
               rows={4}
               value={message}
@@ -171,7 +171,7 @@ export function NotifModal({ dossierId, userRole, onClose }: NotifModalProps) {
 
           <div className="form-field">
             <label>Priorité</label>
-            <select
+            <select aria-label="Priorité"
               value={priorite}
               onChange={(e) => setPriorite(e.target.value)}
               className="form-select"

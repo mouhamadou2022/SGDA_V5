@@ -799,7 +799,7 @@ export function EvaluationPreuvesForm({
             <div className="space-y-1.5">
               <span className="text-xs font-semibold uppercase tracking-wider text-brand">Réserves</span>
               <div className="flex gap-2">
-                <input type="text" value={newReserve} onChange={e => setNewReserve(e.target.value)}
+                <input aria-label="Ajouter une réserve..." type="text" value={newReserve} onChange={e => setNewReserve(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addReserve(); } }}
                   placeholder="Ajouter une réserve..." className="flex-1 h-9 px-3 rounded border border-border text-sm" />
                 <button type="button" onClick={addReserve} className="btn btn-sm btn-primary">Ajouter</button>
@@ -821,7 +821,7 @@ export function EvaluationPreuvesForm({
           {(decision === 'refuse' || decision === 'reserve') && (
             <div>
               <span className="text-xs font-semibold uppercase tracking-wider text-brand">Commentaire</span>
-              <textarea value={commentaire} onChange={e => setCommentaire(e.target.value)}
+              <textarea aria-label={decision === 'refuse' ? 'Raisons du refus...' : 'Corrections attendues...'} value={commentaire} onChange={e => setCommentaire(e.target.value)}
                 placeholder={decision === 'refuse' ? 'Raisons du refus...' : 'Corrections attendues...'}
                 rows={3} className={`form-textarea w-full mt-1 ${focusClass}`} />
             </div>
@@ -861,7 +861,7 @@ export function EvaluationPreuvesForm({
           </div>
           <div className="flex items-center gap-2 mb-2">
             <label className="text-[10px] text-muted-foreground">Niveau cible :</label>
-            <select value={residuelChoisi.niveau}
+            <select aria-label="Niveau cible :" value={residuelChoisi.niveau}
               onChange={e => { userChangedResiduel.current = true; const cells = CELLULES_PAR_NIVEAU[e.target.value] || []; setResiduelChoisi({ niveau: e.target.value, cellule: cells.includes(residuelChoisi.cellule) ? residuelChoisi.cellule : cells[Math.floor(cells.length / 2)] }); }}
               className="h-7 text-[10px] px-1.5 rounded border border-border bg-background cursor-pointer">
               {[

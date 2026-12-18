@@ -435,7 +435,7 @@ const AssignmentCard = memo(function AssignmentCard({
         showAccuseId ? (
           <div className="space-y-1 p-2 bg-brand-soft rounded-lg">
             <p className="text-xs font-medium">Accuser réception du dossier</p>
-            <textarea value={commentaireAccuse}
+            <textarea aria-label="Commentaire (optionnel)..." value={commentaireAccuse}
               onChange={e => setCommentaireAccuse(e.target.value)}
               placeholder="Commentaire (optionnel)..." className="form-textarea text-xs" rows={2} />
             <div className="flex gap-1">
@@ -513,7 +513,7 @@ const AssignmentCard = memo(function AssignmentCard({
 
       {canFeedback && (
         <div className="flex gap-1">
-          <input value={fbText}
+          <input aria-label={`Feedback pour ${a.inspecteur_nom}...`} value={fbText}
             onChange={e => setFbText(e.target.value)}
             placeholder={`Feedback pour ${a.inspecteur_nom}...`}
             className="form-input text-xs flex-1" />
@@ -536,7 +536,7 @@ const AssignmentCard = memo(function AssignmentCard({
           <p className="text-xs font-semibold flex items-center gap-1">
             <ShieldCheck className="w-3.5 h-3.5 text-success" /> Évaluation du travail inspecteur
           </p>
-          <textarea value={evalComment}
+          <textarea aria-label="Avis du chef (optionnel)..." value={evalComment}
             onChange={e => setEvalComment(e.target.value)}
             placeholder="Avis du chef (optionnel)..."
             className="form-textarea text-xs" rows={2} />
@@ -568,7 +568,7 @@ const AssignmentCard = memo(function AssignmentCard({
                   <option key={u.id} value={u.id}>{u.prenom} {u.nom}</option>
                 ))}
               </select>
-              <input value={reassignMotif}
+              <input aria-label="Motif..." value={reassignMotif}
                 onChange={e => setReassignMotif(e.target.value)}
                 placeholder="Motif..." className="form-input text-xs flex-1" />
               <button onClick={onReassignConfirm} disabled={!reassignTarget || !reassignMotif.trim()}

@@ -12,6 +12,7 @@ import { createPortal } from 'react-dom';
 import { Card } from '@/components/ui/card';
 import { canManageRole } from '@/lib/config';
 import { Eye, PenSquare, Trash2, X, MapPin, Calendar as CalendarIcon, Users, Target, AlertTriangle } from 'lucide-react';
+import { clavierActivation } from '@/lib/a11y';
 
 moment.locale('fr');
 const localizer = momentLocalizer(moment);
@@ -60,7 +61,7 @@ function EventCard({ event, onClick }: { event: any; onClick: () => void }) {
   const border = getBorderClass(event.statut);
   const badge = getStatutBadge(event.statut);
   return (
-    <div
+    <div role="button" tabIndex={0} onKeyDown={clavierActivation}
       onClick={onClick}
       className={`p-2 rounded-lg cursor-pointer bg-background border border-border border-l-4 ${border} hover:scale-[1.02] hover:shadow-md hover:border-brand/30 transition-all duration-200 text-xs`}
     >
@@ -170,11 +171,11 @@ function EventDetailModal({ planning, aerodrome, onClose, onView, onEdit, onDele
   const prioriteBadge = getPrioriteBadge(planning.priorite);
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
         <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-brand">
           <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
             <div className="modal-title flex items-center gap-2"><CalendarIcon className="w-5 h-5 text-brand" />Détail du planning</div>
-            <button className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
+            <button aria-label="Fermer" className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
           </div>
           <div className="modal-body p-5 space-y-4">
             <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-brand" /><span className="font-medium">{aerodrome?.code_oaci} - {aerodrome?.nom}</span></div>

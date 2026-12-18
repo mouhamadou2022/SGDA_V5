@@ -525,15 +525,15 @@ export function OngletRisque({ aerodrome, profilRisque, iaAnalysis, isLoadingIA 
                       <div className="space-y-2">
                         {suggestions.map((s: { titre: string; description: string; priorite: string; domaines?: string[]; confiance: number }, idx: number) => (
                           <div key={idx} className={`p-3 rounded-lg border-l-4 ${
-                            s.priorite === 'critique' ? 'border-danger bg-danger/5' : 
-                            s.priorite === 'haute' ? 'border-warning bg-warning/5' : 
+                            s.priorite === 'critique' ? 'border-danger bg-danger/5' :
+                            s.priorite === 'haute' ? 'border-warning bg-warning/5' :
                             'border-brand bg-brand-soft'
                           }`}>
                             <div className="flex items-center justify-between">
                               <p className="font-medium text-foreground">{s.titre}</p>
                               <span className={`text-xs px-2 py-0.5 rounded-full ${
-                                s.priorite === 'critique' ? 'bg-danger text-danger-foreground' : 
-                                s.priorite === 'haute' ? 'bg-warning text-warning-foreground' : 
+                                s.priorite === 'critique' ? 'bg-danger text-danger-foreground' :
+                                s.priorite === 'haute' ? 'bg-warning text-warning-foreground' :
                                 'bg-brand text-brand-foreground'
                               }`}>{s.priorite}</span>
                             </div>
@@ -892,7 +892,7 @@ export function OngletDocuments({ data, total, page, onPageChange, pageSize }: {
                 { key: 'date', header: 'Date', render: (d: any) => <span>{format(new Date(d.date), 'dd/MM/yyyy')}</span> },
                 { key: 'uploader', header: 'Uploadé par', render: (d: any) => <span>{d.uploader}</span> },
                 { key: 'actions', header: '', render: () => (
-                  <button className="action-button"><Download className="h-4 w-4" /></button>
+                  <button aria-label="Télécharger" className="action-button"><Download className="h-4 w-4" /></button>
                 ) },
               ]}
               keyExtractor={(d: any) => d.id}

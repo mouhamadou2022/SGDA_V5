@@ -37,13 +37,13 @@ const WEATHER_DATA = [
 // COMPOSANT CARTE STATS PREMIUM
 // ============================================================
 
-function StatCard({ label, value, icon: Icon, trend, trendLabel, delay = 0 }: { 
-  label: string, value: string, icon: React.ComponentType<{ className?: string }>, trend: string, trendLabel: string, delay?: number 
+function StatCard({ label, value, icon: Icon, trend, trendLabel, delay = 0 }: {
+  label: string, value: string, icon: React.ComponentType<{ className?: string }>, trend: string, trendLabel: string, delay?: number
 }) {
   const [isHovered, setIsHovered] = useState(false)
 
   return (
-    <div 
+    <div
       className="bg-white/5 backdrop-blur-sm rounded-2xl p-5 border border-white/10 hover:border-white/20 hover:bg-white/10 transition-all duration-300 group animate-fade-up"
       style={{ animationDelay: `${delay}s` }}
       onMouseEnter={() => setIsHovered(true)}
@@ -104,7 +104,7 @@ function WeatherCarousel() {
   }
 
   return (
-    <div 
+    <div
       className="relative group"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
@@ -371,18 +371,18 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
     <div className="min-h-screen relative overflow-hidden auth-shell">
       {/* Fond premium avec dégradé profond */}
       <div className="absolute inset-0" style={{ background: 'linear-gradient(135deg, var(--s-bg), var(--s-surface), var(--s-surface-3))' }} />
-      
+
       {/* Grille radar élégante */}
       <div className="absolute inset-0" style={{
         backgroundImage: `radial-gradient(circle at 1px 1px, rgba(242, 163, 60, 0.06) 1px, transparent 1px)`,
         backgroundSize: '48px 48px'
       }} />
-      
+
       {/* Cercles radar animés */}
       <div className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full border border-brand/10 animate-ping" style={{ animationDuration: '8s' }} />
       <div className="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full border border-warning/10 animate-ping delay-1000" style={{ animationDuration: '10s' }} />
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full border border-brand/5 animate-radar" />
-      
+
       {/* Effets lumineux */}
       <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-brand/8 rounded-full blur-[120px] animate-pulse" />
       <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-warning/8 rounded-full blur-[120px] animate-pulse delay-1000" />
@@ -400,7 +400,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
       </svg>
 
       <div className="relative z-10 min-h-screen flex flex-col">
-        
+
         {/* Logo ANACIM en haut à gauche avec animation */}
         <div className="absolute top-8 left-8 flex items-center gap-3 z-20 group animate-slide-down">
           <div className="auth-logo-tile w-10 h-10 rounded-xl flex items-center justify-center">
@@ -421,10 +421,10 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
         <div className="flex-1 flex items-center">
           <div className="container mx-auto px-8 lg:px-16 py-8">
             <div className="grid lg:grid-cols-2 gap-20 items-start">
-              
+
               {/* ==================== COLONNE GAUCHE ==================== */}
               <div className="pt-20 flex flex-col h-full rounded-3xl p-8 auth-panel">
-                
+
                 {/* SECTION 1 : SLOGAN avec animation */}
                 <div className="animate-fade-up">
                   <div className="flex items-center gap-2 mb-4">
@@ -480,7 +480,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
 
                 {/* Carte de connexion */}
                 <div className="auth-card relative w-full max-w-lg overflow-hidden">
-                  
+
                   {/* En-tête */}
                   <div className="auth-card-head relative px-10 pt-10 pb-7 text-center">
 
@@ -562,7 +562,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                         )}
 
                         <form onSubmit={handleSubmit} className="space-y-8">
-                          
+
                           {/* Champ identifiant */}
                           <div className="space-y-2.5">
                             <label className="text-white/60 text-[11px] uppercase tracking-wider font-medium flex items-center gap-2">
@@ -570,7 +570,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                               Email ou code d'accès
                             </label>
                             <div className="relative group">
-                              <input
+                              <input aria-label="Email ou code d'accès"
                                 type="text"
                                 value={identifiant}
                                 onChange={(e) => setIdentifiant(e.target.value)}
@@ -594,7 +594,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                                 Mot de passe
                               </label>
                               <div className="relative group">
-                                <input
+                                <input aria-label="Mot de passe"
                                   type={showPassword ? 'text' : 'password'}
                                   value={motDePasse}
                                   onChange={(e) => setMotDePasse(e.target.value)}
@@ -690,7 +690,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                                 <User size={12} />Adresse email ANACIM
                               </label>
                               <div className="relative group">
-                                <input
+                                <input aria-label="Adresse email ANACIM"
                                   type="email"
                                   value={recoveryEmail}
                                   onChange={(e) => setRecoveryEmail(e.target.value)}
@@ -701,7 +701,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                                 <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/30 group-focus-within:text-brand transition-colors" />
                               </div>
                             </div>
-                            <button type="submit" disabled={recoveryLoading} className="relative w-full group pt-4">
+                            <button aria-label="Suggestion IA" type="submit" disabled={recoveryLoading} className="relative w-full group pt-4">
                               <div className="absolute -inset-0.5 bg-gradient-to-r from-brand to-warning rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300" />
                               <div className="relative flex items-center justify-center gap-3 bg-gradient-to-r from-brand to-warning rounded-xl py-4 px-6 text-brand-foreground font-semibold text-base overflow-hidden group-hover:scale-[1.02] transition-transform">
                                 {recoveryLoading ? (
@@ -763,7 +763,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                             <div className="space-y-2.5">
                               <label className="text-white/60 text-[11px] uppercase tracking-wider font-medium">Prénom</label>
                               <div className="relative group">
-                                <input
+                                <input aria-label="Prénom"
                                   type="text"
                                   value={forgotPrenom}
                                   onChange={(e) => setForgotPrenom(e.target.value)}
@@ -777,7 +777,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                             <div className="space-y-2.5">
                               <label className="text-white/60 text-[11px] uppercase tracking-wider font-medium">Nom</label>
                               <div className="relative group">
-                                <input
+                                <input aria-label="Nom"
                                   type="text"
                                   value={forgotNom}
                                   onChange={(e) => setForgotNom(e.target.value)}
@@ -820,7 +820,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                               <Key size={12} />Nouveau mot de passe
                             </label>
                             <div className="relative group">
-                              <input
+                              <input aria-label="Nouveau mot de passe"
                                 type={showNewPassword ? 'text' : 'password'}
                                 value={newPassword}
                                 onChange={(e) => setNewPassword(e.target.value)}
@@ -851,7 +851,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                               <Key size={12} />Confirmer le mot de passe
                             </label>
                             <div className="relative group">
-                              <input
+                              <input aria-label="Confirmer le mot de passe"
                                 type="password"
                                 value={confirmPassword}
                                 onChange={(e) => setConfirmPassword(e.target.value)}
@@ -1152,7 +1152,7 @@ export default function Page() {
        })
      }
    }, [setUser])
- 
+
    // Intervalle de vérification des codes expirés (toutes les 5 min)
    useEffect(() => {
      if (!user) return

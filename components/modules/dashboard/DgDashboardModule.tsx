@@ -13,6 +13,7 @@ import {
   type ContexteNational,
   type SyntheseNationale,
 } from '@/lib/ia/syntheseNationaleIA';
+import { clavierActivation } from '@/lib/a11y';
 
 interface RegionStat {
   region: string;
@@ -276,35 +277,35 @@ export default function DgDashboardModule({ user: _user }: { user: any }) {
       {/* Top 5 Alertes Nationales */}
       <div className="flex flex-wrap gap-2">
         {(stats?.aerodromesCritiques ?? 0) > 0 && (
-          <div className="flex items-center gap-2 px-3 py-2 bg-danger/10 border border-danger/30 rounded-lg cursor-pointer text-sm"
+          <div role="button" tabIndex={0} onKeyDown={clavierActivation} className="flex items-center gap-2 px-3 py-2 bg-danger/10 border border-danger/30 rounded-lg cursor-pointer text-sm"
             onClick={() => setActiveModule('dg-pilotage-securite')}>
             <Flame className="w-4 h-4 text-danger" />
             <span className="text-danger font-medium">{stats?.aerodromesCritiques} aérodrome(s) critique(s)</span>
           </div>
         )}
         {(stats?.certifsExpirantes ?? 0) > 0 && (
-          <div className="flex items-center gap-2 px-3 py-2 bg-warning/10 border border-warning/30 rounded-lg cursor-pointer text-sm"
+          <div role="button" tabIndex={0} onKeyDown={clavierActivation} className="flex items-center gap-2 px-3 py-2 bg-warning/10 border border-warning/30 rounded-lg cursor-pointer text-sm"
             onClick={() => setActiveModule('dg-conformite-controle')}>
             <Clock className="w-4 h-4 text-warning" />
             <span className="text-warning font-medium">{stats?.certifsExpirantes} certification(s) expirent bientôt</span>
           </div>
         )}
         {(stats?.pacRetard ?? 0) > 0 && (
-          <div className="flex items-center gap-2 px-3 py-2 bg-danger/10 border border-danger/30 rounded-lg cursor-pointer text-sm"
+          <div role="button" tabIndex={0} onKeyDown={clavierActivation} className="flex items-center gap-2 px-3 py-2 bg-danger/10 border border-danger/30 rounded-lg cursor-pointer text-sm"
             onClick={() => setActiveModule('dg-pilotage-securite')}>
             <AlertTriangle className="w-4 h-4 text-danger" />
             <span className="text-danger font-medium">{stats?.pacRetard} PAC en retard</span>
           </div>
         )}
         {(stats?.signaturesAttente ?? 0) > 0 && (
-          <div className="flex items-center gap-2 px-3 py-2 bg-warning/10 border border-warning/30 rounded-lg cursor-pointer text-sm"
+          <div role="button" tabIndex={0} onKeyDown={clavierActivation} className="flex items-center gap-2 px-3 py-2 bg-warning/10 border border-warning/30 rounded-lg cursor-pointer text-sm"
             onClick={() => setActiveModule('dg-decisions-impact')}>
             <CheckCircle2 className="w-4 h-4 text-warning" />
             <span className="text-warning font-medium">{stats?.signaturesAttente} signature(s) en attente</span>
           </div>
         )}
         {(stats?.evenementsRecents ?? 0) > 0 && (
-          <div className="flex items-center gap-2 px-3 py-2 bg-warning/10 border border-warning/30 rounded-lg cursor-pointer text-sm"
+          <div role="button" tabIndex={0} onKeyDown={clavierActivation} className="flex items-center gap-2 px-3 py-2 bg-warning/10 border border-warning/30 rounded-lg cursor-pointer text-sm"
             onClick={() => setActiveModule('dg-pilotage-securite')}>
             <Activity className="w-4 h-4 text-warning" />
             <span className="text-warning font-medium">{stats?.evenementsRecents} événement(s) récents (90j)</span>

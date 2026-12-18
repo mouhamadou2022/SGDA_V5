@@ -10,6 +10,7 @@ import { useAppStore, ProfilRisque, Aerodrome } from '@/lib/store'
 import { getSgsMaturiteLabel } from '@/lib/utils'
 import { Card } from '@/components/ui/card'
 import { DataTable } from '@/components/ui/DataTable'
+import { clavierActivation } from '@/lib/a11y';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = { backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`, backgroundPosition: 'right 0.75rem center', backgroundRepeat: 'no-repeat' }
@@ -170,7 +171,7 @@ export function ComparativeAnalysis({ onSelectAerodrome }: Props) {
               const rank = idx + 1
               const RankIcon = getRankMedal(rank).icon
               return (
-                <div key={aerodrome.id} className="p-3 rounded-xl border-2 border-border cursor-pointer hover:border-brand/30 hover:bg-brand-soft/20 transition-all" onClick={() => onSelectAerodrome?.(aerodrome.id)}>
+                <div role="button" tabIndex={0} onKeyDown={clavierActivation} key={aerodrome.id} className="p-3 rounded-xl border-2 border-border cursor-pointer hover:border-brand/30 hover:bg-brand-soft/20 transition-all" onClick={() => onSelectAerodrome?.(aerodrome.id)}>
                   <div className="flex items-center justify-between mb-2"><div className="flex items-center gap-2"><RankIcon className={`w-5 h-5 ${getRankMedal(rank).color}`} /><span className="text-sm font-bold text-foreground">{rank}</span></div><span className="badge outline text-xs">{aerodrome.region}</span></div>
                   <div className="flex items-center gap-2 mb-2"><Plane className="w-4 h-4 text-foreground" /><span className="font-semibold text-foreground">{aerodrome.code_oaci}</span><span className="text-xs text-foreground truncate">{aerodrome.nom}</span></div>
                   <div className="flex items-center justify-between mb-3"><span className="text-2xl font-bold text-foreground">{profil.score_global}</span><span className="text-xs text-foreground">/100</span>{profil.tendance === 'hausse' ? <TrendingUp className="w-4 h-4 text-success" /> : profil.tendance === 'baisse' ? <TrendingDown className="w-4 h-4 text-danger animate-pulse" /> : <Minus className="w-4 h-4 text-foreground" />}</div>

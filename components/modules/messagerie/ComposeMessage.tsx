@@ -159,7 +159,7 @@ export function ComposeMessage({
           >
             Annuler
           </button>
-          <button
+          <button aria-label="Enregistrer"
             type="button"
             onClick={handleSubmit}
             className="btn btn-primary gap-2"
@@ -180,7 +180,7 @@ export function ComposeMessage({
             <Users className="h-3 w-3" />
             Destinataire <span className="text-danger">*</span>
           </label>
-          <select
+          <select aria-label="Destinataire"
             value={formData.to}
             onChange={(e) => setFormData({ ...formData, to: e.target.value })}
             className={`form-select w-full ${focusClass}${errors.to ? ' border-danger' : ''}`}
@@ -203,7 +203,7 @@ export function ComposeMessage({
             CC (copie)
           </label>
           <div className="flex gap-2 flex-wrap">
-            <select
+            <select aria-label="CC (copie)"
               onChange={(e) => handleAddCC(e.target.value)}
               value=""
               className={`form-select w-48 ${focusClass}`}
@@ -239,7 +239,7 @@ export function ComposeMessage({
             <FileText className="h-3 w-3" />
             Objet <span className="text-danger">*</span>
           </label>
-          <input
+          <input aria-label="Objet du message"
             type="text"
             value={formData.subject}
             onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
@@ -255,7 +255,7 @@ export function ComposeMessage({
             <MessageSquare className="h-3 w-3" />
             Message <span className="text-danger">*</span>
           </label>
-          <textarea
+          <textarea aria-label="Écrivez votre message..."
             value={formData.body}
             onChange={(e) => setFormData({ ...formData, body: e.target.value })}
             placeholder="Écrivez votre message..."

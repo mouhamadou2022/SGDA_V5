@@ -85,10 +85,10 @@ export function EvenementsModule({ user: userProp, userRole: userRoleProp, aerod
   // Filtrer les événements
   const filteredEvenements = evenements.filter(evt => {
     if (aerodromeId && evt.aerodrome_id !== aerodromeId) return false
-    
+
     if (searchTerm) {
       const term = searchTerm.toLowerCase()
-      const matches = 
+      const matches =
         evt.reference?.toLowerCase().includes(term) ||
         evt.description?.toLowerCase().includes(term) ||
         evt.type?.toLowerCase().includes(term)
@@ -103,7 +103,7 @@ export function EvenementsModule({ user: userProp, userRole: userRoleProp, aerod
       const dateEvt = evt.date ? new Date(evt.date) : new Date()
       const now = new Date()
       const diffJours = Math.ceil((now.getTime() - dateEvt.getTime()) / (1000 * 60 * 60 * 24))
-      
+
       if (filters.periode === '7j' && diffJours > 7) return false
       if (filters.periode === '30j' && diffJours > 30) return false
       if (filters.periode === '90j' && diffJours > 90) return false
@@ -173,7 +173,7 @@ export function EvenementsModule({ user: userProp, userRole: userRoleProp, aerod
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    
+
     const gravite: EvenementSecurite['gravite'] = evenementUtils.determinerGravite(formData.type)
 
     const newEvenement: Omit<EvenementSecurite, 'id' | 'created_at' | 'updated_at'> = {
@@ -264,7 +264,7 @@ export function EvenementsModule({ user: userProp, userRole: userRoleProp, aerod
 
     return createPortal(
       <div className="modal-overlay" data-role={userRole} onClick={() => setShowWorkflow(false)}>
-        <div className="modal-content max-w-4xl max-h-[90vh] overflow-y-auto p-0 rounded-2xl border-t-4 border-t-brand" onClick={(e) => e.stopPropagation()}>
+        <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-4xl max-h-[90vh] overflow-y-auto p-0 rounded-2xl border-t-4 border-t-brand" onClick={(e) => e.stopPropagation()}>
           <EvenementWorkflow
             evenementId={selectedEvenement.id}
             userRole={userRole}
@@ -282,7 +282,7 @@ export function EvenementsModule({ user: userProp, userRole: userRoleProp, aerod
 
     return createPortal(
       <div className="modal-overlay" data-role={userRole} onClick={() => setShowRapport(false)}>
-        <div className="modal-content max-w-4xl max-h-[90vh] overflow-y-auto p-0 rounded-2xl border-t-4 border-t-brand" onClick={(e) => e.stopPropagation()}>
+        <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-4xl max-h-[90vh] overflow-y-auto p-0 rounded-2xl border-t-4 border-t-brand" onClick={(e) => e.stopPropagation()}>
           <EvenementRapport evenementId={selectedEvenement.id} onClose={() => setShowRapport(false)} />
         </div>
       </div>,
@@ -313,7 +313,7 @@ export function EvenementsModule({ user: userProp, userRole: userRoleProp, aerod
 
   return (
     <div className="space-y-6 animate-fade-up" data-role={userRole} data-module="evenements">
-      
+
       {/* En-tête */}
       <ModuleHeader
         icon={<AlertTriangle />}
@@ -377,7 +377,7 @@ export function EvenementsModule({ user: userProp, userRole: userRoleProp, aerod
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex-1 min-w-[200px] relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input
+            <input aria-label="Rechercher événement..."
               type="text"
               placeholder="Rechercher événement..."
               value={searchTerm}
@@ -386,8 +386,8 @@ export function EvenementsModule({ user: userProp, userRole: userRoleProp, aerod
             />
           </div>
 
-          <select 
-            value={filters.aerodrome} 
+          <select
+            value={filters.aerodrome}
             onChange={(e) => setFilters({...filters, aerodrome: e.target.value})}
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
             style={selectStyle}
@@ -398,8 +398,8 @@ export function EvenementsModule({ user: userProp, userRole: userRoleProp, aerod
             ))}
           </select>
 
-          <select 
-            value={filters.gravite} 
+          <select
+            value={filters.gravite}
             onChange={(e) => setFilters({...filters, gravite: e.target.value})}
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
             style={selectStyle}
@@ -411,8 +411,8 @@ export function EvenementsModule({ user: userProp, userRole: userRoleProp, aerod
             <option value="faible">Faible</option>
           </select>
 
-          <select 
-            value={filters.statut} 
+          <select
+            value={filters.statut}
             onChange={(e) => setFilters({...filters, statut: e.target.value})}
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
             style={selectStyle}

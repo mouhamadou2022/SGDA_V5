@@ -235,7 +235,7 @@ export function CommentsFil({ ecartId, userRole }: CommentsFilProps) {
           </div>
 
           <div className="flex gap-2">
-            <textarea
+            <textarea aria-label="Rédigez votre commentaire..."
               placeholder="Rédigez votre commentaire..."
               value={newMessage}
               onChange={(e) => setNewMessage(e.target.value)}
@@ -245,7 +245,7 @@ export function CommentsFil({ ecartId, userRole }: CommentsFilProps) {
                 if (e.key === 'Enter' && e.ctrlKey) handleEnvoyer();
               }}
             />
-            <button
+            <button aria-label="Envoyer"
               type="button"
               onClick={handleEnvoyer}
               disabled={!newMessage.trim()}

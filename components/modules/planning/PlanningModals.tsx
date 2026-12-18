@@ -24,7 +24,7 @@ export function ModaleSuppression({ deleteDialogOpen, setDeleteDialogOpen, confi
   if (!deleteDialogOpen) return null;
   return createPortal(
     <div className="modal-overlay" data-role={userRole} onClick={() => setDeleteDialogOpen(false)}>
-      <div className="modal-content max-w-md" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-md" onClick={(e) => e.stopPropagation()}>
         <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-brand">
           <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent p-5">
             <div className="modal-title flex items-center gap-2 text-danger">
@@ -62,7 +62,7 @@ export function ModaleExecution({ executeConfirmOpen, executeTarget, setExecuteC
   const aerodrome = aerodromesActifs.find(a => a.id === executeTarget.aerodrome_id) || aerodromes.find(a => a.id === executeTarget.aerodrome_id);
   return createPortal(
     <div className="modal-overlay" data-role={userRole} onClick={() => { setExecuteConfirmOpen(false); setExecuteTarget(null); }}>
-      <div className="modal-content max-w-lg" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-lg" onClick={(e) => e.stopPropagation()}>
         <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-brand">
           <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent p-5">
             <div className="modal-title flex items-center gap-2 text-brand">
@@ -86,7 +86,7 @@ export function ModaleExecution({ executeConfirmOpen, executeTarget, setExecuteC
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs text-muted-foreground mb-1 block">Début réel</label>
-                  <input
+                  <input aria-label="Début réel"
                     type="datetime-local"
                     value={executeDateDebut}
                     min={toDatetimeLocal(startOfToday().toISOString())}
@@ -96,7 +96,7 @@ export function ModaleExecution({ executeConfirmOpen, executeTarget, setExecuteC
                 </div>
                 <div>
                   <label className="text-xs text-muted-foreground mb-1 block">Fin réelle</label>
-                  <input
+                  <input aria-label="Fin réelle"
                     type="datetime-local"
                     value={executeDateFin}
                     onChange={(e) => setExecuteDateFin(e.target.value)}
@@ -172,7 +172,7 @@ export function ModaleSuggestionsIA({ open, onClose, suggestions, aerodromesActi
   if (!open) return null;
   return createPortal(
     <div className="modal-overlay" data-role={userRole} onClick={onClose}>
-      <div className="modal-content max-w-4xl max-h-[90vh] overflow-y-auto p-0" onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-4xl max-h-[90vh] overflow-y-auto p-0" onClick={e => e.stopPropagation()}>
         <div className="bg-background rounded-2xl overflow-hidden shadow-2xl border border-border border-t-4 border-t-brand">
           <div className="modal-header border-b border-border bg-brand-soft">
             <div className="flex items-center gap-3 flex-1">
@@ -304,13 +304,13 @@ export function ModaleFeedback({ open, onClose, value, onChangeValue, reason, on
   if (!open) return null;
   return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-content max-w-md rounded-2xl overflow-hidden border-t-4 border-t-brand" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-md rounded-2xl overflow-hidden border-t-4 border-t-brand" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
           <div className="modal-title flex items-center gap-2">
             <Brain className="w-5 h-5 text-brand" />
             Feedback sur la suggestion
           </div>
-          <button onClick={onClose} className="modal-close"><X className="w-4 h-4" /></button>
+          <button aria-label="Fermer" onClick={onClose} className="modal-close"><X className="w-4 h-4" /></button>
         </div>
         <div className="modal-body p-5 space-y-4">
           <p className="text-sm text-muted-foreground">Cette suggestion était-elle pertinente ?</p>
@@ -333,7 +333,7 @@ export function ModaleFeedback({ open, onClose, value, onChangeValue, reason, on
           {!value && (
             <div>
               <label className="text-sm font-medium mb-1 block">Pourquoi ?</label>
-              <select
+              <select aria-label="Pourquoi ?"
                 value={reason}
                 onChange={(e) => onChangeReason(e.target.value)}
                 className="w-full h-10 px-3 rounded-lg border border-border bg-background text-sm"

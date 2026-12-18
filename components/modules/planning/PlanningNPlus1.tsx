@@ -315,7 +315,7 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
                       {/* Type */}
                       <div>
                         <label className="text-xs text-muted-foreground block mb-1">Type de surveillance</label>
-                        <select value={editForm.type || prop.type} onChange={e => setEditForm(f => ({ ...f, type: e.target.value as Planning['type'] }))} className="form-select py-1.5 text-sm w-full">
+                        <select aria-label="Type de surveillance" value={editForm.type || prop.type} onChange={e => setEditForm(f => ({ ...f, type: e.target.value as Planning['type'] }))} className="form-select py-1.5 text-sm w-full">
                           {SURVEILLANCE_TYPES.map(t => <option key={t} value={t}>{TYPE_LABELS[t] || t}</option>)}
                         </select>
                       </div>
@@ -323,11 +323,11 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
                       <div className="grid grid-cols-2 gap-2">
                         <div>
                           <label className="text-xs text-muted-foreground block mb-1">Début</label>
-                          <input type="date" value={editForm.date_debut as string || ''} onChange={e => setEditForm(f => ({ ...f, date_debut: e.target.value }))} className="form-input py-1.5 text-sm w-full" />
+                          <input aria-label="Début" type="date" value={editForm.date_debut as string || ''} onChange={e => setEditForm(f => ({ ...f, date_debut: e.target.value }))} className="form-input py-1.5 text-sm w-full" />
                         </div>
                         <div>
                           <label className="text-xs text-muted-foreground block mb-1">Fin</label>
-                          <input type="date" value={editForm.date_fin as string || ''} onChange={e => setEditForm(f => ({ ...f, date_fin: e.target.value }))} className="form-input py-1.5 text-sm w-full" />
+                          <input aria-label="Fin" type="date" value={editForm.date_fin as string || ''} onChange={e => setEditForm(f => ({ ...f, date_fin: e.target.value }))} className="form-input py-1.5 text-sm w-full" />
                         </div>
                       </div>
                       {/* Domaines */}
@@ -345,7 +345,7 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
                       {/* Observations */}
                       <div>
                         <label className="text-xs text-muted-foreground block mb-1">Observations (profil / IA)</label>
-                        <textarea value={editForm.observations as string || ''} onChange={e => setEditForm(f => ({ ...f, observations: e.target.value }))} className="form-input py-1.5 text-sm w-full resize-none" rows={2} placeholder="Notes, justification, remarques..." />
+                        <textarea aria-label="Notes, justification, remarques..." value={editForm.observations as string || ''} onChange={e => setEditForm(f => ({ ...f, observations: e.target.value }))} className="form-input py-1.5 text-sm w-full resize-none" rows={2} placeholder="Notes, justification, remarques..." />
                       </div>
                       <div className="flex items-center gap-2">
                         <button onClick={() => { handleSaveEdit(prop.id!); handleValider(prop.id!) }} className="btn btn-sm btn-success gap-1 text-xs"><Save className="w-3.5 h-3.5" />Enregistrer & Valider</button>
@@ -394,7 +394,7 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
       {isNovemberOrLater && (<>
       {showConsolidation && createPortal(
         <div className="modal-overlay" data-role={role} onClick={() => setShowConsolidation(false)}>
-          <div className="modal-content max-w-5xl max-h-[92vh] overflow-y-auto p-0" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-5xl max-h-[92vh] overflow-y-auto p-0" onClick={e => e.stopPropagation()}>
             <div className="bg-background rounded-2xl overflow-hidden shadow-2xl border border-border border-t-4 border-t-success" data-role={role}>
               <div className="modal-header border-b border-border bg-brand-soft">
                 <div className="flex items-center gap-3 flex-1">
@@ -490,7 +490,7 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
       {/* Refus modal */}
       {refusModal && createPortal(
         <div className="modal-overlay" data-role={role} onClick={() => setRefusModal(null)}>
-          <div className="modal-content max-w-sm" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-sm" onClick={e => e.stopPropagation()}>
             <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
               <div className="modal-title flex items-center gap-2"><XCircle className="w-4 h-4 text-danger" />Motif du refus</div>
               <button onClick={() => setRefusModal(null)} className="modal-close"><X className="w-4 h-4" /></button>

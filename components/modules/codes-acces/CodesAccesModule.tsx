@@ -64,10 +64,10 @@ export default function CodesAccesModule({ userRole }: CodesAccesModuleProps) {
   // Auto-suppression des codes expirés au montage du module
   useEffect(() => {
     const now = new Date();
-    const expiredCodes = listeCodesAcces.filter(c => 
+    const expiredCodes = listeCodesAcces.filter(c =>
       c.expires_at && new Date(c.expires_at) < now && c.statut === 'actif'
     );
-    
+
     if (expiredCodes.length > 0) {
       expiredCodes.forEach(async (code) => {
         const aerodrome = aerodromes.find(a => a.id === code.aerodrome_id);
@@ -447,7 +447,7 @@ export default function CodesAccesModule({ userRole }: CodesAccesModuleProps) {
           {/* Recherche */}
           <div className="flex-1 min-w-[200px] relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input
+            <input aria-label="Rechercher un code (aérodrome, description...)"
               type="text"
               placeholder="Rechercher un code (aérodrome, description...)"
               value={searchTerm}

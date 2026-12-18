@@ -17,6 +17,7 @@ import { PAOE_LABELS, type PAOELevel } from '@/types/checklist';
 import { reportAgent } from '@/lib/ia/agents/reportAgent';
 import RapportRibbon from './RapportRibbon';
 import { ChatIALateralRapport } from './ChatIALateralRapport';
+import { clavierActivation } from '@/lib/a11y';
 
 
 // Classes CSS réutilisées
@@ -1053,7 +1054,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
       } else {
         setSections(prev => ({ ...prev, [sectionKey]: harmoniserHtml(improved) }));
       }
-      
+
       addNotification({
         user_id: user?.id || '',
         type: 'success',
@@ -2230,7 +2231,7 @@ ${pageGardeHtml}
               ) : (
                 <div className="space-y-2">
                   {savedReports.map(report => (
-                    <div key={report.id} className="flex items-center justify-between p-3 border border-border rounded-lg hover:bg-brand-soft cursor-pointer" onClick={() => handleSelectReport(report)}>
+                    <div role="button" tabIndex={0} onKeyDown={clavierActivation} key={report.id} className="flex items-center justify-between p-3 border border-border rounded-lg hover:bg-brand-soft cursor-pointer" onClick={() => handleSelectReport(report)}>
                       <div><p className="font-medium">Rapport du {formatDateCourte(report.date)}</p><p className="text-xs text-muted-foreground">{report.preview.substring(0, 100)}...</p></div>
                       <File className="w-4 h-4 text-muted-foreground" />
                     </div>
@@ -2245,7 +2246,7 @@ ${pageGardeHtml}
 
       {showAnalyse && createPortal(
         <div className="modal-overlay" onClick={() => setShowAnalyse(false)}>
-          <div className="modal-content max-w-md" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-md" onClick={e => e.stopPropagation()}>
             <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
               <div className="modal-header bg-gradient-to-r from-brand-soft to-transparent">
                 <div className="modal-title flex items-center gap-2"><Brain className="w-4 h-4 text-brand" /> Analyse qualité</div>
@@ -2291,7 +2292,7 @@ ${pageGardeHtml}
 
       {signatureDialogOpen && createPortal(
         <div className="modal-overlay" onClick={() => setSignatureDialogOpen(false)}>
-          <div className="modal-content max-w-2xl" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-2xl" onClick={e => e.stopPropagation()}>
             <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
               <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
                 <div className="modal-title">Signature du rapport</div>

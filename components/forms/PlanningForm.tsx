@@ -93,9 +93,9 @@ interface PlanningFormProps {
 // ou hélistation), le domaine SGS est exclu des suggestions de portée.
 function getDomainesPrioritaires(profil: ProfilRisque | null, sgsApplicable = true): string[] {
   if (!profil) return [];
-  
+
   const domaines: string[] = [];
-  
+
   if (profil.c1 < 60 && sgsApplicable) domaines.push('SGS');
   if (profil.c2 < 60) domaines.push('PAC');
   if (profil.c3 < 60) {
@@ -104,7 +104,7 @@ function getDomainesPrioritaires(profil: ProfilRisque | null, sgsApplicable = tr
   }
   if (profil.c4 < 60) domaines.push('Écarts');
   if (profil.c5 < 60) domaines.push('SLI');
-  
+
   return [...new Set(domaines)];
 }
 
@@ -142,17 +142,17 @@ function getTypeSuggerer(profil: ProfilRisque | null): PlanningFormData['type'] 
 // Générer les objectifs suggérés
 function genererObjectifsSuggeres(profil: ProfilRisque | null, domaines: string[], decisionJustification?: string): string {
   if (!profil) return '';
-  
+
   const parties: string[] = [];
-  
+
   // Contexte
   parties.push(`Dans le cadre du suivi du profil de risque (score ${profil.score_global}/100, tendance ${profil.tendance}),`);
-  
+
   // Éléments déclencheurs du decision engine
   if (decisionJustification) {
     parties.push(`analyse préalable: ${decisionJustification}.`);
   }
-  
+
   // Objectifs généraux
   if (profil.score_global < 30) {
     parties.push(`cette surveillance a pour objectif de vérifier les mesures d'urgence suite au passage en zone critique.`);
@@ -161,7 +161,7 @@ function genererObjectifsSuggeres(profil: ProfilRisque | null, domaines: string[
   } else {
     parties.push(`cette surveillance programmée vise à maintenir le niveau de conformité et identifier les axes d'amélioration.`);
   }
-  
+
   // Objectifs spécifiques par domaine
   if (domaines.includes('SGS')) {
     parties.push(`Vérifier la mise en oeuvre du Système de Gestion de la Sécurité (SGS) et son efficacité.`);
@@ -232,16 +232,16 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
   // Suggérer l'équipe basée sur le profil de risque
   const getEquipeSuggerer = (profil: ProfilRisque | null, domaines: string[]) => {
     if (!profil || !domaines.length) return [];
-    
+
     // Filtrer les inspecteurs disponibles avec les bonnes compétences
     const candidats = inspecteursReels
       .filter(insp => {
         // Vérifier si l'inspecteur a au moins une compétence dans les domaines prioritaires
         if (!insp.competences || insp.competences.length === 0) return false;
-        
+
         // Expandre les domaines (si AGA/XXX, obtenir les domaines individuels)
         const domainesExpandus = expandDomaines(domaines);
-        
+
         return insp.competences.some((c: CompetenceDeclarative) => {
           const domaineInsp = normaliserDomaineCompetence(c.domaine);
           // Si c'est un code AGA/XXX, vérifier si ça correspond aux domaines expandus
@@ -278,10 +278,10 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
           }
           return domainesExpandus.includes(domaineInsp);
         }).length;
-        
+
         // Privilégier les experts
         const hasExpert = (insp.competences || []).some((c: CompetenceDeclarative) => declarativeNiveauVersNombre(c.niveau) === 3);
-        
+
         return {
           id: insp.id,
           nom: insp.nom,
@@ -293,7 +293,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
       })
       .sort((a, b) => b.matchScore - a.matchScore)
       .slice(0, 3);
-    
+
     return candidats;
   };
 
@@ -498,7 +498,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
       setValue('priorite', getPrioriteSuggerer(profilAerodrome), { shouldDirty: false, shouldTouch: false });
       setValue('type', getTypeSuggerer(profilAerodrome), { shouldDirty: false, shouldTouch: false });
       setValue('objectifs', genererObjectifsSuggeres(profilAerodrome, domaines, decisionResult?.portee.justification), { shouldDirty: false, shouldTouch: false });
-      
+
       // Suggérer l'équipe
       const equipeSuggerer = getEquipeSuggerer(profilAerodrome, domaines);
       if (equipeSuggerer.length > 0) {
@@ -507,7 +507,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
         const chef = equipeSuggerer.find(peutEtreChef) || equipeSuggerer[0]
         setValue('chef_id', chef?.id || equipeSuggerer[0].id, { shouldDirty: false, shouldTouch: false });
       }
-      
+
       setSuggestionsApplied(true);
       addNotification({
         user_id: user?.id || '',
@@ -706,7 +706,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
               );
             })}
           </select>
-          
+
           {profilAerodrome && (
             <div className="mt-3 p-3 bg-brand-soft rounded-lg">
               <div className="flex items-center justify-between flex-wrap gap-2">
@@ -1022,7 +1022,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
             <Target className="w-4 h-4" />
             Objectifs *
           </label>
-          <textarea
+          <textarea aria-label="Décrivez les objectifs de cette surveillance..."
             id="planning-objectifs"
             {...register('objectifs')}
             aria-invalid={errors.objectifs ? true : undefined}
@@ -1035,8 +1035,8 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
             <div className="mt-2 p-2 bg-info-soft rounded-lg text-xs">
               <p className="font-semibold text-info">💡 Suggestion basée sur le profil de risque :</p>
               <p className="text-muted-foreground">{genererObjectifsSuggeres(profilAerodrome, suggestedDomains, decisionResult?.portee.justification)}</p>
-              <button 
-                type="button" 
+              <button
+                type="button"
                 onClick={() => setValue('objectifs', genererObjectifsSuggeres(profilAerodrome, suggestedDomains, decisionResult?.portee.justification))}
                 className="btn btn-ghost btn-sm text-xs mt-1"
               >
@@ -1095,7 +1095,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
           <label htmlFor="planning-observations" className={labelClass}>
             <Clock className="w-4 h-4" />Observations
           </label>
-          <textarea
+          <textarea aria-label="Observations complémentaires, contraintes particulières..."
             id="planning-observations"
             {...register('observations')}
             placeholder="Observations complémentaires, contraintes particulières..."
