@@ -314,7 +314,7 @@ export function FormationCompetenceMatrix({
         </div>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border">
-          <table className="w-full min-w-[1080px] border-collapse text-sm">
+          <table className="w-full min-w-[1200px] border-collapse text-sm">
             <caption className="sr-only">
               Parcours de carrière des inspecteurs : domaine fixe, grade actuel et progression vers chaque grade
             </caption>
@@ -331,6 +331,9 @@ export function FormationCompetenceMatrix({
                     {LABELS_GRADES[g]}
                   </th>
                 ))}
+                <th scope="col" className="px-3 py-3 text-center text-xs font-semibold uppercase tracking-wide text-foreground min-w-[150px]">
+                  Maintien des compétences
+                </th>
                 <th scope="col" className="px-3 py-3 text-center text-xs font-semibold uppercase tracking-wide text-foreground min-w-[80px]">
                   Détail
                 </th>
@@ -412,6 +415,23 @@ export function FormationCompetenceMatrix({
                         </td>
                       )
                     })}
+                    <td className="px-3 py-3 text-center align-middle">
+                      <button
+                        type="button"
+                        onClick={() => setSelectionId(inspecteur.id)}
+                        className="inline-flex flex-col items-center gap-0.5 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                        aria-label={`Voir le maintien des compétences de ${inspecteur.prenom} ${inspecteur.nom}`}
+                      >
+                        <span className={`badge ${labelMaintien(parcours.maintien.statut).classe}`}>
+                          {labelMaintien(parcours.maintien.statut).label}
+                        </span>
+                        {parcours.maintien.statut !== 'inactif' && parcours.maintien.exigences.length > 0 && (
+                          <span className="text-[10px] text-muted-foreground">
+                            {parcours.maintien.exigences.filter(e => e.statut === 'validee').length}/{parcours.maintien.exigences.length} à jour
+                          </span>
+                        )}
+                      </button>
+                    </td>
                     <td className="px-3 py-3 text-center align-middle">
                       <button
                         type="button"
@@ -617,18 +637,27 @@ export function FormationCompetenceMatrix({
             ) : (
               <div className="rounded-xl border border-border bg-success/5 p-4 text-sm text-foreground flex items-start gap-2">
                 <Award className="w-5 h-5 text-success mt-0.5 shrink-0" aria-hidden="true" />
-                <span>Grade le plus élevé atteint ({LABELS_GRADES.inspecteur_principal}). Le parcours de nomination est complet.</span>
+                <span>
+                  Grade le plus élevé atteint ({LABELS_GRADES.inspecteur_principal}). Le parcours de nomination est complet,
+                  mais le maintien des compétences reste obligatoire (formations périodiques ci-dessous).
+                </span>
               </div>
             )}
 
-            {/* Maintien des compétences */}
+            {/* Maintien des compétences — obligatoire pour tous les grades */}
             {selection.parcours.maintien.statut !== 'inactif' && selection.parcours.maintien.exigences.length > 0 && (
-              <details className="rounded-xl border border-border p-3">
-                <summary className="cursor-pointer text-xs font-semibold text-foreground flex items-center gap-1.5">
-                  <CalendarCheck className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
-                  Maintien des compétences ({selection.parcours.maintien.exigences.filter(e => e.statut === 'validee').length}/{selection.parcours.maintien.exigences.length} à jour)
-                </summary>
-                <ul className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2">
+              <section className="rounded-xl border border-border p-3 space-y-2" aria-label="Maintien des compétences">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                    <CalendarCheck className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
+                    Maintien des compétences — requis pour tous les grades (titulaire et principal inclus)
+                    ({selection.parcours.maintien.exigences.filter(e => e.statut === 'validee').length}/{selection.parcours.maintien.exigences.length} à jour)
+                  </p>
+                  <span className={`badge ${labelMaintien(selection.parcours.maintien.statut).classe}`}>
+                    {labelMaintien(selection.parcours.maintien.statut).label}
+                  </span>
+                </div>
+                <ul className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   {selection.parcours.maintien.exigences.map((ex) => (
                     <li key={ex.exigenceId} className="flex items-start gap-2 rounded-lg border border-border px-2.5 py-2 text-[11px]">
                       {ex.statut === 'validee' ? (
@@ -652,7 +681,7 @@ export function FormationCompetenceMatrix({
                     </li>
                   ))}
                 </ul>
-              </details>
+              </section>
             )}
 
             {/* Historique */}

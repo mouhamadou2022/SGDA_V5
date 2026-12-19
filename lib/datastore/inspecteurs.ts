@@ -44,7 +44,7 @@ export async function createInspecteur(payload: unknown): Promise<DatastoreResul
   const validColumns = [
     'id', 'matricule', 'prenom', 'nom', 'email', 'telephone',
     'type', 'service', 'domaine_principal', 'photo',
-    'statut', 'competences', 'created_at', 'deleted_at', 'deleted_by'
+    'statut', 'competences', 'user_id', 'created_at', 'deleted_at', 'deleted_by'
   ]
 
   const cleanPayload: Record<string, unknown> = { created_at: now }

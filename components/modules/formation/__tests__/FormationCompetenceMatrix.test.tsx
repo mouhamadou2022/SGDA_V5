@@ -81,6 +81,8 @@ describe('FormationCompetenceMatrix — parcours de carrière', () => {
     expect(screen.getAllByText('Inspecteur stagiaire').length).toBeGreaterThanOrEqual(1)
     expect(screen.getAllByText('Inspecteur principal').length).toBeGreaterThanOrEqual(1)
     expect(screen.getAllByText('Éligible').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getByText('Maintien des compétences')).toBeInTheDocument()
+    expect(screen.getByText('Maintien incomplet')).toBeInTheDocument()
     expect(document.querySelector('table')).toBeInTheDocument()
   })
 

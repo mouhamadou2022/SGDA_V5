@@ -309,6 +309,22 @@ describe('carriereInspecteur — évaluation du parcours', () => {
     expect(parcoursSli.maintien.exigences).toHaveLength(9)
   })
 
+  it('suit le maintien des compétences pour les titulaires et les principaux', () => {
+    for (const type of ['inspecteur_titulaire', 'inspecteur_principal'] as const) {
+      const ins = inspecteur({
+        type,
+        domaine_principal: 'genie_civil',
+        date_nomination_grade: '2010-01-01',
+      })
+      const parcours = evaluerParcoursCarriere(ins, [], [], reglesDefaut, NOW)
+      expect(parcours.maintien.statut).toBe('incomplet')
+      // 4 modules de base (tronc commun) + 6 modules spécialisés Génie civil
+      expect(parcours.maintien.exigences).toHaveLength(10)
+      expect(parcours.maintien.exigences.some(e => e.exigenceId === 'base-aga')).toBe(true)
+      expect(parcours.maintien.exigences.some(e => e.exigenceId === 'spec-chaussees')).toBe(true)
+    }
+  })
+
   it('gère l’absence de données et les formations supprimées', () => {
     const ins = inspecteur()
     const corrompue = formation("Cours d'inspecteur aérodrome (AGA)", { domaines: undefined, participants: undefined })

@@ -4732,6 +4732,16 @@ UPDATE inspecteurs
 SET domaine_principal = 'sli'
 WHERE domaine_principal = 'risque_animalier';
 
+-- La table utilisateurs n'a pas de colonne inspecteur_id : le lien est
+-- inspecteurs.user_id -> utilisateurs.id (ou, à défaut, l'email du compte).
+UPDATE inspecteurs i
+SET user_id = u.id
+FROM utilisateurs u
+WHERE u.role = 'inspector'
+  AND i.user_id IS NULL
+  AND u.email IS NOT NULL
+  AND lower(u.email) = lower(i.email);
+
 UPDATE inspecteurs i
 SET domaine_principal = CASE (u.specialites->>0)
   WHEN 'GC'     THEN 'genie_civil'
@@ -4741,7 +4751,7 @@ SET domaine_principal = CASE (u.specialites->>0)
   ELSE i.domaine_principal
 END
 FROM utilisateurs u
-WHERE u.inspecteur_id = i.id
+WHERE u.id = i.user_id
   AND jsonb_typeof(u.specialites) = 'array'
   AND jsonb_array_length(u.specialites) > 0
   AND i.domaine_principal IN ('exploitation', 'risque_animalier')
