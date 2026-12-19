@@ -10,6 +10,7 @@ import './globals.css'
 import './styles/design-system.css'
 import { ModalA11yManager } from '@/components/providers/ModalA11yManager'
 import { ConfirmDialogHost } from '@/components/providers/ConfirmDialogHost'
+import { PreferencesSync } from '@/components/providers/PreferencesSync'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -123,14 +124,28 @@ export const viewport: Viewport = {
 const themeScript = `
   (function() {
     try {
+      const root = document.documentElement;
       const savedTheme = localStorage.getItem('sgda-theme');
       const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
       const isDark = savedTheme === 'dark' || (savedTheme !== 'light' && prefersDark);
       if (isDark) {
-        document.documentElement.classList.add('dark');
+        root.classList.add('dark');
       } else {
-        document.documentElement.classList.remove('dark');
+        root.classList.remove('dark');
       }
+      const accents = ['ambre', 'indigo', 'violet', 'ardoise'];
+      const fonts = ['default', 'sora', 'system'];
+      const sizes = ['compact', 'normal', 'large'];
+      const densities = ['confortable', 'compacte'];
+      let apparence = {};
+      try { apparence = JSON.parse(localStorage.getItem('sgda-appearance') || '{}') || {}; } catch (e) {}
+      root.dataset.accent = accents.indexOf(apparence.accent) >= 0 ? apparence.accent : 'ambre';
+      root.dataset.appFont = fonts.indexOf(apparence.font) >= 0 ? apparence.font : 'default';
+      let prefs = {};
+      try { prefs = JSON.parse(localStorage.getItem('sgda-user-preferences') || '{}') || {}; } catch (e) {}
+      root.dataset.textSize = sizes.indexOf(prefs.textSize) >= 0 ? prefs.textSize : 'normal';
+      root.dataset.density = densities.indexOf(prefs.density) >= 0 ? prefs.density : 'confortable';
+      root.dataset.reducedMotion = prefs.reducedMotion === true ? 'true' : 'false';
     } catch (e) {}
   })();
 `
@@ -170,6 +185,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <GlobalOptimizer>
           {children}
         </GlobalOptimizer>
+        <PreferencesSync />
         <ModalA11yManager />
         <ConfirmDialogHost />
         <ServiceWorkerRegister />

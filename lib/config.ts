@@ -82,7 +82,7 @@ export const PERMISSIONS = {
       'dashboard', 'aerodromes', 'certification', 'homologation', 
       'planning', 'surveillance', 'registres', 'dossiers', 
       'formation', 'kit', 'evenements', 'enquetes', 'messagerie', 
-      'risque', 'charge', 'plans-actions', 'ml-monitoring', 'agents'
+      'risque', 'charge', 'plans-actions', 'ml-monitoring', 'agents', 'parametres'
     ]
   },
   
@@ -95,6 +95,7 @@ export const PERMISSIONS = {
       'dg-decisions-impact',
       'signatures',
       'agents',
+      'parametres',
     ],
   },
   
@@ -107,6 +108,7 @@ export const PERMISSIONS = {
       'operator-conformite-echeances',
       'operator-impact-decisions',
       'operator-messagerie',
+      'parametres',
     ],
   },
 
@@ -120,7 +122,7 @@ export const PERMISSIONS = {
       'operator-pac-consolide',
       'operator-planning', 'operator-self-assessment',
       'operator-certification', 'operator-homologation',
-      'operator-archives',
+      'operator-archives', 'parametres',
     ],
   },
 
@@ -132,6 +134,7 @@ export const PERMISSIONS = {
       'operator-evenements',
       'operator-documentations',
       'operator-messagerie',
+      'parametres',
     ],
   },
 
@@ -141,6 +144,7 @@ export const PERMISSIONS = {
       'dashboard',
       'guest-dashboard',
       'operator-documentations',
+      'parametres',
     ],
   }
 } as const

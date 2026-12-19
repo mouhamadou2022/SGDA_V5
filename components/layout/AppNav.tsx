@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { LayoutDashboard, Plane, ShieldCheck, Scale, CalendarDays, Eye, BookOpen, FolderOpen, GraduationCap, Briefcase, AlertTriangle, MessageSquare, Activity, PenLine, Users, FileSearch, Key, AlertCircle, Archive, FileText, MessageCircle, ListTodo, Flame, Mail, Brain, ChevronLeft, ChevronRight, Target } from 'lucide-react'
+import { LayoutDashboard, Plane, ShieldCheck, Scale, CalendarDays, Eye, BookOpen, FolderOpen, GraduationCap, Briefcase, AlertTriangle, MessageSquare, Activity, PenLine, Users, FileSearch, Key, AlertCircle, Archive, FileText, MessageCircle, ListTodo, Flame, Mail, Brain, ChevronLeft, ChevronRight, Target, Settings } from 'lucide-react'
 import { Badge } from '@/components/ui/badge';
 import { useAppStore } from '@/lib/store';
 import {
@@ -146,6 +146,7 @@ export function AppNav({ userRole, activeModule, onModuleChange, collapsed = fal
     { id: 'utilisateurs', label: 'Utilisateurs', icon: Users, group: 'Administration', roles: ['admin'] },
     { id: 'audit', label: 'Journal Audit', icon: FileSearch, group: 'Administration', roles: ['admin'] },
     { id: 'codes', label: "Codes d'Accès", icon: Key, group: 'Administration', roles: ['admin'] },
+    { id: 'parametres', label: 'Paramètres', icon: Settings, group: 'Administration', roles: ['admin', 'inspector', 'dg_anacim', 'dg_operator', 'focal_operator', 'staff_operator', 'guest'] },
     { id: 'ml-monitoring', label: 'ML Monitoring', icon: Activity, group: 'Analyse', roles: ['admin', 'inspector'] },
     { id: 'agents', label: 'Agents IA', icon: Brain, group: 'Analyse', roles: ['admin', 'inspector', 'dg_anacim'] },
     // ── Portail exploitant ──

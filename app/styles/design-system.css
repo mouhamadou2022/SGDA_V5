@@ -3083,3 +3083,116 @@ table tbody tr[data-state="selected"] {
     flex: 1 1 auto;
   }
 }
+/* ============================================================================
+ * 28. PARAMÈTRES D'AFFICHAGE (admin organisation + préférences utilisateur)
+ * ----------------------------------------------------------------------------
+ * Appliqués par attributs sur <html> (data-accent, data-app-font, data-text-size,
+ * data-density, data-reduced-motion) posés avant le premier rendu par le script
+ * de thème puis synchronisés depuis lib/preferences.ts. Les couleurs d'état
+ * (danger / succès / info) restent fixes : seules les teintes d'accent varient.
+ * ========================================================================== */
+
+/* Palette d'accent — thème clair (contrastes vérifiés AA sur blanc) */
+html[data-accent="indigo"] {
+  --s-accent: #4338ca;
+  --s-accent-rgb: 67, 56, 202;
+  --s-accent-strong: #3730a3;
+  --s-accent-soft: rgba(67, 56, 202, 0.10);
+  --s-accent-ink: #ffffff;
+  --s-accent-gradient: linear-gradient(135deg, #4f46e5, #3730a3);
+  --s-accent-glow: 0 0 30px rgba(67, 56, 202, 0.22);
+}
+html[data-accent="violet"] {
+  --s-accent: #7e22ce;
+  --s-accent-rgb: 126, 34, 206;
+  --s-accent-strong: #6b21a8;
+  --s-accent-soft: rgba(126, 34, 206, 0.10);
+  --s-accent-ink: #ffffff;
+  --s-accent-gradient: linear-gradient(135deg, #9333ea, #6b21a8);
+  --s-accent-glow: 0 0 30px rgba(126, 34, 206, 0.22);
+}
+html[data-accent="ardoise"] {
+  --s-accent: #334155;
+  --s-accent-rgb: 51, 65, 85;
+  --s-accent-strong: #1e293b;
+  --s-accent-soft: rgba(51, 65, 85, 0.10);
+  --s-accent-ink: #ffffff;
+  --s-accent-gradient: linear-gradient(135deg, #475569, #1e293b);
+  --s-accent-glow: 0 0 30px rgba(51, 65, 85, 0.20);
+}
+
+/* Palette d'accent — thème sombre (teintes lumineuses, encre foncée) */
+html.dark[data-accent="indigo"] {
+  --s-accent: #8fa2ff;
+  --s-accent-rgb: 143, 162, 255;
+  --s-accent-strong: #b3c0ff;
+  --s-accent-soft: rgba(143, 162, 255, 0.14);
+  --s-accent-ink: #0a1020;
+  --s-accent-gradient: linear-gradient(135deg, #8fa2ff, #b3c0ff);
+  --s-accent-glow: 0 0 30px rgba(143, 162, 255, 0.28);
+}
+html.dark[data-accent="violet"] {
+  --s-accent: #c084fc;
+  --s-accent-rgb: 192, 132, 252;
+  --s-accent-strong: #d8b4fe;
+  --s-accent-soft: rgba(192, 132, 252, 0.14);
+  --s-accent-ink: #1a0b2e;
+  --s-accent-gradient: linear-gradient(135deg, #c084fc, #d8b4fe);
+  --s-accent-glow: 0 0 30px rgba(192, 132, 252, 0.28);
+}
+html.dark[data-accent="ardoise"] {
+  --s-accent: #cbd5e1;
+  --s-accent-rgb: 203, 213, 225;
+  --s-accent-strong: #e2e8f0;
+  --s-accent-soft: rgba(203, 213, 225, 0.14);
+  --s-accent-ink: #0b1220;
+  --s-accent-gradient: linear-gradient(135deg, #cbd5e1, #e2e8f0);
+  --s-accent-glow: 0 0 30px rgba(203, 213, 225, 0.26);
+}
+
+/* Typographie (curated : polices déjà chargées ou polices système) */
+html[data-app-font="sora"] {
+  --s-font-ui: var(--font-sora), 'Sora', 'Inter', system-ui, sans-serif;
+  --s-font-display: var(--font-sora), 'Sora', system-ui, sans-serif;
+  --font-sans: var(--font-sora), 'Sora', 'Inter', ui-sans-serif, system-ui, sans-serif;
+}
+html[data-app-font="system"] {
+  --s-font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --s-font-display: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --s-font-num: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Taille de texte : met à l'échelle toute l'interface (unités rem) */
+html[data-text-size="compact"] { font-size: 15px; }
+html[data-text-size="normal"] { font-size: 16px; }
+html[data-text-size="large"] { font-size: 17px; }
+
+/* Densité des tableaux de données */
+html[data-density="compacte"] .shell-content table tr > td,
+html[data-density="compacte"] .shell-content table tr > th {
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+}
+
+/* Animations réduites choisies par l'utilisateur (équivalent prefers-reduced-motion) */
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+html[data-reduced-motion="true"] .card:hover,
+html[data-reduced-motion="true"] .kpi-card:hover,
+html[data-reduced-motion="true"] .quick-action:hover,
+html[data-reduced-motion="true"] .task-row:hover,
+html[data-reduced-motion="true"] .btn:hover {
+  transform: none !important;
+}
+
+/* Les rapports officiels gardent leur échelle typographique d'impression */
+@media print {
+  html[data-text-size] { font-size: 16px !important; }
+}

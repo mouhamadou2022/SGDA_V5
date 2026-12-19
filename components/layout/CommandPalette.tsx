@@ -90,6 +90,7 @@ const NAVIGATION_COMMANDS: Command[] = [
   { id: 'kit', label: 'Kit Inspecteur', icon: <Wrench className="w-4 h-4" />, module: 'kit', keywords: ['outils', 'templates'], category: 'navigation' },
   { id: 'registres', label: 'Registres', icon: <FileText className="w-4 h-4" />, module: 'registres', keywords: ['documents', 'archives'], category: 'navigation' },
   { id: 'audit', label: "Journal d'audit", icon: <Settings className="w-4 h-4" />, module: 'audit', keywords: ['logs', 'historique'], badge: { label: 'Admin', variant: 'danger' }, category: 'navigation' },
+  { id: 'parametres', label: 'Paramètres', icon: <Settings className="w-4 h-4" />, module: 'parametres', keywords: ['apparence', 'theme', 'couleur', 'police', 'préférences'], category: 'navigation' },
   { id: 'charge', label: 'Charge de Travail', icon: <ClipboardList className="w-4 h-4" />, module: 'charge', keywords: ['taches', 'workload'], category: 'navigation' },
   { id: 'plans-actions', label: 'Plans d\'Actions', icon: <Rocket className="w-4 h-4" />, module: 'plans-actions', keywords: ['pac', 'ecarts'], category: 'navigation' },
   { id: 'agents', label: 'Agents IA', icon: <Brain className="w-4 h-4" />, module: 'agents', keywords: ['ia', 'aerorisq', 'copilote'], category: 'navigation' },

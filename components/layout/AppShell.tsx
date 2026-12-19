@@ -253,6 +253,7 @@ export function AppShell({ user, children, onLogout }: AppShellProps) {
       utilisateurs: 'Utilisateurs',
       audit: 'Journal Audit',
       codes: "Codes d'Accès",
+      parametres: 'Paramètres',
       'ml-monitoring': 'ML Monitoring',
       agents: 'Agents IA',
       'operator-dashboard': 'Mon Dashboard',

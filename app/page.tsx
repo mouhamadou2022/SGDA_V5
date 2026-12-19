@@ -938,6 +938,7 @@ const MODULES = {
   utilisateurs: lazy(() => import('@/components/modules/utilisateurs/UtilisateursModule').then((m) => resolveModule(m, 'UtilisateursModule'))),
   codes: lazy(() => import('@/components/modules/codes-acces/CodesAccesModule').then((m) => resolveModule(m, 'CodesAccesModule'))),
   audit: lazy(() => import('@/components/modules/audit/AuditModule').then((m) => resolveModule(m, 'AuditModule'))),
+  parametres: lazy(() => import('@/components/modules/parametres/ParametresModule').then((m) => resolveModule(m, 'ParametresModule'))),
   'operator-dashboard': lazy(() => import('@/components/modules/portail-exploitant/OperatorDashboardModule').then((m) => resolveModule(m, 'OperatorDashboardModule'))),
   'dg-operator-dashboard': lazy(() => import('@/components/modules/portail-exploitant/DgOperatorDashboardModule').then((m) => resolveModule(m, 'DgOperatorDashboardModule'))),
   'operator-situation-securite': lazy(() => import('@/components/modules/portail-exploitant/SituationSecuriteModule').then((m) => resolveModule(m, 'SituationSecuriteModule'))),

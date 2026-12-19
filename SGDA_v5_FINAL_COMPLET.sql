@@ -67,6 +67,7 @@
 --     Section 27  Nature des templates
 --     Section 28  Mémoire checklist partagée
 --     Section 29  Feedback inspecteur & calibration des modèles
+--     Section 30  Paramètres système & préférences d'affichage
 --   PARTIE C — VÉRIFICATIONS
 --     Section 10  Vérifications post-exécution
 --   ANNEXES — OPÉRATIONS MANUELLES
@@ -4579,6 +4580,79 @@ CREATE POLICY "correction_modele_select" ON correction_modele
 DROP POLICY IF EXISTS "correction_modele_write" ON correction_modele;
 CREATE POLICY "correction_modele_write" ON correction_modele
   FOR ALL USING (get_user_role() IN ('admin','super_admin'));
+
+-- ============================================================
+-- SECTION 30 — PARAMÈTRES SYSTÈME & PRÉFÉRENCES D'AFFICHAGE (2026-12-19)
+--   app_settings      : réglages d'organisation (apparence, marque…),
+--                        clé/valeur JSON, lecture authentifiée, écriture admin.
+--   user_preferences  : préférences d'affichage par utilisateur (thème,
+--                        taille, densité, animations réduites).
+-- Tout en IF NOT EXISTS : réexécutable sans risque.
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS app_settings (
+  key          TEXT PRIMARY KEY,
+  value        JSONB NOT NULL DEFAULT '{}'::jsonb,
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_by   UUID REFERENCES utilisateurs(id) ON DELETE SET NULL
+);
+
+ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS value JSONB DEFAULT '{}'::jsonb;
+ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS updated_by UUID;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_app_settings_updated_at') THEN
+    CREATE TRIGGER trg_app_settings_updated_at
+      BEFORE UPDATE ON app_settings
+      FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+  END IF;
+EXCEPTION WHEN OTHERS THEN
+  NULL;
+END $$;
+
+ALTER TABLE app_settings ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT, UPDATE, DELETE ON app_settings TO authenticated;
+
+DROP POLICY IF EXISTS "app_settings_select_auth" ON app_settings;
+CREATE POLICY "app_settings_select_auth" ON app_settings
+  FOR SELECT USING (auth.uid() IS NOT NULL);
+
+DROP POLICY IF EXISTS "app_settings_write_admin" ON app_settings;
+CREATE POLICY "app_settings_write_admin" ON app_settings
+  FOR ALL USING (get_user_role() IN ('admin','super_admin'))
+  WITH CHECK (get_user_role() IN ('admin','super_admin'));
+
+CREATE TABLE IF NOT EXISTS user_preferences (
+  user_id       UUID PRIMARY KEY REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  preferences   JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS preferences JSONB DEFAULT '{}'::jsonb;
+ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_user_preferences_updated_at') THEN
+    CREATE TRIGGER trg_user_preferences_updated_at
+      BEFORE UPDATE ON user_preferences
+      FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+  END IF;
+EXCEPTION WHEN OTHERS THEN
+  NULL;
+END $$;
+
+ALTER TABLE user_preferences ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT, UPDATE, DELETE ON user_preferences TO authenticated;
+
+DROP POLICY IF EXISTS "user_preferences_owner" ON user_preferences;
+CREATE POLICY "user_preferences_owner" ON user_preferences
+  FOR ALL USING (user_id = get_user_internal_id())
+  WITH CHECK (user_id = get_user_internal_id());
 
 -- ╔══════════════════════════════════════════════════════════╗
 -- ║  PARTIE C — VÉRIFICATIONS POST-EXÉCUTION                 ║

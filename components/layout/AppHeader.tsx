@@ -28,6 +28,7 @@ export function AppHeader({ user, onLogout }: AppHeaderProps) {
   const router = useRouter();
   const theme = useAppStore(s => s.theme);
   const setTheme = useAppStore(s => s.setTheme);
+  const setActiveModule = useAppStore(s => s.setActiveModule);
   const aerodromes = useAppStore(s => s.aerodromes);
   const [themeOpen, setThemeOpen] = useState(false);
   const [departementOpen, setDepartementOpen] = useState(false);
@@ -214,6 +215,13 @@ export function AppHeader({ user, onLogout }: AppHeaderProps) {
             >
               <User className="w-4 h-4 mr-2" />
               Mon profil
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className="dropdown-item cursor-pointer"
+              onClick={() => setActiveModule('parametres')}
+            >
+              <Settings className="w-4 h-4 mr-2" />
+              Préférences d&apos;affichage
             </DropdownMenuItem>
             <DropdownMenuSeparator className="dropdown-divider" />
             <DropdownMenuItem
