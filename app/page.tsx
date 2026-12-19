@@ -13,6 +13,7 @@ import { subscribeToEcarts, subscribeToCertifications, subscribeToSurveillances,
 import { authService, AuthUser, detectLoginType, buildIdentifiant } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
 import { PERMISSIONS } from '@/lib/config'
+import { useModulesDesactives } from '@/lib/modulesSettings'
 import { AppShell } from '@/components/layout/AppShell'
 import AdminPortal from '@/components/modules/admin/AdminPortal'
 import AerorisqDNAState from '@/components/modules/admin/AerorisqDNAState'
@@ -1465,6 +1466,7 @@ class ChunkErrorBoundary extends Component<{ children: ReactNode }, { hasError: 
 
 function ActiveModuleRenderer({ moduleKey, user }: { moduleKey: string; user: AuthUser }) {
   const resolvedKey = moduleKey === 'dashboard' ? (DASHBOARD_BY_ROLE[user.role] ?? 'dashboard') : moduleKey
+  const modulesDesactives = useModulesDesactives()
 
   /**
    * Le dernier module ouvert est mémorisé dans localStorage, tous comptes
@@ -1494,6 +1496,25 @@ function ActiveModuleRenderer({ moduleKey, user }: { moduleKey: string; user: Au
           <p className="text-muted">Vous n'avez pas la permission d'accéder à ce module.</p>
           <Button className="mt-6 btn-primary" onClick={retourAccueil}>
             Retour à l'accueil
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  if (modulesDesactives.includes(resolvedKey)) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="text-center p-8 max-w-md">
+          <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-warning/10 flex items-center justify-center">
+            <AlertCircle className="w-12 h-12 text-warning" aria-hidden="true" />
+          </div>
+          <h2 className="text-2xl font-bold text-foreground mb-2">Module désactivé</h2>
+          <p className="text-muted">
+            Ce module optionnel a été désactivé par l’administrateur dans les paramètres de l’organisation.
+          </p>
+          <Button className="mt-6 btn-primary" onClick={retourAccueil}>
+            Retour à l&apos;accueil
           </Button>
         </div>
       </div>

@@ -1,10 +1,19 @@
 import { NextResponse } from 'next/server'
+import { lireParametreServeur } from '@/lib/services/serverAppSettings'
+import { normaliserParametresNotifications, NOTIFICATION_SETTINGS_KEY } from '@/lib/preferences'
 
 export async function POST(request: Request) {
   try {
     const { to, message } = await request.json()
     if (!to || !message) {
       return NextResponse.json({ error: 'Destinataire et message requis' }, { status: 400 })
+    }
+
+    const reglages = normaliserParametresNotifications(
+      await lireParametreServeur(NOTIFICATION_SETTINGS_KEY),
+    )
+    if (!reglages.smsActif) {
+      return NextResponse.json({ success: false, disabled: true, reason: 'Envoi des SMS désactivé par l’administrateur' })
     }
 
     if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN) {

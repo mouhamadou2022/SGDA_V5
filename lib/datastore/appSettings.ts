@@ -6,6 +6,22 @@ import { supabase } from '../supabase';
 import type { DatastoreResult } from './_shared';
 import type { OrganisationAppearance, UserPreferences } from '../preferences';
 
+export interface AppSettingRow {
+  key: string;
+  value: unknown;
+  updated_at?: string;
+  updated_by?: string | null;
+}
+
+export async function fetchAllAppSettings(): Promise<DatastoreResult<AppSettingRow[]>> {
+  const { data, error } = await supabase
+    .from('app_settings')
+    .select('key, value, updated_at, updated_by')
+    .order('key', { ascending: true });
+  if (error) return { data: null, error: error.message ?? 'Erreur chargement paramètres' };
+  return { data: (data as AppSettingRow[] | null) ?? [], error: null };
+}
+
 export async function fetchAppSetting<T = unknown>(key: string): Promise<DatastoreResult<T | null>> {
   const { data, error } = await supabase
     .from('app_settings')

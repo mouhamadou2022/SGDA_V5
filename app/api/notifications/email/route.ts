@@ -1,16 +1,37 @@
 import { NextResponse } from 'next/server';
+import { lireParametreServeur } from '@/lib/services/serverAppSettings';
+import { normaliserParametresNotifications, NOTIFICATION_SETTINGS_KEY } from '@/lib/preferences';
+
+function echapperHtml(v: string): string {
+  return v.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c));
+}
 
 export async function POST(request: Request) {
   try {
     const { to, subject, message, link, attachments } = await request.json();
 
+    const reglages = normaliserParametresNotifications(
+      await lireParametreServeur(NOTIFICATION_SETTINGS_KEY),
+    );
+    if (!reglages.emailActif) {
+      return NextResponse.json({ success: false, disabled: true, reason: 'Envoi des emails désactivé par l’administrateur' });
+    }
+
     if (!process.env.RESEND_API_KEY) {
       return NextResponse.json({ success: false, reason: 'Email non configuré (pas de clé Resend)' });
     }
 
-    const html = link
+    const prefixe = reglages.prefixeSujet.trim();
+    const sujetFinal = typeof subject === 'string'
+      ? (prefixe && !subject.startsWith(prefixe) ? `${prefixe} - ${subject}` : subject)
+      : subject;
+    const signatureHtml = reglages.signature.trim()
+      ? `<p style="margin-top:16px;color:#5f6c82;font-size:12px">${echapperHtml(reglages.signature.trim()).replace(/\n/g, '<br/>')}</p>`
+      : '';
+
+    const html = (link
       ? `<p>${message}</p><p><a href="${link}" style="display:inline-block;padding:10px 20px;background:#965f10;color:#ffffff;text-decoration:none;border-radius:8px">Voir les détails</a></p>`
-      : `<p>${message}</p>`;
+      : `<p>${message}</p>`) + signatureHtml;
 
     let ResendClient: { new(apiKey: string): { emails: { send: (payload: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }> } } } | undefined
     try { ResendClient = (await import('resend')).Resend as never } catch { /* not found */ }
@@ -21,9 +42,9 @@ export async function POST(request: Request) {
 
     console.log('[Email] Envoi à', to, '| Sujet:', subject)
     const { data, error } = await resend.emails.send({
-      from: `SGDA ANACIM <notifications@${process.env.EMAIL_DOMAIN || process.env.NEXT_PUBLIC_EMAIL_DOMAIN || 'anacim.sn'}>`,
+      from: `${reglages.nomExpediteur.replace(/[<>\r\n]/g, '').trim() || 'SGDA ANACIM'} <notifications@${process.env.EMAIL_DOMAIN || process.env.NEXT_PUBLIC_EMAIL_DOMAIN || 'anacim.sn'}>`,
       to: Array.isArray(to) ? to : [to],
-      subject,
+      subject: sujetFinal,
       html,
       ...(Array.isArray(attachments) && attachments.length > 0
         ? { attachments: attachments.map((a: { filename?: string; content?: string }) => ({

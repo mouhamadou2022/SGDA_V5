@@ -11,7 +11,12 @@ import {
   Settings, Palette, SlidersHorizontal, Sun, Moon, Monitor,
   Type, Table2, Accessibility, Save, RotateCcw, CheckCircle2,
   AlertTriangle, Info, Building2, User as UserIcon,
+  Scale, Bell, Boxes, Database,
 } from 'lucide-react'
+import { RiskSettingsPanel } from './RiskSettingsPanel'
+import { NotificationsSettingsPanel } from './NotificationsSettingsPanel'
+import { ModulesSettingsPanel } from './ModulesSettingsPanel'
+import { SystemSettingsPanel } from './SystemSettingsPanel'
 import type { AuthUser } from '@/lib/auth'
 import { useAppStore } from '@/lib/store'
 import { Card } from '@/components/ui/card'
@@ -33,7 +38,7 @@ interface Props { user: AuthUser }
 
 type StatutSync = 'idle' | 'enregistrement' | 'serveur' | 'local'
 
-type OngletId = 'organisation' | 'affichage'
+type OngletId = 'organisation' | 'risque' | 'notifications' | 'modules' | 'systeme' | 'affichage'
 
 const LIBELLE_STATUT: Record<StatutSync, string> = {
   idle: '',
@@ -50,8 +55,12 @@ export default function ParametresModule({ user }: Props) {
 
   const onglets: { id: OngletId; label: string; icon: React.ElementType }[] = isAdmin
     ? [
-        { id: 'organisation', label: 'Apparence de l’organisation', icon: Building2 },
-        { id: 'affichage', label: 'Mes préférences d’affichage', icon: UserIcon },
+        { id: 'organisation', label: 'Apparence', icon: Building2 },
+        { id: 'risque', label: 'Seuils & poids', icon: Scale },
+        { id: 'notifications', label: 'Notifications', icon: Bell },
+        { id: 'modules', label: 'Modules', icon: Boxes },
+        { id: 'systeme', label: 'Configuration & journal', icon: Database },
+        { id: 'affichage', label: 'Mes préférences', icon: UserIcon },
       ]
     : [{ id: 'affichage', label: 'Mes préférences d’affichage', icon: UserIcon }]
 
@@ -228,37 +237,39 @@ export default function ParametresModule({ user }: Props) {
           : 'Préférences d’affichage de l’application'}
       />
 
-      <div
-        role="tablist"
-        aria-label="Sections des paramètres"
-        className="flex flex-wrap gap-1 border-b border-border"
-        onKeyDown={surToucheOnglet}
-      >
-        {onglets.map(({ id, label, icon: Icon }) => {
-          const actif = onglet === id
-          return (
-            <button
-              key={id}
-              ref={(el) => { refsOnglets.current[id] = el }}
-              type="button"
-              role="tab"
-              id={`parametres-tab-${id}`}
-              aria-selected={actif}
-              aria-controls={`parametres-panel-${id}`}
-              tabIndex={actif ? 0 : -1}
-              onClick={() => setOnglet(id)}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors ${
-                actif
-                  ? 'border-brand text-brand'
-                  : 'border-transparent text-foreground/70 hover:text-foreground hover:border-border'
-              }`}
-            >
-              <Icon className="w-4 h-4" aria-hidden="true" />
-              {label}
-            </button>
-          )
-        })}
-      </div>
+      {onglets.length > 1 && (
+        <div
+          role="tablist"
+          aria-label="Sections des paramètres"
+          className="flex flex-wrap gap-1 border-b border-border"
+          onKeyDown={surToucheOnglet}
+        >
+          {onglets.map(({ id, label, icon: Icon }) => {
+            const actif = onglet === id
+            return (
+              <button
+                key={id}
+                ref={(el) => { refsOnglets.current[id] = el }}
+                type="button"
+                role="tab"
+                id={`parametres-tab-${id}`}
+                aria-selected={actif}
+                aria-controls={`parametres-panel-${id}`}
+                tabIndex={actif ? 0 : -1}
+                onClick={() => setOnglet(id)}
+                className={`inline-flex items-center gap-2 px-3.5 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors whitespace-nowrap ${
+                  actif
+                    ? 'border-brand text-brand'
+                    : 'border-transparent text-foreground/70 hover:text-foreground hover:border-border'
+                }`}
+              >
+                <Icon className="w-4 h-4" aria-hidden="true" />
+                {label}
+              </button>
+            )
+          })}
+        </div>
+      )}
 
       {isAdmin && onglet === 'organisation' && (
         <div
@@ -416,6 +427,30 @@ export default function ParametresModule({ user }: Props) {
               )}
             </div>
           </Card>
+        </div>
+      )}
+
+      {isAdmin && onglet === 'risque' && (
+        <div role="tabpanel" id="parametres-panel-risque" aria-labelledby="parametres-tab-risque">
+          <RiskSettingsPanel user={user} />
+        </div>
+      )}
+
+      {isAdmin && onglet === 'notifications' && (
+        <div role="tabpanel" id="parametres-panel-notifications" aria-labelledby="parametres-tab-notifications">
+          <NotificationsSettingsPanel user={user} />
+        </div>
+      )}
+
+      {isAdmin && onglet === 'modules' && (
+        <div role="tabpanel" id="parametres-panel-modules" aria-labelledby="parametres-tab-modules">
+          <ModulesSettingsPanel user={user} />
+        </div>
+      )}
+
+      {isAdmin && onglet === 'systeme' && (
+        <div role="tabpanel" id="parametres-panel-systeme" aria-labelledby="parametres-tab-systeme">
+          <SystemSettingsPanel user={user} />
         </div>
       )}
 

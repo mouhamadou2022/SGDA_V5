@@ -85,6 +85,68 @@ export class ThresholdController {
   get scoreAlerteImmediate() { return this.config.scoreAlerteImmediate }
   get scoreAlerteCorrectif() { return this.config.scoreAlerteCorrectif }
 
+  getValeurs() {
+    return {
+      cSeuils: { ...this.config.cSeuils },
+      scoreAlerteImmediate: this.config.scoreAlerteImmediate,
+      scoreAlerteCorrectif: this.config.scoreAlerteCorrectif,
+    }
+  }
+
+  /**
+   * Applique des seuils définis manuellement par un administrateur, avec
+   * journalisation dans l'historique local. La persistance ia_thresholds est
+   * assurée par l'appelant (upsertThreshold).
+   */
+  appliquerSeuilsManuels(
+    valeurs: {
+      cSeuils?: Partial<ThresholdConfig['cSeuils']>
+      scoreAlerteImmediate?: number
+      scoreAlerteCorrectif?: number
+    },
+    raison: string,
+  ) {
+    const borner = (v: number, min: number, max: number) => Math.max(min, Math.min(max, Math.round(v)))
+    const date = new Date().toISOString()
+    const enregistrer = (engine: EngineType, parametre: string, ancienne: number, nouvelle: number) => {
+      if (ancienne === nouvelle) return
+      this.config.historique.push({
+        id: `hst-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        date,
+        engine,
+        parametre,
+        ancienneValeur: ancienne,
+        nouvelleValeur: nouvelle,
+        raison,
+      })
+    }
+    if (valeurs.cSeuils) {
+      for (const code of ['C1', 'C2', 'C3', 'C4', 'C5'] as const) {
+        const brut = valeurs.cSeuils[code]
+        if (brut == null || !Number.isFinite(Number(brut))) continue
+        const ancienne = this.config.cSeuils[code]
+        const nouvelle = borner(Number(brut), 10, 95)
+        enregistrer('riskProfile', `cSeuils.${code}`, ancienne, nouvelle)
+        this.config.cSeuils[code] = nouvelle
+      }
+    }
+    if (valeurs.scoreAlerteImmediate != null && Number.isFinite(Number(valeurs.scoreAlerteImmediate))) {
+      const ancienne = this.config.scoreAlerteImmediate
+      const nouvelle = borner(Number(valeurs.scoreAlerteImmediate), 0, 100)
+      enregistrer('recommendation', 'scoreAlerteImmediate', ancienne, nouvelle)
+      this.config.scoreAlerteImmediate = nouvelle
+    }
+    if (valeurs.scoreAlerteCorrectif != null && Number.isFinite(Number(valeurs.scoreAlerteCorrectif))) {
+      const ancienne = this.config.scoreAlerteCorrectif
+      const nouvelle = borner(Number(valeurs.scoreAlerteCorrectif), 0, 100)
+      enregistrer('recommendation', 'scoreAlerteCorrectif', ancienne, nouvelle)
+      this.config.scoreAlerteCorrectif = nouvelle
+    }
+    if (this.config.historique.length > 200) this.config.historique = this.config.historique.slice(-200)
+    this.persist()
+    return this.getValeurs()
+  }
+
   private enregistrerAjustement(engine: EngineType, parametre: string, ancienne: number, nouvelle: number, raison: string) {
     this.config.historique.push({
       id: `hst-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,

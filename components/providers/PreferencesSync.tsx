@@ -22,6 +22,7 @@ import {
   type OrganisationAppearance,
   type UserPreferences,
 } from '@/lib/preferences'
+import { MODULES_SETTING_KEY, setModulesDesactives } from '@/lib/modulesSettings'
 
 export function PreferencesSync() {
   const userId = useAppStore(s => s.user?.id)
@@ -43,6 +44,13 @@ export function PreferencesSync() {
         const apparence = normaliserApparence(res.data)
         ecrireApparenceCachee(apparence)
         appliquerApparence(apparence)
+      })
+      .catch(() => { /* hors-ligne : cache local conservé */ })
+    // Modules optionnels désactivés (partagé entre postes).
+    fetchAppSetting<unknown>(MODULES_SETTING_KEY)
+      .then((res) => {
+        if (!actif || res.error || !res.data) return
+        setModulesDesactives(res.data)
       })
       .catch(() => { /* hors-ligne : cache local conservé */ })
     return () => { actif = false }

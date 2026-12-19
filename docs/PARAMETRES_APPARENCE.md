@@ -26,9 +26,28 @@ Deux niveaux distincts et volontairement séparés :
 - `app/layout.tsx` : script pré-peinture étendu pour appliquer l'apparence et les préférences depuis le cache local.
 - `SGDA_v5_FINAL_COMPLET.sql` section 30 : tables `app_settings`, `user_preferences`, triggers, RLS et policies.
 
-## Points restant pour le Lot 2
-- seuils / poids C1-C5 avec historique et rollback ;
-- notifications & modèles de messages ;
-- activation/désactivation des modules optionnels par rôle (sans toucher aux workflows verrouillés) ;
-- journal des changements de paramètres, export/import de configuration ;
-- marque avancée (logo, en-tête/pied des rapports) en coordination avec la chaîne PDF.
+## Lot 2 — pilotage (implémenté)
+- **Palette d'accent enrichie** : Bleu aviation `#003B71` et Or `#D4AF37` ajoutés aux choix (avec contraste AA renforcé pour le texte or en thème clair).
+- **Seuils & poids C1-C5** (`RiskSettingsPanel`) :
+  - édition des 5 poids (normalisation automatique à 100) et des 7 seuils (`cSeuils.C1..C5`, alerte immédiate, alerte corrective) avec validation ;
+  - persistance dans `ia_thresholds` (`weight_*`, `cSeuils.*`, `scoreAlerte*`) + application immédiate aux contrôleurs `weightController` / `thresholdController` (cache invalidé) ;
+  - historique partagé dans `app_settings` (20 dernières modifications) avec motif, auteur, résumé des changements et **restauration** en un clic (confirmée, elle-même historisée) ;
+  - audit dans `audit_logs` (module `parametres`).
+- **Notifications** (`NotificationsSettingsPanel`) :
+  - activation/désactivation globale des canaux email et SMS ;
+  - nom d'expéditeur, préfixe de sujet et signature email ;
+  - valeurs par défaut strictement neutres = comportement historique inchangé ;
+  - appliqués côté serveur par `app/api/notifications/email` et `sms` via `lireParametreServeur` (service role, best-effort, repli neutre si table absente).
+- **Modules optionnels** (`ModulesSettingsPanel`) :
+  - activation/désactivation de `formation`, `enquetes`, `messagerie`, `charge`, `ml-monitoring`, `agents` ;
+  - application réactive à la navigation `AppNav`, à `ActiveModuleRenderer` et à la palette `Ctrl+K` via `lib/modulesSettings.ts` ;
+  - les workflows verrouillés (planning, surveillance, écarts, portail exploitant), dashboard, profil de risque et administration ne sont jamais désactivables.
+- **Configuration & journal** (`SystemSettingsPanel`) :
+  - export JSON des réglages `app_settings` (apparence, notifications, modules, paramètres de risque + historique) — aucune donnée métier ni secret ;
+  - import validé avec confirmation, application en base et dans les contrôleurs/caches locaux ;
+  - journal des 15 derniers changements de paramètres (audit local + serveur).
+
+## Points restant (itération suivante)
+- marque avancée (logo, en-tête/pied des rapports) en coordination avec la chaîne PDF ;
+- éditeur de gabarits de messages métier (contenu des alertes/notifications) module par module ;
+- gestion multi-organismes / multi-départements des paramètres.

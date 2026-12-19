@@ -12,6 +12,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { getModulesExclus } from '@/lib/config/departements';
+import { useModulesDesactives } from '@/lib/modulesSettings';
 
 interface AppNavProps {
   userRole: string;
@@ -40,6 +41,7 @@ export function AppNav({ userRole, activeModule, onModuleChange, collapsed = fal
   const homologations = useAppStore(s => s.homologations);
   const aerodromes = useAppStore(s => s.aerodromes);
   const user = useAppStore(s => s.user);
+  const modulesDesactives = useModulesDesactives();
   const userId = user?.id || '';
   const messagesNonLus = useMemo(() => messages.filter(m => {
     const toId = m.to_id
@@ -167,7 +169,10 @@ export function AppNav({ userRole, activeModule, onModuleChange, collapsed = fal
   // Filtrer par rôle, condition optionnelle ET modules exclus par département
   const excludedModules = getModulesExclus(activeDepartement)
   const filteredModules = modules.filter(m =>
-    m.roles.includes(userRole) && (m.condition === undefined || m.condition) && !excludedModules.includes(m.id)
+    m.roles.includes(userRole)
+    && (m.condition === undefined || m.condition)
+    && !excludedModules.includes(m.id)
+    && !modulesDesactives.includes(m.id)
   );
 
   const groups = GROUP_ORDER

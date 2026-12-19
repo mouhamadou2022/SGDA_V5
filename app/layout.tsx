@@ -133,7 +133,7 @@ const themeScript = `
       } else {
         root.classList.remove('dark');
       }
-      const accents = ['ambre', 'indigo', 'violet', 'ardoise'];
+      const accents = ['ambre', 'indigo', 'violet', 'ardoise', 'bleu-aviation', 'or'];
       const fonts = ['default', 'sora', 'system'];
       const sizes = ['compact', 'normal', 'large'];
       const densities = ['confortable', 'compacte'];

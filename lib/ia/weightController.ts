@@ -277,6 +277,37 @@ export class WeightController {
     this.weights = normaliserPoidsSomme100(this.weights, targetSum)
   }
 
+  /**
+   * Applique des poids C1-C5 définis manuellement par un administrateur.
+   * Les poids sont qualifiés (bornes + somme 100), l'historique local est mis
+   * à jour et le cache de fetchLearnedWeights est invalidé immédiatement.
+   * La persistance ia_thresholds est prise en charge par l'appelant.
+   */
+  appliquerPoidsManuels(poids: WeightMap, raison: string): WeightMap {
+    const qualifies = qualifierPoids({ ...DEFAULT_WEIGHTS, ...poids })
+    const date = new Date().toISOString()
+    for (const dim of Object.keys(DEFAULT_WEIGHTS)) {
+      const ancien = Number(this.weights[dim] ?? DEFAULT_WEIGHTS[dim as keyof typeof DEFAULT_WEIGHTS])
+      const nouveau = Number(qualifies[dim])
+      const delta = nouveau - ancien
+      if (delta !== 0) {
+        this.adjustments.push({
+          id: `wadj-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          dim,
+          delta,
+          raison,
+          appliedAt: date,
+        })
+      }
+    }
+    if (this.adjustments.length > 200) this.adjustments = this.adjustments.slice(-200)
+    this.weights = qualifies
+    this.persist()
+    cachedLearnedWeights = { ...qualifies }
+    learnedWeightsAt = Date.now()
+    return { ...qualifies }
+  }
+
   reset(): void {
     this.weights = { ...DEFAULT_WEIGHTS }
     this.adjustments = []

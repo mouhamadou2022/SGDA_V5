@@ -19,6 +19,7 @@ import {
 import { useAppStore } from '@/lib/store'
 import { Badge } from '@/components/ui/badge'
 import { moduleAutorise, typesRechercheAutorises } from '@/lib/config'
+import { useModulesDesactives } from '@/lib/modulesSettings'
 // ─────────────────────────────────────────────────────────────
 // TYPES
 // ─────────────────────────────────────────────────────────────
@@ -131,6 +132,7 @@ export function CommandPalette({ onNavigate }: CommandPaletteProps) {
   const profilsRisque = useAppStore(s => s.profilsRisque)
   const setActiveModule = useAppStore(s => s.setActiveModule)
   const user = useAppStore(s => s.user)
+  const modulesDesactives = useModulesDesactives()
 
   // ============================================================
   // RECHERCHE IA SÉMANTIQUE DANS TOUT LE SYSTÈME
@@ -548,7 +550,7 @@ export function CommandPalette({ onNavigate }: CommandPaletteProps) {
 
         {/* Navigation — restreinte aux modules du rôle (PERMISSIONS). */}
         <CommandGroup heading="📱 Navigation" className="mb-2">
-          {NAVIGATION_COMMANDS.filter((cmd) => !cmd.module || moduleAutorise(user?.role, cmd.module)).map((cmd) => (
+          {NAVIGATION_COMMANDS.filter((cmd) => (!cmd.module || moduleAutorise(user?.role, cmd.module)) && !(cmd.module && modulesDesactives.includes(cmd.module))).map((cmd) => (
             <CommandItem
               key={cmd.id}
               value={[cmd.label, ...(cmd.keywords ?? [])].join(' ')}

@@ -3196,3 +3196,59 @@ html[data-reduced-motion="true"] .btn:hover {
 @media print {
   html[data-text-size] { font-size: 16px !important; }
 }
+
+/* Accents complémentaires : Bleu aviation (#003B71) et Or (#D4AF37) */
+html[data-accent="bleu-aviation"] {
+  --s-accent: #003B71;
+  --s-accent-rgb: 0, 59, 113;
+  --s-accent-strong: #002b54;
+  --s-accent-soft: rgba(0, 59, 113, 0.10);
+  --s-accent-ink: #ffffff;
+  --s-accent-gradient: linear-gradient(135deg, #0a4e8c, #002b54);
+  --s-accent-glow: 0 0 30px rgba(0, 59, 113, 0.24);
+}
+html.dark[data-accent="bleu-aviation"] {
+  --s-accent: #7cc0ff;
+  --s-accent-rgb: 124, 192, 255;
+  --s-accent-strong: #a3d3ff;
+  --s-accent-soft: rgba(124, 192, 255, 0.14);
+  --s-accent-ink: #04131f;
+  --s-accent-gradient: linear-gradient(135deg, #7cc0ff, #a3d3ff);
+  --s-accent-glow: 0 0 30px rgba(124, 192, 255, 0.28);
+}
+html[data-accent="or"] {
+  --s-accent: #D4AF37;
+  --s-accent-rgb: 212, 175, 55;
+  --s-accent-strong: #b8922a;
+  --s-accent-soft: rgba(212, 175, 55, 0.14);
+  --s-accent-ink: #1a1206;
+  --s-accent-gradient: linear-gradient(135deg, #D4AF37, #b8922a);
+  --s-accent-glow: 0 0 30px rgba(212, 175, 55, 0.25);
+}
+html.dark[data-accent="or"] {
+  --s-accent: #D4AF37;
+  --s-accent-rgb: 212, 175, 55;
+  --s-accent-strong: #E9C95C;
+  --s-accent-soft: rgba(212, 175, 55, 0.16);
+  --s-accent-ink: #1a1206;
+  --s-accent-gradient: linear-gradient(135deg, #D4AF37, #E9C95C);
+  --s-accent-glow: 0 0 30px rgba(212, 175, 55, 0.30);
+}
+/* Or : le texte accent sur fond clair utilise un or bronze lisible (AA),
+   tout en conservant l'or #D4AF37 sur les aplats, bordures et dégradés. */
+html[data-accent="or"] .text-brand,
+html[data-accent="or"] .text-role-primary,
+html[data-accent="or"] .hover-role-primary:hover {
+  color: #7a5c0a;
+}
+html[data-accent="or"] .badge.primary {
+  color: #7a5c0a;
+  border-color: rgba(212, 175, 55, 0.45);
+  background: rgba(212, 175, 55, 0.14);
+}
+html.dark[data-accent="or"] .text-brand,
+html.dark[data-accent="or"] .text-role-primary,
+html.dark[data-accent="or"] .hover-role-primary:hover,
+html.dark[data-accent="or"] .badge.primary {
+  color: #D4AF37;
+}
