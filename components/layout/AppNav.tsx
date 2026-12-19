@@ -92,6 +92,10 @@ export function AppNav({ userRole, activeModule, onModuleChange, collapsed = fal
     e.niveau_risque === 'critique' &&
     e.statut !== 'cloture'
   ).length;
+  const iaSuggestions = useAppStore(s => s.iaSuggestions || []);
+  const nbSuggestionsIA = user?.role === 'admin'
+    ? iaSuggestions.filter(s => aerodromes.some(a => a.id === s.aerodrome_id && !a.deleted_at)).length
+    : 0;
 
   // Onglets certification/homologation dynamiques selon l'aérodrome de l'utilisateur
   const aerodromeId = user?.aerodrome_id
@@ -127,7 +131,7 @@ export function AppNav({ userRole, activeModule, onModuleChange, collapsed = fal
     { id: 'aerodromes', label: activeDepartement === 'DNA' ? 'Prestataires' : 'Aérodromes', icon: Plane, group: 'Référentiels', roles: ['admin', 'inspector', 'dg_operator'] },
     { id: 'certification', label: 'Certification', icon: ShieldCheck, group: 'Référentiels', roles: ['admin', 'inspector'], condition: showCertification },
     { id: 'homologation', label: 'Homologation', icon: Scale, group: 'Référentiels', roles: ['admin', 'inspector'], condition: showHomologation },
-    { id: 'planning', label: 'Planning', icon: CalendarDays, group: 'Surveillance', roles: ['admin', 'inspector'] },
+    { id: 'planning', label: 'Planning', icon: CalendarDays, group: 'Surveillance', roles: ['admin', 'inspector'], badge: nbSuggestionsIA, badgeVariant: 'warning' },
     { id: 'surveillance', label: 'Surveillance', icon: Eye, group: 'Surveillance', roles: ['admin', 'inspector'] },
     { id: 'plans-actions', label: 'Écarts & PAC', icon: Flame, group: 'Surveillance', roles: ['admin', 'inspector'], badge: nbEcartsCritiques, badgeVariant: 'danger' },
     { id: 'registres', label: 'Registres', icon: BookOpen, group: 'Ressources', roles: ['admin', 'inspector'] },
@@ -227,7 +231,7 @@ export function AppNav({ userRole, activeModule, onModuleChange, collapsed = fal
                         {(module.badge ?? 0) > 0 && (
                           <Badge
                             variant={module.badgeVariant as any || 'danger'}
-                            className={`badge nav-badge ${module.badgeVariant === 'danger' ? 'danger' : module.badgeVariant === 'primary' ? 'primary' : 'neutral'}`}
+                            className={`badge nav-badge ${module.badgeVariant === 'danger' ? 'danger' : module.badgeVariant === 'warning' ? 'warning' : module.badgeVariant === 'primary' ? 'primary' : 'neutral'}`}
                           >
                             {module.badge && module.badge > 99 ? '99+' : module.badge}
                           </Badge>

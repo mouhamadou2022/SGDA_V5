@@ -39,6 +39,7 @@ export function NotificationCenter() {
   const markAsRead = useAppStore(s => s.markAsRead)
   const markAllAsRead = useAppStore(s => s.markAllAsRead)
   const accuserReceptionNotification = useAppStore(s => s.accuserReceptionNotification)
+  const setActiveModule = useAppStore(s => s.setActiveModule)
   const nonLues = notifications.filter(n => !n.read_at).length
 
   useEffect(() => {
@@ -51,15 +52,27 @@ export function NotificationCenter() {
 
   const handleNotifClick = (n: Notification) => {
     if (!n.read_at) markAsRead(n.id)
-    if (n.link) window.open(n.link, '_blank')
+    if (n.link) {
+      window.open(n.link, '_blank')
+      return
+    }
+    const moduleCible = n.data && typeof n.data === 'object'
+      ? (n.data as { module?: unknown }).module
+      : undefined
+    if (typeof moduleCible === 'string' && moduleCible) {
+      setActiveModule(moduleCible)
+      setOpen(false)
+    }
   }
 
   return (
     <div className="relative" ref={ref}>
       <button
+        type="button"
         className="action-button relative"
         onClick={() => setOpen(!open)}
-        aria-label="Notifications"
+        aria-label={nonLues > 0 ? `Notifications (${nonLues} non lue${nonLues > 1 ? 's' : ''})` : 'Notifications'}
+        aria-expanded={open}
       >
         <Bell className="h-4 w-4" />
         {nonLues > 0 && (

@@ -52,6 +52,9 @@
 
 ### CSS (`app/globals.css`)
 - `.view-toggle` : prise en charge de `aria-pressed="true"` et passage en grille souple sur mobile (flex-wrap, boutons 36 px min).
+- **Suggestions AERORISQ** : animation d'attention `.suggestion-attention` (halo pulsé + badge) réintroduite, neutralisée automatiquement si `prefers-reduced-motion` ou animations réduites.
+- **Notification in-app actionnable** : quand de nouvelles suggestions AERORISQ sont créées, les administrateurs reçoivent une notification « Suggestions AERORISQ à planifier » ; un clic ouvre le module Planning (`data.module`).
+- **Badge latéral** : l'entrée **Planning** de la navigation affiche le nombre de suggestions en attente pour l'admin.
 
 ## Points d'amélioration restants (propositions)
 1. **Vue Liste** : regrouper les bandeaux d'information (bilan, lecture seule admin, exemptions) dans un accordéon « Aide » pour alléger le haut de page.

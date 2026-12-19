@@ -435,6 +435,7 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
     // même aérodrome lors du double-appel de l'effet en React StrictMode.
     const suggestionAerodromeIds = new Set(useAppStore.getState().iaSuggestions.map(s => s.aerodrome_id))
     const maintenant = new Date().toISOString()
+    const nouvelles: IaSuggestion[] = []
 
     for (const aero of aerodromesRisque) {
       // Déclenchement : alerte risque élevée OU décision du moteur critique/haute
@@ -480,8 +481,35 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
         equipe_justification: propositionEquipe.justification,
       }
       addIaSuggestion(newSuggestion)
+      nouvelles.push(newSuggestion)
     }
-  }, [aerodromesRisque, iaSuggestions, filteredPlannings, addIaSuggestion, utilisateurs, planningsStore, formations])
+
+    // Attire l'attention des administrateurs : notification in-app actionnable
+    // (un clic ouvre le module Planning) dès qu'une nouvelle suggestion est créée.
+    if (nouvelles.length > 0) {
+      const etat = useAppStore.getState()
+      const admins = (etat.utilisateurs || []).filter(
+        u => u.role === 'admin' && !['inactif', 'suspendu'].includes(u.statut),
+      )
+      const destinataires = admins.length > 0
+        ? admins.map(u => u.id)
+        : (etat.user?.role === 'admin' && etat.user.id ? [etat.user.id] : [])
+      const codes = nouvelles
+        .map(s => aerodromesActifs.find(a => a.id === s.aerodrome_id)?.code_oaci || s.aerodrome_id)
+        .slice(0, 3)
+      const resume = codes.join(', ') + (nouvelles.length > 3 ? '…' : '')
+      for (const uid of destinataires) {
+        addNotification({
+          user_id: uid,
+          type: 'warning',
+          title: 'Suggestions AERORISQ à planifier',
+          message: `${nouvelles.length} surveillance(s) prioritaire(s) suggérée(s) : ${resume}. Ouvrez le module Planning pour les valider.`,
+          canal: 'in_app',
+          data: { module: 'planning' },
+        })
+      }
+    }
+  }, [aerodromesRisque, iaSuggestions, filteredPlannings, addIaSuggestion, addNotification, utilisateurs, planningsStore, formations, aerodromesActifs])
 
   // Plannings avec enrichissement risque et lien vers surveillance
   const planningsEnrichis = useMemo(() => {
@@ -1062,13 +1090,13 @@ const tableColumns = buildPlanningTableColumns({
                   <button
                     type="button"
                     onClick={() => setShowIaSuggestionModal(true)}
-                    className="btn btn-primary gap-2 relative"
+                    className="btn btn-primary gap-2 relative suggestion-attention"
                     aria-label={`Ouvrir les suggestions AERORISQ (${badgeCount} en attente)`}
-                    title={`${badgeCount} suggestion(s) AERORISQ en attente de validation`}
+                    title={`${badgeCount} suggestion(s) AERORISQ en attente de validation — cliquez pour les examiner`}
                   >
                     <Brain className="w-4 h-4" aria-hidden="true" />
                     <span>Suggestions AERORISQ</span>
-                    <span className="badge text-xs danger">{badgeCount}</span>
+                    <span className="badge text-xs danger suggestion-badge">{badgeCount}</span>
                   </button>
                 </div>
               );

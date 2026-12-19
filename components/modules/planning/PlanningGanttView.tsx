@@ -229,7 +229,8 @@ export default function PlanningGanttView({ plannings, aerodromes, selectedYear,
                         const aerodrome = aerodromes.find(a => a.id === planning.aerodrome_id);
                         const critique = planning.priorite === 'critique';
                         const equipeCount = (planning.equipe_ids || []).length;
-                        const label = `${aerodrome?.code_oaci || 'Aérodrome'} — ${libelleType(planning.type)}, priorité ${planning.priorite}, du ${formatDateCourte(planning.date_debut)} au ${formatDateCourte(planning.date_fin)}, ${equipeCount} inspecteur(s)`;
+                        const codeOaci = aerodrome?.code_oaci || planning.aerodrome_id?.slice(0, 4).toUpperCase() || '????';
+                        const label = `${codeOaci} — ${libelleType(planning.type)}, priorité ${planning.priorite}, du ${formatDateCourte(planning.date_debut)} au ${formatDateCourte(planning.date_fin)}, ${equipeCount} inspecteur(s)`;
 
                         return (
                           <button
@@ -241,17 +242,14 @@ export default function PlanningGanttView({ plannings, aerodromes, selectedYear,
                             title={label}
                             className={`absolute h-8 rounded-md border text-left ${getPriorityClass(planning.priorite)} transition-all duration-200 ${onSelect ? 'cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand' : 'cursor-default'} group/planning`}
                             style={{
-                              left: `min(${position.left}, calc(100% - 44px))`,
-                              width: `max(${position.width}, 44px)`,
+                              left: `min(${position.left}, calc(100% - 56px))`,
+                              width: `max(${position.width}, 56px)`,
                               top: `${6 + lane * 36}px`,
                             }}
                           >
-                            <span className="px-1.5 text-[11px] truncate flex items-center gap-1 h-full">
+                            <span className="px-1.5 text-[11px] flex items-center gap-1 h-full overflow-hidden">
                               {getStatusIcon(planning.statut, critique)}
-                              <span className={`font-mono font-bold ${critique ? 'text-white' : 'text-brand'}`}>{aerodrome?.code_oaci}</span>
-                              <span className="truncate hidden group-hover/planning:inline group-focus-visible/planning:inline">
-                                {libelleType(planning.type)}
-                              </span>
+                              <span className={`font-mono font-bold shrink-0 ${critique ? 'text-white' : 'text-brand'}`}>{codeOaci}</span>
                             </span>
 
                             {/* Infobulle (survol et focus clavier) */}

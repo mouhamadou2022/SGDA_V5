@@ -4845,3 +4845,22 @@ html.dark .divide-blue-200 > :not([hidden]) ~ :not([hidden]) { border-color: col
     background-color: color-mix(in srgb, var(--s-accent) 20%, transparent);
   }
 }
+
+/* Mise en avant des suggestions AERORISQ en attente (attire l'attention sans
+   bloquer la lecture ; neutralisée par prefers-reduced-motion / animations réduites). */
+@keyframes suggestion-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(var(--s-accent-rgb), 0.55); }
+  70% { box-shadow: 0 0 0 10px rgba(var(--s-accent-rgb), 0); }
+  100% { box-shadow: 0 0 0 0 rgba(var(--s-accent-rgb), 0); }
+}
+@keyframes suggestion-badge-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.18); }
+}
+.suggestion-attention {
+  animation: suggestion-pulse 1.8s ease-out infinite;
+}
+.suggestion-attention .suggestion-badge {
+  display: inline-flex;
+  animation: suggestion-badge-pulse 1.2s ease-in-out infinite;
+}
