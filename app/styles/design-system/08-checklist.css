@@ -1,0 +1,803 @@
+/* ── 41. CHECKLIST TABLE ──────────────────────────────────── */
+.checklist-table {
+  border: 1px solid var(--s-line);
+  border-radius: var(--border-radius-xl);
+  overflow: hidden;
+  background: var(--s-surface);
+  box-shadow: var(--s-shadow-1);
+}
+
+.checklist-header {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  border-bottom: 1px solid var(--s-line);
+  background: var(--s-surface-2);
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--s-ink-2);
+}
+
+.checklist-header-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 4px;
+  color: var(--s-ink-2);
+  border-right: 1px solid var(--s-line);
+  font-weight: 800;
+}
+
+.checklist-header-cell.checklist-col-obs {
+  justify-content: space-between;
+  padding: 6px 8px;
+  gap: 8px;
+  flex-direction: row-reverse;
+}
+
+.checklist-header-obs-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 26px;
+  height: 26px;
+  padding: 4px 8px;
+  border-radius: var(--border-radius-md);
+  border: none;
+  background: var(--s-accent-soft);
+  color: var(--s-accent);
+  cursor: pointer;
+  transition: var(--transition-base);
+  box-shadow: none;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.checklist-header-obs-btn:hover {
+  transform: translateY(-1px);
+  background: color-mix(in srgb, var(--s-accent) 16%, transparent);
+  box-shadow: none;
+}
+
+.checklist-header-obs-btn.active {
+  transform: translateY(-1px);
+  box-shadow: none;
+  background: var(--s-accent);
+  color: var(--s-accent-ink);
+  outline: 2px solid var(--s-accent-soft);
+  outline-offset: 1px;
+}
+
+.checklist-header-obs-btn svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.5;
+}
+
+.checklist-header-cell:last-child {
+  border-right: none;
+}
+
+.checklist-row {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  border-bottom: 1px solid var(--s-line);
+  transition: var(--transition-base);
+  background: var(--s-surface);
+}
+
+.checklist-row:hover {
+  background: var(--s-surface-2);
+  box-shadow: var(--s-shadow-1);
+}
+
+.checklist-row.status-sa,
+.checklist-row.status-ns,
+.checklist-row.status-na,
+.checklist-row.status-nv {
+  background: var(--s-surface);
+}
+
+html.dark .checklist-row.status-sa { background: color-mix(in srgb, var(--s-ok) 12%, var(--s-surface)); }
+html.dark .checklist-row.status-ns { background: color-mix(in srgb, var(--s-warn) 12%, var(--s-surface)); }
+html.dark .checklist-row.status-na { background: color-mix(in srgb, var(--s-danger) 12%, var(--s-surface)); }
+html.dark .checklist-row.status-nv { background: color-mix(in srgb, var(--s-ink-3) 12%, var(--s-surface)); }
+
+.checklist-cell {
+  display: flex;
+  align-items: flex-start;
+  padding: 6px 8px;
+  border-right: 1px solid var(--s-line);
+  overflow: hidden;
+}
+
+.checklist-cell:last-child {
+  border-right: none;
+}
+
+.checklist-col-etat {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 6px 4px;
+  border-right: 1px solid var(--s-line);
+}
+
+.checklist-col-obs {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 8px;
+}
+
+.checklist-cell .form-input,
+.checklist-cell .form-textarea {
+  padding: 4px 8px;
+  border-width: 1px;
+  border-radius: var(--border-radius-md);
+  font-size: 12px;
+  width: 100%;
+  background: transparent;
+  border-color: transparent;
+  color: var(--s-ink);
+}
+
+.checklist-cell .form-input:focus,
+.checklist-cell .form-textarea:focus {
+  border-color: var(--s-accent);
+  background: var(--s-surface);
+  box-shadow: 0 0 0 2px var(--s-accent-soft);
+  transform: none;
+}
+
+.checklist-cell .form-input::placeholder,
+.checklist-cell .form-textarea::placeholder {
+  color: var(--s-ink-3);
+  font-style: italic;
+}
+
+.checklist-cell .form-textarea {
+  resize: none;
+  overflow: hidden;
+  min-height: auto;
+  line-height: 1.6;
+}
+
+/* État column */
+.checklist-etat {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+  justify-items: center;
+  padding: 2px 0;
+}
+
+.checklist-etat-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.checklist-etat-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 3px 6px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: var(--transition-base);
+  background: var(--s-surface-3);
+  color: var(--s-ink-2);
+  box-shadow: var(--s-shadow-1);
+  min-width: 34px;
+  height: 22px;
+  letter-spacing: 0.02em;
+}
+
+.checklist-etat-btn svg {
+  width: 11px;
+  height: 11px;
+  stroke-width: 2.5;
+  transition: var(--transition-base);
+}
+
+.checklist-etat-btn:hover {
+  transform: translateY(-1px);
+  background: var(--s-line);
+  box-shadow: var(--s-shadow-1);
+}
+
+.checklist-etat-btn.active-sa {
+  background: var(--s-ok);
+  color: var(--s-ok-ink);
+  border-color: var(--s-ok);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--s-ok) 35%, transparent);
+}
+
+.checklist-etat-btn.active-sa svg { color: inherit; }
+
+.checklist-etat-btn.active-ns {
+  background: var(--s-danger);
+  color: var(--s-danger-ink);
+  border-color: var(--s-danger);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--s-danger) 35%, transparent);
+}
+
+.checklist-etat-btn.active-ns svg { color: inherit; }
+
+.checklist-etat-btn.active-na {
+  background: var(--s-ink-3);
+  color: var(--s-surface);
+  border-color: var(--s-ink-3);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--s-ink-3) 35%, transparent);
+}
+
+.checklist-etat-btn.active-na svg { color: inherit; }
+
+.checklist-etat-btn.active-nv {
+  background: var(--s-warn);
+  color: var(--s-warn-ink);
+  border-color: var(--s-warn);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--s-warn) 35%, transparent);
+}
+
+.checklist-etat-btn.active-nv svg { color: inherit; }
+
+/* Observation column */
+.checklist-obs-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  flex-shrink: 0;
+  margin-bottom: var(--spacing-xs);
+}
+
+.checklist-obs-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.checklist-header-obs-btn.danger {
+  background: var(--s-danger-soft);
+  color: var(--s-danger);
+}
+
+.checklist-header-obs-btn.danger:hover {
+  background: color-mix(in srgb, var(--s-danger) 18%, transparent);
+  color: var(--s-danger-strong);
+}
+
+.checklist-obs-content {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  font-size: 12px;
+  color: var(--s-ink-2);
+}
+
+.checklist-actions-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  flex-wrap: wrap;
+}
+
+.checklist-undo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: 0.35rem 0.5rem 0.35rem 0.75rem;
+  border: 1px solid var(--s-line);
+  border-radius: var(--border-radius-md);
+  background: var(--s-accent);
+  color: var(--s-accent-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.checklist-obs-mode-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border-radius: var(--border-radius-md);
+  font-size: var(--font-size-xs);
+  border: 1px solid transparent;
+  background: var(--s-surface-3);
+  color: var(--s-ink-2);
+  cursor: pointer;
+  transition: var(--transition-base);
+}
+
+.checklist-obs-mode-btn svg {
+  width: var(--font-size-sm);
+  height: var(--font-size-sm);
+}
+
+.checklist-obs-mode-btn:hover {
+  background: var(--s-accent-soft);
+  color: var(--s-accent);
+}
+
+.checklist-obs-mode-btn.active {
+  background: var(--s-accent-gradient);
+  color: var(--s-accent-ink);
+  border-color: transparent;
+}
+
+.checklist-obs-upload-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border-radius: var(--border-radius-md);
+  font-size: var(--font-size-xs);
+  background: var(--s-surface-3);
+  color: var(--s-ink-2);
+  cursor: pointer;
+  transition: var(--transition-base);
+  border: 1px solid transparent;
+  margin-left: auto;
+}
+
+.checklist-obs-upload-btn:hover {
+  background: var(--s-accent-soft);
+  color: var(--s-accent);
+}
+
+.checklist-obs-upload-btn svg {
+  width: var(--font-size-sm);
+  height: var(--font-size-sm);
+}
+
+.checklist-obs-area {
+  width: 100%;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 1px solid var(--s-line);
+  border-radius: var(--border-radius-md);
+  background: var(--s-surface);
+  color: var(--s-ink);
+  font-size: var(--font-size-sm);
+  transition: var(--transition-base);
+  resize: none;
+  overflow: hidden;
+  min-height: auto;
+  line-height: 1.6;
+}
+
+.checklist-obs-area:focus {
+  outline: none;
+  border-color: var(--s-accent);
+  box-shadow: 0 0 0 2px var(--s-accent-soft);
+  background: var(--s-surface);
+}
+
+.checklist-obs-area::placeholder {
+  color: var(--s-ink-3);
+  font-style: italic;
+}
+
+.checklist-stylus-canvas {
+  position: relative;
+  border: 1px solid var(--s-line);
+  border-radius: var(--border-radius-md);
+  background: var(--s-surface);
+}
+
+.checklist-stylus-canvas canvas {
+  width: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.checklist-stylus-clear {
+  position: absolute;
+  top: var(--spacing-xs);
+  right: var(--spacing-xs);
+  padding: var(--spacing-xs);
+  border-radius: var(--border-radius-sm);
+  background: var(--s-surface);
+  border: 1px solid var(--s-line);
+  cursor: pointer;
+  transition: var(--transition-base);
+  color: var(--s-ink-2);
+  display: flex;
+}
+
+.checklist-stylus-clear:hover {
+  background: var(--s-surface-2);
+  color: var(--s-danger);
+}
+
+.checklist-stylus-clear svg {
+  width: var(--font-size-sm);
+  height: var(--font-size-sm);
+}
+
+.checklist-stylus-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  color: var(--s-ink-3);
+  font-size: var(--font-size-xs);
+}
+
+.checklist-file-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xs) var(--spacing-sm);
+  background: var(--s-surface-2);
+  border: 1px solid var(--s-line);
+  border-radius: var(--border-radius-md);
+  color: var(--s-ink-2);
+  font-size: var(--font-size-xs);
+}
+
+.checklist-file-tag svg {
+  width: var(--font-size-sm);
+  height: var(--font-size-sm);
+  color: var(--s-accent);
+  flex-shrink: 0;
+}
+
+.checklist-file-tag span {
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.checklist-file-tag button {
+  padding: 0;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--s-ink-3);
+  transition: var(--transition-base);
+  display: flex;
+}
+
+.checklist-file-tag button:hover {
+  color: var(--s-accent);
+}
+
+.checklist-file-tag button.delete:hover {
+  color: var(--s-danger);
+}
+
+/* Checklist row actions */
+.checklist-row-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.checklist-row-actions .action-button {
+  opacity: 0;
+  transition: var(--transition-base);
+  color: var(--s-accent);
+}
+
+.checklist-row-actions .action-button:hover {
+  color: var(--s-accent-strong);
+}
+
+.checklist-row:hover .checklist-row-actions .action-button {
+  opacity: 1;
+}
+
+/* Checklist column widths — seule source de vérité (ref=1 + reg=1 + q=2 + dir=3 + etat=1 + obs=4 = 12) */
+.checklist-col-ref        { grid-column: span 1; }
+.checklist-col-reg        { grid-column: span 1; }
+.checklist-col-questions  { grid-column: span 2; }
+.checklist-col-directives { grid-column: span 3; }
+.checklist-col-etat       { grid-column: span 1; }
+.checklist-col-obs        { grid-column: span 4; }
+
+/* Checklist sub-domaine header */
+.checklist-sd-header {
+  background: linear-gradient(135deg, var(--s-accent-soft), transparent);
+  padding: var(--spacing-md);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+}
+
+.checklist-sd-header .btn {
+  min-width: auto;
+}
+
+/* Compact stylus placeholder text */
+.checklist-stylus-canvas .stylus-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  color: var(--s-ink-3);
+  font-size: 11px;
+}
+
+/* Empty state */
+.checklist-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-xl) var(--spacing-lg);
+  color: var(--s-accent);
+  font-size: var(--font-size-sm);
+  border: 2px dashed var(--s-line-strong);
+  border-radius: var(--border-radius-xl);
+  text-align: center;
+  background: var(--s-surface-2);
+}
+
+.checklist-empty svg {
+  width: 2rem;
+  height: 2rem;
+  opacity: 0.3;
+  margin-bottom: var(--spacing-sm);
+}
+
+/* Section spacing */
+.checklist-section {
+  padding: var(--spacing-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  background: var(--s-surface-2);
+}
+
+/* Sous-sous-domaine */
+.checklist-ssd {
+  margin-left: var(--spacing-lg);
+  margin-top: var(--spacing-sm);
+  border-left: 2px solid var(--s-line);
+  padding-left: var(--spacing-md);
+}
+
+.checklist-ssd-header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-sm);
+}
+
+.checklist-ssd-header span {
+  font-weight: var(--font-weight-semibold);
+  color: var(--s-accent);
+}
+
+/* ── 42. CHECKLIST ACTION BUTTONS ─────────────────────────── */
+.checklist-add-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--border-radius-base);
+  font-weight: 600;
+  font-size: 13px;
+  transition: var(--transition-base);
+  cursor: pointer;
+  border: none;
+  background: var(--s-accent-gradient);
+  color: var(--s-accent-ink);
+  box-shadow: var(--shadow-md);
+  min-width: auto;
+  position: relative;
+  overflow: hidden;
+}
+
+.checklist-add-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(145deg, rgba(255,255,255,0.2), transparent);
+  opacity: 0;
+  transition: var(--transition-base);
+}
+
+.checklist-add-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg), var(--s-accent-glow);
+  color: var(--s-accent-ink);
+}
+
+.checklist-add-btn:hover::before {
+  opacity: 1;
+}
+
+.checklist-add-btn:active {
+  transform: translateY(0);
+  box-shadow: var(--shadow-md);
+}
+
+.checklist-add-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.checklist-add-btn-xs {
+  padding: 0.25rem 0.625rem;
+  font-size: 11px;
+  border-radius: var(--border-radius-md);
+}
+
+/* Dark mode checklist buttons */
+html.dark .checklist-add-btn {
+  box-shadow: 0 2px 8px rgba(var(--s-accent-rgb), 0.4);
+}
+
+html.dark .checklist-add-btn:hover {
+  box-shadow: 0 4px 16px rgba(var(--s-accent-rgb), 0.5), var(--s-accent-glow);
+}
+
+/* ── 43. CL-BTN (UNIFIED CHECKLIST BUTTONS) ───────────────── */
+.cl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--border-radius-md);
+  border: none;
+  background: var(--s-surface-3);
+  color: var(--s-ink-2);
+  cursor: pointer;
+  transition: var(--transition-base);
+  box-shadow: var(--s-shadow-1);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.cl-btn:hover {
+  transform: translateY(-1px);
+  background: var(--s-line);
+  color: var(--s-ink);
+  box-shadow: none;
+}
+
+.cl-btn:active {
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+.cl-btn.active,
+.cl-btn[aria-pressed="true"],
+.cl-btn[data-active="true"] {
+  background: var(--s-accent);
+  color: var(--s-accent-ink);
+  box-shadow: none;
+}
+
+.cl-btn svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.5;
+}
+
+/* ── 44. CHECKLIST TABLE — MARGES GAUCHE/DROITE ───────────────
+   NOTE : Les classes Tailwind mx-* / px-* sont dans @layer utilities
+   et perdent face au reset non-layered `* { margin: 0 }` (ligne 201).
+   On utilise donc une classe CSS nommée (spécificité 0-1-0 > 0-0-0)
+   pour garantir les marges indépendamment de Tailwind.
+─────────────────────────────────────────────────────────────── */
+.checklist-items-wrap {
+  margin-left: 12px;
+  margin-right: 12px;
+  margin-top: 4px;
+  margin-bottom: 4px;
+  background: var(--s-surface);
+  border: 1px solid var(--s-line);
+  border-radius: 2px;
+}
+
+.checklist-items-empty {
+  margin-left: 12px;
+  margin-right: 12px;
+  padding: 4px 8px;
+}
+
+.cl-btn-sm {
+  padding: 3px 7px;
+  font-size: 10px;
+  min-width: 22px;
+  height: 22px;
+}
+
+.cl-btn-sm svg {
+  width: 12px;
+  height: 12px;
+}
+
+.cl-btn-lg {
+  padding: 6px 14px;
+  font-size: 12px;
+  height: 30px;
+}
+
+.cl-btn-lg svg {
+  width: 15px;
+  height: 15px;
+}
+
+.cl-btn-danger {
+  background: var(--s-danger-soft);
+  color: var(--s-danger);
+}
+
+.cl-btn-danger:hover {
+  background: color-mix(in srgb, var(--s-danger) 18%, transparent);
+  color: var(--s-danger);
+  box-shadow: none;
+}
+
+.cl-btn-danger.active,
+.cl-btn-danger[data-active="true"] {
+  background: var(--s-danger);
+  color: var(--s-danger-ink);
+  box-shadow: none;
+}
+
+.cl-btn-success {
+  background: var(--s-ok-soft);
+  color: var(--s-ok);
+}
+
+.cl-btn-success:hover {
+  background: color-mix(in srgb, var(--s-ok) 18%, transparent);
+  color: var(--s-ok);
+  box-shadow: none;
+}
+
+.cl-btn-success.active,
+.cl-btn-success[data-active="true"] {
+  background: var(--s-ok);
+  color: var(--s-ok-ink);
+  box-shadow: none;
+}
+
+
+/* ── 49b. DARK MODE — remap des bleus en dur ───────────
+   Beaucoup de composants utilisent des bleus Tailwind fixes (bg-blue-50,
+   text-blue-800…) illisibles sur fond sombre : fonds clairs aveuglants,
+   textes marine invisibles. On les rabat vers une gamme nuit (un seul
+   endroit, sans toucher aux composants). Boutons bg-blue-600 + texte blanc
+   conservés tels quels (contraste OK). */
+html.dark .bg-blue-50 { background-color: rgb(59 130 246 / 0.12); }
+html.dark .bg-blue-100 { background-color: rgb(59 130 246 / 0.22); }
+html.dark .bg-blue-200 { background-color: rgb(59 130 246 / 0.30); }
+html.dark .text-blue-300 { color: color-mix(in srgb, var(--s-info) 70%, var(--s-ink)); }
+html.dark .text-blue-400 { color: var(--s-info); }
+html.dark .text-blue-500 { color: var(--s-info); }
+html.dark .text-blue-600 { color: var(--s-info); }
+html.dark .text-blue-700 { color: var(--s-info); }
+html.dark .text-blue-800 { color: color-mix(in srgb, var(--s-info) 70%, var(--s-ink)); }
+html.dark .text-blue-900 { color: var(--s-ink); }
+html.dark .border-blue-100 { border-color: color-mix(in srgb, var(--s-info) 22%, transparent); }
+html.dark .border-blue-200 { border-color: color-mix(in srgb, var(--s-info) 30%, transparent); }
+html.dark .border-blue-300 { border-color: color-mix(in srgb, var(--s-info) 45%, transparent); }
+html.dark .hover\:bg-blue-50:hover { background-color: var(--s-info-soft); }
+html.dark .hover\:bg-blue-100:hover { background-color: color-mix(in srgb, var(--s-info) 18%, transparent); }
+html.dark .hover\:text-blue-600:hover { color: var(--s-info); }
+html.dark .hover\:text-blue-700:hover { color: var(--s-info); }
+html.dark .from-blue-50 { --tw-gradient-from: var(--s-info-soft); }
+html.dark .to-blue-100 { --tw-gradient-to: color-mix(in srgb, var(--s-info) 5%, transparent); }
+html.dark .divide-blue-200 > :not([hidden]) ~ :not([hidden]) { border-color: color-mix(in srgb, var(--s-info) 30%, transparent); }

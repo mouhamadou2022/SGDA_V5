@@ -1,0 +1,708 @@
+/* ── 50. FORM SHELL — modal formulaire harmonisé ─────────── */
+
+/* Contenu du modal (remplace les max-w-* inline dans chaque module) */
+.form-shell-content {
+  background: hsl(var(--background));
+  border-radius: var(--border-radius-2xl);
+  box-shadow: 0 25px 60px rgba(0,0,0,0.18), 0 8px 24px rgba(0,0,0,0.1);
+  width: 90vw;
+  max-height: 90vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  animation: scaleIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Wrapper interne avec la barre d'accent supérieure */
+.form-shell-inner {
+  border-top: 4px solid var(--s-accent);
+  border-radius: var(--border-radius-2xl);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-height: calc(90vh - 4px);
+}
+
+/* En-tête dégradé */
+.form-shell-header {
+  padding: 1.125rem 1.5rem;
+  background: linear-gradient(135deg, rgba(var(--s-accent-rgb), 0.12) 0%, rgba(var(--s-accent-rgb), 0.04) 50%, transparent 100%);
+  border-bottom: 1px solid hsl(var(--border));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.form-shell-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.form-shell-icon-wrap {
+  width: 2rem;
+  height: 2rem;
+  background: var(--s-accent-gradient);
+  border-radius: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(var(--s-accent-rgb), 0.35);
+  flex-shrink: 0;
+}
+
+.form-shell-title-text {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  color: hsl(var(--foreground));
+  line-height: 1.3;
+}
+
+.form-shell-subtitle {
+  display: block;
+  font-size: var(--font-size-xs);
+  color: hsl(var(--muted-foreground));
+  font-weight: var(--font-weight-normal);
+  margin-top: 0.1rem;
+}
+
+/* Barre de progression */
+.form-shell-progress-track {
+  height: 6px;
+  background: hsl(var(--border));
+  position: relative;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.form-shell-progress-fill {
+  height: 100%;
+  background: var(--s-accent-gradient);
+  transition: width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  border-radius: 0 3px 3px 0;
+  position: relative;
+}
+
+.form-shell-progress-fill::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  top: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--s-accent);
+  box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 4px rgba(var(--s-accent-rgb), 0.25);
+}
+
+.form-shell-progress-label {
+  position: absolute;
+  top: 8px;
+  right: 1rem;
+  font-size: 10px;
+  font-weight: var(--font-weight-semibold);
+  color: var(--s-accent);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Onglets (inside modal — pas de margin-bottom global) */
+.form-shell-tabs {
+  margin-bottom: 0 !important;
+  border-bottom: 1px solid hsl(var(--border));
+  padding-top: 0.5rem;
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+  background: linear-gradient(to bottom, rgba(var(--s-accent-rgb), 0.03), transparent);
+  flex-shrink: 0;
+}
+
+/* Corps scrollable */
+.form-shell-body {
+  padding: 1.5rem;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--s-accent) hsl(var(--border));
+}
+
+.form-shell-body::-webkit-scrollbar {
+  width: 5px;
+}
+
+.form-shell-body::-webkit-scrollbar-track {
+  background: hsl(var(--border));
+}
+
+.form-shell-body::-webkit-scrollbar-thumb {
+  background: var(--s-accent);
+  border-radius: var(--border-radius-full);
+}
+
+/* Pied de formulaire */
+.form-shell-footer {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid hsl(var(--border));
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  background: linear-gradient(to top, rgba(var(--s-accent-rgb), 0.03), transparent);
+  flex-shrink: 0;
+}
+
+/* Espacement bas uniforme pour tous les modules */
+[data-module] {
+  padding-bottom: 2rem;
+}
+
+/* Sauts de page pour le rapport (print) */
+.page-break-before {
+  page-break-before: always;
+  break-before: page;
+}
+/* Séparation de pages à l'écran (mode édition) — ligne fine et discrète.
+   Uniquement à l'écran, sans impact sur l'impression. */
+@media screen {
+  .rapport-a4 .page-break-before {
+    page-break-after: never;
+    position: relative;
+    height: 2em;
+    margin: 0;
+    background: transparent;
+    border-top: 1px solid var(--doc-line-strong);
+    border-bottom: none;
+  }
+}
+
+/* Format A4 pour impression */
+@page {
+  size: A4;
+  margin: 2cm;
+}
+
+/* ===== Hiérarchie typographique du rapport — source de vérité unique ===== */
+:root {
+  /* Palette « papier » (documents imprimés) : valeurs fixes, jamais inversées
+     par le thème sombre — miroir des tokens du design system. */
+  --doc-ink: #0d1726;
+  --doc-ink-2: #48566e;
+  --doc-ink-3: #5f6c82;
+  --doc-line: #e2e8f1;
+  --doc-line-strong: #cbd5e3;
+  --doc-surface: #ffffff;
+  --doc-surface-2: #f7f9fc;
+  --doc-surface-3: #eef2f8;
+  --doc-accent: #965f10;
+  --doc-accent-strong: #7d4e0b;
+  --doc-accent-soft: #f6efe4;
+  --doc-ok: #0b7a54;
+  --doc-ok-soft: #e7f2ee;
+  --doc-warn: #945c0c;
+  --doc-warn-soft: #f3eee5;
+  --doc-danger: #bd3434;
+  --doc-danger-soft: #f8ebeb;
+  --doc-info: #1a63c2;
+  --doc-info-soft: #e8f0f9;
+  --rapport-hg-h1: 20pt;         /* République du Sénégal (page garde) */
+  --rapport-hg-devise: 11pt;     /* Devise nationale */
+  --rapport-hg-label: 10pt;      /* Ministère, ANACIM, direction */
+  --rapport-hg-titre: 20pt;      /* Rapport de surveillance */
+  --rapport-hg-sous-titre: 14pt; /* Aérodrome / sous-titre */
+  --rapport-hg-infos: 11pt;      /* Métadonnées (date, référentiel) */
+  --rapport-h2: 14pt;            /* Titre de section (Résumé exécutif…) */
+  --rapport-h3: 13pt;            /* Sous-section */
+  --rapport-body: 12pt;          /* Corps du texte */
+  --rapport-label: 10pt;         /* Étiquettes, métadonnées */
+  --rapport-table: 10pt;         /* Cellules de tableau */
+  --rapport-badge: 9pt;          /* Badges, codes OACI */
+  --rapport-stat: 18pt;          /* Grands chiffres statistiques */
+}
+
+/* Conteneur rapport A4 (écran) */
+.rapport-a4 {
+  max-width: 210mm;
+  margin-left: auto;
+  margin-right: auto;
+  background: var(--doc-surface);
+  color: var(--doc-ink);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.08);
+  /* Document papier : neutralise localement les tokens du thème sombre pour que
+     les composants rendus dans le rapport restent lisibles sur fond blanc. */
+  color-scheme: light;
+  --background: 0 0% 100%;
+  --foreground: 222.2 84% 4.9%;
+  --card: 0 0% 100%;
+  --card-foreground: 222.2 84% 4.9%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222.2 84% 4.9%;
+  --primary: 221.2 83.2% 53.3%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 210 40% 96%;
+  --secondary-foreground: 222.2 47.4% 11.2%;
+  --muted: 210 40% 96%;
+  --muted-foreground: 215.4 16.3% 46.9%;
+  --accent: 210 40% 96%;
+  --accent-foreground: 222.2 47.4% 11.2%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 214.3 31.8% 91.4%;
+  --input: 214.3 31.8% 91.4%;
+  --ring: 221.2 83.2% 53.3%;
+  --s-bg: var(--doc-surface-3);
+  --s-surface: var(--doc-surface);
+  --s-surface-2: var(--doc-surface-2);
+  --s-surface-3: var(--doc-surface-3);
+  --s-line: var(--doc-line);
+  --s-line-strong: var(--doc-line-strong);
+  --s-ink: var(--doc-ink);
+  --s-ink-2: var(--doc-ink-2);
+  --s-ink-3: var(--doc-ink-3);
+  --s-accent: var(--doc-accent);
+  --s-accent-strong: var(--doc-accent-strong);
+  --s-accent-soft: color-mix(in srgb, var(--doc-accent) 10%, transparent);
+  --s-accent-ink: #ffffff;
+  --s-accent-gradient: linear-gradient(135deg, #a0640f, #7d4e0b);
+  --s-ok: var(--doc-ok);
+  --s-ok-strong: #0b7350;
+  --s-ok-soft: color-mix(in srgb, var(--doc-ok) 10%, transparent);
+  --s-ok-ink: #ffffff;
+  --s-warn: var(--doc-warn);
+  --s-warn-strong: #8f590d;
+  --s-warn-soft: color-mix(in srgb, var(--doc-warn) 10%, transparent);
+  --s-warn-ink: #ffffff;
+  --s-danger: var(--doc-danger);
+  --s-danger-strong: #a92f2f;
+  --s-danger-soft: color-mix(in srgb, var(--doc-danger) 10%, transparent);
+  --s-danger-ink: #ffffff;
+  --s-info: var(--doc-info);
+  --s-info-soft: color-mix(in srgb, var(--doc-info) 10%, transparent);
+  --s-info-ink: #ffffff;
+  /* Alias Tailwind (résolus sur :root avec le thème sombre) : même palette papier. */
+  --color-border: var(--doc-line);
+  --color-input: var(--doc-line);
+  --color-ring: var(--doc-accent);
+  --color-background: var(--doc-surface);
+  --color-foreground: var(--doc-ink);
+  --color-primary: var(--doc-accent);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--doc-surface-3);
+  --color-secondary-foreground: var(--doc-ink);
+  --color-destructive: var(--doc-danger);
+  --color-destructive-foreground: #ffffff;
+  --color-muted: var(--doc-surface-2);
+  --color-muted-foreground: var(--doc-ink-2);
+  --color-accent: var(--doc-accent-soft);
+  --color-accent-foreground: var(--doc-ink);
+  --color-popover: var(--doc-surface);
+  --color-popover-foreground: var(--doc-ink);
+  --color-card: var(--doc-surface);
+  --color-card-foreground: var(--doc-ink);
+  --color-brand: var(--doc-accent);
+  --color-brand-foreground: #ffffff;
+  --color-brand-soft: color-mix(in srgb, var(--doc-accent) 10%, transparent);
+  --color-success: var(--doc-ok);
+  --color-success-foreground: #ffffff;
+  --color-warning: var(--doc-warn);
+  --color-warning-foreground: #ffffff;
+  --color-danger: var(--doc-danger);
+  --color-danger-foreground: #ffffff;
+  --color-neutral: var(--doc-ink-3);
+  --color-info: var(--doc-info);
+  --color-info-foreground: #ffffff;
+  --color-success-soft: color-mix(in srgb, var(--doc-ok) 10%, transparent);
+  --color-warning-soft: color-mix(in srgb, var(--doc-warn) 10%, transparent);
+  --color-danger-soft: color-mix(in srgb, var(--doc-danger) 10%, transparent);
+  --color-info-soft: color-mix(in srgb, var(--doc-info) 10%, transparent);
+  --color-teal: var(--doc-accent);
+}
+.rapport-a4 .rapport-content {
+  /* Le padding est piloté par les marges inline (pageMargins / ribbon Layout) */
+  font-family: 'Times New Roman', Times, serif;
+  font-size: var(--rapport-body);
+  line-height: 1.6;
+  color: var(--doc-ink);
+}
+/* Sections du rapport — style document officiel */
+.rapport-a4 .rapport-content .card {
+  border: none !important;
+  box-shadow: none !important;
+  margin-bottom: 1.5em !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+}
+.rapport-a4 .rapport-content .card-header {
+  background: none !important;
+  border-bottom: 1px solid var(--doc-line-strong) !important;
+  padding: 0 0 0.5em 0 !important;
+  margin-bottom: 1em !important;
+}
+.rapport-a4 .rapport-content .card-title {
+  font-family: 'Times New Roman', Times, serif;
+  font-size: var(--rapport-h2);
+  font-weight: 700;
+  color: var(--doc-ink);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.rapport-a4 .rapport-content .card-content {
+  padding: 0 !important;
+}
+.rapport-a4 .rapport-content .card-content p {
+  margin-bottom: 0.8em;
+  text-align: justify;
+}
+/* Boutons du corps du rapport (Modifier / AERORISQ / Valider / Annuler) :
+   conservent leur design .btn standard et restent visibles à l'écran.
+   Ils sont masqués uniquement à l'impression (voir la règle @media print). */
+/* Titres de section dans le rapport */
+.rapport-a4 .rapport-content h2,
+.rapport-a4 .rapport-content h3 {
+  font-family: 'Times New Roman', Times, serif;
+  color: var(--doc-ink);
+  margin-top: 1.5em;
+  margin-bottom: 0.5em;
+}
+.rapport-a4 .rapport-content h2 { font-size: var(--rapport-h2); font-weight: 700; }
+.rapport-a4 .rapport-content h3 { font-size: var(--rapport-h3); font-weight: 600; }
+/* Prose dans le rapport */
+.rapport-a4 .rapport-content .prose {
+  max-width: none;
+  font-size: var(--rapport-body);
+  line-height: 1.6;
+}
+.rapport-a4 .rapport-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1em 0;
+  font-size: var(--rapport-table);
+}
+.rapport-a4 .rapport-content th,
+.rapport-a4 .rapport-content td {
+  border: 1px solid var(--doc-line-strong);
+  padding: 6px 10px;
+  text-align: left;
+}
+.rapport-a4 .rapport-content th {
+  background: var(--doc-surface-3);
+  font-weight: 600;
+}
+/* Page de garde */
+.rapport-a4 .rapport-content .page-garde {
+  padding-top: 2cm;
+  text-align: center;
+  min-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  page-break-after: always;
+}
+.rapport-a4 .rapport-content .page-garde h1 {
+  font-size: var(--rapport-hg-h1);
+  font-weight: 700;
+  margin-bottom: 0.5em;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+}
+.rapport-a4 .rapport-content .page-garde .devise {
+  font-size: var(--rapport-hg-devise);
+  font-style: italic;
+  color: var(--doc-ink-2);
+}
+.rapport-a4 .rapport-content .page-garde .separator {
+  width: 60%;
+  border: none;
+  border-top: 2px solid var(--doc-ink);
+  margin: 1.5em auto;
+}
+.rapport-a4 .rapport-content .page-garde .sous-titre {
+  font-size: var(--rapport-hg-sous-titre);
+  margin: 1em 0;
+  padding: 1em 0;
+  border-top: 2px solid var(--doc-ink);
+  border-bottom: 2px solid var(--doc-ink);
+}
+.rapport-a4 .rapport-content .page-garde .infos {
+  margin-top: 3em;
+  font-size: var(--rapport-hg-infos);
+  line-height: 2;
+}
+/* Page garde — champs éditables : mêmes tailles qu'en lecture */
+.rapport-a4 .rapport-content .page-garde input.hg-titre {
+  font-size: var(--rapport-hg-titre);
+  font-weight: 700;
+}
+.rapport-a4 .rapport-content .page-garde input.hg-sous-titre {
+  font-size: var(--rapport-hg-sous-titre);
+}
+.rapport-a4 .rapport-content .page-garde input.hg-label,
+.rapport-a4 .rapport-content .page-garde .hg-label {
+  font-size: var(--rapport-hg-label);
+}
+/* Sommaire */
+.rapport-a4 .rapport-content .sommaire h1 {
+  font-family: 'Times New Roman', Times, serif;
+  font-size: var(--rapport-hg-titre);
+  font-weight: 700;
+  margin-bottom: 1em;
+}
+.rapport-a4 .rapport-content .sommaire a {
+  color: var(--doc-ink);
+  text-decoration: none;
+  font-size: var(--rapport-body);
+}
+.rapport-a4 .rapport-content .sommaire a:hover {
+  text-decoration: underline;
+}
+.rapport-a4 .rapport-content {
+  padding: 2cm;
+}
+@media print {
+  /* Masquer le header de la page */
+  [data-module="surveillance-detail"] > div:first-child {
+    display: none !important;
+  }
+  /* Masquer la colonne sidebar (stepper, etc.) — première colonne de la grille */
+  [data-module="surveillance-detail"] .grid > div:first-child {
+    display: none !important;
+  }
+  /* Masquer les cartes infos + actions (premiers enfants de space-y-6) */
+  [data-module="surveillance-detail"] .space-y-6 > .card {
+    display: none !important;
+  }
+  /* Dans le module rapport, ne garder que le conteneur A4 */
+  [data-module="surveillance-rapport"] > *:not(.rapport-a4):not(.rapport-content) {
+    display: none !important;
+  }
+  /* Masquer la table des matières */
+  [class*="TableOfContents"] {
+    display: none !important;
+  }
+
+  /* Layout plein écran pour le rapport */
+  [data-module="surveillance-detail"] .container.mx-auto {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  [data-module="surveillance-detail"] .grid {
+    display: block !important;
+  }
+  /* Pleine largeur pour la colonne principale */
+  [data-module="surveillance-detail"] .grid > div:last-child {
+    width: 100% !important;
+    display: block !important;
+  }
+
+  /* Styles d'impression pour le rapport A4 */
+  .rapport-a4 {
+    max-width: none;
+    margin: 0;
+    box-shadow: none;
+  }
+  .rapport-a4 .rapport-content {
+    padding: 0;
+  }
+  /* Annuler le padding body général (mis par la règle @media print précédente) */
+  body {
+    padding: 0 !important;
+  }
+  /* Pas d'UI d'édition dans les cartes du rapport */
+  [data-module="surveillance-rapport"] .card {
+    border: none !important;
+    box-shadow: none !important;
+    page-break-inside: avoid;
+  }
+  [data-module="surveillance-rapport"] .card-header {
+    background: none !important;
+    padding-left: 0 !important;
+  }
+  /* Cacher les boutons d'édition */
+  [data-module="surveillance-rapport"] button.cl-btn,
+  [data-module="surveillance-rapport"] .card-header button,
+  [data-module="surveillance-rapport"] button.cl-btn-sm,
+  .rapport-a4 button {
+    display: none !important;
+  }
+  /* Dans le rapport A4, les champs input/deviennent du texte simple */
+  .rapport-a4 input,
+  .rapport-a4 select,
+  .rapport-a4 textarea {
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    font-family: 'Times New Roman', Times, serif !important;
+    font-size: 12pt !important;
+    color: var(--doc-ink) !important;
+    box-shadow: none !important;
+    -webkit-appearance: none;
+  }
+  /* Supprimer le style web des badges, tags, labels dans le rapport imprimé */
+  .rapport-a4 .badge,
+  .rapport-a4 .tag,
+  .rapport-a4 .label {
+    background: transparent !important;
+    color: var(--doc-ink) !important;
+    padding: 0 !important;
+    border: none !important;
+    font-weight: normal !important;
+    font-size: 12pt !important;
+  }
+  /* Icônes et indicateurs visuels */
+  .rapport-a4 [class*="icon"],
+  .rapport-a4 svg,
+  .rapport-a4 .lucide {
+    display: none !important;
+  }
+  /* Masquer les accordéons triggers, les boutons d'icônes dans les annexes */
+  .rapport-a4 .accordion-trigger,
+  .rapport-a4 [class*="trigger"],
+  .rapport-a4 .btn-icon,
+  .rapport-a4 .p-4 button,
+  .rapport-a4 .flex.items-center.gap-2 button {
+    display: none !important;
+  }
+  /* Forcer l'affichage du contenu des annexes en mode document */
+  .rapport-a4 .accordion-content,
+  .rapport-a4 .accordion {
+    display: block !important;
+  }
+}
+
+/* ===== Document-style report sections ===== */
+.rapport-section {
+  margin-bottom: 1.5em;
+}
+.rapport-heading {
+  font-family: 'Times New Roman', Times, serif;
+  font-size: var(--rapport-h2);
+  font-weight: 700;
+  color: var(--doc-ink);
+  margin-bottom: 0.5em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--doc-line-strong);
+}
+.rapport-text {
+  font-family: 'Times New Roman', Times, serif;
+  font-size: var(--rapport-body);
+  line-height: 1.6;
+  color: var(--doc-ink);
+  text-align: justify;
+}
+.rapport-text p {
+  margin-bottom: 0.8em;
+}
+.rapport-text-editable {
+  font-family: 'Times New Roman', Times, serif;
+  font-size: var(--rapport-body);
+  line-height: 1.6;
+  color: var(--doc-ink);
+  text-align: justify;
+  min-height: 120px;
+  padding: 0.75em;
+  border: 1px solid var(--doc-line);
+  border-radius: 4px;
+  background: var(--doc-surface);
+  outline: none;
+  transition: border-color 0.2s;
+}
+.rapport-text-editable:focus {
+  border-color: var(--s-accent);
+  box-shadow: 0 0 0 2px rgba(var(--s-accent-rgb), 0.15);
+}
+.rapport-text-editable p {
+  margin-bottom: 0.8em;
+}
+.rapport-results {
+  margin: 1em 0;
+}
+
+/* ===== Annexes du rapport (A-1..A-4) : texte noir + tableaux sans scrollbar ===== */
+/* Les annexes sont rendues dans .rapport-content ; on impose un texte lisible
+   (noir) et on neutralise le conteneur scrollbar horizontal du composant Table. */
+.rapport-a4 .rapport-content .accordion-content,
+.rapport-a4 .rapport-content .accordion-content p,
+.rapport-a4 .rapport-content .accordion-content span,
+.rapport-a4 .rapport-content .accordion-content td,
+.rapport-a4 .rapport-content .accordion-content li {
+  color: var(--doc-ink);
+}
+.rapport-a4 .rapport-content .relative.w-full.overflow-auto {
+  overflow: visible;
+}
+.rapport-a4 .rapport-content table {
+  table-layout: fixed;
+  word-break: break-word;
+}
+.rapport-a4 .rapport-content table th,
+.rapport-a4 .rapport-content table td {
+  color: var(--doc-ink);
+}
+@media print {
+  .rapport-a4 .rapport-content .relative.w-full.overflow-auto {
+    overflow: visible !important;
+  }
+}
+
+/* Print overrides for document sections */
+@media print {
+  .rapport-heading {
+    border-bottom: 1px solid var(--doc-ink-2);
+  }
+  .rapport-text-editable {
+    border: none !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+  }
+}
+
+
+/* -- Brillance des propositions IA (en attente de validation par l'inspecteur) -- */
+.ai-proposed-row {
+  animation: ai-propose-glow 2s ease-in-out infinite;
+}
+.ai-proposed-row td:first-child,
+.ai-proposed-subrow td:first-child {
+  border-left: 3px solid var(--s-accent);
+}
+.ai-proposed-subrow {
+  animation: ai-propose-glow 2s ease-in-out infinite;
+}
+@keyframes ai-propose-glow {
+  0%, 100% {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--s-accent) 45%, transparent);
+    background-color: color-mix(in srgb, var(--s-accent) 14%, transparent);
+  }
+  50% {
+    box-shadow: inset 0 0 14px 3px color-mix(in srgb, var(--s-accent) 55%, transparent);
+    background-color: color-mix(in srgb, var(--s-accent) 20%, transparent);
+  }
+}
+
+/* Mise en avant des suggestions AERORISQ en attente (attire l'attention sans
+   bloquer la lecture ; neutralisée par prefers-reduced-motion / animations réduites). */
+@keyframes suggestion-attention-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(var(--s-accent-rgb), 0.55), 0 0 0 0 rgba(var(--s-accent-rgb), 0);
+    opacity: 1;
+  }
+  50% {
+    box-shadow: 0 0 0 9px rgba(var(--s-accent-rgb), 0.14), 0 0 22px 2px rgba(var(--s-accent-rgb), 0.55);
+    opacity: 0.78;
+  }
+}
+@keyframes suggestion-badge-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.22); opacity: 0.72; }
+}
+.suggestion-attention {
+  animation: suggestion-attention-pulse 1.5s ease-in-out infinite;
+}
+.suggestion-attention .suggestion-badge {
+  display: inline-flex;
+  animation: suggestion-badge-pulse 1s ease-in-out infinite;
+}

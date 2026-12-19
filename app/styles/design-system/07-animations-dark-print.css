@@ -1,0 +1,782 @@
+/* ── 38. ANIMATIONS ───────────────────────────────────────── */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeInDown {
+  from {
+    opacity: 0;
+    transform: translateY(-15px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideInLeft {
+  from {
+    transform: translateX(-30px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(30px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes ping {
+  75%, 100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+@keyframes pulse {
+  0%, 100% { 
+    opacity: 1;
+    box-shadow: 0 4px 12px currentColor;
+  }
+  50% { 
+    opacity: 0.8;
+    box-shadow: 0 8px 24px currentColor;
+  }
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+@keyframes loading {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes takeoff {
+  0% {
+    transform: translateX(-100%) translateY(0) rotate(-5deg);
+    opacity: 0;
+  }
+  30% {
+    transform: translateX(-30%) translateY(-10px) rotate(-2deg);
+    opacity: 0.8;
+  }
+  70% {
+    transform: translateX(20%) translateY(-20px) rotate(2deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(100%) translateY(-40px) rotate(5deg);
+    opacity: 0;
+  }
+}
+
+@keyframes landing {
+  0% {
+    transform: translateX(100%) translateY(-40px) rotate(5deg);
+    opacity: 1;
+  }
+  30% {
+    transform: translateX(20%) translateY(-20px) rotate(2deg);
+    opacity: 1;
+  }
+  70% {
+    transform: translateX(-30%) translateY(-5px) rotate(-1deg);
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateX(-100%) translateY(20px) rotate(-5deg);
+    opacity: 0;
+  }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes radar-scan {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes runway-lights {
+  0% { background-position: 0 0; }
+  100% { background-position: 200px 0; }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s ease-out;
+}
+
+.animate-fade-up {
+  animation: fadeInUp 0.4s ease-out;
+}
+
+.animate-fade-down {
+  animation: fadeInDown 0.4s ease-out;
+}
+
+.animate-slide-left {
+  animation: slideInLeft 0.4s ease-out;
+}
+
+.animate-slide-right {
+  animation: slideInRight 0.4s ease-out;
+}
+
+.animate-scale {
+  animation: scaleIn 0.3s ease-out;
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+.animate-ping {
+  animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.animate-pulse {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.animate-shimmer {
+  animation: shimmer 2s infinite;
+}
+
+.animate-takeoff {
+  animation: takeoff 3s ease-in-out infinite;
+}
+
+.animate-landing {
+  animation: landing 3s ease-in-out infinite;
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+.animate-radar {
+  animation: radar-scan 8s linear infinite;
+}
+
+/* ── 39. DARK MODE - CLASSE .dark ET PRÉFÉRENCE SYSTÈME ──── */
+html.dark {
+  --background: 222.2 84% 4.9%;
+  --foreground: 210 40% 98%;
+  --card: 222.2 84% 4.9%;
+  --card-foreground: 210 40% 98%;
+  --popover: 222.2 84% 4.9%;
+  --popover-foreground: 210 40% 98%;
+  --primary: 217.2 91.2% 59.8%;
+  --primary-foreground: 222.2 47.4% 11.2%;
+  --secondary: 217.2 32.6% 17.5%;
+  --secondary-foreground: 210 40% 98%;
+  --muted: 217.2 32.6% 17.5%;
+  --muted-foreground: 215 20.2% 65.1%;
+  --accent: 217.2 32.6% 17.5%;
+  --accent-foreground: 210 40% 98%;
+  --destructive: 0 62.8% 30.6%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 217.2 32.6% 17.5%;
+  --input: 217.2 32.6% 17.5%;
+  --ring: 224.3 76.3% 48%;
+
+  /* Valeurs de repli hors session (écran de connexion, portail) */
+  --role-primary: #a5b4fc;
+  --role-primary-light: #c7d2fe;
+  --role-primary-soft: rgba(99, 102, 241, 0.18);
+  --role-primary-bg: #283593;
+  --role-primary-rgb: 165, 180, 252;
+  --role-glow: 0 0 30px rgba(129, 140, 248, 0.25);
+  --role-border: 2px solid #a5b4fc;
+  --role-radar: #818cf8;
+}
+
+html.dark body {
+  background: linear-gradient(135deg, var(--s-surface), var(--s-surface-2));
+  color: var(--s-ink);
+}
+
+/* Le chrome (header, nav, breadcrumb, cartes, KPI) est défini dans
+   app/styles/design-system.css, chargé après ce fichier. Ici on ne garde que
+   les surfaces spécifiques aux modules. */
+html.dark .info-card,
+html.dark .form-container,
+html.dark .modal-content,
+html.dark .dropdown-menu {
+  background: var(--s-surface-2);
+  border-color: var(--s-line);
+}
+
+html.dark .detail-header-title h2 {
+  color: var(--s-ink);
+}
+
+html.dark .search-box input {
+  background: var(--s-surface);
+  border-color: var(--s-line-strong);
+  color: var(--s-ink);
+}
+
+html.dark .search-box input::placeholder {
+  color: var(--s-ink-3);
+}
+
+html.dark .code-oaci-badge {
+  background: linear-gradient(145deg, rgba(var(--s-accent-rgb), 0.18), rgba(var(--s-accent-rgb), 0.08));
+  color: var(--s-accent);
+  border-left-color: var(--s-accent-strong);
+}
+
+html.dark .form-field input,
+html.dark .form-field select,
+html.dark .form-field textarea {
+  background: var(--s-surface);
+  border-color: var(--s-line-strong);
+  color: var(--s-ink);
+}
+
+html.dark .form-field label {
+  color: var(--s-ink-2);
+}
+
+html.dark .form-upload {
+  border-color: var(--s-line-strong);
+}
+
+html.dark .form-upload:hover {
+  background: var(--s-surface-3);
+}
+
+html.dark .accordion-trigger {
+  background: var(--s-surface-2);
+}
+
+html.dark .accordion-content {
+  background: var(--s-surface);
+}
+
+html.dark .view-toggle {
+  background: var(--s-surface-2);
+  border-color: var(--s-line-strong);
+}
+
+html.dark .view-toggle button {
+  color: var(--s-ink-2);
+}
+
+html.dark .view-toggle button:hover {
+  background: var(--s-surface-3);
+}
+
+html.dark .filter-chip {
+  background: var(--s-surface-3);
+  color: var(--s-ink-2);
+}
+
+html.dark .filter-chip:hover {
+  background: var(--s-accent-soft);
+  color: var(--s-accent);
+}
+
+html.dark .timeline::before {
+  background: linear-gradient(to bottom, var(--s-accent), var(--s-line-strong));
+}
+
+html.dark .timeline-dot {
+  border-color: var(--s-surface-2);
+}
+
+/* Les alertes sont tokenisées dans app/styles/design-system.css (elles suivent
+   automatiquement le thème clair/sombre) : pas de surcharge sombre ici. */
+
+/* ── 39.b. PALETTES DE RÔLE EN MODE NUIT ────────────────────
+   En nuit, --role-primary devient une couleur CLAIRE destinée au
+   texte et aux icônes. Les aplats qui portent du texte blanc
+   utilisent --role-primary-bg (teinte sombre d'origine) et les
+   dégradés (--role-gradient) restent sombres pour préserver le
+   contraste avec le texte blanc des boutons. */
+html.dark body[data-role="admin"] {
+  --role-primary: #a5b4fc;
+  --role-primary-light: #c7d2fe;
+  --role-primary-soft: rgba(99, 102, 241, 0.18);
+  --role-primary-bg: #283593;
+  --role-primary-rgb: 165, 180, 252;
+  --role-glow: 0 0 30px rgba(129, 140, 248, 0.25);
+  --role-border: 2px solid #a5b4fc;
+  --role-radar: #818cf8;
+}
+
+html.dark body[data-role="inspector"] {
+  --role-primary: #fbbf24;
+  --role-primary-light: #fcd34d;
+  --role-primary-soft: rgba(245, 158, 11, 0.16);
+  --role-primary-bg: #b45309;
+  --role-primary-rgb: 251, 191, 36;
+  --role-glow: 0 0 30px rgba(245, 158, 11, 0.25);
+  --role-border: 2px solid #fbbf24;
+  --role-radar: #f59e0b;
+}
+
+html.dark body[data-role="dg_anacim"] {
+  --role-primary: #6ee7b7;
+  --role-primary-light: #a7f3d0;
+  --role-primary-soft: rgba(16, 185, 129, 0.16);
+  --role-primary-bg: #1b4332;
+  --role-primary-rgb: 110, 231, 183;
+  --role-glow: 0 0 30px rgba(52, 211, 153, 0.25);
+  --role-border: 2px solid #6ee7b7;
+  --role-radar: #34d399;
+}
+
+html.dark body[data-role="dg_operator"] {
+  --role-primary: #34d399;
+  --role-primary-light: #6ee7b7;
+  --role-primary-soft: rgba(5, 150, 105, 0.18);
+  --role-primary-bg: #065f46;
+  --role-primary-rgb: 52, 211, 153;
+  --role-glow: 0 0 30px rgba(16, 185, 129, 0.25);
+  --role-border: 2px solid #34d399;
+  --role-radar: #10b981;
+}
+
+html.dark body[data-role="focal_operator"] {
+  --role-primary: #2dd4bf;
+  --role-primary-light: #5eead4;
+  --role-primary-soft: rgba(13, 148, 136, 0.18);
+  --role-primary-bg: #0f766e;
+  --role-primary-rgb: 45, 212, 191;
+  --role-glow: 0 0 30px rgba(20, 184, 166, 0.25);
+  --role-border: 2px solid #2dd4bf;
+  --role-radar: #14b8a6;
+}
+
+html.dark body[data-role="staff_operator"] {
+  --role-primary: #5eead4;
+  --role-primary-light: #99f6e4;
+  --role-primary-soft: rgba(20, 184, 166, 0.18);
+  --role-primary-bg: #0d9488;
+  --role-primary-rgb: 94, 234, 212;
+  --role-glow: 0 0 30px rgba(45, 212, 191, 0.25);
+  --role-border: 2px solid #5eead4;
+  --role-radar: #2dd4bf;
+}
+
+html.dark body[data-role="guest"] {
+  --role-primary: var(--s-ink-2);
+  --role-primary-light: var(--s-ink);
+  --role-primary-soft: rgba(148, 163, 184, 0.18);
+  --role-primary-bg: #475569;
+  --role-primary-rgb: 203, 213, 225;
+  --role-glow: 0 0 30px rgba(148, 163, 184, 0.2);
+  --role-border: 2px solid var(--s-ink-2);
+  --role-radar: var(--s-ink-2);
+}
+
+/* Aplats de rôle portant du texte blanc (badges, pastilles, boutons) */
+html.dark .bg-role-primary {
+  background: var(--role-primary-bg, var(--s-accent));
+}
+
+/* ── Navigation : pilotée par app/styles/design-system.css ─── */
+
+/* ── En-tête ─────────────────────────────────────────────── */
+html.dark .logo-brand {
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
+  color: var(--s-ink);
+}
+
+html.dark .user-avatar {
+  border-color: var(--s-line-strong);
+}
+
+html.dark .command-palette-trigger {
+  background: var(--s-surface-2);
+  border-color: var(--s-line-strong);
+  color: var(--s-ink-2);
+}
+
+html.dark .command-palette-trigger:hover {
+  background: var(--s-surface-3);
+  color: var(--s-ink);
+}
+
+html.dark .command-palette-trigger kbd {
+  background: var(--s-surface);
+  border-color: var(--s-line-strong);
+  color: var(--s-ink-2);
+}
+
+/* ── Boutons ─────────────────────────────────────────────── */
+html.dark .btn-secondary {
+  background: var(--s-surface-2);
+  border-color: var(--s-line-strong);
+  color: var(--s-ink);
+}
+
+html.dark .btn-secondary:hover {
+  background: var(--s-accent-gradient);
+  border-color: var(--s-accent);
+  color: var(--s-accent-ink);
+}
+
+html.dark .btn-ghost {
+  color: var(--s-ink-2);
+}
+
+html.dark .btn-ghost:hover {
+  color: var(--s-ink);
+}
+
+/* ── Formulaires ─────────────────────────────────────────── */
+html.dark .form-input,
+html.dark .form-select,
+html.dark .form-textarea,
+html.dark .select-trigger,
+html.dark [data-radix-select-trigger],
+html.dark .search-box input {
+  background: var(--s-surface);
+  border-color: var(--s-line-strong);
+  color: var(--s-ink);
+}
+
+html.dark .form-input::placeholder,
+html.dark .form-select::placeholder,
+html.dark .form-textarea::placeholder,
+html.dark .select-trigger::placeholder,
+html.dark .search-box input::placeholder {
+  color: var(--s-ink-2);
+}
+
+html.dark .form-input:disabled,
+html.dark .form-select:disabled,
+html.dark .form-textarea:disabled {
+  background: var(--s-surface-2);
+  color: var(--s-ink-3);
+}
+
+html.dark .form-select option,
+html.dark select option {
+  background: var(--s-surface);
+  color: var(--s-ink);
+}
+
+/* ── Panneaux, menus, pagination ─────────────────────────── */
+html.dark .filters-panel,
+html.dark .select-dropdown,
+html.dark .checklist-items-wrap,
+html.dark .checklist-ssd,
+html.dark .pagination-item {
+  background: var(--s-surface-2);
+  border-color: var(--s-line-strong);
+  color: var(--s-ink);
+}
+
+html.dark .pagination-item:hover {
+  background: var(--s-accent-soft);
+  border-color: var(--s-accent);
+  color: var(--s-accent);
+}
+
+html.dark .pagination-item.active {
+  background: var(--s-accent-gradient);
+  color: var(--s-accent-ink);
+  border-color: transparent;
+}
+
+html.dark .detail-header {
+  background: var(--s-surface-2);
+  border-color: var(--s-line-strong);
+}
+
+html.dark .detail-header-title h2 {
+  color: var(--s-ink);
+}
+
+html.dark .select-item[data-highlighted] {
+  background: var(--s-accent-soft);
+  color: var(--s-accent);
+}
+
+html.dark .dropdown-item.danger:hover {
+  background: var(--s-danger-soft);
+}
+
+html.dark .dropdown-item:hover {
+  background: var(--s-accent-soft);
+  color: var(--s-accent);
+}
+
+/* ── Checklist ───────────────────────────────────────────── */
+html.dark .checklist-row,
+html.dark .checklist-items-wrap {
+  background: var(--s-surface-2);
+}
+
+html.dark .checklist-row:hover {
+  background: var(--s-surface-3);
+}
+
+html.dark .checklist-ssd {
+  background: var(--s-accent-soft);
+  border-left-color: var(--s-accent);
+}
+
+html.dark .code-oaci-badge {
+  color: var(--s-accent);
+}
+
+html.dark .checklist-cell .form-input:focus,
+html.dark .checklist-cell .form-textarea:focus {
+  background: var(--s-surface);
+  border-color: var(--s-accent);
+}
+
+html.dark .checklist-cell .form-input::placeholder,
+html.dark .checklist-cell .form-textarea::placeholder {
+  color: var(--s-ink-3);
+}
+
+html.dark .checklist-stylus-clear:hover {
+  background: var(--s-surface-2);
+}
+
+/* ── Couleurs sémantiques éclaircies pour le fond sombre ─── */
+/* Couleurs sémantiques : portées par les jetons --s-* (clair/sombre). */
+
+/* ── 40. PRINT STYLES ─────────────────────────────────────── */
+@media print {
+  .timer-bar,
+  .app-header,
+  .app-nav,
+  .breadcrumb,
+  .view-toggle,
+  .action-buttons,
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger {
+    display: none !important;
+  }
+  
+  body {
+    background: white;
+    padding: 1cm;
+    color: black;
+  }
+  
+  .card {
+    border: 1px solid black;
+    box-shadow: none;
+  }
+}
+
+/* ── ADDITIONAL UTILITIES ─────────────────────────────────── */
+.form-input {
+  width: 100%;
+  padding: 12px var(--spacing-lg);
+  border: 2px solid hsl(var(--border));
+  border-radius: var(--border-radius-xl);
+  font-size: var(--font-size-sm);
+  font-family: inherit;
+  background: white;
+  color: hsl(var(--foreground));
+  transition: var(--transition-base);
+  outline: none;
+}
+
+.form-input::placeholder {
+  color: hsl(var(--muted-foreground));
+}
+
+.form-input:hover {
+  border-color: var(--s-accent-strong);
+}
+
+.form-input:focus {
+  border-color: var(--s-accent);
+  box-shadow: 0 0 0 3px rgba(var(--s-accent-rgb), 0.15);
+  transform: translateY(-1px);
+}
+
+.form-input:disabled {
+  background: hsl(var(--muted));
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.form-select {
+  width: 100%;
+  padding: 12px var(--spacing-lg);
+  border: 2px solid hsl(var(--border));
+  border-radius: var(--border-radius-xl);
+  font-size: var(--font-size-sm);
+  font-family: inherit;
+  background: white;
+  color: hsl(var(--foreground));
+  transition: var(--transition-base);
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
+  padding-right: 2.5rem;
+}
+
+.form-select:focus {
+  border-color: var(--s-accent);
+  box-shadow: 0 0 0 3px rgba(var(--s-accent-rgb), 0.15);
+}
+
+.form-textarea {
+  width: 100%;
+  padding: var(--spacing-md) var(--spacing-lg);
+  border: 2px solid hsl(var(--border));
+  border-radius: var(--border-radius-xl);
+  font-size: var(--font-size-sm);
+  font-family: inherit;
+  background: white;
+  color: hsl(var(--foreground));
+  transition: var(--transition-base);
+  outline: none;
+  resize: vertical;
+  min-height: 5rem;
+}
+
+.form-textarea:focus {
+  border-color: var(--s-accent);
+  box-shadow: 0 0 0 3px rgba(var(--s-accent-rgb), 0.15);
+}
+
+.form-label {
+  display: block;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: hsl(var(--foreground));
+  margin-bottom: var(--spacing-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+[data-radix-select-trigger] {
+  width: 100%;
+  height: 2.75rem;
+  padding: var(--spacing-md) var(--spacing-lg);
+  border: 2px solid hsl(var(--border));
+  border-radius: var(--border-radius-xl);
+  font-size: var(--font-size-sm);
+  background: white;
+  color: hsl(var(--foreground));
+  transition: var(--transition-base);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+[data-radix-select-trigger]:focus {
+  outline: none;
+  border-color: var(--s-accent);
+  box-shadow: 0 0 0 3px rgba(var(--s-accent-rgb), 0.15);
+}
+
+/* ── 39. Couleurs sémantiques — alias des jetons du design system ───────── */
+.text-danger   { color: var(--s-danger); }
+.text-warning  { color: var(--s-warn); }
+.text-success  { color: var(--s-ok); }
+.text-primary  { color: var(--s-accent); }
+.text-muted    { color: var(--s-ink-3); }
+.text-info     { color: var(--s-info); }
+.text-teal     { color: var(--s-accent); }
+.text-eleve    { color: var(--risk-eleve); }
+.text-moyen    { color: var(--risk-moyen); }
+
+.bg-danger-soft  { background: var(--s-danger-soft); }
+.bg-warning-soft { background: var(--s-warn-soft); }
+.bg-success-soft { background: var(--s-ok-soft); }
+.bg-moyen-soft   { background: var(--s-warn-soft); }
+.bg-eleve-soft   { background: var(--s-warn-soft); }
+.bg-primary-soft { background: var(--s-accent-soft); }
+.bg-info-soft    { background: var(--s-info-soft); }
+.bg-teal-soft    { background: var(--s-accent-soft); }
+
+.module-form {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.modal-content .form-container,
+.form-shell-body .form-container,
+.form-shell-body > form,
+.form-shell-body > div > form {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  box-shadow: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* Barre de progression collée après l'en-tête — sticky dans la zone scrollable */
+.form-shell-body .form-shell-progress-track {
+  position: sticky;
+  top: -1.5rem;
+  z-index: 10;
+  margin: -1.5rem -1.5rem 1.5rem;
+  border-radius: 0 !important;
+  height: 7px;
+}
+
+.form-shell-body .form-shell-progress-track .form-shell-progress-label {
+  top: 7px;
+}
+
+[data-radix-progress-indicator] {
+  height: 100%;
+  background: var(--s-accent-gradient);
+  border-radius: inherit;
+  transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}

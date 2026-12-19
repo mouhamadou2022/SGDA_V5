@@ -4,9 +4,9 @@ import { createClient } from '@supabase/supabase-js'
 export async function POST(request: Request) {
   try {
     const body = await request.json()
-    const { email, password, prenom, nom, role, inspecteur_id, must_change_password = true, matricule, service } = body
+    const { email, password, prenom, nom, role, inspecteur_id, must_change_password = true, matricule, service, aerodrome_id } = body
 
-    console.log('[create-user] Requête reçue:', { email, prenom, nom, role, inspecteur_id })
+    console.log('[create-user] Requête reçue:', { email, prenom, nom, role, inspecteur_id, aerodrome_id })
 
     if (!email || !password) {
       return NextResponse.json({ error: 'Email et mot de passe requis' }, { status: 400 })
@@ -47,6 +47,7 @@ export async function POST(request: Request) {
             ...(inspecteur_id && { inspecteur_id }),
             ...(matricule && { matricule }),
             ...(service && { service }),
+            ...(aerodrome_id && { aerodrome_id }),
           })
           .eq('email', email)
 
@@ -116,6 +117,7 @@ export async function POST(request: Request) {
       ...(inspecteur_id && { inspecteur_id }),
       ...(matricule && { matricule }),
       ...(service && { service }),
+      ...(aerodrome_id && { aerodrome_id }),
     }
 
     // Upsert par email : le trigger a déjà créé la ligne → on la réutilise

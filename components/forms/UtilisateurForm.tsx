@@ -204,6 +204,7 @@ export function UtilisateurForm({
         notifications_sms: formData.notifications_sms,
         notification_email: formData.notification_email || undefined,
         photo_url: formData.photo_url || undefined,
+        aerodrome_id: formData.aerodrome_id || undefined,
         ...(mode === 'creation' && { mot_de_passe: formData.mot_de_passe }),
       }
       // mot_de_passe/updated_at ne sont PAS des colonnes de la table
@@ -229,6 +230,7 @@ export function UtilisateurForm({
         notifications_sms: data.notifications_sms,
         notification_email: data.notification_email,
         photo_url: data.photo_url,
+        aerodrome_id: data.aerodrome_id,
       }
       // Sync photo, competences to linked inspecteur (specialites stocké sur utilisateurs uniquement)
       if (mode === 'modification') {
@@ -255,6 +257,7 @@ export function UtilisateurForm({
               prenom: formData.prenom,
               nom: formData.nom,
               role: formData.role,
+              aerodrome_id: formData.aerodrome_id || undefined,
               must_change_password: true,
             }),
           })
@@ -271,7 +274,7 @@ export function UtilisateurForm({
         } catch (err) {
           console.error('[UtilisateurForm] Erreur création Auth:', err)
         }
-        addUtilisateur({
+        await addUtilisateur({
           ...dbPayload,
           // Id réel créé en base (via trigger) pour que suppression/sync matchent ;
           // sinon id local (mode hors-ligne).
@@ -281,7 +284,7 @@ export function UtilisateurForm({
           force_pwd_change: true,
         } as any)
       } else {
-        updateUtilisateur(utilisateurId!, dbPayload as any)
+        await updateUtilisateur(utilisateurId!, dbPayload as any)
       }
       onSuccess?.()
     } catch (error) {

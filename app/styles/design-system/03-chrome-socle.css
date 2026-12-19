@@ -1,0 +1,335 @@
+/* ── 10. TIMERBAR PREMIUM ─────────────────────────────────── */
+.timer-bar {
+  font-size: var(--font-size-xs);
+  padding: var(--spacing-sm) var(--spacing-xl);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--s-font-ui);
+  letter-spacing: 0.02em;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: 40px;
+}
+
+.timer-bar .date,
+.timer-bar .date span {
+  font-weight: 800 !important;
+  color: var(--s-ink) !important;
+  font-size: 0.8rem !important;
+  letter-spacing: 0.01em !important;
+}
+
+.timer-bar .date {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.timer-bar .date svg {
+  width: 1rem;
+  height: 1rem;
+  color: var(--s-ink-3);
+}
+
+.timer-bar .time {
+  font-family: var(--s-font-num);
+  background: var(--s-surface-2);
+  padding: var(--spacing-xs) var(--spacing-md);
+  border-radius: var(--border-radius-full);
+  font-weight: var(--font-weight-medium);
+  border: 1px solid var(--s-line);
+  color: var(--s-ink-2);
+}
+
+/* TimerBar par rôle (repli si le design system n'est pas chargé) */
+body[data-role] .timer-bar {
+  background: var(--role-gradient);
+  border-bottom: 2px solid var(--role-primary-light);
+}
+
+/* ── 11. APPHEADER PREMIUM ────────────────────────────────── */
+.app-header {
+  background: white;
+  border-bottom: 1px solid hsl(var(--border));
+  padding: var(--spacing-md) var(--spacing-xl);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 40px;
+  z-index: 40;
+  box-shadow: var(--shadow-md);
+  height: 70px;
+}
+
+.app-header .logo {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-extrabold);
+  background: var(--s-accent-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.02em;
+  position: relative;
+}
+
+.app-header .logo::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 40%;
+  height: 2px;
+  background: var(--s-accent-gradient);
+  border-radius: var(--border-radius-full);
+  opacity: 0.5;
+}
+
+.app-header .role-badge {
+  background: var(--s-accent-gradient);
+  color: white;
+  padding: var(--spacing-xs) var(--spacing-lg);
+  border-radius: var(--border-radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  box-shadow: var(--s-accent-glow);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.app-header .user-menu {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-lg);
+}
+
+.app-header .user-name {
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-sm);
+  color: hsl(var(--foreground));
+}
+
+.app-header .user-avatar {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--border-radius-full);
+  background: var(--s-accent-gradient);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: var(--font-weight-semibold);
+  border: 2px solid white;
+  box-shadow: var(--shadow-md);
+  transition: var(--transition-base);
+}
+
+.app-header .user-avatar:hover {
+  transform: scale(1.05);
+  box-shadow: var(--s-accent-glow);
+}
+
+.app-header .logout-button {
+  color: hsl(var(--muted-foreground));
+  transition: var(--transition-base);
+  padding: var(--spacing-sm);
+  border-radius: var(--border-radius-base);
+}
+
+.app-header .logout-button:hover {
+  color: var(--s-accent);
+  background: var(--s-accent-soft);
+  transform: scale(1.1) rotate(5deg);
+}
+
+/* ── COMMAND PALETTE TRIGGER ──────────────────────────────── */
+.command-palette-trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--border-radius-xl);
+  background: var(--s-accent-soft);
+  border: 1px solid var(--s-accent-strong);
+  color: var(--s-accent);
+  font-size: var(--font-size-xs);
+  transition: var(--transition-base);
+  cursor: pointer;
+}
+
+.command-palette-trigger:hover {
+  background: var(--s-accent-strong);
+  color: white;
+  transform: translateY(-1px);
+  box-shadow: var(--s-accent-glow);
+}
+
+.command-palette-trigger kbd {
+  background: rgba(255, 255, 255, 0.2);
+  padding: 0.125rem 0.375rem;
+  border-radius: var(--border-radius-sm);
+  font-size: 9px;
+  font-family: var(--s-font-num);
+}
+
+/* ── 12. BREADCRUMB PREMIUM ───────────────────────────────── */
+.breadcrumb {
+  background: rgba(255, 255, 255, 0.8);
+  /* Déclarer uniquement la propriété standard : Lightning CSS (Turbopack)
+     ajoute lui-même le préfixe -webkit-. Quand on écrivait les deux, le build
+     ne conservait QUE -webkit-backdrop-filter, ignoré par Chromium récent :
+     le fil d'Ariane devenait translucide sans flou et laissait apparaître le
+     contenu au scroll. */
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid hsl(var(--border));
+  padding: var(--spacing-md) var(--spacing-xl);
+  font-size: var(--font-size-sm);
+  position: sticky;
+  top: 110px;
+  z-index: 35;
+  height: 50px;
+}
+
+.breadcrumb-list {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  color: hsl(var(--muted-foreground));
+  flex-wrap: wrap;
+}
+
+.breadcrumb-item {
+  display: flex;
+  align-items: center;
+}
+
+.breadcrumb-item:not(:last-child)::after {
+  content: '/';
+  color: hsl(var(--border));
+  margin-left: var(--spacing-md);
+  font-weight: var(--font-weight-light);
+  opacity: 0.5;
+}
+
+.breadcrumb-item.active {
+  color: var(--s-accent);
+  font-weight: var(--font-weight-semibold);
+  background: var(--s-accent-soft);
+  padding: var(--spacing-xs) var(--spacing-md);
+  border-radius: var(--border-radius-full);
+  font-size: var(--font-size-xs);
+}
+
+.breadcrumb-home {
+  display: flex;
+  align-items: center;
+  padding: var(--spacing-xs);
+  border-radius: var(--border-radius-base);
+  transition: var(--transition-base);
+}
+
+.breadcrumb-home:hover {
+  color: var(--s-accent);
+  background: var(--s-accent-soft);
+  transform: scale(1.1);
+}
+
+/* ── 13. APPNAV PREMIUM ───────────────────────────────────── */
+.app-nav {
+  background: white;
+  border-bottom: 1px solid hsl(var(--border));
+  border-top: 2px solid var(--s-accent);
+  padding: 0 var(--spacing-md);
+  position: sticky;
+  top: 160px;
+  z-index: 30;
+  box-shadow: var(--shadow-sm);
+  min-height: 80px;
+}
+
+.nav-container {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: var(--spacing-xs);
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+@media (max-width: 1200px) {
+  .nav-container { grid-template-columns: repeat(6, 1fr); }
+}
+@media (max-width: 768px) {
+  .nav-container { grid-template-columns: repeat(4, 1fr); }
+}
+@media (max-width: 480px) {
+  .nav-container { grid-template-columns: repeat(2, 1fr); }
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md) var(--spacing-xs);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--s-ink-2);
+  border-bottom: 2px solid transparent;
+  transition: var(--transition-base);
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-radius: var(--border-radius-base) var(--border-radius-base) 0 0;
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.nav-item::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--s-accent-gradient);
+  opacity: 0;
+  transition: var(--transition-base);
+  z-index: -1;
+}
+
+.nav-item:hover {
+  color: var(--s-accent);
+  transform: translateY(-2px);
+}
+
+.nav-item:hover::before {
+  opacity: 0.1;
+}
+
+.nav-item.active {
+  color: var(--s-accent);
+  border-bottom-color: var(--s-accent);
+  background: linear-gradient(to top, var(--s-accent-soft), transparent);
+  font-weight: var(--font-weight-bold);
+}
+
+.nav-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  transition: var(--transition-base);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.05));
+}
+
+.nav-item:hover .nav-icon {
+  transform: scale(1.15) translateY(-2px);
+  filter: drop-shadow(0 4px 8px rgba(var(--s-accent-rgb), 0.2));
+}
+
+.nav-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}

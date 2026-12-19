@@ -1,0 +1,710 @@
+/* ── 14. BADGES (11 variantes harmonisées) ───────────────── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--border-radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+  transition: var(--transition-fast);
+}
+
+.badge.role {
+  background: var(--s-accent-gradient);
+  color: white;
+  box-shadow: var(--s-accent-glow);
+}
+
+.badge.success {
+  background: var(--s-ok-soft);
+  color: var(--s-ok);
+  box-shadow: none;
+}
+
+.badge.primary {
+  background: var(--s-accent-soft);
+  color: var(--s-accent);
+  box-shadow: none;
+}
+
+.badge.warning {
+  background: var(--s-warn-soft);
+  color: var(--s-warn);
+  box-shadow: none;
+}
+
+.badge.eleve {
+  background: var(--risk-eleve);
+  color: white;
+  box-shadow: 0 2px 8px rgba(194, 65, 12, 0.3);
+}
+
+.badge.moyen {
+  background: var(--risk-moyen);
+  color: var(--risk-moyen-ink); /* texte foncé : le blanc sur jaune est illisible */
+  box-shadow: 0 2px 8px rgba(234, 179, 8, 0.3);
+}
+
+.badge.danger {
+  background: var(--s-danger-soft);
+  color: var(--s-danger);
+  box-shadow: none;
+}
+
+.badge.neutral {
+  background: var(--s-surface-3);
+  color: var(--s-ink-2);
+  border: 1px solid var(--s-line-strong);
+  box-shadow: none;
+}
+
+.badge.muted {
+  background: var(--s-surface-3);
+  color: var(--s-ink-2);
+  border: 1px solid var(--s-line);
+  box-shadow: none;
+}
+
+.dark .badge.muted {
+  background: var(--s-surface-3);
+  color: var(--s-ink-2);
+  border-color: var(--s-line);
+}
+
+.badge.teal {
+  background: var(--s-accent-soft);
+  color: var(--s-accent);
+  box-shadow: none;
+}
+
+.badge.outline {
+  background: transparent;
+  border: 1px solid currentColor;
+  color: var(--s-accent);
+}
+
+.badge.pulse {
+  animation: pulse 2s infinite;
+}
+
+.badge-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.badge-icon svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/* ── 15. BOUTONS (6 variantes) ───────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md) var(--spacing-xl);
+  border-radius: var(--border-radius-xl);
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-sm);
+  transition: var(--transition-base);
+  cursor: pointer;
+  border: none;
+  position: relative;
+  overflow: hidden;
+  min-width: 120px;
+}
+
+.btn-primary {
+  background: var(--s-accent-gradient);
+  color: white;
+  box-shadow: var(--shadow-md);
+}
+
+.btn-primary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(145deg, rgba(255,255,255,0.2), transparent);
+  opacity: 0;
+  transition: var(--transition-base);
+}
+
+.btn-primary:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lg), var(--s-accent-glow);
+}
+
+.btn-primary:hover::before {
+  opacity: 1;
+}
+
+.btn-primary:active {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.btn-primary .btn-icon {
+  transition: transform 0.3s ease;
+}
+
+.btn-primary:hover .btn-icon {
+  transform: translate(2px, -2px);
+}
+
+.btn-secondary {
+  background: white;
+  color: var(--s-accent);
+  border: 2px solid hsl(var(--border));
+}
+
+.btn-secondary:hover {
+  border-color: var(--s-accent);
+  color: white;
+  background: var(--s-accent-gradient);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.btn-secondary:hover .btn-icon {
+  transform: translate(-2px, 2px);
+}
+
+.btn-danger {
+  background: var(--s-danger);
+  color: var(--s-danger-ink);
+  box-shadow: var(--shadow-md);
+  animation: pulse 2s infinite;
+}
+
+.btn-danger:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 30px color-mix(in srgb, var(--s-danger) 50%, transparent);
+}
+
+.btn-danger:active {
+  transform: scale(0.95);
+}
+
+.btn-success {
+  background: var(--s-ok);
+  color: var(--s-ok-ink);
+  box-shadow: var(--shadow-md);
+}
+
+.btn-success:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 30px color-mix(in srgb, var(--s-ok) 50%, transparent);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--s-accent);
+  padding: var(--spacing-sm) var(--spacing-md);
+  min-width: auto;
+}
+
+.btn-ghost:hover {
+  color: white;
+  background: var(--s-accent-gradient);
+}
+
+.btn-ghost::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 0;
+  height: 2px;
+  background: var(--s-accent-gradient);
+  transition: all 0.3s ease;
+  transform: translateX(-50%);
+}
+
+.btn-ghost:hover::after {
+  width: 80%;
+}
+
+.btn-circle {
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  min-width: auto;
+  border-radius: var(--border-radius-full);
+  background: var(--s-surface-3);
+  color: var(--s-ink);
+  position: relative;
+}
+
+.btn-circle::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  border: 2px solid var(--s-accent);
+  opacity: 0.3;
+  animation: ping 2s infinite;
+}
+
+.btn-circle:hover {
+  background: var(--s-line-strong);
+  transform: scale(1.1);
+}
+
+.btn-circle:hover::before {
+  opacity: 0.5;
+}
+
+.btn-circle .btn-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.btn.loading {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.btn.loading .btn-icon {
+  animation: spin 1s linear infinite;
+}
+
+.btn-sm {
+  padding: var(--spacing-xs) var(--spacing-md);
+  font-size: var(--font-size-xs);
+  min-width: auto;
+  border-radius: var(--border-radius-lg);
+}
+
+.btn-lg {
+  padding: var(--spacing-lg) var(--spacing-2xl);
+  font-size: var(--font-size-base);
+}
+
+.btn-icon-only {
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  min-width: auto;
+  border-radius: var(--border-radius-lg);
+  flex-shrink: 0;
+}
+
+/* ── 16. CARTES (5 variantes) ────────────────────────────── */
+.card {
+  background: white;
+  border-radius: var(--border-radius-xl);
+  border: 1px solid hsl(var(--border));
+  transition: var(--transition-base);
+  box-shadow: var(--shadow-sm);
+  position: relative;
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg), var(--s-accent-glow);
+  border-color: transparent;
+}
+
+.card-accent {
+  border-left: 4px solid var(--s-accent);
+}
+
+.card-accent:hover {
+  border-left-width: 6px;
+}
+
+.card-header-colored {
+  background: var(--s-accent-gradient);
+  color: white;
+  padding: var(--spacing-lg);
+  border-bottom: none;
+}
+
+.card-header-colored .card-title {
+  color: white;
+}
+
+.card-header-colored .card-subtitle {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.card-compact {
+  padding: var(--spacing-md);
+}
+
+.card-compact .card-header {
+  padding: 0 0 var(--spacing-md) 0;
+}
+
+.card-compact .card-content {
+  padding: 0;
+}
+
+.card-glass {
+  background: rgba(255, 255, 255, 0.8);
+  /* Cf. .breadcrumb : garder seulement la propriété standard. */
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.card-tech {
+  background: var(--s-surface-2);
+  color: var(--s-ink);
+  border: 1px solid var(--s-line);
+  box-shadow: var(--s-shadow-2);
+}
+
+.card-tech .card-title {
+  color: var(--s-ink);
+}
+
+.card-tech .card-subtitle {
+  color: var(--s-ink-3);
+}
+
+.card-header {
+  padding: var(--spacing-lg);
+  border-bottom: 1px solid hsl(var(--border));
+  background: var(--s-surface-2);
+}
+
+.card-title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: hsl(var(--foreground));
+  margin-bottom: var(--spacing-xs);
+}
+
+.card-subtitle {
+  font-size: var(--font-size-sm);
+  color: hsl(var(--muted-foreground));
+}
+
+.card-content {
+  padding: var(--spacing-lg);
+}
+
+.card-footer {
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-top: 1px solid hsl(var(--border));
+  background: var(--s-surface-2);
+}
+
+.card-static:hover {
+  transform: none !important;
+  box-shadow: var(--shadow-sm) !important;
+  border-color: hsl(var(--border)) !important;
+}
+
+/* ── 17. FORMULAIRES ──────────────────────────────────────── */
+.form-container {
+  background: white;
+  padding: var(--spacing-xl);
+  border-radius: var(--border-radius-2xl);
+  box-shadow: var(--shadow-lg);
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.form-section {
+  margin-bottom: var(--spacing-xl);
+  padding-bottom: var(--spacing-xl);
+  border-bottom: 2px solid hsl(var(--border));
+}
+
+.form-section:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--spacing-lg);
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-lg);
+}
+
+.form-field label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: hsl(var(--foreground));
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.form-field label svg {
+  width: 1rem;
+  height: 1rem;
+  color: var(--s-accent);
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea {
+  padding: 12px var(--spacing-lg);
+  border: 2px solid hsl(var(--border));
+  border-radius: var(--border-radius-xl);
+  font-size: var(--font-size-sm);
+  transition: var(--transition-base);
+  background: white;
+  width: 100%;
+}
+
+.form-field input:hover,
+.form-field select:hover,
+.form-field textarea:hover {
+  border-color: var(--s-accent-strong);
+}
+
+.form-field input:focus,
+.form-field select:focus,
+.form-field textarea:focus {
+  outline: none;
+  border-color: var(--s-accent);
+  box-shadow: 0 0 0 4px rgba(var(--s-accent-rgb), 0.15);
+  transform: translateY(-1px);
+}
+
+.form-field input:disabled,
+.form-field select:disabled,
+.form-field textarea:disabled {
+  background: hsl(var(--muted));
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.form-field .field-description {
+  font-size: var(--font-size-xs);
+  color: hsl(var(--muted-foreground));
+  margin-top: var(--spacing-xs);
+}
+
+.form-field .field-error {
+  font-size: var(--font-size-xs);
+  color: hsl(var(--destructive));
+  margin-top: var(--spacing-xs);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.form-field.error input,
+.form-field.error select,
+.form-field.error textarea {
+  border-color: hsl(var(--destructive));
+}
+
+.form-field.error input:focus,
+.form-field.error select:focus,
+.form-field.error textarea:focus {
+  box-shadow: 0 0 0 4px rgba(hsl(var(--destructive)), 0.15);
+}
+
+.form-upload {
+  border: 2px dashed hsl(var(--border));
+  border-radius: var(--border-radius-xl);
+  padding: var(--spacing-xl);
+  text-align: center;
+  cursor: pointer;
+  transition: var(--transition-base);
+}
+
+.form-upload:hover {
+  border-color: var(--s-accent);
+  background: var(--s-accent-soft);
+}
+
+.form-upload svg {
+  width: 2rem;
+  height: 2rem;
+  color: hsl(var(--muted-foreground));
+  margin-bottom: var(--spacing-sm);
+}
+
+.form-upload .upload-text {
+  font-size: var(--font-size-sm);
+  color: hsl(var(--foreground));
+}
+
+.form-upload .upload-hint {
+  font-size: var(--font-size-xs);
+  color: hsl(var(--muted-foreground));
+  margin-top: var(--spacing-xs);
+}
+
+.form-checkbox,
+.form-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  cursor: pointer;
+}
+
+.form-checkbox input[type="checkbox"],
+.form-radio input[type="radio"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid hsl(var(--border));
+  border-radius: var(--border-radius-sm);
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  position: relative;
+  transition: var(--transition-fast);
+}
+
+.form-radio input[type="radio"] {
+  border-radius: var(--border-radius-full);
+}
+
+.form-checkbox input[type="checkbox"]:checked,
+.form-radio input[type="radio"]:checked {
+  background: var(--s-accent-gradient);
+  border-color: var(--s-accent);
+}
+
+.form-checkbox input[type="checkbox"]:checked::after {
+  content: '✓';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: white;
+  font-size: 0.75rem;
+}
+
+.form-radio input[type="radio"]:checked::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 0.5rem;
+  height: 0.5rem;
+  background: white;
+  border-radius: var(--border-radius-full);
+}
+
+.form-checkbox input[type="checkbox"]:hover,
+.form-radio input[type="radio"]:hover {
+  border-color: var(--s-accent);
+}
+
+.form-toggle {
+  position: relative;
+  display: inline-block;
+  width: 3rem;
+  height: 1.5rem;
+}
+
+.form-toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.form-toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: hsl(var(--border));
+  transition: var(--transition-base);
+  border-radius: var(--border-radius-full);
+}
+
+.form-toggle-slider:before {
+  position: absolute;
+  content: '';
+  height: 1.25rem;
+  width: 1.25rem;
+  left: 0.125rem;
+  bottom: 0.125rem;
+  background-color: white;
+  transition: var(--transition-base);
+  border-radius: var(--border-radius-full);
+}
+
+input:checked + .form-toggle-slider {
+  background: var(--s-accent-gradient);
+}
+
+input:checked + .form-toggle-slider:before {
+  transform: translateX(1.5rem);
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-md);
+  padding-top: var(--spacing-xl);
+  border-top: 2px solid hsl(var(--border));
+  margin-top: var(--spacing-xl);
+}
+
+.form-actions button {
+  min-width: 140px;
+}
+
+/* ── 19. BARRES DE PROGRESSION ────────────────────────────── */
+.progress {
+  width: 100%;
+  height: 0.5rem;
+  background: var(--s-line);
+  border-radius: var(--border-radius-full);
+  overflow: hidden;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.progress-bar {
+  height: 100%;
+  border-radius: var(--border-radius-full);
+  transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  position: relative;
+  overflow: hidden;
+  background: var(--s-accent-gradient);
+}
+
+.progress-bar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+}
+
+.progress-faible {
+  background: var(--s-ok);
+}
+
+.progress-moyen {
+  background: linear-gradient(90deg, var(--risk-moyen), var(--risk-moyen-clair));
+}
+
+.progress-eleve {
+  background: linear-gradient(90deg, var(--risk-eleve), var(--risk-eleve-clair));
+}
+
+.progress-critique {
+  background: var(--s-danger);
+  animation: pulse 2s infinite;
+}

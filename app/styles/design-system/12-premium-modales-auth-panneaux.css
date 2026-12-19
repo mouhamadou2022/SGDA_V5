@@ -1,0 +1,530 @@
+/* ── 16. FENÊTRES MODALES ────────────────────────────────────────────────── */
+
+.modal-overlay {
+  background: rgba(4, 7, 13, 0.62);
+  backdrop-filter: blur(6px);
+}
+
+.modal-content {
+  background: var(--s-surface);
+  border: 1px solid var(--s-line-strong);
+  border-radius: var(--s-r-lg);
+  box-shadow: var(--s-shadow-3);
+}
+
+.modal-header {
+  border-bottom: 1px solid var(--s-line);
+  padding: 16px 22px;
+}
+
+.modal-footer {
+  border-top: 1px solid var(--s-line);
+  padding: 14px 22px;
+  background: var(--s-surface-2);
+}
+
+.modal-body { padding: 22px; }
+
+.modal-title {
+  font-family: var(--s-font-display);
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--s-ink);
+}
+
+.modal-close { color: var(--s-ink-3); border-radius: var(--s-r-sm); }
+
+.modal-close:hover {
+  background: var(--s-surface-3);
+  color: var(--s-ink);
+  transform: none;
+}
+
+/* Coquille de formulaire (FormShell) : même grammaire que les modales,
+   accent ambre au lieu de la couleur de rôle, barre de progression fine. */
+.form-shell-content {
+  background: var(--s-surface);
+  border: 1px solid var(--s-line-strong);
+  border-radius: var(--s-r-lg);
+  box-shadow: var(--s-shadow-3);
+  animation: s-pop 180ms var(--s-ease);
+}
+.form-shell-content:focus { outline: none; }
+
+@keyframes s-pop {
+  from { opacity: 0; transform: translateY(6px) scale(0.985); }
+  to   { opacity: 1; transform: none; }
+}
+
+.form-shell-inner {
+  border-top: 2px solid var(--s-accent);
+  border-radius: var(--s-r-lg);
+}
+
+.form-shell-header {
+  padding: 16px 20px;
+  background: var(--s-surface);
+  border-bottom: 1px solid var(--s-line);
+  gap: 12px;
+}
+
+.form-shell-icon-wrap {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--s-r-sm);
+  background: var(--s-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--s-accent) 32%, transparent);
+  box-shadow: none;
+  color: var(--s-accent);
+}
+
+.form-shell-icon-wrap svg { color: var(--s-accent) !important; }
+
+.form-shell-title-text {
+  font-family: var(--s-font-display);
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--s-ink);
+}
+
+.form-shell-subtitle {
+  font-size: 12px;
+  color: var(--s-ink-3);
+  margin-top: 2px;
+}
+
+.form-shell-progress-track {
+  height: 3px;
+  background: var(--s-surface-3);
+}
+
+.form-shell-progress-fill {
+  background: var(--s-accent);
+  border-radius: 0 999px 999px 0;
+}
+
+.form-shell-progress-fill::after { display: none; }
+
+.form-shell-progress-label {
+  top: 9px;
+  right: 20px;
+  font-family: var(--s-font-num);
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--s-ink-3);
+}
+
+.form-shell-tabs {
+  background: var(--s-surface);
+  border-bottom: 1px solid var(--s-line);
+  padding-top: 0;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+.form-shell-body {
+  padding: 20px 22px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--s-line-strong) transparent;
+}
+
+.form-shell-body::-webkit-scrollbar { width: 8px; }
+.form-shell-body::-webkit-scrollbar-track { background: transparent; }
+.form-shell-body::-webkit-scrollbar-thumb {
+  background: var(--s-line-strong);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.form-shell-footer {
+  padding: 14px 20px;
+  background: var(--s-surface-2);
+  border-top: 1px solid var(--s-line);
+}
+
+/* Les formulaires qui posent leurs boutons au bas du contenu (au lieu de la
+   coquille) gardent l'action principale toujours visible : on recolle la barre
+   d'action en bas de la zone défilante, avec un fond plein. */
+.form-shell-body .form-actions {
+  position: sticky;
+  bottom: -20px;
+  z-index: 6;
+  margin: 18px -22px -20px;
+  padding: 12px 22px;
+  background: var(--s-surface-2);
+  border-top: 1px solid var(--s-line);
+}
+
+/* Étiquettes de formulaire : encre secondaire, jamais la couleur de rôle */
+.form-shell-body .filter-label,
+.form-shell-body .form-label,
+.modal-content .form-label,
+.modal-content .filter-label {
+  color: var(--s-ink-2);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+}
+
+.form-shell-body .filter-label svg,
+.modal-content .filter-label svg { color: var(--s-ink-3); }
+
+.form-shell-body .form-input:focus,
+.form-shell-body .form-select:focus,
+.form-shell-body .form-textarea:focus,
+.modal-content .form-input:focus,
+.modal-content .form-select:focus,
+.modal-content .form-textarea:focus {
+  border-color: var(--s-accent);
+  box-shadow: 0 0 0 3px var(--s-accent-soft) !important;
+}
+
+/* ── 17. ALERTES EN LIGNE ────────────────────────────────────────────────── */
+
+.alert {
+  border-radius: var(--s-r-sm);
+  border: 1px solid var(--s-line);
+  background: var(--s-surface-2);
+  padding: 11px 13px;
+  color: var(--s-ink-2);
+  font-size: 12.5px;
+}
+
+.alert-error { background: var(--s-danger-soft); border-color: color-mix(in srgb, var(--s-danger) 32%, transparent); color: var(--s-danger); }
+.alert-success { background: var(--s-ok-soft); border-color: color-mix(in srgb, var(--s-ok) 32%, transparent); color: var(--s-ok); }
+.alert-warning { background: var(--s-warn-soft); border-color: color-mix(in srgb, var(--s-warn) 32%, transparent); color: var(--s-warn); }
+.alert-info { background: var(--s-info-soft); border-color: color-mix(in srgb, var(--s-info) 32%, transparent); color: var(--s-info); }
+
+.alert-title { font-weight: 650; font-size: 12.5px; }
+.alert-description { color: inherit; opacity: 0.85; font-size: 12px; }
+
+/* ── 18. REMAP DES UTILITAIRES CLAIRS EN THÈME SOMBRE ────────────────────────
+   Des centaines d'éléments portent encore bg-white / bg-gray-50 / text-gray-900.
+   En thème sombre, ils produisaient des blocs blancs et des textes gris
+   illisibles. On les rabat une seule fois, ici, vers les surfaces du système. */
+
+html.dark .bg-white { background-color: var(--s-surface-3); }
+html.dark .bg-gray-50,
+html.dark .bg-slate-50 { background-color: var(--s-surface-2); }
+html.dark .bg-gray-100 { background-color: var(--s-surface-3); }
+
+html.dark .border-gray-100,
+html.dark .border-gray-200,
+html.dark .border-slate-200,
+html.dark .border-gray-300 { border-color: var(--s-line); }
+
+html.dark .text-gray-900,
+html.dark .text-slate-900,
+html.dark .text-black { color: var(--s-ink); }
+html.dark .text-gray-800,
+html.dark .text-gray-700,
+html.dark .text-slate-700 { color: var(--s-ink-2); }
+html.dark .text-gray-600,
+html.dark .text-gray-500,
+html.dark .text-slate-500 { color: var(--s-ink-2); }
+html.dark .text-gray-400 { color: var(--s-ink-3); }
+
+html.dark .hover\:bg-gray-50:hover,
+html.dark .hover\:bg-gray-100:hover { background-color: var(--s-surface-3); }
+
+html.dark .bg-amber-50 { background-color: var(--s-warn-soft); }
+html.dark .bg-red-50 { background-color: var(--s-danger-soft); }
+html.dark .bg-green-50 { background-color: var(--s-ok-soft); }
+html.dark .bg-emerald-50 { background-color: var(--s-ok-soft); }
+
+/* ── 19. PAGE D'AUTHENTIFICATION ─────────────────────────────────────────────
+   La page de connexion et le portail admin sont toujours sombres (écrans
+   d'accueil de la console) et réutilisent les jetons : on redéfinit
+   localement les valeurs sombres pour que boutons, champs et surfaces suivent
+   le même système que l'application. */
+
+.auth-shell,
+.ops-dark {
+  --s-bg: #070b13;
+  --s-surface: #0b1220;
+  --s-surface-2: #101928;
+  --s-surface-3: #162234;
+  --s-line: rgba(148, 170, 200, 0.13);
+  --s-line-strong: rgba(148, 170, 200, 0.24);
+  --s-ink: #e9eff8;
+  --s-ink-2: #a6b4c8;
+  --s-ink-3: #8492a8;
+  --s-accent: #f2a33c;
+  --s-accent-rgb: 242, 163, 60;
+  --s-accent-strong: #ffb95c;
+  --s-accent-soft: rgba(242, 163, 60, 0.12);
+  --s-accent-ink: #1a1206;
+  --s-accent-gradient: linear-gradient(135deg, #f2a33c, #ffb95c);
+  --s-accent-glow: 0 0 30px rgba(242, 163, 60, 0.26);
+  color-scheme: dark;
+  color: var(--s-ink);
+  background-color: var(--s-bg);
+  background-image:
+    radial-gradient(900px 520px at 18% -10%, rgba(242, 163, 60, 0.10), transparent 60%),
+    radial-gradient(800px 500px at 105% 10%, rgba(88, 183, 255, 0.06), transparent 60%);
+}
+
+/* Décor (radar, halos, avions, lignes de vol) : retiré, il n'apporte pas
+   d'information et fatigue l'œil. */
+.auth-shell > .absolute,
+.auth-shell .animate-takeoff,
+.auth-shell .animate-float,
+.auth-shell .animate-radar,
+.auth-shell .animate-ping,
+.auth-glow-base {
+  display: none !important;
+}
+
+.auth-panel {
+  background: var(--s-surface);
+  border: 1px solid var(--s-line);
+}
+
+.auth-card {
+  background: var(--s-surface);
+  border: 1px solid var(--s-line-strong);
+  border-radius: var(--s-r-lg);
+  box-shadow: var(--s-shadow-3);
+  max-width: 460px;
+  width: 100%;
+}
+
+.auth-card-head {
+  border-bottom: 1px solid var(--s-line);
+  background: transparent;
+}
+
+.auth-tile {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--s-r-md);
+  background: var(--s-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--s-accent) 32%, transparent);
+  color: var(--s-accent);
+}
+
+.auth-logo-tile {
+  background: var(--s-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--s-accent) 30%, transparent);
+  color: var(--s-accent);
+}
+
+/* Le badge « Sécurisé » garde le gris de l'en-tête, pas le bleu du variant. */
+.auth-shell .badge.outline,
+.auth-shell .badge.neutral {
+  background: var(--s-surface-2);
+  border: 1px solid var(--s-line);
+  color: var(--s-ink-3);
+}
+
+/* Champs : focus à l'accent, pas de halo bleu */.auth-shell input,
+.auth-shell textarea {
+  background: var(--s-surface-2);
+  border: 1px solid var(--s-line);
+  color: var(--s-ink);
+  transition: border-color var(--s-t-fast), box-shadow var(--s-t-fast), background var(--s-t-fast);
+}
+
+.auth-shell input::placeholder,
+.auth-shell textarea::placeholder { color: var(--s-ink-3); }
+
+.auth-shell input:focus,
+.auth-shell textarea:focus {
+  background: var(--s-surface-3);
+  border-color: var(--s-accent);
+  box-shadow: 0 0 0 3px var(--s-accent-soft);
+  outline: none;
+}
+
+/* Sous 1100 px, la colonne de présentation passe sous le formulaire : on la
+   retire pour que la connexion reste immédiatement accessible. */
+@media (max-width: 1100px) {
+  .auth-panel { display: none !important; }
+  .auth-shell .container { padding-top: 100px; }
+}
+
+/* ── 20. CONTRÔLES ET PANNEAUX DES MODULES ───────────────────────────────────
+   Harmonise les briques que chaque module redéfinissait à sa façon :
+   sélecteur de vue, panneau de filtres, en-tête de détail, accordéons,
+   pagination, menus déroulants, conteneurs de formulaire. */
+
+/* Sélecteur de vue : contrôle segmenté, pas de dégradé */
+.view-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--s-line);
+  border-radius: var(--s-r-sm);
+  background: var(--s-surface-2);
+  box-shadow: none;
+  overflow: visible;
+}
+
+.view-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--s-ink-3);
+  font-family: var(--s-font-ui);
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: -0.005em;
+  transition: background var(--s-t-fast), color var(--s-t-fast), box-shadow var(--s-t-fast);
+}
+
+.view-toggle button svg { width: 14px; height: 14px; opacity: 0.8; }
+
+.view-toggle button:hover {
+  background: var(--s-surface-3);
+  color: var(--s-ink);
+}
+
+.view-toggle button.active {
+  background: var(--s-surface);
+  color: var(--s-ink);
+  box-shadow: inset 0 0 0 1px var(--s-line-strong), 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+.view-toggle button.active svg { color: var(--s-accent); opacity: 1; }
+
+/* Panneaux */
+.filters-panel,
+.form-container,
+.detail-header,
+.card-glass {
+  background: var(--s-surface);
+  border: 1px solid var(--s-line);
+  border-radius: var(--s-r-md);
+  box-shadow: none;
+}
+
+.detail-header { border-radius: var(--s-r-md); }
+
+/* Accordéons — un seul niveau de divulgation, en-tête = bouton accessible */
+.accordion-section.card > div:first-child { border-bottom: 0; }
+
+.accordion-trigger {
+  background: transparent;
+  color: var(--s-ink);
+  font-weight: 600;
+  font-size: 13px;
+  padding: 4px 6px;
+  margin: -4px -6px;
+}
+
+.accordion-trigger:hover { background: var(--s-surface-2); }
+
+.accordion-trigger:focus-visible {
+  outline: 2px solid var(--s-accent);
+  outline-offset: 0;
+}
+
+/* Pagination */
+.pagination-item {
+  background: var(--s-surface-2);
+  border: 1px solid var(--s-line);
+  color: var(--s-ink-2);
+  border-radius: var(--s-r-xs);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pagination-item:hover { background: var(--s-surface-3); color: var(--s-ink); }
+
+.pagination-item.active {
+  background: var(--s-accent-soft);
+  border-color: color-mix(in srgb, var(--s-accent) 40%, transparent);
+  color: var(--s-accent);
+  font-weight: 650;
+}
+
+/* Menus déroulants */
+.select-dropdown,
+.dropdown-menu {
+  background: var(--s-surface);
+  border: 1px solid var(--s-line-strong);
+  border-radius: var(--s-r-sm);
+  box-shadow: var(--s-shadow-2);
+}
+
+.select-dropdown button,
+.dropdown-item {
+  color: var(--s-ink-2);
+  font-size: 12.5px;
+}
+
+.select-dropdown button:hover,
+.dropdown-item:hover {
+  background: var(--s-surface-2);
+  color: var(--s-ink);
+}
+
+/* Le liseré lumineux des anciens boutons primaires est neutralisé */
+.btn-primary::before { display: none !important; }
+
+/* ── 21. ACCESSIBILITÉ ───────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Écrans tactiles : cibles de 44 px minimum (WCAG 2.5.5) et champs à 16 px
+   pour éviter le zoom automatique d'iOS au focus. */
+@media (pointer: coarse) {
+  .btn,
+  .btn.btn-sm,
+  .btn.btn-xs {
+    min-height: 44px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  .action-button {
+    width: 44px;
+    height: 44px;
+  }
+  .modal-close,
+  .modal-close-btn {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .form-input,
+  .form-select,
+  .form-textarea,
+  .form-field input,
+  .form-field select,
+  .form-field textarea {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .container { padding-left: 16px; padding-right: 16px; }
+  .timer-bar { padding: 0 16px; }
+  .app-header { padding: 0 16px; gap: 10px; }
+  .breadcrumb { padding: 0 16px; }
+  .app-nav { padding: 0 8px; }
+  .timer-bar .status-date { display: none; }
+  .app-header .logo .logo-wordmark { display: none; }
+  .app-header .logo .logo-brand { font-size: 15px; }
+  .header-context-chip { display: none; }
+}

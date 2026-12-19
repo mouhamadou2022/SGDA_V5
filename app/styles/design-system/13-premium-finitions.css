@@ -1,0 +1,957 @@
+/* ── 22. FINITION PREMIUM — CONNEXION & TABLEAUX DE BORD ───────────────────
+   Lot 10 : profondeur discrète, micro-interactions douces et hiérarchie plus
+   nette sur les écrans d'accueil. Aucun changement de logique métier.
+   Tout mouvement reste neutralisé par prefers-reduced-motion (section 21). */
+
+:root {
+  --s-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --s-t-slow: 420ms var(--s-ease-out);
+  --s-shadow-card: 0 1px 2px rgba(13, 23, 38, 0.04), 0 4px 16px rgba(13, 23, 38, 0.04);
+  --s-shadow-card-hover: 0 2px 4px rgba(13, 23, 38, 0.05), 0 12px 32px rgba(13, 23, 38, 0.08);
+  --s-card-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0) 72px);
+}
+
+html.dark {
+  --s-shadow-card: 0 1px 0 rgba(255, 255, 255, 0.02), 0 8px 24px rgba(0, 0, 0, 0.22);
+  --s-shadow-card-hover: 0 1px 0 rgba(255, 255, 255, 0.04), 0 14px 40px rgba(0, 0, 0, 0.38);
+  --s-card-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 80px);
+}
+
+/* Cartes : profondeur feutrée et transition douce, sans déplacer les blocs
+   de contenu au survol (les cartes cliquables ont leur propre micro-mouvement). */
+.card {
+  background-image: var(--s-card-sheen);
+  box-shadow: var(--s-shadow-card);
+  transition: border-color var(--s-t-fast), background-color var(--s-t-fast), box-shadow var(--s-t);
+}
+
+.card:hover {
+  border-top-color: var(--s-line-strong);
+  border-right-color: var(--s-line-strong);
+  border-bottom-color: var(--s-line-strong);
+  box-shadow: var(--s-shadow-card-hover);
+}
+
+/* Indicateurs clés : relief, halo d'accent au survol, icône légèrement animée. */
+.kpi-card {
+  border-radius: var(--s-r-md);
+  background-image: var(--s-card-sheen);
+  box-shadow: var(--s-shadow-card);
+  transition: transform var(--s-t), box-shadow var(--s-t), border-color var(--s-t-fast), background-color var(--s-t-fast);
+  position: relative;
+  overflow: hidden;
+}
+
+.kpi-card::before {
+  display: block;
+  content: '';
+  position: absolute;
+  inset: 0;
+  height: auto;
+  background: radial-gradient(360px 140px at 100% 0%, color-mix(in srgb, var(--s-accent) 14%, transparent), transparent 68%);
+  opacity: 0;
+  transition: opacity var(--s-t);
+  pointer-events: none;
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+  border-top-color: color-mix(in srgb, var(--s-accent) 30%, var(--s-line));
+  border-right-color: color-mix(in srgb, var(--s-accent) 30%, var(--s-line));
+  border-bottom-color: color-mix(in srgb, var(--s-accent) 30%, var(--s-line));
+  box-shadow: var(--s-shadow-card-hover);
+}
+
+.kpi-card:hover::before,
+.kpi-card:focus-visible::before { opacity: 1; }
+
+.kpi-card .kpi-icon,
+.kpi-icon {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--s-accent) 14%, transparent);
+  transition: transform var(--s-t), box-shadow var(--s-t), background-color var(--s-t-fast);
+}
+
+.kpi-card:hover .kpi-icon { transform: translateY(-1px) scale(1.04); }
+
+.kpi-card .kpi-label,
+.kpi-label {
+  font-size: 11px;
+  letter-spacing: 0.085em;
+}
+
+.badge { font-size: 11px; }
+.btn.btn-xs { font-size: 11px; }
+.task-level { font-size: 11px; }
+thead th { font-size: 11px; }
+
+/* Boutons : micro-retour tactile et accent plus vivant sur l'action primaire. */
+.btn {
+  transition: background-color var(--s-t-fast), border-color var(--s-t-fast), color var(--s-t-fast), transform var(--s-t), box-shadow var(--s-t);
+}
+.btn:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(1px) scale(0.995);
+}
+.btn-primary {
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--s-accent) 88%, #fff), var(--s-accent));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.btn-primary:hover:not(:disabled) {
+  background-image: linear-gradient(180deg, var(--s-accent), var(--s-accent-strong));
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--s-accent) 24%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transform: translateY(-1px);
+}
+
+/* Actions rapides des tableaux de bord. */
+.quick-action {
+  background: var(--s-surface);
+  border: 1px solid var(--s-line);
+  border-radius: var(--s-r-md);
+  box-shadow: var(--s-shadow-card);
+  transition: transform var(--s-t), box-shadow var(--s-t), border-color var(--s-t-fast), background-color var(--s-t-fast);
+}
+.quick-action:hover,
+.quick-action:focus-visible {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--s-accent) 32%, var(--s-line));
+  background: color-mix(in srgb, var(--s-accent) 3%, var(--s-surface));
+  box-shadow: var(--s-shadow-card-hover);
+}
+.quick-action > div:first-child {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--s-accent) 14%, transparent);
+  transition: transform var(--s-t), background-color var(--s-t-fast), box-shadow var(--s-t);
+}
+.quick-action:hover > div:first-child,
+.quick-action:focus-visible > div:first-child {
+  background: var(--s-accent);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--s-accent) 26%, transparent);
+  transform: scale(1.04);
+}
+.quick-action:hover > div:first-child svg,
+.quick-action:focus-visible > div:first-child svg { color: var(--s-accent-ink); }
+
+/* En-têtes de module : équilibre typographique et liseré lumineux discret. */
+.module-title h1 { text-wrap: balance; }
+.module-title-icon {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Lignes de tâches : léger glissement au survol pour guider l'œil. */
+.task-row {
+  transition: border-color var(--s-t-fast), background-color var(--s-t-fast), transform var(--s-t);
+}
+.task-row:hover { transform: translateX(2px); }
+
+/* Animations d'apparition : easing plus naturel et remplissage « both » pour
+   éviter le saut visuel des éléments en attente de leur délai en cascade. */
+@keyframes s-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes s-rise {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes s-scale {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.animate-fade-in { animation: s-fade 280ms var(--s-ease-out) both; }
+.animate-fade-up { animation: s-rise 480ms var(--s-ease-out) both; }
+.animate-scale { animation: s-scale 280ms var(--s-ease-out) both; }
+
+/* ── 23. ÉCRAN DE CONNEXION PREMIUM ──────────────────────────────────────── */
+
+.auth-shell {
+  background-color: #050810;
+  isolation: isolate;
+}
+
+.auth-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 520px at 12% -6%, rgba(242, 163, 60, 0.15), transparent 62%),
+    radial-gradient(760px 460px at 88% 112%, rgba(88, 183, 255, 0.09), transparent 60%),
+    linear-gradient(180deg, #050810 0%, #070b13 46%, #050810 100%);
+}
+
+.auth-backdrop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(148, 170, 200, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 170, 200, 0.055) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(920px 620px at 50% 28%, black 0%, transparent 78%);
+  -webkit-mask-image: radial-gradient(920px 620px at 50% 28%, black 0%, transparent 78%);
+}
+
+.auth-backdrop::after {
+  content: '';
+  position: absolute;
+  width: 560px;
+  height: 560px;
+  right: 6%;
+  top: 10%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(242, 163, 60, 0.14), transparent 66%);
+  filter: blur(42px);
+  animation: auth-glow 16s ease-in-out infinite alternate;
+}
+
+@keyframes auth-glow {
+  from { transform: translate3d(0, 0, 0) scale(1); opacity: 0.8; }
+  to { transform: translate3d(-28px, 24px, 0) scale(1.06); opacity: 1; }
+}
+
+@keyframes auth-card-in {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+.auth-panel {
+  background: linear-gradient(145deg, rgba(16, 25, 40, 0.78), rgba(8, 13, 23, 0.55));
+  border: 1px solid rgba(148, 170, 200, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 24px 60px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(14px);
+}
+
+.auth-card {
+  max-width: 480px;
+  background: rgba(11, 18, 32, 0.86);
+  background: color-mix(in srgb, var(--s-surface) 88%, transparent);
+  border: 1px solid rgba(148, 170, 200, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 28px 70px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(20px) saturate(1.12);
+  animation: auth-card-in 560ms var(--s-ease-out) both;
+}
+
+.auth-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--s-accent) 28%, var(--s-accent-strong) 72%, transparent);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.auth-card-head {
+  background: linear-gradient(180deg, rgba(242, 163, 60, 0.055), transparent);
+  border-bottom-color: rgba(148, 170, 200, 0.12);
+}
+
+.auth-tile {
+  background: linear-gradient(160deg, rgba(242, 163, 60, 0.22), rgba(242, 163, 60, 0.06));
+  border: 1px solid rgba(242, 163, 60, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 10px 26px rgba(242, 163, 60, 0.14);
+}
+
+.auth-logo-tile {
+  background: linear-gradient(160deg, rgba(242, 163, 60, 0.26), rgba(242, 163, 60, 0.08));
+  border: 1px solid rgba(242, 163, 60, 0.46);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 22px rgba(242, 163, 60, 0.16);
+}
+
+.auth-shell input {
+  transition: border-color var(--s-t-fast), background-color var(--s-t-fast), box-shadow var(--s-t-fast);
+}
+.auth-shell input:hover { border-color: rgba(148, 170, 200, 0.28); }
+
+.auth-shell .btn-primary {
+  height: 48px;
+  border-radius: var(--s-r-md);
+  font-size: 14px;
+  letter-spacing: -0.01em;
+  background-image: linear-gradient(180deg, #f7b355, var(--s-accent));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 10px 26px rgba(242, 163, 60, 0.18);
+}
+.auth-shell .btn-primary:hover:not(:disabled) {
+  background-image: linear-gradient(180deg, #ffc172, var(--s-accent-strong));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 14px 34px rgba(242, 163, 60, 0.28);
+  transform: translateY(-1px);
+}
+
+@media (max-width: 640px) {
+  .auth-card { max-width: 100%; }
+}
+
+/* ── 24. CARTES & LISTES — HARMONISATION GLOBALE (LOT 11) ──────────────────
+   Applique la grammaire du Lot 10 à tous les modules : liserés de niveau,
+   cartes compactes, tableaux, lignes de liste et pagination. */
+
+/* Les composants posent border-l-4 + border-l-{couleur} sur les cartes.
+   Le raccourci `border` du design system écrasait ces utilitaires Tailwind :
+   on rétablit explicitement le liseré de niveau (largeur + couleur). */
+.card.border-l-4,
+.kpi-card.border-l-4 { border-left-width: 4px; }
+.card.border-l-2,
+.kpi-card.border-l-2 { border-left-width: 2px; }
+.card.border-l-brand,
+.kpi-card.border-l-brand { border-left-color: var(--s-accent); }
+.card.border-l-primary,
+.kpi-card.border-l-primary { border-left-color: var(--s-accent); }
+.card.border-l-teal,
+.kpi-card.border-l-teal { border-left-color: var(--s-accent); }
+.card.border-l-info,
+.kpi-card.border-l-info { border-left-color: var(--s-info); }
+.card.border-l-danger,
+.kpi-card.border-l-danger { border-left-color: var(--s-danger); }
+.card.border-l-warning,
+.kpi-card.border-l-warning { border-left-color: var(--s-warn); }
+.card.border-l-success,
+.kpi-card.border-l-success { border-left-color: var(--s-ok); }
+.card.border-l-neutral,
+.kpi-card.border-l-neutral { border-left-color: var(--s-ink-3); }
+.card.border-l-moyen,
+.kpi-card.border-l-moyen { border-left-color: var(--risk-moyen); }
+.card.border-l-eleve,
+.kpi-card.border-l-eleve { border-left-color: var(--risk-eleve); }
+
+.card {
+  transition: border-color var(--s-t-fast), background-color var(--s-t-fast), box-shadow var(--s-t), transform var(--s-t);
+}
+
+/* Soulèvement très discret, uniquement sur les appareils à survol réel. */
+@media (hover: hover) {
+  .card:not(.card-static):not([data-static="true"]):hover {
+    transform: translateY(-1px);
+  }
+}
+
+/* Les cartes contenues dans une modale, une coquille de formulaire ou un
+   rapport imprimable restent parfaitement immobiles. */
+.modal-content .card:hover,
+.form-shell-content .card:hover,
+.rapport-a4 .card:hover { transform: none; }
+
+/* Cartes compactes : densité homogène sur tous les modules. */
+.card-compact { padding: 12px; }
+.card-compact .card-header { padding: 0 0 9px 0; }
+.card-compact .card-content { padding: 0; }
+
+/* Tableaux : en-tête translucide collant, lignes vivantes et lisibles. */
+.data-table-scroll thead th {
+  background: color-mix(in srgb, var(--s-surface) 94%, transparent);
+  backdrop-filter: blur(8px) saturate(1.05);
+  box-shadow: inset 0 -1px 0 var(--s-line);
+}
+
+table tbody tr {
+  transition: background-color var(--s-t-fast);
+}
+
+table tbody tr:hover {
+  background-color: color-mix(in srgb, var(--s-accent) 4%, var(--s-surface-2));
+}
+
+.data-table-row-clickable { cursor: pointer; }
+.data-table-row-clickable:hover {
+  background-color: color-mix(in srgb, var(--s-accent) 6%, var(--s-surface-2));
+}
+
+table tbody tr[data-state="selected"] {
+  background-color: var(--s-accent-soft);
+}
+
+/* État vide : même respiration que les cartes. */
+.data-table-empty {
+  padding: 28px 16px;
+}
+.data-table-empty .empty-icon-tile {
+  width: 46px;
+  height: 46px;
+  border-radius: var(--s-r-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--s-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--s-accent) 20%, transparent);
+  color: var(--s-accent);
+  margin-bottom: 4px;
+}
+.data-table-empty .empty-icon-tile svg {
+  width: 22px;
+  height: 22px;
+  opacity: 0.85;
+}
+
+/* Pagination de tableau : contrôles homogènes et cibles nettes. */
+.data-table-pagination {
+  background: color-mix(in srgb, var(--s-surface-2) 55%, transparent);
+}
+.pagination-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 30px;
+  transition: background-color var(--s-t-fast), border-color var(--s-t-fast), color var(--s-t-fast), transform var(--s-t-fast);
+}
+.pagination-item:hover:not(:disabled):not(.active) { transform: translateY(-1px); }
+.pagination-item:disabled { opacity: 0.38; cursor: not-allowed; }
+.pagination-item:focus-visible { outline: 2px solid var(--s-accent); outline-offset: 2px; }
+
+/* Listes intégrées aux cartes : les blocs teintés gagnent une bordure douce
+   pour se détacher proprement en thème clair comme en thème sombre. */
+[data-module] .card-content .bg-muted\/10,
+[data-module] .card-content .bg-muted\/20 {
+  border: 1px solid var(--s-line);
+  border-radius: var(--s-r-sm);
+  transition: background-color var(--s-t-fast), border-color var(--s-t-fast);
+}
+[data-module] .card-content .bg-muted\/10:hover,
+[data-module] .card-content .bg-muted\/20:hover {
+  border-color: var(--s-line-strong);
+}
+
+/* Accessibilité : aucun déplacement au survol si l'utilisateur réduit les
+   animations (les fonds et bordures restent, eux, inchangés). */
+@media (prefers-reduced-motion: reduce) {
+  .card:hover,
+  .kpi-card:hover,
+  .quick-action:hover,
+  .quick-action:hover > div:first-child,
+  .task-row:hover,
+  .pagination-item:hover,
+  .btn:hover {
+    transform: none !important;
+  }
+}
+
+@media print {
+  .card:hover,
+  .kpi-card:hover { transform: none !important; box-shadow: none !important; }
+  table tbody tr:hover { background: transparent !important; }
+}
+
+/* ── 25. FORMULAIRES & MODALES — FINITION PREMIUM (LOT 12) ─────────────────
+   Entrées de modales plus naturelles, hiérarchie des en-têtes, champs plus
+   confortables, états d'erreur explicites et sélecteurs Radix harmonisés. */
+
+@keyframes s-modal-overlay-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes s-modal-in {
+  from { opacity: 0; translate: 0 10px; scale: 0.985; }
+  to   { opacity: 1; translate: 0 0; scale: 1; }
+}
+
+/* ── Modales historiques (formulaires, confirmations, aide) ── */
+.modal-overlay {
+  background:
+    radial-gradient(900px 520px at 50% 0%, rgba(242, 163, 60, 0.06), transparent 62%),
+    rgba(4, 7, 13, 0.68);
+  backdrop-filter: blur(10px) saturate(1.05);
+  animation: s-modal-overlay-in 220ms var(--s-ease-out) both;
+}
+
+.modal-content {
+  background-image: var(--s-card-sheen);
+  box-shadow: var(--s-shadow-3), inset 0 2px 0 0 var(--s-accent);
+  animation: s-modal-in 260ms var(--s-ease-out) both;
+}
+
+.modal-header {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--s-surface-2) 78%, transparent), transparent);
+}
+
+.modal-title { font-size: 16px; }
+
+.modal-footer {
+  align-items: center;
+  gap: 10px;
+}
+
+.modal-close,
+.modal-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--s-r-sm);
+  background: transparent;
+  color: var(--s-ink-3);
+  cursor: pointer;
+  transition: background-color var(--s-t-fast), border-color var(--s-t-fast), color var(--s-t-fast), transform var(--s-t-fast);
+}
+.modal-close:hover,
+.modal-close-btn:hover {
+  background: var(--s-surface-3);
+  border-color: var(--s-line);
+  color: var(--s-ink);
+}
+.modal-close:active,
+.modal-close-btn:active { transform: scale(0.96); }
+.modal-close:focus-visible,
+.modal-close-btn:focus-visible { outline: 2px solid var(--s-accent); outline-offset: 2px; }
+
+/* ── Coquille de formulaire (FormShell) ── */
+.form-shell-content {
+  background: color-mix(in srgb, var(--s-surface) 97%, transparent);
+  backdrop-filter: blur(18px) saturate(1.08);
+  box-shadow: var(--s-shadow-3), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  animation: s-modal-in 260ms var(--s-ease-out) both;
+}
+
+.form-shell-inner { border-top-color: var(--s-accent); }
+
+.form-shell-header {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--s-accent) 5%, var(--s-surface)), var(--s-surface));
+}
+
+.form-shell-icon-wrap {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--s-accent) 22%, var(--s-surface)), var(--s-accent-soft));
+  border: 1px solid color-mix(in srgb, var(--s-accent) 38%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 6px 16px color-mix(in srgb, var(--s-accent) 16%, transparent);
+}
+
+.form-shell-progress-track { height: 4px; }
+.form-shell-progress-fill {
+  transition: width 360ms var(--s-ease-out);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--s-accent) 32%, transparent);
+}
+.form-shell-progress-label {
+  top: 10px;
+  font-size: 11px;
+}
+
+.form-shell-tabs {
+  background: color-mix(in srgb, var(--s-surface-2) 55%, var(--s-surface));
+}
+
+.form-shell-body { scroll-behavior: smooth; }
+
+.form-shell-footer { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03); }
+
+.form-shell-body .form-actions {
+  background: color-mix(in srgb, var(--s-surface-2) 92%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+@media (max-width: 640px) {
+  .form-shell-header { padding: 14px 16px; }
+  .form-shell-body { padding: 16px; }
+  .form-shell-footer { padding: 12px 16px; }
+  .form-shell-body .form-actions {
+    bottom: -16px;
+    margin: 16px -16px -16px;
+    padding: 12px 16px;
+  }
+}
+
+/* ── Champs de saisie : confort de lecture et focus soigné ── */
+.form-input,
+.form-select,
+.form-textarea {
+  padding: 10px 12px;
+  border-radius: var(--s-r-sm);
+  transition: border-color var(--s-t-fast), background-color var(--s-t-fast), box-shadow var(--s-t-fast), color var(--s-t-fast);
+}
+.form-select {
+  padding-right: 2.25rem;
+  background-position: right 0.75rem center;
+}
+.form-textarea {
+  min-height: 5.5rem;
+  resize: vertical;
+}
+
+.form-input:hover,
+.form-select:hover,
+.form-textarea:hover { border-color: var(--s-line-strong); }
+
+.form-input:focus,
+.form-select:focus,
+.form-textarea:focus {
+  border-color: var(--s-accent);
+  background: var(--s-surface);
+  box-shadow: 0 0 0 3px var(--s-accent-soft);
+  transform: none;
+}
+
+.form-input::placeholder,
+.form-textarea::placeholder { color: color-mix(in srgb, var(--s-ink-3) 78%, transparent); }
+
+/* États d'erreur : le champ lui-même signale l'erreur (aria-invalid). */
+.form-input[aria-invalid="true"],
+.form-select[aria-invalid="true"],
+.form-textarea[aria-invalid="true"],
+.form-field input[aria-invalid="true"],
+.form-field select[aria-invalid="true"],
+.form-field textarea[aria-invalid="true"],
+.select-trigger[aria-invalid="true"],
+[data-radix-select-trigger][aria-invalid="true"],
+.form-input.border-danger,
+.form-select.border-danger,
+.form-textarea.border-danger {
+  border-color: var(--s-danger);
+  background-color: color-mix(in srgb, var(--s-danger) 4%, var(--s-surface-2));
+}
+
+.form-input[aria-invalid="true"]:focus,
+.form-select[aria-invalid="true"]:focus,
+.form-textarea[aria-invalid="true"]:focus,
+.form-field input[aria-invalid="true"]:focus,
+.form-field select[aria-invalid="true"]:focus,
+.form-field textarea[aria-invalid="true"]:focus,
+.select-trigger[aria-invalid="true"]:focus,
+[data-radix-select-trigger][aria-invalid="true"]:focus {
+  border-color: var(--s-danger);
+  box-shadow: 0 0 0 3px var(--s-danger-soft);
+}
+
+.field-error,
+.form-field .field-error {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--s-danger);
+}
+
+.field-description,
+.form-field .field-description {
+  margin-top: 4px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--s-ink-3);
+}
+
+.form-field label,
+.form-label,
+.filter-label,
+.form-shell-body .filter-label,
+.form-shell-body .form-label,
+.modal-content .form-label,
+.modal-content .filter-label {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+}
+
+.form-actions {
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--s-line);
+}
+
+/* Zones d'upload, cases et interrupteurs : retours visuels cohérents. */
+.form-upload {
+  border: 1.5px dashed var(--s-line-strong);
+  border-radius: var(--s-r-md);
+  background: var(--s-surface-2);
+  transition: border-color var(--s-t-fast), background-color var(--s-t-fast), box-shadow var(--s-t-fast);
+}
+.form-upload:hover {
+  border-color: var(--s-accent);
+  background: var(--s-accent-soft);
+}
+.form-upload:focus-within {
+  border-color: var(--s-accent);
+  box-shadow: 0 0 0 3px var(--s-accent-soft);
+}
+
+.form-checkbox input[type="checkbox"]:focus-visible,
+.form-radio input[type="radio"]:focus-visible {
+  outline: 2px solid var(--s-accent);
+  outline-offset: 2px;
+}
+
+.form-toggle input:focus-visible + .form-toggle-slider {
+  box-shadow: 0 0 0 3px var(--s-accent-soft);
+}
+
+/* Sélecteurs Radix : même géométrie et même thème que les champs natifs. */
+.select-trigger,
+[data-radix-select-trigger] {
+  min-height: 40px;
+  height: auto;
+  padding: 8px 12px;
+  border: 1px solid var(--s-line);
+  border-radius: var(--s-r-sm);
+  background-color: var(--s-surface-2);
+  color: var(--s-ink);
+  font-family: var(--s-font-ui);
+  font-size: 13px;
+  transition: border-color var(--s-t-fast), background-color var(--s-t-fast), box-shadow var(--s-t-fast);
+}
+.select-trigger:hover,
+[data-radix-select-trigger]:hover { border-color: var(--s-line-strong); }
+.select-trigger:focus,
+[data-radix-select-trigger]:focus {
+  border-color: var(--s-accent);
+  background-color: var(--s-surface);
+  box-shadow: 0 0 0 3px var(--s-accent-soft);
+  outline: none;
+}
+.select-trigger[data-placeholder] { color: var(--s-ink-3); }
+
+.select-dropdown {
+  border: 1px solid var(--s-line-strong);
+  border-radius: var(--s-r-md);
+  background: var(--s-surface);
+  box-shadow: var(--s-shadow-2);
+}
+.select-item {
+  padding: 8px 10px 8px 32px;
+  border-radius: var(--s-r-xs);
+  font-size: 13px;
+  color: var(--s-ink-2);
+  transition: background-color var(--s-t-fast), color var(--s-t-fast);
+}
+.select-item[data-highlighted] {
+  background: var(--s-accent-soft);
+  color: var(--s-accent);
+}
+.select-group-label {
+  font-size: 11px;
+  letter-spacing: 0.07em;
+  color: var(--s-ink-3);
+}
+
+@media (pointer: coarse) {
+  .select-trigger,
+  [data-radix-select-trigger] { min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-content,
+  .form-shell-content,
+  .modal-overlay { animation: none !important; }
+}
+
+/* ── 26. ANIMATIONS GLOBALES — MOUVEMENT COHÉRENT (LOT 13) ─────────────────
+   Un seul langage de mouvement : entrées douces sans rebond excessif,
+   transitions de module immédiates, retours tactiles discrets et classes
+   d'animation historiques enfin complètes (slide-down, shake, pop). */
+
+:root {
+  --s-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --s-t-enter: 400ms var(--s-ease-out);
+}
+
+@keyframes s-fade-down {
+  from { opacity: 0; transform: translate3d(0, -8px, 0); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes s-slide-left {
+  from { opacity: 0; transform: translate3d(-12px, 0, 0); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes s-slide-right {
+  from { opacity: 0; transform: translate3d(12px, 0, 0); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes s-pop-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes s-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
+}
+
+@keyframes s-module-in {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Classes historiques alignées sur le mouvement premium. */
+.animate-fade-in { animation: s-fade 300ms var(--s-ease-out) both; }
+.animate-fade-up { animation: s-rise 460ms var(--s-ease-out) both; }
+.animate-fade-down,
+.animate-slide-down { animation: s-fade-down 380ms var(--s-ease-out) both; }
+.animate-slide-left { animation: s-slide-left 420ms var(--s-ease-out) both; }
+.animate-slide-right { animation: s-slide-right 420ms var(--s-ease-out) both; }
+.animate-scale { animation: s-scale 280ms var(--s-ease-out) both; }
+.animate-pop { animation: s-pop-in 260ms var(--s-ease-spring) both; }
+.animate-shake { animation: s-shake 360ms var(--s-ease-out) both; }
+
+/* Transition de module : remplacement immédiat, entrée douce du contenu. */
+.module-transition {
+  animation: s-module-in 380ms var(--s-ease-out) both;
+}
+
+/* Navigation : micro-glissement de l'icône et retour tactile discret. */
+.nav-item {
+  transition: background-color var(--s-t-fast), color var(--s-t-fast), box-shadow var(--s-t-fast), transform var(--s-t-fast);
+}
+.nav-item:active { transform: scale(0.995); }
+
+.nav-icon {
+  transition: color var(--s-t-fast), opacity var(--s-t-fast), transform var(--s-t);
+}
+.nav-item:hover .nav-icon { transform: translateX(2px); }
+.nav-item.active .nav-icon { transform: none; }
+
+.nav-collapse-btn {
+  transition: background-color var(--s-t-fast), color var(--s-t-fast), border-color var(--s-t-fast), transform var(--s-t);
+}
+.nav-collapse-btn:active { transform: scale(0.94); }
+
+/* Actions d'en-tête et boutons icônes. */
+.action-button {
+  transition: background-color var(--s-t-fast), color var(--s-t-fast), border-color var(--s-t-fast), transform var(--s-t-fast);
+}
+.action-button:active { transform: scale(0.94); }
+
+.app-header .brand-mark {
+  transition: transform var(--s-t), box-shadow var(--s-t), background-color var(--s-t-fast);
+}
+.app-header div[role="button"]:hover .brand-mark {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--s-accent) 18%, transparent);
+}
+
+/* Menu latéral : poignée et indicateur actif plus vivants. */
+.shell-sidebar { transition: width var(--s-t), flex-basis var(--s-t), background-color var(--s-t); }
+.shell-sidebar.is-collapsed .nav-item { transition: background-color var(--s-t-fast), color var(--s-t-fast); }
+
+/* Breadcrumb : séparateurs et liens réactifs. */
+.breadcrumb-link { transition: color var(--s-t-fast); }
+.breadcrumb-item.active { transition: color var(--s-t-fast); }
+
+/* Toasts et bannières flottantes : entrée depuis la droite plus posée. */
+.toast-enter,
+[role="alert"].animate-slide-right { animation: s-slide-right 380ms var(--s-ease-out) both; }
+
+/* Accessibilité : mouvement minimal si l'utilisateur le demande. */
+@media (prefers-reduced-motion: reduce) {
+  .module-transition,
+  .animate-fade-down,
+  .animate-slide-down,
+  .animate-slide-left,
+  .animate-slide-right,
+  .animate-pop,
+  .animate-shake { animation: none !important; }
+  .nav-item:hover .nav-icon,
+  .nav-item:active,
+  .nav-collapse-btn:active,
+  .action-button:active,
+  .app-header div[role="button"]:hover .brand-mark { transform: none !important; }
+}
+
+/* ── 27. LISIBILITÉ RÉSIDUELLE — AUDIT CONTENU ─────────────────────────────
+   Aucun libellé de chrome sous 11 px : barre d'état, en-tête, navigation. */
+
+.timer-bar .status-label,
+.timer-bar .status-live,
+.app-header .role-badge,
+.header-context-code,
+.nav-group-label,
+.nav-badge,
+.nav-item .badge { font-size: 11px; }
+
+.app-header .logo .logo-wordmark {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+}
+
+.nav-badge,
+.nav-item .badge {
+  min-width: 19px;
+  height: 18px;
+}
+
+.shell-sidebar.is-collapsed .nav-badge {
+  min-width: 17px;
+  height: 17px;
+  font-size: 11px;
+}
+
+/* ── 28. CONFIRMATION PARTAGÉE (LOT 15) ─────────────────────────────────── */
+.confirm-dialog { max-width: 440px; }
+
+.confirm-dialog-header {
+  align-items: center;
+  gap: 12px;
+}
+
+.confirm-dialog-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.confirm-dialog-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--s-r-sm);
+  flex-shrink: 0;
+  background: var(--s-danger-soft);
+  color: var(--s-danger);
+  border: 1px solid color-mix(in srgb, var(--s-danger) 28%, transparent);
+}
+.confirm-dialog-icon.warning {
+  background: var(--s-warn-soft);
+  color: var(--s-warn);
+  border-color: color-mix(in srgb, var(--s-warn) 28%, transparent);
+}
+.confirm-dialog-icon.primary {
+  background: var(--s-accent-soft);
+  color: var(--s-accent);
+  border-color: color-mix(in srgb, var(--s-accent) 28%, transparent);
+}
+
+.confirm-dialog-message {
+  color: var(--s-ink-2);
+  font-size: 13.5px;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.confirm-dialog .modal-footer .btn { min-width: 112px; }
+
+/* ── 29. GARDE-FOUS MOBILES — AUDIT CONTENU ──────────────────────────────── */
+@media (max-width: 768px) {
+  .module-header {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .module-title {
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .module-title h1 { font-size: 22px; }
+  .module-title-icon {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+  }
+  .card { max-width: 100%; }
+  .card-content { overflow-wrap: anywhere; }
+  .confirm-dialog .modal-footer {
+    flex-wrap: wrap;
+  }
+  .confirm-dialog .modal-footer .btn {
+    flex: 1 1 auto;
+  }
+}
