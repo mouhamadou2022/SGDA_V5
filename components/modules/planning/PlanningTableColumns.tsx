@@ -117,26 +117,26 @@ export function buildPlanningTableColumns({
         return (
           <div className="flex justify-end gap-2">
             {canPrepare && !item.est_proposition && (
-              <button className="action-button" onClick={(e) => { e.stopPropagation(); onPrepare(item); }} aria-label="Préparer" title="Préparer">
-                <PlayCircle className="w-4 h-4" />
+              <button type="button" className="action-button" onClick={(e) => { e.stopPropagation(); onPrepare(item); }} aria-label="Préparer" title="Préparer">
+                <PlayCircle className="w-4 h-4" aria-hidden="true" />
               </button>
             )}
             {canExecute && !item.est_proposition && (
-              <button className="action-button" onClick={(e) => { e.stopPropagation(); onExecute(item); }} aria-label="Exécuter" title="Exécuter">
-                <CheckCircle2 className="w-4 h-4" />
+              <button type="button" className="action-button" onClick={(e) => { e.stopPropagation(); onExecute(item); }} aria-label="Exécuter" title="Exécuter">
+                <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
               </button>
             )}
-            <button className="action-button" onClick={(e) => { e.stopPropagation(); onViewDetails(item); }} aria-label="Voir détails" title="Voir détails">
-              <Info className="w-4 h-4" />
+            <button type="button" className="action-button" onClick={(e) => { e.stopPropagation(); onViewDetails(item); }} aria-label="Voir détails" title="Voir détails">
+              <Info className="w-4 h-4" aria-hidden="true" />
             </button>
             {canManageTable && (
-            <button className="action-button" onClick={(e) => { e.stopPropagation(); onEdit(item); }} aria-label="Modifier" title="Modifier">
-              <Edit2 className="w-4 h-4" />
+            <button type="button" className="action-button" onClick={(e) => { e.stopPropagation(); onEdit(item); }} aria-label="Modifier" title="Modifier">
+              <Edit2 className="w-4 h-4" aria-hidden="true" />
             </button>
             )}
             {canManageTable && (
-            <button className="action-button danger" onClick={(e) => { e.stopPropagation(); onDelete(item); }} aria-label="Supprimer" title="Supprimer">
-              <Trash2 className="w-4 h-4" />
+            <button type="button" className="action-button danger" onClick={(e) => { e.stopPropagation(); onDelete(item); }} aria-label="Supprimer" title="Supprimer">
+              <Trash2 className="w-4 h-4" aria-hidden="true" />
             </button>
             )}
           </div>

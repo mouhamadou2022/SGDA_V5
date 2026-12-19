@@ -28,11 +28,11 @@ export function ModaleSuppression({ deleteDialogOpen, setDeleteDialogOpen, confi
         <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-brand">
           <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent p-5">
             <div className="modal-title flex items-center gap-2 text-danger">
-              <AlertCircle className="w-5 h-5" />
+              <AlertCircle className="w-5 h-5" aria-hidden="true" />
               Confirmer la suppression
             </div>
-            <button className="modal-close" onClick={() => setDeleteDialogOpen(false)}>
-              <X className="w-4 h-4" />
+            <button type="button" aria-label="Fermer" className="modal-close" onClick={() => setDeleteDialogOpen(false)}>
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
           <div className="modal-body py-6 px-5">
@@ -40,8 +40,8 @@ export function ModaleSuppression({ deleteDialogOpen, setDeleteDialogOpen, confi
             <p className="text-small text-muted-foreground mt-2">Cette action est irréversible.</p>
           </div>
           <div className="modal-footer border-t border-border p-5 flex justify-end gap-3">
-            <button className="btn btn-secondary" onClick={() => setDeleteDialogOpen(false)}>Annuler</button>
-            <button className="btn btn-danger" onClick={confirmDelete}>Supprimer</button>
+            <button type="button" className="btn btn-secondary" onClick={() => setDeleteDialogOpen(false)}>Annuler</button>
+            <button type="button" className="btn btn-danger" onClick={confirmDelete}>Supprimer</button>
           </div>
         </div>
       </div>
@@ -66,11 +66,11 @@ export function ModaleExecution({ executeConfirmOpen, executeTarget, setExecuteC
         <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-brand">
           <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent p-5">
             <div className="modal-title flex items-center gap-2 text-brand">
-              <PlayCircle className="w-5 h-5" />
+              <PlayCircle className="w-5 h-5" aria-hidden="true" />
               Lancer la surveillance
             </div>
-            <button className="modal-close" onClick={() => { setExecuteConfirmOpen(false); setExecuteTarget(null); }}>
-              <X className="w-4 h-4" />
+            <button type="button" aria-label="Fermer" className="modal-close" onClick={() => { setExecuteConfirmOpen(false); setExecuteTarget(null); }}>
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
           <div className="modal-body py-6 px-5 space-y-4">
@@ -122,9 +122,9 @@ export function ModaleExecution({ executeConfirmOpen, executeTarget, setExecuteC
             </div>
           </div>
           <div className="modal-footer border-t border-border p-5 flex justify-end gap-3">
-            <button className="btn btn-secondary" onClick={() => { setExecuteConfirmOpen(false); setExecuteTarget(null); }}>Annuler</button>
-            <button className="btn btn-primary" onClick={handleConfirmExecute}>
-              <PlayCircle className="w-4 h-4 mr-1" />
+            <button type="button" className="btn btn-secondary" onClick={() => { setExecuteConfirmOpen(false); setExecuteTarget(null); }}>Annuler</button>
+            <button type="button" className="btn btn-primary" onClick={handleConfirmExecute}>
+              <PlayCircle className="w-4 h-4 mr-1" aria-hidden="true" />
               Continuer vers Surveillance
             </button>
           </div>
@@ -184,8 +184,8 @@ export function ModaleSuggestionsIA({ open, onClose, suggestions, aerodromesActi
                 <p className="text-xs text-muted-foreground">{suggestions.length} proposition(s) de surveillance en attente de validation</p>
               </div>
             </div>
-            <button onClick={onClose} className="btn btn-secondary gap-2">
-              <X className="h-4 w-4" />Fermer
+            <button type="button" onClick={onClose} className="btn btn-secondary gap-2">
+              <X className="h-4 w-4" aria-hidden="true" />Fermer
             </button>
           </div>
           <div className="p-6 space-y-4">
@@ -263,24 +263,27 @@ export function ModaleSuggestionsIA({ open, onClose, suggestions, aerodromesActi
                   )}
                   <div className="flex items-center gap-2 pt-2 border-t border-border">
                     <button
+                      type="button"
                       onClick={() => onValider(s)}
                       className="btn btn-sm btn-success gap-1"
                     >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                       Valider
                     </button>
                     <button
+                      type="button"
                       onClick={() => onAjuster(s)}
                       className="btn btn-sm btn-primary gap-1"
                     >
-                      <Edit2 className="w-3.5 h-3.5" />
+                      <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
                       Ajuster
                     </button>
                     <button
+                      type="button"
                       onClick={() => onRejeter(s)}
                       className="btn btn-sm btn-outline gap-1 text-danger border-danger/30 hover:bg-danger/5"
                     >
-                      <X className="w-3.5 h-3.5" />
+                      <X className="w-3.5 h-3.5" aria-hidden="true" />
                       Rejeter
                     </button>
                   </div>
@@ -310,23 +313,27 @@ export function ModaleFeedback({ open, onClose, value, onChangeValue, reason, on
             <Brain className="w-5 h-5 text-brand" />
             Feedback sur la suggestion
           </div>
-          <button aria-label="Fermer" onClick={onClose} className="modal-close"><X className="w-4 h-4" /></button>
+          <button type="button" aria-label="Fermer" onClick={onClose} className="modal-close"><X className="w-4 h-4" aria-hidden="true" /></button>
         </div>
         <div className="modal-body p-5 space-y-4">
           <p className="text-sm text-muted-foreground">Cette suggestion était-elle pertinente ?</p>
           <div className="flex gap-3">
             <button
+              type="button"
+              aria-pressed={value}
               onClick={() => { onChangeValue(true); onChangeReason(''); }}
               className={`flex-1 py-3 rounded-lg border-2 text-center font-medium transition-all ${value ? 'border-success bg-success/10 text-success' : 'border-border hover:bg-muted'}`}
             >
-              <CheckCircle2 className="w-5 h-5 mx-auto mb-1" />
+              <CheckCircle2 className="w-5 h-5 mx-auto mb-1" aria-hidden="true" />
               Oui, pertinent
             </button>
             <button
+              type="button"
+              aria-pressed={!value}
               onClick={() => { onChangeValue(false); }}
               className={`flex-1 py-3 rounded-lg border-2 text-center font-medium transition-all ${!value ? 'border-danger bg-danger/10 text-danger' : 'border-border hover:bg-muted'}`}
             >
-              <XCircle className="w-5 h-5 mx-auto mb-1" />
+              <XCircle className="w-5 h-5 mx-auto mb-1" aria-hidden="true" />
               Non, pas pertinent
             </button>
           </div>
@@ -349,8 +356,8 @@ export function ModaleFeedback({ open, onClose, value, onChangeValue, reason, on
           )}
         </div>
         <div className="modal-footer border-t border-border p-4 flex justify-end gap-2">
-          <button className="btn btn-secondary" onClick={onClose}>Annuler</button>
-          <button className="btn btn-primary" onClick={onConfirm}>Envoyer</button>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>Annuler</button>
+          <button type="button" className="btn btn-primary" onClick={onConfirm}>Envoyer</button>
         </div>
       </div>
     </div>,

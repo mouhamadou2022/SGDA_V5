@@ -171,11 +171,11 @@ function EventDetailModal({ planning, aerodrome, onClose, onView, onEdit, onDele
   const prioriteBadge = getPrioriteBadge(planning.priorite);
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Détail du planning" className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
         <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-brand">
           <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
-            <div className="modal-title flex items-center gap-2"><CalendarIcon className="w-5 h-5 text-brand" />Détail du planning</div>
-            <button aria-label="Fermer" className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
+            <div className="modal-title flex items-center gap-2"><CalendarIcon className="w-5 h-5 text-brand" aria-hidden="true" />Détail du planning</div>
+            <button type="button" aria-label="Fermer" className="modal-close" onClick={onClose}><X className="w-4 h-4" aria-hidden="true" /></button>
           </div>
           <div className="modal-body p-5 space-y-4">
             <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-brand" /><span className="font-medium">{aerodrome?.code_oaci} - {aerodrome?.nom}</span></div>
@@ -190,10 +190,10 @@ function EventDetailModal({ planning, aerodrome, onClose, onView, onEdit, onDele
             {planning.statut === 'en_retard' && <div className="alert alert-danger py-2"><AlertTriangle className="alert-icon w-4 h-4" /><div className="alert-content text-sm">Planning en retard</div></div>}
           </div>
           <div className="modal-footer border-t border-border p-4 flex justify-end gap-2">
-            <button className="btn btn-secondary btn-sm" onClick={onClose}>Fermer</button>
-            <button className="btn btn-primary btn-sm gap-1" onClick={() => { onView(planning); onClose(); }}><Eye className="w-4 h-4" />Voir</button>
-            {canManage && <button className="btn btn-secondary btn-sm gap-1" onClick={() => { onEdit(planning); onClose(); }}><PenSquare className="w-4 h-4" />Modifier</button>}
-            {canManage && <button className="btn btn-danger btn-sm gap-1" onClick={() => { onDelete(planning); onClose(); }}><Trash2 className="w-4 h-4" />Supprimer</button>}
+            <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>Fermer</button>
+            <button type="button" className="btn btn-primary btn-sm gap-1" onClick={() => { onView(planning); onClose(); }}><Eye className="w-4 h-4" aria-hidden="true" />Voir</button>
+            {canManage && <button type="button" className="btn btn-secondary btn-sm gap-1" onClick={() => { onEdit(planning); onClose(); }}><PenSquare className="w-4 h-4" aria-hidden="true" />Modifier</button>}
+            {canManage && <button type="button" className="btn btn-danger btn-sm gap-1" onClick={() => { onDelete(planning); onClose(); }}><Trash2 className="w-4 h-4" aria-hidden="true" />Supprimer</button>}
           </div>
         </div>
       </div>
@@ -281,15 +281,15 @@ export function PlanningCalendarView({ plannings, aerodromes, onSelectEvent, onE
     const viewNames: Record<string, string> = { month: 'Mois', week: 'Semaine', day: 'Jour', sixMonths: '6 Mois', year: 'Année' };
     return (
       <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-gradient-to-r from-brand/5 to-transparent rounded-t-xl border-b border-border">
-        <div className="flex items-center gap-2">
-          <button onClick={goBack} aria-label="Période précédente" title="Période précédente" className="btn btn-secondary btn-sm px-3 py-1">←</button>
-          <button onClick={goToday} className="btn btn-secondary btn-sm px-3 py-1">Aujourd'hui</button>
-          <button onClick={goNext} aria-label="Période suivante" title="Période suivante" className="btn btn-secondary btn-sm px-3 py-1">→</button>
-          <span className="text-sm font-semibold text-foreground ml-2">{moment(toolbar.date).format(currentView === 'year' ? 'YYYY' : 'MMMM YYYY')}</span>
+        <div className="flex items-center gap-2 flex-wrap">
+          <button type="button" onClick={goBack} aria-label="Période précédente" title="Période précédente" className="btn btn-secondary btn-sm px-3 py-1">←</button>
+          <button type="button" onClick={goToday} className="btn btn-secondary btn-sm px-3 py-1">Aujourd&apos;hui</button>
+          <button type="button" onClick={goNext} aria-label="Période suivante" title="Période suivante" className="btn btn-secondary btn-sm px-3 py-1">→</button>
+          <span className="text-sm font-semibold text-foreground ml-2 capitalize" aria-live="polite">{moment(toolbar.date).format(currentView === 'year' ? 'YYYY' : 'MMMM YYYY')}</span>
         </div>
-        <div className="flex gap-1 bg-muted rounded-xl p-0.5">
+        <div className="flex flex-wrap gap-1 bg-muted rounded-xl p-0.5" role="group" aria-label="Période d’affichage du calendrier">
           {Object.entries(viewNames).map(([v, label]) => (
-            <button key={v} onClick={() => { setCurrentView(v); toolbar.onView(v); }} className={`btn btn-sm px-3 py-1 ${currentView === v ? 'btn-primary shadow-md' : 'btn-secondary'}`}>{label}</button>
+            <button key={v} type="button" aria-pressed={currentView === v} onClick={() => { setCurrentView(v); toolbar.onView(v); }} className={`btn btn-sm px-3 py-1 ${currentView === v ? 'btn-primary shadow-md' : 'btn-secondary'}`}>{label}</button>
           ))}
         </div>
       </div>
@@ -297,16 +297,18 @@ export function PlanningCalendarView({ plannings, aerodromes, onSelectEvent, onE
   }, [currentView]);
 
   return (
-    <Card className="shadow-md">
-      <Calendar
-        localizer={localizer} events={events} startAccessor="start" endAccessor="end"
-        titleAccessor={(event: any) => `${event.aerodrome?.code_oaci} - ${getStatutBadge(event.statut).label}`}
-        className="h-[700px]" views={views} view={currentView as any} date={currentDate}
-        onNavigate={(date) => setCurrentDate(date)} onView={(view) => setCurrentView(view as string)}
-        messages={messages} eventPropGetter={eventStyleGetter}
-        components={{ event: EventComponent, toolbar: CustomToolbar }}
-        onSelectEvent={handleSelectEvent} popup selectable step={30} timeslots={2}
-      />
+    <Card className="shadow-md overflow-x-auto">
+      <div className="min-w-[720px]">
+        <Calendar
+          localizer={localizer} events={events} startAccessor="start" endAccessor="end"
+          titleAccessor={(event: any) => `${event.aerodrome?.code_oaci} - ${getStatutBadge(event.statut).label}`}
+          className="h-[700px]" views={views} view={currentView as any} date={currentDate}
+          onNavigate={(date) => setCurrentDate(date)} onView={(view) => setCurrentView(view as string)}
+          messages={messages} eventPropGetter={eventStyleGetter}
+          components={{ event: EventComponent, toolbar: CustomToolbar }}
+          onSelectEvent={handleSelectEvent} popup selectable step={30} timeslots={2}
+        />
+      </div>
       {showDetail && selectedPlanning && (
         <EventDetailModal planning={selectedPlanning} aerodrome={selectedAerodrome}
           onClose={() => { setShowDetail(false); setSelectedPlanning(null); }}

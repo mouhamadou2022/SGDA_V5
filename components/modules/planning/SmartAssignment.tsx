@@ -501,7 +501,7 @@ export function SmartAssignment({ userRole = '' }: SmartAssignmentProps) {
           <div className="alert-content">
             <div className="alert-title flex items-center justify-between">
               <span>Top recommandations IA</span>
-              <button onClick={() => setShowIaTip(false)} className="text-xs text-muted-foreground hover:text-foreground">
+              <button type="button" onClick={() => setShowIaTip(false)} className="text-xs text-muted-foreground hover:text-foreground">
                 Ignorer
               </button>
             </div>
@@ -533,7 +533,14 @@ export function SmartAssignment({ userRole = '' }: SmartAssignmentProps) {
                   <p className="text-[11px] text-muted-foreground mt-0.5">{specs}</p>
                 </div>
                 <div className="flex-1 min-w-[6rem]">
-                  <div className={`progress h-2 ${surcharge ? 'progress-critique' : ''}`}>
+                  <div
+                    className={`progress h-2 ${surcharge ? 'progress-critique' : ''}`}
+                    role="progressbar"
+                    aria-label={`Charge de ${insp.prenom} ${insp.nom}`}
+                    aria-valuemin={0}
+                    aria-valuemax={20}
+                    aria-valuenow={Math.min(20, charge)}
+                  >
                     <div className="progress-bar" style={{ width: `${Math.min(100, (charge / 20) * 100)}%` }} />
                   </div>
                 </div>
@@ -541,7 +548,7 @@ export function SmartAssignment({ userRole = '' }: SmartAssignmentProps) {
                   <span className={`text-small font-medium ${surcharge ? 'text-danger' : 'text-foreground'}`}>
                     {charge} mission{charge > 1 ? 's' : ''}
                   </span>
-                  {surcharge && <AlertCircle className="w-3 h-3 text-danger" />}
+                  {surcharge && <AlertCircle className="w-3 h-3 text-danger" aria-hidden="true" />}
                 </div>
                 <div className="w-24 flex-shrink-0">
                   <span className={`badge ${competence.niveau === 'expert' ? 'success' : competence.niveau === 'confirme' ? 'primary' : 'neutral'}`}>
@@ -596,8 +603,15 @@ export function SmartAssignment({ userRole = '' }: SmartAssignmentProps) {
                 heading={
                   <div className="flex items-center justify-between flex-wrap gap-3">
                     <div className="flex items-center gap-3">
-                      <button onClick={() => toggleExpand(planning.id)} className="action-button">
-                        {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                      <button
+                        type="button"
+                        onClick={() => toggleExpand(planning.id)}
+                        className="action-button"
+                        aria-expanded={isExpanded}
+                        aria-label={`${isExpanded ? 'Replier' : 'Déplier'} les suggestions pour ${aerodrome?.nom ?? planning.aerodrome_id}`}
+                        title={isExpanded ? 'Replier' : 'Déplier'}
+                      >
+                        {isExpanded ? <ChevronDown className="w-4 h-4" aria-hidden="true" /> : <ChevronRight className="w-4 h-4" aria-hidden="true" />}
                       </button>
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
@@ -631,12 +645,14 @@ export function SmartAssignment({ userRole = '' }: SmartAssignmentProps) {
                     <div className="flex items-center gap-2">
                       {!isAssigned && (
                         <button
+                          type="button"
                           onClick={() => getIaSuggestion(planning)}
                           disabled={isIaLoading}
                           className="action-button text-brand"
+                          aria-label="Demander une suggestion IA pour ce planning"
                           title="Suggestion IA"
                         >
-                          {isIaLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Brain className="w-4 h-4" />}
+                          {isIaLoading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Brain className="w-4 h-4" aria-hidden="true" />}
                         </button>
                       )}
                       {isAssigned ? (
@@ -671,11 +687,12 @@ export function SmartAssignment({ userRole = '' }: SmartAssignmentProps) {
                             })}
                           </select>
                           <button
+                            type="button"
                             disabled={!assignations[planning.id]}
                             onClick={() => handleAssigner(planning.id)}
                             className="btn btn-primary btn-sm gap-1"
                           >
-                            <UserCheck className="w-4 h-4" />
+                            <UserCheck className="w-4 h-4" aria-hidden="true" />
                             Assigner
                           </button>
                         </div>

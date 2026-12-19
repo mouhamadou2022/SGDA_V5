@@ -888,8 +888,8 @@ const tableColumns = buildPlanningTableColumns({
         description="Gestion et planification des surveillances"
         actions={<div className="flex items-center gap-3">
           {isManager && (
-            <button onClick={handleNewPlanning} className="btn btn-primary gap-2">
-              <Plus className="w-4 h-4" />
+            <button type="button" onClick={handleNewPlanning} className="btn btn-primary gap-2">
+              <Plus className="w-4 h-4" aria-hidden="true" />
               Nouveau planning
             </button>
           )}
@@ -900,46 +900,53 @@ const tableColumns = buildPlanningTableColumns({
       <div className="kpi-grid">
         <div className="kpi-card">
           <div className="kpi-icon bg-brand-soft">
-            <CalendarDays className="w-5 h-5 text-brand" />
+            <CalendarDays className="w-5 h-5 text-brand" aria-hidden="true" />
           </div>
           <div className="kpi-label">Total</div>
           <div className="kpi-value">{stats.total}</div>
         </div>
         <div className="kpi-card">
           <div className="kpi-icon bg-brand-soft">
-            <Clock className="w-5 h-5 text-brand" />
+            <Clock className="w-5 h-5 text-brand" aria-hidden="true" />
           </div>
           <div className="kpi-label">Planifiées</div>
           <div className="kpi-value">{stats.planifiees}</div>
         </div>
         <div className="kpi-card">
           <div className="kpi-icon bg-warning-soft">
-            <Activity className="w-5 h-5 text-warning" />
+            <Activity className="w-5 h-5 text-warning" aria-hidden="true" />
           </div>
           <div className="kpi-label">En cours</div>
           <div className="kpi-value">{stats.enCours}</div>
         </div>
         <div className="kpi-card">
           <div className="kpi-icon bg-success-soft">
-            <CheckCircle2 className="w-5 h-5 text-success" />
+            <CheckCircle2 className="w-5 h-5 text-success" aria-hidden="true" />
           </div>
           <div className="kpi-label">Réalisées</div>
           <div className="kpi-value">{stats.realisees}</div>
         </div>
         <div className="kpi-card">
           <div className="kpi-icon bg-danger-soft">
-            <AlertCircle className="w-5 h-5 text-danger" />
+            <AlertCircle className="w-5 h-5 text-danger" aria-hidden="true" />
           </div>
           <div className="kpi-label">En retard</div>
           <div className="kpi-value text-danger">{stats.enRetard}</div>
         </div>
         <div className="kpi-card">
           <div className="kpi-icon bg-info-soft">
-            <TrendingUp className="w-5 h-5 text-info" />
+            <TrendingUp className="w-5 h-5 text-info" aria-hidden="true" />
           </div>
-          <div className="kpi-label">Taux exec.</div>
+          <div className="kpi-label">Taux d’exécution</div>
           <div className="kpi-value">{stats.executionRate}%</div>
-          <div className="progress h-1 mt-1">
+          <div
+            className="progress h-1 mt-1"
+            role="progressbar"
+            aria-label="Taux d’exécution des plannings"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={stats.executionRate}
+          >
             <div className="progress-bar" style={{ width: `${stats.executionRate}%` }} />
           </div>
         </div>
@@ -953,10 +960,11 @@ const tableColumns = buildPlanningTableColumns({
             {stats.enRetard} planning(s) en retard — date de fin dépassée sans clôture
           </p>
           <button
+            type="button"
             onClick={() => setVisibilityFilter('retards')}
             className="btn btn-sm btn-danger gap-1 ml-auto"
           >
-            <AlertCircle className="w-3.5 h-3.5" /> Voir les retards
+            <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" /> Voir les retards
           </button>
         </div>
       )}
@@ -988,18 +996,23 @@ const tableColumns = buildPlanningTableColumns({
       )}
 
       {/* Barre d'outils */}
-      <Card className="border-brand/20 bg-brand-soft/30" icon={<Filter className="w-4 h-4 text-brand" />} title="Filtres & recherche">
+      <Card className="border-brand/20 bg-brand-soft/30" icon={<Filter className="w-4 h-4 text-brand" aria-hidden="true" />} title="Vues, filtres & recherche">
         <div className="flex flex-wrap items-center gap-2">
-           <div className="view-toggle">
+           <div className="view-toggle" role="group" aria-label="Mode d’affichage du planning">
              {viewButtons.map((view) => {
                const Icon = view.icon;
+               const actif = viewMode === view.id;
                return (
                  <button
                    key={view.id}
+                   type="button"
+                   aria-pressed={actif}
+                   aria-label={`Afficher la vue ${view.label}`}
+                   title={`Vue ${view.label}`}
                    onClick={() => setViewMode(view.id as ViewMode)}
-                   className={viewMode === view.id ? 'active' : ''}
+                   className={actif ? 'active' : ''}
                  >
-                   <Icon className="w-4 h-4" />
+                   <Icon className="w-4 h-4" aria-hidden="true" />
                    <span>{view.label}</span>
                  </button>
                );
@@ -1010,6 +1023,7 @@ const tableColumns = buildPlanningTableColumns({
             {isManager && (
             <div className="relative inline-flex">
               <button
+                type="button"
                 onClick={() => setShowNPlus1Modal(true)}
                 className="btn btn-secondary gap-2"
                 title={(() => {
@@ -1017,7 +1031,7 @@ const tableColumns = buildPlanningTableColumns({
                   return mois >= 11 ? 'Planning N+1 disponible' : 'Planning N+1 — disponible en novembre'
                 })()}
               >
-                <TrendingUp className="w-4 h-4" />
+                <TrendingUp className="w-4 h-4" aria-hidden="true" />
                 <span>N+1</span>
               </button>
               {(() => {
@@ -1045,13 +1059,14 @@ const tableColumns = buildPlanningTableColumns({
 
               if (aDesNouvelles) return (
                 <div className="relative inline-flex shrink-0">
-                  <span className="absolute inset-0 rounded-md animate-ping bg-brand/35 pointer-events-none" />
                   <button
+                    type="button"
                     onClick={() => setShowIaSuggestionModal(true)}
-                    className="btn btn-primary gap-2 animate-pulse relative"
+                    className="btn btn-primary gap-2 relative"
+                    aria-label={`Ouvrir les suggestions AERORISQ (${badgeCount} en attente)`}
                     title={`${badgeCount} suggestion(s) AERORISQ en attente de validation`}
                   >
-                    <Brain className="w-4 h-4" />
+                    <Brain className="w-4 h-4" aria-hidden="true" />
                     <span>Suggestions AERORISQ</span>
                     <span className="badge text-xs danger">{badgeCount}</span>
                   </button>
@@ -1060,11 +1075,12 @@ const tableColumns = buildPlanningTableColumns({
 
               return (
                 <button
-                  onClick={() => {}}
-                  className="btn btn-secondary gap-2 opacity-60"
+                  type="button"
+                  disabled
+                  className="btn btn-secondary gap-2 opacity-60 cursor-not-allowed"
                   title="Aucune suggestion en attente"
                 >
-                  <Brain className="w-4 h-4" />
+                  <Brain className="w-4 h-4" aria-hidden="true" />
                   <span>Suggestions AERORISQ</span>
                 </button>
               );
@@ -1137,44 +1153,33 @@ const tableColumns = buildPlanningTableColumns({
           </select>
 
           {/* ── Filtre de visibilité style view-toggle ──*/}
-          <div className="view-toggle">
-            <button
-              onClick={() => setVisibilityFilter('active')}
-              className={visibilityFilter === 'active' ? 'active' : ''}
-            >
-              <PlayCircle className="w-4 h-4" />
-              <span>Actives</span>
-            </button>
-            <button
-              onClick={() => setVisibilityFilter('all')}
-              className={visibilityFilter === 'all' ? 'active' : ''}
-            >
-              <List className="w-4 h-4" />
-              <span>Tout</span>
-            </button>
-            <button
-              onClick={() => setVisibilityFilter('retards')}
-              className={visibilityFilter === 'retards' ? 'active' : ''}
-            >
-              <AlertTriangle className="w-4 h-4" />
-              <span>Retards</span>
-            </button>
-            <button
-              onClick={() => setVisibilityFilter('terminees')}
-              className={visibilityFilter === 'terminees' ? 'active' : ''}
-            >
-              <CheckCircle2 className="w-4 h-4" />
-              <span>Terminées</span>
-            </button>
+          <div className="view-toggle" role="group" aria-label="Filtrer par visibilité">
+            {([
+              { id: 'active', label: 'Actives', icon: PlayCircle },
+              { id: 'all', label: 'Tout', icon: List },
+              { id: 'retards', label: 'Retards', icon: AlertTriangle },
+              { id: 'terminees', label: 'Terminées', icon: CheckCircle2 },
+            ] as const).map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={visibilityFilter === id}
+                onClick={() => setVisibilityFilter(id)}
+                className={visibilityFilter === id ? 'active' : ''}
+              >
+                <Icon className="w-4 h-4" aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            ))}
           </div>
 
-          <button onClick={resetFilters} className="action-button" aria-label="Réinitialiser les filtres" title="Réinitialiser les filtres">
-            <X className="w-4 h-4" />
+          <button type="button" onClick={resetFilters} className="action-button" aria-label="Réinitialiser les filtres" title="Réinitialiser les filtres">
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
 
 
-          <button onClick={handleExportCSV} className="action-button" aria-label="Export CSV" title="Export CSV">
-            <Download className="w-4 h-4" />
+          <button type="button" onClick={handleExportCSV} className="action-button" aria-label="Exporter en CSV" title="Exporter en CSV">
+            <Download className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -1190,30 +1195,31 @@ const tableColumns = buildPlanningTableColumns({
               onKeyDown={(e) => { if (e.key === 'Enter') handleAskAssistant(); }}
             />
             <button
+              type="button"
               onClick={handleAskAssistant}
               disabled={isAskingIa || !iaQuestion.trim()}
               className="btn btn-primary gap-2"
             >
               {isAskingIa
-                ? <Loader2 className="w-4 h-4 animate-spin" />
-                : <Send className="w-4 h-4" />}
-              Demander
+                ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                : <Send className="w-4 h-4" aria-hidden="true" />}
+              {isAskingIa ? 'Recherche…' : 'Demander'}
             </button>
           </div>
           {iaAnswer && (
             <div className="mt-2 p-3 bg-brand-soft/50 rounded-lg border border-brand/20">
               <div className="flex items-start justify-between gap-2 mb-1">
                 <span className="flex items-center gap-1 text-xs font-medium text-brand">
-                  <Brain className="w-3 h-3" /> Réponse AERORISQ
+                  <Brain className="w-3 h-3" aria-hidden="true" /> Réponse AERORISQ
                 </span>
                 <div className="flex items-center gap-1">
-                  <button onClick={() => { setIaAnswer(''); setIaQuestion(''); }}
+                  <button type="button" onClick={() => { setIaAnswer(''); setIaQuestion(''); }}
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium text-brand bg-brand-soft hover:bg-brand-soft/80 transition-colors">
-                    <RefreshCw className="w-3 h-3" /> Nouvelle question
+                    <RefreshCw className="w-3 h-3" aria-hidden="true" /> Nouvelle question
                   </button>
-                  <button onClick={() => setIaAnswer('')}
-                    className="action-button w-6 h-6 p-0" aria-label="Fermer" title="Fermer">
-                    <X className="w-3.5 h-3.5" />
+                  <button type="button" onClick={() => setIaAnswer('')}
+                    className="action-button w-6 h-6 p-0" aria-label="Fermer la réponse" title="Fermer">
+                    <X className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -1482,6 +1488,7 @@ const tableColumns = buildPlanningTableColumns({
           selectedYear={selectedYear}
           userRole={userRole}
           utilisateurs={utilisateurs}
+          onSelect={handleView}
         />
       )}
 

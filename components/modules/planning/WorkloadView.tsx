@@ -140,22 +140,24 @@ export function WorkloadView({ userRole }: WorkloadViewProps) {
   }));
 
   const getStatusBadge = (enAlerte: boolean, tauxOccupation: number) => {
-    if (enAlerte) return <span className="badge danger text-xs animate-pulse">Surcharge</span>;
+    if (enAlerte) return <span className="badge danger text-xs">Surcharge</span>;
     if (tauxOccupation >= 70) return <span className="badge warning text-xs">Chargé</span>;
     if (tauxOccupation >= 40) return <span className="badge primary text-xs">Modéré</span>;
     return <span className="badge success text-xs">Disponible</span>;
   };
 
+  const moisLabel = MOIS_OPTIONS.find((m) => m.value === moisSelectionne)?.label || moisSelectionne;
+
   return (
     <div className="space-y-6 animate-fade-up" data-role={userRole}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2">
-          <BarChart3 className="h-5 w-5 text-brand" />
+        <div className="flex items-center gap-2 flex-wrap">
+          <BarChart3 className="h-5 w-5 text-brand" aria-hidden="true" />
           <h2 className="heading-4 text-brand">Charge de travail des inspecteurs</h2>
-          <span className="badge neutral">{moisSelectionne}</span>
+          <span className="badge neutral capitalize">{moisLabel}</span>
         </div>
 
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <select
             aria-label="Sélectionner le mois"
             value={moisSelectionne}
@@ -166,7 +168,6 @@ export function WorkloadView({ userRole }: WorkloadViewProps) {
             {MOIS_OPTIONS.map((m) => (
               <option key={m.value} value={m.value}>{m.label}</option>
             ))}
-            <option value={moisCourant}>Mois courant</option>
           </select>
 
           <select
@@ -186,9 +187,9 @@ export function WorkloadView({ userRole }: WorkloadViewProps) {
 
       {inspecteursSurcharges.length > 0 && (
         <div role="alert" className="alert alert-error">
-          <AlertTriangle className="alert-icon" />
+          <AlertTriangle className="alert-icon" aria-hidden="true" />
           <div className="alert-content">
-            <div className="alert-title">⚠️ {inspecteursSurcharges.length} inspecteur(s) en surcharge</div>
+            <div className="alert-title">{inspecteursSurcharges.length} inspecteur(s) en surcharge</div>
             <div className="alert-description">
               {inspecteursSurcharges.map((i) => `${i.prenom} ${i.nom}`).join(', ')}.
               Charge ≥ 100 % des jours ouvrés du mois ({joursOuvresDuMois(moisSelectionne)} j). Envisagez de redistribuer les missions.
@@ -199,9 +200,9 @@ export function WorkloadView({ userRole }: WorkloadViewProps) {
 
       {inspecteursDisponibles.length > 0 && !inspecteursSurcharges.length && (
         <div className="alert alert-success">
-          <Users className="alert-icon" />
+          <Users className="alert-icon" aria-hidden="true" />
           <div className="alert-content">
-            <div className="alert-title">✅ {inspecteursDisponibles.length} inspecteur(s) disponible(s)</div>
+            <div className="alert-title">{inspecteursDisponibles.length} inspecteur(s) disponible(s)</div>
             <div className="alert-description">
               {inspecteursDisponibles.slice(0, 3).map((i) => `${i.prenom} ${i.nom}`).join(', ')}
               {inspecteursDisponibles.length > 3 && ` et ${inspecteursDisponibles.length - 3} autre(s)`} ont une charge légère.
@@ -218,22 +219,27 @@ export function WorkloadView({ userRole }: WorkloadViewProps) {
             <p className="text-xs">Vérifiez que des inspecteurs sont configurés dans l&apos;application</p>
           </div>
         ) : (
-          <ResponsiveContainer width="100%" height={Math.max(220, lignesCharge.length * 35)}>
-            <BarChart layout="vertical" data={dataChart} margin={{ top: 4, right: 20, left: 80, bottom: 4 }}>
-              <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--border)" />
-              <XAxis type="number" tick={{ fontSize: 11 }} />
-              <YAxis type="category" dataKey="nom" tick={{ fontSize: 12 }} width={80} />
-              <Tooltip
-                formatter={(value, name) => name === 'missions' ? [`${value} missions`, 'Missions'] : [`${value} jours`, 'Jours terrain']}
-                contentStyle={{ backgroundColor: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-              />
-              <Bar dataKey="missions" radius={[0, 4, 4, 0]}>
-                {dataChart.map((entry, index) => (
-                  <Cell key={index} fill={entry.alerte ? 'var(--s-danger)' : 'var(--s-accent)'} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+          <div
+            role="img"
+            aria-label={`Répartition des missions par inspecteur pour ${moisLabel} : ${lignesCharge.map(l => `${l.prenom} ${l.nom}, ${l.missions} mission(s), ${l.joursTerrain} jour(s) terrain`).join(' ; ')}`}
+          >
+            <ResponsiveContainer width="100%" height={Math.max(220, lignesCharge.length * 35)}>
+              <BarChart layout="vertical" data={dataChart} margin={{ top: 4, right: 20, left: 80, bottom: 4 }}>
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--border)" />
+                <XAxis type="number" tick={{ fontSize: 11 }} />
+                <YAxis type="category" dataKey="nom" tick={{ fontSize: 12 }} width={80} />
+                <Tooltip
+                  formatter={(value, name) => name === 'missions' ? [`${value} missions`, 'Missions'] : [`${value} jours`, 'Jours terrain']}
+                  contentStyle={{ backgroundColor: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
+                />
+                <Bar dataKey="missions" radius={[0, 4, 4, 0]}>
+                  {dataChart.map((entry, index) => (
+                    <Cell key={index} fill={entry.alerte ? 'var(--s-danger)' : 'var(--s-accent)'} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
         )}
       </Card>
 
@@ -255,7 +261,7 @@ export function WorkloadView({ userRole }: WorkloadViewProps) {
             emptyState={{ title: 'Aucune donnée de charge disponible' }}
             pagination={{ total: lignesCharge.length, current: currentPage, pageSize: PAGE_SIZE, onPageChange: setCurrentPage }}
             cardProps={{
-              icon: <Users className="h-4 w-4 text-brand" />,
+              icon: <Users className="h-4 w-4 text-brand" aria-hidden="true" />,
               title: `Détail par inspecteur (${lignesCharge.length})`,
               className: "[&>div:last-child]:p-0",
             }}
@@ -265,19 +271,19 @@ export function WorkloadView({ userRole }: WorkloadViewProps) {
 
       <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
         <div className="flex items-center gap-1">
-          <div className="w-3 h-3 rounded-full bg-danger" />
+          <div className="w-3 h-3 rounded-full bg-danger" aria-hidden="true" />
           <span>Surcharge (≥100 % jours ouvrés)</span>
         </div>
         <div className="flex items-center gap-1">
-          <div className="w-3 h-3 rounded-full bg-warning" />
+          <div className="w-3 h-3 rounded-full bg-warning" aria-hidden="true" />
           <span>Chargé (70-100%)</span>
         </div>
         <div className="flex items-center gap-1">
-          <div className="w-3 h-3 rounded-full bg-brand" />
+          <div className="w-3 h-3 rounded-full bg-brand" aria-hidden="true" />
           <span>Modéré (40-70%)</span>
         </div>
         <div className="flex items-center gap-1">
-          <div className="w-3 h-3 rounded-full bg-success" />
+          <div className="w-3 h-3 rounded-full bg-success" aria-hidden="true" />
           <span>Disponible (&lt;40%)</span>
         </div>
       </div>

@@ -126,7 +126,7 @@ export default function PlanningDetailsModal({ planning, aerodrome, surveillance
   return createPortal(
     <>
       <div className="modal-overlay" data-role={userRole} onClick={onClose}>
-        <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-3xl max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <div role="dialog" aria-modal="true" aria-label={`Détails du planning — ${aerodrome?.code_oaci || ''} ${aerodrome?.nom || ''}`.trim()} className="modal-content max-w-3xl max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
           <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-brand">
 
             {/* Header */}
@@ -135,7 +135,7 @@ export default function PlanningDetailsModal({ planning, aerodrome, surveillance
                 <FileText className="w-5 h-5 text-brand" />
                 Détails de la surveillance — {aerodrome?.code_oaci} {aerodrome?.nom}
               </div>
-              <button aria-label="Fermer" className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
+              <button type="button" aria-label="Fermer" className="modal-close" onClick={onClose}><X className="w-4 h-4" aria-hidden="true" /></button>
             </div>
 
             {/* Body */}
@@ -258,7 +258,14 @@ export default function PlanningDetailsModal({ planning, aerodrome, surveillance
                     {etapesFaites}/{etats.length} — {progressionPrepa}%
                   </span>
                 </div>
-                <div className="progress h-1.5 mb-3">
+                <div
+                  className="progress h-1.5 mb-3"
+                  role="progressbar"
+                  aria-label="Avancement de la préparation de la surveillance"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={progressionPrepa}
+                >
                   <div className={`progress-bar ${progressionPrepa === 100 ? 'bg-success' : progressionPrepa >= 50 ? 'bg-warning' : 'bg-brand'}`} style={{ width: `${progressionPrepa}%` }} />
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -332,13 +339,23 @@ export default function PlanningDetailsModal({ planning, aerodrome, surveillance
                     {survLiee.progression !== undefined && <span className="ml-2">Progression : {survLiee.progression}%</span>}
                   </p>
                   {survLiee.progression !== undefined && (
-                    <div className="progress h-1.5"><div className="progress-bar" style={{ width: `${survLiee.progression}%` }} /></div>
+                    <div
+                      className="progress h-1.5"
+                      role="progressbar"
+                      aria-label="Progression de la surveillance liée"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={survLiee.progression}
+                    >
+                      <div className="progress-bar" style={{ width: `${survLiee.progression}%` }} />
+                    </div>
                   )}
                   <button
+                    type="button"
                     className="btn btn-primary btn-sm gap-1.5 mt-3"
                     onClick={() => { onClose(); router.push(`/surveillance/${survLiee.id}`) }}
                   >
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                     Ouvrir la surveillance
                   </button>
                 </div>
@@ -348,22 +365,22 @@ export default function PlanningDetailsModal({ planning, aerodrome, surveillance
             {/* Footer */}
             <div className="modal-footer border-t border-border flex justify-between gap-3 flex-wrap">
               <div className="flex gap-2">
-                <button className="btn btn-secondary" onClick={onClose}>Fermer</button>
+                <button type="button" className="btn btn-secondary" onClick={onClose}>Fermer</button>
                 {onPrepare && !isLancee && (
-                  <button className="btn btn-secondary gap-2" onClick={() => { onClose(); onPrepare(planning) }}>
-                    <PlayCircle className="w-4 h-4" />
+                  <button type="button" className="btn btn-secondary gap-2" onClick={() => { onClose(); onPrepare(planning) }}>
+                    <PlayCircle className="w-4 h-4" aria-hidden="true" />
                     Préparer la surveillance
                   </button>
                 )}
               </div>
               <div className="flex gap-2">
                 {planning.checklist_hierarchy?.length || isLancee ? (
-                  <button className="btn btn-primary gap-2" onClick={() => {
+                  <button type="button" className="btn btn-primary gap-2" onClick={() => {
                     onClose()
                     if (isLancee && survLiee) router.push(`/surveillance/${survLiee.id}`)
                     else router.push(`/preparation-checklist/${planning.id}`)
                   }}>
-                    <ClipboardList className="w-4 h-4" />
+                    <ClipboardList className="w-4 h-4" aria-hidden="true" />
                     {isLancee ? 'Ouvrir la surveillance' : 'Ouvrir la checklist de préparation'}
                   </button>
                 ) : null}
