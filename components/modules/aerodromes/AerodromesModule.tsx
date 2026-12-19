@@ -18,7 +18,8 @@ import {
 import { useAppStore, type Aerodrome } from '@/lib/store';
 import { toast } from '@/lib/toast';
 import { ModuleHeader } from '@/components/layout/ModuleHeader';
-import { REGIONS, canWriteOperatorRole } from '@/lib/config';
+import { canWriteOperatorRole } from '@/lib/config';
+import { lireRegions } from '@/lib/parametres/referentiel';
 import AerodromeForm from '@/components/forms/AerodromeForm';
 import AerodromeDetail from './AerodromeDetail';
 import { QrCodeGenerator } from './QrCodeGenerator';
@@ -450,7 +451,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
               className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
               style={selectStyle}>
               <option value="tous">Toutes régions</option>
-              {REGIONS.map(r => <option key={r} value={r}>{r}</option>)}
+              {lireRegions().map(r => <option key={r} value={r}>{r}</option>)}
             </select>
 
             {/* Filtre Type (international/national) */}

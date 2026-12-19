@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useAppStore, Aerodrome, type TypeEntiteAerodrome } from '@/lib/store';
-import { REGIONS } from '@/lib/config';
+import { lireRegions } from '@/lib/parametres/referentiel';
 import { useFormProgress } from '@/hooks/useFormProgress';
 import { FormProgressContext } from '@/components/ui/FormShell';
 import { assistantAgent } from '@/lib/ia/agents/assistantAgent';
@@ -948,7 +948,7 @@ const listeDe = (options: Array<{ value: string; label: string }>): EditeurSaisi
 /** Éditeur par clé de suggestion — source unique alignée sur les <select> du formulaire. */
 export function editeurPourChamp(key: string): EditeurSaisie {
   switch (key) {
-    case 'region': return listeDe(REGIONS.map(r => ({ value: r, label: r })));
+    case 'region': return listeDe(lireRegions().map(r => ({ value: r, label: r })));
     case 'type': return listeDe([{ value: 'international', label: 'International' }, { value: 'national', label: 'National' }]);
     case 'type_entite': return listeDe(TYPE_ENTITE_OPTIONS.map(o => ({ value: o.value, label: o.label })));
     case 'categorie_sslia': return listeDe(CATEGORIES_SSLIA.map(c => ({ value: c, label: `Catégorie ${c}` })));
@@ -2140,7 +2140,7 @@ useEffect(() => {
                   aria-describedby={form.formState.errors.region ? 'aerodrome-region-error' : undefined}
                   {...form.register('region')}>
                   <option value="">Sélectionner</option>
-                  {REGIONS.map(r=><option key={r} value={r}>{r}</option>)}
+                  {Array.from(new Set([...lireRegions(), ...(watchRegion ? [watchRegion] : [])])).map(r=><option key={r} value={r}>{r}</option>)}
                 </select>
                 {form.formState.errors.region && <span id="aerodrome-region-error" className="field-error">{form.formState.errors.region.message}</span>}
               </div>

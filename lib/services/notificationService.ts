@@ -5,6 +5,7 @@
 'use client'
 
 import { useAppStore, Notification } from '@/lib/store'
+import { interpolerModele, lireGabaritsMessages } from '@/lib/parametres/messageTemplates'
 
 export type EventType =
   | 'surveillance_planifiee'
@@ -234,8 +235,9 @@ class NotificationService {
       targets = [store.user as any]
     }
 
-    const titre = config.title(context)
-    let message = config.message(context)
+    const gabarit = lireGabaritsMessages()[event]
+    const titre = gabarit?.title ? interpolerModele(gabarit.title, context) : config.title(context)
+    let message = gabarit?.message ? interpolerModele(gabarit.message, context) : config.message(context)
     const canal = options?.canal ?? config.defaultCanal
 
     // Enrichissement IA : activé via NEXT_PUBLIC_ENABLE_IA_NOTIFICATIONS=true

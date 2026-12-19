@@ -47,6 +47,29 @@ import {
   validerReglesMetier,
   lireReglesMetierCache,
 } from '@/lib/parametres/reglesMetier'
+import {
+  BRANDING_SETTING_KEY,
+  appliquerBranding,
+  ecrireBrandingCache,
+  lireBrandingCache,
+  normaliserBranding,
+  validerBranding,
+} from '@/lib/parametres/branding'
+import {
+  MESSAGE_TEMPLATES_SETTING_KEY,
+  appliquerGabaritsMessages,
+  ecrireGabaritsMessagesCache,
+  lireGabaritsMessagesCache,
+  normaliserGabaritsMessages,
+} from '@/lib/parametres/messageTemplates'
+import {
+  REFERENTIEL_SETTING_KEY,
+  appliquerReferentiel,
+  ecrireReferentielCache,
+  lireReferentielCache,
+  normaliserReferentiel,
+  validerReferentiel,
+} from '@/lib/parametres/referentiel'
 
 type StatutSync = 'idle' | 'export' | 'enregistrement' | 'serveur' | 'local'
 
@@ -57,6 +80,9 @@ const CLES_EXPORTEES = [
   RISK_PARAMETERS_SETTING_KEY,
   RISK_HISTORY_SETTING_KEY,
   REGLES_METIER_SETTING_KEY,
+  BRANDING_SETTING_KEY,
+  MESSAGE_TEMPLATES_SETTING_KEY,
+  REFERENTIEL_SETTING_KEY,
 ]
 
 export function SystemSettingsPanel({ user }: { user: AuthUser }) {
@@ -113,6 +139,9 @@ export function SystemSettingsPanel({ user }: { user: AuthUser }) {
       if (!(NOTIFICATION_SETTINGS_KEY in settings)) settings[NOTIFICATION_SETTINGS_KEY] = lireParametresNotificationsCache()
       if (!(RISK_PARAMETERS_SETTING_KEY in settings)) settings[RISK_PARAMETERS_SETTING_KEY] = lireParametresRisqueCache()
       if (!(REGLES_METIER_SETTING_KEY in settings)) settings[REGLES_METIER_SETTING_KEY] = lireReglesMetierCache()
+      if (!(BRANDING_SETTING_KEY in settings)) settings[BRANDING_SETTING_KEY] = lireBrandingCache()
+      if (!(MESSAGE_TEMPLATES_SETTING_KEY in settings)) settings[MESSAGE_TEMPLATES_SETTING_KEY] = lireGabaritsMessagesCache()
+      if (!(REFERENTIEL_SETTING_KEY in settings)) settings[REFERENTIEL_SETTING_KEY] = lireReferentielCache()
 
       const payload = {
         app: 'SGDA V5',
@@ -226,6 +255,43 @@ export function SystemSettingsPanel({ user }: { user: AuthUser }) {
         const r = await saveAppSetting(RISK_HISTORY_SETTING_KEY, historique, userId).catch(() => ({ error: 'offline' }))
         if (r.error) erreursImport.push(`Historique de risque : ${r.error}`)
         clesImportees.push(RISK_HISTORY_SETTING_KEY)
+      }
+
+      if (REFERENTIEL_SETTING_KEY in settings) {
+        const referentiel = normaliserReferentiel(settings[REFERENTIEL_SETTING_KEY])
+        const validation = validerReferentiel(referentiel)
+        if (validation.length > 0) {
+          erreursImport.push(...validation.map(v => `Référentiel : ${v}`))
+        } else {
+          ecrireReferentielCache(referentiel)
+          appliquerReferentiel(referentiel)
+          const r = await saveAppSetting(REFERENTIEL_SETTING_KEY, referentiel, userId).catch(() => ({ error: 'offline' }))
+          if (r.error) erreursImport.push(`Référentiel : ${r.error}`)
+          clesImportees.push(REFERENTIEL_SETTING_KEY)
+        }
+      }
+
+      if (MESSAGE_TEMPLATES_SETTING_KEY in settings) {
+        const gabarits = normaliserGabaritsMessages(settings[MESSAGE_TEMPLATES_SETTING_KEY])
+        ecrireGabaritsMessagesCache(gabarits)
+        appliquerGabaritsMessages(gabarits)
+        const r = await saveAppSetting(MESSAGE_TEMPLATES_SETTING_KEY, gabarits, userId).catch(() => ({ error: 'offline' }))
+        if (r.error) erreursImport.push(`Gabarits de messages : ${r.error}`)
+        clesImportees.push(MESSAGE_TEMPLATES_SETTING_KEY)
+      }
+
+      if (BRANDING_SETTING_KEY in settings) {
+        const branding = normaliserBranding(settings[BRANDING_SETTING_KEY])
+        const validation = validerBranding(branding)
+        if (validation.length > 0) {
+          erreursImport.push(...validation.map(v => `Identité PDF : ${v}`))
+        } else {
+          ecrireBrandingCache(branding)
+          appliquerBranding(branding)
+          const r = await saveAppSetting(BRANDING_SETTING_KEY, branding, userId).catch(() => ({ error: 'offline' }))
+          if (r.error) erreursImport.push(`Identité PDF : ${r.error}`)
+          clesImportees.push(BRANDING_SETTING_KEY)
+        }
       }
 
       if (REGLES_METIER_SETTING_KEY in settings) {

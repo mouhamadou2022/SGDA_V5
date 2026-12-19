@@ -78,8 +78,22 @@ Valeurs par défaut strictement identiques aux constantes historiques :
 | Charge de travail | heures/jour, jours ouvrés, seuils | temps estimé par type de tâche, capacité par inspecteur |
 | Messagerie / notifications | canaux globaux, identité expéditeur | gabarits de messages métier par module |
 
-## Points restant (itération suivante)
-- marque avancée (logo, en-tête/pied des rapports) en coordination avec la chaîne PDF ;
-- éditeur de gabarits de messages métier (contenu des alertes/notifications) module par module ;
-- référentiel aérodromes/domaines administrable ;
-- gestion multi-organismes / multi-départements des paramètres.
+## Lot 4 — marque PDF, gabarits de messages & référentiel (implémenté)
+- **Marque avancée / identité PDF** (`BrandingPdfPanel`, clé `app_settings.branding`) :
+  - nom court de l'organisme, deux lignes institutionnelles de page de garde, mention de confidentialité, pied de page complémentaire ;
+  - logo PNG/JPEG (≤ 250 Ko) affiché sur la page de garde ;
+  - report de la couleur d'accent de l'application sur l'accent des rapports PDF (`ACCENT_PDF_RGB`) ;
+  - appliqué dans la bibliothèque PDF commune `lib/services/pdfRapport.ts` (page de garde, signature, pied de page) ;
+  - valeurs par défaut strictement identiques à l'en-tête historique.
+- **Gabarits de messages métier** (`MessageTemplatesPanel`, clé `app_settings.message_templates`) :
+  - surcharge titre/message des 21 notifications centrales de `notificationService` avec variables `{{nom}}` ;
+  - champ vide = message par défaut inchangé ; réinitialisation par événement ou globale ;
+  - appliqué à l'exécution dans `notify()` avant enrichissement IA.
+- **Référentiel régions administrable** (`ReferentielPanel`, clé `app_settings.referentiel`) :
+  - liste des régions utilisée par le formulaire aérodrome et les filtres du module Aérodromes ;
+  - ajout / retrait, dédoublonnage, validation, valeurs par défaut ;
+  - les types d'aérodrome, domaines OACI et catégories SSLIA restent des référentiels techniques (non modifiables ici pour préserver les scores/checklists).
+- **Export/import** : les clés `branding`, `message_templates` et `referentiel` sont incluses dans la configuration exportée/importée.
+
+## Points volontairement différés
+- **Gestion multi-organismes / multi-départements** : nécessite une refonte du modèle d'autorisations/RLS (rôles par département, portail DG lecture seule, circuit d'instruction complet). Conformément à `AGENTS.md`, ce chantier architectural n'est pas lancé sans validation métier explicite ; l'identité visuelle par organisme est déjà couverte par `branding`.

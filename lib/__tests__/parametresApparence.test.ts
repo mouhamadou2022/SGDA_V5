@@ -18,6 +18,20 @@ import {
   validerReglesMetier,
 } from '../parametres/reglesMetier'
 import { modulesPourUtilisateur, libelleModule } from '../moduleCatalog'
+import {
+  DEFAULT_BRANDING_PDF,
+  normaliserBranding,
+  validerBranding,
+} from '../parametres/branding'
+import {
+  interpolerModele,
+  normaliserGabaritsMessages,
+} from '../parametres/messageTemplates'
+import {
+  DEFAULT_REFERENTIEL,
+  normaliserRegions,
+  validerReferentiel,
+} from '../parametres/referentiel'
 
 describe('Apparence — accents complémentaires', () => {
   test('Bleu aviation et Or sont proposés', () => {
@@ -130,5 +144,52 @@ describe('Catalogue modules', () => {
     const admin = modulesPourUtilisateur('admin').map(m => m.id)
     expect(admin).toContain('utilisateurs')
     expect(admin).toContain('parametres')
+  })
+})
+
+describe('Marque PDF — branding', () => {
+  test('valeurs par défaut identiques à l’en-tête historique', () => {
+    const b = normaliserBranding({})
+    expect(b.nomOrganisme).toBe('ANACIM')
+    expect(b.ligneInstitutionnelle1).toBe('RÉPUBLIQUE DU SÉNÉGAL')
+    expect(b.mentionConfidentialite).toContain('Document confidentiel')
+    expect(b.logoDataUrl).toBe('')
+    expect(validerBranding(DEFAULT_BRANDING_PDF)).toEqual([])
+  })
+  test('accepte un logo PNG data URL et rejette un format dangereux', () => {
+    const png = 'data:image/png;base64,iVBORw0KGgo='
+    expect(normaliserBranding({ logoDataUrl: png }).logoDataUrl).toBe(png)
+    expect(normaliserBranding({ logoDataUrl: 'javascript:alert(1)' }).logoDataUrl).toBe('')
+    expect(normaliserBranding({ logoDataUrl: 'data:image/svg+xml;base64,abc' }).logoDataUrl).toBe('')
+  })
+})
+
+describe('Gabarits de messages métier', () => {
+  test('interpolation des variables {{nom}} et valeurs manquantes', () => {
+    expect(interpolerModele('Écart {{reference}} en retard de {{jours_retard}} j ({{inconnu}})', {
+      reference: 'ECA-2026-001', jours_retard: 4,
+    })).toBe('Écart ECA-2026-001 en retard de 4 j ()')
+  })
+  test('normalisation : événements inconnus ignorés, textes bornés, vides supprimés', () => {
+    const g = normaliserGabaritsMessages({
+      ecart_en_retard: { title: '  Alerte  ', message: 'x'.repeat(2000) },
+      evenement_inconnu: { title: 'x' },
+      pac_accepte: { title: '', message: '' },
+    })
+    expect(g.ecart_en_retard?.title).toBe('Alerte')
+    expect(g.ecart_en_retard?.message?.length).toBe(1200)
+    expect(g.pac_accepte).toBeUndefined()
+    expect((g as Record<string, unknown>).evenement_inconnu).toBeUndefined()
+  })
+})
+
+describe('Référentiel régions', () => {
+  test('dédoublonne et nettoie, retombe sur les défauts si vide', () => {
+    expect(normaliserRegions([' Dakar ', 'dakar', 'Thiès', ''])).toEqual(['Dakar', 'Thiès'])
+    expect(normaliserRegions([])).toEqual(DEFAULT_REFERENTIEL.regions)
+  })
+  test('validation refuse une liste vide', () => {
+    expect(validerReferentiel({ regions: [] }).length).toBeGreaterThan(0)
+    expect(validerReferentiel(DEFAULT_REFERENTIEL)).toEqual([])
   })
 })

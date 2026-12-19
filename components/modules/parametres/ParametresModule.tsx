@@ -11,13 +11,16 @@ import {
   Settings, Palette, SlidersHorizontal, Sun, Moon, Monitor,
   Type, Table2, Accessibility, Save, RotateCcw, CheckCircle2,
   AlertTriangle, Info, Building2, User as UserIcon,
-  Scale, Bell, Boxes, Database,
+  Scale, Bell, Boxes, Database, Map as MapIcon,
 } from 'lucide-react'
 import { RiskSettingsPanel } from './RiskSettingsPanel'
 import { NotificationsSettingsPanel } from './NotificationsSettingsPanel'
 import { ModulesSettingsPanel } from './ModulesSettingsPanel'
 import { SystemSettingsPanel } from './SystemSettingsPanel'
 import { ReglesMetierPanel } from './ReglesMetierPanel'
+import { BrandingPdfPanel } from './BrandingPdfPanel'
+import { MessageTemplatesPanel } from './MessageTemplatesPanel'
+import { ReferentielPanel } from './ReferentielPanel'
 import type { AuthUser } from '@/lib/auth'
 import { useAppStore } from '@/lib/store'
 import { Card } from '@/components/ui/card'
@@ -39,7 +42,7 @@ interface Props { user: AuthUser }
 
 type StatutSync = 'idle' | 'enregistrement' | 'serveur' | 'local'
 
-type OngletId = 'organisation' | 'risque' | 'regles' | 'notifications' | 'modules' | 'systeme' | 'affichage'
+type OngletId = 'organisation' | 'risque' | 'regles' | 'referentiel' | 'notifications' | 'modules' | 'systeme' | 'affichage'
 
 const LIBELLE_STATUT: Record<StatutSync, string> = {
   idle: '',
@@ -59,6 +62,7 @@ export default function ParametresModule({ user }: Props) {
         { id: 'organisation', label: 'Apparence', icon: Building2 },
         { id: 'risque', label: 'Seuils & poids', icon: Scale },
         { id: 'regles', label: 'Règles métier', icon: SlidersHorizontal },
+        { id: 'referentiel', label: 'Référentiel', icon: MapIcon },
         { id: 'notifications', label: 'Notifications', icon: Bell },
         { id: 'modules', label: 'Modules', icon: Boxes },
         { id: 'systeme', label: 'Configuration & journal', icon: Database },
@@ -429,6 +433,8 @@ export default function ParametresModule({ user }: Props) {
               )}
             </div>
           </Card>
+
+          <BrandingPdfPanel user={user} />
         </div>
       )}
 
@@ -444,9 +450,16 @@ export default function ParametresModule({ user }: Props) {
         </div>
       )}
 
+      {isAdmin && onglet === 'referentiel' && (
+        <div role="tabpanel" id="parametres-panel-referentiel" aria-labelledby="parametres-tab-referentiel">
+          <ReferentielPanel user={user} />
+        </div>
+      )}
+
       {isAdmin && onglet === 'notifications' && (
-        <div role="tabpanel" id="parametres-panel-notifications" aria-labelledby="parametres-tab-notifications">
+        <div role="tabpanel" id="parametres-panel-notifications" aria-labelledby="parametres-tab-notifications" className="space-y-6">
           <NotificationsSettingsPanel user={user} />
+          <MessageTemplatesPanel user={user} />
         </div>
       )}
 

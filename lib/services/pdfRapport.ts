@@ -10,6 +10,8 @@
 'use client'
 
 import { textePdf } from '@/lib/pdfText'
+import { ACCENT_PDF_RGB, lireBrandingPdf } from '@/lib/parametres/branding'
+import { lireApparenceCachee } from '@/lib/preferences'
 
 export type RGB = [number, number, number]
 
@@ -65,6 +67,10 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
   const { default: jsPDF } = await import('jspdf')
   const { applyPlugin } = await import('jspdf-autotable')
   applyPlugin(jsPDF as any)
+
+  // Marque avancée : accent PDF synchronisé sur l'apparence de l'organisation.
+  const accentPdf = ACCENT_PDF_RGB[lireApparenceCachee().accent]
+  if (accentPdf) PDF_COLORS.primary = [...accentPdf] as RGB
 
   const landscape = options.orientation === 'landscape'
   const doc = new jsPDF(landscape ? 'l' : 'p', 'mm', 'a4')
@@ -272,11 +278,18 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
     },
 
     coverPage(opts: CoverPageOptions) {
+      const branding = lireBrandingPdf()
+      if (branding.logoDataUrl) {
+        try {
+          const fmt = branding.logoDataUrl.startsWith('data:image/png') ? 'PNG' : 'JPEG'
+          doc.addImage(branding.logoDataUrl, fmt, pageW / 2 - 11, 34, 22, 22)
+        } catch { /* logo illisible : on garde l'en-tête texte */ }
+      }
       doc.setFont('times', 'normal')
       doc.setFontSize(11)
       doc.setTextColor(...PDF_COLORS.gray)
-      const entete = ['RÉPUBLIQUE DU SÉNÉGAL', "AGENCE NATIONALE DE L'AVIATION CIVILE ET DE LA MÉTÉOROLOGIE"]
-      entete.forEach((l, i) => doc.text(l, pageW / 2, 62 + i * 7, { align: 'center' }))
+      const entete = [branding.ligneInstitutionnelle1, branding.ligneInstitutionnelle2].filter(Boolean)
+      entete.forEach((l, i) => doc.text(textePdf(l), pageW / 2, 62 + i * 7, { align: 'center' }))
 
       doc.setDrawColor(0xcb, 0xd5, 0xe3)
       doc.setLineWidth(0.6)
@@ -326,7 +339,7 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
       }
       doc.setFontSize(9)
       doc.setTextColor(...PDF_COLORS.gray)
-      doc.text('Document confidentiel — diffusion restreinte', pageW / 2, pageH - 26, { align: 'center' })
+      doc.text(textePdf(lireBrandingPdf().mentionConfidentialite || 'Document confidentiel — diffusion restreinte'), pageW / 2, pageH - 26, { align: 'center' })
     },
 
     signatureBlock(
@@ -354,13 +367,15 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
       doc.line(margin + leftW + 10, sigY, pageW - margin, sigY)
       doc.setFontSize(8.5)
       doc.setTextColor(...PDF_COLORS.gray)
-      doc.text(opts.rightTitle || 'Signature et cachet ANACIM', margin + leftW + 10, sigY + 5)
+      doc.text(opts.rightTitle || `Signature et cachet ${lireBrandingPdf().nomOrganisme}`, margin + leftW + 10, sigY + 5)
       y = my + 2
       return y
     },
 
     drawFooter(prefix: string) {
       const prefixSain = textePdf(prefix)
+      const branding = lireBrandingPdf()
+      const piedSain = branding.piedPage ? textePdf(branding.piedPage) : ''
       for (let i = 1; i <= page; i++) {
         doc.setPage(i)
         doc.setFont('times', 'normal')
@@ -368,6 +383,10 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
         doc.setTextColor(...PDF_COLORS.gray)
         doc.text(prefixSain, margin, footerY)
         doc.text(`Page ${i}/${page}`, pageW - margin, footerY, { align: 'right' })
+        if (piedSain) {
+          doc.setFontSize(7)
+          doc.text(piedSain, pageW / 2, footerY + 4, { align: 'center' })
+        }
       }
     },
 
