@@ -264,7 +264,7 @@ function FormulairesSection({ dossier, canManage }: FormulairesSectionProps) {
         </div>
       )}
       <div className="border border-dashed border-border rounded-lg p-2">
-        <input type="file" multiple onChange={handleFiles} className="hidden" id={`formulaires-${dossier.id}`}
+        <input type="file" aria-label="Ajouter des formulaires (checklist signée, avis, rapport)" multiple onChange={handleFiles} className="hidden" id={`formulaires-${dossier.id}`}
           accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" />
         <label htmlFor={`formulaires-${dossier.id}`} className="cursor-pointer flex items-center gap-2 text-xs text-muted-foreground">
           <Upload className="w-4 h-4" /> Ajouter des formulaires (checklist signée, avis, rapport…)
@@ -469,7 +469,7 @@ const AssignmentCard = memo(function AssignmentCard({
             <>
               {a.preuves.length === 0 && preuvesFiles.length === 0 ? (
                 <div className="border border-dashed border-border rounded-lg p-2">
-                  <input type="file" multiple onChange={handlePreuvesUpload}
+                  <input type="file" aria-label="Importer des fichiers de preuve" multiple onChange={handlePreuvesUpload}
                     className="hidden" id={`preuves-${a.id}`}
                     accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" />
                   <label htmlFor={`preuves-${a.id}`} className="cursor-pointer flex items-center gap-2 text-xs text-muted-foreground">
@@ -557,7 +557,7 @@ const AssignmentCard = memo(function AssignmentCard({
         <div className="pt-1">
           {isReassigning ? (
             <div className="flex gap-1 items-center">
-              <select value={reassignTarget?.id || ''}
+              <select aria-label="Sélectionner le nouvel inspecteur" value={reassignTarget?.id || ''}
                 onChange={e => {
                   const u = utilisateurs?.find(u => u.id === e.target.value)
                   setReassignTarget(u ? { id: u.id, nom: `${u.prenom} ${u.nom}` } : null)

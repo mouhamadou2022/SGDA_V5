@@ -512,6 +512,7 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
             <div className="flex flex-wrap items-center gap-3">
               {/* Période */}
               <select
+                aria-label="Période analysée"
                 className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
                 style={selectStyle}
                 value={periodeMC.toString()}
@@ -535,6 +536,7 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
               </div>
               {/* Type */}
               <select
+                aria-label="Filtrer par type"
                 className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
                 style={selectStyle}
                 value={filtersMC.type}
@@ -549,6 +551,7 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
               </select>
               {/* Priorité */}
               <select
+                aria-label="Filtrer par priorité"
                 className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
                 style={selectStyle}
                 value={filtersMC.priorite}
@@ -689,6 +692,7 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
           <Card className="border-brand/20 bg-brand-soft/30 animate-fade-up" style={{ animationDelay: '0.25s' }} icon={<Filter className="w-4 h-4 text-brand" />} title="Filtres & recherche">
             <div className="flex flex-wrap items-center gap-3">
               <select
+                aria-label="Période analysée"
                 className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
                 style={selectStyle}
                 value={periode.toString()}
@@ -715,6 +719,7 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
                 />
               </div>
               <select
+                aria-label="Filtrer par type"
                 className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
                 style={selectStyle}
                 value={filtersEq.type}
@@ -728,6 +733,7 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
                 <option value="formation">Formations</option>
               </select>
               <select
+                aria-label="Filtrer par priorité"
                 className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
                 style={selectStyle}
                 value={filtersEq.priorite}
@@ -740,6 +746,7 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
                 <option value="basse">Basse</option>
               </select>
               <select
+                aria-label="Filtrer par statut"
                 className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
                 style={selectStyle}
                 value={filtersEq.statut}
@@ -752,6 +759,7 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
                 <option value="en_retard">En retard</option>
               </select>
               <select
+                aria-label="Filtrer par inspecteur"
                 className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
                 style={selectStyle}
                 value={filtersEq.inspecteur}

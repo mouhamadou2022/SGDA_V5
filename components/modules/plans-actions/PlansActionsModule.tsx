@@ -788,6 +788,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
 
           <div className="flex flex-wrap gap-2">
             <select
+              aria-label="Filtrer par aérodrome"
               value={filters.aerodrome}
               onChange={(e) => setFilters({...filters, aerodrome: e.target.value})}
               className={`h-10 px-3 pr-8 rounded-xl border border-border appearance-none ${focusClass}`}
@@ -800,6 +801,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
             </select>
 
             <select
+              aria-label="Filtrer par niveau de risque"
               value={filters.niveau}
               onChange={(e) => setFilters({...filters, niveau: e.target.value})}
               className={`h-10 px-3 pr-8 rounded-xl border border-border appearance-none ${focusClass}`}
@@ -813,6 +815,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
             </select>
 
             <select
+              aria-label="Filtrer par statut"
               value={filters.statut}
               onChange={(e) => setFilters({...filters, statut: e.target.value})}
               className={`h-10 px-3 pr-8 rounded-xl border border-border appearance-none ${focusClass}`}
@@ -830,6 +833,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
             </select>
 
             <select
+              aria-label="Filtrer par urgence"
               value={filters.urgence}
               onChange={(e) => setFilters({...filters, urgence: e.target.value})}
               className={`h-10 px-3 pr-8 rounded-xl border border-border appearance-none ${focusClass}`}

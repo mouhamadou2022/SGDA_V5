@@ -102,6 +102,7 @@ export function OcrExtraction({ onExtract, userRole = 'inspector' }: OcrExtracti
           </p>
         </div>
         <input
+          aria-label="Importer un fichier à analyser par OCR"
           ref={inputRef}
           type="file"
           className="hidden"
@@ -150,6 +151,7 @@ export function OcrExtraction({ onExtract, userRole = 'inspector' }: OcrExtracti
             </button>
           </div>
           <textarea
+            aria-label="Texte extrait éditable"
             rows={12}
             value={texte}
             onChange={e => setTexte(e.target.value)}

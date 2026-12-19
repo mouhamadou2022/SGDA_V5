@@ -647,6 +647,7 @@ export function SmartAssignment({ userRole = '' }: SmartAssignmentProps) {
                       ) : (
                         <div className="flex items-center gap-2">
                           <select
+                            aria-label="Choisir un inspecteur"
                             value={assignations[planning.id] ?? ''}
                             onChange={(e) => setAssignations((prev) => ({ ...prev, [planning.id]: e.target.value }))}
                             className={`form-select w-64 py-3 text-sm ${focusClass}`}

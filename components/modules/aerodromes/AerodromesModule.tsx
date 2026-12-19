@@ -446,7 +446,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
             </div>
 
             {/* Filtre Région */}
-            <select value={filters.region} onChange={e => setFilters({...filters, region: e.target.value})}
+            <select aria-label="Filtrer par région" value={filters.region} onChange={e => setFilters({...filters, region: e.target.value})}
               className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
               style={selectStyle}>
               <option value="tous">Toutes régions</option>
@@ -454,7 +454,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
             </select>
 
             {/* Filtre Type (international/national) */}
-            <select value={filters.type} onChange={e => setFilters({...filters, type: e.target.value})}
+            <select aria-label="Filtrer par type" value={filters.type} onChange={e => setFilters({...filters, type: e.target.value})}
               className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
               style={selectStyle}>
               <option value="tous">Tous types</option>
@@ -463,7 +463,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
             </select>
 
             {/* Filtre Nature (aérodrome / hélistation / mixte) — NOUVEAU */}
-            <select value={filters.type_entite} onChange={e => setFilters({...filters, type_entite: e.target.value})}
+            <select aria-label="Filtrer par nature" value={filters.type_entite} onChange={e => setFilters({...filters, type_entite: e.target.value})}
               className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
               style={selectStyle}>
               <option value="tous">Toutes natures</option>
@@ -473,7 +473,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
             </select>
 
             {/* Filtre Risque */}
-            <select value={filters.niveauRisque} onChange={e => setFilters({...filters, niveauRisque: e.target.value})}
+            <select aria-label="Filtrer par niveau de risque" value={filters.niveauRisque} onChange={e => setFilters({...filters, niveauRisque: e.target.value})}
               className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
               style={selectStyle}>
               <option value="tous">Tous risques</option>
@@ -484,7 +484,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
             </select>
 
             {/* Filtre Statut */}
-            <select value={filters.statut} onChange={e => setFilters({...filters, statut: e.target.value})}
+            <select aria-label="Filtrer par statut" value={filters.statut} onChange={e => setFilters({...filters, statut: e.target.value})}
               className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
               style={selectStyle}>
               <option value="tous">Tous statuts</option>

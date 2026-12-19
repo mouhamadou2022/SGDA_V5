@@ -614,6 +614,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
               </div>
               {domainesItems.length > 1 && (
                 <select
+                  aria-label="Filtrer par domaine"
                   value={domaineItem}
                   onChange={e => setDomaineItem(e.target.value)}
                   className="h-9 rounded-lg border border-border bg-background px-2 text-xs text-foreground"

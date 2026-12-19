@@ -1338,6 +1338,7 @@ useState<Record<string, string>>({});
                               onClick={() => toggleItemSelection(item.id)}
                             >
                               <input
+                                aria-label={`Sélectionner l'item ${item.numero}`}
                                 type="checkbox"
                                 checked={selectedItems.includes(item.id)}
                                 onChange={() => toggleItemSelection(item.id)}

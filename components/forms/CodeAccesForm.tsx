@@ -430,6 +430,7 @@ export function CodeAccesForm({
 
             <div className="relative">
               <input
+                aria-label="Code d'accès généré"
                 value={formData.code_genere}
                 readOnly
                 type={showCode ? 'text' : 'password'}

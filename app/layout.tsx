@@ -8,6 +8,7 @@ import './globals.css'
 // Système de design « OPS » : tokens, chrome et primitives. Chargé après
 // globals.css pour faire autorité sur le shell (une seule source de vérité).
 import './styles/design-system.css'
+import { ModalA11yManager } from '@/components/providers/ModalA11yManager'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -168,6 +169,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <GlobalOptimizer>
           {children}
         </GlobalOptimizer>
+        <ModalA11yManager />
         <ServiceWorkerRegister />
       </body>
     </html>

@@ -139,6 +139,7 @@ export const FormShell = memo(function FormShell({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={subtitle ? subtitleId : undefined}
+        data-modal-a11y="managed"
         tabIndex={-1}
       >
         <div className="form-shell-inner">

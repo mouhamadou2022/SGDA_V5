@@ -1084,6 +1084,7 @@ const tableColumns = buildPlanningTableColumns({
           </div>
 
           <select
+            aria-label="Sélectionner l'année"
             value={selectedYear}
             onChange={(e) => setSelectedYear(parseInt(e.target.value))}
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
@@ -1094,6 +1095,7 @@ const tableColumns = buildPlanningTableColumns({
           </select>
 
           <select
+            aria-label="Filtrer par aérodrome"
             value={selectedAerodrome}
             onChange={(e) => setSelectedAerodrome(e.target.value)}
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
@@ -1111,6 +1113,7 @@ const tableColumns = buildPlanningTableColumns({
           </select>
 
           <select
+            aria-label="Filtrer par type de surveillance"
             value={selectedType}
             onChange={(e) => setSelectedType(e.target.value)}
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
@@ -1122,6 +1125,7 @@ const tableColumns = buildPlanningTableColumns({
           </select>
 
           <select
+            aria-label="Filtrer par statut"
             value={selectedStatut}
             onChange={(e) => setSelectedStatut(e.target.value)}
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}

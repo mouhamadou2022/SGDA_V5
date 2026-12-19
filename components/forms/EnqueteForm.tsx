@@ -491,6 +491,7 @@ export function EnqueteForm({
 
           <div className="form-field">
             <select
+              aria-label="Sélectionner un aérodrome ciblé"
               className={`form-select w-full ${focusClass}`}
               style={selectStyle}
               value=""

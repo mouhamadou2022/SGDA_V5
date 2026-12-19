@@ -141,6 +141,7 @@ export function ChampObservationMixte({
         <div className="rounded border border-brand/30 bg-brand/5 p-1.5 space-y-1.5">
           <p className="text-[11px] font-medium">Verifiez la transcription avant insertion :</p>
           <textarea
+            aria-label="Transcription de l'observation manuscrite"
             value={transcription.texte}
             onChange={e => setTranscription({ phase: 'apercu', texte: e.target.value })}
             rows={3}

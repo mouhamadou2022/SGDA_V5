@@ -295,6 +295,7 @@ export default function RapportPage() {
         <input
           ref={replaceFileRef}
           type="file"
+          aria-label="Importer un fichier de remplacement du rapport"
           accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
           onChange={handleReplaceFileSelected}
           className="hidden"

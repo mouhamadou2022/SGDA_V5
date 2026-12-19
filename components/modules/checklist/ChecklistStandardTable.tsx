@@ -458,6 +458,7 @@ function InlineEdit({
     const sharedCls = `w-full bg-white/95 border border-brand/40 rounded px-1.5 py-1 outline-none focus:ring-1 focus:ring-brand/50 ${inputClassName}`;
     return multiline ? (
       <textarea
+        aria-label="Modifier le texte de la cellule"
         ref={taRef}
         value={draft}
         autoFocus
@@ -470,6 +471,7 @@ function InlineEdit({
       />
     ) : (
       <input
+        aria-label="Modifier la valeur de la cellule"
         value={draft}
         autoFocus
         onClick={e => e.stopPropagation()}
@@ -552,7 +554,7 @@ function PreuveModal({ isOpen, onClose, itemRef, preuves, onAdd, onRemove, uploa
             <div className="border border-border rounded-lg p-3 bg-gray-50 space-y-2">
               <p className="text-[12px] font-semibold flex items-center gap-1"><Upload className="w-3.5 h-3.5 text-brand" /> Ajouter une preuve</p>
               <input aria-label="Nom de la preuve…" type="text" value={nom} onChange={e => setNom(e.target.value)} placeholder="Nom de la preuve…" className="form-input w-full text-xs" />
-              <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e => { const f = e.target.files?.[0] || null; setFile(f); if (f && !nom) setNom(f.name); }} className="form-input w-full text-xs" />
+              <input aria-label="Importer un fichier de preuve" type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e => { const f = e.target.files?.[0] || null; setFile(f); if (f && !nom) setNom(f.name); }} className="form-input w-full text-xs" />
               <button aria-label="Enregistrer" type="button" onClick={handleAdd} disabled={!file || uploading}
                 className={`btn btn-sm w-full gap-1.5 ${!file || uploading ? 'opacity-50 cursor-not-allowed' : 'btn-primary'}`}>
                 {uploading ? <><span className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Upload...</> : <><Upload className="w-3 h-3" /> Ajouter</>}

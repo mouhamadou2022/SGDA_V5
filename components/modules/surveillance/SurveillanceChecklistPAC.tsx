@@ -185,6 +185,7 @@ function EfficaciteSlider({
         <span className="text-sm font-semibold text-brand">{valeur}%</span>
       </div>
       <input
+        aria-label="Régler l'efficacité estimée (en pourcentage)"
         type="range"
         min="0"
         max="100"
@@ -258,7 +259,7 @@ function PreuveModal({ isOpen, onClose, itemRef, preuves, onAdd, onRemove }: {
             <div className="border border-border rounded-lg p-3 bg-gray-50 space-y-2">
               <p className="text-[12px] font-semibold flex items-center gap-1"><Upload className="w-3.5 h-3.5 text-brand" /> Ajouter une preuve</p>
               <input aria-label="Nom de la preuve…" type="text" value={nom} onChange={e => setNom(e.target.value)} placeholder="Nom de la preuve…" className="form-input w-full text-xs" />
-              <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e => { const f = e.target.files?.[0] || null; setFile(f); if (f && !nom) setNom(f.name); }} className="form-input w-full text-xs" />
+              <input aria-label="Importer un fichier de preuve" type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e => { const f = e.target.files?.[0] || null; setFile(f); if (f && !nom) setNom(f.name); }} className="form-input w-full text-xs" />
               <button type="button" onClick={handleAdd} disabled={!file}
                 className={`btn btn-sm w-full gap-1.5 ${!file ? 'opacity-50 cursor-not-allowed' : 'btn-primary'}`}>
                 <Upload className="w-3 h-3" /> Ajouter
@@ -691,7 +692,7 @@ function ItemCard({
                 </div>
                 {risqueResiduel && (
                   oaciEditing ? (
-                    <input type="text" value={risqueResiduelOACI} onChange={e => handleRisqueResiduelOACIChange(e.target.value)}
+                    <input aria-label="Saisir le code OACI du risque résiduel" type="text" value={risqueResiduelOACI} onChange={e => handleRisqueResiduelOACIChange(e.target.value)}
                       onBlur={() => setOaciEditing(false)} autoFocus maxLength={2} disabled={readOnly}
                       className="w-14 text-center text-[11px] font-bold border border-brand/20 rounded bg-white px-1 py-0.5" />
                   ) : (

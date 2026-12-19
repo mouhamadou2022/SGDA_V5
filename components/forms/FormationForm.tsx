@@ -504,6 +504,7 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
                     )},
                     { key: 'presence', header: 'Présence', render: (ins) => (
                       <select
+                        aria-label={`Présence de ${ins.prenom} ${ins.nom}`}
                         value={presence[ins.id] || 'absent'}
                         onChange={e => setPresence(prev => ({ ...prev, [ins.id]: e.target.value as any }))}
                         className={`form-select text-sm w-[130px] ${focusClass}`}

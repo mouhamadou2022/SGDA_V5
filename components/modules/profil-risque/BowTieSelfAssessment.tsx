@@ -306,6 +306,7 @@ export default function BowTieSelfAssessment({
                             <tr key={a.id} id={'action-' + a.id} className="border-b border-border/20 hover:bg-muted/10 transition-colors">
                               <td className="p-1.5 text-center">
                                 <input
+                                  aria-label="Cocher l'action à mener"
                                   type="checkbox"
                                   checked={!!checked[a.id]}
                                   onChange={() => setChecked(prev => ({ ...prev, [a.id]: !prev[a.id] }))}
@@ -328,6 +329,7 @@ export default function BowTieSelfAssessment({
                               <td className="p-1.5 text-center">
                                 {a.isCustom ? (
                                   <input
+                                    aria-label="Saisir le gain de l'action (de 1 à 20)"
                                     type="number"
                                     value={a.gain}
                                     min={1}

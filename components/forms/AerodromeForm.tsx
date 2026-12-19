@@ -1093,6 +1093,7 @@ function AiSuggestionFieldRow({ field, value, onAccept, isAccepted, isRejected, 
             <div className="flex gap-2">
               {editeur.kind === 'liste' ? (
                 <select
+                  aria-label="Sélectionner une valeur valide pour le champ"
                   value={editValue} onChange={e=>setEditValue(e.target.value)}
                   className="form-select flex-1 py-1 px-2 text-sm bg-background border-border rounded-lg"
                   autoFocus onKeyDown={e=>e.key==='Enter'&&handleSave()}
@@ -1102,6 +1103,7 @@ function AiSuggestionFieldRow({ field, value, onAccept, isAccepted, isRejected, 
                 </select>
               ) : editeur.kind === 'booleen' ? (
                 <select
+                  aria-label="Sélectionner oui ou non pour le champ"
                   value={editValue} onChange={e=>setEditValue(e.target.value)}
                   className="form-select flex-1 py-1 px-2 text-sm bg-background border-border rounded-lg"
                   autoFocus onKeyDown={e=>e.key==='Enter'&&handleSave()}
@@ -1110,7 +1112,7 @@ function AiSuggestionFieldRow({ field, value, onAccept, isAccepted, isRejected, 
                   <option value="false">Non</option>
                 </select>
               ) : (
-                <input type={editeur.kind === 'nombre' ? 'number' : 'text'}
+                <input aria-label="Saisir la valeur du champ" type={editeur.kind === 'nombre' ? 'number' : 'text'}
                   min={editeur.kind === 'nombre' ? editeur.min : undefined}
                   max={editeur.kind === 'nombre' ? editeur.max : undefined}
                   step={editeur.kind === 'nombre' ? (editeur.step ?? 'any') : undefined}
@@ -2411,7 +2413,7 @@ Suggestion AERORISQ: <strong>N{aiSuggestion.maturite_sgs_suggered.value}</strong
                     <Label icon={Shield} required>
                       {watchType === 'international' ? 'Statut certification' : 'Statut homologation'}
                     </Label>
-                    <select className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('statut_certification')}>
+                    <select aria-label="Statut de certification ou d'homologation" className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('statut_certification')}>
                       {watchType === 'international' ? (
                         <>
                           <option value="non_certifie">Non certifié</option>

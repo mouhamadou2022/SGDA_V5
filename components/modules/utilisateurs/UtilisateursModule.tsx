@@ -385,6 +385,7 @@ export default function UtilisateursModule({ userRole }: UtilisateursModuleProps
 
           {/* Filtre Rôle */}
           <select
+            aria-label="Filtrer par rôle"
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
             style={selectStyle}
             value={filters.role}
@@ -405,6 +406,7 @@ export default function UtilisateursModule({ userRole }: UtilisateursModuleProps
 
           {/* Filtre Service */}
           <select
+            aria-label="Filtrer par service"
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
             style={selectStyle}
             value={filters.service}
@@ -418,6 +420,7 @@ export default function UtilisateursModule({ userRole }: UtilisateursModuleProps
 
           {/* Filtre Statut */}
           <select
+            aria-label="Filtrer par statut"
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
             style={selectStyle}
             value={filters.statut}

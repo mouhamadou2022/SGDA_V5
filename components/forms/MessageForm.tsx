@@ -145,6 +145,7 @@ export function MessageForm({ onSubmit, onCancel, defaultDestinataires = [] }: P
       <div className="form-field">
         <label className={labelClass}>Pièce jointe (optionnel)</label>
         <input
+          aria-label="Importer une pièce jointe"
           type="file"
           className="form-input py-2 text-sm file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs cursor-pointer"
         />

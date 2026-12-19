@@ -460,7 +460,7 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
                 />
               </div>
 
-              <select
+              <select aria-label="Filtrer par catégorie"
                 value={filters.categorie}
                 onChange={(e) => setFilters({...filters, categorie: e.target.value})}
                 className="h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent appearance-none"
@@ -472,7 +472,7 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
                 ))}
               </select>
 
-              <select
+              <select aria-label="Filtrer par service"
                 value={filters.service}
                 onChange={(e) => setFilters({...filters, service: e.target.value})}
                 className="h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent appearance-none"
@@ -484,7 +484,7 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
                 ))}
               </select>
 
-              <select
+              <select aria-label="Filtrer par statut"
                 value={filters.statut}
                 onChange={(e) => setFilters({...filters, statut: e.target.value})}
                 className="h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent appearance-none"
@@ -496,7 +496,7 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
                 <option value="termine">Terminé</option>
               </select>
 
-              <select
+              <select aria-label="Filtrer par urgence"
                 value={filters.urgence}
                 onChange={(e) => setFilters({...filters, urgence: e.target.value})}
                 className="h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent appearance-none"

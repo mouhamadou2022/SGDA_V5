@@ -702,7 +702,7 @@ export function CopiloteInspecteur() {
               <span className="text-xs font-medium text-foreground">Joindre un document</span>
               <span className="text-[11px] text-muted-foreground mt-1">PDF, Word, Excel, PowerPoint · 20 Mo max</span>
             </button>
-            <input ref={fileInputRef} type="file" multiple accept=".pdf,.docx,.xlsx,.pptx,application/pdf" className="hidden" onChange={handleFichiers} />
+            <input aria-label="Importer un document à joindre" ref={fileInputRef} type="file" multiple accept=".pdf,.docx,.xlsx,.pptx,application/pdf" className="hidden" onChange={handleFichiers} />
             {(extracting || fichiers.length > 0) && (
               <div className="mt-3 space-y-1.5">
                 {extracting && (

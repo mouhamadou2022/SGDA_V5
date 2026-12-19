@@ -400,6 +400,7 @@ export function IaSuggestionBanner({
             <div className="mt-2 p-3 bg-white rounded-lg border border-brand/30 space-y-2">
               <p className="text-xs font-semibold text-foreground">Ajuster la constatation :</p>
               <textarea
+                aria-label="Ajuster la constatation"
                 ref={adjLibelleRef}
                 rows={1}
                 value={adjLibelle}

@@ -93,6 +93,7 @@ export function HomoPhase2({ homoId, phaseData, estActive, onUpdate, userRole = 
               </div>
             ) : (
               <select
+                aria-label="Sélectionner la surveillance liée"
                 value={form.surveillance_id}
                 onChange={e => setValue('surveillance_id', e.target.value)}
                 className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl appearance-none ${focusClass}`}
@@ -139,6 +140,7 @@ export function HomoPhase2({ homoId, phaseData, estActive, onUpdate, userRole = 
                 />
               ) : (
                 <select
+                  aria-label="Sélectionner le chef d'équipe"
                   value={form.chef_id}
                   onChange={e => setValue('chef_id', e.target.value)}
                   className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl appearance-none ${focusClass}`}
@@ -203,6 +205,7 @@ export function HomoPhase2({ homoId, phaseData, estActive, onUpdate, userRole = 
             </div>
             {!readOnly && (
               <input
+                aria-label="Score de conformité sur 100"
                 type="range"
                 min={0}
                 max={100}
@@ -308,6 +311,7 @@ export function HomoPhase2({ homoId, phaseData, estActive, onUpdate, userRole = 
                 </a>
               ) : !readOnly ? (
                 <input
+                  aria-label="Importer le rapport de vérification"
                   type="file"
                   className="block w-full text-small text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-brand-soft file:text-brand hover:file:bg-brand"
                 />
@@ -326,6 +330,7 @@ export function HomoPhase2({ homoId, phaseData, estActive, onUpdate, userRole = 
                 </a>
               ) : !readOnly ? (
                 <input
+                  aria-label="Importer le rapport d'évaluation du PAC"
                   type="file"
                   className="block w-full text-small text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-brand-soft file:text-brand hover:file:bg-brand"
                 />

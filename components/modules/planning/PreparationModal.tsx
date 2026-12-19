@@ -770,7 +770,7 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                           )}
                         </div>
                         <div className="flex items-center gap-2">
-                          <select className="form-select text-sm py-3" value={delegations[code] || ''} onChange={(e) => setDelegations(prev => ({ ...prev, [code]: e.target.value }))}>
+                          <select aria-label={`Assigner un inspecteur au domaine ${code}`} className="form-select text-sm py-3" value={delegations[code] || ''} onChange={(e) => setDelegations(prev => ({ ...prev, [code]: e.target.value }))}>
                             <option value="">Non assigné</option>
                             {inspecteursDisponibles.map(insp => (
                               <option key={insp.id} value={insp.id}>{insp.prenom} {insp.nom} (

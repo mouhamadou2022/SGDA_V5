@@ -251,6 +251,7 @@ function ArchiveView({
 
           {/* Année */}
           <select
+            aria-label="Filtrer par année"
             value={selectedYear}
             onChange={(e) => setSelectedYear(e.target.value)}
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
@@ -264,6 +265,7 @@ function ArchiveView({
 
           {/* Aérodrome */}
           <select
+            aria-label="Filtrer par aérodrome"
             value={selectedAerodrome}
             onChange={(e) => setSelectedAerodrome(e.target.value)}
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none min-w-[180px] ${focusClass}`}
@@ -277,6 +279,7 @@ function ArchiveView({
 
           {/* Type */}
           <select
+            aria-label="Filtrer par type de surveillance"
             value={selectedType}
             onChange={(e) => setSelectedType(e.target.value)}
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
@@ -834,6 +837,7 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
               </div>
                {/* Filtre Aérodrome */}
                <select
+                 aria-label="Filtrer par aérodrome"
                  value={filters.aerodrome}
                  onChange={(e) => setFilters(f => ({ ...f, aerodrome: e.target.value }))}
                  className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
@@ -845,6 +849,7 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
 
               {/* Filtre Type */}
               <select
+                aria-label="Filtrer par type de surveillance"
                 value={filters.type}
                 onChange={(e) => setFilters(f => ({ ...f, type: e.target.value as any }))}
                 className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
@@ -857,6 +862,7 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
 
               {/* Filtre Statut */}
               <select
+                aria-label="Filtrer par statut"
                 value={filters.statut}
                 onChange={(e) => setFilters(f => ({ ...f, statut: e.target.value as any }))}
                 className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
@@ -869,6 +875,7 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
 
               {/* Filtre Nature d'infrastructure */}
               <select
+                aria-label="Filtrer par nature d'infrastructure"
                 value={filters.type_entite}
                 onChange={(e) => setFilters(f => ({ ...f, type_entite: e.target.value as any }))}
                 className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}

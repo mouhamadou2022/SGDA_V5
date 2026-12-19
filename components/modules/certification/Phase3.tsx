@@ -110,7 +110,7 @@ export function Phase3({ certifId, phaseData, estActive, onUpdate }: Phase3Props
                 ) : <span className="text-muted text-small">Aucune surveillance liée</span>}
               </div>
             ) : (
-              <select className={`form-select ${focusClass}`} style={selectStyle} value={form.surveillance_id} onChange={e => set('surveillance_id', e.target.value)}>
+              <select aria-label="Sélectionner la surveillance liée" className={`form-select ${focusClass}`} style={selectStyle} value={form.surveillance_id} onChange={e => set('surveillance_id', e.target.value)}>
                 <option value="">Sélectionner une surveillance</option>
                 {surveillances?.map(s => (
                   <option key={s.id} value={s.id}>{new Date(s.date_debut).toLocaleDateString('fr-FR')} — {s.type} ({s.statut})</option>
@@ -167,7 +167,7 @@ export function Phase3({ certifId, phaseData, estActive, onUpdate }: Phase3Props
                 </span>
               </div>
               {!readOnly && (
-                <input type="range" min="0" max="100" step="5" value={form.score_conformite} onChange={e => set('score_conformite', parseInt(e.target.value))} className="w-full accent-brand" />
+                <input aria-label="Régler le score de conformité" type="range" min="0" max="100" step="5" value={form.score_conformite} onChange={e => set('score_conformite', parseInt(e.target.value))} className="w-full accent-brand" />
               )}
               <div className="progress h-2">
                 <div className={`progress-bar ${getScoreClass()}`} style={{ width: `${form.score_conformite || 0}%` }} />

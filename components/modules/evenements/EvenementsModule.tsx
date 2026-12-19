@@ -386,7 +386,7 @@ export function EvenementsModule({ user: userProp, userRole: userRoleProp, aerod
             />
           </div>
 
-          <select
+          <select aria-label="Filtrer par aérodrome"
             value={filters.aerodrome}
             onChange={(e) => setFilters({...filters, aerodrome: e.target.value})}
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
@@ -398,7 +398,7 @@ export function EvenementsModule({ user: userProp, userRole: userRoleProp, aerod
             ))}
           </select>
 
-          <select
+          <select aria-label="Filtrer par gravité"
             value={filters.gravite}
             onChange={(e) => setFilters({...filters, gravite: e.target.value})}
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
@@ -411,7 +411,7 @@ export function EvenementsModule({ user: userProp, userRole: userRoleProp, aerod
             <option value="faible">Faible</option>
           </select>
 
-          <select
+          <select aria-label="Filtrer par statut"
             value={filters.statut}
             onChange={(e) => setFilters({...filters, statut: e.target.value})}
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}

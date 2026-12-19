@@ -70,6 +70,7 @@ function KitSearch({ onSelect, userRole = 'inspector' }: KitSearchProps) {
           </div>
           {types.length > 0 && (
             <select
+              aria-label="Filtrer par catégorie de document"
               value={typeFilter}
               onChange={e => setTypeFilter(e.target.value)}
               className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
@@ -81,6 +82,7 @@ function KitSearch({ onSelect, userRole = 'inspector' }: KitSearchProps) {
           )}
           {formats.length > 0 && (
             <select
+              aria-label="Filtrer par format"
               value={formatFilter}
               onChange={e => setFormatFilter(e.target.value)}
               className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}

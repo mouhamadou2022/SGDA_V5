@@ -149,6 +149,7 @@ function PageGarde({
       <div>
         {isEditing ? (
           <input
+            aria-label="Modifier le ministère de tutelle"
             type="text"
             value={ministere}
             onChange={handleMinistereChange}
@@ -161,6 +162,7 @@ function PageGarde({
         <p className="text-sm font-bold">AGENCE NATIONALE DE L'AVIATION CIVILE ET DE LA METEOROLOGIE</p>
         {isEditing ? (
           <input
+            aria-label="Modifier la direction"
             type="text"
             value={direction}
             onChange={handleDirectionChange}
@@ -175,6 +177,7 @@ function PageGarde({
 
       {isEditing ? (
         <input
+          aria-label="Modifier le titre du rapport (première ligne)"
           type="text"
           value={titreLigne1}
           onChange={handleTitreLigne1Change}
@@ -185,6 +188,7 @@ function PageGarde({
       )}
       {isEditing ? (
         <input
+          aria-label="Modifier le sous-titre du rapport"
           type="text"
           value={titreLigne2}
           onChange={handleTitreLigne2Change}
@@ -200,7 +204,7 @@ function PageGarde({
         <div className="flex items-center gap-2">
           <strong>Date de l'inspection :</strong>
           {isEditing ? (
-            <input type="text" value={dateInspection} onChange={handleDateChange} className="form-input flex-1 hg-label" />
+            <input aria-label="Modifier la date de l'inspection" type="text" value={dateInspection} onChange={handleDateChange} className="form-input flex-1 hg-label" />
           ) : (
             <span>{dateInspection}</span>
           )}
@@ -208,7 +212,7 @@ function PageGarde({
         <div className="flex items-center gap-2">
           <strong>Référentiel :</strong>
           {isEditing ? (
-            <input type="text" value={referentiel} onChange={handleReferentielChange} className="form-input flex-1 hg-label" />
+            <input aria-label="Modifier le référentiel" type="text" value={referentiel} onChange={handleReferentielChange} className="form-input flex-1 hg-label" />
           ) : (
             <span>{referentiel}</span>
           )}

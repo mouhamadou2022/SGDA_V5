@@ -653,7 +653,7 @@ function SousSousDomaineSection({ ssd, readOnly, onUpdate, onDelete, onAddItem, 
         </button>
         {renaming ? (
           <div className="flex items-center gap-1">
-            <input type="text" value={newName} onChange={e => setNewName(e.target.value)}
+            <input aria-label="Nouveau nom du sous-sous-domaine" type="text" value={newName} onChange={e => setNewName(e.target.value)}
               className={`form-input text-sm py-0.5 px-2 ${focusClass}`} autoFocus />
             <button aria-label="Renommer" onClick={handleRename} className="btn btn-sm btn-primary gap-2"><Check className="w-3 h-3" /></button>
             <button onClick={() => setRenaming(false)} className="btn btn-sm btn-danger gap-2"><X className="w-3 h-3" /></button>
@@ -762,7 +762,7 @@ function SousDomaineSection({ sd, readOnly, onUpdate, onDelete, onAddSsd, onUpda
             </button>
             {renaming ? (
               <div className="flex items-center gap-1">
-                <input type="text" value={newName} onChange={e => setNewName(e.target.value)}
+                <input aria-label="Nouveau nom du sous-domaine" type="text" value={newName} onChange={e => setNewName(e.target.value)}
                   className={`form-input text-sm py-0.5 px-2 ${focusClass}`} autoFocus />
                 <button aria-label="Renommer" onClick={handleRename} className="btn btn-sm btn-primary gap-2"><Check className="w-3 h-3" /></button>
                 <button onClick={() => setRenaming(false)} className="btn btn-sm btn-danger gap-2"><X className="w-3 h-3" /></button>

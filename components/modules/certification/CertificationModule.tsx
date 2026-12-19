@@ -2242,7 +2242,7 @@ export default function CertificationModule({ userRole: userRoleProp, user: user
             />
           </div>
 
-          <select
+          <select aria-label="Filtrer par aérodrome"
             value={filterAerodrome}
             onChange={(e) => setFilterAerodrome(e.target.value)}
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
@@ -2254,7 +2254,7 @@ export default function CertificationModule({ userRole: userRoleProp, user: user
             ))}
           </select>
 
-          <select
+          <select aria-label="Filtrer par phase"
             value={filterPhase}
             onChange={(e) => setFilterPhase(Number(e.target.value))}
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
@@ -2268,7 +2268,7 @@ export default function CertificationModule({ userRole: userRoleProp, user: user
             <option value={5}>Phase 5</option>
           </select>
 
-          <select
+          <select aria-label="Filtrer par statut"
             value={filterStatut}
             onChange={(e) => setFilterStatut(e.target.value)}
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}

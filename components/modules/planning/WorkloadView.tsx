@@ -157,6 +157,7 @@ export function WorkloadView({ userRole }: WorkloadViewProps) {
 
         <div className="flex gap-3">
           <select
+            aria-label="Sélectionner le mois"
             value={moisSelectionne}
             onChange={(e) => setMoisSelectionne(e.target.value)}
             className={`form-select w-44 h-9 text-sm ${focusClass}`}
@@ -169,6 +170,7 @@ export function WorkloadView({ userRole }: WorkloadViewProps) {
           </select>
 
           <select
+            aria-label="Filtrer par aérodrome"
             value={aerodromeFiltre}
             onChange={(e) => setAerodromeFiltre(e.target.value)}
             className={`form-select w-36 h-9 text-sm ${focusClass}`}

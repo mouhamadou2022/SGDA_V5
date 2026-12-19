@@ -873,7 +873,7 @@ export function EvaluationPreuvesForm({
                 <option key={opt.niveau} value={opt.niveau}>{opt.label}</option>
               ))}
             </select>
-            <select value={residuelChoisi.cellule}
+            <select aria-label="Case de la grille du risque résiduel cible" value={residuelChoisi.cellule}
               onChange={e => { userChangedResiduel.current = true; setResiduelChoisi(prev => ({ ...prev, cellule: e.target.value })); }}
               className="h-7 text-[10px] px-1.5 rounded border border-border bg-background cursor-pointer font-mono">
               {cellulesDispo.map(cell => (

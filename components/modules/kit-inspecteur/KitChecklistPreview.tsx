@@ -292,6 +292,7 @@ function ChecklistTable({
                   <div className="flex items-center gap-1 min-w-0">
                     {isEditable ? (
                       <input
+                        aria-label="Numéro de l'item"
                         type="text"
                         value={item.numero || ''}
                         onChange={(e) => onUpdateItem?.(item.id, 'numero', e.target.value)}

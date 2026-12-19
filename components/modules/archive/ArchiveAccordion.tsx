@@ -106,7 +106,7 @@ export function ArchiveAccordion({ items, type, onRestore }: ArchiveAccordionPro
             />
           </div>
 
-          <select
+          <select aria-label="Filtrer par année"
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
             style={selectStyle}
             value={selectedYear}
@@ -119,6 +119,7 @@ export function ArchiveAccordion({ items, type, onRestore }: ArchiveAccordionPro
           </select>
 
           <select
+            aria-label="Filtrer par type de certification"
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
             style={selectStyle}
             value={selectedType}

@@ -119,6 +119,7 @@ export function DemandesAccesPanel() {
         </div>
         <div className="flex items-center gap-2">
           <select
+            aria-label="Filtrer par statut de la demande"
             value={filter}
             onChange={(e) => setFilter(e.target.value as typeof filter)}
             className="h-9 px-3 pr-8 rounded-lg border border-border bg-background text-sm text-foreground cursor-pointer appearance-none focus:outline-none focus:ring-2 focus:ring-brand/40"

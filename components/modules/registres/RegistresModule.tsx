@@ -2127,6 +2127,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
             {/* Filtre année */}
             {showYearFilter && (
               <select
+                aria-label="Filtrer par année"
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(e.target.value)}
                 className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
@@ -2140,6 +2141,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
             {/* Filtre aérodrome */}
             {showAerodromeFilter && (
               <select
+                aria-label="Filtrer par aérodrome"
                 value={selectedAerodrome}
                 onChange={(e) => setSelectedAerodrome(e.target.value)}
                 className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}

@@ -768,6 +768,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                                   {editingExemption && (
                                     <div className="mt-3 flex gap-2">
                                       <select
+                                        aria-label="Statut de la mesure"
                                         value={mesure.statut}
                                         onChange={(e) => handleUpdateMesureStatut(mesure.id, e.target.value as Mesure['statut'])}
                                         className="form-select text-xs h-8 px-2 py-0"
@@ -807,6 +808,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                                       <p className="text-xs font-medium mb-2">Évaluer l'efficacité de la mesure</p>
                                       <div className="flex items-center gap-3">
                                         <input
+                                          aria-label="Efficacité de la mesure en pourcentage"
                                           type="range"
                                           min="0"
                                           max="100"
@@ -1076,7 +1078,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                 <div className="grid grid-cols-2 gap-4">
                   <div className="form-field">
                     <label className="filter-label">Date début exemption</label>
-                    <input
+                    <input aria-label="Date début exemption"
                       type="date"
                       className={`form-input ${focusClass}`}
                       value={formData.date_debut}
@@ -1089,7 +1091,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                   </div>
                   <div className="form-field">
                     <label className="filter-label">Durée (mois)</label>
-                    <input
+                    <input aria-label="Durée en mois"
                       type="number"
                       min="1"
                       max="36"
@@ -1106,7 +1108,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
 
                 <div className="form-field">
                   <label className="filter-label">Date fin exemption</label>
-                  <input
+                  <input aria-label="Date fin exemption"
                     type="date"
                     className={`form-input ${focusClass} bg-muted/20`}
                     value={formData.date_fin}
@@ -1146,7 +1148,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                     <div className="grid grid-cols-2 gap-4">
                       <div className="form-field">
                         <label className="filter-label">N° arrêté</label>
-                        <input
+                        <input aria-label="Numéro de l'arrêté"
                           className={`form-input ${focusClass}`}
                           value={formData.numero_arrete}
                           onChange={(e) => setFormData({ ...formData, numero_arrete: e.target.value })}
@@ -1155,7 +1157,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                       </div>
                       <div className="form-field">
                         <label className="filter-label">Date arrêté</label>
-                        <input
+                        <input aria-label="Date de l'arrêté"
                           type="date"
                           className={`form-input ${focusClass}`}
                           value={formData.date_arrete}
@@ -1180,26 +1182,26 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
 
                       {showMesureForm && (
                         <div className="p-4 bg-brand-soft rounded-xl mb-3 space-y-3">
-                          <input
+                          <input aria-label="Description de la mesure"
                             className={`form-input ${focusClass}`}
                             placeholder="Description de la mesure"
                             value={currentMesure.description || ''}
                             onChange={(e) => setCurrentMesure({ ...currentMesure, description: e.target.value })}
                           />
                           <div className="grid grid-cols-3 gap-3">
-                            <input
+                            <input aria-label="Responsable de la mesure"
                               className={`form-input ${focusClass}`}
                               placeholder="Responsable"
                               value={currentMesure.responsable || ''}
                               onChange={(e) => setCurrentMesure({ ...currentMesure, responsable: e.target.value })}
                             />
-                            <input
+                            <input aria-label="Date de début de la mesure"
                               type="date"
                               className={`form-input ${focusClass}`}
                               value={currentMesure.date_debut || ''}
                               onChange={(e) => setCurrentMesure({ ...currentMesure, date_debut: e.target.value })}
                             />
-                            <input
+                            <input aria-label="Date de fin prévue de la mesure"
                               type="date"
                               className={`form-input ${focusClass}`}
                               value={currentMesure.date_fin_prevue || ''}

@@ -339,7 +339,7 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
             <div>
               <p className="text-[10px] text-muted-foreground uppercase">Risque résiduel cible</p>
               <div className="flex items-center gap-1 mt-0.5">
-                <select value={residuelChoisi.niveau}
+                <select aria-label="Niveau du risque résiduel cible" value={residuelChoisi.niveau}
                   onChange={e => { userChangedResiduel.current = true; const cells = CELLULES_PAR_NIVEAU[e.target.value] || []; setResiduelChoisi({ niveau: e.target.value, cellule: cells.includes(residuelChoisi.cellule) ? residuelChoisi.cellule : cells[Math.floor(cells.length / 2)] }); }}
                   className="h-7 text-[10px] px-1.5 rounded border border-border bg-background cursor-pointer">
                   {[
@@ -352,7 +352,7 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
                   ))}
                 </select>
                 {!estSGS && (
-                  <select value={residuelChoisi.cellule}
+                  <select aria-label="Case de la grille du risque résiduel cible" value={residuelChoisi.cellule}
                     onChange={e => { userChangedResiduel.current = true; setResiduelChoisi(prev => ({ ...prev, cellule: e.target.value })); }}
                     className="h-7 text-[10px] px-1.5 rounded border border-border bg-background cursor-pointer font-mono">
                     {cellulesDispo.map(cell => (

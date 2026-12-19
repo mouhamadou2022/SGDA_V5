@@ -510,6 +510,7 @@ export default function AuditModule({ userRole }: AuditModuleProps) {
           </div>
 
           <select
+            aria-label="Filtrer par action"
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
             style={selectStyle}
             value={filters.action}
@@ -522,6 +523,7 @@ export default function AuditModule({ userRole }: AuditModuleProps) {
           </select>
 
           <select
+            aria-label="Filtrer par module"
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
             style={selectStyle}
             value={filters.module}
@@ -534,6 +536,7 @@ export default function AuditModule({ userRole }: AuditModuleProps) {
           </select>
 
           <select
+            aria-label="Filtrer par utilisateur"
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
             style={selectStyle}
             value={filters.utilisateur}
@@ -546,6 +549,7 @@ export default function AuditModule({ userRole }: AuditModuleProps) {
           </select>
 
           <input
+            aria-label="Date de début de la période"
             type="date"
             value={filters.dateDebut}
             onChange={e => setFilters({ ...filters, dateDebut: e.target.value })}
@@ -553,6 +557,7 @@ export default function AuditModule({ userRole }: AuditModuleProps) {
           />
 
           <input
+            aria-label="Date de fin de la période"
             type="date"
             value={filters.dateFin}
             onChange={e => setFilters({ ...filters, dateFin: e.target.value })}

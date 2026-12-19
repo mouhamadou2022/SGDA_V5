@@ -30,6 +30,7 @@ const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn("modal-content", className)}
+      data-modal-a11y="ignore"
       {...props}
     >
       {children}

@@ -158,6 +158,7 @@ export function CommentsFil({ ecartId, userRole }: CommentsFilProps) {
           <div className="flex items-center gap-2">
             <Filter className="h-4 w-4 text-gray-400" />
             <select
+              aria-label="Filtrer les commentaires par type"
               value={filtreType}
               onChange={(e) => setFiltreType(e.target.value as TypeCommentaire | 'tous')}
               className={`form-select h-8 w-48 text-xs ${focusClass}`}
@@ -223,6 +224,7 @@ export function CommentsFil({ ecartId, userRole }: CommentsFilProps) {
         <div className="border-t border-border pt-4 space-y-3">
           <div className="flex gap-2">
             <select
+              aria-label="Type de commentaire"
               value={newType}
               onChange={(e) => setNewType(e.target.value as TypeCommentaire)}
               className={`form-select h-8 w-52 text-xs ${focusClass}`}

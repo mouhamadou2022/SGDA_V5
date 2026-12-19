@@ -621,6 +621,7 @@ export function EvenementForm({
                 <div className="form-field" key={f.key}>
                   <label className={labelClass}>{f.label}</label>
                   <input
+                    aria-label={`Blessés ${f.label.toLowerCase()}`}
                     type="number"
                     min="0"
                     value={(formData as any)[f.key]}

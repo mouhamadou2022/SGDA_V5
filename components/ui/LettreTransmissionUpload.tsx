@@ -75,6 +75,7 @@ export function LettreTransmissionUpload({
       {/* Input natif (masqué) : déclenché par le bouton « Charger ».
           Évite la création dynamique d'input, peu fiable selon les navigateurs. */}
       <input
+        aria-label="Importer le document signé (PDF)"
         ref={inputRef}
         type="file"
         accept={accept}

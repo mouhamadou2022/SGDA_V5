@@ -298,6 +298,7 @@ export function AmdecModule({ user: userProp, userRole: userRoleProp, aerodromeI
                           </td>
                           <td className="px-2 py-2">
                             <select
+                              aria-label="Statut de l'AMDEC"
                               value={a.statut}
                               onChange={(e) => handleChangerStatut(a, e.target.value as StatutAmdec)}
                               className="appearance-none rounded-md border border-border bg-card px-2 py-1 pr-6 text-xs text-foreground"

@@ -1420,7 +1420,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                   placeholder="Référence, domaine, type..."
                   className={`w-full h-10 pl-9 pr-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm ${focusClass}`} />
               </div>
-              <select value={templateFilterType} onChange={e => setTemplateFilterType(e.target.value)}
+              <select aria-label="Filtrer les templates par type" value={templateFilterType} onChange={e => setTemplateFilterType(e.target.value)}
                 className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
                 style={selectStyle}>
                 <option value="tous">Tous les types</option>
@@ -1429,7 +1429,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                 <option value="homologation">Homologation</option>
                 <option value="sgs">SGS</option>
               </select>
-              <select value={templateFilterDomaine} onChange={e => setTemplateFilterDomaine(e.target.value)}
+              <select aria-label="Filtrer les templates par domaine" value={templateFilterDomaine} onChange={e => setTemplateFilterDomaine(e.target.value)}
                 className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
                 style={selectStyle}>
                 <option value="tous">Tous domaines</option>
@@ -1819,6 +1819,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
             />
           </div>
           <select
+            aria-label="Filtrer les documents par type"
             value={filters.type}
             onChange={(e) => setFilters({...filters, type: e.target.value})}
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
@@ -1828,6 +1829,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
             {TYPES_DOCUMENTS.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
           </select>
           <select
+            aria-label="Filtrer les documents par domaine"
             value={filters.domaine}
             onChange={(e) => setFilters({...filters, domaine: e.target.value})}
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
@@ -1837,6 +1839,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
             {DOMAINES.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}
           </select>
           <select
+            aria-label="Filtrer les documents par état"
             value={filters.etat}
             onChange={(e) => setFilters({...filters, etat: e.target.value})}
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
@@ -1846,6 +1849,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
             {ETATS_DOCUMENT.map(e => <option key={e.id} value={e.id}>{e.label}</option>)}
           </select>
           <select
+            aria-label="Filtrer les documents par accès"
             value={filters.accessible}
             onChange={(e) => setFilters({...filters, accessible: e.target.value})}
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
@@ -2375,6 +2379,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                       <div>
                         <p className="text-xs text-muted-foreground mb-1">Date d'édition</p>
                         <input
+                          aria-label="Date d'édition"
                           type="date"
                           value={importEditionDate}
                           onChange={e => setImportEditionDate(e.target.value)}
@@ -2415,6 +2420,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                           )}
                         </div>
                         <select
+                          aria-label="Ajouter un domaine à la portée"
                           value=""
                           onChange={e => {
                             if (e.target.value) {
@@ -2445,6 +2451,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                           Enregistrer aussi comme template SGS pour un aérodrome
                         </p>
                         <select
+                          aria-label="Sélectionner l'aérodrome pour le template SGS"
                           value={importSGSAerodrome}
                           onChange={e => setImportSGSAerodrome(e.target.value)}
                           className={`w-full h-9 text-xs px-3 rounded-xl border border-border bg-background text-foreground focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] appearance-none cursor-pointer ${focusClass}`}

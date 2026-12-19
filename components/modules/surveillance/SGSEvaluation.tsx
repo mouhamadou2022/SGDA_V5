@@ -187,6 +187,7 @@ function PreuveModal({ isOpen, onClose, questionRef, preuves, onAddPreuve, onRem
                 <div>
                   <label className="text-[10px] font-medium text-muted-foreground mb-0.5 block">Fichier</label>
                   <input
+                    aria-label="Importer un fichier de preuve"
                     type="file"
                     accept=".pdf,.jpg,.jpeg,.png"
                     onChange={(e) => {
@@ -432,6 +433,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                     <td className="p-2 border-r border-brand/20 bg-white min-w-[3.5rem] max-w-[3.5rem]">
                       {editingRef === q.id ? (
                         <input
+                          aria-label="Modifier la référence de la question"
                           type="text"
                           value={editingRefTemp}
                           onChange={(e) => setEditingRefTemp(e.target.value)}
@@ -473,6 +475,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                     <td className="p-2 border-r border-brand/20 min-w-[14rem] max-w-[20rem]">
                       {editingQuestion === q.id ? (
                         <textarea
+                          aria-label="Modifier le texte de la question"
                           value={editingQuestionTemp}
                           onChange={(e) => setEditingQuestionTemp(e.target.value)}
                           onBlur={() => { onUpdateQuestion?.(q.id, { texte: editingQuestionTemp }); setEditingQuestion(null); }}
@@ -745,6 +748,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                       <span className="mt-0.5 text-brand">→</span>
                       {editingGuideAction?.etapeIdx === etapeIdx && editingGuideAction?.actionIdx === actionIdx ? (
                         <input
+                          aria-label="Modifier l'action du guide SGS"
                           type="text"
                           value={editingGuideActionTemp}
                           onChange={(e) => setEditingGuideActionTemp(e.target.value)}
@@ -841,6 +845,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                     <span className="mt-1">•</span>
                     {editingDirective?.level === level && editingDirective?.index === i ? (
                       <input
+                        aria-label="Modifier la directive PAOE"
                         type="text"
                         value={editingDirectiveTemp}
                         onChange={(e) => setEditingDirectiveTemp(e.target.value)}

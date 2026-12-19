@@ -78,6 +78,7 @@ export function SignatureHistory({ userId }: Props) {
         <div className="flex flex-col gap-1">
           <span className="filter-label">Type</span>
           <select
+            aria-label="Filtrer par type de document"
             value={filtreType}
             onChange={(e) => setFiltreType(e.target.value)}
             className={`form-select w-36 ${focusClass}`}
@@ -94,6 +95,7 @@ export function SignatureHistory({ userId }: Props) {
         <div className="flex flex-col gap-1">
           <span className="filter-label">Mois</span>
           <select
+            aria-label="Filtrer par mois"
             value={filtreMois}
             onChange={(e) => setFiltreMois(e.target.value)}
             className={`form-select w-36 ${focusClass}`}

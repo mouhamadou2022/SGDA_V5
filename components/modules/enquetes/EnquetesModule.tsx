@@ -66,12 +66,12 @@ function AssignationEquipeEnquete({ enquete, utilisateurs, estAdmin, onAssign }:
         {(enquete.responsable_id || enquete.chef_id) && <span className="badge success text-[10px] ml-auto">Désignée</span>}
       </p>
       <div className="flex flex-wrap gap-2">
-        <select value={responsable} onChange={e => setResponsable(e.target.value)}
+        <select aria-label="Désigner le responsable de l'enquête" value={responsable} onChange={e => setResponsable(e.target.value)}
           className="rounded-lg border border-border bg-card px-2 py-1.5 text-xs text-foreground">
           <option value="">Responsable…</option>
           {inspecteurs.map(u => <option key={u.id} value={u.id}>{nomDe(u.id)}</option>)}
         </select>
-        <select value={chef} onChange={e => setChef(e.target.value)}
+        <select aria-label="Désigner le chef d'équipe" value={chef} onChange={e => setChef(e.target.value)}
           className="rounded-lg border border-border bg-card px-2 py-1.5 text-xs text-foreground">
           <option value="">Chef…</option>
           {inspecteurs.map(u => <option key={u.id} value={u.id}>{nomDe(u.id)}</option>)}
@@ -353,6 +353,7 @@ export function EnquetesModule({ user, aerodromeId }: EnquetesModuleProps) {
       case 'note_10':
         return (
           <select
+            aria-label={`Note sur 10 — ${question.texte}`}
             className={`form-select w-full ${focusClass}`}
             style={selectStyle}
             value={reponses[question.id]?.toString() || ''}
@@ -394,6 +395,7 @@ export function EnquetesModule({ user, aerodromeId }: EnquetesModuleProps) {
       case 'date':
         return (
           <input
+            aria-label={`Date de réponse — ${question.texte}`}
             type="date"
             className={`form-input w-full ${focusClass}`}
             value={reponses[question.id] || ''}
@@ -687,7 +689,7 @@ export function EnquetesModule({ user, aerodromeId }: EnquetesModuleProps) {
               className={`w-full h-10 pl-9 pr-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground ${focusClass}`}
             />
           </div>
-          <select
+          <select aria-label="Filtrer par type"
             value={filters.type}
             onChange={(e) => setFilters({ ...filters, type: e.target.value })}
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
@@ -700,7 +702,7 @@ export function EnquetesModule({ user, aerodromeId }: EnquetesModuleProps) {
               </option>
             ))}
           </select>
-          <select
+          <select aria-label="Filtrer par statut"
             value={filters.statut}
             onChange={(e) => setFilters({ ...filters, statut: e.target.value })}
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}

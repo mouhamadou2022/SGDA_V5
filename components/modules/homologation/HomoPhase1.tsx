@@ -112,6 +112,7 @@ export function HomoPhase1({ homoId, phaseData, estActive, onUpdate, userRole = 
                 />
               ) : (
                 <select
+                  aria-label="Sélectionner le responsable"
                   value={form.responsable_id}
                   onChange={e => setValue('responsable_id', e.target.value)}
                   className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl appearance-none ${focusClass}`}
@@ -188,6 +189,7 @@ export function HomoPhase1({ homoId, phaseData, estActive, onUpdate, userRole = 
                 </a>
               ) : !readOnly ? (
                 <input
+                  aria-label="Importer le rapport d'évaluation"
                   type="file"
                   className="block w-full text-small text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-brand-soft file:text-brand hover:file:bg-brand"
                 />
@@ -206,6 +208,7 @@ export function HomoPhase1({ homoId, phaseData, estActive, onUpdate, userRole = 
                 </a>
               ) : !readOnly ? (
                 <input
+                  aria-label="Importer la lettre de transmission"
                   type="file"
                   className="block w-full text-small text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-brand-soft file:text-brand hover:file:bg-brand"
                 />

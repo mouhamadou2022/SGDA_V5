@@ -363,7 +363,7 @@ export default function ScenarioSimulator({ profil, aerodromeName, userRole }: P
                       {delta !== 0 && <span className={`badge text-[10px] ${delta > 0 ? 'success' : 'danger'}`}>{delta > 0 ? '+' : ''}{delta}</span>}
                     </div>
                   </div>
-                  <input type="range" value={simValues[c.key]} onChange={e => setters[c.key](Number(e.target.value))} min={0} max={100} step={5} className="w-full h-1.5 rounded-lg cursor-pointer accent-brand" disabled={isReadOnly} />
+                  <input aria-label={`Régler la valeur simulée de ${c.label}`} type="range" value={simValues[c.key]} onChange={e => setters[c.key](Number(e.target.value))} min={0} max={100} step={5} className="w-full h-1.5 rounded-lg cursor-pointer accent-brand" disabled={isReadOnly} />
                 </div>)
               })}
             </div>

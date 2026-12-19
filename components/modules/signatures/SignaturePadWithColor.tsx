@@ -180,6 +180,7 @@ export function SignaturePadWithColor({
                 <p className="text-xs font-medium text-gray-500 mb-2">Épaisseur du trait</p>
                 <div className="flex items-center gap-2">
                   <input
+                    aria-label="Régler l'épaisseur du trait"
                     type="range"
                     min="1"
                     max="5"

@@ -201,6 +201,7 @@ export function ChargerRedigerRapportModal({ surveillanceId, onClose }: ChargerR
         </div>
 
         <input
+          aria-label="Importer un fichier de rapport de surveillance"
           ref={fileInputRef}
           type="file"
           accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"

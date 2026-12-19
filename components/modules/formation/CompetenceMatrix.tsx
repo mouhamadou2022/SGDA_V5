@@ -52,7 +52,7 @@ export function CompetenceMatrix({ userRole }: Props) {
   return (
     <div className="space-y-4 animate-fade-up" data-role={userRole}>
       <div className="flex flex-wrap items-center gap-3">
-        <select value={filtre} onChange={e => setFiltre(e.target.value)}
+        <select aria-label="Filtrer par inspecteur" value={filtre} onChange={e => setFiltre(e.target.value)}
           className={`form-select ${focusClass}`} style={selectStyle}>
           <option value="tous">Tous les inspecteurs</option>
           {actifs.map(i => <option key={i.id} value={i.id}>{i.prenom} {i.nom}</option>)}

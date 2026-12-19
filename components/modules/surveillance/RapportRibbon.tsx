@@ -147,7 +147,7 @@ function ColorPicker({ color, onChange, title, icon: Icon }: {
           </div>
           <div className="flex items-center gap-2 mt-2 pt-2 border-t border-gray-100">
             <span className="text-[10px] text-gray-500">Custom:</span>
-            <input type="color" value={color || '#0d1726'}
+            <input aria-label="Choisir une couleur personnalisée" type="color" value={color || '#0d1726'}
               onChange={(e) => { onChange(e.target.value); setOpen(false); }}
               className="w-5 h-5 cursor-pointer border-0 p-0" />
           </div>
@@ -536,7 +536,7 @@ function TabLayout({
             {(['top', 'right', 'bottom', 'left'] as const).map(side => (
               <div key={side} className="flex items-center gap-0.5">
                 <span className="text-[8px] text-gray-400">{side === 'top' ? 'H' : side === 'right' ? 'D' : side === 'bottom' ? 'B' : 'G'}</span>
-                <input type="text" defaultValue={individualMargins?.[side] || '25.4mm'}
+                <input type="text" aria-label={`Marge ${side === 'top' ? 'haute' : side === 'right' ? 'droite' : side === 'bottom' ? 'basse' : 'gauche'}`} defaultValue={individualMargins?.[side] || '25.4mm'}
                   onBlur={(e) => {
                     const val = e.target.value;
                     if (onSetIndividualMargins && individualMargins) {
@@ -807,7 +807,7 @@ export default function RapportRibbon({
           {/* Zoom */}
           <div className="flex items-center gap-0.5">
             <Btn onClick={() => onSetZoom?.(Math.max(25, zoom - 25))} title="Zoom arrière"><ZoomOut className="w-3 h-3" /></Btn>
-            <select value={zoom} onChange={(e) => onSetZoom?.(parseInt(e.target.value))}
+            <select aria-label="Choisir le niveau de zoom" value={zoom} onChange={(e) => onSetZoom?.(parseInt(e.target.value))}
               className="h-5 text-[9px] border border-gray-200 rounded px-1 bg-white cursor-pointer w-12 text-center">
               {ZOOM_LEVELS.map(z => <option key={z} value={z}>{z}%</option>)}
             </select>

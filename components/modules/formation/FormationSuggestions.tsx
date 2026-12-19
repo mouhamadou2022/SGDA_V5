@@ -97,7 +97,7 @@ export function FormationSuggestions({ userRole }: Props) {
 
       {view === 'suggestions' && (
         <div className="space-y-3">
-          <select className="form-select" value={selectedInsp} onChange={e => setSelectedInsp(e.target.value)}>
+          <select aria-label="Filtrer les suggestions par inspecteur" className="form-select" value={selectedInsp} onChange={e => setSelectedInsp(e.target.value)}>
             <option value="tous">Tous les inspecteurs</option>
             {actifs.map(i => <option key={i.id} value={i.id}>{i.prenom} {i.nom}</option>)}
           </select>

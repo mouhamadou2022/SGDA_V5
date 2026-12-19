@@ -457,7 +457,7 @@ export default function CodesAccesModule({ userRole }: CodesAccesModuleProps) {
           </div>
 
           {/* Filtre Aérodrome */}
-          <select
+          <select aria-label="Filtrer par aérodrome"
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
             style={selectStyle}
             value={filters.aerodrome}

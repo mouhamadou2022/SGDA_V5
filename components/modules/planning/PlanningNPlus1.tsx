@@ -256,7 +256,7 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
             </button>
           )}
           <div className="flex-1" />
-          <select value={selectedAero} onChange={e => setSelectedAero(e.target.value)} className="form-select py-2 w-64">
+          <select aria-label="Filtrer par aérodrome" value={selectedAero} onChange={e => setSelectedAero(e.target.value)} className="form-select py-2 w-64">
             <option value="">Tous les aérodromes</option>
             {aerodromes?.filter(a => !a.deleted_at).map(a => <option key={a.id} value={a.id}>{a.code_oaci} — {a.nom}</option>)}
           </select>

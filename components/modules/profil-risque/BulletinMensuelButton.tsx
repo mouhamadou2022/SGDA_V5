@@ -122,6 +122,7 @@ export function BulletinMensuelButton() {
   const selectMois = (
     <div className="form-field">
       <select
+        aria-label="Sélectionner le mois du bulletin"
         value={mois}
         onChange={e => setMois(Number(e.target.value))}
       >
@@ -133,6 +134,7 @@ export function BulletinMensuelButton() {
   const selectAnnee = (
     <div className="form-field">
       <input
+        aria-label="Saisir l'année du bulletin"
         type="number"
         min={2020}
         max={2100}

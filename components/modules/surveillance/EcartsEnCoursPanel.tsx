@@ -561,6 +561,7 @@ function EcartRow({
               <div className="flex items-center gap-2">
                 <span className="text-[11px] text-muted-foreground">Nouveau niveau</span>
                 <select
+                  aria-label="Sélectionner le nouveau niveau de gravité"
                   value={actionState?.nouveauNiveau || ''}
                   onChange={e => onNouveauNiveau(ecart.id, e.target.value)}
                   className="h-8 text-xs px-2 rounded-md border border-danger/40 bg-danger/5 text-foreground"
@@ -580,6 +581,7 @@ function EcartRow({
               <div className="flex items-center gap-2">
                 <span className="text-[11px] text-muted-foreground">Fusionner vers l’item</span>
                 <select
+                  aria-label="Sélectionner l'item vers lequel fusionner"
                   value={actionState?.fusionneVersId || ''}
                   onChange={e => onFusionnerVers(ecart.id, e.target.value)}
                   className="h-8 text-xs px-2 rounded-md border border-brand/40 bg-brand-soft text-foreground max-w-[420px]"

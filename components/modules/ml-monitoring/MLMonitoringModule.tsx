@@ -442,6 +442,7 @@ function MLModelsCard({ benchmarkOutcome, isBenchmarking, activeModelId, activeM
                         <div className="flex items-center justify-between mb-1">
                           <label className="text-xs text-muted-foreground">{def.label}</label>
                           <input
+                            aria-label={`Valeur du paramètre ${def.label}`}
                             type="number"
                             className="form-input w-20 text-xs py-1 text-right"
                             min={def.min}
@@ -452,6 +453,7 @@ function MLModelsCard({ benchmarkOutcome, isBenchmarking, activeModelId, activeM
                           />
                         </div>
                         <input
+                          aria-label={`Régler la valeur du paramètre ${def.label}`}
                           type="range"
                           className="w-full"
                           min={def.min}

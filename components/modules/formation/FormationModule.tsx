@@ -1300,6 +1300,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
           </div>
 
           <select
+            aria-label="Filtrer par type de formation"
             value={filters.type}
             onChange={(e) => setFilters({...filters, type: e.target.value})}
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
@@ -1312,6 +1313,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
           </select>
 
           <select
+            aria-label="Filtrer par statut"
             value={filters.statut}
             onChange={(e) => setFilters({...filters, statut: e.target.value})}
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
@@ -1324,6 +1326,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
           </select>
 
           <select
+            aria-label="Filtrer par inspecteur"
             value={filters.inspecteur}
             onChange={(e) => setFilters({...filters, inspecteur: e.target.value})}
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
