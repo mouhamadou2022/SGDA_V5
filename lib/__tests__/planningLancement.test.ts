@@ -26,6 +26,7 @@ import {
   equipeASignataire,
 } from '../planning-lancement'
 import { aPACAccepte, STATUTS_PAC_ACCEPTES } from '../domaines'
+import { canEditSurveillanceContent } from '../config'
 
 const PLANNING = {
   id: 'p1',
@@ -180,6 +181,20 @@ describe('divers', () => {
     expect(identitesUtilisateur({ id: 'u9' }, inspecteurs)).toEqual(['u9'])
     expect(identitesUtilisateur({ id: 'u1', inspecteur_id: 'insp-2' }, [])).toEqual(['u1', 'insp-2'])
     expect(identitesUtilisateur(null, inspecteurs)).toEqual([])
+  })
+  test('exécution réservée au chef d’équipe : un admin non chef est refusé', () => {
+    const inspecteurs = [{ id: 'insp-1', user_id: 'u-chef' }]
+    const admin = { id: 'admin-1', role: 'admin' } as any
+    const chefLié = { id: 'u-chef', role: 'admin' } as any
+    // Admin non désigné chef : ni lancement ni exécution
+    expect(estChefDePlanning(admin, inspecteurs, { chef_id: 'insp-1' })).toBe(false)
+    expect(peutLancer('admin-1', 'insp-1')).toBe(false)
+    // Un admin qui est bien le chef désigné (compte lié à la fiche) reste chef
+    expect(estChefDePlanning(chefLié, inspecteurs, { chef_id: 'insp-1' })).toBe(true)
+    // Contenu de surveillance : admin hors équipe en lecture seule
+    expect(canEditSurveillanceContent('insp-1', ['insp-2'], 'admin-1')).toBe(false)
+    expect(canEditSurveillanceContent('insp-1', ['insp-2'], 'insp-1')).toBe(true)
+    expect(canEditSurveillanceContent('insp-1', ['insp-2'], 'insp-2')).toBe(true)
   })
   test('estChefDePlanning : compte OU fiche liée (jamais verrouillé à tort)', () => {
     const inspecteurs = [{ id: 'insp-1', user_id: 'u1' }]

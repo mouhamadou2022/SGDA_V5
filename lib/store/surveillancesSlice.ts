@@ -163,11 +163,10 @@ export const createSurveillancesSlice: StateCreator<AppStore, [], [], Surveillan
           const defaut = inspecteurs.find(i => i.type === 'inspecteur_principal' && i.statut === 'en_service' && !i.deleted_at)
             || inspecteurs.find(i => i.type === 'inspecteur_titulaire' && i.statut === 'en_service' && !i.deleted_at)
             || inspecteurs.find(i => !i.deleted_at)
-          if (defaut?.user_id) return defaut.user_id
+          // Chef d'équipe = toujours un inspecteur désigné (jamais l'admin par défaut).
+          if (defaut) return defaut.user_id || defaut.id
           const utilisateurs = get().utilisateurs || []
-          const userDefaut = get().user
-            || utilisateurs.find(u => u.role === 'admin' && u.statut === 'actif')
-            || utilisateurs.find(u => u.statut === 'actif')
+          const userDefaut = utilisateurs.find(u => u.role === 'inspector' && u.statut === 'actif')
           // Ne JAMAIS inventer un UUID aléatoire ici : un chef_id qui ne référence
           // aucun utilisateur/inspecteur réel provoque la même violation de
           // contrainte FK que pour planning_id, mais sans message clair pour l'aider

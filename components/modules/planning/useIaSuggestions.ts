@@ -77,7 +77,7 @@ export function useIaSuggestions(deps: DepsIaSuggestions) {
         user_id: user?.id || '',
         type: 'success',
         title: 'Planning créé',
-        message: `Planning ${suggestion.type.replace(/_/g, ' ')} créé à partir de la suggestion AERORISQ.`,
+        message: `Planning ${suggestion.type.replace(/_/g, ' ')} créé à partir de la suggestion AERORISQ. Le chef d'équipe désigné pourra l'exécuter.`,
         canal: 'in_app',
       })
     } catch (e) {

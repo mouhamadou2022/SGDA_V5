@@ -39,6 +39,21 @@ describe('surveillancesSlice', () => {
     expect(s.getState().surveillances).toHaveLength(1)
   })
 
+  test('chef par défaut : un inspecteur, jamais l’admin', async () => {
+    const s = isolated<SurveillanceSlice>(createSurveillancesSlice)
+    s.setState({
+      plannings: [],
+      inspecteurs: [
+        { id: 'insp-1', type: 'inspecteur_titulaire', statut: 'en_service', user_id: 'u-insp' },
+      ],
+      utilisateurs: [{ id: 'admin-1', role: 'admin', statut: 'actif' }],
+      user: { id: 'admin-1', role: 'admin' },
+      addNotification: () => {}, incrementerVersion: () => {},
+    } as unknown as Partial<SurveillanceSlice>)
+    const saved = await s.getState().addSurveillance({ ...base, chef_id: '' })
+    expect(saved.chef_id).toBe('u-insp')
+  })
+
   test('update statut : notifie équipe + exploitants via événement', async () => {
     const s = isolated<SurveillanceSlice>(createSurveillancesSlice)
     s.setState({
