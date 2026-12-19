@@ -39,7 +39,7 @@ export function ApprentissageCard({ aerodromeId }: { aerodromeId?: string }) {
   const aerorisqLocal = (statut?.modelesLocaux || []).some(m => m.startsWith('aerorisq'))
 
   return (
-    <Card icon={<Brain className="h-4 w-4 text-brand" />} title="5. Apprentissage AERORISQ — données réelles">
+    <Card icon={<Brain className="h-4 w-4 text-brand" aria-hidden="true" />} title="5. Apprentissage AERORISQ — données réelles">
       <EnClairNote
         module="ml-card-5"
         aerodromeId={aerodromeId}
@@ -47,7 +47,7 @@ export function ApprentissageCard({ aerodromeId }: { aerodromeId?: string }) {
         commentLire="MAE basse = prédictions justes ; biais neutre = ni optimiste ni pessimiste. Un compteur qui ne bouge pas = boucle à câbler."
       />
       {chargement ? (
-        <p className="text-xs text-muted-foreground py-4 text-center">Chargement du statut d’apprentissage…</p>
+        <p className="text-xs text-muted-foreground py-4 text-center" role="status" aria-live="polite">Chargement du statut d’apprentissage…</p>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Précision des prédictions */}

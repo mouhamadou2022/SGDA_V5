@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { Card } from '@/components/ui/card'
 import { Brain, CheckCircle2, AlertTriangle, RefreshCw, Trash2 } from 'lucide-react'
 import {
@@ -12,6 +12,7 @@ import {
 } from '@/lib/risque/calibration'
 import type { FeedbackInspecteur, MatricePerformance, CorrectionModele } from '@/lib/risque/types'
 import { confirmDialog } from '@/lib/confirmDialog'
+import { fetchFeedbackRisque, supprimerFeedbacksRisque, saveCorrectionsRisque } from '@/lib/datastore/feedbackRisque'
 
 interface Props {
   aerodromeId: string
@@ -53,6 +54,20 @@ export function CalibrationPanel({ aerodromeId, onClose }: Props) {
   const [feedbacks, setFeedbacks] = useState(() => loadAllFeedbacks(aerodromeId))
   const [applied, setApplied] = useState(false)
   const [cleared, setCleared] = useState(false)
+  const [syncMessage, setSyncMessage] = useState<string | null>(null)
+
+  useEffect(() => {
+    let actif = true
+    fetchFeedbackRisque(aerodromeId).then((res) => {
+      if (!actif || res.error || !res.data) return
+      // Conserve les retours créés hors-ligne non encore synchronisés.
+      const local = loadAllFeedbacks(aerodromeId)
+      const byId = new Map<string, FeedbackInspecteur>()
+      for (const f of [...res.data, ...local]) byId.set(f.id, f)
+      setFeedbacks(Array.from(byId.values()))
+    }).catch(() => { /* hors ligne : cache local conservé */ })
+    return () => { actif = false }
+  }, [aerodromeId])
 
   const performance = useMemo((): MatricePerformance | null => {
     if (feedbacks.length === 0) return null
@@ -64,7 +79,7 @@ export function CalibrationPanel({ aerodromeId, onClose }: Props) {
     return isCorrectionNeeded(performance)
   }, [performance])
 
-  const handleApplyCorrection = () => {
+  const handleApplyCorrection = async () => {
     const perf = performance
     if (!perf) return
 
@@ -83,6 +98,9 @@ export function CalibrationPanel({ aerodromeId, onClose }: Props) {
       localStorage.setItem(CORRECTIONS_KEY, JSON.stringify(existing))
     } catch { /* ignore */ }
 
+    setSyncMessage('Enregistrement des corrections…')
+    const res = await saveCorrectionsRisque(aerodromeId, corrections).catch(() => ({ error: 'offline' }))
+    setSyncMessage(res.error ? 'Serveur indisponible : corrections conservées localement.' : 'Corrections synchronisées sur le serveur.')
     setApplied(true)
   }
 
@@ -96,6 +114,9 @@ export function CalibrationPanel({ aerodromeId, onClose }: Props) {
     clearFeedbacks(aerodromeId)
     setFeedbacks([])
     setCleared(true)
+    setSyncMessage(null)
+    const res = await supprimerFeedbacksRisque(aerodromeId).catch(() => ({ error: 'offline' }))
+    if (res.error) setSyncMessage('Feedbacks effacés localement ; le serveur n’a pas pu être joint.')
   }
 
   return (
@@ -171,11 +192,14 @@ export function CalibrationPanel({ aerodromeId, onClose }: Props) {
                 Fermer
               </button>
             </div>
-            <p className="text-[11px] text-foreground/70">
-              Les feedbacks et corrections de calibration sont stockés localement sur ce navigateur.
-            </p>
           </>
         )}
+        {syncMessage && (
+          <p className="text-[11px] text-foreground/70" role="status" aria-live="polite">{syncMessage}</p>
+        )}
+        <p className="text-[11px] text-foreground/70">
+          Les feedbacks et corrections sont synchronisés sur le serveur partagé, avec un cache local de secours hors-ligne.
+        </p>
       </div>
     </Card>
   )

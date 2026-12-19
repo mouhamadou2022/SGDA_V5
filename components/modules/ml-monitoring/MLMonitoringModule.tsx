@@ -24,6 +24,8 @@ import { statsCacheOutils } from '@/lib/ia/pilote/bouclePilote'
 import { synthetiserModeles } from '@/lib/risque/modelSynthesis'
 import { makeProvenance, classifyProvenance, provenanceBadgeClass, isLearned } from '@/lib/ia/models/provenance'
 import { EnClairNote } from './EnClairNote'
+import { GlossaireML } from './GlossaireML'
+import { confirmDialog } from '@/lib/confirmDialog'
 import { CompteurPoidsAprentissage } from './CompteurPoidsAprentissage'
 import { recommanderModeleAnalyse } from '@/lib/ia/modelSelector'
 import ApprentissageCard from './ApprentissageCard'
@@ -44,7 +46,7 @@ import {
   Brain, Target, TrendingUp, AlertTriangle, CheckCircle2, RefreshCw,
   Database, Download, Upload, RotateCcw,
   BookOpen, FlaskConical, Network, Users, Cpu,
-  Play, Trophy, Settings, SlidersHorizontal, FileText,
+  Play, Trophy, Settings, SlidersHorizontal, FileText, Info,
 } from 'lucide-react'
 
 interface Props { user: AuthUser }
@@ -126,6 +128,18 @@ export default function MLMonitoringModule({ user }: Props) {
   }, [hydrateMlSamplesFromCentral, refreshModelInfoAfterHydration])
 
   const isAdmin = user?.role === 'admin'
+  const isInspectorVue = ['inspector', 'inspecteur', 'chef_inspecteur'].includes(user?.role || '')
+  const roleGuide = isAdmin
+    ? {
+        titre: 'Vue administrateur',
+        texte: 'Supervisez la qualité des modèles, lancez le benchmark et l’entraînement, choisissez le modèle actif et ajustez la calibration. Les actions techniques sont accessibles ci-dessous.',
+      }
+    : isInspectorVue
+      ? {
+          titre: 'Vue inspecteur',
+          texte: 'Consultez la fiabilité des modèles et des agents IA pour savoir à quel point vous pouvez vous appuyer sur leurs suggestions. Les actions techniques (benchmark, entraînement, réinitialisation) sont réservées à l’administrateur.',
+        }
+      : null
   const stats = learningFeedbacks.length > 0 ? calculatePerformance() : null
   const detailedStats = learningFeedbacks.length > 0 ? getDetailedLearningStats() : null
   const pacStats = getLearningStatsPAC()
@@ -137,6 +151,26 @@ export default function MLMonitoringModule({ user }: Props) {
   }, [profilsRisque])
 
   const handleRecalibrate = () => recalibrateModel('manuel', user?.prenom && user?.nom ? `${user.prenom} ${user.nom}` : 'admin')
+
+  const handleResetLearning = async () => {
+    const ok = await confirmDialog({
+      title: 'Réinitialiser l’apprentissage AERORISQ',
+      message: 'Effacer les feedbacks d’apprentissage, les alertes de recalibrage et le modèle courant ? Cette action est irréversible.',
+      confirmLabel: 'Réinitialiser',
+    })
+    if (!ok) return
+    resetLearningData()
+  }
+
+  const handleResetModels = async () => {
+    const ok = await confirmDialog({
+      title: 'Réinitialiser les modèles avancés',
+      message: 'Supprimer les modèles entraînés (Random Forest, graphe de dépendances, historique de benchmark) ? Cette action est irréversible.',
+      confirmLabel: 'Réinitialiser',
+    })
+    if (!ok) return
+    resetAdvancedModels()
+  }
 
   const construireRapportMLPDF = useCallback(async (): Promise<Blob> => {
     const pdf = await creerRapportPdf()
@@ -284,19 +318,66 @@ export default function MLMonitoringModule({ user }: Props) {
 
   return (
     <div className="space-y-6 animate-fade-in" data-module="ml-monitoring" data-role={user?.role}>
-      <ModuleHeader icon={<Brain className="h-8 w-8 text-brand" />} title="Monitoring ML" description="Performance, entraînement et calibration des modèles d'intelligence artificielle"
+      <ModuleHeader
+        icon={<Brain className="h-8 w-8 text-brand" />}
+        title="Monitoring ML"
+        description={isAdmin
+          ? 'Supervision, entraînement et calibration des modèles d’intelligence artificielle'
+          : 'Fiabilité des modèles et des agents IA — lecture seule'}
         actions={<div className="flex items-center gap-2">
-          <button onClick={() => setShowHelp(true)} className="btn btn-sm btn-secondary gap-1.5"><BookOpen className="w-3.5 h-3.5" />Aide</button>
-          <button onClick={handleExportPDF} disabled={exportingPdf} className="btn btn-sm btn-primary gap-1.5"><FileText className="h-4 w-4" />{exportingPdf ? 'Génération…' : 'Rapport PDF'}</button>
-          {isAdmin && <button onClick={handleImport} className="btn btn-sm btn-secondary gap-1.5"><Upload className="h-4 w-4" />Importer</button>}
-        </div>} />
+          <button type="button" onClick={() => setShowHelp(true)} className="btn btn-sm btn-secondary gap-1.5"><BookOpen className="w-3.5 h-3.5" aria-hidden="true" />Aide</button>
+          <button type="button" onClick={handleExportPDF} disabled={exportingPdf} className="btn btn-sm btn-primary gap-1.5"><FileText className="h-4 w-4" aria-hidden="true" />{exportingPdf ? 'Génération…' : 'Rapport PDF'}</button>
+          {isAdmin && <button type="button" onClick={handleImport} className="btn btn-sm btn-secondary gap-1.5"><Upload className="h-4 w-4" aria-hidden="true" />Importer</button>}
+        </div>}
+      />
 
       <HelpModal isOpen={showHelp} onClose={() => setShowHelp(false)} title="Guide — Monitoring ML" subtitle="Cinq cartes : modèles ML, risques, agents, AERORISQ, apprentissage" sections={HELP_SECTIONS} />
 
-      {importError && <div className="alert alert-danger animate-fade-up"><AlertTriangle className="alert-icon" /><div className="alert-content">{importError}</div></div>}
-      {importSuccess && <div className="alert alert-success animate-fade-up"><CheckCircle2 className="alert-icon" /><div className="alert-content">{importSuccess}</div></div>}
-      {pdfExportError && <div className="alert alert-danger animate-fade-up"><AlertTriangle className="alert-icon" /><div className="alert-content">Échec du rapport PDF — {pdfExportError}</div></div>}
-      {benchmarkError && <div className="alert alert-warning animate-fade-up"><AlertTriangle className="alert-icon" /><div className="alert-content">{benchmarkError}</div></div>}
+      {roleGuide && (
+        <div className="flex items-start gap-3 rounded-xl border border-brand/20 bg-brand-soft/30 px-4 py-3">
+          <Info className="w-4 h-4 text-brand mt-0.5 shrink-0" aria-hidden="true" />
+          <p className="text-xs text-foreground leading-relaxed">
+            <strong className="text-brand">{roleGuide.titre} — </strong>{roleGuide.texte}
+          </p>
+        </div>
+      )}
+
+      <GlossaireML />
+
+      <section
+        aria-label={isAdmin ? 'Indicateurs clés de supervision' : 'Indicateurs clés de fiabilité'}
+        className="grid grid-cols-1 sm:grid-cols-3 gap-3"
+      >
+        <div className="rounded-xl border border-border bg-card px-4 py-3">
+          <p className="text-[11px] text-foreground/70 uppercase tracking-wide">Modèle actif</p>
+          <p className="text-sm font-semibold text-foreground mt-0.5">{activeModelName || 'Aucun modèle sélectionné'}</p>
+        </div>
+        <div className="rounded-xl border border-border bg-card px-4 py-3">
+          <p className="text-[11px] text-foreground/70 uppercase tracking-wide">Fiabilité des suggestions IA</p>
+          <p className="text-sm font-semibold text-foreground mt-0.5">
+            {engineStats && engineStats.totalFeedbacks > 0
+              ? `${engineStats.pertinenceRate}% de retours pertinents`
+              : 'Pas encore assez de retours'}
+          </p>
+        </div>
+        <div className="rounded-xl border border-border bg-card px-4 py-3">
+          <p className="text-[11px] text-foreground/70 uppercase tracking-wide">
+            {isAdmin ? 'Alertes de recalibrage' : 'Maturité inspecteur virtuel'}
+          </p>
+          <p className="text-sm font-semibold text-foreground mt-0.5">
+            {isAdmin
+              ? `${pendingAlerts.length} en attente`
+              : inspecteurStats && inspecteurStats.totalFeedbacks > 0
+                ? `${inspecteurStats.maturiteGlobale}/100`
+                : 'Pas encore de retours'}
+          </p>
+        </div>
+      </section>
+
+      {importError && <div className="alert alert-danger animate-fade-up" role="alert"><AlertTriangle className="alert-icon" aria-hidden="true" /><div className="alert-content">{importError}</div></div>}
+      {importSuccess && <div className="alert alert-success animate-fade-up" role="status" aria-live="polite"><CheckCircle2 className="alert-icon" aria-hidden="true" /><div className="alert-content">{importSuccess}</div></div>}
+      {pdfExportError && <div className="alert alert-danger animate-fade-up" role="alert"><AlertTriangle className="alert-icon" aria-hidden="true" /><div className="alert-content">Échec du rapport PDF — {pdfExportError}</div></div>}
+      {benchmarkError && <div className="alert alert-warning animate-fade-up" role="alert"><AlertTriangle className="alert-icon" aria-hidden="true" /><div className="alert-content">{benchmarkError}</div></div>}
 
       {/* ══════════════════ CARTE 1 : MODÈLES ML ══════════════════ */}
       <MLModelsCard
@@ -348,13 +429,13 @@ export default function MLMonitoringModule({ user }: Props) {
         currentModel={currentModel}
         modelTrainingConfig={modelTrainingConfig}
         onRecalibrate={handleRecalibrate}
-        onReset={resetLearningData}
+        onReset={handleResetLearning}
         onExport={handleExportPDF}
         onImport={handleImport}
         onSetAutoTrain={setAutoTrainEnabled}
         onSetInterval={setTrainInterval}
         onRefresh={refreshModelInfo}
-        onResetModels={resetAdvancedModels}
+        onResetModels={handleResetModels}
         getTrainingHistory={getTrainingHistory}
         getTrainingStats={getTrainingStats}
         exportTrainingHistoryCSV={exportTrainingHistoryCSV}
@@ -410,11 +491,17 @@ function MLModelsCard({ benchmarkOutcome, isBenchmarking, activeModelId, activeM
         {customParams && isAdmin && <span className="badge warning text-xs">Paramètres personnalisés</span>}
         {isAdmin && (
           <>
-            <button onClick={() => setShowSettings(s => !s)} className="btn btn-sm btn-secondary gap-1.5">
-              <Settings className="h-4 w-4" />Paramètres
+            <button type="button" aria-expanded={showSettings} aria-controls="ml-hyperparams-panel" onClick={() => setShowSettings(s => !s)} className="btn btn-sm btn-secondary gap-1.5">
+              <Settings className="h-4 w-4" aria-hidden="true" />Paramètres
             </button>
-            <button onClick={onRunBenchmark} disabled={isBenchmarking || rfSamplesCount < MIN_BENCHMARK} className="btn btn-primary btn-sm gap-1.5">
-              <RefreshCw className={`h-4 w-4 ${isBenchmarking ? 'animate-spin' : ''}`} />
+            <button
+              type="button"
+              onClick={onRunBenchmark}
+              disabled={isBenchmarking || rfSamplesCount < MIN_BENCHMARK}
+              title={rfSamplesCount < MIN_BENCHMARK ? `Encore ${MIN_BENCHMARK - rfSamplesCount} échantillon(s) requis pour lancer le benchmark` : undefined}
+              className="btn btn-primary btn-sm gap-1.5"
+            >
+              <RefreshCw className={`h-4 w-4 ${isBenchmarking ? 'animate-spin' : ''}`} aria-hidden="true" />
               {isBenchmarking ? 'Benchmark en cours…' : 'Lancer le benchmark'}
             </button>
           </>
@@ -423,11 +510,11 @@ function MLModelsCard({ benchmarkOutcome, isBenchmarking, activeModelId, activeM
     }>
       <EnClairNote module="ml-card-1" aerodromeId={aerodromeId} aQuoiCaSert="Compare 5 algorithmes (Random Forest, XGBoost, LightGBM, CatBoost, MLP) sur les mêmes données pour savoir lequel est le plus fiable, puis désigne celui qui pilote réellement les prédictions de risque." commentLire="Chaque modèle a un score sur 100 (accuracy, précision, rappel, F1, ROC-AUC). Le trophée signale le meilleur. La pastille « Utilisé » est le modèle actif : les futures prédictions passeront par lui." />
       {showSettings && isAdmin && (
-        <div className="mb-5 rounded-lg border border-border p-4">
+        <div id="ml-hyperparams-panel" className="mb-5 rounded-lg border border-border p-4">
           <div className="flex items-center justify-between mb-3">
-            <h4 className="text-sm flex items-center gap-1.5"><SlidersHorizontal className="w-3.5 h-3.5 text-brand" />Hyperparamètres par modèle</h4>
-            <button onClick={() => onSetConfig(DEFAULT_BENCHMARK_CONFIG)} className="btn btn-sm btn-secondary gap-1.5">
-              <RotateCcw className="h-3.5 w-3.5" />Réinitialiser
+            <h4 className="text-sm flex items-center gap-1.5"><SlidersHorizontal className="w-3.5 h-3.5 text-brand" aria-hidden="true" />Hyperparamètres par modèle</h4>
+            <button type="button" onClick={() => onSetConfig(DEFAULT_BENCHMARK_CONFIG)} className="btn btn-sm btn-secondary gap-1.5">
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />Réinitialiser
             </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -476,10 +563,12 @@ function MLModelsCard({ benchmarkOutcome, isBenchmarking, activeModelId, activeM
       )}
       <CompteurPoidsAprentissage />
       {rfSamplesCount < MIN_BENCHMARK ? (
-        <div className="text-center py-8 text-muted">
-          <Database className="w-10 h-10 mx-auto mb-3 opacity-30" />
+        <div className="text-center py-8 text-muted" role="status">
+          <Database className="w-10 h-10 mx-auto mb-3 opacity-30" aria-hidden="true" />
           <p className="font-medium">Benchmark ML indisponible</p>
-          <p className="text-sm">Ajoutez au moins {MIN_BENCHMARK} échantillons d&apos;entraînement ({rfSamplesCount} disponibles) : {MIN_RF_TRAIN} servent à entraîner les modèles, le reste constitue le jeu de test. Chaque checklist signée ajoute un échantillon.</p>
+          <p className="text-sm">
+            {isAdmin ? 'Ajoutez' : 'Le benchmark s’activera dès que le jeu de données atteindra'} au moins {MIN_BENCHMARK} échantillons d&apos;entraînement ({rfSamplesCount} disponibles) : {MIN_RF_TRAIN} servent à entraîner les modèles, le reste constitue le jeu de test. Chaque checklist signée ajoute un échantillon.
+          </p>
         </div>
       ) : benchmarkOutcome && benchmarkOutcome.ranked.length > 0 ? (
         <div className="space-y-5">
@@ -513,7 +602,12 @@ function MLModelsCard({ benchmarkOutcome, isBenchmarking, activeModelId, activeM
                       <td className="py-2 pr-3 font-medium">
                         <span className="flex items-center gap-1.5">
                           {r.nom}
-                          {isBest && <span title="Meilleur score"><Trophy className="w-3.5 h-3.5 text-warning" /></span>}
+                          {isBest && (
+                            <span title="Meilleur score">
+                              <Trophy className="w-3.5 h-3.5 text-warning" aria-hidden="true" />
+                              <span className="sr-only">Meilleur score</span>
+                            </span>
+                          )}
                         </span>
                       </td>
                       <td className="py-2 pr-3 text-right font-semibold">{(r.accuracy * 100).toFixed(1)}%</td>
@@ -529,7 +623,14 @@ function MLModelsCard({ benchmarkOutcome, isBenchmarking, activeModelId, activeM
                       <td className="py-2 text-center">
                         {isAdmin ? (
                           <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                            <input type="radio" name="active-model" checked={isActive} onChange={() => onSelectModel(id)} className="accent-brand" />
+                            <input
+                              type="radio"
+                              name="active-model"
+                              checked={isActive}
+                              onChange={() => onSelectModel(id)}
+                              aria-label={`Définir ${r.nom} comme modèle actif`}
+                              className="accent-brand"
+                            />
                             <span className="text-xs text-muted-foreground">{isActive ? 'Utilisé' : 'Choisir'}</span>
                           </label>
                         ) : (
@@ -557,7 +658,7 @@ function MLModelsCard({ benchmarkOutcome, isBenchmarking, activeModelId, activeM
           {/* Calibrage + évolution */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2 border-t border-border">
             <div>
-              <h4 className="text-sm mb-2 flex items-center gap-1.5"><FlaskConical className="w-3.5 h-3.5" />Calibrage & alertes</h4>
+              <h4 className="text-sm mb-2 flex items-center gap-1.5"><FlaskConical className="w-3.5 h-3.5" aria-hidden="true" />Calibrage & alertes</h4>
               {pendingAlerts.length === 0 ? (
                 <p className="text-xs text-muted">Aucune alerte de recalibration en attente.</p>
               ) : (
@@ -578,7 +679,7 @@ function MLModelsCard({ benchmarkOutcome, isBenchmarking, activeModelId, activeM
               )}
             </div>
             <div>
-              <h4 className="text-sm mb-2 flex items-center gap-1.5"><TrendingUp className="w-3.5 h-3.5" />Évolution de la précision (historique)</h4>
+              <h4 className="text-sm mb-2 flex items-center gap-1.5"><TrendingUp className="w-3.5 h-3.5" aria-hidden="true" />Évolution de la précision (historique)</h4>
               {rfModelInfo ? (
                 <div className="flex items-center gap-4">
                   <div className="text-center flex-1 p-3 rounded-lg bg-brand-soft">
@@ -587,7 +688,7 @@ function MLModelsCard({ benchmarkOutcome, isBenchmarking, activeModelId, activeM
                     <p className="text-[11px] text-muted-foreground">v{rfModelInfo.version} · {new Date(rfModelInfo.trained_at).toLocaleDateString('fr-FR')}</p>
                   </div>
                   <div className="flex-1">
-                    {isAdmin && <button onClick={onTrainRF} className="btn btn-sm btn-secondary w-full gap-1.5"><RefreshCw className="h-3.5 w-3.5" />Entraîner RF</button>}
+                    {isAdmin && <button type="button" onClick={onTrainRF} className="btn btn-sm btn-secondary w-full gap-1.5"><RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />Entraîner RF</button>}
                   </div>
                 </div>
               ) : (
@@ -597,10 +698,14 @@ function MLModelsCard({ benchmarkOutcome, isBenchmarking, activeModelId, activeM
           </div>
         </div>
       ) : (
-        <div className="text-center py-8 text-muted">
-          <Cpu className="w-10 h-10 mx-auto mb-3 opacity-30" />
+        <div className="text-center py-8 text-muted" role="status">
+          <Cpu className="w-10 h-10 mx-auto mb-3 opacity-30" aria-hidden="true" />
           <p>Aucun benchmark effectué</p>
-          <p className="text-sm">Lancez le benchmark pour comparer les 5 algorithmes (RF, XGBoost, LightGBM, CatBoost, MLP) sur {rfSamplesCount} échantillons.</p>
+          <p className="text-sm">
+            {isAdmin
+              ? `Lancez le benchmark pour comparer les 5 algorithmes (RF, XGBoost, LightGBM, CatBoost, MLP) sur ${rfSamplesCount} échantillons.`
+              : `La comparaison des 5 algorithmes (RF, XGBoost, LightGBM, CatBoost, MLP) sera affichée dès qu’un administrateur aura lancé le benchmark sur les ${rfSamplesCount} échantillons disponibles.`}
+          </p>
         </div>
       )}
     </Card>
@@ -686,12 +791,19 @@ function RiskModelsCard({ profilsRisque, ecarts, surveillances, amdecAnalyses, f
           {/* Features importantes */}
           {mlRiskCorrelation.topFeatures.length > 0 && (
             <div>
-              <h4 className="text-sm mb-2">Features les plus influentes</h4>
+              <h4 className="text-sm mb-2">Variables les plus influentes</h4>
               <div className="space-y-1.5">
                 {mlRiskCorrelation.topFeatures.slice(0, 6).map(f => (
                   <div key={f.name} className="flex items-center gap-2">
                     <span className="text-xs w-36 truncate text-muted-foreground">{f.name.replace(/_/g, ' ')}</span>
-                    <div className="progress h-1.5 flex-1"><div className="progress-bar" style={{ width: `${f.importance}%`, backgroundColor: barColor }} /></div>
+                    <div
+                      className="progress h-1.5 flex-1"
+                      role="progressbar"
+                      aria-label={`Importance de ${f.name.replace(/_/g, ' ')}`}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.round(f.importance)}
+                    ><div className="progress-bar" style={{ width: `${f.importance}%`, backgroundColor: barColor }} /></div>
                     <span className="text-xs font-mono">{Math.round(f.importance)}</span>
                   </div>
                 ))}
@@ -703,14 +815,14 @@ function RiskModelsCard({ profilsRisque, ecarts, surveillances, amdecAnalyses, f
         {/* Simulation / recommandation */}
         <div className="space-y-4">
           <div className="rounded-lg border border-border p-3">
-            <h4 className="text-sm mb-1 flex items-center gap-1.5"><Play className="w-3.5 h-3.5" />Simulation — modèle recommandé</h4>
+            <h4 className="text-sm mb-1 flex items-center gap-1.5"><Play className="w-3.5 h-3.5" aria-hidden="true" />Simulation — modèle recommandé</h4>
             <p className="text-sm font-medium text-brand">{recommandation.justification}</p>
             <div className="grid grid-cols-3 gap-2 mt-3">
               {recommandation.scores.slice(0, 6).map(s => (
                 <div key={s.modele} className="p-2 rounded bg-muted/20">
                   <p className="text-xs text-muted-foreground capitalize">{s.modele}</p>
                   <p className="text-sm font-bold">{s.score}/100</p>
-                  <p className="text-xs text-muted-foreground">conf {s.confiance}%</p>
+                  <p className="text-xs text-muted-foreground">Confiance {s.confiance}%</p>
                 </div>
               ))}
             </div>
@@ -718,7 +830,7 @@ function RiskModelsCard({ profilsRisque, ecarts, surveillances, amdecAnalyses, f
 
           {graphModelInfo && (
             <div className="rounded-lg border border-border p-3">
-              <h4 className="text-sm mb-2 flex items-center gap-1.5"><Network className="w-3.5 h-3.5" />Graph Network</h4>
+              <h4 className="text-sm mb-2 flex items-center gap-1.5"><Network className="w-3.5 h-3.5" aria-hidden="true" />Graphe de dépendances</h4>
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div><p className="text-lg font-bold">{graphModelInfo.nodes_count}</p><p className="text-xs text-muted-foreground">nœuds</p></div>
                 <div><p className="text-lg font-bold">{graphModelInfo.edges_count}</p><p className="text-xs text-muted-foreground">arêtes</p></div>
@@ -731,7 +843,7 @@ function RiskModelsCard({ profilsRisque, ecarts, surveillances, amdecAnalyses, f
             <div className="text-xs text-muted-foreground">
               Auto-entraînement : {modelTrainingConfig?.auto_train_enabled ? 'activé' : 'désactivé'} (toutes les {modelTrainingConfig?.train_interval_hours ?? 24}h)
             </div>
-            {isAdmin && <button onClick={onTrainRF} disabled={rfSamplesCount < MIN_RF_TRAIN} className="btn btn-sm btn-secondary gap-1.5"><RefreshCw className="h-3.5 w-3.5" />Entraîner RF</button>}
+            {isAdmin && <button type="button" onClick={onTrainRF} disabled={rfSamplesCount < MIN_RF_TRAIN} className="btn btn-sm btn-secondary gap-1.5"><RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />Entraîner RF</button>}
           </div>
         </div>
       </div>
@@ -742,6 +854,17 @@ function RiskModelsCard({ profilsRisque, ecarts, surveillances, amdecAnalyses, f
 // ═══════════════════════════════════════════════════════════════
 // CARTE 3 — AGENTS IA : précision & maturité
 // ═══════════════════════════════════════════════════════════════
+
+const ENGINE_LABELS: Record<string, string> = {
+  riskProfile: 'Profil risque',
+  compliance: 'Conformité',
+  certificate: 'Certificat',
+  team: 'Équipe',
+}
+
+function engineLabel(engine: string): string {
+  return ENGINE_LABELS[engine] ?? 'Recommandations'
+}
 
 function AgentsCard({ engineStats, inspecteurStats, aerodromeId }: {
   engineStats: EngineLearningStats | null
@@ -760,10 +883,17 @@ function AgentsCard({ engineStats, inspecteurStats, aerodromeId }: {
               {(Object.entries(engineStats.parEngine) as [string, { total: number; pertinents: number; taux: number }][]).map(([engine, data]) => (
                 <div key={engine} className="p-2.5 rounded-lg bg-muted/20">
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-xs font-medium capitalize">{engine === 'riskProfile' ? 'Profil risque' : engine === 'compliance' ? 'Conformité' : engine === 'certificate' ? 'Certificat' : engine === 'team' ? 'Équipe' : 'Recommandations'}</span>
+                    <span className="text-xs font-medium">{engineLabel(engine)}</span>
                     <span className={`text-sm font-bold ${data.taux >= 60 ? 'text-success' : data.taux >= 40 ? 'text-warning' : 'text-danger'}`}>{data.taux}%</span>
                   </div>
-                  <div className="progress h-1.5"><div className="progress-bar" style={{ width: `${data.taux}%`, backgroundColor: data.taux >= 60 ? 'var(--success)' : data.taux >= 40 ? 'var(--warning)' : 'var(--danger)' }} /></div>
+                  <div
+                    className="progress h-1.5"
+                    role="progressbar"
+                    aria-label={`Taux de pertinence ${engineLabel(engine)}`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={data.taux}
+                  ><div className="progress-bar" style={{ width: `${data.taux}%`, backgroundColor: data.taux >= 60 ? 'var(--success)' : data.taux >= 40 ? 'var(--warning)' : 'var(--danger)' }} /></div>
                   <p className="text-xs text-muted-foreground mt-1">{data.total} votes · pertinents {data.pertinents}</p>
                 </div>
               ))}
@@ -820,12 +950,19 @@ function AgentsCard({ engineStats, inspecteurStats, aerodromeId }: {
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-medium">{CAPACITE_LABELS[c]}</span>
                         <div className="flex gap-2 text-xs">
-                          <span className="text-success">{s.tauxAcceptation}% ok</span>
-                          <span className="text-warning">{s.tauxCorrection}% corr</span>
-                          <span className="text-danger">{s.tauxRejet}% rej</span>
+                          <span className="text-success" title="Suggestions acceptées">{s.tauxAcceptation}% ok</span>
+                          <span className="text-warning" title="Suggestions corrigées">{s.tauxCorrection}% corr</span>
+                          <span className="text-danger" title="Suggestions rejetées">{s.tauxRejet}% rej</span>
                         </div>
                       </div>
-                      <div className="progress h-1.5 mt-1"><div className="progress-bar" style={{ width: `${s.maturite}%` }} /></div>
+                      <div
+                        className="progress h-1.5 mt-1"
+                        role="progressbar"
+                        aria-label={`Maturité ${CAPACITE_LABELS[c]}`}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={s.maturite}
+                      ><div className="progress-bar" style={{ width: `${s.maturite}%` }} /></div>
                     </div>
                   )
                 })}
@@ -923,8 +1060,8 @@ function AerorisqCard({ isAdmin, pacStats, detailedStats, stats, currentModel, m
           </div>
           {isAdmin && (
             <div className="flex gap-2">
-              <button onClick={onRecalibrate} className="btn btn-primary btn-sm flex-1 gap-1.5"><RefreshCw className="h-4 w-4" />Recalibrer</button>
-              <button onClick={onReset} className="btn btn-sm btn-secondary gap-1.5"><RotateCcw className="h-4 w-4" />Réinit.</button>
+              <button type="button" onClick={onRecalibrate} className="btn btn-primary btn-sm flex-1 gap-1.5"><RefreshCw className="h-4 w-4" aria-hidden="true" />Recalibrer</button>
+              <button type="button" onClick={onReset} aria-label="Réinitialiser les données d’apprentissage" title="Réinitialiser les données d’apprentissage" className="btn btn-sm btn-secondary gap-1.5"><RotateCcw className="h-4 w-4" aria-hidden="true" />Réinit.</button>
             </div>
           )}
         </div>
@@ -945,18 +1082,26 @@ function AerorisqCard({ isAdmin, pacStats, detailedStats, stats, currentModel, m
             <h4 className="text-sm">Configuration entraînement</h4>
             <div className="flex items-center justify-between">
               <p className="text-xs font-medium">Entraînement auto</p>
-              <label className="form-toggle"><input type="checkbox" checked={modelTrainingConfig?.auto_train_enabled ?? false} onChange={e => onSetAutoTrain(e.target.checked)} /><span className="form-toggle-slider" /></label>
+              <label className="form-toggle">
+                <input
+                  type="checkbox"
+                  aria-label="Activer l’entraînement automatique"
+                  checked={modelTrainingConfig?.auto_train_enabled ?? false}
+                  onChange={e => onSetAutoTrain(e.target.checked)}
+                />
+                <span className="form-toggle-slider" />
+              </label>
             </div>
-            <select aria-label="onSetAutoTrain(e.target.checked)} />" value={modelTrainingConfig?.train_interval_hours ?? 24} onChange={e => onSetInterval(parseInt(e.target.value))} className="form-select text-sm w-full">
+            <select aria-label="Intervalle d’entraînement automatique" value={modelTrainingConfig?.train_interval_hours ?? 24} onChange={e => onSetInterval(parseInt(e.target.value))} className="form-select text-sm w-full">
               <option value={6}>6 heures</option><option value={24}>24 heures</option><option value={168}>1 semaine</option>
             </select>
             <div className="grid grid-cols-2 gap-2">
-              <button onClick={onRefresh} className="btn btn-sm btn-secondary gap-1.5"><RefreshCw className="h-4 w-4" />Rafraîchir</button>
-              <button onClick={onResetModels} className="btn btn-sm btn-danger gap-1.5"><RotateCcw className="h-4 w-4" />Réinitialiser</button>
+              <button type="button" onClick={onRefresh} className="btn btn-sm btn-secondary gap-1.5"><RefreshCw className="h-4 w-4" aria-hidden="true" />Rafraîchir</button>
+              <button type="button" onClick={onResetModels} aria-label="Réinitialiser les modèles avancés" title="Réinitialiser les modèles avancés" className="btn btn-sm btn-danger gap-1.5"><RotateCcw className="h-4 w-4" aria-hidden="true" />Réinitialiser</button>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <button onClick={onExport} className="btn btn-sm btn-primary gap-1.5"><FileText className="h-3.5 w-3.5" />Rapport PDF</button>
-              <button onClick={onImport} className="btn btn-sm btn-secondary gap-1.5"><Upload className="h-3.5 w-3.5" />Importer</button>
+              <button type="button" onClick={onExport} className="btn btn-sm btn-primary gap-1.5"><FileText className="h-3.5 w-3.5" aria-hidden="true" />Rapport PDF</button>
+              <button type="button" onClick={onImport} className="btn btn-sm btn-secondary gap-1.5"><Upload className="h-3.5 w-3.5" aria-hidden="true" />Importer</button>
             </div>
           </div>
         )}
@@ -983,22 +1128,34 @@ function HistorySection({ getTrainingHistory, getTrainingStats, exportTrainingHi
   const [history, setHistory] = useState<TrainingHistoryEntry[]>([])
   const [stats, setStats] = useState<TrainingStats | null>(null)
   const [loading, setLoading] = useState(true)
-  const load = useCallback(() => { Promise.all([getTrainingHistory(), getTrainingStats()]).then(([h, s]) => { setHistory(h); setStats(s); setLoading(false) }) }, [getTrainingHistory, getTrainingStats])
+  const [error, setError] = useState<string | null>(null)
+  const load = useCallback(() => {
+    setLoading(true)
+    setError(null)
+    Promise.all([getTrainingHistory(), getTrainingStats()])
+      .then(([h, s]) => { setHistory(h); setStats(s); setLoading(false) })
+      .catch(() => { setLoading(false); setError('Historique d’entraînement indisponible pour le moment.') })
+  }, [getTrainingHistory, getTrainingStats])
   useEffect(() => { load() }, [load])
   const handleExport = async () => {
-    const csv = await exportTrainingHistoryCSV(); const blob = new Blob([csv], { type: 'text/csv' })
-    const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `training-${new Date().toISOString().split('T')[0]}.csv`; a.click(); URL.revokeObjectURL(url)
+    try {
+      const csv = await exportTrainingHistoryCSV(); const blob = new Blob([csv], { type: 'text/csv' })
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `training-${new Date().toISOString().split('T')[0]}.csv`; a.click(); URL.revokeObjectURL(url)
+    } catch {
+      setError('Export CSV impossible pour le moment.')
+    }
   }
-  if (loading) return <div className="text-center py-8 text-muted"><RefreshCw className="w-8 h-8 mx-auto mb-2 opacity-30 animate-spin" /><p>Chargement...</p></div>
+  if (loading) return <div className="text-center py-8 text-muted" role="status" aria-live="polite"><RefreshCw className="w-8 h-8 mx-auto mb-2 opacity-30 animate-spin" aria-hidden="true" /><p>Chargement...</p></div>
   return (
     <div>
       <div className="flex items-center justify-between mb-3">
         <h4 className="text-sm">Historique des entraînements</h4>
         <div className="flex gap-2">
-          <button aria-label="Actualiser" onClick={load} className="btn btn-sm btn-secondary gap-1"><RefreshCw className="h-4 w-4" /></button>
-          <button onClick={handleExport} className="btn btn-sm btn-primary gap-1"><Download className="h-4 w-4" />CSV</button>
+          <button type="button" aria-label="Actualiser l’historique des entraînements" onClick={load} className="btn btn-sm btn-secondary gap-1"><RefreshCw className="h-4 w-4" aria-hidden="true" /></button>
+          <button type="button" onClick={handleExport} className="btn btn-sm btn-primary gap-1"><Download className="h-4 w-4" aria-hidden="true" />CSV</button>
         </div>
       </div>
+      {error && <p className="text-xs text-danger mb-3" role="alert">{error}</p>}
       {stats && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
           <MetricCard label="Entraînements" value={`${stats.total_trainings}`} color="text-brand" />
@@ -1043,7 +1200,25 @@ function ABTestingSection({ isAdmin }: { isAdmin: boolean }) {
           <div className="flex justify-between"><span className="text-muted">Tests A/B</span><span className="font-bold">{abStats.total}</span></div>
           <div className="flex justify-between"><span className="text-success">Neural Net</span><span>{abStats.neuralWins} ({Math.round(abStats.neuralWinRate * 100)}%)</span></div>
           <div className="flex justify-between"><span className="text-warning">Formules</span><span>{abStats.formulasWins} ({Math.round(abStats.formulasWinRate * 100)}%)</span></div>
-          {isAdmin && <button onClick={() => { clearABHistory(); setAbStats(getABStats()) }} className="btn btn-sm btn-secondary w-full mt-1 gap-1"><RotateCcw className="h-3.5 w-3.5" />Réinitialiser</button>}
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={async () => {
+                const ok = await confirmDialog({
+                  title: 'Réinitialiser les tests A/B',
+                  message: 'Effacer l’historique des tests A/B ? Les statistiques repartiront de zéro.',
+                  confirmLabel: 'Réinitialiser',
+                })
+                if (!ok) return
+                clearABHistory()
+                setAbStats(getABStats())
+              }}
+              aria-label="Réinitialiser l’historique des tests A/B"
+              className="btn btn-sm btn-secondary w-full mt-1 gap-1"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />Réinitialiser
+            </button>
+          )}
         </div>
       ) : <p className="text-sm text-muted">Aucun test A/B. Créés automatiquement à chaque prédiction.</p>}
     </div>

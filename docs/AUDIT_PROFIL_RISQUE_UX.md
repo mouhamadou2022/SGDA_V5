@@ -43,8 +43,16 @@
 - **Recommandation du jour** : boutons « Pourquoi ? » et références avec `aria-expanded` et `type="button"`.
 - **Explication du statut des modèles** : chargement annoncé (`role="status"` / `aria-live`).
 
-## 5. Points restant à traiter (prochaine itération UX)
-1. **Synchronisation Supabase** des feedbacks inspecteur et corrections de calibration (actuellement locaux au navigateur) — décision produit à valider.
-2. **Groupement des appels IA** / cache par profil pour réduire les chargements multiples sur un même écran.
-3. **Contrôle visuel mobile et contraste** sur les onglets et les cartes denses (garde-fous CSS déjà ajoutés).
-4. **Validation métier** du vocabulaire et des parcours par rôle (admin / inspecteur) avec l'ANACIM.
+## 5. Corrections appliquées — Lot 18d (persistance partagée)
+- **Synchronisation Supabase** des feedbacks inspecteur et des corrections de calibration :
+  - nouvelles tables `feedback_inspecteur` et `correction_modele` (section 29 de `SGDA_v5_FINAL_COMPLET.sql`), indexées, avec RLS ;
+  - nouveau domaine datastore `lib/datastore/feedbackRisque.ts` (fetch / upsert / suppression) ;
+  - `FeedbackSection` et `CalibrationPanel` lisent et écrivent désormais sur le serveur partagé, avec **cache localStorage conservé en secours hors-ligne** ;
+  - statuts de synchronisation annoncés (`role="status"` / `aria-live="polite"`) : synchronisé, en cours, ou conservé localement si le serveur est indisponible ;
+  - suppression des feedbacks de calibration confirmée par modale et propagée au serveur.
+- **RLS** : lecture admin / inspecteur / DG ANACIM (et exploitants pour leur aérodrome), écriture feedback par l'inspecteur auteur ou un admin, écriture des corrections réservée à l'admin.
+
+## 6. Points restant à traiter (prochaine itération UX)
+1. **Groupement des appels IA** / cache par profil pour réduire les chargements multiples sur un même écran.
+2. **Contrôle visuel mobile et contraste** sur les onglets et les cartes denses (garde-fous CSS déjà ajoutés).
+3. **Validation métier** du vocabulaire et des parcours par rôle (admin / inspecteur) avec l'ANACIM.

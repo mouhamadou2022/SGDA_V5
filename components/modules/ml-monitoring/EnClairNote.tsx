@@ -19,7 +19,7 @@ export function EnClairNote({ module, aerodromeId, aQuoiCaSert, commentLire }: P
   return (
     <div className="rounded-lg bg-brand-soft/30 border border-brand/20 p-3 text-xs mb-4">
       <p className="flex items-center gap-1.5 font-semibold text-brand uppercase tracking-wide mb-1.5">
-        <BookOpen className="w-3.5 h-3.5" /> En clair
+        <BookOpen className="w-3.5 h-3.5" aria-hidden="true" /> En clair
       </p>
       <p className="text-foreground leading-relaxed">
         <span className="font-medium">À quoi ça sert ?</span> {aQuoiCaSert}

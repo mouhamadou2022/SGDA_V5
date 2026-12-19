@@ -1,11 +1,12 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { useAppStore } from '@/lib/store'
 import { Card } from '@/components/ui/card'
 import { ThumbsUp, AlertTriangle, ThumbsDown, CheckCircle2, Brain } from 'lucide-react'
 import { isCorrectionNeeded, computeModelPerformance } from '@/lib/risque/calibration'
 import type { FeedbackInspecteur } from '@/lib/risque/types'
+import { fetchFeedbackRisque, saveFeedbackRisque } from '@/lib/datastore/feedbackRisque'
 
 interface FeedbackSectionProps {
   aerodromeId: string
@@ -54,17 +55,47 @@ function saveFeedback(fb: FeedbackInspecteur): void {
   try {
     const raw = localStorage.getItem(FEEDBACK_STORAGE_KEY)
     const all: FeedbackInspecteur[] = raw ? JSON.parse(raw) : []
-    all.push(fb)
-    localStorage.setItem(FEEDBACK_STORAGE_KEY, JSON.stringify(all))
+    const withoutSame = all.filter(f => f.id !== fb.id)
+    withoutSame.push(fb)
+    localStorage.setItem(FEEDBACK_STORAGE_KEY, JSON.stringify(withoutSame))
+  } catch { /* ignore */ }
+}
+
+function replaceLocalFeedbacks(aerodromeId: string, feedbacks: FeedbackInspecteur[]): void {
+  try {
+    const raw = localStorage.getItem(FEEDBACK_STORAGE_KEY)
+    const all: FeedbackInspecteur[] = raw ? JSON.parse(raw) : []
+    const others = all.filter(f => f.aerodrome_id !== aerodromeId)
+    localStorage.setItem(FEEDBACK_STORAGE_KEY, JSON.stringify([...others, ...feedbacks]))
   } catch { /* ignore */ }
 }
 
 export function FeedbackSection({ aerodromeId, userRole, predictedScore = 50 }: FeedbackSectionProps) {
   const addNotification = useAppStore(s => s.addNotification)
+  const currentUserId = useAppStore(s => s.user?.id || '')
   const [submittedRating, setSubmittedRating] = useState<Rating | null>(null)
   const [calibrationNote, setCalibrationNote] = useState<string | null>(null)
+  const [feedbacks, setFeedbacks] = useState<FeedbackInspecteur[]>(() => loadFeedbacks(aerodromeId))
+  const [syncState, setSyncState] = useState<'idle' | 'syncing' | 'synced' | 'local'>('idle')
 
-  const isInspector = userRole === 'inspector'
+  const isInspector = ['inspector', 'inspecteur', 'chef_inspecteur'].includes(userRole)
+
+  // Fusionne le cache local et le serveur (source partagée entre postes).
+  useEffect(() => {
+    let actif = true
+    setFeedbacks(loadFeedbacks(aerodromeId))
+    fetchFeedbackRisque(aerodromeId).then((res) => {
+      if (!actif || res.error || !res.data) return
+      const local = loadFeedbacks(aerodromeId)
+      const byId = new Map<string, FeedbackInspecteur>()
+      for (const f of [...res.data, ...local]) byId.set(f.id, f)
+      const merged = Array.from(byId.values())
+      replaceLocalFeedbacks(aerodromeId, merged)
+      setFeedbacks(merged)
+      setSyncState('synced')
+    }).catch(() => { /* hors ligne : cache local conservé */ })
+    return () => { actif = false }
+  }, [aerodromeId])
 
   const handleRate = useCallback(
     (rating: Rating) => {
@@ -83,29 +114,34 @@ export function FeedbackSection({ aerodromeId, userRole, predictedScore = 50 }: 
         valeurReelle: valueReelle,
         erreur,
         commentaire: rating,
-        inspecteur_id: '',
+        inspecteur_id: currentUserId,
         createdAt: new Date().toISOString(),
         submittedAt: new Date().toISOString(),
       }
 
       saveFeedback(fb)
+      const allFeedbacks = [...feedbacks.filter(f => f.id !== fb.id), fb]
+      setFeedbacks(allFeedbacks)
+      setSyncState('syncing')
+      void saveFeedbackRisque(fb)
+        .then((res) => setSyncState(res.error ? 'local' : 'synced'))
+        .catch(() => setSyncState('local'))
 
       addNotification({
-        user_id: '',
+        user_id: currentUserId,
         type: 'info',
         message: `[Feedback] ${aerodromeId} — précision: ${rating} (erreur: ${erreur} pts)`,
         canal: 'in_app',
       })
 
       // Vérifier si calibration nécessaire
-      const allFeedbacks = loadFeedbacks(aerodromeId)
       const perf = computeModelPerformance(allFeedbacks)
       const { besoin, raisons } = isCorrectionNeeded(perf)
       if (besoin) {
         setCalibrationNote(raisons.join('; '))
       }
     },
-    [aerodromeId, isInspector, addNotification, predictedScore]
+    [aerodromeId, isInspector, addNotification, predictedScore, currentUserId, feedbacks]
   )
 
   return (
@@ -150,13 +186,19 @@ export function FeedbackSection({ aerodromeId, userRole, predictedScore = 50 }: 
                   onClick={() => handleRate(value)}
                   className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${variant}`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
+                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
                   {label}
                 </button>
               ))}
             </div>
-            <p className="text-[11px] text-foreground/70">
-              Ce retour est enregistré localement sur ce poste.
+            <p className="text-[11px] text-foreground/70" role="status" aria-live="polite">
+              {syncState === 'syncing'
+                ? 'Synchronisation du retour en cours…'
+                : syncState === 'synced'
+                  ? 'Retour synchronisé sur le serveur partagé.'
+                  : syncState === 'local'
+                    ? 'Serveur momentanément indisponible : retour conservé localement sur ce poste.'
+                    : 'Ce retour est enregistré sur le serveur et en cache local sur ce poste.'}
             </p>
           </>
         )}

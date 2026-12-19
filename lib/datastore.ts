@@ -307,5 +307,6 @@ export * from './datastore/apiKeys';
 export * from './datastore/dossiers';
 export * from './datastore/checklistTemplates';
 export * from './datastore/checklistMemory';
+export * from './datastore/feedbackRisque';
 export type { DatastoreResult } from './datastore/_shared';
 export { sanitizeEcart } from './datastore/_shared';

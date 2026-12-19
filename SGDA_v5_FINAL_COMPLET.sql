@@ -66,6 +66,7 @@
 --     Section 26  Persistance enquêtes + réponses
 --     Section 27  Nature des templates
 --     Section 28  Mémoire checklist partagée
+--     Section 29  Feedback inspecteur & calibration des modèles
 --   PARTIE C — VÉRIFICATIONS
 --     Section 10  Vérifications post-exécution
 --   ANNEXES — OPÉRATIONS MANUELLES
@@ -4439,6 +4440,145 @@ CREATE POLICY "checklist_memory_select" ON checklist_memory
 DROP POLICY IF EXISTS "checklist_memory_write" ON checklist_memory;
 CREATE POLICY "checklist_memory_write" ON checklist_memory
   FOR ALL USING (get_user_role() IN ('admin','inspector'));
+
+-- ============================================================
+-- SECTION 29 — FEEDBACK INSPECTEUR & CALIBRATION DES MODÈLES (2026-12-19)
+-- Remplace le stockage 100 % localStorage du Profil de Risque par une
+-- persistance serveur partagée (cache local conservé hors-ligne).
+--   feedback_inspecteur : précision des prédictions évaluée par les inspecteurs
+--   correction_modele   : corrections de calibration appliquées par l'admin
+-- Tout en IF NOT EXISTS : réexécutable sans risque.
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS feedback_inspecteur (
+  id              TEXT PRIMARY KEY,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  aerodrome_id    UUID NOT NULL REFERENCES aerodromes(id) ON DELETE CASCADE,
+  domaine         TEXT,
+  type            TEXT NOT NULL DEFAULT 'prediction_3m'
+                  CHECK (type IN ('prediction_3m','prediction_6m','alerte','recommandation')),
+  valeur_predite  NUMERIC,
+  valeur_reelle   NUMERIC,
+  erreur          NUMERIC,
+  commentaire     TEXT,
+  inspecteur_id   UUID REFERENCES utilisateurs(id) ON DELETE SET NULL,
+  submitted_at    TIMESTAMPTZ DEFAULT now()
+);
+
+ALTER TABLE feedback_inspecteur ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE feedback_inspecteur ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE feedback_inspecteur ADD COLUMN IF NOT EXISTS aerodrome_id UUID;
+ALTER TABLE feedback_inspecteur ADD COLUMN IF NOT EXISTS domaine TEXT;
+ALTER TABLE feedback_inspecteur ADD COLUMN IF NOT EXISTS type TEXT DEFAULT 'prediction_3m';
+ALTER TABLE feedback_inspecteur ADD COLUMN IF NOT EXISTS valeur_predite NUMERIC;
+ALTER TABLE feedback_inspecteur ADD COLUMN IF NOT EXISTS valeur_reelle NUMERIC;
+ALTER TABLE feedback_inspecteur ADD COLUMN IF NOT EXISTS erreur NUMERIC;
+ALTER TABLE feedback_inspecteur ADD COLUMN IF NOT EXISTS commentaire TEXT;
+ALTER TABLE feedback_inspecteur ADD COLUMN IF NOT EXISTS inspecteur_id UUID;
+ALTER TABLE feedback_inspecteur ADD COLUMN IF NOT EXISTS submitted_at TIMESTAMPTZ DEFAULT now();
+
+CREATE INDEX IF NOT EXISTS idx_feedback_inspecteur_aerodrome ON feedback_inspecteur(aerodrome_id);
+CREATE INDEX IF NOT EXISTS idx_feedback_inspecteur_inspecteur ON feedback_inspecteur(inspecteur_id);
+CREATE INDEX IF NOT EXISTS idx_feedback_inspecteur_submitted ON feedback_inspecteur(submitted_at DESC);
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_feedback_inspecteur_updated_at') THEN
+    CREATE TRIGGER trg_feedback_inspecteur_updated_at
+      BEFORE UPDATE ON feedback_inspecteur
+      FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+  END IF;
+EXCEPTION WHEN OTHERS THEN
+  NULL;
+END $$;
+
+ALTER TABLE feedback_inspecteur ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT, UPDATE, DELETE ON feedback_inspecteur TO authenticated;
+
+DROP POLICY IF EXISTS "feedback_inspecteur_select" ON feedback_inspecteur;
+CREATE POLICY "feedback_inspecteur_select" ON feedback_inspecteur
+  FOR SELECT USING (
+    auth.uid() IS NOT NULL
+    AND (
+      get_user_role() IN ('admin','super_admin','inspector','dg_anacim')
+      OR (
+        get_user_role() IN ('focal_operator','dg_operator','staff_operator')
+        AND aerodrome_id = get_user_aerodrome_id()
+      )
+    )
+  );
+
+DROP POLICY IF EXISTS "feedback_inspecteur_insert" ON feedback_inspecteur;
+CREATE POLICY "feedback_inspecteur_insert" ON feedback_inspecteur
+  FOR INSERT WITH CHECK (
+    get_user_role() IN ('admin','super_admin','inspector')
+    AND (inspecteur_id IS NULL OR inspecteur_id = get_user_internal_id())
+  );
+
+DROP POLICY IF EXISTS "feedback_inspecteur_update" ON feedback_inspecteur;
+CREATE POLICY "feedback_inspecteur_update" ON feedback_inspecteur
+  FOR UPDATE USING (
+    get_user_role() IN ('admin','super_admin')
+    OR inspecteur_id = get_user_internal_id()
+  );
+
+DROP POLICY IF EXISTS "feedback_inspecteur_delete" ON feedback_inspecteur;
+CREATE POLICY "feedback_inspecteur_delete" ON feedback_inspecteur
+  FOR DELETE USING (get_user_role() IN ('admin','super_admin'));
+
+CREATE TABLE IF NOT EXISTS correction_modele (
+  id                TEXT PRIMARY KEY,
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+  aerodrome_id      UUID NOT NULL REFERENCES aerodromes(id) ON DELETE CASCADE,
+  modele            TEXT NOT NULL
+                    CHECK (modele IN ('matrix','bayesian','triggers','aggravators','frequency')),
+  type_correction   TEXT NOT NULL
+                    CHECK (type_correction IN ('seuil','poids','vraisemblance')),
+  ancienne_valeur   NUMERIC,
+  nouvelle_valeur   NUMERIC,
+  raison            TEXT,
+  appliquee_le      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  appliquee_par     TEXT NOT NULL DEFAULT 'auto'
+                    CHECK (appliquee_par IN ('auto','admin'))
+);
+
+ALTER TABLE correction_modele ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE correction_modele ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE correction_modele ADD COLUMN IF NOT EXISTS aerodrome_id UUID;
+ALTER TABLE correction_modele ADD COLUMN IF NOT EXISTS modele TEXT;
+ALTER TABLE correction_modele ADD COLUMN IF NOT EXISTS type_correction TEXT;
+ALTER TABLE correction_modele ADD COLUMN IF NOT EXISTS ancienne_valeur NUMERIC;
+ALTER TABLE correction_modele ADD COLUMN IF NOT EXISTS nouvelle_valeur NUMERIC;
+ALTER TABLE correction_modele ADD COLUMN IF NOT EXISTS raison TEXT;
+ALTER TABLE correction_modele ADD COLUMN IF NOT EXISTS appliquee_le TIMESTAMPTZ DEFAULT now();
+ALTER TABLE correction_modele ADD COLUMN IF NOT EXISTS appliquee_par TEXT DEFAULT 'auto';
+
+CREATE INDEX IF NOT EXISTS idx_correction_modele_aerodrome ON correction_modele(aerodrome_id);
+CREATE INDEX IF NOT EXISTS idx_correction_modele_appliquee ON correction_modele(appliquee_le DESC);
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_correction_modele_updated_at') THEN
+    CREATE TRIGGER trg_correction_modele_updated_at
+      BEFORE UPDATE ON correction_modele
+      FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+  END IF;
+EXCEPTION WHEN OTHERS THEN
+  NULL;
+END $$;
+
+ALTER TABLE correction_modele ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT, UPDATE, DELETE ON correction_modele TO authenticated;
+
+DROP POLICY IF EXISTS "correction_modele_select" ON correction_modele;
+CREATE POLICY "correction_modele_select" ON correction_modele
+  FOR SELECT USING (get_user_role() IN ('admin','super_admin','inspector'));
+
+DROP POLICY IF EXISTS "correction_modele_write" ON correction_modele;
+CREATE POLICY "correction_modele_write" ON correction_modele
+  FOR ALL USING (get_user_role() IN ('admin','super_admin'));
 
 -- ╔══════════════════════════════════════════════════════════╗
 -- ║  PARTIE C — VÉRIFICATIONS POST-EXÉCUTION                 ║

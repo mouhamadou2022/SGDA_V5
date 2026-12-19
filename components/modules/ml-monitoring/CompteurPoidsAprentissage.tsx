@@ -33,7 +33,15 @@ export function CompteurPoidsAprentissage() {
           {pret ? 'Prêt — fit activable' : 'En collecte'}
         </span>
       </div>
-      <div className="h-1.5 mt-1.5 rounded bg-muted overflow-hidden">
+      <div
+        className="h-1.5 mt-1.5 rounded bg-muted overflow-hidden"
+        role="progressbar"
+        aria-label="Progression de la collecte d’échantillons terrain pour l’apprentissage des poids C1-C5"
+        aria-valuemin={0}
+        aria-valuemax={SEUIL_APPRENTISSAGE_POIDS}
+        aria-valuenow={Math.min(nb, SEUIL_APPRENTISSAGE_POIDS)}
+        aria-valuetext={`${nb} échantillons sur ${SEUIL_APPRENTISSAGE_POIDS}`}
+      >
         <div className="h-full rounded bg-brand transition-all" style={{ width: `${pct}%` }} />
       </div>
       <p className="text-muted-foreground mt-1">
