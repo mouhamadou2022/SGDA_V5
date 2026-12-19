@@ -9,6 +9,7 @@ import { DataTable, type Column } from '@/components/ui/DataTable';
 import { useDebounce } from '@/hooks/useDebounce';
 import { GraduationCap, Users, Calendar, Clock, MapPin, FileText, Download, Eye, PenSquare, Trash2, Plus, Search, Filter, CheckCircle2, AlertCircle, AlertTriangle, Star, Award, BarChart3, TrendingUp, User as UserIcon, Briefcase, BookOpen, PlayCircle, RotateCcw, Upload, Mail, Phone, Activity, Sparkles, List, Grid3x3, PieChart } from 'lucide-react'
 import { CompetenceMatrix } from './CompetenceMatrix';
+import { FormationCompetenceMatrix } from './FormationCompetenceMatrix';
 
 import { FormationSuggestions } from './FormationSuggestions';
 import { DeleteConfirmationDialog } from '@/components/ui/DeleteConfirmationDialog';
@@ -1498,50 +1499,18 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
 
       {/* Vue Matrice */}
       {viewMode === 'matrice' && (
-        <Card title="Matrice de compétences" size="lg">
-            <DataTable
-              data={paginatedInspecteurs}
-              columns={[
-                { key: 'inspecteur', header: 'Inspecteur', render: (ins: any) => (
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full bg-brand flex items-center justify-center !text-brand-foreground text-xs font-semibold">
-                      {getInitials(ins.prenom, ins.nom)}
-                    </div>
-                    <div>
-                      <p className="font-medium">{ins.prenom} {ins.nom}</p>
-                      <p className="text-xs text-muted-foreground">{ins.matricule}</p>
-                    </div>
-                  </div>
-                ) },
-                ...DOMAINES_MATRICE.map(d => ({
-                  key: d.id,
-                  header: d.label,
-                  render: (ins: any) => {
-                    const matrice = formationUtils.calculerMatriceCompetences(
-                      ins as any,
-                      listeFormations as any,
-                      (ins.competences || []) as any
-                    );
-                    const comp = matrice[d.id];
-                    return comp ? (
-                      <div className="flex flex-col items-center">
-                        <span className="badge success mb-1">{getNiveauLabel(comp.niveau)}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {comp.date ? new Date(comp.date).toLocaleDateString('fr-FR') : '-'}
-                        </span>
-                      </div>
-                    ) : (
-                      <span className="text-muted-foreground">-</span>
-                    );
-                  },
-                })),
-              ] as Column<any>[]
-            }
-              keyExtractor={(ins: any) => ins.id}
-              emptyState={{ icon: Users, title: 'Aucun inspecteur' }}
-              pagination={{ total: listeInspecteurs.length, current: currentPage, pageSize: PAGE_SIZE, onPageChange: setCurrentPage }}
-              headerClassName="bg-brand-soft/40"
-            />
+        <Card
+          title="Matrice de compétences"
+          subtitle="Niveaux par inspecteur et par domaine de surveillance"
+          size="lg"
+        >
+          <FormationCompetenceMatrix
+            inspecteurs={listeInspecteurs}
+            formations={listeFormations}
+            domaines={DOMAINES_MATRICE}
+            userRole={userRole}
+            pageSize={PAGE_SIZE}
+          />
         </Card>
       )}
 
