@@ -18,6 +18,7 @@ import { NotificationsSettingsPanel } from './NotificationsSettingsPanel'
 import { ModulesSettingsPanel } from './ModulesSettingsPanel'
 import { SystemSettingsPanel } from './SystemSettingsPanel'
 import { ReglesMetierPanel } from './ReglesMetierPanel'
+import { CarriereInspecteurPanel } from './CarriereInspecteurPanel'
 import { BrandingPdfPanel } from './BrandingPdfPanel'
 import { MessageTemplatesPanel } from './MessageTemplatesPanel'
 import { ReferentielPanel } from './ReferentielPanel'
@@ -446,7 +447,10 @@ export default function ParametresModule({ user }: Props) {
 
       {isAdmin && onglet === 'regles' && (
         <div role="tabpanel" id="parametres-panel-regles" aria-labelledby="parametres-tab-regles">
-          <ReglesMetierPanel user={user} />
+          <div className="space-y-8">
+            <ReglesMetierPanel user={user} />
+            <CarriereInspecteurPanel user={user} />
+          </div>
         </div>
       )}
 

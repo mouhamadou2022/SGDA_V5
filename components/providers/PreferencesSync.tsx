@@ -25,6 +25,7 @@ import {
 } from '@/lib/preferences'
 import { MODULES_SETTING_KEY, setModulesDesactives, setModulesUtilisateurDesactives } from '@/lib/modulesSettings'
 import { REGLES_METIER_SETTING_KEY, appliquerReglesMetier } from '@/lib/parametres/reglesMetier'
+import { CARRIERE_INSPECTEUR_SETTING_KEY, appliquerCarriereInspecteur } from '@/lib/parametres/carriereInspecteur'
 import { BRANDING_SETTING_KEY, appliquerBranding } from '@/lib/parametres/branding'
 import { MESSAGE_TEMPLATES_SETTING_KEY, appliquerGabaritsMessages } from '@/lib/parametres/messageTemplates'
 import { REFERENTIEL_SETTING_KEY, appliquerReferentiel } from '@/lib/parametres/referentiel'
@@ -63,6 +64,13 @@ export function PreferencesSync() {
       .then((res) => {
         if (!actif || res.error || !res.data) return
         appliquerReglesMetier(res.data)
+      })
+      .catch(() => { /* hors-ligne : cache local conservé */ })
+    // Référentiel du parcours de carrière des inspecteurs.
+    fetchAppSetting<unknown>(CARRIERE_INSPECTEUR_SETTING_KEY)
+      .then((res) => {
+        if (!actif || res.error || !res.data) return
+        appliquerCarriereInspecteur(res.data)
       })
       .catch(() => { /* hors-ligne : cache local conservé */ })
     // Identité des rapports PDF (marque avancée).

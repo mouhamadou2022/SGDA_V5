@@ -159,6 +159,14 @@ export function declarativesVersCompetences(
     .filter((c): c is Competence => c !== null)
 }
 
+export interface HistoriqueCarriereItem {
+  grade: string
+  date: string
+  par_id?: string
+  par_nom?: string
+  motif?: string
+}
+
 export interface Inspecteur {
   id: string
   matricule: string
@@ -170,13 +178,17 @@ export interface Inspecteur {
   service: 'normes_aerodromes' | 'securite_aerodromes'
   poste?: PosteANACIM
   superieur_id?: string
-  domaine_principal: 'exploitation' | 'sli' | 'genie_civil' | 'genie_electrique'
+  domaine_principal: 'exploitation' | 'sli' | 'genie_civil' | 'genie_electrique' | 'risque_animalier'
   photo?: string
   statut: 'en_service' | 'en_conge' | 'en_mission' | 'absent'
   competences: Competence[]
   formations: string[]
   user_id?: string
   created_at: string
+  /** Date de nomination au grade actuel (parcours de carrière). */
+  date_nomination_grade?: string
+  /** Historique des nominations enregistrées. */
+  historique_carriere?: HistoriqueCarriereItem[]
   deleted_at?: string
   deleted_by?: string
 }

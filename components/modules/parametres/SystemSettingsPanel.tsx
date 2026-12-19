@@ -70,6 +70,13 @@ import {
   normaliserReferentiel,
   validerReferentiel,
 } from '@/lib/parametres/referentiel'
+import {
+  CARRIERE_INSPECTEUR_SETTING_KEY,
+  appliquerCarriereInspecteur,
+  lireCarriereInspecteurCache,
+  normaliserCarriereInspecteur,
+  validerCarriereInspecteur,
+} from '@/lib/parametres/carriereInspecteur'
 
 type StatutSync = 'idle' | 'export' | 'enregistrement' | 'serveur' | 'local'
 
@@ -80,6 +87,7 @@ const CLES_EXPORTEES = [
   RISK_PARAMETERS_SETTING_KEY,
   RISK_HISTORY_SETTING_KEY,
   REGLES_METIER_SETTING_KEY,
+  CARRIERE_INSPECTEUR_SETTING_KEY,
   BRANDING_SETTING_KEY,
   MESSAGE_TEMPLATES_SETTING_KEY,
   REFERENTIEL_SETTING_KEY,
@@ -139,6 +147,7 @@ export function SystemSettingsPanel({ user }: { user: AuthUser }) {
       if (!(NOTIFICATION_SETTINGS_KEY in settings)) settings[NOTIFICATION_SETTINGS_KEY] = lireParametresNotificationsCache()
       if (!(RISK_PARAMETERS_SETTING_KEY in settings)) settings[RISK_PARAMETERS_SETTING_KEY] = lireParametresRisqueCache()
       if (!(REGLES_METIER_SETTING_KEY in settings)) settings[REGLES_METIER_SETTING_KEY] = lireReglesMetierCache()
+      if (!(CARRIERE_INSPECTEUR_SETTING_KEY in settings)) settings[CARRIERE_INSPECTEUR_SETTING_KEY] = lireCarriereInspecteurCache()
       if (!(BRANDING_SETTING_KEY in settings)) settings[BRANDING_SETTING_KEY] = lireBrandingCache()
       if (!(MESSAGE_TEMPLATES_SETTING_KEY in settings)) settings[MESSAGE_TEMPLATES_SETTING_KEY] = lireGabaritsMessagesCache()
       if (!(REFERENTIEL_SETTING_KEY in settings)) settings[REFERENTIEL_SETTING_KEY] = lireReferentielCache()
@@ -304,6 +313,19 @@ export function SystemSettingsPanel({ user }: { user: AuthUser }) {
           const r = await saveAppSetting(REGLES_METIER_SETTING_KEY, regles, userId).catch(() => ({ error: 'offline' }))
           if (r.error) erreursImport.push(`Règles métier : ${r.error}`)
           clesImportees.push(REGLES_METIER_SETTING_KEY)
+        }
+      }
+
+      if (CARRIERE_INSPECTEUR_SETTING_KEY in settings) {
+        const carriere = normaliserCarriereInspecteur(settings[CARRIERE_INSPECTEUR_SETTING_KEY])
+        const validation = validerCarriereInspecteur(carriere)
+        if (validation.length > 0) {
+          erreursImport.push(...validation.map(v => `Parcours carrière : ${v}`))
+        } else {
+          appliquerCarriereInspecteur(carriere)
+          const r = await saveAppSetting(CARRIERE_INSPECTEUR_SETTING_KEY, carriere, userId).catch(() => ({ error: 'offline' }))
+          if (r.error) erreursImport.push(`Parcours carrière : ${r.error}`)
+          clesImportees.push(CARRIERE_INSPECTEUR_SETTING_KEY)
         }
       }
 

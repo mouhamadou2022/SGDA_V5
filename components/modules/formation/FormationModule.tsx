@@ -158,16 +158,27 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
     statut: 'planifiee' as Formation['statut']
   });
 
-  const [inspecteurData, setInspecteurData] = useState({
+  const [inspecteurData, setInspecteurData] = useState<{
+    matricule: string
+    prenom: string
+    nom: string
+    email: string
+    telephone: string
+    type: Inspecteur['type']
+    service: Inspecteur['service']
+    domaine_principal: Inspecteur['domaine_principal']
+    statut: Inspecteur['statut']
+    date_nomination_grade?: string
+  }>({
     matricule: '',
     prenom: '',
     nom: '',
     email: '',
     telephone: '',
-    type: 'cadre_technique' as Inspecteur['type'],
-    service: 'normes_aerodromes' as Inspecteur['service'],
-    domaine_principal: 'exploitation' as Inspecteur['domaine_principal'],
-    statut: 'en_service' as Inspecteur['statut']
+    type: 'cadre_technique',
+    service: 'normes_aerodromes',
+    domaine_principal: 'exploitation',
+    statut: 'en_service'
   });
 
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
@@ -350,6 +361,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
   const getNiveauLabel = (niveau: string | number) => {
     const niveaux: Record<string, string> = {
       'cadre_technique': 'Cadre Technique',
+      'inspecteur_stagiaire': 'Inspecteur Stagiaire',
       'inspecteur_titulaire': 'Inspecteur Titulaire',
       'inspecteur_principal': 'Inspecteur Principal'
     };
@@ -563,7 +575,8 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
       type: ins.type,
       service: ins.service,
       domaine_principal: ins.domaine_principal,
-      statut: ins.statut
+      statut: ins.statut,
+      date_nomination_grade: ins.date_nomination_grade || ''
     });
     startTransition(() => setShowInspecteurForm(true));
   };
@@ -582,6 +595,9 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
         service: inspecteurData.service,
         domaine_principal: inspecteurData.domaine_principal,
         statut: inspecteurData.statut,
+        ...(inspecteurData.date_nomination_grade !== undefined
+          ? { date_nomination_grade: (inspecteurData.date_nomination_grade || null) as any }
+          : {}),
       });
     } catch (err) {
       console.error('Erreur mise à jour inspecteur:', err);
@@ -935,10 +951,25 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                 style={selectStyle}
               >
                 <option value="cadre_technique">Cadre Technique</option>
+                <option value="inspecteur_stagiaire">Inspecteur Stagiaire</option>
                 <option value="inspecteur_titulaire">Inspecteur Titulaire</option>
                 <option value="inspecteur_principal">Inspecteur Principal</option>
               </select>
             </div>
+            {selectedInspecteur && (
+              <div className="form-field">
+                <label className="filter-label text-brand">Date de nomination au grade actuel</label>
+                <input aria-label="Date de nomination au grade actuel"
+                  type="date"
+                  className={`form-input w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                  value={inspecteurData.date_nomination_grade || ''}
+                  onChange={(e) => setInspecteurData({...inspecteurData, date_nomination_grade: e.target.value})}
+                />
+                <p className="text-[11px] text-muted-foreground mt-1">
+                  Utilisée pour calculer l&apos;ancienneté dans le grade (parcours de carrière).
+                </p>
+              </div>
+            )}
             <div className="form-field">
               <label className="filter-label text-brand">Service rattaché *</label>
               <select aria-label="Service rattaché"
@@ -959,10 +990,13 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                 className={`form-select w-full bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
                 style={selectStyle}
               >
-                {DOMAINES_COMPETENCE.map(d => (
+                {DOMAINES_MATRICE.map(d => (
                   <option key={d.id} value={d.id}>{d.label}</option>
                 ))}
               </select>
+              <p className="text-[11px] text-muted-foreground mt-1">
+                Domaine fixe de l&apos;inspecteur : la progression de carrière se fait dans ce domaine.
+              </p>
             </div>
             <div className="form-field">
               <label className="filter-label text-brand">Statut</label>
@@ -1497,19 +1531,21 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
         </div>
       )}
 
-      {/* Vue Matrice */}
+      {/* Vue Parcours de carrière (onglet Compétences) */}
       {viewMode === 'matrice' && (
         <Card
-          title="Matrice de compétences"
-          subtitle="Niveaux par inspecteur et par domaine de surveillance"
+          title="Parcours de carrière & nominations"
+          subtitle="Domaine fixe, grade actuel et exigences de passage au grade suivant"
           size="lg"
         >
           <FormationCompetenceMatrix
             inspecteurs={listeInspecteurs}
             formations={listeFormations}
             domaines={DOMAINES_MATRICE}
+            surveillances={surveillances || []}
             userRole={userRole}
             pageSize={PAGE_SIZE}
+            canManage={canManage}
           />
         </Card>
       )}

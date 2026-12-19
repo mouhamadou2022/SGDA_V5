@@ -69,6 +69,7 @@
 --     Section 29  Feedback inspecteur & calibration des modèles
 --     Section 30  Paramètres système & préférences d'affichage
 --     Section 31  Modules par utilisateur
+--     Section 32  Parcours de carrière des inspecteurs (nomination)
 --   PARTIE C — VÉRIFICATIONS
 --     Section 10  Vérifications post-exécution
 --   ANNEXES — OPÉRATIONS MANUELLES
@@ -4698,6 +4699,22 @@ DROP POLICY IF EXISTS "user_modules_write_admin" ON user_modules;
 CREATE POLICY "user_modules_write_admin" ON user_modules
   FOR ALL USING (get_user_role() IN ('admin','super_admin'))
   WITH CHECK (get_user_role() IN ('admin','super_admin'));
+
+-- ============================================================
+-- SECTION 32 — PARCOURS DE CARRIÈRE DES INSPECTEURS (2026-12-19)
+-- Historisation de la date de nomination au grade actuel et des
+-- nominations successives (parcours : Cadre technique → Stagiaire →
+-- Titulaire → Principal). Le référentiel des règles de nomination et
+-- de maintien des compétences est stocké dans app_settings, clé
+-- `carriere_inspecteur` (aucune table supplémentaire nécessaire).
+-- Idempotent : réexécutable sans risque.
+-- ============================================================
+
+ALTER TABLE inspecteurs ADD COLUMN IF NOT EXISTS date_nomination_grade DATE;
+ALTER TABLE inspecteurs ADD COLUMN IF NOT EXISTS historique_carriere JSONB NOT NULL DEFAULT '[]'::jsonb;
+
+-- Les politiques RLS existantes sur inspecteurs (lecture connectée,
+-- écriture admin/inspector) couvrent automatiquement ces colonnes.
 
 -- ╔══════════════════════════════════════════════════════════╗
 -- ║  PARTIE C — VÉRIFICATIONS POST-EXÉCUTION                 ║

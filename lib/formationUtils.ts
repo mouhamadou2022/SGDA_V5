@@ -125,7 +125,8 @@ export const formationUtils = {
 
     // Bonus domaine principal
     const correspondanceAGA: Record<string, string[]> = {
-      exploitation: ['SGS','COP','OPS'], sli: ['SLI','RA'], genie_civil: ['PHY','OLS'], genie_electrique: ['ELEC','MFP'],
+      exploitation: ['SGS','COP','OPS'], sli: ['SLI','RA'], risque_animalier: ['SLI','RA'],
+      genie_civil: ['PHY','OLS'], genie_electrique: ['ELEC','MFP'],
     }
     if (correspondanceAGA[inspecteur.domaine_principal]?.includes(domaine)) niveau += 1
 
@@ -175,6 +176,7 @@ export const formationUtils = {
   formatTypeInspecteur(type: string): string {
     const types: Record<string, string> = {
       'cadre_technique': 'Cadre Technique',
+      'inspecteur_stagiaire': 'Inspecteur Stagiaire',
       'inspecteur_titulaire': 'Inspecteur Titulaire',
       'inspecteur_principal': 'Inspecteur Principal'
     }

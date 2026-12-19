@@ -71,12 +71,26 @@ export async function createInspecteur(payload: unknown): Promise<DatastoreResul
 }
 
 export async function updateInspecteur(id: string, payload: Partial<Inspecteur>): Promise<DatastoreResult<Inspecteur>> {
-  const { data, error } = await supabase
+  const lancer = (p: Record<string, unknown>) => supabase
     .from('inspecteurs')
-    .update(payload)
+    .update(p)
     .eq('id', id)
     .select()
     .single()
+
+  let { data, error } = await lancer(payload as Record<string, unknown>)
+
+  // Filet de sécurité tant que la section SQL « carrière inspecteur » n'est pas
+  // exécutée : on réessaie sans les colonnes optionnelles de carrière pour ne
+  // jamais bloquer une mise à jour d'inspecteur (grade, domaine, etc.).
+  if (error && /date_nomination_grade|historique_carriere/i.test(error.message || '')) {
+    const { date_nomination_grade: _d, historique_carriere: _h, ...rest } = payload as Record<string, unknown>
+    if (Object.keys(rest).length === 0) return { data: null, error: null }
+    const retry = await lancer(rest)
+    data = retry.data
+    error = retry.error
+  }
+
   return { data: data as Inspecteur | null, error: error?.message ?? null }
 }
 
