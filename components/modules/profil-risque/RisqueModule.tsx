@@ -5,7 +5,7 @@
 'use client'
 
 import { useState, useMemo, useCallback, type KeyboardEvent } from 'react'
-import { Activity, TrendingUp, Shield, Brain, CheckCircle2, BarChart3, BookOpen, MapPin, ArrowLeft, AlertTriangle, Gauge } from 'lucide-react'
+import { Activity, TrendingUp, Shield, Brain, CheckCircle2, BarChart3, BookOpen, MapPin, ArrowLeft, AlertTriangle, Gauge, Info } from 'lucide-react'
 import { useAppStore, useHistoricalScores, ProfilRisque } from '@/lib/store'
 import { useOptimizedStore } from '@/lib/performance/globalOptimizer'
 import { getBadgeClassFromScore } from '@/lib/config'
@@ -26,6 +26,7 @@ import ExploitantRiskView from './ExploitantRiskView'
 import { HealthIndexLangageClair } from './HealthIndexLangageClair'
 import { RiskCard } from '@/components/cards/RiskCard'
 import { ComparativeAnalysis } from './ComparativeAnalysis'
+import { GlossaireRisque } from './GlossaireRisque'
 
 interface Props { userRole: string }
 type OngletId = 'synthese' | 'diagnostic' | 'anticipation' | 'actions'
@@ -65,6 +66,19 @@ export function RisqueModule({ userRole }: Props) {
   // de rattachement sans être exploitant.
   const isExploitant = ['exploitant', 'dg_operator', 'focal_operator', 'staff_operator'].includes(userRole)
     || (!['admin', 'inspector', 'inspecteur', 'chef_inspecteur', 'inspecteur_principal', 'dg_anacim'].includes(userRole) && !!user?.aerodrome_id)
+  const isAdminVue = userRole === 'admin' || userRole === 'inspecteur_principal'
+  const isInspecteurVue = ['inspector', 'inspecteur', 'chef_inspecteur'].includes(userRole)
+  const roleGuide = isAdminVue
+    ? {
+        titre: 'Vue administrateur',
+        texte: 'Supervisez les modèles, la qualité des données et la calibration. Les analyses expertes sont dépliées par défaut ; le glossaire ci-dessous explique chaque indicateur.',
+      }
+    : isInspecteurVue
+      ? {
+          titre: 'Vue inspecteur',
+          texte: 'Concentrez-vous sur l’essentiel : score, points de vigilance, recommandation et actions. Les analyses avancées restent disponibles dans « Pour aller plus loin ».',
+        }
+      : null
   const historiqueScores = useHistoricalScores(selectedAerodromeId || '')
 
   const aerodromesActifs = useMemo(() => {
@@ -177,6 +191,17 @@ export function RisqueModule({ userRole }: Props) {
       />
 
       <HelpModal isOpen={showHelp} onClose={() => setShowHelp(false)} title="Guide — Profil de Risque" subtitle="Analyse multicritère et modèles AERORISQ" sections={HELP_SECTIONS} />
+
+      {roleGuide && (
+        <div className="flex items-start gap-3 rounded-xl border border-brand/20 bg-brand-soft/30 px-4 py-3">
+          <Info className="w-4 h-4 text-brand mt-0.5 shrink-0" aria-hidden="true" />
+          <p className="text-xs text-foreground leading-relaxed">
+            <strong className="text-brand">{roleGuide.titre} — </strong>{roleGuide.texte}
+          </p>
+        </div>
+      )}
+
+      {(isAdminVue || isInspecteurVue) && <GlossaireRisque />}
 
       {/* Vue d'ensemble — KPIs puis Health Index */}
       {stats && !selectedAerodromeId && (

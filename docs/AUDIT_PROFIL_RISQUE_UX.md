@@ -29,9 +29,22 @@
 - **Mobile** : en-tête de détail en `flex-wrap`.
 - **Contenu** : corrections d'accents et de libellés (`modèles`, `Vérification recommandée`, `Échéance`, `Action recommandée`, `Sélectionnée`, « Points de vigilance prioritaires »).
 
-## 4. Points restant à traiter (prochaine itération UX)
-1. **Hiérarchie / densité** : définir une vue « Essentiel » par défaut (score + tendance, points de vigilance, 3 actions) et reléguer les modèles avancés derrière un onglet ou panneau « Expert ».
-2. **Glossaire** : expliquer `HMM`, `EVT`, `SHAP`, `R²`, `IC95`, `MAE`, `Hawkes`, `Thompson Sampling`, `C1-C5`.
-3. **Synchronisation Supabase** des feedbacks inspecteur et corrections de calibration (actuellement locaux au navigateur) — décision produit à valider.
-4. **Groupement des appels IA** / cache par profil pour réduire les chargements multiples sur un même écran.
-5. **Contrôle visuel mobile et contraste** sur les onglets et les cartes denses.
+## 4. Corrections appliquées — Lot 18c (hiérarchie, rôles & lisibilité)
+- **Bandeau d'orientation par rôle** dans `RisqueModule` :
+  - admin : supervision des modèles, qualité des données, calibration, analyses expertes dépliées ;
+  - inspecteur : essentiel terrain (score, points de vigilance, recommandation, actions), analyses avancées accessibles dans « Pour aller plus loin ».
+- **Titres de sections adaptés au rôle** :
+  - admin → « Vue experte — modèles, dérive & explicabilité » ;
+  - inspecteur → « Pour aller plus loin — analyses avancées » ;
+  - Diagnostic → « Analyses expertes — dépendances, variabilité, pires cas » ;
+  - Anticipation → « Pour aller plus loin — prédictions, scénarios & jumeau numérique » ;
+  - Actions → « Thompson Sampling (expert) ».
+- **Glossaire repliable** `GlossaireRisque` : explique score, C1-C5, tendance, prédictions, IC95, confiance, HMM, EVT, survie/Hazard 90j, SHAP, dérive, Hawkes, Thompson Sampling, R²/MAE, AMDEC/Bow-Tie/FTA.
+- **Recommandation du jour** : boutons « Pourquoi ? » et références avec `aria-expanded` et `type="button"`.
+- **Explication du statut des modèles** : chargement annoncé (`role="status"` / `aria-live`).
+
+## 5. Points restant à traiter (prochaine itération UX)
+1. **Synchronisation Supabase** des feedbacks inspecteur et corrections de calibration (actuellement locaux au navigateur) — décision produit à valider.
+2. **Groupement des appels IA** / cache par profil pour réduire les chargements multiples sur un même écran.
+3. **Contrôle visuel mobile et contraste** sur les onglets et les cartes denses (garde-fous CSS déjà ajoutés).
+4. **Validation métier** du vocabulaire et des parcours par rôle (admin / inspecteur) avec l'ANACIM.

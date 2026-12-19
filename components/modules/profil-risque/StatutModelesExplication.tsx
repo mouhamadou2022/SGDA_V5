@@ -53,8 +53,8 @@ export function StatutModelesExplication({ profil, diagnostic }: Props) {
       <div className="flex items-center justify-between flex-wrap gap-2">
         <span className="text-sm font-semibold text-foreground">Lecture AERORISQ du statut des modèles</span>
         {enCours ? (
-          <span className="inline-flex items-center gap-2 text-xs text-brand">
-            <Loader2 className="w-4 h-4 animate-spin" /> Analyse IA en cours…
+          <span className="inline-flex items-center gap-2 text-xs text-brand" role="status" aria-live="polite">
+            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> Analyse IA en cours…
           </span>
         ) : explication ? (
           <span className={`inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-1 rounded-full ${explication.fallbackIA ? 'text-foreground/70 bg-muted' : 'text-brand bg-brand/10'}`}>

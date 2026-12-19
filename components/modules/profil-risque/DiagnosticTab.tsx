@@ -476,7 +476,7 @@ export function DiagnosticTab({ profil, surveillances, ecarts, evenementsCount, 
       )}
 
       {/* ═══ Analyses complémentaires — repliées par défaut pour l'inspecteur ═══ */}
-      <CollapseSection userRole={userRole} title="Analyses complémentaires" icon={<Zap className="w-4 h-4 text-brand" />}>
+      <CollapseSection userRole={userRole} title="Analyses expertes — dépendances, variabilité, pires cas" icon={<Zap className="w-4 h-4 text-brand" />}>
       {/* ── Dépendance entre critères ── */}
       {profil.copula_metrics && (
         <Card

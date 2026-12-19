@@ -376,7 +376,13 @@ export function SyntheseTab({
       )}
 
       {/* ═══ Analyses détaillées — repliées par défaut pour l'inspecteur ═══ */}
-      <CollapseSection userRole={userRole} title="Analyses détaillées" icon={<BarChart3 className="w-4 h-4 text-brand" />}>
+      <CollapseSection
+        userRole={userRole}
+        title={userRole === 'admin' || userRole === 'inspecteur_principal'
+          ? 'Vue experte — modèles, dérive & explicabilité'
+          : 'Pour aller plus loin — analyses avancées'}
+        icon={<BarChart3 className="w-4 h-4 text-brand" />}
+      >
         {/* --- Statistiques C1-C5 --- */}
         <Card variant="role" title="Stats critères" icon={<BarChart3 className="w-4 h-4" />} size="sm">
           <div className="space-y-2.5 text-xs text-foreground">

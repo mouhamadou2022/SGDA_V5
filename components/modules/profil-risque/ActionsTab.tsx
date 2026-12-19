@@ -322,7 +322,7 @@ export function ActionsTab({
 
       {/* Thompson Sampling — replié par défaut pour l'inspecteur (unique à cet onglet) */}
       {tsMetrics && (
-        <CollapseSection userRole={userRole} title="AERORISQ — Thompson Sampling" icon={<Brain className="w-4 h-4 text-brand" />}>
+        <CollapseSection userRole={userRole} title="AERORISQ — Thompson Sampling (expert)" icon={<Brain className="w-4 h-4 text-brand" />}>
           <Card variant="role" title="AERORISQ — Thompson Sampling" icon={<Brain className="w-4 h-4" />}>
             <div className="flex items-start gap-4">
               <div className="w-12 h-12 rounded-xl bg-brand-soft flex items-center justify-center flex-shrink-0">

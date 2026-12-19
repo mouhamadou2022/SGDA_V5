@@ -141,7 +141,7 @@ export default function AnticipationTab({ profil, evenements, aerodromeCode, use
       </Card>
 
       {/* ═══ ROW 2 — Analyses prédictives & scénarios (repliées par défaut) ═══ */}
-      <CollapseSection userRole={userRole} title="Analyses prédictives & scénarios" icon={<Target className="w-4 h-4 text-brand" />}>
+      <CollapseSection userRole={userRole} title="Pour aller plus loin — prédictions, scénarios & jumeau numérique" icon={<Target className="w-4 h-4 text-brand" />}>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card variant="role" title="Prédictions temporelles" icon={<Target className="w-4 h-4" />} size="sm">
             <div className="flex items-center justify-around">

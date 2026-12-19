@@ -89,6 +89,8 @@ export default function RecommandationDuJourCard({ recommandation }: Props) {
         )}
 
         <button
+          type="button"
+          aria-expanded={showWhy}
           onClick={() => setShowWhy(v => !v)}
           className="flex items-center gap-1.5 text-sm font-medium text-brand hover:underline"
         >
@@ -110,6 +112,8 @@ export default function RecommandationDuJourCard({ recommandation }: Props) {
                     </span>
                     {m.ref && (
                       <button
+                        type="button"
+                        aria-expanded={showRefs}
                         onClick={() => setShowRefs(v => !v)}
                         className="block mt-0.5 text-[11px] text-brand/70 hover:text-brand flex items-center gap-1"
                       >
