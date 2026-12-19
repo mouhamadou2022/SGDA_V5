@@ -31,6 +31,7 @@ export function SoumissionPACModal({ isOpen, onClose, ecartId }: SoumissionPACMo
     <div className="modal-overlay" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue"
         className="modal-content max-w-6xl w-full max-h-[95vh] overflow-y-auto"
+        style={{ width: 'min(95vw, 1200px)', maxWidth: '95vw' }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">

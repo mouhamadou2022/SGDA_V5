@@ -44,8 +44,14 @@
 
 .badge.moyen {
   background: var(--risk-moyen);
-  color: var(--risk-moyen-ink); /* texte foncé : le blanc sur jaune est illisible */
+  color: #ffffff;
   box-shadow: 0 2px 8px rgba(234, 179, 8, 0.3);
+}
+
+/* Texte ET icône en blanc sur le badge Moyen (choix UI validé). */
+.badge.moyen svg {
+  color: #ffffff;
+  stroke: currentColor;
 }
 
 .badge.danger {

@@ -369,6 +369,19 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
           if (calculee > (fresh.progression ?? 0)) updateData.progression = calculee
         }
 
+        // Date réelle de début = moment où la surveillance est exécutée par le
+        // chef d'équipe (sa signature de checklist fait foi). Repli sur la
+        // dernière signature si le chef n'est pas signataire (ex. SGS seul).
+        {
+          const signatureChef = allSigs.find(s => s.signataire_id === fresh.chef_id)
+          if (signatureChef?.date_signature) {
+            updateData.date_debut = signatureChef.date_signature
+          } else if (decision.peutAvancer) {
+            const derniereSignature = allSigs[allSigs.length - 1]
+            if (derniereSignature?.date_signature) updateData.date_debut = derniereSignature.date_signature
+          }
+        }
+
         await get().updateSurveillance(surveillanceId, updateData)
 
         // Checklist réellement clôturée : alimenter la boucle d'apprentissage
@@ -566,7 +579,22 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
             }
             return { peut: true }
           }
-          case 'ecarts_signes': return { peut: true }
+          case 'ecarts_signes': {
+            // Le rapport ne peut passer à « signé » qu'avec la signature de
+            // tous les inspecteurs qualifiés de l'équipe (chef compris).
+            const signatures = surveillance.signatures_rapport || []
+            const stRapport = get()
+            const requis = signatairesRequisRapport(
+              surveillance.equipe_ids, surveillance.chef_id,
+              stRapport.inspecteurs || [], stRapport.utilisateurs || [],
+            )
+            const signataires = new Set(signatures.map(s => s.signataire_id))
+            const manquants = requis.filter(id => !signataires.has(id))
+            if (manquants.length > 0) {
+              return { peut: false, raison: `Signature du rapport : ${manquants.length} signataire(s) qualifié(s) manquant(s) — titulaires et principaux uniquement` }
+            }
+            return { peut: true }
+          }
           case 'rapport_signe': {
             // R3 — le rapport est signé par tous les titulaires et principaux
             // de l'équipe (chef compris), observateurs exclus.
@@ -630,6 +658,11 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
         {
           if (nouveauStatut !== 'transmise') {
             const updateData: Partial<Surveillance> = { statut: nouveauStatut }
+            // Date réelle de fin = moment de l'archivage définitif (la
+            // transmission a déjà posé sa propre date de fin).
+            if (nouveauStatut === 'archivee') {
+              updateData.date_fin = new Date().toISOString()
+            }
             // Au moment de la signature checklist, persister la hiérarchie complète sur la surveillance
             // pour que l'exploitant puisse voir les résultats après rechargement
             if (nouveauStatut === 'checklist_signee') {
@@ -765,16 +798,23 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
             }
 
             // Aussi gérer les écarts déjà dans le tableau principal (cas legacy)
+            // (en parallèle pour ne pas sérialiser les écritures Supabase).
             const ecartsOuverts = get().ecarts.filter((e: Ecart) => 
               e.surveillance_id === surveillanceId && 
               e.statut === 'ouvert' &&
               !ecartsRedaction.some(er => er.id === e.id || er.reference === e.reference)
             )
-            for (const ecart of ecartsOuverts) {
-              await get().updateEcart(ecart.id, { statut: 'pac_attendu' })
-            }
+            await Promise.all(ecartsOuverts.map((ecart: Ecart) =>
+              get().updateEcart(ecart.id, { statut: 'pac_attendu' })
+            ))
 
-            await get().updateSurveillance(surveillanceId, { statut: nouveauStatut, transmitted_at: now })
+            // La date de fin réelle est posée dès la transmission au portail
+            // exploitant (et rafraîchie à l'archivage).
+            await get().updateSurveillance(surveillanceId, {
+              statut: nouveauStatut,
+              transmitted_at: now,
+              date_fin: now,
+            })
 
             // Sync Planning : la mission est terminée côté surveillance → le
             // planning lié bascule à `realisee` via événement (le slice
@@ -787,20 +827,25 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
               })
             }
 
-            // Publier le dossier PDF (checklist signée + rapport signé) vers le portail
-            // exploitant. Best-effort : ne bloque jamais la transmission en cas d'échec.
-            try {
-              const { publierDossier } = await import('@/lib/services/dossierTransmission')
-              const urls = await publierDossier(surveillanceId)
-              const dossierUpdate: Partial<Surveillance> = {}
-              if (urls.rapportPdfUrl) dossierUpdate.rapport_pdf_url = urls.rapportPdfUrl
-              if (urls.checklistPdfUrl) dossierUpdate.checklist_pdf_url = urls.checklistPdfUrl
-              if (Object.keys(dossierUpdate).length > 0) {
-                await get().updateSurveillance(surveillanceId, dossierUpdate)
+            // Publier le dossier PDF (checklist signée + rapport signé) vers le
+            // portail exploitant EN ARRIÈRE-PLAN : la génération/upload PDF
+            // (jsPDF + Storage) prenait plusieurs secondes et bloquait la
+            // confirmation de transmission. On rend la main immédiatement, puis
+            // on complète rapport_pdf_url / checklist_pdf_url dès que prêt.
+            void (async () => {
+              try {
+                const { publierDossier } = await import('@/lib/services/dossierTransmission')
+                const urls = await publierDossier(surveillanceId)
+                const dossierUpdate: Partial<Surveillance> = {}
+                if (urls.rapportPdfUrl) dossierUpdate.rapport_pdf_url = urls.rapportPdfUrl
+                if (urls.checklistPdfUrl) dossierUpdate.checklist_pdf_url = urls.checklistPdfUrl
+                if (Object.keys(dossierUpdate).length > 0) {
+                  await get().updateSurveillance(surveillanceId, dossierUpdate)
+                }
+              } catch (err) {
+                console.warn('[passerEtapeSuivante] Erreur publication dossier PDF:', err)
               }
-            } catch (err) {
-              console.warn('[passerEtapeSuivante] Erreur publication dossier PDF:', err)
-            }
+            })()
 
             // Créer l'entrée dans le registre via événement (tranche registres propriétaire)
             const surv = get().surveillances.find(s => s.id === surveillanceId)

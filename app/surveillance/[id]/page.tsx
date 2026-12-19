@@ -66,7 +66,6 @@ export default function SurveillanceDetailPage() {
   const utilisateurs = useAppStore(s => s.utilisateurs)
   const ecarts = useAppStore(s => s.ecarts)
   const getExemptionsActives = useAppStore(s => s.getExemptionsActives);
-  const updateSurveillance = useAppStore(s => s.updateSurveillance);
   const passerEtapeSuivante = useAppStore(s => s.passerEtapeSuivante);
   const reparerEcartsManquants = useAppStore(s => s.reparerEcartsManquants);
   const ecartsRedaction = useAppStore(s => s.ecartsRedaction);
@@ -221,10 +220,11 @@ export default function SurveillanceDetailPage() {
   const rapportSigne     = currentStatutOrder >= 4;
   const lettreSigneeDG   = !!surveillance?.lettre_signee_url;
 
-  const handleTransmettre = async (data: { dateLimitePAC: string; messagePersonnalise: string; dateTransmission: string }) => {
-    if (!surveillance) return;
-    // passerEtapeSuivante convertit ecartsRedaction → ecarts officiels (avec fallback Supabase)
-    // et passe à 'transmise'. En cas de blocage, on affiche la raison et on n'envoie pas.
+  const handleTransmettre = async (data: { dateLimitePAC: string; messagePersonnalise: string; dateTransmission: string }): Promise<boolean> => {
+    if (!surveillance) return false;
+    // passerEtapeSuivante convertit ecartsRedaction → écarts officiels (avec fallback Supabase),
+    // passe à 'transmise', pose transmitted_at + date_fin et lance la publication PDF en
+    // arrière-plan. En cas de blocage, on affiche la raison et on n'envoie pas.
     const res = await passerEtapeSuivante(surveillanceId);
     if (!res.ok) {
       addNotification({
@@ -234,10 +234,8 @@ export default function SurveillanceDetailPage() {
         message: res.raison || 'Les conditions de transmission ne sont pas réunies',
         canal: 'in_app',
       });
-      return;
+      return false;
     }
-    // Compléter avec transmitted_at (non géré par passerEtapeSuivante)
-    updateSurveillance(surveillanceId, { transmitted_at: data.dateTransmission });
     addNotification({
       user_id: user?.id || '',
       type: 'success',
@@ -246,6 +244,7 @@ export default function SurveillanceDetailPage() {
       canal: 'in_app',
     });
     setShowTransmissionModal(false);
+    return true;
   };
 
   // Navigation checklist avec logique SGS

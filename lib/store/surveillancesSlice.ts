@@ -229,15 +229,22 @@ export const createSurveillancesSlice: StateCreator<AppStore, [], [], Surveillan
       surveillances: get().surveillances,
       currentSurveillance: get().currentSurveillance,
     }
+    // Date réelle de fin : dès que la surveillance est transmise ou archivée
+    // (même par un chemin hors workflow, ex. réconciliation), on la cale sur
+    // l'horodatage de l'événement si elle n'est pas fournie explicitement.
+    const patch: Partial<Surveillance> = { ...data }
+    if ((data.statut === 'transmise' || data.statut === 'archivee') && patch.date_fin === undefined) {
+      patch.date_fin = data.transmitted_at || new Date().toISOString()
+    }
     set((state) => ({
-      surveillances: state.surveillances.map((s) => s.id === id ? { ...s, ...data, updated_at: new Date().toISOString() } : s),
-      currentSurveillance: state.currentSurveillance?.id === id ? { ...state.currentSurveillance, ...data } : state.currentSurveillance,
+      surveillances: state.surveillances.map((s) => s.id === id ? { ...s, ...patch, updated_at: new Date().toISOString() } : s),
+      currentSurveillance: state.currentSurveillance?.id === id ? { ...state.currentSurveillance, ...patch } : state.currentSurveillance,
     }))
     // Persistance complète : l'évaluation SGS signée, le suivi des écarts,
     // la checklist PAC et le rapport font partie du dossier légal et
     // survivent au rechargement (colonnes ajoutées en base — Section 13.A
     // de SGDA_v5_FINAL_COMPLET.sql).
-    const result = await datastore.updateSurveillance(id, data)
+    const result = await datastore.updateSurveillance(id, patch)
     if (result.error) {
       console.error('Erreur update surveillance Supabase, rollback:', result.error)
       toast('error', 'Échec de la mise à jour', 'Les modifications n\'ont pas pu être sauvegardées')

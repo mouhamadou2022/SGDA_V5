@@ -337,7 +337,7 @@ export function EvenementForm({
   const graviteConfig = GRAVITE_WEIGHTS[gravite as keyof typeof GRAVITE_WEIGHTS]
 
   return (
-    <div className="form-container animate-fade-up" data-role={userRole} data-module="evenement-form">
+    <div className="form-container animate-fade-up" style={{ maxWidth: 'none' }} data-role={userRole} data-module="evenement-form">
       <form onSubmit={handleSubmit}>
         {/* Insight IA - Profil de risque */}
         {showIaInsight && profilAerodrome && mode === 'declaration' && (

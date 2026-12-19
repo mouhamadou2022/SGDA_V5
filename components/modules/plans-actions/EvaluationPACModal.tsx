@@ -27,6 +27,7 @@ export function EvaluationPACModal({ isOpen, onClose, ecartId, userRole, onSaveD
     <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
       <div
         className="bg-background rounded-2xl w-full max-w-6xl max-h-[95vh] overflow-hidden border-t-4 border-t-brand flex flex-col"
+        style={{ width: 'min(95vw, 1280px)', maxWidth: '95vw' }}
         data-role={userRole}
         onClick={(e) => e.stopPropagation()}
       >

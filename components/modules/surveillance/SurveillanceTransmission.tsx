@@ -24,7 +24,7 @@ interface SurveillanceTransmissionProps {
   ecartsTraites: boolean;
   rapportSigne: boolean;
   lettreSigneeDG: boolean;
-  onTransmettre: (data: any) => void;
+  onTransmettre: (data: any) => Promise<boolean | void> | boolean | void;
   onClose: () => void;
   open: boolean;
   userRole?: string;
@@ -67,12 +67,15 @@ export default function SurveillanceTransmission({
     setIsTransmettant(true);
     setErreurTransmission(null);
     try {
-      await onTransmettre({
+      const ok = await onTransmettre({
         surveillanceId,
         dateLimitePAC,
         messagePersonnalise,
         dateTransmission: new Date().toISOString(),
       });
+      // Si la transmission a été bloquée (prérequis manquants), on réactive
+      // le bouton : le parent laisse la modale ouverte dans ce cas.
+      if (ok === false) setIsTransmettant(false);
     } catch (err) {
       setErreurTransmission(err instanceof Error ? err.message : 'Erreur lors de la transmission');
       setIsTransmettant(false);

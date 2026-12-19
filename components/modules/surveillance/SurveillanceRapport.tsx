@@ -416,6 +416,17 @@ export default function SurveillanceRapport({
   const dgAnacim = utilisateurs.find(u => u.role === 'dg_anacim');
   const dgNom = dgAnacim ? `${dgAnacim.prenom} ${dgAnacim.nom}` : 'Le Directeur Général';
 
+  // Signataires requis du rapport : tous les inspecteurs qualifiés de l'équipe
+  // (chef compris), observateurs exclus — source unique lib/domaines.
+  const requisRapport = useMemo(
+    () => signatairesRequisRapport(surveillance?.equipe_ids, surveillance?.chef_id, inspecteurs, utilisateurs),
+    [surveillance?.equipe_ids, surveillance?.chef_id, inspecteurs, utilisateurs],
+  );
+  const signaturesRapportParId = useMemo(
+    () => new Map((surveillance?.signatures_rapport || []).map(s => [s.signataire_id, s] as const)),
+    [surveillance?.signatures_rapport],
+  );
+
   // Source unique des items pour le rapport. La map `checklistItems` n'est pas
   // persistée (elle est reconstruite par la synchro Supabase) : au premier rendu
   // après un rechargement elle est encore vide alors que la surveillance
@@ -2303,6 +2314,33 @@ ${pageGardeHtml}
                 <button className="modal-close" onClick={() => setSignatureDialogOpen(false)}><X className="w-4 h-4" /></button>
               </div>
               <div className="modal-body">
+                {/* Signatures requises : le rapport n'est définitivement signé que
+                    lorsque tous les inspecteurs qualifiés ont signé. */}
+                <div className="mb-4 space-y-1.5">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Signatures requises ({signaturesRapportParId.size}/{requisRapport.length})
+                  </p>
+                  {requisRapport.map(id => {
+                    const u = utilisateurs.find(x => x.id === id);
+                    const nom = `${u?.prenom || ''} ${u?.nom || ''}`.trim() || u?.email || id;
+                    const sig = signaturesRapportParId.get(id);
+                    return (
+                      <div
+                        key={id}
+                        className={`flex items-center justify-between text-xs px-2 py-1 rounded border ${
+                          sig ? 'bg-success/10 border-success/30' : 'bg-warning/10 border-warning/30'
+                        }`}
+                      >
+                        <span className="font-medium">
+                          {nom}{id === surveillance?.chef_id ? " (chef d'équipe)" : ''}
+                        </span>
+                        <span className={sig ? 'text-success font-medium' : 'text-warning font-medium'}>
+                          {sig ? `Signé le ${formatDateCourte(sig.date_signature)}` : 'En attente'}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
                 <SignaturePadWithColor onSave={onSignatureSave} onCancel={() => setSignatureDialogOpen(false)} signataireNom={`${user?.prenom || ''} ${user?.nom || ''}`} />
               </div>
             </div>

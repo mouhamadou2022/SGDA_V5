@@ -88,6 +88,7 @@ export async function batirRapportSurveillancePdf(data: RapportSurveillanceData)
     '9. Recommandations',
     '10. Conclusion',
     '11. Annexes',
+    '12. Signatures des inspecteurs',
   ]);
   pdf.addPage();
 
@@ -254,6 +255,28 @@ export async function batirRapportSurveillancePdf(data: RapportSurveillanceData)
         2: { cellWidth: 22, halign: 'center' },
         3: { cellWidth: 18, halign: 'center' },
       },
+    });
+  }
+
+  // ── 12. Signatures des inspecteurs ──────────────────────
+  pdf.sectionTitle('12. SIGNATURES DES INSPECTEURS');
+  const signaturesRapport = Array.isArray(surveillance?.signatures_rapport)
+    ? surveillance.signatures_rapport
+    : [];
+  if (signaturesRapport.length === 0) {
+    pdf.paragraph('Aucune signature enregistrée.', 9.5, { italic: true });
+  } else {
+    pdf.table({
+      head: [['Inspecteur', 'Date de signature']],
+      body: signaturesRapport.map((s: any) => [
+        s.signataire_nom || s.signataire_id || '—',
+        s.date_signature ? new Date(s.date_signature).toLocaleDateString('fr-FR') : '—',
+      ]),
+      columnStyles: {
+        0: { cellWidth: 120 },
+        1: { cellWidth: 54, halign: 'center' },
+      },
+      fontSize: 8.5,
     });
   }
 

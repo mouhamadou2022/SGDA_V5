@@ -392,8 +392,13 @@
 
 .risk-badge.moyen {
   background: linear-gradient(145deg, var(--risk-moyen), var(--risk-moyen-clair));
-  color: var(--risk-moyen-ink); /* jaune : texte foncé obligatoire (blanc illisible) */
+  color: #ffffff;
   box-shadow: 0 4px 12px rgba(234, 179, 8, 0.3);
+}
+
+.risk-badge.moyen svg {
+  color: #ffffff;
+  stroke: currentColor;
 }
 
 .risk-badge.eleve {

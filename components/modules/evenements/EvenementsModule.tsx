@@ -311,7 +311,7 @@ export function EvenementsModule({ user: userProp, userRole: userRoleProp, aerod
       onClose={() => setShowForm(false)}
       title="Déclarer un événement de sécurité"
       icon={AlertTriangle}
-      size="5xl"
+      size="7xl"
       dataRole={userRole}
     >
       <EvenementForm

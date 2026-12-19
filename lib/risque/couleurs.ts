@@ -58,7 +58,7 @@ export const COULEURS_RISQUE: Record<NiveauRisqueCouleur, StyleNiveauRisque> = {
     pastille: 'moyen',
     progression: 'progress-moyen',
     texte: 'text-moyen',
-    fond: 'bg-warning text-black',
+    fond: 'bg-warning text-white',
     bg: 'bg-moyen',
     bgSoft: 'bg-moyen-soft',
     border: 'border-moyen',
@@ -147,7 +147,7 @@ export function classeTexteRisque(niveau?: string | null): string {
   return styleNiveauRisque(niveau)?.texte ?? 'text-muted-foreground'
 }
 
-/** Fond plein + texte : `bg-warning text-black`. */
+/** Fond plein + texte : `bg-warning text-white`. */
 export function classeFondRisque(niveau?: string | null): string {
   return styleNiveauRisque(niveau)?.fond ?? 'bg-gray-200 text-gray-500'
 }

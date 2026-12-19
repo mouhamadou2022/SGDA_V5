@@ -5,6 +5,7 @@
 import { createStore } from 'zustand/vanilla'
 import type { StateCreator } from 'zustand'
 import { createWorkflowSlice, type WorkflowSlice } from '../store/workflowSlice'
+import { signatairesRequisRapport } from '../domaines'
 
 jest.mock('../datastore', () => ({
   updateSurveillance: async () => ({ error: null }),
@@ -55,6 +56,24 @@ describe('rapport_signe — signataires qualifiés requis', () => {
     const s = base()
     s.setState({ surveillances: [{ ...SURV, signatures_rapport: [sig('u-tit'), sig('u-tit2')] }] } as never)
     expect(s.getState().peutPasserEtape('s1').peut).toBe(true)
+  })
+  test('passage ecarts_signes → rapport_signe bloqué tant que tous n\'ont pas signé', () => {
+    const s = base()
+    s.setState({ surveillances: [{ ...SURV, statut: 'ecarts_signes', signatures_rapport: [sig('u-tit')] }] } as never)
+    const res = s.getState().peutPasserEtape('s1')
+    expect(res.peut).toBe(false)
+    expect(res.raison).toMatch(/qualifié/)
+  })
+  test('compte absent du store (hydratation partielle) → toujours requis', () => {
+    const requis = signatairesRequisRapport(
+      ['u-tit', 'u-absent', 'u-sta'], 'u-tit',
+      [],
+      [
+        { id: 'u-tit', type_inspecteur: 'inspecteur_titulaire' },
+        { id: 'u-sta', type_inspecteur: 'inspecteur_stagiaire' },
+      ],
+    )
+    expect(requis).toEqual(['u-tit', 'u-absent'])
   })
 })
 

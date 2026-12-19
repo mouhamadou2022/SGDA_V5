@@ -299,7 +299,15 @@ export function signatairesRequisRapport<
     .filter(Boolean)
     .filter(id => {
       const compte = (comptes || []).find(c => c.id === id);
-      return qualiteCompte(fiches, compte) !== 'observateur';
+      // Hydratation partielle (compte ou fiche absent du store) : ne JAMAIS
+      // exclure silencieusement un inspecteur — sinon le rapport peut être
+      // validé sans la signature de toute l'équipe. On ne l'exclut que si sa
+      // qualité d'observateur est explicitement connue.
+      const fiche = compte
+        ? trouverFicheInspecteur(fiches, compte)
+        : (fiches || []).find(f => f.user_id === id);
+      if (!compte && !fiche) return true;
+      return qualiteInspecteur(fiche, compte) !== 'observateur';
     });
 }
 
