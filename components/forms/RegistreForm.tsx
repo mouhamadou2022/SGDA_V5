@@ -364,9 +364,11 @@ export function RegistreForm({
                     type="date"
                     value={formData.date_entree}
                     onChange={e => setFormData({ ...formData, date_entree: e.target.value })}
+                    aria-invalid={errors.date_entree ? true : undefined}
+                    aria-describedby={errors.date_entree ? 'registre-date-entree-error' : undefined}
                     className={`form-input ${focusClass}${errors.date_entree ? ' border-danger' : ''}`}
                   />
-                  {errors.date_entree && <p className="field-error flex items-center gap-1"><AlertCircle className="w-3 h-3" />{errors.date_entree}</p>}
+                  {errors.date_entree && <p id="registre-date-entree-error" className="field-error flex items-center gap-1"><AlertCircle className="w-3 h-3" />{errors.date_entree}</p>}
                 </div>
                 )}
               </div>
@@ -380,10 +382,12 @@ export function RegistreForm({
                     type="text"
                     value={formData.objet}
                     onChange={e => setFormData({ ...formData, objet: e.target.value })}
+                    aria-invalid={errors.objet ? true : undefined}
+                    aria-describedby={errors.objet ? 'registre-objet-error' : undefined}
                     placeholder="Objet de l'entrée"
                     className={`form-input ${focusClass}${errors.objet ? ' border-danger' : ''}`}
                   />
-                  {errors.objet && <p className="field-error flex items-center gap-1"><AlertCircle className="w-3 h-3" />{errors.objet}</p>}
+                  {errors.objet && <p id="registre-objet-error" className="field-error flex items-center gap-1"><AlertCircle className="w-3 h-3" />{errors.objet}</p>}
                 </div>
               )}
 
@@ -393,11 +397,13 @@ export function RegistreForm({
                 <textarea aria-label="Description complète..."
                   value={formData.description}
                   onChange={e => setFormData({ ...formData, description: e.target.value })}
+                  aria-invalid={errors.description ? true : undefined}
+                  aria-describedby={errors.description ? 'registre-description-error' : undefined}
                   placeholder="Description complète..."
                   rows={4}
                   className={`form-textarea ${focusClass}${errors.description ? ' border-danger' : ''}`}
                 />
-                {errors.description && <p className="field-error flex items-center gap-1"><AlertCircle className="w-3 h-3" />{errors.description}</p>}
+                {errors.description && <p id="registre-description-error" className="field-error flex items-center gap-1"><AlertCircle className="w-3 h-3" />{errors.description}</p>}
               </div>
               )}
 

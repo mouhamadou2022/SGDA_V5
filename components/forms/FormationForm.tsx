@@ -253,6 +253,8 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
               <div className="form-field">
                 <label className={labelClass}>Titre de la formation <span className="text-danger">*</span></label>
                 <input aria-label="Ex: Formation SLI - Niveau 1"
+                  aria-invalid={errors.titre ? true : undefined}
+                  aria-describedby={errors.titre ? 'formation-titre-error' : undefined}
                   type="text"
                   value={formData.titre}
                   onChange={e => setFormData({ ...formData, titre: e.target.value })}
@@ -260,7 +262,7 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
                   disabled={mode === 'evaluation'}
                   className={`form-input ${focusClass}${errors.titre ? ' border-danger' : ''}`}
                 />
-                {errors.titre && <p className="field-error flex items-center gap-1"><AlertCircle className="w-3 h-3" />{errors.titre}</p>}
+                {errors.titre && <p id="formation-titre-error" className="field-error flex items-center gap-1"><AlertCircle className="w-3 h-3" />{errors.titre}</p>}
               </div>
 
               <div className="form-grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -297,6 +299,8 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
                     <label key={d.id} className="flex items-center gap-2 p-1 hover:bg-brand-soft rounded cursor-pointer">
                       <input
                         type="checkbox"
+                        aria-invalid={errors.domaines ? true : undefined}
+                        aria-describedby={errors.domaines ? 'formation-domaines-error' : undefined}
                         checked={formData.domaines.includes(d.id)}
                         disabled={mode === 'evaluation'}
                         onChange={e => {
@@ -313,7 +317,7 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
                     </label>
                   ))}
                 </div>
-                {errors.domaines && <p className="field-error flex items-center gap-1"><AlertCircle className="w-3 h-3" />{errors.domaines}</p>}
+                {errors.domaines && <p id="formation-domaines-error" className="field-error flex items-center gap-1"><AlertCircle className="w-3 h-3" />{errors.domaines}</p>}
               </div>
 
               <div className="form-grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -321,23 +325,23 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
                   <label className={labelClass}>
                     <Calendar className="w-4 h-4" />Date <span className="text-danger">*</span>
                   </label>
-                  <input aria-label="Date" type="date" value={formData.date}
+                  <input aria-label="Date" aria-invalid={errors.date ? true : undefined} aria-describedby={errors.date ? 'formation-date-error' : undefined} type="date" value={formData.date}
                     onChange={e => setFormData({ ...formData, date: e.target.value })}
                     disabled={mode === 'evaluation'}
                     className={`form-input ${focusClass}${errors.date ? ' border-danger' : ''}`}
                   />
-                  {errors.date && <p className="field-error flex items-center gap-1"><AlertCircle className="w-3 h-3" />{errors.date}</p>}
+                  {errors.date && <p id="formation-date-error" className="field-error flex items-center gap-1"><AlertCircle className="w-3 h-3" />{errors.date}</p>}
                 </div>
                 <div className="form-field">
                   <label className={labelClass}>
                     <Clock className="w-4 h-4" />Durée (heures) <span className="text-danger">*</span>
                   </label>
-                  <input aria-label="Durée (heures)" type="number" min="1" value={formData.duree_heures}
+                  <input aria-label="Durée (heures)" aria-invalid={errors.duree_heures ? true : undefined} aria-describedby={errors.duree_heures ? 'formation-duree-heures-error' : undefined} type="number" min="1" value={formData.duree_heures}
                     onChange={e => setFormData({ ...formData, duree_heures: parseInt(e.target.value) })}
                     disabled={mode === 'evaluation'}
                     className={`form-input ${focusClass}${errors.duree_heures ? ' border-danger' : ''}`}
                   />
-                  {errors.duree_heures && <p className="field-error flex items-center gap-1"><AlertCircle className="w-3 h-3" />{errors.duree_heures}</p>}
+                  {errors.duree_heures && <p id="formation-duree-heures-error" className="field-error flex items-center gap-1"><AlertCircle className="w-3 h-3" />{errors.duree_heures}</p>}
                 </div>
               </div>
 
@@ -346,13 +350,13 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
                   <label className={labelClass}>
                     <MapPin className="w-4 h-4" />Lieu <span className="text-danger">*</span>
                   </label>
-                  <input aria-label="Dakar, Thiès, etc." type="text" value={formData.lieu}
+                  <input aria-label="Dakar, Thiès, etc." aria-invalid={errors.lieu ? true : undefined} aria-describedby={errors.lieu ? 'formation-lieu-error' : undefined} type="text" value={formData.lieu}
                     onChange={e => setFormData({ ...formData, lieu: e.target.value })}
                     placeholder="Dakar, Thiès, etc."
                     disabled={mode === 'evaluation'}
                     className={`form-input ${focusClass}${errors.lieu ? ' border-danger' : ''}`}
                   />
-                  {errors.lieu && <p className="field-error flex items-center gap-1"><AlertCircle className="w-3 h-3" />{errors.lieu}</p>}
+                  {errors.lieu && <p id="formation-lieu-error" className="field-error flex items-center gap-1"><AlertCircle className="w-3 h-3" />{errors.lieu}</p>}
                 </div>
                 <div className="form-field">
                   <label className={labelClass}>
@@ -465,6 +469,8 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
                     <label key={ins.id} className="flex items-center gap-3 p-2 hover:bg-brand-soft rounded-lg cursor-pointer">
                       <input
                         type="checkbox"
+                        aria-invalid={errors.participants ? true : undefined}
+                        aria-describedby={errors.participants ? 'formation-participants-error' : undefined}
                         checked={formData.participants.includes(ins.id)}
                         onChange={e => {
                           setFormData({
@@ -521,7 +527,7 @@ export function FormationForm({ mode, formationId, onSuccess, onCancel, userRole
                   emptyState={{ title: "Aucun participant" }}
                 />
               )}
-              {errors.participants && <p className="field-error flex items-center gap-1"><AlertCircle className="w-3 h-3" />{errors.participants}</p>}
+              {errors.participants && <p id="formation-participants-error" className="field-error flex items-center gap-1"><AlertCircle className="w-3 h-3" />{errors.participants}</p>}
             </div>
           </div>
         </div>

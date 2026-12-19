@@ -187,8 +187,11 @@ export function InspecteurForm({ inspecteurId, initial, onSubmit, onCancel }: Pr
 
       <div className="form-field">
         <label className={labelClass}>Disponibilité (jours/mois)</label>
-        <input aria-label="Disponibilité (jours/mois)" type="number" min={1} max={22} value={form.disponibilite} onChange={e => setForm({ ...form, disponibilite: e.target.value })} className={`form-input ${focusClass}${invalide ? ' border-danger' : ''}`} />
-        {invalide && <p className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />Valeur entre 1 et 22 jours</p>}
+        <input aria-label="Disponibilité (jours/mois)"
+          aria-invalid={invalide ? true : undefined}
+          aria-describedby={invalide ? 'inspecteur-disponibilite-error' : undefined}
+          type="number" min={1} max={22} value={form.disponibilite} onChange={e => setForm({ ...form, disponibilite: e.target.value })} className={`form-input ${focusClass}${invalide ? ' border-danger' : ''}`} />
+        {invalide && <p id="inspecteur-disponibilite-error" className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />Valeur entre 1 et 22 jours</p>}
       </div>
 
       <div className="form-actions">

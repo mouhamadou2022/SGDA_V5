@@ -204,7 +204,7 @@ export function CodeAccesForm({
           Cette action est irréversible. L'exploitant sera immédiatement déconnecté.
         </p>
         {errors.global && (
-          <p className="field-error flex items-center gap-1 justify-center">
+          <p id="codeacces-revocation-error" className="field-error flex items-center gap-1 justify-center">
             <AlertCircle className="w-3 h-3" />{errors.global}
           </p>
         )}
@@ -245,6 +245,8 @@ export function CodeAccesForm({
               Aérodrome <span className="text-danger">*</span>
             </label>
             <select aria-label="Aérodrome"
+              aria-invalid={errors.aerodrome_id ? true : undefined}
+              aria-describedby={errors.aerodrome_id ? 'codeacces-aerodrome-id-error' : undefined}
               className={`form-select ${focusClass}${errors.aerodrome_id ? ' border-danger' : ''}`}
               style={selectStyle}
               value={formData.aerodrome_id}
@@ -258,7 +260,7 @@ export function CodeAccesForm({
               ))}
             </select>
             {errors.aerodrome_id && (
-              <p className="field-error flex items-center gap-1">
+              <p id="codeacces-aerodrome-id-error" className="field-error flex items-center gap-1">
                 <AlertCircle className="w-3 h-3" />{errors.aerodrome_id}
               </p>
             )}
@@ -372,8 +374,12 @@ export function CodeAccesForm({
             </div>
             <div className="form-field">
               <label className={labelClass}><Mail className="w-3.5 h-3.5 inline mr-1" />Email</label>
-              <input aria-label="exploitant@exemple.com" type="email" className={`form-input ${focusClass}${errors.email ? ' border-danger' : ''}`} value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })} placeholder="exploitant@exemple.com" />
-              {errors.email && <p className="field-error flex items-center gap-1"><AlertCircle className="w-3 h-3" />{errors.email}</p>}
+              <input aria-label="exploitant@exemple.com" type="email"
+                aria-invalid={errors.email ? true : undefined}
+                aria-describedby={errors.email ? 'codeacces-email-error' : undefined}
+                className={`form-input ${focusClass}${errors.email ? ' border-danger' : ''}`}
+                value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })} placeholder="exploitant@exemple.com" />
+              {errors.email && <p id="codeacces-email-error" className="field-error flex items-center gap-1"><AlertCircle className="w-3 h-3" />{errors.email}</p>}
             </div>
           </div>
 
@@ -401,13 +407,15 @@ export function CodeAccesForm({
             </label>
             <input aria-label="Date d'expiration (optionnelle)"
               type="date"
+              aria-invalid={errors.expires_at ? true : undefined}
+              aria-describedby={errors.expires_at ? 'codeacces-expires-at-error' : undefined}
               className={`form-input ${focusClass}${errors.expires_at ? ' border-danger' : ''}`}
               value={formData.expires_at}
               onChange={(e) => setFormData({ ...formData, expires_at: e.target.value })}
               min={new Date().toISOString().split('T')[0]}
             />
             {errors.expires_at && (
-              <p className="field-error flex items-center gap-1">
+              <p id="codeacces-expires-at-error" className="field-error flex items-center gap-1">
                 <AlertCircle className="w-3 h-3" />{errors.expires_at}
               </p>
             )}
@@ -431,6 +439,8 @@ export function CodeAccesForm({
             <div className="relative">
               <input
                 aria-label="Code d'accès généré"
+                aria-invalid={errors.code_genere ? true : undefined}
+                aria-describedby={errors.code_genere ? 'codeacces-code-genere-error' : undefined}
                 value={formData.code_genere}
                 readOnly
                 type={showCode ? 'text' : 'password'}
@@ -463,7 +473,7 @@ export function CodeAccesForm({
               </div>
             </div>
             {errors.code_genere && (
-              <p className="field-error flex items-center gap-1 mt-2">
+              <p id="codeacces-code-genere-error" className="field-error flex items-center gap-1 mt-2">
                 <AlertCircle className="w-3 h-3" />{errors.code_genere}
               </p>
             )}
@@ -482,7 +492,7 @@ export function CodeAccesForm({
 
         <div className="form-actions">
           {errors.global && (
-            <p className="field-error flex items-center gap-1 mr-auto">
+            <p id="codeacces-global-error" className="field-error flex items-center gap-1 mr-auto">
               <AlertCircle className="w-3 h-3" />{errors.global}
             </p>
           )}

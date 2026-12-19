@@ -105,25 +105,29 @@ export function MessageForm({ onSubmit, onCancel, defaultDestinataires = [] }: P
         <label className={labelClass}>Objet *</label>
         <input aria-label="Objet du message"
           type="text"
+          aria-invalid={hasErr('objet') ? true : undefined}
+          aria-describedby={hasErr('objet') ? 'message-objet-error' : undefined}
           placeholder="Objet du message"
           value={objet}
           onChange={e => setObjet(e.target.value)}
           className={`form-input ${focusClass}${hasErr('objet') ? ' border-danger' : ''}`}
         />
-        {hasErr('objet') && <p className="field-error">L'objet est requis</p>}
+        {hasErr('objet') && <p id="message-objet-error" className="field-error">L'objet est requis</p>}
       </div>
 
       {/* Corps */}
       <div className="form-field">
         <label className={labelClass}>Message *</label>
         <textarea aria-label="Rédigez votre message..."
+          aria-invalid={hasErr('corps') ? true : undefined}
+          aria-describedby={hasErr('corps') ? 'message-corps-error' : undefined}
           placeholder="Rédigez votre message..."
           rows={5}
           value={corps}
           onChange={e => setCorps(e.target.value)}
           className={`form-textarea ${focusClass}${hasErr('corps') ? ' border-danger' : ''}`}
         />
-        {hasErr('corps') && <p className="field-error">Le corps du message est requis</p>}
+        {hasErr('corps') && <p id="message-corps-error" className="field-error">Le corps du message est requis</p>}
       </div>
 
       {/* Priorité */}

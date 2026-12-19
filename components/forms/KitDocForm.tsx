@@ -89,10 +89,12 @@ export function KitDocForm({
               type="text"
               value={formData.nom}
               onChange={(e) => setFormData({...formData, nom: e.target.value})}
+              aria-invalid={formErrors.nom ? true : undefined}
+              aria-describedby={formErrors.nom ? 'kitdoc-nom-error' : undefined}
               placeholder="Ex: RAS 14 - Section 9.2"
               className={`form-input w-full ${focusClass} ${formErrors.nom ? 'border-danger' : ''}`}
             />
-            {formErrors.nom && <span className="field-error">{formErrors.nom}</span>}
+            {formErrors.nom && <span id="kitdoc-nom-error" className="field-error">{formErrors.nom}</span>}
           </div>
 
           <div className="form-field">
@@ -134,10 +136,12 @@ export function KitDocForm({
               type="text"
               value={formData.version}
               onChange={(e) => setFormData({...formData, version: e.target.value})}
+              aria-invalid={formErrors.version ? true : undefined}
+              aria-describedby={formErrors.version ? 'kitdoc-version-error' : undefined}
               placeholder="v1.0"
               className={`form-input w-full ${focusClass} ${formErrors.version ? 'border-danger' : ''}`}
             />
-            {formErrors.version && <span className="field-error">{formErrors.version}</span>}
+            {formErrors.version && <span id="kitdoc-version-error" className="field-error">{formErrors.version}</span>}
           </div>
 
           <div className="form-field">
@@ -193,6 +197,8 @@ export function KitDocForm({
               <div
                 role="button"
                 tabIndex={0}
+                aria-invalid={formErrors.domaines ? true : undefined}
+                aria-describedby={formErrors.domaines ? 'kitdoc-domaines-error' : undefined}
                 onClick={() => setDomDropdown(o => !o)}
                 onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDomDropdown(o => !o) } }}
                 className={`w-full min-h-10 flex flex-wrap items-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-background text-foreground cursor-pointer transition-all ${focusClass} ${formErrors.domaines ? 'border-danger' : ''} ${domDropdown ? 'ring-2 ring-brand border-transparent' : ''}`}
@@ -250,7 +256,7 @@ export function KitDocForm({
                 </div>
               )}
             </div>
-            {formErrors.domaines && <span className="field-error">{formErrors.domaines}</span>}
+            {formErrors.domaines && <span id="kitdoc-domaines-error" className="field-error">{formErrors.domaines}</span>}
             <p className="field-description mt-1">Cliquez pour ouvrir, cochez les domaines — les sélections s'affichent en étiquettes</p>
           </div>
 
@@ -288,6 +294,8 @@ export function KitDocForm({
             <div className="border-2 border-dashed border-border rounded-xl p-6 text-center hover:border-brand transition-colors">
               <input
                 type="file"
+                aria-invalid={formErrors.fichier ? true : undefined}
+                aria-describedby={formErrors.fichier ? 'kitdoc-fichier-error' : undefined}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                   if (e.target.files && e.target.files[0]) {
                     onEffacerErreurUpload?.();
@@ -306,7 +314,7 @@ export function KitDocForm({
                 <span className="text-xs text-muted-foreground">PDF, Word, Excel, PowerPoint (max 10 Mo)</span>
               </label>
             </div>
-            {formErrors.fichier && <span className="field-error">{formErrors.fichier}</span>}
+            {formErrors.fichier && <span id="kitdoc-fichier-error" className="field-error">{formErrors.fichier}</span>}
             {erreurUpload && (
               <div className="mt-2 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-foreground" role="alert">
                 <strong>Échec d'envoi du fichier.</strong> {erreurUpload}

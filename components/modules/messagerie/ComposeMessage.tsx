@@ -181,6 +181,8 @@ export function ComposeMessage({
             Destinataire <span className="text-danger">*</span>
           </label>
           <select aria-label="Destinataire"
+            aria-invalid={errors.to ? true : undefined}
+            aria-describedby={errors.to ? 'compose-destinataires-error' : undefined}
             value={formData.to}
             onChange={(e) => setFormData({ ...formData, to: e.target.value })}
             className={`form-select w-full ${focusClass}${errors.to ? ' border-danger' : ''}`}
@@ -193,7 +195,7 @@ export function ComposeMessage({
               </option>
             ))}
           </select>
-          {errors.to && <span className="field-error">{errors.to}</span>}
+          {errors.to && <span id="compose-destinataires-error" className="field-error">{errors.to}</span>}
         </div>
 
         {/* CC */}
@@ -241,12 +243,14 @@ export function ComposeMessage({
           </label>
           <input aria-label="Objet du message"
             type="text"
+            aria-invalid={errors.subject ? true : undefined}
+            aria-describedby={errors.subject ? 'compose-objet-error' : undefined}
             value={formData.subject}
             onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
             placeholder="Objet du message"
             className={`form-input w-full ${focusClass}${errors.subject ? ' border-danger' : ''}`}
           />
-          {errors.subject && <span className="field-error">{errors.subject}</span>}
+          {errors.subject && <span id="compose-objet-error" className="field-error">{errors.subject}</span>}
         </div>
 
         {/* Message */}
@@ -256,13 +260,15 @@ export function ComposeMessage({
             Message <span className="text-danger">*</span>
           </label>
           <textarea aria-label="Écrivez votre message..."
+            aria-invalid={errors.body ? true : undefined}
+            aria-describedby={errors.body ? 'compose-message-error' : undefined}
             value={formData.body}
             onChange={(e) => setFormData({ ...formData, body: e.target.value })}
             placeholder="Écrivez votre message..."
             rows={6}
             className={`form-textarea w-full ${focusClass}${errors.body ? ' border-danger' : ''}`}
           />
-          {errors.body && <span className="field-error">{errors.body}</span>}
+          {errors.body && <span id="compose-message-error" className="field-error">{errors.body}</span>}
         </div>
 
         {/* Pièces jointes */}

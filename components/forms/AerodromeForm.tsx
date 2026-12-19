@@ -727,13 +727,15 @@ const SmartCoordinateInput = React.memo(function SmartCoordinateInput({ latitude
             <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <input aria-label="Ex: Dakar, GOBD, Aéroport Blaise Diagne…" type="text" value={searchQuery} onChange={e=>setSearchQuery(e.target.value)}
               onKeyDown={e=>e.key==='Enter'&&handleSearch()} placeholder="Ex: Dakar, GOBD, Aéroport Blaise Diagne…"
+              aria-invalid={searchError ? true : undefined}
+              aria-describedby={searchError ? 'aerodrome-coord-search-error' : undefined}
               className={`form-input w-full pl-10 py-3 text-sm ${focusClass}`} />
           </div>
           <button type="button" onClick={handleSearch} disabled={isSearching} className="btn btn-primary gap-2 px-5">
             {isSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <SearchIcon className="w-4 h-4" />}Localiser
           </button>
         </div>
-        {searchError && <p className="text-xs text-danger flex items-center gap-1"><AlertCircle className="w-3 h-3" />{searchError}</p>}
+        {searchError && <p id="aerodrome-coord-search-error" className="text-xs text-danger flex items-center gap-1"><AlertCircle className="w-3 h-3" />{searchError}</p>}
         </>
       ) : (
         <div className="space-y-4">
@@ -742,6 +744,8 @@ const SmartCoordinateInput = React.memo(function SmartCoordinateInput({ latitude
               <Globe className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-4 h-4 text-brand" />
               <input aria-label="14.7168, -17.4675 ou 14°43'0.5 N 17°28'3.5 W" type="text" value={inputValue} onChange={e=>setInputValue(e.target.value)}
                 onBlur={e=>confirmCoords(e.target.value)} onKeyDown={e=>e.key==='Enter'&&confirmCoords(e.currentTarget.value)}
+                aria-invalid={error || coordsError ? true : undefined}
+                aria-describedby={[error && 'aerodrome-coords-error', coordsError && 'aerodrome-coord-parse-error'].filter(Boolean).join(' ') || undefined}
                 placeholder="14.7168, -17.4675 ou 14°43'0.5 N 17°28'3.5 W"
                 className={`form-input w-full pl-10 pr-12 py-3 text-sm font-mono ${focusClass} ${error?'border-danger':'border-border'}`} />
               <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 action-button p-1.5" onClick={()=>setShowHelper(!showHelper)}>
@@ -756,7 +760,7 @@ const SmartCoordinateInput = React.memo(function SmartCoordinateInput({ latitude
               <Compass className="w-4 h-4" />Localiser
             </button>
           </div>
-          {coordsError && <p className="text-xs text-danger flex items-center gap-1"><AlertCircle className="w-3 h-3" />{coordsError}</p>}
+          {coordsError && <p id="aerodrome-coord-parse-error" className="text-xs text-danger flex items-center gap-1"><AlertCircle className="w-3 h-3" />{coordsError}</p>}
           {!isNaN(latitude)&&!isNaN(longitude)&&(
             <div className="p-3 bg-brand-soft/30 rounded-lg space-y-1 text-[11px] font-mono text-muted-foreground">
               <div className="flex gap-2"><Compass className="w-3.5 h-3.5 text-brand"/>{coordinateUtils.toDMS(latitude, longitude)}</div>
@@ -772,7 +776,7 @@ const SmartCoordinateInput = React.memo(function SmartCoordinateInput({ latitude
               </div>
             </div>
           )}
-          {error && <span className="field-error flex items-center gap-1"><AlertCircle className="w-3.5 h-3.5"/>{error}</span>}
+          {error && <span id="aerodrome-coords-error" className="field-error flex items-center gap-1"><AlertCircle className="w-3.5 h-3.5"/>{error}</span>}
         </div>
       )}
     </div>
@@ -2031,8 +2035,10 @@ useEffect(() => {
             <div className="form-field">
               <Label icon={ArrowUp} required>Altitude (mètres)</Label>
               <input aria-label="0" type="number" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                aria-invalid={form.formState.errors.altitude ? true : undefined}
+                aria-describedby={form.formState.errors.altitude ? 'aerodrome-altitude-error' : undefined}
                 {...form.register('altitude',{valueAsNumber:true})} placeholder="0"/>
-              {form.formState.errors.altitude && <span className="field-error">{form.formState.errors.altitude.message}</span>}
+              {form.formState.errors.altitude && <span id="aerodrome-altitude-error" className="field-error">{form.formState.errors.altitude.message}</span>}
             </div>
             <div className="rounded-xl overflow-hidden border border-border h-[400px]">
   <LocationPicker latitude={currentLatitude} longitude={currentLongitude}
@@ -2067,14 +2073,18 @@ useEffect(() => {
               <div className="form-field col-span-2">
                 <Label icon={Plane} required>Nom complet</Label>
                 <input aria-label="Aéroport International Blaise Diagne" type="text" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                  aria-invalid={form.formState.errors.nom ? true : undefined}
+                  aria-describedby={form.formState.errors.nom ? 'aerodrome-nom-error' : undefined}
                   {...form.register('nom')} placeholder="Aéroport International Blaise Diagne"/>
-                {form.formState.errors.nom && <span className="field-error">{form.formState.errors.nom.message}</span>}
+                {form.formState.errors.nom && <span id="aerodrome-nom-error" className="field-error">{form.formState.errors.nom.message}</span>}
               </div>
               {showCodeOaci && <div className="form-field">
                 <Label icon={Globe} required>Code OACI</Label>
                 <input aria-label="GOBD" type="text" className={`form-input w-full font-mono bg-background border-border text-foreground py-3 px-4 rounded-xl uppercase ${focusClass}`}
+                  aria-invalid={form.formState.errors.code_oaci ? true : undefined}
+                  aria-describedby={form.formState.errors.code_oaci ? 'aerodrome-code-oaci-error' : undefined}
                   {...form.register('code_oaci',{setValueAs:(v:string)=>v.toUpperCase()})} placeholder="GOBD" maxLength={4}/>
-                {form.formState.errors.code_oaci && <span className="field-error">{form.formState.errors.code_oaci.message}</span>}
+                {form.formState.errors.code_oaci && <span id="aerodrome-code-oaci-error" className="field-error">{form.formState.errors.code_oaci.message}</span>}
               </div>}
               <div className="form-field">
                 <Label icon={Plane} required>Type</Label>
@@ -2093,7 +2103,10 @@ useEffect(() => {
                     const selected = watchTypeEntite===opt.value;
                     return (
                       <label key={opt.value} className={`flex flex-col gap-2 p-4 rounded-xl border-2 cursor-pointer transition-all duration-200 ${selected?'border-brand bg-brand-soft/20 shadow-md':'border-border hover:border-brand/30'}`}>
-                        <input type="radio" value={opt.value} {...form.register('type_entite')} className="sr-only"/>
+                        <input type="radio" value={opt.value} {...form.register('type_entite')}
+                          aria-invalid={form.formState.errors.type_entite ? true : undefined}
+                          aria-describedby={form.formState.errors.type_entite ? 'aerodrome-type-entite-error' : undefined}
+                          className="sr-only"/>
                         <div className="flex items-center justify-between">
                           <span className="text-2xl">{opt.icon}</span>
                           {selected && <Check className="w-4 h-4 text-brand"/>}
@@ -2106,24 +2119,30 @@ useEffect(() => {
                     );
                   })}
                 </div>
-                {form.formState.errors.type_entite && <span className="field-error mt-2">{form.formState.errors.type_entite.message}</span>}
+                {form.formState.errors.type_entite && <span id="aerodrome-type-entite-error" className="field-error mt-2">{form.formState.errors.type_entite.message}</span>}
               </div>
 
               <div className="form-field">
                 <Label icon={Gauge} required>Catégorie SSLIA</Label>
-                <select aria-label="Catégorie SSLIA" className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('categorie_sslia')}>
+                <select aria-label="Catégorie SSLIA" className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle}
+                  aria-invalid={form.formState.errors.categorie_sslia ? true : undefined}
+                  aria-describedby={form.formState.errors.categorie_sslia ? 'aerodrome-categorie-sslia-error' : undefined}
+                  {...form.register('categorie_sslia')}>
                   <option value="">Sélectionner</option>
                   {CATEGORIES_SSLIA.map(c=><option key={c} value={c}>Catégorie {c}</option>)}
                 </select>
-                {form.formState.errors.categorie_sslia && <span className="field-error">{form.formState.errors.categorie_sslia.message}</span>}
+                {form.formState.errors.categorie_sslia && <span id="aerodrome-categorie-sslia-error" className="field-error">{form.formState.errors.categorie_sslia.message}</span>}
               </div>
               <div className="form-field">
                 <Label icon={Flag} required>Région</Label>
-                <select aria-label="Région" className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('region')}>
+                <select aria-label="Région" className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle}
+                  aria-invalid={form.formState.errors.region ? true : undefined}
+                  aria-describedby={form.formState.errors.region ? 'aerodrome-region-error' : undefined}
+                  {...form.register('region')}>
                   <option value="">Sélectionner</option>
                   {REGIONS.map(r=><option key={r} value={r}>{r}</option>)}
                 </select>
-                {form.formState.errors.region && <span className="field-error">{form.formState.errors.region.message}</span>}
+                {form.formState.errors.region && <span id="aerodrome-region-error" className="field-error">{form.formState.errors.region.message}</span>}
               </div>
             </div>
           </div>
@@ -2154,25 +2173,40 @@ useEffect(() => {
                 <SectionTitle icon={Ruler}>Piste principale</SectionTitle>
                 <div className="grid grid-cols-2 gap-5">
                   <div className="form-field"><Label icon={Ruler} required>Longueur (m)</Label>
-                    <input aria-label="3000" type="number" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('piste_principale.longueur',{valueAsNumber:true})} placeholder="3000"/>
-                    {form.formState.errors.piste_principale?.longueur && <span className="field-error">{form.formState.errors.piste_principale.longueur.message}</span>}</div>
+                    <input aria-label="3000" type="number" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                      aria-invalid={form.formState.errors.piste_principale?.longueur ? true : undefined}
+                      aria-describedby={form.formState.errors.piste_principale?.longueur ? 'aerodrome-piste-longueur-error' : undefined}
+                      {...form.register('piste_principale.longueur',{valueAsNumber:true})} placeholder="3000"/>
+                    {form.formState.errors.piste_principale?.longueur && <span id="aerodrome-piste-longueur-error" className="field-error">{form.formState.errors.piste_principale.longueur.message}</span>}</div>
                   <div className="form-field"><Label icon={Ruler} required>Largeur (m)</Label>
-                    <input aria-label="45" type="number" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('piste_principale.largeur',{valueAsNumber:true})} placeholder="45"/>
-                    {form.formState.errors.piste_principale?.largeur && <span className="field-error">{form.formState.errors.piste_principale.largeur.message}</span>}</div>
+                    <input aria-label="45" type="number" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                      aria-invalid={form.formState.errors.piste_principale?.largeur ? true : undefined}
+                      aria-describedby={form.formState.errors.piste_principale?.largeur ? 'aerodrome-piste-largeur-error' : undefined}
+                      {...form.register('piste_principale.largeur',{valueAsNumber:true})} placeholder="45"/>
+                    {form.formState.errors.piste_principale?.largeur && <span id="aerodrome-piste-largeur-error" className="field-error">{form.formState.errors.piste_principale.largeur.message}</span>}</div>
                   <div className="form-field"><Label icon={Compass} required>Orientation</Label>
-                    <input aria-label="18/36" type="text" placeholder="18/36" className={`form-input w-full font-mono bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('piste_principale.orientation')}/>
-                    {form.formState.errors.piste_principale?.orientation && <span className="field-error">{form.formState.errors.piste_principale.orientation.message}</span>}</div>
+                    <input aria-label="18/36" type="text" placeholder="18/36" className={`form-input w-full font-mono bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                      aria-invalid={form.formState.errors.piste_principale?.orientation ? true : undefined}
+                      aria-describedby={form.formState.errors.piste_principale?.orientation ? 'aerodrome-piste-orientation-error' : undefined}
+                      {...form.register('piste_principale.orientation')}/>
+                    {form.formState.errors.piste_principale?.orientation && <span id="aerodrome-piste-orientation-error" className="field-error">{form.formState.errors.piste_principale.orientation.message}</span>}</div>
                   <div className="form-field"><Label icon={Gauge} required>Revêtement</Label>
-                    <select aria-label="Revêtement" className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('piste_principale.revetement')}>
+                    <select aria-label="Revêtement" className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle}
+                      aria-invalid={form.formState.errors.piste_principale?.revetement ? true : undefined}
+                      aria-describedby={form.formState.errors.piste_principale?.revetement ? 'aerodrome-piste-revetement-error' : undefined}
+                      {...form.register('piste_principale.revetement')}>
                       <option value="">Sélectionner</option>
                       {REVETEMENTS.map(r=><option key={r} value={r}>{r}</option>)}
                     </select>
-                    {form.formState.errors.piste_principale?.revetement && <span className="field-error">{form.formState.errors.piste_principale.revetement.message}</span>}</div>
+                    {form.formState.errors.piste_principale?.revetement && <span id="aerodrome-piste-revetement-error" className="field-error">{form.formState.errors.piste_principale.revetement.message}</span>}</div>
                   <div className="form-field"><Label icon={Gauge} required>PCR</Label>
                     <input aria-label="80" type="number" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('piste_principale.pcr',{valueAsNumber:true})} placeholder="80"/></div>
                   <div className="form-field"><Label icon={Plane} required>Code référence</Label>
-                    <input aria-label="4E" type="text" placeholder="4E" className={`form-input w-full font-mono bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('piste_principale.code_reference')}/>
-                    {form.formState.errors.piste_principale?.code_reference && <span className="field-error">{form.formState.errors.piste_principale.code_reference.message}</span>}</div>
+                    <input aria-label="4E" type="text" placeholder="4E" className={`form-input w-full font-mono bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                      aria-invalid={form.formState.errors.piste_principale?.code_reference ? true : undefined}
+                      aria-describedby={form.formState.errors.piste_principale?.code_reference ? 'aerodrome-piste-code-reference-error' : undefined}
+                      {...form.register('piste_principale.code_reference')}/>
+                    {form.formState.errors.piste_principale?.code_reference && <span id="aerodrome-piste-code-reference-error" className="field-error">{form.formState.errors.piste_principale.code_reference.message}</span>}</div>
                   <div className="form-field"><Label icon={Plane}>Avion de référence</Label>
                     <input aria-label="Boeing 737-800…" type="text" placeholder="Boeing 737-800…" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('piste_principale.avion_reference')}/></div>
                   <div className="form-field"><Label icon={Compass}>Type d'approche</Label>
@@ -2251,13 +2285,19 @@ useEffect(() => {
                 <SubSectionTitle icon={Ruler}>Caractéristiques physiques</SubSectionTitle>
                 <div className="grid grid-cols-2 gap-5">
                   <div className="form-field"><Label icon={Ruler} required>Valeur D — Diamètre FATO (m)</Label>
-                    <input aria-label="21" type="number" step="0.1" placeholder="21" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('helistation.valeur_d',{valueAsNumber:true})}/>
+                    <input aria-label="21" type="number" step="0.1" placeholder="21" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                      aria-invalid={form.formState.errors.helistation?.valeur_d ? true : undefined}
+                      aria-describedby={form.formState.errors.helistation?.valeur_d ? 'aerodrome-heli-valeur-d-error' : undefined}
+                      {...form.register('helistation.valeur_d',{valueAsNumber:true})}/>
                     <p className="field-description mt-1">Diamètre de l'aéronef le plus grand admis (m)</p>
-                    {form.formState.errors.helistation?.valeur_d && <span className="field-error">{form.formState.errors.helistation.valeur_d.message}</span>}</div>
+                    {form.formState.errors.helistation?.valeur_d && <span id="aerodrome-heli-valeur-d-error" className="field-error">{form.formState.errors.helistation.valeur_d.message}</span>}</div>
                   <div className="form-field"><Label icon={Navigation} required>Cap de l'hélistation (°)</Label>
-                    <input aria-label="100" type="number" step="1" min="0" max="360" placeholder="100" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('helistation.cap',{valueAsNumber:true})}/>
+                    <input aria-label="100" type="number" step="1" min="0" max="360" placeholder="100" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`}
+                      aria-invalid={form.formState.errors.helistation?.cap ? true : undefined}
+                      aria-describedby={form.formState.errors.helistation?.cap ? 'aerodrome-heli-cap-error' : undefined}
+                      {...form.register('helistation.cap',{valueAsNumber:true})}/>
                     <p className="field-description mt-1">Cap magnétique 0°–360°</p>
-                    {form.formState.errors.helistation?.cap && <span className="field-error">{form.formState.errors.helistation.cap.message}</span>}</div>
+                    {form.formState.errors.helistation?.cap && <span id="aerodrome-heli-cap-error" className="field-error">{form.formState.errors.helistation.cap.message}</span>}</div>
                   <div className="form-field"><Label icon={ArrowUp}>Altitude (pieds)</Label>
                     <input aria-label="104" type="number" placeholder="104" className={`form-input w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} {...form.register('helistation.altitude_ft',{valueAsNumber:true})}/>
                     <p className="field-description mt-1">Au-dessus du niveau de la mer (ft)</p></div>
@@ -2363,7 +2403,10 @@ useEffect(() => {
             )}
             <div className="grid grid-cols-2 gap-5">
               <div className="form-field"><Label icon={Gauge} required>Maturité SGS</Label>
-                <select aria-label="Maturité SGS" className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('maturite_sgs',{valueAsNumber:true})}>
+                <select aria-label="Maturité SGS" className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle}
+                  aria-invalid={form.formState.errors.maturite_sgs ? true : undefined}
+                  aria-describedby={form.formState.errors.maturite_sgs ? 'aerodrome-maturite-sgs-error' : undefined}
+                  {...form.register('maturite_sgs',{valueAsNumber:true})}>
                   <option value="">Sélectionner</option>
                   {MATURITE_SGS.map(n=><option key={n.value} value={n.value}>{n.label}</option>)}
                 </select>
@@ -2380,7 +2423,7 @@ Suggestion AERORISQ: <strong>N{aiSuggestion.maturite_sgs_suggered.value}</strong
                     <button type="button" onClick={()=>form.setValue('maturite_sgs',Number(aiSuggestion.maturite_sgs_suggered.value))} className="action-button hover:text-brand gap-1"><Check className="w-3.5 h-3.5" />Appliquer</button>
                   </div>
                 )}
-                {form.formState.errors.maturite_sgs && <span className="field-error">{form.formState.errors.maturite_sgs.message}</span>}</div>
+                {form.formState.errors.maturite_sgs && <span id="aerodrome-maturite-sgs-error" className="field-error">{form.formState.errors.maturite_sgs.message}</span>}</div>
               <div className="form-field"><Label icon={Shield}>Type de SGS</Label>
                 <select aria-label="Type de SGS" className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('statut_sgs')}>
                   <option value="complet">SGS complet (personnel sur site)</option>
@@ -2476,8 +2519,11 @@ Suggestion AERORISQ: <strong>N{aiSuggestion.maturite_sgs_suggered.value}</strong
                   <div className="grid grid-cols-2 gap-4">
                     <div className="form-field"><Label icon={User}>Nom</Label><input aria-label="Nom" type="text" className={`form-input w-full bg-background border-border py-2 px-3 rounded-lg ${focusClass}`} {...form.register(`contacts.${index}.nom`)}/></div>
                     <div className="form-field"><Label icon={Building2}>Poste</Label><input aria-label="Poste" type="text" className={`form-input w-full bg-background border-border py-2 px-3 rounded-lg ${focusClass}`} {...form.register(`contacts.${index}.poste`)}/></div>
-                    <div className="form-field"><Label icon={Mail}>Email</Label><input aria-label="Email" type="email" className={`form-input w-full bg-background border-border py-2 px-3 rounded-lg ${focusClass}`} {...form.register(`contacts.${index}.email`)}/>
-                      {form.formState.errors.contacts?.[index]?.email && <span className="field-error">{form.formState.errors.contacts[index]?.email?.message}</span>}</div>
+                    <div className="form-field"><Label icon={Mail}>Email</Label><input aria-label="Email" type="email" className={`form-input w-full bg-background border-border py-2 px-3 rounded-lg ${focusClass}`}
+                      aria-invalid={form.formState.errors.contacts?.[index]?.email ? true : undefined}
+                      aria-describedby={form.formState.errors.contacts?.[index]?.email ? `aerodrome-contact-${index}-email-error` : undefined}
+                      {...form.register(`contacts.${index}.email`)}/>
+                      {form.formState.errors.contacts?.[index]?.email && <span id={`aerodrome-contact-${index}-email-error`} className="field-error">{form.formState.errors.contacts[index]?.email?.message}</span>}</div>
                     <div className="form-field"><Label icon={Phone}>Téléphone</Label><input aria-label="Téléphone" type="tel" className={`form-input w-full bg-background border-border py-2 px-3 rounded-lg ${focusClass}`} {...form.register(`contacts.${index}.telephone`)}/></div>
                   </div>
                 </div>

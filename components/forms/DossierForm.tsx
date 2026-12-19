@@ -298,10 +298,12 @@ export const DossierForm = memo(function DossierForm({
             <label className={labelClass}>Titre du dossier *</label>
             <input aria-label="Ex: Demande d'avis technique - GOBD" value={titre}
               onChange={e => setTitre(e.target.value)}
+              aria-invalid={errors.titre ? true : undefined}
+              aria-describedby={errors.titre ? 'dossier-titre-error' : undefined}
               placeholder="Ex: Demande d'avis technique - GOBD"
               className={`form-input ${focusClass}${errors.titre ? ' border-danger' : ''}`}
             />
-            {errors.titre && <p className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.titre}</p>}
+            {errors.titre && <p id="dossier-titre-error" className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.titre}</p>}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -397,10 +399,12 @@ export const DossierForm = memo(function DossierForm({
             </label>
             <input aria-label="Date limite de traitement" type="date" value={dateLimite}
               onChange={e => setDateLimite(e.target.value)}
+              aria-invalid={errors.dateLimite ? true : undefined}
+              aria-describedby={errors.dateLimite ? 'dossier-date-limite-error' : undefined}
               min={new Date().toISOString().split('T')[0]}
               className={`form-input ${focusClass}${errors.dateLimite ? ' border-danger' : ''}`}
             />
-            {errors.dateLimite && <p className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.dateLimite}</p>}
+            {errors.dateLimite && <p id="dossier-date-limite-error" className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.dateLimite}</p>}
             {getDelaiSuggere && !dateLimite && (
               <p className="field-description text-info">Délai suggéré: {getDelaiSuggere} jours</p>
             )}
@@ -419,6 +423,8 @@ export const DossierForm = memo(function DossierForm({
                 <div className="flex-1 form-field">
                   <label className={labelClass}>Ajouter un inspecteur</label>
                   <select aria-label="Ajouter un inspecteur" key={selectKey}
+                    aria-invalid={errors.inspecteurs ? true : undefined}
+                    aria-describedby={errors.inspecteurs ? 'dossier-inspecteurs-error' : undefined}
                     onChange={e => {
                       const id = e.target.value;
                       if (!id) return;
@@ -436,7 +442,7 @@ export const DossierForm = memo(function DossierForm({
                   </select>
                 </div>
               </div>
-              {errors.inspecteurs && <p className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.inspecteurs}</p>}
+              {errors.inspecteurs && <p id="dossier-inspecteurs-error" className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.inspecteurs}</p>}
             </>
           ) : (
             <p className="text-xs text-muted-foreground">

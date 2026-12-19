@@ -183,9 +183,9 @@ export function Phase3({ certifId, phaseData, estActive, onUpdate }: Phase3Props
             </div>
             <div className="form-field">
               <label className="filter-label">Dont critiques</label>
-              <input aria-label="Dont critiques" type="number" min="0" value={form.nc_critiques} onChange={e => set('nc_critiques', parseInt(e.target.value))} readOnly={readOnly} className={inputClass} />
+              <input aria-label="Dont critiques" type="number" min="0" value={form.nc_critiques} onChange={e => set('nc_critiques', parseInt(e.target.value))} readOnly={readOnly} className={inputClass} aria-describedby={form.nc_critiques > 0 ? 'phase3-nc-critiques-error' : undefined} />
               {form.nc_critiques > 0 && (
-                <p className="field-error flex items-center gap-1 mt-1">
+                <p id="phase3-nc-critiques-error" className="field-error flex items-center gap-1 mt-1">
                   <AlertTriangle className="h-3 w-3" />{form.nc_critiques} non-conformité(s) critique(s) à traiter
                 </p>
               )}

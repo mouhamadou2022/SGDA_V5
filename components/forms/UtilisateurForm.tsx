@@ -317,8 +317,10 @@ export function UtilisateurForm({
               <div className="form-field" key={f.id}>
                 <label htmlFor={f.id} className={labelClass}>{f.label} <span className="text-danger">*</span></label>
                 <input aria-label={f.placeholder} id={f.id} value={(formData as any)[f.key]} onChange={e => setFormData({ ...formData, [f.key]: e.target.value })}
+                  aria-invalid={errors[f.key] ? true : undefined}
+                  aria-describedby={errors[f.key] ? `utilisateur-${f.key}-error` : undefined}
                   placeholder={f.placeholder} className={`form-input ${focusClass}${errors[f.key] ? ' border-danger' : ''}`} />
-                {errors[f.key] && <p className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors[f.key]}</p>}
+                {errors[f.key] && <p id={`utilisateur-${f.key}-error`} className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors[f.key]}</p>}
               </div>
             ))}
           </div>
@@ -326,13 +328,17 @@ export function UtilisateurForm({
           <div className="form-field">
             <label className={labelClass}><Mail className="w-4 h-4 inline mr-1 text-brand" />Email</label>
             <input aria-label="Email" type="email" value={formData.email} readOnly
+              aria-invalid={errors.email ? true : undefined}
+              aria-describedby={errors.email ? 'utilisateur-email-error' : undefined}
               className={`form-input ${focusClass} bg-brand-soft cursor-not-allowed`} />
             {formData.role !== 'guest' && !isExploitantRole && <p className="field-description">Email auto-généré d'après le prénom et le nom</p>}
             {(formData.role === 'guest' || isExploitantRole) && (
               <input aria-label="email@exemple.com" type="email" value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })}
+                aria-invalid={errors.email ? true : undefined}
+                aria-describedby={errors.email ? 'utilisateur-email-error' : undefined}
                 placeholder="email@exemple.com" className={`form-input ${focusClass} mt-2${errors.email ? ' border-danger' : ''}`} />
             )}
-            {errors.email && <p className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.email}</p>}
+            {errors.email && <p id="utilisateur-email-error" className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.email}</p>}
           </div>
 
           <div className="form-field">

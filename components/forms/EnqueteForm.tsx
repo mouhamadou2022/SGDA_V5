@@ -306,11 +306,13 @@ export function EnqueteForm({
               type="text"
               value={formData.titre}
               onChange={e => setFormData({ ...formData, titre: e.target.value })}
+              aria-invalid={errors.titre ? true : undefined}
+              aria-describedby={errors.titre ? 'enquete-titre-error' : undefined}
               placeholder="Ex: Évaluation de la culture SGS 2026"
               className={`form-input w-full ${focusClass}${errors.titre ? ' border-danger' : ''}`}
             />
             {errors.titre && (
-              <p className="field-error flex items-center gap-1">
+              <p id="enquete-titre-error" className="field-error flex items-center gap-1">
                 <AlertCircle className="w-3 h-3" />{errors.titre}
               </p>
             )}
@@ -321,12 +323,14 @@ export function EnqueteForm({
             <textarea aria-label="Objectif et contexte de l'enquête..."
               value={formData.description}
               onChange={e => setFormData({ ...formData, description: e.target.value })}
+              aria-invalid={errors.description ? true : undefined}
+              aria-describedby={errors.description ? 'enquete-description-error' : undefined}
               placeholder="Objectif et contexte de l'enquête..."
               rows={3}
               className={`form-textarea w-full ${focusClass}${errors.description ? ' border-danger' : ''}`}
             />
             {errors.description && (
-              <p className="field-error flex items-center gap-1">
+              <p id="enquete-description-error" className="field-error flex items-center gap-1">
                 <AlertCircle className="w-3 h-3" />{errors.description}
               </p>
             )}
@@ -338,6 +342,8 @@ export function EnqueteForm({
               <select aria-label="Type d'enquête"
                 value={(TYPES_ENQUETE as readonly string[]).includes(formData.type_enquete) ? formData.type_enquete : TYPE_ENQUETE_AUTRE}
                 onChange={e => setFormData({ ...formData, type_enquete: e.target.value })}
+                aria-invalid={errors.type_enquete ? true : undefined}
+                aria-describedby={errors.type_enquete ? 'enquete-type-enquete-error' : undefined}
                 className={`form-select w-full ${focusClass}${errors.type_enquete ? ' border-danger' : ''}`}
                 style={selectStyle}
               >
@@ -350,13 +356,15 @@ export function EnqueteForm({
                   type="text"
                   value={formData.type_enquete_personnalise}
                   onChange={e => setFormData({ ...formData, type_enquete_personnalise: e.target.value })}
+                  aria-invalid={errors.type_enquete ? true : undefined}
+                  aria-describedby={errors.type_enquete ? 'enquete-type-enquete-error' : undefined}
                   placeholder="Saisissez le type d'enquête à mener…"
                   maxLength={80}
                   className={`form-input w-full mt-2 ${focusClass}${errors.type_enquete ? ' border-danger' : ''}`}
                 />
               )}
               {errors.type_enquete && (
-                <p className="field-error flex items-center gap-1">
+                <p id="enquete-type-enquete-error" className="field-error flex items-center gap-1">
                   <AlertCircle className="w-3 h-3" />{errors.type_enquete}
                 </p>
               )}
@@ -390,9 +398,11 @@ export function EnqueteForm({
                 type="date"
                 value={formData.date_debut}
                 onChange={e => setFormData({ ...formData, date_debut: e.target.value })}
+                aria-invalid={errors.date_debut ? true : undefined}
+                aria-describedby={errors.date_debut ? 'enquete-date-debut-error' : undefined}
                 className={`form-input w-full ${focusClass}${errors.date_debut ? ' border-danger' : ''}`}
               />
-              {errors.date_debut && <p className="field-error">{errors.date_debut}</p>}
+              {errors.date_debut && <p id="enquete-date-debut-error" className="field-error">{errors.date_debut}</p>}
             </div>
             <div className="form-field">
               <label className={labelClass}>Date de fin <span className="text-danger">*</span></label>
@@ -400,10 +410,12 @@ export function EnqueteForm({
                 type="date"
                 value={formData.date_fin}
                 onChange={e => setFormData({ ...formData, date_fin: e.target.value })}
+                aria-invalid={errors.date_fin ? true : undefined}
+                aria-describedby={errors.date_fin ? 'enquete-date-fin-error' : undefined}
                 min={formData.date_debut}
                 className={`form-input w-full ${focusClass}${errors.date_fin ? ' border-danger' : ''}`}
               />
-              {errors.date_fin && <p className="field-error">{errors.date_fin}</p>}
+              {errors.date_fin && <p id="enquete-date-fin-error" className="field-error">{errors.date_fin}</p>}
             </div>
           </div>
         </div>
@@ -492,6 +504,8 @@ export function EnqueteForm({
           <div className="form-field">
             <select
               aria-label="Sélectionner un aérodrome ciblé"
+              aria-invalid={errors.aerodrome_ids ? true : undefined}
+              aria-describedby={errors.aerodrome_ids ? 'enquete-aerodrome-ids-error' : undefined}
               className={`form-select w-full ${focusClass}`}
               style={selectStyle}
               value=""
@@ -566,7 +580,7 @@ export function EnqueteForm({
             </div>
 
             {errors.aerodrome_ids && (
-              <p className="field-error flex items-center gap-1 mt-2">
+              <p id="enquete-aerodrome-ids-error" className="field-error flex items-center gap-1 mt-2">
                 <AlertCircle className="w-3 h-3" />{errors.aerodrome_ids}
               </p>
             )}

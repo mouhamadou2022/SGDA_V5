@@ -373,6 +373,8 @@ export function SoumissionPACForm({
                       <div className="relative mt-1">
                         <textarea aria-label="Décrivez l'action corrective..." ref={el => { textareaRefs.current[ligne.id] = el; }}
                           value={ligne.action} onChange={e => { updateLigne(ligne.id, 'action', e.target.value); autoResize(ligne.id); }}
+                          aria-invalid={errors[`${ligne.id}_action`] ? true : undefined}
+                          aria-describedby={errors[`${ligne.id}_action`] ? `pac-${ligne.id}-action-error` : undefined}
                           placeholder="Décrivez l'action corrective..."
                           rows={3}
                           className={`form-textarea w-full resize-none text-sm pr-10 ${focusClass} ${errors[`${ligne.id}_action`] ? 'border-danger' : ''}`} />
@@ -382,7 +384,7 @@ export function SoumissionPACForm({
                           </span>
                         )}
                       </div>
-                      {errors[`${ligne.id}_action`] && <p className="field-error text-xs mt-1">{errors[`${ligne.id}_action`]}</p>}
+                      {errors[`${ligne.id}_action`] && <p id={`pac-${ligne.id}-action-error`} className="field-error text-xs mt-1">{errors[`${ligne.id}_action`]}</p>}
                     </div>
 
                     {/* GRILLE 3 COLONNES : RESPONSABLE + DATES */}
@@ -393,10 +395,12 @@ export function SoumissionPACForm({
                           <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                           <input aria-label="Responsable" type="text" value={ligne.responsable}
                             onChange={e => updateLigne(ligne.id, 'responsable', e.target.value)}
+                            aria-invalid={errors[`${ligne.id}_responsable`] ? true : undefined}
+                            aria-describedby={errors[`${ligne.id}_responsable`] ? `pac-${ligne.id}-responsable-error` : undefined}
                             placeholder="Responsable"
                             className={`form-input text-sm pl-9 w-full ${focusClass} ${errors[`${ligne.id}_responsable`] ? 'border-danger' : ''}`} />
                         </div>
-                        {errors[`${ligne.id}_responsable`] && <p className="field-error text-xs mt-0.5">{errors[`${ligne.id}_responsable`]}</p>}
+                        {errors[`${ligne.id}_responsable`] && <p id={`pac-${ligne.id}-responsable-error`} className="field-error text-xs mt-0.5">{errors[`${ligne.id}_responsable`]}</p>}
                       </div>
                       <div>
                         <label className={labelClass}>Date début</label>
@@ -404,10 +408,12 @@ export function SoumissionPACForm({
                           <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                           <input aria-label="Date début" type="date" value={ligne.date_debut}
                             onChange={e => updateLigne(ligne.id, 'date_debut', e.target.value)}
+                            aria-invalid={errors[`${ligne.id}_date_debut`] ? true : undefined}
+                            aria-describedby={errors[`${ligne.id}_date_debut`] ? `pac-${ligne.id}-date-debut-error` : undefined}
                             min={today}
                             className={`form-input text-sm pl-9 w-full ${focusClass} ${errors[`${ligne.id}_date_debut`] ? 'border-danger' : ''}`} />
                         </div>
-                        {errors[`${ligne.id}_date_debut`] && <p className="field-error text-xs mt-0.5">{errors[`${ligne.id}_date_debut`]}</p>}
+                        {errors[`${ligne.id}_date_debut`] && <p id={`pac-${ligne.id}-date-debut-error`} className="field-error text-xs mt-0.5">{errors[`${ligne.id}_date_debut`]}</p>}
                       </div>
                       <div>
                         <label className={labelClass}>Date fin</label>
@@ -415,16 +421,24 @@ export function SoumissionPACForm({
                           <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                           <input aria-label="Date fin" type="date" value={ligne.date_fin}
                             onChange={e => updateLigne(ligne.id, 'date_fin', e.target.value)}
+                            aria-invalid={errors[`${ligne.id}_date_fin`] ? true : undefined}
+                            aria-describedby={
+                              errors[`${ligne.id}_date_fin`]
+                                ? `pac-${ligne.id}-date-fin-error`
+                                : (delaiReg && !delaiRegPasse && ligne.date_fin && ligne.date_fin > delaiReg
+                                  ? `pac-${ligne.id}-date-fin-delai-error`
+                                  : undefined)
+                            }
                             min={ligne.date_debut ? new Date(new Date(ligne.date_debut).getTime() + 86400000).toISOString().split('T')[0] : undefined}
                             max={!delaiRegPasse ? delaiReg || undefined : undefined}
                             className={`form-input text-sm pl-9 w-full ${focusClass} ${errors[`${ligne.id}_date_fin`] ? 'border-danger' : ''}`} />
                         </div>
-                        {errors[`${ligne.id}_date_fin`] && <p className="field-error text-xs mt-0.5">{errors[`${ligne.id}_date_fin`]}</p>}
+                        {errors[`${ligne.id}_date_fin`] && <p id={`pac-${ligne.id}-date-fin-error`} className="field-error text-xs mt-0.5">{errors[`${ligne.id}_date_fin`]}</p>}
                         {delaiRegPasse && !errors[`${ligne.id}_date_fin`] && ligne.date_fin && (
                           <p className="text-xs text-warning mt-1">⚠️ Le délai de régularisation ({delaiReg}) est dépassé — ce PAC sera traité comme un retard.</p>
                         )}
                         {delaiReg && !delaiRegPasse && !errors[`${ligne.id}_date_fin`] && ligne.date_fin && ligne.date_fin > delaiReg && (
-                          <p className="field-error text-xs mt-0.5">⚠️ Dépasse le délai de régularisation ({delaiReg})</p>
+                          <p id={`pac-${ligne.id}-date-fin-delai-error`} className="field-error text-xs mt-0.5">⚠️ Dépasse le délai de régularisation ({delaiReg})</p>
                         )}
                       </div>
                     </div>

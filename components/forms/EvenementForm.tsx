@@ -401,6 +401,8 @@ export function EvenementForm({
                   </label>
                   <select
                     id="aerodrome"
+                    aria-invalid={errors.aerodrome ? true : undefined}
+                    aria-describedby={errors.aerodrome ? 'evenement-aerodrome-error' : undefined}
                     value={aerodromeCible}
                     onChange={e => setAerodromeCible(e.target.value)}
                     disabled={mode === 'instruction'}
@@ -413,7 +415,7 @@ export function EvenementForm({
                       .map(a => <option key={a.id} value={a.id}>{a.code_oaci} — {a.nom}</option>)}
                   </select>
                   {errors.aerodrome && (
-                    <p className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.aerodrome}</p>
+                    <p id="evenement-aerodrome-error" className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.aerodrome}</p>
                   )}
                 </div>
               )}
@@ -469,6 +471,8 @@ export function EvenementForm({
                   </label>
                   <input aria-label="Piste, parking, zone technique..."
                     id="localisation"
+                    aria-invalid={errors.localisation ? true : undefined}
+                    aria-describedby={errors.localisation ? 'evenement-localisation-error' : undefined}
                     value={formData.localisation}
                     onChange={e => setFormData({ ...formData, localisation: e.target.value })}
                     placeholder="Piste, parking, zone technique..."
@@ -476,7 +480,7 @@ export function EvenementForm({
                     className={`form-input ${focusClass}${errors.localisation ? ' border-danger' : ''}`}
                   />
                   {errors.localisation && (
-                    <p className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.localisation}</p>
+                    <p id="evenement-localisation-error" className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.localisation}</p>
                   )}
                 </div>
               </div>
@@ -487,6 +491,8 @@ export function EvenementForm({
                 </label>
                 <textarea aria-label="Décrivez l'événement de manière précise..."
                   id="description"
+                  aria-invalid={errors.description ? true : undefined}
+                  aria-describedby={errors.description ? 'evenement-description-error' : undefined}
                   value={formData.description}
                   onChange={e => setFormData({ ...formData, description: e.target.value })}
                   placeholder="Décrivez l'événement de manière précise..."
@@ -495,7 +501,7 @@ export function EvenementForm({
                   className={`form-textarea ${focusClass}${errors.description ? ' border-danger' : ''}`}
                 />
                 {errors.description && (
-                  <p className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.description}</p>
+                  <p id="evenement-description-error" className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.description}</p>
                 )}
                 <div className="flex items-center justify-between mt-1">
                   <p className="field-description">Minimum 20 caractères. Incluez les faits objectifs.</p>
@@ -550,6 +556,8 @@ export function EvenementForm({
                 </label>
                 <textarea aria-label="Actions prises immédiatement après l'événement..."
                   id="actions_immediates"
+                  aria-invalid={errors.actions_immediates ? true : undefined}
+                  aria-describedby={errors.actions_immediates ? 'evenement-actions-immediates-error' : undefined}
                   value={formData.actions_immediates}
                   onChange={e => setFormData({ ...formData, actions_immediates: e.target.value })}
                   placeholder="Actions prises immédiatement après l'événement..."
@@ -558,7 +566,7 @@ export function EvenementForm({
                   className={`form-textarea ${focusClass}${errors.actions_immediates ? ' border-danger' : ''}`}
                 />
                 {errors.actions_immediates && (
-                  <p className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.actions_immediates}</p>
+                  <p id="evenement-actions-immediates-error" className="field-error"><AlertCircle className="w-3 h-3 inline mr-1" />{errors.actions_immediates}</p>
                 )}
               </div>
 
