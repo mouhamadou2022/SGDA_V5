@@ -80,8 +80,12 @@ export function DataTable<T extends Record<string, any>>({
       return (
         <TableRow>
           <TableCell colSpan={columns.length} className="text-center py-12">
-            <div className="flex flex-col items-center gap-2">
-              {EmptyIcon && <EmptyIcon className="w-10 h-10 text-muted-foreground/30" />}
+            <div className="data-table-empty flex flex-col items-center gap-2">
+              {EmptyIcon && (
+                <span className="empty-icon-tile" aria-hidden="true">
+                  <EmptyIcon className="w-10 h-10" />
+                </span>
+              )}
               <span className="text-sm font-medium text-foreground/80">{emptyState?.title || 'Aucune donnée'}</span>
               {emptyState?.description && (
                 <span className="text-xs text-muted-foreground">{emptyState.description}</span>
@@ -139,7 +143,7 @@ export function DataTable<T extends Record<string, any>>({
       </Table>
 
       {pagination && totalPages > 1 && (
-        <nav aria-label="Pagination" className="flex items-center justify-between px-4 py-3 border-t border-border">
+        <nav aria-label="Pagination" className="data-table-pagination flex items-center justify-between px-4 py-3 border-t border-border">
           <span className="text-xs text-muted-foreground" aria-live="polite">
             {pagination.total} résultat{pagination.total !== 1 ? 's' : ''}
           </span>
@@ -147,7 +151,7 @@ export function DataTable<T extends Record<string, any>>({
             <button
               type="button"
               aria-label="Page précédente"
-              className="px-2.5 py-1 text-xs rounded-md border border-border hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              className="pagination-item px-2.5 py-1 text-xs rounded-md border"
               disabled={pagination.current <= 1}
               onClick={() => pagination.onPageChange(pagination.current - 1)}
             >
@@ -164,10 +168,8 @@ export function DataTable<T extends Record<string, any>>({
                   aria-label={`Page ${page}`}
                   aria-current={page === pagination.current ? 'page' : undefined}
                   className={cn(
-                    'px-2.5 py-1 text-xs rounded-md border transition-colors',
-                    page === pagination.current
-                      ? 'border-brand bg-brand-soft text-brand font-semibold'
-                      : 'border-border hover:bg-muted'
+                    'pagination-item px-2.5 py-1 text-xs rounded-md border',
+                    page === pagination.current && 'active'
                   )}
                   onClick={() => pagination.onPageChange(page)}
                 >
@@ -178,7 +180,7 @@ export function DataTable<T extends Record<string, any>>({
             <button
               type="button"
               aria-label="Page suivante"
-              className="px-2.5 py-1 text-xs rounded-md border border-border hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              className="pagination-item px-2.5 py-1 text-xs rounded-md border"
               disabled={pagination.current >= totalPages}
               onClick={() => pagination.onPageChange(pagination.current + 1)}
             >
