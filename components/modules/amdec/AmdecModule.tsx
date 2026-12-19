@@ -6,7 +6,8 @@ import { createPortal } from 'react-dom'
 import { useAppStore } from '@/lib/store'
 import { ModuleHeader } from '@/components/layout/ModuleHeader'
 import { Card } from '@/components/ui/card'
-import { Role, NIVEAUX_RISQUE_ECART } from '@/lib/config'
+import { Role } from '@/lib/config'
+import { getDelaisNiveauxRisqueEcart } from '@/lib/parametres/reglesMetier'
 import type { NiveauGravite } from '@/lib/risque/types'
 import { calculeIPR, getIPRNiveau, getMalusC3Details, IPR_LABELS, IPR_COULEURS, STATUT_LABELS, GRAVITE_LABEL, PROBABILITE_LABEL, DETECTION_LABEL, type AmdecAnalyse, type StatutAmdec } from '@/lib/risque/amdecEngine'
 import {
@@ -114,7 +115,8 @@ export function AmdecModule({ user: userProp, userRole: userRoleProp, aerodromeI
   const createEcart = async (a: AmdecAnalyse) => {
     try {
       const now = new Date()
-      const delais = NIVEAUX_RISQUE_ECART[a.niveau] ?? NIVEAUX_RISQUE_ECART.moyen
+      const delaisConfig = getDelaisNiveauxRisqueEcart()
+      const delais = delaisConfig[a.niveau] ?? delaisConfig.moyen
       const nbAmdec = ecarts.filter((e) => e.reference.includes('-AMD-')).length + 1
       const reference = `${now.getFullYear()}-AMD-${String(nbAmdec).padStart(2, '0')}`
       const newEcart = {

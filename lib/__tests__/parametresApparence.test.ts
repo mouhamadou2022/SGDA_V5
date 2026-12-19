@@ -11,6 +11,13 @@ import {
   normaliserApparence,
   normaliserParametresNotifications,
 } from '../preferences'
+import {
+  DEFAULT_REGLES_METIER,
+  getDelaisNiveauxRisqueEcart,
+  normaliserReglesMetier,
+  validerReglesMetier,
+} from '../parametres/reglesMetier'
+import { modulesPourUtilisateur, libelleModule } from '../moduleCatalog'
 
 describe('Apparence — accents complémentaires', () => {
   test('Bleu aviation et Or sont proposés', () => {
@@ -75,5 +82,53 @@ describe('Notifications — valeurs par défaut neutres', () => {
     expect(n.smsActif).toBe(true)
     expect(n.nomExpediteur).toBe('SGDA ANACIM')
     expect(n.prefixeSujet.length).toBe(60)
+  })
+})
+
+describe('Règles métier — valeurs par défaut == comportement historique', () => {
+  test('charge, calibration et planning par défaut', () => {
+    expect(DEFAULT_REGLES_METIER.charge).toEqual({
+      heuresParJour: 7, joursOuvresParMois: 22, seuilAlerteCharge: 80, seuilSurchargeSurveillancesMois: 4,
+    })
+    expect(DEFAULT_REGLES_METIER.calibration).toEqual({ seuilMae: 10, seuilBiais: 5, couvertureMin: 85 })
+    expect(DEFAULT_REGLES_METIER.planning).toEqual({
+      anticipationRenouvellementCertificationJours: 120,
+      dureeRenouvellementCertificationJours: 5,
+    })
+  })
+  test('délais écarts par défaut identiques à NIVEAUX_RISQUE_ECART', () => {
+    const d = getDelaisNiveauxRisqueEcart()
+    expect(d.critique).toEqual({ delai_pac: 3, delai_regularisation: 7, delai_evaluation_pac: 5, delai_evaluation_preuves: 5 })
+    expect(d.faible.delai_regularisation).toBe(180)
+  })
+  test('normalisation borne les valeurs extrêmes', () => {
+    const r = normaliserReglesMetier({ charge: { heuresParJour: 99, seuilAlerteCharge: 0 } })
+    expect(r.charge.heuresParJour).toBe(12)
+    expect(r.charge.seuilAlerteCharge).toBe(50)
+  })
+  test('validation accepte les défauts et refuse les valeurs hors bornes', () => {
+    expect(validerReglesMetier(DEFAULT_REGLES_METIER)).toEqual([])
+    const invalide = normaliserReglesMetier({})
+    invalide.charge.heuresParJour = 20
+    expect(validerReglesMetier(invalide).length).toBeGreaterThan(0)
+  })
+})
+
+describe('Catalogue modules', () => {
+  test('libellés lisibles pour les modules clés', () => {
+    expect(libelleModule('planning')).toBe('Planning')
+    expect(libelleModule('surveillance')).toBe('Surveillance')
+    expect(libelleModule('plans-actions')).toBe('Écarts & PAC')
+    expect(libelleModule('ml-monitoring')).toBe('ML Monitoring')
+  })
+  test('modules proposés selon le rôle (sans dépassement des permissions)', () => {
+    const inspecteur = modulesPourUtilisateur('inspector').map(m => m.id)
+    expect(inspecteur).toContain('planning')
+    expect(inspecteur).toContain('surveillance')
+    expect(inspecteur).toContain('parametres')
+    expect(inspecteur).not.toContain('utilisateurs')
+    const admin = modulesPourUtilisateur('admin').map(m => m.id)
+    expect(admin).toContain('utilisateurs')
+    expect(admin).toContain('parametres')
   })
 })

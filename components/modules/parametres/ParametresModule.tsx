@@ -17,6 +17,7 @@ import { RiskSettingsPanel } from './RiskSettingsPanel'
 import { NotificationsSettingsPanel } from './NotificationsSettingsPanel'
 import { ModulesSettingsPanel } from './ModulesSettingsPanel'
 import { SystemSettingsPanel } from './SystemSettingsPanel'
+import { ReglesMetierPanel } from './ReglesMetierPanel'
 import type { AuthUser } from '@/lib/auth'
 import { useAppStore } from '@/lib/store'
 import { Card } from '@/components/ui/card'
@@ -38,7 +39,7 @@ interface Props { user: AuthUser }
 
 type StatutSync = 'idle' | 'enregistrement' | 'serveur' | 'local'
 
-type OngletId = 'organisation' | 'risque' | 'notifications' | 'modules' | 'systeme' | 'affichage'
+type OngletId = 'organisation' | 'risque' | 'regles' | 'notifications' | 'modules' | 'systeme' | 'affichage'
 
 const LIBELLE_STATUT: Record<StatutSync, string> = {
   idle: '',
@@ -57,6 +58,7 @@ export default function ParametresModule({ user }: Props) {
     ? [
         { id: 'organisation', label: 'Apparence', icon: Building2 },
         { id: 'risque', label: 'Seuils & poids', icon: Scale },
+        { id: 'regles', label: 'Règles métier', icon: SlidersHorizontal },
         { id: 'notifications', label: 'Notifications', icon: Bell },
         { id: 'modules', label: 'Modules', icon: Boxes },
         { id: 'systeme', label: 'Configuration & journal', icon: Database },
@@ -433,6 +435,12 @@ export default function ParametresModule({ user }: Props) {
       {isAdmin && onglet === 'risque' && (
         <div role="tabpanel" id="parametres-panel-risque" aria-labelledby="parametres-tab-risque">
           <RiskSettingsPanel user={user} />
+        </div>
+      )}
+
+      {isAdmin && onglet === 'regles' && (
+        <div role="tabpanel" id="parametres-panel-regles" aria-labelledby="parametres-tab-regles">
+          <ReglesMetierPanel user={user} />
         </div>
       )}
 

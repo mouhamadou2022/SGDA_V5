@@ -183,14 +183,18 @@ export function extraireParametresDepuisThresholds(
   })
 }
 
+function copieDefautsRisque(): RiskParameters {
+  return normaliserParametresRisque(DEFAULT_RISK_PARAMETERS)
+}
+
 export function lireParametresRisqueCache(): RiskParameters {
-  if (typeof window === 'undefined') return structuredClone(DEFAULT_RISK_PARAMETERS)
+  if (typeof window === 'undefined') return copieDefautsRisque()
   try {
     const raw = window.localStorage.getItem(RISK_PARAMETERS_STORAGE_KEY)
-    if (!raw) return structuredClone(DEFAULT_RISK_PARAMETERS)
+    if (!raw) return copieDefautsRisque()
     return normaliserParametresRisque(JSON.parse(raw))
   } catch {
-    return structuredClone(DEFAULT_RISK_PARAMETERS)
+    return copieDefautsRisque()
   }
 }
 

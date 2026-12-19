@@ -4,11 +4,12 @@
 // 0 style inline, 0 fetch direct
 
 import { FeedbackInspecteur, CorrectionModele, MatricePerformance } from './types'
+import { lireReglesMetier } from '../parametres/reglesMetier'
 
-// Seuils pour la calibration
-const SEUIL_CORRECTION_MAE = 10 // MAE > 10 → correction nécessaire
-const SEUIL_CORRECTION_BIAS = 5 // |Bias| > 5 → correction nécessaire
-const SEUIL_COVERAGE_MIN = 85 // Coverage < 85% → problème
+// Seuils par défaut (paramétrables via Paramètres > Règles métier)
+const SEUIL_CORRECTION_MAE_DEFAUT = 10 // MAE > 10 → correction nécessaire
+const SEUIL_CORRECTION_BIAS_DEFAUT = 5 // |Bias| > 5 → correction nécessaire
+const SEUIL_COVERAGE_MIN_DEFAUT = 85 // Coverage < 85% → problème
 
 /**
  * Calcule l'erreur moyenne absolue (MAE) sur les feedbacks
@@ -94,6 +95,10 @@ export function isCorrectionNeeded(performance: MatricePerformance): {
   raisons: string[]
 } {
   const raisons: string[] = []
+  const seuilsCalibration = lireReglesMetier().calibration
+  const SEUIL_CORRECTION_MAE = seuilsCalibration?.seuilMae ?? SEUIL_CORRECTION_MAE_DEFAUT
+  const SEUIL_CORRECTION_BIAS = seuilsCalibration?.seuilBiais ?? SEUIL_CORRECTION_BIAS_DEFAUT
+  const SEUIL_COVERAGE_MIN = seuilsCalibration?.couvertureMin ?? SEUIL_COVERAGE_MIN_DEFAUT
   
   if (performance.mae3m && performance.mae3m > SEUIL_CORRECTION_MAE) {
     raisons.push(`MAE 3m trop élevé (${performance.mae3m.toFixed(1)} > ${SEUIL_CORRECTION_MAE})`)

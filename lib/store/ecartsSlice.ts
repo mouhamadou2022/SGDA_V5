@@ -9,7 +9,7 @@ import type { StateCreator } from 'zustand'
 import type { AppStore } from '../store'
 import { storeEvents } from './eventBus'
 import type { Surveillance } from './surveillancesSlice'
-import { NIVEAUX_RISQUE_ECART } from '../config'
+import { getDelaisNiveauxRisqueEcart } from '../parametres/reglesMetier'
 import { COULEURS_RISQUE } from '../risque/couleurs'
 import { evaluatePAC } from '../risque/bowTieEngine'
 import * as datastore from '../datastore'
@@ -239,8 +239,9 @@ export const createEcartsSlice: StateCreator<AppStore, [], [], EcartSlice> = (se
 
         // Supabase OK → mise à jour du store local + Bow-Tie risk evaluation
         // Calculer la deadline pour l'évaluation par l'inspecteur
-        const niveau = ecart.niveau_risque as keyof typeof NIVEAUX_RISQUE_ECART
-        const delaiEvalJours = NIVEAUX_RISQUE_ECART[niveau]?.delai_evaluation_pac ?? 15
+        const delaisNiveau = getDelaisNiveauxRisqueEcart()
+        const niveau = ecart.niveau_risque as keyof typeof delaisNiveau
+        const delaiEvalJours = delaisNiveau[niveau]?.delai_evaluation_pac ?? 15
         const deadlineEval = new Date(Date.now() + delaiEvalJours * 24 * 60 * 60 * 1000).toISOString()
         // Bow-Tie : évaluer le risque résiduel après PAC
         let pacCellule: string | undefined
@@ -492,8 +493,9 @@ export const createEcartsSlice: StateCreator<AppStore, [], [], EcartSlice> = (se
         const preuvesPayload = { ...preuves, soumis_le: now }
 
         // Calculer la deadline pour la validation par l'inspecteur
-        const niveau = ecart.niveau_risque as keyof typeof NIVEAUX_RISQUE_ECART
-        const delaiEvalJours = NIVEAUX_RISQUE_ECART[niveau]?.delai_evaluation_preuves ?? 10
+        const delaisNiveau = getDelaisNiveauxRisqueEcart()
+        const niveau = ecart.niveau_risque as keyof typeof delaisNiveau
+        const delaiEvalJours = delaisNiveau[niveau]?.delai_evaluation_preuves ?? 10
         const deadlineValidation = new Date(Date.now() + delaiEvalJours * 24 * 60 * 60 * 1000).toISOString()
 
         // Supabase EN PREMIER
@@ -689,9 +691,10 @@ export const createEcartsSlice: StateCreator<AppStore, [], [], EcartSlice> = (se
             // Délai de régularisation recalculé à partir de l'acceptation du PAC :
             // le compteur repart de la date d'acceptation (sinon le délai fixé à la création
             // peut être déjà dépassé avant même l'acceptation, bloquant la suite du workflow).
-            const niveau = ecart.niveau_risque as keyof typeof NIVEAUX_RISQUE_ECART
+            const delaisNiveau = getDelaisNiveauxRisqueEcart()
+            const niveau = ecart.niveau_risque as keyof typeof delaisNiveau
             const nouveauDelaiReg = nouveauStatut === 'pac_accepte'
-              ? new Date(Date.now() + (NIVEAUX_RISQUE_ECART[niveau]?.delai_regularisation ?? 90) * 86400000).toISOString()
+              ? new Date(Date.now() + (delaisNiveau[niveau]?.delai_regularisation ?? 90) * 86400000).toISOString()
               : null
 
             const syncResult = await datastore.upsertEcart({

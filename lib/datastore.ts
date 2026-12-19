@@ -309,5 +309,6 @@ export * from './datastore/checklistTemplates';
 export * from './datastore/checklistMemory';
 export * from './datastore/feedbackRisque';
 export * from './datastore/appSettings';
+export * from './datastore/userModules';
 export type { DatastoreResult } from './datastore/_shared';
 export { sanitizeEcart } from './datastore/_shared';

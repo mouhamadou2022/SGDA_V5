@@ -3,6 +3,7 @@
 // ✅ R3 : 0 fetch direct — données passées en paramètre depuis le store.
 
 import type { Aerodrome, Surveillance, Ecart, Utilisateur, Planning, ProfilRisque } from './store'
+import { lireReglesMetier } from './parametres/reglesMetier'
 
 // ─────────────────────────────────────────────────────────────
 // TYPES
@@ -66,7 +67,7 @@ export function detectSurcharge(
   utilisateurs: Utilisateur[],
   plannings: Planning[],
   surveillances: Surveillance[],
-  seuilSurveillancesParMois = 4,
+  seuilSurveillancesParMois = lireReglesMetier().charge.seuilSurchargeSurveillancesMois,
 ): Anomalie[] {
   const anomalies: Anomalie[] = []
   const now = new Date()

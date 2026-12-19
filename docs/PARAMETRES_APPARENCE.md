@@ -47,7 +47,39 @@ Deux niveaux distincts et volontairement séparés :
   - import validé avec confirmation, application en base et dans les contrôleurs/caches locaux ;
   - journal des 15 derniers changements de paramètres (audit local + serveur).
 
+## Lot 3 — modules par utilisateur & règles métier (implémenté)
+### Modules par utilisateur
+- Nouvelle table `user_modules` (section 31 du SQL) : RLS lecture admin/propriétaire, écriture admin.
+- Dans **Paramètres > Modules** : sélection d'un utilisateur (recherche), liste des modules autorisés par son rôle
+  (catalogue `lib/moduleCatalog.ts`), cases à cocher pour désactiver certains modules pour ce compte uniquement.
+- Restriction uniquement (jamais d'élévation au-delà des permissions du rôle) ; `dashboard` et `parametres` sont protégés.
+- Appliqué en temps réel à la navigation, au routeur de modules et à la palette `Ctrl+K` via `lib/modulesSettings.ts`
+  (liste combinée global + utilisateur, cache localStorage, synchronisation `PreferencesSync`).
+
+### Règles métier (`ReglesMetierPanel`, clé `app_settings.regles_metier`)
+Valeurs par défaut strictement identiques aux constantes historiques :
+- **Charge de travail** : heures par jour ouvré (7), jours ouvrés/mois pour le Gantt (22), seuil d'alerte charge (80 %),
+  seuil de surcharge surveillances/mois (4) — câblés dans `chargeUtils`, `PlanningGanttView`, `anomalies`.
+- **Écarts & PAC** : délais par niveau de risque (PAC, régularisation, évaluation PAC, évaluation preuves) —
+  câblés dans `ecartsSlice`, `plansActionsUtils`, `AmdecModule` via `getDelaisNiveauxRisqueEcart()`.
+- **Profil de risque — calibration** : seuils MAE (10), biais (5), couverture IC95 minimale (85 %) — câblés dans `lib/risque/calibration.ts`.
+- **Planification** : anticipation renouvellement certification (120 j) et durée du créneau (5 j) — câblés dans `planningGenerator`.
+- Validation, valeur par défaut, audit dans `audit_logs`, export/import inclus dans la configuration.
+
+### Audit des modules clés — pistes de paramétrage restantes
+| Module | Déjà paramétrable | Pistes sûres à ajouter plus tard |
+|---|---|---|
+| Planning | renouvellement certification, charge Gantt | jours fériés / calendrier ouvré, fréquence max par an |
+| Surveillance | types de checklist et seuils via `ia_thresholds` | modèles de rapport, délais de transmission |
+| Écarts & PAC | délais par niveau de risque | référentiel des libellés / motifs, règles d'escalade |
+| Profil de risque | poids C1-C5, seuils d'alerte, calibration | seuils de dérive/CUSUM, horizons de prédiction |
+| ML Monitoring | hyperparamètres, modèle actif, auto-entraînement, seuils IA | taille minimale de dataset de benchmark (encadrée) |
+| Aérodromes | types/régions/domaines codés dans `lib/config.ts` | référentiel administrable (types, régions, domaines) |
+| Charge de travail | heures/jour, jours ouvrés, seuils | temps estimé par type de tâche, capacité par inspecteur |
+| Messagerie / notifications | canaux globaux, identité expéditeur | gabarits de messages métier par module |
+
 ## Points restant (itération suivante)
 - marque avancée (logo, en-tête/pied des rapports) en coordination avec la chaîne PDF ;
 - éditeur de gabarits de messages métier (contenu des alertes/notifications) module par module ;
+- référentiel aérodromes/domaines administrable ;
 - gestion multi-organismes / multi-départements des paramètres.

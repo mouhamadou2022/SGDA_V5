@@ -1,6 +1,6 @@
 // lib/plansActionsUtils.ts
 import type { Ecart, StatistiquesPAC } from './store'
-import { NIVEAUX_RISQUE_ECART } from './config'
+import { getDelaisNiveauxRisqueEcart } from './parametres/reglesMetier'
 
 export const plansActionsUtils = {
   /**
@@ -33,7 +33,8 @@ export const plansActionsUtils = {
    * Calcule les délais par défaut selon le niveau de risque
    */
   getDelaisParDefaut(niveau: string): { pac: number; regularisation: number } {
-    const config = NIVEAUX_RISQUE_ECART[niveau as keyof typeof NIVEAUX_RISQUE_ECART]
+    const delais = getDelaisNiveauxRisqueEcart()
+    const config = delais[niveau as keyof typeof delais]
     if (config) {
       return {
         pac: config.delai_pac,

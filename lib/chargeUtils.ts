@@ -2,6 +2,7 @@
 // Utilitaires pour le calcul de la charge de travail des inspecteurs
 
 import { Surveillance, Ecart, EvenementSecurite, Dossier, DossierAssignment } from './store'
+import { lireReglesMetier } from './parametres/reglesMetier'
 
 export interface Tache {
   id: string;
@@ -51,8 +52,8 @@ export const chargeUtils = {
   /**
    * Calcule le temps disponible pour un inspecteur sur une période
    */
-  calculerTempsDisponible(joursPeriode: number = 30, heuresParJour: number = 7): number {
-    // 7h par jour ouvré (lundi-vendredi)
+  calculerTempsDisponible(joursPeriode: number = 30, heuresParJour: number = lireReglesMetier().charge.heuresParJour): number {
+    // Heures par jour ouvré paramétrables (7 par défaut)
     const joursOuvres = Math.floor(joursPeriode * 5 / 7);
     return joursOuvres * heuresParJour;
   },

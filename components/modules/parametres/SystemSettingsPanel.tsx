@@ -40,6 +40,13 @@ import {
   validerParametresRisque,
   type RiskParameters,
 } from '@/lib/parametres/riskParameters'
+import {
+  REGLES_METIER_SETTING_KEY,
+  appliquerReglesMetier,
+  normaliserReglesMetier,
+  validerReglesMetier,
+  lireReglesMetierCache,
+} from '@/lib/parametres/reglesMetier'
 
 type StatutSync = 'idle' | 'export' | 'enregistrement' | 'serveur' | 'local'
 
@@ -49,6 +56,7 @@ const CLES_EXPORTEES = [
   MODULES_SETTING_KEY,
   RISK_PARAMETERS_SETTING_KEY,
   RISK_HISTORY_SETTING_KEY,
+  REGLES_METIER_SETTING_KEY,
 ]
 
 export function SystemSettingsPanel({ user }: { user: AuthUser }) {
@@ -104,6 +112,7 @@ export function SystemSettingsPanel({ user }: { user: AuthUser }) {
       if (!(MODULES_SETTING_KEY in settings)) settings[MODULES_SETTING_KEY] = { disabled: listerModulesDesactives() }
       if (!(NOTIFICATION_SETTINGS_KEY in settings)) settings[NOTIFICATION_SETTINGS_KEY] = lireParametresNotificationsCache()
       if (!(RISK_PARAMETERS_SETTING_KEY in settings)) settings[RISK_PARAMETERS_SETTING_KEY] = lireParametresRisqueCache()
+      if (!(REGLES_METIER_SETTING_KEY in settings)) settings[REGLES_METIER_SETTING_KEY] = lireReglesMetierCache()
 
       const payload = {
         app: 'SGDA V5',
@@ -217,6 +226,19 @@ export function SystemSettingsPanel({ user }: { user: AuthUser }) {
         const r = await saveAppSetting(RISK_HISTORY_SETTING_KEY, historique, userId).catch(() => ({ error: 'offline' }))
         if (r.error) erreursImport.push(`Historique de risque : ${r.error}`)
         clesImportees.push(RISK_HISTORY_SETTING_KEY)
+      }
+
+      if (REGLES_METIER_SETTING_KEY in settings) {
+        const regles = normaliserReglesMetier(settings[REGLES_METIER_SETTING_KEY])
+        const validation = validerReglesMetier(regles)
+        if (validation.length > 0) {
+          erreursImport.push(...validation.map(v => `Règles métier : ${v}`))
+        } else {
+          appliquerReglesMetier(regles)
+          const r = await saveAppSetting(REGLES_METIER_SETTING_KEY, regles, userId).catch(() => ({ error: 'offline' }))
+          if (r.error) erreursImport.push(`Règles métier : ${r.error}`)
+          clesImportees.push(REGLES_METIER_SETTING_KEY)
+        }
       }
 
       setErreurs(erreursImport)

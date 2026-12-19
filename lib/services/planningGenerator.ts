@@ -9,6 +9,7 @@ import { detectSurcharge, detectC1Bas } from '@/lib/risque/aggravators'
 import { normalizePlanningType } from '@/lib/planning'
 import { releveChecklistPAC, releveChecklistEcarts, prochaineEcheanceActions } from '@/lib/domaines'
 import { modelCache } from '@/lib/risque/modelCache'
+import { lireReglesMetier } from '@/lib/parametres/reglesMetier'
 
 export interface PlanningSource {
   type: 'profil_risque' | 'carryover_ecart' | 'carryover_pac' | 'certification_renouvellement' | 'injection'
@@ -273,8 +274,9 @@ export function genererPlanning(params: PlanningGeneratorParams): PlanningPropos
   })
   for (const cert of certsExpirant) {
     const expireDate = new Date(cert.date_expiration!)
-    const debut = new Date(expireDate.getTime() - 120 * 24 * 60 * 60 * 1000)
-    const fin = new Date(debut.getTime() + 5 * 24 * 60 * 60 * 1000)
+    const reglesPlanning = lireReglesMetier().planning
+    const debut = new Date(expireDate.getTime() - reglesPlanning.anticipationRenouvellementCertificationJours * 24 * 60 * 60 * 1000)
+    const fin = new Date(debut.getTime() + reglesPlanning.dureeRenouvellementCertificationJours * 24 * 60 * 60 * 1000)
     propositions.push({
       aerodrome_id: aerodromeId, type: 'certification', date_debut: debut.toISOString(), date_fin: fin.toISOString(),
       portee: ['SGS', 'SLI', 'PHY', 'OLS', 'RA', 'ELEC', 'MFP', 'COP', 'OPS'].filter(exclureSGS),

@@ -5,6 +5,7 @@ import { formatDateCourte } from '@/lib/utils';
 import React from 'react';
 import { Planning, Aerodrome, Utilisateur } from '@/lib/store';
 import { Users, AlertCircle, Clock } from 'lucide-react';
+import { lireReglesMetier } from '@/lib/parametres/reglesMetier';
 
 interface GanttViewProps {
   plannings: Planning[];
@@ -47,7 +48,8 @@ export default function PlanningGanttView({ plannings, aerodromes, selectedYear,
   const planningsByInspector = React.useMemo(() => {
     const inspectorMap = new Map<string, InspecteurCharge>();
     
-    const joursOuvresParMois = 22;
+    const reglesCharge = lireReglesMetier().charge;
+    const joursOuvresParMois = reglesCharge.joursOuvresParMois;
     const chargeMaxAnnuelle = joursOuvresParMois * 12;
 
     plannings.forEach(planning => {
@@ -81,7 +83,7 @@ export default function PlanningGanttView({ plannings, aerodromes, selectedYear,
 
     inspectorMap.forEach((insp) => {
       const tauxCharge = (insp.charge / insp.chargeMax) * 100;
-      insp.alerteCharge = tauxCharge > 80;
+      insp.alerteCharge = tauxCharge > reglesCharge.seuilAlerteCharge;
     });
 
     return Array.from(inspectorMap.values())

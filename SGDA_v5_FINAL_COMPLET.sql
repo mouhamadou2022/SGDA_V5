@@ -68,6 +68,7 @@
 --     Section 28  Mémoire checklist partagée
 --     Section 29  Feedback inspecteur & calibration des modèles
 --     Section 30  Paramètres système & préférences d'affichage
+--     Section 31  Modules par utilisateur
 --   PARTIE C — VÉRIFICATIONS
 --     Section 10  Vérifications post-exécution
 --   ANNEXES — OPÉRATIONS MANUELLES
@@ -4653,6 +4654,50 @@ DROP POLICY IF EXISTS "user_preferences_owner" ON user_preferences;
 CREATE POLICY "user_preferences_owner" ON user_preferences
   FOR ALL USING (user_id = get_user_internal_id())
   WITH CHECK (user_id = get_user_internal_id());
+
+-- ============================================================
+-- SECTION 31 — MODULES PAR UTILISATEUR (2026-12-19)
+-- Restriction des modules autorisés par le rôle d'un compte.
+-- Écriture réservée à l'admin ; lecture admin ou propriétaire.
+-- Tout en IF NOT EXISTS : réexécutable sans risque.
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS user_modules (
+  user_id             UUID PRIMARY KEY REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  modules_desactives  JSONB NOT NULL DEFAULT '[]'::jsonb,
+  updated_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_by          UUID REFERENCES utilisateurs(id) ON DELETE SET NULL
+);
+
+ALTER TABLE user_modules ADD COLUMN IF NOT EXISTS modules_desactives JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE user_modules ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE user_modules ADD COLUMN IF NOT EXISTS updated_by UUID;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_user_modules_updated_at') THEN
+    CREATE TRIGGER trg_user_modules_updated_at
+      BEFORE UPDATE ON user_modules
+      FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+  END IF;
+EXCEPTION WHEN OTHERS THEN
+  NULL;
+END $$;
+
+ALTER TABLE user_modules ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT, UPDATE, DELETE ON user_modules TO authenticated;
+
+DROP POLICY IF EXISTS "user_modules_select" ON user_modules;
+CREATE POLICY "user_modules_select" ON user_modules
+  FOR SELECT USING (
+    user_id = get_user_internal_id()
+    OR get_user_role() IN ('admin','super_admin')
+  );
+
+DROP POLICY IF EXISTS "user_modules_write_admin" ON user_modules;
+CREATE POLICY "user_modules_write_admin" ON user_modules
+  FOR ALL USING (get_user_role() IN ('admin','super_admin'))
+  WITH CHECK (get_user_role() IN ('admin','super_admin'));
 
 -- ╔══════════════════════════════════════════════════════════╗
 -- ║  PARTIE C — VÉRIFICATIONS POST-EXÉCUTION                 ║

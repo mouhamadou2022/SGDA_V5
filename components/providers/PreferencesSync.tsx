@@ -9,6 +9,7 @@
 import { useEffect, useRef } from 'react'
 import { useAppStore } from '@/lib/store'
 import { fetchAppSetting, fetchUserPreferences, enregistrerUserPreferences } from '@/lib/datastore/appSettings'
+import { fetchUserModuleOverride } from '@/lib/datastore/userModules'
 import {
   APPARENCE_SETTING_KEY,
   appliquerApparence,
@@ -22,7 +23,8 @@ import {
   type OrganisationAppearance,
   type UserPreferences,
 } from '@/lib/preferences'
-import { MODULES_SETTING_KEY, setModulesDesactives } from '@/lib/modulesSettings'
+import { MODULES_SETTING_KEY, setModulesDesactives, setModulesUtilisateurDesactives } from '@/lib/modulesSettings'
+import { REGLES_METIER_SETTING_KEY, appliquerReglesMetier } from '@/lib/parametres/reglesMetier'
 
 export function PreferencesSync() {
   const userId = useAppStore(s => s.user?.id)
@@ -51,6 +53,29 @@ export function PreferencesSync() {
       .then((res) => {
         if (!actif || res.error || !res.data) return
         setModulesDesactives(res.data)
+      })
+      .catch(() => { /* hors-ligne : cache local conservé */ })
+    // Règles métier (charge, écarts & PAC, calibration, planification).
+    fetchAppSetting<unknown>(REGLES_METIER_SETTING_KEY)
+      .then((res) => {
+        if (!actif || res.error || !res.data) return
+        appliquerReglesMetier(res.data)
+      })
+      .catch(() => { /* hors-ligne : cache local conservé */ })
+    return () => { actif = false }
+  }, [userId])
+
+  // Modules désactivés pour l'utilisateur connecté (restriction personnelle admin).
+  useEffect(() => {
+    let actif = true
+    if (!userId) {
+      setModulesUtilisateurDesactives([])
+      return
+    }
+    fetchUserModuleOverride(userId)
+      .then((res) => {
+        if (!actif || res.error) return
+        setModulesUtilisateurDesactives(res.data?.modules_desactives ?? [])
       })
       .catch(() => { /* hors-ligne : cache local conservé */ })
     return () => { actif = false }
