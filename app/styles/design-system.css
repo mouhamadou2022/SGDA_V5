@@ -2863,3 +2863,121 @@ table tbody tr[data-state="selected"] {
   .form-shell-content,
   .modal-overlay { animation: none !important; }
 }
+
+/* ── 26. ANIMATIONS GLOBALES — MOUVEMENT COHÉRENT (LOT 13) ─────────────────
+   Un seul langage de mouvement : entrées douces sans rebond excessif,
+   transitions de module immédiates, retours tactiles discrets et classes
+   d'animation historiques enfin complètes (slide-down, shake, pop). */
+
+:root {
+  --s-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --s-t-enter: 400ms var(--s-ease-out);
+}
+
+@keyframes s-fade-down {
+  from { opacity: 0; transform: translate3d(0, -8px, 0); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes s-slide-left {
+  from { opacity: 0; transform: translate3d(-12px, 0, 0); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes s-slide-right {
+  from { opacity: 0; transform: translate3d(12px, 0, 0); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes s-pop-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes s-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
+}
+
+@keyframes s-module-in {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Classes historiques alignées sur le mouvement premium. */
+.animate-fade-in { animation: s-fade 300ms var(--s-ease-out) both; }
+.animate-fade-up { animation: s-rise 460ms var(--s-ease-out) both; }
+.animate-fade-down,
+.animate-slide-down { animation: s-fade-down 380ms var(--s-ease-out) both; }
+.animate-slide-left { animation: s-slide-left 420ms var(--s-ease-out) both; }
+.animate-slide-right { animation: s-slide-right 420ms var(--s-ease-out) both; }
+.animate-scale { animation: s-scale 280ms var(--s-ease-out) both; }
+.animate-pop { animation: s-pop-in 260ms var(--s-ease-spring) both; }
+.animate-shake { animation: s-shake 360ms var(--s-ease-out) both; }
+
+/* Transition de module : remplacement immédiat, entrée douce du contenu. */
+.module-transition {
+  animation: s-module-in 380ms var(--s-ease-out) both;
+}
+
+/* Navigation : micro-glissement de l'icône et retour tactile discret. */
+.nav-item {
+  transition: background-color var(--s-t-fast), color var(--s-t-fast), box-shadow var(--s-t-fast), transform var(--s-t-fast);
+}
+.nav-item:active { transform: scale(0.995); }
+
+.nav-icon {
+  transition: color var(--s-t-fast), opacity var(--s-t-fast), transform var(--s-t);
+}
+.nav-item:hover .nav-icon { transform: translateX(2px); }
+.nav-item.active .nav-icon { transform: none; }
+
+.nav-collapse-btn {
+  transition: background-color var(--s-t-fast), color var(--s-t-fast), border-color var(--s-t-fast), transform var(--s-t);
+}
+.nav-collapse-btn:active { transform: scale(0.94); }
+
+/* Actions d'en-tête et boutons icônes. */
+.action-button {
+  transition: background-color var(--s-t-fast), color var(--s-t-fast), border-color var(--s-t-fast), transform var(--s-t-fast);
+}
+.action-button:active { transform: scale(0.94); }
+
+.app-header .brand-mark {
+  transition: transform var(--s-t), box-shadow var(--s-t), background-color var(--s-t-fast);
+}
+.app-header div[role="button"]:hover .brand-mark {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--s-accent) 18%, transparent);
+}
+
+/* Menu latéral : poignée et indicateur actif plus vivants. */
+.shell-sidebar { transition: width var(--s-t), flex-basis var(--s-t), background-color var(--s-t); }
+.shell-sidebar.is-collapsed .nav-item { transition: background-color var(--s-t-fast), color var(--s-t-fast); }
+
+/* Breadcrumb : séparateurs et liens réactifs. */
+.breadcrumb-link { transition: color var(--s-t-fast); }
+.breadcrumb-item.active { transition: color var(--s-t-fast); }
+
+/* Toasts et bannières flottantes : entrée depuis la droite plus posée. */
+.toast-enter,
+[role="alert"].animate-slide-right { animation: s-slide-right 380ms var(--s-ease-out) both; }
+
+/* Accessibilité : mouvement minimal si l'utilisateur le demande. */
+@media (prefers-reduced-motion: reduce) {
+  .module-transition,
+  .animate-fade-down,
+  .animate-slide-down,
+  .animate-slide-left,
+  .animate-slide-right,
+  .animate-pop,
+  .animate-shake { animation: none !important; }
+  .nav-item:hover .nav-icon,
+  .nav-item:active,
+  .nav-collapse-btn:active,
+  .action-button:active,
+  .app-header div[role="button"]:hover .brand-mark { transform: none !important; }
+}

@@ -37,8 +37,6 @@ export function AppShell({ user, children, onLogout }: AppShellProps) {
   const setActiveModule = useAppStore(s => s.setActiveModule);
   const setUser = useAppStore(s => s.setUser);
   const theme = useAppStore(s => s.theme);
-  const [isTransitioning, setIsTransitioning] = useState(false)
-  const [previousModule, setPreviousModule] = useState(activeModule)
   // Rail de navigation repliable (préférence conservée d'une session à l'autre)
   const [isNavCollapsed, setIsNavCollapsed] = useState(false)
   useEffect(() => {
@@ -224,17 +222,6 @@ export function AppShell({ user, children, onLogout }: AppShellProps) {
     }
   }, [user.role])
 
-  useEffect(() => {
-    if (previousModule !== activeModule) {
-      setIsTransitioning(true)
-      const timer = setTimeout(() => {
-        setIsTransitioning(false)
-        setPreviousModule(activeModule)
-      }, 400)
-      return () => clearTimeout(timer)
-    }
-  }, [activeModule, previousModule])
-
   const getModuleLabel = (module: string): string => {
     const labels: Record<string, string> = {
       dashboard: 'Tableau de Bord',
@@ -321,7 +308,10 @@ export function AppShell({ user, children, onLogout }: AppShellProps) {
           <Breadcrumb items={breadcrumbItems} onNavigate={setActiveModule} />
 
           <main id="main-content" className="shell-content" tabIndex={-1}>
-            <div className={`container pt-6 ${noBottomPad ? 'pb-0' : 'pb-8'} transition-opacity duration-200 ${isTransitioning ? 'opacity-0' : 'opacity-100'}`}>
+            <div
+              key={activeModule}
+              className={`module-transition container pt-6 ${noBottomPad ? 'pb-0' : 'pb-8'}`}
+            >
               {children}
             </div>
           </main>
