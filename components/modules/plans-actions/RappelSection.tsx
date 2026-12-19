@@ -27,7 +27,7 @@ const DESTINATAIRES: { value: DestinataireType; label: string; icon: React.Eleme
   { value: 'dg_operator', label: 'Directeur Général exploitant', icon: Users },
   { value: 'focal_operator', label: 'Staff exploitant', icon: Users },
   { value: 'inspecteur', label: 'Inspecteur référent', icon: UserCheck },
-  { value: 'chef_inspection', label: 'Chef d\'équipe inspection', icon: UserCheck },
+  { value: 'chef_inspection', label: 'Chef d\'équipe surveillance', icon: UserCheck },
 ];
 
 const CANAUX: { value: CanalRappel; label: string; icon: React.ElementType }[] = [

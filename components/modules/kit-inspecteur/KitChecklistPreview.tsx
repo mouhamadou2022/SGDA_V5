@@ -19,7 +19,7 @@ Tu aides un inspecteur à **construire et affiner une checklist standard** de su
 
 **Règles :**
 - L'utilisateur peut demander d' AJOUTER, MODIFIER ou SUPPRIMER des items, sous-domaines ou sous-sous-domaines.
-- Tu dois connaître TOUS les points réglementaires de la base de connaissance (SGS, SLI, PHY, OLS, RA, ELEC, MFP, COP, OPS) — n'hésite pas à proposer des items issus d'autres domaines si pertinent.
+- Tu dois connaître TOUS les points réglementaires de la base de connaissance (SGS, SLI, PHY, OLS, RA, ELEC, MFP, COP, OPS) — n'hésite pas à proposer des points de vérification issus d'autres domaines si pertinent.
 - Réponds TOUJOURS en JSON uniquement avec le format ci-dessous.
 - Si tu modifies la checklist, renvoie la structure COMPLÈTE mise à jour (pas de diff).
 - Si tu ne fais que répondre à une question, mets updatedChecklist: null.
@@ -292,7 +292,7 @@ function ChecklistTable({
                   <div className="flex items-center gap-1 min-w-0">
                     {isEditable ? (
                       <input
-                        aria-label="Numéro de l'item"
+                        aria-label="Numéro du point de vérification"
                         type="text"
                         value={item.numero || ''}
                         onChange={(e) => onUpdateItem?.(item.id, 'numero', e.target.value)}
@@ -585,7 +585,7 @@ export default function KitChecklistPreview({
     const store = useAppStore.getState();
     const id = `kit_master_${doc.id}`;
     store.setMasterChecklist(id, localPreview);
-    store.addNotification?.({ type: 'success', message: `Checklist enregistrée comme modèle principal (${stats.total} items)`, user_id: doc.id, canal: 'in_app' });
+    store.addNotification?.({ type: 'success', message: `Checklist enregistrée comme modèle principal (${stats.total} points de vérification)`, user_id: doc.id, canal: 'in_app' });
   };
 
   // Fermeture Escape (uniquement en mode modal)
@@ -975,9 +975,9 @@ export default function KitChecklistPreview({
                 </p>
                 <div className="mt-3 space-y-1.5">
                   {[
-                    'Ajoute 3 items sur le balisage lumineux',
-                    'Ajoute des items du Doc 9137 Partie 1 (SLI)',
-                    'Supprime les items en double sur le SGS',
+                    'Ajoute 3 points de vérification sur le balisage lumineux',
+                    'Ajoute des points de vérification du Doc 9137 Partie 1 (SLI)',
+                    'Supprime les points de vérification en double sur le SGS',
                   ].map((exemple, i) => (
                     <button
                       key={i}
@@ -1351,9 +1351,9 @@ export default function KitChecklistPreview({
                     </p>
                     <div className="mt-3 space-y-1.5">
                       {[
-                        'Ajoute 3 items sur le balisage lumineux',
-                        'Ajoute des items du Doc 9137 Partie 1 (SLI)',
-                        'Supprime les items en double sur le SGS',
+                        'Ajoute 3 points de vérification sur le balisage lumineux',
+                        'Ajoute des points de vérification du Doc 9137 Partie 1 (SLI)',
+                        'Supprime les points de vérification en double sur le SGS',
                       ].map((exemple, i) => (
                         <button
                           key={i}

@@ -144,7 +144,7 @@ export function SuggestionInfoButton({ justification, confiance, historique }: {
           <p className="text-xs text-brand mb-2">{justification}</p>
           <div className="flex items-center justify-between text-xs text-brand pt-1 border-t border-brand/20">
             <span>Confiance: {confiance}%</span>
-            {historique && historique.length > 0 && <span>{historique.length} inspection(s)</span>}
+            {historique && historique.length > 0 && <span>{historique.length} surveillance(s)</span>}
           </div>
         </div>
       )}
@@ -706,7 +706,7 @@ function SousSousDomaineSection({ ssd, readOnly, onUpdate, onDelete, onAddItem, 
       {(ssd.items ?? []).length === 0 && (
         <div className="text-center py-6 text-sm text-brand border border-dashed border-brand/20 rounded-lg bg-brand-soft">
           <FileText className="w-6 h-6 mx-auto mb-2 opacity-30" />
-          <p>Aucun item ajouté</p>
+          <p>Aucun point de vérification ajouté</p>
           {!readOnly && <button onClick={() => onAddItem(ssd.id)} className="btn btn-sm btn-primary gap-2 mt-2"><Plus className="w-4 h-4" /> Ajouter un item</button>}
         </div>
       )}

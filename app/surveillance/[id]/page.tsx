@@ -1020,7 +1020,7 @@ export default function SurveillanceDetailPage() {
                       {showSgsChoice === 'checklist' ? 'Checklist Standard' : 'Écarts Standard'}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {showSgsChoice === 'checklist' ? 'Items standards RAS-14' : 'Écarts au format RAS-14 standard'}
+                      {showSgsChoice === 'checklist' ? 'Points de vérification standards RAS-14' : 'Écarts au format RAS-14 standard'}
                     </p>
                   </div>
                   <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />

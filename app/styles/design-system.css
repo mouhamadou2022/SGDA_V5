@@ -3056,3 +3056,30 @@ table tbody tr[data-state="selected"] {
 }
 
 .confirm-dialog .modal-footer .btn { min-width: 112px; }
+
+/* ── 29. GARDE-FOUS MOBILES — AUDIT CONTENU ──────────────────────────────── */
+@media (max-width: 768px) {
+  .module-header {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .module-title {
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .module-title h1 { font-size: 22px; }
+  .module-title-icon {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+  }
+  .card { max-width: 100%; }
+  .card-content { overflow-wrap: anywhere; }
+  .confirm-dialog .modal-footer {
+    flex-wrap: wrap;
+  }
+  .confirm-dialog .modal-footer .btn {
+    flex: 1 1 auto;
+  }
+}

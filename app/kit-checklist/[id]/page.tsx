@@ -345,7 +345,7 @@ export default function KitChecklistEditorPage() {
     setTimeout(() => setSaved(false), 2000)
     addNotification({
       user_id: '', type: 'success', title: 'Checklist sauvegardée',
-      message: `${stats.total} item(s) sauvegardé(s)`, canal: 'in_app',
+      message: `${stats.total} point(s) de vérification sauvegardé(s)`, canal: 'in_app',
     })
   }, [id, domaines, setMasterChecklist, addNotification, stats.total, templateInfo])
 
@@ -542,7 +542,7 @@ export default function KitChecklistEditorPage() {
       addNotification({
         user_id: '', type: 'success',
         title: 'Critères SA/NS/NV/NA générés',
-        message: `${done} item(s) analysé(s) par l'IA à partir des guides d'évaluation.`,
+        message: `${done} point(s) de vérification analysé(s) par l'IA à partir des guides d'évaluation.`,
         canal: 'in_app',
       })
     }

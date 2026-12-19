@@ -112,7 +112,7 @@ export function ModeleMLAnalysis({ modele, profil, rfModelInfo, predictionRF, ev
           </div>
           <p className="text-sm text-foreground leading-relaxed mt-4">
             {surv.hazard90d > 0.5
-              ? `Probabilité d'incident à 90 jours estimée à ${hazard90}% : inspection préventive recommandée.`
+              ? `Probabilité d'incident à 90 jours estimée à ${hazard90}% : surveillance préventive recommandée.`
               : `Risque d'incident à 90 jours modéré (${hazard90}%) — chaque PAC soumis réduit ce risque.`}
           </p>
         </Card>

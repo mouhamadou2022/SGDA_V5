@@ -102,7 +102,7 @@ export function IaSuggestionBanner({
           <div className="alert-description">
             {elapsed > 15
               ? `Toujours en cours... (${elapsed}s) — l'analyse peut prendre un moment sur un gros périmètre`
-              : `Génération d'une suggestion d'écart basée sur les items sélectionnés`}
+              : `Génération d'une suggestion d'écart basée sur les points de vérification sélectionnés`}
           </div>
         </div>
       </div>

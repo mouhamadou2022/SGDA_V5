@@ -99,9 +99,9 @@ export function ChatIALateral({ checklistJson, onChecklistUpdate, onClose }: Cha
   }, [input, loading, checklistJson, onChecklistUpdate])
 
   const examples = [
-    'Ajoute 3 items sur le balisage lumineux',
-    'Ajoute des items du Doc 9137 Partie 1 (SLI)',
-    'Supprime les items en double sur le SGS',
+    'Ajoute 3 points de vérification sur le balisage lumineux',
+    'Ajoute des points de vérification du Doc 9137 Partie 1 (SLI)',
+    'Supprime les points de vérification en double sur le SGS',
     'Ajoute un sous-domaine "Gestion des risques" dans SGS',
     'Reformule la question SGS.01 plus précisément',
   ]
@@ -160,7 +160,7 @@ export function ChatIALateral({ checklistJson, onChecklistUpdate, onClose }: Cha
           <div className="text-center py-6">
             <Bot className="w-8 h-8 mx-auto mb-2 text-brand/80" />
             <p className="text-xs text-brand mb-3">
-              Demandez à AERORISQ d'ajouter, modifier ou supprimer des items de la checklist.
+              Demandez à AERORISQ d'ajouter, modifier ou supprimer des points de vérification de la checklist.
             </p>
             <div className="space-y-1.5">
               {examples.map((ex, i) => (

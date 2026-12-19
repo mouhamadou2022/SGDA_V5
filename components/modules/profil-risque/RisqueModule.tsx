@@ -219,8 +219,8 @@ export function RisqueModule({ userRole }: Props) {
                         <span className="font-medium text-brand">Recommandation :</span>{' '}
                         {dominantDim[0] === 'c1' && 'Réaliser un audit SGS complet pour renforcer la culture sécurité.'}
                         {dominantDim[0] === 'c2' && 'Prioriser la clôture des PAC en retard avant la prochaine échéance.'}
-                        {dominantDim[0] === 'c3' && 'Planifier une inspection ciblée de la conformité réglementaire.'}
-                        {dominantDim[0] === 'c4' && 'Réduire la charge critique par une redistribution des inspections.'}
+                        {dominantDim[0] === 'c3' && 'Planifier une surveillance ciblée de la conformité réglementaire.'}
+                        {dominantDim[0] === 'c4' && 'Réduire la charge critique par une redistribution des surveillances.'}
                         {dominantDim[0] === 'c5' && 'Mettre en place un plan de résilience avec des ressources de renfort.'}
                       </div>
                     </>

@@ -21,7 +21,7 @@ interface DeptContent {
 const FALLBACK: Record<string, DeptContent> = {
   DNSA: {
     titre: 'Normes et Sécurité des Aérodromes',
-    description: 'Supervisez la sécurité des aérodromes : certifications, inspections, homologations et gestion des risques.',
+    description: 'Supervisez la sécurité des aérodromes : certifications, surveillances, homologations et gestion des risques.',
     messages: [
       'AERORISQ analyse en continu le profil de risque (C1-C5) de chaque aérodrome.',
       'Les surveillances sont planifiées dynamiquement selon le niveau de risque.',

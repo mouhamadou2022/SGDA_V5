@@ -140,7 +140,14 @@ Le rendu n'a pas été mesuré écran par écran sur mobile après le relèvemen
 | **Lot 14** | Lisibilité (8/9/10 px → 11 px), 3 boutons sans nom, libellés de chrome à 11 px | **Fait** |
 | **Lot 15** | Remplacer les 21 `window.confirm` par une modale de confirmation accessible partagée | **Fait** |
 | **Lot 16** | Ajouter `aria-label` miroir sur les boutons icônes qui n'ont que `title` (276 boutons / 74 fichiers) | **Fait** |
-| **Lot 17** | Revue éditoriale module par module (microcopy, états vides, cohérence des termes, données factices) + contrôle mobile | À faire |
+| **Lot 17** | Revue éditoriale module par module (microcopy, cohérence des termes, données factices) + garde-fous mobiles | **Fait (1re passe)** |
+
+### Détail du Lot 17
+- **Terminologie** : remplacement des libellés génériques « inspection(s) » par « surveillance(s) » dans le portail admin, le portail exploitant, le profil de risque, les recommandations et les écrans de checklist (Administration, auto-évaluation exploitant, BowTie, décisions, exemptions, etc.).
+- **Listes de contrôle** : remplacement du jargon « item(s) » par « point(s) de vérification » (interface de rédaction des écarts, checklists standard/PAC, kit inspecteur, préparation, archives, suggestions IA).
+- **Données factices** : KPI de la page de connexion remplacés par des intitulés de capacités non factuels ; `KpiSection` et `DelegationZone` ne génèrent plus de valeurs aléatoires ; le `alert()` natif restant de la soumission de preuves passe par la modale partagée.
+- **Mobile** : en-têtes de module qui passent à la ligne sur petit écran, respiration des titres, retour à la ligne des contenus de cartes et boutons de confirmation sur une largeur adaptée.
+- **Volontairement conservés** : les documents officiels et modèles de rapport (`SurveillanceRapport`, « Rapport d'inspection des obstacles », domaine « Inspection technique ») gardent le terme métier « inspection » en attendant validation par l'ANACIM / le métier.
 
 ---
 

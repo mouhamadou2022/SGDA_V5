@@ -68,8 +68,8 @@ const TYPE_OPTIONS: { value: SurveillanceType | 'all'; label: string }[] = [
   { value: 'homologation', label: 'Homologation' },
   { value: 'audit_complet', label: 'Audit complet' },
   { value: 'urgence', label: 'Urgence' },
-  { value: 'periodique', label: 'Inspection périodique' },
-  { value: 'inopine', label: 'Inspection inopinée' },
+  { value: 'periodique', label: 'Surveillance périodique' },
+  { value: 'inopine', label: 'Surveillance inopinée' },
   { value: 'maintien', label: 'Maintien de la sécurité' },
 ];
 

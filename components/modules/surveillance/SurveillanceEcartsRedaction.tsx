@@ -122,7 +122,7 @@ useState<Record<string, string>>({});
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [selectedEcartDetails, setSelectedEcartDetails] = useState<EcartRedaction | null>(null);
   const [expandedDomaines, setExpandedDomaines] = useState<string[]>([]);
-  // Ergonomie : retrouver un constat parmi des dizaines d'items NS/NV.
+  // Ergonomie : retrouver un constat parmi des dizaines d'points de vérification NS/NV.
   const [rechercheItem, setRechercheItem] = useState('');
   const [filtreResultat, setFiltreResultat] = useState<'tous' | 'NS' | 'NV'>('tous');
 
@@ -186,7 +186,7 @@ useState<Record<string, string>>({});
   // Calcul des items restants (non encore traités).
   // Déduplication par item id : un item référencé par plusieurs écarts (ou en
   // double via des templates dédoublés) ne doit compter qu'une seule fois, sinon
-  // le compteur "items traités" dépasse le nombre d'items NS/NV détectés.
+  // le compteur "items traités" dépasse le nombre d'points de vérification NS/NV détectés.
   const processedItemIds = useMemo(() => {
     const seen = new Set<string>();
     for (const e of ecarts) {
@@ -233,7 +233,7 @@ useState<Record<string, string>>({});
       // résultat de la génération la plus récente.
       setIsIaGenerating(true);
       // Une nouvelle sélection → on remasque le banner (l'inspecteur le
-      // rouvre via le bouton clignotant sur « Items NS/NV à traiter »).
+      // rouvre via le bouton clignotant sur « Points de vérification NS/NV à traiter »).
       setShowIaSuggestion(false);
       try {
         const selectedQuestions = itemsNSNV.filter(item => selectedItems.includes(item.id));
@@ -292,7 +292,7 @@ useState<Record<string, string>>({});
           ref_reglementaire: result.ref_reglementaire,
           justification: isSGSDomain
             ? `Basé sur ${selectedItems.length} élément(s) PAOE non conforme(s) et l'évaluation SGS (score ${profilAerodrome?.score_global || 'N/A'})`
-            : `Basé sur ${selectedItems.length} items NS/NV et le profil de risque (score ${profilAerodrome?.score_global || 'N/A'})`,
+            : `Basé sur ${selectedItems.length} points de vérification NS/NV et le profil de risque (score ${profilAerodrome?.score_global || 'N/A'})`,
           confiance: result.confiance,
           cellule: result.cellule,
           probabilite: result.probabilite,
@@ -950,8 +950,8 @@ useState<Record<string, string>>({});
       addNotification({
         user_id: user?.id || '',
         type: 'warning',
-        title: 'Items non traités',
-        message: `${itemsRestantsCount} item(s) NS/NV non encore traités`,
+        title: 'Points de vérification non traités',
+        message: `${itemsRestantsCount} point(s) de vérification NS/NV non encore traités`,
         canal: 'in_app',
       });
       return;
@@ -1192,7 +1192,7 @@ useState<Record<string, string>>({});
                 <span className="whitespace-nowrap">
                   {isAllSGSDomain
                     ? <>Éléments PAOE non conformes <span className="badge warning text-[11px]">SGS</span></>
-                    : 'Items NS/NV à traiter'
+                    : 'Points de vérification NS/NV à traiter'
                   }
                 </span>
                 <span className="badge outline text-xs">{itemsRestantsCount} restant(s)</span>
@@ -1244,11 +1244,11 @@ useState<Record<string, string>>({});
           <div className="flex flex-wrap items-center gap-2 mb-2">
             <div className="relative flex-1 min-w-[180px]">
               <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-              <input aria-label="Rechercher un item, une référence, une observation…"
+              <input aria-label="Rechercher un point de vérification, une référence, une observation…"
                 type="search"
                 value={rechercheItem}
                 onChange={e => setRechercheItem(e.target.value)}
-                placeholder="Rechercher un item, une référence, une observation…"
+                placeholder="Rechercher un point de vérification, une référence, une observation…"
                 className="h-8 w-full rounded-lg border border-border bg-background pl-8 pr-3 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-brand/30"
               />
             </div>
@@ -1343,7 +1343,7 @@ useState<Record<string, string>>({});
                               onClick={() => toggleItemSelection(item.id)}
                             >
                               <input
-                                aria-label={`Sélectionner l'item ${item.numero}`}
+                                aria-label={`Sélectionner le point de vérification ${item.numero}`}
                                 type="checkbox"
                                 checked={selectedItems.includes(item.id)}
                                 onChange={() => toggleItemSelection(item.id)}
@@ -1670,7 +1670,7 @@ useState<Record<string, string>>({});
       {!readOnly && (
       <Card
         icon={<FileText className="w-4 h-4 text-brand" />}
-        title={`Écarts rédigés (${ecarts.length} fiches · ${stats.traites}/${stats.total} items couverts)`}
+        title={`Écarts rédigés (${ecarts.length} fiches · ${stats.traites}/${stats.total} points de vérification couverts)`}
         badge={stats.restants === 0 && (ecarts.length > 0 || stats.total === 0) && !readOnly ? (
           <button onClick={handleSigner} className="btn btn-success btn-sm gap-2">
             <Send className="w-4 h-4" />

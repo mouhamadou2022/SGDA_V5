@@ -762,7 +762,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                                       {mesure.statut === 'en_retard' && mesure.declencher_inspection_si_retard && !mesure.inspection_declenchee && (
                                         <div className="mt-2 flex items-center gap-2 text-xs text-danger">
                                           <AlertTriangle className="w-3 h-3" />
-                                          <span>Une inspection devrait être déclenchée</span>
+                                          <span>Une surveillance devrait être déclenchée</span>
                                         </div>
                                       )}
                                     </div>
@@ -1220,7 +1220,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                                 checked={currentMesure.declencher_inspection_si_retard || false}
                                 onChange={(e) => setCurrentMesure({ ...currentMesure, declencher_inspection_si_retard: e.target.checked })}
                               />
-                              <span>Déclencher une inspection en cas de retard</span>
+                              <span>Déclencher une surveillance en cas de retard</span>
                             </label>
                           </div>
                           <div className="flex justify-end gap-2">

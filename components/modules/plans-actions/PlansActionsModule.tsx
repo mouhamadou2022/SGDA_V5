@@ -441,7 +441,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
         user_id: user?.id || '',
         type: 'warning',
         title: 'Aucun écart',
-        message: 'Aucun item NS/NV à transformer en écart',
+        message: 'Aucun point de vérification NS/NV à transformer en écart',
         canal: 'in_app'
       })
       return

@@ -15,7 +15,7 @@ const PAC_CRITERES = [
   {
     id: 'pertinence',
     label: 'Pertinence',
-    description: 'Le PAC s\'attaque-t-il directement aux causes profondes identifiées lors de l\'inspection ?',
+    description: 'Le PAC s\'attaque-t-il directement aux causes profondes identifiées lors de la surveillance ?',
     bonExemple: 'Écart "Balisage défectueux" → PAC "Remplacer les 12 blocs HS"',
     mauvaisExemple: 'Écart "Balisage défectueux" → PAC "Réorganiser le service technique"',
     icon: Target,

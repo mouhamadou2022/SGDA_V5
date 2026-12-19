@@ -581,12 +581,12 @@ function EcartRow({
               <div className="flex items-center gap-2">
                 <span className="text-[11px] text-muted-foreground">Fusionner vers l’item</span>
                 <select
-                  aria-label="Sélectionner l'item vers lequel fusionner"
+                  aria-label="Sélectionner le point de vérification vers lequel fusionner"
                   value={actionState?.fusionneVersId || ''}
                   onChange={e => onFusionnerVers(ecart.id, e.target.value)}
                   className="h-8 text-xs px-2 rounded-md border border-brand/40 bg-brand-soft text-foreground max-w-[420px]"
                 >
-                  <option value="">Choisir un item NS/NV…</option>
+                  <option value="">Choisir un point de vérification NS/NV…</option>
                   {itemsNSNV.map(item => (
                     <option key={item.id} value={item.id}>
                       {item.numero} — {(item.description || '').slice(0, 70)}

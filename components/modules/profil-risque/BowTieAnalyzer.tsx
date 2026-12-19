@@ -477,7 +477,7 @@ export default function BowTieAnalyzer({ profil, ecarts, surveillances, evenemen
               <div className="flex items-center justify-between text-xs text-foreground pt-2 border-t border-border">
                 <span>Dernière évaluation: {displayModel.lastAssessed ? new Date(displayModel.lastAssessed).toLocaleDateString('fr-FR') : 'N/A'}</span>
                 <span>{ecarts.filter(e => e.statut !== 'cloture').length} écarts actifs</span>
-                <span>{surveillances.length} inspections</span>
+                <span>{surveillances.length} surveillances</span>
                 <span>{evenements?.length || 0} événements</span>
               </div>
             </>

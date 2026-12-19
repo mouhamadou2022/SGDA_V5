@@ -206,9 +206,9 @@ function DomaineCard({
         </button>
       </div>
       <div className="ml-6 mt-1">
-        <p className="text-xs text-muted-foreground">{domaine.description || `${domaine.itemsCount} items à vérifier`}</p>
+        <p className="text-xs text-muted-foreground">{domaine.description || `${domaine.itemsCount} éléments à vérifier`}</p>
         <div className="flex items-center gap-2 mt-2">
-          <span className="badge neutral text-[11px]">{domaine.itemsCount} items</span>
+          <span className="badge neutral text-[11px]">{domaine.itemsCount} éléments</span>
           {getTypeBadge(typeSurveillance)}
         </div>
       </div>
@@ -459,8 +459,9 @@ export function DelegationZone({
       .map(d => ({
         id: d.code.toLowerCase(),
         nom: d.code,
-        itemsCount: Math.floor(Math.random() * 20) + 10,
-        itemsIds: Array.from({ length: Math.floor(Math.random() * 5) + 1 }, (_, i) => `${d.code.toLowerCase()}-${String(i + 1).padStart(3, '0')}`),
+        // Repli sans données de checklist : aucun décompte inventé.
+        itemsCount: 0,
+        itemsIds: [],
         priorite: (d.code === 'SGS' || d.code === 'SLI' || d.code === 'RA') ? 'haute' : (d.code === 'AGA' ? 'haute' : 'moyenne'),
         description: d.label,
         domaine: d.code as DomaineCode,
@@ -960,7 +961,7 @@ export function DelegationZone({
               </div>
               <div className="p-3 bg-gray-50 rounded-lg">
                 <p className="text-xs text-muted-foreground">
-                  {selectedDomaine.itemsCount} items à vérifier
+                  {selectedDomaine.itemsCount} éléments à vérifier
                 </p>
               </div>
             </div>

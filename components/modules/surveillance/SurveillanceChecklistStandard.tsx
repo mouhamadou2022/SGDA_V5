@@ -697,7 +697,7 @@ export function SurveillanceChecklistStandard({
       ...d, items: applyBatch(d.items),
       sousDomaines: d.sousDomaines.map(sd => ({ ...sd, items: applyBatch(sd.items), sousSousDomaines: sd.sousSousDomaines.map(ssd => ({ ...ssd, items: applyBatch(ssd.items) })) })),
     })));
-    addNotification({ user_id: user?.id || '', type: 'success', title: 'Validation batch', message: `${batchResult.items_valides.length} items SA validés automatiquement`, canal: 'in_app' });
+    addNotification({ user_id: user?.id || '', type: 'success', title: 'Validation batch', message: `${batchResult.items_valides.length} points de vérification SA validés automatiquement`, canal: 'in_app' });
   };
 
   const handleAcceptAllSuggestions = () => {
@@ -944,8 +944,8 @@ export function SurveillanceChecklistStandard({
   const handleSignChecklist = () => {
     if (progressionSignature < 100) {
       const manquants = perimetreSignature
-        ? `${perimetreSignature.total - perimetreSignature.done} item(s) de votre domaine ${perimetreSignature.domaine} restent à renseigner`
-        : `${100 - stats.progression}% des items non renseignés`;
+        ? `${perimetreSignature.total - perimetreSignature.done} point(s) de vérification de votre domaine ${perimetreSignature.domaine} restent à renseigner`
+        : `${100 - stats.progression}% des points de vérification non renseignés`;
       addNotification({ user_id: user?.id || '', type: 'warning', title: 'Checklist incomplète', message: manquants, canal: 'in_app' });
       return;
     }
@@ -1201,7 +1201,7 @@ export function SurveillanceChecklistStandard({
               </summary>
               <div className="mt-1 space-y-0.5 max-h-56 overflow-y-auto">
                 {vigilance.restants.slice(0, 50).map(r => (
-                  <button key={r.id} onClick={() => allerAItem(r.id)} title={`${r.texte} — Aller à l’item`}
+                  <button key={r.id} onClick={() => allerAItem(r.id)} title={`${r.texte} — Aller au point de vérification`}
                     className="w-full flex items-center gap-2 rounded px-2 py-1 text-left text-xs hover:bg-muted/40">
                     <span className="font-mono font-medium flex-shrink-0">{r.ref}</span>
                     <span className="text-muted-foreground truncate flex-1">{r.texte}</span>
@@ -1228,7 +1228,7 @@ export function SurveillanceChecklistStandard({
               </summary>
               <div className="mt-1 space-y-0.5 max-h-56 overflow-y-auto">
                 {vigilance.problemes.slice(0, 20).map((p, i) => (
-                  <button key={`${p.id}-${i}`} onClick={() => allerAItem(p.id)} title="Aller à l’item"
+                  <button key={`${p.id}-${i}`} onClick={() => allerAItem(p.id)} title="Aller au point de vérification"
                     className="w-full flex items-start gap-1.5 rounded px-2 py-1 text-left text-xs hover:bg-muted/40">
                     <AlertTriangle className={`w-3 h-3 mt-0.5 flex-shrink-0 ${p.niveau === 'danger' ? 'text-danger' : p.niveau === 'warning' ? 'text-warning' : 'text-brand'}`} />
                     <span className="break-words"><strong>{p.titre}.</strong> <span className="font-mono">{p.ref}</span> — {p.texte}</span>
@@ -1288,8 +1288,8 @@ export function SurveillanceChecklistStandard({
               <>
                 <p className="text-small text-muted-foreground mb-4">
                   ✅ {perimetreSignature
-                    ? `Votre périmètre délégué ${perimetreSignature.domaine} est complet (${perimetreSignature.done}/${perimetreSignature.total} items)`
-                    : `Tous les items sont renseignés (${stats.progression}%)`}
+                    ? `Votre périmètre délégué ${perimetreSignature.domaine} est complet (${perimetreSignature.done}/${perimetreSignature.total} points de vérification)`
+                    : `Tous les points de vérification sont renseignés (${stats.progression}%)`}
                 </p>
                 <button type="button" onClick={handleSignChecklist} className="btn btn-sm btn-primary gap-2">Signer la checklist</button>
               </>

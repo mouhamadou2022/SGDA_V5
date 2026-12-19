@@ -105,7 +105,7 @@ export default function ChecklistTemplatesPage() {
 
       addNotification({
         user_id: '', type: 'success', title: 'Template importé',
-        message: `${preview.template.nom} (${preview.hierarchie.length} domaines, ${itemsCount} items)`,
+        message: `${preview.template.nom} (${preview.hierarchie.length} domaines, ${itemsCount} points de vérification)`,
         canal: 'in_app',
       })
       setPreview(null)

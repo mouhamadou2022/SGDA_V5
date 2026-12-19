@@ -27,7 +27,7 @@ const FALLBACK_CARDS: CardItem[] = [
   { icon: 'Eye', title: 'Interopérabilité mondiale', text: 'Aligné sur les normes OACI (Annexes, PANS, Doc 9750 GANP) et les exigences régionales AFI. AERORISQ prépare la convergence vers le système ATM mondial interconnecté.' },
 ]
 
-const FALLBACK_BANNER = 'L\'Inspecteur Virtuel AERORISQ est un agent IA qui génère automatiquement les checklists de surveillance, détecte les anomalies dans les rapports d\'inspection, propose des actions correctives contextuelles, et ajuste le profil de risque C1-C5 en continu.'
+const FALLBACK_BANNER = 'L\'Inspecteur Virtuel AERORISQ est un agent IA qui génère automatiquement les checklists de surveillance, détecte les anomalies dans les rapports de surveillance, propose des actions correctives contextuelles, et ajuste le profil de risque C1-C5 en continu.'
 
 interface ModuleMessages {
   title: string
@@ -68,7 +68,7 @@ function parseModuleMessages(aiText: string): ModuleMessages | null {
 
 const MODULE_LABELS: Record<string, string> = {
   aerodromes: 'Aérodromes / Prestataires',
-  planning: 'Planning des Inspections',
+  planning: 'Planning des Surveillances',
   surveillance: 'Surveillance',
   'ecarts-pac': 'Écarts & PAC',
   'profil-risque': 'Profil de Risque',

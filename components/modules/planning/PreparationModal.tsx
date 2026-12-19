@@ -703,7 +703,7 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                     </div>
                   </div>
                   {!isSgsPortee && (
-                    <Card title="Aperçu des items à vérifier">
+                    <Card title="Aperçu des points de vérification">
                       <div className="space-y-3">
                         <div>
                           <p className="text-xs font-semibold text-muted-foreground mb-2">Items standards (checklist RAS-14)</p>
@@ -850,7 +850,7 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                   const hasSGS = p.includes('SGS')
                   const ecartsA = ecartsActifs
                   const opts: { type: string; label: string; desc: string; icon: React.ElementType }[] = []
-                  if (!isSgsOnly) opts.push({ type: 'standard', label: 'Checklist Standard', desc: 'Items standards RAS-14', icon: ClipboardList })
+                  if (!isSgsOnly) opts.push({ type: 'standard', label: 'Checklist Standard', desc: 'Points de vérification standards RAS-14', icon: ClipboardList })
                   if (hasSGS) opts.push({ type: 'sgs', label: 'Évaluation SGS', desc: 'Maturité PAOE (Annexe 19 OACI)', icon: Shield })
                   if (ecartsA.length > 0) opts.push({ type: 'suivi', label: 'Suivi des écarts', desc: `${ecartsA.length} écart(s) actif(s)`, icon: AlertTriangle })
                   if (ecartsA.some((e: Ecart) => e.pac)) opts.push({ type: 'pac', label: 'Mise en œuvre PAC', desc: 'Plans d\'action corrective', icon: CheckCircle2 })

@@ -35,7 +35,7 @@ function buildActionTexte(barriere: Barriere, domaine: string, profil: ProfilRis
     return 'Mettre en place des indicateurs de performance SGS avec suivi mensuel'
   }
   if (nom.includes('audit') || nom.includes('inspection')) {
-    return 'Préparer vos infrastructures et équipements ' + domaine + ' pour la prochaine inspection ANACIM'
+    return 'Préparer vos infrastructures et équipements ' + domaine + ' pour la prochaine surveillance ANACIM'
   }
   if (nom.includes('pac') || nom.includes('plan')) {
     if (profil.c2 < 30) return 'Ouvrir des plans d\'action pour chaque écart et désigner un responsable — c\'est à vous de proposer les actions'

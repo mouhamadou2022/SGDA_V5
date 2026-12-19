@@ -125,7 +125,7 @@ export function ChecklistLearningPanel({ aerodromeId }: Props) {
           <p className="text-[11px] text-muted-foreground italic">
             <TrendingUp className="w-3 h-3 inline mr-1" />
             Les corrections des inspecteurs améliorent progressivement les prédictions IA.
-            {stats.total_items > 0 && ` ${Math.round(problematiquesToutes.length / stats.total_items * 100)}% des items ont besoin d'attention.`}
+            {stats.total_items > 0 && ` ${Math.round(problematiquesToutes.length / stats.total_items * 100)}% des points de vérification ont besoin d'attention.`}
           </p>
         </div>
       )}

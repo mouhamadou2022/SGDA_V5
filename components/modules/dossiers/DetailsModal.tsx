@@ -127,7 +127,7 @@ function ChecklistTraitementSection({ dossier, canProcess }: ChecklistTraitement
       if (generated.length > 0) {
         await setChecklistTraitement(dossier.id, generated)
       } else {
-        setError('La génération IA n\'a retourné aucun item — réessayez.')
+        setError('La génération IA n\'a retourné aucun élément — réessayez.')
       }
     } catch (e) {
       setError('Erreur lors de la génération de la checklist.')

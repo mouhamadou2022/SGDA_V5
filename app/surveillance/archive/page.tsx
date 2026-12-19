@@ -407,7 +407,7 @@ export default function ArchivePage() {
       const ns = items.filter(i => i.resultat === 'NS').length;
       const nv = items.filter(i => i.resultat === 'NV' || !i.resultat).length;
       rapport.kvTable([
-        ['Items de la checklist', String(items.length)],
+        ['Points de vérification de la checklist', String(items.length)],
         ['Conformes (SA)', String(sa)],
         ['Non conformes (NS)', String(ns)],
         ['Non vérifiés (NV)', String(nv)],

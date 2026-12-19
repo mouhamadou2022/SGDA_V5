@@ -19,7 +19,7 @@ const TRIGGER_CONFIG: Record<string, { icon: React.ElementType; label: string }>
   incident: { icon: Activity, label: 'Incidents récents' },
   changement_exploitant: { icon: UserPlus, label: 'Changement exploitant' },
   saison_pluies: { icon: CloudRain, label: 'Saison des pluies' },
-  post_inspection: { icon: RefreshCw, label: 'Post-inspection' },
+  post_inspection: { icon: RefreshCw, label: 'Post-surveillance' },
 }
 
 function TriggerIcon({ type, active }: { type: string; active: boolean }) {
@@ -164,7 +164,7 @@ export function TriggersSection({ profil, nbEcartsCritiques }: Props) {
           <div className="p-2 rounded-lg bg-muted/20 border border-border text-xs text-foreground leading-relaxed">
             <span className="font-semibold">Action suggérée :</span>{' '}
             {impact >= 1.5
-              ? 'Multiplicateur critique — activation immédiate du plan de surveillance renforcée. Inspection inopinée recommandée.'
+              ? 'Multiplicateur critique — activation immédiate du plan de surveillance renforcée. Surveillance inopinée recommandée.'
               : impact >= 1.2
                 ? 'Surveillance renforcée conseillée — les déclencheurs actifs augmentent le risque de dégradation du profil.'
                 : 'Surveillance normale — maintenir la fréquence de surveillance programmée.'}

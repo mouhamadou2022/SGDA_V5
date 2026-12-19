@@ -123,8 +123,8 @@ export function KpiSection({ userRole }: KpiSectionProps) {
       ['ouvert', 'pac_attendu', 'pac_soumis', 'en_retard'].includes(e.statut)
     ).length || 0
 
-    // Simulation pour la variation (à remplacer par vraies données)
-    const ecartsOuvertsMoisPrec = Math.max(0, ecartsOuverts - Math.floor(Math.random() * 3))
+    // Aucun historique fiable disponible ici : variation neutre, pas de tendance inventée.
+    const ecartsOuvertsMoisPrec = ecartsOuverts
 
     const evenementsEnCours = (evenements ?? []).filter((e) =>
       ['recu', 'en_cours', 'analyse'].includes(e.statut)

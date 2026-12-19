@@ -1485,7 +1485,7 @@ export function SurveillanceChecklistPAC({
         user_id: user?.id || '',
         type: 'warning',
         title: 'Vérification incomplète',
-        message: `${100 - checklistData.progression}% des items non vérifiés`,
+        message: `${100 - checklistData.progression}% des points de vérification non vérifiés`,
         canal: 'in_app',
       });
       return;
@@ -1500,7 +1500,7 @@ export function SurveillanceChecklistPAC({
           user_id: user?.id || '',
           type: 'warning',
           title: 'Motifs manquants',
-          message: `${nvSansMotif} item(s) NV sans motif — dites pourquoi chaque item n'est pas vérifié avant de signer`,
+          message: `${nvSansMotif} point(s) de vérification NV sans motif — dites pourquoi chaque point n'est pas vérifié avant de signer`,
           canal: 'in_app',
         });
         return;
@@ -1753,7 +1753,7 @@ export function SurveillanceChecklistPAC({
             </summary>
             <div className="mt-1 space-y-0.5 max-h-56 overflow-y-auto">
               {restants.slice(0, 50).map(r => (
-                <button key={r.id} onClick={() => allerAItem(r.id)} title={`${r.texte} — Aller à l’item`}
+                <button key={r.id} onClick={() => allerAItem(r.id)} title={`${r.texte} — Aller au point de vérification`}
                   className="w-full flex items-center gap-2 rounded px-2 py-1 text-left text-xs hover:bg-muted/40">
                   <span className="font-mono font-medium flex-shrink-0">{r.ref}</span>
                   <span className="text-muted-foreground truncate flex-1">{r.texte}</span>

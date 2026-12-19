@@ -12,7 +12,7 @@ const CITATIONS = [
   "La prévention aujourd'hui, c'est la sécurité de demain.",
   'Ensemble, nous construisons un ciel plus sûr pour le Sénégal.',
   "L'excellence opérationnelle est notre engagement envers les passagers.",
-  "Chaque inspection menée est une vie potentiellement sauvée.",
+  "Chaque surveillance menée est une vie potentiellement sauvée.",
 ]
 
 interface WelcomeBannerProps {

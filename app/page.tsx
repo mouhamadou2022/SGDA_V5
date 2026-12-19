@@ -66,8 +66,8 @@ function StatCard({ label, value, icon: Icon, trend, trendLabel, delay = 0 }: {
         </div>
       </div>
       <div className="flex items-center gap-2 pt-3 border-t border-white/10">
-        <TrendingUp className="w-3 h-3 text-success" />
-        <span className="text-success text-xs font-medium">{trend}</span>
+        <Sparkles className="w-3 h-3 text-brand" />
+        <span className="text-brand/90 text-xs font-medium">{trend}</span>
         <span className="text-white/45 text-[11px]">{trendLabel}</span>
       </div>
     </div>
@@ -424,15 +424,15 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                   <div className="flex items-center gap-2 mb-5">
                     <div className="w-1 h-5 bg-gradient-to-b from-brand to-warning rounded-full" />
                     <span className="text-white/60 text-[11px] uppercase tracking-wider font-semibold">
-                      Réseau aéroportuaire
+                      Chaîne de sécurité
                     </span>
                     <Radar className="w-3 h-3 text-brand animate-pulse" />
                   </div>
                   <div className="grid grid-cols-2 gap-5">
-                    <StatCard label="AÉRODROMES" value="14" icon={MapPin} trend="+2" trendLabel="vs mois dernier" delay={0.15} />
-                    <StatCard label="HOMOLOGUÉS" value="12" icon={ShieldCheck} trend="+1" trendLabel="vs mois dernier" delay={0.2} />
-                    <StatCard label="SURVEILLANCE" value="74%" icon={Activity} trend="+5%" trendLabel="vs mois dernier" delay={0.25} />
-                    <StatCard label="CONFORMITÉ" value="87%" icon={TrendingUp} trend="+3%" trendLabel="vs mois dernier" delay={0.3} />
+                    <StatCard label="AÉRODROMES" value="Réseau" icon={MapPin} trend="Cartographier" trendLabel="données terrain" delay={0.15} />
+                    <StatCard label="SURVEILLANCE" value="Terrain" icon={Activity} trend="Planifier" trendLabel="missions & checklists" delay={0.2} />
+                    <StatCard label="CERTIFICATION" value="Dossiers" icon={ShieldCheck} trend="Instruire" trendLabel="phases & décisions" delay={0.25} />
+                    <StatCard label="RISQUE" value="C1–C5" icon={TrendingUp} trend="Anticiper" trendLabel="score & alertes" delay={0.3} />
                   </div>
                 </div>
 
