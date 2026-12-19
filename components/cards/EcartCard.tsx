@@ -202,7 +202,7 @@ export function EcartCard({
                 <Bell className="w-3 h-3" />
               </button>
             )}
-            <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onViewDetails} aria-label="Voir" title="Voir">
+            <button type="button" className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onViewDetails} aria-label="Voir" title="Voir">
               <Eye className="w-3 h-3" />
             </button>
           </div>
@@ -310,7 +310,7 @@ export function EcartCard({
               </div>
 
               <div className="flex items-center gap-1 relative">
-                <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onViewDetails} aria-label="Voir" title="Voir">
+                <button type="button" className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onViewDetails} aria-label="Voir" title="Voir">
                   <Eye className="w-4 h-4" />
                 </button>
                 {peutEvaluerIa && onIaEvaluate && ecart.pac && (

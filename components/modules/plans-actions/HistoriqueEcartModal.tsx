@@ -2,7 +2,7 @@
 'use client';
 import { formatDateCourte } from '@/lib/utils';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Card } from '@/components/ui/card';
 import { useOptimizedStore } from '@/lib/performance/globalOptimizer';
@@ -53,6 +53,27 @@ interface TimelineStep {
   color: string;
 }
 
+function nomDepuisUrl(url: string): string {
+  return url.split('/').pop() || url.split('\\').pop() || 'fichier';
+}
+
+/** Normalise des pièces jointes hétérogènes (string ou {url, nom}) sans jamais lever. */
+function normaliserFichiersUrls(fichiers: unknown): { url: string; nom: string }[] {
+  if (!Array.isArray(fichiers)) return [];
+  const resultat: { url: string; nom: string }[] = [];
+  for (const f of fichiers) {
+    if (typeof f === 'string' && f) {
+      resultat.push({ url: f, nom: nomDepuisUrl(f) });
+    } else if (f && typeof f === 'object') {
+      const obj = f as { url?: unknown; nom?: unknown };
+      const url = typeof obj.url === 'string' ? obj.url : '';
+      if (!url) continue;
+      resultat.push({ url, nom: typeof obj.nom === 'string' && obj.nom ? obj.nom : nomDepuisUrl(url) });
+    }
+  }
+  return resultat;
+}
+
 // Libellés des types d'événements (module scope : statique).
 const LABEL_TYPE_HISTORIQUE: Record<string, string> = {
   creation: 'Création de l\u2019écart',
@@ -87,17 +108,12 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
   const addNotification = useAppStore(s => s.addNotification);
   const ecart = ecarts.find(e => e.id === ecartId);
   const { refs: questionRefs } = useEcartQuestionRefs(ecart);
-  const historique = getHistoriqueEcart(ecartId);
-  const [mounted, setMounted] = useState(false);
-  // Reformulation IA du récit (faits pré-calculés — l'IA ne fait que rédiger).
+  const historiqueBrut = getHistoriqueEcart(ecartId);
+  const historique: HistoriqueEcart[] = Array.isArray(historiqueBrut) ? historiqueBrut : [];
+  // Reformulation IA du récit (faits pré-calculés - l'IA ne fait que rédiger).
   const [resumeIA, setResumeIA] = useState<string | null>(null);
   const [resumeIALoading, setResumeIALoading] = useState(false);
   const [resumeIAErreur, setResumeIAErreur] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    return () => setMounted(false);
-  }, []);
 
   if (!ecart || !isOpen) return null;
 
@@ -120,21 +136,19 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
   }
 
   if (ecart.pac) {
+    const actionsPac = Array.isArray(ecart.pac.actions) ? ecart.pac.actions : [];
     derivedTimeline.push({
       id: `soumission-pac-${ecart.id}`,
       type: 'soumission_pac',
       date: ecart.pac.soumis_le,
       acteur: ecart.pac.soumis_par,
       role_acteur: 'focal_operator',
-      description: `PAC version ${ecart.pac.version} — ${ecart.pac.actions.length} action(s) corrective(s)`,
+      description: `PAC version ${ecart.pac.version} — ${actionsPac.length} action(s) corrective(s)`,
       details: {
-        actions: ecart.pac.actions,
+        actions: actionsPac,
         observations: ecart.pac.observations,
       },
-      fichiers: (ecart.pac.fichiers || []).map(url => ({
-        url,
-        nom: url.split('/').pop() || url.split('\\').pop() || 'fichier',
-      })),
+      fichiers: normaliserFichiersUrls(ecart.pac.fichiers),
       icon: Send,
       color: 'bg-success-soft text-success',
     });
@@ -155,17 +169,15 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
   }
 
   if (ecart.preuves) {
+    const fichiersPreuves = normaliserFichiersUrls(ecart.preuves.fichiers);
     derivedTimeline.push({
       id: `preuves-${ecart.id}`,
       type: 'soumission_preuves',
       date: ecart.preuves.soumis_le,
       acteur: ecart.preuves.soumis_par,
       role_acteur: 'focal_operator',
-      description: `Soumission de ${ecart.preuves.fichiers.length} fichier(s) de preuves`,
-      fichiers: (ecart.preuves.fichiers || []).map(f => ({
-        url: f.url,
-        nom: f.nom,
-      })),
+      description: `Soumission de ${fichiersPreuves.length} fichier(s) de preuves`,
+      fichiers: fichiersPreuves,
       icon: Upload,
       color: 'bg-brand-soft text-brand',
     });
@@ -228,7 +240,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
         role_acteur: entry.role_acteur,
         description: entry.description,
         details: entry.details,
-        fichiers: (entry.fichiers || []).map(url => ({ url, nom: url.split('/').pop() || url.split('\\').pop() || 'fichier' })),
+        fichiers: normaliserFichiersUrls(entry.fichiers),
         icon: config.icon,
         color: config.couleur(entry),
       };
@@ -292,7 +304,12 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
 
   const content = (
     <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
-      <div className="bg-background rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden border-t-4 border-t-brand flex flex-col">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Historique de l’écart ${ecart.reference}`}
+        className="bg-background rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden border-t-4 border-t-brand flex flex-col"
+      >
         <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
           <div className="modal-title flex items-center gap-2">
             <History className="w-5 h-5 text-brand" />
@@ -319,7 +336,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
               <p className="text-sm text-foreground">{ecart.libelle}</p>
               {ecart.ref_reglementaire && (
                 <div className="flex flex-wrap gap-1 mt-1.5">
-                  {ecart.ref_reglementaire.split(/[;,]|\bet\b/i).map(r => r.trim()).filter(Boolean).map((ref, i) => (
+                  {String(ecart.ref_reglementaire).split(/[;,]|\bet\b/i).map(r => r.trim()).filter(Boolean).map((ref, i) => (
                     <span key={i} className="code-oaci-badge text-[11px]">{ref}</span>
                   ))}
                 </div>
@@ -513,7 +530,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
                             </span>
                             <span className="flex items-center gap-1">
                               <User className="w-3 h-3" />
-                              {nomActeur(entry.acteur, [...utilisateurs, ...inspecteurs])}
+                              {nomActeur(entry.acteur, [...(utilisateurs || []), ...(inspecteurs || [])])}
                               {labelRoleActeur(entry.role_acteur) && (
                                 <span className="text-[11px] px-1.5 py-px rounded-full bg-muted text-muted-foreground">
                                   {labelRoleActeur(entry.role_acteur)}
@@ -544,7 +561,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
                                     <td className="p-2 align-top break-words">{a.description}</td>
                                     <td className="p-2 align-top">{a.responsable}</td>
                                     <td className="p-2 whitespace-nowrap align-top">{a.date_prevue ? formatDateCourte(a.date_prevue) : '-'}</td>
-                                    <td className="p-2 align-top break-words">{(a.livrables || []).join(', ') || '-'}</td>
+                                    <td className="p-2 align-top break-words">{Array.isArray(a.livrables) ? (a.livrables.join(', ') || '-') : '-'}</td>
                                   </tr>
                                 ))}
                               </tbody>
@@ -703,7 +720,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
     </div>
   );
 
-  if (!mounted) return null;
+  if (typeof document === 'undefined') return null;
   return createPortal(content, document.body);
 }
 

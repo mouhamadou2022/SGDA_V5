@@ -181,11 +181,9 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
   // Saut direct vers l'évaluation d'un PAC (même cible que le bouton Évaluer des cartes).
   const ouvrirEvaluationEcart = useCallback((ecart: any) => {
     setSelectedEcart(ecart.id)
-    startTransition(() => {
-      if (ecart.statut === 'preuves_soumises') setShowPreuvesEvaluationModal(true)
-      else setShowEvaluationModal(true)
-    })
-  }, [startTransition])
+    if (ecart.statut === 'preuves_soumises') setShowPreuvesEvaluationModal(true)
+    else setShowEvaluationModal(true)
+  }, [])
 
   // Détermine si l'utilisateur peut évaluer un écart lié à une surveillance :
   // seuls le chef d'équipe, les membres de l'équipe ou l'inspecteur délégué sur
@@ -1037,9 +1035,9 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
                           hideDomaine={true}
                           prioriteDynamique={ecart.prioriteDynamique}
                           raisonPriorite={ecart.raisonPriorite}
-                          onViewDetails={() => { setSelectedEcart(ecart.id); startTransition(() => setShowHistoriqueModal(true)) }}
-                          onEvaluate={() => { setSelectedEcart(ecart.id); startTransition(() => { ecart.statut === 'preuves_soumises' ? setShowPreuvesEvaluationModal(true) : setShowEvaluationModal(true) }) }}
-                          onSubmitPAC={() => { setSelectedEcart(ecart.id); startTransition(() => setShowSoumissionModal(true)) }}
+                          onViewDetails={() => { setSelectedEcart(ecart.id); setShowHistoriqueModal(true) }}
+                          onEvaluate={() => { setSelectedEcart(ecart.id); if (ecart.statut === 'preuves_soumises') setShowPreuvesEvaluationModal(true); else setShowEvaluationModal(true) }}
+                          onSubmitPAC={() => { setSelectedEcart(ecart.id); setShowSoumissionModal(true) }}
                           onIaEvaluate={evalAutorise ? (pacData) => handleIaEvaluatePAC(ecart.id, pacData) : undefined}
                           canEvaluate={evalAutorise}
                           userRole={userRole}
@@ -1117,9 +1115,9 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
                           hideDomaine={true}
                           prioriteDynamique={ecart.prioriteDynamique}
                           raisonPriorite={ecart.raisonPriorite}
-                          onViewDetails={() => { setSelectedEcart(ecart.id); startTransition(() => setShowHistoriqueModal(true)) }}
-                          onEvaluate={() => { setSelectedEcart(ecart.id); startTransition(() => { ecart.statut === 'preuves_soumises' ? setShowPreuvesEvaluationModal(true) : setShowEvaluationModal(true) }) }}
-                          onSubmitPAC={() => { setSelectedEcart(ecart.id); startTransition(() => setShowSoumissionModal(true)) }}
+                          onViewDetails={() => { setSelectedEcart(ecart.id); setShowHistoriqueModal(true) }}
+                          onEvaluate={() => { setSelectedEcart(ecart.id); if (ecart.statut === 'preuves_soumises') setShowPreuvesEvaluationModal(true); else setShowEvaluationModal(true) }}
+                          onSubmitPAC={() => { setSelectedEcart(ecart.id); setShowSoumissionModal(true) }}
                           onIaEvaluate={evalAutorise ? (pacData) => handleIaEvaluatePAC(ecart.id, pacData) : undefined}
                           canEvaluate={evalAutorise}
                           userRole={userRole}
@@ -1209,11 +1207,11 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
                                 aerodrome={aerodrome}
                                 prioriteDynamique={ecart.prioriteDynamique}
                                 raisonPriorite={`${lieProcessus ? 'Certif/Homologation • ' : ecart.surveillance_id ? 'Surveillance • ' : ecart.evenement_id ? 'Événement • ' : ''}${ecart.raisonPriorite || ''}`}
-                                onViewDetails={() => { setSelectedEcart(ecart.id); startTransition(() => setShowHistoriqueModal(true)) }}
-                                onEvaluate={() => { setSelectedEcart(ecart.id); startTransition(() => { ecart.statut === 'preuves_soumises' ? setShowPreuvesEvaluationModal(true) : setShowEvaluationModal(true) }) }}
-                                onSubmitPAC={() => { setSelectedEcart(ecart.id); startTransition(() => setShowSoumissionModal(true)) }}
+                                onViewDetails={() => { setSelectedEcart(ecart.id); setShowHistoriqueModal(true) }}
+                                onEvaluate={() => { setSelectedEcart(ecart.id); if (ecart.statut === 'preuves_soumises') setShowPreuvesEvaluationModal(true); else setShowEvaluationModal(true) }}
+                                onSubmitPAC={() => { setSelectedEcart(ecart.id); setShowSoumissionModal(true) }}
                                 onIaEvaluate={evalAutorise ? (pacData) => handleIaEvaluatePAC(ecart.id, pacData) : undefined}
-                                onValidationChef={estChefDeSurveillance(ecart) ? () => { setSelectedEcart(ecart.id); startTransition(() => setShowValidationChefModal(true)) } : undefined}
+                                onValidationChef={estChefDeSurveillance(ecart) ? () => { setSelectedEcart(ecart.id); setShowValidationChefModal(true) } : undefined}
                                 canEvaluate={evalAutorise}
                                 canValiderChef={estChefDeSurveillance(ecart)}
                                 userRole={userRole}
@@ -1304,11 +1302,11 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
                             hideDomaine={true}
                             prioriteDynamique={ecart.prioriteDynamique}
                             raisonPriorite={ecart.raisonPriorite}
-                            onViewDetails={() => { setSelectedEcart(ecart.id); startTransition(() => setShowHistoriqueModal(true)) }}
-                            onEvaluate={() => { setSelectedEcart(ecart.id); startTransition(() => { ecart.statut === 'preuves_soumises' ? setShowPreuvesEvaluationModal(true) : setShowEvaluationModal(true) }) }}
-                            onSubmitPAC={() => { setSelectedEcart(ecart.id); startTransition(() => setShowSoumissionModal(true)) }}
+                            onViewDetails={() => { setSelectedEcart(ecart.id); setShowHistoriqueModal(true) }}
+                            onEvaluate={() => { setSelectedEcart(ecart.id); if (ecart.statut === 'preuves_soumises') setShowPreuvesEvaluationModal(true); else setShowEvaluationModal(true) }}
+                            onSubmitPAC={() => { setSelectedEcart(ecart.id); setShowSoumissionModal(true) }}
                             onIaEvaluate={evalAutorise ? (pacData) => handleIaEvaluatePAC(ecart.id, pacData) : undefined}
-                            onValidationChef={estChefDeSurveillance(ecart) ? () => { setSelectedEcart(ecart.id); startTransition(() => setShowValidationChefModal(true)) } : undefined}
+                            onValidationChef={estChefDeSurveillance(ecart) ? () => { setSelectedEcart(ecart.id); setShowValidationChefModal(true) } : undefined}
                             canEvaluate={evalAutorise}
                             canValiderChef={estChefDeSurveillance(ecart)}
                             userRole={userRole}
