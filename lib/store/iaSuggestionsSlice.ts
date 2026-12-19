@@ -43,14 +43,22 @@ export interface IaSuggestionSlice {
 // Créateur (composé dans lib/store.ts via ...createIaSuggestionsSlice)
 // ─────────────────────────────────────────────────────────────
 
+/** Empreinte anti-doublon d'une suggestion AERORISQ (même aérodrome, type, source et période). */
+export function cleSuggestionIa(s: Pick<IaSuggestion, 'aerodrome_id' | 'type' | 'source' | 'date_debut' | 'date_fin'>): string {
+  const jour = (d?: string | null) => (typeof d === 'string' ? d.slice(0, 10) : '')
+  return [s.aerodrome_id, s.type, s.source || '', jour(s.date_debut), jour(s.date_fin)].join('|')
+}
+
 export const createIaSuggestionsSlice: StateCreator<AppStore, [], [], IaSuggestionSlice> = (set, get) => ({
   iaSuggestions: [],
 
   setIaSuggestions: (suggestions) => set({ iaSuggestions: suggestions }),
 
-  addIaSuggestion: (suggestion) => set((state) => ({
-    iaSuggestions: [...state.iaSuggestions, suggestion]
-  })),
+  addIaSuggestion: (suggestion) => set((state) => {
+    const cle = cleSuggestionIa(suggestion)
+    if (state.iaSuggestions.some(s => cleSuggestionIa(s) === cle)) return state
+    return { iaSuggestions: [...state.iaSuggestions, suggestion] }
+  }),
 
   removeIaSuggestion: (id) => set((state) => ({
     iaSuggestions: state.iaSuggestions.filter(s => s.id !== id)

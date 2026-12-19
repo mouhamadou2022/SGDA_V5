@@ -5,6 +5,7 @@
 
 import { useAppStore, Planning, IaSuggestion } from '@/lib/store'
 import { normaliserScoreSgs } from '@/lib/utils'
+import { aDejaSuggestionEnAttente, prochaineFenetreLibre, proposerEquipeSuggestion } from '@/lib/planning/suggestionsAerorisq'
 
 let subscribed = false
 let periodicInterval: ReturnType<typeof setInterval> | null = null
@@ -22,6 +23,9 @@ export function initSurveillanceAutoCreator() {
     const aerodromes = state.aerodromes?.filter(a => !a.deleted_at) || []
 
     for (const aero of aerodromes) {
+      // Une seule suggestion en attente par aérodrome.
+      if (aDejaSuggestionEnAttente(state.iaSuggestions, aero.id)) continue
+
       const profil = state.profilsRisque[aero.id]
       const prevProfil = prevProfils[aero.id]
 
@@ -199,6 +203,7 @@ function createSuggestion(aerodromeId: string, raison: IaSuggestion['source']) {
   const store = useAppStore.getState()
   const aerodrome = store.aerodromes.find(a => a.id === aerodromeId)
   if (!aerodrome) return
+  if (aDejaSuggestionEnAttente(store.iaSuggestions, aerodromeId)) return
 
   const profil = store.profilsRisque?.[aerodromeId]
   const now = new Date().toISOString()
@@ -245,27 +250,49 @@ function createSuggestion(aerodromeId: string, raison: IaSuggestion['source']) {
     raisonTexte = `Score de risque global ${profil?.score_global ?? '?'}/100 (critique < 30) — une surveillance d'audit complète est recommandée immédiatement pour évaluer tous les domaines.`
   }
 
-  const equipe_ids: string[] = []
-  const chef_id = ''
-  const date_debut = now
-  const daysAhead = raison === 'sgs_absent' ? 14 : (raison === 'certification_fraiche' || raison === 'homologation_fraiche' ? 180 : 7)
-  const date_fin = new Date(Date.now() + daysAhead * 24 * 60 * 60 * 1000).toISOString()
+  // Équipe complète obligatoire (inspecteurs + chef titulaire/principal)
+  const equipe = proposerEquipeSuggestion({
+    utilisateurs: store.utilisateurs || [],
+    inspecteurs: store.inspecteurs || [],
+    plannings: store.plannings || [],
+    formations: store.formations || [],
+    portee,
+    priorite,
+  })
+  if (!equipe.chef_id || equipe.equipe_ids.length === 0) return
+
+  // Dates : une vraie fenêtre de mission, sans chevauchement avec l'existant
+  const delaiJours = raison === 'sgs_absent' ? 14
+    : raison === 'risque_critique' ? 3
+    : (raison === 'certification_fraiche' || raison === 'homologation_fraiche') ? 30
+    : 7
+  const dureeJours = type === 'audit_complet' ? 3 : 2
+  const fenetre = prochaineFenetreLibre({
+    aerodromeId,
+    debutSouhaite: new Date(Date.now() + delaiJours * 24 * 60 * 60 * 1000),
+    dureeJours,
+    plannings: store.plannings || [],
+    surveillances: store.surveillances || [],
+    suggestions: store.iaSuggestions || [],
+  })
+  if (!fenetre) return
 
   const suggestion: IaSuggestion = {
     id: crypto.randomUUID(),
     aerodrome_id: aerodromeId,
     type,
     portee,
-    date_debut,
-    date_fin,
-    equipe_ids,
-    chef_id,
+    date_debut: fenetre.date_debut,
+    date_fin: fenetre.date_fin,
+    equipe_ids: equipe.equipe_ids,
+    chef_id: equipe.chef_id,
     priorite,
     objectifs,
     raison: raisonTexte,
-    confiance,
+    confiance: Math.max(1, Math.min(100, Math.round(confiance <= 1 ? confiance * 100 : confiance))),
     source: raison,
     created_at: now,
+    equipe_justification: equipe.justification,
   }
 
   store.addIaSuggestion(suggestion)

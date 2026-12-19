@@ -16,6 +16,7 @@ import { FormShell } from '@/components/ui/FormShell';
 import PlanningForm from '@/components/forms/PlanningForm';
 import { RISK_LEVELS, getRiskLevel } from '@/lib/risque';
 import { toDatetimeLocal, startOfToday } from './planningDates';
+import { pourcentageConfiance } from '@/lib/planning/suggestionsAerorisq';
 
 export function ModaleSuppression({ deleteDialogOpen, setDeleteDialogOpen, confirmDelete, userRole }: {
   deleteDialogOpen: boolean, setDeleteDialogOpen: (v: boolean) => void,
@@ -172,7 +173,7 @@ export function ModaleSuggestionsIA({ open, onClose, suggestions, aerodromesActi
   if (!open) return null;
   return createPortal(
     <div className="modal-overlay" data-role={userRole} onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-4xl max-h-[90vh] overflow-y-auto p-0" onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-h-[90vh] overflow-y-auto p-0" style={{ width: 'min(95vw, 1400px)', maxWidth: '95vw' }} onClick={e => e.stopPropagation()}>
         <div className="bg-background rounded-2xl overflow-hidden shadow-2xl border border-border border-t-4 border-t-brand">
           <div className="modal-header border-b border-border bg-brand-soft">
             <div className="flex items-center gap-3 flex-1">
@@ -222,7 +223,7 @@ export function ModaleSuggestionsIA({ open, onClose, suggestions, aerodromesActi
                           {niveauLabel}
                         </span>
                       )}
-                      <span className="badge outline text-xs">{Math.round(s.confiance)}% confiance</span>
+                      <span className="badge outline text-xs">{pourcentageConfiance(s.confiance)}% confiance</span>
                     </div>
                     <span className="badge neutral text-xs shrink-0">{sourceLabel}</span>
                   </div>

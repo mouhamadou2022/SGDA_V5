@@ -17,6 +17,12 @@ import { createPortal } from 'react-dom';
 import { useOptimizedStore } from '@/lib/performance/globalOptimizer';
 import { useAppStore, Planning, Aerodrome, Ecart, Exemption, MesureAtténuation, IaSuggestion } from '@/lib/store'
 import {
+  dedoublonnerSuggestionsIa,
+  estSuggestionEncorePertinente,
+  proposerEquipeSuggestion,
+  prochaineFenetreLibre,
+} from '@/lib/planning/suggestionsAerorisq'
+import {
   CalendarDays,
   Calendar,
   List,
@@ -52,7 +58,7 @@ import { ModuleHeader } from '@/components/layout/ModuleHeader';
 import { genererSuggestionsMaintien } from '@/lib/domaines';
 import { canManageRole } from '@/lib/config';
 import { prioritePlanning } from '@/lib/processusTri';
-import { teamOptimizer } from '@/lib/ia/engines/teamOptimizer';
+
 import { nettoyerMemoDelegations } from '@/lib/delegationsCleanup';
 // Source unique des statuts Planning : lib/planning.ts. Le Planning ne porte
 // jamais les statuts Surveillance — la surveillance liée est prise en compte
@@ -65,7 +71,7 @@ import {
 
 // Composants du module
 import { toDatetimeLocal } from './planningDates';
-import { buildExportCSV, delaisSuggestionIA, exigencesEquipe, estChefDePlanning, estMembreEquipePlanning } from '@/lib/planning-lancement';
+import { buildExportCSV, delaisSuggestionIA, estChefDePlanning, estMembreEquipePlanning } from '@/lib/planning-lancement';
 import { ModaleSuppression, ModaleExecution, ModaleFormulaire, ModaleSuggestionsIA, ModaleFeedback } from './PlanningModals';
 import { PlanningCalendarView } from './PlanningCalendarView';
 import PlanningGanttView from './PlanningGanttView';
@@ -246,15 +252,25 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
   const certifications = useAppStore(s => s.certifications || []);
   const homologations = useAppStore(s => s.homologations || []);
   const iaSuggestions = useAppStore(s => s.iaSuggestions || []);
+  const setIaSuggestions = useAppStore(s => s.setIaSuggestions);
   const addIaSuggestion = useAppStore(s => s.addIaSuggestion);
   const removeIaSuggestion = useAppStore(s => s.removeIaSuggestion);
+
+  // Purge les doublons/stale persistés : une seule suggestion par aérodrome,
+  // avec équipe + chef et sans chevauchement de missions existantes.
+  useEffect(() => {
+    if (typeof setIaSuggestions !== 'function' || iaSuggestions.length === 0) return
+    const valides = dedoublonnerSuggestionsIa(iaSuggestions)
+      .filter(s => estSuggestionEncorePertinente(s, planningsStore || [], surveillances || []))
+    if (valides.length !== iaSuggestions.length) setIaSuggestions(valides)
+  }, [iaSuggestions, setIaSuggestions, planningsStore, surveillances]);
 
   // Suggestions ne concernant que des aérodromes existants (une suppression
   // d'aérodrome purge le store, mais les suggestions persistées en localStorage
   // peuvent survivre → filtre défensif pour le badge et la modale)
   const iaSuggestionsExistantes = useMemo(() => {
     const idsExistants = new Set(aerodromesActifs.map(a => a.id));
-    return iaSuggestions.filter(s => idsExistants.has(s.aerodrome_id));
+    return dedoublonnerSuggestionsIa(iaSuggestions).filter(s => idsExistants.has(s.aerodrome_id));
   }, [iaSuggestions, aerodromesActifs]);
   const addPlanning = useAppStore(s => s.addPlanning);
   const [mounted, setMounted] = useState(false);
@@ -430,10 +446,10 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
 
   // Pont : aerodromesRisque → iaSuggestions — alimente le bouton "Suggestions AERORISQ"
   useEffect(() => {
-    const planningsAerodromeIds = new Set(filteredPlannings.map(p => p.aerodrome_id))
-    // Lire l'état LIVE du store (et non la closure) : évite le double-ajout du
-    // même aérodrome lors du double-appel de l'effet en React StrictMode.
-    const suggestionAerodromeIds = new Set(useAppStore.getState().iaSuggestions.map(s => s.aerodrome_id))
+    const etatLive = useAppStore.getState()
+    // Lire l'état LIVE du store : une seule suggestion par aérodrome et pas
+    // de doublon lors du double-appel de l'effet en React StrictMode.
+    const suggestionAerodromeIds = new Set(etatLive.iaSuggestions.map(s => s.aerodrome_id))
     const maintenant = new Date().toISOString()
     const nouvelles: IaSuggestion[] = []
 
@@ -444,43 +460,60 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
       const decisionTrigger = prioriteDecision === 'critique' || prioriteDecision === 'haute'
       if (aero.niveauAlerte !== 'critique' && aero.niveauAlerte !== 'haute' && !decisionTrigger) continue
       if (suggestionAerodromeIds.has(aero.id)) continue
-      if (planningsAerodromeIds.has(aero.id)) continue
 
       const portee = (aero.decisionSurveillance.domainesCibles || aero.domainesCritiques.map((d: { domaine: string; code: string; seuil: number; group: string | null; score: number }) => d.domaine).filter(Boolean))
           .filter(d => d !== 'SGS' || isSGSApplicable(aero))
-      // Équipe proposée par le moteur teamOptimizer (compétences, charge,
-      // disponibilité + exigences pilotées par le risque).
+      const porteeFinale = portee.length > 0 ? portee : (isSGSApplicable(aero) ? ['SGS'] : ['OPS'])
+      const priorite = (aero.niveauAlerte === 'critique' || prioriteDecision === 'critique' ? 'critique' : 'haute') as Planning['priorite']
+
+      // Équipe complète obligatoire (inspecteurs + chef titulaire/principal)
+      const equipe = proposerEquipeSuggestion({
+        utilisateurs: utilisateurs || [],
+        inspecteurs: inspecteurs || [],
+        plannings: planningsStore || [],
+        formations: formations || [],
+        portee: porteeFinale,
+        priorite,
+      })
+      if (!equipe.chef_id || equipe.equipe_ids.length === 0) continue
+
+      // Fenêtre libre : aucun chevauchement avec plannings, surveillances
+      // (planifiées, en cours ou exécutées) et autres suggestions.
       const delais = delaisSuggestionIA(aero.niveauAlerte, prioriteDecision)
-      const propositionEquipe = teamOptimizer.proposer(
-        utilisateurs,
-        planningsStore,
-        portee.length > 0 ? portee : (isSGSApplicable(aero) ? ['SGS'] : ['OPS']),
-        formations,
-        exigencesEquipe(aero.niveauAlerte, prioriteDecision),
-      )
+      const dureeJours = Math.max(1, delais.finJours - delais.debutJours)
+      const fenetre = prochaineFenetreLibre({
+        aerodromeId: aero.id,
+        debutSouhaite: new Date(Date.now() + delais.debutJours * 86400000),
+        dureeJours,
+        plannings: planningsStore || [],
+        surveillances: surveillances || [],
+        suggestions: etatLive.iaSuggestions,
+      })
+      if (!fenetre) continue
 
       const newSuggestion: IaSuggestion = {
         id: `ia-sug-${crypto.randomUUID()}`,
         aerodrome_id: aero.id,
         type: normalizePlanningType(aero.decisionSurveillance.type) as Planning['type'],
-        portee,
-        date_debut: new Date(Date.now() + delais.debutJours * 86400000).toISOString(),
-        date_fin: new Date(Date.now() + delais.finJours * 86400000).toISOString(),
-        equipe_ids: propositionEquipe.inspecteurs.map(i => i.id),
-        chef_id: propositionEquipe.chefPropose || propositionEquipe.inspecteurs[0]?.id || '',
-        priorite: (aero.niveauAlerte === 'critique' || prioriteDecision === 'critique' ? 'critique' : 'haute') as Planning['priorite'],
+        portee: porteeFinale,
+        date_debut: fenetre.date_debut,
+        date_fin: fenetre.date_fin,
+        equipe_ids: equipe.equipe_ids,
+        chef_id: equipe.chef_id,
+        priorite,
         objectifs: `Surveillance ${aero.decisionSurveillance.type} — ${aero.decisionSurveillance.raison}`,
         raison: aero.decisionSurveillance.raison,
-        confiance: Math.round(
+        confiance: Math.max(1, Math.min(100, Math.round(
           ((aero.niveauAlerte === 'critique' || prioriteDecision === 'critique' ? 85 : 70) * 0.6 + (aero.syntheseConfiance || 0) * 0.4)
-        ),
+        ))),
         source: (aero.decisionSurveillance?.raison || '').includes('Événement')
           ? 'evenement'
           : aero.niveauAlerte === 'critique' ? 'risque_critique' : 'sgs_faible',
         created_at: maintenant,
-        equipe_justification: propositionEquipe.justification,
+        equipe_justification: equipe.justification,
       }
       addIaSuggestion(newSuggestion)
+      suggestionAerodromeIds.add(aero.id)
       nouvelles.push(newSuggestion)
     }
 
@@ -509,7 +542,7 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
         })
       }
     }
-  }, [aerodromesRisque, iaSuggestions, filteredPlannings, addIaSuggestion, addNotification, utilisateurs, planningsStore, formations, aerodromesActifs])
+  }, [aerodromesRisque, iaSuggestions, addIaSuggestion, addNotification, utilisateurs, planningsStore, formations, aerodromesActifs, inspecteurs, surveillances])
 
   // Plannings avec enrichissement risque et lien vers surveillance
   const planningsEnrichis = useMemo(() => {
@@ -1527,7 +1560,7 @@ const tableColumns = buildPlanningTableColumns({
       {/* ── Modale Planning N+1 ── */}
       {showNPlus1Modal && createPortal(
         <div className="modal-overlay" data-role={userRole} onClick={() => setShowNPlus1Modal(false)}>
-          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-7xl max-h-[92vh] overflow-y-auto p-0" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-h-[92vh] overflow-y-auto p-0" style={{ width: 'min(95vw, 1600px)', maxWidth: '95vw' }} onClick={e => e.stopPropagation()}>
             <PlanningNPlus1 onClose={() => setShowNPlus1Modal(false)} userRole={userRole} />
           </div>
         </div>,

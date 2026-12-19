@@ -152,6 +152,9 @@ describe('iaSuggestionsSlice', () => {
     }
     s.getState().addIaSuggestion(base)
     expect(s.getState().getIaSuggestionsByAerodrome('a1')).toHaveLength(1)
+    // Doublon strict (même aérodrome, type, source et période) ignoré
+    s.getState().addIaSuggestion({ ...base, id: 'sug-doublon' })
+    expect(s.getState().getIaSuggestionsByAerodrome('a1')).toHaveLength(1)
     s.getState().removeIaSuggestion('sug-1')
     expect(s.getState().getIaSuggestionsByAerodrome('a1')).toHaveLength(0)
     s.getState().addIaSuggestion(base)
