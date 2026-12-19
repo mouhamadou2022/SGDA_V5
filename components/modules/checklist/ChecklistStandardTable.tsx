@@ -1243,8 +1243,10 @@ export function ChecklistStandardTable({
   domaines, onUpdateItem, onUpdateDomaines, modeSaisie = 'clavier', readOnly = false, structureReadOnly = false,
   onUploadPreuve, aerodromeId,
 }: ChecklistStandardTableProps) {
-  const [collapsedDomaines,     setCollapsedDomaines]     = useState<Set<string>>(new Set());
-  const [collapsedSousDomaines, setCollapsedSousDomaines] = useState<Set<string>>(new Set());
+  // Accordéons domaines / sous-domaines fermés par défaut : seul un id
+  // explicitement déplié par l'utilisateur est ouvert.
+  const [expandedDomaines,     setExpandedDomaines]     = useState<Set<string>>(new Set());
+  const [expandedSousDomaines, setExpandedSousDomaines] = useState<Set<string>>(new Set());
   const [addingSd, setAddingSd] = useState<string | null>(null);
   const [newSdName, setNewSdName] = useState('');
 
@@ -1254,8 +1256,8 @@ export function ChecklistStandardTable({
   // chaque nouvelle question reçoit une référence unique (jamais « 01 » répété).
   const numerosChecklist = useMemo(() => numerosUtilises(domaines as any), [domaines]);
 
-  const toggleDomaine     = (id: string) => setCollapsedDomaines(p     => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  const toggleSousDomaine = (id: string) => setCollapsedSousDomaines(p => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const toggleDomaine     = (id: string) => setExpandedDomaines(p     => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const toggleSousDomaine = (id: string) => setExpandedSousDomaines(p => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
   const mutateDomaines = (fn: (d: DomaineChecklist[]) => DomaineChecklist[]) => {
     if (onUpdateDomaines) onUpdateDomaines(fn(domaines));
@@ -1302,7 +1304,7 @@ export function ChecklistStandardTable({
   return (
     <div className="space-y-3">
       {domaines.map(domaine => {
-        const isCollapsed = collapsedDomaines.has(domaine.id);
+        const isCollapsed = !expandedDomaines.has(domaine.id);
         const allItems    = getAllItemsFlat(domaine);
         const { conformite, total } = computeConformite(allItems);
         const done = allItems.filter(i => i.resultat).length;
@@ -1472,7 +1474,7 @@ export function ChecklistStandardTable({
                         modeSaisie={modeSaisie}
                         readOnly={readOnly}
                         structureReadOnly={structureReadOnly}
-                        collapsed={collapsedSousDomaines.has(sd.id)}
+                        collapsed={!expandedSousDomaines.has(sd.id)}
                         onToggle={() => toggleSousDomaine(sd.id)}
                         onUploadPreuve={onUploadPreuve}
                         aerodromeId={aerodromeId}

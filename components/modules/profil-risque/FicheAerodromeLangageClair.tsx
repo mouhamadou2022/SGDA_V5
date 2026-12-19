@@ -15,7 +15,7 @@ import { LangageClairFeedback } from '@/components/modules/profil-risque/Langage
 
 export default function FicheAerodromeLangageClair({ aerodrome }: { aerodrome: Aerodrome }) {
   const lignes = useMemo(() => resumerFicheAerodrome(aerodrome), [aerodrome]);
-  const [ouvert, setOuvert] = useState(true);
+  const [ouvert, setOuvert] = useState(false);
   if (lignes.length === 0) return null;
   const texte = lignes.join(' ');
   return (

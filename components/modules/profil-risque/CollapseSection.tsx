@@ -1,12 +1,11 @@
 // components/modules/profil-risque/CollapseSection.tsx
-// Bloc d'analyse replié par défaut pour l'inspecteur et le DG (UI allégée),
-// déplié par défaut pour l'admin (vue élargie). Rien n'est supprimé : tout reste dépliable.
+// Bloc d'analyse replié par défaut pour tous les rôles. Rien n'est supprimé :
+// tout reste dépliable au clic.
 
 'use client'
 
 import { useId, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { isVueElargie } from '@/lib/config'
 
 interface CollapseSectionProps {
   userRole?: string | null
@@ -15,8 +14,8 @@ interface CollapseSectionProps {
   children: React.ReactNode
 }
 
-export function CollapseSection({ userRole, title, icon, children }: CollapseSectionProps) {
-  const [open, setOpen] = useState(() => isVueElargie(userRole))
+export function CollapseSection({ title, icon, children }: CollapseSectionProps) {
+  const [open, setOpen] = useState(false)
   const panelId = useId()
 
   return (

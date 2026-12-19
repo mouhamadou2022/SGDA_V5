@@ -42,14 +42,14 @@ function getCertifStatut(aerodrome: Aerodrome, certifications: Certification[], 
   return { label: 'Non homologué', color: 'badge neutral' }
 }
 
-function SectionToggle({ title, icon, defaultOpen, children, badge }: {
+function SectionToggle({ title, icon, children, badge }: {
   title: string
   icon?: React.ReactNode
   defaultOpen?: boolean
   children: React.ReactNode
   badge?: React.ReactNode
 }) {
-  const [open, setOpen] = useState(defaultOpen ?? false)
+  const [open, setOpen] = useState(false)
   return (
     <Card variant="role" headerGradient contentClassName="p-0">
       <button
@@ -214,7 +214,7 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
             <p className="text-sm text-foreground leading-relaxed">{narrative}</p>
 
             {keyInsights && keyInsights.length > 0 && (
-              <SectionToggle title="Points clés" icon={<Sparkles className="h-4 w-4 text-brand" />} defaultOpen={true}>
+              <SectionToggle title="Points clés" icon={<Sparkles className="h-4 w-4 text-brand" />}>
                 <ul className="space-y-1.5 mt-2">
                   {keyInsights.map((k, i) => (
                     <li key={i} className="text-sm text-foreground flex items-start gap-2">
@@ -227,7 +227,7 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
             )}
 
             {(immediateActions && immediateActions.length > 0) && (
-              <SectionToggle title="Actions immédiates" icon={<AlertTriangle className="h-4 w-4 text-danger" />} defaultOpen={immediateActions.length > 0}>
+              <SectionToggle title="Actions immédiates" icon={<AlertTriangle className="h-4 w-4 text-danger" />}>
                 <ul className="space-y-1.5 mt-2">
                   {immediateActions.map((a, i) => (
                     <li key={i} className="text-sm text-foreground flex items-start gap-2">
@@ -254,7 +254,7 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
 
             {/* Prédictions */}
             {predictions && (
-              <SectionToggle title="Prédictions" icon={<Target className="h-4 w-4 text-brand" />} defaultOpen={true}>
+              <SectionToggle title="Prédictions" icon={<Target className="h-4 w-4 text-brand" />}>
                 <div className="grid grid-cols-3 gap-4 mt-2">
                   {[
                     { label: '3 mois', value: predictions.score3m, interval: predictions.intervals?.score3m },
@@ -276,7 +276,7 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
 
             {/* Modèles avancés */}
             {(hiddenMarkov || survival || extremeValue) && (
-              <SectionToggle title="Modèles avancés" icon={<Brain className="h-4 w-4 text-brand" />} defaultOpen={true}>
+              <SectionToggle title="Modèles avancés" icon={<Brain className="h-4 w-4 text-brand" />}>
                 <div className="space-y-2 mt-2">
                   {hiddenMarkov && (
                     <div className="flex items-center gap-2 text-sm">
@@ -331,7 +331,7 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
 
             {/* C1-C5 */}
             {profilRisque && (
-              <SectionToggle title="Critères C1–C5" icon={<Gauge className="h-4 w-4 text-brand" />} defaultOpen={true}>
+              <SectionToggle title="Critères C1–C5" icon={<Gauge className="h-4 w-4 text-brand" />}>
                 <div className="space-y-2 mt-2">
                   {[
                     { key: 'c1', label: 'C1 — Maturité & Culture SGS', value: profilRisque.c1 },

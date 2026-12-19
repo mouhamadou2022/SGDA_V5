@@ -499,6 +499,17 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
     if (!isManager) return;
     const surv = surveillances.find(s => s.id === id);
     if (!surv) return;
+    // Une surveillance en cours ou terminée (transmise/archivée) est un
+    // dossier officiel : elle ne peut jamais être supprimée, même par l'admin.
+    if (surv.statut !== 'planifiee') {
+      addNotification({
+        user_id: user?.id || '', type: 'warning',
+        title: 'Suppression impossible',
+        message: 'Une surveillance en cours ou terminée ne peut pas être supprimée.',
+        canal: 'in_app',
+      });
+      return;
+    }
     const lieAUnProcessus = certifications.some(c =>
       c.aerodrome_id === surv.aerodrome_id && c.statut_global === 'en_cours' &&
       (c.phases_data as any)?.phase3?.surveillance_id === id

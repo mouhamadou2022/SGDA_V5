@@ -39,7 +39,7 @@ import type { PAOELevel } from '@/types/checklist';
 // ============================================================
 
 function AnnexePresence({ surveillanceId }: { surveillanceId: string }) {
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const getFichesBySurveillance = useAppStore(s => s.getFichesBySurveillance);
   // Souscription réactive au store : si les fiches changent (ajout/édition/signature)
   // pendant que le composant est monté, la liste se met à jour sans rechargement.
@@ -191,7 +191,7 @@ interface EcartEnrichi {
 }
 
 function AnnexeEcarts({ surveillanceId }: { surveillanceId: string }) {
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const surveillances = useAppStore(s => s.surveillances);
   const aerodromes = useAppStore(s => s.aerodromes);
   const getEcartsEffectifs = useAppStore(s => s.getEcartsEffectifsSurveillance);
@@ -596,7 +596,7 @@ function AnnexeEcarts({ surveillanceId }: { surveillanceId: string }) {
 // ============================================================
 
 function AnnexeProfilRisque({ aerodromeId, readOnly }: { aerodromeId: string; readOnly: boolean }) {
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const profilsRisque = useOptimizedStore(s => s.profilsRisque);
   const profil = profilsRisque[aerodromeId];
 
@@ -802,8 +802,8 @@ export function RapportAnnexes({
   const surveillance = surveillances.find(s => s.id === surveillanceId);
   const aerodromeId = surveillance?.aerodrome_id;
 
-  const [expandedSections, setExpandedSections] = useState<string[]>(['A1', 'A2', 'A3']);
-  const [expandedAll, setExpandedAll] = useState(true);
+  const [expandedSections, setExpandedSections] = useState<string[]>([]);
+  const [expandedAll, setExpandedAll] = useState(false);
 
   const toggleAll = () => {
     setExpandedAll(!expandedAll);

@@ -295,7 +295,7 @@ export function ChefDashboard({
   );
   const nomDe = (d: Delegation) => d.assigne_nom ?? nomParId.get(d.assigne_a) ?? d.assigne_a;
 
-  const [expandedSections, setExpandedSections] = useState<string[]>(['attention', 'transmissions', 'inspecteurs']);
+  const [expandedSections, setExpandedSections] = useState<string[]>([]);
   const [isRefreshing, setIsRefreshing]          = useState(false);
   const [now, setNow]                            = useState(0);
   const [relances, setRelances]                  = useState<string[]>([]);

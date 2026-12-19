@@ -95,4 +95,19 @@ describe('surveillancesSlice', () => {
     const delegations = (s.getState() as unknown as { delegations: unknown[] }).delegations
     expect(delegations).toHaveLength(0)
   })
+
+  test('delete refusé pour une surveillance en cours ou terminée', async () => {
+    for (const statut of ['en_cours', 'checklist_signee', 'rapport_signe', 'transmise', 'archivee'] as const) {
+      const s = isolated<SurveillanceSlice>(createSurveillancesSlice)
+      s.setState({
+        plannings: [], certifications: [], homologations: [], delegations: [],
+        utilisateurs: [], addNotification: () => {},
+      } as unknown as Partial<SurveillanceSlice>)
+      s.getState().setSurveillances([{
+        ...base, id: 's1', statut, equipe_ids: [], created_at: '', updated_at: '',
+      } as never])
+      await s.getState().deleteSurveillance('s1')
+      expect(s.getState().surveillances).toHaveLength(1)
+    }
+  })
 })

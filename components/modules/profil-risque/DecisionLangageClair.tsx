@@ -31,7 +31,7 @@ export default function DecisionLangageClair({
   const [explication, setExplication] = useState<DecisionDGExplication>(() => fallbackDecisionDG(input))
   const [iaEnCours, setIaEnCours] = useState(true)
   const [iaActif, setIaActif] = useState(false)
-  const [ouvert, setOuvert] = useState(true)
+  const [ouvert, setOuvert] = useState(false)
 
   useEffect(() => {
     let actif = true

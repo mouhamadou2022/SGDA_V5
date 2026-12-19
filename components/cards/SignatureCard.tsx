@@ -245,7 +245,8 @@ export function SurveillanceCard({
   const peutAfficherEcarts = ['ecarts_signes', 'rapport_signe', 'lettre_signee', 'transmise', 'archivee'].includes(surveillance.statut)
   const peutAfficherLettre = ['lettre_signee', 'transmise', 'archivee'].includes(surveillance.statut)
   const peutTransmettre = surveillance.statut === 'lettre_signee'
-  const peutSupprimer = ['planifiee', 'archivee'].includes(surveillance.statut)
+  // Seule une surveillance encore planifiée (non démarrée) est supprimable.
+  const peutSupprimer = surveillance.statut === 'planifiee'
 
   const dateDebut = new Date(surveillance.date_debut)
   const dateFin = new Date(surveillance.date_fin)

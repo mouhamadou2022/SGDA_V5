@@ -297,7 +297,7 @@ function ItemCard({
   /** Mode de saisie des observations — piloté depuis la page checklist. */
   modeSaisie?: ModeSaisie;
 }) {
-  const [isExpanded, setIsExpanded] = useState(true);
+  const [isExpanded, setIsExpanded] = useState(false);
   const [observation, setObservation] = useState(item.observation || '');
   const [observationStylus, setObservationStylus] = useState(item.observation_stylus_data || '');
   const [selectedResultat, setSelectedResultat] = useState<ResultatItem>(item.resultat || 'NV');
@@ -745,7 +745,7 @@ function SuggestionsBanner({
   onIgnore: () => void;
   type: ItemType;
 }) {
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const [accepted, setAccepted] = useState<string[]>([]);
 
   if (suggestions.length === 0) return null;
@@ -1747,7 +1747,7 @@ export function SurveillanceChecklistPAC({
       {/* Traités / restants : saut direct à l'item (pattern checklist standard) */}
       {restants.length > 0 && (
         <Card className="overflow-hidden">
-          <details className="rounded-lg border border-warning/30 bg-warning/5 p-2" open={restants.length <= 10}>
+          <details className="rounded-lg border border-warning/30 bg-warning/5 p-2">
             <summary className="text-xs font-semibold cursor-pointer">
               ⚠ Restants à vérifier ({restants.length}) — cliquer pour aller à l’item
             </summary>

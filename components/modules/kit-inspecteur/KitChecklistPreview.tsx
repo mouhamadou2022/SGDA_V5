@@ -437,14 +437,15 @@ export default function KitChecklistPreview({
     if (chatOpen) setTimeout(() => chatInputRef.current?.focus(), 100);
   }, [chatOpen]);
 
+  // Accordéons fermés par défaut : seul `true` déplie un niveau.
   const toggleDomaine = (id: string) => {
-    setExpandedDomaines(prev => ({ ...prev, [id]: prev[id] === undefined ? false : !prev[id] }));
+    setExpandedDomaines(prev => ({ ...prev, [id]: prev[id] !== true }));
   };
   const toggleSousDomaine = (id: string) => {
-    setExpandedSousDomaines(prev => ({ ...prev, [id]: prev[id] === undefined ? false : !prev[id] }));
+    setExpandedSousDomaines(prev => ({ ...prev, [id]: prev[id] !== true }));
   };
   const toggleSousSousDomaine = (id: string) => {
-    setExpandedSousSousDomaines(prev => ({ ...prev, [id]: prev[id] === undefined ? false : !prev[id] }));
+    setExpandedSousSousDomaines(prev => ({ ...prev, [id]: prev[id] !== true }));
   };
 
   // ── Helpers CRUD ────────────────────────────────────────────
@@ -790,7 +791,7 @@ export default function KitChecklistPreview({
         {/* ✅ Domaines avec tableaux */}
         <div className="space-y-3">
           {(localPreview || []).map((domaine: any) => {
-            const isExpanded = expandedDomaines[domaine.id] !== false;
+            const isExpanded = expandedDomaines[domaine.id] === true;
             const totalItems =
               (domaine.items || []).length +
               (domaine.sousDomaines || []).reduce((acc: number, sd: any) =>
@@ -834,7 +835,7 @@ export default function KitChecklistPreview({
                               <LevelHeader
                                 label={sd.nom}
                                 count={sdItems}
-                                isExpanded={expandedSousDomaines[sd.id] !== false}
+                                isExpanded={expandedSousDomaines[sd.id] === true}
                                 onToggle={() => toggleSousDomaine(sd.id)}
                                 level="sousDomaine"
                               />
@@ -848,7 +849,7 @@ export default function KitChecklistPreview({
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           </div>
-                          {(expandedSousDomaines[sd.id] !== false) && (
+                          {(expandedSousDomaines[sd.id] === true) && (
                           <div className="p-3 space-y-3 bg-white">
                             {sd.items && sd.items.length > 0 && (
                               <ChecklistTable
@@ -865,7 +866,7 @@ export default function KitChecklistPreview({
                                     <LevelHeader
                                       label={ssd.nom}
                                       count={(ssd.items || []).length}
-                                      isExpanded={expandedSousSousDomaines[ssd.id] !== false}
+                                      isExpanded={expandedSousSousDomaines[ssd.id] === true}
                                       onToggle={() => toggleSousSousDomaine(ssd.id)}
                                       level="sousSousDomaine"
                                     />
@@ -879,7 +880,7 @@ export default function KitChecklistPreview({
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>
                                 </div>
-                                {(expandedSousSousDomaines[ssd.id] !== false) && (
+                                {(expandedSousSousDomaines[ssd.id] === true) && (
                                   <div className="p-3 bg-white">
                                     {ssd.items && ssd.items.length > 0 ? (
                                       <ChecklistTable
@@ -1160,7 +1161,7 @@ export default function KitChecklistPreview({
               {/* ✅ Domaines avec tableaux 6 colonnes et couleurs hiérarchiques */}
               <div className="space-y-3">
                 {(localPreview || []).map((domaine: any) => {
-                  const isExpanded = expandedDomaines[domaine.id] !== false;
+                  const isExpanded = expandedDomaines[domaine.id] === true;
                   const totalItems =
                     (domaine.items || []).length +
                     (domaine.sousDomaines || []).reduce((acc: number, sd: any) =>
@@ -1206,7 +1207,7 @@ export default function KitChecklistPreview({
                                     <LevelHeader
                                       label={sd.nom}
                                       count={sdItems}
-                                      isExpanded={expandedSousDomaines[sd.id] !== false}
+                                      isExpanded={expandedSousDomaines[sd.id] === true}
                                       onToggle={() => toggleSousDomaine(sd.id)}
                                       level="sousDomaine"
                                     />
@@ -1220,7 +1221,7 @@ export default function KitChecklistPreview({
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>
                                 </div>
-                                {(expandedSousDomaines[sd.id] !== false) && (
+                                {(expandedSousDomaines[sd.id] === true) && (
                                 <div className="p-3 space-y-3">
                                   {sd.items && sd.items.length > 0 && (
                                     <ChecklistTable
@@ -1238,7 +1239,7 @@ export default function KitChecklistPreview({
                                           <LevelHeader
                                             label={ssd.nom}
                                             count={(ssd.items || []).length}
-                                            isExpanded={expandedSousSousDomaines[ssd.id] !== false}
+                                            isExpanded={expandedSousSousDomaines[ssd.id] === true}
                                             onToggle={() => toggleSousSousDomaine(ssd.id)}
                                             level="sousSousDomaine"
                                           />
@@ -1252,7 +1253,7 @@ export default function KitChecklistPreview({
                                           <Trash2 className="w-3.5 h-3.5" />
                                         </button>
                                       </div>
-                                      {(expandedSousSousDomaines[ssd.id] !== false) && (
+                                      {(expandedSousSousDomaines[ssd.id] === true) && (
                                       <div className="p-3">
                                         {ssd.items && ssd.items.length > 0 ? (
                                           <ChecklistTable

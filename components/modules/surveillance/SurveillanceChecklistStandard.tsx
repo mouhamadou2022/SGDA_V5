@@ -70,7 +70,7 @@ function SuggestionsBanner({ suggestions, onAcceptAll, onIgnore }: {
   onAcceptAll: () => void;
   onIgnore: () => void;
 }) {
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const [accepted, setAccepted] = useState<string[]>([]);
   if (suggestions.length === 0) return null;
   const remaining = suggestions.filter(s => !accepted.includes(s.itemId));
@@ -1241,7 +1241,7 @@ export function SurveillanceChecklistStandard({
       {(vigilance.problemes.length > 0 || vigilance.restants.length > 0) && (
         <Card className="overflow-hidden">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <details className="rounded-lg border border-warning/30 bg-warning/5 p-2" open={vigilance.restants.length > 0 && vigilance.restants.length <= 10}>
+            <details className="rounded-lg border border-warning/30 bg-warning/5 p-2">
               <summary className="text-xs font-semibold cursor-pointer">
                 ⚠ Restants à renseigner ({vigilance.restants.length}) — cliquer pour aller à l’item
               </summary>
@@ -1268,7 +1268,7 @@ export function SurveillanceChecklistStandard({
                 )}
               </div>
             </details>
-            <details className="rounded-lg border border-brand/20 bg-brand/5 p-2" open={vigilance.problemes.length > 0 && vigilance.problemes.length <= 5}>
+            <details className="rounded-lg border border-brand/20 bg-brand/5 p-2">
               <summary className="text-xs font-semibold cursor-pointer">
                 ✓ Points à revoir ({vigilance.problemes.length})
               </summary>

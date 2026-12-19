@@ -15,8 +15,6 @@ import {
 import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-const STORAGE_PREFIX = 'sgda:accordion:'
-
 interface AccordionSectionProps {
   icon?: ReactNode
   /** Render `icon` as-is (no brand tile) — e.g. an avatar. */
@@ -51,9 +49,7 @@ export function AccordionSection({
   subtitle,
   badges,
   actions,
-  defaultOpen = false,
   onToggle,
-  persistKey,
   density = 'default',
   children,
   className = '',
@@ -64,32 +60,15 @@ export function AccordionSection({
   const buttonId = `accordion-trigger-${reactId}`
   const panelId = `accordion-panel-${reactId}`
   const dense = density === 'dense'
-  const [isOpen, setIsOpen] = useState(defaultOpen)
+  // Règle UI : tous les accordéons sont fermés par défaut (defaultOpen ignoré
+  // volontairement, et aucune réouverture mémorisée en sessionStorage).
+  const [isOpen, setIsOpen] = useState(false)
   const group = useContext(AccordionGroupContext)
 
-  const applyOpen = (next: boolean, persist = true) => {
+  const applyOpen = (next: boolean) => {
     setIsOpen(next)
     onToggle?.(next)
-    if (persist && persistKey) {
-      try {
-        window.sessionStorage.setItem(STORAGE_PREFIX + persistKey, next ? '1' : '0')
-      } catch {
-        // Stockage indisponible (navigation privée, quota) : l'état reste local.
-      }
-    }
   }
-
-  // Restaure l'état mémorisé après le montage (évite tout écart d'hydratation).
-  useEffect(() => {
-    if (!persistKey) return
-    try {
-      const stored = window.sessionStorage.getItem(STORAGE_PREFIX + persistKey)
-      if (stored === '0') setIsOpen(false)
-      if (stored === '1') setIsOpen(true)
-    } catch {
-      // Stockage indisponible : on garde defaultOpen.
-    }
-  }, [persistKey])
 
   // « Tout développer / Tout replier » piloté par AccordionGroup.
   const groupSignal = group?.signal ?? 0

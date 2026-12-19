@@ -917,7 +917,7 @@ export function ChecklistFormContent({
       description: '',
       items: [],
       sousDomaines: [],
-      isExpanded: true,
+      isExpanded: false,
       progression: 0,
       ordre: domaines.length,
     };
@@ -949,7 +949,7 @@ export function ChecklistFormContent({
   };
 
   const handleAddSousDomaine = (domaineId: string, nom: string) => {
-    const newSd: SousDomaine = { id: `sd-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`, nom, items: [], sousSousDomaines: [], isExpanded: true, ordre: 0 };
+    const newSd: SousDomaine = { id: `sd-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`, nom, items: [], sousSousDomaines: [], isExpanded: false, ordre: 0 };
     onChange(domaines.map(d => d.id === domaineId ? { ...d, sousDomaines: [...d.sousDomaines, newSd] } : d));
   };
 
@@ -964,7 +964,7 @@ export function ChecklistFormContent({
   };
 
   const handleAddSousSousDomaine = (domaineId: string, sdId: string, nom: string) => {
-    const newSsd: SousSousDomaine = { id: `ssd-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`, nom, items: [], isExpanded: true, ordre: 0 };
+    const newSsd: SousSousDomaine = { id: `ssd-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`, nom, items: [], isExpanded: false, ordre: 0 };
     onChange(domaines.map(d => d.id === domaineId ? { ...d, sousDomaines: d.sousDomaines.map(s => s.id === sdId ? { ...s, sousSousDomaines: [...s.sousSousDomaines, newSsd] } : s) } : d));
   };
 

@@ -1012,7 +1012,7 @@ function SGSEvaluationVigilance({
   if (nbRestants === 0 && problemes.length === 0 && coherence.alertes.length === 0 && coherence.nbEvalues === 0) return null;
   return (
     <div className="mb-4 grid grid-cols-1 md:grid-cols-2 gap-3">
-      <details className="rounded-lg border border-warning/30 bg-warning/5 p-2" open={nbRestants > 0 && nbRestants <= 10}>
+      <details className="rounded-lg border border-warning/30 bg-warning/5 p-2">
         <summary className="text-xs font-semibold cursor-pointer">
           ⚠ Questions restantes ({nbRestants}) — cliquer pour aller à l’élément
         </summary>
@@ -1032,7 +1032,7 @@ function SGSEvaluationVigilance({
           </button>
         )}
       </details>
-      <details className="rounded-lg border border-brand/20 bg-brand/5 p-2" open={problemes.length > 0 && problemes.length <= 5}>
+      <details className="rounded-lg border border-brand/20 bg-brand/5 p-2">
         <summary className="text-xs font-semibold cursor-pointer">
           ✓ Points à revoir ({problemes.length})
         </summary>
@@ -1078,8 +1078,8 @@ export function SGSEvaluationModal({
 }: SGSEvaluationModalProps) {
   const [questionsByElement, setQuestionsByElement] = useState<{ [elementId: string]: SGSQuestion[] }>({});
   const [modeSaisieByElement, setModeSaisieByElement] = useState<{ [elementId: string]: ModeSaisie }>({});
-  const [expandedComposantes, setExpandedComposantes] = useState<Set<number>>(new Set([1]));
-  const [expandedElements, setExpandedElements] = useState<Set<string>>(new Set(['1.1']));
+  const [expandedComposantes, setExpandedComposantes] = useState<Set<number>>(new Set());
+  const [expandedElements, setExpandedElements] = useState<Set<string>>(new Set());
   // Niveau du site pour la règle tout-SA suspect (cohérence d'ensemble).
   const niveauRisqueSiteModal = useAppStore(s => s.profilsRisque)?.[aerodromeId]?.niveau;
   const [observations, setObservations] = useState('');
@@ -1613,10 +1613,10 @@ export function SGSEvaluationContent({
   // Directives / guide modifiés par l'inspecteur dans le Kit — remontés via onDirectivesChange/onGuideChange
   const [editedDirectives, setEditedDirectives] = useState<Record<string, SGSDirectives>>({});
   const [editedGuideEtapes, setEditedGuideEtapes] = useState<Record<string, SGSGuideEtape[]>>({});
-  const [expandedComposantes, setExpandedComposantes] = useState<Set<number>>(new Set([1, 2, 3, 4, 5]));
+  const [expandedComposantes, setExpandedComposantes] = useState<Set<number>>(new Set());
   // Niveau du site pour la règle tout-SA suspect (cohérence d'ensemble).
   const niveauRisqueSiteContent = useAppStore(s => s.profilsRisque)?.[aerodromeId]?.niveau;
-  const [expandedElements, setExpandedElements] = useState<Set<string>>(new Set(SGS_COMPOSANTES.flatMap(c => c.elements.map(e => e.id))));
+  const [expandedElements, setExpandedElements] = useState<Set<string>>(new Set());
   const [observations, setObservations] = useState('');
   const [elementNotes, setElementNotes] = useState<Record<string, SGSElementNotes>>({});
   const [iaGenerating, setIaGenerating] = useState<string | null>(null);

@@ -19,7 +19,7 @@ interface HelpModalProps {
 }
 
 export function HelpModal({ isOpen, onClose, title, subtitle, sections }: HelpModalProps) {
-  const [openId, setOpenId] = useState<string>(sections[0]?.id ?? '')
+  const [openId, setOpenId] = useState<string>('')
 
   useEffect(() => {
     if (!isOpen) return

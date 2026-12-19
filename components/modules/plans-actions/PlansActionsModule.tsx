@@ -135,7 +135,7 @@ function ListesEvaluation({ aEvaluer, complets, onEvaluer }: {
   )
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
-      <details className="rounded-lg border border-warning/30 bg-warning/5 p-2" open={restants.length > 0}>
+      <details className="rounded-lg border border-warning/30 bg-warning/5 p-2">
         <summary className="text-xs font-semibold cursor-pointer">
           ⚠ Restants ({restants.length}) — cliquer pour évaluer
         </summary>

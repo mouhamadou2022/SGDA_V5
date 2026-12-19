@@ -596,7 +596,7 @@ function SuggestionsBanner({
   onAcceptAll: () => void;
   onIgnore: () => void;
 }) {
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const [accepted, setAccepted] = useState<string[]>([]);
   if (suggestions.length === 0) return null;
   const remainingSuggestions = suggestions.filter(s => !accepted.includes(s.itemId));
@@ -1007,7 +1007,7 @@ export function SurveillanceChecklistSuiviEcarts({
       {/* Traités / restants : saut direct à l'écart (pattern checklist standard) */}
       {restants.length > 0 && (
         <Card className="overflow-hidden">
-          <details className="rounded-lg border border-warning/30 bg-warning/5 p-2" open={restants.length <= 10}>
+          <details className="rounded-lg border border-warning/30 bg-warning/5 p-2">
             <summary className="text-xs font-semibold cursor-pointer">
               ⚠ Restants à conclure ({restants.length}) — cliquer pour aller à l’écart
             </summary>

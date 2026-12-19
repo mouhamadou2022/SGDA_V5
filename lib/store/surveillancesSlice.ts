@@ -318,6 +318,12 @@ export const createSurveillancesSlice: StateCreator<AppStore, [], [], Surveillan
     const state = get()
     const surveillance = state.surveillances.find(s => s.id === id)
     if (!surveillance) return
+    // Garde métier : seule une surveillance planifiée (non démarrée) est
+    // supprimable. Une surveillance en cours ou terminée est protégée.
+    if (surveillance.statut !== 'planifiee') {
+      toast('error', 'Suppression impossible', 'Une surveillance en cours ou terminée ne peut pas être supprimée.')
+      return
+    }
 
     const planningsSnapshot = state.plannings
     const surveillancesSnapshot = state.surveillances
