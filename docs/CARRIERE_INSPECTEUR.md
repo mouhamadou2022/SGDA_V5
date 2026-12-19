@@ -2,7 +2,7 @@
 
 ## Principe métier
 
-- Un inspecteur a **un seul domaine d'inspection fixe** (Exploitation AGA, SLI-RA / Risque animalier, Génie civil, Génie électrique).
+- Un inspecteur a **un seul domaine d'inspection fixe** parmi 4 : **Exploitation**, **SLI-RA**, **Génie civil**, **Génie électrique** (le risque animalier est rattaché à SLI-RA).
 - Sa carrière est **verticale dans ce domaine** :
   **Cadre technique → Inspecteur stagiaire → Inspecteur titulaire → Inspecteur principal**.
 - Chaque passage de grade est une **nomination** prononcée après validation d'exigences
@@ -75,7 +75,8 @@ participant, avec la note minimale demandée. Un module sans mot-clé ni domaine
   (utilisée pour l'ancienneté dans le grade ; à défaut, la création de la fiche sert
   d'estimation et l'écran l'indique).
 - `inspecteurs.historique_carriere` : journal JSON des nominations enregistrées.
-- Section SQL 32 de `SGDA_v5_FINAL_COMPLET.sql`.
+- Sections SQL 32 (carrière) et 33 (normalisation des domaines des inspecteurs) de `SGDA_v5_FINAL_COMPLET.sql`.
+- Le sous-onglet **Suggestions** du module Formation s'appuie sur ce parcours : formations manquantes/expirées pour la prochaine nomination, recyclages du maintien des compétences du domaine et veille OACI.
 - La nomination enregistrée depuis la matrice met à jour le grade, la date et l'historique,
   et écrit une entrée dans le journal d'audit. L'éligibilité calculée reste **indicative** :
   la nomination demeure un acte officiel.

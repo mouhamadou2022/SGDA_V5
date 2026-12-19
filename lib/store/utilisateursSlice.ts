@@ -12,6 +12,7 @@ import { declarativesVersCompetences } from './formationsSlice'
 import type { Inspecteur } from './formationsSlice'
 import * as datastore from '../datastore'
 import { supabase } from '../supabase'
+import { domaineDepuisSpecialites } from '../domainesInspecteur'
 
 // ─────────────────────────────────────────────────────────────
 // Types (source unique — réexportés par lib/store.ts)
@@ -105,7 +106,7 @@ export const createUtilisateursSlice: StateCreator<AppStore, [], [], Utilisateur
         service: (u.service || 'normes_aerodromes') as Inspecteur['service'],
         poste: (u.poste || undefined) as Inspecteur['poste'],
         superieur_id: u.superieur_id || undefined,
-        domaine_principal: 'exploitation',
+        domaine_principal: domaineDepuisSpecialites(u.specialites) || 'exploitation',
         photo: u.photo_url || undefined,
         statut: 'en_service',
         competences: declarativesVersCompetences(inspecteurId, u.competences),
@@ -139,7 +140,11 @@ export const createUtilisateursSlice: StateCreator<AppStore, [], [], Utilisateur
       if (data.type_inspecteur !== undefined && data.type_inspecteur !== insp?.type) syncToInsp.type = data.type_inspecteur
       if (data.service !== undefined && data.service !== insp?.service) syncToInsp.service = data.service
       if (data.competences !== undefined) syncToInsp.competences = declarativesVersCompetences(user.inspecteur_id, data.competences)
-      if (data.specialites !== undefined) syncToInsp.specialites = data.specialites
+      if (data.specialites !== undefined) {
+        syncToInsp.specialites = data.specialites
+        const domaine = domaineDepuisSpecialites(data.specialites)
+        if (domaine && domaine !== insp?.domaine_principal) syncToInsp.domaine_principal = domaine
+      }
       if (Object.keys(syncToInsp).length) {
         // Miroir vers la fiche inspecteur via événement (tranche
         // formations propriétaire — filtre DB inclus).

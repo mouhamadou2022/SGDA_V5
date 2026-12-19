@@ -31,6 +31,7 @@ import {
   type ParcoursInspecteur,
   type ReglesCarriereInspecteur,
 } from '@/lib/parametres/carriereInspecteur'
+import { libelleDomaineInspecteur, normaliserDomaineInspecteur } from '@/lib/domainesInspecteur'
 
 export interface DomaineMatrice {
   id: string
@@ -65,9 +66,10 @@ function initiales(prenom?: string, nom?: string): string {
 
 function labelDomaine(id: string | undefined, domaines?: DomaineMatrice[]): string {
   if (!id) return '—'
-  return domaines?.find(d => d.id === id)?.label
-    || DOMAINES_INSPECTION.find(d => d.id === id)?.label
-    || id
+  const normalise = normaliserDomaineInspecteur(id) || id
+  return domaines?.find(d => d.id === normalise)?.label
+    || DOMAINES_INSPECTION.find(d => d.id === normalise)?.label
+    || libelleDomaineInspecteur(id)
 }
 
 function labelMaintien(statut: ParcoursInspecteur['maintien']['statut']): { label: string; classe: string } {
@@ -120,7 +122,7 @@ export function FormationCompetenceMatrix({
   const lignesFiltrees = useMemo(() => {
     const q = normaliserTexte(recherche)
     return lignes.filter(({ inspecteur, parcours }) => {
-      if (filtreDomaine !== 'tous' && inspecteur.domaine_principal !== filtreDomaine) return false
+      if (filtreDomaine !== 'tous' && normaliserDomaineInspecteur(inspecteur.domaine_principal) !== filtreDomaine) return false
       if (filtreGrade !== 'tous' && parcours.gradeActuel !== filtreGrade) return false
       if (filtreStatut === 'eligible' && !parcours.eligibleProchainGrade) return false
       if (filtreStatut === 'en_preparation' && parcours.prochaineEtape?.statut !== 'en_preparation') return false

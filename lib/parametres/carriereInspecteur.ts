@@ -15,6 +15,7 @@
 // calculer l'éligibilité indicative et le parcours affiché.
 
 import type { Formation, Inspecteur, Surveillance } from '../store'
+import { DOMAINES_INSPECTEUR, normaliserDomaineInspecteur } from '../domainesInspecteur'
 
 export type GradeInspecteur =
   | 'cadre_technique'
@@ -36,13 +37,10 @@ export const LABELS_GRADES: Record<GradeInspecteur, string> = {
   inspecteur_principal: 'Inspecteur principal',
 }
 
-export const DOMAINES_INSPECTION = [
-  { id: 'exploitation', label: 'Exploitation (AGA)' },
-  { id: 'sli', label: 'Sauvetage et lutte incendie (SLI-RA)' },
-  { id: 'risque_animalier', label: 'Risque animalier' },
-  { id: 'genie_civil', label: 'Génie civil' },
-  { id: 'genie_electrique', label: 'Génie électrique' },
-] as const
+export const DOMAINES_INSPECTION = DOMAINES_INSPECTEUR.map(d => ({
+  id: d.id,
+  label: d.label,
+}))
 
 export type TypeExigence = 'theorique' | 'pratique'
 
@@ -138,11 +136,11 @@ const FORMATIONS_SPECIALISEES_5_ANS: ExigenceFormationCarriere[] = [
   exigence('spec-energie-balisage', 'Énergie et balisage des aérodromes', 'theorique', ['energie et balisage'], { domaines: ['genie_electrique'], validiteAnnees: 5 }),
   exigence('spec-entretien-balisage', 'Entretien des systèmes de balisage lumineux', 'theorique', ['balisage lumineux'], { domaines: ['genie_electrique'], validiteAnnees: 5 }),
   // AGA / SLI-RA
-  exigence('spec-sslia', "Services de sécurité d'aérodromes : SSLIA", 'theorique', ['sslia', "services de securite d'aerodromes"], { domaines: ['sli', 'risque_animalier'], validiteAnnees: 5 }),
-  exigence('spec-risque-animalier', 'Prévention du risque animalier', 'theorique', ['prevention du risque animalier', 'prevention du peril animalier'], { domaines: ['sli', 'risque_animalier'], validiteAnnees: 5 }),
-  exigence('spec-environnement', 'Aviation et environnement', 'theorique', ['aviation et environnement'], { domaines: ['sli', 'risque_animalier'], validiteAnnees: 5 }),
-  exigence('spec-gestion-risque-animalier', 'Évaluation et gestion du risque animalier', 'theorique', ['evaluation et gestion du risque animalier', 'gestion du risque animalier'], { domaines: ['sli', 'risque_animalier'], validiteAnnees: 5 }),
-  exigence('spec-ornithologie', 'Ornithologie et oiseaux en milieu aéroportuaire', 'theorique', ['ornithologie', 'oiseaux en milieu aeroportuaire'], { domaines: ['sli', 'risque_animalier'], validiteAnnees: 5 }),
+  exigence('spec-sslia', "Services de sécurité d'aérodromes : SSLIA", 'theorique', ['sslia', "services de securite d'aerodromes"], { domaines: ['sli'], validiteAnnees: 5 }),
+  exigence('spec-risque-animalier', 'Prévention du risque animalier', 'theorique', ['prevention du risque animalier', 'prevention du peril animalier'], { domaines: ['sli'], validiteAnnees: 5 }),
+  exigence('spec-environnement', 'Aviation et environnement', 'theorique', ['aviation et environnement'], { domaines: ['sli'], validiteAnnees: 5 }),
+  exigence('spec-gestion-risque-animalier', 'Évaluation et gestion du risque animalier', 'theorique', ['evaluation et gestion du risque animalier', 'gestion du risque animalier'], { domaines: ['sli'], validiteAnnees: 5 }),
+  exigence('spec-ornithologie', 'Ornithologie et oiseaux en milieu aéroportuaire', 'theorique', ['ornithologie', 'oiseaux en milieu aeroportuaire'], { domaines: ['sli'], validiteAnnees: 5 }),
   // AGA / Exploitation
   exigence('spec-dossiers-securite', 'Rédaction de dossiers de sécurité', 'theorique', ['redaction de dossiers de securite', 'redaction dossier de securite'], { domaines: ['exploitation'], validiteAnnees: 5 }),
   exigence('spec-aire-trafic', "Gestion et opérations d'aire de trafic", 'theorique', ['aire de trafic'], { domaines: ['exploitation'], validiteAnnees: 5 }),
@@ -292,11 +290,10 @@ function normaliserDomaines(raw: unknown): string[] {
     : typeof raw === 'string'
       ? raw.split(',')
       : []
-  const autorises = new Set(DOMAINES_INSPECTION.map(d => d.id as string))
   return Array.from(new Set(
     valeurs
-      .map(v => (typeof v === 'string' ? v.trim() : ''))
-      .filter(v => autorises.has(v)),
+      .map(v => normaliserDomaineInspecteur(v))
+      .filter((v): v is NonNullable<typeof v> => !!v),
   ))
 }
 
@@ -560,15 +557,18 @@ function trouverFormationValide(
   now: Date,
 ): EvaluationExigence {
   const motsCles = (exigence.motsCles || []).map(normaliserTexte).filter(Boolean)
-  const domainesExiges = exigence.domaines || []
-  const domaineInspecteur = inspecteur.domaine_principal
+  const domainesExiges = (exigence.domaines || [])
+    .map(d => normaliserDomaineInspecteur(d))
+    .filter((d): d is NonNullable<typeof d> => !!d)
+  const domaineInspecteur = normaliserDomaineInspecteur(inspecteur.domaine_principal) || inspecteur.domaine_principal
 
   const candidats = (formations || [])
     .filter((f) => {
       if (!f || f.deleted_at) return false
       if (!Array.isArray(f.participants) || !f.participants.includes(inspecteur.id)) return false
       if (f.statut !== 'terminee') return false
-      const domainesFormation = (f.domaines && f.domaines.length ? f.domaines : [domaineInspecteur]).filter(Boolean)
+      const domainesFormation = (f.domaines && f.domaines.length ? f.domaines : [domaineInspecteur])
+        .map(d => normaliserDomaineInspecteur(d) || d)
       if (domainesExiges.length > 0 && !domainesExiges.some(d => domainesFormation.includes(d))) return false
       if (motsCles.length > 0) {
         const titre = normaliserTexte(f.titre || '')
@@ -622,6 +622,17 @@ function compterMissions(inspecteur: Inspecteur, surveillances: Surveillance[]):
   }).length
 }
 
+/** Une exigence ciblée sur un ou plusieurs domaines ne concerne que les inspecteurs de ces domaines. */
+export function exigenceConcerneDomaine(
+  exigence: Pick<ExigenceFormationCarriere, 'domaines'>,
+  domaineInspecteur: unknown,
+): boolean {
+  if (!exigence.domaines || exigence.domaines.length === 0) return true
+  const domaine = normaliserDomaineInspecteur(domaineInspecteur)
+  if (!domaine) return false
+  return exigence.domaines.some(d => normaliserDomaineInspecteur(d) === domaine)
+}
+
 export function evaluerParcoursCarriere(
   inspecteur: Inspecteur,
   formations: Formation[],
@@ -632,6 +643,8 @@ export function evaluerParcoursCarriere(
   const grades = regles.grades.length > 0 ? regles.grades : DEFAULT_CARRIERE_INSPECTEUR.grades
   const rangActuel = Math.max(0, grades.findIndex(g => g.id === inspecteur.type))
   const gradeActuel = grades[rangActuel]?.id || 'cadre_technique'
+  const domaineNormalise = normaliserDomaineInspecteur(inspecteur.domaine_principal)
+  const domaineReference = domaineNormalise || inspecteur.domaine_principal
 
   const dateReference = inspecteur.date_nomination_grade || inspecteur.created_at || now.toISOString()
   const ancienneteEstimee = !inspecteur.date_nomination_grade
@@ -642,7 +655,7 @@ export function evaluerParcoursCarriere(
   const maintienActif = regles.maintien.actif
   const maintienExigences = maintienActif
     ? regles.maintien.exigences
-        .filter(e => e.actif)
+        .filter(e => e.actif && exigenceConcerneDomaine(e, domaineReference))
         .map(e => trouverFormationValide(inspecteur, formations, e, now))
     : []
   let maintienStatut: ParcoursInspecteur['maintien']['statut'] = 'inactif'
@@ -713,7 +726,7 @@ export function evaluerParcoursCarriere(
     }
 
     const exigences = c.exigences
-      .filter(e => e.actif)
+      .filter(e => e.actif && exigenceConcerneDomaine(e, domaineReference))
       .map((e) => {
         const evaluation = trouverFormationValide(inspecteur, formations, e, now)
         total++
@@ -770,7 +783,7 @@ export function evaluerParcoursCarriere(
     inspecteurId: inspecteur.id,
     gradeActuel,
     rangActuel,
-    domainePrincipal: inspecteur.domaine_principal,
+    domainePrincipal: domaineReference,
     ancienneteAnnees,
     dateReferenceAnciennete: dateReference,
     ancienneteEstimee,

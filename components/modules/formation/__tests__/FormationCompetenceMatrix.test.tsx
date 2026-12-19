@@ -74,7 +74,10 @@ describe('FormationCompetenceMatrix — parcours de carrière', () => {
       />,
     )
     expect(screen.getByText('Amadou Diop')).toBeInTheDocument()
-    expect(screen.getAllByText('Exploitation (AGA)').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText('Exploitation').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText('SLI-RA').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText('Génie civil').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText('Génie électrique').length).toBeGreaterThanOrEqual(1)
     expect(screen.getAllByText('Inspecteur stagiaire').length).toBeGreaterThanOrEqual(1)
     expect(screen.getAllByText('Inspecteur principal').length).toBeGreaterThanOrEqual(1)
     expect(screen.getAllByText('Éligible').length).toBeGreaterThanOrEqual(1)

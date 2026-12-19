@@ -70,6 +70,7 @@
 --     Section 30  Paramètres système & préférences d'affichage
 --     Section 31  Modules par utilisateur
 --     Section 32  Parcours de carrière des inspecteurs (nomination)
+--     Section 33  Domaines d'inspection des inspecteurs (normalisation)
 --   PARTIE C — VÉRIFICATIONS
 --     Section 10  Vérifications post-exécution
 --   ANNEXES — OPÉRATIONS MANUELLES
@@ -4715,6 +4716,36 @@ ALTER TABLE inspecteurs ADD COLUMN IF NOT EXISTS historique_carriere JSONB NOT N
 
 -- Les politiques RLS existantes sur inspecteurs (lecture connectée,
 -- écriture admin/inspector) couvrent automatiquement ces colonnes.
+
+-- ============================================================
+-- SECTION 33 — DOMAINES D'INSPECTION DES INSPECTEURS (2026-12-19)
+-- Un inspecteur a un domaine fixe parmi 4 : exploitation, sli (SLI-RA),
+-- genie_civil, genie_electrique. L'ancien domaine séparé
+-- « risque_animalier » est rattaché à SLI-RA.
+-- Backfill : les fiches inspecteurs créées automatiquement depuis un
+-- compte avaient toutes domaine_principal = 'exploitation'. On les
+-- réaligne sur la première spécialité renseignée du compte
+-- (EXPL, SLI_RA, GC, GE). Idempotent.
+-- ============================================================
+
+UPDATE inspecteurs
+SET domaine_principal = 'sli'
+WHERE domaine_principal = 'risque_animalier';
+
+UPDATE inspecteurs i
+SET domaine_principal = CASE (u.specialites->>0)
+  WHEN 'GC'     THEN 'genie_civil'
+  WHEN 'GE'     THEN 'genie_electrique'
+  WHEN 'SLI_RA' THEN 'sli'
+  WHEN 'EXPL'   THEN 'exploitation'
+  ELSE i.domaine_principal
+END
+FROM utilisateurs u
+WHERE u.inspecteur_id = i.id
+  AND jsonb_typeof(u.specialites) = 'array'
+  AND jsonb_array_length(u.specialites) > 0
+  AND i.domaine_principal IN ('exploitation', 'risque_animalier')
+  AND (u.specialites->>0) IN ('EXPL', 'SLI_RA', 'GC', 'GE');
 
 -- ╔══════════════════════════════════════════════════════════╗
 -- ║  PARTIE C — VÉRIFICATIONS POST-EXÉCUTION                 ║

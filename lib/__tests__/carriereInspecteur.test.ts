@@ -11,6 +11,12 @@ import {
   validerCarriereInspecteur,
   type ReglesCarriereInspecteur,
 } from '@/lib/parametres/carriereInspecteur'
+import {
+  domaineDepuisCompetences,
+  domaineDepuisSpecialites,
+  libelleDomaineInspecteur,
+  normaliserDomaineInspecteur,
+} from '@/lib/domainesInspecteur'
 
 const NOW = new Date('2026-12-19T12:00:00.000Z')
 
@@ -243,11 +249,18 @@ describe('carriereInspecteur — évaluation du parcours', () => {
     const ins = inspecteur({ domaine_principal: 'exploitation' })
     const autreDomaine = formation('Module GC', { domaines: ['exploitation'] })
     const p1 = evaluerParcoursCarriere(ins, [autreDomaine], [], regles, NOW)
-    expect(p1.eligibleProchainGrade).toBe(false)
+    // Une exigence propre au Génie civil ne concerne pas un inspecteur Exploitation
+    expect(p1.prochaineEtape?.exigences).toHaveLength(0)
+    expect(p1.eligibleProchainGrade).toBe(true)
+
+    const insGc = inspecteur({ domaine_principal: 'genie_civil' })
+    const p2 = evaluerParcoursCarriere(insGc, [autreDomaine], [], regles, NOW)
+    expect(p2.prochaineEtape?.exigences).toHaveLength(1)
+    expect(p2.eligibleProchainGrade).toBe(false)
 
     const bonDomaine = formation('Module GC', { domaines: ['genie_civil'] })
-    const p2 = evaluerParcoursCarriere(ins, [bonDomaine], [], regles, NOW)
-    expect(p2.eligibleProchainGrade).toBe(true)
+    const p3 = evaluerParcoursCarriere(insGc, [bonDomaine], [], regles, NOW)
+    expect(p3.eligibleProchainGrade).toBe(true)
   })
 
   it('signale les recyclages expirés et bloque la nomination si configuré', () => {
@@ -268,6 +281,32 @@ describe('carriereInspecteur — évaluation du parcours', () => {
     const parcours2 = evaluerParcoursCarriere(ins, [coursAncien], [], reglesNonBloquant, NOW)
     expect(parcours2.maintien.statut).toBe('a_renouveler')
     expect(parcours2.eligibleProchainGrade).toBe(true)
+  })
+
+  it('rattache l’ancien domaine risque animalier à SLI-RA et ne retient que les recyclages du domaine', () => {
+    expect(normaliserDomaineInspecteur('risque_animalier')).toBe('sli')
+    expect(libelleDomaineInspecteur('sli')).toBe('SLI-RA')
+    expect(libelleDomaineInspecteur('risque_animalier')).toBe('SLI-RA')
+    expect(normaliserDomaineInspecteur('GC')).toBe('genie_civil')
+    expect(domaineDepuisSpecialites(['SLI_RA'])).toBe('sli')
+    expect(domaineDepuisSpecialites(['GC'])).toBe('genie_civil')
+    expect(domaineDepuisSpecialites(['GE'])).toBe('genie_electrique')
+    expect(domaineDepuisSpecialites(['EXPL'])).toBe('exploitation')
+    expect(domaineDepuisCompetences([{ domaine: 'SGS' }])).toBe('exploitation')
+    expect(domaineDepuisCompetences([{ domaine: 'OTH' }])).toBeUndefined()
+
+    const insExpl = inspecteur({ domaine_principal: 'exploitation' })
+    const parcours = evaluerParcoursCarriere(insExpl, [], [], reglesDefaut, NOW)
+    // 4 modules de base (tronc commun) + 6 modules spécialisés Exploitation
+    expect(parcours.maintien.exigences).toHaveLength(10)
+    expect(parcours.maintien.exigences.some(e => e.exigenceId.startsWith('spec-'))).toBe(true)
+    expect(parcours.maintien.exigences.some(e => e.exigenceId === 'spec-energie-balisage')).toBe(false)
+
+    const insSli = inspecteur({ domaine_principal: 'risque_animalier' })
+    const parcoursSli = evaluerParcoursCarriere(insSli, [], [], reglesDefaut, NOW)
+    expect(parcoursSli.domainePrincipal).toBe('sli')
+    // 4 modules de base + 5 modules spécialisés SLI-RA
+    expect(parcoursSli.maintien.exigences).toHaveLength(9)
   })
 
   it('gère l’absence de données et les formations supprimées', () => {

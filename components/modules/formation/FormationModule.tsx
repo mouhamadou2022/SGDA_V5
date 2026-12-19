@@ -20,6 +20,7 @@ import { formationUtils } from '@/lib/formationUtils';
 import { canManageRole } from '@/lib/config';
 import { formatDate } from '@/lib/utils';
 import { confirmDialog } from '@/lib/confirmDialog';
+import { domaineDepuisCompetences, domaineDepuisSpecialites, libelleDomaineInspecteur, normaliserDomaineInspecteur } from '@/lib/domainesInspecteur';
 {/* InspecteurFiche import retiré */}
 
 interface FormationModuleProps {
@@ -35,19 +36,20 @@ const TYPES_FORMATION = [
 ];
 
 const DOMAINES_COMPETENCE = [
-  { id: 'exploitation', label: 'Exploitation (AGA)', color: 'blue' },
-  { id: 'sli', label: 'Sauvetage et lutte incendie (SLI)', color: 'red' },
+  { id: 'exploitation', label: 'Exploitation', color: 'blue' },
+  { id: 'sli', label: 'SLI-RA', color: 'red' },
   { id: 'genie_civil', label: 'Génie civil', color: 'green' },
   { id: 'genie_electrique', label: 'Génie électrique', color: 'yellow' },
-  { id: 'risque_animalier', label: 'Risque animalier', color: 'orange' },
+  { id: 'risque_animalier', label: 'Risque animalier (SLI-RA)', color: 'orange' },
   { id: 'certification', label: 'Certification', color: 'purple' },
   { id: 'homologation', label: 'Homologation', color: 'teal' },
 ];
 
-// La matrice de compétences ne présente que les domaines métier de surveillance :
-// Certification et Homologation sont des processus distincts.
+// Domaines fixes d'inspection d'un inspecteur (référentiel unique à 4 domaines) :
+// Certification et Homologation sont des processus distincts, le risque animalier
+// est rattaché à SLI-RA.
 const DOMAINES_MATRICE = DOMAINES_COMPETENCE.filter(
-  d => d.id !== 'certification' && d.id !== 'homologation',
+  d => d.id === 'exploitation' || d.id === 'sli' || d.id === 'genie_civil' || d.id === 'genie_electrique',
 );
 
 const MOIS = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
@@ -203,7 +205,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
         service: (u.service || 'normes_aerodromes') as Inspecteur['service'],
         poste: u.poste as Inspecteur['poste'],
         superieur_id: u.superieur_id,
-        domaine_principal: 'exploitation' as Inspecteur['domaine_principal'],
+        domaine_principal: (domaineDepuisSpecialites(u.specialites) || domaineDepuisCompetences(u.competences) || 'exploitation') as Inspecteur['domaine_principal'],
         statut: (u.statut === 'actif' ? 'en_service' : 'inactif') as Inspecteur['statut'],
         competences: declarativesVersCompetences(u.inspecteur_id || u.id, u.competences),
         formations: [],
@@ -574,7 +576,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
       telephone: ins.telephone || '',
       type: ins.type,
       service: ins.service,
-      domaine_principal: ins.domaine_principal,
+      domaine_principal: normaliserDomaineInspecteur(ins.domaine_principal) || 'exploitation',
       statut: ins.statut,
       date_nomination_grade: ins.date_nomination_grade || ''
     });
@@ -1024,7 +1026,12 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
     const formationsList = formations.filter(f => f.participants?.includes(ins.id));
     const formationCount = formationsList.length;
     const domaines = DOMAINES_COMPETENCE;
-    const domaine = domaines.find(d => d.id === ins.domaine_principal);
+    const domaineNormalise = normaliserDomaineInspecteur(ins.domaine_principal);
+    const domaine = domaines.find(d => d.id === domaineNormalise) || {
+      id: ins.domaine_principal,
+      label: libelleDomaineInspecteur(ins.domaine_principal),
+      color: 'gray',
+    };
     const statutConfig: Record<string, { label: string, class: string }> = {
       en_service: { label: 'En service', class: 'text-success bg-success/10' },
       en_conge: { label: 'En congé', class: 'text-warning bg-warning/10' },
@@ -1896,7 +1903,11 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                   const nbRetard = all.filter(f => f.statut === 'planifiee' && f.date && new Date(f.date) < maintenant).length;
                   const tauxExec = all.length > 0 ? Math.round((nbTerminees / all.length) * 100) : 0;
                   const levelColor = nbRetard > 0 ? 'danger' as const : nbEnCours > 0 ? 'warning' as const : (all.length > 0 && nbPlanifiees === 0 ? 'success' as const : 'primary' as const);
-                  const domaine = DOMAINES_COMPETENCE.find(d => d.id === ins.domaine_principal);
+                  const domaine = DOMAINES_COMPETENCE.find(d => d.id === normaliserDomaineInspecteur(ins.domaine_principal)) || {
+                    id: ins.domaine_principal,
+                    label: libelleDomaineInspecteur(ins.domaine_principal),
+                    color: 'gray',
+                  };
                   const statutBadge = ins.statut === 'en_service'
                     ? <span className="badge success text-xs">En service</span>
                     : ins.statut === 'en_conge'

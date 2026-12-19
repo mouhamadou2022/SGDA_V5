@@ -690,7 +690,7 @@ export const SPECIALITES_INSPECTEUR: Array<{ code: string; label: string; domain
   { code: 'EXPL',   label: 'Exploitation',          domaines: ['COP', 'OPS', 'OLS', 'SGS'] },
   { code: 'GC',     label: 'Génie Civil',           domaines: ['PHY'] },
   { code: 'GE',     label: 'Génie Électrique',      domaines: ['ELEC', 'MFP'] },
-  { code: 'SLI_RA', label: 'SLI et Risque Animalier', domaines: ['SLI', 'RA'] },
+  { code: 'SLI_RA', label: 'SLI-RA', domaines: ['SLI', 'RA'] },
 ];
 
 export type SpecialiteCode = 'EXPL' | 'GC' | 'GE' | 'SLI_RA';
