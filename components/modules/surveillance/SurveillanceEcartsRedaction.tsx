@@ -1028,10 +1028,16 @@ useState<Record<string, string>>({});
     storeDels.getDelegationsBySurveillance(surveillanceId)
       .filter(d => d.assigne_a === user?.id)
       .forEach(d => {
+        // Si le chef d'équipe est lui-même assigné sur un domaine, signer ses
+        // écarts vaut transmission : sinon sa propre délégation restait à
+        // « écarts_signés » et le tableau de bord du chef ne passait jamais à
+        // « tout transmis ».
+        const estChefSurv = d.assigne_a === fullSurv?.chef_id;
         updateDelegation(d.id, {
-          statut: 'ecarts_signes',
+          statut: estChefSurv ? 'transmis_chef' : 'ecarts_signes',
           ecarts_signature_url: signatureUrl,
           ecarts_signes_le: now,
+          ...(estChefSurv ? { transmis_le: now } : {}),
           derniere_activite: now,
           derniere_sync: now,
         });

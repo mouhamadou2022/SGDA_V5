@@ -27,6 +27,7 @@ import {
 } from '@/types/checklist';
 import { SGSEvaluationModal } from './SGSEvaluation';
 import { ChecklistLearningPanel } from './ChecklistLearningPanel';
+import { SignalementChef, type SignalementItem } from './SignalementChef';
 import { kitDocAgent } from '@/lib/ia/agents/kitDocAgent';
 import { filtresTemplatesParType } from '@/lib/planning-lancement';
 import { inspecteurVirtuel } from '@/lib/ia/agents/inspecteurVirtuelAgent';
@@ -565,6 +566,43 @@ export function SurveillanceChecklistStandard({
   }, [perimetresDelegation, mesDelegations]);
 
   const progressionSignature = perimetreSignature?.progression ?? stats.progression;
+
+  // Signalement temps réel au chef : items NS du périmètre délégué du membre
+  // (calculé sur l'état local de la checklist pour être immédiat, sans attendre
+  // la sauvegarde ni la rédaction des écarts).
+  const signalementItemsNs = useMemo<SignalementItem[]>(() => {
+    const domainesDelegues = new Set(
+      mesDelegations.map((d) => String(d.domaine || '').toUpperCase()),
+    );
+    if (domainesDelegues.size === 0) return [];
+    const out: SignalementItem[] = [];
+    const scan = (items: ChecklistItem[] | undefined, domaine: string) => {
+      if (!items || !domainesDelegues.has(domaine.toUpperCase())) return;
+      for (const item of items) {
+        if (String(item.resultat || '').toUpperCase() === 'NS') {
+          out.push({
+            id: item.id,
+            numero: item.numero,
+            description: item.point_verification || '',
+            domaine,
+          });
+        }
+      }
+    };
+    for (const d of domaines) {
+      // `nom` porte le code domaine affiché (SLI, PHY…) ; `id` peut être un id
+      // interne ou une clé legacy. On privilégie le code si reconnu.
+      const nom = String(d.nom || '').toUpperCase();
+      const id = String(d.id || '').toUpperCase();
+      const code = domainesDelegues.has(nom) ? nom : id;
+      scan(d.items, code);
+      for (const sd of d.sousDomaines || []) {
+        scan(sd.items, code);
+        for (const ssd of sd.sousSousDomaines || []) scan(ssd.items, code);
+      }
+    }
+    return out;
+  }, [domaines, mesDelegations]);
 
   // ── Suivi live de la délégation du signataire ────────────────────────────
   // Sans ça, le chef d'équipe voyait « Assigné — checklist à démarrer » et une
@@ -1169,8 +1207,16 @@ export function SurveillanceChecklistStandard({
                 <span className="text-[12px] font-semibold text-muted-foreground w-12 text-right flex-shrink-0">{stats.progression}%</span>
               </div>
             </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
+            <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">
               {lastSaved && <span className="text-[11px] text-muted-foreground hidden sm:block">✓ {lastSaved.toLocaleTimeString()}</span>}
+              {!actualReadOnly && mesDelegations.length > 0 && (
+                <SignalementChef
+                  surveillanceId={surveillanceId}
+                  domaine={mesDelegations.map((d) => d.domaine).join(' + ')}
+                  itemsNs={signalementItemsNs}
+                  compact
+                />
+              )}
               {!actualReadOnly && !maintien?.actif && <BatchValidationButton itemsSA={stats.itemsSA} onValidateAll={handleBatchValidate} tempsEstime={Math.round(stats.itemsSA.length * 0.5)} />}
               <button type="button" onClick={handleExportPDF} disabled={exportingPdf || domaines.length === 0}
                 className="btn btn-sm btn-secondary gap-1.5 disabled:opacity-50" title="Exporter en PDF">

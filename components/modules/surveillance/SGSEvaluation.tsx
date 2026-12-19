@@ -14,6 +14,7 @@ import { Card } from '@/components/ui/card';
 import { useAppStore } from '@/lib/store';
 import { EquipeNoms } from './EquipeNoms';
 import { SGSLearningPanel } from './SGSLearningPanel';
+import { SignalementChef } from './SignalementChef';
 import { uploadPreuveFile } from '@/lib/preuves';
 import { veillerSGSQuestions, veillerCoherenceChecklist } from '@/lib/ia/watchdogEvaluation';
 import {
@@ -2018,10 +2019,15 @@ export function SGSEvaluationContent({
                 </div>
               </div>
             </div>
-            {!readOnly && showSaveButton && (
-              <button className="btn btn-primary gap-2" onClick={() => onSave({ ...evaluation, observations, elementNotes })}>
-                <Save className="w-4 h-4" /> Enregistrer
-              </button>
+            {!readOnly && (
+              <div className="flex items-center gap-2 flex-wrap justify-end">
+                <SignalementChef surveillanceId={surveillanceId} domaine="SGS" compact />
+                {showSaveButton && (
+                  <button className="btn btn-primary gap-2" onClick={() => onSave({ ...evaluation, observations, elementNotes })}>
+                    <Save className="w-4 h-4" /> Enregistrer
+                  </button>
+                )}
+              </div>
             )}
           </div>
         </div>

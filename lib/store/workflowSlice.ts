@@ -261,9 +261,26 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
         if (opts.marque_sgs) updateData.sgs_evaluation_signee_le = now
 
         // Toutes les personnes déléguées QUALIFIÉES doivent avoir signé pour
-        // avancer (les observateurs ne sont jamais délégables — leurs
+        // avancer (les observateurs ne sont jamais délégables - leurs
         // délégations résiduelles éventuelles ne bloquent pas).
-        const delegations = get().getDelegationsBySurveillance(surveillanceId)
+        // Le store local peut être incomplet (hydratation partielle / session
+        // d'un délégué) : on recharge les délégations de la surveillance depuis
+        // Supabase et on fusionne avant de calculer les signataires requis.
+        // Sans cela, le statut pouvait passer à `checklist_signee` alors qu'un
+        // autre délégué n'avait pas encore signé (blocage de son périmètre).
+        let delegations = get().getDelegationsBySurveillance(surveillanceId)
+        try {
+          const remote = await datastore.fetchDelegations()
+          if (!remote.error && Array.isArray(remote.data)) {
+            const parId = new Map(delegations.map(d => [d.id, d] as const))
+            for (const d of remote.data) {
+              if (d.surveillance_id === surveillanceId) parId.set(d.id, d)
+            }
+            delegations = Array.from(parId.values())
+          }
+        } catch {
+          // best-effort : on garde les délégations du store
+        }
         const stQualite = get()
         const delegatedIds = [...new Set(
           delegations
@@ -271,17 +288,20 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
             .filter(Boolean)
             .filter(id => {
               const compte = (stQualite.utilisateurs || []).find(u => u.id === id)
+              // Compte absent du store (chargement partiel) : ne jamais
+              // l'exclure silencieusement des signataires requis.
+              if (!compte) return true
               return qualiteCompte(stQualite.inspecteurs || [], compte) !== 'observateur'
             }),
         )]
         // Le chef d'équipe signe aussi sa part (ses domaines non délégués) :
         // sans lui, la surveillance avançait dès que les seuls délégués avaient
         // signé alors que SES domaines restaient à 0 %. On ne l'exige que
-        // lorsqu'il y a des délégations — le flux standard sans délégation
+        // lorsqu'il y a des délégations - le flux standard sans délégation
         // garde son comportement d'origine.
         if (delegations.length > 0 && fresh.chef_id && !delegatedIds.includes(fresh.chef_id)) {
           const compteChef = (stQualite.utilisateurs || []).find(u => u.id === fresh.chef_id)
-          if (qualiteCompte(stQualite.inspecteurs || [], compteChef) !== 'observateur') {
+          if (!compteChef || qualiteCompte(stQualite.inspecteurs || [], compteChef) !== 'observateur') {
             delegatedIds.push(fresh.chef_id)
           }
         }
