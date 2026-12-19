@@ -1,7 +1,7 @@
 // lib/services/pdfRapport.ts
 // Bibliothèque de rendu PDF NATIF partagé — style ANACIM institutionnel
 // (Times, accent ambre, couverture, sections soulignées, tables).
-// Palette « papier » SGDA : miroir en RGB des tokens --doc-* (app/globals.css).
+// Palette « papier » SGDA : miroir en RGB des tokens --doc-* (app/styles/design-system.css).
 // Reprend le langage de design validé du bulletin mensuel (bulletinMensuel.ts)
 // pour tous les exports PDF : rapport de surveillance, rapport d'événement,
 // registres, checklist. Texte réel (searchable), pagination automatique,

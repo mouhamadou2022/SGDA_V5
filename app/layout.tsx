@@ -4,9 +4,7 @@ import { Inter, Sora, JetBrains_Mono } from 'next/font/google'
 import { GlobalOptimizer } from '@/components/providers/GlobalOptimizer'
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister'
 import { ThemeScript } from './ThemeScript'
-import './globals.css'
-// Système de design « OPS » : tokens, chrome et primitives. Chargé après
-// globals.css pour faire autorité sur le shell (une seule source de vérité).
+// Source unique de vérité CSS : tokens, socle Tailwind, chrome et primitives.
 import './styles/design-system.css'
 import { ModalA11yManager } from '@/components/providers/ModalA11yManager'
 import { ConfirmDialogHost } from '@/components/providers/ConfirmDialogHost'

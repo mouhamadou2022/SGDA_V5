@@ -5,7 +5,7 @@
 // Règle : aucune autre fonction/composant ne doit réimplémenter ce mapping
 // (switch sur 'faible' | 'moyen' | 'eleve' | 'critique'). Les badges, pastilles,
 // barres de progression, cartes et cellules de la matrice OACI lisent tous ce
-// module. Les couleurs elles-mêmes vivent dans app/globals.css (--risk-*).
+// module. Les couleurs elles-mêmes vivent dans app/styles/design-system.css (--risk-*).
 //
 // Palette retenue :
 //   faible   → vert
@@ -35,7 +35,7 @@ export interface StyleNiveauRisque {
   bgSoft: string
   /** Bordure tokenisée (cartes). */
   border: string
-  /** Couleur de référence — doit rester alignée sur `--risk-*` dans globals.css. */
+  /** Couleur de référence - doit rester alignée sur `--risk-*` dans app/styles/design-system.css. */
   hex: string
 }
 
