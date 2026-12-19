@@ -973,6 +973,7 @@ export default function Page() {
   const [showWelcome, setShowWelcome] = useState(false)
   const [syncing, setSyncing] = useState(false)
   const [hydrationDone, setHydrationDone] = useState(false)
+  const [landingSplash, setLandingSplash] = useState(false)
   const hasSyncedRef = useRef(false)
 
   // Attendre la fin de la réhydratation Zustand avant de charger Supabase.
@@ -1324,17 +1325,25 @@ export default function Page() {
   }
 
   if (!user) {
-    return <LoginForm onLoginSuccess={(u) => {
-      setUser(u)
-      if (typeof window !== 'undefined') localStorage.setItem('sgda_user', JSON.stringify(u))
-      // Exploitants : toujours atterrir sur le tableau de bord à la connexion
-      // (sans ça, le dernier module visité persisté rouvre l'ancienne page).
-      if (['dg_operator', 'focal_operator', 'staff_operator'].includes(u.role)) {
-        setActiveModule('dashboard')
-      }
-      setShowWelcome(true)
-      handleSyncData(u)
-    }} />
+    return (
+      <>
+        <LoginForm onLoginSuccess={(u) => {
+          setLandingSplash(false)
+          setUser(u)
+          if (typeof window !== 'undefined') localStorage.setItem('sgda_user', JSON.stringify(u))
+          // Exploitants : toujours atterrir sur le tableau de bord à la connexion
+          // (sans ça, le dernier module visité persisté rouvre l'ancienne page).
+          if (['dg_operator', 'focal_operator', 'staff_operator'].includes(u.role)) {
+            setActiveModule('dashboard')
+          }
+          setShowWelcome(true)
+          handleSyncData(u)
+        }} />
+        {landingSplash && (
+          <TakeoffSplash mode="landing" onComplete={() => setLandingSplash(false)} />
+        )}
+      </>
+    )
   }
 
   // Synchronisation Supabase en cours → animation de décollage
@@ -1343,6 +1352,8 @@ export default function Page() {
   }
 
   const handleLogout = () => {
+    // La session est fermée immédiatement ; l'animation d'atterrissage est
+    // purement visuelle et peut être interrompue sans remettre la session.
     if (typeof window !== 'undefined') {
       localStorage.removeItem('sgda_user')
       // Le dernier module visité est mémorisé : sans ça, le compte suivant
@@ -1353,6 +1364,8 @@ export default function Page() {
     // reste en localStorage et le poste continue de lire les données (RLS) alors
     // que l'utilisateur croit être déconnecté.
     void supabase.auth.signOut().catch(() => undefined)
+    setShowWelcome(false)
+    setLandingSplash(true)
     setUser(null)
     // Remet le module courant sur le tableau de bord : sinon l'écran d'accueil
     // du compte suivant serait celui du compte précédent.
