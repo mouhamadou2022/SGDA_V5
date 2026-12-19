@@ -163,7 +163,12 @@ html body::before {
   mask-image: radial-gradient(1200px 700px at 50% -10%, black 0%, transparent 75%);
 }
 
-html body > * {
+/* Le contenu applicatif passe au-dessus de la grille décorative (body::before).
+   IMPORTANT : ne jamais cibler les portails de modales (createPortal dans body)
+   qui utilisent `fixed`/`modal-overlay` : cette règle non-layered écraserait
+   `position: fixed` (Tailwind est layered) et la modale s'afficherait dans le
+   flux, en bas de page, au lieu de recouvrir l'écran. */
+html body > *:not(.fixed):not(.modal-overlay):not(.modal-backdrop):not([role="dialog"]) {
   position: relative;
   z-index: 1;
 }
