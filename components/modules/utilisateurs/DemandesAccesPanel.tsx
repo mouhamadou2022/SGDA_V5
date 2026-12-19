@@ -110,7 +110,7 @@ export function DemandesAccesPanel() {
           <div>
             <h3 className="font-semibold text-foreground flex items-center gap-2">
               Demandes d&apos;accès
-              {nbNouvelles > 0 && <span className="badge danger text-[10px]">{nbNouvelles} nouvelle{nbNouvelles > 1 ? 's' : ''}</span>}
+              {nbNouvelles > 0 && <span className="badge danger text-[11px]">{nbNouvelles} nouvelle{nbNouvelles > 1 ? 's' : ''}</span>}
             </h3>
             <p className="text-xs text-muted-foreground">
               Demandes soumises depuis le portail public — créez un compte pour les accepter.

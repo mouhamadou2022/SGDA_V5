@@ -237,7 +237,7 @@ export default function BowTieSelfAssessment({
               <div className="flex items-center justify-between mb-3">
                 <div>
                   <p className="text-sm font-semibold text-foreground">Score de risque</p>
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-[11px] text-muted-foreground">
                     {nbChecked}/{nbTotal} action{nbTotal > 1 ? 's' : ''} cochée{nbChecked > 1 ? 's' : ''}
                   </p>
                 </div>
@@ -261,16 +261,16 @@ export default function BowTieSelfAssessment({
                   <div className={`p-3 ${d.niveau === 'critique' ? 'bg-danger-soft/10' : d.niveau === 'eleve' ? 'bg-warning-soft/10' : 'bg-muted/10'}`}>
                     <div className="flex items-center gap-2 mb-1">
                       <span className="text-sm font-bold text-foreground">{d.domaine}</span>
-                      <span className={`badge text-[10px] ${classeBadgeRisque(d.niveau)}`}>
+                      <span className={`badge text-[11px] ${classeBadgeRisque(d.niveau)}`}>
                         {d.niveau}
                       </span>
-                      <span className="text-[10px] text-muted-foreground ml-auto">Risque résiduel {d.prob}%</span>
+                      <span className="text-[11px] text-muted-foreground ml-auto">Risque résiduel {d.prob}%</span>
                     </div>
                   </div>
 
                   <div className="p-3 space-y-3">
                     {/* Bow tie résumé */}
-                    <div className="grid grid-cols-3 gap-2 text-[10px]">
+                    <div className="grid grid-cols-3 gap-2 text-[11px]">
                       <div className="bg-danger-soft/10 rounded-lg p-2">
                         <p className="font-semibold text-danger mb-0.5">⚠ Défaillance</p>
                         <p className="text-foreground">{d.defaillance || d.danger}</p>
@@ -349,7 +349,7 @@ export default function BowTieSelfAssessment({
                                   value={observations[a.id] || ''}
                                   onChange={e => setObservations(prev => ({ ...prev, [a.id]: e.target.value }))}
                                   placeholder="Notes personnelles..."
-                                  className="w-full bg-muted/20 rounded px-1.5 py-1 text-[10px] text-foreground placeholder:text-muted-foreground/50 border border-transparent focus:border-brand focus:outline-none"
+                                  className="w-full bg-muted/20 rounded px-1.5 py-1 text-[11px] text-foreground placeholder:text-muted-foreground/50 border border-transparent focus:border-brand focus:outline-none"
                                 />
                               </td>
                               {a.isCustom && (
@@ -370,7 +370,7 @@ export default function BowTieSelfAssessment({
                       const gainDomaine = d.actions.filter(a => checked[a.id]).reduce((s, a) => s + a.gain, 0)
                       if (gainDomaine <= 0) return null
                       return (
-                        <div className="text-[10px] text-success font-semibold text-right">
+                        <div className="text-[11px] text-success font-semibold text-right">
                           +{gainDomaine} pt{gainDomaine > 1 ? 's' : ''} sur ce domaine
                         </div>
                       )

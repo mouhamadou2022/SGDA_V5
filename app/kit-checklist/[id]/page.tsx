@@ -596,7 +596,7 @@ export default function KitChecklistEditorPage() {
           </button>
           <div>
             <h1 className="text-sm font-semibold text-brand">{isSgs ? 'Template SGS — Évaluation PAOE' : 'Édition checklist maîtresse'}</h1>
-            <p className="text-[10px] text-brand">{id?.slice(0, 24)} — {stats.total} item{stats.total > 1 ? 's' : ''}</p>
+            <p className="text-[11px] text-brand">{id?.slice(0, 24)} — {stats.total} item{stats.total > 1 ? 's' : ''}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -751,14 +751,14 @@ export default function KitChecklistEditorPage() {
                 </div>
                 <div className="space-y-1 max-h-32 overflow-y-auto">
                   {refIssues.filter(i => !i.found).slice(0, 10).map(issue => (
-                    <div key={issue.itemId} className="flex items-center gap-2 text-[10px] text-warning">
+                    <div key={issue.itemId} className="flex items-center gap-2 text-[11px] text-warning">
                       <AlertTriangle className="w-3 h-3 text-warning shrink-0" />
                       <span className="font-mono">{issue.ref}</span>
                       <span className="text-warning">— non trouvé dans les documents</span>
                     </div>
                   ))}
                   {refIssues.filter(i => i.found).slice(0, 5).map(issue => (
-                    <div key={issue.itemId} className="flex items-center gap-2 text-[10px] text-success">
+                    <div key={issue.itemId} className="flex items-center gap-2 text-[11px] text-success">
                       <CheckCircle2 className="w-3 h-3 text-success shrink-0" />
                       <span className="font-mono">{issue.ref}</span>
                     </div>
@@ -788,7 +788,7 @@ export default function KitChecklistEditorPage() {
       )}
 
       {/* ── Footer ── */}
-      <div className="shrink-0 bg-white border-t border-brand/20 px-4 py-2 flex items-center justify-between text-[10px] text-brand">
+      <div className="shrink-0 bg-white border-t border-brand/20 px-4 py-2 flex items-center justify-between text-[11px] text-brand">
         <div className="flex items-center gap-4">
           {!isSgs && (
             <>

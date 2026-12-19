@@ -83,7 +83,7 @@ export function OperatorEcartCard({
           <div className="flex items-center gap-2 flex-wrap">
             <span className={niveauBadge.cls}>{niveauBadge.label}</span>
             {isValidOACI(ecart.cellule_risque_oaci) && (
-              <span className={`inline-flex items-center justify-center rounded font-bold text-[10px] px-1.5 py-0.5 font-mono ${getCellColor(ecart.cellule_risque_oaci)}`}>
+              <span className={`inline-flex items-center justify-center rounded font-bold text-[11px] px-1.5 py-0.5 font-mono ${getCellColor(ecart.cellule_risque_oaci)}`}>
                 {ecart.cellule_risque_oaci}
               </span>
             )}

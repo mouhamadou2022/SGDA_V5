@@ -35,14 +35,14 @@ export function SGSLearningPanel({ aerodromeId }: Props) {
         <div className="flex items-center gap-2">
           <Brain className="w-4 h-4 text-brand" />
           <span className="text-sm font-semibold">Apprentissage SGS</span>
-          <span className="badge bg-brand-soft text-brand border-brand/20 text-[10px]">
+          <span className="badge bg-brand-soft text-brand border-brand/20 text-[11px]">
             {stats.total_corrections} correction{stats.total_corrections > 1 ? 's' : ''}
           </span>
-          <span className={`badge text-[10px] ${stats.confiance_moyenne >= 70 ? 'bg-success/10 text-success border-success/20' : stats.confiance_moyenne >= 50 ? 'bg-warning/10 text-warning border-warning/20' : 'bg-danger/10 text-danger border-danger/20'}`}>
+          <span className={`badge text-[11px] ${stats.confiance_moyenne >= 70 ? 'bg-success/10 text-success border-success/20' : stats.confiance_moyenne >= 50 ? 'bg-warning/10 text-warning border-warning/20' : 'bg-danger/10 text-danger border-danger/20'}`}>
             Confiance {stats.confiance_moyenne}%
           </span>
           {stats.items_problematiques > 0 && (
-            <span className="badge bg-danger/10 text-danger border-danger/20 text-[10px] flex items-center gap-1">
+            <span className="badge bg-danger/10 text-danger border-danger/20 text-[11px] flex items-center gap-1">
               <AlertTriangle className="w-3 h-3" /> {stats.items_problematiques} élément{stats.items_problematiques > 1 ? 's' : ''} problématique{stats.items_problematiques > 1 ? 's' : ''}
             </span>
           )}
@@ -56,15 +56,15 @@ export function SGSLearningPanel({ aerodromeId }: Props) {
           <div className="grid grid-cols-3 gap-2">
             <div className="bg-brand-soft rounded-lg p-2 text-center">
               <p className="text-lg font-bold text-brand">{stats.confiance_moyenne}%</p>
-              <p className="text-[10px] text-brand">Confiance moyenne</p>
+              <p className="text-[11px] text-brand">Confiance moyenne</p>
             </div>
             <div className="bg-brand-soft rounded-lg p-2 text-center">
               <p className="text-lg font-bold text-brand">{stats.total_corrections}</p>
-              <p className="text-[10px] text-brand">Corrections PAOE</p>
+              <p className="text-[11px] text-brand">Corrections PAOE</p>
             </div>
             <div className="bg-warning-soft rounded-lg p-2 text-center">
               <p className="text-lg font-bold text-warning">{stats.items_problematiques}</p>
-              <p className="text-[10px] text-warning">Éléments problématiques</p>
+              <p className="text-[11px] text-warning">Éléments problématiques</p>
             </div>
           </div>
 
@@ -86,7 +86,7 @@ export function SGSLearningPanel({ aerodromeId }: Props) {
             </div>
           )}
 
-          <p className="text-[10px] text-muted-foreground italic">
+          <p className="text-[11px] text-muted-foreground italic">
             <TrendingUp className="w-3 h-3 inline mr-1" />
             Les corrections des inspecteurs sur les niveaux PAOE améliorent progressivement les suggestions AERORISQ.
           </p>

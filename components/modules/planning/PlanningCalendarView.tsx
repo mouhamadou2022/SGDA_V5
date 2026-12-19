@@ -66,8 +66,8 @@ function EventCard({ event, onClick }: { event: any; onClick: () => void }) {
       className={`p-2 rounded-lg cursor-pointer bg-background border border-border border-l-4 ${border} hover:scale-[1.02] hover:shadow-md hover:border-brand/30 transition-all duration-200 text-xs`}
     >
       <div className="flex items-center gap-1.5">
-        <span className="code-oaci-badge text-[10px]">{event.aerodrome?.code_oaci}</span>
-        <span className="text-[10px] text-foreground font-medium truncate">{event.aerodrome?.nom?.substring(0, 20)}</span>
+        <span className="code-oaci-badge text-[11px]">{event.aerodrome?.code_oaci}</span>
+        <span className="text-[11px] text-foreground font-medium truncate">{event.aerodrome?.nom?.substring(0, 20)}</span>
         <span className={`${badge.cls} text-[9px] ml-auto`}>{badge.label}</span>
       </div>
     </div>
@@ -233,7 +233,7 @@ export function PlanningCalendarView({ plannings, aerodromes, onSelectEvent, onE
     };
     const dot = dotMap[event.statut] || 'bg-brand';
     return (
-      <div className="flex items-center gap-1 h-full overflow-hidden text-[10px] px-1">
+      <div className="flex items-center gap-1 h-full overflow-hidden text-[11px] px-1">
         <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${dot}`} />
         <span className="code-oaci-badge text-[9px] px-1 py-0">{event.aerodrome?.code_oaci}</span>
         <span className="truncate ml-auto text-white/90">{getStatutBadge(event.statut).label}</span>

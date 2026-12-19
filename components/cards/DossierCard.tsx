@@ -93,7 +93,7 @@ export function DossierCard({
           <p className="text-xs text-muted-foreground mb-2">{aerodrome.code_oaci}</p>
         )}
         <div className="flex items-center justify-between mt-2">
-          <span className={`${delai.className} flex items-center gap-1 text-[10px]`}>
+          <span className={`${delai.className} flex items-center gap-1 text-[11px]`}>
             <DelaiIcon className="w-3 h-3" />
             {delai.label}
           </span>

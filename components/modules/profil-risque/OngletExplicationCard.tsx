@@ -58,7 +58,7 @@ export function OngletExplicationCard({ ongletId, profil, historiqueScores }: Pr
             <>
               <p className="text-xs text-foreground leading-relaxed">{explication}</p>
               {iaActif && (
-                <p className="flex items-center gap-1.5 text-[10px] text-brand mt-1">
+                <p className="flex items-center gap-1.5 text-[11px] text-brand mt-1">
                   <Sparkles className="w-3 h-3" /> Langage clair IA
                 </p>
               )}

@@ -536,7 +536,7 @@ export default function SGSEcartsPage() {
                   )}
                   <div className="flex flex-wrap gap-1 mt-0.5">
                     {equipe.map(membre => (
-                      <span key={membre.id} className="badge outline text-[10px]">
+                      <span key={membre.id} className="badge outline text-[11px]">
                         {membre.prenom} {membre.nom}
                       </span>
                     ))}
@@ -642,7 +642,7 @@ export default function SGSEcartsPage() {
                                 SGS-{composante.id}.{elemIdx}
                               </span>
                               <span className="text-foreground">{element.label}</span>
-                              <span className={`${getPAOEBadgeCls(element.niveauGlobal)} text-[10px]`}>
+                              <span className={`${getPAOEBadgeCls(element.niveauGlobal)} text-[11px]`}>
                                 {getPAOELabel(element.niveauGlobal)}
                               </span>
                             </div>

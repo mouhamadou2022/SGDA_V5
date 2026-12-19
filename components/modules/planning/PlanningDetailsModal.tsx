@@ -146,7 +146,7 @@ export default function PlanningDetailsModal({ planning, aerodrome, surveillance
                 <div>
                   <p className="text-lg font-bold text-foreground">
                     {TYPE_LABELS[planning.type] || planning.type.replace(/_/g, ' ')}
-                    {planning.est_proposition && <span className="badge warning animate-pulse text-[10px] ml-2">Proposition N+1</span>}
+                    {planning.est_proposition && <span className="badge warning animate-pulse text-[11px] ml-2">Proposition N+1</span>}
                   </p>
                   <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                     <span className={sb.cls}>{sb.label}</span>
@@ -284,7 +284,7 @@ export default function PlanningDetailsModal({ planning, aerodrome, surveillance
                       <Sparkles className="w-4 h-4 text-brand" />
                       Fiche de briefing — {briefing.reference}
                     </p>
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-[11px] text-muted-foreground">
                       Confiance IA : {briefing.confiance}% · {formatDate(briefing.genere_le)}
                     </span>
                   </div>

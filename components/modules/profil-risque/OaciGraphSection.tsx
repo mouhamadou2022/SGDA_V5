@@ -65,11 +65,11 @@ export default function OaciGraphSection({ profil, ecarts, surveillances, evenem
       </p>
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-2 mb-5">
-        <div className="bg-brand-soft rounded-lg p-2.5 text-center"><p className="text-[10px] text-muted-foreground">Domaines</p><p className="text-lg font-bold">{graphe.stats.nbDomaines}</p></div>
-        <div className="bg-brand-soft rounded-lg p-2.5 text-center"><p className="text-[10px] text-muted-foreground">Barrières</p><p className="text-lg font-bold">{graphe.stats.nbBarrieres}<span className="text-xs text-warning font-normal"> ({graphe.stats.barrieresFaibles} faibles)</span></p></div>
-        <div className="bg-brand-soft rounded-lg p-2.5 text-center"><p className="text-[10px] text-muted-foreground">Écarts</p><p className="text-lg font-bold">{graphe.stats.nbEcarts}<span className="text-xs text-danger font-normal"> ({graphe.stats.ecartsCritiques} crit.)</span></p></div>
-        <div className="bg-brand-soft rounded-lg p-2.5 text-center"><p className="text-[10px] text-muted-foreground">Domaines dégradés</p><p className={`text-lg font-bold ${graphe.stats.domainesDegrades > 0 ? 'text-warning' : 'text-success'}`}>{graphe.stats.domainesDegrades}</p></div>
-        <div className="bg-brand-soft rounded-lg p-2.5 text-center"><p className="text-[10px] text-muted-foreground">Liens</p><p className="text-lg font-bold">{graphe.stats.nbAretes}</p></div>
+        <div className="bg-brand-soft rounded-lg p-2.5 text-center"><p className="text-[11px] text-muted-foreground">Domaines</p><p className="text-lg font-bold">{graphe.stats.nbDomaines}</p></div>
+        <div className="bg-brand-soft rounded-lg p-2.5 text-center"><p className="text-[11px] text-muted-foreground">Barrières</p><p className="text-lg font-bold">{graphe.stats.nbBarrieres}<span className="text-xs text-warning font-normal"> ({graphe.stats.barrieresFaibles} faibles)</span></p></div>
+        <div className="bg-brand-soft rounded-lg p-2.5 text-center"><p className="text-[11px] text-muted-foreground">Écarts</p><p className="text-lg font-bold">{graphe.stats.nbEcarts}<span className="text-xs text-danger font-normal"> ({graphe.stats.ecartsCritiques} crit.)</span></p></div>
+        <div className="bg-brand-soft rounded-lg p-2.5 text-center"><p className="text-[11px] text-muted-foreground">Domaines dégradés</p><p className={`text-lg font-bold ${graphe.stats.domainesDegrades > 0 ? 'text-warning' : 'text-success'}`}>{graphe.stats.domainesDegrades}</p></div>
+        <div className="bg-brand-soft rounded-lg p-2.5 text-center"><p className="text-[11px] text-muted-foreground">Liens</p><p className="text-lg font-bold">{graphe.stats.nbAretes}</p></div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -88,7 +88,7 @@ export default function OaciGraphSection({ profil, ecarts, surveillances, evenem
                   onClick={() => setSelected(actif ? null : cle)}
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs ${actif ? 'border-brand bg-brand-soft' : 'border-border hover:border-brand/40'}`}
                 >
-                  <span className={`badge text-[10px] ${badgeNiveauRisque(n.force)}`}>{cle.toUpperCase()}</span>
+                  <span className={`badge text-[11px] ${badgeNiveauRisque(n.force)}`}>{cle.toUpperCase()}</span>
                   <span className="text-foreground font-medium">{n.valeur}</span>
                   <span className="text-muted-foreground">poids {n.poids}%</span>
                 </button>
@@ -105,7 +105,7 @@ export default function OaciGraphSection({ profil, ecarts, surveillances, evenem
                 <div className="space-y-1.5 max-h-60 overflow-y-auto pr-1">
                   {impact.map(i => (
                     <div key={i.id} className="flex items-center gap-2 text-xs">
-                      <span className={`badge text-[10px] ${i.type === 'domaine' ? 'primary' : i.type === 'ecart' ? 'danger' : i.type === 'barriere' ? 'warning' : 'neutral'}`}>{TYPE_LABEL[i.type]}</span>
+                      <span className={`badge text-[11px] ${i.type === 'domaine' ? 'primary' : i.type === 'ecart' ? 'danger' : i.type === 'barriere' ? 'warning' : 'neutral'}`}>{TYPE_LABEL[i.type]}</span>
                       <span className="text-foreground truncate">{libelleNoeudAffichable(i.id)}</span>
                       <div className="progress h-1 flex-1"><div className="progress-bar" style={{ width: `${i.impact * 100}%` }} /></div>
                       <span className="text-muted-foreground font-mono w-9 text-right">{Math.round(i.impact * 100)}%</span>
@@ -113,7 +113,7 @@ export default function OaciGraphSection({ profil, ecarts, surveillances, evenem
                   ))}
                 </div>
               )}
-              <p className="text-[10px] text-muted-foreground mt-2">L&apos;impact décroît le long de la chaîne (critère → barrière ×0.7 → domaine ×0.5 → écart ×0.85).</p>
+              <p className="text-[11px] text-muted-foreground mt-2">L&apos;impact décroît le long de la chaîne (critère → barrière ×0.7 → domaine ×0.5 → écart ×0.85).</p>
             </div>
           ) : (
             <p className="text-sm text-muted text-center py-6">Sélectionnez un critère pour tracer son impact dans le graphe.</p>
@@ -135,8 +135,8 @@ export default function OaciGraphSection({ profil, ecarts, surveillances, evenem
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-sm font-medium text-foreground">{d.code}</span>
                       <div className="flex items-center gap-2">
-                        <span className={`badge text-[10px] ${badgeNiveauRisque(d.niveauRisque)}`}>risque {d.niveauRisque}</span>
-                        <span className="text-[10px] text-muted-foreground">prob. résiduelle {d.probabiliteResiduelle}%</span>
+                        <span className={`badge text-[11px] ${badgeNiveauRisque(d.niveauRisque)}`}>risque {d.niveauRisque}</span>
+                        <span className="text-[11px] text-muted-foreground">prob. résiduelle {d.probabiliteResiduelle}%</span>
                       </div>
                     </div>
                     <div className="space-y-1.5">
@@ -151,9 +151,9 @@ export default function OaciGraphSection({ profil, ecarts, surveillances, evenem
                     </div>
                     {ecartsDom.length > 0 && (
                       <div className="mt-2 pt-2 border-t border-border flex flex-wrap gap-1.5">
-                        <span className="text-[10px] text-muted-foreground mr-1">Écarts :</span>
+                        <span className="text-[11px] text-muted-foreground mr-1">Écarts :</span>
                         {ecartsDom.map(e => (
-                          <span key={e.id} className={`badge text-[10px] ${badgeNiveauRisque(e.niveau)}`}>{e.reference || e.ecartId} {e.statut}</span>
+                          <span key={e.id} className={`badge text-[11px] ${badgeNiveauRisque(e.niveau)}`}>{e.reference || e.ecartId} {e.statut}</span>
                         ))}
                       </div>
                     )}
@@ -162,7 +162,7 @@ export default function OaciGraphSection({ profil, ecarts, surveillances, evenem
               })}
             </div>
           )}
-          <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+          <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
             <AlertTriangle className="w-3 h-3 text-warning" />
             {graphe.stats.barrieresFaibles > 0 ? `${graphe.stats.barrieresFaibles} barrière(s) sous les 50% d'efficacité — risque de perte de maîtrise.` : 'Toutes les barrières sont au-dessus de 50% d\'efficacité.'}
           </div>

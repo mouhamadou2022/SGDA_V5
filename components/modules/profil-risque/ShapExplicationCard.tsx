@@ -50,7 +50,7 @@ export default function ShapExplicationCard({ profil }: Props) {
       <div className="flex items-center gap-1.5">
         <span className="badge text-xs">{explication.baseline.valeur} → {explication.score}</span>
         <span className="badge neutral text-xs">Σ exacte</span>
-        <span className={`badge text-[10px] ${personnalises ? 'primary' : 'neutral'}`} title={personnalises ? 'Attribution calculée avec les poids appris (moteur de score)' : 'Attribution avec les poids par défaut'}>{personnalises ? 'Poids IA' : 'Poids std'}</span>
+        <span className={`badge text-[11px] ${personnalises ? 'primary' : 'neutral'}`} title={personnalises ? 'Attribution calculée avec les poids appris (moteur de score)' : 'Attribution avec les poids par défaut'}>{personnalises ? 'Poids IA' : 'Poids std'}</span>
       </div>
     }>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -95,7 +95,7 @@ export default function ShapExplicationCard({ profil }: Props) {
                   />
                 )}
               </div>
-              <p className="text-[10px] text-muted-foreground mt-1">
+              <p className="text-[11px] text-muted-foreground mt-1">
                 {c.valeurCourante}/100 vs {c.valeurReference}/100 en référence · part {Math.round(c.part * 100)}%
               </p>
             </div>
@@ -110,7 +110,7 @@ export default function ShapExplicationCard({ profil }: Props) {
           </div>
 
           <div className="rounded-lg border border-border p-3 space-y-2">
-            <h5 className="text-[10px] uppercase text-muted-foreground">Vérification additive</h5>
+            <h5 className="text-[11px] uppercase text-muted-foreground">Vérification additive</h5>
             <div className="flex items-center gap-2 text-xs flex-wrap">
               <span className="px-2 py-1 rounded bg-muted/20 font-mono">base {explication.baseline.valeur}</span>
               <ArrowRight className="w-3 h-3 text-muted-foreground" />
@@ -119,7 +119,7 @@ export default function ShapExplicationCard({ profil }: Props) {
               <ArrowRight className="w-3 h-3 text-muted-foreground" />
               <span className="px-2 py-1 rounded bg-brand-soft font-mono font-bold">{explication.somme.toFixed(1)} ≈ {explication.score}</span>
             </div>
-            <div className="flex items-center gap-2 text-[10px]">
+            <div className="flex items-center gap-2 text-[11px]">
               {sommeExacte ? (
                 <span className="inline-flex items-center gap-1 text-success"><CheckCircle2 className="w-3 h-3" />Somme exacte (écart {explication.ecart.toFixed(2)} pts)</span>
               ) : (
@@ -128,7 +128,7 @@ export default function ShapExplicationCard({ profil }: Props) {
             </div>
           </div>
 
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-[11px] text-muted-foreground">
             Référence : {explication.baseline.libelle}. Un poids personnalisé (recalibrage AERORISQ) est reflété par un écart entre le score stocké ({explication.scoreStocke}/100) et la décomposition.
           </p>
         </div>

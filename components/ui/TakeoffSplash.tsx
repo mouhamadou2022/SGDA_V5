@@ -185,7 +185,7 @@ export function TakeoffSplash() {
           Système de Gestion des Aérodromes
         </p>
         <div
-          className="mt-3 px-3 py-1.5 rounded-full border text-[10px] font-semibold tracking-wider"
+          className="mt-3 px-3 py-1.5 rounded-full border text-[11px] font-semibold tracking-wider"
           style={{
             borderColor: 'rgba(242,163,60,0.30)',
             color: 'rgba(242,163,60,0.85)',

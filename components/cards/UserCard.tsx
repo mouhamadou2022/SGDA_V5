@@ -126,7 +126,7 @@ export function UserCard({
             <span>Connexion: {derniereConnexionDate}</span>
           </div>
           {utilisateur.must_change_password && (
-            <div className="badge warning text-[10px] animate-pulse">Doit changer son mot de passe</div>
+            <div className="badge warning text-[11px] animate-pulse">Doit changer son mot de passe</div>
           )}
         </div>
 

@@ -56,7 +56,7 @@ function LangageClair({ texte, iaEnCours, iaActif }: { texte: string; iaEnCours:
     <div className="mt-3 pt-2 border-t border-border">
       <p className="text-xs text-foreground leading-relaxed">{texte}</p>
       {iaActif && (
-        <p className="flex items-center gap-1.5 text-[10px] text-brand mt-1">
+        <p className="flex items-center gap-1.5 text-[11px] text-brand mt-1">
           <Sparkles className="w-3 h-3" /> Langage clair IA
         </p>
       )}
@@ -159,7 +159,7 @@ export default function AnticipationTab({ profil, evenements, aerodromeCode, use
                   <div key={p.label} className="text-center">
                     <div className={`text-2xl font-bold ${cls}`}>{Math.round(p.val)}</div>
                     <div className="text-xs text-foreground">{p.label}</div>
-                    {p.ic && <div className="text-[10px] text-foreground italic">IC95 [{pct(p.ic.lower)}–{pct(p.ic.upper)}]</div>}
+                    {p.ic && <div className="text-[11px] text-foreground italic">IC95 [{pct(p.ic.lower)}–{pct(p.ic.upper)}]</div>}
                   </div>
                 )
               })}
@@ -234,7 +234,7 @@ export default function AnticipationTab({ profil, evenements, aerodromeCode, use
                       <span className={`w-2 h-2 rounded-full shrink-0 ${prob > 50 ? 'bg-danger' : prob > 30 ? 'bg-warning' : 'bg-brand'}`} />
                       <span className="text-xs text-foreground flex-1 capitalize">{type.toLowerCase().replace(/_/g, ' ')}</span>
                       <span className={`text-xs font-bold ${prob > 50 ? 'text-danger' : prob > 30 ? 'text-warning' : 'text-brand'}`}>{prob}%</span>
-                      <span className="text-[10px] text-foreground">({count} occ.)</span>
+                      <span className="text-[11px] text-foreground">({count} occ.)</span>
                     </div>
                   )
                 })
@@ -259,7 +259,7 @@ function ActionCard({ action }: { action: ActionConcrete }) {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <p className="text-sm font-semibold text-foreground">{action.titre}</p>
-              <span className={`badge text-[10px] ${cfg.badge}`}>{cfg.label}</span>
+              <span className={`badge text-[11px] ${cfg.badge}`}>{cfg.label}</span>
             </div>
 
             <p className="text-xs text-foreground mt-2">

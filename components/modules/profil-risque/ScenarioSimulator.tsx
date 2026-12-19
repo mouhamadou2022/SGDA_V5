@@ -190,7 +190,7 @@ export default function ScenarioSimulator({ profil, aerodromeName, userRole }: P
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-xl bg-brand-soft flex items-center justify-center"><FlaskConical className="w-5 h-5 text-brand" /></div><div><h2 className="text-base font-semibold text-foreground">Simulateur de Scénarios</h2><p className="text-xs text-foreground">{aerodromeName} — Analyse what-if</p></div><span className={`badge text-[10px] ${poidsPersonnalises ? 'primary' : 'neutral'}`} title={poidsPersonnalises ? 'Mêmes poids que le moteur de score (appris par l’IA)' : 'Poids par défaut — identiques au moteur faute d’apprentissage'}>{poidsPersonnalises ? 'Poids IA appris' : 'Poids par défaut'}</span></div>
+        <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-xl bg-brand-soft flex items-center justify-center"><FlaskConical className="w-5 h-5 text-brand" /></div><div><h2 className="text-base font-semibold text-foreground">Simulateur de Scénarios</h2><p className="text-xs text-foreground">{aerodromeName} — Analyse what-if</p></div><span className={`badge text-[11px] ${poidsPersonnalises ? 'primary' : 'neutral'}`} title={poidsPersonnalises ? 'Mêmes poids que le moteur de score (appris par l’IA)' : 'Poids par défaut — identiques au moteur faute d’apprentissage'}>{poidsPersonnalises ? 'Poids IA appris' : 'Poids par défaut'}</span></div>
         <div className="flex items-center gap-2">
           {peutCalibrer && (
             <div className="inline-flex rounded-lg border border-border overflow-hidden" role="tablist" aria-label="Mode du simulateur">
@@ -329,7 +329,7 @@ export default function ScenarioSimulator({ profil, aerodromeName, userRole }: P
                 <div key={c.key} className="flex items-center justify-between py-1.5 border-b border-border last:border-b-0">
                   <div className="flex items-center gap-1.5">
                     <span className="text-xs text-foreground">{c.label}</span>
-                    <span className="badge neutral text-[10px]" title={poidsPersonnalises ? 'Poids appris par l’IA (moteur de score)' : 'Poids par défaut (IA sans apprentissage)'}>{c.poids}%</span>
+                    <span className="badge neutral text-[11px]" title={poidsPersonnalises ? 'Poids appris par l’IA (moteur de score)' : 'Poids par défaut (IA sans apprentissage)'}>{c.poids}%</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <div className="progress w-24 h-2">
@@ -358,9 +358,9 @@ export default function ScenarioSimulator({ profil, aerodromeName, userRole }: P
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-foreground">{c.label}</span>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] text-foreground">{profil[c.key]}</span>
+                      <span className="text-[11px] text-foreground">{profil[c.key]}</span>
                       <span className="text-sm font-bold w-6 text-right text-foreground">{simValues[c.key]}</span>
-                      {delta !== 0 && <span className={`badge text-[10px] ${delta > 0 ? 'success' : 'danger'}`}>{delta > 0 ? '+' : ''}{delta}</span>}
+                      {delta !== 0 && <span className={`badge text-[11px] ${delta > 0 ? 'success' : 'danger'}`}>{delta > 0 ? '+' : ''}{delta}</span>}
                     </div>
                   </div>
                   <input aria-label={`Régler la valeur simulée de ${c.label}`} type="range" value={simValues[c.key]} onChange={e => setters[c.key](Number(e.target.value))} min={0} max={100} step={5} className="w-full h-1.5 rounded-lg cursor-pointer accent-brand" disabled={isReadOnly} />

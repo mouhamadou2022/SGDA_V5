@@ -51,7 +51,7 @@ function StatCard({ label, value, icon: Icon, trend, trendLabel, delay = 0 }: {
     >
       <div className="flex items-start justify-between mb-3">
         <div>
-          <p className="text-white/40 text-[10px] uppercase tracking-wider mb-1">{label}</p>
+          <p className="text-white/40 text-[11px] uppercase tracking-wider mb-1">{label}</p>
           <p className="text-white text-3xl font-bold tracking-tight">{value}</p>
         </div>
         <div className="relative">
@@ -68,7 +68,7 @@ function StatCard({ label, value, icon: Icon, trend, trendLabel, delay = 0 }: {
       <div className="flex items-center gap-2 pt-3 border-t border-white/10">
         <TrendingUp className="w-3 h-3 text-success" />
         <span className="text-success text-xs font-medium">{trend}</span>
-        <span className="text-white/30 text-[10px]">{trendLabel}</span>
+        <span className="text-white/30 text-[11px]">{trendLabel}</span>
       </div>
     </div>
   )
@@ -408,7 +408,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
           </div>
           <div>
             <h1 className="text-xl font-bold text-white tracking-tight">ANACIM</h1>
-            <p className="text-white/40 text-[10px] tracking-wide">Système de Gestion des Aérodromes</p>
+            <p className="text-white/40 text-[11px] tracking-wide">Système de Gestion des Aérodromes</p>
           </div>
         </div>
 
@@ -429,7 +429,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                 <div className="animate-fade-up">
                   <div className="flex items-center gap-2 mb-4">
                     <Compass className="w-5 h-5 text-brand/80" />
-                    <span className="text-white/40 text-[10px] uppercase tracking-wider font-mono">Bienvenue</span>
+                    <span className="text-white/40 text-[11px] uppercase tracking-wider font-mono">Bienvenue</span>
                   </div>
                   <h2 className="text-white text-4xl lg:text-5xl font-bold leading-tight tracking-tight">
                     Sécurité, Sûreté et<br />
@@ -455,7 +455,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                 <div className="animate-fade-up" style={{ animationDelay: '0.1s' }}>
                   <div className="flex items-center gap-2 mb-5">
                     <div className="w-1 h-5 bg-gradient-to-b from-brand to-warning rounded-full" />
-                    <span className="text-white/40 text-[10px] uppercase tracking-wider font-semibold">
+                    <span className="text-white/40 text-[11px] uppercase tracking-wider font-semibold">
                       Réseau aéroportuaire
                     </span>
                     <Radar className="w-3 h-3 text-brand animate-pulse" />
@@ -646,7 +646,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                           <button
                             type="button"
                             onClick={() => { setView('forgot-password'); setError(''); }}
-                            className="text-white/30 text-[10px] hover:text-white/60 transition-colors"
+                            className="text-white/30 text-[11px] hover:text-white/60 transition-colors"
                           >
                             Mot de passe oublié ?
                           </button>
@@ -654,7 +654,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                           <button
                             type="button"
                             onClick={() => { setView('forgot-identifier'); setError(''); }}
-                            className="text-white/30 text-[10px] hover:text-white/60 transition-colors"
+                            className="text-white/30 text-[11px] hover:text-white/60 transition-colors"
                           >
                             Identifiant oublié ?
                           </button>
@@ -720,7 +720,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                           </form>
                         )}
                         <div className="mt-6 text-center">
-                          <button onClick={goToLogin} className="text-white/30 text-[10px] hover:text-white/60 transition-colors">
+                          <button onClick={goToLogin} className="text-white/30 text-[11px] hover:text-white/60 transition-colors">
                             ← Revenir à la connexion
                           </button>
                         </div>
@@ -751,7 +751,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                                 <span>Se connecter avec cet identifiant</span>
                               </div>
                             </button>
-                            <button type="button" onClick={() => setFoundIdentifier('')} className="w-full text-white/30 text-[10px] hover:text-white/60 transition-colors">
+                            <button type="button" onClick={() => setFoundIdentifier('')} className="w-full text-white/30 text-[11px] hover:text-white/60 transition-colors">
                               Chercher un autre identifiant
                             </button>
                           </div>
@@ -798,7 +798,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                           </form>
                         )}
                         <div className="text-center">
-                          <button onClick={goToLogin} className="text-white/30 text-[10px] hover:text-white/60 transition-colors">
+                          <button onClick={goToLogin} className="text-white/30 text-[11px] hover:text-white/60 transition-colors">
                             ← Revenir à la connexion
                           </button>
                         </div>
@@ -893,7 +893,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
 
                   {/* Footer carte */}
                   <div className="px-10 pb-8 text-center border-t border-white/10 pt-6">
-                    <p className="text-white/25 text-[10px] tracking-wide">
+                    <p className="text-white/25 text-[11px] tracking-wide">
                       Code d'accès temporaire fourni par l'ANACIM
                     </p>
                     <div className="mt-4 px-3 py-1.5 rounded-full border border-white/10 inline-flex items-center gap-1.5" style={{ background: 'rgba(255,255,255,0.03)' }}>

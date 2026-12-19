@@ -136,7 +136,7 @@ export function Breadcrumb({ items, onNavigate }: BreadcrumbProps) {
         {items.length > 0 && (
           <div className="hidden lg:flex items-center gap-2 ml-4">
             <div className="w-1.5 h-1.5 rounded-full bg-brand animate-pulse" />
-            <span className="text-[10px] text-muted uppercase tracking-wider">
+            <span className="text-[11px] text-muted uppercase tracking-wider">
               {items[items.length - 1]?.label}
             </span>
           </div>

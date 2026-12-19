@@ -354,7 +354,7 @@ export const EcartForm = memo(function EcartForm({
               <AlertTriangle className={`w-5 h-5 ${showRiskMatrix ? 'text-brand' : 'text-muted-foreground'}`} />
               <div className="text-left">
                 <p className="text-sm font-semibold">Matrice d'évaluation du niveau de risque</p>
-                <p className="text-[10px] text-muted-foreground">5 critères objectifs pour déterminer le niveau de risque</p>
+                <p className="text-[11px] text-muted-foreground">5 critères objectifs pour déterminer le niveau de risque</p>
               </div>
             </div>
             <div className="flex items-center gap-2">

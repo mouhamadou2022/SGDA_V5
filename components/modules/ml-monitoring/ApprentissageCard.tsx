@@ -118,7 +118,7 @@ export function ApprentissageCard({ aerodromeId }: { aerodromeId?: string }) {
               ) : (
                 <div className="flex flex-wrap gap-1.5">
                   {(statut?.modelesLocaux || []).map(m => (
-                    <span key={m} className={`badge text-[10px] ${m.startsWith('aerorisq') ? 'success' : 'neutral'}`}>{m}</span>
+                    <span key={m} className={`badge text-[11px] ${m.startsWith('aerorisq') ? 'success' : 'neutral'}`}>{m}</span>
                   ))}
                 </div>
               )}

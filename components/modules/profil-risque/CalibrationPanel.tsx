@@ -42,7 +42,7 @@ function clearFeedbacks(aerodromeId: string): void {
 function MetricCard({ label, value, unit, cls }: { label: string; value: string | number; unit?: string; cls?: string }) {
   return (
     <div className="p-3 rounded-lg bg-muted/20 border border-border text-center">
-      <p className="text-[10px] text-foreground uppercase tracking-wide">{label}</p>
+      <p className="text-[11px] text-foreground uppercase tracking-wide">{label}</p>
       <p className={`text-lg font-bold mt-1 ${cls || 'text-foreground'}`}>{value}{unit && <span className="text-xs font-normal text-muted-foreground ml-0.5">{unit}</span>}</p>
     </div>
   )

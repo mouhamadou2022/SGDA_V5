@@ -530,7 +530,7 @@ export function SmartAssignment({ userRole = '' }: SmartAssignmentProps) {
               <div key={insp.id} className="flex items-center gap-3 flex-wrap">
                 <div className="min-w-[9rem] flex-shrink-0">
                   <span className="text-small font-medium text-foreground">{insp.prenom} {insp.nom}</span>
-                  <p className="text-[10px] text-muted-foreground mt-0.5">{specs}</p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">{specs}</p>
                 </div>
                 <div className="flex-1 min-w-[6rem]">
                   <div className={`progress h-2 ${surcharge ? 'progress-critique' : ''}`}>
@@ -743,12 +743,12 @@ export function SmartAssignment({ userRole = '' }: SmartAssignmentProps) {
                                     <span key={i} className="badge outline text-xs">{c}</span>
                                   ))}
                                   {insp.correspondance.length > 3 && (
-                                    <span className="text-[10px] text-muted-foreground">+{insp.correspondance.length - 3}</span>
+                                    <span className="text-[11px] text-muted-foreground">+{insp.correspondance.length - 3}</span>
                                   )}
                                 </div>
                                 <div className="flex gap-2 mt-1">
                                   {insp.specialites.slice(0, 3).map((s: string, i: number) => (
-                                    <span key={i} className="text-[10px] text-muted-foreground">🏷️ {s}</span>
+                                    <span key={i} className="text-[11px] text-muted-foreground">🏷️ {s}</span>
                                   ))}
                                 </div>
                               </div>

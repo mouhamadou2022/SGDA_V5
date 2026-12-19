@@ -27,7 +27,7 @@ function BayesianSection({ profil }: { profil: ProfilRisque }) {
   if (!bayes) {
     return (
       <div className="pt-2 border-t border-border">
-        <p className="text-[10px] text-foreground opacity-60">Inférence bayésienne : historique insuffisant (&lt; 2 points)</p>
+        <p className="text-[11px] text-foreground opacity-60">Inférence bayésienne : historique insuffisant (&lt; 2 points)</p>
       </div>
     )
   }
@@ -39,13 +39,13 @@ function BayesianSection({ profil }: { profil: ProfilRisque }) {
     <div className="pt-2 border-t border-border space-y-2.5">
       <div className="flex items-center gap-2">
         <BrainCircuit className="w-3.5 h-3.5 text-foreground shrink-0" />
-        <span className="text-[10px] text-foreground uppercase tracking-wide font-semibold">Inférence bayésienne</span>
+        <span className="text-[11px] text-foreground uppercase tracking-wide font-semibold">Inférence bayésienne</span>
       </div>
 
       <div className="flex items-center gap-2 text-xs">
         <span className="text-foreground">C5 estimé depuis C1-C4 :</span>
         <span className="font-bold font-mono" style={{ color: predColor }}>{predLabel}</span>
-        <span className="text-[10px] text-muted-foreground">(confiance {(bayes.confidence * 100).toFixed(0)}%)</span>
+        <span className="text-[11px] text-muted-foreground">(confiance {(bayes.confidence * 100).toFixed(0)}%)</span>
       </div>
 
       {/* Barres de distribution prior → posterior */}
@@ -56,7 +56,7 @@ function BayesianSection({ profil }: { profil: ProfilRisque }) {
           const barColor = getC5Color(n)
           return (
             <div key={n} className="grid grid-cols-[4rem_1fr_2.5rem_1fr_2.5rem] gap-1 items-center">
-              <span className="text-[10px] text-foreground capitalize">{n}</span>
+              <span className="text-[11px] text-foreground capitalize">{n}</span>
               <div className="progress h-1">
                 <div className="progress-bar" style={{ width: `${bayes.prior[n] * 100}%`, background: 'var(--color-muted-foreground)', opacity: 0.4 }} />
               </div>
@@ -74,9 +74,9 @@ function BayesianSection({ profil }: { profil: ProfilRisque }) {
 
       {/* Facteurs de Bayes (top drivers) */}
       <div className="space-y-1">
-        <p className="text-[10px] text-foreground font-medium">Contribution causale par critère</p>
+        <p className="text-[11px] text-foreground font-medium">Contribution causale par critère</p>
         {bayes.topDrivers.slice(0, 3).map(d => (
-          <div key={d.key} className="flex items-center gap-2 text-[10px] text-foreground">
+          <div key={d.key} className="flex items-center gap-2 text-[11px] text-foreground">
             <span className={`w-1.5 h-1.5 rounded-full shrink-0`}
               style={{ background: d.factor > 1 ? 'var(--color-success)' : 'var(--color-warning)' }} />
             <span className="font-medium">{d.name}</span>
@@ -87,7 +87,7 @@ function BayesianSection({ profil }: { profil: ProfilRisque }) {
 
       {/* Alerte anomalie */}
       {bayes.isAnomalous && (
-        <div className="flex items-start gap-1.5 text-[10px] text-danger">
+        <div className="flex items-start gap-1.5 text-[11px] text-danger">
           <AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" />
           <span>Configuration C1-C4 anormale : peu probable sous le modèle bayésien. Vérifier la cohérence des données ou un changement structurel.</span>
         </div>
@@ -159,7 +159,7 @@ export function ExplanabilityCard({ profil, ecarts = [], evenements }: Props) {
 
         {/* Facteurs les plus sensibles / Évolutions du mois */}
         <div className="pt-2 border-t border-border">
-          <p className="text-[10px] text-foreground uppercase tracking-wide font-semibold mb-2">
+          <p className="text-[11px] text-foreground uppercase tracking-wide font-semibold mb-2">
             {isMostlyStable ? 'Facteurs les plus sensibles' : 'Évolutions du mois'}
           </p>
           <div className="space-y-1.5">
@@ -169,7 +169,7 @@ export function ExplanabilityCard({ profil, ecarts = [], evenements }: Props) {
                 <span className="font-medium">{d.name}</span>
                 <span className="opacity-60">— {d.currentValue < 30 ? 'priorité critique' : d.currentValue < 60 ? 'point de vigilance' : 'bon niveau'}</span>
                 {d.delta !== null && d.delta !== 0 && (
-                  <span className={`ml-auto shrink-0 text-[10px] font-mono ${d.delta > 0 ? 'text-success' : 'text-danger'}`}>
+                  <span className={`ml-auto shrink-0 text-[11px] font-mono ${d.delta > 0 ? 'text-success' : 'text-danger'}`}>
                     {d.delta > 0 ? '+' : ''}{d.delta} pts
                   </span>
                 )}
@@ -179,7 +179,7 @@ export function ExplanabilityCard({ profil, ecarts = [], evenements }: Props) {
         </div>
 
         {hasML && correlation && (
-          <div className="flex items-center gap-2 pt-2 text-[10px] text-foreground border-t border-border">
+          <div className="flex items-center gap-2 pt-2 text-[11px] text-foreground border-t border-border">
             <BarChart3 className="w-3 h-3 shrink-0" />
             <span>Alignement ML: {correlation.alignmentScore}% · Convergence: {correlation.convergenceScore}%</span>
           </div>

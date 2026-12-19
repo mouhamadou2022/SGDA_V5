@@ -138,7 +138,7 @@ export function WelcomeBanner({ user }: WelcomeBannerProps) {
                   <span className="text-brand/80 ml-1">notification(s)</span>
                 </span>
                 {alertesNonLues > 0 && (
-                  <span className="badge danger animate-pulse absolute -top-2 -right-2 h-5 min-w-[1.25rem] px-1 flex items-center justify-center text-[10px]">
+                  <span className="badge danger animate-pulse absolute -top-2 -right-2 h-5 min-w-[1.25rem] px-1 flex items-center justify-center text-[11px]">
                     {alertesNonLues}
                   </span>
                 )}

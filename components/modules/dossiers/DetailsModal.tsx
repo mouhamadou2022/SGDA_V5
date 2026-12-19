@@ -53,15 +53,15 @@ function AnalyseResultPanel({ analyse }: { analyse: DossierAnalyseResult }) {
         </p>
         <div className="flex items-center gap-2">
           <span className={`${getCouleurScore(analyse.score_global)} text-xs`}>{analyse.score_global}/100</span>
-          <span className="text-[10px] text-muted-foreground">confiance {analyse.confiance}%</span>
+          <span className="text-[11px] text-muted-foreground">confiance {analyse.confiance}%</span>
         </div>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
         {analyse.criteres.map(c => (
           <div key={c.nom} className="bg-background rounded p-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-medium">{c.nom}</span>
-              <span className={`text-[10px] font-bold ${c.satisfait ? 'text-success' : 'text-danger'}`}>{c.score}</span>
+              <span className="text-[11px] font-medium">{c.nom}</span>
+              <span className={`text-[11px] font-bold ${c.satisfait ? 'text-success' : 'text-danger'}`}>{c.score}</span>
             </div>
             {c.commentaire && <p className="text-[9px] text-muted-foreground leading-tight mt-0.5">{c.commentaire}</p>}
           </div>
@@ -69,7 +69,7 @@ function AnalyseResultPanel({ analyse }: { analyse: DossierAnalyseResult }) {
       </div>
       {analyse.references_reglementaires.length > 0 && (
         <div>
-          <p className="text-[10px] font-semibold text-foreground">Références réglementaires détectées</p>
+          <p className="text-[11px] font-semibold text-foreground">Références réglementaires détectées</p>
           <div className="flex flex-wrap gap-1">
             {analyse.references_reglementaires.map((r, i) => (
               <span key={i} className="badge outline text-[9px]">{r}</span>
@@ -79,14 +79,14 @@ function AnalyseResultPanel({ analyse }: { analyse: DossierAnalyseResult }) {
       )}
       {analyse.reserves.length > 0 && (
         <div>
-          <p className="text-[10px] font-semibold text-danger">Réserves</p>
-          {analyse.reserves.map((r, i) => <p key={i} className="text-[10px] text-foreground">• {r}</p>)}
+          <p className="text-[11px] font-semibold text-danger">Réserves</p>
+          {analyse.reserves.map((r, i) => <p key={i} className="text-[11px] text-foreground">• {r}</p>)}
         </div>
       )}
       {analyse.recommandations.length > 0 && (
         <div>
-          <p className="text-[10px] font-semibold text-success">Recommandations</p>
-          {analyse.recommandations.map((r, i) => <p key={i} className="text-[10px] text-foreground">• {r}</p>)}
+          <p className="text-[11px] font-semibold text-success">Recommandations</p>
+          {analyse.recommandations.map((r, i) => <p key={i} className="text-[11px] text-foreground">• {r}</p>)}
         </div>
       )}
     </div>
@@ -143,7 +143,7 @@ function ChecklistTraitementSection({ dossier, canProcess }: ChecklistTraitement
         <p className="text-xs font-semibold text-brand uppercase flex items-center gap-1">
           <ListChecks className="w-3.5 h-3.5" /> Checklist de traitement
           {dossier.checklist_generee_le && (
-            <span className="text-[10px] text-muted-foreground font-normal normal-case">
+            <span className="text-[11px] text-muted-foreground font-normal normal-case">
               générée le {new Date(dossier.checklist_generee_le).toLocaleDateString('fr-FR')}
             </span>
           )}
@@ -159,14 +159,14 @@ function ChecklistTraitementSection({ dossier, canProcess }: ChecklistTraitement
         </button>
         )}
       </div>
-      {error && <p className="text-[10px] text-danger">{error}</p>}
+      {error && <p className="text-[11px] text-danger">{error}</p>}
       {items.length > 0 && (
         <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
           {items.map(item => (
             <div key={item.id} className="border border-border rounded-lg p-2 space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold flex items-center gap-1">
-                  <span className="font-mono text-[10px] text-muted-foreground">{item.numero}</span>
+                  <span className="font-mono text-[11px] text-muted-foreground">{item.numero}</span>
                   {item.point_verification}
                 </span>
               </div>
@@ -176,7 +176,7 @@ function ChecklistTraitementSection({ dossier, canProcess }: ChecklistTraitement
                     key={r}
                     onClick={() => mettreAJourItemChecklist(dossier.id, item.id, r)}
                     disabled={!canProcess}
-                    className={`text-[10px] px-1.5 py-0.5 rounded font-medium transition-all ${
+                    className={`text-[11px] px-1.5 py-0.5 rounded font-medium transition-all ${
                       (item.resultat || item.prediction) === r ? RESULTATS_LABELS[r].cls : 'btn-secondary'
                     }`}
                     title={canProcess ? RESULTATS_LABELS[r].label : 'Lecture seule'}
@@ -254,7 +254,7 @@ function FormulairesSection({ dossier, canManage }: FormulairesSectionProps) {
             <div key={f.id} className="flex items-center gap-2 p-2 border border-border rounded-lg text-xs">
               <FileText className="w-3.5 h-3.5 text-brand shrink-0" />
               <span className="flex-1 truncate">{f.nom}</span>
-              <span className="text-muted-foreground shrink-0 text-[10px]">{new Date(f.date_upload).toLocaleDateString('fr-FR')}</span>
+              <span className="text-muted-foreground shrink-0 text-[11px]">{new Date(f.date_upload).toLocaleDateString('fr-FR')}</span>
               <a href={f.url} download={f.nom} className="btn btn-ghost btn-xs p-0 shrink-0" title="Télécharger"><Download className="w-3 h-3" /></a>
               {canManage && (
                 <button onClick={() => retirerFormulaireDossier(dossier.id, f.id)} className="btn btn-ghost btn-xs p-0 text-danger shrink-0" title="Retirer"><Trash2 className="w-3 h-3" /></button>
@@ -272,7 +272,7 @@ function FormulairesSection({ dossier, canManage }: FormulairesSectionProps) {
         {files.length > 0 && (
           <div className="space-y-1 mt-2">
             {files.map((f, i) => (
-              <div key={i} className="flex items-center justify-between bg-brand-soft rounded px-2 py-1 text-[10px]">
+              <div key={i} className="flex items-center justify-between bg-brand-soft rounded px-2 py-1 text-[11px]">
                 <span className="truncate flex-1">{f.name}</span>
                 <button onClick={() => setFiles(prev => prev.filter((_, j) => j !== i))} className="btn btn-ghost btn-xs text-danger p-0"><X className="w-3 h-3" /></button>
               </div>
@@ -283,7 +283,7 @@ function FormulairesSection({ dossier, canManage }: FormulairesSectionProps) {
             </button>
           </div>
         )}
-        {error && <p className="text-[10px] text-danger mt-1">{error}</p>}
+        {error && <p className="text-[11px] text-danger mt-1">{error}</p>}
       </div>
     </div>
   )
@@ -414,7 +414,7 @@ const AssignmentCard = memo(function AssignmentCard({
     <div key={a.id} className="border border-border rounded-xl p-3 space-y-2">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-full bg-brand text-brand-foreground flex items-center justify-center text-[10px] font-bold">
+          <div className="w-7 h-7 rounded-full bg-brand text-brand-foreground flex items-center justify-center text-[11px] font-bold">
             {String(a.inspecteur_nom).split(' ').map((n: string) => n[0]).join('').slice(0, 2)}
           </div>
           <span className="font-medium text-sm">{a.inspecteur_nom}</span>
@@ -456,7 +456,7 @@ const AssignmentCard = memo(function AssignmentCard({
             {[0, 25, 50, 75, 100].map(val => (
               <button key={val} type="button"
                 onClick={() => handleProgressionChange(val)}
-                className={`flex-1 text-[10px] py-1 rounded font-medium transition-all ${
+                className={`flex-1 text-[11px] py-1 rounded font-medium transition-all ${
                   localProgression === val ? 'btn-primary shadow-md' : 'btn-secondary'
                 }`}
               >
@@ -464,7 +464,7 @@ const AssignmentCard = memo(function AssignmentCard({
               </button>
             ))}
           </div>
-          {preuveError && <p className="text-[10px] text-danger">{preuveError}</p>}
+          {preuveError && <p className="text-[11px] text-danger">{preuveError}</p>}
           {localProgression === 100 && (
             <>
               {a.preuves.length === 0 && preuvesFiles.length === 0 ? (
@@ -480,7 +480,7 @@ const AssignmentCard = memo(function AssignmentCard({
               {preuvesFiles.length > 0 && (
                 <div className="space-y-1">
                   {preuvesFiles.map((f, i) => (
-                    <div key={i} className="flex items-center justify-between bg-brand-soft rounded px-2 py-1 text-[10px]">
+                    <div key={i} className="flex items-center justify-between bg-brand-soft rounded px-2 py-1 text-[11px]">
                       <span className="truncate flex-1">{f.name}</span>
                       <button onClick={() => handleRemovePreuve(i)} className="btn btn-ghost btn-xs text-danger p-0">
                         <X className="w-3 h-3" />
@@ -494,9 +494,9 @@ const AssignmentCard = memo(function AssignmentCard({
               )}
               {a.preuves.length > 0 && (
                 <div className="space-y-1">
-                  <p className="text-[10px] font-medium text-success">Preuves ({a.preuves.length})</p>
+                  <p className="text-[11px] font-medium text-success">Preuves ({a.preuves.length})</p>
                   {a.preuves.map((p: any, i: number) => (
-                    <div key={i} className="flex items-center gap-1 text-[10px]">
+                    <div key={i} className="flex items-center gap-1 text-[11px]">
                       <FileText className="w-3 h-3 text-success shrink-0" />
                       <span className="flex-1 truncate">{p.nom}</span>
                       <a href={p.url} download={p.nom} className="btn btn-ghost btn-xs p-0">

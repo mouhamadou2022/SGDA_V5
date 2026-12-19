@@ -348,7 +348,7 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
         <div className="flex items-center gap-2">
           <span className="text-[12px] text-muted-foreground">Action {item.ordre + 1}</span>
           {item.evaluation_action && item.evaluation_action.decision !== 'non_evaluee' && (
-            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium border ${item.evaluation_action.decision === 'validee' ? 'bg-success/20 text-success border-success' : item.evaluation_action.decision === 'partielle' ? 'bg-warning/20 text-warning border-warning' : 'bg-danger/20 text-danger border-danger'}`}>
+            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${item.evaluation_action.decision === 'validee' ? 'bg-success/20 text-success border-success' : item.evaluation_action.decision === 'partielle' ? 'bg-warning/20 text-warning border-warning' : 'bg-danger/20 text-danger border-danger'}`}>
               {item.evaluation_action.score}%
             </span>
           )}
@@ -380,10 +380,10 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
             <table className="w-full" style={{ tableLayout: 'fixed' }}>
               <thead>
                 <tr className="bg-brand-soft border-b border-brand/20">
-                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[35%]">Action corrective</th>
-                  <th scope="col" className="p-1.5 text-center text-[11px] font-bold text-foreground border-r border-brand/20 w-32 min-w-[7rem] max-w-[9rem]">Preuve</th>
-                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[20%]">État</th>
-                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground w-[30%]">Observation</th>
+                  <th scope="col" className="p-1.5 text-left text-xs font-bold text-foreground border-r border-brand/20 w-[35%]">Action corrective</th>
+                  <th scope="col" className="p-1.5 text-center text-xs font-bold text-foreground border-r border-brand/20 w-32 min-w-[7rem] max-w-[9rem]">Preuve</th>
+                  <th scope="col" className="p-1.5 text-left text-xs font-bold text-foreground border-r border-brand/20 w-[20%]">État</th>
+                  <th scope="col" className="p-1.5 text-left text-xs font-bold text-foreground w-[30%]">Observation</th>
                 </tr>
               </thead>
               <tbody>
@@ -391,14 +391,14 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
                   <td className="p-1.5 border-r border-brand/20 align-top">
                     <div className="flex flex-col gap-1">
                       <span className="text-[12px] text-foreground font-medium">{item.description}</span>
-                      <div className="flex flex-col gap-0.5 text-[11px] text-muted-foreground">
+                      <div className="flex flex-col gap-0.5 text-xs text-muted-foreground">
                         <span>Responsable : {item.responsable}</span>
                         <span className={getEcheanceClass()}>Échéance : {new Date(item.date_prevue).toLocaleDateString('fr-FR')}</span>
                       </div>
                       {item.livrables && item.livrables.length > 0 && (
                         <div className="flex flex-wrap gap-1 mt-1">
                           {item.livrables.map((l, i) => (
-                            <span key={i} className="text-[10px] px-1 py-0.5 rounded bg-gray-100 text-gray-600">{l}</span>
+                            <span key={i} className="text-[11px] px-1 py-0.5 rounded bg-gray-100 text-gray-600">{l}</span>
                           ))}
                         </div>
                       )}
@@ -417,7 +417,7 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
                           {item.preuves.length > 2 && <span className="text-[9px] text-muted-foreground">+{item.preuves.length - 2}</span>}
                         </div>
                       ) : (
-                        <span className="text-[11px] text-gray-400">Ajouter</span>
+                        <span className="text-xs text-gray-400">Ajouter</span>
                       )}
                     </button>
                   </td>
@@ -426,11 +426,11 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
                       <div className="flex gap-1">
                         {(['SA', 'NS', 'NV'] as const).map(r => (
                           <button key={r} type="button" onClick={() => handleResultatChange(r)}
-                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all ${selectedResultat === r ? (r === 'SA' ? 'bg-success text-success-foreground border-success' : r === 'NS' ? 'bg-danger text-success-foreground border-danger' : 'bg-warning text-success-foreground border-warning') : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>{r === 'SA' ? 'Réalisée' : r === 'NS' ? 'Non réalisée' : 'En cours'}</button>
+                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-xs font-bold border transition-all ${selectedResultat === r ? (r === 'SA' ? 'bg-success text-success-foreground border-success' : r === 'NS' ? 'bg-danger text-success-foreground border-danger' : 'bg-warning text-success-foreground border-warning') : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>{r === 'SA' ? 'Réalisée' : r === 'NS' ? 'Non réalisée' : 'En cours'}</button>
                         ))}
                       </div>
                       {preuveWarning && (
-                        <p className="text-[10px] text-danger flex items-center gap-1">
+                        <p className="text-xs text-danger flex items-center gap-1">
                           <AlertTriangle className="w-3 h-3" /> Preuve requise
                         </p>
                       )}
@@ -449,14 +449,14 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
           {/* Prédiction système */}
           {!item.resultat && item.prediction && item.confiance && (
             <div className="mx-3 mb-2 p-2 bg-brand/5 rounded-lg border border-brand/20">
-              <div className="flex items-center gap-2 text-[11px]">
+              <div className="flex items-center gap-2 text-xs">
                 <Brain className="w-3 h-3 text-brand" />
                 <span className="font-medium text-brand">
                   Prédiction : {item.prediction === 'SA' ? 'Satisfaisant (SA)' : 'Non satisfaisant (NS)'}
                 </span>
-                <span className="text-[11px] text-brand font-medium">({item.confiance}%)</span>
+                <span className="text-xs text-brand font-medium">({item.confiance}%)</span>
                 {item.justification && (
-                  <span className="text-[10px] text-muted-foreground ml-1">{item.justification}</span>
+                  <span className="text-xs text-muted-foreground ml-1">{item.justification}</span>
                 )}
               </div>
             </div>
@@ -476,12 +476,12 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
                   { key: 'effetsSecondaires' as const, label: 'Effets second.' },
                 ]).map(({ key, label }) => (
                   <div key={key} className="border-r border-brand/20 last:border-r-0">
-                    <div className="p-1 text-[10px] font-semibold text-center text-muted-foreground bg-brand-soft/50 border-b border-brand/20">{label}</div>
+                    <div className="p-1 text-xs font-semibold text-center text-muted-foreground bg-brand-soft/50 border-b border-brand/20">{label}</div>
                     <div className="flex gap-0.5 justify-center p-1">
                       <button type="button" onClick={() => handleCriteriaToggle(key, true)}
-                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition-all ${criteriaState[key] === true ? 'bg-success text-success-foreground border-success' : 'bg-gray-100 text-gray-400 border-gray-200 hover:bg-gray-200'}`}>Oui</button>
+                        className={`px-1.5 py-0.5 rounded text-xs font-bold border transition-all ${criteriaState[key] === true ? 'bg-success text-success-foreground border-success' : 'bg-gray-100 text-gray-400 border-gray-200 hover:bg-gray-200'}`}>Oui</button>
                       <button type="button" onClick={() => handleCriteriaToggle(key, false)}
-                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition-all ${criteriaState[key] === false ? 'bg-danger text-danger-foreground border-danger' : 'bg-gray-100 text-gray-400 border-gray-200 hover:bg-gray-200'}`}>Non</button>
+                        className={`px-1.5 py-0.5 rounded text-xs font-bold border transition-all ${criteriaState[key] === false ? 'bg-danger text-danger-foreground border-danger' : 'bg-gray-100 text-gray-400 border-gray-200 hover:bg-gray-200'}`}>Non</button>
                     </div>
                   </div>
                 ))}
@@ -489,14 +489,14 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
             </div>
             <div className="flex items-center justify-between mt-1">
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-semibold">Score: {criteriaScore.score}%</span>
-                <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold border ${criteriaScore.decision === 'validee' ? 'bg-success/20 text-success border-success' : criteriaScore.decision === 'partielle' ? 'bg-warning/20 text-warning border-warning' : criteriaScore.decision === 'non_validee' ? 'bg-danger/20 text-danger border-danger' : 'bg-gray-200 text-gray-500 border-gray-300'}`}>
+                <span className="text-xs font-semibold">Score: {criteriaScore.score}%</span>
+                <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-bold border ${criteriaScore.decision === 'validee' ? 'bg-success/20 text-success border-success' : criteriaScore.decision === 'partielle' ? 'bg-warning/20 text-warning border-warning' : criteriaScore.decision === 'non_validee' ? 'bg-danger/20 text-danger border-danger' : 'bg-gray-200 text-gray-500 border-gray-300'}`}>
                   {criteriaScore.decision === 'validee' ? 'Validée' : criteriaScore.decision === 'partielle' ? 'Partielle' : criteriaScore.decision === 'non_validee' ? 'Non validée' : 'Non évaluée'}
                 </span>
               </div>
               {criteriaScore.decision !== 'non_evaluee' && (
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-semibold text-muted-foreground">Conclusion :</span>
+                  <span className="text-xs font-semibold text-muted-foreground">Conclusion :</span>
                   <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${criteriaScore.score >= 75 ? 'bg-success text-success-foreground border-success' : 'bg-danger text-success-foreground border-danger'}`}>
                     {criteriaScore.score >= 75 ? 'SA' : 'NS'}
                   </span>
@@ -507,12 +507,12 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
               )}
               {/* Risque résiduel */}
               <div className="flex items-center gap-2 mt-1.5">
-                <span className="text-[11px] font-semibold text-muted-foreground">Risque résiduel :</span>
+                <span className="text-xs font-semibold text-muted-foreground">Risque résiduel :</span>
                 <div className="flex gap-1">
                   {['faible', 'moyen', 'eleve', 'critique'].map(niveau => (
                     <button key={niveau} type="button"
                       onClick={() => handleRisqueResiduelChange(risqueResiduel === niveau ? '' : niveau)}
-                      className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all ${risqueResiduel === niveau
+                      className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-bold border transition-all ${risqueResiduel === niveau
                         ? classeBadgeRisqueAnimee(niveau)
                         : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>
                       {niveau === 'eleve' ? 'Élevé' : niveau.charAt(0).toUpperCase() + niveau.slice(1)}
@@ -523,7 +523,7 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
                   oaciEditing ? (
                     <input aria-label="Risque résiduel OACI" type="text" value={risqueResiduelOACI} onChange={e => handleRisqueResiduelOACIChange(e.target.value)}
                       onBlur={() => setOaciEditing(false)} autoFocus maxLength={2}
-                      className="w-14 text-center text-[11px] font-bold border border-brand/20 rounded bg-white px-1 py-0.5" />
+                      className="w-14 text-center text-xs font-bold border border-brand/20 rounded bg-white px-1 py-0.5" />
                   ) : (
                     <button type="button" onClick={() => setOaciEditing(true)}
                       className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border min-w-[2.5rem] ${!/^[1-5][A-E]$/.test(risqueResiduelOACI) ? 'bg-gray-100 text-gray-400 border-gray-200' : getCellColor(risqueResiduelOACI)}`}>
@@ -532,12 +532,12 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
                   )
                 )}
                 {coherenceOk === false && (
-                  <span className="inline-flex items-center gap-1 text-[10px] text-danger" title="Incohérent avec l'évaluation">
+                  <span className="inline-flex items-center gap-1 text-xs text-danger" title="Incohérent avec l'évaluation">
                     <AlertTriangle className="w-3 h-3" /> Incohérent
                   </span>
                 )}
                 {coherenceOk === true && risqueResiduel && (
-                  <span className="inline-flex items-center gap-1 text-[10px] text-success">
+                  <span className="inline-flex items-center gap-1 text-xs text-success">
                     <Check className="w-3 h-3" /> Cohérent
                   </span>
                 )}
@@ -1480,7 +1480,7 @@ export default function PreparationChecklistPage() {
                 <Activity className="w-3 h-3" />
                 Risque&nbsp;<strong className={scoreColor}>{scoreRisque}/100</strong>
                 {niveauRisque && (
-                  <span className={`badge ${niveauBadgeClass} text-[10px]`}>{niveauRisque}</span>
+                  <span className={`badge ${niveauBadgeClass} text-[11px]`}>{niveauRisque}</span>
                 )}
               </span>
             )}
@@ -1608,7 +1608,7 @@ export default function PreparationChecklistPage() {
               <FileText className="w-4 h-4 text-brand" />
               <span className="text-sm font-semibold text-foreground">Briefing de mission</span>
               {briefing && (
-                <span className="badge success text-[10px]">Généré {new Date(briefing.genere_le).toLocaleDateString('fr-FR')}</span>
+                <span className="badge success text-[11px]">Généré {new Date(briefing.genere_le).toLocaleDateString('fr-FR')}</span>
               )}
             </div>
             <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${briefingOpen ? 'rotate-180' : ''}`} />
@@ -1653,7 +1653,7 @@ export default function PreparationChecklistPage() {
                         <p className="text-xs font-semibold text-foreground mb-1">Portée</p>
                         <div className="flex flex-wrap gap-1.5">
                           {briefing.portee.map(d => (
-                            <span key={d} className="badge outline text-[10px]">{d}</span>
+                            <span key={d} className="badge outline text-[11px]">{d}</span>
                           ))}
                         </div>
                       </div>
@@ -1663,7 +1663,7 @@ export default function PreparationChecklistPage() {
                         <p className="text-xs font-semibold text-foreground mb-1">Équipe</p>
                         <div className="flex flex-wrap gap-1.5">
                           {briefing.equipe.map((n, i) => (
-                            <span key={i} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand-soft text-[10px] font-medium text-foreground">
+                            <span key={i} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand-soft text-[11px] font-medium text-foreground">
                               <Users className="w-3 h-3 text-brand" /> {n}
                             </span>
                           ))}
@@ -1710,19 +1710,19 @@ export default function PreparationChecklistPage() {
                   {briefing.contexte_profil && (
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-2 border-t border-border pt-2">
                       <div>
-                        <p className="text-muted-foreground text-[10px]">Score global</p>
+                        <p className="text-muted-foreground text-xs">Score global</p>
                         <p className="font-semibold text-foreground text-sm">{briefing.contexte_profil.score_global}/100</p>
                       </div>
                       <div>
-                        <p className="text-muted-foreground text-[10px]">Niveau</p>
+                        <p className="text-muted-foreground text-xs">Niveau</p>
                         <p className="font-medium text-foreground text-sm capitalize">{briefing.contexte_profil.niveau || '—'}</p>
                       </div>
                       <div>
-                        <p className="text-muted-foreground text-[10px]">Tendance</p>
+                        <p className="text-muted-foreground text-xs">Tendance</p>
                         <p className="font-medium text-foreground text-sm capitalize">{briefing.contexte_profil.tendance || '—'}</p>
                       </div>
                       <div>
-                        <p className="text-muted-foreground text-[10px]">C1-C5</p>
+                        <p className="text-muted-foreground text-xs">C1-C5</p>
                         <p className="font-medium text-foreground text-sm">{briefing.contexte_profil.c1}/{briefing.contexte_profil.c2}/{briefing.contexte_profil.c3}/{briefing.contexte_profil.c4}/{briefing.contexte_profil.c5}</p>
                       </div>
                     </div>
@@ -1888,7 +1888,7 @@ export default function PreparationChecklistPage() {
                   <div className="card-content p-4 space-y-1">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <p className="text-sm font-semibold text-foreground">{item.description || item.reference || 'Action PAC'}</p>
-                      <span className={`badge text-[10px] ${item.resultat === 'SA' ? 'success' : item.resultat === 'NS' ? 'danger' : 'neutral'}`}>{item.resultat || 'NV'}</span>
+                      <span className={`badge text-[11px] ${item.resultat === 'SA' ? 'success' : item.resultat === 'NS' ? 'danger' : 'neutral'}`}>{item.resultat || 'NV'}</span>
                     </div>
                     {item.observation && <p className="text-xs text-muted-foreground">{item.observation}</p>}
                     <p className="text-xs text-muted-foreground">Risque résiduel&nbsp;: {item.risque_residuel || '—'}</p>

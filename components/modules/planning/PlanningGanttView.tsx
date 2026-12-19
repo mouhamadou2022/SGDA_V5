@@ -165,10 +165,10 @@ export default function PlanningGanttView({ plannings, aerodromes, selectedYear,
                   </div>
                   <div className="flex flex-wrap gap-1 mt-1">
                     {inspector.priorites.critique > 0 && (
-                      <span className="badge danger text-[10px] h-4">{inspector.priorites.critique} critique</span>
+                      <span className="badge danger text-[11px] h-4">{inspector.priorites.critique} critique</span>
                     )}
                     {inspector.priorites.haute > 0 && (
-                      <span className="badge warning text-[10px] h-4">{inspector.priorites.haute} haute</span>
+                      <span className="badge warning text-[11px] h-4">{inspector.priorites.haute} haute</span>
                     )}
                   </div>
                 </div>
@@ -229,7 +229,7 @@ export default function PlanningGanttView({ plannings, aerodromes, selectedYear,
                     </div>
                     <span className="text-xs font-medium w-8">{Math.round(inspector.charge)}j</span>
                   </div>
-                  <div className="text-[10px] text-muted-foreground mt-1 text-right">
+                  <div className="text-[11px] text-muted-foreground mt-1 text-right">
                     {inspector.plannings.length} mission(s)
                   </div>
                 </div>

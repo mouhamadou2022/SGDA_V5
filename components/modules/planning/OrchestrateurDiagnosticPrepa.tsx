@@ -70,15 +70,15 @@ export default function OrchestrateurDiagnosticPrepa({ aerodromeId, aerodromeNom
         <div className="mt-3 space-y-3">
           <div className="grid grid-cols-3 gap-2">
             <div className="bg-brand-soft rounded-lg p-2 text-center">
-              <p className="text-[10px] text-muted-foreground">Dégradation</p>
+              <p className="text-[11px] text-muted-foreground">Dégradation</p>
               <p className={`text-xl font-bold ${resultat.indiceGlobal >= 65 ? 'text-danger' : resultat.indiceGlobal >= 40 ? 'text-warning' : 'text-success'}`}>{resultat.indiceGlobal}/100</p>
             </div>
             <div className="bg-brand-soft rounded-lg p-2 text-center">
-              <p className="text-[10px] text-muted-foreground">Niveau</p>
+              <p className="text-[11px] text-muted-foreground">Niveau</p>
               <p className="text-xl font-bold capitalize">{resultat.niveau}</p>
             </div>
             <div className="bg-brand-soft rounded-lg p-2 text-center">
-              <p className="text-[10px] text-muted-foreground">Confiance</p>
+              <p className="text-[11px] text-muted-foreground">Confiance</p>
               <p className="text-xl font-bold">{resultat.confianceGlobale}%</p>
             </div>
           </div>

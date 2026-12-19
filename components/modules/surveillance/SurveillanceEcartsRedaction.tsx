@@ -1186,7 +1186,7 @@ useState<Record<string, string>>({});
               <div className="flex flex-wrap items-center gap-2">
                 <span className="whitespace-nowrap">
                   {isAllSGSDomain
-                    ? <>Éléments PAOE non conformes <span className="badge warning text-[10px]">SGS</span></>
+                    ? <>Éléments PAOE non conformes <span className="badge warning text-[11px]">SGS</span></>
                     : 'Items NS/NV à traiter'
                   }
                 </span>
@@ -1219,7 +1219,7 @@ useState<Record<string, string>>({});
                       <Sparkles className="w-3.5 h-3.5" />
                       Suggestion AERORISQ
                       {typeof iaSuggestion.nbEcarts === 'number' && iaSuggestion.nbEcarts >= 1 && (
-                        <span className="badge primary text-[10px]">
+                        <span className="badge primary text-[11px]">
                           {iaSuggestion.nbEcarts} écart{iaSuggestion.nbEcarts > 1 ? 's' : ''}
                         </span>
                       )}
@@ -1392,7 +1392,7 @@ useState<Record<string, string>>({});
           icon={<PenLine className="w-4 h-4 text-brand" />}
           title={`${editingId ? 'Modifier' : 'Nouvel'} écart`}
           badge={selectedItems.length > 0 ? (
-            <span className="badge primary text-[10px]">{selectedItems.length} item(s) sélectionné(s)</span>
+            <span className="badge primary text-[11px]">{selectedItems.length} item(s) sélectionné(s)</span>
           ) : undefined}
         >
           <div className="space-y-4">
@@ -1575,7 +1575,7 @@ useState<Record<string, string>>({});
                     </button>
                   </div>
                   {classificationLibelle.keywords.length > 0 && (
-                    <p className="text-[10px] text-foreground mt-1.5">
+                    <p className="text-[11px] text-foreground mt-1.5">
                       Mots-clés détectés : {classificationLibelle.keywords.map((k: string) => `«${k}»`).join(', ')}
                     </p>
                   )}
@@ -1592,7 +1592,7 @@ useState<Record<string, string>>({});
                   {selectedItems.map(itemId => {
                     const item = itemsNSNV.find(i => i.id === itemId);
                     return item ? (
-                      <span key={itemId} className="badge outline text-[10px]">{item.numero}</span>
+                      <span key={itemId} className="badge outline text-[11px]">{item.numero}</span>
                     ) : null;
                   })}
                 </div>

@@ -179,7 +179,7 @@ export default function SimulationSurveillancePrepa({
         <p className="text-xs text-foreground">
           <span className="font-semibold">Simulation AERORISQ</span> — projette la surveillance « {typeSurveillance.replace(/_/g, ' ')} » sur la base des données réelles (profil C1-C5, {ecartsAerodrome.length} écart(s), historique, items du Kit Inspecteur). Lecture seule — aucune donnée créée ni modifiée.
         </p>
-        <p className="text-[10px] text-muted-foreground mt-1">{kitItems.length} item(s) réglementaire(s) disponible(s) pour la portée {portee.join(', ')}.</p>
+        <p className="text-[11px] text-muted-foreground mt-1">{kitItems.length} item(s) réglementaire(s) disponible(s) pour la portée {portee.join(', ')}.</p>
       </div>
 
       <div className="flex items-center gap-2">
@@ -202,24 +202,24 @@ export default function SimulationSurveillancePrepa({
         <div className="space-y-3">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
             <div className="bg-muted/20 rounded-lg p-2.5 text-center">
-              <p className="text-[10px] text-muted-foreground">Score réel</p>
+              <p className="text-[11px] text-muted-foreground">Score réel</p>
               <p className="text-lg font-bold">{resultat.contexte.scoreGlobal ?? 'N/A'}</p>
-              <p className="text-[10px] text-muted-foreground capitalize">{resultat.contexte.niveau} · maturité SGS {resultat.contexte.maturiteSgs}</p>
+              <p className="text-[11px] text-muted-foreground capitalize">{resultat.contexte.niveau} · maturité SGS {resultat.contexte.maturiteSgs}</p>
             </div>
             <div className="bg-muted/20 rounded-lg p-2.5 text-center">
-              <p className="text-[10px] text-muted-foreground">Conformité estimée</p>
+              <p className="text-[11px] text-muted-foreground">Conformité estimée</p>
               <p className={`text-lg font-bold ${resultat.stats.tauxConformite >= 80 ? 'text-success' : resultat.stats.tauxConformite >= 50 ? 'text-warning' : 'text-danger'}`}>{resultat.stats.tauxConformite}%</p>
-              <p className="text-[10px] text-muted-foreground">{resultat.stats.sa} SA · {resultat.stats.ns} NS · {resultat.stats.na} NA · {resultat.stats.nv} NV</p>
+              <p className="text-[11px] text-muted-foreground">{resultat.stats.sa} SA · {resultat.stats.ns} NS · {resultat.stats.na} NA · {resultat.stats.nv} NV</p>
             </div>
             <div className="bg-muted/20 rounded-lg p-2.5 text-center">
-              <p className="text-[10px] text-muted-foreground">Écarts proposés</p>
+              <p className="text-[11px] text-muted-foreground">Écarts proposés</p>
               <p className={`text-lg font-bold ${resultat.ecartsProposes.length > 0 ? 'text-warning' : 'text-success'}`}>{resultat.ecartsProposes.length}</p>
-              <p className="text-[10px] text-muted-foreground">{resultat.ecartsProposes.filter(e => e.niveau_risque === 'critique').length} critiques</p>
+              <p className="text-[11px] text-muted-foreground">{resultat.ecartsProposes.filter(e => e.niveau_risque === 'critique').length} critiques</p>
             </div>
             <div className="bg-muted/20 rounded-lg p-2.5 text-center">
-              <p className="text-[10px] text-muted-foreground">Items simulés</p>
+              <p className="text-[11px] text-muted-foreground">Items simulés</p>
               <p className="text-lg font-bold">{resultat.items.length}</p>
-              <p className="text-[10px] text-muted-foreground font-mono break-all">{resultat.reference}</p>
+              <p className="text-[11px] text-muted-foreground font-mono break-all">{resultat.reference}</p>
             </div>
           </div>
 
@@ -232,7 +232,7 @@ export default function SimulationSurveillancePrepa({
                     : p.gravite === 'warning' ? 'border-warning/30 bg-warning/5'
                     : 'border-border bg-card'
                   }`}>
-                    <span className={`badge text-[10px] flex-shrink-0 mt-0.5 ${
+                    <span className={`badge text-[11px] flex-shrink-0 mt-0.5 ${
                       p.gravite === 'danger' ? 'danger' : p.gravite === 'warning' ? 'warning' : 'neutral'
                     }`}>{p.categorie}</span>
                     <div className="min-w-0">
@@ -252,10 +252,10 @@ export default function SimulationSurveillancePrepa({
               <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                 {resultat.ecartsProposes.map(e => (
                   <div key={e.id} className="flex items-start gap-2 p-2 rounded-lg border border-border/60 text-xs">
-                    <span className={`badge text-[10px] ${BADGE_NIVEAU[e.niveau_risque]}`}>{e.niveau_risque}</span>
+                    <span className={`badge text-[11px] ${BADGE_NIVEAU[e.niveau_risque]}`}>{e.niveau_risque}</span>
                     <div className="min-w-0">
                       <p className="text-foreground font-medium flex items-center gap-1.5">
-                        <span className="font-mono text-[10px] text-muted-foreground">{e.reference}</span>
+                        <span className="font-mono text-[11px] text-muted-foreground">{e.reference}</span>
                         <span className="text-muted-foreground">{e.domaine}</span>
                       </p>
                       <p className="text-foreground">{e.libelle}</p>

@@ -749,7 +749,7 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
           />
           {!structureReadOnly && (
             <button type="button" onClick={handleSuggestQuestion} disabled={suggestingQuestion}
-              className="mt-1 inline-flex items-center gap-1 text-[10px] text-brand hover:text-brand hover:bg-brand-soft rounded px-1 py-0.5 transition-colors disabled:opacity-50"
+              className="mt-1 inline-flex items-center gap-1 text-xs text-brand hover:text-brand hover:bg-brand-soft rounded px-1 py-0.5 transition-colors disabled:opacity-50"
               title="Reformuler ou rédiger la question par IA">
               <Sparkles className="w-2.5 h-2.5" />
               {suggestingQuestion ? 'Analyse...' : 'Suggérer par IA'}
@@ -784,7 +784,7 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
                 {preuves.length > 2 && <span className="text-[9px] text-muted-foreground">+{preuves.length - 2}</span>}
               </div>
             ) : (
-              <span className="text-[11px] text-gray-400">Ajouter</span>
+              <span className="text-xs text-gray-400">Ajouter</span>
             )}
           </button>
         </td>
@@ -861,7 +861,7 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
             </p>
             {!structureReadOnly && (
               <button type="button" onClick={handleSuggestGuide} disabled={suggestingGuide}
-                className="inline-flex items-center gap-1 text-[10px] text-brand hover:text-brand hover:bg-brand-soft/50 rounded px-1.5 py-0.5 transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1 text-xs text-brand hover:text-brand hover:bg-brand-soft/50 rounded px-1.5 py-0.5 transition-colors disabled:opacity-50"
                 title="Rédiger le guide d'évaluation étape par étape par IA">
                 <Sparkles className="w-2.5 h-2.5" />
                 {suggestingGuide ? 'Analyse...' : 'Suggérer par IA'}
@@ -880,7 +880,7 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
                         <span className="leading-snug">{l}</span>
                       </div>
                     ))
-                  : <span className="text-[11px] text-brand/80 italic">Aucune étape</span>}
+                  : <span className="text-xs text-brand/80 italic">Aucune étape</span>}
               </div>
             ) : (
               <InlineEdit
@@ -900,7 +900,7 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
             <div className="flex items-center justify-between mb-0.5">
               <p className="text-[13px] font-semibold text-brand">Attribuer l'état de chaque point :</p>
               <button type="button" onClick={handleSuggest} disabled={suggesting}
-                className="inline-flex items-center gap-1 text-[11px] text-brand hover:text-brand hover:bg-brand-soft/50 rounded px-1.5 py-0.5 transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1 text-xs text-brand hover:text-brand hover:bg-brand-soft/50 rounded px-1.5 py-0.5 transition-colors disabled:opacity-50"
                 title="Suggérer SA/NS/NV/NA depuis le guide d'évaluation">
                 <Sparkles className="w-3 h-3" />
                 {suggesting ? 'Analyse...' : 'Suggérer par IA'}

@@ -346,12 +346,12 @@ export default function EcartsEnCoursPanel({
               badges={
                 <>
                   {groupe.critiques > 0 && (
-                    <span className="badge danger text-[10px]">{groupe.critiques} critique(s)/élevé(s)</span>
+                    <span className="badge danger text-[11px]">{groupe.critiques} critique(s)/élevé(s)</span>
                   )}
                   {groupe.enRetard > 0 && (
-                    <span className="badge warning text-[10px]">{groupe.enRetard} en retard</span>
+                    <span className="badge warning text-[11px]">{groupe.enRetard} en retard</span>
                   )}
-                  <span className="badge outline text-[10px]">{groupe.domaine}</span>
+                  <span className="badge outline text-[11px]">{groupe.domaine}</span>
                 </>
               }
             >

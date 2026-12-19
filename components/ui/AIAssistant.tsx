@@ -433,7 +433,7 @@ export function AIAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
         <div className="flex items-center gap-2">
           <Brain className="w-5 h-5 text-brand" />
           <span className="font-semibold text-sm">Assistant AERORISQ</span>
-          <span className="text-[10px] text-muted-foreground">Ctrl+J</span>
+          <span className="text-[11px] text-muted-foreground">Ctrl+J</span>
         </div>
         <div className="flex items-center gap-1">
           <button onClick={handleNewConversation} className="action-button w-7 h-7 p-0" title="Nouvelle conversation">
@@ -495,7 +495,7 @@ export function AIAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
                       : <Markdown texte={msg.content} className="text-sm" />}
                     {msg.role === 'assistant' && msg.sources && msg.sources.length > 0 && (
                       <div className="mt-2 pt-2 border-t border-border/50">
-                        <p className="text-[10px] font-semibold uppercase tracking-wide opacity-60 mb-1">Sources (données SGDA)</p>
+                        <p className="text-[11px] font-semibold uppercase tracking-wide opacity-60 mb-1">Sources (données SGDA)</p>
                         {msg.sources.map((s, i) => (
                           <p key={i} className="text-[11px] opacity-80">• {s.title}{s.reference ? ` — ${s.reference}` : ''}</p>
                         ))}
@@ -542,7 +542,7 @@ export function AIAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
                     <span className="text-xs text-muted-foreground">AERORISQ travaille…</span>
                     <button
                       onClick={interrompre}
-                      className="btn btn-secondary h-6 px-2 text-[10px] ml-auto"
+                      className="btn btn-secondary h-6 px-2 text-[11px] ml-auto"
                     >
                       Interrompre
                     </button>
@@ -556,7 +556,7 @@ export function AIAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
             {confirmation && (
               <div className="rounded-xl border-2 border-warning bg-warning/5 p-2.5">
                 <p className="text-xs font-semibold text-foreground">✋ Approbation requise : <span className="font-mono">{confirmation.outil}</span></p>
-                <pre className="mt-1 max-h-24 overflow-auto rounded bg-card p-1.5 text-[10px] text-foreground/80">
+                <pre className="mt-1 max-h-24 overflow-auto rounded bg-card p-1.5 text-[11px] text-foreground/80">
                   {JSON.stringify(confirmation.args, null, 2)}
                 </pre>
                 <div className="mt-1.5 flex gap-1.5">

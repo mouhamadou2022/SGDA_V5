@@ -114,7 +114,7 @@ export function ResilienceScoreCard({ profil }: Props) {
           </div>
           <div>
             <p className={`text-sm font-bold ${textColor}`}>{getScoreLabel(resilienceScore)}</p>
-            <p className="text-[10px] text-foreground">Score composite résilience</p>
+            <p className="text-[11px] text-foreground">Score composite résilience</p>
           </div>
         </div>
 
@@ -126,7 +126,7 @@ export function ResilienceScoreCard({ profil }: Props) {
                 <span className="text-foreground">{f.label}</span>
                 <div className="flex items-center gap-2">
                   <span className="font-mono font-bold" style={{ color: f.color }}>{Math.round(f.value)}</span>
-                  <span className="text-[10px] text-muted-foreground">{f.weight}</span>
+                  <span className="text-[11px] text-muted-foreground">{f.weight}</span>
                 </div>
               </div>
               <div className="progress h-1.5 mt-0.5">
@@ -137,7 +137,7 @@ export function ResilienceScoreCard({ profil }: Props) {
         </div>
 
         {/* Infos supplémentaires */}
-        <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-border text-[10px] text-foreground">
+        <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-border text-[11px] text-foreground">
           {volatility && (
             <span className={`inline-flex items-center gap-1 ${getStabilityClass(volatility.stabiliteNiveau)}`}>
               <Activity className="w-3 h-3" />

@@ -105,16 +105,16 @@ export function OngletInfo({ aerodrome, personnelAerodrome, codesActifsAerodrome
                     <div>
                       <label className="text-brand text-xs uppercase font-semibold">Coordonnées</label>
                       <p className="text-small text-foreground font-mono">{aerodrome.lat && aerodrome.lon ? toDMS(aerodrome.lat, aerodrome.lon) : '-'}</p>
-                      <p className="text-[10px] text-muted-foreground">{aerodrome.lat?.toFixed(4) || '-'}°, {aerodrome.lon?.toFixed(4) || '-'}°</p>
+                      <p className="text-xs text-muted-foreground">{aerodrome.lat?.toFixed(4) || '-'}°, {aerodrome.lon?.toFixed(4) || '-'}°</p>
                     </div>
                     <div>
                       <label className="text-brand text-xs uppercase font-semibold">Maturité SGS</label>
                       <SgsMaturiteBadge score={aerodrome.maturite_sgs} />
                       {aerodrome.statut_sgs === 'non_applicable' && (
-                        <span className="badge neutral text-[10px] ml-2">SGS non applicable</span>
+                        <span className="badge neutral text-[11px] ml-2">SGS non applicable</span>
                       )}
                       {aerodrome.statut_sgs === 'simplifie' && (
-                        <span className="badge warning text-[10px] ml-2">SGS simplifié</span>
+                        <span className="badge warning text-[11px] ml-2">SGS simplifié</span>
                       )}
                     </div>
                     <div>
@@ -201,7 +201,7 @@ export function OngletInfo({ aerodrome, personnelAerodrome, codesActifsAerodrome
                           <div>
                             <p className="font-medium text-foreground">{u.prenom} {u.nom}</p>
                             <p className="text-xs text-muted-foreground">{u.email}</p>
-                            <span className={`badge ${roleColor} text-[10px] mt-1`}>{roleLabel}</span>
+                            <span className={`badge ${roleColor} text-[11px] mt-1`}>{roleLabel}</span>
                           </div>
                         </div>
                       )
@@ -225,7 +225,7 @@ export function OngletInfo({ aerodrome, personnelAerodrome, codesActifsAerodrome
                           </div>
                           <div>
                             <p className="font-medium text-foreground">{item.prenom} {item.nom}</p>
-                            <span className={`badge ${item.badge} text-[10px] mt-1`}>{item.label}</span>
+                            <span className={`badge ${item.badge} text-[11px] mt-1`}>{item.label}</span>
                           </div>
                         </div>
                       ))
@@ -306,7 +306,7 @@ export function OngletRisque({ aerodrome, profilRisque, iaAnalysis, isLoadingIA 
                   <Card variant="role" className="col-span-1" contentClassName="p-4 text-center">
                       <p className="text-small text-muted-foreground">Score global</p>
                       {aerodrome.statut_sgs === 'non_applicable' && (
-                        <p className="badge neutral text-[10px] mt-1">SGS non applicable — C1 exclu</p>
+                        <p className="badge neutral text-[11px] mt-1">SGS non applicable — C1 exclu</p>
                       )}
                       <div className={`risk-badge ${profilRisque.niveau} text-lg px-3 py-1 inline-block mt-1`}>
                         {profilRisque.score_global}%
@@ -367,19 +367,19 @@ export function OngletRisque({ aerodrome, profilRisque, iaAnalysis, isLoadingIA 
                           <span className="text-xs text-foreground font-medium capitalize">{hiddenMarkov.currentState}</span>
                           {hiddenMarkov.isTransitioning && <span className="badge warning text-[9px] animate-pulse">Transition</span>}
                           {hiddenMarkov.daysToCritical < 999 && (
-                            <span className="text-[10px] text-muted-foreground">~{hiddenMarkov.daysToCritical}j avant critique</span>
+                            <span className="text-xs text-muted-foreground">~{hiddenMarkov.daysToCritical}j avant critique</span>
                           )}
                         </div>
                       )}
                       {survival && (
-                        <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
+                        <div className="flex items-center gap-3 text-xs text-muted-foreground">
                           <span>Hazard 90j: <strong className="text-danger">{survival.hazard90d}%</strong></span>
                           <span>Hazard 180j: <strong className="text-warning">{survival.hazard180d}%</strong></span>
                           <span>Médiane survie: <strong>{survival.medianDays}j</strong></span>
                         </div>
                       )}
                       {extremeValue && (
-                        <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
                           <span>Retour 1 an: <strong>{extremeValue.returnLevel1y}</strong></span>
                           {extremeValue.isHeavyTailed && <span className="badge danger text-[9px]">Queue lourde</span>}
                           <span>Risque extrême: <strong className="text-danger">{extremeValue.tailRisk}%</strong></span>
@@ -430,7 +430,7 @@ export function OngletRisque({ aerodrome, profilRisque, iaAnalysis, isLoadingIA 
                               <div className="progress-bar" style={{ width: `${critere.value || 0}%` }} />
                             </div>
                           )}
-                          {exempt && <p className="text-[10px] text-foreground mt-0.5">SGS non applicable — C1 exclu du score global (calcul sur C2-C5)</p>}
+                          {exempt && <p className="text-xs text-foreground mt-0.5">SGS non applicable — C1 exclu du score global (calcul sur C2-C5)</p>}
                         </div>
                         )
                       })}

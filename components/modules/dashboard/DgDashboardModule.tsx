@@ -345,17 +345,17 @@ export default function DgDashboardModule({ user: _user }: { user: any }) {
               {prediction && (
                 <div className="grid grid-cols-3 gap-2 text-center">
                   <div className="p-2 bg-muted/10 rounded">
-                    <p className="text-[10px] text-muted-foreground">Confiance</p>
+                    <p className="text-[11px] text-muted-foreground">Confiance</p>
                     <p className="text-sm font-bold">{Math.round(prediction.confidence * 100)}%</p>
                   </div>
                   <div className="p-2 bg-muted/10 rounded">
-                    <p className="text-[10px] text-muted-foreground">Risque dégradation</p>
+                    <p className="text-[11px] text-muted-foreground">Risque dégradation</p>
                     <p className={`text-sm font-bold ${prediction.probabilityDegradation > 0.5 ? 'text-danger' : 'text-success'}`}>
                       {Math.round(prediction.probabilityDegradation * 100)}%
                     </p>
                   </div>
                   <div className="p-2 bg-muted/10 rounded">
-                    <p className="text-[10px] text-muted-foreground">Tendance</p>
+                    <p className="text-[11px] text-muted-foreground">Tendance</p>
                     <p className={`text-sm font-bold capitalize ${
                       prediction.trend === 'hausse' ? 'text-success' :
                       prediction.trend === 'baisse' ? 'text-danger' : ''

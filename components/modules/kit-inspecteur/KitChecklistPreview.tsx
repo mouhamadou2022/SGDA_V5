@@ -156,7 +156,7 @@ function LevelHeader({
         {isExpanded ? <ChevronDown className="w-4 h-4 shrink-0" /> : <ChevronRight className="w-4 h-4 shrink-0" />}
         <span className="font-semibold text-sm truncate">{label}</span>
       </div>
-      <span className={`badge text-[10px] ${colors.badge} shrink-0 ml-2`}>
+      <span className={`badge text-[11px] ${colors.badge} shrink-0 ml-2`}>
         {count} item{count > 1 ? 's' : ''}
       </span>
     </button>
@@ -184,7 +184,7 @@ function EtatSelector({
             type="button"
             onClick={() => onChange(e)}
             title={config.label}
-            className={`flex items-center gap-0.5 px-1.5 py-1 rounded text-[10px] font-semibold border transition-all ${
+            className={`flex items-center gap-0.5 px-1.5 py-1 rounded text-[11px] font-semibold border transition-all ${
               selected
                 ? config.color + ' ring-1 ring-offset-0'
                 : 'bg-transparent text-muted-foreground border-transparent hover:border-brand/20 hover:bg-brand-soft/50'
@@ -699,21 +699,21 @@ export default function KitChecklistPreview({
             <div className="flex items-center gap-2">
               <MapPin className="h-4 w-4 text-brand" />
               <div>
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Référence</p>
+                <p className="text-[11px] text-muted-foreground uppercase tracking-wide">Référence</p>
                 <p className="text-sm font-medium">{analyse.reference_base}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <FileText className="h-4 w-4 text-brand" />
               <div>
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Type OACI</p>
+                <p className="text-[11px] text-muted-foreground uppercase tracking-wide">Type OACI</p>
                 <p className="text-sm font-medium">{analyse.type_oaci_detecte}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <Calendar className="h-4 w-4 text-brand" />
               <div>
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Analyse le</p>
+                <p className="text-[11px] text-muted-foreground uppercase tracking-wide">Analyse le</p>
                 <p className="text-sm font-medium">{new Date(analyse.analysed_at).toLocaleDateString('fr-FR')}</p>
               </div>
             </div>
@@ -782,7 +782,7 @@ export default function KitChecklistPreview({
             <Save className="w-3.5 h-3.5" />
             Enregistrer la checklist
           </button>
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-[11px] text-muted-foreground">
             {stats.total} item(s) · {stats.progression}% renseigné(s)
           </span>
         </div>
@@ -924,7 +924,7 @@ export default function KitChecklistPreview({
                                 <button
                                   type="button"
                                   onClick={() => addSousSousDomaine(domaine.id, sd.id)}
-                                  className="inline-flex items-center gap-1 text-[10px] font-medium text-brand hover:text-brand transition-colors"
+                                  className="inline-flex items-center gap-1 text-[11px] font-medium text-brand hover:text-brand transition-colors"
                                 >
                                   <PlusCircle className="w-3 h-3" /> Ajouter un sous-sous-domaine
                                 </button>
@@ -982,7 +982,7 @@ export default function KitChecklistPreview({
                     <button
                       key={i}
                       onClick={() => { setChatInput(exemple); chatInputRef.current?.focus(); }}
-                      className="block w-full text-left text-[10px] px-2.5 py-1.5 rounded-lg bg-muted/30 hover:bg-brand-soft text-muted-foreground hover:text-foreground transition-colors"
+                      className="block w-full text-left text-[11px] px-2.5 py-1.5 rounded-lg bg-muted/30 hover:bg-brand-soft text-muted-foreground hover:text-foreground transition-colors"
                     >
                       {exemple}
                     </button>
@@ -1093,21 +1093,21 @@ export default function KitChecklistPreview({
                   <div className="flex items-center gap-2">
                     <MapPin className="h-4 w-4 text-brand" />
                     <div>
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Référence</p>
+                      <p className="text-[11px] text-muted-foreground uppercase tracking-wide">Référence</p>
                       <p className="text-sm font-medium">{analyse.reference_base}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <FileText className="h-4 w-4 text-brand" />
                     <div>
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Type OACI</p>
+                      <p className="text-[11px] text-muted-foreground uppercase tracking-wide">Type OACI</p>
                       <p className="text-sm font-medium">{analyse.type_oaci_detecte}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <Calendar className="h-4 w-4 text-brand" />
                     <div>
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Analyse le</p>
+                      <p className="text-[11px] text-muted-foreground uppercase tracking-wide">Analyse le</p>
                       <p className="text-sm font-medium">{new Date(analyse.analysed_at).toLocaleDateString('fr-FR')}</p>
                     </div>
                   </div>
@@ -1297,7 +1297,7 @@ export default function KitChecklistPreview({
                                       <button
                                         type="button"
                                         onClick={() => addSousSousDomaine(domaine.id, sd.id)}
-                                        className="inline-flex items-center gap-1 text-[10px] font-medium text-brand hover:text-brand transition-colors"
+                                        className="inline-flex items-center gap-1 text-[11px] font-medium text-brand hover:text-brand transition-colors"
                                       >
                                         <PlusCircle className="w-3 h-3" /> Ajouter un sous-sous-domaine
                                       </button>
@@ -1358,7 +1358,7 @@ export default function KitChecklistPreview({
                         <button
                           key={i}
                           onClick={() => { setChatInput(exemple); chatInputRef.current?.focus(); }}
-                          className="block w-full text-left text-[10px] px-2.5 py-1.5 rounded-lg bg-muted/30 hover:bg-brand-soft text-muted-foreground hover:text-foreground transition-colors"
+                          className="block w-full text-left text-[11px] px-2.5 py-1.5 rounded-lg bg-muted/30 hover:bg-brand-soft text-muted-foreground hover:text-foreground transition-colors"
                         >
                           {exemple}
                         </button>

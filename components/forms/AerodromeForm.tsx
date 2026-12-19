@@ -771,8 +771,8 @@ const SmartCoordinateInput = React.memo(function SmartCoordinateInput({ latitude
             <div className="p-4 bg-brand-soft rounded-lg text-xs border-l-4 border-l-brand">
               <p className="font-semibold text-brand mb-2 flex items-center gap-2"><Sparkles className="w-4 h-4"/>Formats acceptés (détection auto)</p>
               <div className="grid grid-cols-2 gap-3">
-                <div><p className="text-muted-foreground text-[10px] uppercase tracking-wide mb-1">Décimal</p><code className="font-mono bg-background px-2 py-1 rounded block">14.7168, -17.4675</code></div>
-                <div><p className="text-muted-foreground text-[10px] uppercase tracking-wide mb-1">DMS</p><code className="font-mono bg-background px-2 py-1 rounded block">14°43'0.5 N 17°28'3.5 W</code></div>
+                <div><p className="text-muted-foreground text-[11px] uppercase tracking-wide mb-1">Décimal</p><code className="font-mono bg-background px-2 py-1 rounded block">14.7168, -17.4675</code></div>
+                <div><p className="text-muted-foreground text-[11px] uppercase tracking-wide mb-1">DMS</p><code className="font-mono bg-background px-2 py-1 rounded block">14°43'0.5 N 17°28'3.5 W</code></div>
               </div>
             </div>
           )}
@@ -1082,7 +1082,7 @@ function AiSuggestionFieldRow({ field, value, onAccept, isAccepted, isRejected, 
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between gap-2 mb-0.5">
-          <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{field.label}</p>
+          <p className="text-[11px] text-muted-foreground uppercase tracking-wide">{field.label}</p>
           {isRejected ? (
             <span className="badge danger text-[9px] h-4 px-1.5 shrink-0">Rejeté</span>
           ) : hasValue && (
@@ -2113,7 +2113,7 @@ useEffect(() => {
                         </div>
                         <div>
                           <p className={`text-sm font-semibold ${selected?'text-brand':'text-foreground'}`}>{opt.label}</p>
-                          <p className="text-[10px] text-muted-foreground mt-0.5">{opt.description}</p>
+                          <p className="text-[11px] text-muted-foreground mt-0.5">{opt.description}</p>
                         </div>
                       </label>
                     );
@@ -2542,7 +2542,7 @@ Suggestion AERORISQ: <strong>N{aiSuggestion.maturite_sgs_suggered.value}</strong
                   {label:'Coordonnées',value:`${currentLatitude?.toFixed(4)}, ${currentLongitude?.toFixed(4)}`},
                 ].map(({label,value})=>(
                   <div key={label} className="p-3 bg-brand-soft/30 rounded-xl">
-                    <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{label}</p>
+                    <p className="text-[11px] text-muted-foreground uppercase tracking-wide">{label}</p>
                     <p className="text-sm font-semibold text-foreground truncate">{value}</p>
                   </div>
                 ))}

@@ -157,7 +157,7 @@ function SuggestionInfoButton({ justification, confiance, type }: { justificatio
             <span className="text-xs font-semibold">{title}</span>
           </div>
           <p className="text-xs text-muted-foreground mb-2">{justification}</p>
-          <div className="text-[10px] text-muted-foreground pt-1 border-t border-border">
+          <div className="text-[11px] text-muted-foreground pt-1 border-t border-border">
             Confiance: {confiance}%
           </div>
         </div>
@@ -194,7 +194,7 @@ function EfficaciteSlider({
         onChange={(e) => onChange(parseInt(e.target.value))}
         className="w-full accent-brand"
       />
-      <div className="flex justify-between text-[10px] text-muted-foreground">
+      <div className="flex justify-between text-[11px] text-muted-foreground">
         <span>Inefficace</span>
         <span>Peu efficace</span>
         <span>Modérément efficace</span>
@@ -423,12 +423,12 @@ function ItemCard({
         <div className="flex items-center gap-2">
           <span className="text-[12px] text-muted-foreground">{isPAC ? `Action ${index + 1}` : isPreuve ? `Preuve ${index + 1}` : `Mesure ${index + 1}`}</span>
           {estBrouillon && (
-            <span className="text-[10px] font-semibold text-warning" title={`Brouillon de ${nomActeur(item.modified_by, [...utilisateursItem, ...fichesItem])} — à reprendre par un titulaire ou principal`}>
+            <span className="text-[11px] font-semibold text-warning" title={`Brouillon de ${nomActeur(item.modified_by, [...utilisateursItem, ...fichesItem])} — à reprendre par un titulaire ou principal`}>
               Brouillon
             </span>
           )}
           {isPAC && item.evaluation_action && item.evaluation_action.decision !== 'non_evaluee' && (
-            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium border ${item.evaluation_action.decision === 'validee' ? 'bg-success/20 text-success border-success' : item.evaluation_action.decision === 'partielle' ? 'bg-warning/20 text-warning border-warning' : 'bg-danger/20 text-danger border-danger'}`}>
+            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${item.evaluation_action.decision === 'validee' ? 'bg-success/20 text-success border-success' : item.evaluation_action.decision === 'partielle' ? 'bg-warning/20 text-warning border-warning' : 'bg-danger/20 text-danger border-danger'}`}>
               {item.evaluation_action.score}%
             </span>
           )}
@@ -504,7 +504,7 @@ function ItemCard({
                       {item.livrables && item.livrables.length > 0 && (
                         <div className="flex flex-wrap gap-1 mt-1">
                           {item.livrables.map((l, i) => (
-                            <span key={i} className="text-[10px] px-1 py-0.5 rounded bg-gray-100 text-gray-600">{l}</span>
+                            <span key={i} className="text-[11px] px-1 py-0.5 rounded bg-gray-100 text-gray-600">{l}</span>
                           ))}
                         </div>
                       )}
@@ -544,7 +544,7 @@ function ItemCard({
                         </span>
                       )}
                       {preuveWarning && (
-                        <p className="text-[10px] text-danger flex items-center gap-1 mt-1">
+                        <p className="text-[11px] text-danger flex items-center gap-1 mt-1">
                           <AlertTriangle className="w-3 h-3" /> Preuve requise avant de passer en "{preuveWarning === 'SA' ? 'Réalisée' : 'En cours'}"
                         </p>
                       )}
@@ -597,18 +597,18 @@ function ItemCard({
                 />
                 {!showEfficaciteSlider ? (
                   <button type="button" onClick={() => setShowEfficaciteSlider(true)}
-                    className="btn btn-sm px-2 py-0.5 btn-primary text-[10px]">
+                    className="btn btn-sm px-2 py-0.5 btn-primary text-[11px]">
                     Ajuster
                   </button>
                 ) : (
                   <div className="flex items-center gap-2">
                     <EfficaciteSlider valeur={efficaciteTemp} onChange={handleEfficaciteChange} impactC3={item.impact_c3_suggere} />
                     <button type="button" onClick={handleValidateEfficacite}
-                      className="btn btn-sm px-2 py-0.5 btn-primary text-[10px]">
+                      className="btn btn-sm px-2 py-0.5 btn-primary text-[11px]">
                       <Check className="w-3 h-3" /> Valider
                     </button>
                     <button type="button" onClick={() => setShowEfficaciteSlider(false)}
-                      className="btn btn-sm px-2 py-0.5 btn-secondary text-[10px]">Annuler</button>
+                      className="btn btn-sm px-2 py-0.5 btn-secondary text-[11px]">Annuler</button>
                   </div>
                 )}
               </div>
@@ -633,16 +633,16 @@ function ItemCard({
                     return (
                       <div key={key} className="p-1.5 border-r border-brand/20 last:border-r-0 border-b border-brand/20">
                         <div className="flex flex-col items-center gap-0.5">
-                          <span className="text-[10px] font-bold text-foreground text-center truncate w-full" title={question}>{label}</span>
+                          <span className="text-[11px] font-bold text-foreground text-center truncate w-full" title={question}>{label}</span>
                           {!readOnly ? (
                             <div className="flex gap-0.5">
                               <button type="button" onClick={() => handleCriteriaToggle(key, true)}
-                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition-all ${value === true ? 'bg-success text-success-foreground border-success' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Oui</button>
+                                className={`px-1.5 py-0.5 rounded text-[11px] font-bold border transition-all ${value === true ? 'bg-success text-success-foreground border-success' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Oui</button>
                               <button type="button" onClick={() => handleCriteriaToggle(key, false)}
-                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition-all ${value === false ? 'bg-danger text-danger-foreground border-danger' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Non</button>
+                                className={`px-1.5 py-0.5 rounded text-[11px] font-bold border transition-all ${value === false ? 'bg-danger text-danger-foreground border-danger' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Non</button>
                             </div>
                           ) : (
-                            <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${value === true ? 'bg-success text-success-foreground border-success' : value === false ? 'bg-danger text-success-foreground border-danger' : 'bg-gray-100 text-gray-500 border-gray-200'}`}>
+                            <span className={`px-1.5 py-0.5 rounded text-[11px] font-bold border ${value === true ? 'bg-success text-success-foreground border-success' : value === false ? 'bg-danger text-success-foreground border-danger' : 'bg-gray-100 text-gray-500 border-gray-200'}`}>
                               {value === true ? 'Oui' : value === false ? 'Non' : '—'}
                             </span>
                           )}
@@ -660,7 +660,7 @@ function ItemCard({
                     {criteriaScore.score}%
                   </span>
                 </div>
-                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium border ${criteriaScore.decision === 'validee' ? 'bg-success/20 text-success border-success' : criteriaScore.decision === 'partielle' ? 'bg-warning/20 text-warning border-warning' : criteriaScore.decision === 'non_validee' ? 'bg-danger/20 text-danger border-danger' : 'bg-gray-100 text-gray-500 border-gray-200'}`}>
+                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${criteriaScore.decision === 'validee' ? 'bg-success/20 text-success border-success' : criteriaScore.decision === 'partielle' ? 'bg-warning/20 text-warning border-warning' : criteriaScore.decision === 'non_validee' ? 'bg-danger/20 text-danger border-danger' : 'bg-gray-100 text-gray-500 border-gray-200'}`}>
                   {criteriaScore.decision === 'validee' ? 'Validée' : criteriaScore.decision === 'partielle' ? 'Partielle' : criteriaScore.decision === 'non_validee' ? 'Non validée' : 'Non évaluée'}
                 </span>
                 {/* Conclusion */}
@@ -703,12 +703,12 @@ function ItemCard({
                   )
                 )}
                 {coherenceOk === false && (
-                  <span className="inline-flex items-center gap-1 text-[10px] text-danger" title="Incohérent avec l'évaluation">
+                  <span className="inline-flex items-center gap-1 text-[11px] text-danger" title="Incohérent avec l'évaluation">
                     <AlertTriangle className="w-3 h-3" /> Incohérent
                   </span>
                 )}
                 {coherenceOk === true && risqueResiduel && (
-                  <span className="inline-flex items-center gap-1 text-[10px] text-success">
+                  <span className="inline-flex items-center gap-1 text-[11px] text-success">
                     <Check className="w-3 h-3" /> Cohérent
                   </span>
                 )}
@@ -765,7 +765,7 @@ function SuggestionsBanner({
         <div className="flex items-center gap-2">
           <Brain className="w-5 h-5 text-brand" />
           <span className="font-semibold text-sm">{title} ({remainingSuggestions.length})</span>
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-brand-soft text-brand border border-brand/20">Basées sur historique</span>
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-brand-soft text-brand border border-brand/20">Basées sur historique</span>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -1758,10 +1758,10 @@ export function SurveillanceChecklistPAC({
                   <span className="font-mono font-medium flex-shrink-0">{r.ref}</span>
                   <span className="text-muted-foreground truncate flex-1">{r.texte}</span>
                   {r.brouillon && (
-                    <span className="text-[10px] font-semibold text-warning flex-shrink-0">Brouillon</span>
+                    <span className="text-[11px] font-semibold text-warning flex-shrink-0">Brouillon</span>
                   )}
                   {r.aMotiver && (
-                    <span className="text-[10px] font-semibold text-warning flex-shrink-0">Motif requis</span>
+                    <span className="text-[11px] font-semibold text-warning flex-shrink-0">Motif requis</span>
                   )}
                   <span className="text-brand font-medium flex-shrink-0">{r.famille} →</span>
                 </button>

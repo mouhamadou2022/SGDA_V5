@@ -123,7 +123,7 @@ export default function EvolutionRisque({ profil, aerodromeCode, aerodromeName, 
                 <div key={p.label} className="text-center">
                   <p className="text-xs text-foreground">{p.label}</p>
                   <p className={`text-lg font-bold ${scoreClr(val)}`}>{Math.round(val)}/100</p>
-                  {ic && <p className="text-[10px] text-foreground italic">IC95 [{ic.lower}–{ic.upper}]</p>}
+                  {ic && <p className="text-[11px] text-foreground italic">IC95 [{ic.lower}–{ic.upper}]</p>}
                 </div>
               )
             })}
@@ -173,12 +173,12 @@ export default function EvolutionRisque({ profil, aerodromeCode, aerodromeName, 
             <div className="bg-brand-soft rounded-lg p-2">
               <p className="text-xs text-foreground">Si les mesures aboutissent</p>
               <p className={`text-base font-bold ${scoreClr(scoreAvecMesures ?? 0)}`}>{scoreAvecMesures != null ? `${scoreAvecMesures}/100` : '—'}</p>
-              {gainMesures != null && gainMesures !== 0 && <p className={`text-[10px] font-semibold ${gainMesures > 0 ? 'text-success' : 'text-danger'}`}>{gainMesures > 0 ? `+${gainMesures}` : gainMesures} pts</p>}
+              {gainMesures != null && gainMesures !== 0 && <p className={`text-[11px] font-semibold ${gainMesures > 0 ? 'text-success' : 'text-danger'}`}>{gainMesures > 0 ? `+${gainMesures}` : gainMesures} pts</p>}
             </div>
             <div className="bg-success-soft rounded-lg p-2">
               <p className="text-xs text-foreground">Si tous les écarts traités</p>
               <p className={`text-base font-bold ${scoreClr(scorePotentiel ?? 0)}`}>{scorePotentiel != null ? `${scorePotentiel}/100` : '—'}</p>
-              {gainPotentiel != null && gainPotentiel !== 0 && <p className={`text-[10px] font-semibold ${gainPotentiel > 0 ? 'text-success' : 'text-danger'}`}>{gainPotentiel > 0 ? `+${gainPotentiel}` : gainPotentiel} pts</p>}
+              {gainPotentiel != null && gainPotentiel !== 0 && <p className={`text-[11px] font-semibold ${gainPotentiel > 0 ? 'text-success' : 'text-danger'}`}>{gainPotentiel > 0 ? `+${gainPotentiel}` : gainPotentiel} pts</p>}
             </div>
           </div>
           <div className="flex items-center gap-2 mt-2 flex-wrap text-xs text-foreground">
@@ -188,7 +188,7 @@ export default function EvolutionRisque({ profil, aerodromeCode, aerodromeName, 
               <span className="text-xs text-foreground">Chaque PAC soumis ou écart traité fait baisser la charge critique (C4) et remonte le score.</span>
             )}
           </div>
-          <p className="text-[10px] text-foreground italic mt-2">
+          <p className="text-[11px] text-foreground italic mt-2">
             Simulation fondée sur le critère C4 (charge critique), seul composant du score directement piloté par les écarts actifs, avec les poids par défaut.
           </p>
         </div>
@@ -201,12 +201,12 @@ export default function EvolutionRisque({ profil, aerodromeCode, aerodromeName, 
             </p>
           ) : (
             <div>
-              <p className="flex items-center gap-1 text-[10px] font-semibold uppercase text-brand mb-1">
+              <p className="flex items-center gap-1 text-[11px] font-semibold uppercase text-brand mb-1">
                 <Sparkles className="w-3 h-3" /> En langage clair
               </p>
               <p className="leading-relaxed">{texte}</p>
               {iaActif && (
-                <p className="flex items-center gap-1.5 text-[10px] text-brand mt-1">
+                <p className="flex items-center gap-1.5 text-[11px] text-brand mt-1">
                   <Sparkles className="w-3 h-3" /> Langage clair IA
                 </p>
               )}

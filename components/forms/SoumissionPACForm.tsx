@@ -223,14 +223,14 @@ export function SoumissionPACForm({
             {ecart.ref_reglementaire && (
               <div className="flex flex-wrap gap-1 mb-2">
                 {ecart.ref_reglementaire.split(/[;,]|\bet\b/i).map(r => r.trim()).filter(Boolean).map((ref, i) => (
-                  <span key={i} className="code-oaci-badge text-[10px]">{ref}</span>
+                  <span key={i} className="code-oaci-badge text-[11px]">{ref}</span>
                 ))}
               </div>
             )}
             {questionRefs.length > 0 && (
               <div className="flex flex-wrap gap-1 mb-2">
                 {questionRefs.map((ref, i) => (
-                  <span key={i} className="code-oaci-badge text-[10px]">{ref}</span>
+                  <span key={i} className="code-oaci-badge text-[11px]">{ref}</span>
                 ))}
               </div>
             )}
@@ -350,10 +350,10 @@ export function SoumissionPACForm({
                       </span>
                       <span className="text-xs font-semibold">Action corrective #{rowNum}</span>
                       {isComplete && !hasError && (
-                        <span className="text-[10px] text-success">✓ Complète</span>
+                        <span className="text-[11px] text-success">✓ Complète</span>
                       )}
                       {hasError && (
-                        <span className="text-[10px] text-danger">Champs requis</span>
+                        <span className="text-[11px] text-danger">Champs requis</span>
                       )}
                     </div>
                     {lignes.length > 1 && (
@@ -379,7 +379,7 @@ export function SoumissionPACForm({
                           rows={3}
                           className={`form-textarea w-full resize-none text-sm pr-10 ${focusClass} ${errors[`${ligne.id}_action`] ? 'border-danger' : ''}`} />
                         {ligne.action && (
-                          <span className={`absolute bottom-2.5 right-2.5 text-[10px] font-mono ${actionChars >= 20 ? 'text-success' : 'text-muted-foreground'}`}>
+                          <span className={`absolute bottom-2.5 right-2.5 text-[11px] font-mono ${actionChars >= 20 ? 'text-success' : 'text-muted-foreground'}`}>
                             {actionChars}
                           </span>
                         )}

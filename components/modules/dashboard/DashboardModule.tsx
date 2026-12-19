@@ -214,10 +214,10 @@ export default function DashboardModule({ user: userProp }: DashboardModuleProps
     { key: 'etat', header: 'État', render: (item) => {
       const vx = item.profil?.velocity_metrics?.vitesse ?? 0
       const tend = item.profil?.tendance
-      if (tend === 'baisse' && vx < -1.5) return <span className="badge danger text-[10px]">Critique</span>
-      if (tend === 'baisse') return <span className="badge warning text-[10px]">Dégradé</span>
-      if (tend === 'hausse') return <span className="badge success text-[10px]">Stable</span>
-      return <span className="badge primary text-[10px]">Stable</span>
+      if (tend === 'baisse' && vx < -1.5) return <span className="badge danger text-[11px]">Critique</span>
+      if (tend === 'baisse') return <span className="badge warning text-[11px]">Dégradé</span>
+      if (tend === 'hausse') return <span className="badge success text-[11px]">Stable</span>
+      return <span className="badge primary text-[11px]">Stable</span>
     }},
     { key: 'ecarts', header: 'Écarts critiques', render: (item) => {
       const ecartsCritiquesAero = ecarts.filter(e =>

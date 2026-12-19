@@ -103,12 +103,12 @@ function AssignationEquipeEvenement({ evenementId, focusClass, selectStyle }: {
       <p className="font-semibold text-brand text-sm flex items-center gap-2">
         <User className="w-4 h-4" />Équipe d’instruction
         {(evt.inspecteur_id || (evt.equipe_ids || []).length > 0) && (
-          <span className="badge success text-[10px] ml-auto">Désignée</span>
+          <span className="badge success text-[11px] ml-auto">Désignée</span>
         )}
       </p>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
         <label className="block">
-          <span className="text-[11px] text-muted-foreground">Inspecteur responsable</span>
+          <span className="text-xs text-muted-foreground">Inspecteur responsable</span>
           <select value={responsable} onChange={(e) => setResponsable(e.target.value)}
             className={`w-full py-2 pl-3 pr-8 rounded-xl border-2 border-brand/40 bg-background text-foreground text-sm font-medium appearance-none ${focusClass}`} style={selectStyle}>
             <option value="">Sélectionner…</option>
@@ -116,7 +116,7 @@ function AssignationEquipeEvenement({ evenementId, focusClass, selectStyle }: {
           </select>
         </label>
         <label className="block">
-          <span className="text-[11px] text-muted-foreground">Chef d’équipe (titulaire/principal)</span>
+          <span className="text-xs text-muted-foreground">Chef d’équipe (titulaire/principal)</span>
           <select value={chef} onChange={(e) => setChef(e.target.value)}
             className={`w-full py-2 pl-3 pr-8 rounded-xl border-2 border-brand/40 bg-background text-foreground text-sm font-medium appearance-none ${focusClass}`} style={selectStyle}>
             <option value="">Sélectionner…</option>
@@ -125,7 +125,7 @@ function AssignationEquipeEvenement({ evenementId, focusClass, selectStyle }: {
         </label>
       </div>
       <div>
-        <span className="text-[11px] text-muted-foreground">Équipe + experts externes (nom, Entrée pour ajouter)</span>
+        <span className="text-xs text-muted-foreground">Équipe + experts externes (nom, Entrée pour ajouter)</span>
         <div className="mt-1 flex flex-wrap gap-1.5">
           {inspecteurs.map(u => (
             <button key={u.id} type="button" onClick={() => toggleMembre(u.id)}
@@ -157,12 +157,12 @@ function AssignationEquipeEvenement({ evenementId, focusClass, selectStyle }: {
         )}
       </div>
       {verif.blocages.length > 0 && (
-        <div className="rounded-lg border border-danger/40 bg-danger/10 p-2 text-[11px] text-foreground">
+        <div className="rounded-lg border border-danger/40 bg-danger/10 p-2 text-xs text-foreground">
           {verif.blocages.map((b, i) => <p key={i}>⛔ {b}</p>)}
         </div>
       )}
       {verif.avertissements.length > 0 && (
-        <div className="rounded-lg border border-warning/30 bg-warning/5 p-2 text-[11px] text-foreground">
+        <div className="rounded-lg border border-warning/30 bg-warning/5 p-2 text-xs text-foreground">
           {verif.avertissements.map((b, i) => <p key={i}>⚠ {b}</p>)}
         </div>
       )}
@@ -170,7 +170,7 @@ function AssignationEquipeEvenement({ evenementId, focusClass, selectStyle }: {
         {envoi ? 'Assignation…' : 'Désigner l’équipe'}
       </button>
       {evt.assigne_le && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           En place depuis le {formatDateCourte(evt.assigne_le)}
           {evt.assigne_par ? ` (${evt.assigne_par})` : ''}
         </p>
@@ -506,7 +506,7 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
           {affichees.map((idx, ai) => (
             <div key={idx} className="flex items-center gap-1 shrink-0">
               <span className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${idx === etape ? 'bg-brand text-brand-foreground scale-105' : idx < etape ? 'bg-success text-brand-foreground' : 'bg-background text-foreground/70 border border-border'}`}>
-                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${idx === etape ? 'bg-white/25 text-white' : idx < etape ? 'bg-white/30 text-white' : 'bg-muted-foreground/30 text-foreground/60'}`}>{idx < etape ? '✓' : ai + 1}</span>
+                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${idx === etape ? 'bg-white/25 text-white' : idx < etape ? 'bg-white/30 text-white' : 'bg-muted-foreground/30 text-foreground/60'}`}>{idx < etape ? '✓' : ai + 1}</span>
                 {nomEtape(idx)}
               </span>
               {ai < affichees.length - 1 && <div className={`h-0.5 w-5 rounded-full ${idx < etape || affichees[ai + 1] <= etape ? 'bg-success' : 'bg-border'}`} />}
@@ -580,19 +580,19 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
                       const derivee = graviteDepuisCellule(cellule);
                       return (
                         <span className="inline-flex items-center gap-1.5" title={`Indice OACI déclaré par l'exploitant : ${cellule}`}>
-                          <span className={`inline-flex items-center justify-center rounded font-bold text-[10px] px-1.5 py-0.5 font-mono ${getCellColor(cellule)}`}>{cellule}</span>
+                          <span className={`inline-flex items-center justify-center rounded font-bold text-[11px] px-1.5 py-0.5 font-mono ${getCellColor(cellule)}`}>{cellule}</span>
                           {derivee && derivee !== evt.gravite && (
-                            <span className={`text-[10px] font-medium ${getGraviteRisqueClasse(derivee).replace('badge ', 'text-')}`}>→ {derivee} ? à valider</span>
+                            <span className={`text-xs font-medium ${getGraviteRisqueClasse(derivee).replace('badge ', 'text-')}`}>→ {derivee} ? à valider</span>
                           )}
                         </span>
                       );
                     })()}
                     {evt.cellule_justification && (
-                      <p className="text-[11px] mt-1 text-foreground/70 italic">« {evt.cellule_justification} »</p>
+                      <p className="text-xs mt-1 text-foreground/70 italic">« {evt.cellule_justification} »</p>
                     )}
                     {evt.cellule_residuelle && (
-                      <p className="text-[11px] mt-1 text-foreground/70">
-                        Résiduel : <span className={`inline-flex items-center justify-center rounded font-bold text-[10px] px-1.5 py-0.5 font-mono ${getCellColor(evt.cellule_residuelle)}`}>{evt.cellule_residuelle}</span>
+                      <p className="text-xs mt-1 text-foreground/70">
+                        Résiduel : <span className={`inline-flex items-center justify-center rounded font-bold text-[11px] px-1.5 py-0.5 font-mono ${getCellColor(evt.cellule_residuelle)}`}>{evt.cellule_residuelle}</span>
                         {evt.cellule_residuelle_justification && <span className="italic"> — « {evt.cellule_residuelle_justification} »</span>}
                       </p>
                     )}

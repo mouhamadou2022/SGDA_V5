@@ -113,9 +113,9 @@ export function AssignationInstruction({ type, dossierId, phase, current, userRo
       <p className="text-xs font-semibold uppercase text-muted-foreground mb-2 flex items-center gap-1.5">
         <UserCheck className="w-3.5 h-3.5" /> Équipe d’instruction du dossier
         {assignee ? (
-          <span className="badge success text-[10px] ml-auto">Désignée</span>
+          <span className="badge success text-[11px] ml-auto">Désignée</span>
         ) : (
-          <span className="badge warning text-[10px] ml-auto">À désigner (une fois)</span>
+          <span className="badge warning text-[11px] ml-auto">À désigner (une fois)</span>
         )}
       </p>
 

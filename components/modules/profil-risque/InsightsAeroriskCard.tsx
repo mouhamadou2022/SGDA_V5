@@ -106,10 +106,10 @@ export function InsightsAeroriskCard({ aerodromeId }: Props) {
               const icOk = p.ic && Number.isFinite(p.ic[0]) && Number.isFinite(p.ic[1])
               return (
               <div key={p.label} className="text-center p-3 bg-brand-soft rounded-xl border border-brand">
-                <p className="text-[10px] text-foreground">Dans {p.label}</p>
+                <p className="text-[11px] text-foreground">Dans {p.label}</p>
                 <p className={`text-xl font-bold ${getScoreTextColor(p.val)}`}>{val != null ? `${val}%` : '—'}</p>
                 {icOk && val != null && (
-                  <p className="text-[10px] text-foreground">IC: [{Math.round(p.ic![0]!)}–{Math.round(p.ic![1]!)}]</p>
+                  <p className="text-[11px] text-foreground">IC: [{Math.round(p.ic![0]!)}–{Math.round(p.ic![1]!)}]</p>
                 )}
               </div>
               )
@@ -135,7 +135,7 @@ export function InsightsAeroriskCard({ aerodromeId }: Props) {
 
       {recommendations.length > 0 && (
         <div className="mt-3 pt-2 border-t border-border space-y-1.5">
-          <p className="text-[10px] font-semibold text-foreground uppercase flex items-center gap-1.5">
+          <p className="text-[11px] font-semibold text-foreground uppercase flex items-center gap-1.5">
             <Lightbulb className="w-3 h-3 text-warning" /> Recommandations AERORISQ
           </p>
           {recommendations.slice(0, 4).map((r, i) => (
@@ -148,7 +148,7 @@ export function InsightsAeroriskCard({ aerodromeId }: Props) {
       )}
 
       {!hasData && (
-        <p className="text-[10px] text-muted-foreground mt-2">
+        <p className="text-[11px] text-muted-foreground mt-2">
           Données partielles — un profil de risque complet est nécessaire pour une analyse approfondie.
         </p>
       )}

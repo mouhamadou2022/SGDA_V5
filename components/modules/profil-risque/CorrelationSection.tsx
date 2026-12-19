@@ -91,7 +91,7 @@ export function CorrelationSection({ profil }: CorrelationSectionProps) {
                       return (
                         <td key={j} className="p-1">
                           <div
-                            className={`w-8 h-8 rounded flex items-center justify-center text-[10px] font-mono font-semibold ${correlationColor(val)}`}
+                            className={`w-8 h-8 rounded flex items-center justify-center text-[11px] font-mono font-semibold ${correlationColor(val)}`}
                             title={`${LABELS[i]} ↔ ${LABELS[j]}: ${val.toFixed(2)}`}
                           >
                             {val >= 0 ? '+' : ''}{val.toFixed(1)}
@@ -119,7 +119,7 @@ export function CorrelationSection({ profil }: CorrelationSectionProps) {
               return pairs.slice(0, 3).map((p) => (
                 <span
                   key={`${p.i}${p.j}`}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-brand/10 text-brand border border-brand/20"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-brand/10 text-brand border border-brand/20"
                 >
                   {LABELS[p.i]}↔{LABELS[p.j]}: {matrix[p.i][p.j].toFixed(2)}
                 </span>

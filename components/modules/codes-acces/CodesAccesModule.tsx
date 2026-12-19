@@ -382,13 +382,13 @@ export default function CodesAccesModule({ userRole }: CodesAccesModuleProps) {
                     {expiredActifs.slice(0, 5).map(c => {
                       const aero = aerodromes.find(a => a.id === c.aerodrome_id);
                       return (
-                        <span key={c.id} className="badge warning text-[10px]">
+                        <span key={c.id} className="badge warning text-[11px]">
                           {c.code_partiel} ({aero?.code_oaci})
                         </span>
                       );
                     })}
                     {expiredActifs.length > 5 && (
-                      <span className="badge neutral text-[10px]">+{expiredActifs.length - 5} autres</span>
+                      <span className="badge neutral text-[11px]">+{expiredActifs.length - 5} autres</span>
                     )}
                   </div>
                 </div>

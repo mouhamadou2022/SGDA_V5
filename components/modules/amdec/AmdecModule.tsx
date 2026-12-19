@@ -294,7 +294,7 @@ export function AmdecModule({ user: userProp, userRole: userRoleProp, aerodromeI
                             >
                               {a.ipr}
                             </span>
-                            <div className="text-[11px] text-foreground/50 mt-0.5">{IPR_LABELS[a.niveau]}</div>
+                            <div className="text-xs text-foreground/50 mt-0.5">{IPR_LABELS[a.niveau]}</div>
                           </td>
                           <td className="px-2 py-2">
                             <select

@@ -665,7 +665,7 @@ export function CopiloteInspecteur() {
                 onChange={(e) => basculerAutoRapports(e.target.checked)}
                 className="accent-success w-3.5 h-3.5"
               />
-              <span className="text-[11px] text-foreground/70">Rapports auto (PDF/Word sans demander)</span>
+              <span className="text-xs text-foreground/70">Rapports auto (PDF/Word sans demander)</span>
             </label>
           )}
           {messages.length > 0 && (
@@ -700,7 +700,7 @@ export function CopiloteInspecteur() {
             >
               <Paperclip className="w-6 h-6 text-brand mb-2" />
               <span className="text-xs font-medium text-foreground">Joindre un document</span>
-              <span className="text-[11px] text-muted-foreground mt-1">PDF, Word, Excel, PowerPoint · 20 Mo max</span>
+              <span className="text-xs text-muted-foreground mt-1">PDF, Word, Excel, PowerPoint · 20 Mo max</span>
             </button>
             <input aria-label="Importer un document à joindre" ref={fileInputRef} type="file" multiple accept=".pdf,.docx,.xlsx,.pptx,application/pdf" className="hidden" onChange={handleFichiers} />
             {(extracting || fichiers.length > 0) && (
@@ -715,7 +715,7 @@ export function CopiloteInspecteur() {
                     <FileText className="w-4 h-4 text-brand shrink-0" />
                     <div className="flex-1 min-w-0">
                       <div className="truncate text-foreground text-xs">{p.nom}</div>
-                      <div className={`text-[11px] ${statutPiece(p) === 'echec' ? 'text-danger' : 'text-muted-foreground'}`} title={p.detailEchec}>
+                      <div className={`text-xs ${statutPiece(p) === 'echec' ? 'text-danger' : 'text-muted-foreground'}`} title={p.detailEchec}>
                         {p.nbPages ? `${p.nbPages} ${p.uniteLecture || 'pages'} · ` : ''}{libelleLecture(p)}
                       </div>
                     </div>
@@ -778,7 +778,7 @@ export function CopiloteInspecteur() {
                 </div>
               )}
               {tracePilote.length > 0 && (
-                <div className="rounded-lg border border-border bg-card px-3 py-2 text-[11px] text-muted-foreground">
+                <div className="rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
                   <p className="font-medium mb-0.5">Traces du pilote</p>
                   {tracePilote.slice(-6).map((t, i) => <p key={i}>{t}</p>)}
                 </div>
@@ -849,17 +849,17 @@ export function CopiloteInspecteur() {
                       style={{ width: `${niveauMicro}%` }}
                     />
                   </div>
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     {niveauMicro > 5 ? 'Le micro capte ✓' : 'Aucun son détecté'}
                   </span>
                 </div>
                 {micros.length > 1 && (
-                  <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                  <label className="flex items-center gap-2 text-xs text-muted-foreground">
                     Micro :
                     <select
                       value={microChoisi}
                       onChange={e => setMicroChoisi(e.target.value)}
-                      className="rounded border border-border bg-card px-1.5 py-1 text-[11px] text-foreground"
+                      className="rounded border border-border bg-card px-1.5 py-1 text-xs text-foreground"
                     >
                       <option value="">Par défaut</option>
                       {micros.map(m => <option key={m.id} value={m.id}>{m.nom}</option>)}

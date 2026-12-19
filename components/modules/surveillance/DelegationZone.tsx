@@ -145,23 +145,23 @@ function getTypeBadge(type: TypeSurveillanceContinue) {
     inopine: 'Inopinée',
     maintien: 'Maintien',
   };
-  return <span className={`${colors[type]} text-[10px]`}>{labels[type]}</span>;
+  return <span className={`${colors[type]} text-[11px]`}>{labels[type]}</span>;
 }
 
 function getPrioriteBadge(priorite: 'haute' | 'moyenne' | 'basse') {
   switch (priorite) {
     case 'haute':
-      return <span className="badge danger text-[10px]">Priorité haute</span>;
+      return <span className="badge danger text-[11px]">Priorité haute</span>;
     case 'moyenne':
-      return <span className="badge warning text-[10px]">Priorité moyenne</span>;
+      return <span className="badge warning text-[11px]">Priorité moyenne</span>;
     default:
-      return <span className="badge neutral text-[10px]">Priorité basse</span>;
+      return <span className="badge neutral text-[11px]">Priorité basse</span>;
   }
 }
 
 function getDomaineBadge(code: DomaineCode) {
   return (
-    <span className="inline-flex items-center justify-center w-10 h-6 rounded-md text-[10px] font-bold bg-brand text-brand-foreground tracking-wide">
+    <span className="inline-flex items-center justify-center w-10 h-6 rounded-md text-[11px] font-bold bg-brand text-brand-foreground tracking-wide">
       {code}
     </span>
   );
@@ -207,7 +207,7 @@ function DomaineCard({
       <div className="ml-6 mt-1">
         <p className="text-xs text-muted-foreground">{domaine.description || `${domaine.itemsCount} items à vérifier`}</p>
         <div className="flex items-center gap-2 mt-2">
-          <span className="badge neutral text-[10px]">{domaine.itemsCount} items</span>
+          <span className="badge neutral text-[11px]">{domaine.itemsCount} items</span>
           {getTypeBadge(typeSurveillance)}
         </div>
       </div>
@@ -309,7 +309,7 @@ function InspecteurCard({
             ))}
           </div>
           {totalItems > 0 && (
-            <div className="mt-1.5 text-[10px] text-muted-foreground">
+            <div className="mt-1.5 text-[11px] text-muted-foreground">
               {totalVerifies}/{totalItems} items vérifiés
             </div>
           )}
@@ -414,7 +414,7 @@ function StatsDashboard({
               {s.itemsVerifies}/{s.itemsTotal} items · {s.domainesAssignes} domaine(s)
             </div>
             {s.alertesActives > 0 && (
-              <div className="flex items-center gap-1 mt-1 text-[10px] text-danger font-medium">
+              <div className="flex items-center gap-1 mt-1 text-[11px] text-danger font-medium">
                 <AlertTriangle className="w-3 h-3" />
                 {s.alertesActives} alerte(s)
               </div>

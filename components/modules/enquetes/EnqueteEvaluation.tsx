@@ -132,7 +132,7 @@ export function EnqueteEvaluation({ enqueteId, userRole = 'admin', onClose }: En
               onChange={(e) => setEvaluation(e.target.value)}
               placeholder="Analyse des réponses, points saillants, niveau de maturité constaté…"
             />
-            <p className="text-[11px] text-muted-foreground mt-1">
+            <p className="text-xs text-muted-foreground mt-1">
               {evaluation.trim().length}/10 caractères minimum
             </p>
           </div>

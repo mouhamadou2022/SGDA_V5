@@ -530,7 +530,7 @@ export function RappelSection({ ecartId, ecart, readOnly = false, userRole, user
         <div className="flex items-center gap-2">
           <BellRing className="w-5 h-5 text-brand" />
           <span className="font-semibold text-foreground">Gestion des rappels</span>
-          <span className="badge neutral text-[10px]">
+          <span className="badge neutral text-[11px]">
             {rappelsProgrammes.filter(r => r.statut === 'programme').length} programmé(s)
           </span>
         </div>
@@ -593,7 +593,7 @@ export function RappelSection({ ecartId, ecart, readOnly = false, userRole, user
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className={`badge ${rappel.statut === 'envoye' ? 'success' : rappel.statut === 'annule' ? 'neutral' : 'warning'} text-[10px]`}>
+                      <span className={`badge ${rappel.statut === 'envoye' ? 'success' : rappel.statut === 'annule' ? 'neutral' : 'warning'} text-[11px]`}>
                         {rappel.statut === 'programme' ? 'Programmé' : rappel.statut === 'envoye' ? 'Envoyé' : 'Annulé'}
                       </span>
                       {rappel.statut === 'programme' && !readOnly && (
@@ -631,7 +631,7 @@ export function RappelSection({ ecartId, ecart, readOnly = false, userRole, user
                   <div className="flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-xs font-medium">{formatDateCourte(rappel.date_envoi)}</span>
-                      <span className="badge primary text-[10px]">Manuel</span>
+                      <span className="badge primary text-[11px]">Manuel</span>
                       <span className="text-xs text-muted-foreground">par {rappel.expediteur_nom}</span>
                     </div>
                     <p className="text-sm mt-1 line-clamp-2">{rappel.message}</p>
@@ -648,7 +648,7 @@ export function RappelSection({ ecartId, ecart, readOnly = false, userRole, user
                         })}
                       </div>
                       {rappel.fichiers.length > 0 && (
-                        <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                        <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                           <FileText className="w-3 h-3" />
                           {rappel.fichiers.length} fichier(s)
                         </span>
@@ -707,7 +707,7 @@ export function RappelSection({ ecartId, ecart, readOnly = false, userRole, user
                 <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-foreground whitespace-pre-wrap max-h-72 overflow-y-auto">
                   {courrier.contenu}
                 </div>
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-[11px] text-muted-foreground">
                   Échéance considérée : {formatDateCourte(courrier.delai)} — à adapter avant envoi.
                 </p>
               </>

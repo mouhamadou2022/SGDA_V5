@@ -584,7 +584,7 @@ function MLModelsCard({ benchmarkOutcome, isBenchmarking, activeModelId, activeM
                   <div className="text-center flex-1 p-3 rounded-lg bg-brand-soft">
                     <p className="text-xs text-muted-foreground">Précision (apprentissage)</p>
                     <p className="text-2xl font-bold text-success">{(rfModelInfo.accuracy * 100).toFixed(0)}%</p>
-                    <p className="text-[10px] text-muted-foreground">v{rfModelInfo.version} · {new Date(rfModelInfo.trained_at).toLocaleDateString('fr-FR')}</p>
+                    <p className="text-[11px] text-muted-foreground">v{rfModelInfo.version} · {new Date(rfModelInfo.trained_at).toLocaleDateString('fr-FR')}</p>
                   </div>
                   <div className="flex-1">
                     {isAdmin && <button onClick={onTrainRF} className="btn btn-sm btn-secondary w-full gap-1.5"><RefreshCw className="h-3.5 w-3.5" />Entraîner RF</button>}
@@ -708,9 +708,9 @@ function RiskModelsCard({ profilsRisque, ecarts, surveillances, amdecAnalyses, f
             <div className="grid grid-cols-3 gap-2 mt-3">
               {recommandation.scores.slice(0, 6).map(s => (
                 <div key={s.modele} className="p-2 rounded bg-muted/20">
-                  <p className="text-[10px] text-muted-foreground capitalize">{s.modele}</p>
+                  <p className="text-xs text-muted-foreground capitalize">{s.modele}</p>
                   <p className="text-sm font-bold">{s.score}/100</p>
-                  <p className="text-[10px] text-muted-foreground">conf {s.confiance}%</p>
+                  <p className="text-xs text-muted-foreground">conf {s.confiance}%</p>
                 </div>
               ))}
             </div>
@@ -720,9 +720,9 @@ function RiskModelsCard({ profilsRisque, ecarts, surveillances, amdecAnalyses, f
             <div className="rounded-lg border border-border p-3">
               <h4 className="text-sm mb-2 flex items-center gap-1.5"><Network className="w-3.5 h-3.5" />Graph Network</h4>
               <div className="grid grid-cols-3 gap-2 text-center">
-                <div><p className="text-lg font-bold">{graphModelInfo.nodes_count}</p><p className="text-[10px] text-muted-foreground">nœuds</p></div>
-                <div><p className="text-lg font-bold">{graphModelInfo.edges_count}</p><p className="text-[10px] text-muted-foreground">arêtes</p></div>
-                <div><p className="text-lg font-bold">{graphModelInfo.critical_paths_count}</p><p className="text-[10px] text-muted-foreground">chemins critiques</p></div>
+                <div><p className="text-lg font-bold">{graphModelInfo.nodes_count}</p><p className="text-xs text-muted-foreground">nœuds</p></div>
+                <div><p className="text-lg font-bold">{graphModelInfo.edges_count}</p><p className="text-xs text-muted-foreground">arêtes</p></div>
+                <div><p className="text-lg font-bold">{graphModelInfo.critical_paths_count}</p><p className="text-xs text-muted-foreground">chemins critiques</p></div>
               </div>
             </div>
           )}
@@ -764,7 +764,7 @@ function AgentsCard({ engineStats, inspecteurStats, aerodromeId }: {
                     <span className={`text-sm font-bold ${data.taux >= 60 ? 'text-success' : data.taux >= 40 ? 'text-warning' : 'text-danger'}`}>{data.taux}%</span>
                   </div>
                   <div className="progress h-1.5"><div className="progress-bar" style={{ width: `${data.taux}%`, backgroundColor: data.taux >= 60 ? 'var(--success)' : data.taux >= 40 ? 'var(--warning)' : 'var(--danger)' }} /></div>
-                  <p className="text-[10px] text-muted-foreground mt-1">{data.total} votes · pertinents {data.pertinents}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{data.total} votes · pertinents {data.pertinents}</p>
                 </div>
               ))}
               <div className="flex justify-between items-center pt-2 border-t border-border">
@@ -782,20 +782,20 @@ function AgentsCard({ engineStats, inspecteurStats, aerodromeId }: {
             <div className="space-y-2">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
                 <div className="bg-brand-soft rounded-lg p-2.5 text-center">
-                  <p className="text-[10px] text-muted-foreground">Maturité globale</p>
+                  <p className="text-xs text-muted-foreground">Maturité globale</p>
                   <p className="text-lg font-bold">{inspecteurStats.maturiteGlobale}/100</p>
-                  <p className="text-[10px] font-semibold text-brand">{inspecteurStats.maturiteGlobaleLabel}</p>
+                  <p className="text-xs font-semibold text-brand">{inspecteurStats.maturiteGlobaleLabel}</p>
                 </div>
                 <div className="bg-brand-soft rounded-lg p-2.5 text-center">
-                  <p className="text-[10px] text-muted-foreground">Retours</p>
+                  <p className="text-xs text-muted-foreground">Retours</p>
                   <p className="text-lg font-bold">{inspecteurStats.totalFeedbacks}</p>
                 </div>
                 <div className="bg-brand-soft rounded-lg p-2.5 text-center">
-                  <p className="text-[10px] text-muted-foreground">Capacités</p>
+                  <p className="text-xs text-muted-foreground">Capacités</p>
                   <p className="text-lg font-bold">{CAPACITES_INSPECTEUR.filter(c => inspecteurStats.parCapacite[c].total > 0).length}/{CAPACITES_INSPECTEUR.length}</p>
                 </div>
                 <div className="bg-brand-soft rounded-lg p-2.5 text-center">
-                  <p className="text-[10px] text-muted-foreground">Capacité la plus faible</p>
+                  <p className="text-xs text-muted-foreground">Capacité la plus faible</p>
                   {(() => {
                     const evaluees = CAPACITES_INSPECTEUR
                       .map(c => ({ c, s: inspecteurStats.parCapacite[c] }))
@@ -805,7 +805,7 @@ function AgentsCard({ engineStats, inspecteurStats, aerodromeId }: {
                     return (
                       <>
                         <p className={`text-lg font-bold ${pire.s.maturite >= 60 ? 'text-success' : pire.s.maturite >= 40 ? 'text-warning' : 'text-danger'}`}>{pire.s.maturite}/100</p>
-                        <p className="text-[10px] font-semibold text-brand truncate">{CAPACITE_LABELS[pire.c]}</p>
+                        <p className="text-xs font-semibold text-brand truncate">{CAPACITE_LABELS[pire.c]}</p>
                       </>
                     )
                   })()}
@@ -819,7 +819,7 @@ function AgentsCard({ engineStats, inspecteurStats, aerodromeId }: {
                     <div key={c} className="p-2 rounded-lg bg-muted/20">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-medium">{CAPACITE_LABELS[c]}</span>
-                        <div className="flex gap-2 text-[10px]">
+                        <div className="flex gap-2 text-xs">
                           <span className="text-success">{s.tauxAcceptation}% ok</span>
                           <span className="text-warning">{s.tauxCorrection}% corr</span>
                           <span className="text-danger">{s.tauxRejet}% rej</span>
@@ -846,7 +846,7 @@ function AgentsCard({ engineStats, inspecteurStats, aerodromeId }: {
                     <p className="text-xs font-medium mb-1">Objectivité des suggestions IA</p>
                     <div className="space-y-1 max-h-32 overflow-y-auto">
                       {parInspecteur.map(o => (
-                        <div key={o.inspecteurId} className="flex items-center justify-between text-[11px]">
+                        <div key={o.inspecteurId} className="flex items-center justify-between text-xs">
                           <span className="truncate">{nomDe(o.inspecteurId)}</span>
                           <span className="flex items-center gap-1.5 flex-shrink-0">
                             <span className="text-muted-foreground">{o.tauxAcceptation}% ok / {o.volume}</span>
@@ -863,7 +863,7 @@ function AgentsCard({ engineStats, inspecteurStats, aerodromeId }: {
                       const cache = statsCacheOutils();
                       if (cache.lectures === 0) return null;
                       return (
-                        <p className="text-[11px] text-muted-foreground mt-1.5" title="Lectures d'outils servies depuis le cache (session)">
+                        <p className="text-xs text-muted-foreground mt-1.5" title="Lectures d'outils servies depuis le cache (session)">
                           ⚡ Cache outils : {cache.taux}% hits ({cache.hits}/{cache.lectures} lectures évitées)
                         </p>
                       );

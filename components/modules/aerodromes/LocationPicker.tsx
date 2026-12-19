@@ -192,7 +192,7 @@ export default function LocationPicker({
       {/* Info-bulle de coordonnées */}
       <div className="absolute bottom-3 right-3 z-[1000] bg-background/90 backdrop-blur-sm rounded-lg px-3 py-1.5 text-xs font-mono text-foreground border border-border shadow-md space-y-0.5">
         <div className="flex items-center gap-1.5"><MapPin className="w-3 h-3 text-brand"/>{toDMS(latitude, longitude)}</div>
-        <div className="text-[10px] text-muted-foreground">{latitude.toFixed(6)}°, {longitude.toFixed(6)}°</div>
+        <div className="text-[11px] text-muted-foreground">{latitude.toFixed(6)}°, {longitude.toFixed(6)}°</div>
       </div>
     </div>
   );

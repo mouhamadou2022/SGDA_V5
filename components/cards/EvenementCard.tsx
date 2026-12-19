@@ -163,7 +163,7 @@ export function EvenementCard({
 
               {evenement.ecart_ids && evenement.ecart_ids.length > 0 && (
                 <div className="mt-2 flex items-center gap-1">
-                  <span className="badge outline text-[10px]">
+                  <span className="badge outline text-[11px]">
                     {evenement.ecart_ids.length} écart(s) lié(s)
                   </span>
                 </div>

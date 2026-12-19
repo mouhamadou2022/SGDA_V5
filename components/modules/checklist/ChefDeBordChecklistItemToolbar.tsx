@@ -44,7 +44,7 @@ export function ChefDeBordChecklistItemToolbar({
             title="Voir les observations"
           >
             <Eye className="w-3 h-3" />
-            <span className="text-[10px]">Voir</span>
+            <span className="text-xs">Voir</span>
           </button>
         ) : (
           <button
@@ -54,7 +54,7 @@ export function ChefDeBordChecklistItemToolbar({
             title="Ajouter une observation"
           >
             <MessageSquare className="w-3 h-3" />
-            <span className="text-[10px]">Obs.</span>
+            <span className="text-xs">Obs.</span>
           </button>
         )
       )}

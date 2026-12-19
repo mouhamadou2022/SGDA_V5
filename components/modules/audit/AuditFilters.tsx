@@ -97,7 +97,7 @@ export function AuditFilters({ onFilter }: Props) {
           <Filter className="w-4 h-4 text-brand" />
           <h3 className="text-small font-semibold text-foreground">Filtres avancés</h3>
           {hasActiveFilters() && (
-            <span className="badge danger pulse text-[10px]">Actifs</span>
+            <span className="badge danger pulse text-[11px]">Actifs</span>
           )}
         </div>
         <button

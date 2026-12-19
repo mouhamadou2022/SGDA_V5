@@ -129,19 +129,19 @@ export default function JumeauNumeriqueCard({ profil, ecarts }: Props) {
             <div className="bg-brand-soft rounded-lg p-3 text-center">
               <p className="text-xs text-muted-foreground">Score physique</p>
               <p className={`text-xl font-bold ${NIVEAU_COLOR[etat.niveauPhysique]}`}>{etat.scorePhysique}</p>
-              <p className="text-[10px] text-muted-foreground">{RISK_LEVELS[etat.niveauPhysique].label}</p>
+              <p className="text-[11px] text-muted-foreground">{RISK_LEVELS[etat.niveauPhysique].label}</p>
             </div>
             <div className="bg-brand-soft rounded-lg p-3 text-center">
               <p className="text-xs text-muted-foreground">Score jumeau</p>
               <p className={`text-xl font-bold ${NIVEAU_COLOR[etat.niveauJumeau]}`}>{etat.scoreJumeau}</p>
-              <p className="text-[10px] text-muted-foreground">{RISK_LEVELS[etat.niveauJumeau].label}</p>
+              <p className="text-[11px] text-muted-foreground">{RISK_LEVELS[etat.niveauJumeau].label}</p>
             </div>
             <div className="bg-brand-soft rounded-lg p-3 text-center">
               <p className="text-xs text-muted-foreground">Écart projeté</p>
               <p className={`text-xl font-bold ${delta > 0 ? 'text-success' : delta < 0 ? 'text-danger' : 'text-foreground'}`}>
                 {delta > 0 ? '+' : ''}{delta}
               </p>
-              <p className="text-[10px] text-muted-foreground">{delta === 0 ? 'stable' : delta > 0 ? 'amélioration' : 'dégradation'}</p>
+              <p className="text-[11px] text-muted-foreground">{delta === 0 ? 'stable' : delta > 0 ? 'amélioration' : 'dégradation'}</p>
             </div>
             <div className="bg-brand-soft rounded-lg p-3 text-center">
               <p className="text-xs text-muted-foreground">Maturité SGS (C1)</p>
@@ -150,7 +150,7 @@ export default function JumeauNumeriqueCard({ profil, ecarts }: Props) {
               ) : (
                 <>
                   <p className="text-lg font-bold text-brand">{etat.maturiteC1Jumeau}</p>
-                  <p className="text-[10px] text-muted-foreground">physique {etat.maturiteC1Physique}</p>
+                  <p className="text-[11px] text-muted-foreground">physique {etat.maturiteC1Physique}</p>
                 </>
               )}
             </div>
@@ -188,7 +188,7 @@ export default function JumeauNumeriqueCard({ profil, ecarts }: Props) {
                       <span className={`badge text-xs ${meta.badge}`}>{s.probabilite}%</span>
                     </div>
                     <p className="text-2xl font-bold text-foreground">{s.scoreProjecte}<span className="text-xs text-muted-foreground font-normal">/100</span></p>
-                    <p className="text-[10px] text-muted-foreground">IC [{s.intervalleConfiance[0]} — {s.intervalleConfiance[1]}]</p>
+                    <p className="text-[11px] text-muted-foreground">IC [{s.intervalleConfiance[0]} — {s.intervalleConfiance[1]}]</p>
                   </div>
                 )
               })}

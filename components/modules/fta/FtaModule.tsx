@@ -169,7 +169,7 @@ export function FtaModule({ user: userProp, userRole: userRoleProp, aerodromeId:
             </span>
           )}
           {noeud.type !== 'cause' && enfants.length > 0 && (
-            <span className="ml-auto shrink-0 text-[11px] text-foreground/50">{prob} %</span>
+            <span className="ml-auto shrink-0 text-xs text-foreground/50">{prob} %</span>
           )}
         </div>
         {enfants.map((e) => renderNoeud(e, depth + 1))}
@@ -245,7 +245,7 @@ export function FtaModule({ user: userProp, userRole: userRoleProp, aerodromeId:
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-foreground text-sm">{ev.reference}</span>
-                    <span className="text-[11px] text-foreground/50">{new Date(ev.date || ev.created_at).toLocaleDateString('fr-FR')}</span>
+                    <span className="text-xs text-foreground/50">{new Date(ev.date || ev.created_at).toLocaleDateString('fr-FR')}</span>
                     {arbre && (
                       <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[11px] text-brand">
                         {arbre.probabilite_sommet !== undefined ? `${arbre.probabilite_sommet} %` : 'FTA'}

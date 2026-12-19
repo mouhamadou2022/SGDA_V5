@@ -129,25 +129,25 @@ function ArchiveCard({
           </div>
           <div className="flex items-center gap-1">
             {surveillance.checklist_signee && (
-              <span className="badge success text-[10px]" title="Checklist signée">
+              <span className="badge success text-[11px]" title="Checklist signée">
                 <FileCheck className="w-3 h-3 inline mr-0.5" />
                 Checklist
               </span>
             )}
             {surveillance.ecarts_signes && (
-              <span className="badge success text-[10px]" title="Écarts signés">
+              <span className="badge success text-[11px]" title="Écarts signés">
                 <FileSignature className="w-3 h-3 inline mr-0.5" />
                 Écarts
               </span>
             )}
             {surveillance.rapport_signe && (
-              <span className="badge success text-[10px]" title="Rapport signé">
+              <span className="badge success text-[11px]" title="Rapport signé">
                 <FileText className="w-3 h-3 inline mr-0.5" />
                 Rapport
               </span>
             )}
             {surveillance.lettre_signee && (
-              <span className="badge success text-[10px]" title="Lettre signée DG">
+              <span className="badge success text-[11px]" title="Lettre signée DG">
                 <Send className="w-3 h-3 inline mr-0.5" />
                 Lettre DG
               </span>

@@ -89,7 +89,7 @@ export function FormationCard({
           </div>
           <div className="flex flex-col items-end gap-1">
             <span className={statutBadge.cls}>{statutBadge.label}</span>
-            {formation.certifiant && <span className="badge success text-[10px]">Certifiant</span>}
+            {formation.certifiant && <span className="badge success text-[11px]">Certifiant</span>}
           </div>
         </div>
 
@@ -109,7 +109,7 @@ export function FormationCard({
           <div className="flex items-center gap-1 text-muted-foreground">
             <Users className="w-3 h-3 text-brand" />
             <span>{formation.participants_count || 0}/{formation.capacite_max || '∞'}</span>
-            {isPlein && <span className="text-danger font-medium text-[10px]">Complet</span>}
+            {isPlein && <span className="text-danger font-medium text-[11px]">Complet</span>}
           </div>
           {formation.formateur && (
             <div className="flex items-center gap-1 text-muted-foreground">

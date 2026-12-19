@@ -266,7 +266,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
           return ecartsOuverts > 0 ? (
             <div className="flex items-center gap-1">
               <span className={ecartsCritiques > 0 ? 'badge danger' : 'badge warning'}>{ecartsOuverts}</span>
-              {ecartsCritiques > 0 && <span className="badge danger animate-pulse text-[10px] ml-1">{ecartsCritiques}c</span>}
+              {ecartsCritiques > 0 && <span className="badge danger animate-pulse text-[11px] ml-1">{ecartsCritiques}c</span>}
             </div>
           ) : <span className="text-muted-foreground">0</span>;
         },
@@ -354,7 +354,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
               <div className="flex items-center justify-between text-small mt-2">
                 {getCertificationBadge(aerodrome.id)}
                 {ecartsOuverts > 0 && (
-                  <span className="badge danger animate-pulse text-[10px]">{ecartsOuverts} écart{ecartsOuverts > 1 ? 's' : ''}</span>
+                  <span className="badge danger animate-pulse text-[11px]">{ecartsOuverts} écart{ecartsOuverts > 1 ? 's' : ''}</span>
                 )}
               </div>
             </div>
@@ -640,7 +640,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
                           <div className="text-xs text-muted-foreground truncate">
                             {a.region}
                             {p && <span className={`ml-2 ${classePastilleRisque(p.niveau)}`}>{p.score_global}%</span>}
-                            {ecartsN > 0 && <span className="badge warning ml-2 text-[10px]">{ecartsN} écarts</span>}
+                            {ecartsN > 0 && <span className="badge warning ml-2 text-[11px]">{ecartsN} écarts</span>}
                           </div>
                         </div>
                       </div>

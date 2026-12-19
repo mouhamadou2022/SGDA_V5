@@ -228,8 +228,8 @@ export default function RapportPage() {
                   <span className="text-sm font-medium text-foreground">
                     {surveillance.rapport_fichier_nom || 'Fichier chargé'}
                   </span>
-                  {estPDF && <span className="badge primary text-[10px]">PDF</span>}
-                  {estImage && <span className="badge primary text-[10px]">Image</span>}
+                  {estPDF && <span className="badge primary text-[11px]">PDF</span>}
+                  {estImage && <span className="badge primary text-[11px]">Image</span>}
                 </div>
                 <div className="flex items-center gap-2">
                   <a

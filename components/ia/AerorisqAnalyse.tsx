@@ -27,9 +27,9 @@ function getUrgenceColor(urgence: string): string {
 
 function getUrgenceBadge(urgence: string): string {
   switch (urgence) {
-    case 'immediate': return 'bg-danger text-danger-foreground px-1.5 py-0.5 rounded text-[10px] font-bold'
-    case '3_mois': return 'bg-warning text-warning-foreground px-1.5 py-0.5 rounded text-[10px] font-bold'
-    default: return 'bg-muted px-1.5 py-0.5 rounded text-[10px]'
+    case 'immediate': return 'bg-danger text-danger-foreground px-1.5 py-0.5 rounded text-[11px] font-bold'
+    case '3_mois': return 'bg-warning text-warning-foreground px-1.5 py-0.5 rounded text-[11px] font-bold'
+    default: return 'bg-muted px-1.5 py-0.5 rounded text-[11px]'
   }
 }
 
@@ -129,11 +129,11 @@ export default function AerorisqAnalyse({ aerodromeId, compact = false }: Aerori
             : <Brain className="w-4 h-4 text-brand" />}
           <span className="text-sm font-semibold text-foreground">
             AERORISQ
-            {alerteActive && <span className="ml-2 text-[10px] text-danger">Alerte active</span>}
+            {alerteActive && <span className="ml-2 text-[11px] text-danger">Alerte active</span>}
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-[11px] text-muted-foreground">
             {profil.niveau} · {conformite.conformiteGlobale}%
           </span>
           {expanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}

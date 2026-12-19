@@ -80,7 +80,7 @@ function SuggestionsBanner({ suggestions, onAcceptAll, onIgnore }: {
         <div className="flex items-center gap-2">
           <Brain className="w-5 h-5 text-brand" />
           <span className="font-semibold text-sm">Suggestions du système ({remaining.length})</span>
-          <span className="badge muted text-[10px]">Intelligentes</span>
+          <span className="badge muted text-[11px]">Intelligentes</span>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={(e) => { e.stopPropagation(); onAcceptAll(); }} className="btn btn-sm btn-primary gap-2"><Zap className="w-4 h-4" /> Accepter tout</button>
@@ -117,7 +117,7 @@ function BatchValidationButton({ itemsSA, onValidateAll, tempsEstime }: {
       <button onClick={onValidateAll} className="btn btn-sm btn-primary gap-2" title={`Valider automatiquement les ${itemsSA.length} items SA avec haute confiance`}>
         <Zap className="w-3 h-3" /> Valider les {itemsSA.length} SA
       </button>
-      <span className="text-[10px] text-brand">(~{tempsEstime} min gagné)</span>
+      <span className="text-[11px] text-brand">(~{tempsEstime} min gagné)</span>
     </div>
   );
 }
@@ -1035,7 +1035,7 @@ export function SurveillanceChecklistStandard({
                   <span key={e.id} className="inline-flex items-center px-2 py-0.5 rounded-full text-[12px] font-medium bg-warning-soft text-warning border border-warning/20" title={e.description}>{e.reference}</span>
                 ))}
               </div>
-              <p className="text-[10px] text-muted-foreground mt-1">Les mesures d'atténuation seront ajoutées aux checklists de suivi.</p>
+              <p className="text-[11px] text-muted-foreground mt-1">Les mesures d'atténuation seront ajoutées aux checklists de suivi.</p>
             </div>
           )}
       </Card>
@@ -1056,7 +1056,7 @@ export function SurveillanceChecklistStandard({
                         : 'Évaluez les 5 composantes du SGS avec le modèle PAOE (OACI Annexe 19)'}
                   </p>
                   {previousEvaluation && riskTrend !== 'stable' && (
-                    <p className={`text-[10px] font-medium mt-0.5 ${riskTrend === 'improving' ? 'text-success' : 'text-danger'}`}>
+                    <p className={`text-[11px] font-medium mt-0.5 ${riskTrend === 'improving' ? 'text-success' : 'text-danger'}`}>
                       {riskTrend === 'improving' ? '↑ Tendance: risque en amélioration' : '↓ Tendance: risque en dégradation'}
                     </p>
                   )}
@@ -1105,7 +1105,7 @@ export function SurveillanceChecklistStandard({
                   <div className="mt-1 space-y-0.5 max-h-48 overflow-y-auto">
                     {maintien.pointsAttention.slice(0, 50).map(p => (
                       <div key={p.id} className="flex items-center gap-2 rounded px-2 py-1 text-xs">
-                        <span className={`badge text-[10px] flex-shrink-0 ${p.resultat === 'NS' ? 'bg-danger-soft text-danger border-danger/20' : 'bg-warning-soft text-warning border-warning/20'}`}>{p.resultat}</span>
+                        <span className={`badge text-[11px] flex-shrink-0 ${p.resultat === 'NS' ? 'bg-danger-soft text-danger border-danger/20' : 'bg-warning-soft text-warning border-warning/20'}`}>{p.resultat}</span>
                         <span className="font-mono font-medium flex-shrink-0">{p.reference}</span>
                         <span className="text-foreground/80 truncate flex-1" title={p.texte}>{p.texte}</span>
                         <span className="text-brand font-medium flex-shrink-0">{p.domaine}</span>
@@ -1149,7 +1149,7 @@ export function SurveillanceChecklistStandard({
             ] as const).map(({ r, label, tone }) => (
               <div key={r} className="rounded-lg bg-muted/40 border border-border p-3 text-center">
                 <div className={`text-xl font-semibold ${tone}`}>{stats[r.toLowerCase() as 'sa'|'ns'|'nv'|'na']}</div>
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mt-0.5">{r}</div>
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mt-0.5">{r}</div>
                 <div className="text-[9px] text-muted-foreground mt-0.5 leading-tight">{label}</div>
               </div>
             ))}
@@ -1206,10 +1206,10 @@ export function SurveillanceChecklistStandard({
                     <span className="font-mono font-medium flex-shrink-0">{r.ref}</span>
                     <span className="text-muted-foreground truncate flex-1">{r.texte}</span>
                     {r.brouillon && (
-                      <span className="text-[10px] font-semibold text-warning flex-shrink-0">Brouillon</span>
+                      <span className="text-[11px] font-semibold text-warning flex-shrink-0">Brouillon</span>
                     )}
                     {r.aMotiver && (
-                      <span className="text-[10px] font-semibold text-warning flex-shrink-0">Motif requis</span>
+                      <span className="text-[11px] font-semibold text-warning flex-shrink-0">Motif requis</span>
                     )}
                     <span className="text-brand font-medium flex-shrink-0">{r.domaine} →</span>
                   </button>

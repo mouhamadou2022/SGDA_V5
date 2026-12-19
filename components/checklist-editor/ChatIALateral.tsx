@@ -165,7 +165,7 @@ export function ChatIALateral({ checklistJson, onChecklistUpdate, onClose }: Cha
             <div className="space-y-1.5">
               {examples.map((ex, i) => (
                 <button key={i} onClick={() => { setInput(ex); inputRef.current?.focus() }}
-                  className="block w-full text-left text-[10px] px-2.5 py-1.5 rounded-lg bg-brand-soft hover:bg-brand-soft text-brand hover:text-brand transition-colors">
+                  className="block w-full text-left text-[11px] px-2.5 py-1.5 rounded-lg bg-brand-soft hover:bg-brand-soft text-brand hover:text-brand transition-colors">
                   {ex}
                 </button>
               ))}

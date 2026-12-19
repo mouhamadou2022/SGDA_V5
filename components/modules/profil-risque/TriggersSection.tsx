@@ -94,7 +94,7 @@ export function TriggersSection({ profil, nbEcartsCritiques }: Props) {
       icon={<Bell className="w-4 h-4" />}
       badge={
         actifs.length > 0 ? (
-          <span className={`badge ${impactLevel === 'critique' ? 'danger' : impactLevel === 'eleve' ? 'warning' : 'primary'} text-[10px]`}>Impact {impact.toFixed(2)}×</span>
+          <span className={`badge ${impactLevel === 'critique' ? 'danger' : impactLevel === 'eleve' ? 'warning' : 'primary'} text-[11px]`}>Impact {impact.toFixed(2)}×</span>
         ) : undefined
       }
     >
@@ -118,13 +118,13 @@ export function TriggersSection({ profil, nbEcartsCritiques }: Props) {
           </div>
           <div className="text-right shrink-0">
             <span className="text-xs font-mono font-bold" style={{ color: impactColor }}>×{impact.toFixed(2)}</span>
-            <p className="text-[10px] text-muted-foreground">Multiplicateur</p>
+            <p className="text-[11px] text-muted-foreground">Multiplicateur</p>
           </div>
         </div>
 
         {/* Liste des triggers */}
         <div className="space-y-0.5">
-          <p className="text-[10px] text-foreground uppercase tracking-wide font-semibold mb-1">
+          <p className="text-[11px] text-foreground uppercase tracking-wide font-semibold mb-1">
             Déclencheurs ({actifs.length}/{triggers.length} actifs)
           </p>
 
@@ -136,10 +136,10 @@ export function TriggersSection({ profil, nbEcartsCritiques }: Props) {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-medium text-foreground">{config?.label || t.type}</span>
-                    <span className="badge danger text-[10px]">Actif</span>
+                    <span className="badge danger text-[11px]">Actif</span>
                   </div>
-                  <p className="text-[10px] text-foreground mt-0.5">{t.description}</p>
-                  <p className="text-[10px] text-muted-foreground mt-0.5 italic leading-relaxed">
+                  <p className="text-[11px] text-foreground mt-0.5">{t.description}</p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5 italic leading-relaxed">
                     {insights[t.type] || LEAD_LAG_INSIGHTS[t.type] || ''}
                   </p>
                 </div>
@@ -153,7 +153,7 @@ export function TriggersSection({ profil, nbEcartsCritiques }: Props) {
               <div key={t.type} className="flex items-center gap-2 p-2 rounded-lg opacity-60">
                 <TriggerIcon type={t.type} active={false} />
                 <span className="text-xs text-foreground">{config?.label || t.type}</span>
-                <span className="text-[10px] text-muted-foreground ml-auto">{t.description}</span>
+                <span className="text-[11px] text-muted-foreground ml-auto">{t.description}</span>
               </div>
             )
           })}

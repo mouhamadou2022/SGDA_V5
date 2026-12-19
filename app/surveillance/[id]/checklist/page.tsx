@@ -1019,7 +1019,7 @@ component: (
                 <FileText className="w-3 h-3" />
                 Risque&nbsp;<strong className={scoreColor}>{scoreRisque}/100</strong>
                 {niveauRisque && (
-                  <span className={`badge ${niveauBadgeClass} text-[10px]`}>{niveauRisque}</span>
+                  <span className={`badge ${niveauBadgeClass} text-[11px]`}>{niveauRisque}</span>
                 )}
               </span>
             )}

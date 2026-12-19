@@ -249,8 +249,8 @@ export function ActionsTab({
                             <span className={`text-sm font-semibold ${estTermine ? 'text-success line-through decoration-1' : 'text-foreground'}`}>
                               {a.titre}
                             </span>
-                            <span className={`badge text-[10px] ${cfg.badge}`}>{cfg.label}</span>
-                            <span className={`badge text-[10px] ${s === 'verifie' ? 'success' : s === 'traite' ? 'success' : s === 'en_cours' ? 'warning' : 'neutral'}`}>
+                            <span className={`badge text-[11px] ${cfg.badge}`}>{cfg.label}</span>
+                            <span className={`badge text-[11px] ${s === 'verifie' ? 'success' : s === 'traite' ? 'success' : s === 'en_cours' ? 'warning' : 'neutral'}`}>
                               {STATUT_LABEL[s]}
                             </span>
                           </div>

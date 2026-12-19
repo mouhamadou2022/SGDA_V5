@@ -199,16 +199,16 @@ export default function EvenementAnalytics({ aerodromeId, userRole = 'inspector'
     { key: 'reference', header: 'Référence', render: (e) => <span className="font-mono">{e.reference}</span> },
     { key: 'type', header: 'Type', render: (e) => <span>{e.type?.replace(/_/g, ' ') || '-'}</span> },
     { key: 'gravite', header: 'Gravité', render: (e) => (
-      <span className={`badge ${GRAVITE_RISK[e.gravite || '']?.classe || 'neutral'} text-[10px]`}>
+      <span className={`badge ${GRAVITE_RISK[e.gravite || '']?.classe || 'neutral'} text-[11px]`}>
         {GRAVITE_RISK[e.gravite || '']?.label || e.gravite}
       </span>
     )},
     { key: 'aerodrome', header: 'Aérodrome', render: (e) => {
       const aero = aerodromes?.find(a => a.id === e.aerodrome_id)
-      return <span className="code-oaci-badge text-[10px]">{aero?.code_oaci || '?'}</span>
+      return <span className="code-oaci-badge text-[11px]">{aero?.code_oaci || '?'}</span>
     }},
     { key: 'statut', header: 'Statut', render: (e) => (
-      <span className={`badge ${e.statut === 'cloture' ? 'success' : 'warning'} text-[10px]`}>{e.statut}</span>
+      <span className={`badge ${e.statut === 'cloture' ? 'success' : 'warning'} text-[11px]`}>{e.statut}</span>
     )},
   ]
 
@@ -317,32 +317,32 @@ export default function EvenementAnalytics({ aerodromeId, userRole = 'inspector'
                     <div key={i} className={`p-3 rounded-lg border ${auDessusMoyenne ? 'border-danger/30 bg-danger/5' : 'border-border'}`}>
                       <div className="flex items-center justify-between">
                         <span className="text-sm font-semibold text-foreground">{p.mois}</span>
-                        <span className={`badge ${auDessusMoyenne ? 'danger' : 'warning'} text-[10px]`}>
+                        <span className={`badge ${auDessusMoyenne ? 'danger' : 'warning'} text-[11px]`}>
                           ~{p.critiques} critique(s) prévu(s)
                         </span>
                       </div>
                       <p className="text-xs text-muted-foreground mt-1">{p.tendance}</p>
                       {p.risquesContextuels?.slice(0, 2).map((r: string, ri: number) => (
-                        <p key={ri} className="text-[10px] text-warning italic flex items-center gap-1">
+                        <p key={ri} className="text-xs text-warning italic flex items-center gap-1">
                           <AlertTriangle className="w-2.5 h-2.5" />{r}
                         </p>
                       ))}
                       {p.saisons?.map((s: string, si: number) => (
-                        <p key={si} className="text-[10px] text-muted-foreground italic">{s}</p>
+                        <p key={si} className="text-xs text-muted-foreground italic">{s}</p>
                       ))}
                     </div>
                   )
                 })}
                 <div className="flex items-center justify-between pt-1">
-                  <p className="text-[10px] text-muted-foreground italic">
+                  <p className="text-xs text-muted-foreground italic">
                     Analyse saisonnière — moy. {saisonStats.moyenneCritiques}/mois, écart-type {saisonStats.ecartType}
                   </p>
-                  <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                  <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                     <Sparkles className="w-2.5 h-2.5" />IA
                   </span>
                 </div>
                 {iaNoteGlobale && (
-                  <p className="text-[10px] text-brand italic pt-0.5">{iaNoteGlobale}</p>
+                  <p className="text-xs text-brand italic pt-0.5">{iaNoteGlobale}</p>
                 )}
               </>
             )}

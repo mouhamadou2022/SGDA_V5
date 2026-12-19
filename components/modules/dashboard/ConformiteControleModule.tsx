@@ -280,17 +280,17 @@ export default function ConformiteControleModule({ user: _user }: { user: any })
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-lg font-bold">{aero.code_oaci}</span>
                 <span className="text-sm text-muted-foreground">{aero.nom}</span>
-                <span className="badge neutral text-[10px]">{aero.type === 'international' ? 'International' : 'National'}</span>
-                <span className="badge neutral text-[10px]">{aero.region}</span>
-                <span className={`badge text-[10px] ${aero.statut === 'actif' ? 'success' : 'warning'}`}>{aero.statut}</span>
+                <span className="badge neutral text-[11px]">{aero.type === 'international' ? 'International' : 'National'}</span>
+                <span className="badge neutral text-[11px]">{aero.region}</span>
+                <span className={`badge text-[11px] ${aero.statut === 'actif' ? 'success' : 'warning'}`}>{aero.statut}</span>
               </div>
               <div className="mt-2 grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
                 <div className="rounded-lg bg-muted/40 px-2.5 py-1.5">
-                  <p className="text-[10px] text-muted-foreground uppercase">Niveau SLI</p>
+                  <p className="text-[11px] text-muted-foreground uppercase">Niveau SLI</p>
                   <p className="font-semibold">{aero.categorie_sslia || '—'}</p>
                 </div>
                 <div className="rounded-lg bg-muted/40 px-2.5 py-1.5">
-                  <p className="text-[10px] text-muted-foreground uppercase">Piste</p>
+                  <p className="text-[11px] text-muted-foreground uppercase">Piste</p>
                   <p className="font-semibold">
                     {aero.piste_principale
                       ? `${aero.piste_principale.longueur} × ${aero.piste_principale.largeur} m · ${aero.piste_principale.orientation || ''} · ${aero.piste_principale.revetement || ''}`.trim()
@@ -298,7 +298,7 @@ export default function ConformiteControleModule({ user: _user }: { user: any })
                   </p>
                 </div>
                 <div className="rounded-lg bg-muted/40 px-2.5 py-1.5">
-                  <p className="text-[10px] text-muted-foreground uppercase">Approche</p>
+                  <p className="text-[11px] text-muted-foreground uppercase">Approche</p>
                   <p className="font-semibold">
                     {aero.piste_principale?.type_approche
                       ? { a_vue: 'À vue', classique: 'Classique', cat1: 'CAT I', cat2: 'CAT II' }[aero.piste_principale.type_approche]
@@ -306,23 +306,23 @@ export default function ConformiteControleModule({ user: _user }: { user: any })
                   </p>
                 </div>
                 <div className="rounded-lg bg-muted/40 px-2.5 py-1.5">
-                  <p className="text-[10px] text-muted-foreground uppercase">Avion de référence</p>
+                  <p className="text-[11px] text-muted-foreground uppercase">Avion de référence</p>
                   <p className="font-semibold">{aero.piste_principale?.avion_reference || '—'}</p>
                 </div>
                 <div className="rounded-lg bg-muted/40 px-2.5 py-1.5">
-                  <p className="text-[10px] text-muted-foreground uppercase">Horaires</p>
+                  <p className="text-[11px] text-muted-foreground uppercase">Horaires</p>
                   <p className="font-semibold">{aero.horaires === 'h24' ? 'H24' : aero.horaires === 'jour' ? 'Jour' : '—'}</p>
                 </div>
                 <div className="rounded-lg bg-muted/40 px-2.5 py-1.5">
-                  <p className="text-[10px] text-muted-foreground uppercase">Exploitant</p>
+                  <p className="text-[11px] text-muted-foreground uppercase">Exploitant</p>
                   <p className="font-semibold truncate" title={aero.exploitant_nom}>{aero.exploitant_nom || '—'}</p>
                 </div>
                 <div className="rounded-lg bg-muted/40 px-2.5 py-1.5">
-                  <p className="text-[10px] text-muted-foreground uppercase">Certificat</p>
+                  <p className="text-[11px] text-muted-foreground uppercase">Certificat</p>
                   <p className="font-semibold">{aero.numero_certificat || aero.numero_homologation || '—'}</p>
                 </div>
                 <div className="rounded-lg bg-muted/40 px-2.5 py-1.5">
-                  <p className="text-[10px] text-muted-foreground uppercase">Altitude</p>
+                  <p className="text-[11px] text-muted-foreground uppercase">Altitude</p>
                   <p className="font-semibold">{aero.altitude != null ? `${aero.altitude} m` : '—'}</p>
                 </div>
               </div>
@@ -453,7 +453,7 @@ export default function ConformiteControleModule({ user: _user }: { user: any })
                     <span className="text-xs font-medium">{a.code}</span>
                     <span className="text-xs text-muted-foreground ml-2">{a.nom}</span>
                     {a.couvert != null && (
-                      <span className="badge neutral text-[10px] ml-2">
+                      <span className="badge neutral text-[11px] ml-2">
                         déjà planifiée {a.couvert < 0 ? `(en retard de ${-a.couvert} j)` : a.couvert === 0 ? "(aujourd'hui)" : `(J-${a.couvert})`}
                       </span>
                     )}
@@ -504,8 +504,8 @@ export default function ConformiteControleModule({ user: _user }: { user: any })
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-sm font-semibold">{p.aerodrome}</span>
-                    <span className="badge neutral text-[10px]">{p.type}</span>
-                    <span className={`badge text-[10px] font-bold ${p.statut === 'bloque' ? 'danger' : p.statut === 'attente' ? 'warning' : 'success'}`}>
+                    <span className="badge neutral text-[11px]">{p.type}</span>
+                    <span className={`badge text-[11px] font-bold ${p.statut === 'bloque' ? 'danger' : p.statut === 'attente' ? 'warning' : 'success'}`}>
                       {p.statut === 'bloque' ? 'Bloqué — arbitrage requis' : p.statut === 'attente' ? 'En attente prolongée' : 'En cours'}
                     </span>
                   </div>
@@ -548,7 +548,7 @@ export default function ConformiteControleModule({ user: _user }: { user: any })
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-semibold">{s.aerodrome}</span>
                         {s.nom && <span className="text-xs text-muted-foreground">{s.nom}</span>}
-                        <span className="badge neutral text-[10px]">{s.type}</span>
+                        <span className="badge neutral text-[11px]">{s.type}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="text-xs text-muted-foreground flex items-center gap-1">
@@ -565,7 +565,7 @@ export default function ConformiteControleModule({ user: _user }: { user: any })
                     <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
                       <span className="text-[11px] text-muted-foreground">Domaines :</span>
                       {s.domaines.map(d => (
-                        <span key={d} className="badge neutral text-[10px]">{d}</span>
+                        <span key={d} className="badge neutral text-[11px]">{d}</span>
                       ))}
                     </div>
                     <p className="mt-1 text-[11px] text-muted-foreground">

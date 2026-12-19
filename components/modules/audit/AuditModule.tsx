@@ -371,7 +371,7 @@ export default function AuditModule({ userRole }: AuditModuleProps) {
           <div className="flex items-center gap-2 mt-2">
             {getModuleIcon(log.module)}
             <span className="text-xs text-foreground">{getModuleLabel(log.module)}</span>
-            <code className="code-oaci-badge text-[10px] ml-auto">{log.ip || '-'}</code>
+            <code className="code-oaci-badge text-[11px] ml-auto">{log.ip || '-'}</code>
           </div>
           <div className="flex justify-end mt-3 pt-2 border-t border-border">
             <button
@@ -478,7 +478,7 @@ export default function AuditModule({ userRole }: AuditModuleProps) {
           <div className="kpi-label text-foreground">Actions critiques</div>
           <div className="kpi-value text-danger">{stats.actionsCritiques}</div>
           {stats.actionsCritiques > 0 && (
-            <div className="kpi-trend down pulse text-[10px] text-foreground">Actions à surveiller</div>
+            <div className="kpi-trend down pulse text-xs text-foreground">Actions à surveiller</div>
           )}
         </div>
       </div>

@@ -113,7 +113,7 @@ export function EcartCard({
   const domaineInfo = domaineCode ? getDomaineInfo(domaineCode) : null
 
   const { jours, depasse } = plansActionsUtils.getDelaiRestant(ecart)
-  const delaiCls = `badge ${depasse ? 'danger animate-pulse' : jours <= 7 ? 'warning' : 'success'} text-[10px]`
+  const delaiCls = `badge ${depasse ? 'danger animate-pulse' : jours <= 7 ? 'warning' : 'success'} text-[11px]`
 
   const delaiEffectif = (ecart.statut === 'ouvert' || ecart.statut === 'pac_attendu')
     ? new Date(ecart.delai_pac)
@@ -150,10 +150,10 @@ export function EcartCard({
       >
         <div className="flex items-start justify-between mb-2">
           <div className="flex items-center gap-2">
-            <span className={`${niveauBadge.cls} flex items-center gap-1 text-[10px]`}>{NiveauIcon}</span>
+            <span className={`${niveauBadge.cls} flex items-center gap-1 text-[11px]`}>{NiveauIcon}</span>
             {isValidOACI(ecart.cellule_risque_oaci) && (
               <span
-                className={`inline-flex items-center justify-center rounded font-bold text-[10px] px-1.5 py-0.5 font-mono ${getCellColor(ecart.cellule_risque_oaci)}`}
+                className={`inline-flex items-center justify-center rounded font-bold text-[11px] px-1.5 py-0.5 font-mono ${getCellColor(ecart.cellule_risque_oaci)}`}
                 title={`Matrice OACI : ${ecart.cellule_risque_oaci}${ecart.justification_risque_ia ? ' — ' + ecart.justification_risque_ia.slice(0, 80) + '…' : ''}`}
               >
                 {ecart.cellule_risque_oaci}

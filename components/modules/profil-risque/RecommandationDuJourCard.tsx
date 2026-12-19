@@ -53,7 +53,7 @@ export default function RecommandationDuJourCard({ recommandation }: Props) {
         <div className="flex items-center gap-2">
           <span className={`badge ${cfg.badge} text-xs`}>{cfg.label}</span>
           {recommandation.confianceOrchestrateur > 0 && (
-            <span className="text-[10px] text-foreground/60 font-mono" title="Confiance de l'orchestrateur">
+            <span className="text-[11px] text-foreground/60 font-mono" title="Confiance de l'orchestrateur">
               {recommandation.confianceOrchestrateur}%
             </span>
           )}

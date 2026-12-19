@@ -198,7 +198,7 @@ export function IaSuggestionBanner({
                   <div key={q.id} className="flex items-start gap-2">
                     <span className="code-oaci-badge shrink-0">{q.numero}</span>
                     <span
-                      className={`badge text-[10px] shrink-0 ${
+                      className={`badge text-[11px] shrink-0 ${
                         q.domaine === 'SGS'
                           ? (q.paoeLevel === 'absent' ? 'danger' : q.paoeLevel === 'present' ? 'muted' : 'warning')
                           : (q.resultat === 'NS' ? 'danger' : 'warning')

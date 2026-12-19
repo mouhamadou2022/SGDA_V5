@@ -417,7 +417,7 @@ function AnnexeEcarts({ surveillanceId }: { surveillanceId: string }) {
           <div className="px-4 py-2 border-b border-border flex items-center gap-2 flex-wrap">
             <span className="text-xs font-medium text-muted-foreground">Questions :</span>
             {ecart.referencesQuestionnaires.map((ref, i) => (
-              <span key={i} className="badge outline text-[10px] font-mono">{ref}</span>
+              <span key={i} className="badge outline text-[11px] font-mono">{ref}</span>
             ))}
           </div>
         )}

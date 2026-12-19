@@ -315,9 +315,9 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
         {/* INFOS ÉCART + RISQUE OACI */}
         <div className="p-4 rounded-lg border border-border bg-muted/20">
           <div className="grid grid-cols-2 md:grid-cols-6 gap-3 text-sm">
-            <div><p className="text-[10px] text-muted-foreground uppercase">Référence</p><p className="font-mono font-medium">{ecart.reference}</p></div>
+            <div><p className="text-[11px] text-muted-foreground uppercase">Référence</p><p className="font-mono font-medium">{ecart.reference}</p></div>
             <div>
-              <p className="text-[10px] text-muted-foreground uppercase">Niveau risque</p>
+              <p className="text-[11px] text-muted-foreground uppercase">Niveau risque</p>
               <div className="flex flex-wrap items-center gap-1 mt-0.5">
                 <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${classeBadgeRisqueAnimee(ecartNiveau)}`}>
                   {ecartNiveau === 'eleve' ? 'Élevé' : ecartNiveau.charAt(0).toUpperCase() + ecartNiveau.slice(1)}
@@ -325,10 +325,10 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
               </div>
             </div>
             <div>
-              <p className="text-[10px] text-muted-foreground uppercase">Indice OACI</p>
+              <p className="text-[11px] text-muted-foreground uppercase">Indice OACI</p>
               <div className="flex flex-wrap items-center gap-1 mt-0.5">
                 {ecartCellule && /^[1-5][A-E]$/.test(ecartCellule) ? (
-                  <span className={`inline-flex items-center justify-center rounded font-bold text-[10px] px-1.5 py-0.5 font-mono ${getCellColor(ecartCellule)}`}>
+                  <span className={`inline-flex items-center justify-center rounded font-bold text-[11px] px-1.5 py-0.5 font-mono ${getCellColor(ecartCellule)}`}>
                     {ecartCellule}
                   </span>
                 ) : (
@@ -337,11 +337,11 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
               </div>
             </div>
             <div>
-              <p className="text-[10px] text-muted-foreground uppercase">Risque résiduel cible</p>
+              <p className="text-[11px] text-muted-foreground uppercase">Risque résiduel cible</p>
               <div className="flex items-center gap-1 mt-0.5">
                 <select aria-label="Niveau du risque résiduel cible" value={residuelChoisi.niveau}
                   onChange={e => { userChangedResiduel.current = true; const cells = CELLULES_PAR_NIVEAU[e.target.value] || []; setResiduelChoisi({ niveau: e.target.value, cellule: cells.includes(residuelChoisi.cellule) ? residuelChoisi.cellule : cells[Math.floor(cells.length / 2)] }); }}
-                  className="h-7 text-[10px] px-1.5 rounded border border-border bg-background cursor-pointer">
+                  className="h-7 text-[11px] px-1.5 rounded border border-border bg-background cursor-pointer">
                   {[
                     ...(ecartNiveau === 'critique' ? [{ niveau: 'critique', label: 'Critique' }] : []),
                     ...(ecartNiveau === 'critique' || ecartNiveau === 'eleve' ? [{ niveau: 'eleve', label: 'Élevé' }] : []),
@@ -354,7 +354,7 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
                 {!estSGS && (
                   <select aria-label="Case de la grille du risque résiduel cible" value={residuelChoisi.cellule}
                     onChange={e => { userChangedResiduel.current = true; setResiduelChoisi(prev => ({ ...prev, cellule: e.target.value })); }}
-                    className="h-7 text-[10px] px-1.5 rounded border border-border bg-background cursor-pointer font-mono">
+                    className="h-7 text-[11px] px-1.5 rounded border border-border bg-background cursor-pointer font-mono">
                     {cellulesDispo.map(cell => (
                       <option key={cell} value={cell}
                         className={classeFondRisque(residuelChoisi.niveau)}>
@@ -365,21 +365,21 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
                 )}
               </div>
             </div>
-            <div><p className="text-[10px] text-muted-foreground uppercase">Aérodrome</p><p className="font-medium">{aerodromes?.find((a: any) => a.id === ecart.aerodrome_id)?.nom || ecart.aerodrome_id}</p></div>
-            <div><p className="text-[10px] text-muted-foreground uppercase">Soumis le</p><p className="font-medium">{ecart.pac?.soumis_le ? formatDateCourte(ecart.pac.soumis_le) : '—'}</p></div>
+            <div><p className="text-[11px] text-muted-foreground uppercase">Aérodrome</p><p className="font-medium">{aerodromes?.find((a: any) => a.id === ecart.aerodrome_id)?.nom || ecart.aerodrome_id}</p></div>
+            <div><p className="text-[11px] text-muted-foreground uppercase">Soumis le</p><p className="font-medium">{ecart.pac?.soumis_le ? formatDateCourte(ecart.pac.soumis_le) : '—'}</p></div>
           </div>
           <p className="text-sm mt-2">{ecart.libelle}</p>
           {ecart.ref_reglementaire && (
             <div className="flex flex-wrap gap-1 mt-1.5">
               {ecart.ref_reglementaire.split(/[;,]|\bet\b/i).map(r => r.trim()).filter(Boolean).map((ref, i) => (
-                <span key={i} className="code-oaci-badge text-[10px]">{ref}</span>
+                <span key={i} className="code-oaci-badge text-[11px]">{ref}</span>
               ))}
             </div>
           )}
           {questionRefs.length > 0 && (
             <div className="flex flex-wrap gap-1 mt-1.5">
               {questionRefs.map((ref, i) => (
-                <span key={i} className="code-oaci-badge text-[10px]">{ref}</span>
+                <span key={i} className="code-oaci-badge text-[11px]">{ref}</span>
               ))}
             </div>
           )}
@@ -419,7 +419,7 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
             <div className="space-y-1.5">
               {actions.map((action: any, idx: number) => (
                 <div key={idx} className="flex items-start gap-3 text-sm py-2 px-3 rounded border border-border">
-                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-brand text-brand-foreground text-[10px] font-bold flex-shrink-0 mt-0.5">{idx + 1}</span>
+                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-brand text-brand-foreground text-[11px] font-bold flex-shrink-0 mt-0.5">{idx + 1}</span>
                   <div className="flex-1 min-w-0">
                     <p className="font-medium">{action.description}</p>
                     <div className="flex flex-wrap gap-3 mt-0.5 text-xs text-muted-foreground">
@@ -440,7 +440,7 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
             <span className="text-xs font-semibold uppercase tracking-wider text-brand">Critères d'évaluation</span>
             <div className="flex items-center gap-2">
               <button type="button" onClick={() => setShowAiHelp(!showAiHelp)}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-brand/10 text-brand border border-brand/20 hover:bg-brand/20 transition-colors">
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-brand/10 text-brand border border-brand/20 hover:bg-brand/20 transition-colors">
                 <Star className="w-3 h-3" /> Aide IA
               </button>
               <button type="button" onClick={() => lancerAnalyseIA()} disabled={isAnalyzing || !ecart.pac?.actions?.length}
@@ -457,7 +457,7 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
                   {CRITERES.map((critere) => (
                     <th scope="col" key={critere.id} className="px-1 py-2 border-r border-border last:border-r-0 text-[11px] font-bold text-foreground" title={critere.description}>
                       {critere.label}
-                      <span className="block text-[10px] font-medium text-muted-foreground mt-0.5">{Math.round(critere.ponderation * 100)}%</span>
+                      <span className="block text-[11px] font-medium text-muted-foreground mt-0.5">{Math.round(critere.ponderation * 100)}%</span>
                     </th>
                   ))}
                 </tr>
@@ -474,7 +474,7 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
                             <button key={niveau.valeur} type="button"
                               title={niveau.label}
                               onClick={() => setNotes({ ...notes, [critere.id]: niveau.valeur })}
-                              className={`w-full py-1 rounded text-[10px] font-medium border transition-all cursor-pointer ${
+                              className={`w-full py-1 rounded text-[11px] font-medium border transition-all cursor-pointer ${
                                 noteActuelle === niveau.valeur
                                   ? niveau.valeur === 0
                                     ? 'bg-gray-700 text-white border-gray-800 hover:opacity-80'
@@ -551,7 +551,7 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
             }
             return (
               <div className="mt-2 space-y-1">
-                <p className="text-[10px] font-semibold uppercase text-muted-foreground">Second regard AERORISQ — points à revoir avant de valider</p>
+                <p className="text-[11px] font-semibold uppercase text-muted-foreground">Second regard AERORISQ — points à revoir avant de valider</p>
                 {alertes.map((a, i) => (
                   <div key={i} className={`flex items-start gap-1.5 p-2 rounded border ${
                     a.niveau === 'danger' ? 'bg-danger/10 border-danger/30'
@@ -571,10 +571,10 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
           {/* Vue impact critères faibles */}
           {tousNotes && critereFaible.length > 0 && (
             <div className="mt-2 p-2 rounded bg-danger-soft border border-danger/20">
-              <p className="text-[10px] font-semibold text-danger uppercase mb-1">Points d'attention</p>
+              <p className="text-[11px] font-semibold text-danger uppercase mb-1">Points d'attention</p>
               <div className="flex flex-wrap gap-2">
                 {critereFaible.map(c => (
-                  <span key={c.id} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-danger-soft text-danger text-[10px] font-medium">
+                  <span key={c.id} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-danger-soft text-danger text-[11px] font-medium">
                     {c.label}: {c.note}/4 (pèse {Math.round(c.ponderation * 100)}% du score)
                   </span>
                 ))}
@@ -594,7 +594,7 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
               {aiSuggestion && (
                 <div className="p-2 rounded bg-white border border-brand/20 space-y-1.5">
                   <p className="text-[11px] font-semibold text-brand">Notes suggérées par AERORISQ (0-4) :</p>
-                  <div className="grid grid-cols-3 gap-1 text-[10px]">
+                  <div className="grid grid-cols-3 gap-1 text-[11px]">
                     {Object.entries({
                       pertinence: aiSuggestion.notes_detail.pertinence,
                       exhaustivite: aiSuggestion.notes_detail.exhaustivite,
@@ -618,11 +618,11 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
                   {aiSuggestion.ameliorations_suggestions.length > 0 && (
                     <ul className="space-y-0.5">
                       {aiSuggestion.ameliorations_suggestions.map((s, i) => (
-                        <li key={i} className="text-[10px] text-brand flex items-start gap-1">• {s}</li>
+                        <li key={i} className="text-[11px] text-brand flex items-start gap-1">• {s}</li>
                       ))}
                     </ul>
                   )}
-                  <p className="text-[10px] text-brand">Les notes suggérées ont été pré-remplies dans le tableau. Vous pouvez les ajuster librement.</p>
+                  <p className="text-[11px] text-brand">Les notes suggérées ont été pré-remplies dans le tableau. Vous pouvez les ajuster librement.</p>
                 </div>
               )}
 
@@ -642,8 +642,8 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
                 )}
               </div>
               <details>
-                <summary className="text-[10px] text-brand cursor-pointer font-medium">Pondérations apprises par AERORISQ</summary>
-                <div className="mt-1 grid grid-cols-3 gap-1 text-[10px]">
+                <summary className="text-[11px] text-brand cursor-pointer font-medium">Pondérations apprises par AERORISQ</summary>
+                <div className="mt-1 grid grid-cols-3 gap-1 text-[11px]">
                   {Object.entries(learningStats.ponderations_criteres).map(([k, v]) => (
                     <span key={k} className="px-1 py-0.5 rounded bg-brand-soft/50">
                       {k}: {v !== undefined ? (v as number).toFixed(2) : 'N/A'}
@@ -685,21 +685,21 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
               <input type="radio" name="decision" checked={decision === 'accepte'} onChange={() => { userChangedDecision.current = true; setDecision('accepte'); }} className="hidden" disabled={!peutAccepter} />
               <CheckCircle2 className={`w-5 h-5 mx-auto mb-1 ${decision === 'accepte' ? 'text-success' : 'text-muted-foreground'}`} />
               <p className="text-xs font-semibold">Accepter</p>
-              <p className="text-[10px] text-muted-foreground">Score ≥ {seuil.accept}%</p>
+              <p className="text-[11px] text-muted-foreground">Score ≥ {seuil.accept}%</p>
               {!peutAccepter && <p className="text-[9px] text-danger">Non disponible</p>}
             </label>
             <label className={`flex-1 p-3 rounded border-2 text-center ${decision === 'reserve' ? 'border-warning bg-warning/10' : 'border-border'} ${!peutReserver && decision !== 'reserve' ? 'opacity-50' : ''}`}>
               <input type="radio" name="decision" checked={decision === 'reserve'} onChange={() => { userChangedDecision.current = true; setDecision('reserve'); }} className="hidden" disabled={!peutReserver} />
               <AlertTriangle className={`w-5 h-5 mx-auto mb-1 ${decision === 'reserve' ? 'text-warning' : 'text-muted-foreground'}`} />
               <p className="text-xs font-semibold">Réserves</p>
-              <p className="text-[10px] text-muted-foreground">Score ≥ {seuil.reserve}%</p>
+              <p className="text-[11px] text-muted-foreground">Score ≥ {seuil.reserve}%</p>
               {!peutReserver && <p className="text-[9px] text-danger">Non disponible</p>}
             </label>
             <label className={`flex-1 p-3 rounded border-2 text-center ${decision === 'refuse' ? 'border-danger bg-danger/10' : 'border-border'}`}>
               <input type="radio" name="decision" checked={decision === 'refuse'} onChange={() => { userChangedDecision.current = true; setDecision('refuse'); }} className="hidden" />
               <XCircle className={`w-5 h-5 mx-auto mb-1 ${decision === 'refuse' ? 'text-danger' : 'text-muted-foreground'}`} />
               <p className="text-xs font-semibold">Refuser</p>
-              <p className="text-[10px] text-muted-foreground">Score &lt; 50%</p>
+              <p className="text-[11px] text-muted-foreground">Score &lt; 50%</p>
             </label>
           </div>
 
@@ -738,23 +738,23 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
         {/* RISQUE RÉSIDUEL — attestation inspecteur */}
         <div className="p-3 rounded border border-border bg-muted/20">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] text-muted-foreground uppercase font-semibold">Risque résiduel après évaluation</span>
+            <span className="text-[11px] text-muted-foreground uppercase font-semibold">Risque résiduel après évaluation</span>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] text-muted-foreground">Actuel :</span>
-              <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold ${classeFondRisque(ecartNiveau)}`}>
+              <span className="text-[11px] text-muted-foreground">Actuel :</span>
+              <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${classeFondRisque(ecartNiveau)}`}>
                 {ecartNiveau === 'eleve' ? 'Élevé' : ecartNiveau.charAt(0).toUpperCase() + ecartNiveau.slice(1)}
               </span>
               {ecartCellule && /^[1-5][A-E]$/.test(ecartCellule) && (
-                <span className={`inline-flex items-center justify-center rounded font-bold text-[10px] px-1.5 py-0.5 font-mono ${getCellColor(ecartCellule)}`}>
+                <span className={`inline-flex items-center justify-center rounded font-bold text-[11px] px-1.5 py-0.5 font-mono ${getCellColor(ecartCellule)}`}>
                   {ecartCellule}
                 </span>
               )}
-              <span className="text-[10px] text-muted-foreground">→ Cible :</span>
-              <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold ${classeFondRisque(residuelChoisi.niveau)}`}>
+              <span className="text-[11px] text-muted-foreground">→ Cible :</span>
+              <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${classeFondRisque(residuelChoisi.niveau)}`}>
                 {residuelChoisi.niveau === 'eleve' ? 'Élevé' : residuelChoisi.niveau.charAt(0).toUpperCase() + residuelChoisi.niveau.slice(1)}
               </span>
               {!estSGS && residuelChoisi.cellule && (
-                <span className={`inline-flex items-center justify-center rounded font-bold text-[10px] px-1.5 py-0.5 font-mono ${classeFondRisque(residuelChoisi.niveau)}`}>
+                <span className={`inline-flex items-center justify-center rounded font-bold text-[11px] px-1.5 py-0.5 font-mono ${classeFondRisque(residuelChoisi.niveau)}`}>
                   {residuelChoisi.cellule}
                 </span>
               )}
@@ -765,10 +765,10 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
             {userChangedResiduel.current && <span className="text-[9px] text-warning">Modifié par l'inspecteur</span>}
           </div>
           {estSGS && (
-            <p className="text-[10px] text-muted-foreground mb-2">Écart du domaine <strong>SGS</strong> : la cellule OACI (matrice probabilité × gravité) n'est pas applicable — seul le niveau cible est retenu.</p>
+            <p className="text-[11px] text-muted-foreground mb-2">Écart du domaine <strong>SGS</strong> : la cellule OACI (matrice probabilité × gravité) n'est pas applicable — seul le niveau cible est retenu.</p>
           )}
           {!sgsApplicable && !estSGS && (
-            <p className="text-[10px] text-muted-foreground mb-2">Aérodrome avec <strong>SGS non applicable</strong> : le risque SGS (C1) est exclu du score global — l'évaluation porte sur les autres critères.</p>
+            <p className="text-[11px] text-muted-foreground mb-2">Aérodrome avec <strong>SGS non applicable</strong> : le risque SGS (C1) est exclu du score global — l'évaluation porte sur les autres critères.</p>
           )}
           <label className="flex items-start gap-2 cursor-pointer">
             <input type="checkbox" checked={attestationRisque} onChange={e => setAttestationRisque(e.target.checked)} className="mt-0.5" />

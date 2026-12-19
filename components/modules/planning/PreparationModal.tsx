@@ -490,7 +490,7 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                               <p className="text-xs font-medium text-warning mb-1">Sous-domaines à risque</p>
                               <div className="flex flex-wrap gap-1.5">
                                 {decisionData.profil.domainesFaibles.map(d => (
-                                  <span key={d.code} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-warning/10 text-warning border border-warning/20">
+                                  <span key={d.code} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-warning/10 text-warning border border-warning/20">
                                     {d.code}: {d.valeur}/100
                                   </span>
                                 ))}
@@ -621,7 +621,7 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                             <div className="mt-2 flex flex-wrap gap-1.5">
                               {s.rapport_pdf_url || s.rapport_sig_url || s.rapport_fichier_url ? (
                                 <a href={s.rapport_pdf_url || s.rapport_fichier_url || s.rapport_sig_url} target="_blank" rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-medium bg-brand-soft text-brand hover:bg-brand-soft/80 transition-colors">
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium bg-brand-soft text-brand hover:bg-brand-soft/80 transition-colors">
                                   <FileText className="w-3 h-3" /> {s.rapport_pdf_url ? 'Rapport signé (PDF)' : 'Rapport signé'}
                                 </a>
                               ) : null}
@@ -639,7 +639,7 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                                     w.document.close()
                                   }
                                 }}
-                                  className="inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-medium bg-warning/10 text-warning hover:bg-warning/20 transition-colors">
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium bg-warning/10 text-warning hover:bg-warning/20 transition-colors">
                                   <FileText className="w-3 h-3" /> Aperçu rapport
                                 </button>
                               )}
@@ -724,8 +724,8 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                                     <span className="truncate">{ec.ref_reglementaire || ec.reference} — {ec.libelle || 'Écart'}</span>
                                   </div>
                                   <div className="flex items-center gap-1.5 flex-shrink-0">
-                                    <span className={`badge text-[10px] ${classeBadgeRisque(ec.niveau_risque)}`}>{ec.niveau_risque}</span>
-                                    <span className={`badge text-[10px] ${
+                                    <span className={`badge text-[11px] ${classeBadgeRisque(ec.niveau_risque)}`}>{ec.niveau_risque}</span>
+                                    <span className={`badge text-[11px] ${
                                       ec.statut === 'en_retard' ? 'danger' :
                                       ec.statut === 'pac_attendu' ? 'warning' : 'outline'
                                     }`}>{ec.statut}</span>

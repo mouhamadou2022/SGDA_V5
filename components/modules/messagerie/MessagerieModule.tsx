@@ -220,7 +220,7 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
               <Users className="w-4 h-4" />
               <span>Interne</span>
               {nonLusInterneCount > 0 && (
-                <span className="inline-flex items-center ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium bg-danger-soft text-danger border border-danger/20 animate-pulse">
+                <span className="inline-flex items-center ml-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-danger-soft text-danger border border-danger/20 animate-pulse">
                   {nonLusInterneCount}
                 </span>
               )}
@@ -233,7 +233,7 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
               <Building className="w-4 h-4" />
               <span>Exploitant</span>
               {nonLusExploitantCount > 0 && (
-                <span className="inline-flex items-center ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium bg-danger-soft text-danger border border-danger/20 animate-pulse">
+                <span className="inline-flex items-center ml-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-danger-soft text-danger border border-danger/20 animate-pulse">
                   {nonLusExploitantCount}
                 </span>
               )}
@@ -263,7 +263,7 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
               <Send className="w-4 h-4" />
               <span>Envoyés</span>
               {sentCount > 0 && (
-                <span className="inline-flex items-center ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-700 border border-gray-200">
+                <span className="inline-flex items-center ml-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-gray-100 text-gray-700 border border-gray-200">
                   {sentCount}
                 </span>
               )}
@@ -276,7 +276,7 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
               <Archive className="w-4 h-4" />
               <span>Archivés</span>
               {archivedCount > 0 && (
-                <span className="inline-flex items-center ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-700 border border-gray-200">
+                <span className="inline-flex items-center ml-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-gray-100 text-gray-700 border border-gray-200">
                   {archivedCount}
                 </span>
               )}
@@ -357,9 +357,9 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
                                   Nouveau
                                 </span>
                               )}
-                              {estEnCC && <span className="badge outline text-[10px] px-2 py-0.5">CC</span>}
+                              {estEnCC && <span className="badge outline text-[11px] px-2 py-0.5">CC</span>}
                               {msg.attachments && msg.attachments.length > 0 && (
-                                <span className="badge outline text-[10px] px-2 py-0.5">
+                                <span className="badge outline text-[11px] px-2 py-0.5">
                                   <Paperclip className="w-3 h-3 inline mr-0.5" />
                                   {msg.attachments.length}
                                 </span>

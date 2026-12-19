@@ -2194,7 +2194,7 @@ ${pageGardeHtml}
                         </div>
                         <div className="flex flex-wrap gap-1 mb-2">
                           {v.sections_modifiees?.map((sec: string) => (
-                            <span key={sec} className="text-[10px] px-2 py-0.5 rounded-full bg-brand-soft text-brand font-medium">{sec}</span>
+                            <span key={sec} className="text-[11px] px-2 py-0.5 rounded-full bg-brand-soft text-brand font-medium">{sec}</span>
                           ))}
                         </div>
                         {v.diff && Object.keys(v.diff).length > 0 && (

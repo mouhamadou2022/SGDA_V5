@@ -100,7 +100,7 @@ export function OfflineBanner() {
             <div>
               <p className="text-white font-semibold text-sm flex items-center gap-2">
                 Mode hors-ligne
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-white/20 rounded-full text-[10px] font-mono">
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-white/20 rounded-full text-[11px] font-mono">
                   <CloudOff className="w-2.5 h-2.5" />
                   offline
                 </span>

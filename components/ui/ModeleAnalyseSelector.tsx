@@ -119,7 +119,7 @@ export function ModeleAnalyseSelector({ input, selected, onSelect, modelesDispon
                   <span className={`text-sm font-semibold ${actif ? 'text-brand' : 'text-foreground'}`}>{MODELE_LABELS[s.modele]}</span>
                 </span>
                 <div className="flex items-center gap-1.5">
-                  {estRecommande && <span className="rounded-full bg-success/15 text-success text-[10px] px-1.5 py-0.5 font-medium">Recommandé</span>}
+                  {estRecommande && <span className="rounded-full bg-success/15 text-success text-[11px] px-1.5 py-0.5 font-medium">Recommandé</span>}
                   {actif && <CheckCircle2 className="w-4 h-4 text-brand" />}
                 </div>
               </div>

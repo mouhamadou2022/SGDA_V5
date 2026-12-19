@@ -72,7 +72,7 @@ function StatsAccordeon({ ecarts, evalDrafts, onEvaluer, onTransmettre, isSubmit
           <div className="flex items-center gap-2 mb-2">
             <CheckCircle2 className="w-4 h-4 text-brand" />
             <span className="font-semibold text-sm">Suivi des preuves</span>
-            <span className="badge neutral text-[10px]">{preuvesEvaluees.length}/{preuvesAEvaluer.length + preuvesEvaluees.length} évaluées</span>
+            <span className="badge neutral text-[11px]">{preuvesEvaluees.length}/{preuvesAEvaluer.length + preuvesEvaluees.length} évaluées</span>
           </div>
           <ListesEvaluation aEvaluer={preuvesAEvaluer} complets={preuvesEvaluees} onEvaluer={onEvaluer} />
         </Card>
@@ -84,9 +84,9 @@ function StatsAccordeon({ ecarts, evalDrafts, onEvaluer, onTransmettre, isSubmit
             <span className="font-semibold text-sm">Évaluations PAC — cet ensemble uniquement</span>
           </div>
           <div className="grid grid-cols-3 gap-3 mb-3">
-            <div className="text-center p-2 rounded bg-muted/20"><p className="text-2xl font-bold">{pacAEvaluer.length}</p><p className="text-[10px] text-muted-foreground">PAC à évaluer</p></div>
-            <div className="text-center p-2 rounded bg-muted/20"><p className="text-2xl font-bold">{pacComplets.length}/{pacAEvaluer.length}</p><p className="text-[10px] text-muted-foreground">Évaluations complètes</p></div>
-            <div className="text-center p-2 rounded bg-muted/20"><p className="text-2xl font-bold">{pct}%</p><p className="text-[10px] text-muted-foreground">Avancement</p></div>
+            <div className="text-center p-2 rounded bg-muted/20"><p className="text-2xl font-bold">{pacAEvaluer.length}</p><p className="text-[11px] text-muted-foreground">PAC à évaluer</p></div>
+            <div className="text-center p-2 rounded bg-muted/20"><p className="text-2xl font-bold">{pacComplets.length}/{pacAEvaluer.length}</p><p className="text-[11px] text-muted-foreground">Évaluations complètes</p></div>
+            <div className="text-center p-2 rounded bg-muted/20"><p className="text-2xl font-bold">{pct}%</p><p className="text-[11px] text-muted-foreground">Avancement</p></div>
           </div>
           <div className="progress h-2 mb-3"><div className={`progress-bar ${allReady ? 'progress-faible' : 'progress-moyen'}`} style={{ width: `${pct}%` }} /></div>
           {allReady ? (
@@ -722,7 +722,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
           <div className="kpi-icon bg-danger-soft"><Flame className="w-5 h-5 text-danger" /></div>
           <div className="kpi-label text-danger">Priorité critique</div>
           <div className="kpi-value text-danger">{statsAvancees.critiquesAvecProfil}</div>
-          <p className="text-[10px] text-gray-400">basé sur profil risque</p>
+          <p className="text-[11px] text-gray-400">basé sur profil risque</p>
         </div>
         <div className="kpi-card">
           <div className="kpi-icon"><CheckCircle2 className="w-5 h-5 text-brand" /></div>
@@ -918,7 +918,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
           <Eye className="w-4 h-4 mr-2" />
           Surveillances
           {statsAvancees.critiquesAvecProfil > 0 && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-danger-soft text-danger border border-danger/20 ml-2">{statsAvancees.critiquesAvecProfil}</span>
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-danger-soft text-danger border border-danger/20 ml-2">{statsAvancees.critiquesAvecProfil}</span>
           )}
         </button>
         <button className={`tab ${activeTab === 'evenements' ? 'active' : ''}`} onClick={() => setActiveTab('evenements')}>
@@ -936,7 +936,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
           <button className={`tab ${activeTab === 'processus' ? 'active' : ''}`} onClick={() => setActiveTab('processus')}>
             <Shield className="w-4 h-4 mr-2" />
             Certification / Homologation
-            <span className="ml-1.5 inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold bg-brand text-brand-foreground">{processusActifs.length}</span>
+            <span className="ml-1.5 inline-flex items-center justify-center w-5 h-5 rounded-full text-[11px] font-bold bg-brand text-brand-foreground">{processusActifs.length}</span>
           </button>
         )}
         <button
@@ -1018,11 +1018,11 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
                     return (
                     <div key={groupe.domaine} className="space-y-3">
                       <div className="flex items-center gap-2 px-3 py-1.5 bg-muted/20 rounded-lg border border-border/50">
-                        <span className="inline-flex items-center justify-center w-8 h-6 rounded-md text-[10px] font-bold bg-brand text-brand-foreground tracking-wide">{groupe.domaine}</span>
+                        <span className="inline-flex items-center justify-center w-8 h-6 rounded-md text-[11px] font-bold bg-brand text-brand-foreground tracking-wide">{groupe.domaine}</span>
                         <span className="text-sm font-medium text-foreground">{groupe.domaineLabel}</span>
-                        <span className="badge outline text-[10px]">{groupe.items.length} écart{groupe.items.length > 1 ? 's' : ''}</span>
+                        <span className="badge outline text-[11px]">{groupe.items.length} écart{groupe.items.length > 1 ? 's' : ''}</span>
                         {ecartsAEvaluer.length > 0 && (
-                          <span className={`badge text-[10px] ${draftComplet.length === ecartsAEvaluer.length ? 'success' : 'warning'}`}>
+                          <span className={`badge text-[11px] ${draftComplet.length === ecartsAEvaluer.length ? 'success' : 'warning'}`}>
                             {draftComplet.length}/{ecartsAEvaluer.length} évalué{draftComplet.length > 1 ? 's' : ''}
                           </span>
                         )}
@@ -1098,11 +1098,11 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
                     return (
                     <div key={groupe.domaine} className="space-y-3">
                       <div className="flex items-center gap-2 px-3 py-1.5 bg-muted/20 rounded-lg border border-border/50">
-                        <span className="inline-flex items-center justify-center w-8 h-6 rounded-md text-[10px] font-bold bg-brand text-brand-foreground tracking-wide">{groupe.domaine}</span>
+                        <span className="inline-flex items-center justify-center w-8 h-6 rounded-md text-[11px] font-bold bg-brand text-brand-foreground tracking-wide">{groupe.domaine}</span>
                         <span className="text-sm font-medium text-foreground">{groupe.domaineLabel}</span>
-                        <span className="badge outline text-[10px]">{groupe.items.length} écart{groupe.items.length > 1 ? 's' : ''}</span>
+                        <span className="badge outline text-[11px]">{groupe.items.length} écart{groupe.items.length > 1 ? 's' : ''}</span>
                         {ecartsAEvaluer.length > 0 && (
-                          <span className={`badge text-[10px] ${draftComplet.length === ecartsAEvaluer.length ? 'success' : 'warning'}`}>
+                          <span className={`badge text-[11px] ${draftComplet.length === ecartsAEvaluer.length ? 'success' : 'warning'}`}>
                             {draftComplet.length}/{ecartsAEvaluer.length} évalué{draftComplet.length > 1 ? 's' : ''}
                           </span>
                         )}
@@ -1261,7 +1261,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
                     badges={
                       <>
                         {processus.map(pr => (
-                          <span key={pr.processus_id} className={`badge ${pr.processus_type === 'certification' ? 'primary' : 'info'} text-[10px] mr-1`}>
+                          <span key={pr.processus_id} className={`badge ${pr.processus_type === 'certification' ? 'primary' : 'info'} text-[11px] mr-1`}>
                             {pr.processus_type === 'certification' ? 'Certification' : 'Homologation'} · {pr.phase_label}
                           </span>
                         ))}
@@ -1270,7 +1270,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
                       </>
                     }
                     actions={
-                      <button className="action-button text-[10px] text-brand hover:underline" onClick={() => setActiveModule(processus[0].processus_type)}>
+                      <button className="action-button text-[11px] text-brand hover:underline" onClick={() => setActiveModule(processus[0].processus_type)}>
                         Voir le processus →
                       </button>
                     }
@@ -1285,11 +1285,11 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
                       return (
                       <div key={groupe.domaine} className="space-y-3">
                         <div className="flex items-center gap-2 px-3 py-1.5 bg-muted/20 rounded-lg border border-border/50">
-                          <span className="inline-flex items-center justify-center w-8 h-6 rounded-md text-[10px] font-bold bg-brand text-brand-foreground tracking-wide">{groupe.domaine}</span>
+                          <span className="inline-flex items-center justify-center w-8 h-6 rounded-md text-[11px] font-bold bg-brand text-brand-foreground tracking-wide">{groupe.domaine}</span>
                           <span className="text-sm font-medium text-foreground">{groupe.domaineLabel}</span>
-                          <span className="badge outline text-[10px]">{groupe.items.length} écart{groupe.items.length > 1 ? 's' : ''}</span>
+                          <span className="badge outline text-[11px]">{groupe.items.length} écart{groupe.items.length > 1 ? 's' : ''}</span>
                           {ecartsAEvaluer.length > 0 && (
-                            <span className={`badge text-[10px] ${draftComplet.length === ecartsAEvaluer.length ? 'success' : 'warning'}`}>
+                            <span className={`badge text-[11px] ${draftComplet.length === ecartsAEvaluer.length ? 'success' : 'warning'}`}>
                               {draftComplet.length}/{ecartsAEvaluer.length} évalué{draftComplet.length > 1 ? 's' : ''}
                             </span>
                           )}

@@ -267,7 +267,7 @@ export function GuestDashboardModule() {
             <div>
               <h2 className="card-title flex items-center gap-2">
                 Supervision en un coup d&apos;œil
-                <span className="badge neutral text-[10px]">AERORISQ</span>
+                <span className="badge neutral text-[11px]">AERORISQ</span>
               </h2>
               <p className="text-xs text-muted-foreground">Analyse fondée sur le risque — IA de l&apos;ANACIM</p>
             </div>
@@ -304,7 +304,7 @@ export function GuestDashboardModule() {
             <>
               <p className="text-sm leading-relaxed text-foreground">{aerorisq.synthese}</p>
               {aerorisq.generatedAt && (
-                <p className="mt-3 text-[10px] text-muted-foreground">
+                <p className="mt-3 text-[11px] text-muted-foreground">
                   Généré par AERORISQ le {new Date(aerorisq.generatedAt).toLocaleString('fr-FR')}
                   {!aerorisq.iaDisponible ? ' — indicateurs agrégés (IA non connectée)' : ''}
                 </p>
@@ -324,7 +324,7 @@ export function GuestDashboardModule() {
             <div>
               <h3 className="card-title flex items-center gap-2">
                 Posez votre question à AERORISQ
-                <span className="badge neutral text-[10px]">IA</span>
+                <span className="badge neutral text-[11px]">IA</span>
               </h3>
               <p className="text-xs text-muted-foreground">Supervision, certification, homologation, surveillance, risques…</p>
             </div>

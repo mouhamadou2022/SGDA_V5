@@ -33,9 +33,9 @@ const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] 
 
 function typeEntiteBadge(typeEntite?: TypeEntiteAerodrome) {
   switch (typeEntite) {
-    case 'helistation': return <span className="badge warning text-[10px]" title="RAS 14 II">🚁 Hélistation</span>
-    case 'mixte':       return <span className="badge purple text-[10px]"  title="RAS 14 I+II">✈︎🚁 Mixte</span>
-    default:            return <span className="badge neutral text-[10px]" title="RAS 14 I">✈ Aérodrome</span>
+    case 'helistation': return <span className="badge warning text-[11px]" title="RAS 14 II">🚁 Hélistation</span>
+    case 'mixte':       return <span className="badge purple text-[11px]"  title="RAS 14 I+II">✈︎🚁 Mixte</span>
+    default:            return <span className="badge neutral text-[11px]" title="RAS 14 I">✈ Aérodrome</span>
   }
 }
 
@@ -323,7 +323,7 @@ function ArchiveView({
                 title={`Année ${year}`}
                 badges={<>
                   <span className="badge outline">{yearSurveillances.length} surveillance(s)</span>
-                  <span className="badge primary text-[10px]">
+                  <span className="badge primary text-[11px]">
                     {yearSurveillances.filter(s => s.statut === 'transmise').length} transmise(s)
                   </span>
                 </>}

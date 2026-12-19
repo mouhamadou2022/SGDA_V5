@@ -320,14 +320,14 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
               {ecart.ref_reglementaire && (
                 <div className="flex flex-wrap gap-1 mt-1.5">
                   {ecart.ref_reglementaire.split(/[;,]|\bet\b/i).map(r => r.trim()).filter(Boolean).map((ref, i) => (
-                    <span key={i} className="code-oaci-badge text-[10px]">{ref}</span>
+                    <span key={i} className="code-oaci-badge text-[11px]">{ref}</span>
                   ))}
                 </div>
               )}
               {questionRefs.length > 0 && (
                 <div className="flex flex-wrap gap-1 mt-1.5">
                   {questionRefs.map((ref, i) => (
-                    <span key={i} className="code-oaci-badge text-[10px]">{ref}</span>
+                    <span key={i} className="code-oaci-badge text-[11px]">{ref}</span>
                   ))}
                 </div>
               )}
@@ -399,7 +399,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
               </div>
               {resumeIA ? (
                 <div>
-                  <p className="inline-flex items-center gap-1 text-[10px] px-1.5 py-px rounded-full bg-brand/10 text-brand mb-1.5">
+                  <p className="inline-flex items-center gap-1 text-[11px] px-1.5 py-px rounded-full bg-brand/10 text-brand mb-1.5">
                     <Sparkles className="w-3 h-3" /> Rédigé par AERORISQ à partir des faits ci-dessous
                   </p>
                   <p className="text-sm text-foreground whitespace-pre-line">{resumeIA}</p>
@@ -438,7 +438,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
                         <span className="ml-1.5 normal-case font-medium text-success">— vous êtes ici</span>
                       )}
                     </p>
-                    <span className="text-[10px] text-muted-foreground">({groupe.entrees.length})</span>
+                    <span className="text-[11px] text-muted-foreground">({groupe.entrees.length})</span>
                   </div>
                   <div className="space-y-3 ml-1 pl-3 border-l-2 border-border">
                     {groupe.entrees.map((entry) => {
@@ -463,38 +463,38 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
                                   : LABEL_TYPE_HISTORIQUE[entry.type] ?? entry.type}
                             </span>
                             {entry.type === 'soumission_pac' && entry.details?.version != null && (
-                              <span className="badge primary text-[10px]">
+                              <span className="badge primary text-[11px]">
                                 v{entry.details.version}
                               </span>
                             )}
                             {entry.type === 'evaluation_pac' && entry.details?.note_globale && (
-                              <span className="badge primary text-[10px]">
+                              <span className="badge primary text-[11px]">
                                 Note: {entry.details.note_globale}/4
                               </span>
                             )}
                             {entry.type === 'evaluation_pac' && entry.details?.decision && (
-                              <span className={`badge text-[10px] ${entry.details.decision === 'refuse' ? 'danger' : entry.details.decision === 'reserve' ? 'warning' : 'success'}`}>
+                              <span className={`badge text-[11px] ${entry.details.decision === 'refuse' ? 'danger' : entry.details.decision === 'reserve' ? 'warning' : 'success'}`}>
                                 {entry.details.decision === 'accepte' ? 'Accepté' : entry.details.decision === 'reserve' ? 'Réserves' : 'Refusé'}
                               </span>
                             )}
                             {entry.type === 'validation_chef' && entry.details?.decision && (
-                              <span className={`badge text-[10px] ${entry.details.decision === 'refuse' ? 'danger' : entry.details.decision === 'reserve' ? 'warning' : 'success'}`}>
+                              <span className={`badge text-[11px] ${entry.details.decision === 'refuse' ? 'danger' : entry.details.decision === 'reserve' ? 'warning' : 'success'}`}>
                                 {entry.details.decision === 'accepte' ? 'Accepté' : entry.details.decision === 'reserve' ? 'Réserves' : entry.details.decision === 'valide' ? 'Validé' : 'Refusé'}
                               </span>
                             )}
                             {entry.type === 'validation_chef' && entry.details?.action === 'revision' && (
-                              <span className="badge warning text-[10px]">Révision demandée</span>
+                              <span className="badge warning text-[11px]">Révision demandée</span>
                             )}
                             {isRappel && (() => {
                               const seuil = /J-(7|3|1)/.exec(entry.description || '')?.[0];
                               return (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-warning-soft text-warning">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-warning-soft text-warning">
                                   {seuil || 'Rappel'}
                                 </span>
                               );
                             })()}
                             {isRetard && (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-danger-soft text-danger animate-pulse">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-danger-soft text-danger animate-pulse">
                                 ⚠️ Alerte
                               </span>
                             )}
@@ -507,7 +507,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
                                 const jours = Math.floor((Date.now() - date.getTime()) / 86400000);
                                 if (jours <= 0) return null;
                                 return (
-                                  <span className="text-[10px]">· il y a {jours} j</span>
+                                  <span className="text-[11px]">· il y a {jours} j</span>
                                 );
                               })()}
                             </span>
@@ -515,7 +515,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
                               <User className="w-3 h-3" />
                               {nomActeur(entry.acteur, [...utilisateurs, ...inspecteurs])}
                               {labelRoleActeur(entry.role_acteur) && (
-                                <span className="text-[10px] px-1.5 py-px rounded-full bg-muted text-muted-foreground">
+                                <span className="text-[11px] px-1.5 py-px rounded-full bg-muted text-muted-foreground">
                                   {labelRoleActeur(entry.role_acteur)}
                                 </span>
                               )}
@@ -638,7 +638,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
                                   href={f.url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="btn btn-sm px-2 py-0.5 btn-ghost gap-1 text-[10px]"
+                                  className="btn btn-sm px-2 py-0.5 btn-ghost gap-1 text-[11px]"
                                 >
                                   <Eye className="w-3 h-3" />
                                   Voir
@@ -646,7 +646,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
                                 <a
                                   href={f.url}
                                   download={f.nom}
-                                  className="btn btn-sm px-2 py-0.5 btn-ghost gap-1 text-[10px]"
+                                  className="btn btn-sm px-2 py-0.5 btn-ghost gap-1 text-[11px]"
                                 >
                                   <Download className="w-3 h-3" />
                                   Télécharger

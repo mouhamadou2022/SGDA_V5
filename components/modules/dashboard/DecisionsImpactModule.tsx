@@ -296,7 +296,7 @@ export default function DecisionsImpactModule({ user: _user }: { user: any }) {
                         <div>
                           <span className="text-sm font-semibold">{a.code}</span>
                           <span className="text-xs text-muted-foreground ml-2">{a.nom}</span>
-                          <span className="text-[10px] text-muted-foreground ml-2">SGS : {a.maturite ?? 'non évaluée'}</span>
+                          <span className="text-[11px] text-muted-foreground ml-2">SGS : {a.maturite ?? 'non évaluée'}</span>
                         </div>
                         <span className={`badge text-[11px] font-bold ${delta > 0 ? 'success' : delta < 0 ? 'danger' : 'neutral'}`}>
                           {delta > 0 ? '+' : ''}{a.evolution ?? '—'}
@@ -361,7 +361,7 @@ export default function DecisionsImpactModule({ user: _user }: { user: any }) {
                               <div className="progress-bar bg-danger" style={{ width: `${a.efficacite}%` }} />
                             </div>
                             <span className="text-xs font-bold w-10 text-right text-danger">{a.efficacite}%</span>
-                            <span className="text-[10px] text-muted-foreground w-20 text-right">{a.totaux - a.fermes} ouvert(s)</span>
+                            <span className="text-[11px] text-muted-foreground w-20 text-right">{a.totaux - a.fermes} ouvert(s)</span>
                           </div>
                         ))}
                       </div>
@@ -419,7 +419,7 @@ export default function DecisionsImpactModule({ user: _user }: { user: any }) {
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-medium">{aero?.code_oaci || e.aerodrome_id} — <span className="capitalize">{e.type}</span></p>
                     <p className="text-xs text-muted-foreground truncate">{e.description || e.titre || '—'}</p>
-                    <p className="text-[10px] text-muted-foreground/70">{e.created_at ? new Date(e.created_at).toLocaleDateString('fr-FR') : ''}</p>
+                    <p className="text-[11px] text-muted-foreground/70">{e.created_at ? new Date(e.created_at).toLocaleDateString('fr-FR') : ''}</p>
                   </div>
                 </div>
               );

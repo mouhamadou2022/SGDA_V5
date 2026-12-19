@@ -121,15 +121,15 @@ function AssignationEquipeExemption(props: {
 
   return (
     <div className="p-2.5 rounded-lg border border-border bg-card space-y-2">
-      <p className="text-[11px] font-semibold uppercase text-muted-foreground flex items-center gap-1.5">
+      <p className="text-xs font-semibold uppercase text-muted-foreground flex items-center gap-1.5">
         <UserCheck className="w-3.5 h-3.5" /> Équipe d’instruction
         {assignee
-          ? <span className="badge success text-[10px] ml-auto">Désignée</span>
-          : <span className="badge warning text-[10px] ml-auto">À désigner</span>}
+          ? <span className="badge success text-[11px] ml-auto">Désignée</span>
+          : <span className="badge warning text-[11px] ml-auto">À désigner</span>}
       </p>
       <div className="grid grid-cols-2 gap-2">
         <label className="block">
-          <span className="text-[11px] text-muted-foreground">Responsable</span>
+          <span className="text-xs text-muted-foreground">Responsable</span>
           <select value={responsables} onChange={e => setResponsable(e.target.value)}
             className="mt-0.5 w-full rounded-lg border border-border bg-card px-2 py-1.5 text-xs text-foreground">
             <option value="">—</option>
@@ -137,7 +137,7 @@ function AssignationEquipeExemption(props: {
           </select>
         </label>
         <label className="block">
-          <span className="text-[11px] text-muted-foreground">Chef (titulaire/principal)</span>
+          <span className="text-xs text-muted-foreground">Chef (titulaire/principal)</span>
           <select value={chef} onChange={e => setChef(e.target.value)}
             className="mt-0.5 w-full rounded-lg border border-border bg-card px-2 py-1.5 text-xs text-foreground">
             <option value="">—</option>
@@ -176,12 +176,12 @@ function AssignationEquipeExemption(props: {
         </div>
       )}
       {verif.blocages.length > 0 && (
-        <div className="rounded-lg border border-danger/40 bg-danger/10 p-1.5 text-[11px] text-foreground">
+        <div className="rounded-lg border border-danger/40 bg-danger/10 p-1.5 text-xs text-foreground">
           {verif.blocages.map((b, i) => <p key={i}>⛔ {b}</p>)}
         </div>
       )}
       {verif.avertissements.length > 0 && (
-        <div className="rounded-lg border border-warning/30 bg-warning/5 p-1.5 text-[11px] text-foreground">
+        <div className="rounded-lg border border-warning/30 bg-warning/5 p-1.5 text-xs text-foreground">
           {verif.avertissements.map((b, i) => <p key={i}>⚠ {b}</p>)}
         </div>
       )}
@@ -656,7 +656,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                         <span className="font-mono font-semibold">{ex.reference}</span>
                         {getStatutBadge(ex.statut)}
                         {ex.domaines_concerne && ex.domaines_concerne.length > 0 && (
-                          <span className="badge neutral text-[10px]">
+                          <span className="badge neutral text-[11px]">
                             {ex.domaines_concerne.join(', ')}
                           </span>
                         )}
@@ -899,7 +899,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                                 />
                               )}
                               {!dansEquipe(ex) && (
-                                <div className="p-2 rounded-lg border border-warning/40 bg-warning/10 text-[11px] text-foreground">
+                                <div className="p-2 rounded-lg border border-warning/40 bg-warning/10 text-xs text-foreground">
                                   Dossier assigné à un autre inspecteur — lecture seule.
                                 </div>
                               )}
@@ -948,7 +948,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                                     </div>
                                   </div>
                                   {!peutDecider(ex) && (
-                                    <p className="text-[11px] text-muted-foreground">
+                                    <p className="text-xs text-muted-foreground">
                                       Décision réservée au chef d’équipe ou à l’administrateur.
                                     </p>
                                   )}

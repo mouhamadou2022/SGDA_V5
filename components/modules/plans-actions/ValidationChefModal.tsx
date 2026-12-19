@@ -40,7 +40,7 @@ function SignatureBlock({ userId, dateLabel, label }: { userId: string; dateLabe
         <p className="text-sm font-semibold truncate">
           {prenom} {nom}
         </p>
-        <p className="text-[10px] text-muted-foreground">{dateLabel}</p>
+        <p className="text-[11px] text-muted-foreground">{dateLabel}</p>
       </div>
     </div>
   )
@@ -162,21 +162,21 @@ export function ValidationChefModal({ isOpen, onClose, ecartId }: ValidationChef
           <div className="p-4 rounded-lg border border-border bg-muted/20">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
               <div>
-                <p className="text-[10px] text-muted-foreground uppercase">Référence</p>
+                <p className="text-[11px] text-muted-foreground uppercase">Référence</p>
                 <p className="font-mono font-medium">{ecart.reference}</p>
               </div>
               <div>
-                <p className="text-[10px] text-muted-foreground uppercase">Niveau risque</p>
+                <p className="text-[11px] text-muted-foreground uppercase">Niveau risque</p>
                 <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${classeFondRisque(ecart.niveau_risque)}`}>
                   {ecart.niveau_risque === 'eleve' ? 'Élevé' : ecart.niveau_risque.charAt(0).toUpperCase() + ecart.niveau_risque.slice(1)}
                 </span>
               </div>
               <div>
-                <p className="text-[10px] text-muted-foreground uppercase">Type</p>
+                <p className="text-[11px] text-muted-foreground uppercase">Type</p>
                 <p className="font-medium">{isPAC ? 'Évaluation PAC' : 'Validation preuves'}</p>
               </div>
               <div>
-                <p className="text-[10px] text-muted-foreground uppercase">Statut</p>
+                <p className="text-[11px] text-muted-foreground uppercase">Statut</p>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-warning-soft text-warning">
                   <AlertTriangle className="w-3 h-3" /> En attente
                 </span>
@@ -207,7 +207,7 @@ export function ValidationChefModal({ isOpen, onClose, ecartId }: ValidationChef
                   { label: 'Cohérence', note: evaluation.note_coherence },
                 ].map(c => (
                   <div key={c.label} className="p-2 rounded border border-border text-center">
-                    <p className="text-[10px] text-muted-foreground">{c.label}</p>
+                    <p className="text-[11px] text-muted-foreground">{c.label}</p>
                     <p className="text-lg font-bold">{c.note ?? '—'}/4</p>
                   </div>
                 ))}
@@ -233,7 +233,7 @@ export function ValidationChefModal({ isOpen, onClose, ecartId }: ValidationChef
 
               {evaluation.commentaire_refus && (
                 <div className="p-2 rounded bg-muted/20 border border-border text-sm">
-                  <p className="text-[10px] text-muted-foreground uppercase mb-1">Commentaire</p>
+                  <p className="text-[11px] text-muted-foreground uppercase mb-1">Commentaire</p>
                   <p>{evaluation.commentaire_refus}</p>
                 </div>
               )}
@@ -277,7 +277,7 @@ export function ValidationChefModal({ isOpen, onClose, ecartId }: ValidationChef
                     { label: 'Efficacité', note: validation.notes_criteres.efficacite },
                   ].map(c => c.note !== undefined && (
                     <div key={c.label} className="p-2 rounded border border-border text-center">
-                      <p className="text-[10px] text-muted-foreground">{c.label}</p>
+                      <p className="text-[11px] text-muted-foreground">{c.label}</p>
                       <p className="text-lg font-bold">{c.note}/4</p>
                     </div>
                   ))}
@@ -304,7 +304,7 @@ export function ValidationChefModal({ isOpen, onClose, ecartId }: ValidationChef
 
               {validation.commentaire && (
                 <div className="p-2 rounded bg-muted/20 border border-border text-sm">
-                  <p className="text-[10px] text-muted-foreground uppercase mb-1">Commentaire</p>
+                  <p className="text-[11px] text-muted-foreground uppercase mb-1">Commentaire</p>
                   <p>{validation.commentaire}</p>
                 </div>
               )}
@@ -350,7 +350,7 @@ export function ValidationChefModal({ isOpen, onClose, ecartId }: ValidationChef
                 }`}>
                 <CheckCircle2 className={`w-5 h-5 mx-auto mb-1 ${action === 'approuve' ? 'text-success' : 'text-muted-foreground'}`} />
                 <p className="text-xs font-semibold">Approuver</p>
-                <p className="text-[10px] text-muted-foreground">Valider la décision de l'inspecteur</p>
+                <p className="text-[11px] text-muted-foreground">Valider la décision de l'inspecteur</p>
               </button>
               <button onClick={() => setAction('revision')}
                 className={`flex-1 p-3 rounded border-2 text-center transition-all ${
@@ -358,7 +358,7 @@ export function ValidationChefModal({ isOpen, onClose, ecartId }: ValidationChef
                 }`}>
                 <XCircle className={`w-5 h-5 mx-auto mb-1 ${action === 'revision' ? 'text-warning' : 'text-muted-foreground'}`} />
                 <p className="text-xs font-semibold">Révision</p>
-                <p className="text-[10px] text-muted-foreground">Demander une révision à l'inspecteur</p>
+                <p className="text-[11px] text-muted-foreground">Demander une révision à l'inspecteur</p>
               </button>
             </div>
           </div>

@@ -255,19 +255,19 @@ export function DiagnosticTab({ profil, surveillances, ecarts, evenementsCount, 
                     <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${getProgressColor(p.gravite)}`} />
                     {p.constat}
                   </span>
-                  <span className={`${getBadgeClass(p.gravite)} text-[10px] shrink-0`}>{getNiveauLabel(p.gravite)}</span>
+                  <span className={`${getBadgeClass(p.gravite)} text-[11px] shrink-0`}>{getNiveauLabel(p.gravite)}</span>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
                   <div>
-                    <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Cause</span>
+                    <span className="text-[11px] uppercase tracking-wide text-muted-foreground">Cause</span>
                     <p className="text-foreground mt-0.5">{p.cause}</p>
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Conséquence</span>
+                    <span className="text-[11px] uppercase tracking-wide text-muted-foreground">Conséquence</span>
                     <p className="text-foreground mt-0.5">{p.consequence}</p>
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Action prioritaire</span>
+                    <span className="text-[11px] uppercase tracking-wide text-muted-foreground">Action prioritaire</span>
                     <p className="text-foreground mt-0.5">{p.action}</p>
                   </div>
                 </div>
@@ -339,7 +339,7 @@ export function DiagnosticTab({ profil, surveillances, ecarts, evenementsCount, 
                       {c.key.toUpperCase()} — {c.label}
                     </span>
                     {exempt ? (
-                      <span className="badge neutral text-[10px]">Non applicable</span>
+                      <span className="badge neutral text-[11px]">Non applicable</span>
                     ) : (
                       <span className={`${getBadgeClass(niv)}`}>{getNiveauLabel(niv)}</span>
                     )}
@@ -361,7 +361,7 @@ export function DiagnosticTab({ profil, surveillances, ecarts, evenementsCount, 
                 </div>
                 <div className="flex items-center justify-between">
                   <p className="text-sm text-foreground">{exempt ? 'SGS non applicable pour cet aérodrome — C1 exclu du score global (calculé sur C2-C5).' : explications[c.key]}</p>
-                  <span className="text-[10px] text-muted-foreground font-mono ml-2 shrink-0">{c.weight}%</span>
+                  <span className="text-[11px] text-muted-foreground font-mono ml-2 shrink-0">{c.weight}%</span>
                 </div>
               </div>
             )

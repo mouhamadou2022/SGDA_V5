@@ -1036,7 +1036,7 @@ function SurveillancesTab() {
                     <div key={ii} className={`px-4 py-2 border-t border-border flex items-start justify-between gap-3 ${item.statut === 'conforme' ? 'bg-success/5' : item.statut === 'non_conforme' ? 'bg-danger/5' : ''}`}>
                       <p className="text-sm flex-1">{item.libelle || item.question}</p>
                       {item.statut && (
-                        <span className={`badge text-[10px] shrink-0 ${item.statut === 'conforme' ? 'success' : item.statut === 'non_conforme' ? 'danger' : 'neutral'}`}>
+                        <span className={`badge text-[11px] shrink-0 ${item.statut === 'conforme' ? 'success' : item.statut === 'non_conforme' ? 'danger' : 'neutral'}`}>
                           {item.statut === 'conforme' ? '✓ Conforme' : item.statut === 'non_conforme' ? '✗ Non conforme' : item.statut}
                         </span>
                       )}
@@ -1202,7 +1202,7 @@ function EcartsTab() {
                     {action.livrables?.length > 0 && (
                       <div className="mt-1 flex flex-wrap gap-1">
                         {action.livrables.map((l: string, li: number) => (
-                          <span key={li} className="badge outline text-[10px]">{l}</span>
+                          <span key={li} className="badge outline text-[11px]">{l}</span>
                         ))}
                       </div>
                     )}
@@ -2045,7 +2045,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
                         <span className="font-medium text-sm">{alert.documentTitre}</span>
                         <p className="text-xs text-muted-foreground mt-0.5">Version: {alert.version}</p>
                       </div>
-                      <span className={`badge ${alert.impact === 'majeur' ? 'danger' : 'warning'} text-[10px]`}>
+                      <span className={`badge ${alert.impact === 'majeur' ? 'danger' : 'warning'} text-[11px]`}>
                         {alert.impact === 'majeur' ? 'Impact majeur' : 'Impact modéré'}
                       </span>
                     </div>
@@ -2068,7 +2068,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
                       <p className="text-xs text-muted-foreground">{suggestion.description}</p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className={`badge ${suggestion.priorite === 'haute' ? 'danger' : 'neutral'} text-[10px]`}>
+                      <span className={`badge ${suggestion.priorite === 'haute' ? 'danger' : 'neutral'} text-[11px]`}>
                         {suggestion.priorite}
                       </span>
                       <button className="btn btn-xs btn-primary">S'inscrire</button>

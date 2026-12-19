@@ -287,7 +287,7 @@ export default function PilotageSecuriteModule({ user: _user }: { user: any }) {
                     <div>
                       <span className="text-sm font-medium">{a.nom}</span>
                       <span className="text-xs text-muted-foreground ml-2">{a.code}</span>
-                      <span className={`badge text-[10px] ml-2 ${a.niveau === 'critique' ? 'danger' : 'warning'}`}>{a.niveau}</span>
+                      <span className={`badge text-[11px] ml-2 ${a.niveau === 'critique' ? 'danger' : 'warning'}`}>{a.niveau}</span>
                     </div>
                     <div className="flex items-center gap-1">
                       {a.tendance === 'hausse' && <TrendingUp className="w-3 h-3 text-success" />}
@@ -302,11 +302,11 @@ export default function PilotageSecuriteModule({ user: _user }: { user: any }) {
                   <p className="mt-1 text-xs text-foreground">Pourquoi ce site : {explication.pourquoi}</p>
                   <p className="mt-1 text-xs font-medium text-brand">{explication.action}</p>
                   <div className="mt-1 flex gap-2 flex-wrap">
-                    {a.ecritsCritiques > 0 && <span className="badge danger text-[10px]">{a.ecritsCritiques} critique(s)</span>}
-                    {a.ecritsEleves > 0 && <span className="badge warning text-[10px]">{a.ecritsEleves} élevé(s)</span>}
-                    {a.pacRetard > 0 && <span className="badge warning text-[10px]">{a.pacRetard} PAC en retard (info)</span>}
-                    {a.preuvesRetard > 0 && <span className="badge warning text-[10px]">{a.preuvesRetard} preuve(s) en retard (info)</span>}
-                    {a.eventsCritiques > 0 && <span className="badge danger text-[10px]">{a.eventsCritiques} événement(s) grave(s)</span>}
+                    {a.ecritsCritiques > 0 && <span className="badge danger text-[11px]">{a.ecritsCritiques} critique(s)</span>}
+                    {a.ecritsEleves > 0 && <span className="badge warning text-[11px]">{a.ecritsEleves} élevé(s)</span>}
+                    {a.pacRetard > 0 && <span className="badge warning text-[11px]">{a.pacRetard} PAC en retard (info)</span>}
+                    {a.preuvesRetard > 0 && <span className="badge warning text-[11px]">{a.preuvesRetard} preuve(s) en retard (info)</span>}
+                    {a.eventsCritiques > 0 && <span className="badge danger text-[11px]">{a.eventsCritiques} événement(s) grave(s)</span>}
                   </div>
                 </div>
                 );
@@ -335,8 +335,8 @@ export default function PilotageSecuriteModule({ user: _user }: { user: any }) {
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="code-oaci-badge">{e.code}</span>
                     <span className="text-xs font-medium">{e.reference}</span>
-                    <span className="badge outline text-[10px]">{e.domaine}</span>
-                    <span className={`text-[10px] font-medium ${e.enRetard ? 'text-danger' : 'text-muted-foreground'}`}>{e.delaiTexte}</span>
+                    <span className="badge outline text-[11px]">{e.domaine}</span>
+                    <span className={`text-[11px] font-medium ${e.enRetard ? 'text-danger' : 'text-muted-foreground'}`}>{e.delaiTexte}</span>
                   </div>
                   <p className="text-xs text-foreground mt-1">{e.libelle}</p>
                 </div>
@@ -371,7 +371,7 @@ export default function PilotageSecuriteModule({ user: _user }: { user: any }) {
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-medium">{e.type} — {aero?.code_oaci || e.aerodrome_id}</p>
                       <p className="text-xs text-muted-foreground truncate">{e.description || '—'}</p>
-                      <p className="text-[10px] text-muted-foreground/70">{e.date ? new Date(e.date).toLocaleDateString('fr-FR') : ''}</p>
+                      <p className="text-[11px] text-muted-foreground/70">{e.date ? new Date(e.date).toLocaleDateString('fr-FR') : ''}</p>
                     </div>
                   </div>
                 );
@@ -398,7 +398,7 @@ export default function PilotageSecuriteModule({ user: _user }: { user: any }) {
                 <div key={i} className="flex items-center justify-between py-2 px-3 bg-muted/5 rounded-lg text-sm">
                   <div>
                     <span className="text-xs font-medium">{s.aerodrome}</span>
-                    <span className="text-[10px] text-muted-foreground ml-2 block">SGS : {s.maturite}</span>
+                    <span className="text-[11px] text-muted-foreground ml-2 block">SGS : {s.maturite}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <div className="progress w-16">
@@ -409,7 +409,7 @@ export default function PilotageSecuriteModule({ user: _user }: { user: any }) {
                       {s.score}%
                     </span>
                   </div>
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-[11px] text-muted-foreground">
                     {s.date ? new Date(s.date).toLocaleDateString('fr-FR') : ''}
                   </span>
                 </div>

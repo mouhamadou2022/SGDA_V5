@@ -442,7 +442,7 @@ export function SyntheseTab({
                             données {v.dataSupport}%
                           </span>
                         )}
-                        <span className={`text-[10px] font-mono font-bold ${degColor}`}>{v.indiceDegradation}</span>
+                        <span className={`text-[11px] font-mono font-bold ${degColor}`}>{v.indiceDegradation}</span>
                       </span>
                     </div>
                     <p className="text-[11px] text-muted-foreground leading-relaxed">{v.interpretation}</p>
@@ -450,7 +450,7 @@ export function SyntheseTab({
                       <div className="progress flex-1 h-1">
                         <div className="progress-bar" style={{ width: `${v.confiance}%`, background: `var(--color-${v.confiance >= 70 ? 'success' : v.confiance >= 40 ? 'warning' : 'danger'})` }} />
                       </div>
-                      <span className={`text-[10px] font-mono ${confColor}`}>{v.confiance}%</span>
+                      <span className={`text-[11px] font-mono ${confColor}`}>{v.confiance}%</span>
                     </div>
                   </div>
                 )

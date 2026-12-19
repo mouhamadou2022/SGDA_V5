@@ -106,12 +106,12 @@ export function FileTraitement({ titre, sousTitre, items, compteurs, onOuvrir, o
                   <div className="task-meta">
                     <span className={`task-level ${item.niveau}`}>{style.libelle}</span>
                     {item.niveauRisque && (
-                      <span className={`badge text-[10px] ${badgeNiveauRisque(item.niveauRisque)}`}>
+                      <span className={`badge text-[11px] ${badgeNiveauRisque(item.niveauRisque)}`}>
                         {item.niveauRisque}
                       </span>
                     )}
                     {item.camp && (
-                      <span className="badge neutral text-[10px]" title="Chez qui est la balle">
+                      <span className="badge neutral text-[11px]" title="Chez qui est la balle">
                         Côté {item.camp}
                       </span>
                     )}

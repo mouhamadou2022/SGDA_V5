@@ -193,7 +193,7 @@ function WorkflowStepButton({
       >
         {isCompleted ? <CheckCircle2 className="w-5 h-5" /> : <Icon className="w-4 h-4" />}
       </div>
-      <div className="text-[10px] mt-1.5 text-center leading-tight">
+      <div className="text-[11px] mt-1.5 text-center leading-tight">
         {labelParts.map((part, idx) => (
           <span key={idx} className={`block ${isActive ? 'text-brand font-semibold' : isCompleted ? 'text-success' : 'text-muted-foreground'}`}>
             {part}
@@ -413,12 +413,12 @@ export function SurveillanceCard({
           {/* Aérodrome */}
           <div className="flex items-center gap-1 mb-2 text-xs">
             <MapPin className="h-3 w-3 text-brand flex-shrink-0" />
-            <span className="code-oaci-badge text-[10px]">{aerodrome?.code_oaci}</span>
-            <span className="text-muted-foreground text-[10px] truncate">{aerodrome?.nom}</span>
+            <span className="code-oaci-badge text-[11px]">{aerodrome?.code_oaci}</span>
+            <span className="text-muted-foreground text-[11px] truncate">{aerodrome?.nom}</span>
           </div>
 
           {/* Dates */}
-          <div className="flex items-center gap-2 mb-2 text-[10px] text-muted-foreground">
+          <div className="flex items-center gap-2 mb-2 text-[11px] text-muted-foreground">
             <Calendar className="h-3 w-3" />
             <span>{dateDebutFormatted} → {dateFinFormatted}</span>
             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-200 text-slate-700 text-[8px]">{dureeJours}j</span>
@@ -429,7 +429,7 @@ export function SurveillanceCard({
             <div className="progress h-1 flex-1">
               <div className={`progress-bar ${progressColor}`} style={{ width: `${surveillance.progression || 0}%` }} />
             </div>
-            <span className="text-[10px] font-medium">{surveillance.progression || 0}%</span>
+            <span className="text-[11px] font-medium">{surveillance.progression || 0}%</span>
           </div>
 
           {/* Badges documents */}
@@ -518,12 +518,12 @@ export function SurveillanceCard({
                   {statut.label}
                 </span>
                 {surveillance.transmitted_at && (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-200 text-slate-700 text-[10px]">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-200 text-slate-700 text-[11px]">
                     Transmis le {new Date(surveillance.transmitted_at).toLocaleDateString('fr-FR')}
                   </span>
                 )}
                 {dureeJours > 0 && (
-                  <span className="badge outline text-[10px]">
+                  <span className="badge outline text-[11px]">
                     {dureeJours} jour(s)
                   </span>
                 )}
@@ -608,7 +608,7 @@ export function SurveillanceCard({
         {documentsBadges.length > 0 && (
           <div className="flex flex-wrap gap-2 mb-3">
             {documentsBadges.map((doc, idx) => (
-              <span key={idx} className={`badge ${doc.color} text-[10px] flex items-center gap-1`}>
+              <span key={idx} className={`badge ${doc.color} text-[11px] flex items-center gap-1`}>
                 <doc.icon className="w-3 h-3" />
                 {doc.label}
               </span>
@@ -628,7 +628,7 @@ export function SurveillanceCard({
           <div className="flex items-center gap-2 text-muted-foreground">
             <Star className="h-4 w-4 text-warning flex-shrink-0" />
             <span className="font-medium">{chef ? `${chef.prenom} ${chef.nom}` : 'Non assigné'}</span>
-            {chef && <span className="badge outline text-[10px]">Chef</span>}
+            {chef && <span className="badge outline text-[11px]">Chef</span>}
           </div>
           <div className="flex items-center gap-2 text-muted-foreground">
             <Calendar className="h-4 w-4 text-brand flex-shrink-0" />

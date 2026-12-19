@@ -68,7 +68,7 @@ export function ExogenousFactorsCard({ profil, nbEcartsCritiques }: Props) {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
               <span className="text-sm font-semibold text-foreground">{MOIS_LABELS[month]}</span>
-              {saisonActive && <span className="badge danger text-[10px] animate-pulse">Saison des pluies</span>}
+              {saisonActive && <span className="badge danger text-[11px] animate-pulse">Saison des pluies</span>}
             </div>
             {iaEnCours ? (
               <p className="flex items-center gap-1.5 text-[11px] text-brand mt-1">
@@ -77,14 +77,14 @@ export function ExogenousFactorsCard({ profil, nbEcartsCritiques }: Props) {
             ) : (
               <div className="flex flex-wrap gap-1 mt-1">
                 {risques.map((r, i) => (
-                  <span key={i} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] bg-muted/30 text-foreground border border-border/50">
+                  <span key={i} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] bg-muted/30 text-foreground border border-border/50">
                     {r}
                   </span>
                 ))}
               </div>
             )}
             {!iaEnCours && iaActif && risques.length > 0 && (
-              <p className="flex items-center gap-1.5 text-[10px] text-brand mt-1">
+              <p className="flex items-center gap-1.5 text-[11px] text-brand mt-1">
                 <Sparkles className="w-3 h-3" /> Langage clair IA
               </p>
             )}

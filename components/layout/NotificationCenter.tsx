@@ -107,20 +107,20 @@ export function NotificationCenter() {
                       {n.title && <p className="font-medium text-foreground truncate">{n.title}</p>}
                       <p className="text-muted-foreground text-xs line-clamp-2">{n.message}</p>
                       <div className="flex items-center gap-2 mt-1 flex-wrap">
-                        <span className="text-[10px] text-muted-foreground">{timeAgo(n.sent_at)}</span>
+                        <span className="text-[11px] text-muted-foreground">{timeAgo(n.sent_at)}</span>
                         {n.link && <ExternalLink className="w-2.5 h-2.5 text-brand" />}
                         {n.exige_accuse && !n.accuse_reception && (
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); accuserReceptionNotification(n.id); }}
-                            className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-warning text-warning-foreground hover:opacity-90"
+                            className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-warning text-warning-foreground hover:opacity-90"
                             title="Confirmer la prise en compte (vaut accusé de réception)"
                           >
                             ✓ Pris en compte
                           </button>
                         )}
                         {n.exige_accuse && n.accuse_reception && (
-                          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-success/15 text-success">
+                          <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-success/15 text-success">
                             Accusé le {new Date(n.accuse_reception.le).toLocaleDateString('fr-FR')}
                           </span>
                         )}

@@ -175,7 +175,7 @@ function PreuveModal({ isOpen, onClose, questionRef, preuves, onAddPreuve, onRem
               </p>
               <div className="space-y-2">
                 <div>
-                  <label className="text-[10px] font-medium text-muted-foreground mb-0.5 block">Nom de la preuve</label>
+                  <label className="text-[11px] font-medium text-muted-foreground mb-0.5 block">Nom de la preuve</label>
                   <input aria-label="Ex: Photo installation, Capture écran..."
                     type="text"
                     value={newPreuveNom}
@@ -185,7 +185,7 @@ function PreuveModal({ isOpen, onClose, questionRef, preuves, onAddPreuve, onRem
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-medium text-muted-foreground mb-0.5 block">Fichier</label>
+                  <label className="text-[11px] font-medium text-muted-foreground mb-0.5 block">Fichier</label>
                   <input
                     aria-label="Importer un fichier de preuve"
                     type="file"
@@ -366,7 +366,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
           <span className="text-sm font-medium text-gray-900">{composantePrefixe}-{elementDef.id}</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className={`${getPAOEBadgeClass(niveauGlobal)} text-[10px] font-semibold`}>
+          <span className={`${getPAOEBadgeClass(niveauGlobal)} text-[11px] font-semibold`}>
             {getNiveauLabel(niveauGlobal)} — {score}%
           </span>
           {onGenerateByIA && !structureReadOnly && (
@@ -590,7 +590,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                         <FileText className="w-3 h-3" />
                         {q.preuves && q.preuves.length > 0 ? (
                           <div className="flex flex-col items-center gap-0.5 w-full">
-                            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-brand/10 text-[10px] font-bold text-brand">{q.preuves.length}</span>
+                            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-brand/10 text-[11px] font-bold text-brand">{q.preuves.length}</span>
                             <div className="flex flex-col items-center w-full">
                               {q.preuves.slice(0, 3).map((p, i) => (
                                 <span key={p.id} className="text-[8px] text-brand truncate max-w-[100px] text-center">{p.nom}</span>
@@ -637,7 +637,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                               {q.justification && (q as any).observation_stylus_data ? '✍️ + texte' : (q as any).observation_stylus_data ? '✍️ Stylet' : q.justification}
                             </span>
                           ) : (
-                            <span className="text-[10px] text-gray-400">Ajouter</span>
+                            <span className="text-[11px] text-gray-400">Ajouter</span>
                           )}
                         </button>
                       )}
@@ -668,7 +668,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
           <div className="px-3 py-2 space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold text-brand flex items-center gap-1"><PenLine className="w-3 h-3" /> Note inspecteur — Questions</span>
-              <button type="button" onClick={() => setNoteQuestionsOpen(false)} className="text-muted-foreground hover:text-foreground text-[10px]">▲ Réduire</button>
+              <button type="button" onClick={() => setNoteQuestionsOpen(false)} className="text-muted-foreground hover:text-foreground text-[11px]">▲ Réduire</button>
             </div>
             <textarea aria-label="Ajouter une note sur les questions de cet élément (constats, contexte, remarques terrain…)"
               value={noteQuestions || ''}
@@ -791,7 +791,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
           <div className="space-y-1.5 pt-2 border-t border-brand/20">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold text-brand flex items-center gap-1"><PenLine className="w-3 h-3" /> Note inspecteur — Guide terrain</span>
-              <button type="button" onClick={() => setNoteGuideOpen(false)} className="text-muted-foreground hover:text-brand text-[10px]">▲ Réduire</button>
+              <button type="button" onClick={() => setNoteGuideOpen(false)} className="text-muted-foreground hover:text-brand text-[11px]">▲ Réduire</button>
             </div>
             <textarea aria-label="Ajouter une note sur le déroulement terrain (difficultés, constats d'étapes, points de vigilance…)"
               value={noteGuide || ''}
@@ -887,7 +887,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
           <div className="space-y-1.5 pt-2 border-t border-brand/20">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold text-brand flex items-center gap-1"><PenLine className="w-3 h-3" /> Note inspecteur — Directives</span>
-              <button type="button" onClick={() => setNoteDirectivesOpen(false)} className="text-muted-foreground hover:text-foreground text-[10px]">▲ Réduire</button>
+              <button type="button" onClick={() => setNoteDirectivesOpen(false)} className="text-muted-foreground hover:text-foreground text-[11px]">▲ Réduire</button>
             </div>
             <textarea aria-label="Ajouter une note sur les directives d'évaluation (écarts observés, difficultés d'application…)"
               value={noteDirectives || ''}
@@ -1369,10 +1369,10 @@ export function SGSEvaluationModal({
             {/* En-tête surveillance */}
             <div className="mb-4 p-3 bg-gray-50 rounded-lg border border-border">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
-                <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-brand" /><div><p className="text-[10px] text-muted-foreground">Aérodrome</p><p className="font-medium">{aerodromeNom || aerodromeId}</p></div></div>
-                <div className="flex items-center gap-2"><Shield className="w-4 h-4 text-brand" /><div><p className="text-[10px] text-muted-foreground">Type</p><p className="font-medium">{surveillanceType || '—'}</p></div></div>
-                <div className="flex items-center gap-2"><Calendar className="w-4 h-4 text-brand" /><div><p className="text-[10px] text-muted-foreground">Date</p><p className="font-medium">{surveillanceDate ? formatDateCourte(surveillanceDate) : '—'}</p></div></div>
-                <div className="flex items-center gap-2"><Users className="w-4 h-4 text-brand" /><div><p className="text-[10px] text-muted-foreground">Équipe</p><EquipeNoms surveillanceId={surveillanceId} /></div></div>
+                <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-brand" /><div><p className="text-[11px] text-muted-foreground">Aérodrome</p><p className="font-medium">{aerodromeNom || aerodromeId}</p></div></div>
+                <div className="flex items-center gap-2"><Shield className="w-4 h-4 text-brand" /><div><p className="text-[11px] text-muted-foreground">Type</p><p className="font-medium">{surveillanceType || '—'}</p></div></div>
+                <div className="flex items-center gap-2"><Calendar className="w-4 h-4 text-brand" /><div><p className="text-[11px] text-muted-foreground">Date</p><p className="font-medium">{surveillanceDate ? formatDateCourte(surveillanceDate) : '—'}</p></div></div>
+                <div className="flex items-center gap-2"><Users className="w-4 h-4 text-brand" /><div><p className="text-[11px] text-muted-foreground">Équipe</p><EquipeNoms surveillanceId={surveillanceId} /></div></div>
               </div>
             </div>
 
@@ -1417,7 +1417,7 @@ export function SGSEvaluationModal({
               <div className="grid grid-cols-5 gap-2">
                 {evaluation.composantes.map(comp => (
                   <div key={comp.id} className="text-center p-2 bg-white rounded border">
-                    <p className="text-[10px] text-muted-foreground">C{comp.id}</p>
+                    <p className="text-[11px] text-muted-foreground">C{comp.id}</p>
                     <p className="text-lg font-bold">{comp.score}%</p>
                     <p className={`text-[9px] font-medium ${getPAOEColor(comp.niveauGlobal).split(' ')[1]}`}>{getNiveauLabel(comp.niveauGlobal)}</p>
                     <div className="progress h-1 mt-1"><div className="progress-bar progress-fill bg-brand" style={{ '--pf': comp.score } as React.CSSProperties} /></div>
@@ -1485,11 +1485,11 @@ export function SGSEvaluationModal({
                               onClick={() => toggleElement(elemDef.id)}
                             >
                               <div className="flex items-center gap-2">
-                                <span className="code-oaci-badge text-[10px]">{compDef.prefixe}-{elemDef.id}</span>
+                                <span className="code-oaci-badge text-[11px]">{compDef.prefixe}-{elemDef.id}</span>
                                 <span className="text-sm font-medium">{elemDef.label}</span>
                               </div>
                               <div className="flex items-center gap-2">
-                                <span className={`${getPAOEBadgeClass(elemNiveau)} text-[10px] font-semibold`}>{getNiveauLabel(elemNiveau)} — {elemScore}%</span>
+                                <span className={`${getPAOEBadgeClass(elemNiveau)} text-[11px] font-semibold`}>{getNiveauLabel(elemNiveau)} — {elemScore}%</span>
                                 {isElementExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
                               </div>
                             </div>
@@ -2009,10 +2009,10 @@ export function SGSEvaluationContent({
         {/* En-tête surveillance */}
         <div className="mb-4 p-3 bg-white rounded-lg border border-border">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
-            <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-brand" /><div><p className="text-[10px] text-muted-foreground">Aérodrome</p><p className="font-medium">{aerodromeNom || aerodromeId}</p></div></div>
-            <div className="flex items-center gap-2"><Shield className="w-4 h-4 text-brand" /><div><p className="text-[10px] text-muted-foreground">Type</p><p className="font-medium">{surveillanceType || '—'}</p></div></div>
-            <div className="flex items-center gap-2"><Calendar className="w-4 h-4 text-brand" /><div><p className="text-[10px] text-muted-foreground">Date</p><p className="font-medium">{surveillanceDate ? formatDateCourte(surveillanceDate) : '—'}</p></div></div>
-            <div className="flex items-center gap-2"><Users className="w-4 h-4 text-brand" /><div><p className="text-[10px] text-muted-foreground">Équipe</p><EquipeNoms surveillanceId={surveillanceId} /></div></div>
+            <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-brand" /><div><p className="text-[11px] text-muted-foreground">Aérodrome</p><p className="font-medium">{aerodromeNom || aerodromeId}</p></div></div>
+            <div className="flex items-center gap-2"><Shield className="w-4 h-4 text-brand" /><div><p className="text-[11px] text-muted-foreground">Type</p><p className="font-medium">{surveillanceType || '—'}</p></div></div>
+            <div className="flex items-center gap-2"><Calendar className="w-4 h-4 text-brand" /><div><p className="text-[11px] text-muted-foreground">Date</p><p className="font-medium">{surveillanceDate ? formatDateCourte(surveillanceDate) : '—'}</p></div></div>
+            <div className="flex items-center gap-2"><Users className="w-4 h-4 text-brand" /><div><p className="text-[11px] text-muted-foreground">Équipe</p><EquipeNoms surveillanceId={surveillanceId} /></div></div>
           </div>
         </div>
 
@@ -2046,7 +2046,7 @@ export function SGSEvaluationContent({
                   {s.short}
                 </span>
                 <p className={`text-2xl font-bold mt-1 ${s.color}`}>{paoeStats[s.key]}</p>
-                <p className="text-[10px] text-muted-foreground">{s.label}</p>
+                <p className="text-[11px] text-muted-foreground">{s.label}</p>
               </div>
             ))}
           </div>
@@ -2142,7 +2142,7 @@ export function SGSEvaluationContent({
              <span className="text-[13px] font-semibold text-white">{elemDef.label}</span>
            </div>
                           <div className="flex items-center gap-2">
-                            <span className={`${getPAOEBadgeClass(elemNiveau)} text-[10px] font-semibold`}>{getNiveauLabel(elemNiveau)} — {elemScore}%</span>
+                            <span className={`${getPAOEBadgeClass(elemNiveau)} text-[11px] font-semibold`}>{getNiveauLabel(elemNiveau)} — {elemScore}%</span>
                             {isElementExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
                           </div>
                         </div>

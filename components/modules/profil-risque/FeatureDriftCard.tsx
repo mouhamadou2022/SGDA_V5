@@ -62,11 +62,11 @@ function DriftRow({ drift }: { drift: FeatureDrift }) {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="text-xs font-medium text-foreground">{drift.label}</span>
-            <span className={`${getSeverityBadge(drift.severity)} text-[10px]`}>{getSeverityText(drift.severity)}</span>
+            <span className={`${getSeverityBadge(drift.severity)} text-[11px]`}>{getSeverityText(drift.severity)}</span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <span className="text-xs font-mono font-bold text-foreground">{drift.currentValue}</span>
-            <span className="text-[10px] font-mono text-muted-foreground">μ {drift.historicalMean.toFixed(1)}</span>
+            <span className="text-[11px] font-mono text-muted-foreground">μ {drift.historicalMean.toFixed(1)}</span>
             {drift.direction !== 'stable' && (
               <span className={drift.direction === 'hausse' ? 'text-success' : 'text-danger'}>
                 {drift.direction === 'hausse' ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
@@ -78,7 +78,7 @@ function DriftRow({ drift }: { drift: FeatureDrift }) {
           <div className="progress-bar" style={{ width: `${barWidth}%`, background: barColor }} />
         </div>
         {drift.severity !== 'normal' && (
-          <p className="text-[10px] text-foreground mt-1 opacity-70">{drift.description}</p>
+          <p className="text-[11px] text-foreground mt-1 opacity-70">{drift.description}</p>
         )}
       </div>
     </div>

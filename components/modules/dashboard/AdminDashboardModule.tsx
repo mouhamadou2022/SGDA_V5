@@ -208,7 +208,7 @@ export default function AdminDashboardModule({ user: _user }: { user: any }) {
       <ApiKeysManager />
 
       {/* Footer AERORISQ */}
-      <div className="flex items-center justify-center gap-2 text-[10px] text-muted-foreground/40 pt-4">
+      <div className="flex items-center justify-center gap-2 text-[11px] text-muted-foreground/40 pt-4">
         <Sparkles className="w-3 h-3" />
         <span>SGDA · AERORISQ</span>
         <span className="w-1 h-1 rounded-full bg-muted-foreground/20" />
@@ -269,7 +269,7 @@ function ApiKeysManager() {
     {
       key: 'key_value',
       header: 'Clé',
-      render: (k) => <code className="text-[10px] font-mono bg-muted px-1.5 py-0.5 rounded">{k.key_value.substring(0, 12)}...</code>,
+      render: (k) => <code className="text-[11px] font-mono bg-muted px-1.5 py-0.5 rounded">{k.key_value.substring(0, 12)}...</code>,
     },
     {
       key: 'statut',

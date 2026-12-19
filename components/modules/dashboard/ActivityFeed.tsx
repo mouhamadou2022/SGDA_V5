@@ -159,7 +159,7 @@ export function ActivityFeed({ userRole }: ActivityFeedProps) {
                       <div className="flex items-center gap-2 flex-wrap min-w-0">
                         <div className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full ${s.iconBg}`}>
                           <span className={s.iconColor}>{activite.icone}</span>
-                          <span className={`text-[10px] font-semibold uppercase tracking-wider ${s.iconColor}`}>
+                          <span className={`text-[11px] font-semibold uppercase tracking-wider ${s.iconColor}`}>
                             {activite.type}
                           </span>
                         </div>

@@ -223,7 +223,7 @@ function DetailModal({ showDetails, selectedDocument, setShowDetails, handleDown
               <p className="text-xs text-muted-foreground">Mots-clés</p>
               <div className="flex flex-wrap gap-1 mt-1">
                 {selectedDocument.mots_cles.map((mot: string) => (
-                  <span key={mot} className="badge neutral text-[10px]">{mot}</span>
+                  <span key={mot} className="badge neutral text-[11px]">{mot}</span>
                 ))}
               </div>
             </div>
@@ -297,13 +297,13 @@ function DiffVersionsChips({ diff, versionPrecedente }: {
   return (
     <div className="flex flex-wrap gap-1 mt-1">
       {diff.ajoutes.map(nom => (
-        <span key={`+${nom}`} className="text-[10px] px-1.5 py-0.5 rounded bg-success/15 text-success">+ {nom}</span>
+        <span key={`+${nom}`} className="text-[11px] px-1.5 py-0.5 rounded bg-success/15 text-success">+ {nom}</span>
       ))}
       {diff.retires.map(nom => (
-        <span key={`-${nom}`} className="text-[10px] px-1.5 py-0.5 rounded bg-danger/15 text-danger">− {nom}</span>
+        <span key={`-${nom}`} className="text-[11px] px-1.5 py-0.5 rounded bg-danger/15 text-danger">− {nom}</span>
       ))}
       {diff.modifies.map(nom => (
-        <span key={`~${nom}`} className="text-[10px] px-1.5 py-0.5 rounded bg-warning/15 text-warning">~ {nom}</span>
+        <span key={`~${nom}`} className="text-[11px] px-1.5 py-0.5 rounded bg-warning/15 text-warning">~ {nom}</span>
       ))}
     </div>
   )
@@ -1229,7 +1229,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
       render: (doc) => (
         <div className="flex flex-wrap gap-1">
           {doc.domaines?.map((d: string) => (
-            <span key={d} className="badge outline text-[10px]">{d}</span>
+            <span key={d} className="badge outline text-[11px]">{d}</span>
           ))}
         </div>
       ),
@@ -1552,7 +1552,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                       title={ct.label}
                       badges={<>
                         {(ct.id === 'surveillance_certifie' || ct.id === 'surveillance_homologue') && (
-                          <span className={`badge text-[10px] font-bold ${ct.id === 'surveillance_certifie' ? 'success' : 'primary'}`}>
+                          <span className={`badge text-[11px] font-bold ${ct.id === 'surveillance_certifie' ? 'success' : 'primary'}`}>
                             {ct.id === 'surveillance_certifie' ? 'Aérodrome certifié' : 'Aérodrome homologué'}
                           </span>
                         )}
@@ -1576,24 +1576,24 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                               <div className="flex items-center gap-2 flex-wrap">
                                 <span className="text-xs font-mono text-foreground">{e.key}</span>
                                 <span className="text-xs text-muted-foreground">— {e.itemsCount} item{e.itemsCount > 1 ? 's' : ''}</span>
-                                {e.version && <span className="text-[10px] px-1.5 py-0.5 rounded bg-brand-soft/40 text-brand font-medium">v{e.version}</span>}
-                                {isArchived && <span className="badge neutral text-[10px]">Archivé</span>}
+                                {e.version && <span className="text-[11px] px-1.5 py-0.5 rounded bg-brand-soft/40 text-brand font-medium">v{e.version}</span>}
+                                {isArchived && <span className="badge neutral text-[11px]">Archivé</span>}
                                 {e.key.startsWith('QSC_') && (
-                                  <span className={`badge text-[10px] font-bold ${e.regime === 'certifie' ? 'success' : e.regime === 'homologue' ? 'primary' : 'neutral'}`}>
+                                  <span className={`badge text-[11px] font-bold ${e.regime === 'certifie' ? 'success' : e.regime === 'homologue' ? 'primary' : 'neutral'}`}>
                                     {e.regime === 'certifie' ? 'Aérodrome certifié' : e.regime === 'homologue' ? 'Aérodrome homologué' : 'Tous régimes'}
                                   </span>
                                 )}
                                 {(e.versionsCount || 0) > 1 && (
-                                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-warning/15 text-warning font-medium">{e.versionsCount} versions</span>
+                                  <span className="text-[11px] px-1.5 py-0.5 rounded bg-warning/15 text-warning font-medium">{e.versionsCount} versions</span>
                                 )}
                               </div>
                               <div className="flex flex-wrap gap-1 mt-1">
                                 {e.domaines.map(d => (
-                                  <span key={d} className="text-[10px] px-1.5 py-0.5 rounded bg-brand-soft/50 text-brand">{d}</span>
+                                  <span key={d} className="text-[11px] px-1.5 py-0.5 rounded bg-brand-soft/50 text-brand">{d}</span>
                                 ))}
                               </div>
                               {(e.updatedAt || e.updatedByName) && (
-                                <div className="flex items-center gap-1.5 mt-1 text-[10px] text-muted-foreground">
+                                <div className="flex items-center gap-1.5 mt-1 text-[11px] text-muted-foreground">
                                   <Clock className="w-3 h-3" />
                                   {e.updatedAt && <span>{formatDate(e.updatedAt)}</span>}
                                   {e.updatedByName && <span>— modifié par {e.updatedByName}</span>}
@@ -1601,10 +1601,10 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                               )}
                               {(e.versionsCount || 0) > 1 && (
                                 <details className="mt-1.5">
-                                  <summary className="text-[10px] text-brand cursor-pointer hover:underline">Historique des versions</summary>
+                                  <summary className="text-[11px] text-brand cursor-pointer hover:underline">Historique des versions</summary>
                                   <div className="mt-1 space-y-0.5">
                                     {(supaByTheme[e.key] || []).map(t => (
-                                      <div key={t.id} className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                                      <div key={t.id} className="flex items-center gap-2 text-[11px] text-muted-foreground">
                                         <span className="font-mono">v{t.version || '—'}</span>
                                         <span className={`px-1 rounded ${t.actif ? 'bg-success/15 text-success' : 'bg-muted text-muted-foreground'}`}>{t.actif ? 'actif' : t.etat}</span>
                                         {t.etat && t.etat !== 'publie' && (
@@ -1766,10 +1766,10 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="text-xs font-medium text-foreground">{t.nom}</span>
                               <span className="text-xs text-muted-foreground font-mono">{themeKey}</span>
-                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-brand-soft/40 text-brand font-medium">v{t.version || '—'}</span>
-                              <span className={`text-[10px] px-1.5 py-0.5 rounded ${t.etat === 'publie' ? 'bg-success/15 text-success' : 'bg-warning/15 text-warning'}`}>{t.etat}</span>
+                              <span className="text-[11px] px-1.5 py-0.5 rounded bg-brand-soft/40 text-brand font-medium">v{t.version || '—'}</span>
+                              <span className={`text-[11px] px-1.5 py-0.5 rounded ${t.etat === 'publie' ? 'bg-success/15 text-success' : 'bg-warning/15 text-warning'}`}>{t.etat}</span>
                             </div>
-                            <div className="flex items-center gap-1.5 mt-1 text-[10px] text-muted-foreground">
+                            <div className="flex items-center gap-1.5 mt-1 text-[11px] text-muted-foreground">
                               <Clock className="w-3 h-3" />
                               <span>{formatDate(t.updated_at || t.created_at)}</span>
                               {(() => {
@@ -1931,7 +1931,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                   </div>
                   <div className="flex flex-wrap gap-1">
                     {doc.domaines?.map((d: string) => (
-                      <span key={d} className="badge outline text-[10px]">{d}</span>
+                      <span key={d} className="badge outline text-[11px]">{d}</span>
                     ))}
                   </div>
                   <div className="flex items-center justify-between text-xs">
@@ -1960,7 +1960,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                         <Trash2 className="w-3 h-3 text-danger" />
                       </button>}
                       {doc.extraits && doc.extraits.length > 0 && (
-                        <span className="badge outline text-[10px]">{doc.extraits.length} extrait(s)</span>
+                        <span className="badge outline text-[11px]">{doc.extraits.length} extrait(s)</span>
                       )}
                     </div>
                   </div>
@@ -2008,8 +2008,8 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className={`text-[10px] px-1.5 py-0.5 rounded ${v.actif ? 'bg-success/15 text-success' : 'bg-muted text-muted-foreground'}`}>{v.actif ? 'actif' : v.etat}</span>
-                          {i === 0 && <span className="text-[10px] text-muted-foreground">dernière version</span>}
+                          <span className={`text-[11px] px-1.5 py-0.5 rounded ${v.actif ? 'bg-success/15 text-success' : 'bg-muted text-muted-foreground'}`}>{v.actif ? 'actif' : v.etat}</span>
+                          {i === 0 && <span className="text-[11px] text-muted-foreground">dernière version</span>}
                         </div>
                         <p className="text-xs text-muted-foreground mt-1">
                           {new Date(v.updated_at || v.created_at).toLocaleString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
@@ -2023,7 +2023,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                         ) : (
                           <p className="text-[11px] text-muted-foreground mt-1">Version initiale.</p>
                         )}
-                        {v.source_fichier && <p className="text-[10px] text-muted-foreground mt-0.5">Fichier : {v.source_fichier}</p>}
+                        {v.source_fichier && <p className="text-[11px] text-muted-foreground mt-0.5">Fichier : {v.source_fichier}</p>}
                       </div>
                     </div>
                   ))
@@ -2143,7 +2143,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                     className="form-textarea w-full h-28 text-sm"
                     rows={4}
                   />
-                  <div className="text-[10px] text-muted-foreground mt-2 space-y-1">
+                  <div className="text-[11px] text-muted-foreground mt-2 space-y-1">
                     <p><strong>Vous pouvez préciser :</strong></p>
                     <ul className="list-disc list-inside space-y-0.5">
                       <li>Le nombre de questions souhaité par domaine</li>
@@ -2269,7 +2269,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                             className={`p-2.5 rounded-xl border text-left transition-colors ${importCategorie === cat.value ? 'border-brand bg-brand-soft/10 shadow-[0_0_0_1px_var(--s-accent)]' : 'border-border hover:border-brand/40 bg-background'}`}
                           >
                             <span className="block text-xs font-semibold text-foreground">{cat.label}</span>
-                            <span className="block text-[10px] text-muted-foreground mt-0.5">{cat.desc}</span>
+                            <span className="block text-[11px] text-muted-foreground mt-0.5">{cat.desc}</span>
                           </button>
                         ))}
                       </div>
@@ -2292,7 +2292,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                         )}
                         {importCategorie === 'certification' && importSousType === 'IT' && (
                           <div className="mt-2">
-                            <p className="text-[10px] text-muted-foreground mb-1.5">
+                            <p className="text-[11px] text-muted-foreground mb-1.5">
                               Domaine(s) couvert(s) par ce fichier (un fichier par domaine, ou combinés — ex. ELEC + MFP) :
                             </p>
                             <div className="flex flex-wrap gap-1.5">
@@ -2304,7 +2304,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                                 </button>
                               ))}
                               {importITDomaines.length === 0 && (
-                                <span className="text-[10px] text-muted-foreground self-center italic">Aucun sélectionné → IT_CHKLIST_GENERAL</span>
+                                <span className="text-[11px] text-muted-foreground self-center italic">Aucun sélectionné → IT_CHKLIST_GENERAL</span>
                               )}
                             </div>
                           </div>
@@ -2392,7 +2392,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                           Portée
                           <button
                             onClick={() => setPorteeManuallyEdited(false)}
-                            className="text-brand text-[10px] ml-2 underline hover:no-underline"
+                            className="text-brand text-[11px] ml-2 underline hover:no-underline"
                             title="Réinitialiser depuis les sections"
                           >
                             auto
@@ -2462,7 +2462,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                             <option key={a.id} value={a.id}>{a.nom} ({a.code_oaci})</option>
                           ))}
                         </select>
-                        <p className="text-[10px] text-muted-foreground mt-1">Le template SGS servira pour l'évaluation PAOE dans SGSEvaluation</p>
+                        <p className="text-[11px] text-muted-foreground mt-1">Le template SGS servira pour l'évaluation PAOE dans SGSEvaluation</p>
                       </div>
                     )}
 

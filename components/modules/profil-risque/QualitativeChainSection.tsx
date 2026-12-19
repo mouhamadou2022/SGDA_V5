@@ -120,7 +120,7 @@ export function QualitativeChainSection({ profil }: QualitativeChainSectionProps
             >
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm font-semibold text-foreground capitalize">{s.domaine}</span>
-                <span className="text-[10px] text-muted-foreground font-mono">{s.sources.join(' + ')}</span>
+                <span className="text-[11px] text-muted-foreground font-mono">{s.sources.join(' + ')}</span>
               </div>
               <p className="text-xs text-muted-foreground">{s.defaillance}</p>
               <div className="flex items-center gap-4 mt-2 text-xs">

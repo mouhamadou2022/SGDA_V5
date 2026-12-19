@@ -142,7 +142,7 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
               {profilRisque.score_global}%
             </p>
             <div className="flex items-center justify-center gap-1 mt-1">
-              <span className={`risk-badge ${profilRisque.niveau} text-[10px] px-1.5 py-0.5`}>
+              <span className={`risk-badge ${profilRisque.niveau} text-[11px] px-1.5 py-0.5`}>
                 {profilRisque.niveau}
               </span>
               <TendanceIcon tendance={profilRisque.tendance} />
@@ -162,7 +162,7 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
           ) : (
             <>
               <p className="inline-block mt-1"><SgsMaturiteBadge score={aerodrome.maturite_sgs} /></p>
-              {aerodrome.statut_sgs === 'simplifie' && <p className="text-[10px] text-muted-foreground mt-0.5">Simplifié</p>}
+              {aerodrome.statut_sgs === 'simplifie' && <p className="text-xs text-muted-foreground mt-0.5">Simplifié</p>}
             </>
           )}
         </Card>
@@ -171,7 +171,7 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
           <p className="text-xs text-muted-foreground uppercase tracking-wide font-semibold">Écarts actifs</p>
           <p className="text-3xl font-bold mt-1 text-foreground">{ecartsActifs.length}</p>
           {ecartsRetard.length > 0 && (
-            <p className="text-[10px] text-danger mt-0.5">{ecartsRetard.length} PAC en retard</p>
+            <p className="text-xs text-danger mt-0.5">{ecartsRetard.length} PAC en retard</p>
           )}
         </Card>
 
@@ -179,7 +179,7 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
           <p className="text-xs text-muted-foreground uppercase tracking-wide font-semibold">Certification</p>
           <p className={`${certifStatut.color} inline-block mt-1`}>{certifStatut.label}</p>
           {certifStatut.date && (
-            <p className="text-[10px] text-muted-foreground mt-0.5">Expire le {format(new Date(certifStatut.date), 'dd/MM/yyyy')}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Expire le {format(new Date(certifStatut.date), 'dd/MM/yyyy')}</p>
           )}
         </Card>
       </div>
@@ -190,7 +190,7 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
           <div className="flex items-center gap-2 font-semibold text-sm">
             <AlertOctagon className="h-4 w-4 text-danger" />
             Alertes actives
-            <span className="badge danger text-[10px]">{(proactiveAlert && proactiveAlert.niveauUrgence !== 'info' ? 1 : 0) + blackSwans.length + ecartsRetard.length}</span>
+            <span className="badge danger text-[11px]">{(proactiveAlert && proactiveAlert.niveauUrgence !== 'info' ? 1 : 0) + blackSwans.length + ecartsRetard.length}</span>
           </div>
           {ecartsRetard.length > 0 && (
             <p className="text-xs flex items-center gap-1">
@@ -265,7 +265,7 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
                       <p className="text-xs text-muted-foreground">Dans {p.label}</p>
                       <p className="text-xl font-bold text-brand">{p.value}%</p>
                       {p.interval && (
-                        <p className="text-[10px] text-muted-foreground">IC95%: [{p.interval[0]}–{p.interval[1]}]</p>
+                        <p className="text-xs text-muted-foreground">IC95%: [{p.interval[0]}–{p.interval[1]}]</p>
                       )}
                     </div>
                   ))}
@@ -316,7 +316,7 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
                     }`}>
                       <div className="flex items-center justify-between">
                         <p className="font-medium text-sm text-foreground">{s.titre}</p>
-                        <span className={`text-[10px] px-2 py-0.5 rounded-full ${
+                        <span className={`text-[11px] px-2 py-0.5 rounded-full ${
                           s.priorite === 'critique' ? 'bg-danger text-danger-foreground' :
                           s.priorite === 'haute' ? 'bg-warning text-warning-foreground' :
                           'bg-brand text-brand-foreground'
@@ -393,7 +393,7 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
                 <div>
                   <span className="text-muted-foreground text-xs">Aides visuelles</span>
                   <div className="flex flex-wrap gap-1 mt-0.5">
-                    {aerodrome.aides_visuelles.map((a, i) => <span key={i} className="badge neutral text-[10px]">{a}</span>)}
+                    {aerodrome.aides_visuelles.map((a, i) => <span key={i} className="badge neutral text-[11px]">{a}</span>)}
                   </div>
                 </div>
               )}
@@ -407,7 +407,7 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
                 <div className="flex justify-between"><span className="text-muted-foreground">Largeur</span><span className="font-medium text-foreground">{aerodrome.piste_principale.largeur} m</span></div>
                 <div className="flex justify-between"><span className="text-muted-foreground">Revêtement</span><span className="font-medium text-foreground">{aerodrome.piste_principale.revetement}</span></div>
                 <div className="flex justify-between"><span className="text-muted-foreground">Orientation</span><span className="font-medium text-foreground">{aerodrome.piste_principale.orientation}</span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Code réf.</span><span className="badge neutral text-[10px]">{aerodrome.piste_principale.code_reference}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Code réf.</span><span className="badge neutral text-[11px]">{aerodrome.piste_principale.code_reference}</span></div>
               </div>
             ) : (
               <p className="text-sm text-muted-foreground">Aucune donnée piste</p>
@@ -456,7 +456,7 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs font-medium text-foreground truncate">{c.nom}</p>
-                        <p className="text-[10px] text-muted-foreground">{c.poste} · {c.email}</p>
+                        <p className="text-xs text-muted-foreground">{c.poste} · {c.email}</p>
                       </div>
                     </div>
                   ))}
@@ -477,7 +477,7 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
                         </div>
                         <div className="min-w-0">
                           <p className="text-xs font-medium text-foreground truncate">{u.prenom} {u.nom}</p>
-                          <p className="text-[10px] text-muted-foreground">{roleLabel}</p>
+                          <p className="text-xs text-muted-foreground">{roleLabel}</p>
                         </div>
                       </div>
                     )

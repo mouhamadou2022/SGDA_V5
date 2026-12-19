@@ -123,9 +123,9 @@ export default function DetectionCombinaisonsProactive({
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-sm font-semibold text-foreground">Réf: {combo.reference}</span>
-                  <span className="badge outline text-[10px]">{combo.items.length} questions</span>
+                  <span className="badge outline text-[11px]">{combo.items.length} questions</span>
                   {combo.items[0]?.paoeLevel && (
-                    <span className="badge warning text-[10px] uppercase">PAOE {PAOE_LABEL[combo.items[0].paoeLevel]}</span>
+                    <span className="badge warning text-[11px] uppercase">PAOE {PAOE_LABEL[combo.items[0].paoeLevel]}</span>
                   )}
                 </div>
                 <ul className="text-sm text-muted-foreground mt-2 list-disc pl-5 space-y-0.5">
@@ -137,8 +137,8 @@ export default function DetectionCombinaisonsProactive({
                 </ul>
                 {combo.items[0]?.domaine && (
                   <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-                    {combo.items[0].domaine && <span className="badge outline text-[10px]">{combo.items[0].domaine}</span>}
-                    {combo.items[0].sousDomaine && <span className="badge outline text-[10px]">{combo.items[0].sousDomaine}</span>}
+                    {combo.items[0].domaine && <span className="badge outline text-[11px]">{combo.items[0].domaine}</span>}
+                    {combo.items[0].sousDomaine && <span className="badge outline text-[11px]">{combo.items[0].sousDomaine}</span>}
                   </div>
                 )}
               </div>
@@ -178,7 +178,7 @@ export default function DetectionCombinaisonsProactive({
       >
         <Sparkles className="w-3.5 h-3.5" />
         Combinaisons possibles
-        <span className="badge primary text-[10px]">{combos.length}</span>
+        <span className="badge primary text-[11px]">{combos.length}</span>
       </button>
       {showModal && typeof window !== 'undefined' && createPortal(modalContent, document.body)}
     </>

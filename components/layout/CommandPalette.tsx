@@ -504,7 +504,7 @@ export function CommandPalette({ onNavigate }: CommandPaletteProps) {
                 >
                   <div className="mr-3">{sug.icon}</div>
                   <span className="flex-1 text-sm">{sug.message}</span>
-                  <Badge variant="primary" className="text-[10px] px-2 py-0.5">
+                  <Badge variant="primary" className="text-[11px] px-2 py-0.5">
                     IA {sug.confidence}%
                   </Badge>
                   <ChevronRight className="ml-3 w-4 h-4 text-muted group-hover:text-brand group-hover:translate-x-1 transition-all" />
@@ -531,7 +531,7 @@ export function CommandPalette({ onNavigate }: CommandPaletteProps) {
                     <div className="text-xs text-muted mt-0.5">{result.subtitle}</div>
                   </div>
                   {result.badge && (
-                    <Badge variant={result.badgeVariant as any} className="text-[10px] px-2 py-0.5 ml-2">
+                    <Badge variant={result.badgeVariant as any} className="text-[11px] px-2 py-0.5 ml-2">
                       {result.badge}
                     </Badge>
                   )}
@@ -562,7 +562,7 @@ export function CommandPalette({ onNavigate }: CommandPaletteProps) {
               <div className="mr-3">{cmd.icon}</div>
               <span className="flex-1">{cmd.label}</span>
               {cmd.badge && (
-                <Badge variant={cmd.badge.variant as any} className="text-[10px] px-2 py-0.5">
+                <Badge variant={cmd.badge.variant as any} className="text-[11px] px-2 py-0.5">
                   {cmd.badge.label}
                 </Badge>
               )}

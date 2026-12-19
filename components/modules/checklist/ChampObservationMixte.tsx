@@ -117,19 +117,19 @@ export function ChampObservationMixte({
         <button
           type="button"
           onClick={lancerTranscription}
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border border-brand/30 text-brand hover:bg-brand/5"
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium border border-brand/30 text-brand hover:bg-brand/5"
           title="Transcrire l'ecriture manuscrite en texte (modele de vision local, a valider)"
         >
           <Sparkles className="w-3 h-3" /> Transcrire le manuscrit
         </button>
       )}
       {transcription.phase === 'chargement' && (
-        <p className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
           <Loader2 className="w-3 h-3 animate-spin" /> Lecture du manuscrit par la vision locale…
         </p>
       )}
       {transcription.phase === 'erreur' && (
-        <div className="rounded border border-warning/40 bg-warning/5 p-1.5 text-[11px]">
+        <div className="rounded border border-warning/40 bg-warning/5 p-1.5 text-xs">
           <p className="inline-flex items-center gap-1 font-medium">
             <AlertTriangle className="w-3 h-3" /> {transcription.message}
           </p>
@@ -139,7 +139,7 @@ export function ChampObservationMixte({
       )}
       {transcription.phase === 'apercu' && (
         <div className="rounded border border-brand/30 bg-brand/5 p-1.5 space-y-1.5">
-          <p className="text-[11px] font-medium">Verifiez la transcription avant insertion :</p>
+          <p className="text-xs font-medium">Verifiez la transcription avant insertion :</p>
           <textarea
             aria-label="Transcription de l'observation manuscrite"
             value={transcription.texte}
@@ -151,21 +151,21 @@ export function ChampObservationMixte({
             <button
               type="button"
               onClick={() => insererTranscription('suite')}
-              className="btn btn-sm px-2 py-0.5 btn-primary text-[11px]"
+              className="btn btn-sm px-2 py-0.5 btn-primary text-xs"
             >
               Ajouter a la suite
             </button>
             <button
               type="button"
               onClick={() => insererTranscription('remplace')}
-              className="btn btn-sm px-2 py-0.5 btn-secondary text-[11px]"
+              className="btn btn-sm px-2 py-0.5 btn-secondary text-xs"
             >
               Remplacer
             </button>
             <button
               type="button"
               onClick={() => setTranscription({ phase: 'idle' })}
-              className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] text-muted-foreground hover:underline"
+              className="inline-flex items-center gap-1 px-2 py-0.5 text-xs text-muted-foreground hover:underline"
             >
               <X className="w-3 h-3" /> Annuler
             </button>

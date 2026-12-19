@@ -414,7 +414,7 @@ export default function EcartsPage() {
               )}
               <div className="flex flex-wrap gap-1">
                 {equipe.map(membre => (
-                  <span key={membre.id} className="badge outline text-[10px]">
+                  <span key={membre.id} className="badge outline text-[11px]">
                     {membre.prenom} {membre.nom}
                   </span>
                 ))}
@@ -443,7 +443,7 @@ export default function EcartsPage() {
               <div className="progress h-1.5">
                 <div className={`progress-bar ${getProgressBarColor(progression)}`} style={{ width: `${progression}%` }} />
               </div>
-              <p className="text-[10px] text-muted-foreground mt-1">
+              <p className="text-[11px] text-muted-foreground mt-1">
                 {itemsRedigesCount}/{itemsNSNV.length} items traités
               </p>
             </div>
@@ -510,7 +510,7 @@ export default function EcartsPage() {
                 <div className="flex items-center gap-2 mb-3">
                   <CheckCircle className="w-5 h-5 text-success" />
                   <p className="text-sm font-semibold">Synthèse par domaine</p>
-                  <span className="badge success text-[10px] ml-auto">{parDomaineConformite.length} domaine(s)</span>
+                  <span className="badge success text-[11px] ml-auto">{parDomaineConformite.length} domaine(s)</span>
                 </div>
                 <div className="space-y-2">
                   {parDomaineConformite.map((d) => (

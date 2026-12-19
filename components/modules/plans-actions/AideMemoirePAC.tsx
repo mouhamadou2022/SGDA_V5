@@ -218,7 +218,7 @@ export function AideMemoirePAC({ type, trigger, position = 'bottom-right' }: Aid
                 <Icon className="w-3.5 h-3.5 text-brand" />
                 <span className="text-xs font-semibold text-foreground">{critere.label}</span>
               </div>
-              <p className="text-[10px] text-muted-foreground">{critere.description}</p>
+              <p className="text-[11px] text-muted-foreground">{critere.description}</p>
               <div className="mt-1 pt-1 border-t border-border">
                 <div className="flex items-start gap-1">
                   <CheckCircle className="w-3 h-3 text-success mt-0.5 flex-shrink-0" />
@@ -234,7 +234,7 @@ export function AideMemoirePAC({ type, trigger, position = 'bottom-right' }: Aid
         })}
 
         <div className="bg-warning/10 rounded-lg p-2">
-          <p className="text-[10px] text-warning-700">
+          <p className="text-[11px] text-warning-700">
             ⚠️ Important: Si un seul critère n'est pas respecté, le PAC/preuves est automatiquement refusé.
           </p>
         </div>

@@ -149,7 +149,7 @@ export function AuditExport({ entries }: Props) {
         <div className="space-y-2">
           <p className="text-small font-medium text-foreground flex items-center gap-2">
             Aperçu
-            <span className="badge neutral text-[10px]">
+            <span className="badge neutral text-[11px]">
               {Math.min(apercu.length, 5)} / {filtrees.length}
             </span>
           </p>
@@ -157,7 +157,7 @@ export function AuditExport({ entries }: Props) {
             const columns: Column<EntreeAudit>[] = [
               { key: 'date', header: 'Date', render: (e) => <span className="text-xs font-mono whitespace-nowrap">{e.date}</span> },
               { key: 'module', header: 'Module', render: (e) => <span className="text-xs">{e.module}</span> },
-              { key: 'action', header: 'Action', render: (e) => <span className={`badge ${e.action === 'suppression' ? 'danger' : e.action === 'modification' ? 'warning' : e.action === 'creation' ? 'primary' : 'neutral'} text-[10px]`}>{e.action}</span> },
+              { key: 'action', header: 'Action', render: (e) => <span className={`badge ${e.action === 'suppression' ? 'danger' : e.action === 'modification' ? 'warning' : e.action === 'creation' ? 'primary' : 'neutral'} text-[11px]`}>{e.action}</span> },
               { key: 'utilisateur', header: 'Utilisateur', render: (e) => <span className="text-xs whitespace-nowrap">{e.utilisateur}</span> },
               { key: 'details', header: 'Détails', render: (e) => <span className="text-xs max-w-xs truncate text-muted">{e.details}</span> },
             ]

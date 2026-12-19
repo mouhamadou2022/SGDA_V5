@@ -38,12 +38,12 @@ export function EcartCard({
   const ecartBadges = (
     <>
       {isValidOACI(ecart.cellule_risque_oaci) && ecart.cellule_risque_oaci !== 'N/A' && (
-        <span className={`inline-flex items-center justify-center rounded font-bold text-[10px] px-1.5 py-0.5 font-mono ${getCellColor(ecart.cellule_risque_oaci)}`}>
+        <span className={`inline-flex items-center justify-center rounded font-bold text-[11px] px-1.5 py-0.5 font-mono ${getCellColor(ecart.cellule_risque_oaci)}`}>
           {ecart.cellule_risque_oaci}
         </span>
       )}
       {ecart.domaine === 'SGS' ? (
-        <span className="badge warning text-[10px]">SGS</span>
+        <span className="badge warning text-[11px]">SGS</span>
       ) : (
         <span className={getNiveauBadge()}>{ecart.niveau}</span>
       )}
@@ -125,7 +125,7 @@ export function EcartCard({
                     const delais = NIVEAUX.find(n => n.value === ecart.niveau)?.delais;
                     if (!delais) return null;
                     return (
-                      <p className="text-[10px] text-muted-foreground mt-1">
+                      <p className="text-[11px] text-muted-foreground mt-1">
                         PAC {delais.pac}j · Régul {delais.regularisation}j
                       </p>
                     );
@@ -136,7 +136,7 @@ export function EcartCard({
               {ecart.domaine === 'SGS' && (ecart.delai_pac || ecart.delai_regularisation) && (
                 <div>
                   <p className="text-xs text-muted-foreground">Délais</p>
-                  <p className="text-[10px] text-muted-foreground mt-0.5">
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
                     {ecart.delai_pac && `PAC ${ecart.delai_pac}j`}
                     {ecart.delai_pac && ecart.delai_regularisation && ' · '}
                     {ecart.delai_regularisation && `Régul ${ecart.delai_regularisation}j`}

@@ -129,7 +129,7 @@ export function FtaEvenementPanel({ evenement }: Props) {
             </span>
           )}
           {noeud.type !== 'cause' && enfants.length > 0 && (
-            <span className="ml-auto shrink-0 text-[11px] text-foreground/50">{prob} %</span>
+            <span className="ml-auto shrink-0 text-xs text-foreground/50">{prob} %</span>
           )}
         </div>
         {enfants.map((e) => renderNoeud(e, depth + 1))}

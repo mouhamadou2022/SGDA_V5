@@ -1121,7 +1121,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
 
       {/* Récapitulatif des décisions automatiques */}
       {profilAerodrome && (
-        <div className="mt-4 p-3 bg-gray-50 rounded-lg text-[10px] text-muted-foreground border border-gray-100">
+        <div className="mt-4 p-3 bg-gray-50 rounded-lg text-[11px] text-muted-foreground border border-gray-100">
           <p className="font-semibold mb-1">📊 Décisions automatiques basées sur le profil de risque :</p>
           <ul className="space-y-0.5">
             <li>• Score {profilAerodrome.score_global}/100 → {libelleNiveauRisque(mapScoreToRiskLevel(profilAerodrome.score_global))}</li>

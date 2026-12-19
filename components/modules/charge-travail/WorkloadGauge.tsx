@@ -187,7 +187,7 @@ export function WorkloadGauge({ inspecteurId, mois }: WorkloadGaugeProps) {
                 <p className="text-xs text-muted">Répartition par type</p>
                 <div className="flex flex-wrap gap-1.5">
                   {Object.entries(repartitionParType).map(([type, count]) => (
-                    <span key={type} className="badge neutral text-[10px]" title={`${count} mission(s) de type ${type}`}>
+                    <span key={type} className="badge neutral text-[11px]" title={`${count} mission(s) de type ${type}`}>
                       {type}: {count}
                     </span>
                   ))}
@@ -247,7 +247,7 @@ export function WorkloadGauge({ inspecteurId, mois }: WorkloadGaugeProps) {
         )}
 
         {/* Mois affiché */}
-        <p className="text-center text-[10px] text-muted mt-3">
+        <p className="text-center text-xs text-muted mt-3">
           {moisLabel} — {joursOccupes}j planifiés / {joursOuvrables}j ouvrés
         </p>
       </div>

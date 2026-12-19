@@ -159,7 +159,7 @@ export function BulletinMensuelButton() {
         <p className="text-xs text-foreground truncate">
           {[u.prenom, u.nom].filter(Boolean).join(' ') || u.email}
         </p>
-        <p className="text-[10px] text-foreground/60 truncate">{emailDe(u)}</p>
+        <p className="text-[11px] text-foreground/60 truncate">{emailDe(u)}</p>
       </div>
     </label>
   )

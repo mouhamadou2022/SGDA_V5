@@ -61,9 +61,9 @@ function AssignationEquipeEnquete({ enquete, utilisateurs, estAdmin, onAssign }:
   const peutAssigner = verif.blocages.length === 0 && (responsable !== '' || chef !== '')
   return (
     <div className="mt-2 rounded-lg border border-border bg-card p-2.5 space-y-2">
-      <p className="text-[11px] font-semibold uppercase text-muted-foreground flex items-center gap-1.5">
+      <p className="text-xs font-semibold uppercase text-muted-foreground flex items-center gap-1.5">
         <UserCheck className="w-3.5 h-3.5" /> Équipe pilote
-        {(enquete.responsable_id || enquete.chef_id) && <span className="badge success text-[10px] ml-auto">Désignée</span>}
+        {(enquete.responsable_id || enquete.chef_id) && <span className="badge success text-[11px] ml-auto">Désignée</span>}
       </p>
       <div className="flex flex-wrap gap-2">
         <select aria-label="Désigner le responsable de l'enquête" value={responsable} onChange={e => setResponsable(e.target.value)}
@@ -85,10 +85,10 @@ function AssignationEquipeEnquete({ enquete, utilisateurs, estAdmin, onAssign }:
         </button>
       </div>
       {verif.blocages.length > 0 && (
-        <div className="text-[11px] text-foreground">{verif.blocages.map((b, i) => <p key={i}>⛔ {b}</p>)}</div>
+        <div className="text-xs text-foreground">{verif.blocages.map((b, i) => <p key={i}>⛔ {b}</p>)}</div>
       )}
       {verif.avertissements.length > 0 && (
-        <div className="text-[11px] text-foreground">{verif.avertissements.map((b, i) => <p key={i}>⚠ {b}</p>)}</div>
+        <div className="text-xs text-foreground">{verif.avertissements.map((b, i) => <p key={i}>⚠ {b}</p>)}</div>
       )}
     </div>
   )

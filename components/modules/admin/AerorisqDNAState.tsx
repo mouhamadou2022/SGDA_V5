@@ -171,7 +171,7 @@ Réponds UNIQUEMENT avec le format demandé, en français.`
                 <div className="flex-1">
                   <h3 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2">
                     Inspecteur Virtuel
-                    <span className="text-[10px] font-semibold bg-brand/10 text-brand px-2 py-0.5 rounded-full">IA</span>
+                    <span className="text-[11px] font-semibold bg-brand/10 text-brand px-2 py-0.5 rounded-full">IA</span>
                   </h3>
                   <p className="text-sm text-foreground/70 leading-relaxed max-w-2xl">{banner}</p>
                   <div className="flex flex-wrap gap-4 mt-3">
@@ -188,7 +188,7 @@ Réponds UNIQUEMENT avec le format demandé, en français.`
                       Recalibrage C1-C5
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5 mt-3 justify-end text-[10px] text-brand/60">
+                  <div className="flex items-center gap-1.5 mt-3 justify-end text-[11px] text-brand/60">
                     <Sparkles className="w-3 h-3" />
                     Généré par AERORISQ
                   </div>
@@ -282,7 +282,7 @@ Réponds UNIQUEMENT avec le format demandé, en français.`
               <span className="text-sm text-foreground/80 leading-relaxed">{point}</span>
             </div>
           ))}
-          <div className="flex items-center gap-1.5 pt-2 justify-end text-[10px] text-brand/60 border-t border-border/50">
+          <div className="flex items-center gap-1.5 pt-2 justify-end text-[11px] text-brand/60 border-t border-border/50">
             <Sparkles className="w-3 h-3" />
             Généré par AERORISQ
           </div>

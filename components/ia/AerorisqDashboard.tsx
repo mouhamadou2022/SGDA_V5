@@ -50,19 +50,19 @@ export default function AerorisqDashboard({ aerodromeId }: Props) {
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Card variant="level" levelColor="primary" className="p-3">
-          <p className="text-[10px] text-muted-foreground">Décisions totales</p>
+          <p className="text-[11px] text-muted-foreground">Décisions totales</p>
           <p className="text-xl font-bold text-foreground">{stats.total}</p>
         </Card>
         <Card variant="level" levelColor="success" className="p-3">
-          <p className="text-[10px] text-muted-foreground">Appliquées</p>
+          <p className="text-[11px] text-muted-foreground">Appliquées</p>
           <p className="text-xl font-bold text-success">{stats.appliquees}</p>
         </Card>
         <Card variant="level" levelColor="warning" className="p-3">
-          <p className="text-[10px] text-muted-foreground">Taux application</p>
+          <p className="text-[11px] text-muted-foreground">Taux application</p>
           <p className="text-xl font-bold text-warning">{stats.tauxApplication}%</p>
         </Card>
         <Card variant="level" levelColor="success" className="p-3">
-          <p className="text-[10px] text-muted-foreground">Efficacité</p>
+          <p className="text-[11px] text-muted-foreground">Efficacité</p>
           <p className="text-xl font-bold text-success">{stats.tauxEfficacite}%</p>
         </Card>
       </div>
@@ -83,7 +83,7 @@ export default function AerorisqDashboard({ aerodromeId }: Props) {
                   </p>
                   <div className="flex items-center justify-between mt-1">
                     <span className={`text-sm font-bold ${data.taux >= 60 ? 'text-success' : data.taux >= 40 ? 'text-warning' : 'text-danger'}`}>{data.taux}%</span>
-                    <span className="text-[10px] text-muted-foreground">{data.total} votes</span>
+                    <span className="text-[11px] text-muted-foreground">{data.total} votes</span>
                   </div>
                 </div>
               ))}
@@ -103,7 +103,7 @@ export default function AerorisqDashboard({ aerodromeId }: Props) {
               key={f}
               type="button"
               onClick={() => setFilter(f)}
-              className={`text-[10px] px-2.5 py-1 rounded-full border transition-colors ${
+              className={`text-[11px] px-2.5 py-1 rounded-full border transition-colors ${
                 filter === f ? 'bg-brand text-brand-foreground border-brand' : 'bg-transparent text-muted-foreground border-border hover:border-brand'
               }`}
             >
@@ -135,30 +135,30 @@ export default function AerorisqDashboard({ aerodromeId }: Props) {
                           : `ML: ${d.suggestionType} (${d.suggestionConfiance}%)`}
                       </span>
                     </div>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full" style={{ background: `color-mix(in srgb, ${s.color} 14%, transparent)`, color: s.color }}>
+                    <span className="text-[11px] px-2 py-0.5 rounded-full" style={{ background: `color-mix(in srgb, ${s.color} 14%, transparent)`, color: s.color }}>
                       {s.label}
                     </span>
                   </div>
-                  <p className="text-[10px] text-muted-foreground">{formatDate(d.date)}</p>
+                  <p className="text-[11px] text-muted-foreground">{formatDate(d.date)}</p>
                   {d.type === 'recommendation' && d.recommendation?.justification && (
-                    <p className="text-[10px] text-muted-foreground">{d.recommendation.justification}</p>
+                    <p className="text-[11px] text-muted-foreground">{d.recommendation.justification}</p>
                   )}
                   <div className="flex items-center gap-2 pt-1">
                     {d.status === 'pending' && (
                       <>
-                        <button type="button" onClick={() => appliquer(d.id)} className="flex items-center gap-1 text-[10px] px-2 py-1 rounded bg-success/10 text-success hover:bg-success/20 transition-colors">
+                        <button type="button" onClick={() => appliquer(d.id)} className="flex items-center gap-1 text-[11px] px-2 py-1 rounded bg-success/10 text-success hover:bg-success/20 transition-colors">
                           <CheckCircle2 className="h-3 w-3" /> Appliquer
                         </button>
-                        <button type="button" onClick={() => dismiss(d.id)} className="flex items-center gap-1 text-[10px] px-2 py-1 rounded bg-danger/10 text-danger hover:bg-danger/20 transition-colors">
+                        <button type="button" onClick={() => dismiss(d.id)} className="flex items-center gap-1 text-[11px] px-2 py-1 rounded bg-danger/10 text-danger hover:bg-danger/20 transition-colors">
                           <XCircle className="h-3 w-3" /> Ignorer
                         </button>
                       </>
                     )}
                     {d.status === 'applied' && d.effectiveness === 'non_evalue' && (
                       <div className="flex items-center gap-1">
-                        <span className="text-[10px] text-muted-foreground">Efficacité:</span>
+                        <span className="text-[11px] text-muted-foreground">Efficacité:</span>
                         {(['efficace', 'partiel', 'inefficace'] as const).map(r => (
-                          <button key={r} type="button" onClick={() => evaluer(d.id, r)} className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded bg-brand-soft hover:bg-brand/20 transition-colors">
+                          <button key={r} type="button" onClick={() => evaluer(d.id, r)} className="flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-brand-soft hover:bg-brand/20 transition-colors">
                             {r === 'efficace' ? <ThumbsUp className="h-3 w-3" /> : r === 'inefficace' ? <ThumbsDown className="h-3 w-3" /> : <Minus className="h-3 w-3" />}
                             {r === 'efficace' ? 'Efficace' : r === 'partiel' ? 'Partiel' : 'Inefficace'}
                           </button>
@@ -168,8 +168,8 @@ export default function AerorisqDashboard({ aerodromeId }: Props) {
                     {d.effectiveness !== 'non_evalue' && (
                       <div className="flex items-center gap-1">
                         <EffIcon className="h-3 w-3" color={eff.color} />
-                        <span className="text-[10px]" style={{ color: eff.color }}>{eff.label}</span>
-                        {d.commentaire && <span className="text-[10px] text-muted-foreground">— {d.commentaire}</span>}
+                        <span className="text-[11px]" style={{ color: eff.color }}>{eff.label}</span>
+                        {d.commentaire && <span className="text-[11px] text-muted-foreground">— {d.commentaire}</span>}
                       </div>
                     )}
                   </div>
@@ -212,7 +212,7 @@ export default function AerorisqDashboard({ aerodromeId }: Props) {
               }}>
                 <div className="flex items-center justify-between">
                   <span className="font-medium text-foreground">{r.action}</span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full" style={{
+                  <span className="text-[11px] px-2 py-0.5 rounded-full" style={{
                     background: `color-mix(in srgb, ${urgenceColor} 15%, transparent)`,
                     color: urgenceColor,
                   }}>{r.urgence}</span>

@@ -178,14 +178,14 @@ function DelegationTransmissionCard({ delegation, now, onRelancer, relance, nom 
             <p className="text-sm font-medium text-foreground truncate leading-tight">
               {delegation.domaine_nom ?? delegation.domaine}
             </p>
-            <p className="text-[10px] text-muted-foreground leading-tight truncate">
+            <p className="text-[11px] text-muted-foreground leading-tight truncate">
               {nom}
               {' · '}
               {items} item{items > 1 ? 's' : ''}
             </p>
           </div>
         </div>
-        <span className={`${STATUT_BADGE[delegation.statut] ?? 'badge neutral'} text-[10px] flex-shrink-0`}>
+        <span className={`${STATUT_BADGE[delegation.statut] ?? 'badge neutral'} text-[11px] flex-shrink-0`}>
           {STATUT_LABEL[delegation.statut] ?? delegation.statut}
         </span>
       </div>
@@ -195,7 +195,7 @@ function DelegationTransmissionCard({ delegation, now, onRelancer, relance, nom 
 
       {/* Progression + dernière activité */}
       <div className="mt-2">
-        <div className="flex justify-between text-[10px] mb-1">
+        <div className="flex justify-between text-[11px] mb-1">
           <span className="text-muted-foreground">Avancement</span>
           <span className="font-medium text-foreground">{pct}%</span>
         </div>
@@ -208,7 +208,7 @@ function DelegationTransmissionCard({ delegation, now, onRelancer, relance, nom 
       </div>
 
       <div className="flex items-center justify-between gap-2 mt-1.5 flex-wrap">
-        <p className="text-[10px] text-muted-foreground flex items-center gap-1">
+        <p className="text-[11px] text-muted-foreground flex items-center gap-1">
           <Clock className="w-3 h-3" />
           {formatAgo(lastActivity(delegation), now)}
           {stale && <span className="text-warning font-medium">· à relancer</span>}
@@ -218,7 +218,7 @@ function DelegationTransmissionCard({ delegation, now, onRelancer, relance, nom 
           <button
             onClick={() => onRelancer(delegation)}
             disabled={relance}
-            className={`text-[10px] inline-flex items-center gap-1 px-2 py-0.5 rounded-md border transition-colors ${
+            className={`text-[11px] inline-flex items-center gap-1 px-2 py-0.5 rounded-md border transition-colors ${
               relance
                 ? 'border-success/40 text-success bg-success/5'
                 : 'border-border text-foreground hover:bg-brand-soft'
@@ -233,7 +233,7 @@ function DelegationTransmissionCard({ delegation, now, onRelancer, relance, nom 
 
       {/* Date de transmission */}
       {delegation.transmis_le && (
-        <p className="text-[10px] text-success mt-1.5 flex items-center gap-1">
+        <p className="text-[11px] text-success mt-1.5 flex items-center gap-1">
           <CheckCircle2 className="w-3 h-3" />
           Transmis le {formatDateCourte(delegation.transmis_le)} à{' '}
           {new Date(delegation.transmis_le).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
@@ -414,19 +414,19 @@ export function ChefDashboard({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <div className="text-center p-2 bg-success/10 rounded-lg">
             <div className="text-xl font-bold text-success">{transmis}</div>
-            <div className="text-[10px] text-muted-foreground">Transmis</div>
+            <div className="text-[11px] text-muted-foreground">Transmis</div>
           </div>
           <div className="text-center p-2 bg-brand-soft rounded-lg">
             <div className="text-xl font-bold text-brand">{enCours}</div>
-            <div className="text-[10px] text-muted-foreground">En cours</div>
+            <div className="text-[11px] text-muted-foreground">En cours</div>
           </div>
           <div className={`text-center p-2 rounded-lg ${stale > 0 ? 'bg-warning/10' : 'bg-muted/20'}`}>
             <div className={`text-xl font-bold ${stale > 0 ? 'text-warning' : 'text-muted-foreground'}`}>{stale}</div>
-            <div className="text-[10px] text-muted-foreground">À relancer</div>
+            <div className="text-[11px] text-muted-foreground">À relancer</div>
           </div>
           <div className={`text-center p-2 rounded-lg ${bloques > 0 ? 'bg-danger/10' : 'bg-muted/20'}`}>
             <div className={`text-xl font-bold ${bloques > 0 ? 'text-danger' : 'text-muted-foreground'}`}>{bloques}</div>
-            <div className="text-[10px] text-muted-foreground">Bloqués</div>
+            <div className="text-[11px] text-muted-foreground">Bloqués</div>
           </div>
         </div>
 
@@ -472,7 +472,7 @@ export function ChefDashboard({
                       <p className="text-xs font-medium text-foreground truncate">
                         {d.domaine_nom ?? d.domaine} — {nomDe(d)}
                       </p>
-                      <p className={`text-[10px] ${isBloque(d) ? 'text-danger' : 'text-warning'}`}>
+                      <p className={`text-[11px] ${isBloque(d) ? 'text-danger' : 'text-warning'}`}>
                         {isBloque(d)
                           ? 'Bloqué — contacter l\'inspecteur pour débloquer'
                           : `Sans activité depuis ${formatAgo(lastActivity(d), now).replace('il y a ', '')} — relance conseillée`}
@@ -482,7 +482,7 @@ export function ChefDashboard({
                       <button
                         onClick={() => handleRelancer(d)}
                         disabled={relances.includes(d.id)}
-                        className={`text-[10px] inline-flex items-center gap-1 px-2 py-1 rounded-md border flex-shrink-0 ${
+                        className={`text-[11px] inline-flex items-center gap-1 px-2 py-1 rounded-md border flex-shrink-0 ${
                           relances.includes(d.id)
                             ? 'border-success/40 text-success bg-success/5'
                             : 'border-border text-foreground hover:bg-brand-soft'
@@ -574,12 +574,12 @@ export function ChefDashboard({
                         </div>
                         <span className="font-medium text-sm truncate">{nom}</span>
                         {syncRecente ? (
-                          <span className="flex items-center gap-0.5 text-[10px] text-success flex-shrink-0">
+                          <span className="flex items-center gap-0.5 text-[11px] text-success flex-shrink-0">
                             <Wifi className="w-3 h-3" />
                             Actif
                           </span>
                         ) : (
-                          <span className="flex items-center gap-0.5 text-[10px] text-muted-foreground flex-shrink-0">
+                          <span className="flex items-center gap-0.5 text-[11px] text-muted-foreground flex-shrink-0">
                             <WifiOff className="w-3 h-3" />
                             {formatAgo(lastActivity(plusAncienne), now)}
                           </span>

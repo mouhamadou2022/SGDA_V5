@@ -116,7 +116,7 @@ function Drop({ value, options, onChange, title, className }: {
 }) {
   return (
     <select value={value} title={title} onChange={(e) => onChange(e.target.value)}
-      className={`h-6 rounded border border-gray-200 bg-white px-1 text-[10px] leading-tight text-gray-700 hover:border-brand/40 focus:border-brand focus:outline-none cursor-pointer ${className ?? ''}`}>
+      className={`h-6 rounded border border-gray-200 bg-white px-1 text-[11px] leading-tight text-gray-700 hover:border-brand/40 focus:border-brand focus:outline-none cursor-pointer ${className ?? ''}`}>
       {options.map((o, idx) => <option key={`${o.value}-${idx}`} value={o.value}>{o.label}</option>)}
     </select>
   );
@@ -146,7 +146,7 @@ function ColorPicker({ color, onChange, title, icon: Icon }: {
             ))}
           </div>
           <div className="flex items-center gap-2 mt-2 pt-2 border-t border-gray-100">
-            <span className="text-[10px] text-gray-500">Custom:</span>
+            <span className="text-[11px] text-gray-500">Custom:</span>
             <input aria-label="Choisir une couleur personnalisée" type="color" value={color || '#0d1726'}
               onChange={(e) => { onChange(e.target.value); setOpen(false); }}
               className="w-5 h-5 cursor-pointer border-0 p-0" />
@@ -233,8 +233,8 @@ function TabAccueil({ exec, currentFont, currentSize }: {
         <Btn onClick={() => exec('italic')} title="Italique (Ctrl+I)"><Italic className="w-3.5 h-3.5" /></Btn>
         <Btn onClick={() => exec('underline')} title="Souligné (Ctrl+U)"><Underline className="w-3.5 h-3.5" /></Btn>
         <Btn onClick={() => exec('strikeThrough')} title="Barré"><Strikethrough className="w-3.5 h-3.5" /></Btn>
-        <Btn onClick={() => exec('subscript')} title="Indice"><span className="text-[10px] font-bold">X₂</span></Btn>
-        <Btn onClick={() => exec('superscript')} title="Exposant"><span className="text-[10px] font-bold">X²</span></Btn>
+        <Btn onClick={() => exec('subscript')} title="Indice"><span className="text-[11px] font-bold">X₂</span></Btn>
+        <Btn onClick={() => exec('superscript')} title="Exposant"><span className="text-[11px] font-bold">X²</span></Btn>
       </Group>
 
       <Sep />
@@ -318,10 +318,10 @@ function TabAccueil({ exec, currentFont, currentSize }: {
       <Sep />
 
       <Group label="Styles">
-        <Btn onClick={() => exec('formatBlock', '<h1>')} title="Titre 1"><span className="text-[10px] font-bold">H1</span></Btn>
-        <Btn onClick={() => exec('formatBlock', '<h2>')} title="Titre 2"><span className="text-[10px] font-bold">H2</span></Btn>
-        <Btn onClick={() => exec('formatBlock', '<h3>')} title="Titre 3"><span className="text-[10px] font-bold">H3</span></Btn>
-        <Btn onClick={() => exec('formatBlock', '<p>')} title="Normal"><span className="text-[10px]">¶</span></Btn>
+        <Btn onClick={() => exec('formatBlock', '<h1>')} title="Titre 1"><span className="text-[11px] font-bold">H1</span></Btn>
+        <Btn onClick={() => exec('formatBlock', '<h2>')} title="Titre 2"><span className="text-[11px] font-bold">H2</span></Btn>
+        <Btn onClick={() => exec('formatBlock', '<h3>')} title="Titre 3"><span className="text-[11px] font-bold">H3</span></Btn>
+        <Btn onClick={() => exec('formatBlock', '<p>')} title="Normal"><span className="text-[11px]">¶</span></Btn>
         <Btn onClick={() => exec('removeFormat')} title="Effacer la mise en forme"><RemoveFormatting className="w-3.5 h-3.5" /></Btn>
       </Group>
     </div>
@@ -659,9 +659,9 @@ function TabReview({
         <div className="flex items-center gap-2 px-2">
           <input aria-label="Rechercher..." type="text" value={findText} onChange={(e) => setFindText(e.target.value)}
             placeholder="Rechercher..." onKeyDown={(e) => e.key === 'Enter' && doFind()}
-            className="h-6 w-32 text-[10px] border border-gray-200 rounded px-2" autoFocus />
+            className="h-6 w-32 text-[11px] border border-gray-200 rounded px-2" autoFocus />
           <input aria-label="Remplacer par..." type="text" value={replaceText} onChange={(e) => setReplaceText(e.target.value)}
-            placeholder="Remplacer par..." className="h-6 w-32 text-[10px] border border-gray-200 rounded px-2" />
+            placeholder="Remplacer par..." className="h-6 w-32 text-[11px] border border-gray-200 rounded px-2" />
           <Btn onClick={doFind} title="Rechercher"><Search className="w-3 h-3" /></Btn>
           <Btn onClick={doReplace} title="Remplacer"><Replace className="w-3 h-3" /></Btn>
           <Btn onClick={doReplaceAll} title="Tout remplacer"><Replace className="w-3 h-3" /><span className="text-[8px]">Tout</span></Btn>
@@ -704,7 +704,7 @@ function TabReview({
       <Sep />
 
       <Group label="Statistiques">
-        <div className="flex items-center gap-3 px-2 text-[10px] text-gray-500">
+        <div className="flex items-center gap-3 px-2 text-[11px] text-gray-500">
           <span>Mots: <strong className="text-gray-700">{wordCount}</strong></span>
           <span>Caractères: <strong className="text-gray-700">{charCount}</strong></span>
           <span>Para: <strong className="text-gray-700">{paragraphCount}</strong></span>
@@ -798,10 +798,10 @@ export default function RapportRibbon({
         <div className="flex-1" />
 
         <div className="flex items-center gap-1 pr-2">
-          <button onClick={onSave} className="btn btn-sm px-2 py-0.5 gap-1 text-[10px]"><Save className="w-3 h-3" /> Sauvegarder</button>
-          <button onClick={onExportPDF} className="btn btn-sm px-2 py-0.5 gap-1 text-[10px]"><Download className="w-3 h-3" /> PDF</button>
-          <button onClick={onExportDOCX} className="btn btn-sm px-2 py-0.5 gap-1 text-[10px]"><FileText className="w-3 h-3" /> Word</button>
-          <button onClick={onPrint} className="btn btn-sm px-2 py-0.5 gap-1 text-[10px]"><Printer className="w-3 h-3" /> Imprimer</button>
+          <button onClick={onSave} className="btn btn-sm px-2 py-0.5 gap-1 text-[11px]"><Save className="w-3 h-3" /> Sauvegarder</button>
+          <button onClick={onExportPDF} className="btn btn-sm px-2 py-0.5 gap-1 text-[11px]"><Download className="w-3 h-3" /> PDF</button>
+          <button onClick={onExportDOCX} className="btn btn-sm px-2 py-0.5 gap-1 text-[11px]"><FileText className="w-3 h-3" /> Word</button>
+          <button onClick={onPrint} className="btn btn-sm px-2 py-0.5 gap-1 text-[11px]"><Printer className="w-3 h-3" /> Imprimer</button>
           <div className="w-px h-4 bg-gray-200 mx-1" />
 
           {/* Zoom */}
@@ -816,18 +816,18 @@ export default function RapportRibbon({
 
           <div className="w-px h-4 bg-gray-200 mx-1" />
           {!readOnly && !isSigned && (<>
-            <button onClick={onRegenerate} className="btn btn-sm px-2 py-0.5 gap-1 text-[10px]"><RefreshCw className="w-3 h-3" /> Régénérer</button>
-            <button onClick={() => onToggleChat?.()} className={`btn btn-sm px-2 py-0.5 gap-1 text-[10px] ${chatOpen ? 'btn-primary' : ''}`}><Brain className="w-3 h-3" /> AERORISQ</button>
-            <button aria-label={isDictating ? 'Arrêter la dictée' : 'Dicter le texte'} onClick={onDictate} className={`btn btn-sm px-2 py-0.5 gap-1 text-[10px] ${isDictating ? 'bg-danger text-danger-foreground' : ''}`}>
+            <button onClick={onRegenerate} className="btn btn-sm px-2 py-0.5 gap-1 text-[11px]"><RefreshCw className="w-3 h-3" /> Régénérer</button>
+            <button onClick={() => onToggleChat?.()} className={`btn btn-sm px-2 py-0.5 gap-1 text-[11px] ${chatOpen ? 'btn-primary' : ''}`}><Brain className="w-3 h-3" /> AERORISQ</button>
+            <button aria-label={isDictating ? 'Arrêter la dictée' : 'Dicter le texte'} onClick={onDictate} className={`btn btn-sm px-2 py-0.5 gap-1 text-[11px] ${isDictating ? 'bg-danger text-danger-foreground' : ''}`}>
               {isDictating ? <MicOff className="w-3 h-3" /> : <Mic className="w-3 h-3" />}
             </button>
-            <button aria-label="Historique des versions" onClick={onShowVersionHistory} className="btn btn-sm px-2 py-0.5 gap-1 text-[10px]"><Clock className="w-3 h-3" /></button>
+            <button aria-label="Historique des versions" onClick={onShowVersionHistory} className="btn btn-sm px-2 py-0.5 gap-1 text-[11px]"><Clock className="w-3 h-3" /></button>
             <div className="w-px h-4 bg-gray-200 mx-1" />
           </>)}
           {!readOnly && !isSigned && (
-            <button onClick={onSign} className="btn btn-sm px-3 py-1 btn-primary gap-1 text-[10px] font-medium">Signer</button>
+            <button onClick={onSign} className="btn btn-sm px-3 py-1 btn-primary gap-1 text-[11px] font-medium">Signer</button>
           )}
-          {isSigned && <span className="text-[10px] text-success font-medium">✓ Signé</span>}
+          {isSigned && <span className="text-[11px] text-success font-medium">✓ Signé</span>}
         </div>
       </div>
 
@@ -870,10 +870,10 @@ export default function RapportRibbon({
               { label: 'Développer', cmd: "Développe et détaille l'analyse des résultats" },
               { label: 'Raccourcir', cmd: 'Résume et rends plus concis le résumé exécutif' },
             ].map(p => (
-              <button key={p.label} onClick={() => onIACommand(p.cmd)} className="btn btn-sm px-2 py-0.5 text-[10px]">{p.label}</button>
+              <button key={p.label} onClick={() => onIACommand(p.cmd)} className="btn btn-sm px-2 py-0.5 text-[11px]">{p.label}</button>
             ))}
             {onAnalyse && (
-              <button onClick={onAnalyse} className="btn btn-sm px-2 py-0.5 text-[10px] bg-brand-soft hover:bg-brand-soft text-brand border-brand/20">Qualité</button>
+              <button onClick={onAnalyse} className="btn btn-sm px-2 py-0.5 text-[11px] bg-brand-soft hover:bg-brand-soft text-brand border-brand/20">Qualité</button>
             )}
           </div>
         </div>

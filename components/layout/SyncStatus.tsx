@@ -181,7 +181,7 @@ export function SyncStatus({ showLabel = true, compact = false }: SyncStatusProp
                 <span role="status" aria-live="polite" className={`text-xs font-semibold ${current.className}`}>
                   {current.label}
                 </span>
-                <span className="text-[10px] text-muted">
+                <span className="text-[11px] text-muted">
                   {current.description}
                 </span>
               </div>
@@ -191,7 +191,7 @@ export function SyncStatus({ showLabel = true, compact = false }: SyncStatusProp
             {pendingCount > 0 && state !== 'online' && (
               <div className="flex items-center gap-1 ml-1">
                 <div className="w-1 h-1 rounded-full bg-warning animate-pulse" />
-                <span className="text-[10px] font-mono font-bold text-warning">
+                <span className="text-[11px] font-mono font-bold text-warning">
                   {pendingCount}
                 </span>
               </div>
@@ -213,7 +213,7 @@ export function SyncStatus({ showLabel = true, compact = false }: SyncStatusProp
           <p className="text-xs text-muted">{current.description}</p>
           {pendingCount > 0 && (
             <div className="mt-1 pt-1 border-t border-border">
-              <p className="text-[10px] text-muted flex items-center gap-1">
+              <p className="text-[11px] text-muted flex items-center gap-1">
                 <Clock className="w-2.5 h-2.5" />
                 Dernière tentative: {new Date().toLocaleTimeString()}
               </p>

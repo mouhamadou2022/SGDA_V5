@@ -219,13 +219,13 @@ export default function BowTieAnalyzer({ profil, ecarts, surveillances, evenemen
                     <td className="p-2 text-center">
                       <div className="flex items-center justify-center gap-1">
                         <div className="w-16 progress h-1.5"><div className={`progress-bar h-1.5 rounded-full ${getEffCls(weakestPrev?.efficacite || 0)}`} style={{ width: `${weakestPrev?.efficacite || 0}%` }} /></div>
-                        <span className={`text-[10px] ${getNiveauColor(weakestPrev?.efficacite || 0)}`}>{weakestPrev?.efficacite || 0}%</span>
+                        <span className={`text-[11px] ${getNiveauColor(weakestPrev?.efficacite || 0)}`}>{weakestPrev?.efficacite || 0}%</span>
                       </div>
                     </td>
                     <td className="p-2 text-center">
                       <div className="flex items-center justify-center gap-1">
                         <div className="w-16 progress h-1.5"><div className={`progress-bar h-1.5 rounded-full ${getEffCls(weakestCorr?.efficacite || 0)}`} style={{ width: `${weakestCorr?.efficacite || 0}%` }} /></div>
-                        <span className={`text-[10px] ${getNiveauColor(weakestCorr?.efficacite || 0)}`}>{weakestCorr?.efficacite || 0}%</span>
+                        <span className={`text-[11px] ${getNiveauColor(weakestCorr?.efficacite || 0)}`}>{weakestCorr?.efficacite || 0}%</span>
                       </div>
                     </td>
                     <td className="p-2 text-center"><span className="text-success font-semibold">+{gain}</span></td>
@@ -387,8 +387,8 @@ export default function BowTieAnalyzer({ profil, ecarts, surveillances, evenemen
                         <p className="text-sm font-medium text-foreground">{f.label}</p>
                         <p className="text-xs text-foreground mt-1">{f.source}</p>
                         <div className="mt-2 flex items-center gap-1">
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-foreground">À calculer</span>
-                          <span className="text-[10px] text-foreground">— impact estimé via réseau bayésien</span>
+                          <span className="text-[11px] px-1.5 py-0.5 rounded bg-muted text-foreground">À calculer</span>
+                          <span className="text-[11px] text-foreground">— impact estimé via réseau bayésien</span>
                         </div>
                       </div>
                     ))}

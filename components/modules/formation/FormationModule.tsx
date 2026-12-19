@@ -1140,13 +1140,13 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                       </div>
                       <div className="min-w-0">
                         <p className="text-sm font-medium truncate">{f.titre || 'Formation'}</p>
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           {f.date ? formatDate(f.date) : 'Date non définie'}
                           {f.duree_heures ? ` · ${f.duree_heures}h` : ''}
                         </p>
                       </div>
                     </div>
-                    <span className={`shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-semibold capitalize ${
+                    <span className={`shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-semibold capitalize ${
                       f.statut === 'terminee' ? 'bg-success-soft text-success' :
                       f.statut === 'planifiee' ? 'bg-brand-soft text-brand' :
                       f.statut === 'en_cours' ? 'bg-warning-soft text-warning' :
@@ -1404,7 +1404,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                     {/* En-tête des jours */}
                     <div className="grid grid-cols-7 gap-1 mb-2">
                       {['Di','Lu','Ma','Me','Je','Ve','Sa'].map(j => (
-                        <div key={j} className="text-center text-[10px] text-muted-foreground font-medium py-1">{j}</div>
+                        <div key={j} className="text-center text-[11px] text-muted-foreground font-medium py-1">{j}</div>
                       ))}
                     </div>
                     {/* Grille des jours */}
@@ -1419,7 +1419,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                         return (
                           <div
                             key={jour}
-                            className={`h-8 rounded-lg text-[10px] p-0.5 overflow-hidden cursor-pointer transition-colors hover:bg-brand-soft ${
+                            className={`h-8 rounded-lg text-[11px] p-0.5 overflow-hidden cursor-pointer transition-colors hover:bg-brand-soft ${
                               fDuJour.length > 0 ? 'bg-brand/10 font-medium' : ''
                             }`}
                           >
@@ -1466,7 +1466,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                              >
                               <div className="flex-1 min-w-0">
                                 <p className="text-xs font-medium truncate">{f.titre}</p>
-                                <p className="text-[10px] text-muted-foreground truncate">{ins}</p>
+                                <p className="text-xs text-muted-foreground truncate">{ins}</p>
                               </div>
                               <span className={getStatutBadge(f.statut).className}>{getStatutBadge(f.statut).label}</span>
                             </div>
@@ -1511,7 +1511,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                     return comp ? (
                       <div className="flex flex-col items-center">
                         <span className="badge success mb-1">{getNiveauLabel(comp.niveau)}</span>
-                        <span className="text-[10px] text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                           {comp.date ? new Date(comp.date).toLocaleDateString('fr-FR') : '-'}
                         </span>
                       </div>
@@ -1551,9 +1551,9 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                 badges={
                   totalCount > 0 ? (
                     <>
-                      {grouped.planifiees.length > 0 && <span className="badge primary text-[10px]">{grouped.planifiees.length} planifiée(s)</span>}
-                      {grouped.en_cours.length > 0 && <span className="badge warning text-[10px]">{grouped.en_cours.length} en cours</span>}
-                      {grouped.terminees.length > 0 && <span className="badge success text-[10px]">{grouped.terminees.length} terminée(s)</span>}
+                      {grouped.planifiees.length > 0 && <span className="badge primary text-[11px]">{grouped.planifiees.length} planifiée(s)</span>}
+                      {grouped.en_cours.length > 0 && <span className="badge warning text-[11px]">{grouped.en_cours.length} en cours</span>}
+                      {grouped.terminees.length > 0 && <span className="badge success text-[11px]">{grouped.terminees.length} terminée(s)</span>}
                     </>
                   ) : (
                     <span className="text-xs text-muted-foreground">Aucune formation</span>
@@ -1577,7 +1577,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                     {grouped.planifiees.length > 0 && (
                       <div className="space-y-2">
                         <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-brand">
-                          Planifiées <span className="badge primary text-[10px]">{grouped.planifiees.length}</span>
+                          Planifiées <span className="badge primary text-[11px]">{grouped.planifiees.length}</span>
                         </p>
                         <div className="space-y-2 pl-4">
                             {grouped.planifiees.map((f: Formation) => {
@@ -1589,12 +1589,12 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                                         <div className="flex items-center gap-2 mb-1 flex-wrap">
                                           <span className="code-oaci-badge text-xs">{f.reference}</span>
                                           <span className="badge primary">Planifiée</span>
-                                          <span className="badge outline text-[10px]">{getTypeBadge(f.type)}</span>
-                                          {expiree && <span className="badge danger pulse text-[10px]">Échue</span>}
+                                          <span className="badge outline text-[11px]">{getTypeBadge(f.type)}</span>
+                                          {expiree && <span className="badge danger pulse text-[11px]">Échue</span>}
                                         </div>
                                         <h4 className="text-sm font-medium mb-1">{f.titre}</h4>
                                         <p className="text-xs text-muted-foreground line-clamp-1">{f.objectifs}</p>
-                                        <div className="flex items-center gap-3 text-[10px] text-muted-foreground mt-1">
+                                        <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
                                           <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{f.date ? new Date(f.date).toLocaleDateString('fr-FR') : '-'}</span>
                                           <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{f.duree_heures}h</span>
                                           <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{f.lieu}</span>
@@ -1613,7 +1613,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                     {grouped.en_cours.length > 0 && (
                       <div className="space-y-2">
                         <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-warning">
-                          En cours <span className="badge warning text-[10px]">{grouped.en_cours.length}</span>
+                          En cours <span className="badge warning text-[11px]">{grouped.en_cours.length}</span>
                         </p>
                         <div className="space-y-2 pl-4">
                             {grouped.en_cours.map((f: Formation) => (
@@ -1623,11 +1623,11 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                                       <div className="flex items-center gap-2 mb-1 flex-wrap">
                                         <span className="code-oaci-badge text-xs">{f.reference}</span>
                                         <span className="badge warning">En cours</span>
-                                        <span className="badge outline text-[10px]">{getTypeBadge(f.type)}</span>
+                                        <span className="badge outline text-[11px]">{getTypeBadge(f.type)}</span>
                                       </div>
                                       <h4 className="text-sm font-medium mb-1">{f.titre}</h4>
                                       <p className="text-xs text-muted-foreground line-clamp-1">{f.objectifs}</p>
-                                      <div className="flex items-center gap-3 text-[10px] text-muted-foreground mt-1">
+                                      <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
                                         <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{f.date ? new Date(f.date).toLocaleDateString('fr-FR') : '-'}</span>
                                         <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{f.duree_heures}h</span>
                                       </div>
@@ -1644,7 +1644,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                     {grouped.terminees.length > 0 && (
                       <div className="space-y-2">
                         <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-success">
-                          Terminées <span className="badge success text-[10px]">{grouped.terminees.length}</span>
+                          Terminées <span className="badge success text-[11px]">{grouped.terminees.length}</span>
                         </p>
                         <div className="space-y-2 pl-4">
                             {grouped.terminees.map((f: Formation) => (
@@ -1654,19 +1654,19 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                                       <div className="flex items-center gap-2 mb-1 flex-wrap">
                                         <span className="code-oaci-badge text-xs">{f.reference}</span>
                                         <span className="badge success">Terminée</span>
-                                        <span className="badge outline text-[10px]">{getTypeBadge(f.type)}</span>
-                                        {f.certificat && <span className="badge success text-[10px]">Certificat</span>}
+                                        <span className="badge outline text-[11px]">{getTypeBadge(f.type)}</span>
+                                        {f.certificat && <span className="badge success text-[11px]">Certificat</span>}
                                       </div>
                                       <h4 className="text-sm font-medium mb-1">{f.titre}</h4>
                                       <p className="text-xs text-muted-foreground line-clamp-1">{f.objectifs}</p>
-                                      <div className="flex items-center gap-3 text-[10px] text-muted-foreground mt-1">
+                                      <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
                                         <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{f.date ? new Date(f.date).toLocaleDateString('fr-FR') : '-'}</span>
                                         <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{f.duree_heures}h</span>
                                       </div>
                                       {f.evaluation && f.evaluation[ins.id] && (
                                         <div className="mt-1 flex items-center gap-1">
                                           <Star className="w-3 h-3 fill-warning text-warning" />
-                                          <span className="text-[10px] font-medium">{f.evaluation[ins.id]}/5</span>
+                                          <span className="text-xs font-medium">{f.evaluation[ins.id]}/5</span>
                                         </div>
                                       )}
                                     </div>
@@ -1706,9 +1706,9 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                 badges={
                   totalCount > 0 ? (
                     <>
-                      {grouped.planifiees.length > 0 && <span className="badge primary text-[10px]">{grouped.planifiees.length} planifiée(s)</span>}
-                      {grouped.en_cours.length > 0 && <span className="badge warning text-[10px]">{grouped.en_cours.length} en cours</span>}
-                      {grouped.terminees.length > 0 && <span className="badge success text-[10px]">{grouped.terminees.length} terminée(s)</span>}
+                      {grouped.planifiees.length > 0 && <span className="badge primary text-[11px]">{grouped.planifiees.length} planifiée(s)</span>}
+                      {grouped.en_cours.length > 0 && <span className="badge warning text-[11px]">{grouped.en_cours.length} en cours</span>}
+                      {grouped.terminees.length > 0 && <span className="badge success text-[11px]">{grouped.terminees.length} terminée(s)</span>}
                     </>
                   ) : (
                     <span className="text-xs text-muted-foreground">Aucune formation</span>
@@ -1740,7 +1740,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                             className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide"
                             style={{ color: `var(--${section.color})` }}
                           >
-                            {section.label} <span className="badge outline text-[10px]">{section.data.length}</span>
+                            {section.label} <span className="badge outline text-[11px]">{section.data.length}</span>
                           </p>
                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pl-4">
                               {section.data.map((f: Formation) => {
@@ -1754,9 +1754,9 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                                       </div>
                                     }
                                   >
-                                      <p className="code-oaci-badge text-[10px]">{f.reference}</p>
+                                      <p className="code-oaci-badge text-[11px]">{f.reference}</p>
                                       <p className="text-xs font-medium line-clamp-1">{f.titre}</p>
-                                      <div className="text-[10px] text-muted-foreground space-y-1">
+                                      <div className="text-xs text-muted-foreground space-y-1">
                                         <div className="flex items-center gap-1"><Calendar className="w-3 h-3" />{f.date ? new Date(f.date).toLocaleDateString('fr-FR') : '-'}</div>
                                         <div className="flex items-center gap-1"><Clock className="w-3 h-3" />{f.duree_heures}h</div>
                                       </div>
@@ -1918,7 +1918,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                           <div className="min-w-0">
                             <p className="text-xs text-muted-foreground">{ins.matricule || 'Sans matricule'}</p>
                             <p className="text-xs text-foreground truncate">{getNiveauLabel(ins.type)}{domaine ? ` · ${domaine.label.split(' (')[0]}` : ''}</p>
-                            <p className="text-[11px] text-muted-foreground capitalize truncate">{ins.service?.replace(/_/g, ' ') || ''}</p>
+                            <p className="text-xs text-muted-foreground capitalize truncate">{ins.service?.replace(/_/g, ' ') || ''}</p>
                           </div>
                         </div>
 
@@ -1962,8 +1962,8 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                                 return (
                                   <div key={i}>
                                     <div className="flex items-center justify-between mb-0.5">
-                                      <span className="text-[11px] font-medium truncate">{normaliserDomaineCompetence(c.domaine) || '—'}</span>
-                                      <span className="text-[10px] text-muted-foreground">{niveauAffiche}/5</span>
+                                      <span className="text-xs font-medium truncate">{normaliserDomaineCompetence(c.domaine) || '—'}</span>
+                                      <span className="text-xs text-muted-foreground">{niveauAffiche}/5</span>
                                     </div>
                                     <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
                                       <div className={`h-full rounded-full ${barColor}`} style={{ width: `${pct}%` }} />
@@ -1973,7 +1973,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                               })}
                             </div>
                           ) : (
-                            <p className="text-[11px] text-muted-foreground">Aucune compétence renseignée</p>
+                            <p className="text-xs text-muted-foreground">Aucune compétence renseignée</p>
                           )}
                         </div>
 
@@ -1981,16 +1981,16 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                         <div className="rounded-md bg-brand-soft/20 p-2.5">
                           {prochaine ? (
                             <>
-                              <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Prochaine formation</p>
+                              <p className="text-[11px] text-muted-foreground uppercase tracking-wide">Prochaine formation</p>
                               <p className="text-xs font-medium truncate">{prochaine.titre}</p>
-                              <p className="text-[11px] text-muted-foreground">
+                              <p className="text-xs text-muted-foreground">
                                 {prochaine.date ? new Date(prochaine.date).toLocaleDateString('fr-FR') : '-'}
                                 {prochaine.duree_heures ? ` · ${prochaine.duree_heures}h` : ''}
                                 {prochaine.lieu ? ` · ${prochaine.lieu}` : ''}
                               </p>
                             </>
                           ) : (
-                            <p className="text-[11px] text-muted-foreground">Aucune formation à venir</p>
+                            <p className="text-xs text-muted-foreground">Aucune formation à venir</p>
                           )}
                         </div>
                       </div>

@@ -206,7 +206,7 @@ export default function AerodromeDetail({ aerodrome, onClose, onEdit, userRole: 
         <AerodromeStatutBadge statut={aerodrome.statut} />
         {profilRisque && <NiveauRisqueBadge niveau={profilRisque.niveau} score={profilRisque.score_global} />}
         {aerodrome.statut_sgs === 'non_applicable' && (
-          <span className="badge neutral text-[10px]">SGS non applicable</span>
+          <span className="badge neutral text-[11px]">SGS non applicable</span>
         )}
       </div>
 

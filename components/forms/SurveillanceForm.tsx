@@ -690,7 +690,7 @@ export const SurveillanceForm = memo(function SurveillanceForm({
 
       {/* Récapitulatif des décisions automatiques */}
       {profilAerodrome && (
-        <div className="p-3 bg-muted/20 rounded-lg text-[10px] text-muted-foreground border border-border">
+        <div className="p-3 bg-muted/20 rounded-lg text-[11px] text-muted-foreground border border-border">
           <p className="font-semibold mb-1">📊 Décisions automatiques basées sur le profil de risque :</p>
           <ul className="space-y-0.5">
             <li>• Score {profilAerodrome.score_global}/100 → {libelleNiveauRisque(mapScoreToRiskLevel(profilAerodrome.score_global))}</li>

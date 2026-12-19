@@ -58,7 +58,7 @@ export default function DecisionLangageClair({
           <Sparkles className="w-4 h-4 text-brand" /> En langage clair
         </span>
         <span className="flex items-center gap-2">
-          {!iaEnCours && iaActif && <span className="badge primary text-[10px]">Langage clair AERORISQ</span>}
+          {!iaEnCours && iaActif && <span className="badge primary text-[11px]">Langage clair AERORISQ</span>}
           {iaEnCours ? <Loader2 className="w-4 h-4 animate-spin text-brand" /> : ouvert ? <ChevronUp className="w-4 h-4 text-foreground" /> : <ChevronDown className="w-4 h-4 text-foreground" />}
         </span>
       </button>
@@ -80,7 +80,7 @@ export default function DecisionLangageClair({
                   { label: 'Écarts & surveillances', texte: explication.ecarts },
                 ].map((s) => (
                   <div key={s.label} className="bg-background/60 rounded-lg p-2.5">
-                    <p className="text-[10px] font-semibold uppercase text-brand mb-1">{s.label}</p>
+                    <p className="text-[11px] font-semibold uppercase text-brand mb-1">{s.label}</p>
                     <p className="leading-relaxed">{s.texte}</p>
                   </div>
                 ))}

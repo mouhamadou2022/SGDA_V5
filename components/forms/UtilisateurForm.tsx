@@ -451,7 +451,7 @@ export function UtilisateurForm({
                       {selected ? <CheckCircle2 className="w-5 h-5 shrink-0" /> : <div className="w-5 h-5 rounded-full border-2 border-muted-foreground shrink-0" />}
                       <div>
                         <div className="font-medium">{sp.label}</div>
-                        <div className="text-[10px] text-muted-foreground mt-0.5">Audite : {sp.domaines.join(', ')}</div>
+                        <div className="text-[11px] text-muted-foreground mt-0.5">Audite : {sp.domaines.join(', ')}</div>
                       </div>
                     </label>
                   )

@@ -198,7 +198,7 @@ function DelegationTaskCard({
     >
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="flex items-start gap-3 flex-1">
-          <div className={`flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center text-[10px] font-bold text-white ${
+          <div className={`flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center text-[11px] font-bold text-white ${
             isSGS ? 'bg-warning' : 'bg-brand'
           }`}>
             {isSGS ? <Shield className="w-5 h-5" /> : delegation.domaine}
@@ -207,7 +207,7 @@ function DelegationTaskCard({
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               {!isSGS && (
-                <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-brand text-brand-foreground">
+                <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-brand text-brand-foreground">
                   {delegation.domaine}
                 </span>
               )}
@@ -215,7 +215,7 @@ function DelegationTaskCard({
                 {delegation.domaine_nom ?? getDomaineLabel(delegation.domaine as any) ?? delegation.domaine}
               </p>
               {isSGS && (
-                <span className="badge warning text-[10px]">SGS — PAOE</span>
+                <span className="badge warning text-[11px]">SGS — PAOE</span>
               )}
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">

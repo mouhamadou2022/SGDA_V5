@@ -314,7 +314,7 @@ export function RisqueModule({ userRole }: Props) {
               {profil.niveau} ({profil.score_global}/100)
             </span>
             {aerodrome.statut_sgs === 'non_applicable' && (
-              <span className="badge neutral text-[10px]">SGS non applicable — C1 exclu du score</span>
+              <span className="badge neutral text-[11px]">SGS non applicable — C1 exclu du score</span>
             )}
             {profil.tendance && <span className="text-xs text-foreground">Tendance: {profil.tendance}</span>}
           </div>

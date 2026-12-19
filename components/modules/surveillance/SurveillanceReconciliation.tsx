@@ -494,7 +494,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <span className="badge outline text-[10px]">{aerodromeEcarts.length} écart(s) aérodrome</span>
+              <span className="badge outline text-[11px]">{aerodromeEcarts.length} écart(s) aérodrome</span>
               <button onClick={() => setShowSynthesis(!showSynthesis)}
                 className="btn btn-sm btn-primary gap-1.5">
                 <Target className="w-3.5 h-3.5" /> Synthèse
@@ -568,7 +568,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
           <div className="flex items-center gap-2 mb-3">
             <ClipboardList className="w-4 h-4 text-brand" />
             <h2 className="text-sm font-bold text-foreground">Résultats des checklists — Surveillance en cours</h2>
-            <span className="badge outline text-[10px]">{itemsNSNV.length} NS/NV</span>
+            <span className="badge outline text-[11px]">{itemsNSNV.length} NS/NV</span>
           </div>
 
           {doublons.length > 0 && (
@@ -739,32 +739,32 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
                 <div className="card bg-success/10 border border-success/30 text-center p-2">
                   <CheckCircle2 className="w-5 h-5 text-success mx-auto mb-1" />
                   <p className="text-lg font-bold text-success">{reconciliationStats.resolus}</p>
-                  <p className="text-[10px] text-muted-foreground">Résolus</p>
+                  <p className="text-[11px] text-muted-foreground">Résolus</p>
                 </div>
                 <div className="card bg-neutral/10 border border-neutral/30 text-center p-2">
                   <Archive className="w-5 h-5 text-neutral mx-auto mb-1" />
                   <p className="text-lg font-bold text-neutral">{reconciliationStats.obsoletes}</p>
-                  <p className="text-[10px] text-muted-foreground">Obsolètes</p>
+                  <p className="text-[11px] text-muted-foreground">Obsolètes</p>
                 </div>
                 <div className="card bg-danger/10 border border-danger/30 text-center p-2">
                   <ArrowUp className="w-5 h-5 text-danger mx-auto mb-1" />
                   <p className="text-lg font-bold text-danger">{reconciliationStats.agreges}</p>
-                  <p className="text-[10px] text-muted-foreground">Aggravés</p>
+                  <p className="text-[11px] text-muted-foreground">Aggravés</p>
                 </div>
                 <div className="card bg-success/10 border border-success/30 text-center p-2">
                   <ArrowDown className="w-5 h-5 text-success mx-auto mb-1" />
                   <p className="text-lg font-bold text-success">{reconciliationStats.resumes}</p>
-                  <p className="text-[10px] text-muted-foreground">Améliorés</p>
+                  <p className="text-[11px] text-muted-foreground">Améliorés</p>
                 </div>
                 <div className="card bg-brand/10 border border-brand/30 text-center p-2">
                   <Merge className="w-5 h-5 text-brand mx-auto mb-1" />
                   <p className="text-lg font-bold text-brand">{reconciliationStats.fusionnes}</p>
-                  <p className="text-[10px] text-muted-foreground">Fusionnés</p>
+                  <p className="text-[11px] text-muted-foreground">Fusionnés</p>
                 </div>
                 <div className="card bg-brand/10 border border-brand/30 text-center p-2">
                   <FileText className="w-5 h-5 text-brand mx-auto mb-1" />
                   <p className="text-lg font-bold text-brand">{reconciliationStats.nouveaux}</p>
-                  <p className="text-[10px] text-muted-foreground">Nouveaux écarts</p>
+                  <p className="text-[11px] text-muted-foreground">Nouveaux écarts</p>
                 </div>
               </div>
 
@@ -775,7 +775,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
                   if (!ecart) return null;
                   return (
                     <div key={ecartId} className="flex items-center gap-2 py-1 px-2 rounded bg-background">
-                      <span className="font-mono text-[10px] font-medium">{ecart.reference}</span>
+                      <span className="font-mono text-[11px] font-medium">{ecart.reference}</span>
                       <span className="text-muted-foreground">→</span>
                       <span className="font-medium">{ACTION_OPTIONS.find(o => o.value === act.action)?.label || act.action}</span>
                       {act.nouveauNiveau && <span className="badge danger text-[9px]">Niveau : {getNiveauLabel(act.nouveauNiveau)}</span>}
@@ -788,10 +788,10 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
                   return (
                     <div key={id} className="flex items-center gap-2 py-1 px-2 rounded bg-background">
                       <FileText className="w-3 h-3 text-success" />
-                      <span className="font-mono text-[10px]">{item.numero}</span>
+                      <span className="font-mono text-[11px]">{item.numero}</span>
                       <span className="text-muted-foreground">→</span>
                       <span className="font-medium text-success">Nouvel écart à créer</span>
-                      <span className="text-[10px] text-muted-foreground truncate max-w-[200px]">{item.description}</span>
+                      <span className="text-[11px] text-muted-foreground truncate max-w-[200px]">{item.description}</span>
                     </div>
                   );
                 })}

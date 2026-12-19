@@ -82,18 +82,18 @@ export function RegistreCard({
     return (
       <div className="card card-compact p-2 hover:shadow-lg transition-all duration-300 border-l-4 border-l-brand" data-role={userRole}>
         <div className="flex items-center justify-between mb-1">
-          <span className={`${typeBadge.cls} flex items-center gap-1 text-[10px]`}>
+          <span className={`${typeBadge.cls} flex items-center gap-1 text-[11px]`}>
             {getTypeIcon(entry.type)}
             {entry.type_label}
           </span>
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-[11px] text-muted-foreground">
             {new Date(entry.date).toLocaleDateString('fr-FR')}
           </span>
         </div>
         <p className="text-xs font-medium line-clamp-2 mb-1">{entry.titre}</p>
         <div className="flex items-center justify-between">
           {aerodrome && (
-            <span className="code-oaci-badge text-[10px]">{aerodrome.code_oaci}</span>
+            <span className="code-oaci-badge text-[11px]">{aerodrome.code_oaci}</span>
           )}
           <div className="flex items-center gap-1">
             {canManage && onEdit && (
@@ -126,7 +126,7 @@ export function RegistreCard({
             {getTypeIcon(entry.type)}
             <span className="card-title text-sm font-medium">{entry.type_label}</span>
           </div>
-          <span className="code-oaci-badge text-[10px]">
+          <span className="code-oaci-badge text-[11px]">
             {entry.reference || '-'}
           </span>
         </div>

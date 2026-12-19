@@ -64,12 +64,12 @@ export function CarteLangageClair({
         </p>
       ) : (
         <div>
-          <p className="flex items-center gap-1 text-[10px] font-semibold uppercase text-brand mb-1">
+          <p className="flex items-center gap-1 text-[11px] font-semibold uppercase text-brand mb-1">
             <Sparkles className="w-3 h-3" /> {label ?? 'En langage clair'}
           </p>
           <p className="leading-relaxed">{texte}</p>
           {iaActif && (
-            <p className="flex items-center gap-1.5 text-[10px] text-brand mt-1">
+            <p className="flex items-center gap-1.5 text-[11px] text-brand mt-1">
               <Sparkles className="w-3 h-3" /> Langage clair IA
             </p>
           )}

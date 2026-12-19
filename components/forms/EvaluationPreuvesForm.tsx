@@ -402,21 +402,21 @@ export function EvaluationPreuvesForm({
         <div className="p-4 rounded-lg border border-border bg-muted/20">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
             <div>
-              <p className="text-[10px] text-muted-foreground uppercase">Référence</p>
+              <p className="text-[11px] text-muted-foreground uppercase">Référence</p>
               <p className="font-mono font-medium">{ecart.reference}</p>
             </div>
             <div>
-              <p className="text-[10px] text-muted-foreground uppercase">Niveau risque</p>
+              <p className="text-[11px] text-muted-foreground uppercase">Niveau risque</p>
               <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${classeFondRisque(ecart.niveau_risque || '')}`}>
                 {ecart.niveau_risque === 'eleve' ? 'Élevé' : ecart.niveau_risque?.charAt(0).toUpperCase() + ecart.niveau_risque?.slice(1)}
               </span>
             </div>
             <div>
-              <p className="text-[10px] text-muted-foreground uppercase">Indice OACI</p>
+              <p className="text-[11px] text-muted-foreground uppercase">Indice OACI</p>
               {(() => {
                 const cell = ecart.cellule_risque_oaci;
                 return cell && /^[1-5][A-E]$/.test(cell) ? (
-                  <span className={`inline-flex items-center justify-center rounded font-bold text-[10px] px-1.5 py-0.5 font-mono ${getCellColor(cell)}`}>
+                  <span className={`inline-flex items-center justify-center rounded font-bold text-[11px] px-1.5 py-0.5 font-mono ${getCellColor(cell)}`}>
                     {cell}
                   </span>
                 ) : (
@@ -425,7 +425,7 @@ export function EvaluationPreuvesForm({
               })()}
             </div>
             <div>
-              <p className="text-[10px] text-muted-foreground uppercase">Preuves</p>
+              <p className="text-[11px] text-muted-foreground uppercase">Preuves</p>
               <p className="font-medium">{preuves.length} fichier(s)</p>
             </div>
           </div>
@@ -433,14 +433,14 @@ export function EvaluationPreuvesForm({
           {ecart.ref_reglementaire && (
             <div className="flex flex-wrap gap-1 mt-1.5">
               {ecart.ref_reglementaire.split(/[;,]|\bet\b/i).map(r => r.trim()).filter(Boolean).map((ref, i) => (
-                <span key={i} className="code-oaci-badge text-[10px]">{ref}</span>
+                <span key={i} className="code-oaci-badge text-[11px]">{ref}</span>
               ))}
             </div>
           )}
           {questionRefs.length > 0 && (
             <div className="flex flex-wrap gap-1 mt-1.5">
               {questionRefs.map((ref, i) => (
-                <span key={i} className="code-oaci-badge text-[10px]">{ref}</span>
+                <span key={i} className="code-oaci-badge text-[11px]">{ref}</span>
               ))}
             </div>
           )}
@@ -480,7 +480,7 @@ export function EvaluationPreuvesForm({
             <div className="space-y-1.5">
               {ecart.pac.actions.map((action, idx) => (
                 <div key={idx} className="flex items-start gap-3 text-sm py-2 px-3 rounded border border-border">
-                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-brand text-brand-foreground text-[10px] font-bold flex-shrink-0 mt-0.5">{idx + 1}</span>
+                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-brand text-brand-foreground text-[11px] font-bold flex-shrink-0 mt-0.5">{idx + 1}</span>
                   <div className="flex-1 min-w-0">
                     <p className="font-medium">{action.description}</p>
                     <div className="flex flex-wrap gap-3 mt-0.5 text-xs text-muted-foreground">
@@ -564,7 +564,7 @@ export function EvaluationPreuvesForm({
                     <FileText className="w-4 h-4 text-brand" />
                     <div>
                       <span className="text-sm font-medium">{preuve.nom}</span>
-                      {preuve.description && <p className="text-[10px] text-muted-foreground">{preuve.description}</p>}
+                      {preuve.description && <p className="text-[11px] text-muted-foreground">{preuve.description}</p>}
                     </div>
                   </div>
                   <button
@@ -585,7 +585,7 @@ export function EvaluationPreuvesForm({
           <div className="flex items-center justify-between mb-1">
             <span className="text-xs font-semibold uppercase tracking-wider text-brand">Critères d'évaluation des preuves</span>
             <button type="button" onClick={() => setShowAiHelp(!showAiHelp)}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-brand/10 text-brand border border-brand/20 hover:bg-brand/20 transition-colors">
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-brand/10 text-brand border border-brand/20 hover:bg-brand/20 transition-colors">
               <Star className="w-3 h-3" /> Aide IA
             </button>
           </div>
@@ -597,7 +597,7 @@ export function EvaluationPreuvesForm({
                   {CRITERES_PREUVES.map((critere) => (
                     <th scope="col" key={critere.id} className="px-1 py-2 border-r border-border last:border-r-0 text-[11px] font-bold text-foreground" title={critere.description}>
                       {critere.label}
-                      <span className="block text-[10px] font-medium text-muted-foreground mt-0.5">{Math.round(critere.ponderation * 100)}%</span>
+                      <span className="block text-[11px] font-medium text-muted-foreground mt-0.5">{Math.round(critere.ponderation * 100)}%</span>
                     </th>
                   ))}
                 </tr>
@@ -613,7 +613,7 @@ export function EvaluationPreuvesForm({
                             <button key={niveau.valeur} type="button"
                               title={niveau.label}
                               onClick={() => setNotes({ ...notes, [critere.id]: niveau.valeur })}
-                              className={`w-full py-1 rounded text-[10px] font-medium border transition-all cursor-pointer ${
+                              className={`w-full py-1 rounded text-[11px] font-medium border transition-all cursor-pointer ${
                                 noteActuelle === niveau.valeur
                                   ? niveau.valeur === 0
                                     ? 'bg-gray-700 text-white border-gray-800 hover:opacity-80'
@@ -679,7 +679,7 @@ export function EvaluationPreuvesForm({
             }
             return (
               <div className="mt-2 space-y-1">
-                <p className="text-[10px] font-semibold uppercase text-muted-foreground">Second regard AERORISQ — points à revoir avant de valider</p>
+                <p className="text-[11px] font-semibold uppercase text-muted-foreground">Second regard AERORISQ — points à revoir avant de valider</p>
                 {alertes.map((a, i) => (
                   <div key={i} className={`flex items-start gap-1.5 p-2 rounded border ${
                     a.niveau === 'danger' ? 'bg-danger/10 border-danger/30'
@@ -699,10 +699,10 @@ export function EvaluationPreuvesForm({
           {/* Points d'attention critères faibles */}
           {tousNotes && critereFaible.length > 0 && (
             <div className="mt-2 p-2 rounded bg-danger-soft border border-danger/20">
-              <p className="text-[10px] font-semibold text-danger uppercase mb-1">Points d'attention</p>
+              <p className="text-[11px] font-semibold text-danger uppercase mb-1">Points d'attention</p>
               <div className="flex flex-wrap gap-2">
                 {critereFaible.map(c => (
-                  <span key={c.id} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-danger-soft text-danger text-[10px] font-medium">
+                  <span key={c.id} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-danger-soft text-danger text-[11px] font-medium">
                     {c.label}: {c.note}/4 (pèse {Math.round(c.ponderation * 100)}% du score)
                   </span>
                 ))}
@@ -733,8 +733,8 @@ export function EvaluationPreuvesForm({
                 )}
               </div>
               <details>
-                <summary className="text-[10px] text-brand cursor-pointer font-medium">Pondérations apprises par AERORISQ</summary>
-                <div className="mt-1 grid grid-cols-3 gap-1 text-[10px]">
+                <summary className="text-[11px] text-brand cursor-pointer font-medium">Pondérations apprises par AERORISQ</summary>
+                <div className="mt-1 grid grid-cols-3 gap-1 text-[11px]">
                   {Object.entries(learningStats.ponderations_criteres).map(([k, v]) => (
                     <span key={k} className="px-1 py-0.5 rounded bg-brand-soft/50">
                       {k}: {v !== undefined ? (v as number).toFixed(2) : 'N/A'}
@@ -776,21 +776,21 @@ export function EvaluationPreuvesForm({
               <input type="radio" name="decision" checked={decision === 'valide'} onChange={() => { userChangedDecision.current = true; setDecision('valide'); }} className="hidden" disabled={!peutAccepter} />
               <CheckCircle2 className={`w-5 h-5 mx-auto mb-1 ${decision === 'valide' ? 'text-success' : 'text-muted-foreground'}`} />
               <p className="text-xs font-semibold">Valider</p>
-              <p className="text-[10px] text-muted-foreground">Score ≥ 80%</p>
+              <p className="text-[11px] text-muted-foreground">Score ≥ 80%</p>
               {!peutAccepter && <p className="text-[9px] text-danger">Non disponible</p>}
             </label>
             <label className={`flex-1 p-3 rounded border-2 text-center ${decision === 'reserve' ? 'border-warning bg-warning/10' : 'border-border'} ${!peutReserver && decision !== 'reserve' ? 'opacity-50' : ''}`}>
               <input type="radio" name="decision" checked={decision === 'reserve'} onChange={() => { userChangedDecision.current = true; setDecision('reserve'); }} className="hidden" disabled={!peutReserver} />
               <AlertTriangle className={`w-5 h-5 mx-auto mb-1 ${decision === 'reserve' ? 'text-warning' : 'text-muted-foreground'}`} />
               <p className="text-xs font-semibold">Réserves</p>
-              <p className="text-[10px] text-muted-foreground">Score 50-80%</p>
+              <p className="text-[11px] text-muted-foreground">Score 50-80%</p>
               {!peutReserver && <p className="text-[9px] text-danger">Non disponible</p>}
             </label>
             <label className={`flex-1 p-3 rounded border-2 text-center ${decision === 'refuse' ? 'border-danger bg-danger/10' : 'border-border'}`}>
               <input type="radio" name="decision" checked={decision === 'refuse'} onChange={() => { userChangedDecision.current = true; setDecision('refuse'); }} className="hidden" />
               <XCircle className={`w-5 h-5 mx-auto mb-1 ${decision === 'refuse' ? 'text-danger' : 'text-muted-foreground'}`} />
               <p className="text-xs font-semibold">Refuser</p>
-              <p className="text-[10px] text-muted-foreground">Score &lt; 50%</p>
+              <p className="text-[11px] text-muted-foreground">Score &lt; 50%</p>
             </label>
           </div>
 
@@ -831,22 +831,22 @@ export function EvaluationPreuvesForm({
         {/* RISQUE RÉSIDUEL — attestation inspecteur */}
         <div className="p-3 rounded border border-border bg-muted/20">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] text-muted-foreground uppercase font-semibold">Risque résiduel après évaluation des preuves</span>
+            <span className="text-[11px] text-muted-foreground uppercase font-semibold">Risque résiduel après évaluation des preuves</span>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] text-muted-foreground">Initial :</span>
-              <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold ${classeFondRisque(ecartNiveau)}`}>
+              <span className="text-[11px] text-muted-foreground">Initial :</span>
+              <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${classeFondRisque(ecartNiveau)}`}>
                 {ecartNiveau === 'eleve' ? 'Élevé' : ecartNiveau.charAt(0).toUpperCase() + ecartNiveau.slice(1)}
               </span>
               {ecartCellule && /^[1-5][A-E]$/.test(ecartCellule) && (
-                <span className={`inline-flex items-center justify-center rounded font-bold text-[10px] px-1.5 py-0.5 font-mono ${getCellColor(ecartCellule)}`}>
+                <span className={`inline-flex items-center justify-center rounded font-bold text-[11px] px-1.5 py-0.5 font-mono ${getCellColor(ecartCellule)}`}>
                   {ecartCellule}
                 </span>
               )}
-              <span className="text-[10px] text-muted-foreground">→ Cible :</span>
-              <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold ${classeFondRisque(residuelChoisi.niveau)}`}>
+              <span className="text-[11px] text-muted-foreground">→ Cible :</span>
+              <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${classeFondRisque(residuelChoisi.niveau)}`}>
                 {residuelChoisi.niveau === 'eleve' ? 'Élevé' : residuelChoisi.niveau.charAt(0).toUpperCase() + residuelChoisi.niveau.slice(1)}
               </span>
-              <span className={`inline-flex items-center justify-center rounded font-bold text-[10px] px-1.5 py-0.5 font-mono ${classeFondRisque(residuelChoisi.niveau)}`}>
+              <span className={`inline-flex items-center justify-center rounded font-bold text-[11px] px-1.5 py-0.5 font-mono ${classeFondRisque(residuelChoisi.niveau)}`}>
                 {residuelChoisi.cellule}
               </span>
             </div>
@@ -860,10 +860,10 @@ export function EvaluationPreuvesForm({
             {userChangedResiduel.current && <span className="text-[9px] text-warning">Modifié par l'inspecteur</span>}
           </div>
           <div className="flex items-center gap-2 mb-2">
-            <label className="text-[10px] text-muted-foreground">Niveau cible :</label>
+            <label className="text-[11px] text-muted-foreground">Niveau cible :</label>
             <select aria-label="Niveau cible :" value={residuelChoisi.niveau}
               onChange={e => { userChangedResiduel.current = true; const cells = CELLULES_PAR_NIVEAU[e.target.value] || []; setResiduelChoisi({ niveau: e.target.value, cellule: cells.includes(residuelChoisi.cellule) ? residuelChoisi.cellule : cells[Math.floor(cells.length / 2)] }); }}
-              className="h-7 text-[10px] px-1.5 rounded border border-border bg-background cursor-pointer">
+              className="h-7 text-[11px] px-1.5 rounded border border-border bg-background cursor-pointer">
               {[
                 ...(ecartNiveau === 'critique' ? [{ niveau: 'critique', label: 'Critique' }] : []),
                 ...(ecartNiveau === 'critique' || ecartNiveau === 'eleve' ? [{ niveau: 'eleve', label: 'Élevé' }] : []),
@@ -875,7 +875,7 @@ export function EvaluationPreuvesForm({
             </select>
             <select aria-label="Case de la grille du risque résiduel cible" value={residuelChoisi.cellule}
               onChange={e => { userChangedResiduel.current = true; setResiduelChoisi(prev => ({ ...prev, cellule: e.target.value })); }}
-              className="h-7 text-[10px] px-1.5 rounded border border-border bg-background cursor-pointer font-mono">
+              className="h-7 text-[11px] px-1.5 rounded border border-border bg-background cursor-pointer font-mono">
               {cellulesDispo.map(cell => (
                 <option key={cell} value={cell}
                   className={classeFondRisque(residuelChoisi.niveau)}>
@@ -909,7 +909,7 @@ export function EvaluationPreuvesForm({
               const apres = sim.celluleApresPreuves;
               return (
                 <div className="mt-2 p-2.5 rounded-lg border border-brand/30 bg-brand-soft/40">
-                  <p className="text-[10px] font-semibold text-foreground flex items-center gap-1.5">
+                  <p className="text-[11px] font-semibold text-foreground flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5 text-brand" />
                     Simulation Bow-Tie AERORISQ (moteur evaluatePreuves)
                   </p>
@@ -921,7 +921,7 @@ export function EvaluationPreuvesForm({
                     <span className="text-muted-foreground">· {sim.gainPreuves || 'Évaluation neutre'}</span>
                   </div>
                   {apres.cellule !== residuelChoisi.cellule && (
-                    <p className="text-[10px] text-foreground mt-1">
+                    <p className="text-[11px] text-foreground mt-1">
                       La cellule résiduelle {residuelChoisi.cellule} pourrait être ajustée à <strong className="font-mono">{apres.cellule}</strong> selon le ratio de preuves conformes ({preuvesConformes}/{nbFichiers}). La décision finale reste à l&apos;inspecteur.
                     </p>
                   )}

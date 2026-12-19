@@ -141,7 +141,7 @@ export function NiveauRisqueMatrix({ onNiveauChange, initialNotes }: NiveauRisqu
             <NiveauIcon className="w-4 h-4" />
             <div className="text-center">
               <p className="text-sm font-bold leading-none">{niveau.label}</p>
-              <p className="text-[10px] opacity-80">{scoreTotal}/20</p>
+              <p className="text-[11px] opacity-80">{scoreTotal}/20</p>
             </div>
           </div>
         )}
@@ -152,22 +152,22 @@ export function NiveauRisqueMatrix({ onNiveauChange, initialNotes }: NiveauRisqu
         <div className="p-2 rounded bg-danger/10 border border-danger/20">
           <Flame className="w-3.5 h-3.5 text-danger mx-auto mb-1" />
           <p className="font-semibold text-danger">Critique</p>
-          <p className="text-[10px] text-muted-foreground">17-20</p>
+          <p className="text-[11px] text-muted-foreground">17-20</p>
         </div>
         <div className="p-2 rounded bg-warning/10 border border-warning/20">
           <AlertOctagon className="w-3.5 h-3.5 text-warning mx-auto mb-1" />
           <p className="font-semibold text-warning">Élevé</p>
-          <p className="text-[10px] text-muted-foreground">13-16</p>
+          <p className="text-[11px] text-muted-foreground">13-16</p>
         </div>
         <div className="p-2 rounded bg-brand/10 border border-brand/20">
           <AlertTriangle className="w-3.5 h-3.5 text-brand mx-auto mb-1" />
           <p className="font-semibold text-brand">Moyen</p>
-          <p className="text-[10px] text-muted-foreground">9-12</p>
+          <p className="text-[11px] text-muted-foreground">9-12</p>
         </div>
         <div className="p-2 rounded bg-success/10 border border-success/20">
           <Info className="w-3.5 h-3.5 text-success mx-auto mb-1" />
           <p className="font-semibold text-success">Faible</p>
-          <p className="text-[10px] text-muted-foreground">5-8</p>
+          <p className="text-[11px] text-muted-foreground">5-8</p>
         </div>
       </div>
 
@@ -190,7 +190,7 @@ export function NiveauRisqueMatrix({ onNiveauChange, initialNotes }: NiveauRisqu
                   <CritereIcon className={`w-4 h-4 ${noteActuelle > 0 ? 'text-brand' : 'text-muted-foreground'}`} />
                   <div className="text-left">
                     <p className="text-sm font-semibold">{critere.label}</p>
-                    <p className="text-[10px] text-muted-foreground">{critere.description}</p>
+                    <p className="text-[11px] text-muted-foreground">{critere.description}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -233,7 +233,7 @@ export function NiveauRisqueMatrix({ onNiveauChange, initialNotes }: NiveauRisqu
                           <div className="flex items-center gap-2 mb-1">
                             <Icon className={`w-3.5 h-3.5 ${textClass}`} />
                             <span className={`text-xs font-bold ${textClass}`}>{niveau.label}</span>
-                            <span className="text-[10px] text-muted-foreground ml-auto">({niveau.valeur} pts)</span>
+                            <span className="text-[11px] text-muted-foreground ml-auto">({niveau.valeur} pts)</span>
                           </div>
                           <p className="text-[11px] text-muted-foreground leading-tight">{niveau.description}</p>
                         </button>

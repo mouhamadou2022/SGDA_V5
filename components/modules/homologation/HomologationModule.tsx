@@ -800,7 +800,7 @@ function PhaseModal({
                         <span>Ajouter un fichier</span>
                       </button>
                     ) : (
-                      <p className="text-[11px] text-muted-foreground">Chargement réservé à l’administrateur — lecture seule.</p>
+                      <p className="text-xs text-muted-foreground">Chargement réservé à l’administrateur — lecture seule.</p>
                     )}
                   </div>
                 </div>

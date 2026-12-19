@@ -167,7 +167,7 @@ export default function NotFound() {
 
         {/* Citation aviation */}
         <div className="absolute bottom-8 left-0 right-0 text-center">
-          <p className="text-[10px] text-muted/50 flex items-center justify-center gap-2">
+          <p className="text-[11px] text-muted/50 flex items-center justify-center gap-2">
             <span className="w-8 h-px bg-gradient-to-r from-transparent to-muted/30" />
             "Le décollage est facultatif, l'atterrissage est obligatoire"
             <span className="w-8 h-px bg-gradient-to-l from-transparent to-muted/30" />

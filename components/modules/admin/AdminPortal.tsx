@@ -146,7 +146,7 @@ Chaque message doit être une phrase percutante sur les capacités AERORISQ. Ré
             </div>
           ))}
           {!contentLoading && (
-            <div className="flex items-center gap-1.5 justify-end text-[10px] text-warning/50 pt-1">
+            <div className="flex items-center gap-1.5 justify-end text-[11px] text-warning/50 pt-1">
               <Sparkles className="w-3 h-3" />
               Généré par AERORISQ
             </div>
@@ -209,7 +209,7 @@ Chaque message doit être une phrase percutante sur les capacités AERORISQ. Ré
         </div>
         <div>
           <h1 className="text-xl font-bold text-white tracking-tight">SGDA</h1>
-          <p className="text-white/30 text-[10px] tracking-wide">Supervision Aérienne</p>
+          <p className="text-white/30 text-[11px] tracking-wide">Supervision Aérienne</p>
         </div>
       </div>
 
@@ -222,7 +222,7 @@ Chaque message doit être une phrase percutante sur les capacités AERORISQ. Ré
               <div className="text-center mb-12">
                 <div className="flex items-center justify-center gap-2 mb-4">
                   <Compass className="w-5 h-5 text-warning" />
-                  <span className="text-white/30 text-[10px] uppercase tracking-wider font-mono">Portail Administrateur</span>
+                  <span className="text-white/30 text-[11px] uppercase tracking-wider font-mono">Portail Administrateur</span>
                 </div>
                 <h1 className="text-4xl lg:text-5xl font-bold text-white mb-3 tracking-tight">
                   Plateforme de <span className="text-transparent bg-clip-text bg-gradient-to-r from-warning/30 via-warning/30 to-warning">Supervision</span> Aérienne
@@ -245,7 +245,7 @@ Chaque message doit être une phrase percutante sur les capacités AERORISQ. Ré
                         &ldquo;{String(welcomeMessage).replace(/\*\*/g, '')}&rdquo;
                       </p>
                     </div>
-                    <div className="flex items-center gap-1.5 mt-3 justify-end text-[10px] text-warning/50">
+                    <div className="flex items-center gap-1.5 mt-3 justify-end text-[11px] text-warning/50">
                       <Sparkles className="w-3 h-3" />
                       Généré par AERORISQ
                     </div>
@@ -291,8 +291,8 @@ Chaque message doit être une phrase percutante sur les capacités AERORISQ. Ré
                   <div key={i} className="rounded-xl p-4 text-center backdrop-blur-sm border border-white/5" style={{ background: 'rgba(255,255,255,0.03)' }}>
                     <s.icon className="w-4 h-4 text-warning/60 mx-auto mb-2" />
                     <div className="text-xl font-bold text-white">{s.value}</div>
-                    <div className="text-[10px] text-white/30 tracking-wider mt-1">{s.label}</div>
-                    <div className="text-[10px] text-success/60 mt-0.5">{s.trend}</div>
+                    <div className="text-xs text-white/30 tracking-wider mt-1">{s.label}</div>
+                    <div className="text-xs text-success/60 mt-0.5">{s.trend}</div>
                   </div>
                 ))}
               </div>

@@ -204,7 +204,7 @@ function SuggestionInfoButton({ justification, confiance }: { justification: str
             <span className="text-xs font-semibold">Pourquoi cette suggestion ?</span>
           </div>
           <p className="text-xs text-muted-foreground mb-2">{justification}</p>
-          <div className="text-[10px] text-muted-foreground pt-1 border-t border-border">Confiance: {confiance}%</div>
+          <div className="text-[11px] text-muted-foreground pt-1 border-t border-border">Confiance: {confiance}%</div>
         </div>
       )}
     </div>
@@ -355,7 +355,7 @@ export function EcartEvaluationCard({
           {item.conclusion ? RESULTAT_LABELS[item.conclusion].short : 'NV'}
         </span>
         {estBrouillon && (
-          <span className="inline-flex items-center px-2 py-1 rounded-full text-[10px] font-semibold bg-warning-soft text-warning"
+          <span className="inline-flex items-center px-2 py-1 rounded-full text-[11px] font-semibold bg-warning-soft text-warning"
             title={`Brouillon de ${nomActeur(item.modified_by, [...utilisateursCard, ...fichesCard])} — à reprendre par un titulaire ou principal`}>
             Brouillon
           </span>
@@ -490,12 +490,12 @@ export function EcartEvaluationCard({
                     {!readOnly ? (
                       <div className="flex gap-0.5 flex-shrink-0">
                         <button type="button" onClick={() => handleCritereToggle(key, true)}
-                          className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[10px] font-bold border transition-all ${critere.valeur === true ? 'bg-success text-success-foreground border-success' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Oui</button>
+                          className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[11px] font-bold border transition-all ${critere.valeur === true ? 'bg-success text-success-foreground border-success' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Oui</button>
                         <button type="button" onClick={() => handleCritereToggle(key, false)}
-                          className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[10px] font-bold border transition-all ${critere.valeur === false ? 'bg-danger text-danger-foreground border-danger' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Non</button>
+                          className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[11px] font-bold border transition-all ${critere.valeur === false ? 'bg-danger text-danger-foreground border-danger' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Non</button>
                       </div>
                     ) : (
-                      <span className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[10px] font-bold border ${critere.valeur === true ? 'bg-success text-success-foreground border-success' : critere.valeur === false ? 'bg-danger text-success-foreground border-danger' : 'bg-gray-100 text-gray-500 border-gray-200'}`}>
+                      <span className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[11px] font-bold border ${critere.valeur === true ? 'bg-success text-success-foreground border-success' : critere.valeur === false ? 'bg-danger text-success-foreground border-danger' : 'bg-gray-100 text-gray-500 border-gray-200'}`}>
                         {critere.valeur === true ? 'Oui' : critere.valeur === false ? 'Non' : '—'}
                       </span>
                     )}
@@ -607,7 +607,7 @@ function SuggestionsBanner({
         <div className="flex items-center gap-2">
           <Brain className="w-5 h-5 text-brand" />
           <span className="font-semibold text-sm">Suggestions intelligentes ({remainingSuggestions.length})</span>
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-brand-soft text-brand border border-brand/20">Basées sur historique</span>
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-brand-soft text-brand border border-brand/20">Basées sur historique</span>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={(e) => { e.stopPropagation(); onAcceptAll(); }} className="btn btn-sm px-3 py-1 btn-primary"><Zap className="w-3 h-3" /> Accepter tout</button>
@@ -1018,10 +1018,10 @@ export function SurveillanceChecklistSuiviEcarts({
                   <span className="font-mono font-medium flex-shrink-0">{r.ref}</span>
                   <span className="text-muted-foreground truncate flex-1">{r.texte}</span>
                   {r.brouillon && (
-                    <span className="text-[10px] font-semibold text-warning flex-shrink-0">Brouillon</span>
+                    <span className="text-[11px] font-semibold text-warning flex-shrink-0">Brouillon</span>
                   )}
                   {r.aMotiver && (
-                    <span className="text-[10px] font-semibold text-warning flex-shrink-0">Motif requis</span>
+                    <span className="text-[11px] font-semibold text-warning flex-shrink-0">Motif requis</span>
                   )}
                   <span className="text-brand font-medium flex-shrink-0">{r.risque} →</span>
                 </button>

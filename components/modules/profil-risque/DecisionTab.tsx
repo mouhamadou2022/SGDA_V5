@@ -211,7 +211,7 @@ export default function DecisionTab({ profil, aerodromeCode, aerodromeName, nbEc
               <div key={p.label} className="text-center">
                 <p className="text-xs text-foreground">{p.label}</p>
                 <p className={`text-lg font-bold ${color}`}>{Math.round(p.val)}/100</p>
-                {p.ic && <p className="text-[10px] text-foreground italic">IC95 [{Math.round(p.ic.lower)}–{Math.round(p.ic.upper)}]</p>}
+                {p.ic && <p className="text-[11px] text-foreground italic">IC95 [{Math.round(p.ic.lower)}–{Math.round(p.ic.upper)}]</p>}
               </div>
             )
           })}

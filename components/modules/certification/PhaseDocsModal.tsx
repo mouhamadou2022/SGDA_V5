@@ -331,7 +331,7 @@ export function PhaseDocsModal({ open, onOpenChange, aerodrome, type }: PhaseDoc
                   )}
                   Phase {p.num}
                   {hasDocs && (
-                    <span className="badge success text-[10px] px-1.5 py-0.5">
+                    <span className="badge success text-[11px] px-1.5 py-0.5">
                       {getFichiers(certOrHomo, p.num, type).length}
                     </span>
                   )}
@@ -394,13 +394,13 @@ export function PhaseDocsModal({ open, onOpenChange, aerodrome, type }: PhaseDoc
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium text-foreground truncate">{doc.nom}</p>
                         <div className="flex items-center gap-3 mt-0.5">
-                          <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                          <span className="text-[11px] text-muted-foreground flex items-center gap-1">
                             <Calendar className="w-3 h-3" />
                             {new Date(doc.date_upload).toLocaleDateString('fr-FR', {
                               day: 'numeric', month: 'short', year: 'numeric'
                             })}
                           </span>
-                          <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                          <span className="text-[11px] text-muted-foreground flex items-center gap-1">
                             <User className="w-3 h-3" />
                             {user?.prenom} {user?.nom}
                           </span>
@@ -482,7 +482,7 @@ export function PhaseDocsModal({ open, onOpenChange, aerodrome, type }: PhaseDoc
                         <span className="text-sm font-medium">
                           Phase {p.num} — {p.intitule}
                         </span>
-                        <span className="badge neutral text-[10px]">
+                        <span className="badge neutral text-[11px]">
                           {docs.length} document(s)
                         </span>
                       </div>
@@ -493,7 +493,7 @@ export function PhaseDocsModal({ open, onOpenChange, aerodrome, type }: PhaseDoc
                               <FileText className="w-3.5 h-3.5 text-muted-foreground" />
                               <span className="text-sm text-foreground">{doc.nom}</span>
                             </div>
-                            <span className="text-[10px] text-muted-foreground">
+                            <span className="text-[11px] text-muted-foreground">
                               {new Date(doc.date_upload).toLocaleDateString('fr-FR')}
                             </span>
                           </div>

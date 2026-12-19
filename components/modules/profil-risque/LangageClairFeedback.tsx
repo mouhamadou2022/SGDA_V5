@@ -40,12 +40,12 @@ export function LangageClairFeedback({ module, aerodromeId, contexte = {}, texte
 
   return (
     <div className="mt-2 flex items-center gap-1.5" data-module="langage-clair-feedback">
-      <span className="text-[10px] text-foreground/70">Ce texte est-il clair ?</span>
+      <span className="text-[11px] text-foreground/70">Ce texte est-il clair ?</span>
       <button
         type="button"
         onClick={() => voter('up')}
         aria-label="Ce texte est clair"
-        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors ${
           vote === 'up' ? 'bg-success/20 text-success' : 'bg-background/60 text-foreground/70 hover:text-success'
         }`}
       >
@@ -55,7 +55,7 @@ export function LangageClairFeedback({ module, aerodromeId, contexte = {}, texte
         type="button"
         onClick={() => voter('down')}
         aria-label="Ce texte n'est pas clair"
-        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors ${
           vote === 'down' ? 'bg-danger/20 text-danger' : 'bg-background/60 text-foreground/70 hover:text-danger'
         }`}
       >

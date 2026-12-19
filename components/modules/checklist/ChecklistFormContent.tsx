@@ -142,7 +142,7 @@ export function SuggestionInfoButton({ justification, confiance, historique }: {
         <div className="absolute bottom-full left-0 mb-2 z-50 w-80 bg-background border border-border rounded-lg shadow-lg p-3">
           <div className="flex items-center gap-2 mb-2"><Brain className="w-4 h-4 text-brand" /><span className="text-xs font-semibold">Pourquoi cette suggestion ?</span></div>
           <p className="text-xs text-brand mb-2">{justification}</p>
-          <div className="flex items-center justify-between text-[10px] text-brand pt-1 border-t border-brand/20">
+          <div className="flex items-center justify-between text-xs text-brand pt-1 border-t border-brand/20">
             <span>Confiance: {confiance}%</span>
             {historique && historique.length > 0 && <span>{historique.length} inspection(s)</span>}
           </div>
@@ -239,7 +239,7 @@ export function ObservationModal({
 
           <div className="modal-body p-5 space-y-4">
             <div className="p-3 bg-brand-soft border border-brand/20 rounded-xl">
-              <div className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1">
+              <div className="text-[11px] text-muted-foreground uppercase tracking-wide mb-1">
                 Contexte de la question
               </div>
               <div className="text-xs text-brand/90 space-y-1">
@@ -536,7 +536,7 @@ function ChecklistItemRow({ item, readOnly, onUpdate, onDelete, onAddFile, onDel
                   {item.fichiers.map(f => (
                     <span
                       key={f.id}
-                      className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-brand-soft border border-brand/20 rounded text-[10px]"
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-brand-soft border border-brand/20 rounded text-[11px]"
                     >
                       <FileText className="w-2.5 h-2.5" />{f.nom}
                     </span>
@@ -580,7 +580,7 @@ function ChecklistItemRow({ item, readOnly, onUpdate, onDelete, onAddFile, onDel
                       setObsStylus('');
                       saveLocal({ observation_stylus_data: '' });
                     }}
-                    className="absolute top-0 right-0 p-0.5 bg-white/80 hover:bg-white text-[10px]"
+                    className="absolute top-0 right-0 p-0.5 bg-white/80 hover:bg-white text-[11px]"
                   >
                     <X className="w-2.5 h-2.5" />
                   </button>

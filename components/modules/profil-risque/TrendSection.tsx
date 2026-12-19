@@ -79,7 +79,7 @@ export function TrendSection({ historicalScores }: TrendSectionProps) {
             <div className="flex flex-wrap items-center gap-3">
               {longTermAnalysis && (
                 <div className="flex flex-col gap-1">
-                  <span className="text-[10px] text-foreground uppercase tracking-wide">
+                  <span className="text-[11px] text-foreground uppercase tracking-wide">
                     Tendance long terme
                   </span>
                   <TrendBadge slope={longTermAnalysis.slope} r2={longTermAnalysis.r2} />
@@ -88,7 +88,7 @@ export function TrendSection({ historicalScores }: TrendSectionProps) {
 
               {shortTermAnalysis && (
                 <div className="flex flex-col gap-1">
-                  <span className="text-[10px] text-foreground uppercase tracking-wide">
+                  <span className="text-[11px] text-foreground uppercase tracking-wide">
                     Tendance court terme
                   </span>
                   <TrendBadge slope={shortTermAnalysis.slope} r2={shortTermAnalysis.r2} />
@@ -99,19 +99,19 @@ export function TrendSection({ historicalScores }: TrendSectionProps) {
             {longTermAnalysis && (
               <div className="grid grid-cols-3 gap-3 text-center">
                 <div className="p-2 rounded-lg bg-muted/20">
-                  <p className="text-[10px] text-foreground uppercase">Pente</p>
+                  <p className="text-[11px] text-foreground uppercase">Pente</p>
                   <p className="text-sm font-mono font-semibold text-foreground">
                     {longTermAnalysis.slope >= 0 ? '+' : ''}{longTermAnalysis.slope.toFixed(2)}
                   </p>
                 </div>
                 <div className="p-2 rounded-lg bg-muted/20">
-                  <p className="text-[10px] text-foreground uppercase">R²</p>
+                  <p className="text-[11px] text-foreground uppercase">R²</p>
                   <p className="text-sm font-mono font-semibold text-foreground">
                     {longTermAnalysis.r2.toFixed(3)}
                   </p>
                 </div>
                 <div className="p-2 rounded-lg bg-muted/20">
-                  <p className="text-[10px] text-foreground uppercase">Marge ±95%</p>
+                  <p className="text-[11px] text-foreground uppercase">Marge ±95%</p>
                   <p className="text-sm font-mono font-semibold text-foreground">
                     ±{longTermAnalysis.confidenceMargin95.toFixed(1)}
                   </p>
