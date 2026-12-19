@@ -552,7 +552,7 @@ export default function CodesAccesModule({ userRole }: CodesAccesModuleProps) {
       >
         {selectedCode && (
           <div className="space-y-4">
-            <div className="alert alert-error">
+            <div role="alert" className="alert alert-error">
               <AlertCircle className="alert-icon" />
               <div className="alert-content">
                 <p className="alert-title">Êtes-vous sûr de vouloir révoquer ce code d'accès ?</p>

@@ -178,7 +178,7 @@ export function SyncStatus({ showLabel = true, compact = false }: SyncStatusProp
             {/* Label (optionnel) */}
             {showLabel && (
               <div className="flex flex-col items-start">
-                <span className={`text-xs font-semibold ${current.className}`}>
+                <span role="status" aria-live="polite" className={`text-xs font-semibold ${current.className}`}>
                   {current.label}
                 </span>
                 <span className="text-[10px] text-muted">

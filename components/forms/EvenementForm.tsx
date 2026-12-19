@@ -741,7 +741,7 @@ export function EvenementForm({
 
         {/* Alerte critique */}
         {gravite === 'critique' && (
-          <div className="alert alert-error mt-4 flex items-center gap-2">
+          <div role="alert" className="alert alert-error mt-4 flex items-center gap-2">
             <Flame className="w-4 h-4 animate-pulse flex-shrink-0" />
             <span>Événement critique - Notification requise dans les 24h</span>
           </div>

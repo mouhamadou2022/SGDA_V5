@@ -2014,7 +2014,7 @@ useEffect(() => {
 }} className="space-y-6">
 
         {error && (
-          <div className="alert alert-error animate-fade-in border-l-4 border-l-danger">
+          <div role="alert" className="alert alert-error animate-fade-in border-l-4 border-l-danger">
             <AlertCircle className="alert-icon w-4 h-4"/>
             <div className="alert-content"><div className="alert-title">Erreur</div><div className="alert-description">{error}</div></div>
             <button type="button" onClick={()=>setError(null)} className="action-button"><X className="w-3 h-3"/></button>

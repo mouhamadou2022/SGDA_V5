@@ -70,6 +70,10 @@ export function TakeoffSplash() {
 
   return (
     <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      aria-label="Chargement de l'application SGDA"
       className="ops-dark fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden select-none"
       style={{ position: 'fixed', inset: 0, background: 'linear-gradient(160deg, var(--s-bg) 0%, var(--s-surface) 55%, var(--s-surface-3) 100%)' }}
     >
@@ -121,6 +125,7 @@ export function TakeoffSplash() {
 
       {/* ── Fond — grille radar ──────────────────────────────────────────── */}
       <div
+        aria-hidden="true"
         className="absolute inset-0 pointer-events-none"
         style={{
           backgroundImage:
@@ -133,6 +138,7 @@ export function TakeoffSplash() {
       {[0, 1.4, 2.8].map((delay, i) => (
         <div
           key={i}
+          aria-hidden="true"
           className="absolute rounded-full border"
           style={{
             top: '38%', left: '50%',
@@ -146,6 +152,7 @@ export function TakeoffSplash() {
 
       {/* ── Halo beacon ─────────────────────────────────────────────────── */}
       <div
+        aria-hidden="true"
         className="absolute rounded-full"
         style={{
           top: '38%', left: '50%',
@@ -194,7 +201,7 @@ export function TakeoffSplash() {
       </div>
 
       {/* ── Scène piste + avion ──────────────────────────────────────────── */}
-      <div className="relative w-full" style={{ height: '110px' }}>
+      <div aria-hidden="true" className="relative w-full" style={{ height: '110px' }}>
 
         {/* Surface de la piste */}
         <div
@@ -302,6 +309,7 @@ export function TakeoffSplash() {
 
         {/* Barre de chargement */}
         <div
+          aria-hidden="true"
           className="rounded-full overflow-hidden"
           style={{ width: '240px', height: '2px', background: 'rgba(255,255,255,0.08)' }}
         >

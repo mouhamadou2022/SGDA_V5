@@ -185,7 +185,7 @@ export function WorkloadView({ userRole }: WorkloadViewProps) {
       </div>
 
       {inspecteursSurcharges.length > 0 && (
-        <div className="alert alert-error">
+        <div role="alert" className="alert alert-error">
           <AlertTriangle className="alert-icon" />
           <div className="alert-content">
             <div className="alert-title">⚠️ {inspecteursSurcharges.length} inspecteur(s) en surcharge</div>
