@@ -63,7 +63,7 @@ function AnalyseResultPanel({ analyse }: { analyse: DossierAnalyseResult }) {
               <span className="text-[11px] font-medium">{c.nom}</span>
               <span className={`text-[11px] font-bold ${c.satisfait ? 'text-success' : 'text-danger'}`}>{c.score}</span>
             </div>
-            {c.commentaire && <p className="text-[9px] text-muted-foreground leading-tight mt-0.5">{c.commentaire}</p>}
+            {c.commentaire && <p className="text-[11px] text-muted-foreground leading-tight mt-0.5">{c.commentaire}</p>}
           </div>
         ))}
       </div>
@@ -72,7 +72,7 @@ function AnalyseResultPanel({ analyse }: { analyse: DossierAnalyseResult }) {
           <p className="text-[11px] font-semibold text-foreground">Références réglementaires détectées</p>
           <div className="flex flex-wrap gap-1">
             {analyse.references_reglementaires.map((r, i) => (
-              <span key={i} className="badge outline text-[9px]">{r}</span>
+              <span key={i} className="badge outline text-[11px]">{r}</span>
             ))}
           </div>
         </div>
@@ -185,11 +185,11 @@ function ChecklistTraitementSection({ dossier, canProcess }: ChecklistTraitement
                   </button>
                 ))}
                 {!item.resultat && (
-                  <span className="text-[9px] text-muted-foreground ml-auto">prédiction IA : {item.prediction} ({item.confiance}%)</span>
+                  <span className="text-[11px] text-muted-foreground ml-auto">prédiction IA : {item.prediction} ({item.confiance}%)</span>
                 )}
               </div>
               {item.reference_reglementaire && (
-                <p className="text-[9px] text-muted-foreground flex items-center gap-1">
+                <p className="text-[11px] text-muted-foreground flex items-center gap-1">
                   <FileText className="w-2.5 h-2.5" /> {item.reference_reglementaire}
                 </p>
               )}

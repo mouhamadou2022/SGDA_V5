@@ -489,7 +489,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                           <span role="button" tabIndex={0} onKeyDown={clavierActivation} className={`${structureReadOnly ? '' : 'cursor-pointer hover:bg-brand-soft'} px-1 py-0.5 rounded flex-1 text-sm text-foreground leading-snug`} onClick={() => { if (!structureReadOnly) { setEditingQuestion(q.id); setEditingQuestionTemp(q.texte); } }}>{q.texte}</span>
                           <div className="flex flex-col gap-0.5 flex-shrink-0">
                             {q.generatedByIA && (
-                              <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-medium border ${
+                              <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] font-medium border ${
                                 q.statutIA === 'nouvelle'
                                   ? 'bg-brand-soft text-brand border-brand/20'
                                   : q.statutIA === 'modifiee'
@@ -501,7 +501,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                               </span>
                             )}
                             {q.prefilled && !q.generatedByIA && (
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-medium bg-brand-soft text-brand border border-brand/20">
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] font-medium bg-brand-soft text-brand border border-brand/20">
                                 <Brain className="w-2.5 h-2.5" />
                                 Suggéré
                               </span>
@@ -511,7 +511,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                                 type="button"
                                 onClick={() => onValidateProposal?.(q.sourceItemId || q.id)}
                                 title="Valider la proposition AERORISQ — retirer la brillance"
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-medium border border-warning/20 bg-warning-soft text-warning hover:bg-success-soft hover:text-success hover:border-success/20 transition-colors"
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] font-medium border border-warning/20 bg-warning-soft text-warning hover:bg-success-soft hover:text-success hover:border-success/20 transition-colors"
                               >
                                 <CheckCircle2 className="w-2.5 h-2.5" /> Valider
                               </button>
@@ -593,15 +593,15 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                             <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-brand/10 text-[11px] font-bold text-brand">{q.preuves.length}</span>
                             <div className="flex flex-col items-center w-full">
                               {q.preuves.slice(0, 3).map((p, i) => (
-                                <span key={p.id} className="text-[8px] text-brand truncate max-w-[100px] text-center">{p.nom}</span>
+                                <span key={p.id} className="text-[11px] text-brand truncate max-w-[100px] text-center">{p.nom}</span>
                               ))}
                               {q.preuves.length > 3 && (
-                                <span className="text-[8px] text-muted-foreground">+{q.preuves.length - 3} autre(s)</span>
+                                <span className="text-[11px] text-muted-foreground">+{q.preuves.length - 3} autre(s)</span>
                               )}
                             </div>
                           </div>
                         ) : (
-                          <span className="text-[9px] text-gray-400">Ajouter</span>
+                          <span className="text-[11px] text-gray-400">Ajouter</span>
                         )}
                       </button>
                     </td>
@@ -1419,7 +1419,7 @@ export function SGSEvaluationModal({
                   <div key={comp.id} className="text-center p-2 bg-white rounded border">
                     <p className="text-[11px] text-muted-foreground">C{comp.id}</p>
                     <p className="text-lg font-bold">{comp.score}%</p>
-                    <p className={`text-[9px] font-medium ${getPAOEColor(comp.niveauGlobal).split(' ')[1]}`}>{getNiveauLabel(comp.niveauGlobal)}</p>
+                    <p className={`text-[11px] font-medium ${getPAOEColor(comp.niveauGlobal).split(' ')[1]}`}>{getNiveauLabel(comp.niveauGlobal)}</p>
                     <div className="progress h-1 mt-1"><div className="progress-bar progress-fill bg-brand" style={{ '--pf': comp.score } as React.CSSProperties} /></div>
                   </div>
                 ))}

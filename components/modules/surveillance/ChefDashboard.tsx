@@ -108,7 +108,7 @@ function TimelineStep({ threshold, order, isBloque: bloque, label }: { threshold
   const active = !bloque && order === threshold - 1;
   return (
       <div className="flex flex-col items-center">
-        <div className={`w-5 h-5 rounded-full flex items-center justify-center border-2 text-[9px] font-bold transition-all ${
+        <div className={`w-5 h-5 rounded-full flex items-center justify-center border-2 text-[11px] font-bold transition-all ${
           done    ? 'bg-success border-success text-success-foreground'
           : active ? 'bg-brand border-brand text-brand-foreground animate-pulse'
           : bloque ? 'bg-danger/20 border-danger text-danger'
@@ -116,7 +116,7 @@ function TimelineStep({ threshold, order, isBloque: bloque, label }: { threshold
         }`}>
           {done ? '✓' : bloque ? '!' : '○'}
         </div>
-        <span className="text-[8px] text-muted-foreground mt-0.5 whitespace-nowrap">{label}</span>
+        <span className="text-[11px] text-muted-foreground mt-0.5 whitespace-nowrap">{label}</span>
       </div>
     );
 }
@@ -169,7 +169,7 @@ function DelegationTransmissionCard({ delegation, now, onRelancer, relance, nom 
       {/* Header: domaine + inspecteur + statut */}
       <div className="flex items-start justify-between gap-2 mb-2 flex-wrap">
         <div className="flex items-center gap-2 min-w-0">
-          <div className={`flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-[9px] font-bold text-white ${
+          <div className={`flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-[11px] font-bold text-white ${
             isSGS ? 'bg-warning' : 'bg-brand'
           }`}>
             {isSGS ? <Shield className="w-4 h-4" /> : delegation.domaine.slice(0, 3)}
@@ -244,13 +244,13 @@ function DelegationTransmissionCard({ delegation, now, onRelancer, relance, nom 
       {(delegation.checklist_signe_le || delegation.ecarts_signes_le) && (
         <div className="flex flex-wrap gap-2 mt-1.5">
           {delegation.checklist_signe_le && (
-            <span className="flex items-center gap-0.5 text-[9px] text-success">
+            <span className="flex items-center gap-0.5 text-[11px] text-success">
               <ClipboardCheck className="w-3 h-3" />
               Checklist signée
             </span>
           )}
           {delegation.ecarts_signes_le && (
-            <span className="flex items-center gap-0.5 text-[9px] text-success">
+            <span className="flex items-center gap-0.5 text-[11px] text-success">
               <FileCheck2 className="w-3 h-3" />
               Écarts signés
             </span>
@@ -587,7 +587,7 @@ export function ChefDashboard({
                       </div>
                       <div className="flex items-center gap-2 flex-shrink-0">
                         {relanceCount > 0 && (
-                          <span className="badge warning text-[9px]">{relanceCount} à relancer</span>
+                          <span className="badge warning text-[11px]">{relanceCount} à relancer</span>
                         )}
                         <span className="text-xs font-medium text-muted-foreground">
                           {doneCount}/{dels.length} transmis
@@ -610,7 +610,7 @@ export function ChefDashboard({
                       {dels.map(d => (
                         <span
                           key={d.id}
-                          className={`${STATUT_BADGE[d.statut] ?? 'badge neutral'} text-[9px]`}
+                          className={`${STATUT_BADGE[d.statut] ?? 'badge neutral'} text-[11px]`}
                           title={`${d.domaine_nom ?? d.domaine} — ${STATUT_LABEL[d.statut] ?? d.statut}`}
                         >
                           {d.domaine}

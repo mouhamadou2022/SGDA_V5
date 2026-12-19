@@ -634,11 +634,11 @@ export function EvaluationPreuvesForm({
                     return (
                       <td key={critere.id} className="px-1 py-1 border-r border-border last:border-r-0 min-h-[28px]">
                         {noteActuelle > 0 && noteActuelle <= 2 ? (
-                          <span className="text-[9px] text-danger break-words leading-tight block" title={critere.mauvaisExemple}>⚠ {getDynamicFeedback(critere.id, noteActuelle)}</span>
+                          <span className="text-[11px] text-danger break-words leading-tight block" title={critere.mauvaisExemple}>⚠ {getDynamicFeedback(critere.id, noteActuelle)}</span>
                         ) : noteActuelle >= 3 ? (
-                          <span className="text-[9px] text-success break-words leading-tight block" title={critere.bonExemple}>✓ {getDynamicFeedback(critere.id, noteActuelle)}</span>
+                          <span className="text-[11px] text-success break-words leading-tight block" title={critere.bonExemple}>✓ {getDynamicFeedback(critere.id, noteActuelle)}</span>
                         ) : (
-                          <span className="text-[9px] text-transparent">&nbsp;</span>
+                          <span className="text-[11px] text-transparent">&nbsp;</span>
                         )}
                       </td>
                     );
@@ -777,14 +777,14 @@ export function EvaluationPreuvesForm({
               <CheckCircle2 className={`w-5 h-5 mx-auto mb-1 ${decision === 'valide' ? 'text-success' : 'text-muted-foreground'}`} />
               <p className="text-xs font-semibold">Valider</p>
               <p className="text-[11px] text-muted-foreground">Score ≥ 80%</p>
-              {!peutAccepter && <p className="text-[9px] text-danger">Non disponible</p>}
+              {!peutAccepter && <p className="text-[11px] text-danger">Non disponible</p>}
             </label>
             <label className={`flex-1 p-3 rounded border-2 text-center ${decision === 'reserve' ? 'border-warning bg-warning/10' : 'border-border'} ${!peutReserver && decision !== 'reserve' ? 'opacity-50' : ''}`}>
               <input type="radio" name="decision" checked={decision === 'reserve'} onChange={() => { userChangedDecision.current = true; setDecision('reserve'); }} className="hidden" disabled={!peutReserver} />
               <AlertTriangle className={`w-5 h-5 mx-auto mb-1 ${decision === 'reserve' ? 'text-warning' : 'text-muted-foreground'}`} />
               <p className="text-xs font-semibold">Réserves</p>
               <p className="text-[11px] text-muted-foreground">Score 50-80%</p>
-              {!peutReserver && <p className="text-[9px] text-danger">Non disponible</p>}
+              {!peutReserver && <p className="text-[11px] text-danger">Non disponible</p>}
             </label>
             <label className={`flex-1 p-3 rounded border-2 text-center ${decision === 'refuse' ? 'border-danger bg-danger/10' : 'border-border'}`}>
               <input type="radio" name="decision" checked={decision === 'refuse'} onChange={() => { userChangedDecision.current = true; setDecision('refuse'); }} className="hidden" />
@@ -852,12 +852,12 @@ export function EvaluationPreuvesForm({
             </div>
           </div>
           <div className="flex items-center justify-between mb-2 -mt-1">
-            <span className="text-[9px] text-muted-foreground">
+            <span className="text-[11px] text-muted-foreground">
               {ecart?.evaluation_pac?.risque_residuel_cible_niveau
                 ? <>Cible fixée lors de l'évaluation PAC : <strong>{suggestionResiduelle.niveau === 'eleve' ? 'Élevé' : suggestionResiduelle.niveau.charAt(0).toUpperCase() + suggestionResiduelle.niveau.slice(1)} ({suggestionResiduelle.cellule})</strong></>
                 : <>Suggestion système : <strong>{suggestionResiduelle.niveau === 'eleve' ? 'Élevé' : suggestionResiduelle.niveau.charAt(0).toUpperCase() + suggestionResiduelle.niveau.slice(1)} ({suggestionResiduelle.cellule})</strong></>}
             </span>
-            {userChangedResiduel.current && <span className="text-[9px] text-warning">Modifié par l'inspecteur</span>}
+            {userChangedResiduel.current && <span className="text-[11px] text-warning">Modifié par l'inspecteur</span>}
           </div>
           <div className="flex items-center gap-2 mb-2">
             <label className="text-[11px] text-muted-foreground">Niveau cible :</label>

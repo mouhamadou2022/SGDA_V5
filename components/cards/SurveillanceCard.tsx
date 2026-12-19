@@ -474,7 +474,7 @@ export function SurveillanceCard({
                     {statut.label}
                   </span>
                   {isTransmisOuArchive && nbEcarts !== undefined && (
-                    <span className="badge danger text-[8px] flex items-center gap-0.5 ml-1">
+                    <span className="badge danger text-[11px] flex items-center gap-0.5 ml-1">
                       <AlertCircle className="w-2 h-2" />
                       {nbEcarts}
                     </span>
@@ -508,7 +508,7 @@ export function SurveillanceCard({
             <div className="flex items-center gap-2 mb-2 text-[11px] text-muted-foreground">
               <Calendar className="h-3 w-3 text-brand" />
               <span>{dateDebutFormatted} → {dateFinFormatted}</span>
-              <span className="badge neutral text-[8px]">{dureeJours}j</span>
+              <span className="badge neutral text-[11px]">{dureeJours}j</span>
             </div>
 
             {/* Progression */}
@@ -523,13 +523,13 @@ export function SurveillanceCard({
             {documentsBadges.length > 0 && (
               <div className="flex flex-wrap gap-1 mb-2">
                 {documentsBadges.slice(0, 2).map((doc, idx) => (
-                  <span key={idx} className={`badge ${doc.color} text-[8px] flex items-center gap-0.5`}>
+                  <span key={idx} className={`badge ${doc.color} text-[11px] flex items-center gap-0.5`}>
                     <doc.icon className="w-2 h-2" />
                     {doc.label}
                   </span>
                 ))}
                 {documentsBadges.length > 2 && (
-                  <span className="badge neutral text-[8px]">+{documentsBadges.length - 2}</span>
+                  <span className="badge neutral text-[11px]">+{documentsBadges.length - 2}</span>
                 )}
               </div>
             )}
@@ -553,7 +553,7 @@ export function SurveillanceCard({
                   />
                 ))}
               </div>
-              <span className="text-[8px] text-muted-foreground">étape {displayedWorkflowStep}/{WORKFLOW_STEPS.length}</span>
+              <span className="text-[11px] text-muted-foreground">étape {displayedWorkflowStep}/{WORKFLOW_STEPS.length}</span>
             </div>
 
             {/* Actions */}
@@ -815,14 +815,14 @@ export function SurveillanceCard({
                     className={`flex items-center gap-1 bg-background px-2 py-1 rounded-full border text-xs ${estChef ? 'border-warning bg-warning/5' : 'border-border'}`}
                     title={estChef ? "Chef d'équipe" : `Inspecteur - ${getInspectorLabel(insp)}`}
                   >
-                    <span className="w-5 h-5 rounded-full bg-brand !text-brand-foreground text-[9px] flex items-center justify-center font-bold">
+                    <span className="w-5 h-5 rounded-full bg-brand !text-brand-foreground text-[11px] flex items-center justify-center font-bold">
                       {getInitiales(insp.prenom, insp.nom)}
                     </span>
                     <span className="badge outline text-[11px]">
                       {insp.prenom} {insp.nom}
                     </span>
                     {estChef && <Star className="h-3 w-3 text-warning" />}
-                    <span className="badge outline text-[8px] py-0 ml-0.5">{getInspectorLabel(insp)}</span>
+                    <span className="badge outline text-[11px] py-0 ml-0.5">{getInspectorLabel(insp)}</span>
                   </div>
                 )
               })}

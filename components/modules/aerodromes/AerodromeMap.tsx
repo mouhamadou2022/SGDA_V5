@@ -155,8 +155,8 @@ export default function AerodromeMap({ aerodromes }: AerodromeMapProps) {
                       <span className={`badge ${aerodrome.type === 'international' ? 'primary' : 'teal'}`}>
                         {aerodrome.type === 'international' ? 'International' : 'National'}
                       </span>
-                      {aerodrome.type_entite === 'helistation' && <span className="badge warning text-[9px]">🚁 Hélistation</span>}
-                      {aerodrome.type_entite === 'mixte'       && <span className="badge purple  text-[9px]">✈🚁 Mixte</span>}
+                      {aerodrome.type_entite === 'helistation' && <span className="badge warning text-[11px]">🚁 Hélistation</span>}
+                      {aerodrome.type_entite === 'mixte'       && <span className="badge purple  text-[11px]">✈🚁 Mixte</span>}
                     </div>
                   </div>
                   <p className="font-medium text-body mb-2">{aerodrome.nom}</p>

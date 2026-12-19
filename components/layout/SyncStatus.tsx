@@ -139,7 +139,7 @@ export function SyncStatus({ showLabel = true, compact = false }: SyncStatusProp
             <div className={`relative flex items-center justify-center w-8 h-8 rounded-full ${current.bgClass} cursor-pointer transition-all hover:scale-105`}>
               {current.icon}
               {pendingCount > 0 && state !== 'online' && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-danger text-danger-foreground text-[9px] font-bold flex items-center justify-center animate-pulse">
+                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-danger text-danger-foreground text-[11px] font-bold flex items-center justify-center animate-pulse">
                   {pendingCount > 9 ? '9+' : pendingCount}
                 </span>
               )}

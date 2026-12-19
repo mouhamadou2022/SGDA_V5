@@ -778,7 +778,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
                       <span className="font-mono text-[11px] font-medium">{ecart.reference}</span>
                       <span className="text-muted-foreground">→</span>
                       <span className="font-medium">{ACTION_OPTIONS.find(o => o.value === act.action)?.label || act.action}</span>
-                      {act.nouveauNiveau && <span className="badge danger text-[9px]">Niveau : {getNiveauLabel(act.nouveauNiveau)}</span>}
+                      {act.nouveauNiveau && <span className="badge danger text-[11px]">Niveau : {getNiveauLabel(act.nouveauNiveau)}</span>}
                     </div>
                   );
                 })}

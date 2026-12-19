@@ -278,7 +278,7 @@ export default function BowTieSelfAssessment({
                       <div className="bg-brand-soft/10 rounded-lg p-2">
                         <p className="font-semibold text-brand mb-0.5">🛡 Barrières existantes</p>
                         {d.barrieres.map(b => (
-                          <div key={b.id} className="flex items-center gap-1 text-[9px]">
+                          <div key={b.id} className="flex items-center gap-1 text-[11px]">
                             <span className="text-foreground truncate">{b.nom}</span>
                             <span className={`font-semibold shrink-0 ${getScoreClr(b.efficacite)}`}>{b.efficacite}%</span>
                           </div>

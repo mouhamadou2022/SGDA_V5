@@ -93,7 +93,7 @@ function ConfidenceIndicator({ confiance }: { confiance: number }) {
       <div className="w-12 h-1.5 bg-brand-soft dark:bg-brand/50 rounded-full overflow-hidden">
         <div className={`h-full ${barColor}`} style={{ width: `${confiance}%` }} />
       </div>
-      <span className="text-[9px] text-muted-foreground">{confiance}%</span>
+      <span className="text-[11px] text-muted-foreground">{confiance}%</span>
     </div>
   );
 }

@@ -222,11 +222,11 @@ export function AideMemoirePAC({ type, trigger, position = 'bottom-right' }: Aid
               <div className="mt-1 pt-1 border-t border-border">
                 <div className="flex items-start gap-1">
                   <CheckCircle className="w-3 h-3 text-success mt-0.5 flex-shrink-0" />
-                  <p className="text-[9px] text-success-700">{critere.bonExemple}</p>
+                  <p className="text-[11px] text-success-700">{critere.bonExemple}</p>
                 </div>
                 <div className="flex items-start gap-1 mt-0.5">
                   <XCircle className="w-3 h-3 text-danger mt-0.5 flex-shrink-0" />
-                  <p className="text-[9px] text-danger-700">{critere.mauvaisExemple}</p>
+                  <p className="text-[11px] text-danger-700">{critere.mauvaisExemple}</p>
                 </div>
               </div>
             </div>

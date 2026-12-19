@@ -716,9 +716,9 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
             inputClassName="text-[11px] font-mono"
             placeholder="Réf"
           />
-          {item.prefilled && <span className="text-[9px] text-brand font-semibold block">IA</span>}
+          {item.prefilled && <span className="text-[11px] text-brand font-semibold block">IA</span>}
           {estBrouillon && (
-            <span className="text-[9px] text-warning font-semibold block" title={`Brouillon de ${nomActeur(item.modified_by, [...utilisateursRow, ...fichesRow])} — à reprendre par un titulaire ou principal`}>
+            <span className="text-[11px] text-warning font-semibold block" title={`Brouillon de ${nomActeur(item.modified_by, [...utilisateursRow, ...fichesRow])} — à reprendre par un titulaire ou principal`}>
               Brouillon
             </span>
           )}
@@ -779,9 +779,9 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
               <div className="flex flex-col items-center gap-0.5 w-full">
                 <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-brand/10 text-[11px] font-bold text-brand">{preuves.length}</span>
                 {preuves.slice(0, 2).map(p => (
-                  <span key={p.id} className="text-[9px] text-brand truncate max-w-[90px] text-center">{p.nom}</span>
+                  <span key={p.id} className="text-[11px] text-brand truncate max-w-[90px] text-center">{p.nom}</span>
                 ))}
-                {preuves.length > 2 && <span className="text-[9px] text-muted-foreground">+{preuves.length - 2}</span>}
+                {preuves.length > 2 && <span className="text-[11px] text-muted-foreground">+{preuves.length - 2}</span>}
               </div>
             ) : (
               <span className="text-xs text-gray-400">Ajouter</span>

@@ -87,7 +87,7 @@ function SignatureLine({ userId, dateStr, label }: { userId: string; dateStr: st
 
   return (
     <div className="flex items-center gap-2 text-xs">
-      <div className="w-6 h-6 rounded-full bg-brand/20 flex items-center justify-center text-[9px] font-bold text-brand flex-shrink-0">
+      <div className="w-6 h-6 rounded-full bg-brand/20 flex items-center justify-center text-[11px] font-bold text-brand flex-shrink-0">
         {initiales}
       </div>
       <span className="font-medium">{prenom} {nom}</span>

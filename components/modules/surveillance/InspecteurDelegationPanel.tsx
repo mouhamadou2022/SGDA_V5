@@ -85,7 +85,7 @@ function StatutStep({
       }`}>
         {done ? '✓' : active ? '…' : '○'}
       </div>
-      <span className="text-[9px] text-muted-foreground mt-0.5 whitespace-nowrap">{label}</span>
+      <span className="text-[11px] text-muted-foreground mt-0.5 whitespace-nowrap">{label}</span>
     </div>
   );
 }

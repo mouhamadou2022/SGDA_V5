@@ -1150,7 +1150,7 @@ export function SurveillanceChecklistStandard({
               <div key={r} className="rounded-lg bg-muted/40 border border-border p-3 text-center">
                 <div className={`text-xl font-semibold ${tone}`}>{stats[r.toLowerCase() as 'sa'|'ns'|'nv'|'na']}</div>
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mt-0.5">{r}</div>
-                <div className="text-[9px] text-muted-foreground mt-0.5 leading-tight">{label}</div>
+                <div className="text-[11px] text-muted-foreground mt-0.5 leading-tight">{label}</div>
               </div>
             ))}
           </div>

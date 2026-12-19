@@ -320,7 +320,7 @@ export function TakeoffSplash({ mode = 'takeoff', onComplete }: { mode?: FlightM
               <span className="absolute inline-flex h-full w-full rounded-full bg-brand opacity-50 animate-ping" />
               <span className="relative inline-flex rounded-full h-2 w-2 bg-brand" />
             </span>
-            <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-white/45">Tour</span>
+            <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-white/45">Tour</span>
             <span className="w-px h-3 bg-white/15" />
             <span className="text-[11px] font-mono tracking-wide text-white/85">{clearance}</span>
           </div>
@@ -361,7 +361,7 @@ export function TakeoffSplash({ mode = 'takeoff', onComplete }: { mode?: FlightM
               className="w-1.5 h-1.5 rounded-full"
               style={{ background: 'var(--s-ok)', animation: 'sgda-edge-light 1.4s ease-in-out infinite' }}
             />
-            <span className="text-white/35 text-[10px] font-mono tracking-widest uppercase">
+            <span className="text-white/35 text-[11px] font-mono tracking-widest uppercase">
               {isLanding ? 'Déconnexion sécurisée — ANACIM' : 'Connexion sécurisée — ANACIM'}
             </span>
           </div>
@@ -378,7 +378,7 @@ export function TakeoffSplash({ mode = 'takeoff', onComplete }: { mode?: FlightM
         </div>
 
         {/* ── Pied de page ───────────────────────────────────────────────── */}
-        <p className="text-white/30 text-[10px] font-mono tracking-widest uppercase text-center">
+        <p className="text-white/30 text-[11px] font-mono tracking-widest uppercase text-center">
           © ANACIM Sénégal — Aviation Civile &amp; Météorologie — Version 5.0
         </p>
       </div>

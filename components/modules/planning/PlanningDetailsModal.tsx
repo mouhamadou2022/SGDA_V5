@@ -290,7 +290,7 @@ export default function PlanningDetailsModal({ planning, aerodrome, surveillance
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                     <div><p className="font-medium text-muted-foreground mb-1">Objectifs</p><ul className="space-y-0.5">{briefing.objectifs?.map((o, i) => <li key={i} className="text-foreground">• {o}</li>)}</ul></div>
-                    <div><p className="font-medium text-muted-foreground mb-1">Portée</p><div className="flex flex-wrap gap-1">{briefing.portee?.map((p, i) => <span key={i} className="code-oaci-badge text-[9px]">{p}</span>)}</div></div>
+                    <div><p className="font-medium text-muted-foreground mb-1">Portée</p><div className="flex flex-wrap gap-1">{briefing.portee?.map((p, i) => <span key={i} className="code-oaci-badge text-[11px]">{p}</span>)}</div></div>
                     {briefing.points_attention?.length > 0 && (
                       <div><p className="font-medium text-warning mb-1">Points d&apos;attention</p><ul className="space-y-0.5">{briefing.points_attention.map((pa, i) => <li key={i} className="text-foreground">• {pa}</li>)}</ul></div>
                     )}
@@ -306,14 +306,14 @@ export default function PlanningDetailsModal({ planning, aerodrome, surveillance
                 <div>
                   <p className="text-xs font-semibold mb-2 flex items-center gap-1">
                     <AlertTriangle className="w-3 h-3 text-warning" />
-                    {ecartsActifs.length} écart(s) actif(s) pour cet aérodrome {nbEcartsCritiques > 0 && <span className="badge danger text-[9px]">{nbEcartsCritiques} critique(s)</span>}
+                    {ecartsActifs.length} écart(s) actif(s) pour cet aérodrome {nbEcartsCritiques > 0 && <span className="badge danger text-[11px]">{nbEcartsCritiques} critique(s)</span>}
                   </p>
                   <div className="space-y-1 max-h-36 overflow-y-auto">
                     {ecartsActifs.slice(0, 8).map(ec => (
                       <div key={ec.id} className="flex items-center gap-2 text-xs p-1.5 rounded-lg border border-border bg-background">
                         <span className="w-1.5 h-1.5 rounded-full bg-warning shrink-0" />
                         <span className="truncate flex-1">{ec.ref_reglementaire || ec.reference} — {ec.libelle || 'Écart'}</span>
-                        {ec.pac && <span className="badge success text-[9px]">PAC</span>}
+                        {ec.pac && <span className="badge success text-[11px]">PAC</span>}
                       </div>
                     ))}
                   </div>

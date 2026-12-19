@@ -412,9 +412,9 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
                         <div className="flex flex-col items-center gap-0.5 w-full">
                           <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-brand/10 text-[11px] font-bold text-brand">{item.preuves.length}</span>
                           {item.preuves.slice(0, 2).map(p => (
-                            <span key={p.id} className="text-[9px] text-brand truncate max-w-[90px] text-center">{p.nom}</span>
+                            <span key={p.id} className="text-[11px] text-brand truncate max-w-[90px] text-center">{p.nom}</span>
                           ))}
-                          {item.preuves.length > 2 && <span className="text-[9px] text-muted-foreground">+{item.preuves.length - 2}</span>}
+                          {item.preuves.length > 2 && <span className="text-[11px] text-muted-foreground">+{item.preuves.length - 2}</span>}
                         </div>
                       ) : (
                         <span className="text-xs text-gray-400">Ajouter</span>

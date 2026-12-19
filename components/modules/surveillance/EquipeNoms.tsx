@@ -49,10 +49,10 @@ export function EquipeNoms({
           }`}>
           {nomDe(id)}
           {id === chef && (
-            <span className="text-[9px] font-bold uppercase">Chef</span>
+            <span className="text-[11px] font-bold uppercase">Chef</span>
           )}
           {id === user?.id && (
-            <span className="text-[9px] font-bold uppercase">Vous</span>
+            <span className="text-[11px] font-bold uppercase">Vous</span>
           )}
         </span>
       ))}

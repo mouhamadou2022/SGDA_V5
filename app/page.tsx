@@ -147,7 +147,7 @@ function WeatherCarousel() {
               <div className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-success/30 animate-pulse" />
             </div>
             <div>
-              <p className="text-white/50 text-[8px] uppercase tracking-wider font-mono">METAR — EN TEMPS RÉEL</p>
+              <p className="text-white/50 text-[11px] uppercase tracking-wider font-mono">METAR — EN TEMPS RÉEL</p>
               <div className="flex items-center gap-2 mt-0.5">
                 <span className="font-mono text-white font-bold text-lg tracking-wide">{current.code}</span>
                 <span className="text-white/40 text-xs">•</span>
@@ -155,7 +155,7 @@ function WeatherCarousel() {
               </div>
             </div>
           </div>
-          <Badge variant="outline" className="bg-white/10 border-white/20 text-white/70 text-[8px] gap-1">
+          <Badge variant="outline" className="bg-white/10 border-white/20 text-white/70 text-[11px] gap-1">
             <Wifi className="w-2.5 h-2.5" />
             LIVE
           </Badge>
@@ -166,22 +166,22 @@ function WeatherCarousel() {
           <div className="bg-white/5 rounded-xl p-2 text-center hover:bg-white/10 transition group/item">
             <Thermometer className="w-3.5 h-3.5 text-white/50 mx-auto mb-1 group-hover/item:scale-110 transition" />
             <p className="text-white text-lg font-bold">{current.temp}</p>
-            <p className="text-white/40 text-[8px] uppercase mt-0.5">Température</p>
+            <p className="text-white/40 text-[11px] uppercase mt-0.5">Température</p>
           </div>
           <div className="bg-white/5 rounded-xl p-2 text-center hover:bg-white/10 transition group/item">
             <Wind className="w-3.5 h-3.5 text-white/50 mx-auto mb-1 group-hover/item:scale-110 transition" />
             <p className="text-white text-lg font-bold">{current.vent}</p>
-            <p className="text-white/40 text-[8px] uppercase mt-0.5">Vent</p>
+            <p className="text-white/40 text-[11px] uppercase mt-0.5">Vent</p>
           </div>
           <div className="bg-white/5 rounded-xl p-2 text-center hover:bg-white/10 transition group/item">
             <Droplets className="w-3.5 h-3.5 text-white/50 mx-auto mb-1 group-hover/item:scale-110 transition" />
             <p className="text-white text-lg font-bold">{current.humidity}</p>
-            <p className="text-white/40 text-[8px] uppercase mt-0.5">Humidité</p>
+            <p className="text-white/40 text-[11px] uppercase mt-0.5">Humidité</p>
           </div>
           <div className="bg-white/5 rounded-xl p-2 text-center hover:bg-white/10 transition group/item">
             <Gauge className="w-3.5 h-3.5 text-white/50 mx-auto mb-1 group-hover/item:scale-110 transition" />
             <p className="text-white text-sm font-bold">{current.pressure}</p>
-            <p className="text-white/40 text-[8px] uppercase mt-0.5">Pression</p>
+            <p className="text-white/40 text-[11px] uppercase mt-0.5">Pression</p>
           </div>
         </div>
 
@@ -191,7 +191,7 @@ function WeatherCarousel() {
             {getConditionIcon()}
             <span className="text-white text-xs font-medium">{current.cond}</span>
           </div>
-          <div className="text-white/25 text-[8px] font-mono">
+          <div className="text-white/25 text-[11px] font-mono">
             {new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
           </div>
         </div>
@@ -407,7 +407,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                   </h2>
                   <p className="text-white/55 text-base mt-3">des aérodromes du Sénégal</p>
                   <div className="mt-6 flex items-center gap-2 px-3 py-2 rounded-lg border border-brand/15" style={{ background: 'rgba(242,163,60,0.05)' }}>
-                    <div className="w-6 h-6 rounded-md bg-gradient-to-br from-brand/30 to-brand flex items-center justify-center text-[8px] font-bold text-black shadow-sm shadow-brand/30">
+                    <div className="w-6 h-6 rounded-md bg-gradient-to-br from-brand/30 to-brand flex items-center justify-center text-[11px] font-bold text-black shadow-sm shadow-brand/30">
                       AR
                     </div>
                     <p className="text-brand/80 text-[11px] font-medium tracking-wide">

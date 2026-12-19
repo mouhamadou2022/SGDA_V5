@@ -638,7 +638,7 @@ export function RappelSection({ ecartId, ecart, readOnly = false, userRole, user
                     <div className="flex items-center gap-3 mt-1">
                       <div className="flex items-center gap-1">
                         {rappel.destinataires.map(dest => (
-                          <span key={dest} className="badge neutral text-[8px]">{getDestinataireLabel(dest)}</span>
+                          <span key={dest} className="badge neutral text-[11px]">{getDestinataireLabel(dest)}</span>
                         ))}
                       </div>
                       <div className="flex items-center gap-1">

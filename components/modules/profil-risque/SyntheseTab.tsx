@@ -438,7 +438,7 @@ export function SyntheseTab({
                       <span className="font-semibold text-foreground truncate">{v.nom}</span>
                       <span className="flex items-center gap-1.5 shrink-0">
                         {v.dataSupport !== undefined && v.dataSupport < 70 && (
-                          <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-full bg-warning/10 text-warning" title="Données limitées — poids réduit dans le consensus">
+                          <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-full bg-warning/10 text-warning" title="Données limitées — poids réduit dans le consensus">
                             données {v.dataSupport}%
                           </span>
                         )}

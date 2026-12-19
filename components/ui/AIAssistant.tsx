@@ -529,7 +529,7 @@ export function AIAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
                           ))}
                       </div>
                     )}
-                    <p className="text-[9px] opacity-50 mt-1">{msg.timestamp.toLocaleTimeString()}</p>
+                    <p className="text-[11px] opacity-50 mt-1">{msg.timestamp.toLocaleTimeString()}</p>
                   </div>
                 </div>
               ))

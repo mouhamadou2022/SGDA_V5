@@ -282,7 +282,7 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
                     <div className="flex items-center gap-2 text-sm">
                       <div className={`w-2 h-2 rounded-full ${hiddenMarkov.currentState === 'critical' ? 'bg-danger animate-pulse' : hiddenMarkov.currentState === 'degrading' ? 'bg-warning' : 'bg-success'}`} />
                       <span className="font-medium capitalize text-foreground">{hiddenMarkov.currentState}</span>
-                      {hiddenMarkov.isTransitioning && <span className="badge warning text-[9px] animate-pulse">Transition</span>}
+                      {hiddenMarkov.isTransitioning && <span className="badge warning text-[11px] animate-pulse">Transition</span>}
                       {hiddenMarkov.daysToCritical < 999 && <span className="text-xs text-muted-foreground">~{hiddenMarkov.daysToCritical}j avant critique</span>}
                     </div>
                   )}
@@ -296,7 +296,7 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
                   {extremeValue && (
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                       <span>Retour 1 an: <strong>{extremeValue.returnLevel1y}</strong></span>
-                      {extremeValue.isHeavyTailed && <span className="badge danger text-[9px]">Queue lourde</span>}
+                      {extremeValue.isHeavyTailed && <span className="badge danger text-[11px]">Queue lourde</span>}
                       <span>Risque extrême: <strong className="text-danger">{extremeValue.tailRisk}%</strong></span>
                     </div>
                   )}
@@ -451,7 +451,7 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
                   <p className="text-xs text-brand uppercase font-semibold">Contacts</p>
                   {aerodrome.contacts.map((c, i) => (
                     <div key={i} className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-full bg-brand flex items-center justify-center text-brand-foreground text-[9px] font-bold shrink-0">
+                      <div className="w-7 h-7 rounded-full bg-brand flex items-center justify-center text-brand-foreground text-[11px] font-bold shrink-0">
                         {c.nom.split(' ').map(n => n[0]).join('').slice(0, 2)}
                       </div>
                       <div className="min-w-0">
@@ -472,7 +472,7 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
                     const roleLabel = u.role === 'dg_operator' ? 'DG Exploitant' : u.role === 'focal_operator' ? 'Point Focal' : 'Personnel'
                     return (
                       <div key={u.id} className="flex items-center gap-2 p-2 rounded-lg bg-brand-soft">
-                        <div className="w-7 h-7 rounded-full bg-brand flex items-center justify-center text-brand-foreground text-[9px] font-bold shrink-0">
+                        <div className="w-7 h-7 rounded-full bg-brand flex items-center justify-center text-brand-foreground text-[11px] font-bold shrink-0">
                           {u.prenom?.[0]}{u.nom?.[0]}
                         </div>
                         <div className="min-w-0">

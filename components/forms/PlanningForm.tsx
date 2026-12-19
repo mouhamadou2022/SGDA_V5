@@ -1140,7 +1140,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
                   <li className="mt-1">💡 Recommandations : {decisionResult.recommandations.slice(0, 3).map(r => r.action).join(', ')}</li>
                 )}
               </ul>
-              <p className="mt-1 text-[9px] text-muted-foreground italic">
+              <p className="mt-1 text-[11px] text-muted-foreground italic">
                 Certificat : {decisionResult.certificat.action} — {decisionResult.certificat.justification}
               </p>
             </div>

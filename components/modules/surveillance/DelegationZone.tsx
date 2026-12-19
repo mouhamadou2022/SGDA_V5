@@ -259,11 +259,11 @@ function InspecteurCard({
               {inspecteur.prenom} {inspecteur.nom}
             </span>
             {inspecteur.estChef && (
-              <span className="ml-2 badge warning text-[9px]">Chef</span>
+              <span className="ml-2 badge warning text-[11px]">Chef</span>
             )}
             <div className="flex items-center gap-1 mt-0.5 flex-wrap">
               {inspecteur.competences.slice(0, 3).map(comp => (
-                <span key={comp} className="badge outline text-[9px]">{comp}</span>
+                <span key={comp} className="badge outline text-[11px]">{comp}</span>
               ))}
             </div>
           </div>
@@ -406,7 +406,7 @@ function StatsDashboard({
           <div key={s.inspecteurId} className="border rounded-lg p-2.5 bg-white">
             <div className="flex items-center justify-between mb-1">
               <span className="text-xs font-medium text-foreground truncate">{s.nom}</span>
-              <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-medium border ${statutColors[s.statut]}`}>
+              <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[11px] font-medium border ${statutColors[s.statut]}`}>
                 {statutLabels[s.statut]}
               </span>
             </div>

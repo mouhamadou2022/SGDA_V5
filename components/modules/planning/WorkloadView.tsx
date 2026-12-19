@@ -240,7 +240,7 @@ export function WorkloadView({ userRole }: WorkloadViewProps) {
       {(() => {
         const columns: Column<LigneCharge>[] = [
           { key: 'inspecteur', header: 'Inspecteur', render: (ligne) => <span className="font-medium text-foreground">{ligne.prenom} {ligne.nom}</span> },
-          { key: 'competences', header: 'Compétences', render: (ligne) => <div className="flex flex-wrap gap-1">{ligne.competences.slice(0, 2).map((c, i) => (<span key={i} className="badge outline text-[9px]">{c}</span>))}{ligne.competences.length > 2 && (<span className="text-[9px] text-muted-foreground">+{ligne.competences.length - 2}</span>)}</div> },
+          { key: 'competences', header: 'Compétences', render: (ligne) => <div className="flex flex-wrap gap-1">{ligne.competences.slice(0, 2).map((c, i) => (<span key={i} className="badge outline text-[11px]">{c}</span>))}{ligne.competences.length > 2 && (<span className="text-[11px] text-muted-foreground">+{ligne.competences.length - 2}</span>)}</div> },
           { key: 'missions', header: 'Missions', className: 'text-right', render: (ligne) => <span className="text-foreground">{ligne.missions}</span> },
           { key: 'joursTerrain', header: 'Jours terrain', className: 'text-right', render: (ligne) => <span className="text-foreground">{ligne.joursTerrain} j</span> },
           { key: 'tauxOccupation', header: 'Taux occupation', className: 'text-right', render: (ligne) => <span className="text-foreground">{ligne.tauxOccupation}%</span> },

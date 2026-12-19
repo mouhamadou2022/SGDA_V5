@@ -222,7 +222,7 @@ export default function AerorisqAnalyse({ aerodromeId, compact = false }: Aerori
           </button>
 
           {/* Statut du learning */}
-          <p className="text-[9px] text-muted-foreground text-right">
+          <p className="text-[11px] text-muted-foreground text-right">
             AERORISQ v1 · Engine feedback actif
           </p>
         </div>

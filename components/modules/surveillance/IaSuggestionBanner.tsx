@@ -147,7 +147,7 @@ export function IaSuggestionBanner({
           )}
           {hideCellule && (
             <div className="flex items-center gap-2">
-              <span className="badge neutral text-[9px]">SGS — évaluation du risque non applicable</span>
+              <span className="badge neutral text-[11px]">SGS — évaluation du risque non applicable</span>
             </div>
           )}
 

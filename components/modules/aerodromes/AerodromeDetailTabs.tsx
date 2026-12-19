@@ -365,7 +365,7 @@ export function OngletRisque({ aerodrome, profilRisque, iaAnalysis, isLoadingIA 
                         <div className="flex items-center gap-2">
                           <div className={`w-2 h-2 rounded-full ${hiddenMarkov.currentState === 'critical' ? 'bg-danger animate-pulse' : hiddenMarkov.currentState === 'degrading' ? 'bg-warning' : 'bg-success'}`} />
                           <span className="text-xs text-foreground font-medium capitalize">{hiddenMarkov.currentState}</span>
-                          {hiddenMarkov.isTransitioning && <span className="badge warning text-[9px] animate-pulse">Transition</span>}
+                          {hiddenMarkov.isTransitioning && <span className="badge warning text-[11px] animate-pulse">Transition</span>}
                           {hiddenMarkov.daysToCritical < 999 && (
                             <span className="text-xs text-muted-foreground">~{hiddenMarkov.daysToCritical}j avant critique</span>
                           )}
@@ -381,7 +381,7 @@ export function OngletRisque({ aerodrome, profilRisque, iaAnalysis, isLoadingIA 
                       {extremeValue && (
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
                           <span>Retour 1 an: <strong>{extremeValue.returnLevel1y}</strong></span>
-                          {extremeValue.isHeavyTailed && <span className="badge danger text-[9px]">Queue lourde</span>}
+                          {extremeValue.isHeavyTailed && <span className="badge danger text-[11px]">Queue lourde</span>}
                           <span>Risque extrême: <strong className="text-danger">{extremeValue.tailRisk}%</strong></span>
                         </div>
                       )}

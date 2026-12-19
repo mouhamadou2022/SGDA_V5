@@ -485,7 +485,7 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
                             </button>
                           ))}
                           {noteActuelle > 0 && ic.pctContrib <= 33 && (
-                            <span className="text-[8px] text-danger font-bold mt-0.5">▼</span>
+                            <span className="text-[11px] text-danger font-bold mt-0.5">▼</span>
                           )}
                         </div>
                       </td>
@@ -498,11 +498,11 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
                     return (
                       <td key={critere.id} className="px-1 py-1 border-r border-border last:border-r-0 min-h-[28px]">
                         {noteActuelle > 0 && noteActuelle <= 2 ? (
-                          <span className="text-[9px] text-danger break-words leading-tight block" title={critere.mauvaisExemple}>⚠ {critere.mauvaisExemple}</span>
+                          <span className="text-[11px] text-danger break-words leading-tight block" title={critere.mauvaisExemple}>⚠ {critere.mauvaisExemple}</span>
                         ) : noteActuelle >= 3 ? (
-                          <span className="text-[9px] text-success break-words leading-tight block" title={critere.bonExemple}>✓ {critere.bonExemple}</span>
+                          <span className="text-[11px] text-success break-words leading-tight block" title={critere.bonExemple}>✓ {critere.bonExemple}</span>
                         ) : (
-                          <span className="text-[9px] text-transparent">&nbsp;</span>
+                          <span className="text-[11px] text-transparent">&nbsp;</span>
                         )}
                       </td>
                     );
@@ -588,7 +588,7 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
               <div className="flex items-center gap-2">
                 <Star className="w-4 h-4 text-brand" />
                 <span className="text-[11px] font-semibold text-brand">Analyse AERORISQ de l'évaluation</span>
-                {aiSuggestion && <span className="text-[9px] text-brand ml-auto">Proposition appliquée — modifiez puis validez en bas</span>}
+                {aiSuggestion && <span className="text-[11px] text-brand ml-auto">Proposition appliquée — modifiez puis validez en bas</span>}
               </div>
 
               {aiSuggestion && (
@@ -686,14 +686,14 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
               <CheckCircle2 className={`w-5 h-5 mx-auto mb-1 ${decision === 'accepte' ? 'text-success' : 'text-muted-foreground'}`} />
               <p className="text-xs font-semibold">Accepter</p>
               <p className="text-[11px] text-muted-foreground">Score ≥ {seuil.accept}%</p>
-              {!peutAccepter && <p className="text-[9px] text-danger">Non disponible</p>}
+              {!peutAccepter && <p className="text-[11px] text-danger">Non disponible</p>}
             </label>
             <label className={`flex-1 p-3 rounded border-2 text-center ${decision === 'reserve' ? 'border-warning bg-warning/10' : 'border-border'} ${!peutReserver && decision !== 'reserve' ? 'opacity-50' : ''}`}>
               <input type="radio" name="decision" checked={decision === 'reserve'} onChange={() => { userChangedDecision.current = true; setDecision('reserve'); }} className="hidden" disabled={!peutReserver} />
               <AlertTriangle className={`w-5 h-5 mx-auto mb-1 ${decision === 'reserve' ? 'text-warning' : 'text-muted-foreground'}`} />
               <p className="text-xs font-semibold">Réserves</p>
               <p className="text-[11px] text-muted-foreground">Score ≥ {seuil.reserve}%</p>
-              {!peutReserver && <p className="text-[9px] text-danger">Non disponible</p>}
+              {!peutReserver && <p className="text-[11px] text-danger">Non disponible</p>}
             </label>
             <label className={`flex-1 p-3 rounded border-2 text-center ${decision === 'refuse' ? 'border-danger bg-danger/10' : 'border-border'}`}>
               <input type="radio" name="decision" checked={decision === 'refuse'} onChange={() => { userChangedDecision.current = true; setDecision('refuse'); }} className="hidden" />
@@ -761,8 +761,8 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
             </div>
           </div>
           <div className="flex items-center justify-between mb-2 -mt-1">
-            <span className="text-[9px] text-muted-foreground">Suggestion système : <strong>{suggestionCourante.niveau === 'eleve' ? 'Élevé' : suggestionCourante.niveau.charAt(0).toUpperCase() + suggestionCourante.niveau.slice(1)}{!estSGS && suggestionCourante.cellule ? ` (${suggestionCourante.cellule})` : ''}</strong></span>
-            {userChangedResiduel.current && <span className="text-[9px] text-warning">Modifié par l'inspecteur</span>}
+            <span className="text-[11px] text-muted-foreground">Suggestion système : <strong>{suggestionCourante.niveau === 'eleve' ? 'Élevé' : suggestionCourante.niveau.charAt(0).toUpperCase() + suggestionCourante.niveau.slice(1)}{!estSGS && suggestionCourante.cellule ? ` (${suggestionCourante.cellule})` : ''}</strong></span>
+            {userChangedResiduel.current && <span className="text-[11px] text-warning">Modifié par l'inspecteur</span>}
           </div>
           {estSGS && (
             <p className="text-[11px] text-muted-foreground mb-2">Écart du domaine <strong>SGS</strong> : la cellule OACI (matrice probabilité × gravité) n'est pas applicable — seul le niveau cible est retenu.</p>

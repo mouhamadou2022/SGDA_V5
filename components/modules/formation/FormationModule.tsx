@@ -1750,7 +1750,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                                     heading={
                                       <div className="flex items-center justify-between w-full text-xs">
                                         <span className="flex items-center gap-1"><section.icon className="w-3 h-3" />{getTypeBadge(f.type)}</span>
-                                        {expiree && <span className="badge danger text-[8px]">Échue</span>}
+                                        {expiree && <span className="badge danger text-[11px]">Échue</span>}
                                       </div>
                                     }
                                   >
@@ -1760,7 +1760,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                                         <div className="flex items-center gap-1"><Calendar className="w-3 h-3" />{f.date ? new Date(f.date).toLocaleDateString('fr-FR') : '-'}</div>
                                         <div className="flex items-center gap-1"><Clock className="w-3 h-3" />{f.duree_heures}h</div>
                                       </div>
-                                      {f.certificat && <span className="badge success text-[8px]">Certificat</span>}
+                                      {f.certificat && <span className="badge success text-[11px]">Certificat</span>}
                                       <div className="flex items-center justify-end gap-1 pt-1 border-t border-border">
                                         <FormationActions f={f} />
                                       </div>
@@ -1941,7 +1941,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                             ].map(item => (
                               <div key={item.label} className="text-center rounded-md bg-brand-soft/20 p-1.5">
                                 <p className={`text-base font-bold ${item.cls}`}>{item.value}</p>
-                                <p className="text-[9px] text-foreground">{item.label}</p>
+                                <p className="text-[11px] text-foreground">{item.label}</p>
                               </div>
                             ))}
                           </div>

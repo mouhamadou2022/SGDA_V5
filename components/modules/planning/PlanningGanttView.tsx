@@ -160,7 +160,7 @@ export default function PlanningGanttView({ plannings, aerodromes, selectedYear,
                     <Users className={`h-4 w-4 ${inspector.alerteCharge ? 'text-danger' : 'text-brand'}`} />
                     <span className="font-medium text-small text-foreground">{inspector.nom}</span>
                     {inspector.alerteCharge && (
-                      <span className="badge danger text-[8px] h-4 px-1 animate-pulse">Surcharge</span>
+                      <span className="badge danger text-[11px] h-4 px-1 animate-pulse">Surcharge</span>
                     )}
                   </div>
                   <div className="flex flex-wrap gap-1 mt-1">

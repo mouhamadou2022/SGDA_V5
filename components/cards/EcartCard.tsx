@@ -136,8 +136,8 @@ export function EcartCard({
   const getPrioriteDynamiqueBadge = () => {
     if (!prioriteDynamique) return null
     switch (prioriteDynamique) {
-      case 'critique': return <span className="badge danger text-[9px] animate-pulse ml-1">Priorité critique</span>
-      case 'haute': return <span className="badge warning text-[9px] ml-1">Priorité haute</span>
+      case 'critique': return <span className="badge danger text-[11px] animate-pulse ml-1">Priorité critique</span>
+      case 'haute': return <span className="badge warning text-[11px] ml-1">Priorité haute</span>
       default: return null
     }
   }
@@ -161,17 +161,17 @@ export function EcartCard({
             )}
             <span className="code-oaci-badge text-xs">{ecart.reference}</span>
             {ecart.evaluation_pac?.decision && (
-              <span className={`badge text-[9px] ${ecart.evaluation_pac.decision === 'accepte' ? 'success' : ecart.evaluation_pac.decision === 'reserve' ? 'warning' : 'danger'}`}>
+              <span className={`badge text-[11px] ${ecart.evaluation_pac.decision === 'accepte' ? 'success' : ecart.evaluation_pac.decision === 'reserve' ? 'warning' : 'danger'}`}>
                 PAC {ecart.evaluation_pac.decision === 'accepte' ? '✓' : ecart.evaluation_pac.decision === 'reserve' ? '⚠' : '✗'}
               </span>
             )}
             {ecart.validation_preuves && (
-              <span className={`badge text-[9px] ${ecart.validation_preuves.decision === 'valide' ? 'success' : ecart.validation_preuves.decision === 'reserve' ? 'warning' : 'danger'}`}>
+              <span className={`badge text-[11px] ${ecart.validation_preuves.decision === 'valide' ? 'success' : ecart.validation_preuves.decision === 'reserve' ? 'warning' : 'danger'}`}>
                 Preuves {ecart.validation_preuves.decision === 'valide' ? '✓' : ecart.validation_preuves.decision === 'reserve' ? '⚠' : '✗'}
               </span>
             )}
             {!hideDomaine && domaineCode && domaineInfo && (
-              <span className="badge teal text-[9px]">{domaineCode}</span>
+              <span className="badge teal text-[11px]">{domaineCode}</span>
             )}
             {getPrioriteDynamiqueBadge()}
           </div>
@@ -184,7 +184,7 @@ export function EcartCard({
               <Clock className="w-3 h-3 inline mr-1" />{jours}j
             </span>
             {echeanceProposee && (
-              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-medium border whitespace-nowrap ${echeanceHorsDelai ? 'bg-danger/10 text-danger border-danger/20' : 'bg-brand-soft text-brand border-brand/20'}`}
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border whitespace-nowrap ${echeanceHorsDelai ? 'bg-danger/10 text-danger border-danger/20' : 'bg-brand-soft text-brand border-brand/20'}`}
                 title={echeanceHorsDelai ? 'Échéance proposée hors du délai de régularisation' : 'Échéance proposée dans le délai de régularisation'}>
                 <Calendar className="w-2.5 h-2.5" />
                 Éch. prop. : {echeanceProposee.toLocaleDateString('fr-FR')}
@@ -250,10 +250,10 @@ export function EcartCard({
               )}
             {getPrioriteDynamiqueBadge()}
               {evalDraft && (
-                <span className="badge warning text-[9px] animate-pulse">Brouillon évaluation</span>
+                <span className="badge warning text-[11px] animate-pulse">Brouillon évaluation</span>
               )}
               {raisonPriorite && (
-                <span className="text-[9px] text-muted-foreground" title={raisonPriorite}>
+                <span className="text-[11px] text-muted-foreground" title={raisonPriorite}>
                   {raisonPriorite.substring(0, 30)}...
                 </span>
               )}

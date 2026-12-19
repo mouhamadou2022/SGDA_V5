@@ -78,6 +78,8 @@ export function MessageForm({ onSubmit, onCancel, defaultDestinataires = [] }: P
           <button
             type="button"
             onClick={ajouterDestinataire}
+            aria-label="Ajouter le destinataire"
+            title="Ajouter le destinataire"
             className="btn btn-secondary px-3"
           >
             +

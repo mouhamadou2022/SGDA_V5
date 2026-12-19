@@ -60,11 +60,11 @@ function BayesianSection({ profil }: { profil: ProfilRisque }) {
               <div className="progress h-1">
                 <div className="progress-bar" style={{ width: `${bayes.prior[n] * 100}%`, background: 'var(--color-muted-foreground)', opacity: 0.4 }} />
               </div>
-              <span className="text-[9px] text-right text-muted-foreground font-mono">{priorPct}%</span>
+              <span className="text-[11px] text-right text-muted-foreground font-mono">{priorPct}%</span>
               <div className="progress h-1">
                 <div className="progress-bar" style={{ width: `${bayes.posterior[n] * 100}%`, background: barColor }} />
               </div>
-              <span className={`text-[9px] text-right font-mono ${shift > 0 ? 'text-success' : shift < 0 ? 'text-danger' : 'text-muted-foreground'}`}>
+              <span className={`text-[11px] text-right font-mono ${shift > 0 ? 'text-success' : shift < 0 ? 'text-danger' : 'text-muted-foreground'}`}>
                 {shift > 0 ? '+' : ''}{(shift * 100).toFixed(0)}%
               </span>
             </div>

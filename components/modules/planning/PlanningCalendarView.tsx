@@ -68,7 +68,7 @@ function EventCard({ event, onClick }: { event: any; onClick: () => void }) {
       <div className="flex items-center gap-1.5">
         <span className="code-oaci-badge text-[11px]">{event.aerodrome?.code_oaci}</span>
         <span className="text-[11px] text-foreground font-medium truncate">{event.aerodrome?.nom?.substring(0, 20)}</span>
-        <span className={`${badge.cls} text-[9px] ml-auto`}>{badge.label}</span>
+        <span className={`${badge.cls} text-[11px] ml-auto`}>{badge.label}</span>
       </div>
     </div>
   );
@@ -90,7 +90,7 @@ const SixMonthsView = (props: any) => {
             heading={
               <div className="flex items-center justify-between w-full">
                 <span className="text-small font-semibold text-brand">{month.format('MMMM')}</span>
-                {monthEvents.length > 0 && <span className="badge neutral text-[9px] h-4 px-1.5">{monthEvents.length}</span>}
+                {monthEvents.length > 0 && <span className="badge neutral text-[11px] h-4 px-1.5">{monthEvents.length}</span>}
               </div>
             }
             size="sm"
@@ -132,7 +132,7 @@ const YearView = (props: any) => {
             heading={
               <div className="flex items-center justify-between w-full">
                 <span className="text-small font-semibold text-brand">{month.format('MMMM YYYY')}</span>
-                {monthEvents.length > 0 && <span className="badge neutral text-[9px] h-4 px-1.5">{monthEvents.length}</span>}
+                {monthEvents.length > 0 && <span className="badge neutral text-[11px] h-4 px-1.5">{monthEvents.length}</span>}
               </div>
             }
             size="sm"
@@ -235,7 +235,7 @@ export function PlanningCalendarView({ plannings, aerodromes, onSelectEvent, onE
     return (
       <div className="flex items-center gap-1 h-full overflow-hidden text-[11px] px-1">
         <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${dot}`} />
-        <span className="code-oaci-badge text-[9px] px-1 py-0">{event.aerodrome?.code_oaci}</span>
+        <span className="code-oaci-badge text-[11px] px-1 py-0">{event.aerodrome?.code_oaci}</span>
         <span className="truncate ml-auto text-white/90">{getStatutBadge(event.statut).label}</span>
       </div>
     );
@@ -282,9 +282,9 @@ export function PlanningCalendarView({ plannings, aerodromes, onSelectEvent, onE
     return (
       <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-gradient-to-r from-brand/5 to-transparent rounded-t-xl border-b border-border">
         <div className="flex items-center gap-2">
-          <button onClick={goBack} className="btn btn-secondary btn-sm px-3 py-1">←</button>
+          <button onClick={goBack} aria-label="Période précédente" title="Période précédente" className="btn btn-secondary btn-sm px-3 py-1">←</button>
           <button onClick={goToday} className="btn btn-secondary btn-sm px-3 py-1">Aujourd'hui</button>
-          <button onClick={goNext} className="btn btn-secondary btn-sm px-3 py-1">→</button>
+          <button onClick={goNext} aria-label="Période suivante" title="Période suivante" className="btn btn-secondary btn-sm px-3 py-1">→</button>
           <span className="text-sm font-semibold text-foreground ml-2">{moment(toolbar.date).format(currentView === 'year' ? 'YYYY' : 'MMMM YYYY')}</span>
         </div>
         <div className="flex gap-1 bg-muted rounded-xl p-0.5">

@@ -46,7 +46,7 @@ export function ConfidenceIndicator({ confiance }: { confiance: number }) {
       <div className="w-12 h-1.5 bg-brand-soft rounded-full overflow-hidden">
         <div className={`h-full ${color} confidence-fill`} style={{ '--cf': confiance } as React.CSSProperties} />
       </div>
-      <span className="text-[9px] text-brand">{confiance}%</span>
+      <span className="text-[11px] text-brand">{confiance}%</span>
     </div>
   );
 }

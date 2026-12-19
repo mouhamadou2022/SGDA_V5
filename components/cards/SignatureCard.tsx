@@ -421,7 +421,7 @@ export function SurveillanceCard({
           <div className="flex items-center gap-2 mb-2 text-[11px] text-muted-foreground">
             <Calendar className="h-3 w-3" />
             <span>{dateDebutFormatted} → {dateFinFormatted}</span>
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-200 text-slate-700 text-[8px]">{dureeJours}j</span>
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-200 text-slate-700 text-[11px]">{dureeJours}j</span>
           </div>
 
           {/* Progression */}
@@ -436,13 +436,13 @@ export function SurveillanceCard({
           {documentsBadges.length > 0 && (
             <div className="flex flex-wrap gap-1 mb-2">
               {documentsBadges.slice(0, 2).map((doc, idx) => (
-                <span key={idx} className={`badge ${doc.color} text-[8px] flex items-center gap-0.5`}>
+                <span key={idx} className={`badge ${doc.color} text-[11px] flex items-center gap-0.5`}>
                   <doc.icon className="w-2 h-2" />
                   {doc.label}
                 </span>
               ))}
               {documentsBadges.length > 2 && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-200 text-slate-700 text-[8px]">+{documentsBadges.length - 2}</span>
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-200 text-slate-700 text-[11px]">+{documentsBadges.length - 2}</span>
               )}
             </div>
           )}
@@ -467,7 +467,7 @@ export function SurveillanceCard({
                 </React.Fragment>
               ))}
             </div>
-            <span className="text-[8px] text-muted-foreground">étape {currentWorkflowStep}/7</span>
+            <span className="text-[11px] text-muted-foreground">étape {currentWorkflowStep}/7</span>
           </div>
 
           {/* Actions */}
@@ -660,12 +660,12 @@ export function SurveillanceCard({
                   className={`flex items-center gap-1 bg-background px-2 py-1 rounded-full border text-xs ${estChef ? 'border-warning bg-brand-soft' : 'border-border'}`}
                   title={estChef ? "Chef d'équipe" : `Inspecteur - ${insp.domaine}`}
                 >
-                  <span className="w-5 h-5 rounded-full bg-brand text-brand-foreground text-[9px] flex items-center justify-center font-bold">
+                  <span className="w-5 h-5 rounded-full bg-brand text-brand-foreground text-[11px] flex items-center justify-center font-bold">
                     {getInitiales(id)}
                   </span>
                   <span className="text-xs">{insp.prenom} {insp.nom}</span>
                   {estChef && <Star className="h-3 w-3 text-warning" />}
-                  <span className="badge outline text-[8px] py-0 ml-0.5">{insp.domaine}</span>
+                  <span className="badge outline text-[11px] py-0 ml-0.5">{insp.domaine}</span>
                 </div>
               )
             })}

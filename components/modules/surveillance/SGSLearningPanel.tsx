@@ -79,7 +79,7 @@ export function SGSLearningPanel({ aerodromeId }: Props) {
                   <div key={p.element_id} className="flex items-center justify-between px-2 py-1 rounded bg-danger/5 text-[11px]">
                     <span className="font-mono text-danger/70">{p.element_id}</span>
                     <span className="flex-1 mx-2 text-right text-muted-foreground">{p.corrections} correction{p.corrections > 1 ? 's' : ''}</span>
-                    <span className="badge bg-danger/10 text-danger border-danger/20 text-[9px]">{p.taux_erreur}% erreurs</span>
+                    <span className="badge bg-danger/10 text-danger border-danger/20 text-[11px]">{p.taux_erreur}% erreurs</span>
                   </div>
                 ))}
               </div>

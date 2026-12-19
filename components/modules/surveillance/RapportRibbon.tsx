@@ -105,7 +105,7 @@ function Group({ label, children }: { label: string; children: React.ReactNode }
   return (
     <div className="flex flex-col items-center gap-0.5" role="group" aria-label={label}>
       <div className="flex items-center gap-0.5">{children}</div>
-      <span className="text-[9px] text-gray-400 leading-none select-none">{label}</span>
+      <span className="text-[11px] text-gray-400 leading-none select-none">{label}</span>
     </div>
   );
 }
@@ -274,7 +274,7 @@ function TabAccueil({ exec, currentFont, currentSize }: {
         <Btn onClick={() => exec('justifyFull')} title="Justifier"><AlignJustify className="w-3.5 h-3.5" /></Btn>
         <div className="relative">
           <Btn onClick={() => setShowParagraph(!showParagraph)} title="Interligne">
-            <span className="text-[9px] font-mono">{lineH}</span>
+            <span className="text-[11px] font-mono">{lineH}</span>
           </Btn>
           <Popup open={showParagraph} onClose={() => setShowParagraph(false)} className="w-36">
             {LINE_SPACING.map(ls => (
@@ -291,10 +291,10 @@ function TabAccueil({ exec, currentFont, currentSize }: {
       <Sep />
 
       <Group label="Espacement">
-        <Btn onClick={() => applyParagraphSpacing('0pt', '4pt')} title="Avant: 4pt / Après: 4pt"><span className="text-[8px]">↕4</span></Btn>
-        <Btn onClick={() => applyParagraphSpacing('0pt', '8pt')} title="Avant: 0pt / Après: 8pt"><span className="text-[8px]">↕8</span></Btn>
-        <Btn onClick={() => applyParagraphSpacing('0pt', '12pt')} title="Avant: 0pt / Après: 12pt"><span className="text-[8px]">↕12</span></Btn>
-        <Btn onClick={() => applyParagraphSpacing('12pt', '12pt')} title="Avant: 12pt / Après: 12pt"><span className="text-[8px]">↕24</span></Btn>
+        <Btn onClick={() => applyParagraphSpacing('0pt', '4pt')} title="Avant: 4pt / Après: 4pt"><span className="text-[11px]">↕4</span></Btn>
+        <Btn onClick={() => applyParagraphSpacing('0pt', '8pt')} title="Avant: 0pt / Après: 8pt"><span className="text-[11px]">↕8</span></Btn>
+        <Btn onClick={() => applyParagraphSpacing('0pt', '12pt')} title="Avant: 0pt / Après: 12pt"><span className="text-[11px]">↕12</span></Btn>
+        <Btn onClick={() => applyParagraphSpacing('12pt', '12pt')} title="Avant: 12pt / Après: 12pt"><span className="text-[11px]">↕24</span></Btn>
       </Group>
 
       <Sep />
@@ -400,7 +400,7 @@ function TabInserer({ exec }: { exec: (cmd: string, val?: string) => void }) {
                 <button key={s.name} type="button" onClick={() => { exec('insertHTML', s.html); setShapesOpen(false); }}
                   className="flex flex-col items-center gap-1 p-2 rounded hover:bg-brand-soft cursor-pointer" title={s.name}>
                   <span dangerouslySetInnerHTML={{ __html: s.svg }} />
-                  <span className="text-[8px] text-gray-500">{s.name}</span>
+                  <span className="text-[11px] text-gray-500">{s.name}</span>
                 </button>
               ))}
             </div>
@@ -449,7 +449,7 @@ function TabDesign({ onApplyTheme, currentTheme, exec }: {
                 <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: t.accent }} />
                 <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: t.body }} />
               </div>
-              <span className="text-[8px] text-gray-500 leading-none">{t.name}</span>
+              <span className="text-[11px] text-gray-500 leading-none">{t.name}</span>
             </button>
           ))}
         </div>
@@ -535,7 +535,7 @@ function TabLayout({
           <div className="flex gap-1 items-center">
             {(['top', 'right', 'bottom', 'left'] as const).map(side => (
               <div key={side} className="flex items-center gap-0.5">
-                <span className="text-[8px] text-gray-400">{side === 'top' ? 'H' : side === 'right' ? 'D' : side === 'bottom' ? 'B' : 'G'}</span>
+                <span className="text-[11px] text-gray-400">{side === 'top' ? 'H' : side === 'right' ? 'D' : side === 'bottom' ? 'B' : 'G'}</span>
                 <input type="text" aria-label={`Marge ${side === 'top' ? 'haute' : side === 'right' ? 'droite' : side === 'bottom' ? 'basse' : 'gauche'}`} defaultValue={individualMargins?.[side] || '25.4mm'}
                   onBlur={(e) => {
                     const val = e.target.value;
@@ -543,7 +543,7 @@ function TabLayout({
                       onSetIndividualMargins({ ...individualMargins, [side]: val });
                     }
                   }}
-                  className="w-12 h-5 text-[9px] border border-gray-200 rounded px-1 text-center" />
+                  className="w-12 h-5 text-[11px] border border-gray-200 rounded px-1 text-center" />
               </div>
             ))}
           </div>
@@ -664,8 +664,8 @@ function TabReview({
             placeholder="Remplacer par..." className="h-6 w-32 text-[11px] border border-gray-200 rounded px-2" />
           <Btn onClick={doFind} title="Rechercher"><Search className="w-3 h-3" /></Btn>
           <Btn onClick={doReplace} title="Remplacer"><Replace className="w-3 h-3" /></Btn>
-          <Btn onClick={doReplaceAll} title="Tout remplacer"><Replace className="w-3 h-3" /><span className="text-[8px]">Tout</span></Btn>
-          {matchCount > 0 && <span className="text-[9px] text-gray-500">{matchCount} résultat(s)</span>}
+          <Btn onClick={doReplaceAll} title="Tout remplacer"><Replace className="w-3 h-3" /><span className="text-[11px]">Tout</span></Btn>
+          {matchCount > 0 && <span className="text-[11px] text-gray-500">{matchCount} résultat(s)</span>}
         </div>
       )}
 
@@ -808,7 +808,7 @@ export default function RapportRibbon({
           <div className="flex items-center gap-0.5">
             <Btn onClick={() => onSetZoom?.(Math.max(25, zoom - 25))} title="Zoom arrière"><ZoomOut className="w-3 h-3" /></Btn>
             <select aria-label="Choisir le niveau de zoom" value={zoom} onChange={(e) => onSetZoom?.(parseInt(e.target.value))}
-              className="h-5 text-[9px] border border-gray-200 rounded px-1 bg-white cursor-pointer w-12 text-center">
+              className="h-5 text-[11px] border border-gray-200 rounded px-1 bg-white cursor-pointer w-12 text-center">
               {ZOOM_LEVELS.map(z => <option key={z} value={z}>{z}%</option>)}
             </select>
             <Btn onClick={() => onSetZoom?.(Math.min(400, zoom + 25))} title="Zoom avant"><ZoomIn className="w-3 h-3" /></Btn>

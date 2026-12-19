@@ -140,7 +140,7 @@ export function InsightsAeroriskCard({ aerodromeId }: Props) {
           </p>
           {recommendations.slice(0, 4).map((r, i) => (
             <p key={i} className="text-[11px] text-foreground flex items-start gap-1.5">
-              <span className={`${classeBadgeRisque(i < 2 ? 'critique' : 'moyen')} text-[8px] mt-0.5`}>{i + 1}</span>
+              <span className={`${classeBadgeRisque(i < 2 ? 'critique' : 'moyen')} text-[11px] mt-0.5`}>{i + 1}</span>
               {r}
             </p>
           ))}

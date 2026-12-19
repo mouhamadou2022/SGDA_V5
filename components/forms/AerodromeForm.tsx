@@ -819,7 +819,7 @@ function StepIndicator({ currentStep, completedSteps, typeEntite, onStepClick }:
 
               {/* Texte : vert si complété, bleu si actif, gris sinon */}
               <span
-                className={`text-[9px] font-medium text-center leading-tight max-w-[52px] transition-colors ${
+                className={`text-[11px] font-medium text-center leading-tight max-w-[52px] transition-colors ${
                   isActive ? 'text-brand font-bold' : isDone ? 'text-success' : 'text-muted-foreground'
                 }`}
               >
@@ -1084,9 +1084,9 @@ function AiSuggestionFieldRow({ field, value, onAccept, isAccepted, isRejected, 
         <div className="flex items-center justify-between gap-2 mb-0.5">
           <p className="text-[11px] text-muted-foreground uppercase tracking-wide">{field.label}</p>
           {isRejected ? (
-            <span className="badge danger text-[9px] h-4 px-1.5 shrink-0">Rejeté</span>
+            <span className="badge danger text-[11px] h-4 px-1.5 shrink-0">Rejeté</span>
           ) : hasValue && (
-            <span className={`badge text-[9px] h-4 px-1.5 shrink-0 ${badge.cls}`}>{badge.label}</span>
+            <span className={`badge text-[11px] h-4 px-1.5 shrink-0 ${badge.cls}`}>{badge.label}</span>
           )}
         </div>
         {editing ? (
@@ -2391,7 +2391,7 @@ useEffect(() => {
                     {aiSuggestion?.maturite_sgs_suggered?.value && (
                       <span>Suggestion AERORISQ: <strong>N{aiSuggestion.maturite_sgs_suggered.value}</strong>
                       {aiSuggestion.maturite_sgs_suggered.confidence > 0 && (
-                        <span className={`badge text-[9px] ml-1.5 ${aiSuggestion.maturite_sgs_suggered.confidence >= 80 ? 'success' : aiSuggestion.maturite_sgs_suggered.confidence >= 50 ? 'warning' : 'danger'}`}>
+                        <span className={`badge text-[11px] ml-1.5 ${aiSuggestion.maturite_sgs_suggered.confidence >= 80 ? 'success' : aiSuggestion.maturite_sgs_suggered.confidence >= 50 ? 'warning' : 'danger'}`}>
                           {aiSuggestion.maturite_sgs_suggered.confidence}%
                         </span>
                       )}
@@ -2416,7 +2416,7 @@ useEffect(() => {
                     <span className="flex items-center gap-1.5">
                       <Sparkles className="h-3.5 w-3.5 text-brand"/>
 Suggestion AERORISQ: <strong>N{aiSuggestion.maturite_sgs_suggered.value}</strong>
-                      <span className={`badge text-[9px] ${aiSuggestion.maturite_sgs_suggered.confidence >= 80 ? 'success' : aiSuggestion.maturite_sgs_suggered.confidence >= 50 ? 'warning' : 'danger'}`}>
+                      <span className={`badge text-[11px] ${aiSuggestion.maturite_sgs_suggered.confidence >= 80 ? 'success' : aiSuggestion.maturite_sgs_suggered.confidence >= 50 ? 'warning' : 'danger'}`}>
                         {aiSuggestion.maturite_sgs_suggered.confidence}%
                       </span>
                     </span>

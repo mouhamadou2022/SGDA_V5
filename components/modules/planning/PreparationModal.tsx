@@ -504,7 +504,7 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                               <ul className="space-y-1">
                                 {decisionData.recommandations.slice(0, 4).map((r, i) => (
                                   <li key={i} className="text-xs flex items-start gap-1.5">
-                                    <span className={`inline-block px-1 py-0.5 rounded text-[8px] font-bold text-white ${
+                                    <span className={`inline-block px-1 py-0.5 rounded text-[11px] font-bold text-white ${
                                       r.urgence === 'immediate' ? 'bg-danger' : r.urgence === '3_mois' ? 'bg-warning' : 'bg-muted'
                                     }`}>{r.urgence}</span>
                                     {r.action}
@@ -541,8 +541,8 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                                   <span className="truncate">{ec.ref_reglementaire || 'Ecart'}</span>
                                 </div>
                                 <div className="flex items-center gap-1 flex-shrink-0">
-                                  <span className={`badge text-[8px] ${classeBadgeRisque(ec.niveau_risque)}`}>{ec.niveau_risque}</span>
-                                  {ec.pac && <span className="badge text-[8px] success">PAC</span>}
+                                  <span className={`badge text-[11px] ${classeBadgeRisque(ec.niveau_risque)}`}>{ec.niveau_risque}</span>
+                                  {ec.pac && <span className="badge text-[11px] success">PAC</span>}
                                 </div>
                               </div>
                             ))}
@@ -609,7 +609,7 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                               <p className="text-xs text-muted-foreground">{formatDateCourte(s.date_debut)} → {formatDateCourte(s.date_fin)}</p>
                               {s.portee && s.portee.length > 0 && (
                                 <div className="flex flex-wrap gap-1 mt-1">
-                                  {s.portee.map(d => <span key={d} className="code-oaci-badge text-[9px]">{d}</span>)}
+                                  {s.portee.map(d => <span key={d} className="code-oaci-badge text-[11px]">{d}</span>)}
                                 </div>
                               )}
                             </div>
@@ -626,7 +626,7 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                                 </a>
                               ) : null}
                               {s.rapport_signe_par && (
-                                <span className="text-[9px] text-muted-foreground">
+                                <span className="text-[11px] text-muted-foreground">
                                   Signé par {utilisateurs.find(u => u.id === s.rapport_signe_par)?.prenom || ''} {utilisateurs.find(u => u.id === s.rapport_signe_par)?.nom || ''}
                                   {s.rapport_signe_le && ` le ${formatDateCourte(s.rapport_signe_le)}`}
                                 </span>

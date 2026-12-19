@@ -2981,3 +2981,31 @@ table tbody tr[data-state="selected"] {
   .action-button:active,
   .app-header div[role="button"]:hover .brand-mark { transform: none !important; }
 }
+
+/* ── 27. LISIBILITÉ RÉSIDUELLE — AUDIT CONTENU ─────────────────────────────
+   Aucun libellé de chrome sous 11 px : barre d'état, en-tête, navigation. */
+
+.timer-bar .status-label,
+.timer-bar .status-live,
+.app-header .role-badge,
+.header-context-code,
+.nav-group-label,
+.nav-badge,
+.nav-item .badge { font-size: 11px; }
+
+.app-header .logo .logo-wordmark {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+}
+
+.nav-badge,
+.nav-item .badge {
+  min-width: 19px;
+  height: 18px;
+}
+
+.shell-sidebar.is-collapsed .nav-badge {
+  min-width: 17px;
+  height: 17px;
+  font-size: 11px;
+}

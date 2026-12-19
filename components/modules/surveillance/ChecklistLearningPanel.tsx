@@ -114,7 +114,7 @@ export function ChecklistLearningPanel({ aerodromeId }: Props) {
                   <div key={p.record.id} className="flex items-center justify-between px-2 py-1 rounded bg-danger/5 text-[11px]">
                     <span className="font-mono text-danger/70">{p.record.item_numero}</span>
                     <span className="flex-1 mx-2 truncate text-muted-foreground">{p.record.item_description}</span>
-                    <span className="badge bg-danger/10 text-danger border-danger/20 text-[9px]">{p.taux_erreur}% erreurs</span>
+                    <span className="badge bg-danger/10 text-danger border-danger/20 text-[11px]">{p.taux_erreur}% erreurs</span>
                   </div>
                 ))}
               </div>
