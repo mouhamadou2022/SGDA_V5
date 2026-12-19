@@ -184,7 +184,7 @@ export function AideMemoirePAC({ type, trigger, position = 'bottom-right' }: Aid
       type="button"
       onClick={handleToggle}
       className="action-button text-brand hover:bg-brand-soft transition-colors"
-      title="Aide mémoire"
+      aria-label="Aide mémoire" title="Aide mémoire"
     >
       <HelpCircle className="w-4 h-4" />
     </button>

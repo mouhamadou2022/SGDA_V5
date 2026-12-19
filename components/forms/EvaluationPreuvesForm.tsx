@@ -570,7 +570,7 @@ export function EvaluationPreuvesForm({
                   <button
                     onClick={() => window.open(preuve.url, '_blank')}
                     className="action-button"
-                    title="Voir le fichier"
+                    aria-label="Voir le fichier" title="Voir le fichier"
                   >
                     <Eye className="w-4 h-4" />
                   </button>

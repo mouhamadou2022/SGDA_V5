@@ -194,7 +194,7 @@ function SuggestionInfoButton({ justification, confiance }: { justification: str
   }, []);
   return (
     <div className="relative inline-block" ref={popupRef}>
-      <button type="button" onClick={() => setShowPopup(!showPopup)} className="btn btn-sm btn-ghost p-0 h-5 w-5 text-brand" title="Pourquoi cette suggestion ?">
+      <button type="button" onClick={() => setShowPopup(!showPopup)} className="btn btn-sm btn-ghost p-0 h-5 w-5 text-brand" aria-label="Pourquoi cette suggestion ?" title="Pourquoi cette suggestion ?">
         <Info className="w-3 h-3" />
       </button>
       {showPopup && (
@@ -1129,7 +1129,7 @@ export function SurveillanceChecklistSuiviEcarts({
             <p className="text-sm text-muted-foreground">{observationsGenerales || 'Aucune observation générale'}</p>
           </div>
           {!readOnly && !isSigned && (
-            <button onClick={() => setObservationsModalOpen(true)} className="action-button" title="Modifier les observations">
+            <button onClick={() => setObservationsModalOpen(true)} className="action-button" aria-label="Modifier les observations" title="Modifier les observations">
               <Edit3 className="w-4 h-4" />
             </button>
           )}

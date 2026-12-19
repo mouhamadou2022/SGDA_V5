@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useAppStore } from '@/lib/store'
+import { confirmDialog } from '@/lib/confirmDialog'
 import { ChecklistTableEditor } from '@/components/checklist-editor/ChecklistTableEditor'
 import { ChatIALateral } from '@/components/checklist-editor/ChatIALateral'
 import { fusionnerDomainesIA, domainesTouchesIA, domaineEstTouche } from '@/lib/checklistMerge'
@@ -358,9 +359,14 @@ export default function KitChecklistEditorPage() {
   }, [id, domaines, setMasterChecklist, addNotification])
 
   const handleRegenerate = useCallback(() => {
-    if (window.confirm('Régénérer la checklist ? Les modifications non sauvegardées seront perdues.')) {
-      router.push(`/`)
-    }
+    void confirmDialog({
+      title: 'Régénérer la checklist',
+      message: 'Régénérer la checklist ? Les modifications non sauvegardées seront perdues.',
+      confirmLabel: 'Régénérer',
+      variant: 'warning',
+    }).then((ok) => {
+      if (ok) router.push(`/`)
+    })
   }, [router])
 
   const handleCheckReferences = useCallback(() => {
@@ -582,16 +588,16 @@ export default function KitChecklistEditorPage() {
       <div className="shrink-0 bg-white border-b border-brand/20 px-4 py-2 flex items-center justify-between shadow-sm">
         <div className="flex items-center gap-3">
           <button onClick={goBack}
-            className="btn btn-sm btn-icon-only btn-secondary" title="Retour">
+            className="btn btn-sm btn-icon-only btn-secondary" aria-label="Retour" title="Retour">
             <ArrowLeft className="w-4 h-4" />
           </button>
           <div className="w-px h-6 bg-brand-soft" />
           <button onClick={undo} disabled={!canUndo}
-            className="btn btn-sm btn-icon-only btn-secondary disabled:opacity-40 disabled:cursor-not-allowed" title="Annuler (Ctrl+Z)">
+            className="btn btn-sm btn-icon-only btn-secondary disabled:opacity-40 disabled:cursor-not-allowed" aria-label="Annuler (Ctrl+Z)" title="Annuler (Ctrl+Z)">
             <Undo2 className="w-4 h-4" />
           </button>
           <button onClick={redo} disabled={!canRedo}
-            className="btn btn-sm btn-icon-only btn-secondary disabled:opacity-40 disabled:cursor-not-allowed" title="Rétablir (Ctrl+Y)">
+            className="btn btn-sm btn-icon-only btn-secondary disabled:opacity-40 disabled:cursor-not-allowed" aria-label="Rétablir (Ctrl+Y)" title="Rétablir (Ctrl+Y)">
             <Redo2 className="w-4 h-4" />
           </button>
           <div>

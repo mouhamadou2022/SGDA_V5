@@ -16,6 +16,7 @@ import { ModuleHeader } from '@/components/layout/ModuleHeader';
 import { codeAccesUtils } from '@/lib/codeAccesUtils';
 import { CodeAccesForm } from '@/components/forms/CodeAccesForm';
 import { formatDate } from '@/lib/utils';
+import { confirmDialog } from '@/lib/confirmDialog';
 
 const PAGE_SIZE = 20;
 
@@ -166,7 +167,11 @@ export default function CodesAccesModule({ userRole }: CodesAccesModuleProps) {
   };
 
   const handleDelete = async (code: CodeAcces) => {
-    if (window.confirm(`Supprimer définitivement le code ${code.code_partiel} ? Cette action est irréversible.`)) {
+    if (await confirmDialog({
+      title: 'Supprimer le code d’accès',
+      message: `Supprimer définitivement le code ${code.code_partiel} ? Cette action est irréversible.`,
+      confirmLabel: 'Supprimer définitivement',
+    })) {
       const aerodrome = aerodromes.find(a => a.id === code.aerodrome_id);
       addNotification?.({
         user_id: user?.id || '',
@@ -320,7 +325,7 @@ export default function CodesAccesModule({ userRole }: CodesAccesModuleProps) {
               <button
                 onClick={() => handleRevoke(code.id)}
                 className="action-button hover:text-danger"
-                title="Révoquer le code"
+                aria-label="Révoquer le code" title="Révoquer le code"
               >
                 <XCircle className="w-4 h-4" />
               </button>
@@ -329,12 +334,12 @@ export default function CodesAccesModule({ userRole }: CodesAccesModuleProps) {
               <button
                 onClick={() => handleDelete(code)}
                 className="action-button hover:text-danger hover:bg-danger/10"
-                title="Supprimer définitivement"
+                aria-label="Supprimer définitivement" title="Supprimer définitivement"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
             )}
-            <button className="action-button" title="Historique d'utilisation">
+            <button className="action-button" aria-label="Historique d'utilisation" title="Historique d'utilisation">
               <History className="w-4 h-4" />
             </button>
           </div>

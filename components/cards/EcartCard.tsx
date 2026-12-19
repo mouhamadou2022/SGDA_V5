@@ -193,16 +193,16 @@ export function EcartCard({
           </div>
           <div className="flex items-center gap-1">
             {ecart.statut === 'en_attente_validation_chef' && canValiderChef && onValidationChef && (
-              <button className="action-button hover:text-warning hover:bg-warning-soft transition-all duration-200" onClick={onValidationChef} title="Valider l'évaluation">
+              <button className="action-button hover:text-warning hover:bg-warning-soft transition-all duration-200" onClick={onValidationChef} aria-label="Valider l'évaluation" title="Valider l'évaluation">
                 <CheckCircle2 className="w-3 h-3 text-warning" />
               </button>
             )}
             {onRappel && (
-              <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onRappel} title="Envoyer un rappel">
+              <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onRappel} aria-label="Envoyer un rappel" title="Envoyer un rappel">
                 <Bell className="w-3 h-3" />
               </button>
             )}
-            <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onViewDetails} title="Voir">
+            <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onViewDetails} aria-label="Voir" title="Voir">
               <Eye className="w-3 h-3" />
             </button>
           </div>
@@ -310,7 +310,7 @@ export function EcartCard({
               </div>
 
               <div className="flex items-center gap-1 relative">
-                <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onViewDetails} title="Voir">
+                <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onViewDetails} aria-label="Voir" title="Voir">
                   <Eye className="w-4 h-4" />
                 </button>
                 {peutEvaluerIa && onIaEvaluate && ecart.pac && (
@@ -318,18 +318,18 @@ export function EcartCard({
                     type="button"
                     onClick={() => onIaEvaluate(ecart.pac)}
                     className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
-                    title="Évaluer avec AERORISQ"
+                    aria-label="Évaluer avec AERORISQ" title="Évaluer avec AERORISQ"
                   >
                     <Brain className="w-4 h-4" />
                   </button>
                 )}
                 {onRappel && (
-                  <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onRappel} title="Envoyer un rappel">
+                  <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onRappel} aria-label="Envoyer un rappel" title="Envoyer un rappel">
                     <Bell className="w-4 h-4" />
                   </button>
                 )}
                 {onTimeline && (
-                  <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onTimeline} title="Voir la timeline">
+                  <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onTimeline} aria-label="Voir la timeline" title="Voir la timeline">
                     <History className="w-4 h-4" />
                   </button>
                 )}
@@ -339,23 +339,23 @@ export function EcartCard({
                   </button>
                 )}
                 {peutSoumettrePAC && onSubmitPAC && (
-                  <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onSubmitPAC} title="Soumettre PAC">
+                  <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onSubmitPAC} aria-label="Soumettre PAC" title="Soumettre PAC">
                     <Send className="w-4 h-4" />
                   </button>
                 )}
                 {peutSoumettrePreuves && onSubmitPreuves && (
-                  <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onSubmitPreuves} title="Soumettre preuves">
+                  <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={onSubmitPreuves} aria-label="Soumettre preuves" title="Soumettre preuves">
                     <FileText className="w-4 h-4" />
                   </button>
                 )}
 {ecart.statut === 'en_attente_validation_chef' && canValiderChef && onValidationChef && (
-                  <button className="action-button hover:text-warning hover:bg-warning-soft transition-all duration-200" onClick={onValidationChef} title="Valider l'évaluation">
+                  <button className="action-button hover:text-warning hover:bg-warning-soft transition-all duration-200" onClick={onValidationChef} aria-label="Valider l'évaluation" title="Valider l'évaluation">
                     <CheckCircle2 className="w-4 h-4 text-warning" />
                   </button>
                 )}
                 {onViewHistory && (
                   <div className="relative inline-block">
-                    <button className="action-button hover:bg-brand/10 transition-all duration-200" onClick={() => setShowMenu(v => !v)} title="Plus">
+                    <button className="action-button hover:bg-brand/10 transition-all duration-200" onClick={() => setShowMenu(v => !v)} aria-label="Plus" title="Plus">
                       <ChevronDown className="w-4 h-4" />
                     </button>
                     {showMenu && (

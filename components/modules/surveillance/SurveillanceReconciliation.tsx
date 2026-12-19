@@ -686,7 +686,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
                             <button
                               onClick={() => toggleIgnoreNSNV(item.id)}
                               className="btn btn-ghost btn-sm"
-                              title="Ignorer cet item"
+                              aria-label="Ignorer cet item" title="Ignorer cet item"
                             >
                               <X className="w-3.5 h-3.5" />
                             </button>

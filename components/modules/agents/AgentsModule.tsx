@@ -263,7 +263,7 @@ export function AgentsModule({ user }: Props) {
                         </button>
                         <button
                           onClick={() => supprimerCustom(task.id)}
-                          title="Supprimer"
+                          aria-label="Supprimer" title="Supprimer"
                           className="p-2 rounded-lg border border-border text-danger hover:bg-danger/5"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -415,7 +415,7 @@ function ResultCard({
               ? 'bg-success text-success-foreground border-success'
               : 'border-border text-success hover:bg-success/10'
           }`}
-          title="Utile"
+          aria-label="Utile" title="Utile"
         >
           <ThumbsUp className="w-4 h-4" />
         </button>
@@ -426,7 +426,7 @@ function ResultCard({
               ? 'bg-danger text-danger-foreground border-danger'
               : 'border-border text-danger hover:bg-danger/10'
           }`}
-          title="À améliorer"
+          aria-label="À améliorer" title="À améliorer"
         >
           <ThumbsDown className="w-4 h-4" />
         </button>

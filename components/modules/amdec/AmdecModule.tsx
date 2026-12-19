@@ -323,14 +323,14 @@ export function AmdecModule({ user: userProp, userRole: userRoleProp, aerodromeI
                               )}
                               <button
                                 onClick={() => openEdit(a)}
-                                title="Modifier les cotes (G/P/D)"
+                                aria-label="Modifier les cotes (G/P/D)" title="Modifier les cotes (G/P/D)"
                                 className="inline-flex items-center rounded-md border border-border px-2 py-1 text-xs text-foreground hover:bg-muted/30"
                               >
                                 <Pencil className="w-3.5 h-3.5" />
                               </button>
                               <button
                                 onClick={() => deleteAmdecAnalyse(a.id)}
-                                title="Supprimer l'analyse"
+                                aria-label="Supprimer l'analyse" title="Supprimer l'analyse"
                                 className="inline-flex items-center rounded-md border border-border px-2 py-1 text-xs text-foreground hover:bg-danger/10"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />

@@ -26,7 +26,7 @@ export function IaAssistant({ onQuestion, isAsking }: { onQuestion: (question: s
         type="button"
         onClick={() => setShow(!show)}
         className="action-button text-brand"
-        title="Assistant AERORISQ"
+        aria-label="Assistant AERORISQ" title="Assistant AERORISQ"
       >
         <Brain className="w-4 h-4" />
       </button>

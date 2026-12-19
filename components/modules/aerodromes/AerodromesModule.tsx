@@ -361,9 +361,9 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
             <div className="card-footer flex justify-between items-center">
               <span className="text-small text-brand hover:underline cursor-pointer">Voir fiche</span>
               <div className="flex gap-1">
-                <button className="action-button" onClick={e => { e.stopPropagation(); setSelectedAerodrome(aerodrome); setShowQrDialog(true); }} title="QR Code"><QrCode className="w-4 h-4"/></button>
+                <button className="action-button" onClick={e => { e.stopPropagation(); setSelectedAerodrome(aerodrome); setShowQrDialog(true); }} aria-label="QR Code" title="QR Code"><QrCode className="w-4 h-4"/></button>
                 {isManager && <button className="action-button" onClick={e => { e.stopPropagation(); handleDirectEdit(aerodrome); }}><PenSquare className="w-4 h-4"/></button>}
-                <button className="action-button" onClick={e => { e.stopPropagation(); handleExportFichePDF(aerodrome); }} title="Exporter la fiche PDF"><Download className="w-4 h-4"/></button>
+                <button className="action-button" onClick={e => { e.stopPropagation(); handleExportFichePDF(aerodrome); }} aria-label="Exporter la fiche PDF" title="Exporter la fiche PDF"><Download className="w-4 h-4"/></button>
               </div>
             </div>
           </div>
@@ -501,12 +501,12 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
 
             {/* Toggle vue */}
             <div className="view-toggle">
-              <button className={viewMode==='liste'  ? 'active' : ''} onClick={() => setViewMode('liste')}  title="Vue liste"><List     className="w-4 h-4"/></button>
-              <button className={viewMode==='grille' ? 'active' : ''} onClick={() => setViewMode('grille')} title="Vue grille"><Grid3x3 className="w-4 h-4"/></button>
-              <button className={viewMode==='carte'  ? 'active' : ''} onClick={() => setViewMode('carte')}  title="Vue carte"><Map      className="w-4 h-4"/></button>
+              <button className={viewMode==='liste'  ? 'active' : ''} onClick={() => setViewMode('liste')}  aria-label="Vue liste" title="Vue liste"><List     className="w-4 h-4"/></button>
+              <button className={viewMode==='grille' ? 'active' : ''} onClick={() => setViewMode('grille')} aria-label="Vue grille" title="Vue grille"><Grid3x3 className="w-4 h-4"/></button>
+              <button className={viewMode==='carte'  ? 'active' : ''} onClick={() => setViewMode('carte')}  aria-label="Vue carte" title="Vue carte"><Map      className="w-4 h-4"/></button>
             </div>
 
-            <button className="action-button" onClick={() => { setExportSearch(''); setShowExportModal(true); }} title="Exporter une fiche ou la liste en PDF" disabled={exportingPdf}><Download className="w-4 h-4"/></button>
+            <button className="action-button" onClick={() => { setExportSearch(''); setShowExportModal(true); }} aria-label="Exporter une fiche ou la liste en PDF" title="Exporter une fiche ou la liste en PDF" disabled={exportingPdf}><Download className="w-4 h-4"/></button>
           </div>
         </Card>
       )}

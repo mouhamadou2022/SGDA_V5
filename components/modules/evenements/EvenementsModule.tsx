@@ -493,14 +493,14 @@ export function EvenementsModule({ user: userProp, userRole: userRoleProp, aerod
                           </div>
                         </div>
                         <div className="flex gap-2">
-                          <button className="action-button" onClick={() => handleViewRapport(evt)} title="Voir le rapport">
+                          <button className="action-button" onClick={() => handleViewRapport(evt)} aria-label="Voir le rapport" title="Voir le rapport">
                             <Eye className="w-4 h-4" />
                           </button>
-                          <button className="action-button" onClick={() => handleViewWorkflow(evt)} title="Workflow">
+                          <button className="action-button" onClick={() => handleViewWorkflow(evt)} aria-label="Workflow" title="Workflow">
                             <Activity className="w-4 h-4" />
                           </button>
                           {evt.statut !== 'cloture' && (
-                            <button className="action-button" title="Modifier">
+                            <button className="action-button" aria-label="Modifier" title="Modifier">
                               <PenSquare className="w-4 h-4" />
                             </button>
                           )}

@@ -266,7 +266,7 @@ function DashboardTab() {
           }},
           { key: 'date', header: 'Date', render: (entry: RegistreEntry) => <span className="text-muted-foreground">{new Date(entry.date_entree).toLocaleDateString('fr-FR')}</span> },
           { key: 'actions', header: 'Actions', headerClassName: 'text-right', className: 'text-right', render: (entry: RegistreEntry) => (
-            <button className="action-button hover:scale-105 transition-all duration-200" title="Voir détails" onClick={() => setSelectedEntry(entry)}>
+            <button className="action-button hover:scale-105 transition-all duration-200" aria-label="Voir détails" title="Voir détails" onClick={() => setSelectedEntry(entry)}>
               <Eye className="w-4 h-4" />
             </button>
           )},
@@ -470,23 +470,23 @@ function CertificationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) =>
                         }},
                         { key: 'actions', header: 'Actions', headerClassName: 'text-right', className: 'text-right', render: (c: any) => (
                           <div className="flex items-center justify-end gap-1">
-                            <button className="action-button hover:scale-105 transition-all duration-200" title="Voir détails" onClick={() => setSelectedCert({ ...c, aerodrome })}>
+                            <button className="action-button hover:scale-105 transition-all duration-200" aria-label="Voir détails" title="Voir détails" onClick={() => setSelectedCert({ ...c, aerodrome })}>
                               <Eye className="w-4 h-4" />
                             </button>
-                            {isManager && <button className="action-button hover:scale-105 transition-all duration-200 text-brand" title="Modifier" onClick={() => onEdit?.(c.registreEntry || c)}>
+                            {isManager && <button className="action-button hover:scale-105 transition-all duration-200 text-brand" aria-label="Modifier" title="Modifier" onClick={() => onEdit?.(c.registreEntry || c)}>
                               <PenSquare className="w-4 h-4" />
                             </button>}
                             {isManager && (confirmDeleteId === c.id ? (
                               <div className="flex items-center gap-1">
-                                <button className="action-button text-danger" title="Confirmer" onClick={() => handleDeleteCert(c.id)}>
+                                <button className="action-button text-danger" aria-label="Confirmer" title="Confirmer" onClick={() => handleDeleteCert(c.id)}>
                                   <CheckCircle className="w-4 h-4" />
                                 </button>
-                                <button className="action-button text-muted-foreground" title="Annuler" onClick={() => setConfirmDeleteId(null)}>
+                                <button className="action-button text-muted-foreground" aria-label="Annuler" title="Annuler" onClick={() => setConfirmDeleteId(null)}>
                                   <XCircle className="w-4 h-4" />
                                 </button>
                               </div>
                             ) : (
-                              <button className="action-button hover:scale-105 transition-all duration-200 text-danger" title="Supprimer" onClick={() => setConfirmDeleteId(c.id)}>
+                              <button className="action-button hover:scale-105 transition-all duration-200 text-danger" aria-label="Supprimer" title="Supprimer" onClick={() => setConfirmDeleteId(c.id)}>
                                 <Trash2 className="w-4 h-4" />
                               </button>
                             ))}
@@ -702,23 +702,23 @@ function HomologationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) => 
                         }},
                         { key: 'actions', header: 'Actions', headerClassName: 'text-right', className: 'text-right', render: (h: any) => (
                           <div className="flex items-center justify-end gap-1">
-                            <button className="action-button hover:scale-105 transition-all duration-200" title="Voir détails" onClick={() => setSelectedHomo({ ...h, aerodrome })}>
+                            <button className="action-button hover:scale-105 transition-all duration-200" aria-label="Voir détails" title="Voir détails" onClick={() => setSelectedHomo({ ...h, aerodrome })}>
                               <Eye className="w-4 h-4" />
                             </button>
-                            {isManager && <button className="action-button hover:scale-105 transition-all duration-200 text-brand" title="Modifier" onClick={() => onEdit?.(h.registreEntry || h)}>
+                            {isManager && <button className="action-button hover:scale-105 transition-all duration-200 text-brand" aria-label="Modifier" title="Modifier" onClick={() => onEdit?.(h.registreEntry || h)}>
                               <PenSquare className="w-4 h-4" />
                             </button>}
                             {isManager && (confirmDeleteId === h.id ? (
                               <div className="flex items-center gap-1">
-                                <button className="action-button text-danger" title="Confirmer" onClick={() => handleDeleteHomo(h.id)}>
+                                <button className="action-button text-danger" aria-label="Confirmer" title="Confirmer" onClick={() => handleDeleteHomo(h.id)}>
                                   <CheckCircle className="w-4 h-4" />
                                 </button>
-                                <button className="action-button text-muted-foreground" title="Annuler" onClick={() => setConfirmDeleteId(null)}>
+                                <button className="action-button text-muted-foreground" aria-label="Annuler" title="Annuler" onClick={() => setConfirmDeleteId(null)}>
                                   <XCircle className="w-4 h-4" />
                                 </button>
                               </div>
                             ) : (
-                              <button className="action-button hover:scale-105 transition-all duration-200 text-danger" title="Supprimer" onClick={() => setConfirmDeleteId(h.id)}>
+                              <button className="action-button hover:scale-105 transition-all duration-200 text-danger" aria-label="Supprimer" title="Supprimer" onClick={() => setConfirmDeleteId(h.id)}>
                                 <Trash2 className="w-4 h-4" />
                               </button>
                             ))}
@@ -901,13 +901,13 @@ function SurveillancesTab() {
                         { key: 'statut', header: 'Statut', render: (sv: any) => <span className={getStatutBadge(sv.statut)}>{sv.statut}</span> },
                         { key: 'actions', header: 'Actions', headerClassName: 'text-right', className: 'text-right', render: (sv: any) => (
                           <div className="flex justify-end gap-2">
-                            <button className="action-button hover:scale-105 transition-all duration-200" title="Voir checklist" onClick={() => { setSelectedSurv({ ...sv, aerodrome }); setModalMode('checklist'); }}>
+                            <button className="action-button hover:scale-105 transition-all duration-200" aria-label="Voir checklist" title="Voir checklist" onClick={() => { setSelectedSurv({ ...sv, aerodrome }); setModalMode('checklist'); }}>
                               <ClipboardList className="w-4 h-4" />
                             </button>
-                            <button className="action-button hover:scale-105 transition-all duration-200" title="Voir rapport" onClick={() => { setSelectedSurv({ ...sv, aerodrome }); setModalMode('rapport'); }}>
+                            <button className="action-button hover:scale-105 transition-all duration-200" aria-label="Voir rapport" title="Voir rapport" onClick={() => { setSelectedSurv({ ...sv, aerodrome }); setModalMode('rapport'); }}>
                               <FileText className="w-4 h-4" />
                             </button>
-                            <button className="action-button hover:scale-105 transition-all duration-200" title="Détails" onClick={() => { setSelectedSurv({ ...sv, aerodrome }); setModalMode('details'); }}>
+                            <button className="action-button hover:scale-105 transition-all duration-200" aria-label="Détails" title="Détails" onClick={() => { setSelectedSurv({ ...sv, aerodrome }); setModalMode('details'); }}>
                               <Eye className="w-4 h-4" />
                             </button>
                           </div>
@@ -1133,7 +1133,7 @@ function EcartsTab() {
                           </span>
                         ) : <span className="text-muted-foreground">—</span> },
                         { key: 'actions', header: 'Actions', headerClassName: 'text-right', className: 'text-right', render: (e: any) => (
-                          <button className="action-button hover:scale-105 transition-all duration-200" title="Voir timeline" onClick={() => setSelectedEcart({ ...e, aerodrome })}>
+                          <button className="action-button hover:scale-105 transition-all duration-200" aria-label="Voir timeline" title="Voir timeline" onClick={() => setSelectedEcart({ ...e, aerodrome })}>
                             <History className="w-4 h-4" />
                           </button>
                         )},
@@ -1309,7 +1309,7 @@ function EvenementsTab() {
                         { key: 'gravite', header: 'Gravité', render: (ev: any) => <span className={getGraviteBadgeClass(ev.gravite)}>{getGraviteRisqueLabel(ev.gravite)}</span> },
                         { key: 'statut', header: 'Statut', render: () => <span className="badge success">Clôturé</span> },
                         { key: 'actions', header: 'Actions', headerClassName: 'text-right', className: 'text-right', render: (ev: any) => (
-                          <button className="action-button hover:scale-105 transition-all duration-200" title="Voir rapport" onClick={() => setSelectedEvent({ ...ev, aerodrome })}>
+                          <button className="action-button hover:scale-105 transition-all duration-200" aria-label="Voir rapport" title="Voir rapport" onClick={() => setSelectedEvent({ ...ev, aerodrome })}>
                             <FileText className="w-4 h-4" />
                           </button>
                         )},
@@ -1483,7 +1483,7 @@ function FormationsTab() {
                         { key: 'note', header: 'Note', render: (f: any) => getNoteMoyenne(f.evaluation) ? `${getNoteMoyenne(f.evaluation)}/5` : '-' },
                         { key: 'documents', header: 'Documents', render: (f: any) => `${getDocumentsCount(f.documents)} fichier(s)` },
                         { key: 'actions', header: 'Actions', headerClassName: 'text-right', className: 'text-right', render: (f: any) => (
-                          <button className="action-button hover:scale-105 transition-all duration-200" title="Voir attestation" onClick={() => setSelectedFormation(f)}>
+                          <button className="action-button hover:scale-105 transition-all duration-200" aria-label="Voir attestation" title="Voir attestation" onClick={() => setSelectedFormation(f)}>
                             <FileText className="w-4 h-4" />
                           </button>
                         )},
@@ -2155,17 +2155,17 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
             {/* Vue liste/grille */}
             {activeTab === 'documents-dossiers' && (
               <div className="view-toggle">
-                <button className={viewMode === 'liste' ? 'active' : ''} onClick={() => setViewMode('liste')} title="Vue liste">
+                <button className={viewMode === 'liste' ? 'active' : ''} onClick={() => setViewMode('liste')} aria-label="Vue liste" title="Vue liste">
                   <List className="w-4 h-4" />
                 </button>
-                <button className={viewMode === 'grille' ? 'active' : ''} onClick={() => setViewMode('grille')} title="Vue grille">
+                <button className={viewMode === 'grille' ? 'active' : ''} onClick={() => setViewMode('grille')} aria-label="Vue grille" title="Vue grille">
                   <Grid3x3 className="w-4 h-4" />
                 </button>
               </div>
             )}
 
             {/* Export CSV */}
-            <button className="action-button hover:scale-105 transition-all duration-200" title="Exporter">
+            <button className="action-button hover:scale-105 transition-all duration-200" aria-label="Exporter" title="Exporter">
               <Download className="w-4 h-4" />
             </button>
           </div>

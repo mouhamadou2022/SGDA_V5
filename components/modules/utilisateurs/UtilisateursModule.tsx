@@ -7,6 +7,7 @@ import { useAppStore, type Utilisateur } from '@/lib/store';
 import { ModuleHeader } from '@/components/layout/ModuleHeader';
 import { Card } from '@/components/ui/card';
 import { ROLES } from '@/lib/config';
+import { confirmDialog } from '@/lib/confirmDialog';
 import { SPECIALITES_INSPECTEUR } from '@/lib/domaines';
 import { UtilisateurForm } from '@/components/forms/UtilisateurForm';
 import { FormShell } from '@/components/ui/FormShell';
@@ -147,7 +148,11 @@ export default function UtilisateursModule({ userRole }: UtilisateursModuleProps
   const handleDelete = async (id: string) => {
     const user = listeUtilisateurs.find(u => u.id === id);
     if (!user) return;
-    if (window.confirm(`Supprimer définitivement ${user.prenom} ${user.nom} ? Cette action est irréversible et supprimera le compte associé.`)) {
+    if (await confirmDialog({
+      title: 'Supprimer l’utilisateur',
+      message: `Supprimer définitivement ${user.prenom} ${user.nom} ? Cette action est irréversible et supprimera le compte associé.`,
+      confirmLabel: 'Supprimer définitivement',
+    })) {
       await deleteUtilisateur(id);
     }
   };
@@ -268,21 +273,21 @@ export default function UtilisateursModule({ userRole }: UtilisateursModuleProps
           <button
             className="action-button"
             onClick={() => { setSelectedUtilisateur(user); setShowDetails(true); }}
-            title="Voir détails"
+            aria-label="Voir détails" title="Voir détails"
           >
             <Eye className="w-4 h-4" />
           </button>
           <button
             className="action-button"
             onClick={() => { setSelectedUtilisateur(user); setShowForm(true); }}
-            title="Modifier"
+            aria-label="Modifier" title="Modifier"
           >
             <Edit3 className="w-4 h-4" />
           </button>
           <button
             className="action-button danger hover:bg-danger/10"
             onClick={() => handleDelete(user.id)}
-            title="Supprimer"
+            aria-label="Supprimer" title="Supprimer"
           >
             <Trash2 className="w-4 h-4" />
           </button>
@@ -526,21 +531,21 @@ export default function UtilisateursModule({ userRole }: UtilisateursModuleProps
                     <button
                       className="action-button"
                       onClick={() => { setSelectedUtilisateur(user); setShowDetails(true); }}
-                      title="Voir détails"
+                      aria-label="Voir détails" title="Voir détails"
                     >
                       <Eye className="w-4 h-4" />
                     </button>
                     <button
                       className="action-button"
                       onClick={() => { setSelectedUtilisateur(user); setShowForm(true); }}
-                      title="Modifier"
+                      aria-label="Modifier" title="Modifier"
                     >
                       <Edit3 className="w-4 h-4" />
                     </button>
                     <button
                       className="action-button danger hover:bg-danger/10"
                       onClick={() => handleDelete(user.id)}
-                      title="Supprimer"
+                      aria-label="Supprimer" title="Supprimer"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

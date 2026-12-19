@@ -118,7 +118,7 @@ function InfoTooltip({ justification, confiance }: { justification: string; conf
     <div className="relative inline-block">
       <button type="button" onClick={() => setShow(!show)}
         className="p-0.5 rounded hover:bg-brand/10 transition-colors"
-        title="Pourquoi cette suggestion ?"
+        aria-label="Pourquoi cette suggestion ?" title="Pourquoi cette suggestion ?"
       >
         <Info className="w-3 h-3 text-muted-foreground" />
       </button>
@@ -183,7 +183,7 @@ function EtatSelector({
             key={e}
             type="button"
             onClick={() => onChange(e)}
-            title={config.label}
+            aria-label={config.label} title={config.label}
             className={`flex items-center gap-0.5 px-1.5 py-1 rounded text-[11px] font-semibold border transition-all ${
               selected
                 ? config.color + ' ring-1 ring-offset-0'
@@ -368,7 +368,7 @@ function ChecklistTable({
                       type="button"
                       onClick={() => onDeleteItem?.(item.id)}
                       className="p-1 rounded text-danger hover:text-danger hover:bg-danger-soft transition-colors"
-                      title="Supprimer"
+                      aria-label="Supprimer" title="Supprimer"
                     >
                       <Trash2 className="w-3 h-3" />
                     </button>
@@ -843,7 +843,7 @@ export default function KitChecklistPreview({
                               type="button"
                               onClick={() => deleteSousDomaine(domaine.id, sd.id)}
                               className="px-2 bg-brand hover:bg-danger text-brand-foreground transition-colors flex items-center"
-                              title="Supprimer le sous-domaine"
+                              aria-label="Supprimer le sous-domaine" title="Supprimer le sous-domaine"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -874,7 +874,7 @@ export default function KitChecklistPreview({
                                     type="button"
                                     onClick={() => deleteSousSousDomaine(domaine.id, sd.id, ssd.id)}
                                     className="px-2 bg-brand/20 text-brand hover:bg-danger hover:text-danger-foreground transition-colors flex items-center"
-                                    title="Supprimer le sous-sous-domaine"
+                                    aria-label="Supprimer le sous-sous-domaine" title="Supprimer le sous-sous-domaine"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>
@@ -1215,7 +1215,7 @@ export default function KitChecklistPreview({
                                     type="button"
                                     onClick={() => deleteSousDomaine(domaine.id, sd.id)}
                                     className="px-2 bg-brand hover:bg-danger text-brand-foreground transition-colors flex items-center"
-                                    title="Supprimer le sous-domaine"
+                                    aria-label="Supprimer le sous-domaine" title="Supprimer le sous-domaine"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>
@@ -1247,7 +1247,7 @@ export default function KitChecklistPreview({
                                           type="button"
                                           onClick={() => deleteSousSousDomaine(domaine.id, sd.id, ssd.id)}
                                           className="px-2 bg-brand/20 text-brand hover:bg-danger hover:text-danger-foreground transition-colors flex items-center"
-                                          title="Supprimer le sous-sous-domaine"
+                                          aria-label="Supprimer le sous-sous-domaine" title="Supprimer le sous-sous-domaine"
                                         >
                                           <Trash2 className="w-3.5 h-3.5" />
                                         </button>

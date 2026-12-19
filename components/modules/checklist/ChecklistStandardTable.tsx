@@ -25,6 +25,7 @@ import type {
   SousDomaine, SousSousDomaine, ModeSaisie,
 } from '@/types/checklist';
 import { clavierActivation } from '@/lib/a11y';
+import { confirmDialog } from '@/lib/confirmDialog';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -820,7 +821,7 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
               <button type="button"
                 onClick={() => onUpdate({ ...item, aiPropose: false })}
                 className="p-1 rounded text-warning hover:text-success hover:bg-success-soft transition-colors flex-shrink-0"
-                title="Valider la proposition IA — retirer la brillance">
+                aria-label="Valider la proposition IA — retirer la brillance" title="Valider la proposition IA — retirer la brillance">
                 <CheckCircle2 className="w-3 h-3" />
               </button>
             )}
@@ -834,16 +835,22 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
                   setAddMenu(r ? { left: r.left, top: r.top, bottom: r.bottom, width: r.width } : { left: 0, top: 0, bottom: 0, width: 0 })
                 }}
                 className="p-1 rounded text-gray-300 hover:text-brand hover:bg-brand-soft transition-colors opacity-0 group-hover:opacity-100 flex-shrink-0"
-                title="Ajouter une question après, ou scinder le tableau ici (nouveau domaine)">
+                aria-label="Ajouter une question après, ou scinder le tableau ici (nouveau domaine)" title="Ajouter une question après, ou scinder le tableau ici (nouveau domaine)">
                 <Plus className="w-3 h-3" />
               </button>
             )}
             {/* Bouton supprimer — structureLocked */}
             {!structureReadOnly && onDelete && !obsEdit && (
               <button type="button"
-                onClick={() => { if (window.confirm(`Supprimer "${item.numero}" ?`)) onDelete!(); }}
+                onClick={() => {
+                  void confirmDialog({
+                    title: 'Supprimer la ligne',
+                    message: `Supprimer "${item.numero}" ?`,
+                    confirmLabel: 'Supprimer',
+                  }).then((ok) => { if (ok) onDelete!(); });
+                }}
                 className="p-1 rounded text-gray-300 hover:text-danger hover:bg-danger-soft transition-colors opacity-0 group-hover:opacity-100 flex-shrink-0"
-                title="Supprimer cette ligne">
+                aria-label="Supprimer cette ligne" title="Supprimer cette ligne">
                 <Trash2 className="w-3 h-3" />
               </button>
             )}
@@ -1153,9 +1160,16 @@ function ElementSection({
                   )}
                   {canEdit && (
                     <button type="button"
-                      onClick={() => { if (window.confirm(`Supprimer le groupe "${ssd.nom}" ?`))
-                        onMutateSd?.({ ...sd, sousSousDomaines: (sd.sousSousDomaines || []).filter(s => s.id !== ssd.id) }); }}
-                      className="p-0.5 rounded text-gray-400 hover:text-danger hover:bg-danger-soft" title="Supprimer">
+                      onClick={() => {
+                        void confirmDialog({
+                          title: 'Supprimer le groupe',
+                          message: `Supprimer le groupe "${ssd.nom}" ?`,
+                          confirmLabel: 'Supprimer',
+                        }).then((ok) => {
+                          if (ok) onMutateSd?.({ ...sd, sousSousDomaines: (sd.sousSousDomaines || []).filter(s => s.id !== ssd.id) });
+                        });
+                      }}
+                      className="p-0.5 rounded text-gray-400 hover:text-danger hover:bg-danger-soft" aria-label="Supprimer" title="Supprimer">
                       <Trash2 className="w-3 h-3" />
                     </button>
                   )}
@@ -1345,16 +1359,24 @@ export function ChecklistStandardTable({
                     <button type="button"
                       onClick={(e) => { e.stopPropagation(); setAddingSd(domaine.id); setNewSdName(''); }}
                       className="p-1 rounded text-brand/80 hover:text-white hover:bg-white/20 transition-colors"
-                      title="Ajouter un sous-domaine">
+                      aria-label="Ajouter un sous-domaine" title="Ajouter un sous-domaine">
                       <Plus className="w-3 h-3" />
                     </button>
                   )}
                   {canEdit && (
                     <button type="button"
-                      onClick={(e) => { e.stopPropagation(); if (window.confirm(`Supprimer le domaine "${domaine.nom}" et tout son contenu ?`))
-                        mutateDomaines(ds => ds.filter(d => d.id !== domaine.id)); }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void confirmDialog({
+                          title: 'Supprimer le domaine',
+                          message: `Supprimer le domaine "${domaine.nom}" et tout son contenu ?`,
+                          confirmLabel: 'Supprimer',
+                        }).then((ok) => {
+                          if (ok) mutateDomaines(ds => ds.filter(d => d.id !== domaine.id));
+                        });
+                      }}
                       className="p-1 rounded text-brand/80 hover:text-danger/80 hover:bg-danger/40 transition-colors"
-                      title="Supprimer le domaine">
+                      aria-label="Supprimer le domaine" title="Supprimer le domaine">
                       <Trash2 className="w-3 h-3" />
                     </button>
                   )}
@@ -1423,12 +1445,19 @@ export function ChecklistStandardTable({
                     <div key={sd.id} className="relative group/sd border-t border-brand/30">
                       {canEdit && (
                         <button type="button"
-                          onClick={() => { if (window.confirm(`Supprimer "${sd.nom}" et tout son contenu ?`))
-                            mutateDomaines(ds => ds.map(d =>
-                              d.id !== domaine.id ? d : { ...d, sousDomaines: (d.sousDomaines || []).filter(s => s.id !== sd.id) }
-                            )); }}
+                          onClick={() => {
+                            void confirmDialog({
+                              title: 'Supprimer le sous-domaine',
+                              message: `Supprimer "${sd.nom}" et tout son contenu ?`,
+                              confirmLabel: 'Supprimer',
+                            }).then((ok) => {
+                              if (ok) mutateDomaines(ds => ds.map(d =>
+                                d.id !== domaine.id ? d : { ...d, sousDomaines: (d.sousDomaines || []).filter(s => s.id !== sd.id) }
+                              ));
+                            });
+                          }}
                           className="absolute right-1 top-1 z-10 p-0.5 rounded text-gray-400 hover:text-danger hover:bg-danger-soft opacity-0 group-hover/sd:opacity-100 transition-opacity"
-                          title="Supprimer">
+                          aria-label="Supprimer" title="Supprimer">
                           <Trash2 className="w-3 h-3" />
                         </button>
                       )}

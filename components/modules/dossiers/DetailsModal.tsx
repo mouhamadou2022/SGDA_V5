@@ -257,7 +257,7 @@ function FormulairesSection({ dossier, canManage }: FormulairesSectionProps) {
               <span className="text-muted-foreground shrink-0 text-[11px]">{new Date(f.date_upload).toLocaleDateString('fr-FR')}</span>
               <a href={f.url} download={f.nom} className="btn btn-ghost btn-xs p-0 shrink-0" title="Télécharger"><Download className="w-3 h-3" /></a>
               {canManage && (
-                <button onClick={() => retirerFormulaireDossier(dossier.id, f.id)} className="btn btn-ghost btn-xs p-0 text-danger shrink-0" title="Retirer"><Trash2 className="w-3 h-3" /></button>
+                <button onClick={() => retirerFormulaireDossier(dossier.id, f.id)} className="btn btn-ghost btn-xs p-0 text-danger shrink-0" aria-label="Retirer" title="Retirer"><Trash2 className="w-3 h-3" /></button>
               )}
             </div>
           ))}

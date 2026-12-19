@@ -203,7 +203,7 @@ function AlerteSecuriteCardFull({
             <button
               className="action-button"
               onClick={(e) => { e.stopPropagation(); onVoirDetails?.(alerte.id); }}
-              title="Voir détails"
+              aria-label="Voir détails" title="Voir détails"
             >
               <Eye className="w-4 h-4" />
             </button>

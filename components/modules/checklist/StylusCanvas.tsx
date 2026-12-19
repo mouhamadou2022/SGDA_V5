@@ -58,7 +58,7 @@ export function StylusCanvas({ value, onChange, height = 80 }: {
       <canvas ref={canvasRef} className="canvas-dynamic" style={{ height: `${height}px` } as React.CSSProperties} />
       {!isDrawing && !value && <div className="stylus-hint">✍️ Écrire ici avec le stylet ou le doigt</div>}
       {value && (
-        <button type="button" onClick={() => { sigPadRef.current?.clear(); onChange(''); }} className="checklist-stylus-clear" title="Effacer">
+        <button type="button" onClick={() => { sigPadRef.current?.clear(); onChange(''); }} className="checklist-stylus-clear" aria-label="Effacer" title="Effacer">
           <X className="w-2.5 h-2.5" />
         </button>
       )}

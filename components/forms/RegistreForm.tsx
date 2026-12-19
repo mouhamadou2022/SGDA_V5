@@ -638,7 +638,7 @@ export function RegistreForm({
                           </p>
                         </div>
                       </div>
-                      <button type="button" onClick={() => removeExistingFile(idx)} className="btn btn-ghost btn-sm text-danger" title="Supprimer">
+                      <button type="button" onClick={() => removeExistingFile(idx)} className="btn btn-ghost btn-sm text-danger" aria-label="Supprimer" title="Supprimer">
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
@@ -677,7 +677,7 @@ export function RegistreForm({
                           <p className="text-xs text-muted-foreground">{(file.size / 1024).toFixed(1)} Ko</p>
                         </div>
                       </div>
-                      <button type="button" onClick={() => removeFile(idx)} className="btn btn-ghost btn-sm text-danger" title="Supprimer">
+                      <button type="button" onClick={() => removeFile(idx)} className="btn btn-ghost btn-sm text-danger" aria-label="Supprimer" title="Supprimer">
                         <X className="w-4 h-4" />
                       </button>
                     </div>

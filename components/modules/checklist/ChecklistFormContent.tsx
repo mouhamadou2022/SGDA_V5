@@ -117,7 +117,7 @@ export function CompactStylusInput({ value, onChange, height = 80 }: {
     <div className="checklist-stylus-canvas">
       <canvas ref={canvasRef} className="w-full touch-none cursor-crosshair canvas-dynamic" style={{ '--ch': `${height}px` } as React.CSSProperties} />
       {!isDrawing && !value && <div className="stylus-hint">✍️ Écrire ici avec le stylet ou le doigt</div>}
-      <button type="button" onClick={handleClear} className="checklist-stylus-clear" title="Effacer"><X className="w-2.5 h-2.5" /></button>
+      <button type="button" onClick={handleClear} className="checklist-stylus-clear" aria-label="Effacer" title="Effacer"><X className="w-2.5 h-2.5" /></button>
     </div>
   );
 }
@@ -135,7 +135,7 @@ export function SuggestionInfoButton({ justification, confiance, historique }: {
   }, []);
   return (
     <div className="relative inline-block" ref={popupRef}>
-      <button type="button" onClick={() => setShowPopup(!showPopup)} className="btn btn-ghost btn-sm p-1" title="Pourquoi cette suggestion ?">
+      <button type="button" onClick={() => setShowPopup(!showPopup)} className="btn btn-ghost btn-sm p-1" aria-label="Pourquoi cette suggestion ?" title="Pourquoi cette suggestion ?">
         <Info className="w-3 h-3" />
       </button>
       {showPopup && (
@@ -296,7 +296,7 @@ export function ObservationModal({
                         type="button"
                         className="btn btn-ghost btn-sm p-1"
                         onClick={() => window.open(f.url, '_blank')}
-                        title="Ouvrir"
+                        aria-label="Ouvrir" title="Ouvrir"
                       >
                         <Eye className="w-3 h-3" />
                       </button>
@@ -305,7 +305,7 @@ export function ObservationModal({
                           type="button"
                           className="btn btn-sm btn-danger gap-2"
                           onClick={() => handleDeleteFile(f.id)}
-                          title="Supprimer"
+                          aria-label="Supprimer" title="Supprimer"
                         >
                           <Trash2 className="w-3 h-3" />
                         </button>
@@ -496,7 +496,7 @@ function ChecklistItemRow({ item, readOnly, onUpdate, onDelete, onAddFile, onDel
                 type="button"
                 onClick={() => onOpenObservation(item)}
                 className={`checklist-header-obs-btn ${hasObservation ? 'active' : ''}`}
-                title="Ajouter ou voir les preuves"
+                aria-label="Ajouter ou voir les preuves" title="Ajouter ou voir les preuves"
               >
                 <Upload className="w-3 h-3" />
               </button>
@@ -505,7 +505,7 @@ function ChecklistItemRow({ item, readOnly, onUpdate, onDelete, onAddFile, onDel
                   type="button"
                   onClick={() => onDelete(item.id)}
                   className="checklist-header-obs-btn danger"
-                  title="Supprimer la ligne"
+                  aria-label="Supprimer la ligne" title="Supprimer la ligne"
                 >
                   <Trash2 className="w-3 h-3" />
                 </button>
@@ -682,11 +682,11 @@ function SousSousDomaineSection({ ssd, readOnly, onUpdate, onDelete, onAddItem, 
               {!readOnly && (
                 <div className="flex items-center gap-1">
                   <button type="button" onClick={() => handleObsModeChange('clavier')}
-                    className={`checklist-header-obs-btn ${obsMode === 'clavier' ? 'active' : ''}`} title="Clavier"><Type className="w-3 h-3" /></button>
+                    className={`checklist-header-obs-btn ${obsMode === 'clavier' ? 'active' : ''}`} aria-label="Clavier" title="Clavier"><Type className="w-3 h-3" /></button>
                   <button type="button" onClick={() => handleObsModeChange('stylet')}
-                    className={`checklist-header-obs-btn ${obsMode === 'stylet' ? 'active' : ''}`} title="Stylet"><PenLine className="w-3 h-3" /></button>
+                    className={`checklist-header-obs-btn ${obsMode === 'stylet' ? 'active' : ''}`} aria-label="Stylet" title="Stylet"><PenLine className="w-3 h-3" /></button>
                   <button type="button" onClick={() => handleObsModeChange('mixte')}
-                    className={`checklist-header-obs-btn ${obsMode === 'mixte' ? 'active' : ''}`} title="Mixte"><MessageSquare className="w-3 h-3" /></button>
+                    className={`checklist-header-obs-btn ${obsMode === 'mixte' ? 'active' : ''}`} aria-label="Mixte" title="Mixte"><MessageSquare className="w-3 h-3" /></button>
                 </div>
               )}
             </div>
@@ -778,9 +778,9 @@ function SousDomaineSection({ sd, readOnly, onUpdate, onDelete, onAddSsd, onUpda
               <button onClick={() => onAddSsd(sd.id)} className="btn btn-sm btn-primary gap-2" title="Ajouter un sous-sous-domaine">
                 <Plus className="w-4 h-4" /> Sous-sous-domaine
               </button>
-              <button onClick={() => setRenaming(true)} className="btn btn-sm btn-secondary gap-2" title="Renommer"><Edit3 className="w-3 h-3" /></button>
-              <button onClick={() => onDelete(sd.id)} className="btn btn-sm btn-danger gap-2" title="Supprimer"><Trash2 className="w-3 h-3" /></button>
-              <button onClick={() => setShowMenu(!showMenu)} className="btn btn-ghost btn-sm p-1" title="Plus"><ChevronDown className="w-3 h-3" /></button>
+              <button onClick={() => setRenaming(true)} className="btn btn-sm btn-secondary gap-2" aria-label="Renommer" title="Renommer"><Edit3 className="w-3 h-3" /></button>
+              <button onClick={() => onDelete(sd.id)} className="btn btn-sm btn-danger gap-2" aria-label="Supprimer" title="Supprimer"><Trash2 className="w-3 h-3" /></button>
+              <button onClick={() => setShowMenu(!showMenu)} className="btn btn-ghost btn-sm p-1" aria-label="Plus" title="Plus"><ChevronDown className="w-3 h-3" /></button>
               {showMenu && (
                 <div className="dropdown-menu absolute right-0 top-full mt-1 z-50">
                   <button className="dropdown-item w-full text-left"><Copy className="w-3 h-3 mr-2" /> Dupliquer</button>
@@ -806,11 +806,11 @@ function SousDomaineSection({ sd, readOnly, onUpdate, onDelete, onAddSsd, onUpda
                 {!readOnly && (
                   <div className="flex items-center gap-1">
                     <button type="button" onClick={() => handleObsModeChange('clavier')}
-                      className={`checklist-header-obs-btn ${obsMode === 'clavier' ? 'active' : ''}`} title="Clavier"><Type className="w-3 h-3" /></button>
+                      className={`checklist-header-obs-btn ${obsMode === 'clavier' ? 'active' : ''}`} aria-label="Clavier" title="Clavier"><Type className="w-3 h-3" /></button>
                     <button type="button" onClick={() => handleObsModeChange('stylet')}
-                      className={`checklist-header-obs-btn ${obsMode === 'stylet' ? 'active' : ''}`} title="Stylet"><PenLine className="w-3 h-3" /></button>
+                      className={`checklist-header-obs-btn ${obsMode === 'stylet' ? 'active' : ''}`} aria-label="Stylet" title="Stylet"><PenLine className="w-3 h-3" /></button>
                     <button type="button" onClick={() => handleObsModeChange('mixte')}
-                      className={`checklist-header-obs-btn ${obsMode === 'mixte' ? 'active' : ''}`} title="Mixte"><MessageSquare className="w-3 h-3" /></button>
+                      className={`checklist-header-obs-btn ${obsMode === 'mixte' ? 'active' : ''}`} aria-label="Mixte" title="Mixte"><MessageSquare className="w-3 h-3" /></button>
                   </div>
                 )}
               </div>
@@ -1124,7 +1124,7 @@ export function ChecklistFormContent({
                     type="button"
                     onClick={() => handleDeleteDomaine(domaine.id)}
                     className="btn btn-sm btn-danger gap-2"
-                    title="Supprimer le domaine"
+                    aria-label="Supprimer le domaine" title="Supprimer le domaine"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -1148,11 +1148,11 @@ export function ChecklistFormContent({
                     {!actualReadOnly && (
                       <div className="flex items-center gap-1">
                         <button type="button" onClick={() => handleDomaineObsModeChange('clavier')}
-                          className={`checklist-header-obs-btn ${domaineObsMode === 'clavier' ? 'active' : ''}`} title="Clavier"><Type className="w-3 h-3" /></button>
+                          className={`checklist-header-obs-btn ${domaineObsMode === 'clavier' ? 'active' : ''}`} aria-label="Clavier" title="Clavier"><Type className="w-3 h-3" /></button>
                         <button type="button" onClick={() => handleDomaineObsModeChange('stylet')}
-                          className={`checklist-header-obs-btn ${domaineObsMode === 'stylet' ? 'active' : ''}`} title="Stylet"><PenLine className="w-3 h-3" /></button>
+                          className={`checklist-header-obs-btn ${domaineObsMode === 'stylet' ? 'active' : ''}`} aria-label="Stylet" title="Stylet"><PenLine className="w-3 h-3" /></button>
                         <button type="button" onClick={() => handleDomaineObsModeChange('mixte')}
-                          className={`checklist-header-obs-btn ${domaineObsMode === 'mixte' ? 'active' : ''}`} title="Mixte"><MessageSquare className="w-3 h-3" /></button>
+                          className={`checklist-header-obs-btn ${domaineObsMode === 'mixte' ? 'active' : ''}`} aria-label="Mixte" title="Mixte"><MessageSquare className="w-3 h-3" /></button>
                       </div>
                     )}
                   </div>

@@ -212,7 +212,7 @@ export function ArchiveAccordion({ items, type, onRestore }: ArchiveAccordionPro
                                   <button
                                     className="action-button"
                                     onClick={() => handleView(item)}
-                                    title="Voir le dossier complet"
+                                    aria-label="Voir le dossier complet" title="Voir le dossier complet"
                                   >
                                     <Eye className="h-4 w-4" />
                                   </button>
@@ -220,7 +220,7 @@ export function ArchiveAccordion({ items, type, onRestore }: ArchiveAccordionPro
                                     <button
                                       className="action-button text-warning hover:text-warning"
                                       onClick={() => onRestore(item)}
-                                      title="Restaurer ce dossier"
+                                      aria-label="Restaurer ce dossier" title="Restaurer ce dossier"
                                     >
                                       <Download className="h-4 w-4" />
                                     </button>

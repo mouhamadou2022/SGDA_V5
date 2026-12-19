@@ -9,6 +9,7 @@ import './globals.css'
 // globals.css pour faire autorité sur le shell (une seule source de vérité).
 import './styles/design-system.css'
 import { ModalA11yManager } from '@/components/providers/ModalA11yManager'
+import { ConfirmDialogHost } from '@/components/providers/ConfirmDialogHost'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -170,6 +171,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
         </GlobalOptimizer>
         <ModalA11yManager />
+        <ConfirmDialogHost />
         <ServiceWorkerRegister />
       </body>
     </html>

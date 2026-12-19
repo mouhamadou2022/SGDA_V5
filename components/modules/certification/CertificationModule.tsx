@@ -36,6 +36,7 @@ import {
 
 import { useOptimizedStore, useGlobalTransition } from '@/lib/performance/globalOptimizer';
 import { useAppStore, Aerodrome, Certification, CertificationPhaseData, Planning } from '@/lib/store';
+import { confirmDialog } from '@/lib/confirmDialog';
 import type { CertificationAnalysisResult } from '@/lib/ia/agents/certificationAgent';
 import { useRouter } from 'next/navigation';
 import { ModuleHeader } from '@/components/layout/ModuleHeader';
@@ -262,33 +263,33 @@ function PhaseCard({
           <div className="flex items-center gap-1.5">
             {!isLocked && !isCompleted && (
               <>
-                <button className="action-button" onClick={onView} title="Voir les détails">
+                <button className="action-button" onClick={onView} aria-label="Voir les détails" title="Voir les détails">
                   <Eye className="h-4 w-4" />
                 </button>
                 {(phase === 4 || phase === 3) && onManageExemptions && (
-                  <button className="action-button text-brand" onClick={onManageExemptions} title="Gérer les exemptions">
+                  <button className="action-button text-brand" onClick={onManageExemptions} aria-label="Gérer les exemptions" title="Gérer les exemptions">
                     <Shield className="h-4 w-4" />
                   </button>
                 )}
                 {!(phase === 1 || phase === 2) && (
-                  <button className="action-button" onClick={onEdit} title="Modifier">
+                  <button className="action-button" onClick={onEdit} aria-label="Modifier" title="Modifier">
                     <PenSquare className="h-4 w-4" />
                   </button>
                 )}
                 {!(phase === 1 || phase === 2) && onDelete && (
-                  <button className="action-button hover:text-danger" onClick={onDelete} title="Réinitialiser la phase">
+                  <button className="action-button hover:text-danger" onClick={onDelete} aria-label="Réinitialiser la phase" title="Réinitialiser la phase">
                     <Trash2 className="h-4 w-4" />
                   </button>
                 )}
                 {onNotify && daysInactive > 30 && (
-                  <button className="action-button hover:text-warning" onClick={onNotify} title="Signaler un blocage">
+                  <button className="action-button hover:text-warning" onClick={onNotify} aria-label="Signaler un blocage" title="Signaler un blocage">
                     <AlertCircle className="h-4 w-4" />
                   </button>
                 )}
               </>
             )}
             {isCompleted && (
-              <button className="action-button" onClick={onView} title="Voir les détails">
+              <button className="action-button" onClick={onView} aria-label="Voir les détails" title="Voir les détails">
                 <Eye className="h-4 w-4" />
               </button>
             )}
@@ -1922,7 +1923,7 @@ export default function CertificationModule({ userRole: userRoleProp, user: user
     return phase < certification.phase_active;
   };
 
-  const handlePhaseClick = (aerodrome: Aerodrome, phase: number, action: 'view' | 'edit' | 'notify' | 'delete' | 'exemptions') => {
+  const handlePhaseClick = async (aerodrome: Aerodrome, phase: number, action: 'view' | 'edit' | 'notify' | 'delete' | 'exemptions') => {
     // Aérodrome déjà certifié mais sans dossier → ouvrir PhaseDocsModal
     if (aerodrome.statut_certification === 'certifie' && !getCertification(aerodrome.id)) {
       setPhaseDocsAerodrome(aerodrome);
@@ -1943,7 +1944,12 @@ export default function CertificationModule({ userRole: userRoleProp, user: user
 
     if (action === 'delete') {
       const certification = getCertification(aerodrome.id);
-      if (certification && window.confirm(`Êtes-vous sûr de vouloir réinitialiser la phase ${phase} ?`)) {
+      if (certification && await confirmDialog({
+        title: `Réinitialiser la phase ${phase}`,
+        message: `Êtes-vous sûr de vouloir réinitialiser la phase ${phase} ? Les données saisies dans cette phase seront perdues.`,
+        confirmLabel: 'Réinitialiser',
+        variant: 'warning',
+      })) {
         const updatedPhasesData = {
           ...certification.phases_data,
           [`phase${phase}`]: {}
@@ -2099,11 +2105,13 @@ export default function CertificationModule({ userRole: userRoleProp, user: user
    * la rend consultable dans les archives (ANACIM + exploitant) et conserve
    * l'entrée du registre officiel (idempotente par source_id).
    */
-  const handleArchiverCertification = (cert: Certification) => {
-    const ok = window.confirm(
-      `Archiver définitivement la certification ${cert.numero_cert || cert.reference} ?\n\n` +
-      `Le dossier restera consultable dans les archives et au registre officiel.`,
-    );
+  const handleArchiverCertification = async (cert: Certification) => {
+    const ok = await confirmDialog({
+      title: 'Archiver la certification',
+      message: `Archiver définitivement la certification ${cert.numero_cert || cert.reference} ?\n\nLe dossier restera consultable dans les archives et au registre officiel.`,
+      confirmLabel: 'Archiver',
+      variant: 'warning',
+    });
     if (!ok) return;
     archiverCertification(cert.id);
     addNotification({
@@ -2337,7 +2345,7 @@ export default function CertificationModule({ userRole: userRoleProp, user: user
                         handleArchiverCertification(certification);
                       }}
                       className="action-button text-brand"
-                      title="Archiver la certification délivrée"
+                      aria-label="Archiver la certification délivrée" title="Archiver la certification délivrée"
                     >
                       <Archive className="w-4 h-4" />
                     </button>

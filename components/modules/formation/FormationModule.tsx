@@ -18,6 +18,7 @@ import { ModuleHeader } from '@/components/layout/ModuleHeader';
 import { formationUtils } from '@/lib/formationUtils';
 import { canManageRole } from '@/lib/config';
 import { formatDate } from '@/lib/utils';
+import { confirmDialog } from '@/lib/confirmDialog';
 {/* InspecteurFiche import retiré */}
 
 interface FormationModuleProps {
@@ -527,7 +528,11 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Supprimer cette formation ?')) return;
+    if (!await confirmDialog({
+      title: 'Supprimer la formation',
+      message: 'Supprimer cette formation ? Cette action est irréversible.',
+      confirmLabel: 'Supprimer',
+    })) return;
     try {
       await deleteFormation(id);
     } catch (err) {
@@ -608,7 +613,11 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
 
   const handleDeleteExpiree = async (f: Formation) => {
     if (!canManage) return;
-    if (!window.confirm(`La formation "${f.titre}" est arrivée à échéance sans être terminée. Supprimer ?`)) return;
+    if (!await confirmDialog({
+      title: 'Supprimer la formation expirée',
+      message: `La formation "${f.titre}" est arrivée à échéance sans être terminée. Supprimer ?`,
+      confirmLabel: 'Supprimer',
+    })) return;
     try {
       await deleteFormation(f.id);
     } catch (err) {
@@ -1178,44 +1187,44 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
     const expiree = estExpiree(f);
     return (
       <div className="flex gap-2">
-        <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" title="Voir" onClick={() => { setSelectedFormation(f.id); setShowDetails(true); }}>
+        <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" aria-label="Voir" title="Voir" onClick={() => { setSelectedFormation(f.id); setShowDetails(true); }}>
           <Eye className="w-4 h-4" />
         </button>
         {f.statut === 'planifiee' && (
-          <button className="action-button hover:text-success hover:bg-success/10 transition-all duration-200" onClick={() => handleExecute(f)} title="Exécuter">
+          <button className="action-button hover:text-success hover:bg-success/10 transition-all duration-200" onClick={() => handleExecute(f)} aria-label="Exécuter" title="Exécuter">
             <PlayCircle className="w-4 h-4" />
           </button>
         )}
         {expiree && canManage && (
           <>
-            <button className="action-button hover:text-warning hover:bg-warning/10 transition-all duration-200" onClick={() => handleCertificat(f)} title="Ajouter certificat">
+            <button className="action-button hover:text-warning hover:bg-warning/10 transition-all duration-200" onClick={() => handleCertificat(f)} aria-label="Ajouter certificat" title="Ajouter certificat">
               <Upload className="w-4 h-4" />
             </button>
-            <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={() => handleModifierDates(f)} title="Modifier les dates">
+            <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" onClick={() => handleModifierDates(f)} aria-label="Modifier les dates" title="Modifier les dates">
               <RotateCcw className="w-4 h-4" />
             </button>
-            <button className="action-button danger hover:bg-danger/10 transition-all duration-200" onClick={() => handleDeleteExpiree(f)} title="Supprimer">
+            <button className="action-button danger hover:bg-danger/10 transition-all duration-200" onClick={() => handleDeleteExpiree(f)} aria-label="Supprimer" title="Supprimer">
               <Trash2 className="w-4 h-4" />
             </button>
           </>
         )}
         {!expiree && canManage && (
-          <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" title="Modifier">
+          <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" aria-label="Modifier" title="Modifier">
             <PenSquare className="w-4 h-4" />
           </button>
         )}
         {!expiree && canManage && (
-          <button className="action-button danger hover:bg-danger/10 transition-all duration-200" onClick={() => handleDelete(f.id)} title="Supprimer">
+          <button className="action-button danger hover:bg-danger/10 transition-all duration-200" onClick={() => handleDelete(f.id)} aria-label="Supprimer" title="Supprimer">
             <Trash2 className="w-4 h-4" />
           </button>
         )}
         {f.statut === 'terminee' && !f.certificat && canManage && (
-          <button className="action-button hover:text-warning hover:bg-warning/10 transition-all duration-200" onClick={() => handleCertificat(f)} title="Ajouter certificat">
+          <button className="action-button hover:text-warning hover:bg-warning/10 transition-all duration-200" onClick={() => handleCertificat(f)} aria-label="Ajouter certificat" title="Ajouter certificat">
             <Upload className="w-4 h-4" />
           </button>
         )}
         {f.statut !== 'planifiee' && (
-          <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" title="Télécharger">
+          <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" aria-label="Télécharger" title="Télécharger">
             <Download className="w-4 h-4" />
           </button>
         )}
@@ -1561,9 +1570,9 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                 }
                 actions={
                   <div className="flex gap-1">
-                    <button className="action-button" onClick={() => handleViewInspecteur(ins.id)} title="Voir"><Eye className="w-4 h-4"/></button>
-                    {canManage && <button className="action-button" onClick={() => setActiveModule('utilisateurs')} title="Modifier"><PenSquare className="w-4 h-4"/></button>}
-                    {canManage && <button className="action-button danger" onClick={() => handleDeleteInspecteur(ins.id)} title="Supprimer"><Trash2 className="w-4 h-4"/></button>}
+                    <button className="action-button" onClick={() => handleViewInspecteur(ins.id)} aria-label="Voir" title="Voir"><Eye className="w-4 h-4"/></button>
+                    {canManage && <button className="action-button" onClick={() => setActiveModule('utilisateurs')} aria-label="Modifier" title="Modifier"><PenSquare className="w-4 h-4"/></button>}
+                    {canManage && <button className="action-button danger" onClick={() => handleDeleteInspecteur(ins.id)} aria-label="Supprimer" title="Supprimer"><Trash2 className="w-4 h-4"/></button>}
                   </div>
                 }
                 defaultOpen
@@ -1716,9 +1725,9 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                 }
                 actions={
                   <div className="flex gap-1">
-                    <button className="action-button" onClick={() => handleViewInspecteur(ins.id)} title="Voir"><Eye className="w-4 h-4"/></button>
-                    {canManage && <button className="action-button" onClick={() => setActiveModule('utilisateurs')} title="Modifier"><PenSquare className="w-4 h-4"/></button>}
-                    {canManage && <button className="action-button danger" onClick={() => handleDeleteInspecteur(ins.id)} title="Supprimer"><Trash2 className="w-4 h-4"/></button>}
+                    <button className="action-button" onClick={() => handleViewInspecteur(ins.id)} aria-label="Voir" title="Voir"><Eye className="w-4 h-4"/></button>
+                    {canManage && <button className="action-button" onClick={() => setActiveModule('utilisateurs')} aria-label="Modifier" title="Modifier"><PenSquare className="w-4 h-4"/></button>}
+                    {canManage && <button className="action-button danger" onClick={() => handleDeleteInspecteur(ins.id)} aria-label="Supprimer" title="Supprimer"><Trash2 className="w-4 h-4"/></button>}
                   </div>
                 }
                 defaultOpen
@@ -1998,9 +2007,9 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                       <div className="flex items-center justify-between pt-4 mt-1 border-t border-border">
                         <span className="text-xs text-foreground">{all.length} formation(s) · {competences.length} compétence(s)</span>
                         <div className="flex gap-1">
-                          <button className="action-button hover:text-brand" onClick={e => { e.stopPropagation(); handleViewInspecteur(ins.id); }} title="Voir la fiche"><Eye className="w-4 h-4" /></button>
-                          <button className="action-button hover:text-brand" onClick={e => { e.stopPropagation(); handleEditInspecteur(ins); }} title="Modifier"><PenSquare className="w-4 h-4" /></button>
-                          <button className="action-button danger" onClick={e => { e.stopPropagation(); handleDeleteInspecteur(ins.id); }} title="Supprimer"><Trash2 className="w-4 h-4" /></button>
+                          <button className="action-button hover:text-brand" onClick={e => { e.stopPropagation(); handleViewInspecteur(ins.id); }} aria-label="Voir la fiche" title="Voir la fiche"><Eye className="w-4 h-4" /></button>
+                          <button className="action-button hover:text-brand" onClick={e => { e.stopPropagation(); handleEditInspecteur(ins); }} aria-label="Modifier" title="Modifier"><PenSquare className="w-4 h-4" /></button>
+                          <button className="action-button danger" onClick={e => { e.stopPropagation(); handleDeleteInspecteur(ins.id); }} aria-label="Supprimer" title="Supprimer"><Trash2 className="w-4 h-4" /></button>
                         </div>
                       </div>
                     </Card>

@@ -412,7 +412,7 @@ export function PhaseDocsModal({ open, onOpenChange, aerodrome, type }: PhaseDoc
                         type="button"
                         onClick={() => window.open(doc.url, '_blank')}
                         className="action-button"
-                        title="Voir le document"
+                        aria-label="Voir le document" title="Voir le document"
                       >
                         <Eye className="w-4 h-4" />
                       </button>
@@ -420,7 +420,7 @@ export function PhaseDocsModal({ open, onOpenChange, aerodrome, type }: PhaseDoc
                         type="button"
                         onClick={() => handleDeleteDoc(i)}
                         className="action-button hover:text-danger"
-                        title="Supprimer"
+                        aria-label="Supprimer" title="Supprimer"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

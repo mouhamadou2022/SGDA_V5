@@ -197,7 +197,7 @@ export function AssignationInstruction({ type, dossierId, phase, current, userRo
                 {externes.map(x => (
                   <span key={x.id} className="inline-flex items-center gap-1 px-2 py-1 rounded-full border border-warning/40 bg-warning/10 text-[11px]">
                     {x.nom}{x.specialite ? ` (${x.specialite})` : ''}
-                    <button type="button" onClick={() => setExternes(prev => prev.filter(e => e.id !== x.id))} title="Retirer">
+                    <button type="button" onClick={() => setExternes(prev => prev.filter(e => e.id !== x.id))} aria-label="Retirer" title="Retirer">
                       <X className="w-3 h-3" />
                     </button>
                   </span>

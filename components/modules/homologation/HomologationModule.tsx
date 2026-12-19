@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { Scale, ShieldCheck, AlertCircle, ClipboardList, Eye, PenSquare, Trash2, Lock, CheckCircle2, Clock, FileText, Calendar, Users, MapPin, Download, Upload, XCircle, Search, User, Paperclip, AlertTriangle, Shield, Brain, Loader2, BarChart3, Filter, ChevronRight, Archive } from 'lucide-react'
 
 import { useAppStore, Homologation, Aerodrome, Planning } from '@/lib/store';
+import { confirmDialog } from '@/lib/confirmDialog';
 import { ModuleHeader } from '@/components/layout/ModuleHeader';
 import { Card } from '@/components/ui/card';
 import { AccordionSection, AccordionGroup } from '@/components/ui/AccordionSection';
@@ -257,33 +258,33 @@ function PhaseCard({
           <div className="flex items-center gap-1.5">
             {!isLocked && !isCompleted && (
               <>
-                <button className="action-button" onClick={onView} title="Voir les détails">
+                <button className="action-button" onClick={onView} aria-label="Voir les détails" title="Voir les détails">
                   <Eye className="h-4 w-4" />
                 </button>
                 {(phase !== 1) && (
-                  <button className="action-button" onClick={onEdit} title="Modifier">
+                  <button className="action-button" onClick={onEdit} aria-label="Modifier" title="Modifier">
                     <PenSquare className="h-4 w-4" />
                   </button>
                 )}
                 {(phase === 2 || phase === 3) && onManageExemptions && (
-                  <button className="action-button text-brand" onClick={onManageExemptions} title="Gérer les exemptions">
+                  <button className="action-button text-brand" onClick={onManageExemptions} aria-label="Gérer les exemptions" title="Gérer les exemptions">
                     <Shield className="h-4 w-4" />
                   </button>
                 )}
                 {(phase !== 1) && onDelete && (
-                  <button className="action-button hover:text-danger" onClick={onDelete} title="Réinitialiser la phase">
+                  <button className="action-button hover:text-danger" onClick={onDelete} aria-label="Réinitialiser la phase" title="Réinitialiser la phase">
                     <Trash2 className="h-4 w-4" />
                   </button>
                 )}
                 {onNotify && daysInactive > 30 && (
-                  <button className="action-button hover:text-warning" onClick={onNotify} title="Signaler un blocage">
+                  <button className="action-button hover:text-warning" onClick={onNotify} aria-label="Signaler un blocage" title="Signaler un blocage">
                     <AlertCircle className="h-4 w-4" />
                   </button>
                 )}
               </>
             )}
             {isCompleted && (
-              <button className="action-button" onClick={onView} title="Voir les détails">
+              <button className="action-button" onClick={onView} aria-label="Voir les détails" title="Voir les détails">
                 <Eye className="h-4 w-4" />
               </button>
             )}
@@ -1611,7 +1612,7 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
     return false;
   };
 
-  const handlePhaseClick = (aerodrome: any, phase: number, action: 'view' | 'edit' | 'notify' | 'delete' | 'exemptions') => {
+  const handlePhaseClick = async (aerodrome: any, phase: number, action: 'view' | 'edit' | 'notify' | 'delete' | 'exemptions') => {
     // Aérodrome déjà homologué mais sans dossier → ouvrir PhaseDocsModal
     if (aerodrome.statut_certification === 'homologue' && !getHomologation(aerodrome.id)) {
       setPhaseDocsAerodrome(aerodrome);
@@ -1632,7 +1633,12 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
 
     if (action === 'delete') {
       const homologation = getHomologation(aerodrome.id);
-      if (homologation && window.confirm(`Êtes-vous sûr de vouloir réinitialiser la phase ${phase} ?`)) {
+      if (homologation && await confirmDialog({
+        title: `Réinitialiser la phase ${phase}`,
+        message: `Êtes-vous sûr de vouloir réinitialiser la phase ${phase} ? Les données saisies dans cette phase seront perdues.`,
+        confirmLabel: 'Réinitialiser',
+        variant: 'warning',
+      })) {
         const updatedPhasesData = {
           ...homologation.phases_data,
           [`phase${phase}`]: {}
@@ -1788,11 +1794,13 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
    * rend consultable dans les archives (ANACIM + exploitant) et conserve
    * l'entrée du registre officiel (idempotente).
    */
-  const handleArchiverHomologation = (homo: Homologation) => {
-    const ok = window.confirm(
-      `Archiver définitivement l'homologation ${homo.reference} ?\n\n` +
-      `Le dossier restera consultable dans les archives et au registre officiel.`,
-    );
+  const handleArchiverHomologation = async (homo: Homologation) => {
+    const ok = await confirmDialog({
+      title: 'Archiver l’homologation',
+      message: `Archiver définitivement l'homologation ${homo.reference} ?\n\nLe dossier restera consultable dans les archives et au registre officiel.`,
+      confirmLabel: 'Archiver',
+      variant: 'warning',
+    });
     if (!ok) return;
     archiverHomologation(homo.id);
     addNotification({
@@ -2015,7 +2023,7 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
                         handleArchiverHomologation(homologation);
                       }}
                       className="action-button text-brand"
-                      title="Archiver l'homologation délivrée"
+                      aria-label="Archiver l'homologation délivrée" title="Archiver l'homologation délivrée"
                     >
                       <Archive className="w-4 h-4" />
                     </button>

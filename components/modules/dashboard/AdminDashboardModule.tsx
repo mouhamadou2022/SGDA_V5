@@ -283,8 +283,8 @@ function ApiKeysManager() {
       headerClassName: 'text-right',
       render: (k) => (
         <div className="flex gap-1">
-          <button className="action-button" title="Modifier" onClick={() => openEdit(k)}><PenSquare className="w-3.5 h-3.5" /></button>
-          <button className="action-button text-danger" title="Supprimer" onClick={() => handleDelete(k.id)}><Trash2 className="w-3.5 h-3.5" /></button>
+          <button className="action-button" aria-label="Modifier" title="Modifier" onClick={() => openEdit(k)}><PenSquare className="w-3.5 h-3.5" /></button>
+          <button className="action-button text-danger" aria-label="Supprimer" title="Supprimer" onClick={() => handleDelete(k.id)}><Trash2 className="w-3.5 h-3.5" /></button>
         </div>
       ),
     },

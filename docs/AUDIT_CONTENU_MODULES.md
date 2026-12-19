@@ -14,14 +14,14 @@
 | Fichiers analysés | 372 | — |
 | Boutons analysés | 1 876 | — |
 | Boutons sans nom accessible | 3 | **Corrigés (0)** |
-| Boutons icônes reposant uniquement sur `title` | 70 | À compléter (`aria-label`) |
+| Boutons icônes reposant uniquement sur `title` | 70 (sous-estimé) | **Corrigés : 276 boutons dans 74 fichiers** |
 | Images sans texte alternatif | 0 | Conforme |
 | Champs `placeholder` sans label ni `aria-label` détectés | 0 | Conforme |
 | Textes `text-[8px]` | 49 | **Corrigés** |
 | Textes `text-[9px]` | 118 | **Corrigés** |
 | Textes `text-[10px]` résiduels | 3 | **Corrigés** |
 | Libellés CSS de chrome < 11 px | 9 | **Corrigés** |
-| Dialogues natifs `window.confirm` | 21 | À migrer |
+| Dialogues natifs `window.confirm` | 21 | **Corrigés (0) — modale partagée** |
 | Données simulées / aléatoires dans l'UI | 2 composants | À traiter / composants non importés |
 
 **Verdict** : le socle est sain (0 image sans alt, 0 champ sans label détecté, 1873/1876 boutons nommés).
@@ -54,8 +54,10 @@ Les confirmations de suppression/réinitialisation utilisent encore le dialogue 
 | `app/kit-checklist/[id]/page.tsx` | 361 | Régénération de checklist |
 | `app/surveillance/[id]/page.tsx` | 361 | Action surveillance |
 
-**Correction recommandée (Lot 15)** : remplacer par une modale de confirmation partagée et accessible
-(`DeleteConfirmationDialog` / `ConfirmationSuppressionAvancee`), avec titre, nom de l'élément, conséquence, bouton danger nommé, focus piégé et retour au déclencheur.
+**Lot 15 appliqué** : les 21 `window.confirm` ont été remplacés par la modale partagée
+`ConfirmDialogHost` (`lib/confirmDialog.ts`), montée dans le layout racine : titre, message contextualisé,
+variante danger/avertissement, focus initial sur « Annuler », piège de tabulation, `Échap`, clic sur le fond,
+retour du focus au déclencheur et verrouillage du défilement.
 
 #### H2 — Lisibilité des données métier
 - 49 occurrences en `8px` et 118 en `9px` réparties dans 58 fichiers (avant correction).
@@ -66,8 +68,7 @@ Les confirmations de suppression/réinitialisation utilisent encore le dialogue 
 - **3 boutons sans aucun nom accessible** (corrigés au Lot 14) :
   - `PlanningCalendarView.tsx` : précédent / suivant → `aria-label` + `title`.
   - `MessageForm.tsx` : bouton `+` → `aria-label="Ajouter le destinataire"`.
-- **70 boutons icônes** n'ont qu'un attribut `title` (pas d'`aria-label`). Le `title` fournit un nom de secours dans la plupart des lecteurs d'écran, mais il n'est **pas fiable au clavier/tactile** et n'est pas toujours annoncé. À traiter dans un lot dédié (ajout d'`aria-label` miroir, sans changer le comportement).
-- Répartition des principaux fichiers concernés : `components/cards` (30), `certification` (8), `surveillance` (7), `homologation` (6), `ui` (3), `kit-checklist` (3), `planning` / `formation` (2 chacun), etc.
+- **Boutons icônes avec `title` seul** : le premier scan heuristique en avait repéré 70 ; un parseur JSX plus robuste en a identifié **276 dans 74 fichiers** (y compris les boutons dont les attributs contiennent des fonctions fléchées). **Lot 16 appliqué** : ajout d'un `aria-label` miroir du `title` sur chaque bouton icône, sans changer le comportement.
 
 ### Priorité moyenne
 
@@ -137,8 +138,8 @@ Le rendu n'a pas été mesuré écran par écran sur mobile après le relèvemen
 | Lot | Contenu | Statut |
 |---|---|---|
 | **Lot 14** | Lisibilité (8/9/10 px → 11 px), 3 boutons sans nom, libellés de chrome à 11 px | **Fait** |
-| **Lot 15** | Remplacer les 21 `window.confirm` par une modale de confirmation accessible partagée | À faire |
-| **Lot 16** | Ajouter `aria-label` miroir sur les 70 boutons icônes qui n'ont que `title` | À faire |
+| **Lot 15** | Remplacer les 21 `window.confirm` par une modale de confirmation accessible partagée | **Fait** |
+| **Lot 16** | Ajouter `aria-label` miroir sur les boutons icônes qui n'ont que `title` (276 boutons / 74 fichiers) | **Fait** |
 | **Lot 17** | Revue éditoriale module par module (microcopy, états vides, cohérence des termes, données factices) + contrôle mobile | À faire |
 
 ---

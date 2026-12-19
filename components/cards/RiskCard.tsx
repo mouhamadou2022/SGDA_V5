@@ -146,7 +146,7 @@ export function RiskCard({ profil, aerodromeCode, aerodromeName, nbEcartsCritiqu
               <Brain className="w-3 h-3" />{profil.hmm_state.currentStateName}
             </span>
           )}
-          {onView && <button className="action-button hover:text-brand" onClick={e => { e.stopPropagation(); onView() }} title="Voir détails"><Eye className="w-4 h-4" /></button>}
+          {onView && <button className="action-button hover:text-brand" onClick={e => { e.stopPropagation(); onView() }} aria-label="Voir détails" title="Voir détails"><Eye className="w-4 h-4" /></button>}
         </div>
       </div>
     </Card>

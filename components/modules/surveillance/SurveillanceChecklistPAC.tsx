@@ -146,7 +146,7 @@ function SuggestionInfoButton({ justification, confiance, type }: { justificatio
         type="button"
         onClick={() => setShowPopup(!showPopup)}
         className="btn btn-sm px-3 py-1 btn-ghost p-0 h-5 w-5 text-brand"
-        title={title}
+        aria-label={title} title={title}
       >
         <Info className="w-3 h-3" />
       </button>
@@ -1966,7 +1966,7 @@ export function SurveillanceChecklistPAC({
             <button
               onClick={() => setObservationsModalOpen(true)}
               className="btn btn-sm px-3 py-1 btn-ghost"
-              title="Modifier les observations"
+              aria-label="Modifier les observations" title="Modifier les observations"
             >
               <Edit3 className="w-4 h-4" />
             </button>

@@ -719,7 +719,7 @@ export function CopiloteInspecteur() {
                         {p.nbPages ? `${p.nbPages} ${p.uniteLecture || 'pages'} · ` : ''}{libelleLecture(p)}
                       </div>
                     </div>
-                    <button onClick={() => retirerPiece(i)} className="text-foreground/40 hover:text-danger" title="Retirer">
+                    <button onClick={() => retirerPiece(i)} className="text-foreground/40 hover:text-danger" aria-label="Retirer" title="Retirer">
                       <X className="w-4 h-4" />
                     </button>
                   </div>

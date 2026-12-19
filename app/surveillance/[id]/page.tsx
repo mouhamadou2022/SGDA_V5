@@ -7,6 +7,7 @@ import SurveillanceTransmission from '@/components/modules/surveillance/Surveill
 import { ChargerRedigerRapportModal } from '@/components/modules/surveillance/ChargerRedigerRapportModal';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useAppStore, flattenHierarchyItems } from '@/lib/store';
+import { confirmDialog } from '@/lib/confirmDialog';
 import { canEditSurveillanceContent } from '@/lib/config';
 import { compterElementsSGSASuivre } from '@/lib/workflow/ecartsRequis';
 import { getDomaineCode, expandDomaines, peutRecevoirDelegation, type DomaineCode } from '@/lib/domaines';
@@ -358,10 +359,12 @@ export default function SurveillanceDetailPage() {
       });
       return;
     }
-    const ok = window.confirm(
-      `Archiver la surveillance ${surveillance.id} ?\n\n` +
-      `Elle restera consultable dans les archives et au registre officiel.`,
-    );
+    const ok = await confirmDialog({
+      title: 'Archiver la surveillance',
+      message: `Archiver la surveillance ${surveillance.id} ?\n\nElle restera consultable dans les archives et au registre officiel.`,
+      confirmLabel: 'Archiver',
+      variant: 'warning',
+    });
     if (!ok) return;
     const res = await passerEtapeSuivante(surveillanceId);
     if (res?.ok) {

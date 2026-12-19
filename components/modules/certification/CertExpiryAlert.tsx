@@ -131,7 +131,7 @@ export function CertExpiryAlert({ certification, onRenouvellement, onDismiss }: 
           <button
             className="action-button !p-1.5"
             onClick={handleDismiss}
-            title="Ignorer cette alerte"
+            aria-label="Ignorer cette alerte" title="Ignorer cette alerte"
           >
             <X className="h-3.5 w-3.5" />
           </button>

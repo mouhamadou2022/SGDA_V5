@@ -1168,12 +1168,12 @@ const tableColumns = buildPlanningTableColumns({
             </button>
           </div>
 
-          <button onClick={resetFilters} className="action-button" title="Réinitialiser les filtres">
+          <button onClick={resetFilters} className="action-button" aria-label="Réinitialiser les filtres" title="Réinitialiser les filtres">
             <X className="w-4 h-4" />
           </button>
 
 
-          <button onClick={handleExportCSV} className="action-button" title="Export CSV">
+          <button onClick={handleExportCSV} className="action-button" aria-label="Export CSV" title="Export CSV">
             <Download className="w-4 h-4" />
           </button>
         </div>
@@ -1212,7 +1212,7 @@ const tableColumns = buildPlanningTableColumns({
                     <RefreshCw className="w-3 h-3" /> Nouvelle question
                   </button>
                   <button onClick={() => setIaAnswer('')}
-                    className="action-button w-6 h-6 p-0" title="Fermer">
+                    className="action-button w-6 h-6 p-0" aria-label="Fermer" title="Fermer">
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </div>

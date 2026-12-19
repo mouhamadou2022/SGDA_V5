@@ -4,6 +4,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Users, UserPlus, Trash2, CheckCircle2, Download, Printer, Signature, Brain, Loader2 } from 'lucide-react'
 import { Card } from '@/components/ui/card';
+import { confirmDialog } from '@/lib/confirmDialog';
 import { createPortal } from 'react-dom';
 import { SignaturePadWithColor } from '@/components/modules/signatures/SignaturePadWithColor';
 import { useOptimizedStore } from '@/lib/performance/globalOptimizer';
@@ -147,9 +148,13 @@ export function PresenceSheet({
     onEntriesChange?.(newEntries);
   };
 
-  const handleDeleteEntry = (id: string) => {
+  const handleDeleteEntry = async (id: string) => {
     const entry = entries.find(e => e.id === id);
-    if (entry && window.confirm(`Supprimer ${entry.prenom_nom || 'ce participant'} ?`)) {
+    if (entry && await confirmDialog({
+      title: 'Supprimer le participant',
+      message: `Supprimer ${entry.prenom_nom || 'ce participant'} ?`,
+      confirmLabel: 'Supprimer',
+    })) {
       const newEntries = entries.filter(e => e.id !== id);
       setEntries(newEntries);
       persistToStore(newEntries);
@@ -233,8 +238,8 @@ export function PresenceSheet({
             {isIaLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Brain className="w-4 h-4" />}
           </button>
           {!readOnly && <button onClick={handleAddRow} className="btn btn-secondary btn-sm gap-2"><UserPlus className="w-4 h-4" /> Ajouter</button>}
-          <button onClick={handleExportPDF} className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" title="Exporter PDF"><Download className="w-4 h-4" /></button>
-          <button onClick={handlePrint} className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" title="Imprimer"><Printer className="w-4 h-4" /></button>
+          <button onClick={handleExportPDF} className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" aria-label="Exporter PDF" title="Exporter PDF"><Download className="w-4 h-4" /></button>
+          <button onClick={handlePrint} className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" aria-label="Imprimer" title="Imprimer"><Printer className="w-4 h-4" /></button>
         </div>
       </div>
 
@@ -274,13 +279,13 @@ export function PresenceSheet({
         {entry.signature_url ? (
           <div className="flex items-center justify-center gap-1">
             <span className="badge success text-xs flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> Signé</span>
-            {!readOnly && <button onClick={() => setSigningId(entry.id)} className="action-button hover:text-brand hover:bg-brand/10" title="Re-signer"><Signature className="w-3.5 h-3.5" /></button>}
+            {!readOnly && <button onClick={() => setSigningId(entry.id)} className="action-button hover:text-brand hover:bg-brand/10" aria-label="Re-signer" title="Re-signer"><Signature className="w-3.5 h-3.5" /></button>}
           </div>
         ) : !readOnly ? (
           <button onClick={() => setSigningId(entry.id)} className="btn btn-secondary btn-sm gap-1"><Signature className="w-3 h-3" /> Signer</button>
         ) : null}
       </td>
-      <td className="p-2 text-center whitespace-nowrap">{!readOnly && <button onClick={() => handleDeleteEntry(entry.id)} className="action-button hover:text-danger hover:bg-danger/10" title="Supprimer"><Trash2 className="w-4 h-4" /></button>}</td>
+      <td className="p-2 text-center whitespace-nowrap">{!readOnly && <button onClick={() => handleDeleteEntry(entry.id)} className="action-button hover:text-danger hover:bg-danger/10" aria-label="Supprimer" title="Supprimer"><Trash2 className="w-4 h-4" /></button>}</td>
     </tr>
     );
   })}

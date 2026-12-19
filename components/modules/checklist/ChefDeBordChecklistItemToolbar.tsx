@@ -65,7 +65,7 @@ export function ChefDeBordChecklistItemToolbar({
             type="button"
             onClick={() => onDelete(itemId)}
             className="btn btn-sm px-2 py-1 btn-danger"
-            title="Supprimer"
+            aria-label="Supprimer" title="Supprimer"
           >
             <Trash2 className="w-3 h-3" />
           </button>
@@ -74,7 +74,7 @@ export function ChefDeBordChecklistItemToolbar({
               type="button"
               onClick={() => setShowMenu(!showMenu)}
               className="btn btn-sm px-2 py-1"
-              title="Plus"
+              aria-label="Plus" title="Plus"
             >
               <ChevronDown className="w-3 h-3" />
             </button>

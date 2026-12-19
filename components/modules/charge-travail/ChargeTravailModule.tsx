@@ -568,7 +568,7 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
                 <button
                   className="action-button hover:text-danger hover:bg-danger/10 transition-all duration-200"
                   onClick={() => { setSearchMC(''); setFiltersMC({ type: 'tous', priorite: 'tous' }); }}
-                  title="Réinitialiser les filtres"
+                  aria-label="Réinitialiser les filtres" title="Réinitialiser les filtres"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -774,7 +774,7 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
                 <button
                   className="action-button hover:text-danger hover:bg-danger/10 transition-all duration-200"
                   onClick={() => { setSearchEq(''); setFiltersEq({ type: 'tous', priorite: 'tous', statut: 'tous', inspecteur: 'tous' }); }}
-                  title="Réinitialiser les filtres"
+                  aria-label="Réinitialiser les filtres" title="Réinitialiser les filtres"
                 >
                   <X className="w-4 h-4" />
                 </button>

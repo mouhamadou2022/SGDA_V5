@@ -403,7 +403,7 @@ export function ChefDashboard({
           onClick={handleRefresh}
           className="action-button"
           disabled={isRefreshing}
-          title="Rafraîchir"
+          aria-label="Rafraîchir" title="Rafraîchir"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
         </button>

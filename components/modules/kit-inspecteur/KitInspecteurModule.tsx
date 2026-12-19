@@ -14,6 +14,7 @@ import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { FormShell } from '@/components/ui/FormShell';
+import { confirmDialog } from '@/lib/confirmDialog';
 import { AccordionSection, AccordionGroup } from '@/components/ui/AccordionSection';
 import {
   Briefcase,
@@ -1168,7 +1169,11 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
 
   const handleDelete = async (id: string) => {
     if (!isManager) return;
-    if (window.confirm('Êtes-vous sûr de vouloir supprimer ce document ?')) {
+    if (await confirmDialog({
+      title: 'Supprimer le document',
+      message: 'Êtes-vous sûr de vouloir supprimer ce document ? Cette action est irréversible.',
+      confirmLabel: 'Supprimer',
+    })) {
       await deleteKitDocument(id);
     }
   };
@@ -1265,10 +1270,10 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
           <button className="action-button" onClick={() => { setSelectedDocument(doc); setShowDetails(true); }}>
             <Eye className="w-4 h-4" />
           </button>
-          {isManager && <button className="action-button" onClick={() => handleEdit(doc)} title="Modifier">
+          {isManager && <button className="action-button" onClick={() => handleEdit(doc)} aria-label="Modifier" title="Modifier">
             <Edit3 className="w-4 h-4" />
           </button>}
-          {isManager && <button className="action-button" onClick={() => handleDelete(doc.id)} title="Supprimer">
+          {isManager && <button className="action-button" onClick={() => handleDelete(doc.id)} aria-label="Supprimer" title="Supprimer">
             <Trash2 className="w-4 h-4 text-danger" />
           </button>}
           {doc.accessible_exploitant && (
@@ -1631,13 +1636,13 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                             </div>
                             <div className="flex items-center gap-1">
                               {(e.versionsCount || 0) > 1 && (
-                                <button className="action-button" onClick={() => setShowVersionHistory(e.key)} title="Historique des versions"><History className="w-3.5 h-3.5" /></button>
+                                <button className="action-button" onClick={() => setShowVersionHistory(e.key)} aria-label="Historique des versions" title="Historique des versions"><History className="w-3.5 h-3.5" /></button>
                               )}
                               {!isArchived && (
                                 <>
-                                  <button className="action-button" onClick={() => router.push(`/kit-checklist/${e.key}`)} title="Modifier"><Edit3 className="w-3.5 h-3.5" /></button>
+                                  <button className="action-button" onClick={() => router.push(`/kit-checklist/${e.key}`)} aria-label="Modifier" title="Modifier"><Edit3 className="w-3.5 h-3.5" /></button>
                                   {ct.id === 'sgs' && (
-                                    <button className="action-button" title="Importer un formulaire rempli" onClick={() => {
+                                    <button className="action-button" aria-label="Importer un formulaire rempli" title="Importer un formulaire rempli" onClick={() => {
                                       const input = document.createElement('input')
                                       input.type = 'file'
                                       input.accept = '.docx'
@@ -1666,7 +1671,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                                     }}><Upload className="w-3.5 h-3.5" /></button>
                                   )}
                                   <div className="relative inline-block">
-                                    <button className="action-button" onClick={(ev) => { ev.stopPropagation(); const rect = (ev.currentTarget as HTMLElement).getBoundingClientRect(); setExportMenuRect({ top: rect.bottom + 4, right: rect.right }); setExportMenuOpen(exportMenuOpen === e.key ? null : e.key) }} title="Exporter"><Download className="w-3.5 h-3.5" /></button>
+                                    <button className="action-button" onClick={(ev) => { ev.stopPropagation(); const rect = (ev.currentTarget as HTMLElement).getBoundingClientRect(); setExportMenuRect({ top: rect.bottom + 4, right: rect.right }); setExportMenuOpen(exportMenuOpen === e.key ? null : e.key) }} aria-label="Exporter" title="Exporter"><Download className="w-3.5 h-3.5" /></button>
                                     {exportMenuOpen === e.key && exportMenuRect && createPortal(
                                       <>
                                         <div className="fixed inset-0 z-[199]" onClick={() => { setExportMenuOpen(null); setExportMenuRect(null) }} />

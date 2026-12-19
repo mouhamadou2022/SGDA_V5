@@ -6,6 +6,7 @@ import { Users, Target, CheckCircle2, AlertCircle, AlertTriangle, X, Trash2, Gri
 import { Card } from '@/components/ui/card';
 import { useOptimizedStore } from '@/lib/performance/globalOptimizer';
 import { useAppStore, type Utilisateur } from '@/lib/store';
+import { confirmDialog } from '@/lib/confirmDialog';
 import { AccordionSection, AccordionGroup } from '@/components/ui/AccordionSection';
 import {
   DOMAINES_SURVEILLANCE,
@@ -199,7 +200,7 @@ function DomaineCard({
         <button
           onClick={() => onAssign(domaine)}
           className="btn btn-sm px-3 py-1 btn-primary"
-          title="Assigner manuellement"
+          aria-label="Assigner manuellement" title="Assigner manuellement"
         >
           <UserCheck className="w-3 h-3" />
         </button>
@@ -612,9 +613,14 @@ export function DelegationZone({
   }, [inspecteurs, user, addNotification, addDelegationStore, surveillanceId, aerodromeId, chefId]);
 
   // Supprimer une délégation
-  const supprimerDelegation = useCallback((delegationId: string) => {
+  const supprimerDelegation = useCallback(async (delegationId: string) => {
     const delegation = delegations.find(d => d.id === delegationId);
-    if (delegation && window.confirm(`Retirer ${delegation.domaineNom} de ${delegation.inspecteurNom} ?`)) {
+    if (delegation && await confirmDialog({
+      title: 'Retirer la délégation',
+      message: `Retirer ${delegation.domaineNom} de ${delegation.inspecteurNom} ?`,
+      confirmLabel: 'Retirer',
+      variant: 'warning',
+    })) {
       setDelegations(prev => prev.filter(d => d.id !== delegationId));
       // Supprimer du store
       deleteDelegationStore(delegationId);
@@ -896,7 +902,7 @@ export function DelegationZone({
                     <button
                       onClick={() => supprimerDelegation(d.id)}
                       className="btn btn-sm px-3 py-1 btn-danger"
-                      title="Retirer"
+                      aria-label="Retirer" title="Retirer"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

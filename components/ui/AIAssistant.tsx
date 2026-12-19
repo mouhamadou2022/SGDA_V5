@@ -436,10 +436,10 @@ export function AIAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
           <span className="text-[11px] text-muted-foreground">Ctrl+J</span>
         </div>
         <div className="flex items-center gap-1">
-          <button onClick={handleNewConversation} className="action-button w-7 h-7 p-0" title="Nouvelle conversation">
+          <button onClick={handleNewConversation} className="action-button w-7 h-7 p-0" aria-label="Nouvelle conversation" title="Nouvelle conversation">
             <RefreshCw className="w-3.5 h-3.5" />
           </button>
-          <button onClick={handleClearHistory} className="action-button w-7 h-7 p-0" title="Effacer l'historique">
+          <button onClick={handleClearHistory} className="action-button w-7 h-7 p-0" aria-label="Effacer l'historique" title="Effacer l'historique">
             <Trash2 className="w-3.5 h-3.5" />
           </button>
           <button onClick={() => setIsMinimized(!isMinimized)} className="action-button w-7 h-7 p-0">

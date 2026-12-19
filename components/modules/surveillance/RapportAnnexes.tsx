@@ -97,7 +97,7 @@ function AnnexePresence({ surveillanceId }: { surveillanceId: string }) {
                       </TableCell>
                       <TableCell>
                         {p.signature_url ? (
-                          <button className="action-button" onClick={() => window.open(p.signature_url, '_blank')} title="Voir signature">
+                          <button className="action-button" onClick={() => window.open(p.signature_url, '_blank')} aria-label="Voir signature" title="Voir signature">
                             <CheckCircle2 className="w-4 h-4 text-success" />
                           </button>
                         ) : (

@@ -1,6 +1,7 @@
 // components/modules/surveillance/SurveillanceEcartsRedaction.tsx
 'use client';
 import { formatDateCourte } from '@/lib/utils';
+import { confirmDialog } from '@/lib/confirmDialog';
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -924,9 +925,13 @@ useState<Record<string, string>>({});
     setIaSuggestion(null);
   };
 
-  const handleSupprimerEcart = (id: string) => {
+  const handleSupprimerEcart = async (id: string) => {
     const ecart = ecarts.find(e => e.id === id);
-    if (window.confirm(`Supprimer l'écart ${ecart?.reference} ?`)) {
+    if (await confirmDialog({
+      title: 'Supprimer l’écart',
+      message: `Supprimer l'écart ${ecart?.reference} ? Cette action est irréversible.`,
+      confirmLabel: 'Supprimer',
+    })) {
       const updated = ecarts.filter(e => e.id !== id);
       setEcarts(updated);
       onSave?.(updated);

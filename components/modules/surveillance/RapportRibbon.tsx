@@ -130,7 +130,7 @@ function ColorPicker({ color, onChange, title, icon: Icon }: {
   const colors = title.toLowerCase().includes('fond') || title.toLowerCase().includes('arrière') ? BG_COLORS : COLORS;
   return (
     <div className="relative">
-      <button type="button" onMouseDown={(e) => { e.preventDefault(); setOpen(!open); }} title={title}
+      <button type="button" onMouseDown={(e) => { e.preventDefault(); setOpen(!open); }} aria-label={title} title={title}
         className="inline-flex items-center justify-center w-6 h-6 rounded hover:bg-brand-soft cursor-pointer relative">
         <Icon className="w-3.5 h-3.5" />
         <span className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[3px] w-3.5 rounded-sm" style={{ backgroundColor: color || '#0d1726' }} />

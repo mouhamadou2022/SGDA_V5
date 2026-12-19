@@ -159,8 +159,8 @@ function PreuveModal({ isOpen, onClose, questionRef, preuves, onAddPreuve, onRem
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-medium text-foreground truncate">{p.nom}</p>
                       </div>
-                      <button onClick={() => window.open(p.url, '_blank')} className="btn btn-sm px-1.5 py-1 btn-ghost" title="Aperçu"><Eye className="w-3 h-3" /></button>
-                      <button onClick={() => onRemovePreuve(p.id)} className="btn btn-sm px-1.5 py-1 btn-ghost text-danger" title="Supprimer"><Trash2 className="w-3 h-3" /></button>
+                      <button onClick={() => window.open(p.url, '_blank')} className="btn btn-sm px-1.5 py-1 btn-ghost" aria-label="Aperçu" title="Aperçu"><Eye className="w-3 h-3" /></button>
+                      <button onClick={() => onRemovePreuve(p.id)} className="btn btn-sm px-1.5 py-1 btn-ghost text-danger" aria-label="Supprimer" title="Supprimer"><Trash2 className="w-3 h-3" /></button>
                     </div>
                   ))}
                 </div>
@@ -386,7 +386,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
             </button>
           )}
           {!structureReadOnly && (
-            <button type="button" onClick={() => setShowAddQuestion(!showAddQuestion)} className="btn btn-sm px-2 py-1 btn-ghost text-brand" title="Ajouter une question">
+            <button type="button" onClick={() => setShowAddQuestion(!showAddQuestion)} className="btn btn-sm px-2 py-1 btn-ghost text-brand" aria-label="Ajouter une question" title="Ajouter une question">
               <Plus className="w-3 h-3" />
             </button>
           )}
@@ -645,10 +645,10 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                     {!structureReadOnly && (
                       <td className="p-2 text-center">
                         <div className="flex items-center justify-center gap-0.5">
-                          <button type="button" onClick={() => handleInsertAfter(q.id)} className="btn btn-sm px-1 py-1 btn-ghost text-brand" title="Ajouter une question après celle-ci">
+                          <button type="button" onClick={() => handleInsertAfter(q.id)} className="btn btn-sm px-1 py-1 btn-ghost text-brand" aria-label="Ajouter une question après celle-ci" title="Ajouter une question après celle-ci">
                             <Plus className="w-3 h-3" />
                           </button>
-                          <button type="button" onClick={() => onRemoveQuestion(q.id)} className="btn btn-sm px-1 py-1 btn-ghost text-danger" title="Supprimer">
+                          <button type="button" onClick={() => onRemoveQuestion(q.id)} className="btn btn-sm px-1 py-1 btn-ghost text-danger" aria-label="Supprimer" title="Supprimer">
                             <Trash2 className="w-3 h-3" />
                           </button>
                         </div>

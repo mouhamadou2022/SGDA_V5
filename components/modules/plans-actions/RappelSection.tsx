@@ -540,14 +540,14 @@ export function RappelSection({ ecartId, ecart, readOnly = false, userRole, user
               <button
                 onClick={() => { setConfigType('pac'); setShowConfigModal(true); }}
                 className="action-button"
-                title="Configurer les rappels PAC"
+                aria-label="Configurer les rappels PAC" title="Configurer les rappels PAC"
               >
                 <Settings className="w-4 h-4" />
               </button>
               <button
                 onClick={() => { setConfigType('preuves'); setShowConfigModal(true); }}
                 className="action-button"
-                title="Configurer les rappels preuves"
+                aria-label="Configurer les rappels preuves" title="Configurer les rappels preuves"
               >
                 <Settings className="w-4 h-4" />
               </button>

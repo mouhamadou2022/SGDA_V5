@@ -126,7 +126,7 @@ export function LettreTransmissionUpload({
             <>
               <button
                 className="action-button"
-                title="Ouvrir"
+                aria-label="Ouvrir" title="Ouvrir"
                 onClick={() => window.open(currentUrl!, '_blank')}
                 disabled={disabled}
               >
@@ -135,7 +135,7 @@ export function LettreTransmissionUpload({
               {!disabled && onRemove && (
                 <button
                   className="action-button hover:text-danger"
-                  title="Remplacer"
+                  aria-label="Remplacer" title="Remplacer"
                   onClick={onRemove}
                 >
                   <Trash2 className="h-4 w-4" />

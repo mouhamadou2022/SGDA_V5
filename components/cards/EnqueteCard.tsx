@@ -187,7 +187,7 @@ export function EnqueteCard({
               <button 
                 className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
                 onClick={onViewDetails} 
-                title="Voir détails"
+                aria-label="Voir détails" title="Voir détails"
               >
                 <Eye className="w-4 h-4" />
               </button>
@@ -195,7 +195,7 @@ export function EnqueteCard({
                 <button 
                   className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
                   onClick={onPrepare} 
-                  title="Préparer le questionnaire"
+                  aria-label="Préparer le questionnaire" title="Préparer le questionnaire"
                 >
                   <Edit3 className="w-4 h-4" />
                 </button>
@@ -204,7 +204,7 @@ export function EnqueteCard({
                 <button 
                   className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
                   onClick={onEdit} 
-                  title="Modifier"
+                  aria-label="Modifier" title="Modifier"
                 >
                   <Edit3 className="w-4 h-4" />
                 </button>
@@ -213,7 +213,7 @@ export function EnqueteCard({
                 <button 
                   className="action-button hover:text-success hover:bg-success/10 transition-all duration-200" 
                   onClick={onTransmit} 
-                  title="Transmettre"
+                  aria-label="Transmettre" title="Transmettre"
                 >
                   <Send className="w-4 h-4" />
                 </button>
@@ -222,7 +222,7 @@ export function EnqueteCard({
                 <button 
                   className="action-button danger hover:bg-danger/10 transition-all duration-200" 
                   onClick={onDelete} 
-                  title="Supprimer"
+                  aria-label="Supprimer" title="Supprimer"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -236,7 +236,7 @@ export function EnqueteCard({
               <button 
                 className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
                 onClick={onViewDetails} 
-                title="Voir détails"
+                aria-label="Voir détails" title="Voir détails"
               >
                 <Eye className="w-4 h-4" />
               </button>
@@ -244,7 +244,7 @@ export function EnqueteCard({
                 <button 
                   className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
                   onClick={onRespond} 
-                  title="Répondre"
+                  aria-label="Répondre" title="Répondre"
                 >
                   <MessageSquare className="w-4 h-4" />
                 </button>
@@ -253,7 +253,7 @@ export function EnqueteCard({
                 <button 
                   className="action-button hover:text-warning hover:bg-warning/10 transition-all duration-200" 
                   onClick={onSuspend} 
-                  title="Suspendre"
+                  aria-label="Suspendre" title="Suspendre"
                 >
                   <Pause className="w-4 h-4" />
                 </button>
@@ -262,7 +262,7 @@ export function EnqueteCard({
                 <button 
                   className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
                   onClick={onRelance} 
-                  title="Relancer"
+                  aria-label="Relancer" title="Relancer"
                 >
                   <Play className="w-4 h-4" />
                 </button>
@@ -271,7 +271,7 @@ export function EnqueteCard({
                 <button 
                   className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
                   onClick={onExport} 
-                  title="Exporter"
+                  aria-label="Exporter" title="Exporter"
                 >
                   <Download className="w-4 h-4" />
                 </button>
@@ -285,7 +285,7 @@ export function EnqueteCard({
               <button 
                 className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
                 onClick={onViewDetails} 
-                title="Voir résultats"
+                aria-label="Voir résultats" title="Voir résultats"
               >
                 <Eye className="w-4 h-4" />
               </button>
@@ -293,7 +293,7 @@ export function EnqueteCard({
                 <button 
                   className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" 
                   onClick={onExport} 
-                  title="Exporter"
+                  aria-label="Exporter" title="Exporter"
                 >
                   <Download className="w-4 h-4" />
                 </button>

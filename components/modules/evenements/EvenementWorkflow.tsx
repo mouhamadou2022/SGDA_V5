@@ -532,7 +532,7 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
         <div className="flex items-center gap-2">
           <span className="badge">{statutLabel(evt.statut)}</span>
           {(isAdmin || isInspector) && (
-            <button className="btn btn-sm btn-ghost" onClick={handleRefresh} title="Rafraîchir">
+            <button className="btn btn-sm btn-ghost" onClick={handleRefresh} aria-label="Rafraîchir" title="Rafraîchir">
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
           )}

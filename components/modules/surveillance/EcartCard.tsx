@@ -56,21 +56,21 @@ export function EcartCard({
       <button
         onClick={(e) => { e.stopPropagation(); onEdit(ecart); }}
         className="action-button"
-        title="Modifier"
+        aria-label="Modifier" title="Modifier"
       >
         <PenLine className="w-4 h-4" />
       </button>
       <button
         onClick={(e) => { e.stopPropagation(); onDelete(ecart.id); }}
         className="action-button text-danger"
-        title="Supprimer"
+        aria-label="Supprimer" title="Supprimer"
       >
         <Trash2 className="w-4 h-4" />
       </button>
       <button
         onClick={(e) => { e.stopPropagation(); onViewDetails(ecart); }}
         className="action-button"
-        title="Voir détails"
+        aria-label="Voir détails" title="Voir détails"
       >
         <Eye className="w-4 h-4" />
       </button>
@@ -79,7 +79,7 @@ export function EcartCard({
     <button
       onClick={(e) => { e.stopPropagation(); onViewDetails(ecart); }}
       className="action-button"
-      title="Voir détails"
+      aria-label="Voir détails" title="Voir détails"
     >
       <Eye className="w-4 h-4" />
     </button>

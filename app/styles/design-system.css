@@ -3009,3 +3009,50 @@ table tbody tr[data-state="selected"] {
   height: 17px;
   font-size: 11px;
 }
+
+/* ── 28. CONFIRMATION PARTAGÉE (LOT 15) ─────────────────────────────────── */
+.confirm-dialog { max-width: 440px; }
+
+.confirm-dialog-header {
+  align-items: center;
+  gap: 12px;
+}
+
+.confirm-dialog-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.confirm-dialog-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--s-r-sm);
+  flex-shrink: 0;
+  background: var(--s-danger-soft);
+  color: var(--s-danger);
+  border: 1px solid color-mix(in srgb, var(--s-danger) 28%, transparent);
+}
+.confirm-dialog-icon.warning {
+  background: var(--s-warn-soft);
+  color: var(--s-warn);
+  border-color: color-mix(in srgb, var(--s-warn) 28%, transparent);
+}
+.confirm-dialog-icon.primary {
+  background: var(--s-accent-soft);
+  color: var(--s-accent);
+  border-color: color-mix(in srgb, var(--s-accent) 28%, transparent);
+}
+
+.confirm-dialog-message {
+  color: var(--s-ink-2);
+  font-size: 13.5px;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.confirm-dialog .modal-footer .btn { min-width: 112px; }

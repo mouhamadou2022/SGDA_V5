@@ -394,19 +394,19 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <button className="action-button w-8 h-8 rounded-full hover:bg-brand-soft transition-all flex items-center justify-center" onClick={() => setShowReply(!showReply)} title="Répondre">
+                  <button className="action-button w-8 h-8 rounded-full hover:bg-brand-soft transition-all flex items-center justify-center" onClick={() => setShowReply(!showReply)} aria-label="Répondre" title="Répondre">
                     <Reply className="w-4 h-4" />
                   </button>
-                  <button className="action-button w-8 h-8 rounded-full hover:bg-brand-soft transition-all flex items-center justify-center" onClick={() => handleArchiveMessage(selectedMessage.id)} title="Archiver">
+                  <button className="action-button w-8 h-8 rounded-full hover:bg-brand-soft transition-all flex items-center justify-center" onClick={() => handleArchiveMessage(selectedMessage.id)} aria-label="Archiver" title="Archiver">
                     <Archive className="w-4 h-4" />
                   </button>
-                  <button className="action-button w-8 h-8 rounded-full hover:bg-brand-soft transition-all flex items-center justify-center" onClick={() => handleMarkAsUnread(selectedMessage.id)} title="Marquer comme non lu">
+                  <button className="action-button w-8 h-8 rounded-full hover:bg-brand-soft transition-all flex items-center justify-center" onClick={() => handleMarkAsUnread(selectedMessage.id)} aria-label="Marquer comme non lu" title="Marquer comme non lu">
                     <Star className="w-4 h-4" />
                   </button>
                   <button className="action-button w-8 h-8 rounded-full hover:bg-danger-soft transition-all flex items-center justify-center" onClick={() => {
                     setMessageToDelete(selectedMessage.id)
                     setShowDeleteConfirm(true)
-                  }} title="Supprimer">
+                  }} aria-label="Supprimer" title="Supprimer">
                     <Trash2 className="w-4 h-4 text-danger" />
                   </button>
                 </div>

@@ -144,7 +144,7 @@ export default function SurveillanceLettre({
                   <button
                     onClick={handleRemove}
                     className="action-button text-danger"
-                    title="Supprimer"
+                    aria-label="Supprimer" title="Supprimer"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>

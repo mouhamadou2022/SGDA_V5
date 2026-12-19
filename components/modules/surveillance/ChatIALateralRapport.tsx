@@ -138,7 +138,7 @@ export function ChatIALateralRapport({ sections, rapportType, onSectionsUpdate, 
     <div className="w-9 h-full shrink-0 border-r border-brand/20 bg-brand-soft flex flex-col items-center py-2 gap-2">
       <button type="button" onClick={() => setCollapsed(false)}
         className="p-1.5 rounded text-brand hover:bg-brand-soft transition-colors"
-        title="Déplier le chat AERORISQ">
+        aria-label="Déplier le chat AERORISQ" title="Déplier le chat AERORISQ">
         <ChevronRight className="w-4 h-4" />
       </button>
       <div className="flex-1 flex items-center justify-center">
@@ -146,13 +146,13 @@ export function ChatIALateralRapport({ sections, rapportType, onSectionsUpdate, 
       </div>
       <button type="button" onClick={() => setCollapsed(false)}
         className="p-1.5 rounded text-brand hover:bg-brand-soft transition-colors"
-        title="Déplier le chat AERORISQ">
+        aria-label="Déplier le chat AERORISQ" title="Déplier le chat AERORISQ">
         <Sparkles className="w-3.5 h-3.5" />
       </button>
       {onClose && (
         <button type="button" onClick={onClose}
           className="p-1 rounded text-brand hover:text-danger hover:bg-danger-soft transition-colors"
-          title="Fermer le chat">
+          aria-label="Fermer le chat" title="Fermer le chat">
           <X className="w-3.5 h-3.5" />
         </button>
       )}
@@ -169,13 +169,13 @@ export function ChatIALateralRapport({ sections, rapportType, onSectionsUpdate, 
         <div className="flex items-center gap-0.5">
           <button type="button" onClick={() => setCollapsed(true)}
             className="p-1 rounded text-brand hover:text-brand hover:bg-brand-soft transition-colors"
-            title="Replier le chat AERORISQ">
+            aria-label="Replier le chat AERORISQ" title="Replier le chat AERORISQ">
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
           {onClose && (
             <button type="button" onClick={onClose}
               className="p-1 rounded text-brand hover:text-danger hover:bg-danger-soft transition-colors"
-              title="Fermer le chat">
+              aria-label="Fermer le chat" title="Fermer le chat">
               <X className="w-3.5 h-3.5" />
             </button>
           )}

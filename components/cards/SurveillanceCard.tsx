@@ -485,7 +485,7 @@ export function SurveillanceCard({
                 type="button"
                 className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
                 onClick={(e) => { e.stopPropagation(); onView?.(); }}
-                title="Voir détails"
+                aria-label="Voir détails" title="Voir détails"
               >
                 <Eye className="h-3 w-3" />
               </button>
@@ -573,7 +573,7 @@ export function SurveillanceCard({
                   type="button"
                   onClick={(e) => { e.stopPropagation(); router.push(`/surveillance/${surveillance.id}/presence`); }}
                   className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
-                  title="Feuille de présence"
+                  aria-label="Feuille de présence" title="Feuille de présence"
                 >
                   <Users className="h-3 w-3" />
                 </button>
@@ -584,7 +584,7 @@ export function SurveillanceCard({
                   type="button"
                   onClick={(e) => { e.stopPropagation(); handleRapportClick(); }}
                   className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
-                  title="Rapport"
+                  aria-label="Rapport" title="Rapport"
                 >
                   <FileText className="h-3 w-3" />
                 </button>
@@ -594,7 +594,7 @@ export function SurveillanceCard({
                   type="button"
                   onClick={(e) => { e.stopPropagation(); onContinue?.(); }}
                   className="action-button hover:text-success hover:bg-success/10 transition-all duration-200"
-                  title={statut.nextAction}
+                  aria-label={statut.nextAction} title={statut.nextAction}
                 >
                   <NextActionIcon className="h-3 w-3" />
                 </button>
@@ -670,7 +670,7 @@ export function SurveillanceCard({
                 type="button"
                 className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
                 onClick={(e) => { e.stopPropagation(); onView?.(); }}
-                title="Voir détails"
+                aria-label="Voir détails" title="Voir détails"
               >
                 <Eye className="h-4 w-4" />
               </button>
@@ -679,7 +679,7 @@ export function SurveillanceCard({
                   type="button"
                   className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
                   onClick={(e) => { e.stopPropagation(); router.push(`/surveillance/${surveillance.id}/presence`); }}
-                  title="Feuille de présence"
+                  aria-label="Feuille de présence" title="Feuille de présence"
                 >
                   <Users className="h-4 w-4" />
                 </button>
@@ -689,7 +689,7 @@ export function SurveillanceCard({
                   type="button"
                   className="action-button danger hover:bg-danger/10 transition-all duration-200"
                   onClick={(e) => { e.stopPropagation(); onDelete?.(surveillance.id); }}
-                  title="Supprimer la surveillance"
+                  aria-label="Supprimer la surveillance" title="Supprimer la surveillance"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -699,7 +699,7 @@ export function SurveillanceCard({
                   type="button"
                   className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
                   onClick={(e) => { e.stopPropagation(); onEdit?.(); }}
-                  title="Modifier"
+                  aria-label="Modifier" title="Modifier"
                 >
                   <Edit3 className="h-4 w-4" />
                 </button>
@@ -709,7 +709,7 @@ export function SurveillanceCard({
                   type="button"
                   className="action-button hover:text-success hover:bg-success/10 transition-all duration-200"
                   onClick={(e) => { e.stopPropagation(); onContinue?.(); }}
-                  title={statut.nextAction}
+                  aria-label={statut.nextAction} title={statut.nextAction}
                 >
                   <NextActionIcon className="w-4 h-4" />
                 </button>
@@ -719,7 +719,7 @@ export function SurveillanceCard({
                   type="button"
                   className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
                   onClick={(e) => { e.stopPropagation(); onTransmit?.(); }}
-                  title="Transmettre à l'exploitant"
+                  aria-label="Transmettre à l'exploitant" title="Transmettre à l'exploitant"
                 >
                   <Send className="h-4 w-4" />
                 </button>

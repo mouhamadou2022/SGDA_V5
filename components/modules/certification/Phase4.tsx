@@ -190,8 +190,8 @@ export function Phase4({ certifId, phaseData, estActive, onUpdate }: Phase4Props
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <button className="action-button" title="Aperçu" onClick={() => window.open(form.certificat_url, '_blank')}><Eye className="h-4 w-4" /></button>
-                    {!readOnly && <button className="action-button hover:text-danger" title="Supprimer" onClick={handleRemoveFile}><Trash2 className="h-4 w-4" /></button>}
+                    <button className="action-button" aria-label="Aperçu" title="Aperçu" onClick={() => window.open(form.certificat_url, '_blank')}><Eye className="h-4 w-4" /></button>
+                    {!readOnly && <button className="action-button hover:text-danger" aria-label="Supprimer" title="Supprimer" onClick={handleRemoveFile}><Trash2 className="h-4 w-4" /></button>}
                   </div>
                 </div>
               ) : !readOnly && (

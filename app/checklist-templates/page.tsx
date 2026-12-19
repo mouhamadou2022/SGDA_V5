@@ -277,7 +277,7 @@ export default function ChecklistTemplatesPage() {
                       <button
                         onClick={() => { deleteMasterChecklist(id) }}
                         className="p-2 text-muted-foreground hover:text-danger transition-colors"
-                        title="Supprimer"
+                        aria-label="Supprimer" title="Supprimer"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

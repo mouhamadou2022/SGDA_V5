@@ -7,6 +7,7 @@ import { Shield, X, Plus, Trash2, Edit3, Eye, CheckCircle2, AlertCircle, Clock, 
 import { useAppStore } from '@/lib/store';
 import { canManageRole, peutInstruireRole } from '@/lib/config';
 import { verifierEquipeInstruction, type ExpertExterne } from '@/lib/instructionHabilitation';
+import { confirmDialog } from '@/lib/confirmDialog';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
@@ -403,8 +404,12 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
     setSelectedTab('form');
   };
 
-  const handleDeleteExemption = (id: string) => {
-    if (window.confirm('Êtes-vous sûr de vouloir supprimer cette exemption ?')) {
+  const handleDeleteExemption = async (id: string) => {
+    if (await confirmDialog({
+      title: 'Supprimer l’exemption',
+      message: 'Êtes-vous sûr de vouloir supprimer cette exemption ? Cette action est irréversible.',
+      confirmLabel: 'Supprimer',
+    })) {
       deleteExemption(id);
       setExemptions(exemptions.filter(e => e.id !== id));
       addNotification({
@@ -662,11 +667,11 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                         )}
                       </div>
                       <div className="flex gap-2">
-                        <button className="action-button" onClick={() => handleEditExemption(ex)} title="Modifier (mesures d'atténuation)">
+                        <button className="action-button" onClick={() => handleEditExemption(ex)} aria-label="Modifier (mesures d'atténuation)" title="Modifier (mesures d'atténuation)">
                           <Edit3 className="h-4 w-4" />
                         </button>
                         {estAdmin && (
-                          <button className="action-button hover:text-danger" onClick={() => handleDeleteExemption(ex.id)} title="Supprimer">
+                          <button className="action-button hover:text-danger" onClick={() => handleDeleteExemption(ex.id)} aria-label="Supprimer" title="Supprimer">
                             <Trash2 className="h-4 w-4" />
                           </button>
                         )}
@@ -787,7 +792,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                                           setEfficaciteTemp(mesure.efficacite_validee || mesure.efficacite_suggeree || 70);
                                         }}
                                         className="action-button"
-                                        title="Évaluer l'efficacité"
+                                        aria-label="Évaluer l'efficacité" title="Évaluer l'efficacité"
                                       >
                                         <TrendingUp className="h-4 w-4" />
                                       </button>
@@ -795,7 +800,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                                         type="button"
                                         className="action-button hover:text-danger"
                                         onClick={() => handleRemoveMesure(mesure.id)}
-                                        title="Supprimer"
+                                        aria-label="Supprimer" title="Supprimer"
                                       >
                                         <Trash2 className="h-4 w-4" />
                                       </button>

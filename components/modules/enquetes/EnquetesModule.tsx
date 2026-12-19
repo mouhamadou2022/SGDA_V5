@@ -713,7 +713,7 @@ export function EnquetesModule({ user, aerodromeId }: EnquetesModuleProps) {
             <option value="active">Active</option>
             <option value="terminee">Terminée</option>
           </select>
-          <button onClick={resetFilters} className="action-button" title="Réinitialiser">
+          <button onClick={resetFilters} className="action-button" aria-label="Réinitialiser" title="Réinitialiser">
             <X className="w-4 h-4" />
           </button>
         </div>

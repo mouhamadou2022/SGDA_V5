@@ -312,7 +312,7 @@ export default function AuditModule({ userRole }: AuditModuleProps) {
         <button
           className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
           onClick={(e) => { e.stopPropagation(); handleOpenDetails(log); }}
-          title="Voir détails"
+          aria-label="Voir détails" title="Voir détails"
         >
           <Eye className="w-4 h-4" />
         </button>
@@ -377,7 +377,7 @@ export default function AuditModule({ userRole }: AuditModuleProps) {
             <button
               className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
               onClick={(e) => { e.stopPropagation(); handleOpenDetails(log); }}
-              title="Voir détails"
+              aria-label="Voir détails" title="Voir détails"
             >
               <Eye className="w-3 h-3" />
             </button>
@@ -565,15 +565,15 @@ export default function AuditModule({ userRole }: AuditModuleProps) {
           />
 
           <div className="view-toggle">
-            <button className={viewMode === 'liste' ? 'active' : ''} onClick={() => setViewMode('liste')} title="Vue détaillée">
+            <button className={viewMode === 'liste' ? 'active' : ''} onClick={() => setViewMode('liste')} aria-label="Vue détaillée" title="Vue détaillée">
               <List className="w-4 h-4" />
             </button>
-            <button className={viewMode === 'compact' ? 'active' : ''} onClick={() => setViewMode('compact')} title="Vue compacte">
+            <button className={viewMode === 'compact' ? 'active' : ''} onClick={() => setViewMode('compact')} aria-label="Vue compacte" title="Vue compacte">
               <Grid3x3 className="w-4 h-4" />
             </button>
           </div>
 
-          <button onClick={handleExportCSV} className="action-button hover:bg-brand/10 transition-all duration-200" title="Exporter CSV">
+          <button onClick={handleExportCSV} className="action-button hover:bg-brand/10 transition-all duration-200" aria-label="Exporter CSV" title="Exporter CSV">
             <Download className="w-4 h-4" />
           </button>
         </div>

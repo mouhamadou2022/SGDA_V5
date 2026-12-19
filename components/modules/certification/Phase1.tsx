@@ -193,8 +193,8 @@ export function Phase1({ certifId, phaseData, estActive, onUpdate }: Phase1Props
                     </div>
                   ) : form.lettre_intent_url ? (
                     <div className="flex items-center gap-1">
-                      <button className="action-button" title="Aperçu" onClick={() => window.open(form.lettre_intent_url, '_blank')}><Eye className="h-4 w-4" /></button>
-                      {!readOnly && <button className="action-button hover:text-danger" title="Supprimer" onClick={() => handleRemoveFile('lettre_intent')}><Trash2 className="h-4 w-4" /></button>}
+                      <button className="action-button" aria-label="Aperçu" title="Aperçu" onClick={() => window.open(form.lettre_intent_url, '_blank')}><Eye className="h-4 w-4" /></button>
+                      {!readOnly && <button className="action-button hover:text-danger" aria-label="Supprimer" title="Supprimer" onClick={() => handleRemoveFile('lettre_intent')}><Trash2 className="h-4 w-4" /></button>}
                     </div>
                   ) : !readOnly && (
                     <button type="button" className="btn btn-secondary gap-1.5 text-xs" onClick={() => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.pdf,.doc,.docx'; i.onchange = (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) handleFileUpload('lettre_intent', f); }; i.click(); }}>
@@ -225,8 +225,8 @@ export function Phase1({ certifId, phaseData, estActive, onUpdate }: Phase1Props
                     </div>
                   ) : form.rapport_preliminaire_url ? (
                     <div className="flex items-center gap-1">
-                      <button className="action-button" title="Aperçu" onClick={() => window.open(form.rapport_preliminaire_url, '_blank')}><Eye className="h-4 w-4" /></button>
-                      {!readOnly && <button className="action-button hover:text-danger" title="Supprimer" onClick={() => handleRemoveFile('rapport_preliminaire')}><Trash2 className="h-4 w-4" /></button>}
+                      <button className="action-button" aria-label="Aperçu" title="Aperçu" onClick={() => window.open(form.rapport_preliminaire_url, '_blank')}><Eye className="h-4 w-4" /></button>
+                      {!readOnly && <button className="action-button hover:text-danger" aria-label="Supprimer" title="Supprimer" onClick={() => handleRemoveFile('rapport_preliminaire')}><Trash2 className="h-4 w-4" /></button>}
                     </div>
                   ) : !readOnly && (
                     <button type="button" className="btn btn-secondary gap-1.5 text-xs" onClick={() => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.pdf,.doc,.docx'; i.onchange = (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) handleFileUpload('rapport_preliminaire', f); }; i.click(); }}>

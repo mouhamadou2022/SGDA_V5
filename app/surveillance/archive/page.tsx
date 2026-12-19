@@ -160,7 +160,7 @@ function ArchiveCard({
               Transmis le {new Date(surveillance.transmitted_at).toLocaleDateString('fr-FR')}
             </span>
           )}
-          <button className="action-button" onClick={(e) => { e.stopPropagation(); onExport(surveillance.id); }} title="Exporter">
+          <button className="action-button" onClick={(e) => { e.stopPropagation(); onExport(surveillance.id); }} aria-label="Exporter" title="Exporter">
             <Download className="w-4 h-4" />
           </button>
           <button aria-label="Déplier" className="action-button">

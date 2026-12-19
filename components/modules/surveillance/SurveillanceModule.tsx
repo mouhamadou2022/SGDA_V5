@@ -1,6 +1,7 @@
 // components/modules/surveillance/SurveillanceModule.tsx
 'use client';
 import { formatDateCourte } from '@/lib/utils';
+import { confirmDialog } from '@/lib/confirmDialog';
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -291,7 +292,7 @@ function ArchiveView({
           </select>
 
           {/* Réinitialiser */}
-          <button onClick={resetFilters} className="action-button" title="Réinitialiser">
+          <button onClick={resetFilters} className="action-button" aria-label="Réinitialiser" title="Réinitialiser">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -366,21 +367,21 @@ function ArchiveView({
                                   <button
                                     onClick={() => onViewSurveillance(surveillance, 'rapport')}
                                     className="action-button"
-                                    title="Voir le rapport"
+                                    aria-label="Voir le rapport" title="Voir le rapport"
                                   >
                                     <FileText className="w-4 h-4" />
                                   </button>
                                   <button
                                     onClick={() => onViewSurveillance(surveillance, 'checklist')}
                                     className="action-button"
-                                    title="Voir la checklist"
+                                    aria-label="Voir la checklist" title="Voir la checklist"
                                   >
                                     <ClipboardList className="w-4 h-4" />
                                   </button>
                                   <button
                                     onClick={() => onViewSurveillance(surveillance, 'ecarts')}
                                     className="action-button"
-                                    title="Voir les écarts"
+                                    aria-label="Voir les écarts" title="Voir les écarts"
                                   >
                                     <FileSignature className="w-4 h-4" />
                                   </button>
@@ -494,7 +495,7 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
     setFormOpen(true);
   };
 
-  const handleDeleteSurveillance = (id: string) => {
+  const handleDeleteSurveillance = async (id: string) => {
     if (!isManager) return;
     const surv = surveillances.find(s => s.id === id);
     if (!surv) return;
@@ -514,7 +515,11 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
       });
       return;
     }
-    if (window.confirm('Êtes-vous sûr de vouloir supprimer cette surveillance ?')) {
+    if (await confirmDialog({
+      title: 'Supprimer la surveillance',
+      message: 'Êtes-vous sûr de vouloir supprimer cette surveillance ? Cette action est irréversible.',
+      confirmLabel: 'Supprimer',
+    })) {
       deleteSurveillance(id);
     }
   };
@@ -900,14 +905,14 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
                 <button
                   onClick={() => setViewMode('list')}
                   className={viewMode === 'list' ? 'active' : ''}
-                  title="Vue liste"
+                  aria-label="Vue liste" title="Vue liste"
                 >
                   <ClipboardList className="h-4 w-4" />
                 </button>
                 <button
                   onClick={() => setViewMode('grid')}
                   className={viewMode === 'grid' ? 'active' : ''}
-                  title="Vue grille"
+                  aria-label="Vue grille" title="Vue grille"
                 >
                   <Eye className="h-4 w-4" />
                 </button>

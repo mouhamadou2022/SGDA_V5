@@ -260,7 +260,7 @@ export function PlanningCard({
                      <button
                        className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
                        onClick={handlePrepareClick}
-                       title="Préparer la surveillance"
+                       aria-label="Préparer la surveillance" title="Préparer la surveillance"
                      >
                        <FileText className="h-4 w-4" />
                      </button>
@@ -269,7 +269,7 @@ export function PlanningCard({
                      <button
                        className="action-button hover:text-success hover:bg-success/10 transition-all duration-200"
                        onClick={() => onExecute?.(planning)}
-                       title="Lancer la surveillance (chef d'équipe)"
+                       aria-label="Lancer la surveillance (chef d'équipe)" title="Lancer la surveillance (chef d'équipe)"
                      >
                        <PlayCircle className="h-4 w-4" />
                      </button>
@@ -280,7 +280,7 @@ export function PlanningCard({
                  <button
                    className="action-button hover:text-success hover:bg-success/10 transition-all duration-200"
                    onClick={handleVoirSurveillance}
-                   title="Voir la surveillance"
+                   aria-label="Voir la surveillance" title="Voir la surveillance"
                  >
                    <Send className="h-4 w-4" />
                  </button>
@@ -288,7 +288,7 @@ export function PlanningCard({
                <button
                  className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
                  onClick={() => onView?.(planning)}
-                 title="Voir détails"
+                 aria-label="Voir détails" title="Voir détails"
                >
                  <Eye className="h-4 w-4" />
                </button>
@@ -296,7 +296,7 @@ export function PlanningCard({
                  <button
                    className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
                    onClick={() => onEdit?.(planning)}
-                   title="Modifier"
+                   aria-label="Modifier" title="Modifier"
                  >
                    <PenSquare className="h-4 w-4" />
                  </button>
@@ -305,7 +305,7 @@ export function PlanningCard({
                  <button
                    className="action-button danger hover:bg-danger/10 transition-all duration-200"
                    onClick={() => onDelete(planning)}
-                   title="Supprimer"
+                   aria-label="Supprimer" title="Supprimer"
                  >
                    <Trash2 className="h-4 w-4" />
                  </button>

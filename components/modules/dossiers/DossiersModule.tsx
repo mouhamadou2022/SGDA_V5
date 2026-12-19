@@ -595,15 +595,15 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
                           ) },
                           { key: 'actions', header: '', className: 'text-right', render: (d: any) => (
                             <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-                              <button className="action-button" onClick={() => { setSelectedDossierId(d.id); setShowDetails(true); }} title="Voir détails"><Eye className="w-4 h-4" /></button>
+                              <button className="action-button" onClick={() => { setSelectedDossierId(d.id); setShowDetails(true); }} aria-label="Voir détails" title="Voir détails"><Eye className="w-4 h-4" /></button>
                               {canManage && d.statut !== 'termine' && (
-                                <button className="action-button text-success" onClick={() => handleMarquerTermine(d.id)} title="Marquer comme terminé"><CheckCircle2 className="w-4 h-4" /></button>
+                                <button className="action-button text-success" onClick={() => handleMarquerTermine(d.id)} aria-label="Marquer comme terminé" title="Marquer comme terminé"><CheckCircle2 className="w-4 h-4" /></button>
                               )}
                               {canManage && (
-                                <button className="action-button" onClick={() => handleEditDossier(d)} title="Modifier"><PenSquare className="w-4 h-4" /></button>
+                                <button className="action-button" onClick={() => handleEditDossier(d)} aria-label="Modifier" title="Modifier"><PenSquare className="w-4 h-4" /></button>
                               )}
                               {canManage && (
-                                <button className="action-button text-danger" onClick={() => handleDeleteDossier(d)} title="Supprimer"><Trash2 className="w-4 h-4" /></button>
+                                <button className="action-button text-danger" onClick={() => handleDeleteDossier(d)} aria-label="Supprimer" title="Supprimer"><Trash2 className="w-4 h-4" /></button>
                               )}
                             </div>
                           ) },

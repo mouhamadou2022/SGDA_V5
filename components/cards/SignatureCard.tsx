@@ -404,7 +404,7 @@ export function SurveillanceCard({
               </div>
             </div>
             <div className="btn btn-ghost">
-              <button className="btn btn-ghost" onClick={onView} title="Voir détails">
+              <button className="btn btn-ghost" onClick={onView} aria-label="Voir détails" title="Voir détails">
                 <Eye className="h-3 w-3" />
               </button>
             </div>
@@ -478,12 +478,12 @@ export function SurveillanceCard({
               </button>
             )}
             {peutAfficherRapport && (
-              <button onClick={handleViewRapportClick} className="btn btn-ghost" title="Rapport">
+              <button onClick={handleViewRapportClick} className="btn btn-ghost" aria-label="Rapport" title="Rapport">
                 <FileText className="h-3 w-3" />
               </button>
             )}
             {peutContinuer && NextActionIcon && (
-              <button onClick={onContinue} className="btn btn-ghost text-success" title={statut.nextAction}>
+              <button onClick={onContinue} className="btn btn-ghost text-success" aria-label={statut.nextAction} title={statut.nextAction}>
                 <NextActionIcon className="h-3 w-3" />
               </button>
             )}
@@ -536,20 +536,20 @@ export function SurveillanceCard({
 
           {/* Action buttons */}
           <div className="btn btn-ghost">
-            <button className="btn btn-ghost" onClick={onView} title="Voir détails">
+            <button className="btn btn-ghost" onClick={onView} aria-label="Voir détails" title="Voir détails">
               <Eye className="h-4 w-4" />
             </button>
             {peutSupprimer && (
               <button
                 className="btn btn-ghost text-danger"
                 onClick={() => onDelete?.(surveillance.id)}
-                title="Supprimer la surveillance"
+                aria-label="Supprimer la surveillance" title="Supprimer la surveillance"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
             )}
             {peutEditer && (
-              <button className="btn btn-ghost" onClick={onEdit} title="Modifier">
+              <button className="btn btn-ghost" onClick={onEdit} aria-label="Modifier" title="Modifier">
                 <Edit3 className="h-4 w-4" />
               </button>
             )}
@@ -557,7 +557,7 @@ export function SurveillanceCard({
               <button
                 className="btn btn-ghost text-success"
                 onClick={onContinue}
-                title={statut.nextAction}
+                aria-label={statut.nextAction} title={statut.nextAction}
               >
                 <NextActionIcon className="h-4 w-4" />
               </button>
@@ -566,7 +566,7 @@ export function SurveillanceCard({
               <button
                 className="btn btn-ghost text-brand"
                 onClick={onTransmit}
-                title="Transmettre à l'exploitant"
+                aria-label="Transmettre à l'exploitant" title="Transmettre à l'exploitant"
               >
                 <Send className="h-4 w-4" />
               </button>

@@ -198,7 +198,7 @@ export function CertificationDocumentUpload({
                             className="action-button hover:text-danger"
                             onClick={() => handleRemoveDocument(doc.key)}
                             disabled={disabled}
-                            title="Supprimer"
+                            aria-label="Supprimer" title="Supprimer"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>

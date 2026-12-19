@@ -833,7 +833,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
                         type="button"
                         onClick={e => { e.stopPropagation(); setValue('portee', watchPortee.filter(id => id !== code)); }}
                         className="hover:text-danger transition-colors"
-                        title={`Retirer ${code}`}>
+                        aria-label={`Retirer ${code}`} title={`Retirer ${code}`}>
                         <X className="w-3 h-3" />
                       </button>
                     </span>

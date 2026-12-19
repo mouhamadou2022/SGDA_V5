@@ -215,7 +215,7 @@ export function KitDocForm({
                         type="button"
                         onClick={e => { e.stopPropagation(); setFormData({...formData, domaines: formData.domaines.filter((id: string) => id !== d)}) }}
                         className="hover:text-danger transition-colors"
-                        title={`Retirer ${d}`}>
+                        aria-label={`Retirer ${d}`} title={`Retirer ${d}`}>
                         <X className="w-3 h-3" />
                       </button>
                     </span>
