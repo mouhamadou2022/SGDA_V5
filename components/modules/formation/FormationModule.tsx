@@ -1790,14 +1790,6 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
 
       {viewMode === 'dashboard' && (
         <div className="space-y-6 animate-fade-up">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-            <div className="kpi-card"><div className="kpi-icon"><Calendar className="w-5 h-5" /></div><div className="kpi-content"><div className="kpi-value">{stats.formationsCount}</div><div className="kpi-label">Formations</div></div></div>
-            <div className="kpi-card"><div className="kpi-icon"><Clock className="w-5 h-5 text-warning" /></div><div className="kpi-content"><div className="kpi-value">{stats.planifiees}</div><div className="kpi-label">Planifiées</div></div></div>
-            <div className="kpi-card"><div className="kpi-icon"><PlayCircle className="w-5 h-5 text-brand" /></div><div className="kpi-content"><div className="kpi-value">{stats.enCours}</div><div className="kpi-label">En cours</div></div></div>
-            <div className="kpi-card"><div className="kpi-icon"><CheckCircle2 className="w-5 h-5 text-success" /></div><div className="kpi-content"><div className="kpi-value">{stats.terminees}</div><div className="kpi-label">Terminées</div></div></div>
-            <div className="kpi-card"><div className="kpi-icon"><TrendingUp className="w-5 h-5 text-brand" /></div><div className="kpi-content"><div className="kpi-value">{stats.tauxCompletion}%</div><div className="kpi-label">Taux complétion</div></div></div>
-            <div className="kpi-card"><div className="kpi-icon"><BarChart3 className="w-5 h-5" /></div><div className="kpi-content"><div className="kpi-value">{stats.budgetTotal.toLocaleString()} F</div><div className="kpi-label">Budget</div></div></div>
-          </div>
           {/* Bilan d'activité de l'année : planifiées, exécutées, en retard + taux d'exécution annuel */}
           <div className="p-3 rounded-lg border border-brand/20 bg-brand-soft/20 flex items-start gap-2">
             <Calendar className="w-4 h-4 text-brand shrink-0 mt-0.5" />

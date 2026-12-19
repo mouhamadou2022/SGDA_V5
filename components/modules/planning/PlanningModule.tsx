@@ -1087,6 +1087,7 @@ const tableColumns = buildPlanningTableColumns({
 
               if (aDesNouvelles) return (
                 <div className="relative inline-flex shrink-0">
+                  <span aria-hidden="true" className="absolute inset-0 rounded-md animate-ping bg-brand/30 pointer-events-none" />
                   <button
                     type="button"
                     onClick={() => setShowIaSuggestionModal(true)}
