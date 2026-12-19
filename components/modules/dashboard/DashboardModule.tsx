@@ -422,28 +422,28 @@ export default function DashboardModule({ user: userProp }: DashboardModuleProps
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 animate-fade-up" style={{ animationDelay: '0.27s' }}>
         <button
           onClick={() => setActiveModule('surveillance')}
-          className="flex items-center gap-3 p-4 rounded-xl border bg-card hover:bg-brand-soft transition-colors text-left"
+          className="quick-action flex items-center gap-3 p-4 text-left"
         >
           <div className="p-2 rounded-lg bg-brand-soft"><Plus className="h-5 w-5 text-brand" /></div>
           <div><div className="text-sm font-medium">Nouvelle surveillance</div><div className="text-xs text-muted-foreground">Planifier une mission</div></div>
         </button>
         <button
           onClick={() => setActiveModule('plans-actions')}
-          className="flex items-center gap-3 p-4 rounded-xl border bg-card hover:bg-brand-soft transition-colors text-left"
+          className="quick-action flex items-center gap-3 p-4 text-left"
         >
           <div className="p-2 rounded-lg bg-brand-soft"><Shield className="h-5 w-5 text-brand" /></div>
           <div><div className="text-sm font-medium">Valider des PAC</div><div className="text-xs text-muted-foreground">Écarts & actions correctives</div></div>
         </button>
         <button
           onClick={() => setActiveModule('evenements')}
-          className="flex items-center gap-3 p-4 rounded-xl border bg-card hover:bg-brand-soft transition-colors text-left"
+          className="quick-action flex items-center gap-3 p-4 text-left"
         >
           <div className="p-2 rounded-lg bg-brand-soft"><AlertTriangle className="h-5 w-5 text-brand" /></div>
           <div><div className="text-sm font-medium">Signaler un événement</div><div className="text-xs text-muted-foreground">Événement de sécurité</div></div>
         </button>
         <button
           onClick={() => setActiveModule('planning')}
-          className="flex items-center gap-3 p-4 rounded-xl border bg-card hover:bg-brand-soft transition-colors text-left"
+          className="quick-action flex items-center gap-3 p-4 text-left"
         >
           <div className="p-2 rounded-lg bg-brand-soft"><Calendar className="h-5 w-5 text-brand" /></div>
           <div><div className="text-sm font-medium">Mon planning</div><div className="text-xs text-muted-foreground">Voir les missions</div></div>

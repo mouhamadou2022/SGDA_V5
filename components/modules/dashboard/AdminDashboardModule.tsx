@@ -188,7 +188,7 @@ export default function AdminDashboardModule({ user: _user }: { user: any }) {
             return (
               <button
                 key={item.id}
-                className="flex items-center gap-3 p-4 rounded-xl border bg-card hover:bg-brand-soft transition-colors text-left group"
+                className="quick-action flex items-center gap-3 p-4 text-left group"
                 onClick={() => setActiveModule(item.id)}
               >
                 <div className="p-2 rounded-lg bg-brand-soft group-hover:scale-110 transition-transform shrink-0">

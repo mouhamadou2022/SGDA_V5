@@ -69,8 +69,6 @@ const TITLE_COLORS: Record<string, string> = {
   eleve: "text-eleve",
 }
 
-const SHADOW = "0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.04)"
-
 const Card = React.forwardRef<HTMLDivElement, CardProps>(
   ({ className, variant, levelColor, alertBg, size, heading, title, subtitle, icon, badge, headerGradient, interactive, children, contentClassName, ...props }, ref) => {
     const isAlert = variant === "alert" && alertBg && alertBg !== "none"
@@ -90,12 +88,10 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
     return (
       <div
         ref={ref}
-        style={{ boxShadow: isAlert || isGlass ? undefined : SHADOW }}
         className={cn(
           isGlass
             ? "rounded-2xl overflow-hidden font-sans border backdrop-blur-sm"
             : "bg-card border border-border rounded-[12px] overflow-hidden font-sans",
-          isAlert ? "" : isGlass ? "" : "hover:shadow-[0_1px_4px_rgba(0,0,0,0.08),0_6px_16px_rgba(0,0,0,0.06)]",
           cardVariants({ variant: resolvedVariant, levelColor, alertBg, size }),
           className
         )}

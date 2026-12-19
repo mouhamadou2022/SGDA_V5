@@ -2123,3 +2123,283 @@ html.dark .bg-emerald-50 { background-color: var(--s-ok-soft); }
   .app-header .logo .logo-brand { font-size: 15px; }
   .header-context-chip { display: none; }
 }
+
+/* ── 22. FINITION PREMIUM — CONNEXION & TABLEAUX DE BORD ───────────────────
+   Lot 10 : profondeur discrète, micro-interactions douces et hiérarchie plus
+   nette sur les écrans d'accueil. Aucun changement de logique métier.
+   Tout mouvement reste neutralisé par prefers-reduced-motion (section 21). */
+
+:root {
+  --s-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --s-t-slow: 420ms var(--s-ease-out);
+  --s-shadow-card: 0 1px 2px rgba(13, 23, 38, 0.04), 0 4px 16px rgba(13, 23, 38, 0.04);
+  --s-shadow-card-hover: 0 2px 4px rgba(13, 23, 38, 0.05), 0 12px 32px rgba(13, 23, 38, 0.08);
+  --s-card-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0) 72px);
+}
+
+html.dark {
+  --s-shadow-card: 0 1px 0 rgba(255, 255, 255, 0.02), 0 8px 24px rgba(0, 0, 0, 0.22);
+  --s-shadow-card-hover: 0 1px 0 rgba(255, 255, 255, 0.04), 0 14px 40px rgba(0, 0, 0, 0.38);
+  --s-card-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 80px);
+}
+
+/* Cartes : profondeur feutrée et transition douce, sans déplacer les blocs
+   de contenu au survol (les cartes cliquables ont leur propre micro-mouvement). */
+.card {
+  background-image: var(--s-card-sheen);
+  box-shadow: var(--s-shadow-card);
+  transition: border-color var(--s-t-fast), background-color var(--s-t-fast), box-shadow var(--s-t);
+}
+
+.card:hover {
+  border-color: var(--s-line-strong);
+  box-shadow: var(--s-shadow-card-hover);
+}
+
+/* Indicateurs clés : relief, halo d'accent au survol, icône légèrement animée. */
+.kpi-card {
+  border-radius: var(--s-r-md);
+  background-image: var(--s-card-sheen);
+  box-shadow: var(--s-shadow-card);
+  transition: transform var(--s-t), box-shadow var(--s-t), border-color var(--s-t-fast), background-color var(--s-t-fast);
+  position: relative;
+  overflow: hidden;
+}
+
+.kpi-card::before {
+  display: block;
+  content: '';
+  position: absolute;
+  inset: 0;
+  height: auto;
+  background: radial-gradient(360px 140px at 100% 0%, color-mix(in srgb, var(--s-accent) 14%, transparent), transparent 68%);
+  opacity: 0;
+  transition: opacity var(--s-t);
+  pointer-events: none;
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--s-accent) 30%, var(--s-line));
+  box-shadow: var(--s-shadow-card-hover);
+}
+
+.kpi-card:hover::before,
+.kpi-card:focus-visible::before { opacity: 1; }
+
+.kpi-card .kpi-icon,
+.kpi-icon {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--s-accent) 14%, transparent);
+  transition: transform var(--s-t), box-shadow var(--s-t), background-color var(--s-t-fast);
+}
+
+.kpi-card:hover .kpi-icon { transform: translateY(-1px) scale(1.04); }
+
+.kpi-card .kpi-label,
+.kpi-label {
+  font-size: 11px;
+  letter-spacing: 0.085em;
+}
+
+.badge { font-size: 11px; }
+.btn.btn-xs { font-size: 11px; }
+.task-level { font-size: 11px; }
+thead th { font-size: 11px; }
+
+/* Boutons : micro-retour tactile et accent plus vivant sur l'action primaire. */
+.btn {
+  transition: background-color var(--s-t-fast), border-color var(--s-t-fast), color var(--s-t-fast), transform var(--s-t), box-shadow var(--s-t);
+}
+.btn:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(1px) scale(0.995);
+}
+.btn-primary {
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--s-accent) 88%, #fff), var(--s-accent));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.btn-primary:hover:not(:disabled) {
+  background-image: linear-gradient(180deg, var(--s-accent), var(--s-accent-strong));
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--s-accent) 24%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transform: translateY(-1px);
+}
+
+/* Actions rapides des tableaux de bord. */
+.quick-action {
+  background: var(--s-surface);
+  border: 1px solid var(--s-line);
+  border-radius: var(--s-r-md);
+  box-shadow: var(--s-shadow-card);
+  transition: transform var(--s-t), box-shadow var(--s-t), border-color var(--s-t-fast), background-color var(--s-t-fast);
+}
+.quick-action:hover,
+.quick-action:focus-visible {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--s-accent) 32%, var(--s-line));
+  background: color-mix(in srgb, var(--s-accent) 3%, var(--s-surface));
+  box-shadow: var(--s-shadow-card-hover);
+}
+.quick-action > div:first-child {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--s-accent) 14%, transparent);
+  transition: transform var(--s-t), background-color var(--s-t-fast), box-shadow var(--s-t);
+}
+.quick-action:hover > div:first-child,
+.quick-action:focus-visible > div:first-child {
+  background: var(--s-accent);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--s-accent) 26%, transparent);
+  transform: scale(1.04);
+}
+.quick-action:hover > div:first-child svg,
+.quick-action:focus-visible > div:first-child svg { color: var(--s-accent-ink); }
+
+/* En-têtes de module : équilibre typographique et liseré lumineux discret. */
+.module-title h1 { text-wrap: balance; }
+.module-title-icon {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Lignes de tâches : léger glissement au survol pour guider l'œil. */
+.task-row {
+  transition: border-color var(--s-t-fast), background-color var(--s-t-fast), transform var(--s-t);
+}
+.task-row:hover { transform: translateX(2px); }
+
+/* Animations d'apparition : easing plus naturel et remplissage « both » pour
+   éviter le saut visuel des éléments en attente de leur délai en cascade. */
+@keyframes s-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes s-rise {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes s-scale {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.animate-fade-in { animation: s-fade 280ms var(--s-ease-out) both; }
+.animate-fade-up { animation: s-rise 480ms var(--s-ease-out) both; }
+.animate-scale { animation: s-scale 280ms var(--s-ease-out) both; }
+
+/* ── 23. ÉCRAN DE CONNEXION PREMIUM ──────────────────────────────────────── */
+
+.auth-shell {
+  background-color: #050810;
+  isolation: isolate;
+}
+
+.auth-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 520px at 12% -6%, rgba(242, 163, 60, 0.15), transparent 62%),
+    radial-gradient(760px 460px at 88% 112%, rgba(88, 183, 255, 0.09), transparent 60%),
+    linear-gradient(180deg, #050810 0%, #070b13 46%, #050810 100%);
+}
+
+.auth-backdrop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(148, 170, 200, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 170, 200, 0.055) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(920px 620px at 50% 28%, black 0%, transparent 78%);
+  -webkit-mask-image: radial-gradient(920px 620px at 50% 28%, black 0%, transparent 78%);
+}
+
+.auth-backdrop::after {
+  content: '';
+  position: absolute;
+  width: 560px;
+  height: 560px;
+  right: 6%;
+  top: 10%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(242, 163, 60, 0.14), transparent 66%);
+  filter: blur(42px);
+  animation: auth-glow 16s ease-in-out infinite alternate;
+}
+
+@keyframes auth-glow {
+  from { transform: translate3d(0, 0, 0) scale(1); opacity: 0.8; }
+  to { transform: translate3d(-28px, 24px, 0) scale(1.06); opacity: 1; }
+}
+
+@keyframes auth-card-in {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+.auth-panel {
+  background: linear-gradient(145deg, rgba(16, 25, 40, 0.78), rgba(8, 13, 23, 0.55));
+  border: 1px solid rgba(148, 170, 200, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 24px 60px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(14px);
+}
+
+.auth-card {
+  max-width: 480px;
+  background: rgba(11, 18, 32, 0.86);
+  background: color-mix(in srgb, var(--s-surface) 88%, transparent);
+  border: 1px solid rgba(148, 170, 200, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 28px 70px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(20px) saturate(1.12);
+  animation: auth-card-in 560ms var(--s-ease-out) both;
+}
+
+.auth-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--s-accent) 28%, var(--s-accent-strong) 72%, transparent);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.auth-card-head {
+  background: linear-gradient(180deg, rgba(242, 163, 60, 0.055), transparent);
+  border-bottom-color: rgba(148, 170, 200, 0.12);
+}
+
+.auth-tile {
+  background: linear-gradient(160deg, rgba(242, 163, 60, 0.22), rgba(242, 163, 60, 0.06));
+  border: 1px solid rgba(242, 163, 60, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 10px 26px rgba(242, 163, 60, 0.14);
+}
+
+.auth-logo-tile {
+  background: linear-gradient(160deg, rgba(242, 163, 60, 0.26), rgba(242, 163, 60, 0.08));
+  border: 1px solid rgba(242, 163, 60, 0.46);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 22px rgba(242, 163, 60, 0.16);
+}
+
+.auth-shell input {
+  transition: border-color var(--s-t-fast), background-color var(--s-t-fast), box-shadow var(--s-t-fast);
+}
+.auth-shell input:hover { border-color: rgba(148, 170, 200, 0.28); }
+
+.auth-shell .btn-primary {
+  height: 48px;
+  border-radius: var(--s-r-md);
+  font-size: 14px;
+  letter-spacing: -0.01em;
+  background-image: linear-gradient(180deg, #f7b355, var(--s-accent));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 10px 26px rgba(242, 163, 60, 0.18);
+}
+.auth-shell .btn-primary:hover:not(:disabled) {
+  background-image: linear-gradient(180deg, #ffc172, var(--s-accent-strong));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 14px 34px rgba(242, 163, 60, 0.28);
+  transform: translateY(-1px);
+}
+
+@media (max-width: 640px) {
+  .auth-card { max-width: 100%; }
+}

@@ -51,7 +51,7 @@ function StatCard({ label, value, icon: Icon, trend, trendLabel, delay = 0 }: {
     >
       <div className="flex items-start justify-between mb-3">
         <div>
-          <p className="text-white/40 text-[11px] uppercase tracking-wider mb-1">{label}</p>
+          <p className="text-white/50 text-[11px] uppercase tracking-wider mb-1">{label}</p>
           <p className="text-white text-3xl font-bold tracking-tight">{value}</p>
         </div>
         <div className="relative">
@@ -59,7 +59,7 @@ function StatCard({ label, value, icon: Icon, trend, trendLabel, delay = 0 }: {
             <Icon className="w-5 h-5 text-white/70" />
           </div>
           {isHovered && (
-            <div className="absolute -top-8 -right-2 whitespace-nowrap bg-brand-soft text-brand text-[9px] px-2 py-0.5 rounded-full animate-fade-up">
+            <div className="absolute -top-8 -right-2 whitespace-nowrap bg-brand-soft text-brand text-[11px] px-2 py-0.5 rounded-full animate-fade-up">
               {trend}
             </div>
           )}
@@ -68,7 +68,7 @@ function StatCard({ label, value, icon: Icon, trend, trendLabel, delay = 0 }: {
       <div className="flex items-center gap-2 pt-3 border-t border-white/10">
         <TrendingUp className="w-3 h-3 text-success" />
         <span className="text-success text-xs font-medium">{trend}</span>
-        <span className="text-white/30 text-[11px]">{trendLabel}</span>
+        <span className="text-white/45 text-[11px]">{trendLabel}</span>
       </div>
     </div>
   )
@@ -369,35 +369,8 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
 
   return (
     <div className="min-h-screen relative overflow-hidden auth-shell">
-      {/* Fond premium avec dégradé profond */}
-      <div className="absolute inset-0" style={{ background: 'linear-gradient(135deg, var(--s-bg), var(--s-surface), var(--s-surface-3))' }} />
-
-      {/* Grille radar élégante */}
-      <div className="absolute inset-0" style={{
-        backgroundImage: `radial-gradient(circle at 1px 1px, rgba(242, 163, 60, 0.06) 1px, transparent 1px)`,
-        backgroundSize: '48px 48px'
-      }} />
-
-      {/* Cercles radar animés */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full border border-brand/10 animate-ping" style={{ animationDuration: '8s' }} />
-      <div className="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full border border-warning/10 animate-ping delay-1000" style={{ animationDuration: '10s' }} />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full border border-brand/5 animate-radar" />
-
-      {/* Effets lumineux */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-brand/8 rounded-full blur-[120px] animate-pulse" />
-      <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-warning/8 rounded-full blur-[120px] animate-pulse delay-1000" />
-
-      {/* Avion animé en arrière-plan */}
-      <div className="absolute top-20 left-1/2 -translate-x-1/2 opacity-5 animate-float">
-        <Plane className="w-32 h-32 text-white" />
-      </div>
-
-      {/* Lignes de vol décoratives */}
-      <svg className="absolute inset-0 w-full h-full opacity-5 pointer-events-none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M0,200 Q200,100 400,200 T800,150 T1200,250" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-white" />
-        <path d="M0,400 Q300,300 600,400 T1000,350 T1400,450" fill="none" stroke="currentColor" strokeWidth="1" className="text-white/50" />
-        <path d="M0,600 Q400,500 800,600 T1400,550" fill="none" stroke="currentColor" strokeWidth="0.5" className="text-white/30" />
-      </svg>
+      {/* Fond premium : dégradés profonds, grille fine et halo ambré animé */}
+      <div className="auth-backdrop" aria-hidden="true" />
 
       <div className="relative z-10 min-h-screen flex flex-col">
 
@@ -408,13 +381,8 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
           </div>
           <div>
             <h1 className="text-xl font-bold text-white tracking-tight">ANACIM</h1>
-            <p className="text-white/40 text-[11px] tracking-wide">Système de Gestion des Aérodromes</p>
+            <p className="text-white/55 text-[11px] tracking-wide">Système de Gestion des Aérodromes</p>
           </div>
-        </div>
-
-        {/* Avion qui traverse périodiquement */}
-        <div className="absolute top-32 left-0 animate-takeoff opacity-30 pointer-events-none" style={{ animationDuration: '15s', animationIterationCount: 'infinite' }}>
-          <Plane className="w-8 h-8 text-white" />
         </div>
 
         {/* Contenu principal centré */}
@@ -429,7 +397,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                 <div className="animate-fade-up">
                   <div className="flex items-center gap-2 mb-4">
                     <Compass className="w-5 h-5 text-brand/80" />
-                    <span className="text-white/40 text-[11px] uppercase tracking-wider font-mono">Bienvenue</span>
+                    <span className="text-white/55 text-[11px] uppercase tracking-wider font-mono">Bienvenue</span>
                   </div>
                   <h2 className="text-white text-4xl lg:text-5xl font-bold leading-tight tracking-tight">
                     Sécurité, Sûreté et<br />
@@ -437,13 +405,13 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                       Développement Durable
                     </span>
                   </h2>
-                  <p className="text-white/40 text-base mt-3">des aérodromes du Sénégal</p>
+                  <p className="text-white/55 text-base mt-3">des aérodromes du Sénégal</p>
                   <div className="mt-6 flex items-center gap-2 px-3 py-2 rounded-lg border border-brand/15" style={{ background: 'rgba(242,163,60,0.05)' }}>
                     <div className="w-6 h-6 rounded-md bg-gradient-to-br from-brand/30 to-brand flex items-center justify-center text-[8px] font-bold text-black shadow-sm shadow-brand/30">
                       AR
                     </div>
-                    <p className="text-brand/60 text-[11px] font-medium tracking-wide">
-                      <span className="text-brand/80 font-bold">AERORISQ</span> — Analyse &amp; Décision par Intelligence Artificielle
+                    <p className="text-brand/80 text-[11px] font-medium tracking-wide">
+                      <span className="text-brand font-bold">AERORISQ</span> — Analyse &amp; Décision par Intelligence Artificielle
                     </p>
                   </div>
                 </div>
@@ -455,7 +423,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                 <div className="animate-fade-up" style={{ animationDelay: '0.1s' }}>
                   <div className="flex items-center gap-2 mb-5">
                     <div className="w-1 h-5 bg-gradient-to-b from-brand to-warning rounded-full" />
-                    <span className="text-white/40 text-[11px] uppercase tracking-wider font-semibold">
+                    <span className="text-white/60 text-[11px] uppercase tracking-wider font-semibold">
                       Réseau aéroportuaire
                     </span>
                     <Radar className="w-3 h-3 text-brand animate-pulse" />
@@ -497,7 +465,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                       {view === 'change-password' && 'Nouveau mot de passe'}
                       {view === 'login' && 'Connexion'}
                     </h3>
-                    <p className="text-white/40 text-sm mt-2">
+                    <p className="text-white/60 text-sm mt-2">
                       {view === 'forgot-password' && 'Recevez un lien pour changer votre mot de passe'}
                       {view === 'forgot-identifier' && 'Retrouvez votre identifiant ANACIM'}
                       {view === 'change-password' && 'Votre mot de passe provisoire doit être changé'}
@@ -506,7 +474,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
 
                     {/* Badge sécurité */}
                     <div className="absolute top-4 right-4">
-                      <Badge variant="outline" className="border-white/10 text-white/45 text-[8px] gap-1 bg-white/5">
+                      <Badge variant="outline" className="border-white/15 text-white/65 text-[11px] gap-1 bg-white/5">
                         <ShieldCheck className="w-2.5 h-2.5" />
                         Sécurisé
                       </Badge>
@@ -553,7 +521,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                             <button
                               type="button"
                               onClick={() => { setFailedAttempts(0); setError(''); }}
-                              className="flex items-center justify-center gap-2 w-full py-2 text-white/30 hover:text-white/60 transition-colors text-xs"
+                              className="flex items-center justify-center gap-2 w-full py-2 text-white/55 hover:text-white/90 transition-colors text-xs"
                             >
                               <RefreshCw className="w-3 h-3" />
                               Réessayer
@@ -572,16 +540,17 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                             <div className="relative group">
                               <input aria-label="Email ou code d'accès"
                                 type="text"
+                                autoComplete="username"
                                 value={identifiant}
                                 onChange={(e) => setIdentifiant(e.target.value)}
-                                className="w-full bg-white/5 border border-white/10 rounded-xl py-4 px-5 pl-12 text-white text-base placeholder-white/20 focus:border-brand/50 focus:ring-2 focus:ring-brand/20 focus:bg-white/10 transition-all outline-none"
+                                className="w-full bg-white/5 border border-white/10 rounded-xl py-4 px-5 pl-12 text-white text-base placeholder-white/35 focus:border-brand/60 focus:ring-2 focus:ring-brand/25 focus:bg-white/10 transition-all outline-none"
                                 placeholder="prenom.nom@anacim.sn"
                                 required
                               />
-                              <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/30 group-focus-within:text-brand transition-colors" />
+                              <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40 group-focus-within:text-brand transition-colors" />
                               <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-transparent via-white/5 to-transparent -translate-x-full group-focus-within:translate-x-full transition-transform duration-1000 pointer-events-none" />
                             </div>
-                            <p className="text-white/25 text-[11px]">
+                            <p className="text-white/45 text-[11px]">
                               Format: prenom.nom@anacim.sn ou code GOXX-XXXXXXX
                             </p>
                           </div>
@@ -596,17 +565,19 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                               <div className="relative group">
                                 <input aria-label="Mot de passe"
                                   type={showPassword ? 'text' : 'password'}
+                                  autoComplete="current-password"
                                   value={motDePasse}
                                   onChange={(e) => setMotDePasse(e.target.value)}
-                                  className="w-full bg-white/5 border border-white/10 rounded-xl py-4 px-5 pl-12 pr-12 text-white text-base placeholder-white/20 focus:border-brand/50 focus:ring-2 focus:ring-brand/20 focus:bg-white/10 transition-all outline-none"
+                                  className="w-full bg-white/5 border border-white/10 rounded-xl py-4 px-5 pl-12 pr-12 text-white text-base placeholder-white/35 focus:border-brand/60 focus:ring-2 focus:ring-brand/25 focus:bg-white/10 transition-all outline-none"
                                   placeholder="••••••••"
                                   required
                                 />
-                                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/30 group-focus-within:text-brand transition-colors" />
+                                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40 group-focus-within:text-brand transition-colors" />
                                 <button
                                   type="button"
+                                  aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
                                   onClick={() => setShowPassword(!showPassword)}
-                                  className="absolute right-4 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/80 transition-colors"
+                                  className="absolute right-4 top-1/2 -translate-y-1/2 text-white/55 hover:text-white/90 transition-colors"
                                 >
                                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                                 </button>
@@ -646,7 +617,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                           <button
                             type="button"
                             onClick={() => { setView('forgot-password'); setError(''); }}
-                            className="text-white/30 text-[11px] hover:text-white/60 transition-colors"
+                            className="text-white/60 text-[11px] hover:text-white/90 transition-colors"
                           >
                             Mot de passe oublié ?
                           </button>
@@ -654,7 +625,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                           <button
                             type="button"
                             onClick={() => { setView('forgot-identifier'); setError(''); }}
-                            className="text-white/30 text-[11px] hover:text-white/60 transition-colors"
+                            className="text-white/60 text-[11px] hover:text-white/90 transition-colors"
                           >
                             Identifiant oublié ?
                           </button>
@@ -674,7 +645,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                               Lien de réinitialisation envoyé à<br />
                               <span className="text-white font-semibold">{recoveryEmail}</span>
                             </p>
-                            <p className="text-white/40 text-xs">Vérifiez votre boîte de réception et vos spams.</p>
+                            <p className="text-white/55 text-xs">Vérifiez votre boîte de réception et vos spams.</p>
                             <button onClick={() => { goToLogin(); setRecoverySent(false); setRecoveryEmail(''); }} className="relative w-full group pt-4">
                               <div className="absolute -inset-0.5 bg-gradient-to-r from-brand to-warning rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300" />
                               <div className="relative flex items-center justify-center gap-3 bg-gradient-to-r from-brand to-warning rounded-xl py-4 px-6 text-brand-foreground font-semibold text-base overflow-hidden">
@@ -692,16 +663,17 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                               <div className="relative group">
                                 <input aria-label="Adresse email ANACIM"
                                   type="email"
+                                  autoComplete="email"
                                   value={recoveryEmail}
                                   onChange={(e) => setRecoveryEmail(e.target.value)}
-                                  className="w-full bg-white/5 border border-white/10 rounded-xl py-4 px-5 pl-12 text-white text-base placeholder-white/20 focus:border-brand/50 focus:ring-2 focus:ring-brand/20 focus:bg-white/10 transition-all outline-none"
+                                  className="w-full bg-white/5 border border-white/10 rounded-xl py-4 px-5 pl-12 text-white text-base placeholder-white/35 focus:border-brand/60 focus:ring-2 focus:ring-brand/25 focus:bg-white/10 transition-all outline-none"
                                   placeholder="prenom.nom@anacim.sn"
                                   required
                                 />
-                                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/30 group-focus-within:text-brand transition-colors" />
+                                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40 group-focus-within:text-brand transition-colors" />
                               </div>
                             </div>
-                            <button aria-label="Suggestion IA" type="submit" disabled={recoveryLoading} className="relative w-full group pt-4">
+                            <button aria-label="Envoyer le lien de réinitialisation" type="submit" disabled={recoveryLoading} className="relative w-full group pt-4">
                               <div className="absolute -inset-0.5 bg-gradient-to-r from-brand to-warning rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300" />
                               <div className="relative flex items-center justify-center gap-3 bg-gradient-to-r from-brand to-warning rounded-xl py-4 px-6 text-brand-foreground font-semibold text-base overflow-hidden group-hover:scale-[1.02] transition-transform">
                                 {recoveryLoading ? (
@@ -720,7 +692,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                           </form>
                         )}
                         <div className="mt-6 text-center">
-                          <button onClick={goToLogin} className="text-white/30 text-[11px] hover:text-white/60 transition-colors">
+                          <button onClick={goToLogin} className="text-white/60 text-[11px] hover:text-white/90 transition-colors">
                             ← Revenir à la connexion
                           </button>
                         </div>
@@ -737,7 +709,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                               <p className="text-white/60 text-xs mb-2">Votre identifiant ANACIM est :</p>
                               <p className="text-white font-mono text-sm font-bold break-all">{foundIdentifier}</p>
                             </div>
-                            <p className="text-white/30 text-xs text-center">
+                            <p className="text-white/60 text-xs text-center">
                               Utilisez cet identifiant avec votre mot de passe pour vous connecter.
                             </p>
                             <button
@@ -751,7 +723,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                                 <span>Se connecter avec cet identifiant</span>
                               </div>
                             </button>
-                            <button type="button" onClick={() => setFoundIdentifier('')} className="w-full text-white/30 text-[11px] hover:text-white/60 transition-colors">
+                            <button type="button" onClick={() => setFoundIdentifier('')} className="w-full text-white/60 text-[11px] hover:text-white/90 transition-colors">
                               Chercher un autre identifiant
                             </button>
                           </div>
@@ -765,13 +737,14 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                               <div className="relative group">
                                 <input aria-label="Prénom"
                                   type="text"
+                                  autoComplete="given-name"
                                   value={forgotPrenom}
                                   onChange={(e) => setForgotPrenom(e.target.value)}
-                                  className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-5 pl-12 text-white text-base placeholder-white/20 focus:border-brand/50 focus:ring-2 focus:ring-brand/20 focus:bg-white/10 transition-all outline-none"
+                                  className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-5 pl-12 text-white text-base placeholder-white/35 focus:border-brand/60 focus:ring-2 focus:ring-brand/25 focus:bg-white/10 transition-all outline-none"
                                   placeholder="Ex : Mouhamadou"
                                   required
                                 />
-                                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 group-focus-within:text-brand transition-colors" />
+                                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40 group-focus-within:text-brand transition-colors" />
                               </div>
                             </div>
                             <div className="space-y-2.5">
@@ -779,13 +752,14 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                               <div className="relative group">
                                 <input aria-label="Nom"
                                   type="text"
+                                  autoComplete="family-name"
                                   value={forgotNom}
                                   onChange={(e) => setForgotNom(e.target.value)}
-                                  className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-5 pl-12 text-white text-base placeholder-white/20 focus:border-brand/50 focus:ring-2 focus:ring-brand/20 focus:bg-white/10 transition-all outline-none"
+                                  className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-5 pl-12 text-white text-base placeholder-white/35 focus:border-brand/60 focus:ring-2 focus:ring-brand/25 focus:bg-white/10 transition-all outline-none"
                                   placeholder="Ex : Ba"
                                   required
                                 />
-                                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 group-focus-within:text-brand transition-colors" />
+                                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40 group-focus-within:text-brand transition-colors" />
                               </div>
                             </div>
                             <button type="submit" className="relative w-full group">
@@ -798,7 +772,7 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                           </form>
                         )}
                         <div className="text-center">
-                          <button onClick={goToLogin} className="text-white/30 text-[11px] hover:text-white/60 transition-colors">
+                          <button onClick={goToLogin} className="text-white/60 text-[11px] hover:text-white/90 transition-colors">
                             ← Revenir à la connexion
                           </button>
                         </div>
@@ -822,15 +796,16 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                             <div className="relative group">
                               <input aria-label="Nouveau mot de passe"
                                 type={showNewPassword ? 'text' : 'password'}
+                                autoComplete="new-password"
                                 value={newPassword}
                                 onChange={(e) => setNewPassword(e.target.value)}
-                                className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-5 pl-12 pr-12 text-white text-base placeholder-white/20 focus:border-brand/50 focus:ring-2 focus:ring-brand/20 focus:bg-white/10 transition-all outline-none"
+                                className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-5 pl-12 pr-12 text-white text-base placeholder-white/35 focus:border-brand/60 focus:ring-2 focus:ring-brand/25 focus:bg-white/10 transition-all outline-none"
                                 placeholder="Minimum 8 caractères"
                                 required
                                 minLength={8}
                               />
-                              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 group-focus-within:text-brand transition-colors" />
-                              <button type="button" onClick={() => setShowNewPassword(!showNewPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/80 transition-colors">
+                              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40 group-focus-within:text-brand transition-colors" />
+                              <button type="button" aria-label={showNewPassword ? 'Masquer le nouveau mot de passe' : 'Afficher le nouveau mot de passe'} onClick={() => setShowNewPassword(!showNewPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-white/55 hover:text-white/90 transition-colors">
                                 {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                               </button>
                             </div>
@@ -853,13 +828,14 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                             <div className="relative group">
                               <input aria-label="Confirmer le mot de passe"
                                 type="password"
+                                autoComplete="new-password"
                                 value={confirmPassword}
                                 onChange={(e) => setConfirmPassword(e.target.value)}
-                                className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-5 pl-12 text-white text-base placeholder-white/20 focus:border-brand/50 focus:ring-2 focus:ring-brand/20 focus:bg-white/10 transition-all outline-none"
+                                className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-5 pl-12 text-white text-base placeholder-white/35 focus:border-brand/60 focus:ring-2 focus:ring-brand/25 focus:bg-white/10 transition-all outline-none"
                                 placeholder="Répétez le mot de passe"
                                 required
                               />
-                              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 group-focus-within:text-brand transition-colors" />
+                              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40 group-focus-within:text-brand transition-colors" />
                               {confirmPassword.length > 0 && (
                                 <div className="absolute right-4 top-1/2 -translate-y-1/2">
                                   {newPassword === confirmPassword
@@ -893,13 +869,13 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
 
                   {/* Footer carte */}
                   <div className="px-10 pb-8 text-center border-t border-white/10 pt-6">
-                    <p className="text-white/25 text-[11px] tracking-wide">
+                    <p className="text-white/50 text-[11px] tracking-wide">
                       Code d'accès temporaire fourni par l'ANACIM
                     </p>
                     <div className="mt-4 px-3 py-1.5 rounded-full border border-white/10 inline-flex items-center gap-1.5" style={{ background: 'rgba(255,255,255,0.03)' }}>
-                      <div className="w-1.5 h-1.5 rounded-full bg-brand/30" />
-                      <span className="text-white/35 text-[9px] font-semibold tracking-wider">
-                        Propulsé par <span className="text-brand/90 font-bold">AERORISQ</span>
+                      <div className="w-1.5 h-1.5 rounded-full bg-brand/50" />
+                      <span className="text-white/60 text-[11px] font-semibold tracking-wider">
+                        Propulsé par <span className="text-brand font-bold">AERORISQ</span>
                       </span>
                     </div>
                   </div>
@@ -911,14 +887,14 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
 
         {/* Footer centré avec animation */}
         <div className="relative z-10 py-6 text-center animate-fade-up" style={{ animationDelay: '0.5s' }}>
-          <div className="flex items-center justify-center gap-4 text-white/20 text-xs tracking-wide">
+          <div className="flex items-center justify-center gap-4 text-white/45 text-xs tracking-wide">
             <span>© ANACIM Sénégal</span>
             <span className="w-1 h-1 rounded-full bg-white/20" />
             <span>Version 5.0</span>
             <span className="w-1 h-1 rounded-full bg-white/20" />
             <span>Mai 2026</span>
           </div>
-          <p className="text-white/15 text-[9px] mt-2 font-mono">
+          <p className="text-white/40 text-[11px] mt-2 font-mono">
             Système de Gestion des Aérodromes — Tous droits réservés
           </p>
         </div>
