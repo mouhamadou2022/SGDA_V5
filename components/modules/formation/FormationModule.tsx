@@ -43,6 +43,12 @@ const DOMAINES_COMPETENCE = [
   { id: 'homologation', label: 'Homologation', color: 'teal' },
 ];
 
+// La matrice de compétences ne présente que les domaines métier de surveillance :
+// Certification et Homologation sont des processus distincts.
+const DOMAINES_MATRICE = DOMAINES_COMPETENCE.filter(
+  d => d.id !== 'certification' && d.id !== 'homologation',
+);
+
 const MOIS = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
@@ -1507,7 +1513,7 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
                     </div>
                   </div>
                 ) },
-                ...DOMAINES_COMPETENCE.map(d => ({
+                ...DOMAINES_MATRICE.map(d => ({
                   key: d.id,
                   header: d.label,
                   render: (ins: any) => {

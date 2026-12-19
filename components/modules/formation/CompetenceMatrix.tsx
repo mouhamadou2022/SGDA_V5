@@ -32,11 +32,12 @@ export function CompetenceMatrix({ userRole }: Props) {
   const { domaines, niveauxParInsp } = useMemo(() => {
     const domainesSet = new Set<string>()
     const map: Record<string, Record<string, number>> = {}
+    const domainesExclus = new Set(['certification', 'homologation'])
     inspecteurs.filter(i => !i.deleted_at).forEach(ins => {
       map[ins.id] = {}
       ;(ins.competences || []).forEach(c => {
         const domaine = normaliserDomaineCompetence(c.domaine)
-        if (!domaine) return
+        if (!domaine || domainesExclus.has(domaine.toLowerCase())) return
         domainesSet.add(domaine)
         const niveau = normaliserNiveauCompetence(c.niveau)
         map[ins.id][domaine] = Math.max(map[ins.id][domaine] || 0, niveau)
