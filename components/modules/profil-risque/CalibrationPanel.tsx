@@ -11,6 +11,7 @@ import {
   getPerformanceClass,
 } from '@/lib/risque/calibration'
 import type { FeedbackInspecteur, MatricePerformance, CorrectionModele } from '@/lib/risque/types'
+import { confirmDialog } from '@/lib/confirmDialog'
 
 interface Props {
   aerodromeId: string
@@ -85,7 +86,13 @@ export function CalibrationPanel({ aerodromeId, onClose }: Props) {
     setApplied(true)
   }
 
-  const handleClear = () => {
+  const handleClear = async () => {
+    const ok = await confirmDialog({
+      title: 'Effacer les feedbacks',
+      message: 'Effacer tous les feedbacks de calibration pour ce site ? Cette action est irréversible.',
+      confirmLabel: 'Effacer',
+    })
+    if (!ok) return
     clearFeedbacks(aerodromeId)
     setFeedbacks([])
     setCleared(true)
@@ -110,8 +117,8 @@ export function CalibrationPanel({ aerodromeId, onClose }: Props) {
               <span className="text-xs text-foreground">
                 {feedbacks.length} feedback{feedbacks.length > 1 ? 's' : ''} collecté{feedbacks.length > 1 ? 's' : ''}
               </span>
-              <button onClick={handleClear} className="btn btn-ghost btn-sm text-xs gap-1 text-foreground">
-                <Trash2 className="w-3 h-3" />Effacer
+              <button type="button" onClick={handleClear} className="btn btn-ghost btn-sm text-xs gap-1 text-foreground">
+                <Trash2 className="w-3 h-3" aria-hidden="true" />Effacer
               </button>
             </div>
 
@@ -150,8 +157,8 @@ export function CalibrationPanel({ aerodromeId, onClose }: Props) {
             {/* Actions */}
             <div className="flex items-center gap-2">
               {besoin && !applied && (
-                <button onClick={handleApplyCorrection} className="btn btn-sm bg-brand hover:bg-brand/80 text-brand-foreground gap-1.5">
-                  <RefreshCw className="w-3.5 h-3.5" />Appliquer correction
+                <button type="button" onClick={handleApplyCorrection} className="btn btn-sm bg-brand hover:bg-brand/80 text-brand-foreground gap-1.5">
+                  <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />Appliquer correction
                 </button>
               )}
               {applied && (
@@ -160,10 +167,13 @@ export function CalibrationPanel({ aerodromeId, onClose }: Props) {
                   <span className="text-xs text-foreground">Correction appliquée</span>
                 </div>
               )}
-              <button onClick={onClose} className="btn btn-sm btn-secondary">
+              <button type="button" onClick={onClose} className="btn btn-sm btn-secondary">
                 Fermer
               </button>
             </div>
+            <p className="text-[11px] text-foreground/70">
+              Les feedbacks et corrections de calibration sont stockés localement sur ce navigateur.
+            </p>
           </>
         )}
       </div>

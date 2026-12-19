@@ -73,7 +73,27 @@ export function ActionsTab({
   const tsMetrics = profil.ts_metrics
   const setActionsPartagees = useActionsIAStore((s) => s.setActions)
 
-  const [statusMap, setStatusMap] = useState<Record<number, ActionStatus>>({})
+  // Statuts conservés localement par aérodrome et par version de profil :
+  // un rechargement ou un changement d'onglet ne fait plus perdre l'avancement.
+  const statusStorageKey = `sgda_risk_action_status_${aerodromeId}_${profil.computed_at ?? 'current'}`
+  const [statusMap, setStatusMap] = useState<Record<number, ActionStatus>>(() => {
+    if (typeof window === 'undefined') return {}
+    try {
+      const raw = window.localStorage.getItem(statusStorageKey)
+      return raw ? JSON.parse(raw) as Record<number, ActionStatus> : {}
+    } catch {
+      return {}
+    }
+  })
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(statusStorageKey)
+      setStatusMap(raw ? JSON.parse(raw) as Record<number, ActionStatus> : {})
+    } catch {
+      setStatusMap({})
+    }
+  }, [statusStorageKey])
 
   const fetchActions = useCallback(async () => {
     setIaLoading(true)
@@ -103,7 +123,11 @@ export function ActionsTab({
   const actionStatus = (i: number): ActionStatus => statusMap[i] || 'a_faire'
 
   const toggleStatus = (i: number) => {
-    setStatusMap(prev => ({ ...prev, [i]: nextStatus(prev[i] || 'a_faire') }))
+    setStatusMap(prev => {
+      const next = { ...prev, [i]: nextStatus(prev[i] || 'a_faire') }
+      try { window.localStorage.setItem(statusStorageKey, JSON.stringify(next)) } catch { /* stockage indisponible */ }
+      return next
+    })
   }
 
   const visible = useMemo(() => {
@@ -162,7 +186,7 @@ export function ActionsTab({
 
       {/* Plan d'action — checklist inspecteur */}
       <Card
-        title="Plan d'action — inspecteur"
+        title="Plan d'action"
         subtitle={iaLoading ? 'Génération AERORISQ en cours...' : undefined}
         icon={iaLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <ListChecks className="w-4 h-4" />}
         variant="level"
@@ -177,31 +201,38 @@ export function ActionsTab({
         }
       >
         {iaLoading ? (
-          <div className="flex flex-col items-center gap-4 py-8">
-            <div className="w-10 h-10 rounded-full border-2 border-brand border-t-transparent animate-spin" />
+          <div className="flex flex-col items-center gap-4 py-8" role="status" aria-live="polite">
+            <div className="w-10 h-10 rounded-full border-2 border-brand border-t-transparent animate-spin" aria-hidden="true" />
             <p className="text-sm text-foreground">Analyse des données profil en cours par AERORISQ...</p>
             <p className="text-xs text-foreground">Génération des actions de vérification personnalisées</p>
           </div>
         ) : iaError ? (
-          <div className="flex flex-col items-center gap-4 py-8">
-            <AlertCircle className="w-10 h-10 text-warning" />
+          <div className="flex flex-col items-center gap-4 py-8" role="status" aria-live="polite">
+            <AlertCircle className="w-10 h-10 text-warning" aria-hidden="true" />
             <p className="text-sm text-foreground">Service AERORISQ momentanément indisponible</p>
-            <p className="text-xs text-foreground text-center max-w-md">Les actions de vérification n&apos;ont pas pu être générées automatiquement. Vérifiez que la clé API Groq est configurée.</p>
-            <button onClick={fetchActions} className="btn btn-sm btn-primary gap-1.5">
-              <RefreshCw className="w-3.5 h-3.5" />
+            <p className="text-xs text-foreground text-center max-w-md">Les actions de vérification n&apos;ont pas pu être générées automatiquement. Réessayez dans quelques instants ou contactez l&apos;administrateur si le problème persiste.</p>
+            <button type="button" onClick={fetchActions} className="btn btn-sm btn-primary gap-1.5">
+              <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
               Réessayer
             </button>
           </div>
         ) : actions.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 py-4">
-            <CheckCircle2 className="w-10 h-10 text-success" />
-            <p className="text-sm text-foreground">Aucune action requise — AERORISQ n&apos;a identifié aucun signal necessitant une verification.</p>
+          <div className="flex flex-col items-center gap-3 py-4" role="status">
+            <CheckCircle2 className="w-10 h-10 text-success" aria-hidden="true" />
+            <p className="text-sm text-foreground">Aucune action requise — AERORISQ n&apos;a identifié aucun signal nécessitant une vérification.</p>
           </div>
         ) : (
           <>
             <div className="flex items-center gap-3 mb-4">
-              <BarChart3 className="w-4 h-4 text-foreground" />
-              <div className="progress flex-1 h-2">
+              <BarChart3 className="w-4 h-4 text-foreground" aria-hidden="true" />
+              <div
+                className="progress flex-1 h-2"
+                role="progressbar"
+                aria-label="Progression du plan d'action"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={pctComplete}
+              >
                 <div className="progress-bar" style={{ width: `${pctComplete}%` }} />
               </div>
               <span className="text-xs text-foreground font-mono">{counts.traite + counts.verifie}/{counts.total} ({pctComplete}%)</span>
@@ -211,7 +242,7 @@ export function ActionsTab({
                 const label = f === 'all' ? 'Tous' : STATUT_LABEL[f]
                 const c = f === 'all' ? counts.total : counts[f]
                 return (
-                  <button key={f} onClick={() => setFilterMode(f)}
+                  <button key={f} type="button" aria-pressed={filterMode === f} onClick={() => setFilterMode(f)}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors ${
                       filterMode === f
                         ? 'bg-brand-soft text-brand'
@@ -235,8 +266,9 @@ export function ActionsTab({
                   >
                     <div className="p-4">
                       <div className="flex items-start gap-3">
-                        <button onClick={() => toggleStatus(i)}
+                        <button type="button" onClick={() => toggleStatus(i)}
                           className="mt-0.5 shrink-0 focus:outline-none"
+                          aria-label={`Marquer comme ${STATUT_LABEL[nextStatus(s)]}`}
                           title={`Marquer comme ${STATUT_LABEL[nextStatus(s)]}`}
                         >
                           {s === 'a_faire' && <Circle className="w-5 h-5 text-foreground/40 hover:text-brand transition-colors" />}
@@ -250,7 +282,10 @@ export function ActionsTab({
                               {a.titre}
                             </span>
                             <span className={`badge text-[11px] ${cfg.badge}`}>{cfg.label}</span>
-                            <span className={`badge text-[11px] ${s === 'verifie' ? 'success' : s === 'traite' ? 'success' : s === 'en_cours' ? 'warning' : 'neutral'}`}>
+                            <span
+                              className={`badge text-[11px] ${s === 'verifie' ? 'success' : s === 'traite' ? 'success' : s === 'en_cours' ? 'warning' : 'neutral'}`}
+                              aria-live="polite"
+                            >
                               {STATUT_LABEL[s]}
                             </span>
                           </div>
@@ -259,15 +294,15 @@ export function ActionsTab({
                           </p>
                           <div className="mt-2 p-3 rounded-lg bg-background/60 border border-border/50">
                             <p className="text-xs font-medium text-foreground flex items-center gap-1.5">
-                              <Target className="w-3 h-3 text-brand" />
-                              Verification recommandee :
+                              <Target className="w-3 h-3 text-brand" aria-hidden="true" />
+                              Vérification recommandée :
                             </p>
                             <p className="text-xs text-foreground mt-1">{a.verification}</p>
                           </div>
                           <div className="flex items-center gap-4 mt-2 text-xs text-foreground">
                             <span className="flex items-center gap-1">
-                              <Clock className="w-3 h-3" />
-                              Echeance: <span className="font-semibold">{a.echeance}</span>
+                              <Clock className="w-3 h-3" aria-hidden="true" />
+                              Échéance : <span className="font-semibold">{a.echeance}</span>
                             </span>
                             <span className="flex items-center gap-1 text-success">
                               <CheckCircle2 className="w-3 h-3" />
@@ -301,10 +336,10 @@ export function ActionsTab({
                   </span>
                 </div>
                 <p className="text-sm font-semibold text-foreground mt-2">
-                  Action recommandee: {tsMetrics.recommendedAction}
+                  Action recommandée : {tsMetrics.recommendedAction}
                 </p>
                 <p className="text-xs text-foreground mt-1">
-                  Selectionnee par echantillonnage de Thompson, optimisant le compromis exploration/exploitation parmi les actions disponibles.
+                  Sélectionnée par échantillonnage de Thompson, optimisant le compromis exploration/exploitation parmi les actions disponibles.
                 </p>
               </div>
             </div>
@@ -314,19 +349,21 @@ export function ActionsTab({
 
       {/* Barre d'actions */}
       <div className="flex items-center gap-3 flex-wrap pt-2">
-        <FeedbackSection aerodromeId={profil.aerodrome_id} userRole={userRole} predictedScore={profil.score_global} />
-        <button onClick={handleRecalculate} disabled={loading} className="btn btn-primary gap-2">
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+        {['inspector', 'inspecteur', 'chef_inspecteur'].includes(userRole) && (
+          <FeedbackSection aerodromeId={profil.aerodrome_id} userRole={userRole} predictedScore={profil.score_global} />
+        )}
+        <button type="button" onClick={handleRecalculate} disabled={loading} className="btn btn-primary gap-2">
+          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           {loading ? 'Recalcul en cours...' : 'Recalculer le profil'}
         </button>
-        <button className="btn btn-secondary gap-2" onClick={handleExportReport}>
-          <Download className="w-4 h-4" />
+        <button type="button" className="btn btn-secondary gap-2" onClick={handleExportReport}>
+          <Download className="w-4 h-4" aria-hidden="true" />
           Exporter le plan d&apos;action
         </button>
         {userRole === 'admin' && (
-          <button className="btn btn-outline gap-2" onClick={() => setCalibrationOpen(v => !v)}>
-            <Brain className="w-4 h-4" />
-            Calibration des modeles
+          <button type="button" className="btn btn-outline gap-2" onClick={() => setCalibrationOpen(v => !v)}>
+            <Brain className="w-4 h-4" aria-hidden="true" />
+            Calibration des modèles
           </button>
         )}
       </div>

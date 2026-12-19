@@ -112,7 +112,7 @@ export function FeedbackSection({ aerodromeId, userRole, predictedScore = 50 }: 
     <Card variant="role" title="Évaluation de la précision" icon={<ThumbsUp className="w-4 h-4" />}>
       <div className="space-y-4">
         {submittedRating ? (
-          <div className="space-y-2">
+          <div className="space-y-2" role="status" aria-live="polite">
             <div className="flex items-center gap-2 p-3 rounded-lg bg-success/10 border border-success/30">
               <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
               <p className="text-sm text-success font-medium">
@@ -146,6 +146,7 @@ export function FeedbackSection({ aerodromeId, userRole, predictedScore = 50 }: 
               {RATINGS.map(({ value, label, icon: Icon, variant }) => (
                 <button
                   key={value}
+                  type="button"
                   onClick={() => handleRate(value)}
                   className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${variant}`}
                 >
@@ -154,6 +155,9 @@ export function FeedbackSection({ aerodromeId, userRole, predictedScore = 50 }: 
                 </button>
               ))}
             </div>
+            <p className="text-[11px] text-foreground/70">
+              Ce retour est enregistré localement sur ce poste.
+            </p>
           </>
         )}
       </div>

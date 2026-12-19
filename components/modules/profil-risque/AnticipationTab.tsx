@@ -47,17 +47,17 @@ function pct(v?: number | null): number | null {
 function LangageClair({ texte, iaEnCours, iaActif }: { texte: string; iaEnCours: boolean; iaActif: boolean }) {
   if (iaEnCours) {
     return (
-      <p className="flex items-center gap-1.5 text-[11px] text-brand mt-3 pt-2 border-t border-border">
-        <Loader2 className="w-3 h-3 animate-spin" /> Interprétation en cours…
+      <p className="flex items-center gap-1.5 text-[11px] text-brand mt-3 pt-2 border-t border-border" role="status" aria-live="polite">
+        <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" /> Interprétation en cours…
       </p>
     )
   }
   return (
-    <div className="mt-3 pt-2 border-t border-border">
+    <div className="mt-3 pt-2 border-t border-border" role="status" aria-live="polite">
       <p className="text-xs text-foreground leading-relaxed">{texte}</p>
       {iaActif && (
         <p className="flex items-center gap-1.5 text-[11px] text-brand mt-1">
-          <Sparkles className="w-3 h-3" /> Langage clair IA
+          <Sparkles className="w-3 h-3" aria-hidden="true" /> Langage clair IA
         </p>
       )}
     </div>
@@ -116,7 +116,7 @@ export default function AnticipationTab({ profil, evenements, aerodromeCode, use
     <div className="space-y-8 animate-fade-up" data-module="anticipation-tab">
       {/* ═══ ROW 1 — Points de vigilance inspecteur (partagés avec l'onglet Actions) ═══ */}
       <Card
-        title="Points de vigilance — inspecteur"
+        title="Points de vigilance"
         icon={<Shield className="w-4 h-4" />}
         variant="level"
         levelColor={

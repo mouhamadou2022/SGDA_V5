@@ -110,6 +110,8 @@ export function ModeleAnalyseSelector({ input, selected, onSelect, modelesDispon
           return (
             <button
               key={s.modele}
+              type="button"
+              aria-pressed={actif}
               onClick={() => onSelect(s.modele)}
               className={`text-left rounded-xl border p-3 transition-all ${actif ? 'border-brand bg-brand/10' : 'border-border hover:border-brand/40 hover:bg-muted/20'}`}
             >
@@ -124,16 +126,23 @@ export function ModeleAnalyseSelector({ input, selected, onSelect, modelesDispon
                 </div>
               </div>
 
-              <p className="text-[11px] text-foreground/60 leading-snug mb-2 line-clamp-2">{MODELE_DESCRIPTIONS[s.modele]}</p>
+              <p className="text-[11px] text-foreground/75 leading-snug mb-2 line-clamp-2">{MODELE_DESCRIPTIONS[s.modele]}</p>
 
               <div className="flex items-center justify-between text-xs mb-1">
-                <span className="text-foreground/60">Pertinence</span>
+                <span className="text-foreground/75">Pertinence</span>
                 <span className={`font-bold ${getScoreColor(s.score)}`}>{s.score}/100</span>
               </div>
-              <div className="w-full bg-muted rounded-full h-1.5 mb-2">
+              <div
+                className="w-full bg-muted rounded-full h-1.5 mb-2"
+                role="progressbar"
+                aria-label={`Pertinence ${MODELE_LABELS[s.modele]} : ${s.score} sur 100`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.min(100, s.score)}
+              >
                 <div className={`h-1.5 rounded-full ${getScoreBar(s.score)}`} style={{ width: `${Math.min(100, s.score)}%` }} />
               </div>
-              <div className="flex items-center justify-between text-[11px] text-foreground/60">
+              <div className="flex items-center justify-between text-[11px] text-foreground/75">
                 <span>Confiance {s.confiance}%</span>
                 <span className="font-mono">[{s.intervalle[0]}–{s.intervalle[1]}]</span>
               </div>
@@ -144,7 +153,7 @@ export function ModeleAnalyseSelector({ input, selected, onSelect, modelesDispon
 
       <div className="mt-3 space-y-1">
         {scores.map((s) => (
-          <p key={s.modele} className="text-[11px] text-foreground/60 leading-snug">
+          <p key={s.modele} className="text-[11px] text-foreground/75 leading-snug">
             <span className="font-semibold text-foreground/80">{MODELE_LABELS[s.modele]}</span> : {s.raisons.join(' · ') || '—'}
           </p>
         ))}

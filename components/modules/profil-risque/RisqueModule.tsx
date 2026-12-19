@@ -4,7 +4,7 @@
 
 'use client'
 
-import { useState, useMemo, useCallback } from 'react'
+import { useState, useMemo, useCallback, type KeyboardEvent } from 'react'
 import { Activity, TrendingUp, Shield, Brain, CheckCircle2, BarChart3, BookOpen, MapPin, ArrowLeft, AlertTriangle, Gauge } from 'lucide-react'
 import { useAppStore, useHistoricalScores, ProfilRisque } from '@/lib/store'
 import { useOptimizedStore } from '@/lib/performance/globalOptimizer'
@@ -13,6 +13,7 @@ import { computeAllHealthIndices, getHealthLevel } from '@/lib/ia/healthIndex'
 import { ModuleHeader } from '@/components/layout/ModuleHeader'
 import { HelpModal, type HelpSection } from '@/components/ui/HelpModal'
 import { Card } from '@/components/ui/card'
+import { clavierActivation } from '@/lib/a11y'
 
 import { OngletExplicationCard } from './OngletExplicationCard'
 import { BulletinMensuelButton } from './BulletinMensuelButton'
@@ -60,7 +61,10 @@ export function RisqueModule({ userRole }: Props) {
   const [showHelp, setShowHelp] = useState(false)
 
   const isDecisionMaker = userRole === 'dg_anacim'
-  const isExploitant = !!user?.aerodrome_id
+  // Rôle et non champ de données : un admin/inspecteur peut avoir un aerodrome_id
+  // de rattachement sans être exploitant.
+  const isExploitant = ['exploitant', 'dg_operator', 'focal_operator', 'staff_operator'].includes(userRole)
+    || (!['admin', 'inspector', 'inspecteur', 'chef_inspecteur', 'inspecteur_principal', 'dg_anacim'].includes(userRole) && !!user?.aerodrome_id)
   const historiqueScores = useHistoricalScores(selectedAerodromeId || '')
 
   const aerodromesActifs = useMemo(() => {
@@ -131,6 +135,30 @@ export function RisqueModule({ userRole }: Props) {
 
   const handleBack = () => {
     setSelectedAerodromeId(null)
+  }
+
+  const activateTabAt = (index: number) => {
+    const next = ONGLETS[(index + ONGLETS.length) % ONGLETS.length]
+    setActiveOnglet(next.id)
+    requestAnimationFrame(() => {
+      document.getElementById(`risque-tab-${next.id}`)?.focus()
+    })
+  }
+
+  const handleTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      e.preventDefault()
+      activateTabAt(index + 1)
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      activateTabAt(index - 1)
+    } else if (e.key === 'Home') {
+      e.preventDefault()
+      activateTabAt(0)
+    } else if (e.key === 'End') {
+      e.preventDefault()
+      activateTabAt(ONGLETS.length - 1)
+    }
   }
 
   return (
@@ -279,7 +307,15 @@ export function RisqueModule({ userRole }: Props) {
           )}
           {aerodromesAvecProfil.map(({ aerodrome, profil }) => {
             if (!profil) return (
-              <Card key={aerodrome.id} interactive onClick={() => handleSelectAerodrome(aerodrome.id)}>
+              <Card
+                key={aerodrome.id}
+                interactive
+                role="button"
+                tabIndex={0}
+                onKeyDown={clavierActivation}
+                aria-label={`Ouvrir le profil de risque de ${aerodrome.code_oaci} — ${aerodrome.nom}`}
+                onClick={() => handleSelectAerodrome(aerodrome.id)}
+              >
                 <div className="flex items-center gap-2 mb-2"><span className="code-oaci-badge text-xs">{aerodrome.code_oaci}</span><span className="font-semibold text-sm text-foreground">{aerodrome.nom}</span></div>
                 <div className="text-center"><p className="text-sm text-foreground">Profil non calculé</p><p className="text-xs text-foreground mt-1">Cliquez pour lancer le calcul</p></div>
               </Card>
@@ -307,7 +343,7 @@ export function RisqueModule({ userRole }: Props) {
       {/* Vue détaillée — Inspecteur/Admin (4 onglets) */}
       {selectedAerodromeId && aerodrome && profil && !isDecisionMaker && (
         <>
-          <div className="flex items-center gap-3 mb-2">
+          <div className="flex flex-wrap items-center gap-3 mb-2">
             <span className="code-oaci-badge text-base">{aerodrome.code_oaci}</span>
             <span className="font-semibold text-lg text-foreground">{aerodrome.nom}</span>
             <span className={`badge text-xs ${getBadgeClassFromScore(profil.score_global)}`}>
@@ -319,18 +355,37 @@ export function RisqueModule({ userRole }: Props) {
             {profil.tendance && <span className="text-xs text-foreground">Tendance: {profil.tendance}</span>}
           </div>
 
-          <div className="tabs">
-            {ONGLETS.map(o => (
-              <button key={o.id} onClick={() => setActiveOnglet(o.id)}
-                className={`tab ${activeOnglet === o.id ? 'active' : ''}`}>
-                <o.icon className="w-4 h-4 inline mr-2" />{o.label}
-              </button>
-            ))}
+          <div className="tabs" role="tablist" aria-label="Sections du profil de risque">
+            {ONGLETS.map((o, index) => {
+              const selected = activeOnglet === o.id
+              return (
+                <button
+                  key={o.id}
+                  type="button"
+                  role="tab"
+                  id={`risque-tab-${o.id}`}
+                  aria-selected={selected}
+                  aria-controls={`risque-panel-${o.id}`}
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => setActiveOnglet(o.id)}
+                  onKeyDown={(e) => handleTabKeyDown(e, index)}
+                  className={`tab ${selected ? 'active' : ''}`}
+                >
+                  <o.icon className="w-4 h-4 inline mr-2" aria-hidden="true" />{o.label}
+                </button>
+              )
+            })}
           </div>
 
           <OngletExplicationCard ongletId={activeOnglet} profil={profil} historiqueScores={historiqueScores} />
 
-          <div className="tab-content">
+          <div
+            className="tab-content"
+            role="tabpanel"
+            id={`risque-panel-${activeOnglet}`}
+            aria-labelledby={`risque-tab-${activeOnglet}`}
+            tabIndex={0}
+          >
             {activeOnglet === 'synthese' && (
               <SyntheseTab profil={profil} aerodromeName={aerodrome.nom} aerodromeCode={aerodrome.code_oaci} nbEcartsCritiques={nbEcartsCritiques} userRole={userRole} evenements={evenementsAerodrome} ecarts={ecarts.filter(e => e.aerodrome_id === aerodrome.id)} sgsNonApplicable={aerodrome.statut_sgs === 'non_applicable'} />
             )}

@@ -225,16 +225,16 @@ export function DiagnosticTab({ profil, surveillances, ecarts, evenementsCount, 
       <Card
         variant="alert"
         alertBg={ceQuiNeVaPas && ceQuiNeVaPas.points.some(p => p.gravite === 'critique') ? 'danger' : ceQuiNeVaPas && ceQuiNeVaPas.points.length > 0 ? 'warning' : 'success'}
-        heading="Ce qui ne va pas"
+        heading="Points de vigilance prioritaires"
         icon={<AlertTriangle className={`w-5 h-5 ${ceQuiNeVaPas && ceQuiNeVaPas.points.some(p => p.gravite === 'critique') ? 'text-danger' : ceQuiNeVaPas && ceQuiNeVaPas.points.length > 0 ? 'text-warning' : 'text-success'}`} />}
         badge={
           ceQuiNeVaPasEnCours ? (
-            <span className="inline-flex items-center gap-2 text-xs text-brand">
-              <Loader2 className="w-4 h-4 animate-spin" /> Analyse AERORISQ en cours…
+            <span className="inline-flex items-center gap-2 text-xs text-brand" role="status" aria-live="polite">
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> Analyse AERORISQ en cours…
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-brand bg-brand/10 px-2 py-1 rounded-full">
-              <Sparkles className="w-3.5 h-3.5" />
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-brand bg-brand/10 px-2 py-1 rounded-full" role="status" aria-live="polite">
+              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
               {ceQuiNeVaPas?.fallbackIA ? 'Analyse déterministe' : 'Diagnostic AERORISQ'}
             </span>
           )

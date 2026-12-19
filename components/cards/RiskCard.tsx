@@ -7,6 +7,7 @@ import { ProfilRisque } from '@/lib/store'
 import { getSgsMaturiteLabel } from '@/lib/utils'
 import { classeBadgeRisque, mapScoreToRiskLevel } from '@/lib/risque'
 import { Card } from '@/components/ui/card'
+import { clavierActivation } from '@/lib/a11y'
 import { TrendingUp, TrendingDown, Minus, Activity, Eye, Brain } from 'lucide-react'
 
 interface Props {
@@ -34,6 +35,15 @@ export function RiskCard({ profil, aerodromeCode, aerodromeName, nbEcartsCritiqu
   const TendanceIcon = tendance === 'hausse' ? TrendingUp : tendance === 'baisse' ? TrendingDown : Minus
   const tendanceClr = tendance === 'hausse' ? 'text-success' : tendance === 'baisse' ? 'text-danger' : 'text-foreground'
   const tendanceLabel = tendance === 'hausse' ? 'Amélioration' : tendance === 'baisse' ? 'Dégradation' : 'Stable'
+  const cardLabel = `Ouvrir le profil de risque de ${aerodromeCode}${aerodromeName ? ` — ${aerodromeName}` : ''}`
+  const interactiveProps = onView
+    ? {
+        role: 'button' as const,
+        tabIndex: 0,
+        onKeyDown: clavierActivation,
+        'aria-label': cardLabel,
+      }
+    : {}
 
   const criteres = [
     { k: 'c1' as const, label: 'SGS', full: 'Maturité SGS', isMaturite: true },
@@ -52,11 +62,12 @@ export function RiskCard({ profil, aerodromeCode, aerodromeName, nbEcartsCritiqu
   }
 
   if (compact) return (
-    <Card variant="level" levelColor={getBorderClr()} interactive size="sm" onClick={onView}>
+    <Card variant="level" levelColor={getBorderClr()} interactive size="sm" onClick={onView} {...interactiveProps}>
       <div className="flex items-center justify-between mb-1">
         <span className="code-oaci-badge text-xs">{aerodromeCode}</span>
         <div className="flex items-center gap-1">
-          <TendanceIcon className={`w-3 h-3 ${tendanceClr}`} />
+          <TendanceIcon className={`w-3 h-3 ${tendanceClr}`} aria-hidden="true" />
+          <span className="sr-only">Tendance : {tendanceLabel}.</span>
           <span className={getNiveauBadge()}>{profil.niveau}</span>
         </div>
       </div>
@@ -65,13 +76,22 @@ export function RiskCard({ profil, aerodromeCode, aerodromeName, nbEcartsCritiqu
         <span className={`font-bold ${getScoreClr(score)}`}>{score}/100</span>
       </div>
       {sgsNonApplicable && <span className="badge neutral text-[11px] mt-1">SGS non applicable</span>}
-      <div className="progress h-1.5 mt-1"><div className="progress-bar" style={{ width: `${score}%` }} /></div>
+      <div
+        className="progress h-1.5 mt-1"
+        role="progressbar"
+        aria-label={`Score global ${aerodromeCode}`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={score}
+      >
+        <div className="progress-bar" style={{ width: `${score}%` }} />
+      </div>
     </Card>
   )
 
   return (
-    <Card variant="level" levelColor={getBorderClr()} interactive onClick={onView}
-      icon={<Activity className="w-5 h-5 text-brand" />}
+    <Card variant="level" levelColor={getBorderClr()} interactive onClick={onView} {...interactiveProps}
+      icon={<Activity className="w-5 h-5 text-brand" aria-hidden="true" />}
       title={aerodromeName ? `${aerodromeCode} — ${aerodromeName}` : aerodromeCode}
       badge={<span className={`badge text-xs ${getNiveauBadge()}`}>{profil.niveau}</span>}
     >
@@ -85,7 +105,7 @@ export function RiskCard({ profil, aerodromeCode, aerodromeName, nbEcartsCritiqu
           <div className="text-right">
             <p className="text-xs text-foreground">Tendance</p>
             <span className="flex items-center gap-1 text-xs">
-              <TendanceIcon className={`w-3.5 h-3.5 ${tendanceClr}`} />
+              <TendanceIcon className={`w-3.5 h-3.5 ${tendanceClr}`} aria-hidden="true" />
               <span className={tendanceClr}>{tendanceLabel}</span>
             </span>
           </div>
@@ -109,7 +129,14 @@ export function RiskCard({ profil, aerodromeCode, aerodromeName, nbEcartsCritiqu
                     </>
                   ) : (
                     <>
-                      <div className="w-full bg-muted/30 rounded-full h-1.5 mb-0.5">
+                      <div
+                        className="w-full bg-muted/30 rounded-full h-1.5 mb-0.5"
+                        role="progressbar"
+                        aria-label={`${criteres.find(c => c.k === k)?.full || label} : ${v} sur 100`}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={v}
+                      >
                         <div className={`h-1.5 rounded-full ${cls}`} style={{ width: `${v}%` }} />
                       </div>
                       <span className={`text-[11px] font-bold ${clrTxt}`}>
@@ -146,7 +173,11 @@ export function RiskCard({ profil, aerodromeCode, aerodromeName, nbEcartsCritiqu
               <Brain className="w-3 h-3" />{profil.hmm_state.currentStateName}
             </span>
           )}
-          {onView && <button className="action-button hover:text-brand" onClick={e => { e.stopPropagation(); onView() }} aria-label="Voir détails" title="Voir détails"><Eye className="w-4 h-4" /></button>}
+          {onView && (
+            <span className="action-button hover:text-brand pointer-events-none" aria-hidden="true">
+              <Eye className="w-4 h-4" />
+            </span>
+          )}
         </div>
       </div>
     </Card>

@@ -196,7 +196,14 @@ export function SyntheseTab({
         {/* --- Gauge --- */}
         <Card heading="Score global">
           <div className="flex items-center justify-center gap-4">
-            <svg width="110" height="110" viewBox="0 0 130 130" className="shrink-0">
+            <svg
+              width="110"
+              height="110"
+              viewBox="0 0 130 130"
+              className="shrink-0"
+              role="img"
+              aria-label={`Score global : ${Math.round(score)} sur 100, niveau ${profil.niveau}`}
+            >
               <circle cx={65} cy={65} r={52} fill="none" stroke="var(--color-muted)" strokeWidth={10} />
               <circle
                 cx={65} cy={65} r={52} fill="none" stroke={ringColor} strokeWidth={10}
@@ -212,14 +219,16 @@ export function SyntheseTab({
               <span className={getNiveauBgClass(profil.niveau)}>{profil.niveau.toUpperCase()}</span>
               {profil.prediction_3m !== undefined && (
                 <div className="flex items-center gap-1.5 text-xs text-foreground">
-                  <Activity className="w-3 h-3" />
-                  P3m: <span className={getScoreTextColor(profil.prediction_3m)}>{Math.round(profil.prediction_3m)}</span>
+                  <Activity className="w-3 h-3" aria-hidden="true" />
+                  <span title="Prédiction à 3 mois">Prédiction 3 mois :</span>
+                  <span className={getScoreTextColor(profil.prediction_3m)}>{Math.round(profil.prediction_3m)}</span>
                 </div>
               )}
               {profil.prediction_6m !== undefined && (
                 <div className="flex items-center gap-1.5 text-xs text-foreground">
-                  <Activity className="w-3 h-3" />
-                  P6m: <span className={getScoreTextColor(profil.prediction_6m)}>{Math.round(profil.prediction_6m)}</span>
+                  <Activity className="w-3 h-3" aria-hidden="true" />
+                  <span title="Prédiction à 6 mois">Prédiction 6 mois :</span>
+                  <span className={getScoreTextColor(profil.prediction_6m)}>{Math.round(profil.prediction_6m)}</span>
                 </div>
               )}
             </div>
@@ -237,9 +246,9 @@ export function SyntheseTab({
           size="sm"
         >
           {synthLoading ? (
-            <div className="flex items-center gap-3 py-2">
-              <div className="w-5 h-5 rounded-full border-2 border-brand border-t-transparent animate-spin" />
-              <p className="text-sm text-foreground">Analyse des modeles par AERORISQ...</p>
+            <div className="flex items-center gap-3 py-2" role="status" aria-live="polite">
+              <div className="w-5 h-5 rounded-full border-2 border-brand border-t-transparent animate-spin" aria-hidden="true" />
+              <p className="text-sm text-foreground">Analyse des modèles par AERORISQ...</p>
             </div>
           ) : (
             <>
@@ -248,7 +257,14 @@ export function SyntheseTab({
               </p>
               <div className="flex items-center gap-2 mt-3">
                 <span className="text-xs text-foreground w-16">Confiance</span>
-                <div className="progress flex-1 h-1.5">
+                <div
+                  className="progress flex-1 h-1.5"
+                  role="progressbar"
+                  aria-label="Confiance globale de la synthèse"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={diagnostic.confianceGlobale}
+                >
                   <div className="progress-bar" style={{
                     width: `${diagnostic.confianceGlobale}%`,
                     background: `var(--color-${diagnostic.confianceGlobale >= 70 ? 'success' : diagnostic.confianceGlobale >= 50 ? 'warning' : 'danger'})`,

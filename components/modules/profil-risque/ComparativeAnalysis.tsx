@@ -72,7 +72,7 @@ export function ComparativeAnalysis({ onSelectAerodrome }: Props) {
   const regions = useMemo(() => [...new Set(aerodromes.map(a => a.region).filter(Boolean))], [aerodromes])
 
   return (
-    <Card variant="role" heading={<div className="flex items-center justify-between flex-wrap gap-3 w-full"><div><div className="flex items-center gap-2"><BarChart3 className="w-5 h-5 text-brand" />Analyse comparative</div><p className="text-xs text-foreground mt-0.5">Benchmarking entre aérodromes</p></div><div className="flex items-center gap-2"><select aria-label="Filtrer par région" value={filterRegion} onChange={e => setFilterRegion(e.target.value)} className={`form-select w-36 text-xs ${focusClass}`} style={selectStyle}><option value="all">Toutes régions</option>{regions.map(r => <option key={r} value={r}>{r}</option>)}</select><select aria-label="Trier les aérodromes par critère" value={sortBy} onChange={e => setSortBy(e.target.value as ('score' | 'c1' | 'c2' | 'c3' | 'c4' | 'c5'))} className={`form-select w-32 text-xs ${focusClass}`} style={selectStyle}><option value="score">Score global</option><option value="c1">C1</option><option value="c2">C2</option><option value="c3">C3</option><option value="c4">C4</option><option value="c5">C5</option></select><button type="button" className="action-button w-8 h-8 p-0" onClick={() => setViewMode(m => m === 'list' ? 'grid' : 'list')}>{viewMode === 'list' ? <Eye className="w-4 h-4" /> : <BarChart3 className="w-4 h-4" />}</button></div></div>}>
+    <Card variant="role" heading={<div className="flex items-center justify-between flex-wrap gap-3 w-full"><div><div className="flex items-center gap-2"><BarChart3 className="w-5 h-5 text-brand" />Analyse comparative</div><p className="text-xs text-foreground mt-0.5">Benchmarking entre aérodromes</p></div><div className="flex items-center gap-2"><select aria-label="Filtrer par région" value={filterRegion} onChange={e => setFilterRegion(e.target.value)} className={`form-select w-36 text-xs ${focusClass}`} style={selectStyle}><option value="all">Toutes régions</option>{regions.map(r => <option key={r} value={r}>{r}</option>)}</select><select aria-label="Trier les aérodromes par critère" value={sortBy} onChange={e => setSortBy(e.target.value as ('score' | 'c1' | 'c2' | 'c3' | 'c4' | 'c5'))} className={`form-select w-32 text-xs ${focusClass}`} style={selectStyle}><option value="score">Score global</option><option value="c1">C1</option><option value="c2">C2</option><option value="c3">C3</option><option value="c4">C4</option><option value="c5">C5</option></select><button type="button" className="action-button w-8 h-8 p-0" aria-label={viewMode === 'list' ? 'Afficher en grille' : 'Afficher en liste'} title={viewMode === 'list' ? 'Afficher en grille' : 'Afficher en liste'} onClick={() => setViewMode(m => m === 'list' ? 'grid' : 'list')}>{viewMode === 'list' ? <Eye className="w-4 h-4" aria-hidden="true" /> : <BarChart3 className="w-4 h-4" aria-hidden="true" />}</button></div></div>}>
       <div className="space-y-6">
         {stats && (
           <div className="grid grid-cols-2 md:grid-cols-7 gap-3">
@@ -125,7 +125,12 @@ export function ComparativeAnalysis({ onSelectAerodrome }: Props) {
               {
                 key: 'tendance',
                 header: 'Tendance',
-                render: (item) => item.profil.tendance === 'hausse' ? <TrendingUp className="w-3.5 h-3.5 text-success" /> : item.profil.tendance === 'baisse' ? <TrendingDown className="w-3.5 h-3.5 text-danger animate-pulse" /> : <Minus className="w-3.5 h-3.5 text-foreground" />,
+                render: (item) => (
+                  <span className="inline-flex items-center gap-1">
+                    {item.profil.tendance === 'hausse' ? <TrendingUp className="w-3.5 h-3.5 text-success" aria-hidden="true" /> : item.profil.tendance === 'baisse' ? <TrendingDown className="w-3.5 h-3.5 text-danger animate-pulse" aria-hidden="true" /> : <Minus className="w-3.5 h-3.5 text-foreground" aria-hidden="true" />}
+                    <span className="sr-only">Tendance : {item.profil.tendance === 'hausse' ? 'en hausse' : item.profil.tendance === 'baisse' ? 'en baisse' : 'stable'}</span>
+                  </span>
+                ),
               },
               {
                 key: 'c1',
@@ -156,8 +161,13 @@ export function ComparativeAnalysis({ onSelectAerodrome }: Props) {
               },
               {
                 key: 'actions',
-                header: '',
-                render: () => <Eye className="w-3.5 h-3.5 text-foreground" />,
+                header: 'Actions',
+                render: () => (
+                  <span className="inline-flex items-center justify-center">
+                    <Eye className="w-3.5 h-3.5 text-foreground" aria-hidden="true" />
+                    <span className="sr-only">Voir le détail</span>
+                  </span>
+                ),
               },
             ]}
             keyExtractor={(item) => item.aerodrome.id}
@@ -171,12 +181,12 @@ export function ComparativeAnalysis({ onSelectAerodrome }: Props) {
               const rank = idx + 1
               const RankIcon = getRankMedal(rank).icon
               return (
-                <div role="button" tabIndex={0} onKeyDown={clavierActivation} key={aerodrome.id} className="p-3 rounded-xl border-2 border-border cursor-pointer hover:border-brand/30 hover:bg-brand-soft/20 transition-all" onClick={() => onSelectAerodrome?.(aerodrome.id)}>
-                  <div className="flex items-center justify-between mb-2"><div className="flex items-center gap-2"><RankIcon className={`w-5 h-5 ${getRankMedal(rank).color}`} /><span className="text-sm font-bold text-foreground">{rank}</span></div><span className="badge outline text-xs">{aerodrome.region}</span></div>
-                  <div className="flex items-center gap-2 mb-2"><Plane className="w-4 h-4 text-foreground" /><span className="font-semibold text-foreground">{aerodrome.code_oaci}</span><span className="text-xs text-foreground truncate">{aerodrome.nom}</span></div>
-                  <div className="flex items-center justify-between mb-3"><span className="text-2xl font-bold text-foreground">{profil.score_global}</span><span className="text-xs text-foreground">/100</span>{profil.tendance === 'hausse' ? <TrendingUp className="w-4 h-4 text-success" /> : profil.tendance === 'baisse' ? <TrendingDown className="w-4 h-4 text-danger animate-pulse" /> : <Minus className="w-4 h-4 text-foreground" />}</div>
+                <div role="button" tabIndex={0} onKeyDown={clavierActivation} aria-label={`Ouvrir le profil de risque de ${aerodrome.code_oaci} — ${aerodrome.nom}`} key={aerodrome.id} className="p-3 rounded-xl border-2 border-border cursor-pointer hover:border-brand/30 hover:bg-brand-soft/20 transition-all" onClick={() => onSelectAerodrome?.(aerodrome.id)}>
+                  <div className="flex items-center justify-between mb-2"><div className="flex items-center gap-2"><RankIcon className={`w-5 h-5 ${getRankMedal(rank).color}`} aria-hidden="true" /><span className="text-sm font-bold text-foreground">{rank}</span></div><span className="badge outline text-xs">{aerodrome.region}</span></div>
+                  <div className="flex items-center gap-2 mb-2"><Plane className="w-4 h-4 text-foreground" aria-hidden="true" /><span className="font-semibold text-foreground">{aerodrome.code_oaci}</span><span className="text-xs text-foreground truncate">{aerodrome.nom}</span></div>
+                  <div className="flex items-center justify-between mb-3"><span className="text-2xl font-bold text-foreground">{profil.score_global}</span><span className="text-xs text-foreground">/100</span><span className="inline-flex items-center gap-1">{profil.tendance === 'hausse' ? <TrendingUp className="w-4 h-4 text-success" aria-hidden="true" /> : profil.tendance === 'baisse' ? <TrendingDown className="w-4 h-4 text-danger animate-pulse" aria-hidden="true" /> : <Minus className="w-4 h-4 text-foreground" aria-hidden="true" />}<span className="sr-only">Tendance : {profil.tendance === 'hausse' ? 'en hausse' : profil.tendance === 'baisse' ? 'en baisse' : 'stable'}</span></span></div>
                   <div className="grid grid-cols-5 gap-1 text-center text-xs"><div><span className="text-foreground">C1</span><span className={`ml-1 font-medium ${aerodrome.statut_sgs === 'non_applicable' ? 'text-foreground' : getScoreColor(profil.c1)}`}>{aerodrome.statut_sgs === 'non_applicable' ? 'Non appl.' : getSgsMaturiteLabel(profil.c1)}</span></div><div><span className="text-foreground">C2</span><span className={`ml-1 font-medium ${getScoreColor(profil.c2)}`}>{profil.c2}</span></div><div><span className="text-foreground">C3</span><span className={`ml-1 font-medium ${getScoreColor(profil.c3)}`}>{profil.c3}</span></div><div><span className="text-foreground">C4</span><span className={`ml-1 font-medium ${getScoreColor(profil.c4)}`}>{profil.c4}</span></div><div><span className="text-foreground">C5</span><span className={`ml-1 font-medium ${getScoreColor(profil.c5)}`}>{profil.c5}</span></div></div>
-                  <div className="progress h-1 mt-2"><div className="progress-bar" style={{ width: `${profil.score_global}%` }} /></div>
+                  <div className="progress h-1 mt-2" role="progressbar" aria-label={`Score global ${aerodrome.code_oaci}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={profil.score_global}><div className="progress-bar" style={{ width: `${profil.score_global}%` }} /></div>
                 </div>
               )
             })}
