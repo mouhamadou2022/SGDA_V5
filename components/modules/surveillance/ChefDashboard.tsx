@@ -108,13 +108,16 @@ function TimelineStep({ threshold, order, isBloque: bloque, label }: { threshold
   const active = !bloque && order === threshold - 1;
   return (
       <div className="flex flex-col items-center">
-        <div className={`w-5 h-5 rounded-full flex items-center justify-center border-2 text-[11px] font-bold transition-all ${
-          done    ? 'bg-success border-success text-success-foreground'
-          : active ? 'bg-brand border-brand text-brand-foreground animate-pulse'
-          : bloque ? 'bg-danger/20 border-danger text-danger'
-          : 'bg-muted/20 border-border text-muted-foreground'
-        }`}>
-          {done ? '✓' : bloque ? '!' : '○'}
+        <div
+          className={`w-5 h-5 rounded-full flex items-center justify-center border-2 text-[11px] font-bold transition-all ${
+            done    ? 'bg-success border-success text-success-foreground'
+            : active ? 'bg-brand border-brand text-brand-foreground animate-pulse'
+            : bloque ? 'bg-danger/20 border-danger text-danger'
+            : 'bg-muted/20 border-border text-muted-foreground'
+          }`}
+          aria-hidden="true"
+        >
+          {done ? <CheckCircle2 className="w-3 h-3" /> : bloque ? <AlertTriangle className="w-3 h-3" /> : active ? <CircleDot className="w-2.5 h-2.5" /> : <span className="w-1.5 h-1.5 rounded-full bg-current" />}
         </div>
         <span className="text-[11px] text-muted-foreground mt-0.5 whitespace-nowrap">{label}</span>
       </div>
@@ -130,7 +133,7 @@ function MiniTimeline({ statut }: { statut: string }) {
   const bloque = statut === 'bloque';
 
   return (
-    <div className="flex items-center gap-0.5">
+    <div className="flex items-center gap-0.5" role="group" aria-label={`Étapes de la délégation : ${STATUT_LABEL[statut] ?? statut}`}>
       <TimelineStep threshold={0} order={order} isBloque={bloque} label="Assigné"  />
       <TimelineConnector reached={!bloque && order >= 2} />
       <TimelineStep threshold={2} order={order} isBloque={bloque} label="Checklist" />
@@ -199,7 +202,14 @@ function DelegationTransmissionCard({ delegation, now, onRelancer, relance, nom 
           <span className="text-muted-foreground">Avancement</span>
           <span className="font-medium text-foreground">{pct}%</span>
         </div>
-        <div className="progress h-1.5">
+        <div
+          className="progress h-1.5"
+          role="progressbar"
+          aria-label={`Avancement du domaine ${delegation.domaine_nom ?? delegation.domaine}`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={pct}
+        >
           <div
             className={`progress-bar transition-all ${pct === 100 ? 'bg-success' : stale ? 'bg-warning' : 'bg-brand'}`}
             style={{ width: `${pct}%` }}
@@ -216,13 +226,15 @@ function DelegationTransmissionCard({ delegation, now, onRelancer, relance, nom 
 
         {!transmis && !bloque && onRelancer && (
           <button
+            type="button"
             onClick={() => onRelancer(delegation)}
             disabled={relance}
-            className={`text-[11px] inline-flex items-center gap-1 px-2 py-0.5 rounded-md border transition-colors ${
+            className={`text-xs inline-flex items-center gap-1 px-2.5 py-1.5 min-h-7 rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
               relance
                 ? 'border-success/40 text-success bg-success/5'
                 : 'border-border text-foreground hover:bg-brand-soft'
             }`}
+            aria-label={`Relancer ${nom} pour le domaine ${delegation.domaine_nom ?? delegation.domaine}`}
             title="Envoyer une notification de rappel à l'inspecteur"
           >
             <Bell className="w-3 h-3" />
@@ -352,8 +364,19 @@ export function ChefDashboard({
     });
   }, [delegations, now, nomParId]);
 
-  // Don't render if no delegations
-  if (total === 0) return null;
+  // État vide utile : le chef sait qu'aucune délégation n'est encore posée.
+  if (total === 0) {
+    return (
+      <Card className="border-brand/30" data-module="chef-dashboard"
+        icon={<Users className="w-4 h-4 text-brand" />}
+        title="Suivi des délégations"
+      >
+        <p className="text-sm text-muted-foreground text-center py-4">
+          Aucune délégation configurée pour le moment. Utilisez la zone « Gérer les délégations » ci-dessus pour répartir les domaines de la surveillance.
+        </p>
+      </Card>
+    );
+  }
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -390,28 +413,31 @@ export function ChefDashboard({
       badge={<>
         <span className="badge outline text-xs">{transmis}/{total} transmis</span>
         {toutTransmis && (
-          <span className="badge success text-xs">✓ Tout reçu</span>
+          <span className="badge success text-xs inline-flex items-center gap-1">
+            <CheckCircle2 className="w-3 h-3" aria-hidden="true" /> Tout reçu
+          </span>
         )}
       </>}
     >
       <div className="flex items-center justify-between gap-2 mb-3">
-        <p className="text-[11px] text-muted-foreground flex items-center gap-1">
-          <CircleDot className="w-3 h-3" />
-          Vue chef d'équipe — mise à jour automatique
+        <p className="text-xs text-muted-foreground flex items-center gap-1.5" aria-live="polite">
+          <CircleDot className="w-3 h-3" aria-hidden="true" />
+          Vue chef d'équipe · mise à jour automatique
         </p>
         <button
+          type="button"
           onClick={handleRefresh}
-          className="action-button"
+          className="action-button focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           disabled={isRefreshing}
-          aria-label="Rafraîchir" title="Rafraîchir"
+          aria-label="Rafraîchir le suivi des délégations" title="Rafraîchir"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
         </button>
       </div>
 
       <div className="space-y-4">
         {/* ── KPIs ── */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label="Résumé des délégations">
           <div className="text-center p-2 bg-success/10 rounded-lg">
             <div className="text-xl font-bold text-success">{transmis}</div>
             <div className="text-[11px] text-muted-foreground">Transmis</div>
@@ -439,7 +465,14 @@ export function ChefDashboard({
             </span>
             <span className="font-medium">{progressionGlobale}%</span>
           </div>
-          <div className="progress h-2">
+          <div
+            className="progress h-2"
+            role="progressbar"
+            aria-label="Avancement global des transmissions au chef"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progressionGlobale}
+          >
             <div
               className={`progress-bar transition-all ${toutTransmis ? 'bg-success' : 'bg-brand'}`}
               style={{ width: `${progressionGlobale}%` }}
@@ -451,8 +484,11 @@ export function ChefDashboard({
         {attention.length > 0 && (
           <div className="border border-warning/40 rounded-lg overflow-hidden">
             <button
-              className="w-full flex items-center justify-between p-3 bg-warning/10 hover:bg-warning/15 transition-colors"
+              type="button"
+              className="w-full flex items-center justify-between p-3 bg-warning/10 hover:bg-warning/15 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
               onClick={() => toggleSection('attention')}
+              aria-expanded={expandedSections.includes('attention')}
+              aria-controls="chef-dashboard-attention"
             >
               <div className="flex items-center gap-2">
                 <AlertTriangle className="w-3.5 h-3.5 text-warning" />
@@ -465,7 +501,7 @@ export function ChefDashboard({
             </button>
 
             {expandedSections.includes('attention') && (
-              <div className="p-3 space-y-2">
+              <div id="chef-dashboard-attention" role="region" aria-label="Points d'attention" className="p-3 space-y-2">
                 {attention.map(d => (
                   <div key={`att-${d.id}`} className="flex items-start justify-between gap-2 p-2 rounded-lg bg-background border border-border">
                     <div className="min-w-0">
@@ -480,13 +516,15 @@ export function ChefDashboard({
                     </div>
                     {!isBloque(d) && (
                       <button
+                        type="button"
                         onClick={() => handleRelancer(d)}
                         disabled={relances.includes(d.id)}
-                        className={`text-[11px] inline-flex items-center gap-1 px-2 py-1 rounded-md border flex-shrink-0 ${
+                        className={`text-xs inline-flex items-center gap-1 px-2.5 py-1.5 min-h-7 rounded-md border flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                           relances.includes(d.id)
                             ? 'border-success/40 text-success bg-success/5'
                             : 'border-border text-foreground hover:bg-brand-soft'
                         }`}
+                        aria-label={`Relancer ${nomDe(d)} pour le domaine ${d.domaine_nom ?? d.domaine}`}
                       >
                         <Bell className="w-3 h-3" />
                         {relances.includes(d.id) ? 'Relancé' : 'Relancer'}
@@ -502,8 +540,11 @@ export function ChefDashboard({
         {/* ── Section : État des transmissions ── */}
         <div className="border border-border rounded-lg overflow-hidden">
           <button
-            className="w-full flex items-center justify-between p-3 bg-muted/20 hover:bg-brand-soft transition-colors"
+            type="button"
+            className="w-full flex items-center justify-between p-3 bg-muted/20 hover:bg-brand-soft transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
             onClick={() => toggleSection('transmissions')}
+            aria-expanded={expandedSections.includes('transmissions')}
+            aria-controls="chef-dashboard-transmissions"
           >
             <div className="flex items-center gap-2">
               <Send className="w-3.5 h-3.5 text-brand" />
@@ -518,7 +559,7 @@ export function ChefDashboard({
           </button>
 
           {expandedSections.includes('transmissions') && (
-            <div className="p-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div id="chef-dashboard-transmissions" role="region" aria-label="État des transmissions" className="p-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
               {delegationsTriees.map(d => (
                 <DelegationTransmissionCard
                   key={d.id}
@@ -536,8 +577,11 @@ export function ChefDashboard({
         {/* ── Section : Progression par inspecteur ── */}
         <div className="border border-border rounded-lg overflow-hidden">
           <button
-            className="w-full flex items-center justify-between p-3 bg-muted/20 hover:bg-brand-soft transition-colors"
+            type="button"
+            className="w-full flex items-center justify-between p-3 bg-muted/20 hover:bg-brand-soft transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
             onClick={() => toggleSection('inspecteurs')}
+            aria-expanded={expandedSections.includes('inspecteurs')}
+            aria-controls="chef-dashboard-inspecteurs"
           >
             <div className="flex items-center gap-2">
               <UserCheck className="w-3.5 h-3.5 text-brand" />
@@ -552,7 +596,7 @@ export function ChefDashboard({
           </button>
 
           {expandedSections.includes('inspecteurs') && (
-            <div className="p-3 space-y-2">
+            <div id="chef-dashboard-inspecteurs" role="region" aria-label="Progression par inspecteur" className="p-3 space-y-2">
               {parInspecteur.map(({ nom, dels }) => {
                 const doneCount = dels.filter(isTransmis).length;
                 const pct = dels.length > 0 ? Math.round((doneCount / dels.length) * 100) : 0;
@@ -595,7 +639,14 @@ export function ChefDashboard({
                       </div>
                     </div>
 
-                    <div className="progress h-1.5 mb-2">
+                    <div
+                      className="progress h-1.5 mb-2"
+                      role="progressbar"
+                      aria-label={`Avancement des transmissions de ${nom}`}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={pct}
+                    >
                       <div
                         className={`progress-bar ${
                           pct === 100 ? 'bg-success'

@@ -180,37 +180,39 @@ function StepItem({ etape, state, isLast, date, onClick }: StepItemProps) {
       ? 'bg-success border-success text-success-foreground'
       : state === 'active'
       ? 'bg-brand border-brand text-brand-foreground animate-pulse'
-      : 'bg-white border-gray-300 text-gray-400';
+      : 'bg-background border-border text-muted-foreground';
 
   const lineClass =
-    state === 'completed' ? 'bg-success/30' : 'bg-gray-200';
+    state === 'completed' ? 'bg-success/30' : 'bg-border';
 
   const labelClass =
     state === 'completed'
       ? 'text-success font-semibold'
       : state === 'active'
       ? 'text-brand font-semibold'
-      : 'text-gray-400 font-medium';
+      : 'text-muted-foreground font-medium';
 
   const descClass =
-    state === 'future' ? 'text-gray-300' : 'text-gray-500';
+    state === 'future' ? 'text-muted-foreground/70' : 'text-muted-foreground';
 
   return (
-    <div className="flex gap-4">
+    <div className="flex gap-4" role="listitem">
       {/* Colonne gauche: cercle + ligne */}
       <div className="flex flex-col items-center">
         <button
           type="button"
           onClick={onClick}
-          className={`w-9 h-9 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all ${circleClass} ${onClick ? 'cursor-pointer hover:opacity-80' : 'cursor-default'}`}
-          aria-label={etape.label}
+          disabled={!onClick}
+          className={`w-9 h-9 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-brand ${circleClass} ${onClick ? 'cursor-pointer hover:opacity-80' : 'cursor-default'}`}
+          aria-label={`${etape.label} — ${state === 'completed' ? 'terminée' : state === 'active' ? 'en cours' : 'à venir'}`}
+          aria-current={state === 'active' ? 'step' : undefined}
         >
           {state === 'completed' ? (
-            <CheckCircle2 className="w-5 h-5" />
+            <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
           ) : state === 'active' ? (
-            <Icon className="w-4 h-4" />
+            <Icon className="w-4 h-4" aria-hidden="true" />
           ) : (
-            <Circle className="w-4 h-4" />
+            <Circle className="w-4 h-4" aria-hidden="true" />
           )}
         </button>
         {!isLast && (
@@ -232,8 +234,8 @@ function StepItem({ etape, state, isLast, date, onClick }: StepItemProps) {
         <p className={`text-xs mt-0.5 ${descClass}`}>{etape.description}</p>
         {date && (
           <div className="flex items-center gap-1 mt-1">
-            <Clock className="w-3 h-3 text-gray-400" />
-            <span className="text-xs text-gray-400">{date}</span>
+            <Clock className="w-3 h-3 text-muted-foreground" aria-hidden="true" />
+            <span className="text-xs text-muted-foreground">{date}</span>
           </div>
         )}
       </div>
@@ -260,13 +262,20 @@ export function SurveillanceStepper({ surveillance, onEtapeClick, sansEcarts = f
       {/* En-tête progression */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-sm font-medium text-gray-700">Progression du workflow</span>
+          <span className="text-sm font-medium text-foreground">Progression du workflow</span>
           <span className="text-sm font-bold text-brand">{progression}%</span>
         </div>
-        <div className="w-full bg-gray-200 rounded-full h-2">
+        <div
+          className="w-full bg-border rounded-full h-2"
+          role="progressbar"
+          aria-label="Progression du workflow de surveillance"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progression}
+        >
           <div
             className={`h-full rounded-full transition-all duration-500 ${
-              currentIndex === 0 ? 'bg-gray-400' :
+              currentIndex === 0 ? 'bg-muted-foreground' :
               isTerminal ? 'bg-success' :
               currentIndex <= 2 ? 'bg-warning' :
               'bg-brand'
@@ -274,7 +283,7 @@ export function SurveillanceStepper({ surveillance, onEtapeClick, sansEcarts = f
             style={{ width: `${progression}%` }}
           />
         </div>
-        <div className="flex items-center justify-between text-xs text-gray-400">
+        <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span>Étape {currentIndex + 1} / {ETAPES.length}</span>
           <span>
             {surveillance.date_debut
@@ -285,7 +294,7 @@ export function SurveillanceStepper({ surveillance, onEtapeClick, sansEcarts = f
       </div>
 
       {/* Liste des étapes */}
-      <div className="mt-4">
+      <div className="mt-4" role="list" aria-label="Étapes du workflow">
         {ETAPES.map((etape, idx) => {
           const state = getEtapeState(idx, currentIndex, isTerminal);
           const dateVal = etape.date_field

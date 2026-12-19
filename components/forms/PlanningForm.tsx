@@ -130,13 +130,13 @@ function getPrioriteSuggerer(profil: ProfilRisque | null): 'basse' | 'moyenne' |
   return 'basse';
 }
 
-// Suggérer le type de mission
+// Suggérer le type de mission — uniquement des valeurs présentes dans le
+// sélecteur (TYPES_SURVEILLANCE) : sinon la valeur suggérée n'a aucune option
+// correspondante et le champ « Type de surveillance » apparaît vide.
 function getTypeSuggerer(profil: ProfilRisque | null): PlanningFormData['type'] {
-  if (!profil) return 'programmee';
-  if (profil.score_global < 30) return 'audit_complet';
-  if (profil.c4 < 40) return 'suivi_ecarts';
-  if (profil.c2 < 50) return 'mise_oeuvre_pac';
-  return 'programmee';
+  if (!profil) return 'periodique';
+  if (profil.c4 < 40 || profil.c2 < 50) return 'maintien';
+  return 'periodique';
 }
 
 // Générer les objectifs suggérés
@@ -381,12 +381,9 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
         setValue('objectifs', genererObjectifsSuggeres(profil, domaines, decisionResult?.portee.justification), { shouldDirty: false, shouldTouch: false });
       }
     } else if (foundAero) {
-      // Pas de profil encore — suggérer le type selon les caractéristiques de l'aérodrome
-      const typeParDefaut: PlanningFormData['type'] =
-        foundAero.type === 'international' ? 'audit_complet' :
-        foundAero.type_entite === 'helistation' ? 'periodique' :
-        'programmee';
-      setValue('type', typeParDefaut, { shouldDirty: false, shouldTouch: false });
+      // Pas de profil encore — suggérer un type canonique présent dans le
+      // sélecteur (periodique / inopine / maintien).
+      setValue('type', 'periodique', { shouldDirty: false, shouldTouch: false });
 
       // Suggérer les dates selon le type d'entité
       const dates = getDateSuggerer(null, foundAero);
@@ -416,19 +413,10 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
         return
       }
 
-      // Notification de succès (inspecteur ANACIM)
-      addNotification({
-        user_id: user?.id || '',
-        type: 'success',
-        title: planning ? 'Planning modifié' : 'Planning créé',
-        message: `Le planning pour ${aerodromes.find(a => a.id === data.aerodrome_id)?.code_oaci} a été ${planning ? 'modifié' : 'créé'} avec succès`,
-        canal: 'in_app'
-      });
-
       if (planning && plannings.some(p => p.id === planning.id)) {
-        updatePlanning(planning.id, { ...data, updated_at: now });
+        await updatePlanning(planning.id, { ...data, updated_at: now });
       } else {
-        addPlanning({
+        await addPlanning({
           id: crypto.randomUUID(),
           ...data,
           statut: 'planifiee' as const,
@@ -438,6 +426,15 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
           updated_at: now,
         });
       }
+
+      // Notification de succès (inspecteur ANACIM) — après écriture réussie.
+      addNotification({
+        user_id: user?.id || '',
+        type: 'success',
+        title: planning ? 'Planning modifié' : 'Planning créé',
+        message: `Le planning pour ${aerodromes.find(a => a.id === data.aerodrome_id)?.code_oaci} a été ${planning ? 'modifié' : 'créé'} avec succès`,
+        canal: 'in_app'
+      });
 
       // ── Notifier les exploitants de l'aérodrome ───────────────
       const aeroTarget = aerodromes.find(a => a.id === data.aerodrome_id);
@@ -487,7 +484,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
 
   const handleAppliquerSuggestions = () => {
     if (profilAerodrome) {
-      const domaines = getDomainesPrioritaires(profilAerodrome);
+      const domaines = getDomainesPrioritaires(profilAerodrome, isSGSApplicable(aerodrome));
 
       // Suggérer les dates
       const dates = getDateSuggerer(profilAerodrome, aerodrome ?? undefined);
@@ -581,7 +578,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
 
       {/* Bouton Suggestion IA & Profil - Apparaît quand aérodrome sélectionné */}
        {watchAerodrome && aerodrome && (
-        <div className="alert alert-info mb-6 animate-fade-up">
+        <div className="alert alert-info mb-6">
           <Brain className="alert-icon" />
           <div className="alert-content flex-1">
              <div className="alert-title">Profil de risque: {aerodrome.nom} ({aerodrome.code_oaci})</div>
@@ -605,58 +602,49 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
           </div>
           {/* ── Bouton Suggestion IA animé selon l'état du profil ── */}
           {iaBtnState === 'critique' && (
-            <div className="relative inline-flex shrink-0">
-              <span className="absolute inset-0 rounded-md animate-ping bg-danger/40 pointer-events-none" />
-              <button
-                type="button"
-                onClick={handleAppliquerSuggestions}
-                className="btn btn-danger gap-2 animate-pulse relative"
-                title="Risque critique — appliquer les corrections d'urgence"
-              >
-                <AlertCircle className="w-4 h-4" />
-                Urgence IA
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleAppliquerSuggestions}
+              className="btn btn-danger gap-2 shrink-0"
+              title="Risque critique — appliquer les corrections d'urgence"
+            >
+              <AlertCircle className="w-4 h-4" />
+              Urgence IA
+            </button>
           )}
 
           {iaBtnState === 'eleve' && (
-            <div className="relative inline-flex shrink-0">
-              <span className="absolute inset-0 rounded-md animate-ping bg-warning/30 pointer-events-none" />
-              <button
-                type="button"
-                onClick={handleAppliquerSuggestions}
-                className="btn btn-warning gap-2 animate-pulse relative"
-                title="Risque élevé ou tendance baissière — appliquer les suggestions"
-              >
-                <Zap className="w-4 h-4" />
-                Suggestion IA
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleAppliquerSuggestions}
+              className="btn btn-warning gap-2 shrink-0"
+              title="Risque élevé ou tendance baissière — appliquer les suggestions"
+            >
+              <Zap className="w-4 h-4" />
+              Suggestion IA
+            </button>
           )}
 
           {iaBtnState === 'actif' && (
-            <div className="relative inline-flex shrink-0">
-              <span className="absolute inset-0 rounded-md animate-ping bg-brand/25 pointer-events-none" />
-              <button
-                type="button"
-                onClick={handleAppliquerSuggestions}
-                className="btn btn-primary gap-2 animate-pulse relative"
-                title="Appliquer toutes les suggestions AERORISQ basées sur le profil"
-              >
-                <Sparkles className="w-4 h-4" />
-                Suggestion IA &amp; Profil
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleAppliquerSuggestions}
+              className="btn btn-primary gap-2 shrink-0"
+              title="Appliquer toutes les suggestions AERORISQ basées sur le profil"
+            >
+              <Sparkles className="w-4 h-4" />
+              Suggestion IA &amp; Profil
+            </button>
           )}
 
           {iaBtnState === 'loading' && (
             <button
               type="button"
               disabled
-              className="btn btn-primary gap-2 opacity-50 cursor-not-allowed"
+              className="btn btn-primary gap-2 opacity-50 cursor-not-allowed shrink-0"
               title="Chargement du profil de risque..."
             >
-              <Brain className="w-4 h-4 animate-pulse" />
+              <Brain className="w-4 h-4" />
               Suggestion IA
             </button>
           )}
@@ -720,7 +708,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
                     <span className="flex items-center gap-1 text-success"><TrendingUp className="w-4 h-4" /> Hausse</span>
                   )}
                   {profilAerodrome.tendance === 'baisse' && (
-                    <span className="flex items-center gap-1 text-danger"><TrendingDown className="w-4 h-4 animate-pulse" /> Baisse</span>
+                    <span className="flex items-center gap-1 text-danger"><TrendingDown className="w-4 h-4" /> Baisse</span>
                   )}
                   {profilAerodrome.tendance === 'stable' && (
                     <span className="flex items-center gap-1 text-muted-foreground">Stable</span>

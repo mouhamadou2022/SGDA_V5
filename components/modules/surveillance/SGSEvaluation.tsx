@@ -1962,6 +1962,29 @@ export function SGSEvaluationContent({
   const totalQuestions = Object.values(questionsByElement).flat().length;
   const evaluatedQuestions = Object.values(questionsByElement).flat().filter(q => q.niveau !== 'absent').length;
 
+  // Suivi live de la délégation SGS du signataire : sans cela, le chef
+  // d'équipe et l'inspecteur délégué voyaient figé « Assigné — 0 item · 0 % »
+  // pendant toute l'évaluation PAOE (contrairement à la checklist standard).
+  useEffect(() => {
+    if (readOnly || !inspecteurId || totalQuestions === 0 || evaluatedQuestions === 0) return;
+    const st = useAppStore.getState();
+    const pct = Math.round((evaluatedQuestions / totalQuestions) * 100);
+    const now = new Date().toISOString();
+    for (const d of st.getDelegationsBySurveillance(surveillanceId)) {
+      if (d.assigne_a !== inspecteurId || d.domaine.toUpperCase() !== 'SGS') continue;
+      if (!['assigne', 'checklist_en_cours', 'en_cours'].includes(d.statut)) continue;
+      const doitPasserEnCours = pct > 0 && d.statut === 'assigne';
+      if ((d.progression ?? 0) === pct && (d.items_count ?? 0) === totalQuestions && !doitPasserEnCours) continue;
+      st.updateDelegation(d.id, {
+        progression: pct,
+        items_count: totalQuestions,
+        statut: doitPasserEnCours ? 'checklist_en_cours' : d.statut,
+        derniere_activite: now,
+        derniere_sync: now,
+      });
+    }
+  }, [evaluatedQuestions, totalQuestions, inspecteurId, surveillanceId, readOnly]);
+
   const paoeStats = useMemo(() => {
     const allQ = Object.values(questionsByElement).flat();
     return {

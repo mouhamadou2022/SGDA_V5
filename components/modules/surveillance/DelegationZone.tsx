@@ -78,7 +78,7 @@ export interface StatsInspecteur {
   itemsVerifies: number;
   itemsNonConformes: number;
   alertesActives: number;
-  statut: 'en_avance' | 'dans_les_delais' | 'en_retard' | 'bloque';
+  statut: 'en_avance' | 'dans_les_delais' | 'en_cours' | 'a_demarrer' | 'bloque';
 }
 
 export interface DelegationZoneProps {
@@ -185,24 +185,27 @@ function DomaineCard({
 }) {
   return (
     <div
-      className="border rounded-lg p-3 mb-2 cursor-grab transition-all bg-white hover:shadow-md hover:border-brand"
+      className="border border-border rounded-lg p-3 mb-2 cursor-grab transition-all bg-background hover:shadow-md hover:border-brand"
       draggable
       onDragStart={() => onDragStart(domaine)}
       onDragEnd={onDragEnd}
     >
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-2">
-          <GripVertical className="w-4 h-4 text-muted-foreground" />
+          <GripVertical className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
           {domaine.domaine && getDomaineBadge(domaine.domaine)}
           <span className="font-semibold text-sm text-foreground">{domaine.nom}</span>
           {getPrioriteBadge(domaine.priorite)}
         </div>
         <button
+          type="button"
           onClick={() => onAssign(domaine)}
-          className="btn btn-sm px-3 py-1 btn-primary"
-          aria-label="Assigner manuellement" title="Assigner manuellement"
+          className="btn btn-sm px-3 py-1 btn-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          aria-label={`Assigner le domaine ${domaine.nom}`}
+          title="Assigner manuellement"
         >
-          <UserCheck className="w-3 h-3" />
+          <UserCheck className="w-3 h-3" aria-hidden="true" />
+          <span className="hidden sm:inline">Assigner</span>
         </button>
       </div>
       <div className="ml-6 mt-1">
@@ -241,7 +244,7 @@ function InspecteurCard({
 
   return (
     <div
-      className={`border rounded-lg p-3 mb-3 transition-all bg-white ${
+      className={`border rounded-lg p-3 mb-3 transition-all bg-background ${
         isDragOver ? 'border-brand bg-brand/5 shadow-md' : 'border-border'
       } ${!inspecteur.estDisponible ? 'opacity-60 bg-muted/20' : ''}`}
       onDragOver={(e) => onDragOver(e, inspecteur.id)}
@@ -294,7 +297,14 @@ function InspecteurCard({
                   {getTypeBadge(deleg.typeSurveillance)}
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="progress w-16 h-1.5">
+                  <div
+                    className="progress w-16 h-1.5"
+                    role="progressbar"
+                    aria-label={`Avancement ${deleg.domaineNom}`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={deleg.progression}
+                  >
                     <div
                       className={`progress-bar ${
                         deleg.progression >= 80 ? 'progress-success' :
@@ -343,7 +353,14 @@ function StatsDashboard({
       const alertes = dels.reduce((s, d) => s + d.alertes.filter(a => !a.lu).length, 0);
       const progMoy = dels.length > 0 ? Math.round(dels.reduce((s, d) => s + d.progression, 0) / dels.length) : 0;
       const bloque = dels.some(d => d.statut === 'bloque');
-      const statut: StatsInspecteur['statut'] = bloque ? 'bloque' : progMoy >= 80 ? 'en_avance' : progMoy >= 40 ? 'dans_les_delais' : 'en_retard';
+      // Attention : ce statut décrit l'avancement, pas un retard calendaire.
+      // Une délégation fraîchement assignée (0 %) ne doit pas être étiquetée
+      // « En retard » — elle est simplement « À démarrer ».
+      const statut: StatsInspecteur['statut'] = bloque ? 'bloque'
+        : progMoy >= 80 ? 'en_avance'
+        : progMoy >= 40 ? 'dans_les_delais'
+        : progMoy > 0 ? 'en_cours'
+        : 'a_demarrer';
 
       return {
         inspecteurId: insp.id,
@@ -362,13 +379,15 @@ function StatsDashboard({
   const statutColors: Record<StatsInspecteur['statut'], string> = {
     en_avance: 'badge success',
     dans_les_delais: 'badge primary',
-    en_retard: 'badge warning',
+    en_cours: 'badge primary',
+    a_demarrer: 'badge neutral',
     bloque: 'badge danger',
   };
   const statutLabels: Record<StatsInspecteur['statut'], string> = {
     en_avance: 'En avance',
     dans_les_delais: 'Dans les délais',
-    en_retard: 'En retard',
+    en_cours: 'En cours',
+    a_demarrer: 'À démarrer',
     bloque: 'Bloqué',
   };
 
@@ -392,7 +411,14 @@ function StatsDashboard({
           </div>
         )}
       </div>
-      <div className="progress h-2 w-full">
+      <div
+        className="progress h-2 w-full"
+        role="progressbar"
+        aria-label="Progression globale des délégations"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={progressionGlobale}
+      >
         <div
           className={`h-full rounded-full transition-all ${
             progressionGlobale >= 80 ? 'bg-success' :
@@ -404,7 +430,7 @@ function StatsDashboard({
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
         {stats.filter(s => s.domainesAssignes > 0).map(s => (
-          <div key={s.inspecteurId} className="border rounded-lg p-2.5 bg-white">
+          <div key={s.inspecteurId} className="border rounded-lg p-2.5 bg-background">
             <div className="flex items-center justify-between mb-1">
               <span className="text-xs font-medium text-foreground truncate">{s.nom}</span>
               <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[11px] font-medium border ${statutColors[s.statut]}`}>
@@ -412,7 +438,8 @@ function StatsDashboard({
               </span>
             </div>
             <div className="text-xs text-muted-foreground">
-              {s.itemsVerifies}/{s.itemsTotal} items · {s.domainesAssignes} domaine(s)
+              {s.itemsTotal > 0 && <>{s.itemsVerifies}/{s.itemsTotal} items · </>}
+              {s.domainesAssignes} domaine(s)
             </div>
             {s.alertesActives > 0 && (
               <div className="flex items-center gap-1 mt-1 text-[11px] text-danger font-medium">
@@ -501,7 +528,10 @@ export function DelegationZone({
       // Convertir Delegation (store) → DelegationAssignee (local)
       return fromStore.map(d => ({
         id: d.id,
-        domaineId: d.domaine,
+        // Normaliser en minuscules : DomaineDisponible.id = code.toLowerCase().
+        // Sans cela, après rechargement, « SGS » (store) ne correspondait plus
+        // à « sgs » et le domaine réapparaissait comme non assigné.
+        domaineId: String(d.domaine || '').toLowerCase(),
         domaineNom: d.domaine_nom ?? d.domaine,
         domaineCode: d.domaine as DomaineCode,
         typeSurveillance: (d.type_surveillance ?? typeSurveillance) as TypeSurveillanceContinue,
@@ -530,8 +560,8 @@ export function DelegationZone({
 
   // Calcul des domaines non assignés
   const domainesNonAssignes = useCallback(() => {
-    const assignedDomaineIds = delegations.map(d => d.domaineId);
-    return domaines.filter(d => !assignedDomaineIds.includes(d.id));
+    const assignedDomaineIds = delegations.map(d => String(d.domaineId || '').toLowerCase());
+    return domaines.filter(d => !assignedDomaineIds.includes(String(d.id || '').toLowerCase()));
   }, [domaines, delegations]);
 
   // Vérifier si un inspecteur a les compétences pour un domaine (matching par code)
@@ -770,14 +800,14 @@ export function DelegationZone({
         ) : (
           <div className="space-y-3">
             {delegationsParInspecteur.filter(i => i.delegations.length > 0).map(insp => (
-              <div key={insp.id} className="border rounded-lg p-3 bg-white">
+              <div key={insp.id} className="border rounded-lg p-3 bg-background">
                 <div className="flex items-center gap-2 mb-2">
                   <UserCheck className="w-4 h-4 text-brand" />
                   <span className="font-medium text-sm">{insp.prenom} {insp.nom}</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {insp.delegations.map(d => (
-                    <div key={d.id} className="flex items-center gap-1.5 border rounded-lg px-2 py-1 bg-white">
+                    <div key={d.id} className="flex items-center gap-1.5 border rounded-lg px-2 py-1 bg-background">
                       {getDomaineBadge(d.domaineCode)}
                       <span className="text-xs font-medium">{d.domaineNom}</span>
                       {getTypeBadge(d.typeSurveillance)}
@@ -797,7 +827,7 @@ export function DelegationZone({
       {/* Stats Dashboard */}
       {delegations.length > 0 && (
         <Card icon={<BarChart3 className="w-4 h-4 text-brand" />} title="Tableau de bord du chef"
-          badge={<button onClick={() => setShowStats(!showStats)} className="btn btn-sm px-3 py-1 btn-ghost">{showStats ? 'Masquer' : 'Détails'}</button>}
+          badge={<button type="button" aria-expanded={showStats} onClick={() => setShowStats(!showStats)} className="btn btn-sm px-3 py-1 btn-ghost">{showStats ? 'Masquer' : 'Détails'}</button>}
         >
           <StatsDashboard delegations={delegations} inspecteurs={inspecteurs} />
         </Card>
@@ -868,7 +898,7 @@ export function DelegationZone({
       {delegations.length > 0 && (
         <Card className="border-border"
           heading={<div className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-success" />Délégations configurées ({delegations.length})</div>}
-          badge={<button onClick={handleSave} disabled={isSaving} className="btn btn-sm px-3 py-1 btn-primary"><Save className="w-4 h-4" />{isSaving ? 'Sauvegarde...' : 'Sauvegarder'}</button>}
+          badge={<button type="button" onClick={handleSave} disabled={isSaving} className="btn btn-sm px-3 py-1 btn-primary"><Save className="w-4 h-4" aria-hidden="true" />{isSaving ? 'Sauvegarde...' : 'Sauvegarder'}</button>}
         >
           <AccordionGroup spacing="sm">
             {delegationsParInspecteur.filter(i => i.delegations.length > 0).map(insp => (
@@ -901,11 +931,13 @@ export function DelegationZone({
                       </div>
                     </div>
                     <button
+                      type="button"
                       onClick={() => supprimerDelegation(d.id)}
                       className="btn btn-sm px-3 py-1 btn-danger"
-                      aria-label="Retirer" title="Retirer"
+                      aria-label={`Retirer la délégation ${d.domaineNom} de ${insp.prenom} ${insp.nom}`}
+                      title="Retirer"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </div>
                 ))}
@@ -917,12 +949,18 @@ export function DelegationZone({
 
       {/* Modal d'assignation manuelle */}
       {showAssignModal && selectedDomaine && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setShowAssignModal(false)}>
-          <div className="bg-background rounded-2xl max-w-md w-full" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => setShowAssignModal(false)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Assigner le domaine ${selectedDomaine.nom}`}
+            className="bg-background rounded-2xl max-w-md w-full border border-border shadow-xl"
+            onClick={e => e.stopPropagation()}
+          >
             <div className="modal-header">
               <h2 className="modal-title">Assigner {selectedDomaine.nom}</h2>
-              <button className="modal-close" onClick={() => setShowAssignModal(false)}>
-                <X className="w-4 h-4" />
+              <button type="button" className="modal-close" aria-label="Fermer" onClick={() => setShowAssignModal(false)}>
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
             <div className="modal-body py-4 space-y-4">
@@ -932,8 +970,10 @@ export function DelegationZone({
                   {TYPES_SURVEILLANCE.map(t => (
                     <button
                       key={t.code}
+                      type="button"
+                      aria-pressed={selectedTypeSurveillance === t.code}
                       onClick={() => setSelectedTypeSurveillance(t.code as TypeSurveillanceContinue)}
-                      className={`p-2 rounded-lg border text-xs font-medium transition-all ${
+                      className={`p-2 rounded-lg border text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                         selectedTypeSurveillance === t.code
                           ? 'border-brand bg-brand-soft text-brand'
                           : 'border-border hover:border-brand/20'
@@ -966,10 +1006,11 @@ export function DelegationZone({
               </div>
             </div>
             <div className="modal-footer">
-              <button className="btn btn-sm px-3 py-1 btn-secondary" onClick={() => setShowAssignModal(false)}>
+              <button type="button" className="btn btn-sm px-3 py-1 btn-secondary" onClick={() => setShowAssignModal(false)}>
                 Annuler
               </button>
               <button
+                type="button"
                 className="btn btn-sm px-3 py-1 btn-primary"
                 disabled={!selectedInspecteurId}
                 onClick={() => assignerDomaine(selectedDomaine, selectedInspecteurId, selectedTypeSurveillance)}

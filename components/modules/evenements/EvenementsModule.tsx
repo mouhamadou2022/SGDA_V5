@@ -264,7 +264,14 @@ export function EvenementsModule({ user: userProp, userRole: userRoleProp, aerod
 
     return createPortal(
       <div className="modal-overlay" data-role={userRole} onClick={() => setShowWorkflow(false)}>
-        <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-4xl max-h-[90vh] overflow-y-auto p-0 rounded-2xl border-t-4 border-t-brand" onClick={(e) => e.stopPropagation()}>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Workflow de l'événement de sécurité"
+          className="modal-content max-h-[90vh] overflow-y-auto p-0 rounded-2xl border-t-4 border-t-brand"
+          style={{ width: 'min(95vw, 1280px)', maxWidth: '95vw' }}
+          onClick={(e) => e.stopPropagation()}
+        >
           <EvenementWorkflow
             evenementId={selectedEvenement.id}
             userRole={userRole}
@@ -282,7 +289,14 @@ export function EvenementsModule({ user: userProp, userRole: userRoleProp, aerod
 
     return createPortal(
       <div className="modal-overlay" data-role={userRole} onClick={() => setShowRapport(false)}>
-        <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-4xl max-h-[90vh] overflow-y-auto p-0 rounded-2xl border-t-4 border-t-brand" onClick={(e) => e.stopPropagation()}>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Rapport de l'événement de sécurité"
+          className="modal-content max-h-[90vh] overflow-y-auto p-0 rounded-2xl border-t-4 border-t-brand"
+          style={{ width: 'min(95vw, 1280px)', maxWidth: '95vw' }}
+          onClick={(e) => e.stopPropagation()}
+        >
           <EvenementRapport evenementId={selectedEvenement.id} onClose={() => setShowRapport(false)} />
         </div>
       </div>,
@@ -297,7 +311,7 @@ export function EvenementsModule({ user: userProp, userRole: userRoleProp, aerod
       onClose={() => setShowForm(false)}
       title="Déclarer un événement de sécurité"
       icon={AlertTriangle}
-      size="3xl"
+      size="5xl"
       dataRole={userRole}
     >
       <EvenementForm

@@ -76,14 +76,17 @@ function StatutStep({
 }: { done: boolean; active: boolean; label: string }) {
   return (
     <div className="flex flex-col items-center">
-      <div className={`w-6 h-6 rounded-full flex items-center justify-center border-2 text-xs transition-all ${
-        done
-          ? 'bg-success border-success text-success-foreground'
-          : active
-          ? 'bg-brand border-brand text-brand-foreground animate-pulse'
-          : 'bg-muted/20 border-border text-muted-foreground'
-      }`}>
-        {done ? '✓' : active ? '…' : '○'}
+      <div
+        className={`w-6 h-6 rounded-full flex items-center justify-center border-2 text-xs transition-all ${
+          done
+            ? 'bg-success border-success text-success-foreground'
+            : active
+            ? 'bg-brand border-brand text-brand-foreground animate-pulse'
+            : 'bg-muted/20 border-border text-muted-foreground'
+        }`}
+        aria-hidden="true"
+      >
+        {done ? <CheckCircle2 className="w-3.5 h-3.5" /> : active ? <span className="w-2 h-2 rounded-full bg-current" /> : <span className="w-1.5 h-1.5 rounded-full border border-current" />}
       </div>
       <span className="text-[11px] text-muted-foreground mt-0.5 whitespace-nowrap">{label}</span>
     </div>
@@ -224,14 +227,21 @@ function DelegationTaskCard({
               <span className="font-semibold text-foreground">{delegation.progression ?? 0}%</span> complété
               {' • '}Assigné le {formatDateCourte(delegation.assigne_le)}
             </p>
-            <div className="mt-1.5 h-1.5 w-full max-w-[220px] rounded-full bg-muted overflow-hidden">
+            <div
+              className="mt-1.5 h-1.5 w-full max-w-[220px] rounded-full bg-muted overflow-hidden"
+              role="progressbar"
+              aria-label={`Progression du domaine ${delegation.domaine_nom ?? delegation.domaine}`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.min(100, Math.max(0, delegation.progression ?? 0))}
+            >
               <div
                 className={`h-full rounded-full ${isTransmis ? 'bg-success' : 'bg-brand'}`}
                 style={{ width: `${Math.min(100, Math.max(0, delegation.progression ?? 0))}%` }}
               />
             </div>
 
-            <div className="flex items-center gap-1 mt-2">
+            <div className="flex items-center gap-1 mt-2" role="group" aria-label={`Étapes du domaine ${delegation.domaine_nom ?? delegation.domaine}`}>
               <StatutStep done={currentOrder >= 0} active={currentOrder === 0} label="Assigné" />
               <div className={`h-0.5 w-4 mb-3 rounded-full ${currentOrder >= 2 ? 'bg-success' : 'bg-border'}`} />
               <StatutStep done={currentOrder >= 2} active={currentOrder === 1} label="Checklist" />
@@ -244,9 +254,10 @@ function DelegationTaskCard({
         </div>
 
         <button
+          type="button"
           onClick={handleAction}
           disabled={next.disabled || isTransmitting}
-          className={`btn gap-2 flex-shrink-0 ${
+          className={`btn gap-2 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
             next.variant === 'success' ? 'btn-success' :
             next.variant === 'primary' ? 'btn-primary' :
             'btn-secondary opacity-60 cursor-default'
@@ -265,9 +276,10 @@ function DelegationTaskCard({
         </button>
         {!isTransmis && (
           <button
+            type="button"
             onClick={handleSignaler}
             disabled={signale || ecartsChauds.length === 0}
-            className="btn btn-sm btn-ghost gap-1 text-[11px] flex-shrink-0 disabled:opacity-40"
+            className="btn btn-sm btn-ghost gap-1 text-[11px] flex-shrink-0 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             title={ecartsChauds.length === 0
               ? 'Aucun écart élevé ou critique sur ce domaine : rien à signaler pour le moment'
               : 'Signaler un problème critique au chef (accusé de réception requis)'}
