@@ -19,6 +19,13 @@ import { ChampObservationMixte } from '@/components/modules/checklist/ChampObser
 import { getCellColor, classeBadgeRisqueAnimee } from '@/lib/risque';
 import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge';
 import { infosNiveauEcart, maturiteEcart, evaluationSgsEcart } from '@/lib/ecarts/niveauEcart';
+import {
+  estChecklistSignee,
+  resoudreSignataireChecklist,
+  signatureAutorisee,
+  signaturesChecklist,
+  type ContexteSignaturesChecklist,
+} from '@/lib/workflow/signaturesChecklists';
 import { isEcartProcessusActif } from '@/lib/processus/isEcartProcessusActif';
 import { inspecteurMonitoring } from '@/lib/ia/engines/inspecteurMonitoring';
 import { veillerItemPACAction } from '@/lib/ia/watchdogEvaluation';
@@ -1109,6 +1116,9 @@ export function SurveillanceChecklistPAC({
   const homologations = useAppStore(s => s.homologations);
   const surveillances = useAppStore(s => s.surveillances);
   const surveillance = useMemo(() => surveillances.find(s => s.id === surveillanceId), [surveillances, surveillanceId]);
+  const fichesInspecteursPAC = useOptimizedStore(s => s.inspecteurs);
+  const utilisateursPAC = useOptimizedStore(s => s.utilisateurs);
+  const delegationsPAC = useAppStore(s => s.delegations);
 
   // État principal
   const [checklistData, setChecklistData] = useState<ChecklistMixteData | null>(null);
@@ -1119,6 +1129,33 @@ export function SurveillanceChecklistPAC({
   const [observationsModalOpen, setObservationsModalOpen] = useState(false);
   const [suggestionsPAC, setSuggestionsPAC] = useState<{ itemId: string; description: string; justification: string; confiance: number }[]>([]);
   const [suggestionsMesures, setSuggestionsMesures] = useState<{ itemId: string; description: string; justification: string; confiance: number }[]>([]);
+
+  const contexteSignaturesPac = useMemo<ContexteSignaturesChecklist>(() => ({
+    utilisateurs: utilisateursPAC,
+    inspecteurs: fichesInspecteursPAC,
+    ecarts,
+    delegations: delegationsPAC,
+  }), [utilisateursPAC, fichesInspecteursPAC, ecarts, delegationsPAC]);
+  const attenduPac = useMemo(
+    () => surveillance ? resoudreSignataireChecklist(surveillance, 'pac', contexteSignaturesPac) : null,
+    [surveillance, contexteSignaturesPac],
+  );
+  const pacComplet = useMemo(
+    () => surveillance ? estChecklistSignee(surveillance, 'pac', contexteSignaturesPac) : false,
+    [surveillance, contexteSignaturesPac],
+  );
+  const effectifSigned = isSigned || pacComplet;
+  const signaturePac = surveillance
+    ? signaturesChecklist(surveillance, 'pac').slice().reverse()[0]
+    : undefined;
+  const peutSignerPac = !!attenduPac && signatureAutorisee(attenduPac, user?.id);
+  const raisonSignatureReserveePac = attenduPac
+    ? `Signature réservée à : ${attenduPac.libelle}`
+    : 'Signataire non autorisé pour cette checklist';
+
+  useEffect(() => {
+    if (pacComplet) setIsSigned(true);
+  }, [pacComplet]);
 
 
   // Détection offline
@@ -1333,7 +1370,7 @@ export function SurveillanceChecklistPAC({
 
   // Générer les suggestions
   useEffect(() => {
-    if (checklistData && !readOnly && !isSigned) {
+    if (checklistData && !readOnly && !effectifSigned) {
       const pacSuggestions = checklistData.items
         .filter(item => item.type === 'action_pac' && !item.resultat && item.prediction === 'SA' && (item.confiance || 0) >= 70)
         .map(item => ({
@@ -1354,12 +1391,10 @@ export function SurveillanceChecklistPAC({
         }));
       setSuggestionsMesures(mesuresSuggestions);
     }
-  }, [checklistData, readOnly, isSigned]);
+  }, [checklistData, readOnly, effectifSigned]);
 
   // Mettre à jour la progression
   // R2 — validité des résultats (brouillons observateurs exclus des comptes).
-  const fichesInspecteursPAC = useOptimizedStore(s => s.inspecteurs);
-  const utilisateursPAC = useOptimizedStore(s => s.utilisateurs);
   const profilRisquePAC = useOptimizedStore(s => s.profilsRisque)?.[aerodromeId];
   const estValidePAC = useCallback((item: ItemVerification) =>
     estResultatValide(item, fichesInspecteursPAC, utilisateursPAC),
@@ -1438,13 +1473,13 @@ export function SurveillanceChecklistPAC({
   // Auto-save
   useEffect(() => {
     const interval = setInterval(() => {
-      if (checklistData && !readOnly && !isSigned) {
+      if (checklistData && !readOnly && !effectifSigned) {
         setLastSaved(new Date());
         onSave?.(checklistData);
       }
     }, 2000);
     return () => clearInterval(interval);
-  }, [checklistData, readOnly, isSigned, onSave]);
+  }, [checklistData, readOnly, effectifSigned, onSave]);
 
   // Accepter toutes les suggestions PAC
   const handleAcceptAllSuggestionsPAC = () => {
@@ -1523,8 +1558,20 @@ export function SurveillanceChecklistPAC({
     return computeEcartClosureStatus(evaluations);
   }, [checklistData, estValidePAC]);
 
-  // Signature
+  // Signature — même principe partout : signable dès que TOUS les items sont
+  // évalués (SA/NS ou NV motivé). Le statut de clôture de l'écart reste une
+  // information métier, il ne bloque pas la signature de la vérification.
   const handleSign = () => {
+    if (!peutSignerPac) {
+      addNotification({
+        user_id: user?.id || '',
+        type: 'warning',
+        title: 'Signature non autorisée',
+        message: raisonSignatureReserveePac,
+        canal: 'in_app',
+      });
+      return;
+    }
     if (checklistData && checklistData.progression < 100) {
       addNotification({
         user_id: user?.id || '',
@@ -1537,9 +1584,21 @@ export function SurveillanceChecklistPAC({
     }
     // NV sans motif : on ne signe pas sans savoir pourquoi ce n'est pas vérifié.
     if (checklistData) {
+      const nonTermines = checklistData.items.filter(i =>
+        !estItemTermine(i, fichesInspecteursPAC, utilisateursPAC));
       const nvSansMotif = checklistData.items.filter(i =>
         (i.resultat || '').toUpperCase() === 'NV' &&
-        !(i.observation || '').trim()).length;
+        !(i.observation || '').trim() && !(i.observation_stylus_data || '').trim()).length;
+      if (nonTermines.length > 0 && nvSansMotif === 0) {
+        addNotification({
+          user_id: user?.id || '',
+          type: 'warning',
+          title: 'Vérification incomplète',
+          message: `${nonTermines.length} point(s) de vérification restent à évaluer avant de signer`,
+          canal: 'in_app',
+        });
+        return;
+      }
       if (nvSansMotif > 0) {
         addNotification({
           user_id: user?.id || '',
@@ -1552,23 +1611,13 @@ export function SurveillanceChecklistPAC({
       }
     }
 
-    if (ecartClosureStatus && ecartClosureStatus.decision !== 'cloturable') {
-      addNotification({
-        user_id: user?.id || '',
-        type: 'danger',
-        title: 'Écart non clôturable',
-        message: ecartClosureStatus.message,
-        canal: 'in_app',
-      });
-      return;
-    }
-
     setSignatureDialogOpen(true);
   };
 
   const onSignatureSave = async (signatureUrl: string) => {
-    setIsSigned(true);
     setSignatureDialogOpen(false);
+    // Persister la checklist avant signature (détection des checklists utilisées).
+    if (checklistData) await onSave?.(checklistData);
 
     // R2 : évaluations brouillons exclues du score.
     const stSign = useAppStore.getState();
@@ -1579,12 +1628,24 @@ export function SurveillanceChecklistPAC({
       : (checklistData?.progression || 0);
 
     // Action centrale du store (fusion signatures + avancement statut)
-    await useAppStore.getState().signerChecklistSurveillance(surveillanceId, {
+    const res = await useAppStore.getState().signerChecklistSurveillance(surveillanceId, {
       signataire_id: user?.id || '',
       signataire_nom: `${user?.prenom || ''} ${user?.nom || ''}`,
       signature_url: signatureUrl,
       score_global: scorePAC,
+      checklist: 'pac',
     });
+    if (!res.ok) {
+      addNotification({
+        user_id: user?.id || '',
+        type: 'danger',
+        title: 'Signature refusée',
+        message: res.raison || 'La signature de la mise en œuvre PAC a échoué.',
+        canal: 'in_app',
+      });
+      return;
+    }
+    setIsSigned(true);
 
     const { recalculerProfilRisque } = useAppStore.getState();
     await recalculerProfilRisque(aerodromeId);
@@ -1593,8 +1654,8 @@ export function SurveillanceChecklistPAC({
     addNotification({
       user_id: user?.id || '',
       type: 'success',
-      title: 'Vérification terminée',
-      message: 'La checklist a été signée et validée',
+      title: 'Vérification PAC signée',
+      message: 'La checklist de mise en œuvre PAC a été signée et validée',
       canal: 'in_app',
     });
   };
@@ -1777,7 +1838,7 @@ export function SurveillanceChecklistPAC({
             </div>
             <div className="flex items-center gap-4">
               <span className="text-small">Progression: {stats.progression}%</span>
-              {!readOnly && !isSigned && (
+              {!readOnly && !effectifSigned && (
                 <button type="button" onClick={() => onSave?.(checklistData)} className="btn btn-sm px-3 py-1 btn-secondary">
                   <Save className="w-4 h-4" />
                   Sauvegarder
@@ -1929,6 +1990,12 @@ export function SurveillanceChecklistPAC({
               </p>
             </div>
           </div>
+          {ecartClosureStatus.decision !== 'cloturable' && (
+            <p className="text-xs text-muted-foreground mt-3 border-t border-border pt-2">
+              Information métier : cette décision concerne la clôture de l’écart. La signature de la checklist
+              reste possible dès que tous les items sont évalués ; la clôture suivra la procédure prévue.
+            </p>
+          )}
         </Card>
       )}
 
@@ -1996,7 +2063,7 @@ export function SurveillanceChecklistPAC({
                       key={item.id}
                       item={item}
                       index={idx}
-                      readOnly={readOnly || isSigned}
+                      readOnly={readOnly || effectifSigned}
                       onUpdate={handleUpdateItem}
                       onAddFile={handleAddFile}
                       onDeleteFile={handleDeleteFile}
@@ -2019,7 +2086,7 @@ export function SurveillanceChecklistPAC({
               {checklistData.observations_generales || 'Aucune observation générale'}
             </p>
           </div>
-          {!readOnly && !isSigned && (
+          {!readOnly && !effectifSigned && (
             <button
               onClick={() => setObservationsModalOpen(true)}
               className="btn btn-sm px-3 py-1 btn-ghost"
@@ -2032,22 +2099,51 @@ export function SurveillanceChecklistPAC({
       </Card>
 
       {/* Signature */}
-      {!readOnly && !isSigned && (
-        <Card className={`border-2 border-dashed text-center ${stats.progression === 100 ? 'border-success bg-success/10' : 'border-gray-300 bg-gray-50 opacity-50'}`}>
-          <PenLine className={`h-12 w-12 mx-auto mb-4 ${stats.progression === 100 ? 'text-success' : 'text-gray-400'}`} />
-          <h3 className="text-lg font-medium mb-2">Signature des inspecteurs</h3>
+      {!readOnly && !effectifSigned && (
+        <Card className={`border-2 border-dashed text-center ${stats.progression === 100 ? 'border-success bg-success/10' : 'border-border bg-muted/20'}`}>
+          <PenLine className={`h-12 w-12 mx-auto mb-3 ${stats.progression === 100 ? 'text-success' : 'text-muted-foreground'}`} />
+          <h3 className="text-lg font-medium mb-1">Signature des inspecteurs</h3>
+          <p id="pac-signataire-attendu" className="text-xs text-foreground mb-3">
+            Signataire attendu : <strong>{attenduPac?.libelle || 'inspecteur qualifié'}</strong>
+          </p>
           {stats.progression === 100 ? (
             <>
-              <p className="text-small text-gray-600 mb-4">✅ Tous les items sont vérifiés ({stats.progression}%)</p>
-              <button type="button" onClick={handleSign} className="btn btn-sm px-3 py-1 btn-primary">
+              <p className="text-small text-foreground/80 mb-3">✅ Tous les items sont évalués ({stats.progression}%)</p>
+              <button
+                type="button"
+                onClick={handleSign}
+                disabled={!peutSignerPac}
+                aria-describedby="pac-signataire-attendu"
+                title={peutSignerPac ? 'Signer la checklist de mise en œuvre PAC' : raisonSignatureReserveePac}
+                className="btn btn-sm px-3 py-1 btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+              >
                 Signer la vérification
               </button>
+              {!peutSignerPac && (
+                <p role="status" className="text-xs text-warning mt-2">
+                  {raisonSignatureReserveePac}
+                </p>
+              )}
             </>
           ) : (
-            <p className="text-small text-gray-500">
+            <p className="text-small text-muted-foreground">
               ⏳ Progression: {stats.progression}% - {stats.nv} item(s) non vérifié(s)
             </p>
           )}
+        </Card>
+      )}
+
+      {effectifSigned && (
+        <Card className="border-2 border-success/40 bg-success/5 text-center" role="status">
+          <div className="flex flex-col items-center gap-1 py-2">
+            <CheckCircle className="h-8 w-8 text-success" />
+            <p className="text-sm font-semibold text-foreground">Mise en œuvre PAC signée</p>
+            <p className="text-xs text-muted-foreground">
+              {signaturePac
+                ? `Par ${signaturePac.signataire_nom} le ${new Date(signaturePac.date_signature).toLocaleString('fr-FR')}`
+                : 'Signature enregistrée'}
+            </p>
+          </div>
         </Card>
       )}
 
@@ -2057,7 +2153,7 @@ export function SurveillanceChecklistPAC({
         onClose={() => setObservationsModalOpen(false)}
         observations={checklistData.observations_generales || ''}
         onSave={handleSaveObservations}
-        readOnly={readOnly || isSigned}
+        readOnly={readOnly || effectifSigned}
       />
 
       {/* Modal signature */}

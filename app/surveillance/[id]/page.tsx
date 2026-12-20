@@ -513,6 +513,74 @@ export default function SurveillanceDetailPage() {
 
       {/* Contenu */}
       <div className="container mx-auto px-6 py-6">
+        {/* Infos g?n?rales */}
+        <div className="card border-border mb-6">
+          <div className="card-content p-5">
+            <h2 className="text-base font-semibold text-foreground mb-4 flex items-center gap-2">
+              <MapPin className="w-4 h-4 text-brand" />
+              Informations
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="flex items-center gap-3">
+                <MapPin className="w-4 h-4 text-muted-foreground" />
+                <div>
+                  <p className="text-xs text-muted-foreground">Aérodrome</p>
+                  <p className="text-sm font-medium">{aerodrome?.code_oaci} — {aerodrome?.nom}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <Eye className="w-4 h-4 text-muted-foreground" />
+                <div>
+                  <p className="text-xs text-muted-foreground">Type</p>
+                  <p className="text-sm font-medium">{surveillance.type.replace(/_/g, ' ')}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <Calendar className="w-4 h-4 text-muted-foreground" />
+                <div>
+                  <p className="text-xs text-muted-foreground">Date</p>
+                  <p className="text-sm font-medium">
+                    {new Date(surveillance.date_debut).toLocaleDateString('fr-FR')}
+                    {surveillance.date_fin && ` → ${new Date(surveillance.date_fin).toLocaleDateString('fr-FR')}`}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <Users className="w-4 h-4 text-muted-foreground" />
+                <div>
+                  <p className="text-xs text-muted-foreground">Chef d'équipe</p>
+                  <p className="text-sm font-medium">{chefNom}</p>
+                </div>
+              </div>
+            </div>
+
+            {equipeNoms.length > 0 && (
+              <div className="mt-4 pt-4 border-t border-border">
+                <p className="text-xs text-muted-foreground mb-2">Équipe d'inspection</p>
+                <div className="flex flex-wrap gap-2">
+                  {equipeNoms.map((nom, i) => (
+                    <span key={i} className="badge outline text-xs">{nom}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {exemptionsActives.length > 0 && (
+              <div className="mt-4 pt-4 border-t border-border">
+                <div className="flex items-center gap-2 mb-2">
+                  <Shield className="w-4 h-4 text-warning" />
+                  <p className="text-xs font-semibold text-foreground">Exemptions actives</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {exemptionsActives.map(e => (
+                    <span key={e.id} className="badge warning text-xs">{e.reference}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Colonne gauche: Stepper */}
           <div className="lg:col-span-1">
@@ -527,76 +595,8 @@ export default function SurveillanceDetailPage() {
             </div>
           </div>
 
-          {/* Colonne droite: Infos + Actions */}
+          {/* Colonne droite: Actions */}
           <div className="lg:col-span-2 space-y-6">
-            {/* Infos générales */}
-            <div className="card border-border">
-              <div className="card-content p-5">
-                <h2 className="text-base font-semibold text-foreground mb-4 flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-brand" />
-                  Informations
-                </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="flex items-center gap-3">
-                    <MapPin className="w-4 h-4 text-muted-foreground" />
-                    <div>
-                      <p className="text-xs text-muted-foreground">Aérodrome</p>
-                      <p className="text-sm font-medium">{aerodrome?.code_oaci} — {aerodrome?.nom}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Eye className="w-4 h-4 text-muted-foreground" />
-                    <div>
-                      <p className="text-xs text-muted-foreground">Type</p>
-                      <p className="text-sm font-medium">{surveillance.type.replace(/_/g, ' ')}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Calendar className="w-4 h-4 text-muted-foreground" />
-                    <div>
-                      <p className="text-xs text-muted-foreground">Date</p>
-                      <p className="text-sm font-medium">
-                        {new Date(surveillance.date_debut).toLocaleDateString('fr-FR')}
-                        {surveillance.date_fin && ` → ${new Date(surveillance.date_fin).toLocaleDateString('fr-FR')}`}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Users className="w-4 h-4 text-muted-foreground" />
-                    <div>
-                      <p className="text-xs text-muted-foreground">Chef d'équipe</p>
-                      <p className="text-sm font-medium">{chefNom}</p>
-                    </div>
-                  </div>
-                </div>
-
-                {equipeNoms.length > 0 && (
-                  <div className="mt-4 pt-4 border-t border-border">
-                    <p className="text-xs text-muted-foreground mb-2">Équipe d'inspection</p>
-                    <div className="flex flex-wrap gap-2">
-                      {equipeNoms.map((nom, i) => (
-                        <span key={i} className="badge outline text-xs">{nom}</span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {exemptionsActives.length > 0 && (
-                  <div className="mt-4 pt-4 border-t border-border">
-                    <div className="flex items-center gap-2 mb-2">
-                      <Shield className="w-4 h-4 text-warning" />
-                      <p className="text-xs font-semibold text-foreground">Exemptions actives</p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {exemptionsActives.map(e => (
-                        <span key={e.id} className="badge warning text-xs">{e.reference}</span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
             {/* Actions rapides */}
             <div className="card border-border">
               <div className="card-content p-5">

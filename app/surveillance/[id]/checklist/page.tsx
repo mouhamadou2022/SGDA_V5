@@ -16,6 +16,14 @@ import { ArrowLeft, Wifi, WifiOff, ClipboardList, AlertTriangle, CheckCircle2, L
 import { buildSGSTemplateFromMaster } from '@/lib/services/checklistParser';
 import { canEditSurveillanceContent } from '@/lib/config';
 import { getSgsMaturiteLabel } from '@/lib/utils';
+import {
+  checklistsUtilisees,
+  estChecklistSignee,
+  LIBELLES_CHECKLISTS_SIGNATURE,
+  signaturesChecklist,
+  type ChecklistSignatureKind,
+  type ContexteSignaturesChecklist,
+} from '@/lib/workflow/signaturesChecklists';
 
 type ChecklistKind = 'standard' | 'suivi' | 'pac';
 
@@ -58,8 +66,26 @@ function ChecklistMixte({
   const [activeTab, setActiveTab] = useState<ChecklistKind>(initialTab || 'standard');
   const surveillances = useAppStore(s => s.surveillances);
   const aerodromes = useAppStore(s => s.aerodromes);
+  const ecartsStore = useAppStore(s => s.ecarts);
+  const utilisateursStore = useAppStore(s => s.utilisateurs);
+  const inspecteursStore = useAppStore(s => s.inspecteurs);
+  const delegationsStore = useAppStore(s => s.delegations);
+  const addNotification = useAppStore(s => s.addNotification);
   const surveillance = surveillances.find(s => s.id === surveillanceId);
   const aerodrome = aerodromes.find(a => a.id === aerodromeId);
+
+  const contexteChecklists = React.useMemo<ContexteSignaturesChecklist>(() => ({
+    utilisateurs: utilisateursStore,
+    inspecteurs: inspecteursStore,
+    ecarts: ecartsStore,
+    delegations: delegationsStore,
+  }), [utilisateursStore, inspecteursStore, ecartsStore, delegationsStore]);
+
+  const ongletSigne = (kind: ChecklistSignatureKind): boolean =>
+    !!surveillance && estChecklistSignee(surveillance, kind, contexteChecklists);
+
+  const kindVersOnglet = (kind: ChecklistSignatureKind): ChecklistKind =>
+    kind === 'suivi_ecarts' ? 'suivi' : kind === 'pac' ? 'pac' : 'standard';
 
   const portee = surveillance?.portee || [];
   const isMixedWithSGS = portee.includes('SGS') && portee.length > 1;
@@ -100,26 +126,92 @@ function ChecklistMixte({
   const checklistsSignees = STATUTS_CHECKLISTS_SIGNEES.includes(surveillance.statut);
   const afficherNav = !checklistsSignees && onglets.length > 1;
 
+  // Après signature d'un onglet : ne quitter la page que lorsque toutes les
+  // checklists utilisées sont signées. Sinon on bascule sur l'onglet suivant
+  // à signer (ergonomie + évite de laisser l'inspecteur bloqué).
+  const handleEnfantComplete = (kind: ChecklistSignatureKind) => {
+    const st = useAppStore.getState();
+    const fresh = st.surveillances.find(s => s.id === surveillanceId);
+    if (!fresh) return;
+    const ctx: ContexteSignaturesChecklist = {
+      utilisateurs: st.utilisateurs,
+      inspecteurs: st.inspecteurs,
+      ecarts: st.ecarts,
+      delegations: st.delegations,
+    };
+    const checklists = checklistsUtilisees(fresh);
+    const restantes = checklists.filter(k => !estChecklistSignee(fresh, k, ctx));
+    const statutAvance = ['checklist_signee', 'ecarts_signes', 'rapport_signe', 'lettre_signee', 'transmise', 'archivee']
+      .includes(fresh.statut);
+
+    if (restantes.length === 0 && statutAvance) {
+      onComplete?.();
+      return;
+    }
+
+    const couranteComplete = estChecklistSignee(fresh, kind, ctx);
+    const prochaine = restantes.find(k => kindVersOnglet(k) !== kindVersOnglet(kind)) || restantes[0];
+    if (prochaine && couranteComplete) {
+      setActiveTab(kindVersOnglet(prochaine));
+    }
+
+    const signature = signaturesChecklist(fresh, kind).slice().reverse()[0];
+    if (restantes.length > 0) {
+      const nomsRestants = restantes.map(k => `« ${LIBELLES_CHECKLISTS_SIGNATURE[k]} »`).join(', ');
+      addNotification({
+        user_id: st.user?.id || '',
+        type: 'info',
+        title: `« ${LIBELLES_CHECKLISTS_SIGNATURE[kind]} » signée${signature ? ` par ${signature.signataire_nom}` : ''}`,
+        message: prochaine && couranteComplete
+          ? `Il reste à signer : ${nomsRestants}. Ouverture du prochain onglet.`
+          : `Checklist enregistrée. Il reste à signer : ${nomsRestants} (en attente des signataires requis).`,
+        canal: 'in_app',
+      });
+    } else {
+      addNotification({
+        user_id: st.user?.id || '',
+        type: 'info',
+        title: `« ${LIBELLES_CHECKLISTS_SIGNATURE[kind]} » signée`,
+        message: 'Toutes les checklists utilisées sont signées. En attente des autres signatures requises (SGS / délégations) pour finaliser l’étape.',
+        canal: 'in_app',
+      });
+    }
+  };
+
   return (
     <div className="space-y-4">
       {afficherNav && (
         <nav className="flex items-center gap-1 border-b border-border" aria-label="Checklists de la surveillance">
-          {onglets.map(({ key, label, icon: Icon }) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setActiveTab(key)}
-              aria-current={ongletActif === key ? 'page' : undefined}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 -mb-px text-xs font-medium border-b-2 transition-colors ${
-                ongletActif === key
-                  ? 'border-brand text-brand'
-                  : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              {label}
-            </button>
-          ))}
+          {onglets.map(({ key, label, icon: Icon }) => {
+            const kind: ChecklistSignatureKind = key === 'suivi' ? 'suivi_ecarts' : key
+            const signee = ongletSigne(kind)
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setActiveTab(key)}
+                aria-current={ongletActif === key ? 'page' : undefined}
+                aria-label={`${label} — ${signee ? 'signée' : 'à signer'}`}
+                title={signee ? 'Checklist signée' : 'Checklist à signer'}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 -mb-px text-xs font-medium border-b-2 transition-colors ${
+                  ongletActif === key
+                    ? 'border-brand text-brand'
+                    : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                {label}
+                {signee ? (
+                  <CheckCircle2 className="w-3.5 h-3.5 text-success" aria-hidden="true" />
+                ) : (
+                  <span className="w-1.5 h-1.5 rounded-full bg-warning" aria-hidden="true" />
+                )}
+                <span className={`badge ${signee ? 'success' : 'outline'} text-[10px] hidden sm:inline-flex`}>
+                  {signee ? 'Signée' : 'À signer'}
+                </span>
+              </button>
+            )
+          })}
         </nav>
       )}
 
@@ -144,7 +236,7 @@ function ChecklistMixte({
               planning_id: surveillance.planning_id || '',
             }}
             onSave={onSave}
-            onComplete={onComplete}
+            onComplete={() => handleEnfantComplete('standard')}
             userRole={userRole}
             readOnly={readOnly}
             excludeDomaines={isMixedWithSGS ? ['SGS'] : []}
@@ -156,7 +248,7 @@ function ChecklistMixte({
             surveillanceId={surveillanceId}
             aerodromeId={aerodromeId}
             onSave={onSaveSuivi}
-            onComplete={onComplete}
+            onComplete={() => handleEnfantComplete('suivi_ecarts')}
             userRole={userRole}
             readOnly={readOnly}
             modeSaisie={modeSaisie}
@@ -167,7 +259,7 @@ function ChecklistMixte({
             surveillanceId={surveillanceId}
             aerodromeId={aerodromeId}
             onSave={onSavePAC}
-            onComplete={onComplete}
+            onComplete={() => handleEnfantComplete('pac')}
             userRole={userRole}
             readOnly={readOnly}
             modeSaisie={modeSaisie}
@@ -366,13 +458,14 @@ export default function ChecklistPage() {
 
   // Sauvegarde dédiée « suivi des écarts » — ne touche PAS checklist_hierarchy
   // (la forme { items, observations_generales } n'est pas une hiérarchie de checklist)
-  const handleSaveSuivi = React.useCallback((data: { items: any[]; observations_generales?: string }) => {
-    updateSurveillance(surveillanceId, { checklist_suivi_ecarts: data });
+  const handleSaveSuivi = React.useCallback(async (data: { items: any[]; observations_generales?: string }) => {
+    await updateSurveillance(surveillanceId, { checklist_suivi_ecarts: data });
   }, [surveillanceId, updateSurveillance]);
 
-  // Sauvegarde dédiée « mise en œuvre PAC » — idem, stockage séparé de la hiérarchie
-  const handleSavePAC = React.useCallback((data: any) => {
-    updateSurveillance(surveillanceId, { checklist_pac: data });
+  // Sauvegarde dédiée « mise en œuvre PAC » — idem, stockage séparé de la hiérarchie.
+  // Retourne la promesse : les composants l'attendent avant de signer.
+  const handleSavePAC = React.useCallback(async (data: any) => {
+    await updateSurveillance(surveillanceId, { checklist_pac: data });
   }, [surveillanceId, updateSurveillance]);
 
   // Déterminer le composant à afficher en fonction du paramètre type (priorité URL → profil → surveillance.type)
@@ -478,7 +571,7 @@ export default function ChecklistPage() {
               const isMixed = portee.includes('SGS') && !(portee.length === 1 && portee[0] === 'SGS');
               if (isMixed) {
                 const surv = useAppStore.getState().surveillances.find(s => s.id === surveillanceId);
-                const stdSigned = !!(surv?.signatures_checklist as any[])?.length;
+                const stdSigned = !!surv && signaturesChecklist(surv, 'standard').length > 0;
                 if (!stdSigned) {
                   router.push(`/surveillance/${surveillanceId}/checklist?type=standard`);
                   return;

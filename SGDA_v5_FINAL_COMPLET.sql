@@ -2788,7 +2788,7 @@ CREATE INDEX IF NOT EXISTS idx_inspecteurs_matricule ON inspecteurs(matricule);
 COMMENT ON COLUMN surveillances.portee IS 'Domaines couverts: ["SGS", "Standard", ...]';
 COMMENT ON COLUMN surveillances.equipe_ids IS 'UUIDs des inspecteurs assignés';
 COMMENT ON COLUMN surveillances.statut IS 'planifiee, en_cours, checklist_signee, ecarts_signes, rapport_signe, lettre_signee, transmise, archivee';
-COMMENT ON COLUMN surveillances.signatures_checklist IS 'Array JSON de signatures: [{signataire_id, signataire_nom, date_signature, signature_url}]';
+COMMENT ON COLUMN surveillances.signatures_checklist IS 'Array JSON de signatures: [{signataire_id, signataire_nom, date_signature, signature_url, checklist?: standard|suivi_ecarts|pac|sgs}]';
 COMMENT ON COLUMN surveillances.signatures_ecarts IS 'Array JSON de signatures';
 COMMENT ON COLUMN surveillances.signatures_rapport IS 'Array JSON de signatures';
 COMMENT ON COLUMN ecarts.pac IS 'Plan d''actions correctives: {actions, observations, fichiers, soumis_par, soumis_le, version}';

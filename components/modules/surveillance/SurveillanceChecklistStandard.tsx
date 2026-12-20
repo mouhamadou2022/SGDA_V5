@@ -33,6 +33,7 @@ import { filtresTemplatesParType } from '@/lib/planning-lancement';
 import { inspecteurVirtuel } from '@/lib/ia/agents/inspecteurVirtuelAgent';
 import { recordTextModification, type TextModification } from '@/lib/checklistMemory';
 import { uploadPreuveFile } from '@/lib/preuves';
+import { estChecklistSignee } from '@/lib/workflow/signaturesChecklists';
 import { buildSGSTemplateFromMaster } from '@/lib/services/checklistParser';
 import { inspecteurMonitoring } from '@/lib/ia/engines/inspecteurMonitoring';
 import { canEditSurveillanceContent } from '@/lib/config';
@@ -157,6 +158,10 @@ export function SurveillanceChecklistStandard({
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [isSigned, setIsSigned] = useState(false);
   const [signatureDialogOpen, setSignatureDialogOpen] = useState(false);
+  const surveillanceStoreStandard = useAppStore(s => s.surveillances.find(x => x.id === surveillanceId));
+  const dejaSigneStandard = !!surveillanceStoreStandard?.signatures_checklist?.some(
+    sig => sig.signataire_id === user?.id && (sig.checklist || 'standard') === 'standard',
+  );
   const [suggestions, setSuggestions] = useState<{ itemId: string; itemNumero: string; justification: string; confiance: number }[]>([]);
   const [sgsEvaluationOpen, setSgsEvaluationOpen] = useState(autoOpenSGS);
   const [sgsEvaluation, setSgsEvaluation] = useState<EvaluationSGS | null>(null);
@@ -166,6 +171,24 @@ export function SurveillanceChecklistStandard({
   useEffect(() => {
     if (prepaExistante && !sgsEvaluation) setSgsEvaluation(prepaExistante);
   }, [prepaExistante, sgsEvaluation]);
+
+  // Restaure l'état « signée » de la checklist standard (par l'utilisateur
+  // courant et/ou complète pour l'équipe) après rechargement : dans une
+  // surveillance mixte, le statut reste `en_cours` tant que les autres
+  // onglets ne sont pas signés.
+  useEffect(() => {
+    if (dejaSigneStandard) setIsSigned(true);
+  }, [dejaSigneStandard]);
+  const standardComplete = useMemo(() => {
+    if (!surveillanceStoreStandard) return false;
+    const st = useAppStore.getState();
+    return estChecklistSignee(surveillanceStoreStandard, 'standard', {
+      utilisateurs: st.utilisateurs,
+      inspecteurs: st.inspecteurs,
+      ecarts: st.ecarts,
+      delegations: st.delegations,
+    });
+  }, [surveillanceStoreStandard]);
   const [isGenerating, setIsGenerating] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
   const [exportingDocx, setExportingDocx] = useState(false);
@@ -918,7 +941,6 @@ export function SurveillanceChecklistStandard({
   }, [stats]);
 
   const onSignatureSave = async (signatureUrl: string) => {
-    setIsSigned(true);
     setSignatureDialogOpen(false);
 
     const scoreGlobal = computeSurveillanceScore();
@@ -938,13 +960,25 @@ export function SurveillanceChecklistStandard({
 
     // Action centrale du store : fusion des signatures, avancement des
     // délégations du signataire, décision d'avancement du statut selon portée.
-    await store.signerChecklistSurveillance(surveillanceId, {
+    const resSignature = await store.signerChecklistSurveillance(surveillanceId, {
       signataire_id: user?.id || '',
       signataire_nom: `${user?.prenom || ''} ${user?.nom || ''}`,
       signature_url: signatureUrl,
       score_global: scoreGlobal,
+      checklist: 'standard',
       ...(sgsEvaluation ? { marque_sgs: true as const } : {}),
     });
+    if (!resSignature.ok) {
+      addNotification({
+        user_id: user?.id || '',
+        type: 'danger',
+        title: 'Signature refusée',
+        message: resSignature.raison || 'La signature de la checklist standard a échoué.',
+        canal: 'in_app',
+      });
+      return;
+    }
+    setIsSigned(true);
 
     if (sgsEvaluation && aerodromeId) {
       addNotification({
@@ -996,7 +1030,7 @@ export function SurveillanceChecklistStandard({
   // le chef et les membres éditent — les autres inspecteurs (admin inclus) sont
   // en lecture seule. Si aucune équipe n'est désignée, chacun peut éditer.
   const canEditChecklist = canEditSurveillanceContent(surveillance.chef_id, surveillance.equipe_ids || [], user?.id);
-  const actualReadOnly = readOnly || isSigned || !canEditChecklist;
+  const actualReadOnly = readOnly || isSigned || standardComplete || !canEditChecklist;
   // structureReadOnly active dès que la surveillance n'est plus en préparation (statut !== 'planifiee')
   // → la structure de la checklist est figée, seuls les résultats/observations restent modifiables
   const structureReadOnly = actualReadOnly || (!!surveillance.statut && surveillance.statut !== 'planifiee');
@@ -1324,6 +1358,25 @@ export function SurveillanceChecklistStandard({
         onUploadPreuve={surveillanceId ? (file, itemId) => uploadPreuveFile(file, surveillanceId, itemId) : undefined}
         aerodromeId={aerodromeId}
       />
+
+      {(isSigned || standardComplete) && !readOnly && (
+        <Card className="border-2 border-success/40 bg-success/5 text-center" role="status">
+          <div className="flex flex-col items-center gap-1 py-2">
+            <CheckCircle2 className="h-8 w-8 text-success" />
+            <p className="text-sm font-semibold text-foreground">Checklist standard signée</p>
+            {(() => {
+              const sig = surveillanceStoreStandard?.signatures_checklist
+                ?.filter(s => (s.checklist || 'standard') === 'standard')
+                .slice().reverse()[0]
+              return sig ? (
+                <p className="text-xs text-muted-foreground">
+                  Par {sig.signataire_nom} le {new Date(sig.date_signature).toLocaleString('fr-FR')}
+                </p>
+              ) : null
+            })()}
+          </div>
+        </Card>
+      )}
 
       {/* Signature */}
       {!actualReadOnly && !isSigned && (

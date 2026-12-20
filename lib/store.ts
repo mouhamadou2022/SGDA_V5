@@ -148,6 +148,12 @@ export interface SignatureInfo {
   signataire_nom: string;
   date_signature: string;
   signature_url: string;
+  /**
+   * Checklist signée. Absent = checklist standard (compatibilité avec les
+   * signatures historiques). Permet à un même inspecteur de signer plusieurs
+   * checklists sans écraser ses signatures précédentes.
+   */
+  checklist?: 'standard' | 'suivi_ecarts' | 'pac' | 'sgs';
 }
 
 // Type Surveillance : source unique lib/store/surveillancesSlice.ts

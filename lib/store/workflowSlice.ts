@@ -25,6 +25,17 @@ import { registreUtils } from '../registreUtils'
 // Logique pure extraite (saga mince) — voir lib/workflow/.
 import { extractEcartsFromRapportHtml } from '../workflow/extractionEcarts'
 import { fusionnerSignatures, evaluerAvancement, buildPatchSignatureDelegation } from '../workflow/reglesSignature'
+import {
+  checklistsUtilisees,
+  estChecklistSignee,
+  estToutesChecklistsSignees,
+  signaturesChecklist,
+  resoudreSignataireChecklist,
+  signatureAutorisee,
+  LIBELLES_CHECKLISTS_SIGNATURE,
+  type ChecklistSignatureKind,
+  type ContexteSignaturesChecklist,
+} from '../workflow/signaturesChecklists'
 import { buildEcartOfficiel } from '../workflow/conversionEcarts'
 import { etapeEcartsSansObjet } from '../workflow/ecartsRequis'
 import { qualiteCompte, signatairesRequisRapport } from '../domaines'
@@ -75,6 +86,8 @@ export interface WorkflowSlice {
       signature_url: string
       score_global?: number
       marque_sgs?: boolean
+      /** Checklist signée : standard par défaut (compatibilité), suivi_ecarts, pac ou sgs. */
+      checklist?: ChecklistSignatureKind | 'sgs'
     }
   ) => Promise<{ ok: boolean; avancee: boolean; raison?: string }>
   passerEtapeSuivante: (surveillanceId: string) => Promise<{ ok: boolean; raison?: string }>
@@ -254,10 +267,27 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
         // Logique pure (lib/workflow/reglesSignature) — la saga ne fait
         // qu'orchestrer les écritures awaited.
         const now = new Date().toISOString()
-        const allSigs = fusionnerSignatures(fresh.signatures_checklist, opts, now)
+        const kind: ChecklistSignatureKind | 'sgs' =
+          opts.checklist || (opts.marque_sgs ? 'sgs' : 'standard')
+        const checklistsAvant = checklistsUtilisees(fresh)
 
+        // Toutes les signatures de checklists vivent dans `signatures_checklist`,
+        // discriminées par `checklist` (absent = standard pour les anciennes
+        // signatures). Un même inspecteur peut ainsi signer plusieurs onglets
+        // sans écraser ses signatures précédentes, et la persistance Supabase
+        // reste compatible sans migration de colonne.
+        const allSigs = fusionnerSignatures(
+          fresh.signatures_checklist,
+          { ...opts, checklist: kind },
+          now,
+        )
         const updateData: Partial<Surveillance> = { signatures_checklist: allSigs }
-        if (opts.score_global != null) updateData.score_global = opts.score_global
+
+        // C3 = score de conformité de la checklist standard. Sur une mission
+        // dédiée suivi/PAC (sans standard), on conserve l'écriture historique.
+        if (opts.score_global != null && (kind === 'standard' || !checklistsAvant.includes('standard'))) {
+          updateData.score_global = opts.score_global
+        }
         if (opts.marque_sgs) updateData.sgs_evaluation_signee_le = now
 
         // Toutes les personnes déléguées QUALIFIÉES doivent avoir signé pour
@@ -305,16 +335,59 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
             delegatedIds.push(fresh.chef_id)
           }
         }
+
+        const contexteSignatures: ContexteSignaturesChecklist = {
+          utilisateurs: stQualite.utilisateurs,
+          inspecteurs: stQualite.inspecteurs,
+          ecarts: stQualite.ecarts,
+          delegations,
+        }
+        const utiliseStandard = checklistsAvant.includes('standard')
+        const utiliseSuivi = checklistsAvant.includes('suivi_ecarts')
+        const utilisePac = checklistsAvant.includes('pac')
+        const attenduSuivi = utiliseSuivi ? resoudreSignataireChecklist(fresh, 'suivi_ecarts', contexteSignatures) : null
+        const attenduPac = utilisePac ? resoudreSignataireChecklist(fresh, 'pac', contexteSignatures) : null
+
+        if (kind === 'suivi_ecarts' && attenduSuivi && !signatureAutorisee(attenduSuivi, opts.signataire_id)) {
+          return {
+            ok: false,
+            avancee: false,
+            raison: `Signature du suivi des écarts réservée à : ${attenduSuivi.libelle}`,
+          }
+        }
+        if (kind === 'pac' && attenduPac && !signatureAutorisee(attenduPac, opts.signataire_id)) {
+          return {
+            ok: false,
+            avancee: false,
+            raison: `Signature de la mise en œuvre PAC réservée à : ${attenduPac.libelle}`,
+          }
+        }
+
+        const signaturesStandardApres = signaturesChecklist({ signatures_checklist: allSigs }, 'standard')
+        const signaturesSuiviApres = signaturesChecklist({ signatures_checklist: allSigs }, 'suivi_ecarts')
+        const signaturesPacApres = signaturesChecklist({ signatures_checklist: allSigs }, 'pac')
+
         const decision = evaluerAvancement({
           statut: fresh.statut,
           portee: fresh.portee || [],
           delegatedIds,
-          signatures: allSigs,
+          signatures: signaturesStandardApres,
+          signaturesSuivi: signaturesSuiviApres,
+          signaturesPac: signaturesPacApres,
+          utiliseStandard,
+          utiliseSuivi,
+          utilisePac,
+          signataireSuiviRequis: attenduSuivi?.requisId ?? null,
+          signatairesSuiviAutorises: attenduSuivi?.autorises ?? [],
+          signatairePacRequis: attenduPac?.requisId ?? null,
+          signatairesPacAutorises: attenduPac?.autorises ?? [],
           marqueSgs: !!opts.marque_sgs,
           sgsEvaluationPrepa: fresh.sgs_evaluation_prepa,
           sgsEvaluationSigneeLe: fresh.sgs_evaluation_signee_le,
           scoreGlobalExistant: fresh.score_global,
-          scoreGlobalPropose: opts.score_global,
+          scoreGlobalPropose: kind === 'standard' ? opts.score_global : null,
+          // Si la signature courante est SGS, `marqueSgs` ci-dessus suffit ;
+          // les signatures standard restent isolées par leur tag.
         })
 
         // Étape « écarts » sans objet (aucun item NS/NV, aucun écart déjà
@@ -373,7 +446,12 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
         // chef d'équipe (sa signature de checklist fait foi). Repli sur la
         // dernière signature si le chef n'est pas signataire (ex. SGS seul).
         {
-          const signatureChef = allSigs.find(s => s.signataire_id === fresh.chef_id)
+          const toutesSignatures = [
+            ...signaturesStandardApres,
+            ...signaturesSuiviApres,
+            ...signaturesPacApres,
+          ]
+          const signatureChef = toutesSignatures.find(s => s.signataire_id === fresh.chef_id)
           if (signatureChef?.date_signature) {
             updateData.date_debut = signatureChef.date_signature
           } else if (decision.peutAvancer) {
@@ -433,13 +511,17 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
           }
         }
 
-        // Avancement automatique des délégations du signataire.
-        const patchDelegation = buildPatchSignatureDelegation(opts.signature_url, now)
-        delegations
-          .filter(d => d.assigne_a === opts.signataire_id)
-          .forEach(d => {
-            get().updateDelegation(d.id, patchDelegation)
-          })
+        // Avancement automatique des délégations du signataire : uniquement
+        // lors de la signature de la checklist standard (les délégations
+        // portent sur les domaines de la checklist standard).
+        if (kind === 'standard') {
+          const patchDelegation = buildPatchSignatureDelegation(opts.signature_url, now)
+          delegations
+            .filter(d => d.assigne_a === opts.signataire_id)
+            .forEach(d => {
+              get().updateDelegation(d.id, patchDelegation)
+            })
+        }
 
         return { ok: true, avancee: decision.peutAvancer, raison: decision.raison }
       },
@@ -570,6 +652,23 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
             }
             if (nvSansMotif > 0) {
               return { peut: false, raison: `${nvSansMotif} item(s) NV sans motif — dites pourquoi chaque item n'est pas vérifié avant de signer` }
+            }
+            // Toutes les checklists réellement utilisées (standard, suivi,
+            // PAC) doivent être signées avant de quitter l'étape checklist.
+            const stCheck = get()
+            const ctxCheck: ContexteSignaturesChecklist = {
+              utilisateurs: stCheck.utilisateurs || [],
+              inspecteurs: stCheck.inspecteurs || [],
+              ecarts: stCheck.ecarts || [],
+              delegations: stCheck.delegations || [],
+            }
+            const manquante = checklistsUtilisees(surveillance)
+              .find(k => !estChecklistSignee(surveillance, k, ctxCheck))
+            if (manquante) {
+              return {
+                peut: false,
+                raison: `La checklist « ${LIBELLES_CHECKLISTS_SIGNATURE[manquante]} » doit être signée avant de continuer`,
+              }
             }
             return { peut: true }
           }
@@ -878,9 +977,20 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
         const items = get().checklistItems?.[surveillanceId] || []
         const itemsNSNV = get().getItemsNSNV(surveillanceId)
         const ecarts = get().ecartsRedaction.filter(e => e.surveillance_id === surveillanceId)
-        // La UI enregistre souvent une signature unique (tableau de taille 1) pour le signataire courant.
-        // On valide donc sur l'existence d'au moins 1 signature, plutôt que sur (nombre signatures >= taille équipe).
-        const checklistSignee = (surveillance.signatures_checklist?.length || 0) >= 1
+        // Toutes les checklists réellement utilisées (standard, suivi, PAC)
+        // doivent être signées ; le SGS doit l'être aussi lorsqu'il est évalué.
+        const stCheck = get()
+        const ctxChecklist: ContexteSignaturesChecklist = {
+          utilisateurs: stCheck.utilisateurs || [],
+          inspecteurs: stCheck.inspecteurs || [],
+          ecarts: stCheck.ecarts || [],
+          delegations: stCheck.delegations || [],
+        }
+        const checklistsSignees = estToutesChecklistsSignees(surveillance, ctxChecklist)
+        const sgsRequis =
+          (surveillance.portee || []).includes('SGS') &&
+          (!!surveillance.sgs_evaluation_prepa || !!surveillance.sgs_evaluation_signee_le)
+        const checklistSignee = checklistsSignees && (!sgsRequis || !!surveillance.sgs_evaluation_signee_le)
         const ecartsTraites = itemsNSNV.length === ecarts.length
         // Cohérent avec la garde : tous les signataires qualifiés (R3).
         const requisRapport = signatairesRequisRapport(

@@ -39,6 +39,13 @@ import { isEcartProcessusActif } from '@/lib/processus/isEcartProcessusActif';
 import { inspecteurMonitoring } from '@/lib/ia/engines/inspecteurMonitoring';
 import { veillerItemSuivi } from '@/lib/ia/watchdogEvaluation';
 import { classeBadgeRisque, classeTexteRisque, classeBordureRisque, libelleNiveauRisque } from '@/lib/risque';
+import {
+  estChecklistSignee,
+  resoudreSignataireChecklist,
+  signatureAutorisee,
+  signaturesChecklist,
+  type ContexteSignaturesChecklist,
+} from '@/lib/workflow/signaturesChecklists';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 
@@ -697,6 +704,9 @@ export function SurveillanceChecklistSuiviEcarts({
   const certifications = useAppStore(s => s.certifications);
   const homologations = useAppStore(s => s.homologations);
   const surveillance = useMemo(() => surveillances.find(s => s.id === surveillanceId), [surveillances, surveillanceId]);
+  const fichesInspecteursSuivi = useOptimizedStore(s => s.inspecteurs);
+  const utilisateursSuivi = useOptimizedStore(s => s.utilisateurs);
+  const delegationsSuivi = useAppStore(s => s.delegations);
 
   const [evaluations, setEvaluations] = useState<EcartEvaluation[]>([]);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
@@ -706,6 +716,33 @@ export function SurveillanceChecklistSuiviEcarts({
   const [observationsModalOpen, setObservationsModalOpen] = useState(false);
   const [observationsGenerales, setObservationsGenerales] = useState('');
   const [suggestions, setSuggestions] = useState<{ itemId: string; itemNumero: string; justification: string; confiance: number }[]>([]);
+
+  const contexteSignaturesSuivi = useMemo<ContexteSignaturesChecklist>(() => ({
+    utilisateurs: utilisateursSuivi,
+    inspecteurs: fichesInspecteursSuivi,
+    ecarts,
+    delegations: delegationsSuivi,
+  }), [utilisateursSuivi, fichesInspecteursSuivi, ecarts, delegationsSuivi]);
+  const attenduSuivi = useMemo(
+    () => surveillance ? resoudreSignataireChecklist(surveillance, 'suivi_ecarts', contexteSignaturesSuivi) : null,
+    [surveillance, contexteSignaturesSuivi],
+  );
+  const suiviComplet = useMemo(
+    () => surveillance ? estChecklistSignee(surveillance, 'suivi_ecarts', contexteSignaturesSuivi) : false,
+    [surveillance, contexteSignaturesSuivi],
+  );
+  const effectifSigned = isSigned || suiviComplet;
+  const signatureSuivi = surveillance
+    ? signaturesChecklist(surveillance, 'suivi_ecarts').slice().reverse()[0]
+    : undefined;
+  const peutSignerSuivi = !!attenduSuivi && signatureAutorisee(attenduSuivi, user?.id);
+  const raisonSignatureReservee = attenduSuivi
+    ? `Signature réservée à : ${attenduSuivi.libelle}`
+    : 'Signataire non autorisé pour cette checklist';
+
+  useEffect(() => {
+    if (suiviComplet) setIsSigned(true);
+  }, [suiviComplet]);
 
   useEffect(() => {
     const handleOnline = () => setIsOffline(false);
@@ -797,7 +834,7 @@ export function SurveillanceChecklistSuiviEcarts({
   }, [aerodromeId, ecarts, surveillanceId, certifications, homologations]);
 
   useEffect(() => {
-    if (evaluations.length > 0 && !readOnly && !isSigned) {
+    if (evaluations.length > 0 && !readOnly && !effectifSigned) {
       const newSuggestions = evaluations
         .filter(item => !item.conclusion && item.niveau_risque === 'critique')
         .map(item => ({
@@ -808,7 +845,7 @@ export function SurveillanceChecklistSuiviEcarts({
         }));
       setSuggestions(newSuggestions);
     }
-  }, [evaluations, readOnly, isSigned]);
+  }, [evaluations, readOnly, effectifSigned]);
 
   const handleAcceptAllSuggestions = () => {
     setEvaluations(prev => prev.map(item => {
@@ -857,17 +894,15 @@ export function SurveillanceChecklistSuiviEcarts({
 
   useEffect(() => {
     const interval = setInterval(() => {
-      if (evaluations.length > 0 && !readOnly && !isSigned) {
+      if (evaluations.length > 0 && !readOnly && !effectifSigned) {
         setLastSaved(new Date());
         onSave?.({ items: evaluations, observations_generales: observationsGenerales });
       }
     }, 2000);
     return () => clearInterval(interval);
-  }, [evaluations, readOnly, isSigned, onSave, observationsGenerales]);
+  }, [evaluations, readOnly, effectifSigned, onSave, observationsGenerales]);
 
   // R2 — validité des conclusions (brouillons observateurs exclus des comptes).
-  const fichesInspecteursSuivi = useOptimizedStore(s => s.inspecteurs);
-  const utilisateursSuivi = useOptimizedStore(s => s.utilisateurs);
   const profilRisqueSuivi = useOptimizedStore(s => s.profilsRisque)?.[aerodromeId];
   const estValideSuivi = useCallback((item: EcartEvaluation) =>
     estResultatValide(item, fichesInspecteursSuivi, utilisateursSuivi),
@@ -906,6 +941,16 @@ export function SurveillanceChecklistSuiviEcarts({
   }, []);
 
   const handleSign = () => {
+    if (!peutSignerSuivi) {
+      addNotification({
+        user_id: user?.id || '',
+        type: 'warning',
+        title: 'Signature non autorisée',
+        message: raisonSignatureReservee,
+        canal: 'in_app',
+      });
+      return;
+    }
     if (stats.progression < 100) {
       addNotification({ user_id: user?.id || '', type: 'warning', title: 'Évaluation incomplète', message: `${100 - stats.progression}% des écarts non conclus`, canal: 'in_app' });
       return;
@@ -921,22 +966,36 @@ export function SurveillanceChecklistSuiviEcarts({
   };
 
   const onSignatureSave = async (signatureUrl: string) => {
-    setIsSigned(true);
     setSignatureDialogOpen(false);
+    // Persister les conclusions avant la signature : la décision d'avancement
+    // lit les checklists réellement utilisées sur la surveillance.
+    await onSave?.({ items: evaluations, observations_generales: observationsGenerales });
 
     const scoreSuivi = stats.progression;
-    // Action centrale du store (fusion signatures + avancement statut)
-    await useAppStore.getState().signerChecklistSurveillance(surveillanceId, {
+    // Action centrale du store (fusion signatures + avancement statut).
+    const res = await useAppStore.getState().signerChecklistSurveillance(surveillanceId, {
       signataire_id: user?.id || '',
       signataire_nom: `${user?.prenom || ''} ${user?.nom || ''}`,
       signature_url: signatureUrl,
       score_global: scoreSuivi,
+      checklist: 'suivi_ecarts',
     });
+    if (!res.ok) {
+      addNotification({
+        user_id: user?.id || '',
+        type: 'danger',
+        title: 'Signature refusée',
+        message: res.raison || 'La signature du suivi des écarts a échoué.',
+        canal: 'in_app',
+      });
+      return;
+    }
+    setIsSigned(true);
 
     const { recalculerProfilRisque } = useAppStore.getState();
     await recalculerProfilRisque(aerodromeId);
     onComplete?.();
-    addNotification({ user_id: user?.id || '', type: 'success', title: 'Suivi des écarts complété', message: 'La vérification des écarts a été signée', canal: 'in_app' });
+    addNotification({ user_id: user?.id || '', type: 'success', title: 'Suivi des écarts signé', message: 'La vérification des écarts a été signée', canal: 'in_app' });
   };
 
   if (!evaluations.length) {
@@ -988,7 +1047,7 @@ export function SurveillanceChecklistSuiviEcarts({
             </div>
             <div className="flex items-center gap-4">
               <span className="text-small">Progression: {stats.progression}%</span>
-              {!readOnly && !isSigned && (
+              {!readOnly && !effectifSigned && (
                 <button type="button" onClick={() => onSave?.({ items: evaluations, observations_generales: observationsGenerales })} className="btn btn-sm px-3 py-1 btn-secondary">
                   <Save className="w-4 h-4" /> Sauvegarder
                 </button>
@@ -1113,7 +1172,7 @@ export function SurveillanceChecklistSuiviEcarts({
           <EcartEvaluationCard
             key={item.id}
             item={item}
-            readOnly={readOnly || isSigned}
+            readOnly={readOnly || effectifSigned}
             onUpdate={handleUpdateItem}
             onAddFile={handleAddFile}
             onDeleteFile={handleDeleteFile}
@@ -1128,7 +1187,7 @@ export function SurveillanceChecklistSuiviEcarts({
           <div className="flex-1">
             <p className="text-sm text-muted-foreground">{observationsGenerales || 'Aucune observation générale'}</p>
           </div>
-          {!readOnly && !isSigned && (
+          {!readOnly && !effectifSigned && (
             <button onClick={() => setObservationsModalOpen(true)} className="action-button" aria-label="Modifier les observations" title="Modifier les observations">
               <Edit3 className="w-4 h-4" />
             </button>
@@ -1137,18 +1196,49 @@ export function SurveillanceChecklistSuiviEcarts({
       </Card>
 
       {/* Signature */}
-      {!readOnly && !isSigned && (
-        <Card className={`border-2 border-dashed text-center ${stats.progression === 100 ? 'border-success bg-success/10' : 'border-gray-300 bg-gray-50 opacity-50'}`}>
-          <PenLine className={`h-12 w-12 mx-auto mb-4 ${stats.progression === 100 ? 'text-success' : 'text-gray-400'}`} />
-          <h3 className="text-lg font-medium mb-2">Signature des inspecteurs</h3>
+      {!readOnly && !effectifSigned && (
+        <Card className={`border-2 border-dashed text-center ${stats.progression === 100 ? 'border-success bg-success/10' : 'border-border bg-muted/20'}`}>
+          <PenLine className={`h-12 w-12 mx-auto mb-3 ${stats.progression === 100 ? 'text-success' : 'text-muted-foreground'}`} />
+          <h3 className="text-lg font-medium mb-1">Signature des inspecteurs</h3>
+          <p id="suivi-signataire-attendu" className="text-xs text-foreground mb-3">
+            Signataire attendu : <strong>{attenduSuivi?.libelle || 'inspecteur qualifié'}</strong>
+          </p>
           {stats.progression === 100 ? (
             <>
-              <p className="text-small text-gray-600 mb-4">✅ Tous les écarts sont évalués ({stats.progression}%)</p>
-              <button type="button" onClick={handleSign} className="btn btn-sm px-3 py-1 btn-primary">Signer le suivi des écarts</button>
+              <p className="text-small text-foreground/80 mb-3">✅ Tous les écarts sont évalués ({stats.progression}%)</p>
+              <button
+                type="button"
+                onClick={handleSign}
+                disabled={!peutSignerSuivi}
+                aria-describedby="suivi-signataire-attendu"
+                title={peutSignerSuivi ? 'Signer la checklist suivi des écarts' : raisonSignatureReservee}
+                className="btn btn-sm px-3 py-1 btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Signer le suivi des écarts
+              </button>
+              {!peutSignerSuivi && (
+                <p role="status" className="text-xs text-warning mt-2">
+                  {raisonSignatureReservee}
+                </p>
+              )}
             </>
           ) : (
-            <p className="text-small text-gray-500">⏳ Progression: {stats.progression}% - {stats.nv} écart(s) non conclu(s)</p>
+            <p className="text-small text-muted-foreground">⏳ Progression: {stats.progression}% - {stats.nv} écart(s) non conclu(s)</p>
           )}
+        </Card>
+      )}
+
+      {effectifSigned && (
+        <Card className="border-2 border-success/40 bg-success/5 text-center" role="status">
+          <div className="flex flex-col items-center gap-1 py-2">
+            <CheckCircle className="h-8 w-8 text-success" />
+            <p className="text-sm font-semibold text-foreground">Suivi des écarts signé</p>
+            <p className="text-xs text-muted-foreground">
+              {signatureSuivi
+                ? `Par ${signatureSuivi.signataire_nom} le ${new Date(signatureSuivi.date_signature).toLocaleString('fr-FR')}`
+                : 'Signature enregistrée'}
+            </p>
+          </div>
         </Card>
       )}
 
@@ -1157,7 +1247,7 @@ export function SurveillanceChecklistSuiviEcarts({
         onClose={() => setObservationsModalOpen(false)}
         observations={observationsGenerales}
         onSave={handleSaveObservations}
-        readOnly={readOnly || isSigned}
+        readOnly={readOnly || effectifSigned}
       />
 
       {signatureDialogOpen && typeof window !== 'undefined' && createPortal(

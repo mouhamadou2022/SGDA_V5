@@ -72,6 +72,7 @@ export interface Surveillance {
   lettre_html?: string
   lettre_signee_url?: string
 
+  /** Toutes les signatures de checklists (standard, suivi, PAC, SGS) — champ `checklist` dans chaque entrée. */
   signatures_checklist?: SignatureInfo[]
   signatures_ecarts?: SignatureInfo[]
   signatures_rapport?: SignatureInfo[]
