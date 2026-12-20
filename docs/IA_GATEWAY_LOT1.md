@@ -79,8 +79,9 @@ Consultation : `GET /api/ia/gateway/logs?limit=100&tache=...&statut=succes|echec
 
 ### À appliquer sur la base existante
 
-Le schéma `SGDA_v5_FINAL_COMPLET.sql` contient la section 25. Sur une base déjà
-en production, exécuter le bloc suivant (SQL Editor Supabase) :
+Le schéma de référence unique `SGDA_v5_FINAL_COMPLET.sql` contient toute la
+définition dans sa **section 34** (idempotente). Il suffit d'exécuter le fichier
+complet dans le SQL Editor Supabase. Pour référence, le bloc équivalent est :
 
 ```sql
 CREATE TABLE IF NOT EXISTS ia_gateway_logs (
@@ -135,9 +136,9 @@ dans la console (avertissement unique).
 
 ## 6. Limites connues / suites
 
-- La lecture audio (`/api/ia/lire-document`) utilise déjà un modèle vision
-  Ollama local uniquement (pas de fuite cloud) mais n'est pas encore journalisée
-  dans `ia_gateway_logs`.
+- La lecture de documents par vision (`/api/ia/lire-document`) utilise déjà un
+  modèle Ollama local uniquement (pas de fuite cloud) mais n'est pas encore
+  journalisée dans `ia_gateway_logs`.
 - Les logs sont best-effort : une panne Supabase ne bloque jamais l'appel IA.
 - La politique est configurable par variables d'environnement ; une UI
   d'administration des agents/tâches pourra s'appuyer sur ce même catalogue.

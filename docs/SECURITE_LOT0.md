@@ -69,8 +69,9 @@ Aucune politique d'écriture publique : les écritures restent via `service_role
 
 ### À appliquer sur une base déjà en production
 
-Le fichier SQL de référence a été mis à jour, mais les policies existantes en
-base ne changent qu'après exécution du bloc ci-dessous (SQL Editor Supabase) :
+Le fichier de référence unique `SGDA_v5_FINAL_COMPLET.sql` (idempotent) contient
+déjà ces policies : exécuter le fichier complet dans le SQL Editor Supabase suffit.
+Pour référence, le bloc équivalent est :
 
 ```sql
 -- Tables IA : lecture authentifiée uniquement

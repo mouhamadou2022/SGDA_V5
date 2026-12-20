@@ -71,6 +71,7 @@
 --     Section 31  Modules par utilisateur
 --     Section 32  Parcours de carrière des inspecteurs (nomination)
 --     Section 33  Domaines d'inspection des inspecteurs (normalisation)
+--     Section 34  AI Gateway souverain (journal de traçabilité)
 --   PARTIE C — VÉRIFICATIONS
 --     Section 10  Vérifications post-exécution
 --   ANNEXES — OPÉRATIONS MANUELLES
@@ -4883,7 +4884,7 @@ WHERE email = 'admin@anacim.sn';
 -- ============================================================
 
 -- ============================================================
--- SECTION 25 — AI GATEWAY SOUVERAIN : JOURNAL DE TRAÇABILITÉ (LOT 1)
+-- SECTION 34 — AI GATEWAY SOUVERAIN : JOURNAL DE TRAÇABILITÉ (LOT 1)
 -- Une ligne par appel LLM (jamais le contenu du prompt : seulement une
 -- empreinte SHA-256, le provider, le modèle, le mode local/cloud, la
 -- confidentialité, la durée, les tokens, le statut et le code d'erreur).
@@ -4928,6 +4929,6 @@ CREATE POLICY "ia_gateway_logs_lecture_admin" ON ia_gateway_logs
   USING (get_user_role() IN ('admin', 'dg_anacim'));
 
 -- ============================================================
--- FIN SECTION 25 — AI GATEWAY SOUVERAIN
+-- FIN SECTION 34 — AI GATEWAY SOUVERAIN
 -- ============================================================
 
