@@ -8,8 +8,9 @@
 //
 // Purement déterministe et testable : aucune dépendance UI ni réseau.
 
-import { calculateGlobalScore, RISK_LEVELS, getRiskLevel } from '@/lib/risque'
+import { calculateGlobalScore, RISK_LEVELS, getRiskLevel, computeProfilPredictions, type ProfilPredictions } from '@/lib/risque'
 import { generateAllScenarios } from '@/lib/risque/scenarios'
+import { modelOrchestrator, type ModelSelection } from '@/lib/ia/engines/modelOrchestrator'
 import type { Ecart, ProfilRisque, ScoreHistoryPoint } from '@/lib/store'
 import { getSgsMaturiteLabel } from '@/lib/utils'
 
@@ -58,6 +59,22 @@ export interface EtatJumeau {
   ecartsCritiquesOuverts: number
   ecartsTotalOuverts: number
   scenarios: ScenarioProjete[]
+  /** Projection du moteur existant sur l'état physique (aucun nouveau modèle). */
+  predictionPhysique: ProfilPredictions
+  /** Projection du même moteur existant avec le score jumeau (what-if). */
+  predictionJumeau: ProfilPredictions
+  /** Sélection issue du modelOrchestrator existant (11 modèles déjà définis). */
+  selectionModele: ModelSelection
+}
+
+/** Comparaison horizon par horizon : modèle existant physique vs jumeau. */
+export interface ProjectionPredictive {
+  horizon: 3 | 6 | 12
+  scorePhysique: number
+  scoreJumeau: number
+  intervallePhysique: [number, number] | null
+  intervalleJumeau: [number, number] | null
+  delta: number
 }
 
 /** Point de la trajectoire de projection (physique + jumeau + 4 scénarios). */
@@ -147,6 +164,19 @@ export function simulerJumeauNumerique(params: {
     actionsRecommandees: s.actionsRecommandees,
   }))
 
+  // Réutilise strictement le moteur de prédiction existant (régression + EWMA)
+  // pour projeter l'état physique et l'état jumeau à 3/6/12 mois.
+  const predictionPhysique = computeProfilPredictions(historique, scorePhysique)
+  const predictionJumeau = computeProfilPredictions(
+    [...historique, { date: new Date().toISOString(), score: scoreJumeau }],
+    scoreJumeau,
+  )
+  const selectionModele = modelOrchestrator.selectModel({
+    profil,
+    historicalLength: historique.length,
+    hasEcarts: ecarts.length > 0,
+  })
+
   return {
     criteres, bonus,
     scoreJumeau, scorePhysique,
@@ -158,7 +188,42 @@ export function simulerJumeauNumerique(params: {
     ecartsCritiquesOuverts: leviers.fermerEcartsCritiques ? 0 : nbCritiques,
     ecartsTotalOuverts: ecarts.filter(e => e.statut === 'ouvert').length,
     scenarios,
+    predictionPhysique,
+    predictionJumeau,
+    selectionModele,
   }
+}
+
+/** Construit la comparaison des projections existantes (physique vs jumeau). */
+export function construireProjectionPredictive(etat: EtatJumeau): ProjectionPredictive[] {
+  const p = etat.predictionPhysique
+  const j = etat.predictionJumeau
+  return [
+    {
+      horizon: 3,
+      scorePhysique: p.prediction_3m,
+      scoreJumeau: j.prediction_3m,
+      intervallePhysique: [p.prediction_interval_3m.lower, p.prediction_interval_3m.upper],
+      intervalleJumeau: [j.prediction_interval_3m.lower, j.prediction_interval_3m.upper],
+      delta: j.prediction_3m - p.prediction_3m,
+    },
+    {
+      horizon: 6,
+      scorePhysique: p.prediction_6m,
+      scoreJumeau: j.prediction_6m,
+      intervallePhysique: [p.prediction_interval_6m.lower, p.prediction_interval_6m.upper],
+      intervalleJumeau: [j.prediction_interval_6m.lower, j.prediction_interval_6m.upper],
+      delta: j.prediction_6m - p.prediction_6m,
+    },
+    {
+      horizon: 12,
+      scorePhysique: p.prediction_12m,
+      scoreJumeau: j.prediction_12m,
+      intervallePhysique: null,
+      intervalleJumeau: null,
+      delta: j.prediction_12m - p.prediction_12m,
+    },
+  ]
 }
 
 /** Construit la série de projection pour le tracé : historique + aujourd'hui + horizon. */

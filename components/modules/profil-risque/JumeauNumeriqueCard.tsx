@@ -16,9 +16,10 @@ import { useAppStore, type Ecart, type ProfilRisque } from '@/lib/store'
 import { Card } from '@/components/ui/card'
 import { RISK_LEVELS } from '@/lib/risque'
 import {
-  leviersParDefaut, simulerJumeauNumerique, construireProjection,
+  leviersParDefaut, simulerJumeauNumerique, construireProjection, construireProjectionPredictive,
   compterEcartsOuverts, type LeviersJumeau,
 } from '@/lib/ia/digitalTwin'
+import { construireValidationPredictive } from '@/lib/ia/predictiveValidation'
 
 interface Props {
   profil: ProfilRisque
@@ -55,6 +56,16 @@ export default function JumeauNumeriqueCard({ profil, ecarts }: Props) {
   const projection = useMemo(
     () => construireProjection({ historique, etat, horizon: leviers.horizon }),
     [historique, etat, leviers.horizon],
+  )
+
+  const projectionPredictive = useMemo(
+    () => construireProjectionPredictive(etat),
+    [etat],
+  )
+
+  const validation = useMemo(
+    () => construireValidationPredictive(historique),
+    [historique],
   )
 
   const { critiques: nbCritiques } = useMemo(() => compterEcartsOuverts(ecarts), [ecarts])
@@ -174,6 +185,71 @@ export default function JumeauNumeriqueCard({ profil, ecarts }: Props) {
                 <Line type="monotone" dataKey="catastrophe" name="Catastrophe" stroke="var(--danger)" strokeDasharray="5 3" strokeWidth={1.5} dot={false} connectNulls />
               </LineChart>
             </ResponsiveContainer>
+          </div>
+
+          <div className="rounded-lg border border-border p-3">
+            <h5 className="text-xs uppercase text-muted-foreground mb-2">
+              Projection des modèles existants — physique → jumeau
+            </h5>
+            <div className="grid grid-cols-3 gap-2">
+              {projectionPredictive.map(p => (
+                <div key={p.horizon} className="rounded-lg bg-muted/20 p-2 text-center">
+                  <p className="text-[11px] text-muted-foreground">{p.horizon} mois</p>
+                  <p className="text-sm font-bold text-foreground">
+                    {p.scorePhysique} <span className="text-muted-foreground font-normal">→</span> {p.scoreJumeau}
+                  </p>
+                  <p className={`text-[11px] font-semibold ${p.delta > 0 ? 'text-success' : p.delta < 0 ? 'text-danger' : 'text-muted-foreground'}`}>
+                    {p.delta > 0 ? '+' : ''}{p.delta} pts
+                  </p>
+                  {p.intervalleJumeau && (
+                    <p className="text-[10px] text-muted-foreground">
+                      IC95 [{p.intervalleJumeau[0]}–{p.intervalleJumeau[1]}]
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+            <p className="text-[11px] text-muted-foreground mt-2">
+              Moteur de prédiction existant (régression linéaire + EWMA, `computeProfilPredictions`).
+              {etat.selectionModele && (
+                <> Modèle recommandé par `modelOrchestrator` : <strong className="text-foreground">{etat.selectionModele.selected}</strong> (confiance {etat.selectionModele.confidence}%).</>
+              )}
+            </p>
+          </div>
+
+          <div className="rounded-lg border border-border p-3">
+            <h5 className="text-xs uppercase text-muted-foreground mb-2">
+              Fiabilité prédictive — backtest de l’historique
+            </h5>
+            {validation.horizons['3m'].n === 0 && validation.horizons['6m'].n === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                {validation.avertissement || 'Historique insuffisant pour évaluer les prédictions.'}
+              </p>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                {(['3m', '6m'] as const).map(h => {
+                  const m = validation.horizons[h]
+                  return (
+                    <div key={h} className="rounded-lg bg-muted/20 p-2 text-xs">
+                      <p className="font-medium text-foreground">Horizon {h === '3m' ? '3 mois' : '6 mois'}</p>
+                      {m.n === 0 ? (
+                        <p className="text-muted-foreground mt-1">Pas encore de réalisation exploitable.</p>
+                      ) : (
+                        <>
+                          <p className="text-foreground">MAE : <strong>{m.mae}</strong> pts · biais : <strong>{m.biais > 0 ? '+' : ''}{m.biais}</strong></p>
+                          <p className="text-muted-foreground">
+                            n = {m.n} · couverture IC95 : {m.couverture != null ? `${m.couverture}%` : '—'}
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+            <p className="text-[11px] text-muted-foreground mt-2">
+              Backtest walk-forward sur {validation.nReleves} relevé(s) — aucune donnée inventée ; source : {validation.source}.
+            </p>
           </div>
 
           <div>
