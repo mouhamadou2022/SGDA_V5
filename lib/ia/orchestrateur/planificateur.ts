@@ -1,0 +1,245 @@
+// lib/ia/orchestrateur/planificateur.ts
+// Planificateur pur de l'AERORISQ AI Orchestrator.
+// Ne définit AUCUN nouveau modèle ni nouvel agent :
+//  - les agents viennent de `agentCatalogue` (source unique du registre) ;
+//  - les modèles viennent de `modelOrchestrator` (sélection parmi l'existant) ;
+//  - les tâches viennent du catalogue `AI Gateway` existant.
+// Module pur, synchrone, testable (aucun appel réseau).
+
+import { findAgent } from '@/lib/ia/registry/agentCatalogue'
+import { modelOrchestrator } from '@/lib/ia/engines/modelOrchestrator'
+import { CATALOGUE_TACHES_IA } from '@/lib/ia/gateway/politique'
+import type { TacheIA } from '@/lib/ia/gateway/types'
+import { retirerDiacritiques } from '@/lib/domaines'
+import type {
+  DemandeOrchestrateur,
+  EtapePlanOrchestrateur,
+  IntentionOrchestrateur,
+  PlanOrchestrationIA,
+} from './typesTaches'
+
+interface ConfigurationIntention {
+  agentPrincipal: string
+  agentsAssocies: string[]
+  tacheGateway: TacheIA
+  ragRequis: boolean
+  libelle: string
+}
+
+// Table de routage uniquement : pointe vers les agents et tâches existants.
+const ROUTAGE_INTENTIONS: Record<IntentionOrchestrateur, ConfigurationIntention> = {
+  risque: {
+    agentPrincipal: 'risk',
+    agentsAssocies: ['inspecteur', 'suggestionML'],
+    tacheGateway: 'analyse_risque',
+    ragRequis: false,
+    libelle: 'Analyse de risque / profil C1-C5',
+  },
+  ecart: {
+    agentPrincipal: 'ecart',
+    agentsAssocies: ['checklist', 'risk'],
+    tacheGateway: 'redaction_ecart',
+    ragRequis: true,
+    libelle: 'Écarts, PAC et preuves',
+  },
+  surveillance: {
+    agentPrincipal: 'rapport',
+    agentsAssocies: ['checklist', 'ecart'],
+    tacheGateway: 'rapport_surveillance',
+    ragRequis: false,
+    libelle: 'Surveillance et rapport',
+  },
+  planning: {
+    agentPrincipal: 'inspecteur',
+    agentsAssocies: ['suggestionML', 'assistant'],
+    tacheGateway: 'chat_interne',
+    ragRequis: false,
+    libelle: 'Planning et programmation',
+  },
+  certification: {
+    agentPrincipal: 'certification',
+    agentsAssocies: ['registre'],
+    tacheGateway: 'certification',
+    ragRequis: true,
+    libelle: 'Certification / homologation',
+  },
+  checklist: {
+    agentPrincipal: 'checklist',
+    agentsAssocies: ['inspecteur'],
+    tacheGateway: 'checklist',
+    ragRequis: false,
+    libelle: 'Checklist terrain',
+  },
+  registre: {
+    agentPrincipal: 'registre',
+    agentsAssocies: ['certification'],
+    tacheGateway: 'registre',
+    ragRequis: true,
+    libelle: 'Registre réglementaire',
+  },
+  evenement: {
+    agentPrincipal: 'inspecteur',
+    agentsAssocies: ['risk', 'ecart'],
+    tacheGateway: 'analyse_evenement',
+    ragRequis: false,
+    libelle: 'Événement de sécurité',
+  },
+  formation: {
+    agentPrincipal: 'registre',
+    agentsAssocies: ['inspecteur'],
+    tacheGateway: 'analyse_generique',
+    ragRequis: false,
+    libelle: 'Formation et compétences',
+  },
+  document: {
+    agentPrincipal: 'assistant',
+    agentsAssocies: ['registre'],
+    tacheGateway: 'analyse_generique',
+    ragRequis: true,
+    libelle: 'Analyse documentaire',
+  },
+  general: {
+    agentPrincipal: 'assistant',
+    agentsAssocies: ['inspecteur'],
+    tacheGateway: 'chat_interne',
+    ragRequis: false,
+    libelle: 'Demande générale',
+  },
+}
+
+export const INTENTIONS_ORCHESTRATEUR = Object.keys(ROUTAGE_INTENTIONS) as IntentionOrchestrateur[]
+
+export function estIntentionOrchestrateur(valeur: unknown): valeur is IntentionOrchestrateur {
+  return typeof valeur === 'string'
+    && Object.prototype.hasOwnProperty.call(ROUTAGE_INTENTIONS, valeur)
+}
+
+function normaliser(texte: string): string {
+  return retirerDiacritiques((texte || '').toLowerCase())
+}
+
+/**
+ * Classification déterministe de l'intention (mots-clés normalisés).
+ * L'ordre est significatif : les intentions les plus spécifiques d'abord.
+ */
+export function classifierIntention(requete: string): IntentionOrchestrateur {
+  const q = normaliser(requete)
+  if (!q.trim()) return 'general'
+
+  if (/\b(certification|homologation|agrement|decision d'homologation|lettre officielle)\b/.test(q)) return 'certification'
+  if (/\b(ecart|pac|plan d'action|action corrective|preuve|non-conformite|non conformite)\b/.test(q)) return 'ecart'
+  if (/\b(checklist|item|sa\/ns|resultat attendu|question de controle)\b/.test(q)) return 'checklist'
+  if (/\b(evenement|incident|accident|collision|incursion|anomalie)\b/.test(q)) return 'evenement'
+  if (/\b(planning|planifie|planifier|programme|programmer|programmation|calendrier|mission a programmer)\b/.test(q)) return 'planning'
+  if (/\b(formation|competence|habilite|habilitation|besoin en formation)\b/.test(q)) return 'formation'
+  if (/\b(registre|reglementation|reglementaire|ras\s*\d+|annexe\s*\d+|oaci|norme|texte)\b/.test(q)) return 'registre'
+  if (/\b(surveillance|inspection|rapport de surveillance|rapport)\b/.test(q)) return 'surveillance'
+  if (/\b(risque|score|profil|c1|c2|c3|c4|c5|maturite|sgs|prediction|tendance)\b/.test(q)) return 'risque'
+  if (/\b(document|fichier|pdf|piece jointe|kit inspecteur|kit)\b/.test(q)) return 'document'
+  return 'general'
+}
+
+/**
+ * Construit le plan d'orchestration : agent principal existant, tâche gateway
+ * existante, RAG si nécessaire, sélection du modèle existant (si profil fourni)
+ * et validation humaine obligatoire.
+ */
+export function planifierOrchestrationIA(demande: DemandeOrchestrateur): PlanOrchestrationIA {
+  const requete = (demande.requete || '').trim()
+  const intention = estIntentionOrchestrateur(demande.intention)
+    ? demande.intention
+    : classifierIntention(requete)
+  const config = ROUTAGE_INTENTIONS[intention]
+
+  const agentPrincipal = findAgent(config.agentPrincipal) ?? findAgent('assistant')!
+  const agentsAssocies = config.agentsAssocies
+    .map(id => findAgent(id))
+    .filter((a): a is NonNullable<typeof a> => Boolean(a))
+
+  const ragRequis = demande.utiliserRag ?? config.ragRequis
+
+  // Réutilise le modelOrchestrator existant (aucun nouveau modèle défini).
+  const modeleAnalyse = demande.profil
+    ? modelOrchestrator.selectModel({
+        profil: demande.profil,
+        entityType: typeof demande.contexte?.type_entite === 'string'
+          ? demande.contexte.type_entite
+          : undefined,
+        historicalLength: typeof demande.contexte?.historicalLength === 'number'
+          ? demande.contexte.historicalLength
+          : 0,
+        hasEvents: Boolean(demande.contexte?.hasEvents),
+        hasEcarts: Boolean(demande.contexte?.hasEcarts),
+      })
+    : undefined
+
+  const etapes: EtapePlanOrchestrateur[] = [
+    {
+      id: 'contexte',
+      libelle: 'Cadrage de la demande',
+      type: 'contexte',
+      description: `Intention détectée : ${config.libelle}. Agent existant ciblé : ${agentPrincipal.nom}.`,
+      agentId: agentPrincipal.id,
+    },
+  ]
+
+  if (ragRequis) {
+    etapes.push({
+      id: 'rag',
+      libelle: 'Recherche réglementaire (Knowledge Layer)',
+      type: 'rag',
+      description: 'Interroge le RAG hybride existant (BM25 + trigrammes + embeddings locaux optionnels) et cite les extraits du Kit.',
+    })
+  }
+
+  if (modeleAnalyse) {
+    etapes.push({
+      id: 'modele',
+      libelle: 'Sélection du modèle existant (modelOrchestrator)',
+      type: 'modele',
+      description: `Modèle retenu : ${modeleAnalyse.selected} (confiance ${modeleAnalyse.confidence}) — ${modeleAnalyse.reason}.`,
+    })
+  }
+
+  etapes.push({
+    id: 'gateway',
+    libelle: 'Exécution via AI Gateway souverain',
+    type: 'gateway',
+    description: `Appel de la tâche « ${config.tacheGateway} » avec l'identité de l'agent « ${agentPrincipal.id} » (local-first, confidentialité, journalisation).`,
+    agentId: agentPrincipal.id,
+    tacheIA: config.tacheGateway,
+  })
+
+  etapes.push({
+    id: 'validation',
+    libelle: 'Validation humaine obligatoire',
+    type: 'validation',
+    description: 'L’orchestrateur produit une aide à la décision : aucune écriture, clôture, certification ou sanction n’est décidée automatiquement.',
+  })
+
+  const raisons: string[] = [
+    `Intention « ${intention} » classée par mots-clés (${config.libelle}).`,
+    `Agent principal existant : ${agentPrincipal.nom} (${agentPrincipal.id}).`,
+  ]
+  if (agentsAssocies.length > 0) {
+    raisons.push(`Agents existants complémentaires : ${agentsAssocies.map(a => a.nom).join(', ')}.`)
+  }
+  if (ragRequis) raisons.push('Contexte réglementaire requis : recherche Knowledge Layer activée.')
+  if (modeleAnalyse) {
+    raisons.push(`Modèle existant sélectionné par modelOrchestrator : ${modeleAnalyse.selected} (confiance ${modeleAnalyse.confidence}).`)
+  }
+  raisons.push('Validation humaine obligatoire avant toute action réglementaire.')
+
+  return {
+    intention,
+    agentPrincipal,
+    agentsAssocies,
+    tacheGateway: config.tacheGateway,
+    confidentialiteTache: CATALOGUE_TACHES_IA[config.tacheGateway].confidentialite,
+    ragRequis,
+    modeleAnalyse,
+    etapes,
+    validationHumaineRequise: true,
+    raisons,
+  }
+}

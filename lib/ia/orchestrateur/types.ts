@@ -4,6 +4,7 @@
 // sans modifier aucun workflow en place.
 
 import type { ProfilRisque, Ecart, Surveillance } from '@/lib/store'
+import type { ModelSelection } from '@/lib/ia/engines/modelOrchestrator'
 
 export type NiveauOrchestrateur = 'critique' | 'eleve' | 'moyen' | 'faible'
 
@@ -60,4 +61,6 @@ export interface ResultatOrchestrateur {
   journal: EtapeJournal[]
   donneesUtilisees: string[]
   modelesAppeles: string[]
+  /** Sélection du modelOrchestrator existant (réutilisation, aucun modèle dupliqué). */
+  selectionModele?: ModelSelection
 }

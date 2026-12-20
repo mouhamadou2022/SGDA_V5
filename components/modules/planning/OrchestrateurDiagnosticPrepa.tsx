@@ -90,6 +90,16 @@ export default function OrchestrateurDiagnosticPrepa({ aerodromeId, aerodromeNom
             <p className="text-muted-foreground">{resultat.recommandation}</p>
           </div>
 
+          {resultat.selectionModele && (
+            <div className="rounded-lg border border-border/60 p-2 text-xs">
+              <p className="font-medium text-foreground">
+                Modèle d&apos;analyse recommandé (modelOrchestrator) : {resultat.selectionModele.selected}
+                <span className="text-muted-foreground"> — confiance {resultat.selectionModele.confidence}%</span>
+              </p>
+              <p className="text-muted-foreground mt-0.5">{resultat.selectionModele.reason}</p>
+            </div>
+          )}
+
           <div>
             <h4 className="text-xs mb-1.5 flex items-center gap-1.5"><Sparkles className="w-3 h-3 text-brand" />Votes des agents</h4>
             <div className="space-y-1.5">

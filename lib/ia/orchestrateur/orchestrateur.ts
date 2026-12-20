@@ -11,6 +11,7 @@ import { synthetiserModeles } from '@/lib/risque/modelSynthesis'
 import { complianceEngine } from '@/lib/ia/engines/complianceEngine'
 import { inspecteurMonitoring, type InspecteurMonitoringStats } from '@/lib/ia/engines/inspecteurMonitoring'
 import { engineFeedback, type EngineLearningStats } from '@/lib/ia/engines/engineFeedback'
+import { modelOrchestrator } from '@/lib/ia/engines/modelOrchestrator'
 import { getRiskLevel } from '@/lib/risque'
 import type {
   AgentVote,
@@ -215,6 +216,13 @@ export function lancerDiagnosticOrchestrateur(input: OrchestrateurInput): Result
   const niveauMaj = getRiskLevel(Math.max(0, Math.min(100, 100 - indiceGlobal)))
   const niveau = niveauMaj.toLowerCase() as Lowercase<typeof niveauMaj>
 
+  // Réutilise le sélecteur de modèles existant (aucun nouveau modèle défini ici).
+  const selectionModele = modelOrchestrator.selectModel({
+    profil: input.profil,
+    historicalLength: input.surveillances?.length ?? 0,
+    hasEcarts: (input.ecarts?.length ?? 0) > 0,
+  })
+
   const resultat: ResultatOrchestrateur = {
     id: `orch-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`,
     aerodromeId: input.aerodromeId,
@@ -240,14 +248,17 @@ export function lancerDiagnosticOrchestrateur(input: OrchestrateurInput): Result
       'modèle ML actif + dernier benchmark',
       'retours inspecteur virtuel',
       'feedback des décisions AERORISQ',
+      'modelOrchestrator (sélection du modèle existant)',
     ],
     modelesAppeles: [
       'synthetiserModeles (12 modèles)',
       'complianceEngine',
       'inspecteurMonitoring',
       'engineFeedback',
+      `modelOrchestrator → ${selectionModele.selected}`,
       ...(input.contexteML?.modeleActifNom ? [input.contexteML.modeleActifNom] : []),
     ],
+    selectionModele,
   }
 
   persister(resultat)
