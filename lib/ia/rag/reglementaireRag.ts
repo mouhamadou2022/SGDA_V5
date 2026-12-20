@@ -48,7 +48,11 @@ interface ChunkBrut {
   domaines: string[]
   type_entite_cible?: string
   seuil_numerique?: string
+  /** Cache interne du vocabulaire du chunk pour la recherche de pertinence. */
+  _tokensCorpus?: Set<string>
 }
+
+const chunksCache = new WeakMap<KitDocument, ChunkBrut[]>()
 
 // ────────────────────────────────────────────────────────────
 // Découpage du contenu complet d'un document en segments citables
@@ -72,42 +76,52 @@ function decouperTexte(texte: string): string[] {
 }
 
 function construireChunks(doc: KitDocument): ChunkBrut[] {
+  const cached = chunksCache.get(doc)
+  if (cached) return cached
   const refBase = doc.reference_base || ''
   const extraits: KitDocExtrait[] = doc.extraits || []
+  const chunks: ChunkBrut[] = []
 
+  // Les extraits restent prioritaires (citations précises), mais on indexe
+  // AUSSI le contenu complet : sinon 10 extraits de 1100 car. représentaient
+  // l'unique vision RAG d'un document de 795 000 caractères (RAS 14 Vol. I…).
   if (extraits.length > 0) {
-    return extraits
-      .filter(e => (e.contenu_resume || '').trim().length > 0)
-      .map(e => ({
+    for (const e of extraits) {
+      if ((e.contenu_resume || '').trim().length === 0) continue
+      chunks.push({
         reference: e.reference || refBase || doc.type_document_oaci || 'Référence à préciser',
         titre: e.titre || doc.nom,
         contenu: e.contenu_resume.substring(0, MAX_CHUNK),
         domaines: e.domaines.length > 0 ? e.domaines : doc.domaines,
         type_entite_cible: e.type_entite_cible,
         seuil_numerique: e.seuil_numerique,
-      }))
+      })
+    }
   }
 
   if (doc.contenu_complet && doc.contenu_complet.trim()) {
     const ref = refBase || doc.type_document_oaci || doc.nom
-    return decouperTexte(doc.contenu_complet).map(seg => ({
-      reference: ref,
-      titre: doc.nom,
-      contenu: seg,
-      domaines: doc.domaines,
-    }))
+    for (const seg of decouperTexte(doc.contenu_complet)) {
+      chunks.push({
+        reference: ref,
+        titre: doc.nom,
+        contenu: seg,
+        domaines: doc.domaines,
+      })
+    }
   }
 
-  if (doc.resume && doc.resume.trim()) {
-    return [{
+  if (chunks.length === 0 && doc.resume && doc.resume.trim()) {
+    chunks.push({
       reference: refBase || doc.type_document_oaci || doc.nom,
       titre: doc.nom,
       contenu: doc.resume.substring(0, MAX_CHUNK),
       domaines: doc.domaines,
-    }]
+    })
   }
 
-  return []
+  chunksCache.set(doc, chunks)
+  return chunks
 }
 
 // ────────────────────────────────────────────────────────────
@@ -153,6 +167,7 @@ export function recupererExtraitsAvecDocs(docsInput: KitDocument[], params: Recu
 
   const docs = (docsInput || []).filter(d => d.etat !== 'obsolete')
   const requested = new Set(domaines.map(d => getDomaineCode(d).toUpperCase()))
+  const reqTokens = tokens(requete)
 
   const candidats: Array<{ cite: ExtraitCite; score: number }> = []
 
@@ -178,8 +193,15 @@ export function recupererExtraitsAvecDocs(docsInput: KitDocument[], params: Recu
       score += srcPriorite === 1 ? 8 : srcPriorite === 2 ? 4 : 1
       score += doc.etat === 'a_jour' ? 5 : 2
 
-      const corpus = `${chunk.titre} ${chunk.contenu} ${doc.resume || ''} ${doc.mots_cles.join(' ')}`
-      if (requete.trim()) score += Math.round(pertinenceRequete(requete, corpus) * 15)
+      if (reqTokens.length > 0) {
+        if (!chunk._tokensCorpus) {
+          const corpus = `${chunk.titre} ${chunk.contenu} ${doc.resume || ''} ${doc.mots_cles.join(' ')}`
+          chunk._tokensCorpus = new Set(tokens(corpus))
+        }
+        let hits = 0
+        for (const t of reqTokens) if (chunk._tokensCorpus.has(t)) hits++
+        score += Math.round((hits / reqTokens.length) * 15)
+      }
 
       if (chunk.type_entite_cible === type_entite) score += 3
       else if (type_entite === 'helistation' && refBase.toLowerCase().includes('9261')) score += 3
@@ -281,6 +303,32 @@ export function construireContexteAvecDocs(docs: KitDocument[], params: Recupera
  * { titre, contenu } : référence = base + titre de chapitre, résumé = tête
  * du contenu (400 car.), domaines du document. Pur et testé.
  */
+/**
+ * Vrai si les extraits d'un document sont absents ou manifestement trop
+ * pauvres au regard de la taille réelle du texte (ex. RAS 14 Vol. I : 795 000
+ * caractères pour 1 seul extrait générique → RAG quasi aveugle sur ce document).
+ * Ne demande la régénération que si les extraits existants sont eux-mêmes
+ * génériques/auto-générés, afin de préserver les extraits manuels.
+ */
+export function besoinRegenererExtraits(
+  doc: Pick<KitDocument, 'contenu_complet' | 'extraits'>,
+): boolean {
+  const texteLen = (doc.contenu_complet || '').trim().length
+  if (texteLen < 200) return false
+  const extraits = doc.extraits || []
+  if (extraits.length === 0) return true
+  const attendus = Math.min(10, Math.max(1, Math.ceil(texteLen / 80000)))
+  if (extraits.length >= attendus) return false
+  return extraits.every(e => {
+    const ref = e.reference || ''
+    const resume = e.contenu_resume || ''
+    const generique = /\[à préciser\]/i.test(ref)
+      || /RAS 14 I §\s*$/.test(ref)
+      || (/^Document .* couvrant/i.test(resume) && resume.length <= 160)
+    return generique
+  })
+}
+
 export function extraitsDepuisChapitres(
   doc: Pick<KitDocument, 'id' | 'nom' | 'domaines'> & { reference_base?: string },
   chapitres: Array<{ titre: string; contenu: string }>,

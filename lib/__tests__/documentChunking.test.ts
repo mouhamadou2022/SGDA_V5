@@ -66,6 +66,8 @@ describe('estDemandeDocumentEntier', () => {
     expect(estDemandeDocumentEntier('Résume tout le document')).toBe(true)
     expect(estDemandeDocumentEntier('Analyse complète du dossier')).toBe(true)
     expect(estDemandeDocumentEntier('Analyse ce document et liste les écarts')).toBe(true)
+    expect(estDemandeDocumentEntier('Que dit ce document ?')).toBe(true)
+    expect(estDemandeDocumentEntier('Peux-tu analyser les documents joints et m\'en faire une synthèse ?')).toBe(true)
   })
   test('ne déclenche pas pour une question ciblée', () => {
     expect(estDemandeDocumentEntier('Quelle est la longueur de la RESA ?')).toBe(false)

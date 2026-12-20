@@ -23,6 +23,8 @@ interface TrainRequest {
   features?: number[][]
   // Cibles : score_global attendu ou 'niveau' en one-hot [faible, moyen, eleve, critique]
   targets?: number[]
+  // Jeu de validation chronologique (jamais utilisé pour la descente de gradient)
+  validation?: { features: number[][]; targets: number[] }
   // Paramètres d'apprentissage
   epochs?: number
   learning_rate?: number
@@ -215,6 +217,15 @@ export async function POST(request: Request) {
     const body = await request.json()
     const action = body.action as string
 
+    // retrain_all est une opération lourde : réservée au cron (CRON_SECRET).
+    if (action === 'retrain_all') {
+      const cronSecret = process.env.CRON_SECRET
+      const authHeader = request.headers.get('authorization')
+      if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+        return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
+      }
+    }
+
     switch (action) {
       case 'train': return handleTrain(body as TrainRequest)
       case 'predict': return handlePredict(body as PredictRequest)
@@ -266,9 +277,35 @@ async function handleTrain(req: TrainRequest) {
     losses.push(epochLoss / features.length)
   }
 
+  // Validation chronologique (holdout jamais vu pendant l'entraînement).
+  let validation: { mae: number; accuracy: number; biais: number; n: number } | null = null
+  if (req.validation && req.validation.features.length > 0 && req.validation.targets.length > 0) {
+    const errs: number[] = []
+    for (let i = 0; i < req.validation.features.length; i++) {
+      const cible = Number(req.validation.targets[i])
+      if (!Number.isFinite(cible)) continue
+      const { output } = nn.forward(req.validation.features[i])
+      const predit = Math.max(0, Math.min(100, output * 100))
+      errs.push(predit - cible)
+    }
+    if (errs.length > 0) {
+      const mae = errs.reduce((s, e) => s + Math.abs(e), 0) / errs.length
+      const biais = errs.reduce((s, e) => s + e, 0) / errs.length
+      validation = {
+        mae: Math.round(mae * 10) / 10,
+        accuracy: Math.round(Math.max(0, Math.min(1, 1 - mae / 100)) * 1000) / 1000,
+        biais: Math.round(biais * 10) / 10,
+        n: errs.length,
+      }
+    }
+  }
+
   // Persister les poids
   const modelData = nn.toJSON()
   const accuracy = 1 - (losses[losses.length - 1] ?? 0)
+  // `accuracy_history` contient désormais de VRAIES accuracies (1 - loss),
+  // et non plus la loss brute (qui faisait afficher ~3 % de confiance).
+  const accuracyHistory = losses.map(l => Math.max(0, Math.min(1, 1 - l)))
 
   const { error: upsertError } = await supabase
     .from('ml_model_weights')
@@ -278,8 +315,8 @@ async function handleTrain(req: TrainRequest) {
       weights: modelData.weights,
       biases: modelData.biases,
       learning_rate: nn.learningRate,
-      total_feedbacks: features.length,
-      accuracy_history: losses,
+      total_feedbacks: features.length + (req.validation?.features.length || 0),
+      accuracy_history: accuracyHistory,
       updated_at: new Date().toISOString(),
     }, { onConflict: 'aerodrome_id' })
 
@@ -292,6 +329,8 @@ async function handleTrain(req: TrainRequest) {
     epochs,
     final_loss: losses[losses.length - 1],
     accuracy: Math.round(accuracy * 100),
+    validation,
+    train_size: features.length,
     loss_history: losses.slice(-10), // 10 dernières époques
     error: upsertError?.message,
   })
@@ -351,6 +390,26 @@ async function handlePredict(req: PredictRequest) {
     provider = 'neural_net'
     if (modelData.version && modelData.version > 0) provider += `_v${modelData.version}`
 
+    // Confiance : priorité à la MAE de validation holdout (model_performance) ;
+    // sinon dernière accuracy enregistrée, sinon 50 % neutre. Les anciennes
+    // lignes qui contenaient encore des losses (< 0,5) ne sont pas prises pour
+    // une accuracy.
+    let confidence = 50
+    try {
+      const { data: perf } = await supabase
+        .from('model_performance')
+        .select('mae_3m')
+        .eq('model_name', 'neural_net')
+        .eq('aerodrome_id', aerodrome_id)
+        .maybeSingle()
+      if (perf?.mae_3m != null && Number.isFinite(Number(perf.mae_3m))) {
+        confidence = Math.round(Math.max(0, Math.min(100, 100 - Number(perf.mae_3m))))
+      } else {
+        const last = Number(modelData.accuracy_history?.[modelData.accuracy_history.length - 1])
+        if (Number.isFinite(last) && last >= 0.5 && last <= 1) confidence = Math.round(last * 100)
+      }
+    } catch { /* confiance neutre */ }
+
     // Log prediction
     await supabase.from('prediction_history').insert({
       aerodrome_id,
@@ -365,9 +424,7 @@ async function handlePredict(req: PredictRequest) {
       score_predicted: scorePredicted,
       lstm_prediction: lstmPrediction,
       model_version: modelVersion,
-      confidence: modelData.accuracy_history?.[modelData.accuracy_history.length - 1]
-        ? Math.round((1 - (modelData.accuracy_history[modelData.accuracy_history.length - 1] ?? 0)) * 100)
-        : 50,
+      confidence,
       provider,
     })
   }
@@ -393,6 +450,8 @@ async function handlePredict(req: PredictRequest) {
 
 async function handleRetrainAll() {
   const supabase = getAdmin()
+  const nowIso = new Date().toISOString()
+  const { canonicaliserHistoriqueQuotidien } = await import('@/lib/risque')
 
   // Récupérer tous les aérodromes actifs
   const { data: aerodromesRaw } = await supabase.from('aerodromes').select('id, code_oaci, deleted_at, maturite_sgs').is('deleted_at', null)
@@ -401,101 +460,188 @@ async function handleRetrainAll() {
     return NextResponse.json({ message: 'Aucun aérodrome' })
   }
 
-  const results: Array<{ code_oaci: string; status: string; loss?: number }> = []
+  type ValidationMetrics = { mae: number; accuracy: number; biais: number; n: number }
+  const results: Array<{
+    code_oaci: string
+    id?: string
+    status: string
+    loss?: number
+    version?: number
+    train_size?: number
+    val_size?: number
+    validation?: ValidationMetrics | null
+  }> = []
+
   for (const aero of aerodromes) {
     try {
-      // Construire dataset depuis les données réelles
       const [ecartsRes, evenementsRes, surveillancesRes, historiqueRes] = await Promise.all([
-        supabase.from('ecarts').select('*').eq('aerodrome_id', aero.id),
-        supabase.from('evenements_securite').select('*').eq('aerodrome_id', aero.id),
-        supabase.from('surveillances').select('*').eq('aerodrome_id', aero.id),
+        supabase.from('ecarts').select('id,created_at,updated_at,cloture_le,statut').eq('aerodrome_id', aero.id),
+        supabase.from('evenements_securite').select('id,date,created_at').eq('aerodrome_id', aero.id),
+        supabase.from('surveillances').select('id,score_global,date_debut,date_fin,transmitted_at,created_at').eq('aerodrome_id', aero.id),
         supabase.from('score_history').select('*').eq('aerodrome_id', aero.id).order('computed_at', { ascending: true }),
       ])
 
       const ecarts = ecartsRes.data ?? []
       const evenements = evenementsRes.data ?? []
       const surveillances = surveillancesRes.data ?? []
-      const historique = historiqueRes.data ?? []
+      // Série CANONIQUE quotidienne (un point par jour UTC), comme les profils
+      // de risque : les recalculs intra-journaliers ne doivent pas créer de
+      // faux échantillons d'entraînement.
+      const historiqueBrut = (historiqueRes.data ?? [])
+        .map((h: any) => ({ ...h, date: h.computed_at, score: Number(h.score_global) }))
+        .filter((h: any) => h.date && Number.isFinite(h.score))
+      const historique = canonicaliserHistoriqueQuotidien(historiqueBrut)
 
       if (historique.length < 3) {
-        // Pas assez d'historique → entraînement one-shot depuis l'état actuel
-        const { data: profil } = await supabase
-          .from('profils_risque')
-          .select('*')
-          .eq('aerodrome_id', aero.id)
-          .single()
-
-        if (profil) {
-          const feat: number[] = [
-            profil.c1 ?? 50, profil.c2 ?? 50, profil.c3 ?? 50,
-            profil.c4 ?? 50, profil.c5 ?? 50,
-            aero.maturite_sgs ?? 50,
-            ecarts.length, evenements.length,
-            surveillances.length > 0
-              ? surveillances.reduce((s: number, surv: any) => s + (surv.score_global ?? 70), 0) / surveillances.length
-              : 70,
-          ]
-          const trainResult = await handleTrain({
-            aerodrome_id: aero.id,
-            features: [feat, feat.map(v => v + (Math.random() - 0.5) * 10)],
-            targets: [profil.score_global, profil.score_global + (Math.random() - 0.5) * 10],
-            epochs: 20,
-            learning_rate: 0.05,
-          })
-          const data = await trainResult.json()
-          results.push({ code_oaci: aero.code_oaci ?? aero.id, status: 'OK (one-shot)', loss: data.final_loss })
-        } else {
-          results.push({ code_oaci: aero.code_oaci ?? aero.id, status: 'Skipped: < 3 historique + pas de profil' })
-        }
+        results.push({ code_oaci: aero.code_oaci ?? aero.id, status: 'Skipped: historique quotidien < 3 jours' })
         continue
       }
 
-      // Construire features/targets à partir de l'historique
+      const dateDe = (v: unknown): number | null => {
+        const t = new Date(String(v ?? '')).getTime()
+        return Number.isFinite(t) ? t : null
+      }
+      const ecartsActifsAt = (t: number): number => ecarts.filter((e: any) => {
+        const cree = dateDe(e.created_at)
+        if (cree === null || cree > t) return false
+        const fin = dateDe(e.cloture_le) ?? (e.statut === 'cloture' ? dateDe(e.updated_at) : null)
+        return fin === null || fin > t
+      }).length
+      const evenementsAt = (t: number): number => evenements.filter((e: any) => {
+        const d = dateDe(e.date) ?? dateDe(e.created_at)
+        return d !== null && d <= t
+      }).length
+      const scoresSurveillances = surveillances
+        .map((s: any) => Number(s.score_global))
+        .filter((n: number) => Number.isFinite(n))
+      const moyenneSurv = scoresSurveillances.length > 0
+        ? scoresSurveillances.reduce((a: number, b: number) => a + b, 0) / scoresSurveillances.length
+        : 70
+      const tauxConformiteAt = (t: number): number => {
+        const scores = surveillances.filter((s: any) => {
+          const d = dateDe(s.date_fin) ?? dateDe(s.transmitted_at) ?? dateDe(s.date_debut) ?? dateDe(s.created_at)
+          return d !== null && d <= t && Number.isFinite(Number(s.score_global))
+        }).map((s: any) => Number(s.score_global))
+        if (scores.length === 0) return moyenneSurv
+        return scores.reduce((a: number, b: number) => a + b, 0) / scores.length
+      }
+
+      // Features disponibles À LA DATE du point (pas les compteurs actuels :
+      // évite la fuite d'information temporelle).
       const features: number[][] = []
       const targets: number[] = []
       for (let i = 0; i < historique.length - 1; i++) {
-        const h = historique[i]
+        const h: any = historique[i]
+        const t = dateDe(h.date)
+        const cible = Number(historique[i + 1].score)
+        if (t === null || !Number.isFinite(cible)) continue
         features.push([
-          h.c1 ?? 50, h.c2 ?? 50, h.c3 ?? 50, h.c4 ?? 50, h.c5 ?? 50,
+          Number(h.c1 ?? 50), Number(h.c2 ?? 50), Number(h.c3 ?? 50),
+          Number(h.c4 ?? 50), Number(h.c5 ?? 50),
           Number(aero.maturite_sgs ?? 50),
-          ecarts.length,
-          evenements.length,
-          surveillances.length > 0
-            ? surveillances.reduce((s: number, surv: any) => s + (surv.score_global ?? 70), 0) / surveillances.length
-            : 70,
+          ecartsActifsAt(t), evenementsAt(t), Math.round(tauxConformiteAt(t) * 10) / 10,
         ])
-        targets.push(historique[i + 1].score_global)
+        targets.push(cible)
       }
 
       if (features.length < 2) {
-        results.push({ code_oaci: aero.code_oaci ?? aero.id, status: 'Skipped: < 2 samples' })
+        results.push({ code_oaci: aero.code_oaci ?? aero.id, status: 'Skipped: < 2 échantillons quotidiens' })
         continue
       }
 
+      // Split CHRONOLOGIQUE : les derniers points servent de validation
+      // holdout (jamais vus pendant l'entraînement).
+      const n = features.length
+      const valSize = n >= 5 ? Math.max(1, Math.min(10, Math.floor(n * 0.2))) : 1
+      const trainSize = n - valSize
+      if (trainSize < 2) {
+        results.push({ code_oaci: aero.code_oaci ?? aero.id, status: 'Skipped: < 2 échantillons d\'entraînement' })
+        continue
+      }
+      const trainFeatures = features.slice(0, trainSize)
+      const trainTargets = targets.slice(0, trainSize)
+      const valFeatures = features.slice(trainSize)
+      const valTargets = targets.slice(trainSize)
+
       const trainResult = await handleTrain({
         aerodrome_id: aero.id,
-        features,
-        targets,
+        features: trainFeatures,
+        targets: trainTargets,
+        validation: { features: valFeatures, targets: valTargets },
         epochs: 30,
         learning_rate: 0.01,
       })
 
       const data = await trainResult.json()
+      if (data?.status !== 'OK') {
+        results.push({ code_oaci: aero.code_oaci ?? aero.id, id: aero.id, status: `Erreur: ${data?.error || 'entraînement'}` })
+        continue
+      }
+
+      // Métriques de validation persistées dans model_performance (best-effort).
+      try {
+        const val: ValidationMetrics | null = data.validation ?? null
+        const perfPayload = {
+          model_name: 'neural_net',
+          aerodrome_id: aero.id,
+          last_calibrated: nowIso,
+          mae_3m: val?.mae ?? null,
+          mae_6m: val?.mae ?? null,
+          bias_3m: val?.biais ?? null,
+          bias_6m: val?.biais ?? null,
+          coverage_95: null,
+          observations_count: val?.n ?? valSize,
+        }
+        const { data: existing } = await supabase
+          .from('model_performance')
+          .select('id')
+          .eq('model_name', 'neural_net')
+          .eq('aerodrome_id', aero.id)
+          .maybeSingle()
+        if (existing?.id) {
+          await supabase.from('model_performance').update(perfPayload).eq('id', existing.id)
+        } else {
+          await supabase.from('model_performance').insert(perfPayload)
+        }
+      } catch (perfErr) {
+        console.warn('[ml-retrain] model_performance ignoré:', (perfErr as Error).message)
+      }
+
       results.push({
         code_oaci: aero.code_oaci ?? aero.id,
+        id: aero.id,
         status: 'OK',
         loss: data.final_loss,
+        version: data.version,
+        train_size: trainSize,
+        val_size: valSize,
+        validation: data.validation ?? null,
       })
     } catch (e) {
-      results.push({ code_oaci: aero.code_oaci ?? aero.id, status: `Erreur: ${(e as Error).message}` })
+      results.push({ code_oaci: aero.code_oaci ?? aero.id, id: aero.id, status: `Erreur: ${(e as Error).message}` })
     }
   }
 
+  const ok = results.filter(r => r.status.startsWith('OK')).length
+  const errors = results.filter(r => !r.status.startsWith('OK')).length
+  const evalues = results.filter(r => typeof r.validation?.mae === 'number')
+  const maeMoyenne = evalues.length > 0
+    ? Math.round((evalues.reduce((s, r) => s + (r.validation?.mae ?? 0), 0) / evalues.length) * 10) / 10
+    : null
+
+  try {
+    await supabase.from('ia_training_logs').insert({
+      type: 'ml-retrain',
+      resume: { total: results.length, ok, errors, mae_validation_moyenne: maeMoyenne, resultats: results },
+    })
+  } catch { /* journal best-effort */ }
+
   return NextResponse.json({
-    message: 'Re-entraînement global terminé',
+    message: 'Ré-entraînement global terminé',
     total: results.length,
-    ok: results.filter(r => r.status.startsWith('OK')).length,
-    errors: results.filter(r => !r.status.startsWith('OK')).length,
+    ok,
+    errors,
+    mae_validation_moyenne: maeMoyenne,
     results,
   })
 }

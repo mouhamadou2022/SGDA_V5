@@ -67,10 +67,10 @@ export const MAX_REPONSE_TOKENS = 4096
  * Chaque lot est lu séparément (map), puis les faits sont fusionnés (reduce).
  */
 export const LOT_LECTURE_CHARS = 9000
-/** Nombre max de lots lus en profondeur (garde-fou temps/quota). */
-export const MAX_LOTS_LECTURE_INTEGRALE = 12
-/** Pages max lues par vision pour une pièce (garde-fou temps/quota). */
-export const MAX_PAGES_VISION_COPILOTE = 50
+/** Nombre max de lots lus en profondeur : 120 × 9000 ≈ 1,08 M car. (couvre les gros RAS). */
+export const MAX_LOTS_LECTURE_INTEGRALE = 120
+/** Pages max lues par vision pour une pièce (garde-fou temps/quota, aligné OCR Kit 200 p.). */
+export const MAX_PAGES_VISION_COPILOTE = 200
 
 export function plafonnerHistorique(
   messages: Array<{ role: 'user' | 'assistant'; content: string }>,
@@ -148,6 +148,78 @@ export function construireContextePieces(
   return { texte: sel.texte, tronque: !sel.complet, lotsTotal: sel.lotsTotal, lotsLus: sel.lotsLus }
 }
 
+export interface PieceEchecLecture {
+  nom: string
+  detail?: string
+}
+
+export interface ContexteDocumentsPrepare {
+  ok: boolean
+  texte: string
+  noteLecture: string
+  echecs: PieceEchecLecture[]
+  nbPiecesUtilisables: number
+}
+
+/** Empreinte stable courte (djb2) pour les clés de cache. */
+function empreinteChaine(texte: string): string {
+  let h = 5381
+  const s = texte || ''
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0
+  return `${s.length}:${(h >>> 0).toString(36)}`
+}
+
+export function messagePiecesIllisibles(echecs: PieceEchecLecture[]): string {
+  const lignes = echecs.map(e => `- **${e.nom}** : ${e.detail || 'lecture impossible'}`).join('\n')
+  return `Je n'ai pas pu lire le(s) document(s) joint(s) :\n${lignes}\n\n` +
+    `Aucun contenu n'a été analysé — je ne peux pas répondre sur ces documents sans risquer d'inventer. ` +
+    `Convertissez-les en PDF texte/Word/Excel lisible ou vérifiez la lecture (OCR/vision) puis renvoyez-les.`
+}
+
+/**
+ * Compresse des notes de lecture (map) quand elles dépassent le budget final :
+ * réduction hiérarchique par groupes, sans inventer de faits.
+ */
+async function compresserNotes(notes: string[], cible: number): Promise<string> {
+  let blocs = notes.filter(Boolean)
+  while (blocs.join('\n\n').length > cible && blocs.length > 1) {
+    const groupes: string[] = []
+    let courant = ''
+    for (const bloc of blocs) {
+      if (courant && courant.length + bloc.length + 2 > 7500) {
+        groupes.push(courant)
+        courant = bloc
+      } else {
+        courant = courant ? `${courant}\n\n${bloc}` : bloc
+      }
+    }
+    if (courant) groupes.push(courant)
+    const nouveaux: string[] = []
+    for (const groupe of groupes) {
+      try {
+        const res = await aiClient.call({
+          systemPrompt:
+            'Tu fusionnes des notes extraites de documents réglementaires aéronautiques. ' +
+            'Conserve UNIQUEMENT les faits présents dans les notes fournies : aucun ajout externe, ' +
+            'aucune interprétation inventée. Réponds par des puces concises.',
+          userMessage: `Notes à fusionner (sans rien inventer) :\n${groupe}\n\n` +
+            'Rends une synthèse fidèle en puces (500 caractères max).',
+          temperature: 0.1,
+          maxTokens: 420,
+          responseFormat: 'text',
+          timeoutMs: 180000,
+        })
+        if (res.ok && res.content?.trim()) nouveaux.push(res.content.trim())
+      } catch { /* bloc ignoré */ }
+    }
+    const avant = blocs.join('\n\n').length
+    const apres = nouveaux.join('\n\n').length
+    if (nouveaux.length === 0 || apres >= avant) break
+    blocs = nouveaux
+  }
+  return blocs.join('\n\n').slice(0, cible)
+}
+
 /**
  * Lecture intégrale (map) : chaque lot du document est lu séparément pour en
  * extraire les faits qui répondent à la question. Les notes sont ensuite
@@ -158,9 +230,9 @@ async function extraireFaitsDesLots(
   question: string,
 ): Promise<{ notes: string; lotsLus: number; lotsTotal: number }> {
   const traites = lots.slice(0, MAX_LOTS_LECTURE_INTEGRALE)
-  // Budget par extrait : toutes les parties sont représentées dans le prompt
-  // final, sans dépasser la fenêtre du modèle.
-  const budgetParNote = Math.max(300, Math.floor(BUDGET_PIECES_CHARS / Math.max(1, traites.length)))
+  // Budget par extrait réparti pour que le total des notes tienne dans le
+  // contexte final (min 120 car. pour les documents à dizaines de parties).
+  const budgetParNote = Math.max(120, Math.floor((BUDGET_PIECES_CHARS - 300) / Math.max(1, traites.length)))
   const notes: string[] = []
   for (const lot of traites) {
     const res = await aiClient.call({
@@ -184,7 +256,72 @@ async function extraireFaitsDesLots(
       notes.push(`— Extrait ${lot.index + 1}/${lots.length} :\n${contenu.slice(0, budgetParNote)}`)
     }
   }
-  return { notes: notes.join('\n\n'), lotsLus: traites.length, lotsTotal: lots.length }
+  const brut = notes.join('\n\n')
+  const compact = brut.length > BUDGET_PIECES_CHARS ? await compresserNotes(notes, BUDGET_PIECES_CHARS) : brut
+  return { notes: compact, lotsLus: traites.length, lotsTotal: lots.length }
+}
+
+function estPieceLisible(p: PieceJointeCopilote): boolean {
+  return p.statutLecture !== 'echec' && (p.texte || '').trim().length > 50
+}
+
+function questionSembleReglementaire(texte: string): boolean {
+  const q = (texte || '').toLowerCase()
+  return /reglement|réglement|norme|oaci|iata|anacim|ras\s*14|annexe\s*14|doc\s*\d|conformit|exigence|compar|obligation|texte de loi|circulaire/.test(q)
+}
+
+/**
+ * Prépare le contexte documentaire pour la réponse : écarte les pièces non
+ * lisibles (jamais présentées comme lues), lit tout le document (map/reduce)
+ * pour les demandes globales, sinon sélectionne les parties pertinentes.
+ */
+export async function preparerContextePieces(
+  pieces: PieceJointeCopilote[],
+  question = '',
+  budget: number = BUDGET_PIECES_CHARS,
+): Promise<ContexteDocumentsPrepare> {
+  if (!pieces || pieces.length === 0) {
+    return { ok: true, texte: '', noteLecture: '', echecs: [], nbPiecesUtilisables: 0 }
+  }
+  const utilisables = pieces.filter(estPieceLisible)
+  const echecs: PieceEchecLecture[] = pieces
+    .filter(p => !estPieceLisible(p))
+    .map(p => ({ nom: p.nom, detail: p.detailEchec || 'texte non extrait ou vide' }))
+  if (utilisables.length === 0) {
+    return { ok: false, texte: '', noteLecture: '', echecs, nbPiecesUtilisables: 0 }
+  }
+  const complet = assemblerPieces(utilisables)
+  if (complet.length <= budget) {
+    return {
+      ok: true,
+      texte: complet,
+      noteLecture: `[Lecture intégrale : ${utilisables.length} document(s), ${complet.length} caractères.]`,
+      echecs,
+      nbPiecesUtilisables: utilisables.length,
+    }
+  }
+  if (estDemandeDocumentEntier(question)) {
+    const lots = decouperEnLots(complet, LOT_LECTURE_CHARS)
+    const { notes, lotsLus, lotsTotal } = await extraireFaitsDesLots(lots, question)
+    const noteLecture = lotsLus < lotsTotal
+      ? `[LECTURE PARTIELLE : seules ${lotsLus} parties sur ${lotsTotal} ont été lues (document trop volumineux). Ne prétends pas avoir lu l'intégralité.]`
+      : `[Lecture intégrale du document : ${lotsTotal} parties analysées.]`
+    let texte = notes
+    if (!texte.trim()) {
+      texte = construireContextePieces(utilisables, question, budget).texte
+    }
+    return { ok: true, texte, noteLecture, echecs, nbPiecesUtilisables: utilisables.length }
+  }
+  const sel = construireContextePieces(utilisables, question, budget)
+  return {
+    ok: true,
+    texte: sel.texte,
+    noteLecture: sel.tronque
+      ? `[Extraits les plus pertinents sélectionnés dans TOUT le document (${sel.lotsLus}/${sel.lotsTotal} parties) — posez une question ciblée pour explorer une autre section.]`
+      : '',
+    echecs,
+    nbPiecesUtilisables: utilisables.length,
+  }
 }
 
 class CopiloteAgent {
@@ -291,66 +428,70 @@ class CopiloteAgent {
     domaines?: string[]
     instructions?: string
   }): Promise<string> {
-    const cacheKey = `${params.question}|${params.pieces?.length || 0}|${params.aerodromeNom || ''}`
+    const pieces = params.pieces || []
+    // Clé de cache : empreinte du CONTENU des pièces (et non leur nombre) —
+    // sinon un nouveau document joint renvoyait la réponse de l'ancien pendant 2 min.
+    const piecesSig = pieces
+      .map(p => `${p.nom}:${empreinteChaine(p.texte || '')}`)
+      .join('|')
+    const histSig = params.historique.length > 0
+      ? empreinteChaine(params.historique[params.historique.length - 1]?.content || '')
+      : ''
+    const cacheKey = `${params.question}|${params.aerodromeNom || ''}|${params.instructions || ''}|${(params.domaines || []).join(',')}|${piecesSig}|${histSig}`
     const cached = this.cacheReponses.get(cacheKey)
     if (cached && Date.now() - cached.timestamp < 120_000) return cached.texte
 
-    const pieces = params.pieces || []
-
-    // Lecture documentaire : si les pièces dépassent la fenêtre, on ne coupe
-    // plus « les premières pages » — on découpe TOUT le document et on lit soit
-    // les extraits pertinents, soit l'intégralité (map/reduce) pour une demande
-    // globale (synthèse, résumé, analyse complète…).
-    let piecesContexte = ''
-    let noteLecture = ''
+    // Lecture documentaire : pièces non lisibles écartées + lecture intégrale
+    // (map/reduce) pour les demandes globales, sinon extraits pertinents.
+    let prep: ContexteDocumentsPrepare | null = null
     if (pieces.length > 0) {
-      const complet = assemblerPieces(pieces)
-      if (complet.length <= BUDGET_PIECES_CHARS) {
-        piecesContexte = complet
-      } else if (estDemandeDocumentEntier(params.question)) {
-        const lots = decouperEnLots(complet, LOT_LECTURE_CHARS)
-        const { notes, lotsLus, lotsTotal } = await extraireFaitsDesLots(lots, params.question)
-        piecesContexte = notes
-        noteLecture = lotsLus < lotsTotal
-          ? `[Note : document très volumineux — ${lotsLus} parties sur ${lotsTotal} ont été lues en profondeur.]`
-          : `[Note : document lu intégralement (${lotsTotal} parties).]`
-        // Aucun fait extrait (question hors sujet) : repli sur les extraits les
-        // plus pertinents plutôt que de perdre tout le contexte documentaire.
-        if (!piecesContexte.trim()) {
-          piecesContexte = construireContextePieces(pieces, params.question, BUDGET_PIECES_CHARS).texte
-        }
-      } else {
-        const sel = construireContextePieces(pieces, params.question, BUDGET_PIECES_CHARS)
-        piecesContexte = sel.texte
-        noteLecture = sel.tronque
-          ? `[Note : extraits les plus pertinents sélectionnés dans TOUT le document (${sel.lotsLus}/${sel.lotsTotal} parties) — posez une question ciblée pour explorer une autre section.]`
-          : ''
+      prep = await preparerContextePieces(pieces, params.question, BUDGET_PIECES_CHARS)
+      if (!prep.ok) {
+        return messagePiecesIllisibles(prep.echecs)
       }
     }
 
-    const contexteReg = construireContexteReglementaire({
-      requete: `${params.question} ${params.instructions || ''}`,
-      domaines: params.domaines || [],
-      type_entite: 'aerodrome',
-      maxChars: 4000,
-    })
+    const avecPieces = pieces.length > 0 && !!prep?.texte.trim()
+    const besoinRag = !avecPieces || questionSembleReglementaire(`${params.question} ${params.instructions || ''}`)
+    const contexteReg = besoinRag
+      ? construireContexteReglementaire({
+          requete: `${params.question} ${params.instructions || ''}`,
+          domaines: params.domaines || [],
+          type_entite: 'aerodrome',
+          maxChars: 4000,
+        })
+      : ''
+
+    const piecesBlock = avecPieces && prep
+      ? `=== PIÈCES JOINTES — SOURCE PRIMAIRE ===\n${prep.texte}${prep.noteLecture ? `\n${prep.noteLecture}` : ''}\n=== FIN PIÈCES JOINTES ===`
+      : ''
+    const echecsBlock = prep && prep.echecs.length > 0
+      ? `=== PIÈCES NON LUES (ne prétends JAMAIS les avoir lues) ===\n${prep.echecs.map(e => `- ${e.nom} : ${e.detail || 'lecture impossible'}`).join('\n')}`
+      : ''
+    const regBlock = contexteReg
+      ? `=== RÉFÉRENTIEL EXTERNE (Kit Inspecteur) — SOURCE SECONDAIRE DE COMPARAISON ===\n${contexteReg}\n=== FIN RÉFÉRENTIEL EXTERNE ===`
+      : ''
 
     const userMessage = [
       params.aerodromeNom ? `Aérodrome concerné : ${params.aerodromeNom}` : '',
       params.instructions ? `Contexte donné par l'inspecteur : ${params.instructions}` : '',
-      pieces.length ? `PIÈCES JOINTES (documents déposés par l'inspecteur) :\n${piecesContexte}${noteLecture ? `\n${noteLecture}` : ''}` : '(aucune pièce jointe)',
-      contexteReg ? `RÉFÉRENTIEL OACI / IATA / ANACIM pertinent :\n${contexteReg}` : '',
-      `DEMANDE DE L'INSPECTEUR :\n${params.question}`,
+      pieces.length ? piecesBlock : '(aucune pièce jointe)',
+      echecsBlock,
+      regBlock,
+      `=== DEMANDE ACTUELLE DE L'INSPECTEUR ===\n${params.question}`,
     ].filter(s => s.trim()).join('\n\n')
 
     const { messages: historiquePlafonne, tronque: historiqueTronque } = plafonnerHistorique(
       params.historique.map(m => ({ role: m.role, content: m.content })),
+      avecPieces ? 1500 : BUDGET_HISTORIQUE_CHARS,
     )
 
     const result = await aiClient.call({
-      systemPrompt: REPONDRE_COPILOTE_PROMPT + (historiqueTronque
-        ? '\n[Note : historique de conversation tronqué aux échanges récents pour tenir dans la fenêtre du modèle.]'
-        : ''),
+      systemPrompt: REPONDRE_COPILOTE_PROMPT
+        + (avecPieces ? '\n[RÈGLE ABSOLUE DE CETTE DEMANDE : les PIÈCES JOINTES sont la source primaire ; n\'invente rien au-delà de leur texte ; le référentiel externe et l\'historique ne doivent jamais remplacer ni contredire le document joint.]' : '')
+        + (historiqueTronque
+          ? '\n[Note : historique de conversation tronqué aux échanges récents pour tenir dans la fenêtre du modèle.]'
+          : ''),
       userMessage,
       history: historiquePlafonne,
       temperature: 0.3,
@@ -377,7 +518,15 @@ class CopiloteAgent {
       if (suite.ok && suite.content?.trim()) texte = `${texte}\n${suite.content.trim()}`
     }
 
-    const final = texte || 'Je n\'ai pas pu formuler de réponse. Reformulez votre demande, ou vérifiez que les documents joints sont bien lus.'
+    const alertes: string[] = []
+    if (prep && prep.echecs.length > 0) {
+      alertes.push(`⚠️ Document(s) non lu(s) : ${prep.echecs.map(e => e.nom).join(', ')} — aucune conclusion n'a été tirée de leur contenu.`)
+    }
+    if (prep?.noteLecture && /^\[(LECTURE PARTIELLE|Extraits)/.test(prep.noteLecture)) {
+      alertes.push(`ℹ️ ${prep.noteLecture}`)
+    }
+    const base = texte || 'Je n\'ai pas pu formuler de réponse. Reformulez votre demande, ou vérifiez que les documents joints sont bien lus.'
+    const final = alertes.length > 0 ? `${base}\n\n---\n${alertes.join('\n')}` : base
     this.cacheReponses.set(cacheKey, { timestamp: Date.now(), texte: final })
     return final
   }

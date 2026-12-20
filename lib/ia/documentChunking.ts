@@ -103,10 +103,20 @@ export function estDemandeDocumentEntier(question: string): boolean {
   const marqueurs = [
     'tout le document', 'tous les documents', 'document entier', 'documents entiers',
     'en entier', 'integral', 'integralement', 'de bout en bout',
-    'synthese', 'resume', 'resumer', 'analyse complete', 'analyse globale',
+    'synthese', 'synthetiser', 'resume', 'resumer', 'resume moi', 'resume-moi',
+    'analyse complete', 'analyse globale', 'analyse du document', 'analyse des documents',
     'analyse ce document', 'analyse le document', 'analyse les documents',
+    'analyser le document', 'analyser ce document', 'analyser les documents',
+    'analyser les pieces', 'analyser ces documents', 'analyser cette piece',
+    'analyser ce fichier', 'analyse les pieces', 'analyse cette piece',
     'analyse l ensemble', "l'ensemble du document", 'ensemble du document',
     'globalement', 'de maniere globale', 'vue d ensemble',
+    'que dit ce document', 'que dit le document', 'que dit cette piece',
+    'que dit ce fichier', 'de quoi parle ce document', 'de quoi parle le document',
+    'de quoi parle cette piece', 'de quoi parle la piece', 'de quoi parle ce fichier',
+    'contenu du document', 'contenu de la piece', 'contenu du fichier',
+    'points cles du document', 'points cles de ce document', 'idees cles',
+    'lecture complete', 'lis tout', 'lire tout', 'parcours le document', 'parcourir le document',
   ]
   return marqueurs.some(m => q.includes(m))
 }

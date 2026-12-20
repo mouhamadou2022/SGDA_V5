@@ -1,6 +1,6 @@
 // lib/__tests__/copiloteBudget.test.ts — Plafonds de contexte (pur, sans réseau).
 import { aiClient } from '../ia/aiClient';
-import { copiloteAgent, plafonnerHistorique, plafonnerTextePieces, construireContextePieces, BUDGET_HISTORIQUE_CHARS } from '../ia/agents/copiloteAgent';
+import { copiloteAgent, plafonnerHistorique, plafonnerTextePieces, construireContextePieces, preparerContextePieces, BUDGET_HISTORIQUE_CHARS } from '../ia/agents/copiloteAgent';
 
 jest.mock('../ia/aiClient', () => ({ aiClient: { call: jest.fn() } }));
 const appelIA = aiClient.call as jest.Mock;
@@ -79,6 +79,82 @@ describe('repondre : lecture intégrale d’un gros document', () => {
     expect(texteFinal).toBe('Fait pertinent.');
     const messagesMap = appelIA.mock.calls.slice(0, -1).map(c => String(c[0].userMessage));
     expect(messagesMap.some(m => m.includes('EXTRAIT 4/4'))).toBe(true);
+  });
+
+  test('document long (13 lots, au-delà de l’ancien plafond de 12) : tous les lots sont lus', async () => {
+    appelIA.mockReset();
+    // 13 lots × ~9000 car. = ~117 000 caractères.
+    const texte = Array.from({ length: 13 }, (_, i) => `Partie ${i + 1} : ${'y'.repeat(8940)}`).join('\n');
+    appelIA.mockResolvedValue({ content: 'Fait du lot.', ok: true, usage: { completion_tokens: 10 } });
+    await copiloteAgent.repondre({
+      question: 'Résume tout le document en entier.',
+      pieces: [{ id: 'p-long', nom: 'long.pdf', texte }],
+      historique: [],
+    });
+    const messagesMap = appelIA.mock.calls.slice(0, -1).map(c => String(c[0].userMessage));
+    expect(messagesMap.some(m => m.includes('/13 DU DOCUMENT'))).toBe(true);
+    expect(appelIA.mock.calls.length).toBeGreaterThanOrEqual(14);
+  });
+});
+
+describe('pièces jointes : honnêteté et cache par contenu', () => {
+  beforeEach(() => {
+    appelIA.mockReset();
+  });
+
+  test('document illisible : aucun appel LLM, message explicite', async () => {
+    const texte = await copiloteAgent.repondre({
+      question: 'Analyse ce document illisible (test-piece-echec).',
+      pieces: [{ id: 'p1', nom: 'scan.pdf', texte: '', statutLecture: 'echec', detailEchec: 'scan non OCRisé' }],
+      historique: [],
+    });
+    expect(appelIA).not.toHaveBeenCalled();
+    expect(texte).toContain('Je n\'ai pas pu lire');
+    expect(texte).toContain('scan.pdf');
+    expect(texte).toContain('scan non OCRisé');
+  });
+
+  test('preparerContextePieces signale les pièces en échec et garde les lisibles', async () => {
+    const prep = await preparerContextePieces([
+      { id: 'ok', nom: 'ok.pdf', texte: 'Contenu lisible '.repeat(20), statutLecture: 'ok' },
+      { id: 'ko', nom: 'ko.pdf', texte: '', statutLecture: 'echec', detailEchec: 'motif test' },
+    ], 'Analyse ces documents')
+    expect(prep.ok).toBe(true)
+    expect(prep.nbPiecesUtilisables).toBe(1)
+    expect(prep.echecs).toEqual([{ nom: 'ko.pdf', detail: 'motif test' }])
+    expect(prep.texte).toContain('Contenu lisible')
+  });
+
+  test('changer de document change la réponse (cache sur le contenu)', async () => {
+    appelIA
+      .mockResolvedValueOnce({ content: 'Réponse pour le document A.', ok: true, usage: { completion_tokens: 10 } })
+      .mockResolvedValueOnce({ content: 'Réponse pour le document B.', ok: true, usage: { completion_tokens: 10 } });
+    const question = 'Résume le document joint (test cache contenu).';
+    const r1 = await copiloteAgent.repondre({
+      question,
+      pieces: [{ id: 'a', nom: 'a.pdf', texte: 'Document A : contenu unique alpha. '.repeat(4), statutLecture: 'ok' }],
+      historique: [],
+    });
+    const r2 = await copiloteAgent.repondre({
+      question,
+      pieces: [{ id: 'b', nom: 'b.pdf', texte: 'Document B : contenu unique beta. '.repeat(4), statutLecture: 'ok' }],
+      historique: [],
+    });
+    expect(appelIA).toHaveBeenCalledTimes(2);
+    expect(r1).toContain('document A');
+    expect(r2).toContain('document B');
+  });
+
+  test('le référentiel externe n\'est pas injecté pour une analyse de document hors réglementaire', async () => {
+    appelIA.mockResolvedValue({ content: 'Synthèse fidèle.', ok: true, usage: { completion_tokens: 10 } });
+    await copiloteAgent.repondre({
+      question: 'Analyse ce document joint (test sans RAG).',
+      pieces: [{ id: 'p1', nom: 'note.pdf', texte: 'Note interne sur les horaires. '.repeat(30), statutLecture: 'ok' }],
+      historique: [],
+    });
+    const userMessage = String(appelIA.mock.calls[0][0].userMessage);
+    expect(userMessage).toContain('PIÈCES JOINTES — SOURCE PRIMAIRE');
+    expect(userMessage).not.toContain('RÉFÉRENTIEL EXTERNE');
   });
 });
 

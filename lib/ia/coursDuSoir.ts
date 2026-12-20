@@ -118,8 +118,9 @@ export async function coursDuSoir(opts?: {
     let extraitsCrees = 0
     try {
       const { kitDocAgent: agentExtraits } = await import('@/lib/ia/agents/kitDocAgent')
+      const { besoinRegenererExtraits } = await import('@/lib/ia/rag/reglementaireRag')
       const avecTexte = (useAppStore.getState().kitDocuments || []).filter(d =>
-        (d.contenu_complet || '').trim().length >= 200 && (d.extraits || []).length === 0,
+        (d.contenu_complet || '').trim().length >= 200 && besoinRegenererExtraits(d),
       ).slice(0, 10)
       for (const d of avecTexte) {
         try {

@@ -99,6 +99,7 @@ export interface BoucleApprentissage {
 /** Fréquences recommandées — à câbler côté service cron externe. */
 export const PLAN_APPRENTISSAGE: BoucleApprentissage[] = [
   { job: 'recalculate-risk', route: '/api/cron/recalculate-risk', frequence: 'quotidienne', objet: 'Recalcul profils + enregistrement prédictions 3m/6m' },
+  { job: 'ml-retrain', route: '/api/cron/ml-retrain', frequence: 'quotidienne', objet: 'Ré-entraînement réseaux ML serveur (validation chronologique + MAE)' },
   { job: 'aerorisq-train-langage-clair', route: '/api/cron/aerorisq-train-langage-clair', frequence: 'quotidienne', objet: 'Few-shot langage clair (votes 👍)' },
   { job: 'evaluer-predictions', route: '/api/cron/evaluer-predictions', frequence: 'hebdomadaire', objet: 'Vérification prédictions vs réel → MAE/biais (ia_thresholds)' },
   { job: 'evaluate-decisions', route: '/api/cron/evaluate-decisions', frequence: 'hebdomadaire', objet: 'Outcomes décisions → recalibrage poids C1-C5' },

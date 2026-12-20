@@ -21,6 +21,7 @@ import { getSourcesForDomaine, getMappingForDomaine } from '@/lib/kitDocMapping'
 import { extractTextFromPDF, decouperChapitres, filtrerChapitresParDomaine, filtrerChapitresParMapping } from '@/lib/services/pdfExtractor'
 import { decouperEnLots, normaliserTexte, selectionnerLotsPertinents } from '@/lib/ia/documentChunking'
 import { construireContexteReglementaire } from '@/lib/ia/rag/reglementaireRagClient'
+import { besoinRegenererExtraits } from '@/lib/ia/rag/reglementaireRag'
 import { inferTypeEntite } from '@/lib/types/helistation'
 
 // ============================================================
@@ -1526,10 +1527,6 @@ Génère un JSON avec cette structure exacte (guide_etapes = tirets, PAS de num�
     type_entite?: TypeEntite
     aerodromeId?: string
   }): Promise<DossierAnalyseResult> {
-    const cacheKey = `${params.nomFichier}_${params.titre}`
-    const cached = this.dossierAnalysisCache.get(cacheKey)
-    if (cached) return cached
-
     // Extraction du texte si non fourni et URL disponible
     let texte = params.texte || ''
     if (!texte && params.fichierUrl) {
@@ -1540,6 +1537,36 @@ Génère un JSON avec cette structure exacte (guide_etapes = tirets, PAS de num�
         /* extraction impossible — texte vide */
       }
     }
+
+    // Document réellement illisible : réponse déterministe honnête, SANS appel
+    // LLM (l'ancien code envoyait « texte non disponible » au modèle, qui
+    // pouvait produire une évaluation inventée).
+    if (texte.trim().length <= 50) {
+      const CRITERES_NOMS_VIDE = ['Lisibilité', 'Exhaustivité', 'Réglementaire', 'Cohérence', 'Pertinence']
+      return {
+        nom_fichier: params.nomFichier,
+        score_global: 20,
+        criteres: CRITERES_NOMS_VIDE.map(nom => ({
+          nom,
+          score: 20,
+          satisfait: false,
+          commentaire: `Critère "${nom}" non évaluable : texte du document indisponible ou illisible (PDF scanné non OCRisé ?).`,
+        })),
+        references_reglementaires: [],
+        reserves: ['Texte du document illisible ou absent : aucune analyse de contenu n\'a été effectuée.'],
+        recommandations: ['Convertir le document en PDF texte/Word lisible ou lancer OCR/lecture vision puis relancer l\'analyse.'],
+        confiance: 0,
+        analyse_le: new Date().toISOString(),
+      }
+    }
+
+    // Cache sur le CONTENU (nom + titre + empreinte du texte + consignes) :
+    // deux fichiers homonymes ou modifiés ne partagent plus la même analyse.
+    let empreinte = 5381
+    for (let i = 0; i < texte.length; i++) empreinte = ((empreinte << 5) + empreinte + texte.charCodeAt(i)) | 0
+    const cacheKey = `${params.nomFichier}_${params.titre}_${texte.length}_${(empreinte >>> 0).toString(36)}_${params.instructions || ''}`
+    const cached = this.dossierAnalysisCache.get(cacheKey)
+    if (cached) return cached
 
     // Contexte réglementaire RAG (Kit Inspecteur)
     const contexteReg = construireContexteReglementaire({
@@ -2119,13 +2146,15 @@ Génère la fiche de briefing de cette mission et retourne le JSON demandé.`
     const store = useAppStore.getState()
     const doc = store.kitDocuments.find(d => d.id === docId)
     if (!doc) return false
-    if ((doc.extraits || []).length > 0) return false
+    if (!besoinRegenererExtraits(doc)) return false
     const texte = doc.contenu_complet || ''
     if (texte.trim().length < 200) return false
-    const { extraitsDepuisChapitres } = await import('@/lib/ia/rag/reglementaireRag')
+    const { extraitsDepuisChapitres, besoinRegenererExtraits: besoin } = await import('@/lib/ia/rag/reglementaireRag')
+    if (!besoin(doc)) return false
     const { decouperChapitres } = await import('@/lib/services/pdfExtractor')
     const extraits = extraitsDepuisChapitres(doc, decouperChapitres(texte))
     if (extraits.length === 0) return false
+    if (extraits.length <= (doc.extraits || []).length) return false
     await store.updateKitDocument(docId, { extraits } as never)
     console.log(`[KitDocAgent] Extraits générés pour "${doc.nom}" : ${extraits.length} § citables.`)
     return true

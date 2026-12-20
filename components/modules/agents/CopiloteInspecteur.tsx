@@ -26,7 +26,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react'
-import { copiloteAgent, construireContextePieces } from '@/lib/ia/agents/copiloteAgent'
+import { copiloteAgent, preparerContextePieces, messagePiecesIllisibles } from '@/lib/ia/agents/copiloteAgent'
 import type { MessageCopilote, PieceJointeCopilote } from '@/lib/ia/agents/copiloteAgent'
 import { detecterFormatOffice, extractTextFromOffice } from '@/lib/services/officeExtractor'
 import { Markdown, markdownVersTexte } from '@/components/ui/markdown'
@@ -494,9 +494,20 @@ export function CopiloteInspecteur() {
       if (modePilote) {
         // MODE PILOTE : AERORISQ agit via ses outils (confirmations humaines).
         // Le texte s'affiche au fil de la génération (placeholder mis à jour).
-        const textesPieces = pieces.some(p => p.texte.trim().length > 50)
-          ? construireContextePieces(pieces, q, 9000).texte
-          : ''
+        let textesPieces = ''
+        if (pieces.length > 0) {
+          const prep = await preparerContextePieces(pieces, q, 9000)
+          if (!prep.ok) {
+            setMessages([...historique, { role: 'assistant', content: messagePiecesIllisibles(prep.echecs) }])
+            return
+          }
+          const echecs = prep.echecs.length > 0
+            ? `\nPIÈCES NON LUES (ne prétends jamais les avoir lues) : ${prep.echecs.map(e => `${e.nom} (${e.detail || 'illisible'})`).join(', ')}`
+            : ''
+          textesPieces = `=== PIÈCES JOINTES — SOURCE PRIMAIRE ===\n${prep.texte}${prep.noteLecture ? `\n${prep.noteLecture}` : ''}${echecs}\n=== FIN PIÈCES JOINTES ===\n` +
+            `RÈGLE : pour toute question sur ces documents, fonde ta réponse EXCLUSIVEMENT sur leur texte ci-dessus ; n'invente aucun chiffre, nom, date ou citation. ` +
+            `Le référentiel externe et l'historique ne doivent jamais remplacer le document joint.`
+        }
         const indexPlaceHolder = historique.length
         setMessages([...historique, { role: 'assistant' as const, content: '' }])
         const controleur = new AbortController()
