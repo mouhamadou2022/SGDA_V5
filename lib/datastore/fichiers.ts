@@ -1,3 +1,4 @@
+import { authFetch } from '@/lib/api/authFetch'
 // lib/datastore/fichiers.ts — Domaine fichiers (extrait de lib/datastore.ts, zero changement).
 // Point d'entree public : lib/datastore.ts (hub, re-export).
 
@@ -41,7 +42,7 @@ export async function uploadFile(
     for (let i = 0; i < octets.length; i += PAQUET) {
       binaire += String.fromCharCode.apply(null, octets.subarray(i, i + PAQUET) as unknown as number[])
     }
-    const res = await fetch('/api/storage/upload', {
+    const res = await authFetch('/api/storage/upload', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

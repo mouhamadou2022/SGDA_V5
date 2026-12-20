@@ -1,3 +1,4 @@
+import { authFetch } from '@/lib/api/authFetch'
 // lib/store/ecartsSlice.ts — Phase 2 (monolithe modulaire)
 // Tranche Écarts (+PAC, preuves, historique, rappels) extraite du store
 // monolithique, comportement identique.
@@ -317,7 +318,7 @@ export const createEcartsSlice: StateCreator<AppStore, [], [], EcartSlice> = (se
           canal: 'in_app'
         })
         if (utilisateur?.notifications_email) {
-          await fetch('/api/notifications/email', {
+          await authFetch('/api/notifications/email', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -333,7 +334,7 @@ export const createEcartsSlice: StateCreator<AppStore, [], [], EcartSlice> = (se
           })
         }
         if (utilisateur?.notifications_sms && utilisateur.telephone) {
-          await fetch('/api/notifications/sms', {
+          await authFetch('/api/notifications/sms', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -796,7 +797,7 @@ export const createEcartsSlice: StateCreator<AppStore, [], [], EcartSlice> = (se
                 canal: 'in_app'
               })
               if (utilisateur?.notifications_email) {
-                await fetch('/api/notifications/email', {
+                await authFetch('/api/notifications/email', {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({
@@ -1132,7 +1133,7 @@ export const createEcartsSlice: StateCreator<AppStore, [], [], EcartSlice> = (se
             })
           }
           if (utilisateur?.notifications_sms && utilisateur.telephone) {
-            fetch('/api/notifications/sms', {
+            authFetch('/api/notifications/sms', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
@@ -1151,7 +1152,7 @@ export const createEcartsSlice: StateCreator<AppStore, [], [], EcartSlice> = (se
             canal: 'in_app'
           })
           if (utilisateur?.notifications_sms && utilisateur.telephone) {
-            fetch('/api/notifications/sms', {
+            authFetch('/api/notifications/sms', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({

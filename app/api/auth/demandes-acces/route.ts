@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { requireAuth } from '@/lib/api/serverAuth'
 
 // app/api/auth/demandes-acces/route.ts
 // Consultation et traitement des demandes d'accès (module Utilisateurs).
@@ -20,8 +21,10 @@ async function getSupabaseClient() {
   return createClient(supabaseUrl, serviceKey)
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const auth = await requireAuth(request, ['admin', 'dg_anacim', 'inspector'])
+    if (!auth.ok) return auth.response
     const supabaseAdmin = await getSupabaseClient()
     if (!supabaseAdmin) {
       return NextResponse.json({ error: 'Configuration serveur manquante' }, { status: 500 })
@@ -46,6 +49,8 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireAuth(request, ['admin', 'dg_anacim', 'inspector'])
+    if (!auth.ok) return auth.response
     const body = await request.json().catch(() => ({}))
     const id = typeof body.id === 'string' ? body.id : ''
     const statut = typeof body.statut === 'string' ? body.statut : ''

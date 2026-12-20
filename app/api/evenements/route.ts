@@ -4,6 +4,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 
+import { requireAuth } from '@/lib/api/serverAuth'
 async function getSb() {
   const { createClient } = await import('@supabase/supabase-js')
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -14,6 +15,8 @@ async function getSb() {
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireAuth(req)
+    if (!auth.ok) return auth.response
     const payload = await req.json()
     const sb = await getSb()
     if (!sb) return NextResponse.json({ error: 'Supabase non configuré' }, { status: 500 })
@@ -73,6 +76,8 @@ export async function POST(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   try {
+    const auth = await requireAuth(req)
+    if (!auth.ok) return auth.response
     const { id, ...payload } = await req.json()
     if (!id) return NextResponse.json({ error: 'id requis' }, { status: 400 })
 

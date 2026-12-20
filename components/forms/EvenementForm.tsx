@@ -1,6 +1,7 @@
 // components/forms/EvenementForm.tsx
 'use client'
 
+import { authFetch } from '@/lib/api/authFetch'
 import React, { useState, useEffect, useRef } from 'react'
 import { AlertTriangle, FileText, Calendar, Clock, MapPin, Plane, Users, Save, X, Upload, AlertCircle, Flame, Sparkles, Wand2, CheckCircle2 } from 'lucide-react'
 import { useAppStore, type EvenementSecurite } from '@/lib/store'
@@ -294,7 +295,7 @@ export function EvenementForm({
     setIaSuggestLoading(true)
     setIaSuggestion(null)
     try {
-      const res = await fetch('/api/ai/evenement-suggestion', {
+      const res = await authFetch('/api/ai/evenement-suggestion', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

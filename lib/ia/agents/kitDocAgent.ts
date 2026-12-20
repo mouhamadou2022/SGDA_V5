@@ -8,6 +8,7 @@
 
 'use client'
 
+import { authFetch } from '@/lib/api/authFetch'
 import { useAppStore, KitDocument, ProfilRisque, Aerodrome, KitChecklistItemGenere } from '@/lib/store'
 import type { DossierAnalyseResult, DossierAnalyseCritere, DossierChecklistItem, FicheBriefing } from '@/lib/store'
 import type { ResultatChecklist } from '@/types/checklist'
@@ -2234,7 +2235,7 @@ Génère la fiche de briefing de cette mission et retourne le JSON demandé.`
         total = paquet.nb_pages
         if (page > total || paquet.images.length === 0) break
         dire(`Lecture visuelle : ${premier.nom} — pages ${page} à ${page + paquet.images.length - 1}…`)
-        const res = await fetch('/api/ia/lire-document', {
+        const res = await authFetch('/api/ia/lire-document', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ nom: premier.fichier_nom || premier.nom, images: paquet.images }),

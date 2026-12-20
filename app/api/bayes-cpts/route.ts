@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { requireAuth } from '@/lib/api/serverAuth'
 
 function getAdmin() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -10,6 +11,8 @@ function getAdmin() {
 
 export async function GET(request: Request) {
   try {
+    const auth = await requireAuth(request)
+    if (!auth.ok) return auth.response
     const { searchParams } = new URL(request.url)
     const aerodromeId = searchParams.get('aerodrome_id')
     const domaine = searchParams.get('domaine')
@@ -35,6 +38,8 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireAuth(request)
+    if (!auth.ok) return auth.response
     const body = await request.json()
     const { aerodrome_id, bow_tie_domaine, noeuds } = body
     if (!aerodrome_id || !bow_tie_domaine || !noeuds) {

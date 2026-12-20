@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { limiterRequete } from '@/lib/api/rateLimit'
 
 // app/api/auth/demande-acces/route.ts
 // Soumission publique d'une demande d'accès au système SGDA
@@ -11,6 +12,8 @@ import { createClient } from '@supabase/supabase-js'
 
 export async function POST(request: Request) {
   try {
+    const limite = limiterRequete(request, 'demande-acces', 8, 60_000)
+    if (limite) return limite
     const body = await request.json().catch(() => ({}))
     const nom = typeof body.nom === 'string' ? body.nom.trim() : ''
     const email = typeof body.email === 'string' ? body.email.trim() : ''

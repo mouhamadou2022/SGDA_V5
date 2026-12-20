@@ -6,6 +6,7 @@
 // L'appel s'exécute côté serveur (pas de CORS, données protégées).
 
 import { NextResponse } from 'next/server'
+import { requireAuth } from '@/lib/api/serverAuth'
 import {
   estAutoriteAviation,
   autoritePourHostname,
@@ -104,6 +105,8 @@ async function rechercheDuckDuckGo(queries: string[]): Promise<ResultatWebAutori
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireAuth(request)
+    if (!auth.ok) return auth.response
     const body: RequeteRechercheWeb = await request.json()
     const q = (body.q || '').trim()
     const max = Math.min(Number(body.max) || 5, 10)

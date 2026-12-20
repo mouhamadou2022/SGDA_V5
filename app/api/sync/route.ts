@@ -4,6 +4,7 @@
 // Pour chaque item : upsert ou delete dans Supabase selon store + operation
 
 import { NextRequest, NextResponse } from 'next/server'
+import { requireAuth } from '@/lib/api/serverAuth'
 
 interface SyncItem {
   id: string
@@ -33,6 +34,8 @@ const STORE_TO_TABLE: Record<string, string> = {
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireAuth(req)
+    if (!auth.ok) return auth.response
     const { items }: { items: SyncItem[] } = await req.json()
     if (!Array.isArray(items) || items.length === 0) {
       return NextResponse.json({ synced: 0, errors: [] })

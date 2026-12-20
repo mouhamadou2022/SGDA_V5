@@ -5,6 +5,7 @@
 
 import { NextResponse } from 'next/server'
 import { callWithFallback, isLLMConfigured } from '@/lib/ia/providers'
+import { requireAuth } from '@/lib/api/serverAuth'
 
 export interface AnalyzeRequest {
   systemPrompt: string
@@ -20,6 +21,8 @@ export const maxDuration = 300
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireAuth(request)
+    if (!auth.ok) return auth.response
     const body: AnalyzeRequest = await request.json()
 
     if (!isLLMConfigured()) {

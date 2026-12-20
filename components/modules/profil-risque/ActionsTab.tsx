@@ -5,6 +5,7 @@
 
 'use client'
 
+import { authFetch } from '@/lib/api/authFetch'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { ProfilRisque } from '@/lib/store'
 import { useAppStore } from '@/lib/store'
@@ -99,7 +100,7 @@ export function ActionsTab({
     setIaLoading(true)
     setIaError(false)
     try {
-      const res = await fetch('/api/ai/actions', {
+      const res = await authFetch('/api/ai/actions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ profil, statut_sgs: statutSgsAerodrome }),

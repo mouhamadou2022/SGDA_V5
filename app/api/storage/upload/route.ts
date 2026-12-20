@@ -8,6 +8,7 @@
 // côté serveur uniquement (jamais exposée au navigateur).
 
 import { NextResponse } from 'next/server'
+import { requireAuth } from '@/lib/api/serverAuth'
 
 // Route serveur : pas de maxDuration exotique, upload standard.
 export const maxDuration = 120
@@ -17,6 +18,8 @@ const TAILLE_MAX_OCTETS = 50 * 1024 * 1024
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireAuth(request)
+    if (!auth.ok) return auth.response
     const body = await request.json().catch(() => null)
     const bucket = String(body?.bucket || '')
     const path = String(body?.path || '')

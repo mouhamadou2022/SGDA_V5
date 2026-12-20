@@ -1,3 +1,4 @@
+import { authFetch } from '@/lib/api/authFetch'
 // lib/store/exemptionsSlice.ts — Phase 2 (monolithe modulaire)
 // Tranche Exemptions extraite du store monolithique, comportement identique.
 // Règles : ce slice ne lit/écrit que ses propres clés (exemptions).
@@ -326,7 +327,7 @@ export const createExemptionsSlice: StateCreator<AppStore, [], [], ExemptionSlic
       get().addNotification({ user_id: op.id, type: avis === 'defavorable' ? 'danger' : avis === 'a_reviser' ? 'warning' : 'success', title: titre, message, canal: 'in_app' })
       const emailTo = op.notification_email || op.email
       if (emailTo && op.notifications_email !== false) {
-        fetch('/api/notifications/email', {
+        authFetch('/api/notifications/email', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

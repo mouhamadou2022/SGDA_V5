@@ -5,6 +5,7 @@
 // Les données sensibles restent côté client — seul le contexte résumé est envoyé
 
 import { NextResponse } from 'next/server'
+import { requireAuth } from '@/lib/api/serverAuth'
 import { CHAT_SYSTEM_PROMPT } from '@/lib/ia/prompts'
 import { callWithFallback, isLLMConfigured } from '@/lib/ia/providers'
 import { getFewShotContext } from '@/lib/ia/aerorisqRag'
@@ -458,6 +459,8 @@ async function genererVraiPdfDepuisBase(request: { type?: string }, contexte?: a
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireAuth(request)
+    if (!auth.ok) return auth.response
     const body: ChatAPIRequest = await request.json()
 
     if (!isLLMConfigured()) {

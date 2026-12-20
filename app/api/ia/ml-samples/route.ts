@@ -6,11 +6,14 @@
 // entraînement serveur / fine-tuning demain. Best-effort : jamais bloquant.
 
 import { NextResponse } from 'next/server'
+import { requireAuth } from '@/lib/api/serverAuth'
 
 const LABELS_VALIDES = ['critique', 'eleve', 'moyen', 'faible']
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireAuth(request)
+    if (!auth.ok) return auth.response
     let body: Record<string, unknown> = {}
     try {
       body = await request.json()
@@ -62,6 +65,8 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
+  const auth = await requireAuth(request)
+  if (!auth.ok) return auth.response
   // Par défaut : comptage simple pour le monitoring (ML Monitoring / module Agents).
   // Avec ?select=samples : retourne les échantillons labellisés terrain pour
   // hydrater le cache local (IndexedDB) — Supabase reste la source de vérité,

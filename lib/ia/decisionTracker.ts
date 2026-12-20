@@ -1,4 +1,5 @@
 import { thresholdController } from './thresholdController'
+import { authFetch } from '@/lib/api/authFetch'
 import { iaStorage, mergeArrayById } from '@/lib/persistence/iaStorage'
 
 export type DecisionStatus = 'pending' | 'applied' | 'dismissed' | 'expired'
@@ -337,7 +338,7 @@ export class DecisionTracker {
           type: 'organisationnel',
           cpt: { table: {}, observations: savedData[id]?.observations || { '': [0, 0, 0] } },
         }))
-        await fetch('/api/bayes-cpts', {
+        await authFetch('/api/bayes-cpts', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ aerodrome_id: aerodromeId, bow_tie_domaine: domaine, noeuds }),

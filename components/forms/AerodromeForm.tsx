@@ -1,6 +1,7 @@
 // components/forms/AerodromeForm.tsx
 'use client';
 
+import { authFetch } from '@/lib/api/authFetch'
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useForm, useFieldArray, useWatch } from 'react-hook-form';
@@ -241,7 +242,7 @@ async function chercherOurAirports(params: { code?: string; nom?: string; lat?: 
     if (params.nom) q.set('nom', params.nom);
     if (params.lat != null) q.set('lat', String(params.lat));
     if (params.lon != null) q.set('lon', String(params.lon));
-    const res = await fetch(`/api/ia/aerodromes-ourairports?${q.toString()}`);
+    const res = await authFetch(`/api/ia/aerodromes-ourairports?${q.toString()}`);
     if (!res.ok) return null;
     const data = await res.json();
     return (data?.match as OurAirportsRecord | null) || null;

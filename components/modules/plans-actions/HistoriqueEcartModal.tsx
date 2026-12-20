@@ -1,5 +1,6 @@
 // components/modules/plans-actions/HistoriqueEcartModal.tsx
 'use client';
+import { authFetch } from '@/lib/api/authFetch'
 import { formatDateCourte } from '@/lib/utils';
 
 import React, { useState } from 'react';
@@ -271,7 +272,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
     setResumeIAErreur(false);
     try {
       const prompt = `Tu es AERORISQ. Reformule fidèlement ce parcours d'écart en 5 à 8 lignes claires pour un inspecteur. RÈGLE ABSOLUE : n'invente aucun fait — dates, nombres et décisions uniquement depuis les FAITS ci-dessous. Termine par la prochaine action attendue.\nFAITS :\n${recit.phrases.map(p => `- ${p}`).join('\n')}`;
-      const res = await fetch('/api/ia/chat', {
+      const res = await authFetch('/api/ia/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: prompt, contexte: { module: 'plans-actions', ecart_id: ecartId } }),

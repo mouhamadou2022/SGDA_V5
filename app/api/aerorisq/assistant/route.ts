@@ -15,6 +15,7 @@
 
 import { NextResponse } from 'next/server'
 import { callWithFallback, isLLMConfigured } from '@/lib/ia/providers'
+import { limiterRequete } from '@/lib/api/rateLimit'
 import {
   chargerContextePublic,
   formaterContextePublic,
@@ -97,6 +98,8 @@ const FALLBACK_QUIZ_HOMOLOGATION = {
 
 export async function POST(req: Request) {
   try {
+    const limite = limiterRequete(req, 'aerorisq-assistant', 30, 60_000)
+    if (limite) return limite
     const body = await req.json().catch(() => ({}))
     const action = body.action === 'quiz' ? 'quiz' : 'chat'
 

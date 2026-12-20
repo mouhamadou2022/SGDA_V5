@@ -5,6 +5,7 @@
 
 'use client'
 
+import { authFetch } from '@/lib/api/authFetch'
 import { useAppStore } from '@/lib/store'
 import { iaStorage } from '@/lib/persistence/iaStorage'
 import {
@@ -188,7 +189,7 @@ class TaskRunnerImpl {
     try {
       const nomModule = `agent-${record.agentId}`
       const texte = record.summary ?? record.output.slice(0, 500)
-      await fetch('/api/ia/training', {
+      await authFetch('/api/ia/training', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

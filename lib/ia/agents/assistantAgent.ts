@@ -5,6 +5,7 @@
 
 'use client'
 
+import { authFetch } from '@/lib/api/authFetch'
 import { useAppStore, ProfilRisque } from '@/lib/store'
 import { normaliserRecherche } from '@/lib/domaines'
 import { searchCodeRAG } from '@/lib/ia/codeRag'
@@ -503,7 +504,7 @@ export class AssistantAgent {
     // 3. Appel API avec cache 5 minutes (clé = message + périmètre, jamais
     // le message seul : sinon une réponse d'un site fuit vers un autre).
     try {
-      const apiResponse = await fetch('/api/ia/chat', {
+      const apiResponse = await authFetch('/api/ia/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -1,3 +1,4 @@
+import { authFetch } from '@/lib/api/authFetch'
 // lib/store/profilsSlice.ts — Phase 2 (monolithe modulaire)
 // Tranche Profils de risque extraite du store monolithique, comportement identique.
 // Inclut assainirProfilRisque (garde anti-NaN) et les types de métriques.
@@ -267,7 +268,7 @@ export const createProfilsSlice: StateCreator<AppStore, [], [], ProfilRisqueSlic
         const historiquePersiste = get().profilsRisque?.[aerodromeId]?.historical_scores || []
         let historiqueServeur: ScoreHistoryPoint[] = []
         try {
-          const res = await fetch(`/api/risque/score-history?aerodrome_id=${encodeURIComponent(aerodromeId)}`)
+          const res = await authFetch(`/api/risque/score-history?aerodrome_id=${encodeURIComponent(aerodromeId)}`)
           if (res.ok) {
             const data = await res.json()
             if (Array.isArray(data?.points)) historiqueServeur = data.points as ScoreHistoryPoint[]
@@ -550,7 +551,7 @@ export const createProfilsSlice: StateCreator<AppStore, [], [], ProfilRisqueSlic
             // score_history n'a pas de policy RLS d'écriture pour le client,
             // l'insert direct renvoyait 403 et l'historique n'était jamais
             // persisté. Best-effort : un échec ne bloque pas le calcul.
-            await fetch('/api/risque/score-history', {
+            await authFetch('/api/risque/score-history', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({

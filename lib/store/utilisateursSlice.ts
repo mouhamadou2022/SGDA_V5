@@ -1,3 +1,4 @@
+import { authFetch } from '@/lib/api/authFetch'
 // lib/store/utilisateursSlice.ts — Phase 2 (monolithe modulaire)
 // Tranche Utilisateurs extraite du store monolithique, comportement identique.
 // Lectures inter-slices via get() : inspecteurs, formations,
@@ -170,7 +171,7 @@ export const createUtilisateursSlice: StateCreator<AppStore, [], [], Utilisateur
     let routeOk = false
     if (user.auth_id) {
       try {
-        const res = await fetch('/api/auth/delete-user', {
+        const res = await authFetch('/api/auth/delete-user', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ auth_id: user.auth_id, id }),

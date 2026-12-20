@@ -1,6 +1,7 @@
 ﻿// components/modules/utilisateurs/UtilisateursModule.tsx
 'use client';
 
+import { authFetch } from '@/lib/api/authFetch'
 import React, { useState, useMemo, useEffect } from 'react';
 import { Users, UserPlus, Search, Filter, Edit3, Trash2, Eye, Mail, Phone, Clock, CheckCircle2, Key, Shield, Building, Briefcase, XCircle, AlertCircle, List, LayoutGrid } from 'lucide-react'
 import { useAppStore, type Utilisateur } from '@/lib/store';
@@ -161,7 +162,7 @@ export default function UtilisateursModule({ userRole }: UtilisateursModuleProps
     setResetLoading(true);
     setResetResult(null);
     try {
-      const res = await fetch('/api/auth/reset-password', {
+      const res = await authFetch('/api/auth/reset-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: userId }),

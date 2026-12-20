@@ -1,3 +1,4 @@
+import { authFetch } from '@/lib/api/authFetch'
 // lib/store/advancedModelsSlice.ts
 // Zustand slice for AdvancedModelsManager (Random Forest + Graph Network)
 
@@ -141,7 +142,7 @@ export const createAdvancedModelsSlice = (
     if (get().isHydratingMlSamples) return 0
     set({ isHydratingMlSamples: true })
     try {
-      const res = await fetch('/api/ia/ml-samples?select=samples&limit=1000')
+      const res = await authFetch('/api/ia/ml-samples?select=samples&limit=1000')
       if (!res.ok) return 0
       const data = await res.json()
       const samples = Array.isArray(data?.samples) ? data.samples : []

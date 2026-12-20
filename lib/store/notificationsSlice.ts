@@ -1,3 +1,4 @@
+import { authFetch } from '@/lib/api/authFetch'
 // lib/store/notificationsSlice.ts — Phase 2 (monolithe modulaire)
 // Tranche Notifications extraite du store monolithique, comportement identique.
 // Lit getUtilisateur via get() (store composé) ; throttle email local au slice.
@@ -97,7 +98,7 @@ export const createNotificationsSlice: StateCreator<AppStore, [], [], Notificati
         emailThrottle.set(notification.user_id, now)
         const emailTo = utilisateur?.notification_email || utilisateur?.email
         if (emailTo) {
-          fetch('/api/notifications/email', {
+          authFetch('/api/notifications/email', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -113,7 +114,7 @@ export const createNotificationsSlice: StateCreator<AppStore, [], [], Notificati
     }
     // SMS
     if ((notification.canal === 'sms' || notification.canal === 'email_sms') && utilisateur?.telephone) {
-      fetch('/api/notifications/sms', {
+      authFetch('/api/notifications/sms', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

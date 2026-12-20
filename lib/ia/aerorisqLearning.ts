@@ -1,3 +1,4 @@
+import { authFetch } from '@/lib/api/authFetch'
 // lib/ia/aerorisqLearning.ts
 // « Langage clair » → apprentissage d'AERORISQ (IA maison).
 // Chaque texte affiché (fallback ou IA) est enregistré au fil de l'eau auprès
@@ -61,7 +62,7 @@ export function enregistrerLangageClair(payload: LangageClairPayload): void {
   if (!payload.vote && sent.includes(key)) return
 
   try {
-    fetch('/api/aerorisq/langage-clair', {
+    authFetch('/api/aerorisq/langage-clair', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...payload, texte_hash: key }),

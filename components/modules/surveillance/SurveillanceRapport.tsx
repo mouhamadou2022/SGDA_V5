@@ -1,6 +1,7 @@
 // components/modules/surveillance/SurveillanceRapport.tsx
 'use client';
 
+import { authFetch } from '@/lib/api/authFetch'
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { FileText, Download, Printer, PenLine, X, CheckCircle, AlertCircle, Sparkles, Loader2, File, Image as ImageIcon, Table as TableIcon, Brain, History, Clock } from 'lucide-react'
@@ -26,7 +27,7 @@ const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] 
 
 // Service IA pour générer le rapport
 async function generateWithIA(prompt: string): Promise<string> {
-  const response = await fetch('/api/ia/generate', {
+  const response = await authFetch('/api/ia/generate', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ prompt }),

@@ -5,6 +5,7 @@
 
 'use client'
 
+import { authFetch } from '@/lib/api/authFetch'
 export function formatDateFR(value?: string | null): string {
   if (!value) return '—'
   const d = new Date(value)
@@ -39,7 +40,7 @@ export function libelleEcheance(jours: number | null): string {
  */
 export async function genererSyntheseAerorisq(prompt: string): Promise<string> {
   try {
-    const res = await fetch('/api/ia/generate', {
+    const res = await authFetch('/api/ia/generate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ prompt }),

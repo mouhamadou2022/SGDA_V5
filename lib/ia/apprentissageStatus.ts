@@ -1,3 +1,4 @@
+import { authFetch } from '@/lib/api/authFetch'
 // lib/ia/apprentissageStatus.ts
 // Lecture du tableau de bord d'apprentissage AERORISQ : précision des
 // prédictions (ia_thresholds), dataset (ia_training_dataset, ml_samples,
@@ -120,7 +121,7 @@ export async function lireStatutApprentissage(): Promise<StatutApprentissage> {
   // Voie serveur (service_role) : contourne les RLS qui masquaient
   // prediction_suivi et ia_thresholds au client anon (compteurs toujours à 0).
   try {
-    const res = await fetch('/api/ia/apprentissage-status', { cache: 'no-store' })
+    const res = await authFetch('/api/ia/apprentissage-status', { cache: 'no-store' })
     if (res.ok) {
       const data = await res.json() as Partial<StatutApprentissage>
       if (data.precision && data.dataset && data.runs) {

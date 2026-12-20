@@ -4,6 +4,7 @@
 
 'use client'
 
+import { authFetch } from '@/lib/api/authFetch'
 import { useCallback } from 'react'
 import { recordABTest } from '@/lib/ab_testing'
 import { useAppStore } from '@/lib/store'
@@ -27,7 +28,7 @@ export function useABTesting() {
     // Prédiction via neural_net (serveur)
     let scoreNN = profil?.score_global ?? 50
     try {
-      const r = await fetch('/api/ia/ml', {
+      const r = await authFetch('/api/ia/ml', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'predict', aerodrome_id: aerodromeId, features }),

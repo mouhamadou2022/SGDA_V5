@@ -1,3 +1,4 @@
+import { authFetch } from '@/lib/api/authFetch'
 // lib/store/workflowSlice.ts — Phase 2 (monolithe modulaire) + Phase 3 (saga)
 // SAGA de coordination des statuts surveillance : les mutations awaited
 // inter-tranches (updateSurveillance, addEcart, updateEcart,
@@ -901,7 +902,7 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
                   })
                   
                   if (operator.notifications_email && (operator.notification_email || operator.email)) {
-                    fetch('/api/notifications/email', {
+                    authFetch('/api/notifications/email', {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json' },
                       body: JSON.stringify({

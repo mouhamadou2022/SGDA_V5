@@ -5,6 +5,7 @@
 // service Google injoignable/bloqué). Reçoit un multipart { audio }.
 
 import { NextResponse } from 'next/server'
+import { requireAuth } from '@/lib/api/serverAuth'
 import { getServiceKeys } from '@/lib/ia/providers'
 
 export const maxDuration = 120
@@ -30,6 +31,8 @@ function estHallucination(texte: string): boolean {
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireAuth(request)
+    if (!auth.ok) return auth.response
     const form = await request.formData().catch(() => null)
     const audio = form?.get('audio')
     if (!(audio instanceof Blob) || audio.size === 0) {

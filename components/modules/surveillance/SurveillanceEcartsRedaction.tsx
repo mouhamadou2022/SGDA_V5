@@ -1,5 +1,6 @@
 // components/modules/surveillance/SurveillanceEcartsRedaction.tsx
 'use client';
+import { authFetch } from '@/lib/api/authFetch'
 import { formatDateCourte } from '@/lib/utils';
 import { confirmDialog } from '@/lib/confirmDialog';
 
@@ -763,7 +764,7 @@ useState<Record<string, string>>({});
       const serveurBudgetMs = 30000;
       const timeout = window.setTimeout(() => controller.abort(), serveurBudgetMs + 2000);
       try {
-        const res = await fetch('/api/ia/rediger-ecart', {
+        const res = await authFetch('/api/ia/rediger-ecart', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),

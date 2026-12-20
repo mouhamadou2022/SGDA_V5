@@ -1,18 +1,17 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { requireAuth } from '@/lib/api/serverAuth'
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireAuth(request, ['admin'])
+    if (!auth.ok) return auth.response
+    const supabaseAdmin = auth.admin
+
     const { auth_id, id } = await request.json()
 
     if (!auth_id && !id) {
       return NextResponse.json({ error: 'auth_id ou id requis' }, { status: 400 })
     }
-
-    const supabaseAdmin = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
-    )
 
     // Résoudre l'id utilisateur (priorité à l'id passé, sinon via auth_id)
     let userId = id

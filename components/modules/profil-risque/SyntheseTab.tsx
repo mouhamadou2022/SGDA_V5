@@ -3,6 +3,7 @@
 
 'use client'
 
+import { authFetch } from '@/lib/api/authFetch'
 import { useMemo, useState, useEffect, useCallback } from 'react'
 import { ProfilRisque, EvenementSecurite, Ecart } from '@/lib/store'
 import { Card } from '@/components/ui/card'
@@ -128,7 +129,7 @@ export function SyntheseTab({
     setSynthLoading(true)
     setSynthError(false)
     try {
-      const res = await fetch('/api/ai/synthesis', {
+      const res = await authFetch('/api/ai/synthesis', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ profil, statut_sgs: sgsNonApplicable ? 'non_applicable' : undefined }),

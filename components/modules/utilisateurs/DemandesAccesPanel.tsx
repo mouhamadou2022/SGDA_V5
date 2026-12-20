@@ -6,6 +6,7 @@
 
 'use client'
 
+import { authFetch } from '@/lib/api/authFetch'
 import React, { useState, useCallback, useEffect } from 'react'
 import {
   Inbox,
@@ -58,7 +59,7 @@ export function DemandesAccesPanel() {
     setLoading(true)
     setError('')
     try {
-      const res = await fetch('/api/auth/demandes-acces', { method: 'GET', cache: 'no-store' })
+      const res = await authFetch('/api/auth/demandes-acces', { method: 'GET', cache: 'no-store' })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) {
         setError(body.error || 'Impossible de charger les demandes.')
@@ -79,7 +80,7 @@ export function DemandesAccesPanel() {
     setUpdatingId(id)
     setError('')
     try {
-      const res = await fetch('/api/auth/demandes-acces', {
+      const res = await authFetch('/api/auth/demandes-acces', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, statut }),

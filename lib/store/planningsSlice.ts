@@ -1,3 +1,4 @@
+import { authFetch } from '@/lib/api/authFetch'
 // lib/store/planningsSlice.ts — Phase 2 (monolithe modulaire)
 // Tranche Plannings (+ propositions N+1) extraite du store monolithique,
 // comportement identique.
@@ -211,7 +212,7 @@ export const createPlanningsSlice: StateCreator<AppStore, [], [], PlanningSlice>
             const u = get().getUtilisateur(uid)
             const emailTo = u?.notification_email || u?.email
             if (u && emailTo) {
-              fetch('/api/notifications/email', {
+              authFetch('/api/notifications/email', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -271,7 +272,7 @@ export const createPlanningsSlice: StateCreator<AppStore, [], [], PlanningSlice>
             const u = get().getUtilisateur(uid)
             const emailTo = u?.notification_email || u?.email
             if (u && emailTo && u.notifications_email !== false) {
-              fetch('/api/notifications/email', {
+              authFetch('/api/notifications/email', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -286,7 +287,7 @@ export const createPlanningsSlice: StateCreator<AppStore, [], [], PlanningSlice>
           _exploitants.forEach(op => {
             const emailTo = op.notification_email || op.email
             if (emailTo && op.notifications_email !== false) {
-              fetch('/api/notifications/email', {
+              authFetch('/api/notifications/email', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -316,7 +317,7 @@ export const createPlanningsSlice: StateCreator<AppStore, [], [], PlanningSlice>
             })
             // Email à l'exploitant
             if (op.notifications_email && (op.notification_email || op.email)) {
-              fetch('/api/notifications/email', {
+              authFetch('/api/notifications/email', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -368,7 +369,7 @@ export const createPlanningsSlice: StateCreator<AppStore, [], [], PlanningSlice>
             const u = get().getUtilisateur(uid)
             const emailTo = u?.notification_email || u?.email
             if (u && emailTo && u.notifications_email !== false) {
-              fetch('/api/notifications/email', {
+              authFetch('/api/notifications/email', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -384,7 +385,7 @@ export const createPlanningsSlice: StateCreator<AppStore, [], [], PlanningSlice>
             const u = get().getUtilisateur(uid)
             const emailTo = u?.notification_email || u?.email
             if (u && emailTo && u.notifications_email !== false) {
-              fetch('/api/notifications/email', {
+              authFetch('/api/notifications/email', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({

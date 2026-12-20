@@ -3,6 +3,7 @@
 // Recoit : { profil, recommandations } — retourne : { enriched: [{ constat, verification }] }
 
 import { NextRequest, NextResponse } from 'next/server'
+import { requireAuth } from '@/lib/api/serverAuth'
 import { callWithFallback } from '@/lib/ia/providers'
 
 const SYSTEM_PROMPT = `Tu es un expert en securite aeroportuaire travaillant pour l'ANACIM (Agence Nationale de l'Aviation Civile et de la Meteorologie du Senegal). Tu aides les inspecteurs de securite a comprendre les signaux de risque et a planifier leurs actions de verification.
@@ -33,6 +34,8 @@ interface EnrichedOutput {
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireAuth(req)
+    if (!auth.ok) return auth.response
     const body = await req.json()
     const recommandations: RecommendationInput[] = body.recommandations
 

@@ -1,3 +1,4 @@
+import { authFetch } from '@/lib/api/authFetch'
 // lib/offline.ts — SGDA V5
 // Couche IndexedDB pour le mode hors-ligne.
 // Toutes les données de travail hors-ligne passent par ces fonctions.
@@ -380,7 +381,7 @@ export async function flushSyncQueue(): Promise<{ synced: number; errors: string
   if (items.length === 0) return { synced: 0, errors: [] }
 
   try {
-    const res = await fetch('/api/sync', {
+    const res = await authFetch('/api/sync', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ items }),

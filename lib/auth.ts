@@ -80,12 +80,19 @@ export const authService = {
       throw new Error(data.error || "Code d'accès invalide")
     }
 
-    // Créer une session Supabase Auth réelle avec le mot de passe par défaut
+    // Créer une session Supabase Auth réelle avec le mot de passe temporaire
+    // à usage unique renvoyé par le serveur (plus de secret partagé en dur).
     const email = data.user.email || ''
+    const motDePasseTemporaire = typeof data.mot_de_passe_temporaire === 'string'
+      ? data.mot_de_passe_temporaire
+      : ''
+    if (!motDePasseTemporaire) {
+      throw new Error("Session d'accès non disponible. Contactez l'administrateur.")
+    }
     try {
       const { error: signInError } = await supabase.auth.signInWithPassword({
         email,
-        password: 'AnacimDNS@2026',
+        password: motDePasseTemporaire,
       })
       if (signInError) {
         console.warn('[auth] Échec signInWithPassword:', signInError.message)

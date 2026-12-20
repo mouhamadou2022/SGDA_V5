@@ -3,6 +3,7 @@
 // Piloté par le profil de risque (C5)
 
 'use client'
+import { authFetch } from '@/lib/api/authFetch'
 import { formatDateCourte } from '@/lib/utils';
 
 import React, { useMemo, useState, useCallback } from 'react'
@@ -161,7 +162,7 @@ export default function EvenementAnalytics({ aerodromeId, userRole = 'inspector'
     setIaPredictionsLoading(true)
     try {
       const aerodrome = aerodromeId ? aerodromes?.find(a => a.id === aerodromeId) : undefined
-      const res = await fetch('/api/ai/evenement-predictions', {
+      const res = await authFetch('/api/ai/evenement-predictions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ evenements: evts, aerodrome_code: aerodrome?.code_oaci || aerodromeId || '' }),

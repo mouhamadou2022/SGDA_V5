@@ -59,6 +59,7 @@ export function UtilisateurForm({
   const addUtilisateur = useAppStore(s => s.addUtilisateur);
   const updateUtilisateur = useAppStore(s => s.updateUtilisateur);
   const updateInspecteur = useAppStore(s => s.updateInspecteur)
+  const addNotification = useAppStore(s => s.addNotification)
 
   const [formData, setFormData] = useState({
     prenom: '',
@@ -67,8 +68,8 @@ export function UtilisateurForm({
     email: '',
     telephone: '',
     role: 'guest' as string,
-    mot_de_passe: 'AnacimDNS@2026',
-    confirmer_mot_de_passe: 'AnacimDNS@2026',
+    mot_de_passe: '',
+    confirmer_mot_de_passe: '',
     aerodrome_id: '',
     statut: 'actif',
     type_inspecteur: '',
@@ -88,7 +89,6 @@ export function UtilisateurForm({
 
   const progress = useFormProgress(formData as Record<string, unknown>, [
     'prenom', 'nom', 'email', 'role',
-    ...(mode === 'creation' ? ['mot_de_passe'] : []),
   ])
 
   const onProgressRef = useRef(onProgressChange)
@@ -205,7 +205,6 @@ export function UtilisateurForm({
         notification_email: formData.notification_email || undefined,
         photo_url: formData.photo_url || undefined,
         aerodrome_id: formData.aerodrome_id || undefined,
-        ...(mode === 'creation' && { mot_de_passe: formData.mot_de_passe }),
       }
       // mot_de_passe/updated_at ne sont PAS des colonnes de la table
       // utilisateurs (mot de passe → uniquement l'API auth) : on les retire
@@ -246,14 +245,16 @@ export function UtilisateurForm({
       if (mode === 'creation') {
         let authId: string | undefined
         let userId: string | undefined
+        let temporaryPassword: string | undefined
         try {
-          // Utiliser l'API create-user pour confirmation automatique de l'email
-          const res = await fetch('/api/auth/create-user', {
+          // API create-user : protégée admin + génération serveur d'un mot de
+          // passe temporaire aléatoire (plus de mot de passe partagé en dur).
+          const { authFetch } = await import('@/lib/api/authFetch')
+          const res = await authFetch('/api/auth/create-user', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               email: formData.email,
-              password: formData.mot_de_passe,
               prenom: formData.prenom,
               nom: formData.nom,
               role: formData.role,
@@ -265,6 +266,7 @@ export function UtilisateurForm({
           if (res.ok) {
             authId = apiData.auth_id
             userId = apiData.user_id
+            temporaryPassword = apiData.temporary_password
           } else {
             console.error('[UtilisateurForm] Erreur API create-user:', apiData.error)
             setErrors({ submit: apiData.error || 'Erreur création du compte' })
@@ -283,6 +285,15 @@ export function UtilisateurForm({
           created_at: new Date().toISOString(),
           force_pwd_change: true,
         } as any)
+        if (temporaryPassword) {
+          addNotification({
+            user_id: useAppStore.getState().user?.id || '',
+            type: 'success',
+            title: 'Compte créé — mot de passe temporaire',
+            message: `${formData.prenom} ${formData.nom} : ${temporaryPassword} — à communiquer de façon sécurisée ; changement obligatoire à la première connexion.`,
+            canal: 'in_app',
+          })
+        }
       } else {
         await updateUtilisateur(utilisateurId!, dbPayload as any)
       }
@@ -294,8 +305,6 @@ export function UtilisateurForm({
       setIsSubmitting(false)
     }
   }
-
-  const p = formData.mot_de_passe
 
   const isExploitantRole = ROLE_EXPLOITANT.includes(formData.role)
   const emailAuto = (formData.role !== 'guest' && !isExploitantRole && formData.prenom && formData.nom)
@@ -493,8 +502,8 @@ export function UtilisateurForm({
         <div className="space-y-4 mt-6">
           <p className="text-xs font-semibold text-brand uppercase tracking-wide pb-2 border-b border-border">Mot de passe</p>
           <div className="p-4 bg-brand-soft rounded-xl">
-            <p className="text-sm">Le mot de passe par défaut est : <strong>AnacimDNS@2026</strong></p>
-            <p className="text-xs text-muted-foreground mt-1">L'utilisateur devra le changer à sa première connexion.</p>
+            <p className="text-sm">Un mot de passe temporaire aléatoire sera généré à la création et affiché à l&apos;administrateur.</p>
+            <p className="text-xs text-muted-foreground mt-1">L&apos;utilisateur devra le changer à sa première connexion.</p>
           </div>
         </div>
 

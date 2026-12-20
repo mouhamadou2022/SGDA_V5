@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAuth } from '@/lib/api/serverAuth';
 import { lireParametreServeur } from '@/lib/services/serverAppSettings';
 import { normaliserParametresNotifications, NOTIFICATION_SETTINGS_KEY } from '@/lib/preferences';
 
@@ -8,6 +9,8 @@ function echapperHtml(v: string): string {
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireAuth(request);
+    if (!auth.ok) return auth.response;
     const { to, subject, message, link, attachments } = await request.json();
 
     const reglages = normaliserParametresNotifications(

@@ -4,9 +4,12 @@
 
 import { NextResponse } from 'next/server';
 import { chargerOurAirports, rechercherMeilleur } from '@/lib/ia/ourAirports';
+import { requireAuth } from '@/lib/api/serverAuth';
 
 export async function GET(req: Request) {
   try {
+    const auth = await requireAuth(req);
+    if (!auth.ok) return auth.response;
     const url = new URL(req.url);
     const code = (url.searchParams.get('code') || '').toUpperCase();
     const nom = url.searchParams.get('nom') || '';

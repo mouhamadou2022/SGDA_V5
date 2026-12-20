@@ -3,6 +3,7 @@
 // Recoit les données réelles d'un domaine → retourne danger, barrières, scénario, conséquence
 
 import { NextRequest, NextResponse } from 'next/server'
+import { requireAuth } from '@/lib/api/serverAuth'
 import { callWithFallback } from '@/lib/ia/providers'
 import { generateDomaineBowTie } from '@/lib/risque/bowTieEngine'
 import type { GenerateBowTieParams } from '@/lib/risque/bowTieEngine'
@@ -43,6 +44,8 @@ Réponds UNIQUEMENT un objet JSON avec :
 }`
 
 export async function POST(req: NextRequest) {
+  const auth = await requireAuth(req)
+  if (!auth.ok) return auth.response
   let params: GenerateBowTieParams & { aerodrome_nom?: string } = { domaine: '', scoreGlobal: 50, c1: 50, c2: 50, c3: 50, c5: 50, ecartsDom: [], surveillancesDom: [] }
   try {
     const body = await req.json()

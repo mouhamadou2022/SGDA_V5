@@ -8,6 +8,7 @@
 
 'use client'
 
+import { authFetch } from '@/lib/api/authFetch'
 import React, { useState, useMemo, useRef, useEffect } from 'react'
 import { useAppStore } from '@/lib/store'
 import { Card } from '@/components/ui/card'
@@ -206,7 +207,7 @@ export function CopiloteInspecteur() {
     try {
       const form = new FormData()
       form.append('audio', blob, 'dictee.webm')
-      const res = await fetch('/api/ia/transcrire', {
+      const res = await authFetch('/api/ia/transcrire', {
         method: 'POST', body: form, signal: AbortSignal.timeout(110000),
       })
       const data = await res.json().catch(() => ({}))

@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { genererMotDePasseTemporaire } from '@/lib/api/tempPassword'
+import { limiterRequete } from '@/lib/api/rateLimit'
 
 export async function POST(request: Request) {
   try {
+    const limite = limiterRequete(request, 'login-code', 15, 60_000)
+    if (limite) return limite
     const { code } = await request.json()
     if (!code) {
       return NextResponse.json({ error: 'Code requis' }, { status: 400 })
@@ -151,12 +155,14 @@ export async function POST(request: Request) {
     // 4. Créer/Mettre à jour l'utilisateur Supabase Auth (pas anonyme)
     const email = emailExploitant
     let authUser = null
-    
+    // Mot de passe temporaire aléatoire, régénéré à chaque connexion par code
+    // (l'ancien mot de passe partagé codé en dur n'existe plus).
+    const motDePasseTemporaire = genererMotDePasseTemporaire()
+
     // Essayer de créer l'utilisateur Auth directement
-    const defaultPassword = 'AnacimDNS@2026'
     const { data: newAuthUser, error: authCreateError } = await supabaseAdmin.auth.admin.createUser({
       email,
-      password: defaultPassword,
+      password: motDePasseTemporaire,
       email_confirm: true,
       user_metadata: { role: expectedRole, aerodrome_id: codeData.aerodrome_id },
     })
@@ -186,6 +192,18 @@ export async function POST(request: Request) {
       }
     }
     
+    // Si le compte Auth existait déjà, faire tourner son mot de passe vers le
+    // nouveau mot de passe temporaire pour que la connexion immédiate aboutisse.
+    if (authUser) {
+      const { error: rotationError } = await supabaseAdmin.auth.admin.updateUserById(authUser.id, {
+        password: motDePasseTemporaire,
+      })
+      if (rotationError) {
+        console.error('[login-code] Rotation mot de passe échouée:', rotationError.message)
+        return NextResponse.json({ error: 'Erreur préparation session' }, { status: 500 })
+      }
+    }
+
     // Lier l'auth_id à l'utilisateur dans la table utilisateurs
     if (authUser && utilisateur.auth_id !== authUser.id) {
       await supabaseAdmin
@@ -213,6 +231,8 @@ export async function POST(request: Request) {
         aerodrome_id: utilisateur.aerodrome_id,
         last_login: new Date().toISOString(),
       },
+      // Utilisé une seule fois par le client pour ouvrir la session Supabase Auth.
+      mot_de_passe_temporaire: motDePasseTemporaire,
     })
   } catch (error: any) {
     console.error('[login-code] Erreur:', error)

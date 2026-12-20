@@ -1,5 +1,6 @@
 // components/modules/evenements/EvenementWorkflow.tsx
 'use client'
+import { authFetch } from '@/lib/api/authFetch'
 import { formatDateCourte, formatDateHeure } from '@/lib/utils';
 
 import { useState, useCallback, useEffect } from 'react'
@@ -438,7 +439,7 @@ function EvenementWorkflow({ evenementId, userRole, onClose }: EvenementWorkflow
     if (!evt.description) return
     setIaCausesLoading(true)
     try {
-      const res = await fetch('/api/ai/evenement-causes', {
+      const res = await authFetch('/api/ai/evenement-causes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

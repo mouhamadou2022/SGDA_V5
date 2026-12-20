@@ -1,3 +1,4 @@
+import { authFetch } from '@/lib/api/authFetch'
 // lib/store/evenementsSlice.ts — Phase 2 (monolithe modulaire)
 // Tranche Événements de sécurité extraite du store monolithique, comportement identique.
 // Appels inter-slices via get() (store composé) :
@@ -328,7 +329,7 @@ export const createEvenementsSlice: StateCreator<AppStore, [], [], EvenementSlic
       })
 
       if (operator.notifications_email && (operator.notification_email || operator.email)) {
-        fetch('/api/notifications/email', {
+        authFetch('/api/notifications/email', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

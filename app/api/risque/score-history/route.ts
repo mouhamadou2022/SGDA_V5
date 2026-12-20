@@ -8,6 +8,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { canonicaliserHistoriqueQuotidien } from '@/lib/risque'
+import { requireAuth } from '@/lib/api/serverAuth'
 
 async function getSb() {
   const { createClient } = await import('@supabase/supabase-js')
@@ -37,6 +38,8 @@ interface ScoreHistoryPayload {
  */
 export async function GET(req: NextRequest) {
   try {
+    const auth = await requireAuth(req)
+    if (!auth.ok) return auth.response
     const aerodromeId = new URL(req.url).searchParams.get('aerodrome_id')
     if (!aerodromeId) {
       return NextResponse.json({ error: 'aerodrome_id requis' }, { status: 400 })
@@ -72,6 +75,8 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireAuth(req)
+    if (!auth.ok) return auth.response
     const p = (await req.json()) as ScoreHistoryPayload
     if (!p?.aerodrome_id || typeof p.score_global !== 'number' || !Number.isFinite(p.score_global)) {
       return NextResponse.json({ error: 'aerodrome_id et score_global (numérique) requis' }, { status: 400 })

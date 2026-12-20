@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/api/authFetch'
 // components/modules/checklist/ChampObservationMixte.tsx
 // Champ d'observation unifie clavier / stylet / mixte :
 //   - clavier -> textarea texte ;
@@ -62,7 +63,7 @@ export function ChampObservationMixte({
     if (!stylusData || readOnly) return;
     setTranscription({ phase: 'chargement' });
     try {
-      const res = await fetch('/api/ia/lire-document', {
+      const res = await authFetch('/api/ia/lire-document', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ nom: transcriptionLabel, images: [stylusData], mode: 'manuscrit' }),

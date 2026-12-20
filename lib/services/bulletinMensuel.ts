@@ -7,6 +7,7 @@
 
 'use client'
 
+import { authFetch } from '@/lib/api/authFetch'
 import { downloadBlob } from '@/lib/pdfGenerator'
 import { textePdf } from '@/lib/pdfText'
 import type { BulletinAerodromeInput as BulletinAerodrome, BulletinAerodromeAnalyse } from '@/lib/ia/bulletinIA'
@@ -636,7 +637,7 @@ export async function envoyerBulletinMensuelParEmail(
   const blob = await genererBulletinMensuelBlob(mois, annee, redacteur)
   const content = await blobToBase64(blob)
 
-  const res = await fetch('/api/notifications/email', {
+  const res = await authFetch('/api/notifications/email', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({

@@ -1,3 +1,4 @@
+import { authFetch } from '@/lib/api/authFetch'
 // lib/store/aerodromesSlice.ts — Phase 2 (monolithe modulaire)
 // Tranche Aérodromes extraite du store monolithique, comportement identique.
 // Appels inter-slices via get() (store composé) :
@@ -184,7 +185,7 @@ export const createAerodromesSlice: StateCreator<AppStore, [], [], AerodromeSlic
         const prenom = u.prenom || u.email || 'Cher exploitant'
         const emailTo = u.notification_email || u.email
         if (emailTo) {
-          fetch('/api/notifications/email', {
+          authFetch('/api/notifications/email', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({

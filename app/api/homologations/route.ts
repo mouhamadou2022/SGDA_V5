@@ -7,6 +7,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 
+import { requireAuth } from '@/lib/api/serverAuth'
 const ALLOWED_COLS = [
   'id', 'aerodrome_id', 'reference', 'phase_active', 'phases_data',
   'statut_global', 'numero_decision', 'date_delivrance', 'date_expiration',
@@ -25,6 +26,8 @@ function cleanPayload(payload: Record<string, unknown>): Record<string, unknown>
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireAuth(req)
+    if (!auth.ok) return auth.response
     const payload = await req.json()
     const { createClient } = await import('@supabase/supabase-js')
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -52,6 +55,8 @@ export async function POST(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   try {
+    const auth = await requireAuth(req)
+    if (!auth.ok) return auth.response
     const { id, ...payload } = await req.json()
     if (!id) {
       return NextResponse.json({ error: 'id requis' }, { status: 400 })

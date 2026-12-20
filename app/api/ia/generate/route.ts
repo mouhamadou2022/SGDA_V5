@@ -4,6 +4,7 @@
 
 import { NextResponse } from 'next/server'
 import { callWithFallback } from '@/lib/ia/providers'
+import { requireAuth } from '@/lib/api/serverAuth'
 
 // Borne explicite la durée de la route plutôt que de dépendre du seul timeout
 // de la plateforme d'hébergement. Doit rester STRICTEMENT SUPÉRIEUR au pire
@@ -17,6 +18,8 @@ function erreurDetail(err: unknown): string {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireAuth(request)
+  if (!auth.ok) return auth.response
   let prompt: unknown
   try {
     const body = await request.json()

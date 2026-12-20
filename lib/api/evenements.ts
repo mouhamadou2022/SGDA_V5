@@ -1,3 +1,4 @@
+import { authFetch } from '@/lib/api/authFetch'
 // lib/api/evenements.ts
 // Client-side wrapper pour l'API événements (contourne RLS via service_role)
 
@@ -7,7 +8,7 @@ export async function createEvenementAPI(data: Partial<EvenementSecurite>): Prom
   try {
     // Timeout explicite : sans lui, une requête qui pend (réseau coupé,
     // proxy figé) laisse le formulaire ouvert indéfiniment sans explication.
-    const res = await fetch('/api/evenements', {
+    const res = await authFetch('/api/evenements', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
@@ -23,7 +24,7 @@ export async function createEvenementAPI(data: Partial<EvenementSecurite>): Prom
 
 export async function updateEvenementAPI(id: string, data: Partial<EvenementSecurite>): Promise<{ data?: EvenementSecurite; error?: string }> {
   try {
-    const res = await fetch('/api/evenements', {
+    const res = await authFetch('/api/evenements', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, ...data }),

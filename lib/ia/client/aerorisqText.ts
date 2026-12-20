@@ -1,5 +1,6 @@
 'use client'
 
+import { authFetch } from '@/lib/api/authFetch'
 import { useState, useEffect, useRef } from 'react'
 
 interface AerorisqResult {
@@ -20,7 +21,7 @@ export function useAerorisqText(prompt: string, moduleKey?: string) {
       setError(null)
 
       try {
-        const res = await fetch('/api/ia/chat', {
+        const res = await authFetch('/api/ia/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

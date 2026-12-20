@@ -1,3 +1,4 @@
+import { authFetch } from '@/lib/api/authFetch'
 // lib/notifications.ts - Système de notifications pour suppressions en cascade
 
 import type { AppStore } from './store'
@@ -25,7 +26,7 @@ let _sandboxWarned = false
 
 async function sendEmail(notification: { to: string; subject: string; html: string }): Promise<void> {
   try {
-    const res = await fetch('/api/notifications/email', {
+    const res = await authFetch('/api/notifications/email', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ to: notification.to, subject: notification.subject, message: notification.html }),

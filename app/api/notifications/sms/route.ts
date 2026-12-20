@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server'
+import { requireAuth } from '@/lib/api/serverAuth'
 import { lireParametreServeur } from '@/lib/services/serverAppSettings'
 import { normaliserParametresNotifications, NOTIFICATION_SETTINGS_KEY } from '@/lib/preferences'
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireAuth(request)
+    if (!auth.ok) return auth.response
     const { to, message } = await request.json()
     if (!to || !message) {
       return NextResponse.json({ error: 'Destinataire et message requis' }, { status: 400 })

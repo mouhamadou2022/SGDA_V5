@@ -1,3 +1,4 @@
+import { authFetch } from '@/lib/api/authFetch'
 // lib/ia/rag/rechercheWeb.ts
 // Helper client pour la recherche web sur les autorités aviation (via la
 // route serveur /api/ia/recherche-web). Fournit aussi le formateur de
@@ -16,7 +17,7 @@ export interface ResultatRechercheWeb {
  */
 export async function rechercherAutorite(q: string, opts?: { max?: number; sites?: string[] }): Promise<ResultatWebAutorite[]> {
   try {
-    const res = await fetch('/api/ia/recherche-web', {
+    const res = await authFetch('/api/ia/recherche-web', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ q, max: opts?.max ?? 4, sites: opts?.sites }),

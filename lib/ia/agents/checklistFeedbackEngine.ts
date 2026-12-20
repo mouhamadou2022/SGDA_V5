@@ -4,6 +4,7 @@
 
 'use client'
 
+import { authFetch } from '@/lib/api/authFetch'
 import { useAppStore, ProfilRisque } from '@/lib/store'
 import {
   computeDomaineConformite,
@@ -173,7 +174,7 @@ export class ChecklistFeedbackEngine {
 
     // 2) Persistance centrale (Supabase ml_samples) — best-effort, pour l'entraînement serveur futur
     try {
-      const res = await fetch('/api/ia/ml-samples', {
+      const res = await authFetch('/api/ia/ml-samples', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

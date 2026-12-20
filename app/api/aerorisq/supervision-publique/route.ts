@@ -11,6 +11,7 @@
 
 import { NextResponse } from 'next/server'
 import { callWithFallback, isLLMConfigured } from '@/lib/ia/providers'
+import { limiterRequete } from '@/lib/api/rateLimit'
 import {
   chargerContextePublic,
   formaterContextePublic,
@@ -43,8 +44,10 @@ Règles :
 - Pas d'emojis, pas de markdown, pas de listes
 - Réponds UNIQUEMENT avec le texte de la synthèse`
 
-export async function POST() {
+export async function POST(request: Request) {
   try {
+    const limite = limiterRequete(request, 'aerorisq-supervision-publique', 30, 60_000)
+    if (limite) return limite
     const contexte = await chargerContextePublic()
 
     const indicateurs = {

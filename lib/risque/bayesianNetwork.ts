@@ -6,6 +6,7 @@
 
 'use client'
 
+import { authFetch } from '@/lib/api/authFetch'
 import type { BowTieModele, Barriere } from './types'
 
 // ============================================================
@@ -579,7 +580,7 @@ export async function computeBarrierEfficaciteAvecApprentissage(
   // 1. Essayer Supabase (autorité unique)
   if (aerodromeId && typeof fetch !== 'undefined') {
     try {
-      const res = await fetch(`/api/bayes-cpts?aerodrome_id=${aerodromeId}&domaine=${encodeURIComponent(bowTie.domaine)}`)
+      const res = await authFetch(`/api/bayes-cpts?aerodrome_id=${aerodromeId}&domaine=${encodeURIComponent(bowTie.domaine)}`)
       if (res.ok) {
         const json = await res.json()
         const row = json.data?.[0]

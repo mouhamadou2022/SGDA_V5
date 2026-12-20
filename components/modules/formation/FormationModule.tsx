@@ -927,11 +927,11 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
             )}
             {!selectedInspecteur && (
               <div className="form-field col-span-2">
-                <label className="filter-label text-brand">Mot de passe par défaut</label>
+                <label className="filter-label text-brand">Mot de passe temporaire</label>
                 <div className="flex items-center gap-2 p-3 bg-warning-soft rounded-xl border border-warning/20">
                   <AlertTriangle className="w-4 h-4 text-warning" />
-                  <span className="text-sm font-mono text-warning">AnacimDNS@2026</span>
-                  <span className="text-xs text-muted-foreground ml-2">(à changer au 1er connexion)</span>
+                  <span className="text-sm text-warning">Un mot de passe aléatoire sera généré à la création du compte.</span>
+                  <span className="text-xs text-muted-foreground ml-2">(à changer à la 1re connexion)</span>
                 </div>
               </div>
             )}

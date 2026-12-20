@@ -4,6 +4,7 @@
 // Retourne : { causes: string[], facteurs_contributifs: { humain, technique, environnemental, organisationnel } }
 
 import { NextRequest, NextResponse } from 'next/server'
+import { requireAuth } from '@/lib/api/serverAuth'
 import { callWithFallback } from '@/lib/ia/providers'
 import { safeParseJSON } from '@/lib/safeParseJSON'
 
@@ -33,6 +34,8 @@ Reponds UNIQUEMENT un objet JSON avec la structure :
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireAuth(req)
+    if (!auth.ok) return auth.response
     const body = await req.json()
     const { description, analyse_preliminaire, type, gravite } = body
 

@@ -4,6 +4,7 @@
 // Retourne : { suggestion: { type, gravite, classification, actions_immediates, services_alertes } }
 
 import { NextRequest, NextResponse } from 'next/server'
+import { requireAuth } from '@/lib/api/serverAuth'
 import { callWithFallback } from '@/lib/ia/providers'
 
 const SYSTEM_PROMPT = `Tu es un expert en securite aeroportuaire pour l'ANACIM. À partir de la description brute d'un evenement de securite, tu aides l'inspecteur à qualifier rapidement l'evenement.
@@ -50,6 +51,8 @@ Reponds UNIQUEMENT un objet JSON avec la structure :
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireAuth(req)
+    if (!auth.ok) return auth.response
     const body = await req.json()
     const { description, localisation, aerodrome_code } = body
 

@@ -1,3 +1,4 @@
+import { authFetch } from '@/lib/api/authFetch'
 // lib/store/formationsSlice.ts — Phase 2 (monolithe modulaire)
 // Tranche Formations/Inspecteurs/Compétences extraite du store monolithique,
 // comportement identique. Appels inter-slices via get() (store composé) :
@@ -383,12 +384,11 @@ export const createFormationsSlice: StateCreator<AppStore, [], [], FormationSlic
 
     try {
       console.log('[addInspecteur] Création compte Auth pour:', emailANACIM)
-      const res = await fetch('/api/auth/create-user', {
+      const res = await authFetch('/api/auth/create-user', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email: emailANACIM,
-          password: 'AnacimDNS@2026',
           prenom: inspecteur.prenom,
           nom: inspecteur.nom,
           role: newUser.role,
@@ -411,7 +411,8 @@ export const createFormationsSlice: StateCreator<AppStore, [], [], FormationSlic
       storeEvents.emit('notification:envoyer', {
         user_id: get().user?.id || '',
         type: 'success',
-        message: `Inspecteur ${inspecteur.prenom} ${inspecteur.nom} créé. Email: ${emailANACIM} / Mot de passe: AnacimDNS@2026`,
+        message: `Inspecteur ${inspecteur.prenom} ${inspecteur.nom} créé. Email: ${emailANACIM}` +
+          (data.temporary_password ? ` / Mot de passe temporaire: ${data.temporary_password}` : ''),
         canal: 'in_app'
       })
     } catch (error: any) {
@@ -486,7 +487,7 @@ export const createFormationsSlice: StateCreator<AppStore, [], [], FormationSlic
       // Supprimer le compte Supabase Auth
       if (linkedUser.auth_id) {
         try {
-          await fetch('/api/auth/delete-user', {
+          await authFetch('/api/auth/delete-user', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ auth_id: linkedUser.auth_id }),

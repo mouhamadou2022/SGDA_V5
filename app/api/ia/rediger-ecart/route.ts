@@ -3,6 +3,7 @@
 // Utilisé par le bouton "Suggestion IA" inline dans le formulaire d'écarts
 
 import { NextResponse } from 'next/server'
+import { requireAuth } from '@/lib/api/serverAuth'
 import { callWithFallback } from '@/lib/ia/providers'
 import { construireContexteAvecDocs } from '@/lib/ia/rag/reglementaireRag'
 import type { KitDocument } from '@/lib/store'
@@ -63,6 +64,8 @@ async function construireContexteReglementaireServeur(params: Parameters<typeof 
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireAuth(request)
+    if (!auth.ok) return auth.response
     const { items, domaine, aerodromeCode, aerodromeNom, isSGS, constatation } = await request.json()
 
     // Mode reformulation : on reformule une constatation déjà rédigée

@@ -1,28 +1,21 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
-
-const DEFAULT_PASSWORD = 'AnacimDNS@2026'
+import { requireAuth } from '@/lib/api/serverAuth'
+import { genererMotDePasseTemporaire } from '@/lib/api/tempPassword'
 
 // Réinitialisation du mot de passe par un administrateur :
-// remet le mot de passe par défaut (comme à la création) et force
-// l'utilisateur à le changer à sa prochaine connexion.
+// génère un mot de passe temporaire aléatoire et force son changement
+// à la prochaine connexion (plus de mot de passe partagé en dur).
 export async function POST(request: Request) {
   try {
-    const { id } = await request.json()
+    const auth = await requireAuth(request, ['admin'])
+    if (!auth.ok) return auth.response
+    const supabaseAdmin = auth.admin
 
+    const { id } = await request.json()
     if (!id) {
       return NextResponse.json({ error: 'id utilisateur requis' }, { status: 400 })
     }
-
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-    if (!serviceKey) {
-      return NextResponse.json({ error: 'Configuration serveur manquante: SUPABASE_SERVICE_ROLE_KEY' }, { status: 500 })
-    }
-
-    const supabaseAdmin = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      serviceKey
-    )
+    const motDePasseTemporaire = genererMotDePasseTemporaire()
 
     const { data: user, error: fetchError } = await supabaseAdmin
       .from('utilisateurs')
@@ -49,7 +42,7 @@ export async function POST(request: Request) {
 
     if (authId) {
       const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(authId, {
-        password: DEFAULT_PASSWORD,
+        password: motDePasseTemporaire,
       })
       if (updateError) {
         console.error('[reset-password] Erreur updateUserById:', updateError)
@@ -65,7 +58,7 @@ export async function POST(request: Request) {
         if (existingUser) {
           authId = existingUser.id
           const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(authId, {
-            password: DEFAULT_PASSWORD,
+            password: motDePasseTemporaire,
           })
           if (updateError) {
             console.error('[reset-password] Erreur updateUserById (par email):', updateError)
@@ -80,7 +73,7 @@ export async function POST(request: Request) {
       // Aucun compte Auth → le créer avec le mot de passe par défaut
       const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
         email,
-        password: DEFAULT_PASSWORD,
+        password: motDePasseTemporaire,
         email_confirm: true,
         user_metadata: {
           prenom: user.prenom,
@@ -109,8 +102,8 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       email,
-      motDePasseTemporaire: DEFAULT_PASSWORD,
-      message: `Mot de passe réinitialisé (${DEFAULT_PASSWORD}). L'utilisateur devra le changer à la prochaine connexion.`,
+      motDePasseTemporaire,
+      message: `Mot de passe réinitialisé (${motDePasseTemporaire}). L'utilisateur devra le changer à la prochaine connexion.`,
     })
   } catch (error: unknown) {
     console.error('[reset-password] Erreur API:', error)

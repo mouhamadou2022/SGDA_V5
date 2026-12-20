@@ -3377,13 +3377,12 @@ CREATE INDEX IF NOT EXISTS idx_ia_training_logs_type    ON ia_training_logs (typ
 -- 2026-10-06 — RLS sur les tables ia_*/ml_samples : sans RLS, la clé anon
 -- (publique, dans le client) permettait LECTURE + ÉCRITURE + SUPPRESSION —
 -- soit un empoisonnement du dataset d'entraînement (textes injectés dans les
--- futurs few-shot/Modelfile) et un effacement silencieux. Correctif :
--- RLS activée + SELECT public seul (le dashboard lit en anon) ; AUCUNE
--- politique d'écriture → seules les routes/crons service role écrivent
--- (service role contourne RLS). Toutes les écritures existantes passent déjà
--- par service role : zéro changement de code requis.
--- (Confidentialité : lecture toujours publique comme avant ; pour la restreindre
--- aux authentifiés, il faudra basculer les lectures dashboard côté serveur.)
+-- futurs few-shot/Modelfile) et un effacement silencieux.
+-- LOT 0 SÉCURITÉ (2026-12) : la lecture publique `USING (true)` est remplacée
+-- par une lecture réservée au rôle `authenticated`. Les lectures dashboard
+-- passent par le client Supabase connecté (JWT) ou par la route serveur
+-- protégée /api/ia/apprentissage-status (service_role). AUCUNE politique
+-- d'écriture publique : seules les routes/crons service_role écrivent.
 DO $$ BEGIN
   ALTER TABLE ia_langage_clair ENABLE ROW LEVEL SECURITY;
   ALTER TABLE ia_training_dataset ENABLE ROW LEVEL SECURITY;
@@ -3392,13 +3391,17 @@ DO $$ BEGIN
 END $$;
 
 DROP POLICY IF EXISTS "ia_lecture_publique" ON ia_langage_clair;
-CREATE POLICY "ia_lecture_publique" ON ia_langage_clair FOR SELECT USING (true);
+DROP POLICY IF EXISTS "ia_lecture_authentifiee" ON ia_langage_clair;
+CREATE POLICY "ia_lecture_authentifiee" ON ia_langage_clair FOR SELECT TO authenticated USING (true);
 DROP POLICY IF EXISTS "ia_lecture_publique" ON ia_training_dataset;
-CREATE POLICY "ia_lecture_publique" ON ia_training_dataset FOR SELECT USING (true);
+DROP POLICY IF EXISTS "ia_lecture_authentifiee" ON ia_training_dataset;
+CREATE POLICY "ia_lecture_authentifiee" ON ia_training_dataset FOR SELECT TO authenticated USING (true);
 DROP POLICY IF EXISTS "ia_lecture_publique" ON ia_training_logs;
-CREATE POLICY "ia_lecture_publique" ON ia_training_logs FOR SELECT USING (true);
+DROP POLICY IF EXISTS "ia_lecture_authentifiee" ON ia_training_logs;
+CREATE POLICY "ia_lecture_authentifiee" ON ia_training_logs FOR SELECT TO authenticated USING (true);
 DROP POLICY IF EXISTS "ia_lecture_publique" ON ml_samples;
-CREATE POLICY "ia_lecture_publique" ON ml_samples FOR SELECT USING (true);
+DROP POLICY IF EXISTS "ia_lecture_authentifiee" ON ml_samples;
+CREATE POLICY "ia_lecture_authentifiee" ON ml_samples FOR SELECT TO authenticated USING (true);
 
 -- ============================================================
 -- SECTION 22 — INSPECTEUR VIRTUEL : SUIVI ML (2026-08-04)
@@ -4142,12 +4145,13 @@ CREATE TABLE IF NOT EXISTS prediction_suivi (
 CREATE INDEX IF NOT EXISTS idx_prediction_suivi_aero ON prediction_suivi (aerodrome_id);
 CREATE INDEX IF NOT EXISTS idx_prediction_suivi_date ON prediction_suivi (predicted_at);
 
--- RLS + lecture publique (même convention que ia_training_logs/ml_samples) :
--- sans policy, le tableau de bord d'apprentissage lisait 0 en anon.
+-- RLS + lecture authentifiée (LOT 0 SÉCURITÉ 2026-12) : le tableau de bord
+-- d'apprentissage lit via /api/ia/apprentissage-status (serveur protégé).
 ALTER TABLE prediction_suivi ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "prediction_suivi_lecture_publique" ON prediction_suivi;
-CREATE POLICY "prediction_suivi_lecture_publique" ON prediction_suivi
-  FOR SELECT USING (true);
+DROP POLICY IF EXISTS "prediction_suivi_lecture_authentifiee" ON prediction_suivi;
+CREATE POLICY "prediction_suivi_lecture_authentifiee" ON prediction_suivi
+  FOR SELECT TO authenticated USING (true);
 
 -- ============================================================
 -- FIN SECTION 24 — BOUCLE D'APPRENTISSAGE AERORISQ

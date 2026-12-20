@@ -8,6 +8,7 @@
 // avec la commande d'installation exacte, au lieu d'échouer en silence.
 
 import { NextResponse } from 'next/server'
+import { requireAuth } from '@/lib/api/serverAuth'
 import {
   MODELE_VISION_DEFAUT,
   MAX_PAGES_VISION,
@@ -34,6 +35,8 @@ export interface LireDocumentRequest {
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireAuth(request)
+    if (!auth.ok) return auth.response
     const body: LireDocumentRequest = await request.json()
     const images = Array.isArray(body.images) ? body.images.slice(0, MAX_PAGES_VISION) : []
     if (images.length === 0) {

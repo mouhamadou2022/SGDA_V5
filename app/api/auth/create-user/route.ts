@@ -1,30 +1,27 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { requireAuth } from '@/lib/api/serverAuth'
+import { genererMotDePasseTemporaire } from '@/lib/api/tempPassword'
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireAuth(request, ['admin'])
+    if (!auth.ok) return auth.response
+    const supabaseAdmin = auth.admin
+
     const body = await request.json()
-    const { email, password, prenom, nom, role, inspecteur_id, must_change_password = true, matricule, service, aerodrome_id } = body
+    const { email, password: passwordFourni, prenom, nom, role, inspecteur_id, must_change_password = true, matricule, service, aerodrome_id } = body
 
-    console.log('[create-user] Requête reçue:', { email, prenom, nom, role, inspecteur_id, aerodrome_id })
-
-    if (!email || !password) {
-      return NextResponse.json({ error: 'Email et mot de passe requis' }, { status: 400 })
+    if (!email) {
+      return NextResponse.json({ error: 'Email requis' }, { status: 400 })
     }
-
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-    console.log('[create-user] SUPABASE_SERVICE_ROLE_KEY défini:', !!serviceKey)
-    console.log('[create-user] NEXT_PUBLIC_SUPABASE_URL:', process.env.NEXT_PUBLIC_SUPABASE_URL)
-    
-    if (!serviceKey) {
-      console.error('[create-user] SUPABASE_SERVICE_ROLE_KEY non défini dans .env.local')
-      return NextResponse.json({ error: 'Configuration serveur manquante: SUPABASE_SERVICE_ROLE_KEY' }, { status: 500 })
+    if (passwordFourni !== undefined && typeof passwordFourni !== 'string') {
+      return NextResponse.json({ error: 'Mot de passe invalide' }, { status: 400 })
     }
-
-    const supabaseAdmin = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      serviceKey
-    )
+    const motDePasseGenere = !passwordFourni
+    const password = motDePasseGenere ? genererMotDePasseTemporaire() : String(passwordFourni)
+    if (password.length < 8) {
+      return NextResponse.json({ error: 'Le mot de passe doit contenir au moins 8 caractères' }, { status: 400 })
+    }
 
     // Vérifier si l'utilisateur existe déjà dans Auth
     const { data: existingUsers, error: listError } = await supabaseAdmin.auth.admin.listUsers()
@@ -67,6 +64,7 @@ export async function POST(request: Request) {
           user_id: existingRow?.id,
           message: 'Utilisateur existant mis à jour',
         })
+
       }
     }
 
@@ -143,6 +141,7 @@ export async function POST(request: Request) {
       auth_id: authData.user.id,
       user_id: createdRow?.id,
       message: 'Utilisateur créé avec succès',
+      ...(motDePasseGenere ? { temporary_password: password } : {}),
     })
   } catch (error: unknown) {
     console.error('[create-user] Erreur API:', error)

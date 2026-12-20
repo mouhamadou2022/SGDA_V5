@@ -5,6 +5,7 @@
 // Retourne : { interpretation, recommandation, elementsClefs }
 
 import { NextRequest, NextResponse } from 'next/server'
+import { requireAuth } from '@/lib/api/serverAuth'
 import { callWithFallback } from '@/lib/ia/providers'
 
 const SYSTEM_PROMPT = `Tu es un expert en securite aeroportuaire pour l'ANACIM. À partir des données de profil de risque d'un aérodrome, tu génères une synthèse concise pour l'inspecteur.
@@ -31,6 +32,8 @@ Reponds UNIQUEMENT un objet JSON avec la structure:
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireAuth(req)
+    if (!auth.ok) return auth.response
     const body = await req.json()
     const profil = body.profil
     const sgsNonApplicable = body.statut_sgs === 'non_applicable'

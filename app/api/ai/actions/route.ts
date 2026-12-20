@@ -4,6 +4,7 @@
 // Retourne : { actions: ActionConcrete[] }
 
 import { NextRequest, NextResponse } from 'next/server'
+import { requireAuth } from '@/lib/api/serverAuth'
 import { callWithFallback } from '@/lib/ia/providers'
 
 interface ActionOutput {
@@ -52,6 +53,8 @@ Reponds UNIQUEMENT un objet JSON avec la structure :
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireAuth(req)
+    if (!auth.ok) return auth.response
     const body = await req.json()
     const profil = body.profil
     const sgsNonApplicable = body.statut_sgs === 'non_applicable'

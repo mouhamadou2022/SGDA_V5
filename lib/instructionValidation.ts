@@ -9,6 +9,7 @@
 
 'use client'
 
+import { authFetch } from '@/lib/api/authFetch'
 import { useAppStore } from './store'
 import { canManageRole } from './config'
 
@@ -110,7 +111,7 @@ export function retransmettreDecision(cible: CibleRetransmission): string {
       etat.addNotification({ user_id: op.id, type: 'info', title: titre, message, canal: 'in_app' })
       const emailTo = op.notification_email || op.email
       if (emailTo && op.notifications_email !== false) {
-        fetch('/api/notifications/email', {
+        authFetch('/api/notifications/email', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

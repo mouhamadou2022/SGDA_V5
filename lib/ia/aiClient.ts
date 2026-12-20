@@ -5,6 +5,7 @@
 
 'use client'
 
+import { authFetch } from '@/lib/api/authFetch'
 import { makeStorageKey, getCached, setCached } from './cache'
 
 function extractBalancedJSON(text: string): string | null {
@@ -169,7 +170,7 @@ class AIClientClass {
       // serveur est déjà coupé — inutile de laisser le navigateur attendre plus.
       const timeout = options.timeoutMs
         ?? Math.min(options.maxTokens && options.maxTokens > 12000 ? baseTimeout * 2 : baseTimeout, 295000)
-      const res = await fetch('/api/ia/analyze', {
+      const res = await authFetch('/api/ia/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

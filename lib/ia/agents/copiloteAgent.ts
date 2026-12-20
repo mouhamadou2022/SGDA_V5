@@ -8,6 +8,7 @@
 
 'use client'
 
+import { authFetch } from '@/lib/api/authFetch'
 import { aiClient } from '@/lib/ia/aiClient'
 import { extractTextFromPDF, rendrePagesPng } from '@/lib/services/pdfExtractor'
 import { MAX_PAGES_VISION } from '@/lib/ia/lectureDocument'
@@ -358,7 +359,7 @@ class CopiloteAgent {
           nbPages = paquet.nb_pages || nbPages
           if (paquet.images.length === 0 || (nbPages > 0 && page > nbPages)) break
 
-          const res = await fetch('/api/ia/lire-document', {
+          const res = await authFetch('/api/ia/lire-document', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ nom: nomFichier, images: paquet.images }),
