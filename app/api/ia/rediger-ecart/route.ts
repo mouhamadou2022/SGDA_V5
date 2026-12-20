@@ -5,8 +5,10 @@
 import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/serverAuth'
 import { executerTacheIA } from '@/lib/ia/gateway'
-import { construireContexteAvecDocs } from '@/lib/ia/rag/reglementaireRag'
+import { rechercherConnaissancesHybrides } from '@/lib/ia/knowledge/rechercheHybride'
+import type { RecuperationParams } from '@/lib/ia/rag/reglementaireRag'
 import type { KitDocument } from '@/lib/store'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 
 // Extrait le libellé brut d'une réponse IA qui peut, malgré les consignes,
@@ -56,10 +58,19 @@ function extraireLibelleBrut(content: string | undefined | null): string {
 }
 
 // RAG serveur : charge le Kit Inspecteur depuis Supabase (le store Zustand est
-// client uniquement — ne pas l'importer dans une route serveur).
-async function construireContexteReglementaireServeur(params: Parameters<typeof construireContexteAvecDocs>[1]) {
+// client uniquement — ne pas l'importer dans une route serveur) puis applique
+// le Knowledge Layer hybride (BM25 + trigrammes + embeddings locaux optionnels).
+async function construireContexteReglementaireServeur(
+  params: RecuperationParams,
+  admin?: SupabaseClient | null,
+) {
   const { data } = await supabase.from('kit_documents').select('*')
-  return construireContexteAvecDocs((data ?? []) as KitDocument[], params)
+  const resultat = await rechercherConnaissancesHybrides(
+    (data ?? []) as KitDocument[],
+    params,
+    { admin: admin ?? null },
+  )
+  return resultat.contexte
 }
 
 export async function POST(request: Request) {
@@ -76,7 +87,7 @@ export async function POST(request: Request) {
         domaines: [domaine],
         requete: constatationTexte,
         maxChars: 2500,
-      })
+      }, auth.admin)
 
       const systemPrompt = `Tu es un inspecteur ANACIM expert sécurité aéronautique.
 Tu RE-FORMULES une constatation d'écart déjà rédigée par l'inspecteur.
@@ -122,7 +133,7 @@ Ne retourne que le texte brut reformulé (puces ou phrases courtes), pas de JSON
       domaines: [domaine],
       requete: items.map((i: any) => i.description || i.point_verification || '').join(' '),
       maxChars: 1200,
-    })
+    }, auth.admin)
 
     let userMessage: string
     let systemPrompt: string

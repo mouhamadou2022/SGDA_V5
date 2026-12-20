@@ -1,15 +1,41 @@
 // lib/ia/rag/reglementaireRag.ts
-// RAG réglementaire — Inspecteur Virtuel
+// RAG réglementaire — Inspecteur Virtuel (Knowledge Layer, Lot 2)
+//
 // Récupère les extraits pertinents du Kit Inspecteur (KitDocument) selon les
 // domaines de surveillance et la requête, puis les formate en contexte cité
-// (référence + chapitre + extrait) injectable dans les prompts des agents
-// (écart, rapport, certification/homologation).
+// (référence + section/paragraphe/page + extrait) injectable dans les prompts
+// des agents (écart, rapport, certification/homologation).
+//
+// Moteur hybride LOCAL (aucun réseau) :
+//  - lexical BM25 (au lieu d'une simple couverture de tokens) ;
+//  - similarité sémantique par trigrammes de caractères (tolère variantes et
+//    petites fautes sans embeddings) ;
+//  - bonus exacts (phrase, référence réglementaire, nombres) ;
+//  - sélection diversifiée (MMR/Jaccard) pour éviter les quasi-doublons.
+// Les embeddings locaux optionnels (Ollama) sont ajoutés par la couche
+// `lib/ia/knowledge/rechercheHybride.ts` côté serveur.
+//
 // Garantie : l'IA ne cite que des références réellement présentes dans le Kit
 // (règle anti-fabrication intégrée au formateur).
 
 import type { KitDocument, KitDocExtrait } from '@/lib/store'
 import { getDomaineCode, retirerDiacritiques } from '@/lib/domaines'
 import { getSourcesForDomaine } from '@/lib/kitDocMapping'
+import { construireChunksDocument, type ChunkConnaissance } from '@/lib/ia/knowledge/chunking'
+import {
+  calculerBoosts,
+  construireContexteBM25,
+  normaliserBM25,
+  normaliserPourRecherche,
+  obtenirStatsChunk,
+  scoreBM25,
+  scoreSemantiqueLocal,
+  similariteJaccard,
+  tokensRecherche,
+  trigrammesDe,
+  type ScoresPertinence,
+  type StatistiquesChunk,
+} from '@/lib/ia/knowledge/scoring'
 
 export type TypeEntiteRag = 'aerodrome' | 'helistation' | 'mixte'
 
@@ -26,6 +52,16 @@ export interface ExtraitCite {
   priorite: number
   type_entite_cible?: string
   seuil_numerique?: string
+  /** Localisation normalisée (Lot 2 Knowledge Layer). */
+  page?: number
+  paragraphe?: string
+  section?: string
+  chunk_id?: string
+  offset_debut?: number
+  offset_fin?: number
+  source_extrait?: 'extrait' | 'contenu' | 'resume'
+  score?: number
+  scores?: ScoresPertinence
 }
 
 export interface RecuperationParams {
@@ -36,111 +72,26 @@ export interface RecuperationParams {
   maxChars?: number
 }
 
+export interface CandidatExtrait {
+  cite: ExtraitCite
+  score: number
+  tokens: Set<string>
+  chunkId: string
+  stats: StatistiquesChunk
+}
+
 // Extraits larges (~1100 car.) : les chunks de 700 caractères coupaient les
 // paragraphes réglementaires en plein milieu — l'IA répondait « dans les
 // limites de l'extrait ». Budget total inchangé (maxChars borne toujours).
 const MAX_CHUNK = 1100
 
-interface ChunkBrut {
-  reference: string
-  titre: string
-  contenu: string
-  domaines: string[]
-  type_entite_cible?: string
-  seuil_numerique?: string
-  /** Cache interne du vocabulaire du chunk pour la recherche de pertinence. */
-  _tokensCorpus?: Set<string>
-}
-
-const chunksCache = new WeakMap<KitDocument, ChunkBrut[]>()
-
-// ────────────────────────────────────────────────────────────
-// Découpage du contenu complet d'un document en segments citables
-// ────────────────────────────────────────────────────────────
-
-function decouperTexte(texte: string): string[] {
-  const segments: string[] = []
-  let courant = ''
-  for (const ligne of texte.split(/\n+/)) {
-    const l = ligne.trim()
-    if (!l) continue
-    if (courant && courant.length + l.length > MAX_CHUNK) {
-      segments.push(courant)
-      courant = l
-    } else {
-      courant = courant ? `${courant}\n${l}` : l
-    }
-  }
-  if (courant) segments.push(courant)
-  return segments.map(s => s.substring(0, MAX_CHUNK))
-}
-
-function construireChunks(doc: KitDocument): ChunkBrut[] {
-  const cached = chunksCache.get(doc)
-  if (cached) return cached
-  const refBase = doc.reference_base || ''
-  const extraits: KitDocExtrait[] = doc.extraits || []
-  const chunks: ChunkBrut[] = []
-
-  // Les extraits restent prioritaires (citations précises), mais on indexe
-  // AUSSI le contenu complet : sinon 10 extraits de 1100 car. représentaient
-  // l'unique vision RAG d'un document de 795 000 caractères (RAS 14 Vol. I…).
-  if (extraits.length > 0) {
-    for (const e of extraits) {
-      if ((e.contenu_resume || '').trim().length === 0) continue
-      chunks.push({
-        reference: e.reference || refBase || doc.type_document_oaci || 'Référence à préciser',
-        titre: e.titre || doc.nom,
-        contenu: e.contenu_resume.substring(0, MAX_CHUNK),
-        domaines: e.domaines.length > 0 ? e.domaines : doc.domaines,
-        type_entite_cible: e.type_entite_cible,
-        seuil_numerique: e.seuil_numerique,
-      })
-    }
-  }
-
-  if (doc.contenu_complet && doc.contenu_complet.trim()) {
-    const ref = refBase || doc.type_document_oaci || doc.nom
-    for (const seg of decouperTexte(doc.contenu_complet)) {
-      chunks.push({
-        reference: ref,
-        titre: doc.nom,
-        contenu: seg,
-        domaines: doc.domaines,
-      })
-    }
-  }
-
-  if (chunks.length === 0 && doc.resume && doc.resume.trim()) {
-    chunks.push({
-      reference: refBase || doc.type_document_oaci || doc.nom,
-      titre: doc.nom,
-      contenu: doc.resume.substring(0, MAX_CHUNK),
-      domaines: doc.domaines,
-    })
-  }
-
-  chunksCache.set(doc, chunks)
-  return chunks
-}
-
-// ────────────────────────────────────────────────────────────
-// Pertinence
-// ────────────────────────────────────────────────────────────
-
-function tokens(texte: string): string[] {
-  return retirerDiacritiques(texte.toLowerCase())
-    .split(/[^a-z0-9]+/)
-    .filter(w => w.length > 2)
-}
-
-function pertinenceRequete(requete: string, texte: string): number {
-  const req = tokens(requete)
-  if (req.length === 0) return 0
-  const corpus = new Set(tokens(texte))
-  let hits = 0
-  for (const t of req) if (corpus.has(t)) hits += 1
-  return hits / req.length
+interface BaseCandidate {
+  doc: KitDocument
+  chunk: ChunkConnaissance
+  domaineMatch: string
+  srcPriorite: number
+  metadata: number
+  stats: StatistiquesChunk
 }
 
 function prioriteSource(domaine: string, reference: string, type_entite: TypeEntiteRag): number {
@@ -152,28 +103,32 @@ function prioriteSource(domaine: string, reference: string, type_entite: TypeEnt
   return best
 }
 
-// ────────────────────────────────────────────────────────────
-// Récupération
-// ────────────────────────────────────────────────────────────
-
-export function recupererExtraitsAvecDocs(docsInput: KitDocument[], params: RecuperationParams = {}): ExtraitCite[] {
+/**
+ * Classe tous les chunks candidats (filtrés par domaine/entité) avec un score
+ * hybride local. Exporté pour que la couche embeddings serveur puisse
+ * re-classer les candidats avant la sélection finale.
+ */
+export function classerCandidatsAvecDocs(
+  docsInput: KitDocument[],
+  params: RecuperationParams = {},
+): CandidatExtrait[] {
   const {
     domaines = [],
     type_entite = 'aerodrome',
     requete = '',
-    maxChunks = 8,
-    maxChars = 6000,
   } = params
 
   const docs = (docsInput || []).filter(d => d.etat !== 'obsolete')
   const requested = new Set(domaines.map(d => getDomaineCode(d).toUpperCase()))
-  const reqTokens = tokens(requete)
+  const requeteNormalisee = normaliserPourRecherche(requete)
+  const reqTokens = tokensRecherche(requete)
+  const reqTrigrammes = trigrammesDe(requete)
 
-  const candidats: Array<{ cite: ExtraitCite; score: number }> = []
+  const bases: BaseCandidate[] = []
 
   for (const doc of docs) {
     const refBase = doc.reference_base || ''
-    for (const chunk of construireChunks(doc)) {
+    for (const chunk of construireChunksDocument(doc, MAX_CHUNK)) {
       const chunkDomaines = chunk.domaines.map(d => getDomaineCode(d).toUpperCase())
       // AGA = global (même sémantique que expandDomaines côté UI/sélections) :
       // un chunk taggé AGA répond à tout domaine demandé.
@@ -186,52 +141,117 @@ export function recupererExtraitsAvecDocs(docsInput: KitDocument[], params: Recu
 
       if (requested.size > 0 && !domaineMatch) continue
 
-      if (chunk.type_entite_cible && chunk.type_entite_cible !== 'tous' && type_entite !== 'mixte' && chunk.type_entite_cible !== type_entite) continue
+      if (
+        chunk.typeEntiteCible
+        && chunk.typeEntiteCible !== 'tous'
+        && type_entite !== 'mixte'
+        && chunk.typeEntiteCible !== type_entite
+      ) continue
 
-      let score = 0
-      const srcPriorite = prioriteSource(domaineMatch || chunkDomaines[0] || 'SGS', refBase || chunk.reference, type_entite)
-      score += srcPriorite === 1 ? 8 : srcPriorite === 2 ? 4 : 1
-      score += doc.etat === 'a_jour' ? 5 : 2
+      const srcPriorite = prioriteSource(
+        domaineMatch || chunkDomaines[0] || 'SGS',
+        refBase || chunk.reference,
+        type_entite,
+      )
+      let metadata = srcPriorite === 1 ? 8 : srcPriorite === 2 ? 4 : 1
+      metadata += doc.etat === 'a_jour' ? 5 : 2
 
-      if (reqTokens.length > 0) {
-        if (!chunk._tokensCorpus) {
-          const corpus = `${chunk.titre} ${chunk.contenu} ${doc.resume || ''} ${doc.mots_cles.join(' ')}`
-          chunk._tokensCorpus = new Set(tokens(corpus))
-        }
-        let hits = 0
-        for (const t of reqTokens) if (chunk._tokensCorpus.has(t)) hits++
-        score += Math.round((hits / reqTokens.length) * 15)
-      }
+      if (chunk.typeEntiteCible === type_entite) metadata += 3
+      else if (type_entite === 'helistation' && refBase.toLowerCase().includes('9261')) metadata += 3
 
-      if (chunk.type_entite_cible === type_entite) score += 3
-      else if (type_entite === 'helistation' && refBase.toLowerCase().includes('9261')) score += 3
+      metadata += chunk.contenu.length >= 40 ? 2 : 0
+      if (chunk.seuilNumerique) metadata += 2
 
-      score += chunk.contenu.length >= 40 ? 2 : 0
-      if (chunk.seuil_numerique) score += 2
-
-      candidats.push({
-        cite: {
-          document_id: doc.id,
-          document_nom: doc.nom,
-          reference_base: refBase,
-          version: doc.version,
-          statut: doc.etat,
-          reference: chunk.reference,
-          titre: chunk.titre,
-          contenu: chunk.contenu,
-          domaine: domaineMatch || chunkDomaines[0] || '',
-          priorite: srcPriorite,
-          type_entite_cible: chunk.type_entite_cible,
-          seuil_numerique: chunk.seuil_numerique,
-        },
-        score,
-      })
+      const texteStats = `${chunk.titre} ${chunk.contenu} ${doc.resume || ''} ${(doc.mots_cles || []).join(' ')}`
+      // Sans requête, inutile de tokeniser/trigramer tout le corpus : un
+      // placeholder de stats suffit (classement par métadonnées seules).
+      const stats = requeteNormalisee.length > 0
+        ? obtenirStatsChunk(chunk, texteStats)
+        : {
+            tokens: [] as string[],
+            tf: new Map<string, number>(),
+            tokenSet: new Set<string>(),
+            trigrammes: new Set<string>(),
+            longueur: 1,
+            texteNormalise: '',
+          }
+      bases.push({ doc, chunk, domaineMatch, srcPriorite, metadata, stats })
     }
   }
 
-  candidats.sort((a, b) => b.score - a.score)
+  if (bases.length === 0) return []
 
+  const ctx = construireContexteBM25(bases.map(b => b.stats), reqTokens)
+
+  const candidats: CandidatExtrait[] = bases.map((b) => {
+    let lexical = 0
+    let semantique = 0
+    let boost = 0
+    if (requeteNormalisee.length > 0) {
+      lexical = normaliserBM25(scoreBM25(reqTokens, b.stats, ctx))
+      semantique = scoreSemantiqueLocal(reqTrigrammes, b.stats)
+      boost = calculerBoosts(
+        requeteNormalisee,
+        b.stats,
+        `${b.chunk.reference} ${b.chunk.titre} ${b.chunk.section || ''}`,
+        reqTokens,
+      )
+    }
+    const total = b.metadata + lexical * 15 + semantique * 8 + boost
+    const scores: ScoresPertinence = {
+      lexical,
+      semantique,
+      boost,
+      metadata: b.metadata,
+      total,
+    }
+    return {
+      chunkId: b.chunk.chunkId,
+      score: total,
+      tokens: b.stats.tokenSet,
+      stats: b.stats,
+      cite: {
+        document_id: b.doc.id,
+        document_nom: b.doc.nom,
+        reference_base: b.doc.reference_base || '',
+        version: b.doc.version,
+        statut: b.doc.etat,
+        reference: b.chunk.reference,
+        titre: b.chunk.titre,
+        contenu: b.chunk.contenu,
+        domaine: b.domaineMatch || b.chunk.domaines[0] || '',
+        priorite: b.srcPriorite,
+        type_entite_cible: b.chunk.typeEntiteCible,
+        seuil_numerique: b.chunk.seuilNumerique,
+        page: b.chunk.page,
+        paragraphe: b.chunk.paragraphe,
+        section: b.chunk.section,
+        chunk_id: b.chunk.chunkId,
+        offset_debut: b.chunk.offsetDebut,
+        offset_fin: b.chunk.offsetFin,
+        source_extrait: b.chunk.source,
+        score: total,
+        scores,
+      },
+    }
+  })
+
+  candidats.sort((a, b) => b.score - a.score)
+  return candidats
+}
+
+/**
+ * Sélection finale : déduplication, diversité (Jaccard > 0.85), budget
+ * maxChunks + maxChars. Les contenus sont tronqués pour respecter le budget.
+ */
+export function finaliserSelectionExtraits(
+  candidatsInput: CandidatExtrait[],
+  maxChunks: number = 8,
+  maxChars: number = 6000,
+): ExtraitCite[] {
+  const candidats = [...candidatsInput].sort((a, b) => b.score - a.score)
   const retenus: ExtraitCite[] = []
+  const selectionnes: Array<{ tokens: Set<string> }> = []
   const vus = new Set<string>()
   let total = 0
 
@@ -239,15 +259,30 @@ export function recupererExtraitsAvecDocs(docsInput: KitDocument[], params: Recu
     if (retenus.length >= maxChunks) break
     const cle = `${c.cite.reference}||${c.cite.titre}||${c.cite.contenu.substring(0, 80)}`
     if (vus.has(cle)) continue
-    vus.add(cle)
+    if (selectionnes.some(s => similariteJaccard(c.tokens, s.tokens) > 0.85)) continue
     const budget = maxChars - total
     if (budget <= 0) break
+    vus.add(cle)
     const contenu = c.cite.contenu.length > budget ? c.cite.contenu.substring(0, budget) : c.cite.contenu
     total += contenu.length
     retenus.push({ ...c.cite, contenu })
+    selectionnes.push({ tokens: c.tokens })
   }
 
   return retenus
+}
+
+// ────────────────────────────────────────────────────────────
+// Récupération
+// ────────────────────────────────────────────────────────────
+
+export function recupererExtraitsAvecDocs(docsInput: KitDocument[], params: RecuperationParams = {}): ExtraitCite[] {
+  const {
+    maxChunks = 8,
+    maxChars = 6000,
+  } = params
+  const candidats = classerCandidatsAvecDocs(docsInput, params)
+  return finaliserSelectionExtraits(candidats, maxChunks, maxChars)
 }
 
 // ────────────────────────────────────────────────────────────
@@ -268,7 +303,12 @@ export function formaterContexteReglementaire(extraits: ExtraitCite[]): string {
   }
 
   const lignes = extraits.map((e, i) => {
-    const source = `[${i + 1}] ${e.reference} — « ${e.titre} » (${e.reference_base || e.document_nom}, v${e.version}, ${e.statut})`
+    const localisation = [
+      e.section ? `Section : ${e.section}` : '',
+      e.paragraphe ? `§ ${e.paragraphe}` : '',
+      e.page ? `page ${e.page}` : '',
+    ].filter(Boolean).join(', ')
+    const source = `[${i + 1}] ${e.reference} — « ${e.titre} » (${e.reference_base || e.document_nom}, v${e.version}, ${e.statut})${localisation ? ` — ${localisation}` : ''}`
     const corps = e.contenu.length > 900 ? `${e.contenu.substring(0, 900)}…` : e.contenu
     return `${source}\n> ${corps}`
   })
@@ -298,11 +338,6 @@ export function construireContexteAvecDocs(docs: KitDocument[], params: Recupera
 // réellement extrait. Ne touche jamais aux extraits existants (manuels).
 // ────────────────────────────────────────────────────────────
 
-/**
- * Construit jusqu'à `max` extraits citables depuis des chapitres
- * { titre, contenu } : référence = base + titre de chapitre, résumé = tête
- * du contenu (400 car.), domaines du document. Pur et testé.
- */
 /**
  * Vrai si les extraits d'un document sont absents ou manifestement trop
  * pauvres au regard de la taille réelle du texte (ex. RAS 14 Vol. I : 795 000
@@ -354,4 +389,9 @@ export function extraitsDepuisChapitres(
     })
   }
   return extraits
+}
+
+// Conservé pour compatibilité d'import éventuel (ancien helper interne).
+export function _tokensPourTests(texte: string): string[] {
+  return retirerDiacritiques(texte.toLowerCase()).split(/[^a-z0-9]+/).filter(w => w.length > 2)
 }

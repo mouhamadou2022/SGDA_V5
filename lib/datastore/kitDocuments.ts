@@ -4,6 +4,7 @@
 import { supabase } from '../supabase';
 import type { KitDocument } from '../store';
 import { DatastoreResult } from './_shared';
+import { construireEntreeVersionDocument } from '@/lib/ia/knowledge/versions';
 
 // ─────────────────────────────────────────────────────────────
 // KIT DOCUMENTS
@@ -43,6 +44,19 @@ export function assainirPayloadKit<T extends Record<string, unknown>>(payload: T
   return clone as T;
 }
 
+/** Historique de versions (Knowledge Layer) — best-effort, jamais bloquant. */
+async function enregistrerVersionKitDocument(doc: KitDocument | null): Promise<void> {
+  if (!doc?.id) return
+  try {
+    const entree = construireEntreeVersionDocument(doc)
+    await supabase
+      .from('kit_document_versions')
+      .upsert(entree, { onConflict: 'document_id,empreinte', ignoreDuplicates: true })
+  } catch {
+    // table absente ou erreur réseau : la sauvegarde du document reste prioritaire
+  }
+}
+
 export async function createKitDocument(doc: Omit<KitDocument, 'created_at' | 'updated_at'> & { created_at?: string; updated_at?: string }): Promise<DatastoreResult<KitDocument>> {
   const now = new Date().toISOString()
   const payload = assainirPayloadKit({ ...doc, created_at: doc.created_at || now, updated_at: doc.updated_at || now })
@@ -51,7 +65,9 @@ export async function createKitDocument(doc: Omit<KitDocument, 'created_at' | 'u
     .insert(payload)
     .select()
     .single()
-  return { data: data as KitDocument | null, error: error?.message ?? null }
+  const cree = data as KitDocument | null
+  if (!error && cree) await enregistrerVersionKitDocument(cree)
+  return { data: cree, error: error?.message ?? null }
 }
 
 export async function updateKitDocument(id: string, data: Partial<KitDocument>): Promise<DatastoreResult<KitDocument>> {
@@ -62,7 +78,9 @@ export async function updateKitDocument(id: string, data: Partial<KitDocument>):
     .eq('id', id)
     .select()
     .single()
-  return { data: result as KitDocument | null, error: error?.message ?? null }
+  const maj = result as KitDocument | null
+  if (!error && maj) await enregistrerVersionKitDocument(maj)
+  return { data: maj, error: error?.message ?? null }
 }
 
 export async function deleteKitDocument(id: string): Promise<DatastoreResult<null>> {

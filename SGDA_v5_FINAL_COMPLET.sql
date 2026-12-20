@@ -72,6 +72,7 @@
 --     Section 32  Parcours de carrière des inspecteurs (nomination)
 --     Section 33  Domaines d'inspection des inspecteurs (normalisation)
 --     Section 34  AI Gateway souverain (journal de traçabilité)
+--     Section 35  Knowledge Layer : embeddings RAG + versions documentaires
 --   PARTIE C — VÉRIFICATIONS
 --     Section 10  Vérifications post-exécution
 --   ANNEXES — OPÉRATIONS MANUELLES
@@ -4930,5 +4931,70 @@ CREATE POLICY "ia_gateway_logs_lecture_admin" ON ia_gateway_logs
 
 -- ============================================================
 -- FIN SECTION 34 — AI GATEWAY SOUVERAIN
+-- ============================================================
+
+-- ============================================================
+-- SECTION 35 — KNOWLEDGE LAYER : EMBEDDINGS RAG + VERSIONS (LOT 2)
+-- Cache d'embeddings locaux (Ollama) pour le RAG hybride et historique
+-- des états documentaires du Kit Inspecteur. Aucun embedding cloud.
+-- Écritures : service_role (indexation/recherche serveur) + snapshot
+-- documentaire par les rôles autorisés à modifier le Kit.
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS ia_rag_embeddings (
+  chunk_id    text NOT NULL,
+  modele      text NOT NULL,
+  document_id uuid NOT NULL REFERENCES kit_documents(id) ON DELETE CASCADE,
+  chunk_hash  text NOT NULL,
+  embedding   jsonb NOT NULL,
+  dims        integer,
+  updated_at  timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (chunk_id, modele)
+);
+
+CREATE INDEX IF NOT EXISTS idx_ia_rag_embeddings_doc ON ia_rag_embeddings (document_id, modele);
+CREATE INDEX IF NOT EXISTS idx_ia_rag_embeddings_modele ON ia_rag_embeddings (modele);
+
+ALTER TABLE ia_rag_embeddings ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "ia_rag_embeddings_lecture" ON ia_rag_embeddings;
+CREATE POLICY "ia_rag_embeddings_lecture" ON ia_rag_embeddings
+  FOR SELECT TO authenticated
+  USING (get_user_role() IN ('admin', 'inspector', 'dg_anacim'));
+
+CREATE TABLE IF NOT EXISTS kit_document_versions (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  document_id    uuid NOT NULL REFERENCES kit_documents(id) ON DELETE CASCADE,
+  version        text,
+  date_revision  text,
+  reference_base text,
+  nom            text,
+  etat           text,
+  empreinte      text NOT NULL,
+  contenu_taille integer,
+  extraits_count integer,
+  snapshot       jsonb,
+  created_by     text,
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (document_id, empreinte)
+);
+
+CREATE INDEX IF NOT EXISTS idx_kit_document_versions_doc ON kit_document_versions (document_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_kit_document_versions_empreinte ON kit_document_versions (document_id, empreinte);
+
+ALTER TABLE kit_document_versions ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "kit_document_versions_lecture" ON kit_document_versions;
+CREATE POLICY "kit_document_versions_lecture" ON kit_document_versions
+  FOR SELECT TO authenticated
+  USING (get_user_role() IN ('admin', 'inspector', 'dg_anacim'));
+
+DROP POLICY IF EXISTS "kit_document_versions_insert" ON kit_document_versions;
+CREATE POLICY "kit_document_versions_insert" ON kit_document_versions
+  FOR INSERT TO authenticated
+  WITH CHECK (get_user_role() IN ('admin', 'inspector'));
+
+-- ============================================================
+-- FIN SECTION 35 — KNOWLEDGE LAYER
 -- ============================================================
 
