@@ -127,7 +127,7 @@ export async function POST(req: Request) {
           ],
           temperature: 0.4,
           max_tokens: 600,
-        }, { metadata: { action: 'chat' } })
+        }, { signal: req.signal, metadata: { action: 'chat' } })
         return NextResponse.json({ reply: (raw || '').trim() || fallbackChat(message, contexte), iaDisponible: true })
       } catch (err) {
         console.error('[aerorisq/assistant] chat IA échoué, fallback local:', err)
@@ -152,7 +152,7 @@ export async function POST(req: Request) {
         temperature: 0.8,
         max_tokens: 500,
         response_format: { type: 'json_object' },
-      }, { metadata: { action: 'quiz', theme: body.theme ?? null } })
+      }, { signal: req.signal, metadata: { action: 'quiz', theme: body.theme ?? null } })
 
       const parsed = JSON.parse(raw)
       const question = typeof parsed.question === 'string' ? parsed.question : quizLocal.question

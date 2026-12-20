@@ -9,7 +9,8 @@
 'use client'
 
 import { authFetch } from '@/lib/api/authFetch'
-import { aiClient } from '@/lib/ia/aiClient'
+import { aiClient, type AICallOptions } from '@/lib/ia/aiClient'
+import type { ProgressionIA } from '@/lib/ia/gateway/types'
 import { extractTextFromPDF, rendrePagesPng } from '@/lib/services/pdfExtractor'
 import { MAX_PAGES_VISION } from '@/lib/ia/lectureDocument'
 import {
@@ -170,6 +171,22 @@ function empreinteChaine(texte: string): string {
   return `${s.length}:${(h >>> 0).toString(36)}`
 }
 
+function creerErreurAnnulationCopilote(): Error {
+  const err = new Error('Requête annulée')
+  err.name = 'AbortError'
+  return err
+}
+
+function signalerProgression(
+  callback: ((progression: ProgressionIA) => void) | undefined,
+  progression: ProgressionIA,
+): void {
+  if (!callback) return
+  try {
+    callback(progression)
+  } catch { /* la progression UI ne doit jamais interrompre la réponse */ }
+}
+
 export function messagePiecesIllisibles(echecs: PieceEchecLecture[]): string {
   const lignes = echecs.map(e => `- **${e.nom}** : ${e.detail || 'lecture impossible'}`).join('\n')
   return `Je n'ai pas pu lire le(s) document(s) joint(s) :\n${lignes}\n\n` +
@@ -178,12 +195,68 @@ export function messagePiecesIllisibles(echecs: PieceEchecLecture[]): string {
 }
 
 /**
+ * Cache mémoire des lectures documentaires (map/réduce LLM sur documents
+ * longs) : la même pièce + la même question ne repaie pas la lecture complète.
+ * Purge au-delà de 16 entrées, TTL 10 min.
+ */
+const cacheLectureDocumentaire = new Map<
+  string,
+  { timestamp: number; valeur: { notes: string; lotsLus: number; lotsTotal: number } }
+>()
+export const DUREE_CACHE_LECTURE_DOCUMENTAIRE_MS = 10 * 60 * 1000
+const MAX_ENTREES_CACHE_LECTURE = 16
+
+export function viderCacheLectureDocumentaire(): void {
+  cacheLectureDocumentaire.clear()
+}
+
+function empreintePieces(pieces: PieceJointeCopilote[]): string {
+  return empreinteChaine(pieces.map(p => `${p.nom}:${empreinteChaine(p.texte || '')}`).join('|'))
+}
+
+/**
+ * Concurrence des lectures LLM d'un document. Défaut 1 : sur Ollama CPU,
+ * les requêtes sont sérialisées côté serveur et le budget de la 2e requête
+ * inclurait l'attente → timeouts. À élever (2..4) seulement si le serveur
+ * local est configuré pour (OLLAMA_NUM_PARALLEL) via IA_LECTURE_CONCURRENCE.
+ */
+function concurrenceLectureDocumentaire(): number {
+  const brut = process.env.IA_LECTURE_CONCURRENCE
+  const n = brut ? Number(brut) : NaN
+  if (!Number.isFinite(n) || n <= 1) return 1
+  return Math.min(4, Math.floor(n))
+}
+
+/** Map asynchrone borné (concurrence plafonnée), ordre d'entrée préservé. */
+async function mapBorne<T, R>(
+  entrees: T[],
+  limite: number,
+  fn: (entree: T, index: number) => Promise<R>,
+  signal?: AbortSignal,
+): Promise<R[]> {
+  const resultats = new Array<R>(entrees.length)
+  let prochain = 0
+  const nbTravailleurs = Math.max(1, Math.min(limite, entrees.length))
+  const travailleurs = Array.from({ length: nbTravailleurs }, async () => {
+    while (true) {
+      if (signal?.aborted) throw creerErreurAnnulationCopilote()
+      const i = prochain++
+      if (i >= entrees.length) return
+      resultats[i] = await fn(entrees[i], i)
+    }
+  })
+  await Promise.all(travailleurs)
+  return resultats
+}
+
+/**
  * Compresse des notes de lecture (map) quand elles dépassent le budget final :
  * réduction hiérarchique par groupes, sans inventer de faits.
  */
-async function compresserNotes(notes: string[], cible: number): Promise<string> {
+async function compresserNotes(notes: string[], cible: number, signal?: AbortSignal): Promise<string> {
   let blocs = notes.filter(Boolean)
   while (blocs.join('\n\n').length > cible && blocs.length > 1) {
+    if (signal?.aborted) throw creerErreurAnnulationCopilote()
     const groupes: string[] = []
     let courant = ''
     for (const bloc of blocs) {
@@ -195,8 +268,7 @@ async function compresserNotes(notes: string[], cible: number): Promise<string> 
       }
     }
     if (courant) groupes.push(courant)
-    const nouveaux: string[] = []
-    for (const groupe of groupes) {
+    const fusionnes = await mapBorne(groupes, concurrenceLectureDocumentaire(), async (groupe) => {
       try {
         const res = await aiClient.call({
           tache: 'copilote_document', agentId: 'copilote',
@@ -209,11 +281,17 @@ async function compresserNotes(notes: string[], cible: number): Promise<string> 
           temperature: 0.1,
           maxTokens: 420,
           responseFormat: 'text',
-          timeoutMs: 180000,
+          timeoutMs: 75000,
+          signal,
         })
-        if (res.ok && res.content?.trim()) nouveaux.push(res.content.trim())
-      } catch { /* bloc ignoré */ }
-    }
+        if (res.annule || signal?.aborted) throw creerErreurAnnulationCopilote()
+        return res.ok && res.content?.trim() ? res.content.trim() : ''
+      } catch (err) {
+        if ((err as Error)?.name === 'AbortError') throw err
+        return '' /* bloc ignoré */
+      }
+    }, signal)
+    const nouveaux = fusionnes.filter(Boolean)
     const avant = blocs.join('\n\n').length
     const apres = nouveaux.join('\n\n').length
     if (nouveaux.length === 0 || apres >= avant) break
@@ -230,13 +308,15 @@ async function compresserNotes(notes: string[], cible: number): Promise<string> 
 async function extraireFaitsDesLots(
   lots: ReturnType<typeof decouperEnLots>,
   question: string,
+  signal?: AbortSignal,
+  onProgression?: (progression: ProgressionIA) => void,
 ): Promise<{ notes: string; lotsLus: number; lotsTotal: number }> {
   const traites = lots.slice(0, MAX_LOTS_LECTURE_INTEGRALE)
   // Budget par extrait réparti pour que le total des notes tienne dans le
   // contexte final (min 120 car. pour les documents à dizaines de parties).
   const budgetParNote = Math.max(120, Math.floor((BUDGET_PIECES_CHARS - 300) / Math.max(1, traites.length)))
-  const notes: string[] = []
-  for (const lot of traites) {
+  let lotsTermines = 0
+  const notesParLot = await mapBorne(traites, concurrenceLectureDocumentaire(), async (lot) => {
     const res = await aiClient.call({
       tache: 'copilote_document', agentId: 'copilote',
       systemPrompt:
@@ -252,15 +332,31 @@ async function extraireFaitsDesLots(
       temperature: 0.1,
       maxTokens: 500,
       responseFormat: 'text',
-      timeoutMs: 180000,
+      timeoutMs: 75000,
+      signal,
     })
+    lotsTermines++
+    signalerProgression(onProgression, {
+      phase: 'lecture_lot',
+      label: `Lecture intégrale — partie ${Math.min(lotsTermines, traites.length)}/${traites.length}…`,
+    })
+    if (res.annule || signal?.aborted) throw creerErreurAnnulationCopilote()
     const contenu = res.ok ? (res.content || '').trim() : ''
     if (contenu && !/^\(rien de pertinent\)$/i.test(contenu)) {
-      notes.push(`— Extrait ${lot.index + 1}/${lots.length} :\n${contenu.slice(0, budgetParNote)}`)
+      return `— Extrait ${lot.index + 1}/${lots.length} :\n${contenu.slice(0, budgetParNote)}`
     }
-  }
+    return ''
+  }, signal)
+  const notes = notesParLot.filter(Boolean)
   const brut = notes.join('\n\n')
-  const compact = brut.length > BUDGET_PIECES_CHARS ? await compresserNotes(notes, BUDGET_PIECES_CHARS) : brut
+  let compact = brut
+  if (brut.length > BUDGET_PIECES_CHARS) {
+    signalerProgression(onProgression, {
+      phase: 'compression',
+      label: 'Compression des notes de lecture…',
+    })
+    compact = await compresserNotes(notes, BUDGET_PIECES_CHARS, signal)
+  }
   return { notes: compact, lotsLus: traites.length, lotsTotal: lots.length }
 }
 
@@ -282,6 +378,8 @@ export async function preparerContextePieces(
   pieces: PieceJointeCopilote[],
   question = '',
   budget: number = BUDGET_PIECES_CHARS,
+  signal?: AbortSignal,
+  onProgression?: (progression: ProgressionIA) => void,
 ): Promise<ContexteDocumentsPrepare> {
   if (!pieces || pieces.length === 0) {
     return { ok: true, texte: '', noteLecture: '', echecs: [], nbPiecesUtilisables: 0 }
@@ -305,7 +403,26 @@ export async function preparerContextePieces(
   }
   if (estDemandeDocumentEntier(question)) {
     const lots = decouperEnLots(complet, LOT_LECTURE_CHARS)
-    const { notes, lotsLus, lotsTotal } = await extraireFaitsDesLots(lots, question)
+    const cleCache = `${empreintePieces(utilisables)}|${empreinteChaine(question.trim().toLowerCase())}|${budget}`
+    const enCache = cacheLectureDocumentaire.get(cleCache)
+    let lecture: { notes: string; lotsLus: number; lotsTotal: number }
+    if (enCache && Date.now() - enCache.timestamp < DUREE_CACHE_LECTURE_DOCUMENTAIRE_MS) {
+      lecture = enCache.valeur
+    } else {
+      const nbLotsLus = Math.min(lots.length, MAX_LOTS_LECTURE_INTEGRALE)
+      signalerProgression(onProgression, {
+        phase: 'lecture_integrale',
+        label: `Lecture intégrale du document (${nbLotsLus} parties)…`,
+      })
+      lecture = await extraireFaitsDesLots(lots, question, signal, onProgression)
+      if (signal?.aborted) throw creerErreurAnnulationCopilote()
+      if (cacheLectureDocumentaire.size >= MAX_ENTREES_CACHE_LECTURE) {
+        const plusAncienne = cacheLectureDocumentaire.keys().next().value
+        if (plusAncienne !== undefined) cacheLectureDocumentaire.delete(plusAncienne)
+      }
+      cacheLectureDocumentaire.set(cleCache, { timestamp: Date.now(), valeur: lecture })
+    }
+    const { notes, lotsLus, lotsTotal } = lecture
     const noteLecture = lotsLus < lotsTotal
       ? `[LECTURE PARTIELLE : seules ${lotsLus} parties sur ${lotsTotal} ont été lues (document trop volumineux). Ne prétends pas avoir lu l'intégralité.]`
       : `[Lecture intégrale du document : ${lotsTotal} parties analysées.]`
@@ -315,6 +432,10 @@ export async function preparerContextePieces(
     }
     return { ok: true, texte, noteLecture, echecs, nbPiecesUtilisables: utilisables.length }
   }
+  signalerProgression(onProgression, {
+    phase: 'selection_extraits',
+    label: 'Recherche des passages les plus pertinents dans le document…',
+  })
   const sel = construireContextePieces(utilisables, question, budget)
   return {
     ok: true,
@@ -430,7 +551,19 @@ class CopiloteAgent {
     aerodromeNom?: string
     domaines?: string[]
     instructions?: string
+    /** Annulation utilisateur propagée jusqu'aux appels IA (lecture + réponse). */
+    signal?: AbortSignal
+    /** Streaming opt-in : fragments de la réponse finale transmis au fil de l'eau. */
+    onToken?: (texte: string) => void
+    /** Progression lisible (lecture documentaire, rédaction, suite…). */
+    onProgression?: (progression: ProgressionIA) => void
   }): Promise<string> {
+    const { signal, onToken, onProgression } = params
+    if (signal?.aborted) throw creerErreurAnnulationCopilote()
+    const signaler = (phase: string, label?: string) => {
+      if (signal?.aborted) return
+      signalerProgression(onProgression, { phase, ...(label ? { label } : {}) })
+    }
     const pieces = params.pieces || []
     // Clé de cache : empreinte du CONTENU des pièces (et non leur nombre) —
     // sinon un nouveau document joint renvoyait la réponse de l'ancien pendant 2 min.
@@ -448,7 +581,8 @@ class CopiloteAgent {
     // (map/reduce) pour les demandes globales, sinon extraits pertinents.
     let prep: ContexteDocumentsPrepare | null = null
     if (pieces.length > 0) {
-      prep = await preparerContextePieces(pieces, params.question, BUDGET_PIECES_CHARS)
+      signaler('lecture_documentaire', 'Lecture des documents joints…')
+      prep = await preparerContextePieces(pieces, params.question, BUDGET_PIECES_CHARS, signal, onProgression)
       if (!prep.ok) {
         return messagePiecesIllisibles(prep.echecs)
       }
@@ -489,6 +623,17 @@ class CopiloteAgent {
       avecPieces ? 1500 : BUDGET_HISTORIQUE_CHARS,
     )
 
+    const optionsFlux: Pick<AICallOptions, 'stream' | 'onToken' | 'onProgression'> = onToken
+      ? {
+          stream: true,
+          onToken,
+          ...(onProgression ? { onProgression } : {}),
+        }
+      : {}
+
+    signaler('redaction', avecPieces
+      ? 'Rédaction de la réponse à partir des documents joints…'
+      : 'Rédaction de la réponse…')
     const result = await aiClient.call({
       tache: 'copilote_document', agentId: 'copilote',
       systemPrompt: REPONDRE_COPILOTE_PROMPT
@@ -501,15 +646,19 @@ class CopiloteAgent {
       temperature: 0.3,
       maxTokens: MAX_REPONSE_TOKENS,
       responseFormat: 'text',
-      // Laisse le local finir les synthèses : route /api/ia/analyze = 300 s max.
-      timeoutMs: 300000,
+      // Budget aligné sur le budget local serveur (120 s) + marge.
+      timeoutMs: 130000,
+      signal,
+      ...optionsFlux,
     })
+    if (result.annule || signal?.aborted) throw creerErreurAnnulationCopilote()
 
     let texte = result.content?.trim() || ''
     // Réponse probablement coupée au plafond de génération (compteurs du
     // provider) : UNE suite allégée, jamais de boucle.
     const tokensGeneres = result.usage?.completion_tokens ?? 0
     if (result.ok && texte && tokensGeneres >= Math.floor(MAX_REPONSE_TOKENS * 0.9)) {
+      signaler('continuation', 'Réponse longue — rédaction de la suite…')
       const suite = await aiClient.call({
         tache: 'copilote_document', agentId: 'copilote',
         systemPrompt: REPONDRE_COPILOTE_PROMPT,
@@ -518,8 +667,11 @@ class CopiloteAgent {
         temperature: 0.3,
         maxTokens: MAX_REPONSE_TOKENS,
         responseFormat: 'text',
-        timeoutMs: 300000,
+        timeoutMs: 130000,
+        signal,
+        ...optionsFlux,
       })
+      if (suite.annule || signal?.aborted) throw creerErreurAnnulationCopilote()
       if (suite.ok && suite.content?.trim()) texte = `${texte}\n${suite.content.trim()}`
     }
 
@@ -533,6 +685,7 @@ class CopiloteAgent {
     const base = texte || 'Je n\'ai pas pu formuler de réponse. Reformulez votre demande, ou vérifiez que les documents joints sont bien lus.'
     const final = alertes.length > 0 ? `${base}\n\n---\n${alertes.join('\n')}` : base
     this.cacheReponses.set(cacheKey, { timestamp: Date.now(), texte: final })
+    signaler('termine', 'Réponse prête')
     return final
   }
 }

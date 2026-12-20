@@ -113,6 +113,7 @@ Types observes: ${[...new Set(evts.map(e => e.type))].slice(0, 8).join(', ') || 
     }, {
       userId: auth.ctx.userId,
       userRole: auth.ctx.role,
+      signal: req.signal,
       aerodromeId: auth.ctx.aerodromeId,
       metadata: { analyse: 'predictions' },
     })

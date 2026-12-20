@@ -73,6 +73,7 @@ export async function POST(req: NextRequest) {
     }, {
       userId: auth.ctx.userId,
       userRole: auth.ctx.role,
+      signal: req.signal,
       aerodromeId: auth.ctx.aerodromeId,
       metadata: { analyse: 'suggestion' },
     })

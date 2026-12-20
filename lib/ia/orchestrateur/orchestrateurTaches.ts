@@ -23,6 +23,8 @@ export interface ContexteExecutionOrchestrateur {
   userId?: string | null
   userRole?: string | null
   aerodromeId?: string | null
+  /** Signal d'annulation propagé jusqu'au provider LLM. */
+  signal?: AbortSignal
 }
 
 const MAX_HISTORIQUE = 6
@@ -141,6 +143,7 @@ export async function executerOrchestrationIA(
       userRole: contexte.userRole ?? null,
       aerodromeId: contexte.aerodromeId ?? demande.aerodromeId ?? null,
       agentId: plan.agentPrincipal.id,
+      signal: contexte.signal,
       metadata: {
         orchestrateur: true,
         intention: plan.intention,

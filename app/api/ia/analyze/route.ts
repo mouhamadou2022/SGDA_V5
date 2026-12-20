@@ -6,6 +6,7 @@
 import { NextResponse } from 'next/server'
 import { isLLMConfigured } from '@/lib/ia/providers'
 import { GatewayIABloqueeError, executerTacheIA, tacheDepuisRequete } from '@/lib/ia/gateway'
+import type { EvenementFluxAnalyze } from '@/lib/ia/gateway/types'
 import { requireAuth } from '@/lib/api/serverAuth'
 
 export interface AnalyzeRequest {
@@ -19,12 +20,15 @@ export interface AnalyzeRequest {
   tache?: string
   /** Agent émetteur (traçabilité + kill switch par agent). */
   agentId?: string
+  /** Mode flux opt-in : réponse NDJSON (progress/token/done/error). */
+  stream?: boolean
 }
 
 // Inférence locale possible (Ollama) : laisser jusqu'à 5 min à la requête
 export const maxDuration = 300
 
 export async function POST(request: Request) {
+  const preparationDebut = Date.now()
   try {
     const auth = await requireAuth(request)
     if (!auth.ok) return auth.response
@@ -52,11 +56,86 @@ export async function POST(request: Request) {
     const agentId = typeof body.agentId === 'string' && body.agentId.trim()
       ? body.agentId.trim()
       : undefined
+
+    if (body.stream === true) {
+      const controleurAnnulation = new AbortController()
+      const surAnnulationRequete = () => controleurAnnulation.abort()
+      if (request.signal?.aborted) controleurAnnulation.abort()
+      else request.signal?.addEventListener('abort', surAnnulationRequete, { once: true })
+      const encodeur = new TextEncoder()
+      const flux = new ReadableStream<Uint8Array>({
+        start(controleurFlux) {
+          const envoyer = (evenement: EvenementFluxAnalyze) => {
+            try {
+              controleurFlux.enqueue(encodeur.encode(`${JSON.stringify(evenement)}\n`))
+            } catch { /* flux déjà fermé/annulé par le client */ }
+          }
+          void (async () => {
+            try {
+              envoyer({ type: 'progress', phase: 'generation', label: 'Génération de la réponse…' })
+              const result = await executerTacheIA(tache, llmRequest, {
+                userId: auth.ctx.userId,
+                userRole: auth.ctx.role,
+                aerodromeId: auth.ctx.aerodromeId,
+                agentId,
+                signal: controleurAnnulation.signal,
+                preparationMs: Date.now() - preparationDebut,
+                onToken: (delta) => {
+                  if (delta) envoyer({ type: 'token', delta })
+                },
+              })
+              envoyer({
+                type: 'done',
+                content: result.content,
+                model: result.model,
+                provider: result.provider,
+                usage: result.usage,
+                tache: result.tache,
+                confidentialite: result.confidentialite,
+                local: result.local,
+                dureeMs: result.dureeMs,
+              })
+            } catch (error) {
+              const annule = controleurAnnulation.signal.aborted
+                || (error as Error)?.name === 'AbortError'
+              const code = annule
+                ? 'ANNULE'
+                : error instanceof GatewayIABloqueeError
+                  ? error.code
+                  : 'ALL_PROVIDERS_FAILED'
+              envoyer({
+                type: 'error',
+                error: (error as Error)?.message || 'Erreur IA',
+                code,
+              })
+            } finally {
+              request.signal?.removeEventListener('abort', surAnnulationRequete)
+              try { controleurFlux.close() } catch { /* déjà fermé */ }
+            }
+          })()
+        },
+        cancel() {
+          controleurAnnulation.abort()
+          request.signal?.removeEventListener('abort', surAnnulationRequete)
+        },
+      })
+      return new Response(flux, {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/x-ndjson; charset=utf-8',
+          'Cache-Control': 'no-cache, no-transform',
+          'X-Accel-Buffering': 'no',
+        },
+      })
+    }
+
     const result = await executerTacheIA(tache, llmRequest, {
       userId: auth.ctx.userId,
       userRole: auth.ctx.role,
       aerodromeId: auth.ctx.aerodromeId,
       agentId,
+      signal: request.signal,
+      preparationMs: Date.now() - preparationDebut,
     })
 
     return NextResponse.json({
@@ -69,6 +148,9 @@ export async function POST(request: Request) {
       local: result.local,
     })
   } catch (error) {
+    if (request.signal?.aborted) {
+      return NextResponse.json({ error: 'Requête annulée', code: 'ANNULE' }, { status: 499 })
+    }
     console.error('[/api/ia/analyze]', error)
     const code = error instanceof GatewayIABloqueeError ? error.code : 'ALL_PROVIDERS_FAILED'
     return NextResponse.json(

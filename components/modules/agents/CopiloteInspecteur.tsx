@@ -72,7 +72,12 @@ export function CopiloteInspecteur() {
   const [exporting, setExporting] = useState<'pdf' | 'word' | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [secondesAttente, setSecondesAttente] = useState(0)
+  // Mode normal en flux : fragments reçus au fil de l'eau + étape lisible.
+  const [reponseEnCours, setReponseEnCours] = useState('')
+  const [progressionCopilote, setProgressionCopilote] = useState('')
   const jetonReponse = useRef(0)
+  const abortPiloteRef = useRef<AbortController | null>(null)
+  const abortNormalRef = useRef<AbortController | null>(null)
   // ── Mode pilote AERORISQ : l'IA agit via des outils (écritures confirmées).
   const [modePilote, setModePilote] = useState(false)
   // Rapports auto : PDF/Word sans demander (lecture seule). Le reste confirmé.
@@ -483,6 +488,8 @@ export function CopiloteInspecteur() {
     try { window.speechSynthesis?.cancel() } catch { /* silencieux */ }
     setRepondreLoading(true)
     setSecondesAttente(0)
+    setReponseEnCours('')
+    setProgressionCopilote('')
     setErreur(null)
     const userMsg: MessageCopilote = { role: 'user', content: q }
     const historique = [...messages, userMsg]
@@ -495,9 +502,12 @@ export function CopiloteInspecteur() {
       if (modePilote) {
         // MODE PILOTE : AERORISQ agit via ses outils (confirmations humaines).
         // Le texte s'affiche au fil de la génération (placeholder mis à jour).
+        const controleur = new AbortController()
+        abortPiloteRef.current = controleur
         let textesPieces = ''
         if (pieces.length > 0) {
-          const prep = await preparerContextePieces(pieces, q, 9000)
+          const prep = await preparerContextePieces(pieces, q, 9000, controleur.signal)
+          if (controleur.signal.aborted) return
           if (!prep.ok) {
             setMessages([...historique, { role: 'assistant', content: messagePiecesIllisibles(prep.echecs) }])
             return
@@ -511,8 +521,6 @@ export function CopiloteInspecteur() {
         }
         const indexPlaceHolder = historique.length
         setMessages([...historique, { role: 'assistant' as const, content: '' }])
-        const controleur = new AbortController()
-        abortPiloteRef.current = controleur
         let texteStream = ''
         const resultat = await executerPilote({
           instruction: [textesPieces, `DEMANDE : ${q}`].filter(Boolean).join('\n\n'),
@@ -558,36 +566,65 @@ export function CopiloteInspecteur() {
         setMessages([...historique, { role: 'assistant', content: contenuFinal }])
         if (lectureActive) lireTexte(contenuFinal)
       } else {
-        const reponse = await copiloteAgent.repondre({
-          question: q,
-          pieces,
-          historique: messages,
-          aerodromeNom: aerodromeNom || undefined,
-          instructions: contexte.trim() || undefined,
-        })
+        // MODE NORMAL : appel annulable de bout en bout, réponse en flux.
+        const controleurNormal = new AbortController()
+        abortNormalRef.current = controleurNormal
+        setProgressionCopilote('Préparation de la réponse…')
+        let reponse: string
+        try {
+          reponse = await copiloteAgent.repondre({
+            question: q,
+            pieces,
+            historique: messages,
+            aerodromeNom: aerodromeNom || undefined,
+            instructions: contexte.trim() || undefined,
+            signal: controleurNormal.signal,
+            onToken: (fragment) => {
+              if (jetonReponse.current !== jeton || controleurNormal.signal.aborted) return
+              setReponseEnCours(prev => prev + fragment)
+            },
+            onProgression: (progression) => {
+              if (jetonReponse.current !== jeton || controleurNormal.signal.aborted) return
+              setProgressionCopilote(progression.label || progression.phase)
+            },
+          })
+        } finally {
+          if (abortNormalRef.current === controleurNormal) abortNormalRef.current = null
+        }
+        if (controleurNormal.signal.aborted) return
         if (jetonReponse.current !== jeton) return
+        setReponseEnCours('')
+        setProgressionCopilote('')
         setMessages([...historique, { role: 'assistant', content: reponse }])
         if (lectureActive) lireTexte(reponse)
       }
     } catch (err) {
       if (jetonReponse.current !== jeton) return
+      // Annulation utilisateur : pas un échec IA, pas de message d'erreur.
+      if ((err as Error)?.name === 'AbortError') return
       setMessages([...historique, { role: 'assistant', content: erreurIaEnClair((err as Error)?.message) }])
     } finally {
       if (jetonReponse.current === jeton) {
+        abortPiloteRef.current = null
+        abortNormalRef.current = null
         setRepondreLoading(false)
+        setReponseEnCours('')
+        setProgressionCopilote('')
         setConfirmation(null)
       }
     }
   }
 
-  const abortPiloteRef = useRef<AbortController | null>(null)
-
   const abandonnerReponse = () => {
-    // Interruption réelle du streaming (aucun outil ne démarre après abort).
+    // Interruption réelle : annule le streaming pilote ET l'appel copilote.
     abortPiloteRef.current?.abort()
     abortPiloteRef.current = null
+    abortNormalRef.current?.abort()
+    abortNormalRef.current = null
     jetonReponse.current++
     setRepondreLoading(false)
+    setReponseEnCours('')
+    setProgressionCopilote('')
     setConfirmation(null)
     setMessages(prev => [...prev, { role: 'assistant', content: 'Réponse interrompue à votre demande — reformulez ou réessayez.' }])
   }
@@ -603,6 +640,8 @@ export function CopiloteInspecteur() {
     setContexte('')
     setAerodromeId('')
     setErreur(null)
+    setReponseEnCours('')
+    setProgressionCopilote('')
     setTracePilote([])
     setConfirmation(null)
   }
@@ -778,14 +817,28 @@ export function CopiloteInspecteur() {
                   </div>
                 </div>
               ))}
-              {repondreLoading && (
+              {repondreLoading && !reponseEnCours && (
                 <div className="flex justify-start">
                   <div className="bg-muted rounded-xl px-3 py-2 text-sm text-foreground/60 flex items-center gap-2">
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    Réflexion en cours… ({secondesAttente}s)
+                    {progressionCopilote || 'Réflexion en cours…'} ({secondesAttente}s)
                     <button onClick={abandonnerReponse} className="ml-1 underline hover:text-danger" title="Interrompre l'attente">
                       Interrompre
                     </button>
+                  </div>
+                </div>
+              )}
+              {repondreLoading && reponseEnCours && (
+                <div className="flex justify-start">
+                  <div className="max-w-[85%] rounded-xl px-3 py-2 text-sm leading-relaxed bg-muted text-foreground">
+                    <Markdown texte={reponseEnCours} />
+                    <div className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      {progressionCopilote || 'Réponse en cours…'} ({secondesAttente}s)
+                      <button onClick={abandonnerReponse} className="ml-1 underline hover:text-danger" title="Interrompre la génération">
+                        Interrompre
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}

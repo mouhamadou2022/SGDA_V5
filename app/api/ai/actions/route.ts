@@ -121,6 +121,7 @@ Genere les actions de verification concretes pour cet aerodrome. Rappelle-toi : 
     }, {
       userId: auth.ctx.userId,
       userRole: auth.ctx.role,
+      signal: req.signal,
       aerodromeId: auth.ctx.aerodromeId,
     })
 

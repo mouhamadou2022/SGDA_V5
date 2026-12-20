@@ -112,6 +112,7 @@ Ne retourne que le texte brut reformulé (puces ou phrases courtes), pas de JSON
       }, {
         userId: auth.ctx.userId,
         userRole: auth.ctx.role,
+        signal: request.signal,
         aerodromeId: auth.ctx.aerodromeId,
         agentId: 'ecart',
         metadata: { mode: 'reformulation' },
@@ -191,6 +192,7 @@ Ne retourne que le texte brut du libellé (puces ou phrases courtes), pas de JSO
     }, {
       userId: auth.ctx.userId,
       userRole: auth.ctx.role,
+      signal: request.signal,
       aerodromeId: auth.ctx.aerodromeId,
       agentId: 'ecart',
       metadata: { mode: isSGS ? 'redaction_sgs' : 'redaction' },

@@ -56,6 +56,7 @@ export async function POST(request: Request) {
     }, {
       userId: auth.ctx.userId,
       userRole: auth.ctx.role,
+      signal: request.signal,
       aerodromeId: auth.ctx.aerodromeId,
     })
 

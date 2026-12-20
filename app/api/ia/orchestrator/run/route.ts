@@ -82,6 +82,7 @@ export async function POST(request: Request) {
       admin: auth.admin,
       userId: auth.ctx.userId,
       userRole: auth.ctx.role,
+      signal: request.signal,
       aerodromeId: auth.ctx.aerodromeId,
     })
 

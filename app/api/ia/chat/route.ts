@@ -523,6 +523,7 @@ export async function POST(request: Request) {
       aerodromeId: auth.ctx.aerodromeId,
       agentId: typeof body.agentId === 'string' && body.agentId.trim() ? body.agentId.trim() : 'assistant',
       metadata: { module: body.contexte?.module ?? null },
+      signal: request.signal,
     }
     const result = await executerTacheIA('chat_interne', {
       messages,

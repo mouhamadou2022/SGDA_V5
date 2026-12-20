@@ -7,7 +7,7 @@
 
 import { authFetch } from '@/lib/api/authFetch'
 import { makeStorageKey, getCached, setCached } from './cache'
-import type { TacheIA } from './gateway/types'
+import type { ProgressionIA, TacheIA } from './gateway/types'
 
 function extractBalancedJSON(text: string): string | null {
   let depth = 0
@@ -53,14 +53,32 @@ export interface AICallOptions {
   tache?: TacheIA
   /** Agent émetteur (permet IA_GATEWAY_DISABLED_AGENTS et la traçabilité). */
   agentId?: string
+  /** Signal d'annulation propagé jusqu'à la requête HTTP serveur. */
+  signal?: AbortSignal
+  /**
+   * Mode flux opt-in (nécessite `onToken`) : `/api/ia/analyze` répond en
+   * NDJSON et chaque fragment est transmis au fil de l'eau. Sans `onToken`,
+   * l'appel reste strictement non-streaming (aucun changement pour les agents).
+   */
+  stream?: boolean
+  /** Fragment de texte reçu (mode flux). */
+  onToken?: (texte: string) => void
+  /** Progression lisible émise par le serveur (mode flux). */
+  onProgression?: (progression: ProgressionIA) => void
 }
 
 export interface AICallResult {
   content: string
   ok: boolean
   error?: string
+  /** Vrai si l'appel a été interrompu par l'utilisateur (pas une panne IA). */
+  annule?: boolean
   /** Compteurs renvoyés par /api/ia/analyze (si le provider les expose). */
   usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
+  /** Métadonnées de réponse (mode flux : événement `done`). */
+  modele?: string
+  fournisseur?: string
+  dureeMs?: number
 }
 
 // Clé de déduplication basée sur le hash du prompt + message
@@ -98,6 +116,164 @@ export function erreurIaEnClair(message: string | undefined | null): string {
   return m || 'Réponse indisponible.'
 }
 
+function creerErreurAnnulationClient(): Error {
+  const err = new Error('Requête annulée')
+  err.name = 'AbortError'
+  return err
+}
+
+export interface ResultatFluxAnalyse {
+  content: string
+  ok: boolean
+  error?: string
+  annule?: boolean
+  usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
+  modele?: string
+  fournisseur?: string
+  dureeMs?: number
+}
+
+/**
+ * Consomme la réponse NDJSON opt-in de `/api/ia/analyze` :
+ * `progress` → progression, `token` → fragments, `done` → contenu complet,
+ * `error` → échec (code ANNULE = abandon utilisateur). Un serveur qui
+ * répondrait finalement en JSON classique est accepté tel quel.
+ */
+export async function consommerFluxAnalyse(
+  res: Response,
+  callbacks: { onToken?: (texte: string) => void; onProgression?: (progression: ProgressionIA) => void },
+  signal?: AbortSignal,
+): Promise<ResultatFluxAnalyse> {
+  if (signal?.aborted) throw creerErreurAnnulationClient()
+  const typeContenu = (res.headers?.get?.('content-type') || '').toLowerCase()
+  const lecteurDispo = !!res.body && typeof res.body.getReader === 'function'
+  if (!lecteurDispo || typeContenu.includes('application/json')) {
+    const data = await res.json().catch(() => ({}))
+    if (data?.error) {
+      return {
+        content: '',
+        ok: false,
+        error: String(data.error),
+        ...(data.code === 'ANNULE' ? { annule: true } : {}),
+      }
+    }
+    const content = typeof data?.content === 'string' ? data.content : ''
+    if (content) callbacks.onToken?.(content)
+    return {
+      content,
+      ok: true,
+      ...(data?.usage ? { usage: data.usage } : {}),
+      ...(data?.model ? { modele: data.model } : {}),
+      ...(data?.provider ? { fournisseur: data.provider } : {}),
+    }
+  }
+
+  const lecteur = res.body!.getReader()
+  const decodeur = typeof TextDecoder !== 'undefined' ? new TextDecoder() : null
+  const decoderValeur = (valeur: unknown): string => {
+    if (typeof valeur === 'string') return valeur
+    if (!decodeur) return String(valeur ?? '')
+    return decodeur.decode(valeur as Uint8Array, { stream: true })
+  }
+  let tampon = ''
+  let contenu = ''
+  let payloadFinal: any = null
+  let erreurFlux: string | null = null
+  let codeErreur = ''
+
+  const traiterLigne = (ligneBrute: string) => {
+    let t = ligneBrute.trim()
+    if (!t) return
+    if (t.startsWith('data:')) t = t.slice(5).trim()
+    if (!t || t === '[DONE]') return
+    let ev: any
+    try {
+      ev = JSON.parse(t)
+    } catch {
+      return
+    }
+    if (ev?.type === 'progress') {
+      const phase = typeof ev.phase === 'string' && ev.phase ? ev.phase : 'generation'
+      callbacks.onProgression?.({
+        phase,
+        ...(typeof ev.label === 'string' && ev.label ? { label: ev.label } : {}),
+      })
+    } else if (ev?.type === 'token') {
+      const delta = typeof ev.delta === 'string'
+        ? ev.delta
+        : (typeof ev.token === 'string' ? ev.token : '')
+      if (delta) {
+        contenu += delta
+        callbacks.onToken?.(delta)
+      }
+    } else if (ev?.type === 'done') {
+      payloadFinal = ev
+    } else if (ev?.type === 'error') {
+      erreurFlux = String(ev.error || 'Erreur IA')
+      codeErreur = String(ev.code || '')
+    }
+  }
+
+  const annulerLecture = () => {
+    try { lecteur.cancel?.().catch(() => undefined) } catch { /* silencieux */ }
+  }
+  if (signal) {
+    if (signal.aborted) {
+      annulerLecture()
+      throw creerErreurAnnulationClient()
+    }
+    signal.addEventListener('abort', annulerLecture, { once: true })
+  }
+  try {
+    for (;;) {
+      if (signal?.aborted) throw creerErreurAnnulationClient()
+      const { done, value } = await lecteur.read()
+      if (done) break
+      if (signal?.aborted) throw creerErreurAnnulationClient()
+      if (value !== undefined) {
+        tampon += decoderValeur(value)
+        const lignes = tampon.split(/\r?\n/)
+        tampon = lignes.pop() ?? ''
+        for (const ligne of lignes) traiterLigne(ligne)
+      }
+    }
+    if (decodeur) tampon += decodeur.decode()
+    if (tampon.trim()) traiterLigne(tampon)
+    if (signal?.aborted) throw creerErreurAnnulationClient()
+  } finally {
+    signal?.removeEventListener('abort', annulerLecture)
+    try { lecteur.releaseLock?.() } catch { /* déjà libéré */ }
+  }
+
+  if (erreurFlux) {
+    return {
+      content: '',
+      ok: false,
+      error: erreurFlux,
+      ...(codeErreur === 'ANNULE' ? { annule: true } : {}),
+    }
+  }
+  if (payloadFinal) {
+    const final = typeof payloadFinal.content === 'string' && payloadFinal.content
+      ? payloadFinal.content
+      : contenu
+    if (!contenu && final) callbacks.onToken?.(final)
+    return {
+      content: final,
+      ok: true,
+      ...(payloadFinal.usage ? { usage: payloadFinal.usage } : {}),
+      ...(payloadFinal.model ? { modele: payloadFinal.model } : {}),
+      ...(payloadFinal.provider ? { fournisseur: payloadFinal.provider } : {}),
+      ...(typeof payloadFinal.dureeMs === 'number' ? { dureeMs: payloadFinal.dureeMs } : {}),
+    }
+  }
+  return {
+    content: '',
+    ok: false,
+    error: 'Flux de réponse interrompu avant la fin.',
+  }
+}
+
 function hashOptions(opts: AICallOptions): string {
   const histStr = opts.history ? opts.history.map(h => `${h.role}:${h.content}`).join('|') : ''
   return `${opts.systemPrompt}|${opts.userMessage}|${histStr}|${opts.responseFormat ?? 'text'}|${opts.tache ?? ''}|${opts.agentId ?? ''}`
@@ -109,6 +285,9 @@ class AIClientClass {
   private dedupTTL = 30000 // 30s — couvre les appels simultanés décalés (ex. 3 cartes LangageClair)
 
   async call(options: AICallOptions): Promise<AICallResult> {
+    // Un appel annulable ou en flux n'est jamais partagé via la déduplication :
+    // son AbortSignal et ses fragments (onToken) sont propres à l'appelant.
+    if (options.signal || options.stream || options.onToken) return this._call(options)
     // Déduplication : si un appel identique est en cours, on réutilise sa promesse
     const key = hashOptions(options)
     const existing = this.dedupCache.get(key)
@@ -157,66 +336,104 @@ class AIClientClass {
         }
       }
 
-      // Délai navigateur aligné sur les timeouts serveur : AERORISQ peut être
-      // servi en inférence locale (Ollama/mistral sur CPU) — chargement du
-      // modèle au premier appel + génération lente, surtout sur les écarts
-      // multi-items (watch-dog : avis + nb_ecarts + libellé long).
-      // Budget navigateur aligné sur le pire cas SERVEUR de callWithFallback :
-      // CLOUD_BUDGET_MS (20 s) + LOCAL_BUDGET_MS (240 s) = 260 s. L'ancien
-      // défaut (180 s) coupait l'appel AVANT la fin de la fenêtre locale :
-      // dès que les providers cloud étaient en quota, l'inférence Ollama
-      // (lente sur CPU) était abandonnée côté client alors que le serveur
-      // allait répondre → « Appel abandonné (délai dépassé) » systématique.
-      // On garde une marge sous le maxDuration 300 s de /api/ia/analyze.
-      // Surchargable via NEXT_PUBLIC_IA_TIMEOUT_MS.
-      const baseTimeout = Number(process.env.NEXT_PUBLIC_IA_TIMEOUT_MS) || 285000
-      // Timeout explicite pour cet appel (ex. paliers de retry JSON) sinon dérivé de maxTokens.
-      // Plafonné sous le maxDuration (300 s) de /api/ia/analyze : au-delà, le
-      // serveur est déjà coupé — inutile de laisser le navigateur attendre plus.
+      // Délai navigateur aligné sur le pire cas SERVEUR de callWithFallback :
+      // CLOUD_BUDGET_MS (20 s) + LOCAL_BUDGET_MS (120 s) = 140 s + marge.
+      // Surchargable via NEXT_PUBLIC_IA_TIMEOUT_MS ; jamais au-delà du
+      // maxDuration 300 s de /api/ia/analyze.
+      const baseTimeout = Number(process.env.NEXT_PUBLIC_IA_TIMEOUT_MS) || 165000
       const timeout = options.timeoutMs
         ?? Math.min(options.maxTokens && options.maxTokens > 12000 ? baseTimeout * 2 : baseTimeout, 295000)
-      const res = await authFetch('/api/ia/analyze', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemPrompt,
-          messages,
-          temperature: options.temperature ?? 0.3,
-          maxTokens: options.maxTokens ?? 2048,
-          responseFormat: options.responseFormat,
-          think: options.think ?? false,
-          ...(options.tache ? { tache: options.tache } : {}),
-          ...(options.agentId ? { agentId: options.agentId } : {}),
-        }),
-        signal: AbortSignal.timeout(timeout),
-      })
 
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: res.statusText }))
-        this.available = false
-        const errMsg = err.code ? `${err.error ?? 'Erreur API'} [${err.code}]` : (err.error ?? res.statusText)
-        console.error(`[aiClient] API ${res.status}:`, errMsg)
-        return { content: '', ok: false, error: errMsg }
+      // Combiner le timeout interne et l'annulation utilisateur dans UN
+      // AbortController, avec nettoyage systématique du timer et du listener.
+      const controller = new AbortController()
+      let timeoutAtteint = false
+      const timer = setTimeout(() => {
+        timeoutAtteint = true
+        controller.abort()
+      }, timeout)
+      const surAnnulation = () => controller.abort()
+      if (options.signal) {
+        if (options.signal.aborted) controller.abort()
+        else options.signal.addEventListener('abort', surAnnulation, { once: true })
       }
+      const modeFlux = options.stream === true && typeof options.onToken === 'function'
+      try {
+        const res = await authFetch('/api/ia/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemPrompt,
+            messages,
+            temperature: options.temperature ?? 0.3,
+            maxTokens: options.maxTokens ?? 2048,
+            responseFormat: options.responseFormat,
+            think: options.think ?? false,
+            ...(options.tache ? { tache: options.tache } : {}),
+            ...(options.agentId ? { agentId: options.agentId } : {}),
+            ...(modeFlux ? { stream: true } : {}),
+          }),
+          signal: controller.signal,
+        })
 
-      const data = await res.json()
-      this.available = true
-      if (!data.content) {
-        console.error('[aiClient] Réponse API vide — données brutes:', JSON.stringify(data).slice(0, 300))
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ error: res.statusText }))
+          // Annulation : pas une panne de l'IA.
+          if (options.signal?.aborted) {
+            return { content: '', ok: false, error: 'Requête annulée', annule: true }
+          }
+          this.available = false
+          const errMsg = err.code ? `${err.error ?? 'Erreur API'} [${err.code}]` : (err.error ?? res.statusText)
+          console.error(`[aiClient] API ${res.status}:`, errMsg)
+          return { content: '', ok: false, error: errMsg }
+        }
+
+        if (modeFlux) {
+          const flux = await consommerFluxAnalyse(
+            res,
+            { onToken: options.onToken, onProgression: options.onProgression },
+            controller.signal,
+          )
+          if (flux.annule) {
+            return { content: '', ok: false, error: 'Requête annulée', annule: true }
+          }
+          if (!flux.ok) {
+            this.available = false
+            console.error('[aiClient] Flux IA en échec:', flux.error)
+            return { content: '', ok: false, error: flux.error }
+          }
+          this.available = true
+          return {
+            content: flux.content,
+            ok: true,
+            usage: flux.usage,
+            ...(flux.modele ? { modele: flux.modele } : {}),
+            ...(flux.fournisseur ? { fournisseur: flux.fournisseur } : {}),
+            ...(flux.dureeMs !== undefined ? { dureeMs: flux.dureeMs } : {}),
+          }
+        }
+
+        const data = await res.json()
+        this.available = true
+        if (!data.content) {
+          console.error('[aiClient] Réponse API vide — données brutes:', JSON.stringify(data).slice(0, 300))
+        }
+        return { content: data.content ?? '', ok: true, usage: data.usage ?? undefined }
+      } finally {
+        clearTimeout(timer)
+        options.signal?.removeEventListener('abort', surAnnulation)
       }
-      return { content: data.content ?? '', ok: true, usage: data.usage ?? undefined }
     } catch (err: any) {
-      // Un `AbortSignal.timeout()` expiré rejette avec une DOMException de nom
-      // `TimeoutError` (message « signal timed out »). Ce n'est PAS une panne de
-      // l'IA : le modèle peut simplement être lent (inférence locale Ollama au
-      // premier chargement, gros payload). On ne marque donc PAS l'IA
-      // indisponible dans ce cas — sinon un seul appel dépassant la marge
-      // désactivait toute génération IA pour la session.
+      // Annulation explicite de l'utilisateur : jamais marquer l'IA en panne.
+      if (options.signal?.aborted) {
+        return { content: '', ok: false, error: 'Requête annulée', annule: true }
+      }
+      // Un timeout expiré rejette avec TimeoutError/AbortError. Ce n'est PAS
+      // une panne : on ne marque pas l'IA indisponible pour la session.
       const isTimeout =
         err?.name === 'TimeoutError' ||
         err?.name === 'AbortError' ||
         /abort|tim(e|ed)[ -]?out/i.test(String(err?.message ?? ''))
-
       if (!isTimeout) this.available = false
       if (isTimeout) {
         console.warn('[aiClient] Appel abandonné (délai dépassé):', err?.message)
@@ -319,6 +536,7 @@ class AIClientClass {
         responseFormat: 'json_object',
         timeoutMs: isFirst ? options.timeoutMs : retryTimeoutMs,
       })
+      if (result.annule || options.signal?.aborted) return fallback
       if (!result.ok || !result.content) {
         if (result.error) erreursPaliers.push(`palier ${maxTokens}: ${result.error.slice(0, 160)}`)
         // Panne / refus déterministe : quel que soit le palier, retenter rejoue

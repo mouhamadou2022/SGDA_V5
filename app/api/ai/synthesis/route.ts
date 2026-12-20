@@ -97,6 +97,7 @@ Genere interpretation, recommandation et elementsClefs.`
     }, {
       userId: auth.ctx.userId,
       userRole: auth.ctx.role,
+      signal: req.signal,
       aerodromeId: auth.ctx.aerodromeId,
     })
 

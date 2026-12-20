@@ -55,6 +55,7 @@ export async function journaliserAppelIA(entree: EntreeJournalIA): Promise<void>
     empreinte_requete: entree.empreinteRequete ?? null,
     code_erreur: entree.codeErreur ?? null,
     message_erreur: tronquer(entree.messageErreur),
+    metadata: entree.metadata ?? null,
   }
 
   try {

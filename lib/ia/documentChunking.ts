@@ -154,30 +154,85 @@ export function selectionnerLotsPertinents(
   }
 
   const mots = motsClesRequete(requete)
-  const scores = lots.map(lot => {
-    const bas = normaliserTexte(lot.texte)
+  const nbLots = lots.length
+  const lotsNormalises = lots.map(lot => normaliserTexte(lot.texte))
+  const tailles = lots.map(lot => Math.max(1, lot.texte.length))
+  const tailleMoyenne = Math.max(1, tailles.reduce((s, t) => s + t, 0) / nbLots)
+
+  // Fréquence documentaire de chaque mot-clé (pondération IDF) : un terme rare
+  // dans le document (ex. « RESA », « 18R ») distingue mieux un passage qu'un
+  // mot fréquent (« piste », « délai »).
+  const freqDoc = new Map<string, number>()
+  for (const mot of mots) {
+    let n = 0
+    for (const bas of lotsNormalises) if (bas.includes(mot)) n++
+    freqDoc.set(mot, n)
+  }
+
+  // Score BM25 simplifié (saturation de la fréquence + normalisation par la
+  // longueur du lot) : un lot long ne gagne plus artificiellement par répétition.
+  const K1 = 1.2
+  const B = 0.75
+  const scores = lots.map((lot, i) => {
+    const bas = lotsNormalises[i]
     let score = 0
+    let distincts = 0
     for (const mot of mots) {
+      let tf = 0
       let pos = bas.indexOf(mot)
       while (pos !== -1) {
-        score++
+        tf++
         pos = bas.indexOf(mot, pos + mot.length)
       }
+      if (tf === 0) continue
+      distincts++
+      const df = freqDoc.get(mot) ?? 0
+      const idf = Math.log(1 + (nbLots - df + 0.5) / (df + 0.5))
+      const denom = tf + K1 * (1 - B + B * (tailles[i] / tailleMoyenne))
+      score += idf * ((tf * (K1 + 1)) / denom)
     }
+    // Bonus de couverture : un lot qui répond à plusieurs mots distincts de la
+    // question est plus pertinent qu'un lot qui répète un seul mot.
+    if (distincts > 1) score *= 1 + 0.15 * (distincts - 1)
     return { lot, score }
   })
 
   const retenus = new Set<number>()
+  const renduLongueur = (idx: number) => `[... partie ${idx + 1}/${nbLots} du document ...]\n`.length + lots[idx].texte.length
   let total = 0
+  const ajouter = (idx: number): boolean => {
+    if (retenus.has(idx)) return true
+    if (total + renduLongueur(idx) > budget) return false
+    retenus.add(idx)
+    total += renduLongueur(idx)
+    return true
+  }
   const meilleurScore = scores.reduce((max, s) => Math.max(max, s.score), 0)
 
   if (meilleurScore > 0) {
-    const classes = [...scores].sort((a, b) => b.score - a.score || a.lot.index - b.lot.index)
+    const classes = [...scores].sort((a, b2) => b2.score - a.score || a.lot.index - b2.lot.index)
     for (const { lot, score } of classes) {
       if (total >= budget) break
-      if (score === 0 && retenus.size > 0) break
-      retenus.add(lot.index)
-      total += lot.texte.length
+      if (score === 0) break
+      if (!ajouter(lot.index)) {
+        // Le meilleur passage dépasse à lui seul le budget : on le garde
+        // quand même (il sera tronqué au budget ci-dessous) plutôt que de
+        // renvoyer un contexte vide.
+        if (retenus.size === 0) {
+          retenus.add(lot.index)
+          total += renduLongueur(lot.index)
+        }
+        break
+      }
+    }
+    // Remplit le budget restant avec les lots voisins des passages retenus
+    // (contexte autour de l'extrait pertinent), sans jamais évincer le meilleur.
+    for (const idx of [...retenus].sort((a, b2) => a - b2)) {
+      for (const voisin of [idx - 1, idx + 1]) {
+        if (voisin < 0 || voisin >= nbLots) continue
+        if (total >= budget) break
+        ajouter(voisin)
+      }
     }
   } else {
     // Aucun mot-clé trouvé : échantillonner des lots répartis sur TOUT le

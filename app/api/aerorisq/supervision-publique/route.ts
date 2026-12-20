@@ -90,7 +90,7 @@ Rédige la synthèse publique en langage clair (3-5 phrases).`
         ],
         temperature: 0.4,
         max_tokens: 500,
-      })
+      }, { signal: request.signal })
 
       const synthese = (raw || '').trim()
 

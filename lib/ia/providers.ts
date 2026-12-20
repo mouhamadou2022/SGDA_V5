@@ -2,6 +2,12 @@
 // Multi-provider LLM client avec fallback multi-clés (env → Supabase)
 // Utilisé par toutes les routes API IA
 
+import {
+  etatCircuit,
+  fermerCircuit,
+  marquerCircuitEchec,
+} from './circuitBreaker'
+
 export interface LLMRequest {
   model?: string
   messages: Array<{ role: string; content: string }>
@@ -11,6 +17,12 @@ export interface LLMRequest {
   response_format?: { type: 'json_object' }
   /** Réflexion qwen3 côté local (défaut false). Ignoré par les clouds. */
   think?: boolean
+  /**
+   * Mode flux (interne) : positionné par callWithFallback quand un `onToken`
+   * est fourni. Les providers OpenAI-compat et Ollama natif renvoient alors
+   * SSE / NDJSON au lieu d'un unique objet JSON.
+   */
+  stream?: boolean
 }
 
 export interface LLMResponse {
@@ -18,6 +30,31 @@ export interface LLMResponse {
   model: string
   provider: string
   usage?: { prompt_tokens: number; completion_tokens: number; total_tokens: number }
+}
+
+/** Trace par tentative provider (sans contenu de prompt — journalisable). */
+export interface TentativeProviderDiagnostic {
+  provider: string
+  modele: string
+  mode: 'local' | 'cloud'
+  statut: 'succes' | 'echec' | 'ignore' | 'annule'
+  dureeMs?: number
+  codeHttp?: number
+  raison?: string
+  /** Mode flux : latence avant le premier fragment émis (ms, depuis le début de la tentative). */
+  premierTokenMs?: number
+  /** Mode flux : débit de génération (tokens de sortie / durée totale de la tentative). */
+  tokensParSeconde?: number
+}
+
+/** Diagnostic de routage/exécution (observabilité par phase). */
+export interface DiagnosticFallback {
+  routageMs: number
+  tentatives: TentativeProviderDiagnostic[]
+  providersCandidats: number
+  providersFiltres: number
+  budgetCloudMs: number
+  budgetLocalMs: number
 }
 
 /** Options de politique passées par l'AI Gateway (souveraineté / confidentialité). */
@@ -30,6 +67,34 @@ export interface LLMFallbackOptions {
   localOnly?: boolean
   /** Liste blanche de préfixes providers (ex. ['ollama','aerorisq']). */
   providersAutorises?: string[]
+  /** Signal d'annulation (client débranché / action utilisateur). */
+  signal?: AbortSignal
+  /**
+   * Streaming : chaque fragment de texte est transmis dès réception. Le
+   * résultat final (`content`) reste complet. Un basculement de provider n'a
+   * lieu que tant qu'aucun fragment n'a été émis.
+   */
+  onToken?: (texte: string) => void
+  /** Surcharges de budget (ms) ; jamais supérieures au plafond global local. */
+  localBudgetMs?: number
+  cloudBudgetMs?: number
+}
+
+export class AnnulationRequeteIAError extends Error {
+  diagnostic?: DiagnosticFallback
+  constructor(message = 'Requête IA annulée') {
+    super(message)
+    this.name = 'AbortError'
+  }
+}
+
+export function estErreurAnnulation(err: unknown): boolean {
+  if (!err) return false
+  const e = err as { name?: string; code?: string; message?: string }
+  return e.name === 'AbortError'
+    || e.name === 'TimeoutError'
+    || e.code === 'ABORT_ERR'
+    || /aborted|annul[ée]e?|requ[êe]te annul[ée]e/i.test(String(e.message ?? ''))
 }
 
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
@@ -69,10 +134,53 @@ const HF_FALLBACK = 'HuggingFaceH4/zephyr-7b-beta'
 const OLLAMA_PRIMARY = 'mistral'
 const OLLAMA_FALLBACK = 'llama3.2'
 const AERORISQ_PRIMARY = process.env.AERORISQ_MODEL || 'mistral' // modèle de l'IA maison AERORISQ (Ollama par défaut)
-// Durée pendant laquelle Ollama garde le modèle chargé en mémoire après un appel
-// (warm-up : zéro CPU permanent, ~4-5 Go de RAM). '30m' couvre la plupart des
-// sessions ; '1h' voire '-1' (indéfini) possible si la machine a assez de RAM.
-const OLLAMA_KEEP_ALIVE = '30m'
+
+// ── Gestion mémoire Ollama (CPU / 16 Go RAM, un seul modèle à la fois) ──
+// Sans num_ctx explicite, qwen3:4b demande ~38 Go de buffer et échoue en OOM.
+// 8192 couvre le garde-fou client (6000 tokens d'entrée) avec de la marge ;
+// surchargeable via OLLAMA_NUM_CTX / AERORISQ_NUM_CTX.
+function envEntierPositif(cle: string): number | undefined {
+  const v = process.env[cle]
+  const n = v ? Number(v) : NaN
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : undefined
+}
+export function numCtxOllama(): number {
+  return Math.min(
+    131072,
+    Math.max(512, envEntierPositif('OLLAMA_NUM_CTX') ?? envEntierPositif('AERORISQ_NUM_CTX') ?? 8192),
+  )
+}
+// Durée de rétention du modèle en mémoire après un appel. Réduite par défaut
+// (10 min au lieu de 30) pour limiter la pression mémoire ; surchargeable.
+export function keepAliveOllama(): string {
+  return process.env.OLLAMA_KEEP_ALIVE || process.env.AERORISQ_KEEP_ALIVE || '10m'
+}
+function dechargerModeleSurSwitch(): boolean {
+  const v = process.env.OLLAMA_UNLOAD_ON_SWITCH
+  if (v === undefined) return true
+  return !['false', '0', 'non', 'no', 'off'].includes(v.trim().toLowerCase())
+}
+// Dernier modèle utilisé par origin Ollama : lors d'un changement de modèle
+// (ex. extraction rapide → synthèse forte), l'ancien est déchargé pour éviter
+// deux modèles résidents simultanés sur une machine à 16 Go.
+const derniersModelesLocaux = new Map<string, string>()
+async function preparerModeleLocal(chatUrl: string, modele: string): Promise<void> {
+  let origin: string
+  try { origin = new URL(chatUrl).origin } catch { return }
+  const precedent = derniersModelesLocaux.get(origin)
+  if (precedent && precedent !== modele && dechargerModeleSurSwitch()) {
+    try {
+      const base = chatUrl.replace(/\/v1\/chat\/completions\/?$/, '')
+      await fetch(`${base}/api/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: precedent, keep_alive: 0 }),
+        signal: AbortSignal.timeout(3000),
+      })
+    } catch { /* best-effort : un déchargement raté ne bloque jamais l'appel */ }
+  }
+  derniersModelesLocaux.set(origin, modele)
+}
 
 // ── Désactivation explicite des providers ─────────────────────────────
 // Un provider (service cloud) n'est essayé QUE s'il est explicitement activé
@@ -106,6 +214,7 @@ const apiFetch = (url: string, apiKey: string | null, body: LLMRequest, model: s
   // local) — jamais par héritage du LLMRequest vers un cloud.
   if (!extraBody || !('think' in extraBody)) delete payload.think
   if (!extraBody || !('keep_alive' in extraBody)) delete payload.keep_alive
+  if (!extraBody || !('num_ctx' in extraBody)) delete payload.num_ctx
   return fetch(url, { method: 'POST', headers, body: JSON.stringify(payload), signal })
 }
 
@@ -215,15 +324,273 @@ async function callOllama(_apiKey: string, model: string, body: LLMRequest, sign
   let derniereErreur: unknown = null
   for (const url of urlsOllama()) {
     try {
-      const res = await apiFetch(url, null, body, model, signal, { keep_alive: OLLAMA_KEEP_ALIVE, think: body.think ?? false })
+      await preparerModeleLocal(url, model)
+      const res = await apiFetchOllamaNatif(url, null, body, model, signal)
       if (res.ok) return res
       derniere = res
     } catch (e) {
       derniereErreur = e
+      if (estErreurAnnulation(e)) break
     }
   }
   if (derniere) return derniere
   throw derniereErreur instanceof Error ? derniereErreur : new Error('Ollama injoignable (localhost et 127.0.0.1 essayés)')
+}
+
+// Ollama expose /api/chat (natif) et /v1/chat/completions (compat OpenAI).
+// Seul le natif honore `num_ctx` / `keep_alive` / `think` : sur l'endpoint
+// OpenAI-compat, `num_ctx` est ignoré et qwen3:4b retombe sur son contexte
+// par défaut (~36 Go de buffer → OOM). On passe donc par /api/chat dès que
+// l'URL est un endpoint Ollama compatible, et on ré-emballe la réponse au
+// format OpenAI attendu par la boucle de fallback.
+function urlNatifOllama(chatUrl: string): string | null {
+  try {
+    const u = new URL(chatUrl)
+    if (!/\/v1\/chat\/completions\/?$/.test(u.pathname)) return null
+    u.pathname = '/api/chat'
+    return u.toString()
+  } catch {
+    return null
+  }
+}
+
+function construireRequeteOllamaNatif(body: LLMRequest, model: string): Record<string, unknown> {
+  const options: Record<string, unknown> = {
+    num_ctx: numCtxOllama(),
+    temperature: body.temperature ?? 0.3,
+    top_p: body.top_p ?? 0.9,
+    num_predict: body.max_tokens ?? 2048,
+  }
+  return {
+    model,
+    stream: body.stream === true,
+    think: body.think ?? false,
+    keep_alive: keepAliveOllama(),
+    ...(body.response_format?.type === 'json_object' ? { format: 'json' } : {}),
+    options,
+    messages: body.messages.map(m => ({ role: m.role, content: m.content })),
+  }
+}
+
+// Réponse synthétique minimale (mêmes champs que Response utilisés par la
+// boucle de fallback) — évite de dépendre du constructeur global `Response`
+// hors environnement Node.
+function reponseSynthetique(statut: number, corps: string, entetes: Record<string, string> = {}): Response {
+  const bas = new Map<string, string>()
+  for (const [k, v] of Object.entries(entetes)) bas.set(k.toLowerCase(), v)
+  return {
+    ok: statut >= 200 && statut < 300,
+    status: statut,
+    headers: { get: (nom: string) => bas.get(String(nom).toLowerCase()) ?? null },
+    text: async () => corps,
+    json: async () => { try { return JSON.parse(corps) } catch { return {} } },
+  } as unknown as Response
+}
+
+async function apiFetchOllamaNatif(
+  chatUrl: string,
+  apiKey: string | null,
+  body: LLMRequest,
+  model: string,
+  signal?: AbortSignal,
+): Promise<Response> {
+  const natif = urlNatifOllama(chatUrl)
+  if (!natif) {
+    return apiFetch(chatUrl, apiKey, body, model, signal, {
+      keep_alive: keepAliveOllama(),
+      think: body.think ?? false,
+      num_ctx: numCtxOllama(),
+    })
+  }
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (apiKey) headers.Authorization = `Bearer ${apiKey}`
+  const res = await fetch(natif, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(construireRequeteOllamaNatif(body, model)),
+    signal,
+  })
+  // Mode flux : le corps NDJSON doit être consommé au fil de l'eau par
+  // `consommerFluxLLM` — on renvoie la réponse brute sans `res.json()`
+  // (qui échouerait sur plusieurs lignes JSON et attendrait la fin complète).
+  if (body.stream === true) return res
+  if (!res.ok) {
+    const texte = await res.text().catch(() => '')
+    const entetes: Record<string, string> = {
+      'content-type': res.headers?.get?.('content-type') || 'application/json',
+    }
+    const retryAfter = res.headers?.get?.('retry-after')
+    if (retryAfter) entetes['retry-after'] = retryAfter
+    return reponseSynthetique(res.status, texte, entetes)
+  }
+  const data = await res.json().catch(() => ({}))
+  const content = data?.message?.content ?? ''
+  const aUsage = data?.prompt_eval_count != null || data?.eval_count != null
+  const usage = aUsage
+    ? {
+        prompt_tokens: data.prompt_eval_count ?? 0,
+        completion_tokens: data.eval_count ?? 0,
+        total_tokens: (data.prompt_eval_count ?? 0) + (data.eval_count ?? 0),
+      }
+    : undefined
+  return reponseSynthetique(
+    200,
+    JSON.stringify({
+      model: data?.model || model,
+      choices: [{ message: { content } }],
+      usage,
+    }),
+    { 'content-type': 'application/json' },
+  )
+}
+
+export interface ResultatFluxLLM {
+  content: string
+  model?: string
+  usage?: { prompt_tokens: number; completion_tokens: number; total_tokens: number }
+}
+
+function extraireUsageFlux(obj: any): LLMResponse['usage'] | undefined {
+  const u = obj?.usage
+  if (u && typeof u === 'object') {
+    const prompt = Number(u.prompt_tokens) || 0
+    const completion = Number(u.completion_tokens) || 0
+    if (prompt > 0 || completion > 0) {
+      return {
+        prompt_tokens: prompt,
+        completion_tokens: completion,
+        total_tokens: Number(u.total_tokens) || prompt + completion,
+      }
+    }
+  }
+  if (obj?.prompt_eval_count != null || obj?.eval_count != null) {
+    const prompt = Number(obj.prompt_eval_count) || 0
+    const completion = Number(obj.eval_count) || 0
+    if (prompt > 0 || completion > 0) {
+      return { prompt_tokens: prompt, completion_tokens: completion, total_tokens: prompt + completion }
+    }
+  }
+  return undefined
+}
+
+function extraireFragmentFlux(obj: any): { texte: string; modele?: string; usage?: LLMResponse['usage'] } {
+  const choix = obj?.choices?.[0]
+  const delta = choix?.delta?.content
+  const messageOpenAi = choix?.message?.content
+  const messageOllama = obj?.message?.content
+  let texte = ''
+  if (typeof delta === 'string') texte = delta
+  else if (typeof messageOpenAi === 'string') texte = messageOpenAi
+  else if (typeof messageOllama === 'string') texte = messageOllama
+  const usage = extraireUsageFlux(obj)
+  return {
+    texte,
+    ...(typeof obj?.model === 'string' && obj.model ? { modele: obj.model } : {}),
+    ...(usage ? { usage } : {}),
+  }
+}
+
+/**
+ * Consomme une réponse LLM en flux : NDJSON Ollama natif (`/api/chat`) ou SSE
+ * OpenAI-compat (`data: {...}` + `data: [DONE]`). Chaque fragment est transmis
+ * à `onToken` ; le contenu complet, le modèle et l'usage éventuel sont
+ * retournés à la fin. Un provider qui répond finalement en JSON classique est
+ * accepté tel quel (fragment unique).
+ */
+export async function consommerFluxLLM(
+  res: Response,
+  onToken: (texte: string) => void,
+  signal?: AbortSignal,
+): Promise<ResultatFluxLLM> {
+  if (signal?.aborted) throw new DOMException('aborted', 'AbortError')
+  const typeContenu = (res.headers?.get?.('content-type') || '').toLowerCase()
+  const lecteurDispo = !!res.body && typeof res.body.getReader === 'function'
+
+  if (!lecteurDispo || typeContenu.includes('application/json')) {
+    const data = await res.json().catch(() => ({}))
+    if (data?.error) {
+      const brut = data.error
+      const msg = typeof brut === 'string' ? brut : (brut?.message || JSON.stringify(brut))
+      throw new Error(String(msg).slice(0, 400))
+    }
+    const frag = extraireFragmentFlux(data)
+    if (frag.texte) onToken(frag.texte)
+    return {
+      content: frag.texte,
+      ...(frag.modele ? { model: frag.modele } : {}),
+      ...(frag.usage ? { usage: frag.usage } : {}),
+    }
+  }
+
+  let content = ''
+  let modele: string | undefined
+  let usage: LLMResponse['usage'] | undefined
+
+  const traiterLigne = (ligneBrute: string) => {
+    let t = ligneBrute.trim()
+    if (!t || t.startsWith(':')) return
+    if (t.startsWith('event:')) return
+    if (t.startsWith('data:')) t = t.slice(5).trim()
+    if (!t || t === '[DONE]') return
+    let obj: any
+    try {
+      obj = JSON.parse(t)
+    } catch {
+      return // ligne partielle / heartbeat non JSON : ignorée
+    }
+    if (obj?.error) {
+      const brut = obj.error
+      const msg = typeof brut === 'string' ? brut : (brut?.message || JSON.stringify(brut))
+      throw new Error(String(msg).slice(0, 400))
+    }
+    const frag = extraireFragmentFlux(obj)
+    if (frag.modele) modele = frag.modele
+    if (frag.usage) usage = frag.usage
+    if (frag.texte) {
+      content += frag.texte
+      onToken(frag.texte)
+    }
+  }
+
+  const lecteur = res.body!.getReader()
+  const decodeur = new TextDecoder()
+  let tampon = ''
+  const annulerLecture = () => {
+    lecteur.cancel().catch(() => undefined)
+  }
+  if (signal) {
+    if (signal.aborted) {
+      annulerLecture()
+      throw new DOMException('aborted', 'AbortError')
+    }
+    signal.addEventListener('abort', annulerLecture, { once: true })
+  }
+  try {
+    for (;;) {
+      if (signal?.aborted) throw new DOMException('aborted', 'AbortError')
+      const { done, value } = await lecteur.read()
+      if (done) break
+      if (signal?.aborted) throw new DOMException('aborted', 'AbortError')
+      if (value) {
+        tampon += decodeur.decode(value, { stream: true })
+        const lignes = tampon.split(/\r?\n/)
+        tampon = lignes.pop() ?? ''
+        for (const ligne of lignes) traiterLigne(ligne)
+      }
+    }
+    tampon += decodeur.decode()
+    if (tampon.trim()) traiterLigne(tampon)
+    if (signal?.aborted) throw new DOMException('aborted', 'AbortError')
+  } finally {
+    signal?.removeEventListener('abort', annulerLecture)
+    try { lecteur.releaseLock?.() } catch { /* déjà libéré */ }
+  }
+
+  return {
+    content,
+    ...(modele ? { model: modele } : {}),
+    ...(usage ? { usage } : {}),
+  }
 }
 
 // AERORISQ — IA maison (OpenAI-compatible). Prioritaire quand AERORISQ_API_URL est configuré.
@@ -231,10 +598,15 @@ async function callAerorisq(apiKey: string, model: string, body: LLMRequest, sig
   if (!AERORISQ_URL) throw new Error('AERORISQ_API_URL non configuré')
   // keep_alive (paramètre Ollama, OpenAI-compatible) : garde le modèle chargé en
   // mémoire entre les appels — supprime le chargement à froid (10-30s+) au
-  // premier hit après inactivité. Zéro CPU permanent, ~4-5 Go de RAM. Uniquement
-  // pertinent si AERORISQ_URL pointe vers un serveur local (Ollama par défaut).
+  // premier hit après inactivité. num_ctx borné pour éviter les allocations
+  // mémoire démesurées et le swap CPU. Uniquement si AERORISQ_URL est local.
+  // /api/chat natif : seul endpoint qui honore réellement num_ctx/keep_alive.
   const localOllama = isLocalUrl(AERORISQ_URL)
-  return apiFetch(AERORISQ_URL, apiKey || null, body, model, signal, localOllama ? { keep_alive: OLLAMA_KEEP_ALIVE, think: body.think ?? false } : undefined)
+  if (localOllama) {
+    await preparerModeleLocal(AERORISQ_URL!, model)
+    return apiFetchOllamaNatif(AERORISQ_URL!, apiKey || null, body, model, signal)
+  }
+  return apiFetch(AERORISQ_URL, apiKey || null, body, model, signal, undefined)
 }
 
 // Cache des clés API (5 min TTL) — évite 7+ requêtes Supabase à chaque appel LLM
@@ -368,32 +740,62 @@ function getProviderMaxInput(providerName: string): number {
 // Budgets de temps SÉPARÉS de la chaîne de fallback : un pour la phase cloud,
 // un pour la phase locale (Ollama / AERORISQ local). Deux phases indépendantes
 // et PLAFONNÉES chacune, plutôt qu'un budget global unique qui plafonnait
-// l'inférence locale par ce qu'avait déjà consommé la phase cloud (bug : un
-// appel cloud échouant vite — Groq 429/413 — réduisait quasiment à rien le
-// temps accordé à Ollama, qui charge son modèle à froid en 10-30s+, donc
-// timeout systématique en dev local).
+// l'inférence locale par ce qu'avait déjà consommé la phase cloud.
 //
-// Pire cas total ≈ CLOUD_BUDGET_MS + LOCAL_BUDGET_MS, à garder SOUS le
-// maxDuration le plus bas des routes IA concernées (60s actuellement sur
-// Hobby / generate) pour que la plateforme ne coupe jamais brutalement avant
-// un échec propre.
-//
-// NOTE 2026-08-30 : la génération d'écarts passe par /api/ia/analyze
-// (maxDuration = 300), PAS par /api/ia/generate (60s). Le budget LOCAL est
-// donc libre d'être plus généreux côté serveur. Ollama n'existe qu'en local
-// (aucun provider local en production Vercel) : relever LOCAL_BUDGET_MS
-// n'affecte que le dev. Mesuré ensuite : un prompt copilote à ~9000 tokens
-// (grosses pièces) avorte aussi à 120 s sur CPU (pré-remplissage long) —
-// le budget passe à 240 s, sous le maxDuration 300 de la route. Les deux
-// budgets restent surchargeables par env :
-//   NEXT_PUBLIC_CLOUD_BUDGET_MS / NEXT_PUBLIC_LOCAL_BUDGET_MS
-function envBudget(key: string, def: number): number {
+// P0 performance :
+//  - cloud plafonné à 20 s (les 429 ne bloquent plus sur Retry-After) ;
+//  - local plafonné à 120 s maximum (au lieu de 240 s) et adaptatif :
+//    extraction/compression <= 70 s, réponse moyenne <= 90 s, synthèse <= 120 s.
+//    Les étapes copilote passent par /api/ia/analyze (maxDuration 300 s).
+//  - pire cas total ≈ 140 s, très inférieur au maxDuration des routes.
+// Surcharges conservées : NEXT_PUBLIC_CLOUD_BUDGET_MS,
+// NEXT_PUBLIC_LOCAL_BUDGET_MS (si défini, il s'applique à toutes les requêtes),
+// IA_LOCAL_BUDGET_EXTRACTION_MS, IA_LOCAL_BUDGET_SYNTHESE_MS.
+function envBudgetOpt(key: string): number | undefined {
   const v = process.env[key]
   const n = v ? Number(v) : NaN
-  return Number.isFinite(n) && n > 0 ? n : def
+  return Number.isFinite(n) && n > 0 ? n : undefined
 }
-export const CLOUD_BUDGET_MS = envBudget('NEXT_PUBLIC_CLOUD_BUDGET_MS', 20000)
-export const LOCAL_BUDGET_MS = envBudget('NEXT_PUBLIC_LOCAL_BUDGET_MS', 240000)
+export const CLOUD_BUDGET_MS = envBudgetOpt('NEXT_PUBLIC_CLOUD_BUDGET_MS') ?? 20000
+const LOCAL_BUDGET_ENV = envBudgetOpt('NEXT_PUBLIC_LOCAL_BUDGET_MS')
+export const LOCAL_BUDGET_MS = LOCAL_BUDGET_ENV ?? 120000
+export const LOCAL_BUDGET_MAX_MS = LOCAL_BUDGET_MS
+export const LOCAL_BUDGET_EXTRACTION_MS = envBudgetOpt('IA_LOCAL_BUDGET_EXTRACTION_MS') ?? 60000
+export const LOCAL_BUDGET_SYNTHESE_MS = envBudgetOpt('IA_LOCAL_BUDGET_SYNTHESE_MS') ?? 120000
+
+/** Budget local adaptatif selon la nature de la requête (sortie attendue). */
+export function budgetLocalPourRequete(request: LLMRequest, overrideMs?: number): number {
+  const plafond = LOCAL_BUDGET_MAX_MS
+  if (overrideMs && overrideMs > 0) return Math.min(overrideMs, plafond)
+  if (LOCAL_BUDGET_ENV) return plafond
+  const maxTokens = typeof request.max_tokens === 'number' ? request.max_tokens : 0
+  if (maxTokens > 0 && maxTokens <= 700) return Math.min(LOCAL_BUDGET_EXTRACTION_MS, plafond)
+  if (maxTokens > 0 && maxTokens <= 2048) return Math.min(90000, plafond)
+  return Math.min(LOCAL_BUDGET_SYNTHESE_MS, plafond)
+}
+
+/**
+ * Routage des modèles locaux selon la complexité de la requête : les
+ * extractions / classements courts (<= 700 tokens de sortie) peuvent utiliser
+ * un modèle léger dédié (AERORISQ_MODEL_EXTRACTION / OLLAMA_MODEL_EXTRACTION),
+ * tandis que les analyses, synthèses et rédactions gardent le modèle puissant.
+ * Désactivé par défaut : sans variable dédiée, le modèle principal est conservé.
+ * (Évaluation faite : qwen3:4b n'est PAS retenu — sortie de raisonnement
+ * anglaise non coupée dans les 400 tokens et seuils manqués ; ne l'activer
+ * qu'après un nouveau benchmark qualité concluant.)
+ */
+export function modeleLocalSelonComplexite(
+  request: LLMRequest,
+  modelePrincipal: string,
+  service: 'AERORISQ' | 'OLLAMA',
+): string {
+  const maxTokens = typeof request.max_tokens === 'number' ? request.max_tokens : 0
+  if (maxTokens > 0 && maxTokens <= 700) {
+    const leger = process.env[`${service}_MODEL_EXTRACTION`]?.trim()
+    if (leger) return leger
+  }
+  return modelePrincipal
+}
 
 // Heuristique « provider local = lent » : un serveur local doit être dépriorisé
 // (mis en fin de chaîne) car son inférence CPU est lente. Détecte localhost,
@@ -416,7 +818,22 @@ export async function callWithFallback(
   request: LLMRequest,
   options: LLMFallbackOptions = {},
 ): Promise<LLMResult> {
+  const debutRoutage = Date.now()
   const errors: string[] = []
+  const diagnostic: DiagnosticFallback = {
+    routageMs: 0,
+    tentatives: [],
+    providersCandidats: 0,
+    providersFiltres: 0,
+    budgetCloudMs: options.cloudBudgetMs ?? CLOUD_BUDGET_MS,
+    budgetLocalMs: budgetLocalPourRequete(request, options.localBudgetMs),
+  }
+  const creerErreurAnnulation = (): AnnulationRequeteIAError => {
+    const e = new AnnulationRequeteIAError()
+    e.diagnostic = diagnostic
+    return e
+  }
+  if (options.signal?.aborted) throw creerErreurAnnulation()
 
   // Charger en PARALLÈLE les clés des providers ACTIVÉS uniquement
   const [groqKeys, openrouterKeys, googleKeys, deepseekKeys, mistralKeys, hfKeys, cloudflareKeys, aerorisqKeys] = await Promise.all([
@@ -452,11 +869,14 @@ export async function callWithFallback(
   const aerorisqIsOllama = sameOrigin(AERORISQ_URL, OLLAMA_URL)
   const aerorisqActif = !!AERORISQ_URL && isProviderEnabled('aerorisq')
   const aerorisqEntries: typeof allProviders = []
+  const modeleAerorisqLocal = aerorisqLocal
+    ? modeleLocalSelonComplexite(request, AERORISQ_PRIMARY, 'AERORISQ')
+    : AERORISQ_PRIMARY
   for (const k of aerorisqKeys.length > 0
     ? aerorisqKeys
     : (aerorisqActif ? [{ key_value: '', fallback_order: 0, is_active: true }] : [])) {
     if (!k.is_active) continue
-    aerorisqEntries.push({ name: `aerorisq_${k.fallback_order}`, key: k.key_value, call: callAerorisq, model: AERORISQ_PRIMARY })
+    aerorisqEntries.push({ name: `aerorisq_${k.fallback_order}`, key: k.key_value, call: callAerorisq, model: modeleAerorisqLocal })
   }
   if (!aerorisqLocal) allProviders.push(...aerorisqEntries)
 
@@ -510,7 +930,8 @@ export async function callWithFallback(
   // Si AERORISQ_API_URL pointe déjà vers ce même serveur Ollama, on le saute :
   // `aerorisq_0` couvre déjà cette machine (évite 3 tentatives redondantes).
   if (isProviderEnabled('ollama') && !(aerorisqIsOllama && aerorisqActif)) {
-    allProviders.push({ name: 'ollama', key: '', call: callOllama, model: OLLAMA_PRIMARY })
+    const modeleOllama = modeleLocalSelonComplexite(request, OLLAMA_PRIMARY, 'OLLAMA')
+    allProviders.push({ name: 'ollama', key: '', call: callOllama, model: modeleOllama })
     allProviders.push({ name: 'ollama_fallback', key: '', call: callOllama, model: OLLAMA_FALLBACK })
   }
 
@@ -552,9 +973,14 @@ export async function callWithFallback(
     }
     return true
   })
+  diagnostic.routageMs = Date.now() - debutRoutage
+  diagnostic.providersCandidats = allProviders.length
+  diagnostic.providersFiltres = filtered.length
 
   if (filtered.length === 0) {
-    throw new Error(`Aucun provider ne peut traiter cette requête (${inputTokens} tokens estimés, max disponoble: ${Math.max(...allProviders.map(p => getProviderMaxInput(p.name)))}). Essaie de réduire le contenu ou active Ollama.`)
+    const erreur = new Error(`Aucun provider ne peut traiter cette requête (${inputTokens} tokens estimés, max disponoble: ${Math.max(...allProviders.map(p => getProviderMaxInput(p.name)))}). Essaie de réduire le contenu ou active Ollama.`) as Error & { diagnostic?: DiagnosticFallback }
+    erreur.diagnostic = diagnostic
+    throw erreur
   }
 
   console.log(`[providers] Context-aware routing: ${inputTokens} tokens estimés, ${filtered.length}/${allProviders.length} providers disponibles`)
@@ -564,92 +990,236 @@ export async function callWithFallback(
 
   // Budgets par phase DÉMARRÉS PARESSEUSEMENT : chaque phase dispose de son
   // budget à partir de SA première tentative (et non du début de boucle).
-  // Sans ça, en local-first, une tentative locale lente (240 s) faisait
-  // expirer la fenêtre cloud (20 s) AVANT qu'elle ne serve — le secours
-  // cloud n'était jamais joint (mesuré : tous « budget cloud épuisé »).
   let cloudPhaseStart: number | null = null
   let localPhaseStart: number | null = null
+  const budgetCloud = diagnostic.budgetCloudMs
+  const budgetLocal = diagnostic.budgetLocalMs
+  const ajouterTentative = (t: TentativeProviderDiagnostic) => {
+    diagnostic.tentatives.push(t)
+  }
 
   for (const provider of filtered) {
-    // Pause auto : quota/clé morts sautés sans brûler de budget.
+    if (options.signal?.aborted) throw creerErreurAnnulation()
+    const isLocal = estProviderLocalNom(provider.name, aerorisqLocal)
+    const mode: 'local' | 'cloud' = isLocal ? 'local' : 'cloud'
+
+    // Pause auto : quota/clés morts sautés sans brûler de budget.
     if (quotaEnPause(provider.name)) {
       errors.push(`${provider.name}: en pause auto (quota épuisé — reprise du service bientôt)`)
+      ajouterTentative({ provider: provider.name, modele: provider.model, mode, statut: 'ignore', raison: 'pause quota' })
       continue
     }
-    try {
-      const controller = new AbortController()
-      const isLocal = provider.name.startsWith('ollama') || (
-        provider.name.startsWith('aerorisq') && isLocalUrl(AERORISQ_URL)
-      )
-      // Deux budgets FIXES et INDÉPENDANTS par phase (cloud / local). Le budget
-      // local ne dépend jamais de ce qu'a consommé la phase cloud (bug corrigé :
-      // un provider cloud échouant vite réduisait à rien le temps accordé à
-      // l'inférence locale). Chaque phase reste plafonnée, donc le pire cas total
-      // reste connu à l'avance (CLOUD_BUDGET_MS + LOCAL_BUDGET_MS), borné sous le
-      // maxDuration le plus bas des routes IA.
-      let providerTimeoutMs: number
-      if (isLocal) {
-        if (localPhaseStart === null) localPhaseStart = Date.now()
-        const remaining = LOCAL_BUDGET_MS - (Date.now() - localPhaseStart)
-        if (remaining <= 1000) { errors.push(`${provider.name}: ignoré — budget local épuisé`); continue }
-        providerTimeoutMs = Math.max(1000, Math.min(240000, remaining))
-      } else {
-        if (cloudPhaseStart === null) cloudPhaseStart = Date.now()
-        const remaining = CLOUD_BUDGET_MS - (Date.now() - cloudPhaseStart)
-        if (remaining <= 1000) { errors.push(`${provider.name}: ignoré — budget cloud épuisé`); continue }
-        providerTimeoutMs = Math.max(1000, Math.min(60000, remaining))
+    // Circuit breaker : un moteur qui vient de timeouter / tomber est sauté
+    // immédiatement pendant son TTL court (half-open ensuite).
+    const circuit = etatCircuit(provider.name, provider.model)
+    if (circuit.ouvert) {
+      const resteS = Math.max(1, Math.ceil(circuit.resteMs / 1000))
+      errors.push(`${provider.name}: circuit ouvert temporaire (nouvel essai dans ${resteS}s)`)
+      ajouterTentative({ provider: provider.name, modele: provider.model, mode, statut: 'ignore', raison: `circuit ouvert ${resteS}s` })
+      continue
+    }
+
+    // Budgets par phase (cloud / local) indépendants et plafonnés.
+    let providerTimeoutMs: number
+    if (isLocal) {
+      if (localPhaseStart === null) localPhaseStart = Date.now()
+      const remaining = budgetLocal - (Date.now() - localPhaseStart)
+      if (remaining <= 1000) {
+        errors.push(`${provider.name}: ignoré — budget local épuisé`)
+        ajouterTentative({ provider: provider.name, modele: provider.model, mode, statut: 'ignore', raison: 'budget local épuisé' })
+        continue
       }
-      const providerTimeout = setTimeout(() => controller.abort(), providerTimeoutMs)
-      const appeler = () => provider.call(provider.key, provider.model, request, controller.signal)
-      let res = await appeler()
-      clearTimeout(providerTimeout)
-      // Quota (429) : respecter Retry-After UNE fois au lieu d'abandonner —
-      // les rafales (génération SGS multi-éléments) se résorbent en secondes.
+      providerTimeoutMs = Math.max(1000, Math.min(budgetLocal, remaining))
+    } else {
+      if (cloudPhaseStart === null) cloudPhaseStart = Date.now()
+      const remaining = budgetCloud - (Date.now() - cloudPhaseStart)
+      if (remaining <= 1000) {
+        errors.push(`${provider.name}: ignoré — budget cloud épuisé`)
+        ajouterTentative({ provider: provider.name, modele: provider.model, mode, statut: 'ignore', raison: 'budget cloud épuisé' })
+        continue
+      }
+      providerTimeoutMs = Math.max(1000, Math.min(budgetCloud, remaining))
+    }
+
+    const controller = new AbortController()
+    let timeoutDeclenche = false
+    const surAnnulationExterne = () => controller.abort()
+    if (options.signal) {
+      if (options.signal.aborted) throw creerErreurAnnulation()
+      options.signal.addEventListener('abort', surAnnulationExterne, { once: true })
+    }
+    const timer = setTimeout(() => {
+      timeoutDeclenche = true
+      controller.abort()
+    }, providerTimeoutMs)
+    const debutTentative = Date.now()
+    // Mode flux : le provider est appelé avec stream:true et chaque fragment
+    // est retransmis immédiatement. `premiereEmission` mémorise le 1er token
+    // pour : (1) calculer la latence TTFT, (2) interdire un basculement de
+    // provider après émission (sinon le texte serait dupliqué/mélangé).
+    const modeFlux = typeof options.onToken === 'function'
+    let premiereEmission: number | null = null
+    const surTokenTentative = modeFlux
+      ? (texte: string) => {
+          if (!texte) return
+          if (premiereEmission === null) premiereEmission = Date.now() - debutTentative
+          options.onToken!(texte)
+        }
+      : undefined
+    try {
+      let res: Response
+      try {
+        const requeteProvider = modeFlux ? { ...request, stream: true } : request
+        res = await provider.call(provider.key, provider.model, requeteProvider, controller.signal)
+      } catch (err) {
+        const externe = options.signal?.aborted === true
+        if (externe) {
+          ajouterTentative({
+            provider: provider.name, modele: provider.model, mode, statut: 'annule',
+            dureeMs: Date.now() - debutTentative, raison: 'annulation utilisateur',
+          })
+          throw creerErreurAnnulation()
+        }
+        const dureeMs = Date.now() - debutTentative
+        if (timeoutDeclenche) {
+          const ttl = marquerCircuitEchec(provider.name, provider.model, 'timeout')
+          errors.push(`${provider.name}: délai dépassé (${providerTimeoutMs} ms)`)
+          ajouterTentative({
+            provider: provider.name, modele: provider.model, mode, statut: 'echec',
+            dureeMs, raison: `timeout ${providerTimeoutMs}ms (circuit ${Math.ceil(ttl / 1000)}s)`,
+          })
+        } else {
+          const message = err instanceof Error ? err.message : String(err)
+          const ttl = marquerCircuitEchec(provider.name, provider.model, message)
+          errors.push(`${provider.name}: ${message}`)
+          ajouterTentative({
+            provider: provider.name, modele: provider.model, mode, statut: 'echec',
+            dureeMs, raison: `erreur réseau (circuit ${Math.ceil(ttl / 1000)}s)`,
+          })
+        }
+        continue
+      }
+      const codeHttp = res.status
+      // Quota (429) : plus d'attente bloquante Retry-After (jusqu'à 60 s) suivie
+      // d'un second essai long. On met le provider en pause puis on passe au
+      // suivant immédiatement — les autres providers (ou le local) prennent le relais.
       if (res.status === 429) {
+        await res.text().catch(() => '')
         const retryApres = Number(res.headers?.get?.('retry-after')) || 0
-        const rejouable = Number.isFinite(retryApres) && retryApres > 0 && retryApres <= 60
-        if (!rejouable) {
-          marquerQuotaEpuise(provider.name)
-          errors.push(`${provider.name}: quota dépassé (429 — pause auto)`)
-          continue
-        }
-        await new Promise(r => setTimeout(r, retryApres * 1000))
-        const controller2 = new AbortController()
-        const timeout2 = setTimeout(() => controller2.abort(), providerTimeoutMs)
-        try {
-          res = await provider.call(provider.key, provider.model, request, controller2.signal)
-        } finally {
-          clearTimeout(timeout2)
-        }
-        if (res.status === 429) {
-          marquerQuotaEpuise(provider.name)
-          errors.push(`${provider.name}: quota dépassé (429, retry épuisé — pause auto)`)
-          continue
-        }
-        // Sinon : retombée ci-dessous (traitement normal de la réponse rejouée).
+        const pauseMs = Number.isFinite(retryApres) && retryApres > 0
+          ? Math.min(DUREE_PAUSE_QUOTA_MS, Math.max(1000, Math.round(retryApres * 1000)))
+          : 0
+        marquerQuotaEpuise(provider.name, pauseMs)
+        errors.push(`${provider.name}: quota dépassé (429 — pause auto, provider suivant)`)
+        ajouterTentative({
+          provider: provider.name, modele: provider.model, mode, statut: 'echec',
+          dureeMs: Date.now() - debutTentative, codeHttp, raison: '429 quota (pause auto)',
+        })
+        continue
       }
       if (!res.ok) {
-        const t = await res.text()
+        const t = await res.text().catch(() => '')
         // 401 (clé invalide) / 402 (crédits épuisés) / 404 (modèle retiré) :
-        // état du compte ou du catalogue, pas de la requête — pause auto,
-        // les appels suivants passent au suivant.
+        // état du compte ou du catalogue, pas de la requête — pause auto.
         if (res.status === 401 || res.status === 402 || res.status === 404) marquerQuotaEpuise(provider.name)
+        // 5xx : panne serveur probable — circuit breaker court.
+        if (res.status >= 500) marquerCircuitEchec(provider.name, provider.model, `HTTP ${res.status}`)
         errors.push(`${provider.name}: ${res.status} ${t.slice(0, 200)}`)
+        ajouterTentative({
+          provider: provider.name, modele: provider.model, mode, statut: 'echec',
+          dureeMs: Date.now() - debutTentative, codeHttp, raison: `HTTP ${res.status}`,
+        })
         continue
       }
-      const data = await res.json()
-      const content = data.choices?.[0]?.message?.content ?? ''
-      // Un provider peut répondre 200 avec un contenu vide (filtrage,
-      // troncature, contenu refusé) : ce n'est pas un succès exploitable.
-      // On considère ce cas comme un échec et on retente le provider suivant.
+      // Le timer couvre aussi la lecture du corps (json() ou flux) : un serveur
+      // qui envoie les en-têtes puis reste bloqué ne fige plus la requête.
+      let content = ''
+      let modeleReponse: string | undefined
+      let usage: LLMResponse['usage'] | undefined
+      if (modeFlux && surTokenTentative) {
+        const flux = await consommerFluxLLM(res, surTokenTentative, controller.signal)
+        content = flux.content
+        modeleReponse = flux.model
+        usage = flux.usage
+      } else {
+        const data = await res.json()
+        content = data.choices?.[0]?.message?.content ?? ''
+        modeleReponse = data.model
+        usage = data.usage
+      }
+      // 200 avec contenu vide (filtrage, troncature, refus) : pas un succès exploitable.
       if (!content || content.trim().length === 0) {
         errors.push(`${provider.name}: contenu vide (200)`)
+        ajouterTentative({
+          provider: provider.name, modele: provider.model, mode, statut: 'echec',
+          dureeMs: Date.now() - debutTentative, codeHttp, raison: 'contenu vide',
+        })
         continue
       }
-      return { content, provider: provider.name as any, model: data.model || provider.model, usage: data.usage }
-    } catch (err: any) { errors.push(`${provider.name}: ${err.message}`) }
+      fermerCircuit(provider.name, provider.model)
+      const dureeSucces = Date.now() - debutTentative
+      const tokensCompletion = usage?.completion_tokens
+      ajouterTentative({
+        provider: provider.name, modele: provider.model, mode, statut: 'succes',
+        dureeMs: dureeSucces, codeHttp,
+        ...(premiereEmission !== null ? { premierTokenMs: premiereEmission } : {}),
+        ...(tokensCompletion && dureeSucces > 0
+          ? { tokensParSeconde: Number(((tokensCompletion * 1000) / dureeSucces).toFixed(2)) }
+          : {}),
+      })
+      return {
+        content,
+        provider: provider.name as any,
+        model: modeleReponse || provider.model,
+        usage,
+        diagnostic,
+      }
+    } catch (err) {
+      if (err instanceof AnnulationRequeteIAError || options.signal?.aborted === true) {
+        if (!(err instanceof AnnulationRequeteIAError)) {
+          ajouterTentative({
+            provider: provider.name, modele: provider.model, mode, statut: 'annule',
+            dureeMs: Date.now() - debutTentative, raison: 'annulation utilisateur',
+          })
+          throw creerErreurAnnulation()
+        }
+        throw err
+      }
+      const message = err instanceof Error ? err.message : String(err)
+      if (timeoutDeclenche) {
+        const ttl = marquerCircuitEchec(provider.name, provider.model, 'timeout')
+        errors.push(`${provider.name}: délai dépassé (${providerTimeoutMs} ms)`)
+        ajouterTentative({
+          provider: provider.name, modele: provider.model, mode, statut: 'echec',
+          dureeMs: Date.now() - debutTentative,
+          raison: `timeout ${providerTimeoutMs}ms (circuit ${Math.ceil(ttl / 1000)}s)`,
+        })
+      } else {
+        errors.push(`${provider.name}: ${message}`)
+        ajouterTentative({
+          provider: provider.name, modele: provider.model, mode, statut: 'echec',
+          dureeMs: Date.now() - debutTentative, raison: message.slice(0, 120),
+        })
+      }
+      // Flux déjà commencé côté client : impossible de basculer sur un autre
+      // provider sans dupliquer/mélanger le texte → erreur explicite remontée.
+      if (premiereEmission !== null) {
+        const erreurFlux = new Error(
+          timeoutDeclenche
+            ? `${provider.name}: flux interrompu — délai dépassé (${providerTimeoutMs} ms)`
+            : `${provider.name}: flux interrompu — ${message}`,
+        ) as Error & { diagnostic?: DiagnosticFallback }
+        erreurFlux.diagnostic = diagnostic
+        throw erreurFlux
+      }
+    } finally {
+      clearTimeout(timer)
+      options.signal?.removeEventListener('abort', surAnnulationExterne)
+    }
   }
-  throw new Error(`Tous les providers LLM ont échoué:\n${errors.join('\n')}`)
+  const erreur = new Error(`Tous les providers LLM ont échoué:\n${errors.join('\n')}`) as Error & { diagnostic?: DiagnosticFallback }
+  erreur.diagnostic = diagnostic
+  throw erreur
 }
 
 export type ProviderName = string
@@ -659,6 +1229,8 @@ export interface LLMResult {
   provider: ProviderName
   model: string
   usage?: { prompt_tokens: number; completion_tokens: number; total_tokens: number }
+  /** Diagnostic interne (phases/tentatives), jamais renvoyé brut au client. */
+  diagnostic?: DiagnosticFallback
 }
 
 /** Vrai si le provider gagnant est local (Ollama ou AERORISQ servi en local). */

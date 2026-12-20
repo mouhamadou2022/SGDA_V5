@@ -62,3 +62,30 @@ export class GatewayIABloqueeError extends Error {
     this.code = code
   }
 }
+
+/** Progression lisible émise par le client ou le serveur pendant un appel IA. */
+export interface ProgressionIA {
+  phase: string
+  label?: string
+}
+
+/**
+ * Événements NDJSON du flux opt-in de `/api/ia/analyze` (`stream: true`).
+ * Les fragments `token` sont émis au fil de l'eau ; `done` clôt un succès
+ * avec le contenu complet et les métadonnées ; `error` clôt un échec.
+ */
+export type EvenementFluxAnalyze =
+  | ({ type: 'progress' } & ProgressionIA)
+  | { type: 'token'; delta: string }
+  | {
+      type: 'done'
+      content: string
+      model: string
+      provider: string
+      usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
+      tache: TacheIA
+      confidentialite: NiveauConfidentialite
+      local: boolean
+      dureeMs: number
+    }
+  | { type: 'error'; error: string; code: string }

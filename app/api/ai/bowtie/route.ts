@@ -100,6 +100,7 @@ Génère l'analyse Bow-Tie contextualisée pour ce domaine.`
       }, {
         userId: auth.ctx.userId,
         userRole: auth.ctx.role,
+        signal: req.signal,
         aerodromeId: auth.ctx.aerodromeId,
       })
       raw = result.content
