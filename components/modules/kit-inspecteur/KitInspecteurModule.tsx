@@ -67,6 +67,7 @@ import { parseChecklistWord } from '@/lib/services/checklistParser';
 import type { TemplateDiff } from '@/lib/services/checklistTemplateService';
 import { diffHierarchieVersions, type DiffHierarchie } from '@/lib/checklistDiff';
 import { KitDocForm } from '@/components/forms';
+import GapReglementaireCard from './GapReglementaireCard';
 import { TYPES_DOCUMENTS, DOMAINES, ETATS_DOCUMENT } from '@/lib/kitOptions';
 import { clavierActivation } from '@/lib/a11y';
 
@@ -1379,6 +1380,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
           <div className="kpi-value">{stats.telechargements}</div>
         </div>
       </div>
+      <GapReglementaireCard />
       </>)}
 
       {/* Contenu Templates importés */}

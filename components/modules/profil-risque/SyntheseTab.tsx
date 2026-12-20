@@ -24,6 +24,7 @@ import { recommendationEngine } from '@/lib/ia/engines/recommendationEngine'
 import RecommandationDuJourCard from './RecommandationDuJourCard'
 import ShapExplicationCard from './ShapExplicationCard'
 import { CollapseSection } from './CollapseSection'
+import SafetyRadarCard from './SafetyRadarCard'
 
 interface SyntheseTabProps {
   profil: ProfilRisque
@@ -375,6 +376,14 @@ export function SyntheseTab({
       {recommandationDuJour && (
         <RecommandationDuJourCard recommandation={recommandationDuJour} />
       )}
+
+      {/* Safety Radar — agrégation des signaux existants */}
+      <SafetyRadarCard
+        profil={profil}
+        ecarts={ecarts}
+        evenements={evenements}
+        sgsNonApplicable={sgsNonApplicable}
+      />
 
       {/* ═══ Analyses détaillées — repliées par défaut pour l'inspecteur ═══ */}
       <CollapseSection
