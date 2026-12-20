@@ -584,13 +584,17 @@ export default function SurveillanceDetailPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Colonne gauche: Stepper */}
           <div className="lg:col-span-1">
-            <div className="card border-border sticky top-24">
-              <div className="card-content p-5">
-                <SurveillanceStepper
-                  surveillance={surveillance}
-                  onEtapeClick={handleEtapeClick}
-                  sansEcarts={sansEcarts}
-                />
+            {/* Le `sticky` doit rester sur un wrapper : `.card` force
+                `position: relative` et `top-24` décalait alors la carte de 96 px. */}
+            <div className="sticky top-24">
+              <div className="card border-border">
+                <div className="card-content p-5">
+                  <SurveillanceStepper
+                    surveillance={surveillance}
+                    onEtapeClick={handleEtapeClick}
+                    sansEcarts={sansEcarts}
+                  />
+                </div>
               </div>
             </div>
           </div>
