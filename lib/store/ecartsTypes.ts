@@ -12,6 +12,8 @@ export interface Ecart {
   ref_reglementaire: string
   libelle: string
   niveau_risque: 'critique' | 'eleve' | 'moyen' | 'faible' | 'tres_faible'
+  /** Maturité PAOE (SGS uniquement : absent | present | approprie | operationnel | efficace) */
+  niveau_maturite?: 'absent' | 'present' | 'approprie' | 'operationnel' | 'efficace'
   // Matrice de risque OACI (ex: probabilite=4, gravite='C' → cellule='4C')
   cellule_risque_oaci?: string
   probabilite_risque?: 1 | 2 | 3 | 4 | 5

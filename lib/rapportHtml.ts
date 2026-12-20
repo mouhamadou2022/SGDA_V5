@@ -17,14 +17,25 @@ export function generateEquipeTableHtml(
   return html;
 }
 
+import { infosNiveauEcart } from '@/lib/ecarts/niveauEcart';
+
 export function generateEcartsTableHtml(
-  ecarts: Array<{ reference: string; libelle: string; niveau_risque: string; statut: string }>,
+  ecarts: Array<{
+    reference: string
+    libelle: string
+    niveau_risque: string
+    statut: string
+    domaine?: string
+    niveau_maturite?: string
+    ref_reglementaire?: string
+  }>,
 ): string {
   if (ecarts.length === 0) return '<p>Aucun écart constaté</p>';
-  let html = '<table class="table"><thead><tr><th>Référence</th><th>Libellé</th><th>Niveau</th><th>Statut</th></tr></thead><tbody>';
+  const aDesSgs = ecarts.some(e => (e.domaine || '').toUpperCase() === 'SGS');
+  let html = `<table class="table"><thead><tr><th>Référence</th><th>Libellé</th><th>${aDesSgs ? 'Niveau / Maturité' : 'Niveau'}</th><th>Statut</th></tr></thead><tbody>`;
   for (const e of ecarts) {
-    const badge = e.niveau_risque === 'critique' ? 'danger' : e.niveau_risque === 'eleve' ? 'warning' : 'primary';
-    html += `<tr><td class="code-oaci-badge">${e.reference}</td><td>${e.libelle}</td><td><span class="badge ${badge}">${e.niveau_risque}</span></td><td>${e.statut}</td></tr>`;
+    const infos = infosNiveauEcart(e);
+    html += `<tr><td class="code-oaci-badge">${e.reference}</td><td>${e.libelle}</td><td><span class="${infos.badgeClass}">${infos.label}</span></td><td>${e.statut}</td></tr>`;
   }
   html += '</tbody></table>';
   return html;

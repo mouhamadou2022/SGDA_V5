@@ -18,6 +18,7 @@ import { reportAgent } from '@/lib/ia/agents/reportAgent';
 import RapportRibbon from './RapportRibbon';
 import { ChatIALateralRapport } from './ChatIALateralRapport';
 import { clavierActivation } from '@/lib/a11y';
+import { libelleNiveauEcart, maturiteEcart } from '@/lib/ecarts/niveauEcart';
 
 
 // Classes CSS réutilisées
@@ -356,7 +357,8 @@ function EcartsByLevel({ ecarts }: { ecarts: any[] }) {
 
   const counts = levels.map(l => ({
     ...l,
-    count: ecarts.filter(e => e.niveau_risque === l.key && e.statut !== 'cloture').length,
+    // Le SGS n'est pas évalué sur l'échelle de risque OACI (maturité PAOE).
+    count: ecarts.filter(e => e.domaine !== 'SGS' && e.niveau_risque === l.key && e.statut !== 'cloture').length,
   }));
 
   const maxCount = Math.max(...counts.map(c => c.count), 1);
@@ -528,10 +530,17 @@ export default function SurveillanceRapport({
     return generateEquipeTableHtml(membres, chefId);
   }, [surveillance, utilisateurs, plannings]);
 
+  // Évaluation SGS de la surveillance (maturité PAOE pour les écarts SGS)
+  const sgsEvalRapport = (surveillance as { sgs_evaluation_prepa?: any } | undefined)?.sgs_evaluation_prepa
+
   // Génération du tableau des écarts
   const generateEcartsTable = useCallback(() => {
-    return generateEcartsTableHtml(surveillanceEcarts());
-  }, [surveillanceEcarts]);
+    const enrichis = surveillanceEcarts().map(e => ({
+      ...e,
+      niveau_maturite: e.domaine === 'SGS' ? (maturiteEcart(e, sgsEvalRapport) || undefined) : undefined,
+    }));
+    return generateEcartsTableHtml(enrichis);
+  }, [surveillanceEcarts, sgsEvalRapport]);
 
   // Génération du HTML des résultats (tableaux de bord chiffrés)
   const generateResultsHtml = useCallback(() => {
@@ -701,11 +710,12 @@ export default function SurveillanceRapport({
             <span class="badge outline">${ecartsList.length} écart(s)</span>
           </div>
           <div class="grid grid-cols-4 gap-2">
-            ${(() => { const c = ecartsList.filter(e => e.niveau_risque === 'critique').length; return c > 0 ? `<div class="text-center p-2 bg-danger/10 rounded"><div class="text-lg font-bold text-danger">${c}</div><div class="text-xs text-muted-foreground">Critique</div></div>` : ''; })()}
-            ${(() => { const c = ecartsList.filter(e => e.niveau_risque === 'eleve').length; return c > 0 ? `<div class="text-center p-2 bg-warning/10 rounded"><div class="text-lg font-bold text-warning">${c}</div><div class="text-xs text-muted-foreground">Élevé</div></div>` : ''; })()}
-            ${(() => { const c = ecartsList.filter(e => e.niveau_risque === 'moyen').length; return c > 0 ? `<div class="text-center p-2 bg-warning/10 rounded"><div class="text-lg font-bold text-warning">${c}</div><div class="text-xs text-muted-foreground">Moyen</div></div>` : ''; })()}
-            ${(() => { const c = ecartsList.filter(e => e.niveau_risque === 'faible' || e.niveau_risque === 'tres_faible').length; return c > 0 ? `<div class="text-center p-2 bg-gray-100 rounded"><div class="text-lg font-bold text-gray-600">${c}</div><div class="text-xs text-muted-foreground">Faible</div></div>` : ''; })()}
+            ${(() => { const c = ecartsList.filter(e => e.domaine !== 'SGS' && e.niveau_risque === 'critique').length; return c > 0 ? `<div class="text-center p-2 bg-danger/10 rounded"><div class="text-lg font-bold text-danger">${c}</div><div class="text-xs text-muted-foreground">Critique</div></div>` : ''; })()}
+            ${(() => { const c = ecartsList.filter(e => e.domaine !== 'SGS' && e.niveau_risque === 'eleve').length; return c > 0 ? `<div class="text-center p-2 bg-warning/10 rounded"><div class="text-lg font-bold text-warning">${c}</div><div class="text-xs text-muted-foreground">Élevé</div></div>` : ''; })()}
+            ${(() => { const c = ecartsList.filter(e => e.domaine !== 'SGS' && e.niveau_risque === 'moyen').length; return c > 0 ? `<div class="text-center p-2 bg-warning/10 rounded"><div class="text-lg font-bold text-warning">${c}</div><div class="text-xs text-muted-foreground">Moyen</div></div>` : ''; })()}
+            ${(() => { const c = ecartsList.filter(e => e.domaine !== 'SGS' && (e.niveau_risque === 'faible' || e.niveau_risque === 'tres_faible')).length; return c > 0 ? `<div class="text-center p-2 bg-gray-100 rounded"><div class="text-lg font-bold text-gray-600">${c}</div><div class="text-xs text-muted-foreground">Faible</div></div>` : ''; })()}
           </div>
+          ${ecartsList.some(e => e.domaine === 'SGS') ? `<p class="text-xs text-muted-foreground mt-2">Écarts SGS évalués selon la maturité PAOE (voir Annexe A-2).</p>` : ''}
           <p class="text-xs text-muted-foreground mt-2">Se référer à l'<strong>Annexe A-2</strong> pour le détail complet.</p>
         </div>
       `;
@@ -804,9 +814,11 @@ export default function SurveillanceRapport({
       const pacCount = ecartsList.filter(e => pacStatuses.includes(e.statut)).length;
       const closedCount = ecartsList.filter(e => e.statut === 'cloture').length;
       const overdueCount = ecartsList.filter(e => e.statut === 'en_retard').length;
-      const ecartsStr = ecartsList.map(e =>
-        `- ${e.reference}: ${e.libelle.replace(/<[^>]*>/g, '').substring(0, 120)} — Niveau: ${e.niveau_risque} — Statut: ${e.statut}${e.cellule_risque_oaci ? ` — OACI: ${e.cellule_risque_oaci}` : ''}`
-      ).join('\n');
+      const ecartsStr = ecartsList.map(e => {
+        const estSgs = e.domaine === 'SGS'
+        const label = libelleNiveauEcart(e, { evaluation: sgsEvalRapport })
+        return `- ${e.reference}: ${e.libelle.replace(/<[^>]*>/g, '').substring(0, 120)} — ${estSgs ? 'Maturité SGS' : 'Niveau'}: ${label} — Statut: ${e.statut}${!estSgs && e.cellule_risque_oaci ? ` — OACI: ${e.cellule_risque_oaci}` : ''}`
+      }).join('\n');
       const sgsEval = surveillance?.sgs_evaluation_prepa as any;
       const portee = Array.isArray(surveillance?.portee) ? surveillance.portee.join(', ') : surveillance?.portee || 'N/A';
 
@@ -995,9 +1007,11 @@ Ne mets aucun texte avant ou après le JSON. Utilise du HTML simple et SANS styl
     try {
       const isRempli = currentContent && currentContent.trim() !== '';
       const ecartsList = surveillanceEcarts();
-      const ecartsStr = ecartsList.map(e =>
-        `- ${e.reference}: ${e.libelle.replace(/<[^>]*>/g, '').substring(0, 120)} — Niveau: ${e.niveau_risque} — Statut: ${e.statut}${e.cellule_risque_oaci ? ` — OACI: ${e.cellule_risque_oaci}` : ''}`
-      ).join('\n');
+      const ecartsStr = ecartsList.map(e => {
+        const estSgs = e.domaine === 'SGS'
+        const label = libelleNiveauEcart(e, { evaluation: sgsEvalRapport })
+        return `- ${e.reference}: ${e.libelle.replace(/<[^>]*>/g, '').substring(0, 120)} — ${estSgs ? 'Maturité SGS' : 'Niveau'}: ${label} — Statut: ${e.statut}${!estSgs && e.cellule_risque_oaci ? ` — OACI: ${e.cellule_risque_oaci}` : ''}`
+      }).join('\n');
       const sgsEval = surveillance?.sgs_evaluation_prepa as any;
       let richContext = '';
       if (sectionKey === 'resultsAnalysis') {
@@ -1245,7 +1259,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
 
       // Écarts critiques pour tableau
       const ecartsCritiquesData = ecartsArray
-        .filter(e => e.niveau_risque === 'critique' || e.niveau_risque === 'eleve')
+        .filter(e => e.domaine !== 'SGS' && (e.niveau_risque === 'critique' || e.niveau_risque === 'eleve'))
         .map((e, i) => ({
           num_ecart: i + 1,
           domaine_ecart: e.domaine || '—',
@@ -1407,7 +1421,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
       else if (item.resultat === 'NS') byDomaine[item.domaine].ns++;
       else if (item.resultat === 'NV' || !item.resultat) byDomaine[item.domaine].nv++;
     });
-    const critCount = ecartsList.filter(e => e.niveau_risque === 'critique').length;
+    const critCount = ecartsList.filter(e => e.domaine !== 'SGS' && e.niveau_risque === 'critique').length;
 
     let byDomaineRows = '';
     Object.entries(byDomaine).forEach(([domaine, st]) => {

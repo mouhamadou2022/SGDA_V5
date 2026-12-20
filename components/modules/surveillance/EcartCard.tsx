@@ -6,6 +6,7 @@ import { formatDateCourte } from '@/lib/utils';
 import { Target, FileText, PenLine, Trash2, Eye, Clock } from 'lucide-react';
 import { AccordionSection } from '@/components/ui/AccordionSection';
 import { getCellColor, classeBadgeRisque } from '@/lib/risque';
+import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge';
 import type { EcartRedaction } from './EcartsRedactionTypes';
 import { isValidOACI, NIVEAUX } from './ecartsRedactionUtils';
 
@@ -42,11 +43,10 @@ export function EcartCard({
           {ecart.cellule_risque_oaci}
         </span>
       )}
-      {ecart.domaine === 'SGS' ? (
-        <span className="badge warning text-[11px]">SGS</span>
-      ) : (
-        <span className={getNiveauBadge()}>{ecart.niveau}</span>
+      {ecart.domaine === 'SGS' && (
+        <span className="badge outline text-[11px]">SGS</span>
       )}
+      <EcartNiveauBadge ecart={ecart} className="text-[11px]" />
       <span className="text-[11px] text-muted-foreground">{ecart.item_ids.length} item(s)</span>
     </>
   );
@@ -116,8 +116,8 @@ export function EcartCard({
                   </span>
                 </div>
               )}
-              {/* SGS : pas de niveau de risque — Standard : afficher le niveau + délais */}
-              {ecart.domaine !== 'SGS' && (
+              {/* SGS : maturité PAOE ; Standard : niveau de risque + délais */}
+              {ecart.domaine !== 'SGS' ? (
                 <div>
                   <p className="text-xs text-muted-foreground">Niveau de risque</p>
                   <span className={`${getNiveauBadge()} mt-0.5 inline-block`}>{ecart.niveau}</span>
@@ -130,6 +130,11 @@ export function EcartCard({
                       </p>
                     );
                   })()}
+                </div>
+              ) : (
+                <div>
+                  <p className="text-xs text-muted-foreground">Maturité SGS</p>
+                  <EcartNiveauBadge ecart={ecart} className="mt-0.5" />
                 </div>
               )}
               {/* SGS : délais manuels */}

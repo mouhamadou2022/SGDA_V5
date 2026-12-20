@@ -34,6 +34,8 @@ import { EcartEvaluationCard } from '@/components/modules/surveillance';
 import type { EcartEvaluation, NiveauRisque } from '@/components/modules/surveillance';
 import { getDomaineLabel, getDomaineCode } from '@/lib/domaines';
 import { getCellColor, isSGSApplicable, classeBadgeRisqueAnimee } from '@/lib/risque';
+import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge';
+import { libelleNiveauEcart } from '@/lib/ecarts/niveauEcart';
 import { buildSGSTemplateFromMaster } from '@/lib/services/checklistParser';
 import { ChatIALateral } from '@/components/checklist-editor/ChatIALateral';
 import { ModuleSkeleton } from '@/components/ui/skeleton';
@@ -181,6 +183,7 @@ interface PACItem {
   // Rappel écart source
   ecart_libelle?: string;
   ecart_niveau_risque?: string;
+  ecart_niveau_maturite?: string;
   ecart_cellule_oaci?: string;
   // Risque résiduel évalué par l'inspecteur
   risque_residuel?: string;
@@ -357,38 +360,63 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
       </div>
 
       {/* Rappel écart source */}
-      {item.ecart_libelle && (
-        <div className={`px-3 py-1.5 ${item.ecart_niveau_risque === 'critique' ? 'bg-gradient-to-r from-danger-soft to-danger-soft border-danger/20' : item.ecart_niveau_risque === 'eleve' ? 'bg-gradient-to-r from-warning-soft to-warning-soft border-warning/20' : item.ecart_niveau_risque === 'moyen' ? 'bg-gradient-to-r from-brand-soft to-brand-soft border-brand/20' : 'bg-gradient-to-r from-success-soft to-success-soft border-success/20'} border-b flex items-center gap-3 flex-wrap`}>
-          <span className={`text-[12px] font-medium ${item.ecart_niveau_risque === 'critique' ? 'text-danger' : item.ecart_niveau_risque === 'eleve' ? 'text-warning' : item.ecart_niveau_risque === 'moyen' ? 'text-brand' : 'text-success'}`}>Écart : {item.ecart_libelle}</span>
-          {item.ecart_niveau_risque && (
-              <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${classeBadgeRisqueAnimee(item.ecart_niveau_risque)}`}>
-              {item.ecart_niveau_risque}
-            </span>
-          )}
-          {item.ecart_cellule_oaci && (
-            <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${getCellColor(item.ecart_cellule_oaci)}`}>
-              {item.ecart_cellule_oaci}
-            </span>
-          )}
-        </div>
-      )}
+      {item.ecart_libelle && (() => {
+        const estSgs = item.domaine === 'SGS'
+        const fond = estSgs
+          ? 'from-brand-soft to-brand-soft border-brand/20'
+          : item.ecart_niveau_risque === 'critique' ? 'from-danger-soft to-danger-soft border-danger/20'
+          : item.ecart_niveau_risque === 'eleve' ? 'from-warning-soft to-warning-soft border-warning/20'
+          : item.ecart_niveau_risque === 'moyen' ? 'from-brand-soft to-brand-soft border-brand/20'
+          : 'from-success-soft to-success-soft border-success/20'
+        const texte = estSgs ? 'text-brand'
+          : item.ecart_niveau_risque === 'critique' ? 'text-danger'
+          : item.ecart_niveau_risque === 'eleve' ? 'text-warning'
+          : item.ecart_niveau_risque === 'moyen' ? 'text-brand'
+          : 'text-success'
+        return (
+          <div className={`px-3 py-1.5 bg-gradient-to-r ${fond} border-b flex items-center gap-3 flex-wrap`}>
+            <span className={`text-[12px] font-medium ${texte}`}>Écart : {item.ecart_libelle}</span>
+            {item.ecart_niveau_risque && (
+              <EcartNiveauBadge
+                ecart={{
+                  domaine: item.domaine,
+                  niveau_risque: item.ecart_niveau_risque,
+                  niveau_maturite: item.ecart_niveau_maturite,
+                }}
+                className="text-[11px] font-bold"
+              />
+            )}
+            {!estSgs && item.ecart_cellule_oaci && (
+              <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${getCellColor(item.ecart_cellule_oaci)}`}>
+                {item.ecart_cellule_oaci}
+              </span>
+            )}
+          </div>
+        )
+      })()}
 
       {expanded && (
         <div className="bg-gray-50/70">
           {/* Table 4 colonnes */}
-          <div className="border border-brand/20 rounded-lg mx-3 my-2 overflow-hidden">
-            <table className="w-full" style={{ tableLayout: 'fixed' }}>
+          <div className="border border-brand/20 rounded-lg mx-3 my-2 overflow-x-auto">
+            <table className="w-full" style={{ tableLayout: 'fixed', minWidth: '720px' }}>
+              <colgroup>
+                <col style={{ width: '32%' }} />
+                <col style={{ width: '12%' }} />
+                <col style={{ width: '27%' }} />
+                <col style={{ width: '29%' }} />
+              </colgroup>
               <thead>
                 <tr className="bg-brand-soft border-b border-brand/20">
-                  <th scope="col" className="p-1.5 text-left text-xs font-bold text-foreground border-r border-brand/20 w-[35%]">Action corrective</th>
-                  <th scope="col" className="p-1.5 text-center text-xs font-bold text-foreground border-r border-brand/20 w-32 min-w-[7rem] max-w-[9rem]">Preuve</th>
-                  <th scope="col" className="p-1.5 text-left text-xs font-bold text-foreground border-r border-brand/20 w-[20%]">État</th>
-                  <th scope="col" className="p-1.5 text-left text-xs font-bold text-foreground w-[30%]">Observation</th>
+                  <th scope="col" className="p-1.5 text-left text-xs font-bold text-foreground border-r border-brand/20">Action corrective</th>
+                  <th scope="col" className="p-1.5 text-center text-xs font-bold text-foreground border-r border-brand/20">Preuve</th>
+                  <th scope="col" className="p-1.5 text-left text-xs font-bold text-foreground border-r border-brand/20">État</th>
+                  <th scope="col" className="p-1.5 text-left text-xs font-bold text-foreground">Observation</th>
                 </tr>
               </thead>
               <tbody>
                 <tr className="border-b border-brand/20">
-                  <td className="p-1.5 border-r border-brand/20 align-top">
+                  <td className="p-1.5 border-r border-brand/20 align-top min-w-0">
                     <div className="flex flex-col gap-1">
                       <span className="text-[12px] text-foreground font-medium">{item.description}</span>
                       <div className="flex flex-col gap-0.5 text-xs text-muted-foreground">
@@ -404,7 +432,7 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
                       )}
                     </div>
                   </td>
-                  <td className="p-1.5 text-center border-r border-brand/20 w-32 min-w-[7rem] max-w-[9rem] align-middle">
+                  <td className="p-1.5 text-center border-r border-brand/20 align-middle">
                     <button type="button" onClick={() => setPreuveOpen(true)}
                       className="inline-flex flex-col items-center gap-0.5 px-2 py-1 rounded text-muted-foreground hover:text-brand hover:bg-brand/5 w-full justify-center">
                       <FileText className="w-3.5 h-3.5" />
@@ -421,12 +449,12 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
                       )}
                     </button>
                   </td>
-                  <td className="p-1.5 border-r border-brand/20 align-top">
+                  <td className="p-1.5 border-r border-brand/20 align-top min-w-0">
                     <div className="flex flex-col gap-1">
-                      <div className="flex gap-1">
+                      <div className="flex flex-wrap gap-1">
                         {(['SA', 'NS', 'NV'] as const).map(r => (
                           <button key={r} type="button" onClick={() => handleResultatChange(r)}
-                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-xs font-bold border transition-all ${selectedResultat === r ? (r === 'SA' ? 'bg-success text-success-foreground border-success' : r === 'NS' ? 'bg-danger text-success-foreground border-danger' : 'bg-warning text-success-foreground border-warning') : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>{r === 'SA' ? 'Réalisée' : r === 'NS' ? 'Non réalisée' : 'En cours'}</button>
+                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-xs font-bold border transition-all whitespace-nowrap ${selectedResultat === r ? (r === 'SA' ? 'bg-success text-success-foreground border-success' : r === 'NS' ? 'bg-danger text-danger-foreground border-danger' : 'bg-warning text-warning-foreground border-warning') : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>{r === 'SA' ? 'Réalisée' : r === 'NS' ? 'Non réalisée' : 'En cours'}</button>
                         ))}
                       </div>
                       {preuveWarning && (
@@ -436,7 +464,7 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
                       )}
                     </div>
                   </td>
-                  <td className="p-1.5 align-top">
+                  <td className="p-1.5 align-top min-w-0 overflow-hidden">
                     <textarea aria-label="Observation terrain..." value={observation} onChange={e => handleObservationChange(e.target.value)}
                       placeholder="Observation terrain..." rows={2}
                       className="form-textarea w-full text-[13px] resize-none" />
@@ -1025,6 +1053,9 @@ export default function PreparationChecklistPage() {
                 livrables: action.livrables || [],
                 ecart_libelle: ecart.libelle,
                 ecart_niveau_risque: ecart.niveau_risque,
+                ecart_niveau_maturite: ecart.domaine === 'SGS'
+                  ? (getNiveauMaturiteForEcart(ecart, planning.sgs_evaluation_prepa as EvaluationSGS | null | undefined) || undefined)
+                  : undefined,
                 ecart_cellule_oaci: ecart.cellule_risque_oaci,
               });
             });
@@ -1746,7 +1777,7 @@ export default function PreparationChecklistPage() {
                       <div className="space-y-1">
                         {briefing.contexte_ecarts.map((e, i) => (
                           <div key={i} className="flex items-center justify-between text-xs gap-2">
-                            <span className="text-foreground">[{e.niveau_risque}] {e.reference || e.libelle}</span>
+                            <span className="text-foreground">[{libelleNiveauEcart(e as any)}] {e.reference || e.libelle}</span>
                             <span className="text-muted-foreground">{e.libelle}{e.pac ? ' • PAC' : ''}</span>
                           </div>
                         ))}

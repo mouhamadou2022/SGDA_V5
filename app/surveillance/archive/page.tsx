@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { clavierActivation } from '@/lib/a11y';
+import { libelleNiveauEcart, estEcartSgs } from '@/lib/ecarts/niveauEcart';
 
 // Types
 interface ArchiveSurveillance {
@@ -453,8 +454,8 @@ export default function ArchivePage() {
         rapport.addPage();
         rapport.sectionTitle(`Écarts détectés (${ecarts.length})`);
         rapport.table({
-          head: [['Réf.', 'Domaine', 'Constat', 'Niveau de risque', 'Statut']],
-          body: ecarts.map(e => [e.reference, e.domaine, (e.libelle || '').substring(0, 80), e.niveau_risque, e.statut]),
+          head: [['Réf.', 'Domaine', 'Constat', 'Niveau / Maturité', 'Statut']],
+          body: ecarts.map(e => [e.reference, e.domaine, (e.libelle || '').substring(0, 80), libelleNiveauEcart(e, { surveillances: state.surveillances as any }), e.statut]),
           fontSize: 7,
           headFontSize: 7.5,
         });

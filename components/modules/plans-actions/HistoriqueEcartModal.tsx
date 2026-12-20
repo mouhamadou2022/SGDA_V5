@@ -5,6 +5,7 @@ import { formatDateCourte } from '@/lib/utils';
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Card } from '@/components/ui/card';
+import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge';
 import { useOptimizedStore } from '@/lib/performance/globalOptimizer';
 import { useAppStore } from '@/lib/store';
 import { useEcartQuestionRefs } from '@/lib/useEcartQuestionRefs';
@@ -350,9 +351,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
               )}
               {ecart.niveau_risque && (
                 <div className="mt-2">
-                  <span className={`${classeBadgeRisque(ecart.niveau_risque)}`}>
-                    {ecart.niveau_risque}
-                  </span>
+                  <EcartNiveauBadge ecart={ecart} />
                 </div>
               )}
           </Card>

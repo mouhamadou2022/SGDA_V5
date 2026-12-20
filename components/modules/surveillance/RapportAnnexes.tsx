@@ -18,6 +18,7 @@ import {
   MapPin,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
+import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge';
 import {
   Table,
   TableHeader,
@@ -176,6 +177,7 @@ interface EcartEnrichi {
   libelle: string;
   ref_reglementaire: string;
   niveau_risque: string;
+  niveau_maturite?: PAOELevel;
   domaine: string;
   cellule_risque_oaci?: string;
   probabilite_risque?: number;
@@ -317,6 +319,7 @@ function AnnexeEcarts({ surveillanceId }: { surveillanceId: string }) {
         libelle: e.libelle,
         ref_reglementaire: e.ref_reglementaire || (itemsResolus[0]?.referenceReglementaire || ''),
         niveau_risque: risqueNiveau(e),
+        niveau_maturite: maturiteNiveau,
         domaine: isSgs ? 'SGS' : (itemsResolus[0]?.domaine || e.domaine || 'Autre'),
         cellule_risque_oaci: e.cellule_risque_oaci,
         probabilite_risque: e.probabilite_risque as number | undefined,
@@ -376,10 +379,11 @@ function AnnexeEcarts({ surveillanceId }: { surveillanceId: string }) {
 
   const stats = {
     total: ecartsEnrichis.length,
-    critiques: ecartsEnrichis.filter(e => e.niveau_risque === 'critique').length,
-    eleves: ecartsEnrichis.filter(e => e.niveau_risque === 'eleve').length,
-    moyens: ecartsEnrichis.filter(e => e.niveau_risque === 'moyen').length,
-    faibles: ecartsEnrichis.filter(e => e.niveau_risque === 'faible').length,
+    // Les écarts SGS sont évalués par maturité PAOE, pas par niveau OACI.
+    critiques: ecartsEnrichis.filter(e => e.domaine !== 'SGS' && e.niveau_risque === 'critique').length,
+    eleves: ecartsEnrichis.filter(e => e.domaine !== 'SGS' && e.niveau_risque === 'eleve').length,
+    moyens: ecartsEnrichis.filter(e => e.domaine !== 'SGS' && e.niveau_risque === 'moyen').length,
+    faibles: ecartsEnrichis.filter(e => e.domaine !== 'SGS' && e.niveau_risque === 'faible').length,
     clos: ecartsEnrichis.filter(e => e.statut === 'cloture').length,
   };
 
@@ -422,7 +426,12 @@ function AnnexeEcarts({ surveillanceId }: { surveillanceId: string }) {
           </div>
         )}
 
-        {/* Ligne: Niveau de risque + Indice OACI (uniquement pour les écarts non-SGS) */}
+        {/* Ligne: Maturité SGS ou niveau de risque + indice OACI */}
+        {!showCriticite && (
+          <div className="px-4 py-2 bg-muted/10 border-b border-border flex items-center gap-3 flex-wrap">
+            <EcartNiveauBadge ecart={ecart} />
+          </div>
+        )}
         {showCriticite && (
           <div className="px-4 py-2 bg-muted/10 border-b border-border flex items-center gap-3 flex-wrap">
             <span className={getNiveauBadge(ecart.niveau_risque)}>{ecart.niveau_risque}</span>

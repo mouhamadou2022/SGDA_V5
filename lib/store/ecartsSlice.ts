@@ -122,8 +122,11 @@ export const createEcartsSlice: StateCreator<AppStore, [], [], EcartSlice> = (se
           throw new Error(result.error)
         }
         const savedEcart = result.data as Ecart
+        // Conserver aussi les champs locaux non persistés (auto-réparation
+        // colonne absente en base) : ex. fusion_depuis_id.
+        const ecartComplet = { ...ecart, ...savedEcart }
         set((state) => ({
-          ecarts: [...state.ecarts, { ...savedEcart, libelle: nettoyerLibelle(savedEcart.libelle || '') }],
+          ecarts: [...state.ecarts, { ...ecartComplet, libelle: nettoyerLibelle(ecartComplet.libelle || '') }],
           historiqueEcarts: {
             ...state.historiqueEcarts,
             [savedEcart.id]: [historiqueEntry]

@@ -2246,6 +2246,7 @@ DO $$ BEGIN
   ALTER TABLE ecarts ADD COLUMN IF NOT EXISTS ref_reglementaire           text;
   ALTER TABLE ecarts ADD COLUMN IF NOT EXISTS libelle                     text;
   ALTER TABLE ecarts ADD COLUMN IF NOT EXISTS niveau_risque               varchar(20);
+  ALTER TABLE ecarts ADD COLUMN IF NOT EXISTS niveau_maturite             varchar(20);
   ALTER TABLE ecarts ADD COLUMN IF NOT EXISTS cellule_risque_oaci         varchar(10);
   ALTER TABLE ecarts ADD COLUMN IF NOT EXISTS probabilite_risque          integer;
   ALTER TABLE ecarts ADD COLUMN IF NOT EXISTS gravite_risque              varchar(5);
@@ -2266,6 +2267,9 @@ DO $$ BEGIN
   ALTER TABLE ecarts ADD COLUMN IF NOT EXISTS retard_inspecteur           boolean DEFAULT false;
   ALTER TABLE ecarts ADD COLUMN IF NOT EXISTS evaluation_niveau_risque    jsonb;
   ALTER TABLE ecarts ADD COLUMN IF NOT EXISTS cloture_le                  timestamptz;
+  ALTER TABLE ecarts ADD COLUMN IF NOT EXISTS motif_cloture               varchar(30);
+  ALTER TABLE ecarts ADD COLUMN IF NOT EXISTS fusionne_vers_id            uuid;
+  ALTER TABLE ecarts ADD COLUMN IF NOT EXISTS fusion_depuis_id            uuid;
   ALTER TABLE ecarts ADD COLUMN IF NOT EXISTS rappels_envoyes             jsonb DEFAULT '[]'::jsonb;
   ALTER TABLE ecarts ADD COLUMN IF NOT EXISTS created_at                  timestamptz DEFAULT now();
   ALTER TABLE ecarts ADD COLUMN IF NOT EXISTS updated_at                  timestamptz DEFAULT now();

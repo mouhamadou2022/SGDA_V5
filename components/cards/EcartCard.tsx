@@ -8,6 +8,7 @@ import { plansActionsUtils } from '@/lib/plansActionsUtils'
 import type { DomaineCode } from '@/lib/domaines'
 import { getDomaineLabel, getDomaineInfo, DOMAINES_SURVEILLANCE } from '@/lib/domaines'
 import { getCellColor, classeBadgeRisque, libelleNiveauRisque, normaliserNiveauRisque } from '@/lib/risque'
+import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge'
 import type { Ecart, Aerodrome } from '@/lib/store'
 
 interface EcartCardProps {
@@ -103,6 +104,7 @@ export function EcartCard({
 
   const isValidOACI = (cellule: string | undefined | null): cellule is string => typeof cellule === 'string' && /^[1-5][A-E]$/.test(cellule);
 
+  const estSgs = (ecart.domaine || '').trim().toUpperCase() === 'SGS'
   const niveauBadge = getBadgeNiveau(ecart.niveau_risque)
   const statutBadge = getBadgeStatut(ecart.statut)
   const borderColor = getBorderColor(ecart.niveau_risque, urgent, ecart.statut)
@@ -150,8 +152,8 @@ export function EcartCard({
       >
         <div className="flex items-start justify-between mb-2">
           <div className="flex items-center gap-2">
-            <span className={`${niveauBadge.cls} flex items-center gap-1 text-[11px]`}>{NiveauIcon}</span>
-            {isValidOACI(ecart.cellule_risque_oaci) && (
+            <EcartNiveauBadge ecart={ecart} className="flex items-center gap-1 text-[11px]" />
+            {!estSgs && isValidOACI(ecart.cellule_risque_oaci) && (
               <span
                 className={`inline-flex items-center justify-center rounded font-bold text-[11px] px-1.5 py-0.5 font-mono ${getCellColor(ecart.cellule_risque_oaci)}`}
                 title={`Matrice OACI : ${ecart.cellule_risque_oaci}${ecart.justification_risque_ia ? ' — ' + ecart.justification_risque_ia.slice(0, 80) + '…' : ''}`}
@@ -221,11 +223,11 @@ export function EcartCard({
           <div className="flex-1">
             {/* En-tête badges */}
             <div className="flex items-center gap-2 flex-wrap mb-2">
-              <span className={`${niveauBadge.cls} flex items-center gap-1`}>
-                {NiveauIcon}
-                {ecart.niveau_risque.toUpperCase()}
+              <span className="inline-flex items-center gap-1">
+                {!estSgs && NiveauIcon}
+                <EcartNiveauBadge ecart={ecart} />
               </span>
-              {isValidOACI(ecart.cellule_risque_oaci) && (
+              {!estSgs && isValidOACI(ecart.cellule_risque_oaci) && (
                 <span
                   className={`inline-flex items-center justify-center rounded font-bold text-xs px-2 py-0.5 font-mono tracking-wide ${getCellColor(ecart.cellule_risque_oaci)}`}
                   title={ecart.justification_risque_ia ?? `Indice OACI : ${ecart.cellule_risque_oaci}`}

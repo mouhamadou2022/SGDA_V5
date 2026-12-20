@@ -13,6 +13,7 @@ import { kitDocAgent } from '@/lib/ia/agents/kitDocAgent'
 import { exporterFicheBriefing } from '@/lib/services/ficheBriefingPDF'
 
 import { Card } from '@/components/ui/card'
+import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge'
 import { DOMAINES_SURVEILLANCE, getDomaineLabel, SPECIALITES_INSPECTEUR } from '@/lib/domaines'
 import { classeBgRisque, classeBadgeRisque } from '@/lib/risque'
 import { useDecisionEngine } from '@/hooks/useDecisionEngine'
@@ -541,7 +542,7 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                                   <span className="truncate">{ec.ref_reglementaire || 'Ecart'}</span>
                                 </div>
                                 <div className="flex items-center gap-1 flex-shrink-0">
-                                  <span className={`badge text-[11px] ${classeBadgeRisque(ec.niveau_risque)}`}>{ec.niveau_risque}</span>
+                                  <EcartNiveauBadge ecart={ec} className="text-[11px]" />
                                   {ec.pac && <span className="badge text-[11px] success">PAC</span>}
                                 </div>
                               </div>
@@ -724,7 +725,7 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                                     <span className="truncate">{ec.ref_reglementaire || ec.reference} — {ec.libelle || 'Écart'}</span>
                                   </div>
                                   <div className="flex items-center gap-1.5 flex-shrink-0">
-                                    <span className={`badge text-[11px] ${classeBadgeRisque(ec.niveau_risque)}`}>{ec.niveau_risque}</span>
+                                    <EcartNiveauBadge ecart={ec} className="text-[11px]" />
                                     <span className={`badge text-[11px] ${
                                       ec.statut === 'en_retard' ? 'danger' :
                                       ec.statut === 'pac_attendu' ? 'warning' : 'outline'

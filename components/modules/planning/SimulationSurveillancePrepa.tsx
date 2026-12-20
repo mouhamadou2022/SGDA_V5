@@ -10,6 +10,7 @@ import { useMemo, useState } from 'react'
 import { ClipboardCheck, Download, AlertTriangle, Loader2, RotateCcw } from 'lucide-react'
 import { type Aerodrome, type Ecart, type EvenementSecurite, type KitChecklistItemGenere, type Planning, type ProfilRisque, type ScoreHistoryPoint, type Utilisateur } from '@/lib/store'
 import { Card } from '@/components/ui/card'
+import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge'
 import { simulerSurveillance, construireRapportSimulation, type ResultatSimulation } from '@/lib/ia/simulationSurveillance'
 import { getPredictionForItem, trouverRecordSimilaire } from '@/lib/checklistMemory'
 import type { TypeInspection } from '@/lib/checklistMemory'
@@ -252,7 +253,7 @@ export default function SimulationSurveillancePrepa({
               <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                 {resultat.ecartsProposes.map(e => (
                   <div key={e.id} className="flex items-start gap-2 p-2 rounded-lg border border-border/60 text-xs">
-                    <span className={`badge text-[11px] ${BADGE_NIVEAU[e.niveau_risque]}`}>{e.niveau_risque}</span>
+                    <EcartNiveauBadge ecart={e} className="text-[11px]" />
                     <div className="min-w-0">
                       <p className="text-foreground font-medium flex items-center gap-1.5">
                         <span className="font-mono text-[11px] text-muted-foreground">{e.reference}</span>

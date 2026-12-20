@@ -15,6 +15,7 @@ import {
 import { Card } from '@/components/ui/card'
 import type { RiskAnalysisResult } from '@/lib/ia/agents/riskAgent'
 import { getGraviteRisqueLabel } from '@/lib/evenementUtils'
+import { libelleNiveauEcart } from '@/lib/ecarts/niveauEcart'
 // Affichage SGS et tendance unifiés (source unique — voir aerodromeBadges.tsx).
 import { SgsMaturiteBadge, TendanceIcon } from './aerodromeBadges'
 
@@ -110,7 +111,7 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
       events.push({ id: e.id, date: e.date, action: `Événement ${label}`, details: `${e.type} — ${e.description?.substring(0, 50) || ''}...` })
     })
     ecarts.filter(e => e.aerodrome_id === aerodrome.id && ['critique', 'eleve'].includes(e.niveau_risque)).forEach(e => {
-      events.push({ id: e.id, date: e.created_at, action: `Écart ${e.niveau_risque}`, details: e.libelle?.substring(0, 50) || '' })
+      events.push({ id: e.id, date: e.created_at, action: `Écart ${libelleNiveauEcart(e)}`, details: e.libelle?.substring(0, 50) || '' })
     })
     return events.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, maxEvents)
   }, [aerodrome.id, surveillancesAerodrome, evenements, ecarts])

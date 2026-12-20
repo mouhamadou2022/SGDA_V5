@@ -15,12 +15,23 @@ import {
   AccordionSection,
 } from '@/components/ui/AccordionSection'
 import { getCellColor, classeBadgeRisque } from '@/lib/risque'
+import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge'
+import {
+  ORDRE_MATURITE,
+  estEcartSgs,
+  infosNiveauEcart,
+  LIBELLES_MATURITE_ECART,
+  type SurveillanceSgsLike,
+} from '@/lib/ecarts/niveauEcart'
+import type { PAOELevel } from '@/types/checklist'
+import { useAppStore } from '@/lib/store'
 import {
   type EcartLike,
   type ItemNSNVLike,
   type SuiviEcartLike,
   type ActionEvolution,
   type DoublonPotentiel,
+  actionsCoherentesSuivi,
   ancienneteJours,
   estClos,
   grouperParDomaine,
@@ -30,6 +41,7 @@ import {
   libelleNiveau,
   niveauEffectif,
   propositionDepuisSuivi,
+  trouverEvaluationSuivi,
   rangDomaine,
   rangNiveau,
   texteEcart,
@@ -99,6 +111,14 @@ const BORDURE_NIVEAU: Record<string, string> = {
   tres_faible: 'border-l-success',
 }
 
+const BORDURE_MATURITE: Record<string, string> = {
+  absent: 'border-l-danger',
+  present: 'border-l-warning',
+  approprie: 'border-l-warning',
+  operationnel: 'border-l-success',
+  efficace: 'border-l-success',
+}
+
 const STATUTS: Record<string, { cls: string; label: string }> = {
   ouvert: { cls: 'badge danger', label: 'Ouvert' },
   pac_attendu: { cls: 'badge warning', label: 'PAC attendu' },
@@ -148,6 +168,7 @@ export default function EcartsEnCoursPanel({
   const [domaineFiltre, setDomaineFiltre] = useState<string>('tous')
   const [niveauFiltre, setNiveauFiltre] = useState<string>('tous')
   const [statutFiltre, setStatutFiltre] = useState<'en_cours' | 'tous' | 'retard'>('en_cours')
+  const surveillances = useAppStore(s => s.surveillances) as unknown as SurveillanceSgsLike[]
 
   const maintenant = useMemo(() => Date.now(), [])
 
@@ -362,6 +383,7 @@ export default function EcartsEnCoursPanel({
                     ecart={ecart}
                     itemsNSNV={itemsNSNV}
                     suivi={suivi}
+                    surveillances={surveillances}
                     actionState={ecartActions[ecart.id]}
                     doublon={doublons.find(d => d.ecartId === ecart.id)}
                     maintenant={maintenant}
@@ -388,6 +410,7 @@ interface RowProps {
   ecart: EcartLike
   itemsNSNV: ItemNSNVLike[]
   suivi: SuiviEcartLike[]
+  surveillances?: readonly SurveillanceSgsLike[] | null
   actionState?: EcartActionState
   doublon?: DoublonPotentiel
   maintenant: number
@@ -401,6 +424,7 @@ function EcartRow({
   ecart,
   itemsNSNV,
   suivi,
+  surveillances,
   actionState,
   doublon,
   maintenant,
@@ -410,21 +434,35 @@ function EcartRow({
   onVoirDetail,
 }: RowProps) {
   const niveau = niveauEffectif(ecart)
+  const infosNiveau = infosNiveauEcart(ecart, { surveillances })
+  const bordureNiveau = infosNiveau.kind === 'maturite'
+    ? (BORDURE_MATURITE[infosNiveau.level] || 'border-l-border')
+    : (BORDURE_NIVEAU[niveau] || 'border-l-border')
   const indice = indiceRisque(ecart)
   const statut = statutBadge(ecart.statut, ecart.motif_cloture)
   const anciennete = ancienneteJours(ecart, maintenant)
   const retard = joursRetard(ecart, maintenant)
   const proposition = propositionDepuisSuivi(ecart, suivi)
+  const evaluationSuivi = trouverEvaluationSuivi(ecart, suivi)
+  const conclusionSuivi = evaluationSuivi?.conclusion
+  const actionsProposees = (() => {
+    const autorisees = actionsCoherentesSuivi(conclusionSuivi)
+    return autorisees ? ACTIONS.filter(opt => autorisees.includes(opt.value)) : ACTIONS
+  })()
   const libelle = texteEcart(ecart.libelle) || 'Libellé non renseigné'
   const actionCourante = actionState?.action
+  // Suite affichée : choix explicite de l'inspecteur, sinon proposition issue
+  // du suivi des écarts (pour matérialiser la cohérence avant validation).
+  const actionAffichee = actionCourante
+    ?? (conclusionSuivi && proposition?.source === 'suivi' ? proposition.action : undefined)
   const clos = estClos(ecart)
   const observationsPac = ecart && (ecart as { pac?: { observations?: string } }).pac?.observations
 
   return (
     <div
-      className={`rounded-lg border border-border bg-background border-l-4 ${
-        BORDURE_NIVEAU[niveau] || 'border-l-border'
-      } ${clos ? 'opacity-70' : ''} ${actionCourante && actionCourante !== 'inchangé' ? 'ring-1 ring-brand/20' : ''}`}
+      className={`rounded-lg border border-border bg-background border-l-4 ${bordureNiveau} ${
+        clos ? 'opacity-70' : ''
+      } ${actionCourante && actionCourante !== 'inchangé' ? 'ring-1 ring-brand/20' : ''}`}
     >
       <div className="p-3 space-y-2">
         {/* Ligne 1 — identité */}
@@ -432,9 +470,7 @@ function EcartRow({
           <span className="font-mono text-sm font-semibold text-foreground">{ecart.reference || '—'}</span>
           <span className="badge outline text-[11px]">{ecart.domaine || 'Sans domaine'}</span>
           <span className={`${statut.cls} text-[11px]`}>{statut.label}</span>
-          <span className={`${BADGE_NIVEAU[niveau] || 'badge outline'} text-[11px]`}>
-            {libelleNiveau(niveau)}
-          </span>
+          <EcartNiveauBadge ecart={ecart} surveillances={surveillances} className="text-[11px]" />
           {indice ? (
             <span
               className={`inline-flex items-center justify-center rounded px-1.5 py-0.5 font-mono text-[11px] font-bold tracking-wide ${getCellColor(indice)}`}
@@ -538,46 +574,82 @@ function EcartRow({
         {/* Décision de réconciliation */}
         {!clos && (
           <div className="pt-1 space-y-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-medium text-muted-foreground mr-1">Suite donnée :</span>
-              {ACTIONS.map(opt => {
-                const Icon = opt.icon
-                const actif = actionCourante === opt.value
-                return (
-                  <button
-                    key={opt.value}
-                    onClick={() => onAction(ecart.id, opt.value)}
-                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs border transition-colors ${
-                      actif ? opt.actif + ' font-semibold' : 'bg-background text-muted-foreground border-border hover:bg-muted'
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" /> {opt.label}
-                  </button>
-                )
-              })}
-            </div>
-
-            {actionCourante === 'aggravé' && (
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] text-muted-foreground">Nouveau niveau</span>
-                <select
-                  aria-label="Sélectionner le nouveau niveau de gravité"
-                  value={actionState?.nouveauNiveau || ''}
-                  onChange={e => onNouveauNiveau(ecart.id, e.target.value)}
-                  className="h-8 text-xs px-2 rounded-md border border-danger/40 bg-danger/5 text-foreground"
-                >
-                  <option value="">Choisir…</option>
-                  {niveau !== 'critique' && <option value="critique">Critique</option>}
-                  {niveau !== 'critique' && niveau !== 'eleve' && <option value="eleve">Élevé</option>}
-                  {niveau !== 'critique' && niveau !== 'eleve' && niveau !== 'moyen' && (
-                    <option value="moyen">Moyen</option>
-                  )}
-                  <option value="faible">Faible</option>
-                </select>
+            {conclusionSuivi === 'NV' && (
+              <div className="rounded-md border border-warning/30 bg-warning/10 px-2.5 py-1.5 text-[11px] text-foreground">
+                Conclusion <strong>NV</strong> dans le suivi des écarts — renseignez une conclusion SA/NS dans la checklist « Suivi des écarts » avant de statuer sur cet écart.
+              </div>
+            )}
+            {conclusionSuivi === 'SA' && (
+              <div className="rounded-md border border-success/30 bg-success/10 px-2.5 py-1.5 text-[11px] text-foreground">
+                Suivi des écarts : conclusion <strong>SA</strong> → suite cohérente : <strong>amélioré</strong> ou <strong>résolu</strong>.
+              </div>
+            )}
+            {conclusionSuivi === 'NS' && (
+              <div className="rounded-md border border-warning/30 bg-warning/10 px-2.5 py-1.5 text-[11px] text-foreground">
+                Suivi des écarts : conclusion <strong>NS</strong> → suite cohérente : <strong>inchangé</strong> ou <strong>aggravé</strong>.
+              </div>
+            )}
+            {actionsProposees.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-medium text-muted-foreground mr-1">Suite donnée :</span>
+                {actionsProposees.map(opt => {
+                  const Icon = opt.icon
+                  const actif = actionAffichee === opt.value
+                  return (
+                    <button
+                      key={opt.value}
+                      onClick={() => onAction(ecart.id, opt.value)}
+                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs border transition-colors ${
+                        actif ? opt.actif + ' font-semibold' : 'bg-background text-muted-foreground border-border hover:bg-muted'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" /> {opt.label}
+                    </button>
+                  )
+                })}
               </div>
             )}
 
-            {actionCourante === 'fusionné' && (
+            {(actionAffichee === 'aggravé' || actionAffichee === 'amélioré') && (() => {
+              const estSgs = estEcartSgs(ecart)
+              let options: { value: string; label: string }[] = []
+              if (estSgs) {
+                const rang = ORDRE_MATURITE.indexOf(infosNiveau.level as PAOELevel)
+                const cibles = actionAffichee === 'amélioré'
+                  ? ORDRE_MATURITE.filter((_, i) => i > rang)
+                  : ORDRE_MATURITE.filter((_, i) => i < rang)
+                options = cibles.map(n => ({ value: n, label: LIBELLES_MATURITE_ECART[n] }))
+              } else {
+                const ordre = ['faible', 'moyen', 'eleve', 'critique']
+                const rang = ordre.indexOf(niveau)
+                options = (actionAffichee === 'amélioré'
+                  ? ordre.filter((_, i) => i < rang)
+                  : ordre.filter((_, i) => i > rang)
+                ).map(n => ({ value: n, label: libelleNiveau(n) }))
+              }
+              return (
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] text-muted-foreground">
+                    {estSgs ? 'Nouvelle maturité' : 'Nouveau niveau'}
+                  </span>
+                  <select
+                    aria-label={estSgs
+                      ? (actionAffichee === 'amélioré' ? 'Sélectionner la maturité cible (amélioration)' : 'Sélectionner la maturité cible (dégradation)')
+                      : (actionAffichee === 'amélioré' ? 'Sélectionner le nouveau niveau (amélioration)' : 'Sélectionner le nouveau niveau de gravité')}
+                    value={actionState?.nouveauNiveau || ''}
+                    onChange={e => onNouveauNiveau(ecart.id, e.target.value)}
+                    className={`h-8 text-xs px-2 rounded-md border text-foreground ${actionAffichee === 'amélioré' ? 'border-success/40 bg-success/5' : 'border-danger/40 bg-danger/5'}`}
+                  >
+                    <option value="">Choisir…</option>
+                    {options.map(opt => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                  </select>
+                </div>
+              )
+            })()}
+
+            {actionAffichee === 'fusionné' && (
               <div className="flex items-center gap-2">
                 <span className="text-[11px] text-muted-foreground">Fusionner vers l’item</span>
                 <select

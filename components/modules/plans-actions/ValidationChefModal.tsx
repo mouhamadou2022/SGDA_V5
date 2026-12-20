@@ -7,6 +7,7 @@ import { useOptimizedStore } from '@/lib/performance/globalOptimizer'
 import { useAppStore } from '@/lib/store'
 import { CheckCircle2, XCircle, AlertTriangle, X, Calendar, Clock, ArrowLeftRight, ShieldCheck, PenLine } from 'lucide-react'
 import { classeFondRisque, getCellColor } from '@/lib/risque'
+import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge'
 
 interface ValidationChefModalProps {
   isOpen: boolean
@@ -166,10 +167,10 @@ export function ValidationChefModal({ isOpen, onClose, ecartId }: ValidationChef
                 <p className="font-mono font-medium">{ecart.reference}</p>
               </div>
               <div>
-                <p className="text-[11px] text-muted-foreground uppercase">Niveau risque</p>
-                <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${classeFondRisque(ecart.niveau_risque)}`}>
-                  {ecart.niveau_risque === 'eleve' ? 'Élevé' : ecart.niveau_risque.charAt(0).toUpperCase() + ecart.niveau_risque.slice(1)}
-                </span>
+                <p className="text-[11px] text-muted-foreground uppercase">
+                  {ecart.domaine === 'SGS' ? 'Maturité SGS' : 'Niveau risque'}
+                </p>
+                <EcartNiveauBadge ecart={ecart} className="text-[11px] font-bold" />
               </div>
               <div>
                 <p className="text-[11px] text-muted-foreground uppercase">Type</p>

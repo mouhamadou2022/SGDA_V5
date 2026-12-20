@@ -17,6 +17,8 @@ import { nomActeur } from '@/lib/acteurs';
 import { EvaluationAction, computeEvaluationActionScore, EcartClosureStatus, computeEcartClosureStatus, type ModeSaisie } from '@/types/checklist';
 import { ChampObservationMixte } from '@/components/modules/checklist/ChampObservationMixte';
 import { getCellColor, classeBadgeRisqueAnimee } from '@/lib/risque';
+import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge';
+import { infosNiveauEcart, maturiteEcart, evaluationSgsEcart } from '@/lib/ecarts/niveauEcart';
 import { isEcartProcessusActif } from '@/lib/processus/isEcartProcessusActif';
 import { inspecteurMonitoring } from '@/lib/ia/engines/inspecteurMonitoring';
 import { veillerItemPACAction } from '@/lib/ia/watchdogEvaluation';
@@ -76,6 +78,8 @@ export interface ItemVerification {
   // Données écart source (rappel inspecteur)
   ecart_libelle?: string;
   ecart_niveau_risque?: string;
+  /** Maturité PAOE pour les écarts SGS (remplace le niveau de risque). */
+  ecart_niveau_maturite?: string;
   ecart_cellule_oaci?: string;
 
   // Risque résiduel évalué par l'inspecteur
@@ -95,7 +99,7 @@ export interface ChecklistMixteData {
   progression: number;
   isSigned: boolean;
   exemptions_actives?: { id: string; reference: string }[];
-  ecart_concerne?: { id: string; reference: string; libelle: string; niveau: string };
+  ecart_concerne?: { id: string; reference: string; libelle: string; niveau: string; domaine?: string; niveau_maturite?: string };
 }
 
 export const RESULTAT_LABELS = {
@@ -436,22 +440,46 @@ function ItemCard({
         </div>
       </div>
 
-      {/* Rappel écart source : libellé + risque + OACI (actions et preuves) */}
-      {(isPAC || isPreuve) && item.ecart_libelle && (
-        <div className={`px-3 py-1.5 ${item.ecart_niveau_risque === 'critique' ? 'bg-gradient-to-r from-danger-soft to-danger-soft border-danger/20' : item.ecart_niveau_risque === 'eleve' ? 'bg-gradient-to-r from-warning-soft to-warning-soft border-warning/20' : item.ecart_niveau_risque === 'moyen' ? 'bg-gradient-to-r from-brand-soft to-brand-soft border-brand/20' : 'bg-gradient-to-r from-success-soft to-success-soft border-success/20'} border-b flex items-center gap-3 flex-wrap`}>
-          <span className={`text-[12px] font-medium ${item.ecart_niveau_risque === 'critique' ? 'text-danger' : item.ecart_niveau_risque === 'eleve' ? 'text-warning' : item.ecart_niveau_risque === 'moyen' ? 'text-brand' : 'text-success'}`}>Écart : {item.ecart_libelle}</span>
-          {item.ecart_niveau_risque && (
-            <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${classeBadgeRisqueAnimee(item.ecart_niveau_risque)}`}>
-              {item.ecart_niveau_risque}
-            </span>
-          )}
-          {item.ecart_cellule_oaci && (
-            <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${getCellColor(item.ecart_cellule_oaci)}`}>
-              {item.ecart_cellule_oaci}
-            </span>
-          )}
-        </div>
-      )}
+      {/* Rappel écart source : libellé + niveau (risque ou maturité SGS) + OACI */}
+      {(isPAC || isPreuve) && item.ecart_libelle && (() => {
+        const infosEcart = infosNiveauEcart({
+          domaine: item.domaine,
+          niveau_risque: item.ecart_niveau_risque,
+          niveau_maturite: item.ecart_niveau_maturite,
+        })
+        const estSgs = infosEcart.kind === 'maturite'
+        const fond = estSgs
+          ? 'from-brand-soft to-brand-soft border-brand/20'
+          : item.ecart_niveau_risque === 'critique' ? 'from-danger-soft to-danger-soft border-danger/20'
+          : item.ecart_niveau_risque === 'eleve' ? 'from-warning-soft to-warning-soft border-warning/20'
+          : item.ecart_niveau_risque === 'moyen' ? 'from-brand-soft to-brand-soft border-brand/20'
+          : 'from-success-soft to-success-soft border-success/20'
+        const texte = estSgs ? 'text-brand'
+          : item.ecart_niveau_risque === 'critique' ? 'text-danger'
+          : item.ecart_niveau_risque === 'eleve' ? 'text-warning'
+          : item.ecart_niveau_risque === 'moyen' ? 'text-brand'
+          : 'text-success'
+        return (
+          <div className={`px-3 py-1.5 bg-gradient-to-r ${fond} border-b flex items-center gap-3 flex-wrap`}>
+            <span className={`text-[12px] font-medium ${texte}`}>Écart : {item.ecart_libelle}</span>
+            {item.ecart_niveau_risque && (
+              <EcartNiveauBadge
+                ecart={{
+                  domaine: item.domaine,
+                  niveau_risque: item.ecart_niveau_risque,
+                  niveau_maturite: item.ecart_niveau_maturite,
+                }}
+                className="text-[11px] font-bold"
+              />
+            )}
+            {!estSgs && item.ecart_cellule_oaci && (
+              <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${getCellColor(item.ecart_cellule_oaci)}`}>
+                {item.ecart_cellule_oaci}
+              </span>
+            )}
+          </div>
+        )
+      })()}
 
       {/* Second regard AERORISQ sur la saisie (état local + item) */}
       {(() => {
@@ -482,19 +510,25 @@ function ItemCard({
       {isExpanded && (
         <div className="bg-gray-50/70">
           {/* Table 4 colonnes : Action corrective | Preuve | État | Observation */}
-          <div className="border border-brand/20 rounded-lg mx-3 my-2 overflow-hidden">
-            <table className="w-full" style={{ tableLayout: 'fixed' }}>
+          <div className="border border-brand/20 rounded-lg mx-3 my-2 overflow-x-auto">
+            <table className="w-full" style={{ tableLayout: 'fixed', minWidth: '720px' }}>
+              <colgroup>
+                <col style={{ width: '32%' }} />
+                <col style={{ width: '12%' }} />
+                <col style={{ width: '27%' }} />
+                <col style={{ width: '29%' }} />
+              </colgroup>
               <thead>
                 <tr className="bg-brand-soft border-b border-brand/20">
-                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[35%]">Action corrective</th>
-                  <th scope="col" className="p-1.5 text-center text-[11px] font-bold text-foreground border-r border-brand/20 w-32 min-w-[7rem] max-w-[9rem]">Preuve</th>
-                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[20%]">État</th>
-                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground w-[25%]">Observation</th>
+                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20">Action corrective</th>
+                  <th scope="col" className="p-1.5 text-center text-[11px] font-bold text-foreground border-r border-brand/20">Preuve</th>
+                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20">État</th>
+                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground">Observation</th>
                 </tr>
               </thead>
               <tbody>
                 <tr className="border-b border-brand/20">
-                  <td className="p-1.5 border-r border-brand/20 align-top">
+                  <td className="p-1.5 border-r border-brand/20 align-top min-w-0">
                     <div className="flex flex-col gap-1">
                       <span className="text-[12px] text-foreground font-medium">{item.description}</span>
                       <div className="flex flex-col gap-0.5 text-[11px] text-muted-foreground">
@@ -510,7 +544,7 @@ function ItemCard({
                       )}
                     </div>
                   </td>
-                  <td className="p-1.5 text-center border-r border-brand/20 w-32 min-w-[7rem] max-w-[9rem] align-middle">
+                  <td className="p-1.5 text-center border-r border-brand/20 align-middle">
                     <button type="button" onClick={() => setPreuveOpen(true)}
                       className="inline-flex flex-col items-center gap-0.5 px-2 py-1 rounded text-muted-foreground hover:text-brand hover:bg-brand/5 w-full justify-center">
                       <FileText className="w-3.5 h-3.5" />
@@ -527,19 +561,19 @@ function ItemCard({
                       )}
                     </button>
                   </td>
-                  <td className="p-1.5 border-r border-brand/20 align-top">
+                  <td className="p-1.5 border-r border-brand/20 align-top min-w-0">
                     <div className="flex flex-col gap-1">
                       {!readOnly ? (
-                        <div className="flex gap-1">
+                        <div className="flex flex-wrap gap-1">
                           <button type="button" onClick={() => handleResultatChange('SA')}
-                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all ${selectedResultat === 'SA' ? 'bg-success text-success-foreground border-success' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Réalisée</button>
+                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all whitespace-nowrap ${selectedResultat === 'SA' ? 'bg-success text-success-foreground border-success' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Réalisée</button>
                           <button type="button" onClick={() => handleResultatChange('NS')}
-                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all ${selectedResultat === 'NS' ? 'bg-danger text-danger-foreground border-danger' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Non réalisée</button>
+                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all whitespace-nowrap ${selectedResultat === 'NS' ? 'bg-danger text-danger-foreground border-danger' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Non réalisée</button>
                           <button type="button" onClick={() => handleResultatChange('NV')}
-                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all ${selectedResultat === 'NV' ? 'bg-warning text-warning-foreground border-warning' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>En cours</button>
+                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all whitespace-nowrap ${selectedResultat === 'NV' ? 'bg-warning text-warning-foreground border-warning' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>En cours</button>
                         </div>
                       ) : (
-                        <span className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border ${selectedResultat === 'SA' ? 'bg-success text-success-foreground border-success' : selectedResultat === 'NS' ? 'bg-danger text-success-foreground border-danger' : 'bg-warning text-success-foreground border-warning'}`}>
+                        <span className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border ${selectedResultat === 'SA' ? 'bg-success text-success-foreground border-success' : selectedResultat === 'NS' ? 'bg-danger text-danger-foreground border-danger' : 'bg-warning text-warning-foreground border-warning'}`}>
                           {selectedResultat === 'SA' ? 'Réalisée' : selectedResultat === 'NS' ? 'Non réalisée' : 'En cours'}
                         </span>
                       )}
@@ -550,7 +584,7 @@ function ItemCard({
                       )}
                     </div>
                   </td>
-                  <td className="p-1.5 align-top">
+                  <td className="p-1.5 align-top min-w-0 overflow-hidden">
                     <ChampObservationMixte
                       texte={observation}
                       stylusData={observationStylus || undefined}
@@ -1148,6 +1182,7 @@ export function SurveillanceChecklistPAC({
           ordre: itemCounter++,
           ecart_libelle: ec.libelle,
           ecart_niveau_risque: ec.niveau_risque,
+          ecart_niveau_maturite: ec.domaine === 'SGS' ? (maturiteEcart(ec, evaluationSgsEcart(ec, surveillances as any)) || undefined) : undefined,
           ecart_cellule_oaci: ec.cellule_risque_oaci,
           prediction: (() => { const d = new Date(action.date_prevue); return (!isNaN(d.getTime()) && d.getTime() < Date.now()) ? 'NS' : 'NV' })(),
           confiance: (() => { const d = new Date(action.date_prevue); return !isNaN(d.getTime()) ? 85 : 40 })(),
@@ -1175,6 +1210,7 @@ export function SurveillanceChecklistPAC({
         ordre: itemCounter++,
         ecart_libelle: ec.libelle,
         ecart_niveau_risque: ec.niveau_risque,
+        ecart_niveau_maturite: ec.domaine === 'SGS' ? (maturiteEcart(ec, evaluationSgsEcart(ec, surveillances as any)) || undefined) : undefined,
         ecart_cellule_oaci: ec.cellule_risque_oaci,
         justification: 'Preuves en attente de validation — vérification terrain requise avant clôture',
         confiance: 90,
@@ -1280,7 +1316,16 @@ export function SurveillanceChecklistPAC({
         progression,
         isSigned: prev?.isSigned ?? false,
         exemptions_actives: exemptionsActives.map(e => ({ id: e.id, reference: e.reference })),
-        ecart_concerne: ecartsPACAcceptes.length > 0 ? { id: ecartsPACAcceptes[0].id, reference: ecartsPACAcceptes[0].reference, libelle: ecartsPACAcceptes[0].libelle, niveau: ecartsPACAcceptes[0].niveau_risque } : undefined,
+        ecart_concerne: ecartsPACAcceptes.length > 0 ? {
+          id: ecartsPACAcceptes[0].id,
+          reference: ecartsPACAcceptes[0].reference,
+          libelle: ecartsPACAcceptes[0].libelle,
+          niveau: ecartsPACAcceptes[0].niveau_risque,
+          domaine: ecartsPACAcceptes[0].domaine,
+          niveau_maturite: ecartsPACAcceptes[0].domaine === 'SGS'
+            ? (maturiteEcart(ecartsPACAcceptes[0], evaluationSgsEcart(ecartsPACAcceptes[0], surveillances as any)) || undefined)
+            : undefined,
+        } : undefined,
       } as ChecklistMixteData;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1703,9 +1748,14 @@ export function SurveillanceChecklistPAC({
             <div className="p-3 bg-white rounded-lg border border-gray-200">
               <div className="flex items-center gap-2 flex-wrap mb-2">
                 <span className="code-oaci-badge text-[12px]">{checklistData.ecart_concerne.reference}</span>
-                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[12px] font-medium border ${checklistData.ecart_concerne.niveau === 'critique' ? 'bg-danger-soft text-danger border-danger/20' : 'bg-warning-soft text-warning border-warning/20'}`}>
-                  {checklistData.ecart_concerne.niveau}
-                </span>
+                <EcartNiveauBadge
+                  ecart={{
+                    domaine: checklistData.ecart_concerne.domaine,
+                    niveau_risque: checklistData.ecart_concerne.niveau,
+                    niveau_maturite: checklistData.ecart_concerne.niveau_maturite,
+                  }}
+                  className="text-[12px]"
+                />
               </div>
               <p className="text-sm text-foreground">{checklistData.ecart_concerne.libelle}</p>
             </div>
@@ -1861,10 +1911,17 @@ export function SurveillanceChecklistPAC({
             <div className="flex items-center gap-3">
               {checklistData.ecart_concerne?.niveau && (
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[11px] text-muted-foreground">Risque résiduel :</span>
-                  <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${classeBadgeRisqueAnimee(checklistData.ecart_concerne.niveau)}`}>
-                    {checklistData.ecart_concerne.niveau}
+                  <span className="text-[11px] text-muted-foreground">
+                    {checklistData.ecart_concerne.domaine === 'SGS' ? 'Maturité SGS :' : 'Risque résiduel :'}
                   </span>
+                  <EcartNiveauBadge
+                    ecart={{
+                      domaine: checklistData.ecart_concerne.domaine,
+                      niveau_risque: checklistData.ecart_concerne.niveau,
+                      niveau_maturite: checklistData.ecart_concerne.niveau_maturite,
+                    }}
+                    className="text-[11px] font-bold"
+                  />
                 </div>
               )}
               <p className={`text-sm font-medium ${ecartClosureStatus.decision === 'non_cloturable' ? 'text-danger' : ecartClosureStatus.decision === 'conditionnelle' ? 'text-warning' : 'text-muted-foreground'}`}>

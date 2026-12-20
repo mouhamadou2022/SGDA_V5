@@ -28,6 +28,7 @@ import {
 import { SignaturePadWithColor } from '@/components/modules/signatures/SignaturePadWithColor';
 import DetectionCombinaisonsProactive, { ProactiveItem } from './DetectionCombinaisonsProactive';
 import { Card } from '@/components/ui/card';
+import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge';
 import { Markdown } from '@/components/ui/markdown';
 import { AccordionSection, AccordionGroup } from '@/components/ui/AccordionSection';
 import { useOptimizedStore } from '@/lib/performance/globalOptimizer';
@@ -1790,14 +1791,12 @@ useState<Record<string, string>>({});
                 <div>
                   <p className="text-xs text-muted-foreground">Niveau</p>
                   <div className="flex items-center gap-1.5 mt-0.5">
-                    {isValidOACI(selectedEcartDetails.cellule_risque_oaci) && (
+                    {selectedEcartDetails.domaine !== 'SGS' && isValidOACI(selectedEcartDetails.cellule_risque_oaci) && (
                       <span className={`inline-flex items-center justify-center rounded font-bold text-xs px-2 py-0.5 font-mono tracking-wide ${getCellColor(selectedEcartDetails.cellule_risque_oaci)}`}>
                         {selectedEcartDetails.cellule_risque_oaci}
                       </span>
                     )}
-                    <span className={`${classeBadgeRisque(selectedEcartDetails.niveau)}`}>
-                      {selectedEcartDetails.niveau}
-                    </span>
+                    <EcartNiveauBadge ecart={selectedEcartDetails} />
                   </div>
                 </div>
                 <div className="col-span-2">

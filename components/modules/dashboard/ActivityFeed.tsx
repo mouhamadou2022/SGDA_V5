@@ -8,6 +8,7 @@ import {
   Clock, Send, Archive, Activity,
 } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
+import { libelleNiveauEcart } from '@/lib/ecarts/niveauEcart'
 
 type Filtre = '1j' | '7j' | '30j'
 
@@ -80,7 +81,7 @@ export function ActivityFeed({ userRole }: ActivityFeedProps) {
       if (e.statut === 'pac_soumis')      { description = `PAC soumis pour ${e.reference}`; icone = <FileText className="h-3.5 w-3.5" />; severity = 'warning' }
       else if (e.statut === 'pac_accepte') { description = `PAC accepté — ${e.reference}`; icone = <CheckCircle2 className="h-3.5 w-3.5" />; severity = 'success' }
       else if (e.statut === 'cloture')     { description = `Écart clôturé — ${e.reference}`; icone = <CheckCircle2 className="h-3.5 w-3.5" />; severity = 'success' }
-      else if (e.statut === 'ouvert')      { description = `Nouvel écart créé — ${e.reference} (${e.niveau_risque})`; severity = e.niveau_risque === 'critique' ? 'danger' : 'warning' }
+      else if (e.statut === 'ouvert')      { description = `Nouvel écart créé — ${e.reference} (${libelleNiveauEcart(e)})`; severity = e.niveau_risque === 'critique' && e.domaine !== 'SGS' ? 'danger' : 'warning' }
       else if (e.statut === 'en_retard')   { description = `Écart en retard — ${e.reference}` }
       else description = `Écart ${e.reference} — ${e.statut}`
       liste.push({ id: `ecart-${e.id}`, type: 'Écart', description, date, module: 'plans-actions', icone, severity })

@@ -19,6 +19,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
+import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge';
 import { useOptimizedStore } from '@/lib/performance/globalOptimizer';
 import { Ecart } from '@/lib/store';
 import { RappelSection } from './RappelSection';
@@ -269,8 +270,7 @@ export function EcartDetail({ ecartId, onClose }: EcartDetailProps) {
   }
 
   const aerodrome = aerodromes.find(a => a.id === ecart.aerodrome_id);
-  const niveauCfg = NIVEAU_CONFIG[ecart.niveau_risque];
-  const NiveauIcon = niveauCfg.icon;
+  const isSgs = ecart.domaine === 'SGS';
   const isValidOACI = (cellule: string | undefined | null): cellule is string => typeof cellule === 'string' && /^[1-5][A-E]$/.test(cellule);
   const currentStep = STATUT_ORDER[ecart.statut] ?? 0;
   const progressionPac = Math.round((currentStep / (WORKFLOW_STEPS.length - 1)) * 100);
@@ -282,15 +282,12 @@ export function EcartDetail({ ecartId, onClose }: EcartDetailProps) {
         <div className="space-y-1.5 flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs font-mono font-bold text-gray-500">{ecart.reference}</span>
-            {isValidOACI(ecart.cellule_risque_oaci) && (
+            {!isSgs && isValidOACI(ecart.cellule_risque_oaci) && (
               <span className={`inline-flex items-center justify-center rounded font-bold text-xs px-2 py-0.5 font-mono tracking-wide ${getCellColor(ecart.cellule_risque_oaci)}`}>
                 {ecart.cellule_risque_oaci}
               </span>
             )}
-            <span className={`badge ${niveauCfg.badgeClass} gap-1`}>
-              <NiveauIcon className="w-3 h-3" />
-              {niveauCfg.label}
-            </span>
+            <EcartNiveauBadge ecart={ecart} className="gap-1" />
           </div>
           <h2 className="text-lg font-bold text-gray-900 leading-snug">{ecart.libelle}</h2>
           <div className="flex items-center gap-4 flex-wrap text-sm text-gray-500">

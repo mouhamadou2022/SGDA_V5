@@ -3,9 +3,11 @@
 // proposition d'évolution issue du suivi des écarts.
 
 import {
+  actionsCoherentesSuivi,
   ancienneteJours,
   cleCriticite,
   comparerEcarts,
+  decisionInitialeDepuisSuivi,
   detecterDoublons,
   estClos,
   grouperParDomaine,
@@ -261,6 +263,95 @@ describe('propositionDepuisSuivi', () => {
     const p = propositionDepuisSuivi(ecart({ id: 'E2', statut: 'preuves_evaluees' }), [])
     expect(p?.action).toBe('amélioré')
     expect(p?.source).toBe('pac')
+  })
+})
+
+describe('cohérence réconciliation / suivi des écarts', () => {
+  test('actionsCoherentesSuivi filtre selon la conclusion', () => {
+    expect(actionsCoherentesSuivi('SA')).toEqual(['amélioré', 'résolu'])
+    expect(actionsCoherentesSuivi('NS')).toEqual(['inchangé', 'aggravé'])
+    expect(actionsCoherentesSuivi('NV')).toEqual([])
+    expect(actionsCoherentesSuivi(undefined)).toBeNull()
+  })
+
+  test('SA + mesure réalisée → décision initiale résolu', () => {
+    const e = ecart({ id: 'E1', niveau_risque: 'eleve' })
+    expect(
+      decisionInitialeDepuisSuivi(e, [
+        { ecart_id: 'E1', conclusion: 'SA', statut_mesure: 'realisee' },
+      ]),
+    ).toEqual({ action: 'résolu' })
+  })
+
+  test('NS sans aggravation → décision initiale inchangé', () => {
+    const e = ecart({ id: 'E1', niveau_risque: 'critique' })
+    expect(
+      decisionInitialeDepuisSuivi(e, [{ ecart_id: 'E1', conclusion: 'NS', statut_mesure: 'aucune' }]),
+    ).toEqual({ action: 'inchangé' })
+  })
+
+  test('aggravation avec risque résiduel supérieur → niveau cible repris', () => {
+    const e = ecart({ id: 'E1', niveau_risque: 'moyen' })
+    expect(
+      decisionInitialeDepuisSuivi(e, [
+        {
+          ecart_id: 'E1',
+          conclusion: 'NS',
+          statut_mesure: 'aucune',
+          risque_initial: 'moyen',
+          risque_residuel: 'eleve',
+        },
+      ]),
+    ).toEqual({ action: 'aggravé', nouveauNiveau: 'eleve' })
+  })
+
+  test('amélioration sans niveau résiduel cible → pas de pré-remplissage', () => {
+    const e = ecart({ id: 'E1', niveau_risque: 'eleve' })
+    expect(
+      decisionInitialeDepuisSuivi(e, [
+        { ecart_id: 'E1', conclusion: 'SA', statut_mesure: 'en_cours' },
+      ]),
+    ).toBeNull()
+  })
+
+  test('amélioration avec risque résiduel inférieur → niveau cible repris', () => {
+    const e = ecart({ id: 'E1', niveau_risque: 'eleve' })
+    expect(
+      decisionInitialeDepuisSuivi(e, [
+        {
+          ecart_id: 'E1',
+          conclusion: 'SA',
+          statut_mesure: 'en_cours',
+          risque_initial: 'eleve',
+          risque_residuel: 'moyen',
+        },
+      ]),
+    ).toEqual({ action: 'amélioré', nouveauNiveau: 'moyen' })
+  })
+
+  test('SGS : l’évolution suit la maturité (jamais le niveau de risque)', () => {
+    const e = ecart({ id: 'S1', domaine: 'SGS', niveau_risque: 'moyen', niveau_maturite: 'present' })
+    const prop = propositionDepuisSuivi(e, [
+      {
+        ecart_id: 'S1',
+        conclusion: 'NS',
+        statut_mesure: 'aucune',
+        niveau_maturite: 'present',
+        niveau_maturite_residuel: 'absent',
+      },
+    ])
+    expect(prop?.action).toBe('aggravé')
+    expect(
+      decisionInitialeDepuisSuivi(e, [
+        {
+          ecart_id: 'S1',
+          conclusion: 'NS',
+          statut_mesure: 'aucune',
+          niveau_maturite: 'present',
+          niveau_maturite_residuel: 'absent',
+        },
+      ]),
+    ).toEqual({ action: 'aggravé', nouveauNiveau: 'absent' })
   })
 })
 

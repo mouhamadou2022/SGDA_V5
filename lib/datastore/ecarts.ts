@@ -3,7 +3,7 @@
 
 import { supabase } from '../supabase';
 import type { Ecart, EcartRedaction } from '../store';
-import { DatastoreResult, sanitizeEcart } from './_shared';
+import { DatastoreResult, sanitizeEcart, ecrireAvecReparation } from './_shared';
 
 // ─────────────────────────────────────────────────────────────
 // ÉCARTS
@@ -18,40 +18,47 @@ export async function fetchEcarts(surveillanceId?: string): Promise<DatastoreRes
 
 export async function createEcart(payload: Omit<Ecart, 'id' | 'created_at' | 'updated_at'>): Promise<DatastoreResult<Ecart>> {
   const now = new Date().toISOString()
-  const { data, error } = await supabase
-    .from('ecarts')
-    .insert({ ...payload, created_at: now, updated_at: now })
-    .select()
-    .single()
-  return { data: data as Ecart | null, error: error?.message ?? null }
+  // Auto-réparation : si une colonne optionnelle du schéma n'est pas encore
+  // migrée (ex. fusion_depuis_id), on réessaie sans elle au lieu de bloquer.
+  return ecrireAvecReparation<Ecart>(
+    (p) => supabase
+      .from('ecarts')
+      .insert({ ...p, created_at: now, updated_at: now })
+      .select()
+      .single(),
+    { ...payload },
+  )
 }
 
 export async function updateEcart(id: string, payload: Partial<Ecart>): Promise<DatastoreResult<Ecart>> {
-  const { data, error } = await supabase
-    .from('ecarts')
-    .update({ ...payload, updated_at: new Date().toISOString() })
-    .eq('id', id)
-    .select()
-    .single()
-  if (error) {
-    console.error('[datastore/updateEcart] Supabase error:', error)
+  const result = await ecrireAvecReparation<Ecart>(
+    (p) => supabase
+      .from('ecarts')
+      .update({ ...p, updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .select()
+      .single(),
+    { ...payload },
+  )
+  if (result.error) {
+    console.error('[datastore/updateEcart] Supabase error:', result.error)
   }
-  return { data: data as Ecart | null, error: error?.message ?? null }
+  return result
 }
 
 export async function upsertEcart(payload: Ecart): Promise<DatastoreResult<Ecart>> {
-  const { data, error } = await supabase
-    .from('ecarts')
-    .upsert({ ...payload, updated_at: new Date().toISOString() }, { onConflict: 'id' })
-    .select()
-    .single()
-  if (error) {
-    console.error('[datastore/upsertEcart] Supabase error message:', error.message)
-    console.error('[datastore/upsertEcart] Supabase error details:', error.details)
-    console.error('[datastore/upsertEcart] Supabase error hint:', error.hint)
-    console.error('[datastore/upsertEcart] Supabase error code:', error.code)
+  const result = await ecrireAvecReparation<Ecart>(
+    (p) => supabase
+      .from('ecarts')
+      .upsert({ ...p, updated_at: new Date().toISOString() }, { onConflict: 'id' })
+      .select()
+      .single(),
+    { ...payload },
+  )
+  if (result.error) {
+    console.error('[datastore/upsertEcart] Supabase error:', result.error)
   }
-  return { data: data as Ecart | null, error: error?.message ?? null }
+  return result
 }
 
 // ─────────────────────────────────────────────────────────────

@@ -6,6 +6,7 @@
 import { generatePDFFromHTMLString, downloadBlob } from '@/lib/pdfGenerator';
 import { creerRapportPdf, PDF_COLORS } from '@/lib/services/pdfRapport';
 import { formatDateCourte } from '@/lib/utils';
+import { libelleNiveauEcart } from '@/lib/ecarts/niveauEcart';
 import { toast } from '@/lib/toast';
 import type {
   Aerodrome, Certification, Homologation, Ecart, Surveillance, ProfilRisque,
@@ -252,9 +253,9 @@ export async function exporterFichePDF(args: {
     pdf.sectionTitle(`6. Écarts ouverts (${ecartsOuverts.length})`);
     if (ecartsOuverts.length > 0) {
       pdf.table({
-        head: [['#', 'Réf.', 'Libellé', 'Risque', 'Échéance PAC']],
+        head: [['#', 'Réf.', 'Libellé', 'Niveau / Maturité', 'Échéance PAC']],
         body: ecartsOuverts.map((e, i) => [
-          String(i + 1), e.reference || '—', e.libelle, e.niveau_risque,
+          String(i + 1), e.reference || '—', e.libelle, libelleNiveauEcart(e),
           e.delai_pac ? formatDateCourte(e.delai_pac) : '—',
         ]),
       });

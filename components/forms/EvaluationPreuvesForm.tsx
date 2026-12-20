@@ -13,6 +13,8 @@ import { ecartAgent } from '@/lib/ia/agents/ecartAgent';
 import { veillerEvaluationPreuves } from '@/lib/ia/watchdogEvaluation';
 import { useEcartQuestionRefs } from '@/lib/useEcartQuestionRefs';
 import { getCellColor, classeFondRisque } from '@/lib/risque';
+import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge';
+import { libelleNiveauEcart } from '@/lib/ecarts/niveauEcart';
 import { evaluatePreuves, type OACICell } from '@/lib/risque/bowTieEngine';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
@@ -406,10 +408,10 @@ export function EvaluationPreuvesForm({
               <p className="font-mono font-medium">{ecart.reference}</p>
             </div>
             <div>
-              <p className="text-[11px] text-muted-foreground uppercase">Niveau risque</p>
-              <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${classeFondRisque(ecart.niveau_risque || '')}`}>
-                {ecart.niveau_risque === 'eleve' ? 'Élevé' : ecart.niveau_risque?.charAt(0).toUpperCase() + ecart.niveau_risque?.slice(1)}
-              </span>
+              <p className="text-[11px] text-muted-foreground uppercase">
+                {ecart.domaine === 'SGS' ? 'Maturité SGS' : 'Niveau risque'}
+              </p>
+              <EcartNiveauBadge ecart={ecart} className="text-[11px] font-bold" />
             </div>
             <div>
               <p className="text-[11px] text-muted-foreground uppercase">Indice OACI</p>
@@ -545,7 +547,7 @@ export function EvaluationPreuvesForm({
             <div className="alert-content">
               <p className="alert-title">Nombre de fichiers insuffisant</p>
               <p className="alert-description">
-                Pour un écart de niveau <strong>{ecart.niveau_risque}</strong>, minimum <strong>{minFichiersRequis}</strong> fichier(s) requis. {nbFichiers} fourni(s).
+                Pour un écart {ecart.domaine === 'SGS' ? 'de maturité' : 'de niveau'} <strong>{ecart.domaine === 'SGS' ? libelleNiveauEcart(ecart) : ecart.niveau_risque}</strong>, minimum <strong>{minFichiersRequis}</strong> fichier(s) requis. {nbFichiers} fourni(s).
               </p>
             </div>
           </div>

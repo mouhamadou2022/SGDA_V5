@@ -14,6 +14,7 @@ import { ecartAgent, EvaluatePACResult } from '@/lib/ia/agents/ecartAgent';
 import { veillerEvaluationPAC } from '@/lib/ia/watchdogEvaluation';
 import { useEcartQuestionRefs } from '@/lib/useEcartQuestionRefs';
 import { getCellColor, getRiskLevelFromCell, getOACIValue, classeFondRisque, classeBadgeRisqueAnimee, isSGSApplicable } from '@/lib/risque';
+import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent";
 
@@ -205,7 +206,7 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
     const profil = profilsRisque[ecart?.aerodrome_id || '']; if (!profil) return null;
     return {
       score_global: profil.score_global, tendance: profil.tendance, c4: profil.c4,
-      nb_ecarts_critiques: ecarts.filter(e => e.aerodrome_id === ecart?.aerodrome_id && e.niveau_risque === 'critique').length,
+      nb_ecarts_critiques: ecarts.filter(e => e.aerodrome_id === ecart?.aerodrome_id && e.domaine !== 'SGS' && e.niveau_risque === 'critique').length,
       type_inspection: ecart?.surveillance_id ? 'surveillance' : 'evenement',
       delai_restant: ecart?.delai_pac ? Math.floor((new Date(ecart.delai_pac).getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : 30,
     };
@@ -317,22 +318,20 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
           <div className="grid grid-cols-2 md:grid-cols-6 gap-3 text-sm">
             <div><p className="text-[11px] text-muted-foreground uppercase">Référence</p><p className="font-mono font-medium">{ecart.reference}</p></div>
             <div>
-              <p className="text-[11px] text-muted-foreground uppercase">Niveau risque</p>
+              <p className="text-[11px] text-muted-foreground uppercase">{estSGS ? 'Maturité SGS' : 'Niveau risque'}</p>
               <div className="flex flex-wrap items-center gap-1 mt-0.5">
-                <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${classeBadgeRisqueAnimee(ecartNiveau)}`}>
-                  {ecartNiveau === 'eleve' ? 'Élevé' : ecartNiveau.charAt(0).toUpperCase() + ecartNiveau.slice(1)}
-                </span>
+                <EcartNiveauBadge ecart={ecart} className="text-[11px] font-bold" />
               </div>
             </div>
             <div>
-              <p className="text-[11px] text-muted-foreground uppercase">Indice OACI</p>
+              <p className="text-[11px] text-muted-foreground uppercase">{estSGS ? 'Maturité PAOE' : 'Indice OACI'}</p>
               <div className="flex flex-wrap items-center gap-1 mt-0.5">
-                {ecartCellule && /^[1-5][A-E]$/.test(ecartCellule) ? (
+                {!estSGS && ecartCellule && /^[1-5][A-E]$/.test(ecartCellule) ? (
                   <span className={`inline-flex items-center justify-center rounded font-bold text-[11px] px-1.5 py-0.5 font-mono ${getCellColor(ecartCellule)}`}>
                     {ecartCellule}
                   </span>
                 ) : (
-                  <span className="text-[11px] text-muted-foreground">—</span>
+                  <span className="text-[11px] text-muted-foreground">{estSGS ? 'Échelle PAOE' : '—'}</span>
                 )}
               </div>
             </div>
@@ -741,10 +740,8 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
             <span className="text-[11px] text-muted-foreground uppercase font-semibold">Risque résiduel après évaluation</span>
             <div className="flex items-center gap-2">
               <span className="text-[11px] text-muted-foreground">Actuel :</span>
-              <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${classeFondRisque(ecartNiveau)}`}>
-                {ecartNiveau === 'eleve' ? 'Élevé' : ecartNiveau.charAt(0).toUpperCase() + ecartNiveau.slice(1)}
-              </span>
-              {ecartCellule && /^[1-5][A-E]$/.test(ecartCellule) && (
+              <EcartNiveauBadge ecart={ecart} className="text-[11px] font-bold" />
+              {!estSGS && ecartCellule && /^[1-5][A-E]$/.test(ecartCellule) && (
                 <span className={`inline-flex items-center justify-center rounded font-bold text-[11px] px-1.5 py-0.5 font-mono ${getCellColor(ecartCellule)}`}>
                   {ecartCellule}
                 </span>

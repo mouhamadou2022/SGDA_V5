@@ -1,7 +1,7 @@
 'use client';
 import { formatDateCourte } from '@/lib/utils';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppStore } from '@/lib/store';
 import { isEcartProcessusActif } from '@/lib/processus/isEcartProcessusActif';
@@ -9,7 +9,22 @@ import { calculerDelaisEcart } from '@/lib/flux';
 import { ArrowLeft, AlertTriangle, CheckCircle2, MinusCircle, FileText, MapPin, Target, Sparkles, Merge, Archive, ArrowUp, ArrowDown, X, FileSignature, ClipboardList, StickyNote, Search } from 'lucide-react'
 import { registreUtils } from '@/lib/registreUtils';
 import EcartsEnCoursPanel from './EcartsEnCoursPanel'
-import { detecterDoublons, type SuiviEcartLike } from '@/lib/ecarts/analyseEcarts'
+import {
+  decisionInitialeDepuisSuivi,
+  detecterDoublons,
+  niveauEffectif,
+  rangNiveau,
+  type SuiviEcartLike,
+} from '@/lib/ecarts/analyseEcarts'
+import {
+  ORDRE_MATURITE,
+  LIBELLES_MATURITE_ECART,
+  estEcartSgs,
+  evaluationSgsEcart,
+  maturiteEcart,
+  rangMaturite,
+} from '@/lib/ecarts/niveauEcart'
+import type { PAOELevel } from '@/types/checklist'
 
 const ACTION_OPTIONS: { value: string; label: string; icon: React.ElementType; color: string }[] = [
   { value: 'inchangé', label: 'Inchangé', icon: MinusCircle, color: 'text-muted-foreground' },
@@ -130,6 +145,32 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
   const [validated, setValidated] = useState(false);
   const [showSynthesis, setShowSynthesis] = useState(false);
 
+  // Cohérence : la suite donnée à un écart existant est initialisée depuis la
+  // conclusion de la checklist « suivi des écarts » (SA → amélioré/résolu,
+  // NS → inchangé/aggravé). Un changement de niveau n'est pré-rempli que si le
+  // risque résiduel du suivi donne une cible cohérente ; sinon l'inspecteur
+  // précise le niveau lui-même (voir EcartsEnCoursPanel).
+  useEffect(() => {
+    if (suiviEcarts.length === 0) return;
+    setEcartActions(prev => {
+      let changed = false;
+      const next = { ...prev };
+      for (const ecart of aerodromeEcarts) {
+        if (ecart.statut === 'cloture') continue;
+        if (next[ecart.id]) continue;
+        const decision = decisionInitialeDepuisSuivi(ecart, suiviEcarts);
+        if (!decision) continue;
+        next[ecart.id] = {
+          ecartId: ecart.id,
+          action: decision.action,
+          ...(decision.nouveauNiveau ? { nouveauNiveau: decision.nouveauNiveau } : {}),
+        };
+        changed = true;
+      }
+      return changed ? next : prev;
+    });
+  }, [aerodromeEcarts, suiviEcarts]);
+
   // Ergonomie de la liste des constats NS/NV (surveillances à plusieurs dizaines d'items)
   const [rechercheItem, setRechercheItem] = useState('');
   const [resultatItem, setResultatItem] = useState<'tous' | 'NS' | 'NV'>('tous');
@@ -172,20 +213,55 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
   const setEcartAction = (ecartId: string, action: string) => {
     setEcartActions(prev => {
       const next = { ...prev };
-      if (action === 'inchangé' || !action) {
+      if (!action) {
         delete next[ecartId];
       } else {
-        next[ecartId] = { ...next[ecartId], ecartId, action };
+        const precedent = prev[ecartId];
+        next[ecartId] = { ecartId, action };
+        // Ne conserver que les champs utiles à l'action choisie.
+        if ((action === 'aggravé' || action === 'amélioré') && precedent?.nouveauNiveau) {
+          next[ecartId].nouveauNiveau = precedent.nouveauNiveau;
+        }
+        if (action === 'fusionné' && precedent?.fusionneVersId) {
+          next[ecartId].fusionneVersId = precedent.fusionneVersId;
+        }
       }
       return next;
     });
   };
 
   const setEcartNouveauNiveau = (ecartId: string, niveau: string) => {
-    setEcartActions(prev => ({
-      ...prev,
-      [ecartId]: { ...prev[ecartId], ecartId, action: 'aggravé', nouveauNiveau: niveau },
-    }));
+    setEcartActions(prev => {
+      const ecart = ecarts.find(e => e.id === ecartId);
+      const precedent = prev[ecartId]?.action;
+      let action: string;
+      if (ecart && estEcartSgs(ecart)) {
+        // Maturité PAOE : un rang plus élevé = meilleure maturité.
+        const courant = maturiteEcart(ecart, evaluationSgsEcart(ecart, surveillances as any)) || 'present';
+        const avant = rangMaturite(courant);
+        const apres = rangMaturite(niveau);
+        action = apres < avant ? 'aggravé'
+          : apres > avant ? 'amélioré'
+          : precedent === 'amélioré' ? 'amélioré'
+          : precedent === 'aggravé' ? 'aggravé'
+          : 'aggravé';
+      } else {
+        // Le sens découle du niveau cible par rapport au niveau effectif de
+        // l'écart (un choix « Amélioré » affiché depuis la proposition du suivi
+        // ne doit pas basculer en « Aggravé » faute d'état préalable).
+        const avant = rangNiveau(ecart ? niveauEffectif(ecart) : undefined);
+        const apres = rangNiveau(niveau);
+        action = apres > avant ? 'aggravé'
+          : apres < avant ? 'amélioré'
+          : precedent === 'amélioré' ? 'amélioré'
+          : precedent === 'aggravé' ? 'aggravé'
+          : 'aggravé';
+      }
+      return {
+        ...prev,
+        [ecartId]: { ...prev[ecartId], ecartId, action, nouveauNiveau: niveau },
+      };
+    });
   };
 
   const setEcartFusionVers = (ecartId: string, itemId: string) => {
@@ -217,6 +293,21 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
       });
       return;
     }
+    // Un changement de niveau (aggravé/amélioré) exige un niveau cible
+    // explicite : sans cela, la réconciliation ne produirait aucun effet.
+    const sansNiveau = Object.entries(ecartActions).find(([, a]) =>
+      (a.action === 'aggravé' || a.action === 'amélioré') && !a.nouveauNiveau
+    );
+    if (sansNiveau) {
+      const e = ecarts.find(x => x.id === sansNiveau[0]);
+      addNotification({
+        user_id: user?.id || '', type: 'warning' as const,
+        title: 'Niveau cible requis',
+        message: `Précisez le nouveau niveau de l'écart ${e?.reference || sansNiveau[0]} avant de valider la réconciliation.`,
+        canal: 'in_app' as const,
+      });
+      return;
+    }
 
     const now = new Date().toISOString();
     const acteur = user?.id || 'system';
@@ -227,6 +318,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
     let compteurAggraves = 0;
     let compteurAmeliores = 0;
     let compteurNouveaux = 0;
+    let compteurInchanges = 0;
 
     try {
       // ── Traiter les actions sauf fusion ──
@@ -236,6 +328,17 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
         if (actionData.action === 'fusionné') continue;
 
         switch (actionData.action) {
+          case 'inchangé':
+            addHistoriqueEntry(ecartId, {
+              type: 'reconciliation',
+              date: now,
+              acteur,
+              role_acteur: roleActeur,
+              description: 'Écart maintenu inchangé après le suivi des écarts',
+            });
+            compteurInchanges++;
+            break;
+
           case 'résolu':
             await updateEcart(ecartId, {
               statut: 'cloture',
@@ -272,36 +375,76 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
 
           case 'aggravé':
             if (actionData.nouveauNiveau) {
-              await updateEcart(ecartId, {
-                niveau_risque: actionData.nouveauNiveau as any,
-                updated_at: now,
-              });
-              addHistoriqueEntry(ecartId, {
-                type: 'reconciliation',
-                date: now,
-                acteur,
-                role_acteur: roleActeur,
-                description: `Niveau de risque aggravé → ${getNiveauLabel(actionData.nouveauNiveau)}`,
-                details: { niveau_precedent: ecart.niveau_risque, nouveau_niveau: actionData.nouveauNiveau },
-              });
+              const estSgs = estEcartSgs(ecart);
+              const label = estSgs
+                ? (LIBELLES_MATURITE_ECART[actionData.nouveauNiveau as PAOELevel] || actionData.nouveauNiveau)
+                : getNiveauLabel(actionData.nouveauNiveau);
+              if (estSgs) {
+                const maturitePrecedente = maturiteEcart(ecart, evaluationSgsEcart(ecart, surveillances as any));
+                await updateEcart(ecartId, {
+                  niveau_maturite: actionData.nouveauNiveau as PAOELevel,
+                  updated_at: now,
+                });
+                addHistoriqueEntry(ecartId, {
+                  type: 'reconciliation',
+                  date: now,
+                  acteur,
+                  role_acteur: roleActeur,
+                  description: `Maturité SGS dégradée → ${label}`,
+                  details: { maturite_precedente: maturitePrecedente, nouvelle_maturite: actionData.nouveauNiveau },
+                });
+              } else {
+                await updateEcart(ecartId, {
+                  niveau_risque: actionData.nouveauNiveau as any,
+                  updated_at: now,
+                });
+                addHistoriqueEntry(ecartId, {
+                  type: 'reconciliation',
+                  date: now,
+                  acteur,
+                  role_acteur: roleActeur,
+                  description: `Niveau de risque aggravé → ${label}`,
+                  details: { niveau_precedent: ecart.niveau_risque, nouveau_niveau: actionData.nouveauNiveau },
+                });
+              }
               compteurAggraves++;
             }
             break;
 
           case 'amélioré':
             if (actionData.nouveauNiveau) {
-              await updateEcart(ecartId, {
-                niveau_risque: actionData.nouveauNiveau as any,
-                updated_at: now,
-              });
-              addHistoriqueEntry(ecartId, {
-                type: 'reconciliation',
-                date: now,
-                acteur,
-                role_acteur: roleActeur,
-                description: `Niveau de risque amélioré → ${getNiveauLabel(actionData.nouveauNiveau)}`,
-                details: { niveau_precedent: ecart.niveau_risque, nouveau_niveau: actionData.nouveauNiveau },
-              });
+              const estSgs = estEcartSgs(ecart);
+              const label = estSgs
+                ? (LIBELLES_MATURITE_ECART[actionData.nouveauNiveau as PAOELevel] || actionData.nouveauNiveau)
+                : getNiveauLabel(actionData.nouveauNiveau);
+              if (estSgs) {
+                const maturitePrecedente = maturiteEcart(ecart, evaluationSgsEcart(ecart, surveillances as any));
+                await updateEcart(ecartId, {
+                  niveau_maturite: actionData.nouveauNiveau as PAOELevel,
+                  updated_at: now,
+                });
+                addHistoriqueEntry(ecartId, {
+                  type: 'reconciliation',
+                  date: now,
+                  acteur,
+                  role_acteur: roleActeur,
+                  description: `Maturité SGS améliorée → ${label}`,
+                  details: { maturite_precedente: maturitePrecedente, nouvelle_maturite: actionData.nouveauNiveau },
+                });
+              } else {
+                await updateEcart(ecartId, {
+                  niveau_risque: actionData.nouveauNiveau as any,
+                  updated_at: now,
+                });
+                addHistoriqueEntry(ecartId, {
+                  type: 'reconciliation',
+                  date: now,
+                  acteur,
+                  role_acteur: roleActeur,
+                  description: `Niveau de risque amélioré → ${label}`,
+                  details: { niveau_precedent: ecart.niveau_risque, nouveau_niveau: actionData.nouveauNiveau },
+                });
+              }
               compteurAmeliores++;
             }
             break;
@@ -430,6 +573,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
       if (compteurObsoletes > 0) parties.push(`${compteurObsoletes} obsolète(s)`);
       if (compteurAggraves > 0) parties.push(`${compteurAggraves} aggravé(s)`);
       if (compteurAmeliores > 0) parties.push(`${compteurAmeliores} amélioré(s)`);
+      if (compteurInchanges > 0) parties.push(`${compteurInchanges} inchangé(s)`);
       if (compteurNouveaux > 0) parties.push(`${compteurNouveaux} nouveau(x) écart(s)`);
 
       addNotification({
@@ -773,12 +917,20 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
                 {Object.entries(ecartActions).map(([ecartId, act]) => {
                   const ecart = aerodromeEcarts.find(e => e.id === ecartId);
                   if (!ecart) return null;
+                  const estSgs = estEcartSgs(ecart);
+                  const niveauCible = estSgs
+                    ? (LIBELLES_MATURITE_ECART[act.nouveauNiveau as PAOELevel] || act.nouveauNiveau)
+                    : (act.nouveauNiveau ? getNiveauLabel(act.nouveauNiveau) : '');
                   return (
                     <div key={ecartId} className="flex items-center gap-2 py-1 px-2 rounded bg-background">
                       <span className="font-mono text-[11px] font-medium">{ecart.reference}</span>
                       <span className="text-muted-foreground">→</span>
                       <span className="font-medium">{ACTION_OPTIONS.find(o => o.value === act.action)?.label || act.action}</span>
-                      {act.nouveauNiveau && <span className="badge danger text-[11px]">Niveau : {getNiveauLabel(act.nouveauNiveau)}</span>}
+                      {act.nouveauNiveau && (
+                        <span className={`${act.action === 'amélioré' ? 'badge success' : 'badge danger'} text-[11px]`}>
+                          {estSgs ? 'Maturité' : 'Niveau'} : {niveauCible}
+                        </span>
+                      )}
                     </div>
                   );
                 })}

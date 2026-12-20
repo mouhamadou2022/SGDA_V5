@@ -22,6 +22,7 @@ import { registreAgent } from '@/lib/ia/agents/registreAgent';
 import { RegistreForm } from '@/components/forms/RegistreForm';
 import { exporterRegistreSurveillancePDF, exporterRegistreEcartPDF, exporterRegistreEvenementPDF, exporterRegistreFormationPDF } from '@/lib/services/exportRegistres';
 import { Card } from '@/components/ui/card';
+import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
@@ -1124,7 +1125,7 @@ function EcartsTab() {
                       data={aerodromeEcarts}
                       columns={[
                         { key: 'reference', header: 'Référence', render: (e: any) => <span className="font-mono text-xs">{e.reference}</span> },
-                        { key: 'niveau', header: 'Niveau', render: (e: any) => <span className={getNiveauBadge(e.niveau_risque)}>{e.niveau_risque}</span> },
+                        { key: 'niveau', header: 'Niveau / Maturité', render: (e: any) => <EcartNiveauBadge ecart={e} /> },
                         { key: 'libelle', header: 'Libellé', render: (e: any) => <span className="max-w-md truncate">{e.libelle}</span> },
                         { key: 'cloture', header: 'Clôture', render: (e: any) => <span className="text-small">{e.cloture_le?.slice(0, 10) || '-'}</span> },
                         { key: 'decision', header: 'Décision PAC', render: (e: any) => e.evaluation_pac?.decision ? (
@@ -1180,8 +1181,10 @@ function EcartsTab() {
               <p className="font-medium text-sm">{selectedEcart.ref_reglementaire || '—'}</p>
             </div>
             <div className="p-3 bg-brand-soft rounded-xl">
-              <p className="text-xs text-muted-foreground mb-1">Niveau de risque</p>
-              <span className={getNiveauBadge(selectedEcart.niveau_risque)}>{selectedEcart.niveau_risque}</span>
+              <p className="text-xs text-muted-foreground mb-1">
+                {selectedEcart.domaine === 'SGS' ? 'Maturité SGS' : 'Niveau de risque'}
+              </p>
+              <EcartNiveauBadge ecart={selectedEcart} />
             </div>
           </div>
 

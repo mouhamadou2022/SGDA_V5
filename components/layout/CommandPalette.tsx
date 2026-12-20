@@ -20,6 +20,7 @@ import { useAppStore } from '@/lib/store'
 import { Badge } from '@/components/ui/badge'
 import { moduleAutorise, typesRechercheAutorises } from '@/lib/config'
 import { useModulesDesactives } from '@/lib/modulesSettings'
+import { estEcartSgs, infosNiveauEcart } from '@/lib/ecarts/niveauEcart'
 // ─────────────────────────────────────────────────────────────
 // TYPES
 // ─────────────────────────────────────────────────────────────
@@ -201,16 +202,18 @@ export function CommandPalette({ onNavigate }: CommandPaletteProps) {
       if (ecart.reference.toLowerCase().includes(queryLower)) score += 80
       if (ecart.libelle.toLowerCase().includes(queryLower)) score += 70
       if (aerodrome?.code_oaci.toLowerCase().includes(queryLower)) score += 50
-      if (ecart.niveau_risque.toLowerCase().includes(queryLower)) score += 40
+      const infosNiveau = infosNiveauEcart(ecart)
+      if (ecart.niveau_risque.toLowerCase().includes(queryLower) || infosNiveau.label.toLowerCase().includes(queryLower)) score += 40
       
       if (score > 0) {
+        const estSgs = estEcartSgs(ecart)
         results.push({
           id: `ecart-${ecart.id}`,
           type: 'ecart',
           title: `${ecart.reference} - ${ecart.libelle.substring(0, 60)}`,
-          subtitle: `${aerodrome?.code_oaci || ''} • ${ecart.niveau_risque} • ${ecart.statut}`,
+          subtitle: `${aerodrome?.code_oaci || ''} • ${infosNiveau.label} • ${ecart.statut}`,
           icon: <AlertTriangle className="w-4 h-4" />,
-          badge: ecart.niveau_risque === 'critique' ? 'Critique' : undefined,
+          badge: !estSgs && ecart.niveau_risque === 'critique' ? 'Critique' : undefined,
           badgeVariant: 'danger',
           action: () => { setActiveModule('plans-actions'); onNavigate?.('plans-actions', { ecartId: ecart.id }); setOpen(false) },
           score

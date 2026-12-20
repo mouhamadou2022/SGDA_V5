@@ -789,7 +789,7 @@ export function SurveillanceChecklistSuiviEcarts({
           conclusion: existing?.conclusion ?? prevSaved?.conclusion,
           modified_by: existing?.modified_by ?? prevSaved?.modified_by,
           ordre: idx,
-          isExpanded: existing?.isExpanded ?? prevSaved?.isExpanded ?? true,
+          isExpanded: existing?.isExpanded ?? prevSaved?.isExpanded ?? false,
         } as EcartEvaluation;
       });
     });

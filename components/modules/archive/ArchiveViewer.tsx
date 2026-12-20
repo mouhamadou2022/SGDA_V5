@@ -5,6 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Download, Eye, FileText, Calendar, Users, CheckCircle2, Clock, AlertCircle, Shield, Scale, MapPin, FileSignature, ArchiveRestore } from 'lucide-react'
 import { useAppStore } from '@/lib/store';
+import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge';
 
 interface ArchiveViewerProps {
   item: any;
@@ -531,12 +532,7 @@ export function ArchiveViewer({ item, type, onClose, onRestore }: ArchiveViewerP
                   <AlertCircle className="h-4 w-4 text-danger" />
                   <span className="font-semibold">{ecart.reference}</span>
                 </div>
-                <span className={`badge ${
-                  ecart.niveau_risque === 'critique' ? 'danger' :
-                  ecart.niveau_risque === 'eleve' ? 'warning' : 'primary'
-                }`}>
-                  {ecart.niveau_risque}
-                </span>
+                <EcartNiveauBadge ecart={ecart} />
               </div>
             </div>
             <div className="card-content">

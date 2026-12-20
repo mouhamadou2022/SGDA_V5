@@ -9,6 +9,7 @@ import { refusAnterieurs } from '@/lib/historiqueRefus';
 import { useEcartQuestionRefs } from '@/lib/useEcartQuestionRefs';
 import { veillerSoumissionPAC } from '@/lib/ia/watchdogEvaluation';
 import { Plus, Upload, X, Send, AlertCircle, Calendar, User, Building2, CalendarDays, HelpCircle } from 'lucide-react'
+import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge'
 import { classeBadgeRisque, libelleNiveauRisque } from '@/lib/risque'
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent"
@@ -236,7 +237,7 @@ export function SoumissionPACForm({
             )}
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
               <span className="flex items-center gap-1"><CalendarDays className="w-3 h-3" />Délais : PAC {ecart.delai_pac ? formatDateCourte(ecart.delai_pac) : '—'} · régularisation {ecart.delai_regularisation ? formatDateCourte(ecart.delai_regularisation) : '—'}</span>
-              {!isSgs && niveauCfg && <span className={niveauCfg.badgeClass}>{niveauCfg.label}</span>}
+              {ecart && <EcartNiveauBadge ecart={ecart} />}
               <span className={`px-2 py-0.5 rounded-full text-success-foreground font-semibold ${progression === 100 ? 'bg-success' : 'bg-warning'}`}>{progression}%</span>
             </div>
           </div>

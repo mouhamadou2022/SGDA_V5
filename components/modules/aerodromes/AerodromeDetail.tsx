@@ -13,6 +13,7 @@ import {
 import { riskAgent } from '@/lib/ia/agents/riskAgent';
 import type { RiskAnalysisResult } from '@/lib/ia/agents/riskAgent';
 import AdminInspecteurDashboard from './AdminInspecteurDashboard';
+import { libelleNiveauEcart } from '@/lib/ecarts/niveauEcart';
 import { OngletInfo, OngletRisque, OngletTechnique, OngletCertification, OngletSurveillances, OngletDocuments, OngletHistorique, OngletAerorisq } from './AerodromeDetailTabs';
 // Badges partagés (source unique — voir aerodromeBadges.tsx).
 import {
@@ -171,7 +172,7 @@ export default function AerodromeDetail({ aerodrome, onClose, onEdit, userRole: 
       events.push({ id: s.id, date: s.created_at, action: 'Surveillance', utilisateur: s.created_by || 'Système', details: `${s.type} - ${(s as { objectifs?: string }).objectifs?.substring(0, 50) || ''}...` });
     });
     ecarts.filter(e => e.aerodrome_id === aerodrome.id).forEach(e => {
-      events.push({ id: e.id, date: e.created_at, action: `Écart ${e.niveau_risque}`, utilisateur: 'Système', details: e.libelle?.substring(0, 50) || '' });
+      events.push({ id: e.id, date: e.created_at, action: `Écart ${libelleNiveauEcart(e)}`, utilisateur: 'Système', details: e.libelle?.substring(0, 50) || '' });
     });
     historiqueScoresAerodrome.forEach((h: ScoreHistoryPoint, idx: number) => {
       events.push({ id: `hist-${idx}`, date: h.date, action: 'Mise à jour score', utilisateur: 'Système', details: `Score: ${h.score}/100` });

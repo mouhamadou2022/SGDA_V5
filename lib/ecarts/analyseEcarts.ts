@@ -9,6 +9,7 @@
 
 import { DOMAINES_SURVEILLANCE } from '@/lib/domaines'
 import { getRiskLevelFromCell } from '@/lib/risque/matrix'
+import { ORDRE_MATURITE, rangMaturite } from '@/lib/ecarts/niveauEcart'
 
 /** Forme tolérante : accepte les écarts officiels comme les brouillons. */
 export interface EcartLike {
@@ -28,6 +29,8 @@ export interface EcartLike {
   motif_cloture?: string
   fusionne_vers_id?: string
   retard_inspecteur?: boolean
+  /** Maturité PAOE pour les écarts SGS (le SGS n'a pas de niveau de risque OACI). */
+  niveau_maturite?: string
 }
 
 /** Item NS/NV issu de la checklist (hiérarchie de surveillance). */
@@ -50,6 +53,9 @@ export interface SuiviEcartLike {
   conclusion?: 'SA' | 'NS' | 'NV'
   risque_initial?: string
   risque_residuel?: string
+  /** Maturité PAOE initiale / résiduelle (écarts SGS). */
+  niveau_maturite?: string
+  niveau_maturite_residuel?: string
   commentaire?: string
 }
 
@@ -161,6 +167,11 @@ export function comparerEcarts(a: EcartLike, b: EcartLike): number {
 
 export function estClos(ecart: EcartLike): boolean {
   return STATUTS_CLOS.has(ecart.statut || '')
+}
+
+/** Un écart SGS se lit en maturité PAOE, jamais en niveau de risque OACI. */
+export function estEcartSgs(ecart?: EcartLike | null): boolean {
+  return (ecart?.domaine || '').trim().toUpperCase() === 'SGS'
 }
 
 /** Nombre de jours depuis la détection (0 si date absente/invalide). */
@@ -316,6 +327,75 @@ export interface PropositionEvolution {
   source: 'suivi' | 'pac'
 }
 
+/** Évaluation du suivi correspondant à un écart (par id, sinon par référence). */
+export function trouverEvaluationSuivi(
+  ecart: EcartLike,
+  suivi: SuiviEcartLike[],
+): SuiviEcartLike | undefined {
+  return suivi.find(
+    s => s.ecart_id === ecart.id || (!!s.reference && s.reference === ecart.reference),
+  )
+}
+
+/**
+ * Suites cohérentes avec la conclusion de la checklist « suivi des écarts » :
+ *   - SA → amélioré ou résolu ;
+ *   - NS → inchangé ou aggravé ;
+ *   - NV → aucune suite tant que l'évaluation n'est pas SA/NS ;
+ *   - null (écart non évalué dans le suivi) → toutes les suites restent possibles.
+ */
+export function actionsCoherentesSuivi(
+  conclusion?: SuiviEcartLike['conclusion'] | null,
+): ActionEvolution[] | null {
+  if (conclusion === 'SA') return ['amélioré', 'résolu']
+  if (conclusion === 'NS') return ['inchangé', 'aggravé']
+  if (conclusion === 'NV') return []
+  return null
+}
+
+export interface DecisionSuivi {
+  action: 'inchangé' | 'aggravé' | 'amélioré' | 'résolu'
+  nouveauNiveau?: string
+}
+
+/**
+ * Décision initiale déduite du suivi des écarts, utilisée pour pré-remplir la
+ * réconciliation. Retourne null quand la proposition n'est pas encore
+ * exploitable telle quelle (ex. amélioré/aggravé sans niveau résiduel cible) :
+ * l'inspecteur doit alors préciser le niveau.
+ */
+export function decisionInitialeDepuisSuivi(
+  ecart: EcartLike,
+  suivi: SuiviEcartLike[],
+): DecisionSuivi | null {
+  const prop = propositionDepuisSuivi(ecart, suivi)
+  if (!prop || prop.source !== 'suivi') return null
+  if (prop.action === 'inchangé' || prop.action === 'résolu') {
+    return { action: prop.action }
+  }
+  if (prop.action !== 'amélioré' && prop.action !== 'aggravé') return null
+  const evaluation = trouverEvaluationSuivi(ecart, suivi)
+  if ((ecart.domaine || '').toUpperCase() === 'SGS') {
+    const cible = evaluation?.niveau_maturite_residuel
+    const courante = evaluation?.niveau_maturite || ecart.niveau_maturite
+    if (!cible || !ORDRE_MATURITE.includes(cible as (typeof ORDRE_MATURITE)[number])) return null
+    if (cible === courante) return null
+    const avant = rangMaturite(courante)
+    const apres = rangMaturite(cible)
+    if (avant < 0 || apres < 0) return null
+    if (prop.action === 'aggravé' && apres >= avant) return null
+    if (prop.action === 'amélioré' && apres <= avant) return null
+    return { action: prop.action, nouveauNiveau: cible }
+  }
+  const cible = evaluation?.risque_residuel
+  if (!cible || cible === ecart.niveau_risque) return null
+  const avant = rangNiveau(ecart.niveau_risque)
+  const apres = rangNiveau(cible)
+  if (prop.action === 'aggravé' && apres <= avant) return null
+  if (prop.action === 'amélioré' && apres >= avant) return null
+  return { action: prop.action, nouveauNiveau: cible }
+}
+
 /**
  * Déduit l'évolution d'un écart ancien des résultats saisis dans la checklist
  * « suivi des écarts » (ou, à défaut, de l'avancement du PAC).
@@ -346,6 +426,22 @@ export function propositionDepuisSuivi(
       }
     }
     if (evaluation.conclusion === 'NS') {
+      if ((ecart.domaine || '').toUpperCase() === 'SGS') {
+        const avant = rangMaturite(evaluation.niveau_maturite || ecart.niveau_maturite)
+        const apres = rangMaturite(evaluation.niveau_maturite_residuel || evaluation.niveau_maturite || ecart.niveau_maturite)
+        if (apres >= 0 && avant >= 0 && apres < avant) {
+          return {
+            action: 'aggravé',
+            motif: 'Conclusion non satisfaisante et maturité SGS dégradée',
+            source: 'suivi',
+          }
+        }
+        return {
+          action: 'inchangé',
+          motif: 'Conclusion non satisfaisante — maturité SGS inchangée',
+          source: 'suivi',
+        }
+      }
       const avant = rangNiveau(evaluation.risque_initial || ecart.niveau_risque)
       const apres = rangNiveau(evaluation.risque_residuel || ecart.niveau_risque)
       if (apres > avant) {

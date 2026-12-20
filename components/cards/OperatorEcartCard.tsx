@@ -2,14 +2,19 @@
 'use client'
 
 import { AlertTriangle, Clock, Eye, Send, FileText } from 'lucide-react'
-import { getCellColor, classeBadgeRisque, libelleNiveauRisque, normaliserNiveauRisque } from '@/lib/risque'
+import { getCellColor } from '@/lib/risque'
+import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge'
 
 interface OperatorEcartCardProps {
   ecart: {
     id: string
     reference: string
     libelle: string
-    niveau_risque: 'critique' | 'eleve' | 'moyen' | 'faible'
+    niveau_risque: 'critique' | 'eleve' | 'moyen' | 'faible' | 'tres_faible'
+    domaine?: string
+    ref_reglementaire?: string
+    surveillance_id?: string
+    aerodrome_id?: string
     cellule_risque_oaci?: string
     statut: string
     delai_pac?: string
@@ -31,11 +36,6 @@ export function OperatorEcartCard({
   userRole,
   compact = false
 }: OperatorEcartCardProps) {
-
-  const niveau = normaliserNiveauRisque(ecart.niveau_risque)
-  const niveauBadge = niveau
-    ? { label: libelleNiveauRisque(ecart.niveau_risque), cls: classeBadgeRisque(ecart.niveau_risque) + (niveau === 'critique' ? ' animate-pulse' : '') }
-    : { label: ecart.niveau_risque, cls: 'badge neutral' }
 
   const statutMap: Record<string, { label: string; cls: string }> = {
     ouvert:           { label: 'Ouvert',           cls: 'badge danger' },
@@ -81,8 +81,8 @@ export function OperatorEcartCard({
       <div className="card-content p-4">
         <div className="flex items-start justify-between mb-3">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className={niveauBadge.cls}>{niveauBadge.label}</span>
-            {isValidOACI(ecart.cellule_risque_oaci) && (
+            <EcartNiveauBadge ecart={ecart} />
+            {ecart.domaine !== 'SGS' && isValidOACI(ecart.cellule_risque_oaci) && (
               <span className={`inline-flex items-center justify-center rounded font-bold text-[11px] px-1.5 py-0.5 font-mono ${getCellColor(ecart.cellule_risque_oaci)}`}>
                 {ecart.cellule_risque_oaci}
               </span>

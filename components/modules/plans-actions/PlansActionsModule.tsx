@@ -14,6 +14,7 @@ import { createPortal } from 'react-dom'
 import { useOptimizedStore, useGlobalDebounce, useGlobalTransition } from '@/lib/performance/globalOptimizer'
 import { useAppStore } from '@/lib/store'
 import { Card } from '@/components/ui/card'
+import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge'
 import { Markdown } from '@/components/ui/markdown'
 import { getProcessusActifs } from '@/lib/processus'
 import { ModuleHeader } from '@/components/layout/ModuleHeader'
@@ -1363,10 +1364,8 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
               )}
               {sug.niveau_risque && (
                 <div className="form-field">
-                  <label className="filter-label">Niveau de risque suggéré</label>
-                    <span className={`badge ${classeBadgeRisque(sug.niveau_risque)}`}>
-                    {sug.niveau_risque}
-                  </span>
+                  <label className="filter-label">{sug.domaine === 'SGS' ? 'Maturité SGS suggérée' : 'Niveau de risque suggéré'}</label>
+                  <EcartNiveauBadge ecart={{ ...sug, domaine: sug.domaine }} />
                 </div>
               )}
               {sug.delai_pac_propose && (
