@@ -474,6 +474,8 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
         formations: formations || [],
         portee: porteeFinale,
         priorite,
+        aerodromeId: aero.id,
+        ecarts: (ecarts || []).filter((e: any) => e.aerodrome_id === aero.id),
       })
       if (!equipe.chef_id || equipe.equipe_ids.length === 0) continue
 

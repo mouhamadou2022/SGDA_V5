@@ -39,6 +39,7 @@ import { isSGSApplicable, classeFondRisque, libelleNiveauRisque, mapScoreToRiskL
 import { useDecisionEngine } from '@/hooks/useDecisionEngine';
 import { useFormProgress } from '@/hooks/useFormProgress';
 import { FormProgressContext } from '@/components/ui/FormShell';
+import { determinerInspecteurContinuiteSuivi } from '@/lib/planning/suggestionsAerorisq';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
@@ -196,6 +197,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
   const addNotification = useAppStore(s => s.addNotification)
   const user = useAppStore(s => s.user);
   const plannings = useAppStore(s => s.plannings);
+  const ecarts = useAppStore(s => s.ecarts);
   const [error, setError] = useState<string | null>(null);
   const [suggestedDomains, setSuggestedDomains] = useState<string[]>([]);
   const [suggestionsApplied, setSuggestionsApplied] = useState(false);
@@ -230,7 +232,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
   }, [utilisateurs, inspecteurs]);
 
   // Suggérer l'équipe basée sur le profil de risque
-  const getEquipeSuggerer = (profil: ProfilRisque | null, domaines: string[]) => {
+  const getEquipeSuggerer = (profil: ProfilRisque | null, domaines: string[], aerodromeId?: string) => {
     if (!profil || !domaines.length) return [];
 
     // Filtrer les inspecteurs disponibles avec les bonnes compétences
@@ -286,15 +288,42 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
           id: insp.id,
           nom: insp.nom,
           prenom: insp.prenom,
+          type_inspecteur: insp.type_inspecteur || (insp as { _insp?: { type?: string } })._insp?.type,
           competences: (insp.competences || []).map((c: CompetenceDeclarative) => normaliserDomaineCompetence(c.domaine) || '—'),
           matchScore: matchCount + (hasExpert ? 10 : 0),
           isExpert: hasExpert
         };
-      })
+      });
+
+    // Continuité du suivi : l'inspecteur qui a évalué les PAC des écarts
+    // actifs est prioritaire (chef) s'il est disponible.
+    const continuite = determinerInspecteurContinuiteSuivi({
+      aerodromeId,
+      ecarts,
+      utilisateurs,
+      inspecteurs,
+    });
+    if (continuite?.disponible && inspecteursReels.some(i => i.id === continuite.userId)) {
+      const existant = candidats.find(c => c.id === continuite.userId);
+      if (existant) {
+        existant.matchScore += 100;
+      } else {
+        const insp = inspecteursReels.find(i => i.id === continuite.userId)!;
+        candidats.push({
+          id: insp.id,
+          nom: insp.nom,
+          prenom: insp.prenom,
+          type_inspecteur: insp.type_inspecteur || (insp as { _insp?: { type?: string } })._insp?.type,
+          competences: (insp.competences || []).map((c: CompetenceDeclarative) => normaliserDomaineCompetence(c.domaine) || '—'),
+          matchScore: 100,
+          isExpert: false,
+        });
+      }
+    }
+
+    return candidats
       .sort((a, b) => b.matchScore - a.matchScore)
       .slice(0, 3);
-
-    return candidats;
   };
 
   const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<PlanningFormData>({
@@ -361,8 +390,8 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
       // Suggérer le type de surveillance
       setValue('type', getTypeSuggerer(profil), { shouldDirty: false, shouldTouch: false });
 
-      // Suggérer l'équipe basée sur le profil
-      const equipeSuggerer = getEquipeSuggerer(profil, domaines);
+      // Suggérer l'équipe basée sur le profil (+ continuité PAC)
+      const equipeSuggerer = getEquipeSuggerer(profil, domaines, aerodromeId);
       if (equipeSuggerer.length > 0) {
         const ids = equipeSuggerer.map(i => i.id);
         setValue('equipe_ids', ids, { shouldDirty: false, shouldTouch: false });
@@ -497,7 +526,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
       setValue('objectifs', genererObjectifsSuggeres(profilAerodrome, domaines, decisionResult?.portee.justification), { shouldDirty: false, shouldTouch: false });
 
       // Suggérer l'équipe
-      const equipeSuggerer = getEquipeSuggerer(profilAerodrome, domaines);
+      const equipeSuggerer = getEquipeSuggerer(profilAerodrome, domaines, watchAerodrome);
       if (equipeSuggerer.length > 0) {
         const ids = equipeSuggerer.map(i => i.id);
         setValue('equipe_ids', ids, { shouldDirty: false, shouldTouch: false });

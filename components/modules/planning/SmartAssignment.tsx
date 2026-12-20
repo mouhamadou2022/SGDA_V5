@@ -15,6 +15,7 @@ import { computeCompetenceScore } from '@/lib/competences';
 import { getDomainesFromSpecialites, verifierCompositionEquipe } from '@/lib/domaines'
 import { resolvePorteeDomaines, normalizePlanningType } from '@/lib/planning';
 import { assistantAgent } from '@/lib/ia/agents/assistantAgent';
+import { determinerInspecteurContinuiteSuivi } from '@/lib/planning/suggestionsAerorisq';
 import {
   CheckCircle2,
   AlertCircle,
@@ -233,6 +234,8 @@ export function SmartAssignment({ userRole = '' }: SmartAssignmentProps) {
   const aerodromes = useAppStore(s => s.aerodromes)
   const utilisateurs = useAppStore(s => s.utilisateurs)
   const formations = useAppStore(s => s.formations)
+  const ecarts = useAppStore(s => s.ecarts)
+  const inspecteursFiches = useAppStore(s => s.inspecteurs)
   const profilsRisque = useAppStore(s => s.profilsRisque)
   const updatePlanning = useAppStore(s => s.updatePlanning)
   const addNotification = useAppStore(s => s.addNotification)
@@ -333,6 +336,25 @@ export function SmartAssignment({ userRole = '' }: SmartAssignmentProps) {
     const scored = inspecteurs
       .map((insp) => calculerScoreInspecteur(insp, planning, planningsEnrichis, profilsRisque, formations))
       .filter((insp) => insp.disponible);
+
+    // Continuité du suivi : l'évaluateur des PAC des écarts actifs est
+    // prioritaire (s'il est disponible) pour la surveillance de suivi.
+    const continuite = determinerInspecteurContinuiteSuivi({
+      aerodromeId: planning.aerodrome_id,
+      ecarts,
+      utilisateurs,
+      inspecteurs: inspecteursFiches,
+    });
+    if (continuite?.disponible) {
+      const cible = scored.find(i => i.id === continuite.userId);
+      if (cible) {
+        cible.score = Math.min(100, cible.score + 100);
+        cible.correspondance = [
+          `Continuité du suivi — ${continuite.nbEcarts} écart(s) PAC évalué(s)`,
+          ...cible.correspondance,
+        ];
+      }
+    }
 
     // Tri : qualifiés d'abord (peutEtreChef avant, score desc), puis non-qualifiés
     const qualifies    = scored.filter(i => i.isQualified).sort((a, b) => {

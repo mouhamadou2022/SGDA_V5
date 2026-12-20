@@ -209,9 +209,117 @@ function lierInspecteur(u: Utilisateur, inspecteurs: Inspecteur[]): Inspecteur |
   return inspecteurs.find(i => i.prenom === u.prenom && i.nom === u.nom)
 }
 
+export interface EcartSuiviContinuite {
+  aerodrome_id?: string | null
+  statut?: string | null
+  domaine?: string | null
+  inspecteur_ref_id?: string | null
+  evaluation_pac?: { evalue_par?: string | null; evalue_le?: string | null } | null
+  validation_preuves?: { valide_par?: string | null; valide_le?: string | null } | null
+  updated_at?: string | null
+  created_at?: string | null
+}
+
+export interface ContinuiteSuivi {
+  userId: string
+  nom: string
+  nbEcarts: number
+  disponible: boolean
+  raison?: string
+  justification: string
+}
+
+/**
+ * Continuité du suivi : identifie l'inspecteur qui a évalué les PAC (ou validé
+ * les preuves) des écarts actifs d'un aérodrome, afin de lui confier en
+ * priorité la surveillance de suivi (maintien / suivi écarts / mise en œuvre
+ * PAC). Retourne null s'il n'y a aucun écart actif évalué.
+ *
+ * Disponibilité : compte actif (non inactif/suspendu/supprimé), qualité
+ * signataire (titulaire ou principal) et fiche inspecteur en service
+ * (en_conge / en_mission / absent → indisponible, on repasse alors sur
+ * l'optimiseur d'équipe classique).
+ */
+export function determinerInspecteurContinuiteSuivi(args: {
+  aerodromeId?: string | null
+  ecarts?: readonly EcartSuiviContinuite[] | null
+  utilisateurs?: readonly Utilisateur[] | null
+  inspecteurs?: readonly Inspecteur[] | null
+}): ContinuiteSuivi | null {
+  const { aerodromeId, ecarts, utilisateurs, inspecteurs } = args
+  if (!aerodromeId) return null
+  const actifs = (ecarts || []).filter(e =>
+    e && e.aerodrome_id === aerodromeId && (e.statut || 'ouvert') !== 'cloture'
+  )
+  if (actifs.length === 0) return null
+
+  const scores = new Map<string, { n: number; last: number }>()
+  const ajouter = (id: string | null | undefined, date?: string | null) => {
+    if (!id) return
+    const t = date ? (new Date(date).getTime() || 0) : 0
+    const cur = scores.get(id) || { n: 0, last: 0 }
+    cur.n += 1
+    if (t > cur.last) cur.last = t
+    scores.set(id, cur)
+  }
+  for (const e of actifs) {
+    const evalId = e.evaluation_pac?.evalue_par || e.validation_preuves?.valide_par
+    if (evalId) {
+      ajouter(evalId, e.evaluation_pac?.evalue_le || e.validation_preuves?.valide_le)
+    } else {
+      // Repli : référent de l'écart quand aucune évaluation n'est tracée.
+      ajouter(e.inspecteur_ref_id, e.updated_at || e.created_at)
+    }
+  }
+  if (scores.size === 0) return null
+
+  const [userId, score] = [...scores.entries()].sort((a, b) =>
+    (b[1].n - a[1].n) || (b[1].last - a[1].last)
+  )[0]
+
+  const user = (utilisateurs || []).find(u => u.id === userId)
+  const fiche = user
+    ? lierInspecteur(user, (inspecteurs || []) as Inspecteur[])
+    : (inspecteurs || []).find(i => i.user_id === userId)
+  const nom = user
+    ? (`${user.prenom || ''} ${user.nom || ''}`.trim() || user.email || userId)
+    : fiche
+      ? (`${fiche.prenom || ''} ${fiche.nom || ''}`.trim() || userId)
+      : userId
+
+  let raison: string | undefined
+  if (!user) {
+    raison = 'compte inspecteur introuvable'
+  } else if ((user as any).deleted_at) {
+    raison = 'compte supprimé'
+  } else if (['inactif', 'suspendu'].includes(user.statut || '')) {
+    raison = `statut ${user.statut}`
+  } else if (user.role && !['inspector', 'inspecteur_principal'].includes(user.role)) {
+    raison = 'rôle non inspecteur'
+  } else {
+    const statutFiche = (fiche as { statut?: string } | undefined)?.statut
+    if (statutFiche && statutFiche !== 'en_service') {
+      raison = `inspecteur ${statutFiche.replace(/_/g, ' ')}`
+    } else {
+      const type = (fiche as { type?: string } | undefined)?.type || user.type_inspecteur || ''
+      if (!['inspecteur_titulaire', 'inspecteur_principal'].includes(type)) {
+        raison = 'qualité non signataire (observateur)'
+      }
+    }
+  }
+
+  const disponible = !raison
+  const justification = disponible
+    ? `Continuité du suivi : ${nom} a évalué ${score.n} écart(s) actif(s) sur cet aérodrome et est désigné(e) pour le suivi.`
+    : `Continuité du suivi : ${nom} a évalué ${score.n} écart(s) actif(s) mais est indisponible (${raison}).`
+  return { userId, nom, nbEcarts: score.n, disponible, raison, justification }
+}
+
 /**
  * Propose une équipe complète (inspecteurs + chef titulaire/principal) pour
  * une suggestion. Retourne chef_id vide si aucun inspecteur habilité n'existe.
+ * Priorité de continuité : l'inspecteur qui a évalué les PAC des écarts actifs
+ * de l'aérodrome est proposé comme chef s'il est disponible.
  */
 export function proposerEquipeSuggestion(args: {
   utilisateurs?: Utilisateur[] | null
@@ -220,6 +328,8 @@ export function proposerEquipeSuggestion(args: {
   formations?: Formation[] | null
   portee: string[]
   priorite: Planning['priorite']
+  aerodromeId?: string | null
+  ecarts?: readonly EcartSuiviContinuite[] | null
 }): { equipe_ids: string[]; chef_id: string; justification: string } {
   const inspecteurs = args.inspecteurs || []
   const enrichis = (args.utilisateurs || [])
@@ -270,6 +380,13 @@ export function proposerEquipeSuggestion(args: {
     if (r.inspecteurs.length > 0) proposition = r
   }
 
+  const continuite = determinerInspecteurContinuiteSuivi({
+    aerodromeId: args.aerodromeId,
+    ecarts: args.ecarts,
+    utilisateurs: args.utilisateurs,
+    inspecteurs: args.inspecteurs,
+  })
+
   let equipeIds = (proposition.inspecteurs || []).map(i => i.id).filter(Boolean)
   const cible = Math.min(enrichis.length, prioriteCritique ? 3 : 2)
 
@@ -297,6 +414,21 @@ export function proposerEquipeSuggestion(args: {
     }
   }
 
+  // Continuité du suivi : l'évaluateur des PAC reste désigné (chef) s'il est
+  // disponible. Sinon l'optimiseur classique (compétences/charge) s'applique.
+  const continuiteRetenue = continuite?.disponible
+    && enrichis.some(u => u.id === continuite.userId)
+    ? continuite
+    : null
+  if (continuiteRetenue) {
+    if (!equipeIds.includes(continuiteRetenue.userId)) {
+      equipeIds = [continuiteRetenue.userId, ...equipeIds].slice(0, Math.max(3, equipeIds.length + 1))
+    }
+    if (estChefEligible(continuiteRetenue.userId)) {
+      chefId = continuiteRetenue.userId
+    }
+  }
+
   if (equipeIds.length === 0 || !chefId) {
     return {
       equipe_ids: [],
@@ -312,6 +444,7 @@ export function proposerEquipeSuggestion(args: {
   return {
     equipe_ids: equipeIds,
     chef_id: chefId,
-    justification: `Équipe proposée : ${noms.join(', ')} (compétences, charge et disponibilité)`,
+    justification: `Équipe proposée : ${noms.join(', ')} (compétences, charge et disponibilité)`
+      + (continuiteRetenue ? ` — ${continuiteRetenue.justification}` : ''),
   }
 }

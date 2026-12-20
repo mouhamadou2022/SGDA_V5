@@ -13,6 +13,7 @@ import {
   pourcentageConfiance,
   prochaineFenetreLibre,
   proposerEquipeSuggestion,
+  determinerInspecteurContinuiteSuivi,
 } from '../planning/suggestionsAerorisq'
 
 const planning = (over: Record<string, unknown> = {}) => ({
@@ -206,5 +207,44 @@ describe('suggestionsAerorisq — équipe proposée', () => {
     })
     expect(sansInspecteur.chef_id).toBe('')
     expect(sansInspecteur.equipe_ids).toEqual([])
+  })
+
+  it('continuité : l’évaluateur des PAC des écarts actifs est proposé chef s’il est disponible', () => {
+    const ecarts = [
+      { aerodrome_id: 'a1', statut: 'pac_accepte', evaluation_pac: { evalue_par: 'u-tit', evalue_le: '2026-10-08' } },
+      { aerodrome_id: 'a1', statut: 'pac_refuse', evaluation_pac: { evalue_par: 'u-tit', evalue_le: '2026-10-09' } },
+      { aerodrome_id: 'a1', statut: 'cloture', evaluation_pac: { evalue_par: 'u-chef', evalue_le: '2026-10-10' } },
+    ]
+    const continuite = determinerInspecteurContinuiteSuivi({
+      aerodromeId: 'a1', ecarts, utilisateurs, inspecteurs,
+    })
+    expect(continuite).toMatchObject({ userId: 'u-tit', nbEcarts: 2, disponible: true })
+    const eq = proposerEquipeSuggestion({
+      utilisateurs, inspecteurs, plannings: [], formations: [],
+      portee: ['SLI', 'SGS'], priorite: 'haute', aerodromeId: 'a1', ecarts,
+    })
+    expect(eq.chef_id).toBe('u-tit')
+    expect(eq.equipe_ids).toContain('u-tit')
+    expect(eq.justification).toMatch(/Continuité du suivi/)
+  })
+
+  it('continuité : évaluateur en congé → indisponible, l’optimiseur classique reprend la main', () => {
+    const inspecteursConge = inspecteurs.map((i: any) =>
+      i.user_id === 'u-tit' ? { ...i, statut: 'en_conge' } : { ...i, statut: 'en_service' }
+    )
+    const ecarts = [
+      { aerodrome_id: 'a1', statut: 'pac_accepte', evaluation_pac: { evalue_par: 'u-tit', evalue_le: '2026-10-08' } },
+    ]
+    const continuite = determinerInspecteurContinuiteSuivi({
+      aerodromeId: 'a1', ecarts, utilisateurs, inspecteurs: inspecteursConge,
+    })
+    expect(continuite).toMatchObject({ userId: 'u-tit', disponible: false })
+    expect(continuite?.raison).toMatch(/conge|en congé/i)
+    const eq = proposerEquipeSuggestion({
+      utilisateurs, inspecteurs: inspecteursConge, plannings: [], formations: [],
+      portee: ['SGS'], priorite: 'haute', aerodromeId: 'a1', ecarts,
+    })
+    expect(eq.chef_id).toBe('u-chef')
+    expect(eq.justification).not.toMatch(/Continuité du suivi/)
   })
 })
