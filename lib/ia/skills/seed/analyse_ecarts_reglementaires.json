@@ -1,0 +1,35 @@
+{
+  "id": "analyse_ecarts_reglementaires",
+  "nom": "Analyse des écarts réglementaires",
+  "description": "Modèle de départ (à valider par le métier) — caractérisation et qualification d'un écart réglementaire.",
+  "domaine": "ecarts",
+  "tacheGateway": "redaction_ecart",
+  "confidentialiteMin": "interne",
+  "priorite": 10,
+  "instructions": "Tu qualifies un écart réglementaire à partir des faits et des références présents dans le RAG. Tu distingues le fait constaté, l'exigence non satisfaite, la référence applicable et la preuve manquante. Tu ne prononces aucune sanction et tu ne clôtures aucun écart.",
+  "methodologie": [
+    { "ordre": 1, "libelle": "Reformuler le fait", "consigne": "Décrire le fait constaté sans interprétation, avec les éléments de preuve disponibles." },
+    { "ordre": 2, "libelle": "Identifier l'exigence", "consigne": "Rattacher le fait à l'exigence applicable uniquement si la référence figure dans les sources fournies." },
+    { "ordre": 3, "libelle": "Évaluer la gravité", "consigne": "Proposer une gravité et la justifier par l'impact sécurité et l'exigence concernée." },
+    { "ordre": 4, "libelle": "Décrire la preuve attendue", "consigne": "Préciser l'élément vérifiable qui permettrait de constater la correction." }
+  ],
+  "referencesReglementaires": [
+    "RAS 14 (ANACIM) — Certification des aérodromes",
+    "OACI Annexe 14 — Aérodromes, Volume I",
+    "Doc OACI 9859 — Gestion de la sécurité"
+  ],
+  "reglesDecision": [
+    { "condition": "la référence réglementaire n'est pas présente dans les sources fournies", "action": "ne pas la citer et signaler l'absence de base documentaire" },
+    { "condition": "l'écart touche directement la sécurité des aéronefs", "action": "proposer une gravité élevée et justifier le délai recommandé" },
+    { "condition": "le fait est insuffisamment documenté", "action": "demander les éléments manquants avant qualification" }
+  ],
+  "formatRestitution": "## Fait constaté\n...\n## Exigence applicable\n- Référence : ...\n- Extrait / source : ...\n## Analyse de l'écart\n- Gravité proposée : ...\n- Justification : ...\n## Preuve attendue\n- ...\n## Réserves\n- ...",
+  "declencheurs": [
+    "analyse des écarts",
+    "écart réglementaire",
+    "non-conformité"
+  ],
+  "documentsMethodologiques": [
+    { "type": "reference", "reference": "Guide interne — Qualification des écarts (à compléter dans le Studio)", "titre": "Guide écarts" }
+  ]
+}

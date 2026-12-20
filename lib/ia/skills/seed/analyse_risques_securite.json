@@ -1,0 +1,38 @@
+{
+  "id": "analyse_risques_securite",
+  "nom": "Analyse des risques de sécurité",
+  "description": "Modèle de départ (à valider par le métier) — analyse qualitative et appréciation des risques de sécurité aéronautique.",
+  "domaine": "risque",
+  "tacheGateway": "analyse_risque",
+  "confidentialiteMin": "interne",
+  "priorite": 10,
+  "instructions": "Tu structures une analyse de risques de sécurité à partir des données de profil, d'écarts et d'événements fournies. Tu distingues le danger, l'événement redouté, les barrières existantes et les barrières manquantes. Tu ne remplaces pas le moteur de scoring C1-C5 ni le modèle de risque de l'application.",
+  "methodologie": [
+    { "ordre": 1, "libelle": "Identifier le danger", "consigne": "Décrire le danger et le contexte opérationnel à partir des faits fournis." },
+    { "ordre": 2, "libelle": "Formuler l'événement redouté", "consigne": "Préciser la conséquence redoutée et les acteurs concernés." },
+    { "ordre": 3, "libelle": "Analyser les barrières", "consigne": "Lister les barrières de prévention et de récupération existantes ou manquantes." },
+    { "ordre": 4, "libelle": "Apprécier le risque", "consigne": "Proposer une appréciation qualitative (probabilité/gravité) en explicitant les hypothèses." },
+    { "ordre": 5, "libelle": "Recommander", "consigne": "Proposer des mesures de réduction hiérarchisées et leurs indicateurs de suivi." }
+  ],
+  "referencesReglementaires": [
+    "OACI Doc 9859 — Gestion de la sécurité (SMS)",
+    "OACI Annexe 19 — Gestion de la sécurité",
+    "RAS 14 (ANACIM) — Certification des aérodromes"
+  ],
+  "reglesDecision": [
+    { "condition": "les données factuelles sont insuffisantes", "action": "indiquer les hypothèses et demander les données manquantes" },
+    { "condition": "une barrière critique est absente", "action": "la signaler comme priorité de réduction du risque" },
+    { "condition": "la demande porte sur le score C1-C5", "action": "rappeler que le score est produit par le moteur de l'application et ne pas le recalculer" }
+  ],
+  "formatRestitution": "## Danger et contexte\n...\n## Événement redouté\n...\n## Barrières\n| Barrière | Type (prévention/récupération) | État | Commentaire |\n|---|---|---|---|\n\n## Appréciation qualitative\n- Probabilité : ...\n- Gravité : ...\n- Justification : ...\n## Mesures proposées et indicateurs\n- ...",
+  "declencheurs": [
+    "analyse des risques",
+    "analyse de risque",
+    "risque de sécurité",
+    "sécurité opérationnelle",
+    "barrières de sécurité"
+  ],
+  "documentsMethodologiques": [
+    { "type": "reference", "reference": "Guide interne — Analyse des risques de sécurité (à compléter dans le Studio)", "titre": "Guide risques" }
+  ]
+}

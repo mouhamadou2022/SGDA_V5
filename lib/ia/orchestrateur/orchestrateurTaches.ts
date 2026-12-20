@@ -12,6 +12,16 @@ import { executerTacheIA } from '@/lib/ia/gateway'
 import { formaterContexteReglementaire, type ExtraitCite } from '@/lib/ia/rag/reglementaireRag'
 import { rechercherConnaissancesHybrides } from '@/lib/ia/knowledge/rechercheHybride'
 import { planifierOrchestrationIA } from './planificateur'
+import { skillsRuntimeActives, limitesSkillsDepuisEnv } from '@/lib/ia/skills/flag'
+import {
+  chargerConfidentialiteDocuments,
+  chargerSkillsActifs,
+  type SkillCharge,
+} from '@/lib/ia/skills/storeServeur'
+import { construireBlocSkills, type SkillAFormater } from '@/lib/ia/skills/formatage'
+import { filtrerDocumentsMethodologiques } from '@/lib/ia/skills/confidentialite'
+import type { NiveauConfidentialite } from '@/lib/ia/gateway/types'
+import type { SkillJournalise } from '@/lib/ia/skills/types'
 import type {
   DemandeOrchestrateur,
   PlanOrchestrationIA,
@@ -29,7 +39,11 @@ export interface ContexteExecutionOrchestrateur {
 
 const MAX_HISTORIQUE = 6
 
-function construirePromptSysteme(plan: PlanOrchestrationIA, contexteReglementaire: string): string {
+function construirePromptSysteme(
+  plan: PlanOrchestrationIA,
+  contexteReglementaire: string,
+  blocSkills = '',
+): string {
   const agent = plan.agentPrincipal
   const associes = plan.agentsAssocies.length > 0
     ? `Agents existants mobilisables en seconde lecture : ${plan.agentsAssocies.map(a => `${a.nom} (${a.id})`).join(', ')}.`
@@ -49,6 +63,7 @@ function construirePromptSysteme(plan: PlanOrchestrationIA, contexteReglementair
     '- Appuie chaque référence réglementaire uniquement sur les extraits fournis ci-dessous ; n’invente aucune référence.',
     '- Si une information manque, dis-le explicitement au lieu de la supposer.',
     '- Réponds en français, de façon structurée et concise.',
+    blocSkills,
     contexteReglementaire,
   ].filter(Boolean).join('\n')
 }
@@ -64,8 +79,24 @@ export async function executerOrchestrationIA(
   const requete = (demande.requete || '').trim()
   if (!requete) throw new Error('requete requise')
 
-  const plan = planifierOrchestrationIA({ ...demande, requete })
+  // Skills : chargés dynamiquement UNIQUEMENT si le flag est actif.
+  const flagSkills = skillsRuntimeActives()
+  let skillsCharges: SkillCharge[] = []
+  let skillsIndisponibles = false
+  if (flagSkills && contexte.admin) {
+    const chargement = await chargerSkillsActifs(contexte.admin)
+    if (chargement.erreur) skillsIndisponibles = true
+    else skillsCharges = chargement.skills
+  }
+
+  const plan = planifierOrchestrationIA(
+    { ...demande, requete },
+    flagSkills ? { skillsActifs: skillsCharges, limites: limitesSkillsDepuisEnv() } : undefined,
+  )
   const avertissements: string[] = []
+  if (skillsIndisponibles) {
+    avertissements.push('Compétences AERORISQ momentanément indisponibles : réponse produite sans Skill.')
+  }
   let sources: ExtraitCite[] = []
   let contexteReglementaire = ''
   let moteurRag: string | null = null
@@ -112,6 +143,53 @@ export async function executerOrchestrationIA(
     }
   }
 
+  // Skills : injection du bloc méthodologique uniquement si le flag est actif
+  // et qu'au moins un Skill a été retenu. Vérification de confidentialité des
+  // documents référencés (sinon la référence est retirée — fail-safe).
+  let blocSkills = ''
+  let skillsJournalises: SkillJournalise[] | undefined
+  if (flagSkills && plan.skills && plan.skills.length > 0 && skillsCharges.length > 0) {
+    const chargeParId = new Map(skillsCharges.map(s => [s.id, s]))
+    const idsDocuments: string[] = []
+    for (const skill of plan.skills) {
+      const charge = chargeParId.get(skill.id)
+      if (!charge) continue
+      for (const doc of charge.contenu.documentsMethodologiques) {
+        if (doc.type === 'kit_document') idsDocuments.push(doc.documentId)
+      }
+    }
+    const niveauxDocuments: Map<string, NiveauConfidentialite> = idsDocuments.length > 0
+      ? await chargerConfidentialiteDocuments(contexte.admin, idsDocuments)
+      : new Map<string, NiveauConfidentialite>()
+    const aFormater: SkillAFormater[] = []
+    const retenus: SkillJournalise[] = []
+    let referencesRetirees = 0
+    for (const skill of plan.skills) {
+      const charge = chargeParId.get(skill.id)
+      if (!charge) continue
+      const filtre = filtrerDocumentsMethodologiques(
+        charge.contenu.documentsMethodologiques,
+        plan.confidentialiteTache,
+        niveauxDocuments,
+      )
+      referencesRetirees += filtre.retires
+      aFormater.push({
+        id: charge.id,
+        nom: charge.nom,
+        version: charge.version,
+        contenu: { ...charge.contenu, documentsMethodologiques: filtre.documents },
+      })
+      retenus.push({ id: charge.id, version: skill.version, empreinte: skill.empreinte })
+    }
+    if (aFormater.length > 0) {
+      blocSkills = construireBlocSkills(aFormater)
+      if (blocSkills) skillsJournalises = retenus
+    }
+    if (referencesRetirees > 0) {
+      avertissements.push('Certaines références documentaires d’un Skill ont été écartées (confidentialité de la tâche).')
+    }
+  }
+
   if (plan.modeleAnalyse && plan.modeleAnalyse.confidence < 40) {
     avertissements.push(
       `Confiance faible du modèle recommandé (${plan.modeleAnalyse.selected}, ${plan.modeleAnalyse.confidence}).`,
@@ -119,7 +197,7 @@ export async function executerOrchestrationIA(
   }
 
   const messages: Array<{ role: string; content: string }> = [
-    { role: 'system', content: construirePromptSysteme(plan, contexteReglementaire) },
+    { role: 'system', content: construirePromptSysteme(plan, contexteReglementaire, blocSkills) },
   ]
   const historique = Array.isArray(demande.historique)
     ? demande.historique.slice(-MAX_HISTORIQUE)
@@ -150,6 +228,7 @@ export async function executerOrchestrationIA(
         ragRequis: plan.ragRequis,
         moteurRag,
         modeleAnalyse: plan.modeleAnalyse?.selected ?? null,
+        ...(skillsJournalises ? { skills: skillsJournalises, skills_mode: 'runtime' as const } : {}),
       },
     },
   )

@@ -11,11 +11,17 @@ import { modelOrchestrator } from '@/lib/ia/engines/modelOrchestrator'
 import { CATALOGUE_TACHES_IA } from '@/lib/ia/gateway/politique'
 import type { TacheIA } from '@/lib/ia/gateway/types'
 import { retirerDiacritiques } from '@/lib/domaines'
+import {
+  resoudreSkills,
+  type OptionsResolutionSkills,
+} from '@/lib/ia/skills/resolution'
+import type { CandidatSkill, NiveauComplexite } from '@/lib/ia/skills/types'
 import type {
   DemandeOrchestrateur,
   EtapePlanOrchestrateur,
   IntentionOrchestrateur,
   PlanOrchestrationIA,
+  SkillPlanifie,
 } from './typesTaches'
 
 interface ConfigurationIntention {
@@ -144,7 +150,14 @@ export function classifierIntention(requete: string): IntentionOrchestrateur {
  * existante, RAG si nécessaire, sélection du modèle existant (si profil fourni)
  * et validation humaine obligatoire.
  */
-export function planifierOrchestrationIA(demande: DemandeOrchestrateur): PlanOrchestrationIA {
+export function planifierOrchestrationIA(
+  demande: DemandeOrchestrateur,
+  optionsSkills?: OptionsResolutionSkills & {
+    skillsActifs?: CandidatSkill[]
+    complexite?: NiveauComplexite
+    limiteSkills?: number
+  },
+): PlanOrchestrationIA {
   const requete = (demande.requete || '').trim()
   const intention = estIntentionOrchestrateur(demande.intention)
     ? demande.intention
@@ -230,15 +243,48 @@ export function planifierOrchestrationIA(demande: DemandeOrchestrateur): PlanOrc
   }
   raisons.push('Validation humaine obligatoire avant toute action réglementaire.')
 
+  const confidentialiteTache = CATALOGUE_TACHES_IA[config.tacheGateway].confidentialite
+  let skillsPlanifies: SkillPlanifie[] | undefined
+  if (optionsSkills?.skillsActifs && optionsSkills.skillsActifs.length > 0) {
+    const resolution = resoudreSkills(
+      {
+        requete,
+        intention,
+        tacheGateway: config.tacheGateway,
+        confidentialiteTache,
+        complexite: optionsSkills.complexite,
+        limite: optionsSkills.limiteSkills,
+      },
+      optionsSkills.skillsActifs,
+      { strategie: optionsSkills.strategie, limites: optionsSkills.limites },
+    )
+    if (resolution.selections.length > 0) {
+      const parId = new Map(optionsSkills.skillsActifs.map(s => [s.id, s]))
+      const retenus = resolution.selections
+        .map(selection => {
+          const candidat = parId.get(selection.id)
+          return candidat
+            ? { id: candidat.id, nom: candidat.nom, version: selection.version, empreinte: candidat.empreinte }
+            : null
+        })
+        .filter((s): s is SkillPlanifie => Boolean(s))
+      if (retenus.length > 0) {
+        skillsPlanifies = retenus
+        raisons.push(`Compétences AERORISQ mobilisées : ${retenus.map(s => `${s.id} (v${s.version})`).join(', ')}.`)
+      }
+    }
+  }
+
   return {
     intention,
     agentPrincipal,
     agentsAssocies,
     tacheGateway: config.tacheGateway,
-    confidentialiteTache: CATALOGUE_TACHES_IA[config.tacheGateway].confidentialite,
+    confidentialiteTache,
     ragRequis,
     modeleAnalyse,
     etapes,
+    ...(skillsPlanifies ? { skills: skillsPlanifies } : {}),
     validationHumaineRequise: true,
     raisons,
   }

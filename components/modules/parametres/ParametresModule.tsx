@@ -11,7 +11,7 @@ import {
   Settings, Palette, SlidersHorizontal, Sun, Moon, Monitor,
   Type, Table2, Accessibility, Save, RotateCcw, CheckCircle2,
   AlertTriangle, Info, Building2, User as UserIcon,
-  Scale, Bell, Boxes, Database, Map as MapIcon,
+  Scale, Bell, Boxes, Database, Map as MapIcon, Sparkles,
 } from 'lucide-react'
 import { RiskSettingsPanel } from './RiskSettingsPanel'
 import { NotificationsSettingsPanel } from './NotificationsSettingsPanel'
@@ -22,6 +22,7 @@ import { CarriereInspecteurPanel } from './CarriereInspecteurPanel'
 import { BrandingPdfPanel } from './BrandingPdfPanel'
 import { MessageTemplatesPanel } from './MessageTemplatesPanel'
 import { ReferentielPanel } from './ReferentielPanel'
+import SkillsStudioPanel from './skills/SkillsStudioPanel'
 import type { AuthUser } from '@/lib/auth'
 import { useAppStore } from '@/lib/store'
 import { Card } from '@/components/ui/card'
@@ -43,7 +44,7 @@ interface Props { user: AuthUser }
 
 type StatutSync = 'idle' | 'enregistrement' | 'serveur' | 'local'
 
-type OngletId = 'organisation' | 'risque' | 'regles' | 'referentiel' | 'notifications' | 'modules' | 'systeme' | 'affichage'
+type OngletId = 'organisation' | 'risque' | 'regles' | 'referentiel' | 'notifications' | 'modules' | 'skills' | 'systeme' | 'affichage'
 
 const LIBELLE_STATUT: Record<StatutSync, string> = {
   idle: '',
@@ -66,6 +67,7 @@ export default function ParametresModule({ user }: Props) {
         { id: 'referentiel', label: 'Référentiel', icon: MapIcon },
         { id: 'notifications', label: 'Notifications', icon: Bell },
         { id: 'modules', label: 'Modules', icon: Boxes },
+        { id: 'skills', label: 'AERORISQ Skills', icon: Sparkles },
         { id: 'systeme', label: 'Configuration & journal', icon: Database },
         { id: 'affichage', label: 'Mes préférences', icon: UserIcon },
       ]
@@ -470,6 +472,12 @@ export default function ParametresModule({ user }: Props) {
       {isAdmin && onglet === 'modules' && (
         <div role="tabpanel" id="parametres-panel-modules" aria-labelledby="parametres-tab-modules">
           <ModulesSettingsPanel user={user} />
+        </div>
+      )}
+
+      {isAdmin && onglet === 'skills' && (
+        <div role="tabpanel" id="parametres-panel-skills" aria-labelledby="parametres-tab-skills">
+          <SkillsStudioPanel />
         </div>
       )}
 

@@ -1,0 +1,36 @@
+{
+  "id": "analyse_documentaire",
+  "nom": "Analyse documentaire",
+  "description": "Modèle de départ (à valider par le métier) — extraction et synthèse structurée d'un document déposé.",
+  "domaine": "documentaire",
+  "tacheGateway": "analyse_generique",
+  "confidentialiteMin": "interne",
+  "priorite": 10,
+  "instructions": "Tu analyses le document ou les pièces fournies. Tu distingues ce qui est explicitement écrit de ce qui est déduit, tu cites les passages utiles (page ou section quand elle est fournie) et tu ne complètes jamais une information absente. Les documents déposés restent traités conformément à la politique de confidentialité de la tâche.",
+  "methodologie": [
+    { "ordre": 1, "libelle": "Identifier la pièce", "consigne": "Relever le titre, la nature, la référence et la date du document lorsqu'ils sont présents." },
+    { "ordre": 2, "libelle": "Extraire les éléments utiles", "consigne": "Recenser les faits, exigences, décisions et chiffres demandés, avec leur localisation." },
+    { "ordre": 3, "libelle": "Signaler les lacunes", "consigne": "Lister les informations attendues mais absentes ou illisibles." },
+    { "ordre": 4, "libelle": "Synthétiser", "consigne": "Produire une synthèse fidèle et vérifiable, sans extrapolation." }
+  ],
+  "referencesReglementaires": [
+    "OACI Annexe 14 — Aérodromes, Volume I",
+    "RAS 14 (ANACIM) — Certification des aérodromes"
+  ],
+  "reglesDecision": [
+    { "condition": "l'information demandée n'est pas dans le document", "action": "indiquer explicitement qu'elle est absente" },
+    { "condition": "le document est un scan illisible ou partiel", "action": "le signaler et ne pas reconstituer le contenu" },
+    { "condition": "une donnée est ambiguë", "action": "restituer les formulations possibles et demander confirmation" }
+  ],
+  "formatRestitution": "## Document analysé\n- Titre / nature / référence : ...\n## Éléments clés\n- ... (localisation)\n## Informations absentes ou ambiguës\n- ...\n## Synthèse\n...",
+  "declencheurs": [
+    "analyse documentaire",
+    "analyser le document",
+    "analyse ce document",
+    "pièce jointe",
+    "référentiel fourni"
+  ],
+  "documentsMethodologiques": [
+    { "type": "reference", "reference": "Guide interne — Analyse documentaire (à compléter dans le Studio)", "titre": "Guide analyse documentaire" }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "id": "evaluation_pac",
+  "nom": "Évaluation des plans d'actions correctives (PAC)",
+  "description": "Modèle de départ (à valider par le métier) — examen structuré d'un PAC au regard des exigences applicables.",
+  "domaine": "pac",
+  "tacheGateway": "redaction_ecart",
+  "confidentialiteMin": "interne",
+  "priorite": 10,
+  "instructions": "Tu évalues un plan d'actions correctives (PAC) soumis par un exploitant. Tu vérifies que chaque action traite la cause, est réaliste et datée, et que les preuves d'efficacité sont définies. Tu t'appuies sur les exigences et extraits fournis par le RAG et tu termines par un avis argumenté soumis à validation humaine.",
+  "methodologie": [
+    { "ordre": 1, "libelle": "Reformuler l'écart initial", "consigne": "Rappeler l'écart, l'exigence concernée et le risque associé." },
+    { "ordre": 2, "libelle": "Analyser l'action corrective", "consigne": "Vérifier que l'action traite la cause racine et non seulement le symptôme." },
+    { "ordre": 3, "libelle": "Vérifier les éléments d'action", "consigne": "Contrôler responsable, échéance, moyens et preuves d'efficacité prévues." },
+    { "ordre": 4, "libelle": "Évaluer la cohérence", "consigne": "Comparer l'action proposée aux exigences et à la gravité de l'écart." },
+    { "ordre": 5, "libelle": "Conclure", "consigne": "Donner un avis : acceptable, à compléter ou insuffisant, avec justification et réserves." }
+  ],
+  "referencesReglementaires": [
+    "RAS 14 (ANACIM) — Certification des aérodromes",
+    "OACI Annexe 14 — Aérodromes, Volume I",
+    "Doc OACI 9859 — Gestion de la sécurité"
+  ],
+  "reglesDecision": [
+    { "condition": "aucune échéance n'est fixée", "action": "demander une échéance avant de conclure à l'acceptabilité" },
+    { "condition": "l'action ne traite pas la cause racine", "action": "proposer un complément d'action ou un avis insuffisant motivé" },
+    { "condition": "la preuve d'efficacité n'est pas définie", "action": "demander la preuve attendue et le délai de vérification" },
+    { "condition": "l'exigence citée n'est pas dans les sources RAG", "action": "ne pas la valider et indiquer la vérification nécessaire" }
+  ],
+  "formatRestitution": "## Écart et exigence\n...\n## Évaluation des actions\n| Action | Cause traitée | Échéance | Preuve d'efficacité | Appréciation |\n|---|---|---|---|---|\n\n## Avis proposé\n- Conclusion : acceptable / à compléter / insuffisant\n- Justification : ...\n\n## Réserves et compléments demandés\n- ...",
+  "declencheurs": [
+    "évalue ce pac",
+    "évaluation du pac",
+    "plan d'actions correctives",
+    "plan d'action correctif",
+    "efficacité du pac",
+    "pac"
+  ],
+  "documentsMethodologiques": [
+    { "type": "reference", "reference": "Guide interne — Évaluation des PAC (à compléter dans le Studio)", "titre": "Guide PAC" }
+  ]
+}

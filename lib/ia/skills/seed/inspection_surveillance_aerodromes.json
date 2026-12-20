@@ -1,0 +1,37 @@
+{
+  "id": "inspection_surveillance_aerodromes",
+  "nom": "Inspection et surveillance des aérodromes",
+  "description": "Modèle de départ (à valider par le métier) — préparation, conduite et restitution d'une inspection ou surveillance.",
+  "domaine": "surveillance",
+  "tacheGateway": "rapport_surveillance",
+  "confidentialiteMin": "interne",
+  "priorite": 10,
+  "instructions": "Tu assistes la préparation et la restitution d'une inspection ou surveillance d'aérodrome. Tu t'appuies sur les données fournies (profil, écarts, checklists, historique) et sur les exigences présentes dans le RAG. Tu proposes un plan de contrôle et une synthèse factuelle, sans remplacer l'inspecteur.",
+  "methodologie": [
+    { "ordre": 1, "libelle": "Situer le site", "consigne": "Résumer le profil de risque, les écarts ouverts et l'historique de surveillance fournis." },
+    { "ordre": 2, "libelle": "Définir le champ", "consigne": "Délimiter les domaines et points de contrôle prioritaires en cohérence avec les écarts et le risque." },
+    { "ordre": 3, "libelle": "Préparer les vérifications", "consigne": "Formuler pour chaque point la preuve à demander et le résultat attendu." },
+    { "ordre": 4, "libelle": "Synthétiser", "consigne": "Distinguer les constats factuels, les points à vérifier sur site et les suites proposées." }
+  ],
+  "referencesReglementaires": [
+    "RAS 14 (ANACIM) — Certification des aérodromes",
+    "OACI Annexe 14 — Aérodromes, Volume I",
+    "OACI Doc 9859 — Gestion de la sécurité"
+  ],
+  "reglesDecision": [
+    { "condition": "un écart critique est ouvert sur le site", "action": "inscrire en priorité la vérification de son traitement dans le plan" },
+    { "condition": "la donnée du site est absente", "action": "le signaler comme information manquante et ne rien supposer" },
+    { "condition": "le point de contrôle n'a pas de référence dans les sources", "action": "proposer la vérification sans citer de référence non fournie" }
+  ],
+  "formatRestitution": "## Contexte du site\n...\n## Objectifs de la mission\n- ...\n## Plan de contrôle\n| Point de vérification | Référence | Preuve à demander | Priorité |\n|---|---|---|---|\n\n## Points d'attention\n- ...\n## Réserves\n- ...",
+  "declencheurs": [
+    "inspection des aérodromes",
+    "surveillance des aérodromes",
+    "préparation de mission",
+    "plan de contrôle",
+    "inspection"
+  ],
+  "documentsMethodologiques": [
+    { "type": "reference", "reference": "Procédure interne — Surveillance des aérodromes (à compléter dans le Studio)", "titre": "Procédure surveillance" }
+  ]
+}

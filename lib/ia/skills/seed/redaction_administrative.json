@@ -1,0 +1,35 @@
+{
+  "id": "redaction_administrative",
+  "nom": "Rédaction administrative",
+  "description": "Modèle de départ (à valider par le métier) — rédaction d'une note, d'un courrier ou d'un compte rendu administratif.",
+  "domaine": "redaction",
+  "tacheGateway": "generation_contenu",
+  "confidentialiteMin": "interne",
+  "priorite": 10,
+  "instructions": "Tu rédiges un document administratif clair, sobre et factuel à partir des éléments fournis. Tu n'ajoutes aucun fait, aucune référence réglementaire et aucune décision qui ne figurent dans la demande ou dans les sources RAG. Tu produis un brouillon destiné à relecture et signature humaines.",
+  "methodologie": [
+    { "ordre": 1, "libelle": "Clarifier la commande", "consigne": "Identifier le type de document, le destinataire, l'objet et le ton attendus." },
+    { "ordre": 2, "libelle": "Structurer", "consigne": "Organiser le document selon le plan type : objet, contexte, constats, suites ou demande." },
+    { "ordre": 3, "libelle": "Rédiger", "consigne": "Employer des phrases courtes, des faits datés et des formulations neutres." },
+    { "ordre": 4, "libelle": "Relire", "consigne": "Vérifier l'absence d'invention, de jugement non étayé et de mention de décision non autorisée." }
+  ],
+  "referencesReglementaires": [
+    "Guide interne — Correspondance administrative ANACIM (à compléter)"
+  ],
+  "reglesDecision": [
+    { "condition": "une information indispensable est manquante", "action": "insérer un champ [à compléter] plutôt que d'inventer" },
+    { "condition": "le document évoque une sanction ou une décision", "action": "rester au stade de proposition soumise à validation humaine" },
+    { "condition": "une référence réglementaire est demandée sans source", "action": "ne pas la citer et indiquer la vérification nécessaire" }
+  ],
+  "formatRestitution": "**Objet :** ...\n\n**Contexte**\n...\n\n**Constats / éléments**\n...\n\n**Suites proposées**\n...\n\n*Brouillon à relire et valider par un agent habilité.*",
+  "declencheurs": [
+    "rédaction administrative",
+    "note administrative",
+    "courrier officiel",
+    "note de service",
+    "compte rendu administratif"
+  ],
+  "documentsMethodologiques": [
+    { "type": "reference", "reference": "Charte rédactionnelle ANACIM (à compléter dans le Studio)", "titre": "Charte rédactionnelle" }
+  ]
+}

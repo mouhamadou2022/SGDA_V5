@@ -1,0 +1,36 @@
+{
+  "id": "evaluation_sgs",
+  "nom": "Évaluation du système de gestion de la sécurité (SGS)",
+  "description": "Modèle de départ (à valider par le métier) — appréciation structurée de la maturité SGS d'un aérodrome.",
+  "domaine": "sgs",
+  "tacheGateway": "analyse_risque",
+  "confidentialiteMin": "interne",
+  "priorite": 10,
+  "instructions": "Tu évalues la maturité du système de gestion de la sécurité (SGS) à partir des éléments fournis et des exigences présentes dans le RAG. Tu restitues une appréciation par composante du SGS en justifiant chaque niveau par des preuves, sans certifier la conformité.",
+  "methodologie": [
+    { "ordre": 1, "libelle": "Cadrer le périmètre SGS", "consigne": "Identifier le site, les composantes SGS examinées et les preuves disponibles." },
+    { "ordre": 2, "libelle": "Évaluer les composantes", "consigne": "Pour chaque composante (politique, gestion des risques, assurance, promotion), apprécier le niveau atteint avec justification." },
+    { "ordre": 3, "libelle": "Repérer les écarts de maturité", "consigne": "Distinguer les composantes documentées de celles non démontrées par une preuve." },
+    { "ordre": 4, "libelle": "Proposer des axes de progrès", "consigne": "Proposer des actions concrètes et priorisées, sans les présenter comme imposées." }
+  ],
+  "referencesReglementaires": [
+    "OACI Annexe 19 — Gestion de la sécurité",
+    "OACI Doc 9859 — Gestion de la sécurité (SMS)",
+    "RAS 14 (ANACIM) — Certification des aérodromes"
+  ],
+  "reglesDecision": [
+    { "condition": "aucune preuve n'est fournie pour une composante", "action": "indiquer non démontré et demander la preuve" },
+    { "condition": "la preuve est partielle", "action": "signaler le niveau atteint avec les limites constatées" },
+    { "condition": "les données de maturité C1 proviennent de l'application", "action": "les reprendre telles quelles sans les recalculer" }
+  ],
+  "formatRestitution": "## Périmètre\n...\n## Appréciation par composante\n| Composante SGS | Niveau apprécié | Preuves | Limites |\n|---|---|---|---|\n\n## Écarts de maturité\n- ...\n## Axes de progrès proposés\n- ...\n## Réserves\n- ...",
+  "declencheurs": [
+    "évaluation sgs",
+    "système de gestion de la sécurité",
+    "maturité sgs",
+    "sgs"
+  ],
+  "documentsMethodologiques": [
+    { "type": "reference", "reference": "Référentiel interne d'évaluation SGS (à compléter dans le Studio)", "titre": "Référentiel SGS" }
+  ]
+}

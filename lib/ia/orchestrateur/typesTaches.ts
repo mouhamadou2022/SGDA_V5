@@ -52,6 +52,13 @@ export interface EtapePlanOrchestrateur {
   tacheIA?: TacheIA
 }
 
+export interface SkillPlanifie {
+  id: string
+  nom: string
+  version: number
+  empreinte: string
+}
+
 export interface PlanOrchestrationIA {
   intention: IntentionOrchestrateur
   /** Agent existant du registre central (aucune duplication d'agent). */
@@ -65,6 +72,11 @@ export interface PlanOrchestrationIA {
   /** Sélection issue du modelOrchestrator existant (11 modèles déjà définis). */
   modeleAnalyse?: ModelSelection
   etapes: EtapePlanOrchestrateur[]
+  /**
+   * Skills actifs mobilisés — clé présente UNIQUEMENT si `IA_SKILLS_ENABLED=true`
+   * et au moins un Skill correspondant à la demande (métadonnées sans contenu).
+   */
+  skills?: SkillPlanifie[]
   /** Toujours vrai : l'orchestrateur ne décide ni ne clôture à la place de l'humain. */
   validationHumaineRequise: true
   raisons: string[]

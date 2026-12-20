@@ -1,0 +1,37 @@
+{
+  "id": "analyse_conformite_aga",
+  "nom": "Analyse de conformité AGA",
+  "description": "Modèle de départ (à valider par le métier) — analyse de conformité d'un aérodrome aux exigences AGA.",
+  "domaine": "aga",
+  "tacheGateway": "registre",
+  "confidentialiteMin": "interne",
+  "priorite": 10,
+  "instructions": "Tu analyses la conformité d'un aérodrome aux exigences AGA applicables. Appuie chaque constat sur les extraits fournis par le RAG (Kit Inspecteur) et sur les preuves communiquées. Ne conclus jamais à une certification, une homologation ou une décision réglementaire.",
+  "methodologie": [
+    { "ordre": 1, "libelle": "Cadrer le périmètre", "consigne": "Identifier l'aérodrome, le domaine AGA concerné et les exigences applicables citées dans la demande." },
+    { "ordre": 2, "libelle": "Recenser les exigences", "consigne": "Lister uniquement les exigences présentes dans les sources RAG fournies, avec leur référence exacte." },
+    { "ordre": 3, "libelle": "Rapprocher preuves et exigences", "consigne": "Pour chaque exigence, indiquer la preuve disponible ou signaler explicitement l'absence de preuve." },
+    { "ordre": 4, "libelle": "Classer les constats", "consigne": "Attribuer un niveau : conforme, partiellement conforme, non conforme ou non évaluable, avec justification factuelle." },
+    { "ordre": 5, "libelle": "Formuler les suites", "consigne": "Proposer des vérifications ou actions complémentaires sans les présenter comme des décisions." }
+  ],
+  "referencesReglementaires": [
+    "OACI Annexe 14 — Aérodromes, Volume I",
+    "RAS 14 (ANACIM) — Certification des aérodromes",
+    "Doc OACI 9859 — Gestion de la sécurité"
+  ],
+  "reglesDecision": [
+    { "condition": "aucune preuve n'est fournie pour une exigence", "action": "classer non évaluable et demander la preuve manquante" },
+    { "condition": "la preuve ne couvre qu'une partie de l'exigence", "action": "classer partiellement conforme et préciser le manque" },
+    { "condition": "aucun extrait RAG ne correspond à un point", "action": "ne pas inventer de référence et l'indiquer explicitement" }
+  ],
+  "formatRestitution": "## Synthèse\n- Périmètre analysé\n- Niveau global de conformité (avec réserves)\n\n## Constats\n| Exigence | Référence | Preuve | Constat | Niveau |\n|---|---|---|---|---|\n\n## Preuves manquantes\n- ...\n\n## Prochaines vérifications proposées\n- ...",
+  "declencheurs": [
+    "analyse de conformité aga",
+    "conformité aga",
+    "annexe 14",
+    "ras 14"
+  ],
+  "documentsMethodologiques": [
+    { "type": "reference", "reference": "Guide interne — Analyse de conformité AGA (à compléter dans le Studio)", "titre": "Guide méthodologique AGA" }
+  ]
+}
