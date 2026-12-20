@@ -57,7 +57,8 @@ Routes publiques assumées, protégées par rate limiting :
 
 ## 5. RLS (tables IA)
 
-Le schéma de référence `SGDA_v5_FINAL_COMPLET.sql` remplace les lectures
+Le schéma de référence modulaire (`supabase/sql/`, agrégé dans
+`SGDA_v5_FINAL_COMPLET.sql`) remplace les lectures
 publiques `USING (true)` par des lectures réservées au rôle `authenticated` :
 
 - `ia_langage_clair`, `ia_training_dataset`, `ia_training_logs`, `ml_samples`
@@ -69,9 +70,11 @@ Aucune politique d'écriture publique : les écritures restent via `service_role
 
 ### À appliquer sur une base déjà en production
 
-Le fichier de référence unique `SGDA_v5_FINAL_COMPLET.sql` (idempotent) contient
-déjà ces policies : exécuter le fichier complet dans le SQL Editor Supabase suffit.
-Pour référence, le bloc équivalent est :
+Les parties idempotentes de `supabase/sql/` contiennent déjà ces policies
+(partie `13_aerorisq_langage_suivi.sql` pour les tables IA / section 21,
+partie `14_boucle_apprentissage.sql` pour `prediction_suivi` / section 24).
+Exécuter les fichiers `01` → `18` dans l’ordre dans le SQL Editor Supabase
+(voir `supabase/sql/README.md`). Pour référence, le bloc équivalent est :
 
 ```sql
 -- Tables IA : lecture authentifiée uniquement

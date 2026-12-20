@@ -77,7 +77,7 @@ Aucun embedding cloud n'est utilisé.
 
 ## 5. Historique de versions documentaire
 
-- Table `kit_document_versions` (section 35 de `SGDA_v5_FINAL_COMPLET.sql`) :
+- Table `kit_document_versions` (section 35, partie `supabase/sql/18_ai_gateway_et_knowledge.sql`) :
   une ligne par état significatif du document (version, contenu, extraits,
   statut…), dédupliquée par `(document_id, empreinte)`.
 - Snapshot : métadonnées + extraits + hash/taille du contenu (pas le texte
@@ -89,10 +89,11 @@ Aucun embedding cloud n'est utilisé.
 
 ## 6. SQL à exécuter
 
-La définition est intégrée à la **section 35** du fichier unique idempotent
-`SGDA_v5_FINAL_COMPLET.sql` (tables `ia_rag_embeddings`,
-`kit_document_versions`, index et policies RLS). Exécuter le fichier complet
-dans le SQL Editor Supabase.
+La définition est intégrée à la **section 35** de la partie idempotente
+`supabase/sql/18_ai_gateway_et_knowledge.sql` (tables `ia_rag_embeddings`,
+`kit_document_versions`, index et policies RLS). Exécuter les parties
+`01` → `18` dans l’ordre dans le SQL Editor Supabase, ou uniquement la partie
+18 si les précédentes sont déjà appliquées (voir `supabase/sql/README.md`).
 
 ## 7. Tests
 

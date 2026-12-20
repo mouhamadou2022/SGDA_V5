@@ -1,33 +1,41 @@
 -- ============================================================
--- SGDA V5 — Schéma & politiques RLS (fichier unique, source de vérité DB)
+-- SGDA V5 — Schéma & politiques RLS (source MODULAIRE)
+-- Source de vérité : supabase/sql/*.sql (18 parties ordonnées, < 30 Ko)
+-- Agrégat généré : SGDA_v5_FINAL_COMPLET.sql (npm run sql:build)
+--
+-- Historique conservé :
 -- Généré le 2026-05-17 | Réorganisé le 2026-10-23
--- Consolidé le 2026-12-02 : réparation ciblée 2026-12-01 intégrée ici
--- (conversions de type date→timestamptz / int2→integer / uuid[]→text[],
---  colonnes et contrainte statut de `delegations`). Aucun script séparé.
--- Corrigé le 2026-12-03 : `sgda_alter_column_type` restaurait les GRANT avec
--- « ON VIEW » (syntaxe refusée par PostgreSQL) → les vues restaient
--- supprimées et la conversion date→timestamptz échouait. GRANT via ON TABLE.
--- Corrigé le 2026-12-14 : policies `ia_decisions` et `score_history` alignées
--- sur les rôles réels de la base ('inspector', 'focal_operator' — jamais
--- 'inspecteur'/'operateur', qui ne matchaient aucune ligne). Un inspecteur
--- peut désormais lire l'historique des scores et suivre ses décisions IA
--- (création, application, évaluation), donc alimenter l'apprentissage.
--- Aucun fichier de migration séparé : chaque correctif est intégré ici.
+-- Consolidé le 2026-12-02 : réparation ciblée 2026-12-01 intégrée
+-- Corrigé le 2026-12-03 : GRANT ON TABLE au lieu de ON VIEW
+-- Corrigé le 2026-12-14 : policies ia_decisions / score_history alignées
+-- Décomposé le 2026-12-20 : exécution Supabase en parties < 30 Ko.
 --
--- USAGE
---   1. Base existante (prod) : exécuter tel quel, dans l’ordre.
---      Tout est idempotent (IF NOT EXISTS, DROP IF EXISTS, ON CONFLICT,
---      WHERE NOT EXISTS) : réexécutable sans risque ni perte de données.
---   2. Base neuve : ce fichier complète un socle existant — il suppose les
---      tables métier de base. Clonez d’abord le schéma de prod
---      (supabase db dump --schema public), puis exécutez ce fichier.
---      La SECTION 0 bloque avec un message clair si le socle manque.
+-- USAGE (Supabase SQL Editor)
+--   1. Base existante (prod) : ouvrir supabase/sql/ et exécuter les fichiers
+--      dans l’ordre numérique (01, 02, …, 18). Chaque fichier est autonome et
+--      idempotent (IF NOT EXISTS, DROP IF EXISTS, ON CONFLICT, WHERE NOT
+--      EXISTS) : réexécutable sans risque ni perte de données.
+--   2. Base neuve : le socle métier existant est requis. Clonez d’abord le
+--      schéma de prod (supabase db dump --schema public), puis exécutez les
+--      parties 01 → 18. La partie 01 (SECTION 0) bloque avec un message
+--      clair si le socle manque.
+--   3. Mise à jour : ajouter un nouveau fichier numéroté à la suite dans
+--      supabase/sql/ (ex. 19_xxx.sql) ou modifier la partie concernée, puis
+--      lancer `npm run sql:build` pour régénérer l’agrégat et `npm run
+--      sql:check` pour vérifier la cohérence. Ne pas éditer directement
+--      SGDA_v5_FINAL_COMPLET.sql (fichier généré).
+--   4. Ligne de commande : psql "$DATABASE_URL" -f supabase/sql/<fichier>.
 --
--- STRUCTURE
---   PARTIE A — SOCLE & SÉCURITÉ ......... sections 0, 2 à 9
---   PARTIE B — ÉVOLUTIONS MÉTIER ........ sections 12 à 28
---   PARTIE C — VÉRIFICATIONS ............ section 10
---   ANNEXES — OPÉRATIONS MANUELLES ...... sections 1 et 11
+-- STRUCTURE (voir supabase/sql/README.md pour le détail)
+--   01 socle & préambule          10 colonnes cohérence 2/2
+--   02 fonctions/triggers/tables  11 évolutions métier
+--   03 activation RLS             12 checklist/AMDEC/FTA
+--   04-06 policies RLS 1/2/3      13 AERORISQ langage/suivi
+--   07 permissions & seed admin   14 boucle apprentissage
+--   08 SGS PAOE                   15 persistance serveur
+--   09 colonnes cohérence 1/2     16 calibration/paramètres/carrière
+--                                  17 vérifications & annexes
+--                                  18 AI Gateway & Knowledge Layer
 --
 -- CONVENTIONS
 --   - Pas de DROP TABLE, pas de DELETE massif (sauf backfills ciblés).
@@ -149,6 +157,14 @@ COMMENT ON COLUMN plannings.checklist_suivi_ecarts IS 'Checklist suivi écarts p
 COMMENT ON COLUMN plannings.delegations            IS 'Délégations préparatoires { domaine_code → inspecteur_id }. Définies lors de la préparation, utilisées par la checklist.';
 COMMENT ON COLUMN plannings.briefing_fiche         IS 'Fiche de briefing pré-mission générée par IA (module Planning / preparation-checklist).';
 
+-- ============================================================
+
+-- ============================================================
+-- SOURCE: supabase/sql/02_fonctions_triggers_tables_ia.sql
+-- ============================================================
+-- ============================================================
+-- SGDA V5 ? Partie 02/18 : Fonctions, triggers et tables IA (sections 4, 5)
+-- Fichier idempotent ? ex?cuter les parties dans l?ordre num?rique.
 -- ============================================================
 -- SECTION 4.A — INDEX DE PERFORMANCE RLS
 -- Les fonctions helper interrogent utilisateurs à chaque ligne
@@ -369,6 +385,14 @@ EXCEPTION WHEN OTHERS THEN NULL;
 END $$;
 
 -- ============================================================
+
+-- ============================================================
+-- SOURCE: supabase/sql/03_rls_activation.sql
+-- ============================================================
+-- ============================================================
+-- SGDA V5 ? Partie 03/18 : Activation RLS des tables (section 6)
+-- Fichier idempotent ? ex?cuter les parties dans l?ordre num?rique.
+-- ============================================================
 -- SECTION 6 — ACTIVATION RLS (tables manquantes)
 -- ============================================================
 
@@ -432,6 +456,14 @@ ALTER TABLE ecarts_oaci_feedbacks         ENABLE ROW LEVEL SECURITY;
 ALTER TABLE suggestion_feedbacks          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE ml_model_weights              ENABLE ROW LEVEL SECURITY;
 
+-- ============================================================
+
+-- ============================================================
+-- SOURCE: supabase/sql/04_rls_policies_1.sql
+-- ============================================================
+-- ============================================================
+-- SGDA V5 ? Partie 04/18 : Policies RLS 1/3 (sections 7.1 ? 7.13)
+-- Fichier idempotent ? ex?cuter les parties dans l?ordre num?rique.
 -- ============================================================
 -- SECTION 7 — POLICIES RLS COMPLÈTES
 -- Convention : DROP + CREATE (idempotent)
@@ -973,6 +1005,14 @@ CREATE POLICY "checklist_ssd_write" ON checklist_sous_sous_domaines
   FOR ALL USING (get_user_role() IN ('admin','inspector'));
 
 -- ╔══════════════════════════════════════════════════════════╗
+
+-- ============================================================
+-- SOURCE: supabase/sql/05_rls_policies_2.sql
+-- ============================================================
+-- ============================================================
+-- SGDA V5 ? Partie 05/18 : Policies RLS 2/3 (sections 7.14 ? 7.16)
+-- Fichier idempotent ? ex?cuter les parties dans l?ordre num?rique.
+-- ============================================================
 -- ║  7.14 ENQUÊTES                                           ║
 -- ╚══════════════════════════════════════════════════════════╝
 --
@@ -1205,6 +1245,14 @@ CREATE POLICY "reg_entries_write" ON registre_entries
 
 
 -- ╔══════════════════════════════════════════════════════════╗
+
+-- ============================================================
+-- SOURCE: supabase/sql/06_rls_policies_3.sql
+-- ============================================================
+-- ============================================================
+-- SGDA V5 ? Partie 06/18 : Policies RLS 3/3 (sections 7.17 ? 7.27)
+-- Fichier idempotent ? ex?cuter les parties dans l?ordre num?rique.
+-- ============================================================
 -- ║  7.17 DOSSIERS                                           ║
 -- ╚══════════════════════════════════════════════════════════╝
 
@@ -1844,6 +1892,14 @@ CREATE POLICY "ml_weights_upsert" ON ml_model_weights
   FOR ALL USING (get_user_role() IN ('admin','inspector'));
 
 -- ============================================================
+
+-- ============================================================
+-- SOURCE: supabase/sql/07_permissions_seed.sql
+-- ============================================================
+-- ============================================================
+-- SGDA V5 ? Partie 07/18 : Permissions et seed admin (sections 8, 9)
+-- Fichier idempotent ? ex?cuter les parties dans l?ordre num?rique.
+-- ============================================================
 -- SECTION 8 — PERMISSIONS (inchangées, rappel idempotent)
 -- ============================================================
 
@@ -1900,6 +1956,14 @@ ON CONFLICT (email) DO UPDATE SET
 -- ║  PARTIE B — ÉVOLUTIONS MÉTIER                            ║
 -- ╚══════════════════════════════════════════════════════════╝
 
+-- ============================================================
+
+-- ============================================================
+-- SOURCE: supabase/sql/08_sgs_paoe.sql
+-- ============================================================
+-- ============================================================
+-- SGDA V5 ? Partie 08/18 : ?valuation SGS PAOE (section 12)
+-- Fichier idempotent ? ex?cuter les parties dans l?ordre num?rique.
 -- ============================================================
 -- SECTION 12 — ÉVALUATION SGS PAOE (OACI Annexe 19)
 -- Migration de maturite_sgs de 1-5 vers 0-100
@@ -2151,6 +2215,14 @@ COMMENT ON COLUMN aerodromes.statut_sgs IS 'Type de SGS: complet, simplifie (hé
 -- FIN DU FICHIER — SGDA v5 RLS FINAL CORRIGÉ + SGS PAOE
 -- ============================================================
 
+-- ============================================================
+
+-- ============================================================
+-- SOURCE: supabase/sql/09_colonnes_coherence_1.sql
+-- ============================================================
+-- ============================================================
+-- SGDA V5 ? Partie 09/18 : Colonnes de coh?rence code/SQL 1/2 (section 13.A ? 13.I)
+-- Fichier idempotent ? ex?cuter les parties dans l?ordre num?rique.
 -- ============================================================
 -- SECTION 13 — COLONNES MANQUANTES (cohérence code ↔ SQL)
 -- Généré le : 2026-05-21
@@ -2528,6 +2600,13 @@ DO $$ BEGIN
   ALTER TABLE formations ADD COLUMN IF NOT EXISTS deleted_by              uuid;
 END $$;
 
+-- ============================================================
+-- SOURCE: supabase/sql/10_colonnes_coherence_2.sql
+-- ============================================================
+-- ============================================================
+-- SGDA V5 ? Partie 10/18 : Colonnes de coh?rence code/SQL 2/2 (section 13.J ? 13.Q)
+-- Fichier idempotent ? ex?cuter les parties dans l?ordre num?rique.
+-- ============================================================
 -- 13.J INSPECTEURS — colonnes manquantes
 DO $$ BEGIN
   ALTER TABLE inspecteurs ADD COLUMN IF NOT EXISTS matricule              varchar(30);
@@ -2808,6 +2887,14 @@ COMMENT ON COLUMN aerodromes.infrastructure_complexite IS 'Complexité de l''inf
 COMMENT ON COLUMN profils_risque.scenarios IS 'Scénarios de risque prédits par l''IA';
 
 -- ============================================================
+
+-- ============================================================
+-- SOURCE: supabase/sql/11_evolutions_metier.sql
+-- ============================================================
+-- ============================================================
+-- SGDA V5 ? Partie 11/18 : ?volutions m?tier (sections 14 ? 17)
+-- Fichier idempotent ? ex?cuter les parties dans l?ordre num?rique.
+-- ============================================================
 -- SECTION 14 — AMÉLIORATIONS SESSION 2026-05-21
 -- Modifications TypeScript / UI — aucune nouvelle colonne DB
 -- ✅ Idempotent : safe à ré-exécuter
@@ -3059,6 +3146,14 @@ COMMENT ON COLUMN exemptions.date_decision           IS 'Date de la décision fi
 -- ✅ Aucune modification DB — documentation uniquement
 -- ============================================================
 
+-- ============================================================
+
+-- ============================================================
+-- SOURCE: supabase/sql/12_analyses_amdec_fta.sql
+-- ============================================================
+-- ============================================================
+-- SGDA V5 ? Partie 12/18 : Checklist templates, AMDEC et FTA (sections 18 ? 20)
+-- Fichier idempotent ? ex?cuter les parties dans l?ordre num?rique.
 -- ============================================================
 -- SECTION 18 — CHECKLIST TEMPLATES (2026-07-29)
 -- Templates maîtres importés depuis les modèles Word ANACIM
@@ -3328,6 +3423,14 @@ GRANT INSERT, UPDATE, DELETE ON fta_analyses TO authenticated;
 -- ╚══════════════════════════════════════════════════════════╝
 
 -- ============================================================
+
+-- ============================================================
+-- SOURCE: supabase/sql/13_aerorisq_langage_suivi.sql
+-- ============================================================
+-- ============================================================
+-- SGDA V5 ? Partie 13/18 : AERORISQ langage clair, inspecteur virtuel et demandes d?acc?s (sections 21 ? 23)
+-- Fichier idempotent ? ex?cuter les parties dans l?ordre num?rique.
+-- ============================================================
 -- SECTION 21 — AERORISQ : LANGAGE CLAIR & ENTRAÎNEMENT (2026-08-04)
 -- Persiste les échanges « langage clair » IA affichés sur les vues
 -- exploitant / DG (texte + contexte chiffré + fallback + vote) et
@@ -3577,6 +3680,14 @@ GRANT INSERT ON demandes_acces TO authenticated, anon;
 -- ============================================================
 
 -- ╔══════════════════════════════════════════════════════════╗
+
+-- ============================================================
+-- SOURCE: supabase/sql/14_boucle_apprentissage.sql
+-- ============================================================
+-- ============================================================
+-- SGDA V5 ? Partie 14/18 : Boucle d?apprentissage AERORISQ (section 24)
+-- Fichier idempotent ? ex?cuter les parties dans l?ordre num?rique.
+-- ============================================================
 -- ║  SECTION 24 — BOUCLE D'APPRENTISSAGE AERORISQ            ║
 -- ║  Rattrapage des migrations 2026-07-08 → 2026-08-25       ║
 -- ║                                                          ║
@@ -4169,6 +4280,14 @@ CREATE POLICY "prediction_suivi_lecture_authentifiee" ON prediction_suivi
 
 
 -- ============================================================
+
+-- ============================================================
+-- SOURCE: supabase/sql/15_persistance_serveur.sql
+-- ============================================================
+-- ============================================================
+-- SGDA V5 ? Partie 15/18 : Persistance serveur exemptions, enqu?tes, templates et m?moire checklist (sections 25 ? 28)
+-- Fichier idempotent ? ex?cuter les parties dans l?ordre num?rique.
+-- ============================================================
 -- SECTION 25 — PERSISTANCE SERVEUR DES EXEMPTIONS (2026-09-20)
 -- La table existait (RLS + politiques 7.10) mais n'était ni lue ni écrite
 -- (données 100 % locales). Tout en IF NOT EXISTS : réexécutable sans risque.
@@ -4462,6 +4581,14 @@ DROP POLICY IF EXISTS "checklist_memory_write" ON checklist_memory;
 CREATE POLICY "checklist_memory_write" ON checklist_memory
   FOR ALL USING (get_user_role() IN ('admin','inspector'));
 
+-- ============================================================
+
+-- ============================================================
+-- SOURCE: supabase/sql/16_calibration_parametres_carriere.sql
+-- ============================================================
+-- ============================================================
+-- SGDA V5 ? Partie 16/18 : Feedback inspecteur, param?tres, modules, carri?re et domaines (sections 29 ? 33)
+-- Fichier idempotent ? ex?cuter les parties dans l?ordre num?rique.
 -- ============================================================
 -- SECTION 29 — FEEDBACK INSPECTEUR & CALIBRATION DES MODÈLES (2026-12-19)
 -- Remplace le stockage 100 % localStorage du Profil de Risque par une
@@ -4783,6 +4910,14 @@ WHERE u.id = i.user_id
 DROP FUNCTION IF EXISTS public.sgda_alter_column_type(text, text, text, text, text);
 
 -- ============================================================
+
+-- ============================================================
+-- SOURCE: supabase/sql/17_verifications_et_annexes.sql
+-- ============================================================
+-- ============================================================
+-- SGDA V5 ? Partie 17/18 : V?rifications post-ex?cution et annexes manuelles (sections 10, 1, 11)
+-- Fichier idempotent ? ex?cuter les parties dans l?ordre num?rique.
+-- ============================================================
 -- SECTION 10 — VÉRIFICATIONS POST-EXÉCUTION
 -- ============================================================
 
@@ -4884,6 +5019,14 @@ WHERE email = 'admin@anacim.sn';
 --
 -- ============================================================
 
+-- ============================================================
+
+-- ============================================================
+-- SOURCE: supabase/sql/18_ai_gateway_et_knowledge.sql
+-- ============================================================
+-- ============================================================
+-- SGDA V5 ? Partie 18/18 : AI Gateway souverain et Knowledge Layer (sections 34, 35)
+-- Fichier idempotent ? ex?cuter les parties dans l?ordre num?rique.
 -- ============================================================
 -- SECTION 34 — AI GATEWAY SOUVERAIN : JOURNAL DE TRAÇABILITÉ (LOT 1)
 -- Une ligne par appel LLM (jamais le contenu du prompt : seulement une
@@ -4997,4 +5140,3 @@ CREATE POLICY "kit_document_versions_insert" ON kit_document_versions
 -- ============================================================
 -- FIN SECTION 35 — KNOWLEDGE LAYER
 -- ============================================================
-

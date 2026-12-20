@@ -12,6 +12,8 @@
     "test:watch": "jest --watch --passWithNoTests",
     "test:coverage": "jest --coverage --passWithNoTests",
     "ci": "npm run typecheck && npm run lint && npm run test",
+    "sql:build": "node scripts/sql/build.mjs",
+    "sql:check": "node scripts/sql/build.mjs --check",
     "migrate:inspecteurs": "ts-node --project tsconfig.json scripts/migrate-inspecteurs.ts",
     "aerorisq:modelfile": "node scripts/build-aerorisq-modelfile.mjs",
     "aerorisq:create": "ollama create aerorisq -f Modelfile.aerorisq",

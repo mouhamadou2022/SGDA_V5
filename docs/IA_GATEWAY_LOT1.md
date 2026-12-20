@@ -79,9 +79,10 @@ Consultation : `GET /api/ia/gateway/logs?limit=100&tache=...&statut=succes|echec
 
 ### À appliquer sur la base existante
 
-Le schéma de référence unique `SGDA_v5_FINAL_COMPLET.sql` contient toute la
-définition dans sa **section 34** (idempotente). Il suffit d'exécuter le fichier
-complet dans le SQL Editor Supabase. Pour référence, le bloc équivalent est :
+La définition est dans la partie **`supabase/sql/18_ai_gateway_et_knowledge.sql`**
+(section 34, idempotente). Dans le SQL Editor Supabase, exécuter les parties
+`01` → `18` dans l’ordre, ou seulement la partie 18 si le reste est déjà en
+place (voir `supabase/sql/README.md`). Pour référence, le bloc équivalent est :
 
 ```sql
 CREATE TABLE IF NOT EXISTS ia_gateway_logs (
