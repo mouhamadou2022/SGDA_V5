@@ -697,6 +697,16 @@ export const useAppStore = create<AppStore>()(
         sgsMemoryRecords: state.sgsMemoryRecords,
         amdecAnalyses: state.amdecAnalyses,
         ftaAnalyses: state.ftaAnalyses,
+        // Apprentissage (feedback PAC/preuves + feedbacks AERORISQ) : sans
+        // partialize, les retours collectés disparaissaient au rechargement
+        // et les stats du Monitoring ML retombaient à 0.
+        learningFeedbacks: state.learningFeedbacks,
+        recalibrationAlerts: state.recalibrationAlerts,
+        currentModel: state.currentModel,
+        pacFeedbacks: state.pacFeedbacks,
+        preuveFeedbacks: state.preuveFeedbacks,
+        ponderationsCriteres: state.ponderationsCriteres,
+        ponderationsPriorisation: state.ponderationsPriorisation,
       }),
       onRehydrateStorage: () => {
         clearRappelsTimer()

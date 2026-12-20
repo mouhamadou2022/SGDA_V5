@@ -117,6 +117,23 @@ export async function lireModelesLocaux(): Promise<string[]> {
 }
 
 export async function lireStatutApprentissage(): Promise<StatutApprentissage> {
+  // Voie serveur (service_role) : contourne les RLS qui masquaient
+  // prediction_suivi et ia_thresholds au client anon (compteurs toujours à 0).
+  try {
+    const res = await fetch('/api/ia/apprentissage-status', { cache: 'no-store' })
+    if (res.ok) {
+      const data = await res.json() as Partial<StatutApprentissage>
+      if (data.precision && data.dataset && data.runs) {
+        return {
+          precision: data.precision,
+          dataset: data.dataset,
+          runs: data.runs,
+          modelesLocaux: await lireModelesLocaux(),
+        }
+      }
+    }
+  } catch { /* repli lecture directe ci-dessous */ }
+
   const [precision, dataset, runs, modelesLocaux] = await Promise.all([
     lirePrecisionPredictions(),
     lireCompteursDataset(),

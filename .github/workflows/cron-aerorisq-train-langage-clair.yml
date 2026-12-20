@@ -1,0 +1,28 @@
+# .github/workflows/cron-aerorisq-train-langage-clair.yml
+# Entraîne AERORISQ en langage clair à partir des votes 👍/👎 et alimente
+# le dataset d'apprentissage. Fréquence : quotidienne.
+
+name: Entraînement AERORISQ (langage clair)
+
+on:
+  schedule:
+    - cron: '30 1 * * *' # Tous les jours 01:30 UTC
+  workflow_dispatch:
+
+jobs:
+  train:
+    name: Entraîner AERORISQ (langage clair)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Appeler l'API aerorisq-train-langage-clair
+        run: |
+          HTTP_CODE=$(curl -s --max-time 300 -o response.json -w "%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.SITE_URL }}/api/cron/aerorisq-train-langage-clair")
+          echo "HTTP status: $HTTP_CODE"
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            echo "Echec: reponse non 2xx, l'entrainement langage clair a echoue."
+            cat response.json
+            exit 1
+          fi
+          echo "Response: $(cat response.json)"

@@ -4142,6 +4142,13 @@ CREATE TABLE IF NOT EXISTS prediction_suivi (
 CREATE INDEX IF NOT EXISTS idx_prediction_suivi_aero ON prediction_suivi (aerodrome_id);
 CREATE INDEX IF NOT EXISTS idx_prediction_suivi_date ON prediction_suivi (predicted_at);
 
+-- RLS + lecture publique (même convention que ia_training_logs/ml_samples) :
+-- sans policy, le tableau de bord d'apprentissage lisait 0 en anon.
+ALTER TABLE prediction_suivi ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "prediction_suivi_lecture_publique" ON prediction_suivi;
+CREATE POLICY "prediction_suivi_lecture_publique" ON prediction_suivi
+  FOR SELECT USING (true);
+
 -- ============================================================
 -- FIN SECTION 24 — BOUCLE D'APPRENTISSAGE AERORISQ
 -- ============================================================

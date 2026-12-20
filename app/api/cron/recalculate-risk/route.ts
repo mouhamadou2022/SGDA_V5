@@ -193,31 +193,47 @@ export async function GET(request: Request) {
           .select('score_global, computed_at')
           .eq('aerodrome_id', aerodromeId)
           .order('computed_at', { ascending: true })
-        const historiqueScores = (scoreHistory || []).map((s: any) => ({
+        const historiqueBrut = (scoreHistory || []).map((s: any) => ({
           date: s.computed_at,
-          score: s.score_global,
+          score: Number(s.score_global),
         }))
-        const dernierScoreHistorique = historiqueScores.length > 0 ? historiqueScores[historiqueScores.length - 1].score : null
-        const predictions =
-          historiqueScores.length >= 2
-            ? risqueUtils.predictWithEnsemble(historiqueScores)
-            : { score3m: scoreGlobal, score6m: scoreGlobal, confidence: 30 }
+        // Série canonique quotidienne (même règle que le store) : les recalculs
+        // intra-journaliers ne doivent pas créer de fausses tendances.
+        const historiqueCanonique = risqueUtils.canonicaliserHistoriqueQuotidien(historiqueBrut)
+        const dernierScoreHistorique = historiqueCanonique.length > 0
+          ? historiqueCanonique[historiqueCanonique.length - 1].score
+          : null
+        const now = new Date().toISOString()
+        const historyAvecJour = risqueUtils.upsertPointHistoriqueQuotidien(historiqueCanonique, {
+          date: now,
+          score: scoreGlobal,
+          ...(c1 !== undefined ? { c1 } : {}),
+          ...(c2 !== undefined ? { c2 } : {}),
+          ...(c3 !== undefined ? { c3 } : {}),
+          ...(c4 !== undefined ? { c4 } : {}),
+          ...(c5 !== undefined ? { c5 } : {}),
+        })
+        const predictions = risqueUtils.computeProfilPredictions(historyAvecJour, scoreGlobal)
 
         // Tendance : règle unique partagée avec le store (vs dernier score).
         // Convention repo : 'hausse' = score qui monte = amélioration.
         const tendance = deriverTendance(scoreGlobal, dernierScoreHistorique)
 
         // 5. Construire le profil
-        const now = new Date().toISOString()
         const profil = {
           aerodrome_id: aerodromeId,
           score_global: scoreGlobal,
           niveau,
           c1, c2, c3, c4, c5,
-          prediction_3m: Number.isFinite(predictions.score3m) ? predictions.score3m : scoreGlobal,
-          prediction_6m: Number.isFinite(predictions.score6m) ? predictions.score6m : scoreGlobal,
+          prediction_3m: predictions.prediction_3m,
+          prediction_6m: predictions.prediction_6m,
+          prediction_12m: predictions.prediction_12m,
+          prediction_interval_3m: predictions.prediction_interval_3m,
+          prediction_interval_6m: predictions.prediction_interval_6m,
+          ensemble_confidence: predictions.ensemble_confidence,
           tendance,
           computed_at: now,
+          historical_scores: historyAvecJour,
           incident_prediction_3m: incidentPred.probability3m,
           incident_prediction_6m: incidentPred.probability6m,
           incident_prediction_12m: incidentPred.probability12m,
@@ -227,23 +243,82 @@ export async function GET(request: Request) {
           event_trend_acceleration: eventTrend.recentAcceleration,
         }
 
+        // 5b. Métriques avancées + alerte proactive calculées avec la MÊME série
+        // canonique que le store : le cron ne laisse plus des alertes/IC périmés
+        // à côté de prédictions fraîches.
+        try {
+          const hawkes = risqueUtils.computeHawkesContagion(
+            ecartsTous.map((e: any) => ({ createdAt: e.created_at || now, niveau: e.niveau_risque })),
+          )
+          const velocity = risqueUtils.computeVelocityMetrics(
+            historyAvecJour.map((h: any) => ({ date: h.date, score: h.score })),
+          )
+          const stress = risqueUtils.computeSystemStress(profil as any, ecartsTous as any, velocity)
+          const alert = risqueUtils.computeProactiveAlert(profil as any, historyAvecJour as any, hawkes)
+          const changePoints = risqueUtils.detectChangePoints(
+            historyAvecJour.map((h: any) => ({ date: h.date, score: h.score })),
+          )
+          Object.assign(profil, {
+            velocity_metrics: {
+              vitesse: velocity.vitesse,
+              acceleration: velocity.acceleration,
+              volatilite: velocity.volatilite,
+              temps_avant_seuil_critique: velocity.tempsAvantSeuilCritique,
+              niveau_vigilance: velocity.niveauVigilance,
+            },
+            system_stress: {
+              score: stress.score,
+              niveau_stress: stress.niveauStress,
+              facteurs_contributeurs: stress.facteursContributeurs,
+              recommandation: stress.recommandationAction,
+              stressIndicators: stress.stressIndicators,
+            },
+            proactive_alert: {
+              niveau_urgence: alert.niveauUrgence,
+              probabilite_degradation_3m: alert.probabiliteDegradation3m,
+              probabilite_seuil30_3m: alert.probabiliteSeuil30_3m,
+              probabilite_seuil30_6m: alert.probabiliteSeuil30_6m,
+              message_court: alert.messageCourt,
+              message_long: alert.messageLong,
+              action_suggerer: alert.actionSuggerer,
+              delai_estime_jours: alert.delaiEstimeJours,
+            },
+            hawkes_intensity: hawkes.currentIntensity,
+            ...(changePoints.length > 0 ? { last_change_point: changePoints[0].date } : {}),
+          })
+        } catch (advErr) {
+          console.warn(`[recalculate-risk] métriques avancées ignorées pour ${aerodromeId}:`, (advErr as Error).message)
+        }
+
         // 6. Upsert dans la table profils_risque
         const { error: upsertError } = await supabaseAdmin
           .from('profils_risque')
           .upsert(profil, { onConflict: 'aerodrome_id' })
 
         // 6b. Apprentissage : enregistrer les prédictions 3m/6m pour
-        // vérification future (cron evaluer-predictions). Best-effort :
-        // un échec ici ne bloque jamais le recalcul.
+        // vérification future (cron evaluer-predictions). Un seul instantané
+        // par jour et par aérodrome (les runs cron 4x/jour ne créent plus de
+        // doublons massifs). Best-effort : un échec ne bloque jamais le recalcul.
         try {
-          await supabaseAdmin.from('prediction_suivi').insert({
-            aerodrome_id: aerodromeId,
-            predicted_at: now,
-            pred_3m: profil.prediction_3m,
-            pred_6m: profil.prediction_6m,
-          })
-        } catch {
-          console.warn(`[recalculate-risk] prediction_suivi insert ignoré pour ${aerodromeId}`)
+          const debutJour = new Date(now)
+          debutJour.setUTCHours(0, 0, 0, 0)
+          const { data: dejaDuJour } = await supabaseAdmin
+            .from('prediction_suivi')
+            .select('id')
+            .eq('aerodrome_id', aerodromeId)
+            .gte('predicted_at', debutJour.toISOString())
+            .limit(1)
+          if (!dejaDuJour || dejaDuJour.length === 0) {
+            const { error: predErr } = await supabaseAdmin.from('prediction_suivi').insert({
+              aerodrome_id: aerodromeId,
+              predicted_at: now,
+              pred_3m: profil.prediction_3m,
+              pred_6m: profil.prediction_6m,
+            })
+            if (predErr) console.warn(`[recalculate-risk] prediction_suivi insert ignoré pour ${aerodromeId}: ${predErr.message}`)
+          }
+        } catch (predErr) {
+          console.warn(`[recalculate-risk] prediction_suivi insert ignoré pour ${aerodromeId}:`, (predErr as Error).message)
         }
 
         // 7. Alimenter score_history pour l'apprentissage (dédup : on ne pollue
@@ -286,10 +361,18 @@ export async function GET(request: Request) {
       }
     }
 
+    const erreurs = results.filter(r => r.status !== 'OK').length
+    try {
+      await supabaseAdmin.from('ia_training_logs').insert({
+        type: 'recalculate-risk',
+        resume: { count: results.length, errors: erreurs },
+      })
+    } catch { /* journal best-effort */ }
+
     return NextResponse.json({
       message: 'Recalcul terminé',
       count: results.length,
-      errors: results.filter(r => r.status !== 'OK').length,
+      errors: erreurs,
       results,
     })
   } catch (error) {

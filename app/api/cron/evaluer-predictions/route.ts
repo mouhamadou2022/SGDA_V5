@@ -38,22 +38,25 @@ export async function GET(request: Request) {
     const { data: dejaVerifiees, error: errPred } = await supabaseAdmin
       .from('prediction_suivi')
       .select('id, aerodrome_id, predicted_at, pred_3m, pred_6m, verifie_3m, verifie_6m')
-      .or('verifie_3m.eq.true,verifie_6m.eq.false')
+      .or('verifie_3m.eq.true,verifie_6m.eq.true')
       .order('predicted_at', { ascending: false })
-      .limit(500)
+      .limit(1000)
     if (errPred) {
       // Table pas encore créée côté prod → message clair, pas d'échec obscur.
       return NextResponse.json({
         error: `Lecture prediction_suivi impossible : ${errPred.message} (appliquez SGDA_v5_FINAL_COMPLET.sql §24.H)`,
       }, { status: 500 })
     }
-    // + prédictions non vérifiées (dont les horizons ont pu mûrir).
+    // + prédictions non vérifiées dont l'horizon 3m au moins a pu mûrir.
+    // Sans ce filtre, la limite ramenait toujours les mêmes 500 plus anciennes
+    // (non mûres) et bloquait la vérification des lignes suivantes.
     const { data: aVerifier } = await supabaseAdmin
       .from('prediction_suivi')
       .select('id, aerodrome_id, predicted_at, pred_3m, pred_6m, verifie_3m, verifie_6m')
       .or('verifie_3m.eq.false,verifie_6m.eq.false')
+      .lte('predicted_at', new Date(maintenant - 3 * 30 * 86400000).toISOString())
       .order('predicted_at', { ascending: true })
-      .limit(500)
+      .limit(1000)
 
     const parAero = new Map<string, Array<{
       id: string; aerodrome_id: string; predicted_at: string
@@ -122,6 +125,13 @@ export async function GET(request: Request) {
       )
       publiees.push(`${m.horizon}: n=${m.n} MAE=${m.mae} biais=${m.biais}`)
     }
+
+    try {
+      await supabaseAdmin.from('ia_training_logs').insert({
+        type: 'evaluer-predictions',
+        resume: { verifications_nouvelles: verificationsNouvelles, metriques: publiees },
+      })
+    } catch { /* journal best-effort */ }
 
     return NextResponse.json({
       message: 'Évaluation des prédictions terminée',

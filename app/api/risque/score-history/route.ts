@@ -7,6 +7,7 @@
 // best-effort : un échec d'historisation ne bloque jamais un calcul de score.
 
 import { NextRequest, NextResponse } from 'next/server'
+import { canonicaliserHistoriqueQuotidien } from '@/lib/risque'
 
 async function getSb() {
   const { createClient } = await import('@supabase/supabase-js')
@@ -27,6 +28,46 @@ interface ScoreHistoryPayload {
   niveau?: string | null
   tendance?: string | null
   computed_at?: string
+}
+
+/**
+ * Série canonique (un point par jour UTC) pour un aérodrome.
+ * Utilisée par le store avant recalcul pour aligner ses prédictions sur le
+ * cron (qui lit déjà score_history).
+ */
+export async function GET(req: NextRequest) {
+  try {
+    const aerodromeId = new URL(req.url).searchParams.get('aerodrome_id')
+    if (!aerodromeId) {
+      return NextResponse.json({ error: 'aerodrome_id requis' }, { status: 400 })
+    }
+    const sb = await getSb()
+    if (!sb) return NextResponse.json({ error: 'Supabase non configuré' }, { status: 500 })
+    const { data, error } = await sb
+      .from('score_history')
+      .select('score_global, c1, c2, c3, c4, c5, computed_at')
+      .eq('aerodrome_id', aerodromeId)
+      .order('computed_at', { ascending: true })
+      .limit(2000)
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 })
+    }
+    const points = (data || [])
+      .map((s: Record<string, unknown>) => ({
+        date: String(s.computed_at || ''),
+        score: Number(s.score_global),
+        c1: s.c1 != null ? Number(s.c1) : undefined,
+        c2: s.c2 != null ? Number(s.c2) : undefined,
+        c3: s.c3 != null ? Number(s.c3) : undefined,
+        c4: s.c4 != null ? Number(s.c4) : undefined,
+        c5: s.c5 != null ? Number(s.c5) : undefined,
+      }))
+      .filter((p: { date: string; score: number }) => p.date && Number.isFinite(p.score))
+    const canonique = canonicaliserHistoriqueQuotidien(points).slice(-365)
+    return NextResponse.json({ ok: true, points: canonique })
+  } catch (err) {
+    return NextResponse.json({ error: (err as Error).message }, { status: 500 })
+  }
 }
 
 export async function POST(req: NextRequest) {

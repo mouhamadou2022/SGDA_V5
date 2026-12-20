@@ -59,6 +59,7 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
   const aerodromes = useOptimizedStore(s => s.aerodromes);
   const evaluerPAC = useAppStore(s => s.evaluerPAC);
   const addNotification = useAppStore(s => s.addNotification);
+  const enregistrerFeedbackPAC = useAppStore(s => s.enregistrerFeedbackPAC);
   const ecart = ecarts.find(e => e.id === ecartId);
   const { refs: questionRefs } = useEcartQuestionRefs(ecart);
 
@@ -246,9 +247,13 @@ export function EvaluationPACForm({ ecartId, onSuccess, onCancel, userRole = 'fo
   const handleFeedback = (utilite: 'oui' | 'peu' | 'non') => {
     const contexte = getProfilContexte();
     if (contexte) {
-      learningEnginePAC.enregistrerFeedbackPAC(ecartId, ecart!.aerodrome_id, contexte, [],
-        Object.entries(notes).filter(([_, v]) => v >= 3).map(([k]) => k), false as any,
-        (decision === 'reserve' ? 'refuse' : decision) as 'accepte' | 'refuse', utilite, commentaire);
+      // Passer par l'action du store (et non le moteur seul) pour que le
+      // feedback soit aussi persisté avec l'état applicatif.
+      const decisionInspecteur = (decision === 'reserve' ? 'refuse' : decision) as 'accepte' | 'refuse'
+      const decisionSysteme: 'accepte' | 'refuse' = peutAccepter ? 'accepte' : 'refuse'
+      enregistrerFeedbackPAC(ecartId, ecart!.aerodrome_id, contexte, [],
+        Object.entries(notes).filter(([_, v]) => v >= 3).map(([k]) => k),
+        decisionSysteme, decisionInspecteur, utilite, commentaire);
     }
     setShowFeedback(false); onSuccess();
   };

@@ -41,7 +41,7 @@ import { assistantAgent } from '@/lib/ia/agents/assistantAgent';
 import { recordRiskIndexFeedback, getRiskLevelFromCellIdx } from '@/lib/riskIndex';
 import { getRiskLevelFromCell, getCellColor, classeBadgeRisque } from '@/lib/risque';
 import { classifyEcartTexte, suggestGraviteFromTexte } from '@/lib/risque/ecartClassifier';
-import { generateEcartReference, computeNextEcartCounter, getTypeAbbr } from '@/lib/surveillanceUtils';
+import { generateEcartReference, computeNextEcartCounter, getTypeAbbr, garantirReferenceEcartUnique } from '@/lib/surveillanceUtils';
 import { ressemblance, veillerRedactionEcart } from '@/lib/ia/watchdogEvaluation';
 import { inspecteurMonitoring } from '@/lib/ia/engines/inspecteurMonitoring';
 
@@ -104,14 +104,27 @@ export default function SurveillanceEcartsRedaction({
   const oaciCode = aerodromeCode || aerodrome?.code_oaci || '';
   const typeAbbr = getTypeAbbr(surveillanceType || surveillance?.type || '');
 
-  const officialEcarts = useAppStore(s => s.ecarts).filter(e => e.surveillance_id === surveillanceId);
+  const tousLesEcarts = useOptimizedStore(s => s.ecarts);
+  const toutesLesRedactions = useOptimizedStore(s => s.ecartsRedaction);
+  const officialEcarts = tousLesEcarts.filter(e => e.surveillance_id === surveillanceId);
   const [ecarts, setEcarts] = useState<EcartRedaction[]>(ecartsExistants || []);
 
   const getNouvelleReference = useCallback((prefix: 'SDT' | 'SGS' = ecartPrefix): string => {
     const year = new Date().getFullYear();
-    const nextNum = computeNextEcartCounter(ecarts, officialEcarts, year, oaciCode, typeAbbr, prefix);
-    return generateEcartReference(oaciCode, year, typeAbbr, prefix, nextNum);
-  }, [ecarts, officialEcarts, oaciCode, typeAbbr, ecartPrefix]);
+    // Compteur global aérodrome/année/type/prefix : l'unicité de la référence
+    // est globale en base (index unique ecarts(reference)), pas par surveillance.
+    const redactionsAerodrome = [
+      ...toutesLesRedactions.filter(r => r.aerodrome_id === aerodromeId),
+      ...ecarts,
+    ];
+    const nextNum = computeNextEcartCounter(redactionsAerodrome, tousLesEcarts, year, oaciCode, typeAbbr, prefix);
+    const reference = generateEcartReference(oaciCode, year, typeAbbr, prefix, nextNum);
+    return garantirReferenceEcartUnique(reference, [
+      ...tousLesEcarts.map(e => e.reference),
+      ...toutesLesRedactions.map(r => r.reference),
+      ...ecarts.map(r => r.reference),
+    ]);
+  }, [ecarts, toutesLesRedactions, tousLesEcarts, oaciCode, typeAbbr, ecartPrefix, aerodromeId]);
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
   const [formEcart, setFormEcart] = useState<Partial<EcartRedaction>>({ niveau: 'moyen' });
   const [signatureDialogOpen, setSignatureDialogOpen] = useState(false);

@@ -38,6 +38,7 @@ import {
 } from '../workflow/signaturesChecklists'
 import { buildEcartOfficiel } from '../workflow/conversionEcarts'
 import { etapeEcartsSansObjet } from '../workflow/ecartsRequis'
+import { garantirReferenceEcartUnique } from '../surveillanceUtils'
 import { qualiteCompte, signatairesRequisRapport } from '../domaines'
 
 /**
@@ -174,6 +175,9 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
         // 2. Écarts officiels déjà existants pour cette surveillance
         const existingIds  = new Set(get().ecarts.filter((e: any) => e.surveillance_id === surveillanceId).map((e: any) => e.id))
         const existingRefs = new Set(get().ecarts.filter((e: any) => e.surveillance_id === surveillanceId).map((e: any) => e.reference))
+        // L'index unique `ecarts(reference)` est global : une référence déjà
+        // prise par une autre surveillance doit être décalée, pas bloquer la réparation.
+        const referencesUtilisees = new Set(get().ecarts.map((e: any) => String(e.reference || '')))
 
         const now = new Date().toISOString()
 
@@ -182,6 +186,9 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
 
         for (const er of ecartsRedaction) {
           if (existingIds.has(er.id) || existingRefs.has(er.reference)) continue
+
+          const referenceVoulue = er.reference || `${new Date().getFullYear()}-REP-${String(repaired + 1).padStart(2, '0')}`
+          const referenceUnique = garantirReferenceEcartUnique(referenceVoulue, referencesUtilisees)
 
           // Barème et identifiants via le contrat de flux (lib/flux.ts).
           const ecartId = normaliserIdEcart(er.id, () => crypto.randomUUID())
@@ -193,7 +200,7 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
             aerodrome_id:          surveillance.aerodrome_id || '',
             surveillance_id:       surveillanceId,
             domaine:               er.domaine || surveillance.portee?.[0] || 'SGS',
-            reference:             er.reference || `${new Date().getFullYear()}-REP-${String(repaired + 1).padStart(2, '0')}`,
+            reference:             referenceUnique,
             ref_reglementaire:     er.ref_reglementaire || '',
             libelle:               er.libelle || '',
             niveau_risque:         niveau,
@@ -220,6 +227,12 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
             console.error('[reparerEcartsManquants] createEcart error:', result.error)
           } else {
             repaired++
+            referencesUtilisees.add(referenceUnique)
+            existingRefs.add(referenceUnique)
+            if (referenceUnique !== er.reference) {
+              get().updateEcartRedaction(er.id, { reference: referenceUnique })
+              void datastore.updateEcartRedactionReference(er.id, referenceUnique)
+            }
           }
         }
 
@@ -841,16 +854,34 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
             console.log(`[passerEtapeSuivante] ${ecartsRedaction.length} écarts(s) à convertir pour ${surveillanceId}`)
             
             // Convertir chaque ecartRedaction en ecart officiel
+            // Références déjà prises (toutes surveillances confondues) :
+            // l'index unique `ecarts(reference)` est global.
+            const referencesUtilisees = new Set(get().ecarts.map((e: Ecart) => String(e.reference || '')))
             for (const ecartRedaction of ecartsRedaction) {
+              const referenceVoulue = ecartRedaction.reference || `${new Date().getFullYear()}-REP-${String(get().ecarts.length + 1).padStart(2, '0')}`
+              const referenceUnique = garantirReferenceEcartUnique(referenceVoulue, referencesUtilisees)
+              const brouillon = referenceUnique !== ecartRedaction.reference
+                ? { ...ecartRedaction, reference: referenceUnique }
+                : ecartRedaction
               // Vérifier si l'écart existe déjà dans le tableau principal
-              const ecartExistant = get().ecarts.find(e => e.id === ecartRedaction.id || e.reference === ecartRedaction.reference)
+              // (même id, ou même référence DANS cette surveillance uniquement :
+              // une référence homonyme d'une autre surveillance ne doit pas
+              // faire sauter la conversion).
+              const ecartExistant = get().ecarts.find(
+                e => e.id === brouillon.id || (e.surveillance_id === surveillanceId && e.reference === brouillon.reference),
+              )
               
               if (!ecartExistant) {
                 // Écart officiel via le constructeur pur
                 // (lib/workflow/conversionEcarts) — la saga await la création.
-                const newEcart = buildEcartOfficiel(ecartRedaction, surveillance, now)
+                const newEcart = buildEcartOfficiel(brouillon, surveillance, now)
 
                 await get().addEcart(newEcart)
+                referencesUtilisees.add(newEcart.reference)
+                if (referenceUnique !== ecartRedaction.reference) {
+                  get().updateEcartRedaction(ecartRedaction.id, { reference: referenceUnique })
+                  void datastore.updateEcartRedactionReference(ecartRedaction.id, referenceUnique)
+                }
 
                 // Notifier les operators
                 const aerodrome = get().aerodromes.find(a => a.id === surveillance.aerodrome_id)

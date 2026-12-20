@@ -106,6 +106,7 @@ export function EvaluationPreuvesForm({
   const profilsRisque = useOptimizedStore(s => s.profilsRisque);
   const evaluerPreuves = useAppStore(s => s.evaluerPreuves);
   const addNotification = useAppStore(s => s.addNotification);
+  const enregistrerFeedbackPreuves = useAppStore(s => s.enregistrerFeedbackPreuves);
   const ecart = ecarts.find(e => e.id === ecartId);
   const { refs: questionRefs } = useEcartQuestionRefs(ecart);
 
@@ -381,14 +382,16 @@ export function EvaluationPreuvesForm({
   const handleFeedback = (utilite: 'oui' | 'peu' | 'non') => {
     const contexte = profilsRisque[ecart.aerodrome_id];
     if (contexte) {
-      learningEnginePAC.enregistrerFeedbackPreuves(
+      const decisionInspecteur = (decision === 'reserve' ? 'refuse' : decision) as 'valide' | 'refuse'
+      const decisionSysteme: 'valide' | 'refuse' = scoreEleve ? 'valide' : 'refuse'
+      enregistrerFeedbackPreuves(
         ecartId,
         ecart.aerodrome_id,
         { score_global: contexte.score_global, nb_preuves: nbFichiers, delai_restant: 30 },
         [],
         Object.entries(notes).filter(([_, v]) => v >= 3).map(([k]) => k),
-        false as any,
-        (decision === 'reserve' ? 'refuse' : decision) as 'valide' | 'refuse',
+        decisionSysteme,
+        decisionInspecteur,
         utilite,
         commentaire
       );

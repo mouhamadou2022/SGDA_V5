@@ -126,6 +126,13 @@ export async function GET(request: Request) {
       }
     }
 
+    try {
+      await supabase.from('ia_training_logs').insert({
+        type: 'rebuild-bayes-cpts',
+        resume: { saved: totalSaved, errors: totalErrors },
+      })
+    } catch { /* journal best-effort */ }
+
     return NextResponse.json({
       message: 'Rebuild terminé',
       aerodromes: aerodromes.length,

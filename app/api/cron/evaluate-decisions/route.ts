@@ -196,6 +196,13 @@ export async function GET(request: Request) {
     const inefficaces = evaluationResults.filter(r => r.effectiveness === 'inefficace').length
     const partiels = evaluationResults.filter(r => r.effectiveness === 'partiel').length
 
+    try {
+      await supabaseAdmin.from('ia_training_logs').insert({
+        type: 'evaluate-decisions',
+        resume: { count: evaluationResults.length, efficaces, partiels, inefficaces, ajustements: weightAdjustments.length },
+      })
+    } catch { /* journal best-effort */ }
+
     return NextResponse.json({
       message: 'Cycle d\'apprentissage terminé',
       evaluations: {

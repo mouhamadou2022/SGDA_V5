@@ -40,7 +40,7 @@ export function syncPACFromStore(data: {
   ponderationsCriteres: Record<string, number>
   ponderationsPriorisation: Record<string, number>
 }) {
-  if (!data || data.pacFeedbacks.length === 0) return
+  if (!data || (data.pacFeedbacks.length === 0 && data.preuveFeedbacks.length === 0)) return
 
   // Réinjecter les feedbacks PAC dans le moteur
   // Le moteur PAC utilise des arrays in-memory, on les repeuple

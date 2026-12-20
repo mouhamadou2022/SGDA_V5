@@ -517,7 +517,7 @@ export function predictRiskScore(historique: Array<{ date: string; score: number
     return { score3m: score, score6m: score, confidence: 25, probabilityDegradation: 50, trend: 'stable' }
   }
 
-  const points = historique
+  const points = [...historique]
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
     .map((h, index) => ({ x: index, y: h.score }))
   
@@ -580,7 +580,7 @@ export function predictWithEnsemble(
   // Pondération inverse de la variance : chaque modèle pèse selon la confiance qu'on a en lui
   // La confiance de la régression est basée sur la variance des résidus (dans predictRiskScore)
   // Pour EWMA, on estime l'incertitude via la volatilité récente
-  const scores = historique.sort((a, b) =>
+  const scores = [...historique].sort((a, b) =>
     new Date(a.date).getTime() - new Date(b.date).getTime()
   ).map(h => h.score)
   const recent = scores.slice(-3)
@@ -603,6 +603,102 @@ export function predictWithEnsemble(
   const confidence = Math.min(95, Math.max(20, Math.round(100 - ensembleStd * 5)))
 
   return { score3m, score6m, confidence }
+}
+
+// ============================================================
+// SÉRIE CANONIQUE QUOTIDIENNE + PRÉDICTIONS DE PROFIL
+// ============================================================
+
+export interface ProfilPredictions {
+  prediction_3m: number
+  prediction_6m: number
+  prediction_12m: number
+  prediction_interval_3m: { lower: number; upper: number }
+  prediction_interval_6m: { lower: number; upper: number }
+  ensemble_confidence: number
+}
+
+function jourUtc(date: string): string | null {
+  const t = new Date(date).getTime()
+  if (!Number.isFinite(t)) return null
+  return new Date(t).toISOString().slice(0, 10)
+}
+
+/**
+ * Une série canonique = au plus un point par jour UTC (le dernier de la
+ * journée). Les recalculs intra-journaliers (changements de statut, re-rendu,
+ * onglets concurrents) ne sont pas des observations indépendantes et ne
+ * doivent pas fabriquer une fausse tendance dans les modèles.
+ */
+export function canonicaliserHistoriqueQuotidien<T extends { date: string }>(historique: T[]): T[] {
+  const parJour = new Map<string, { t: number; point: T }>()
+  for (const h of historique || []) {
+    const t = new Date(h.date).getTime()
+    if (!Number.isFinite(t)) continue
+    const jour = new Date(t).toISOString().slice(0, 10)
+    const existant = parJour.get(jour)
+    if (!existant || t >= existant.t) parJour.set(jour, { t, point: { ...h } })
+  }
+  return [...parJour.values()].sort((a, b) => a.t - b.t).map(x => x.point)
+}
+
+/** Ajoute/remplace le point du jour UTC (série canonique en sortie). */
+export function upsertPointHistoriqueQuotidien<T extends { date: string }>(
+  historique: T[],
+  point: T,
+): T[] {
+  const canon = canonicaliserHistoriqueQuotidien(historique)
+  const t = new Date(point.date).getTime()
+  if (!Number.isFinite(t)) return canon
+  const jour = jourUtc(point.date)
+  const idx = canon.findIndex(h => jourUtc(h.date) === jour)
+  const copie = [...canon]
+  if (idx >= 0) copie[idx] = point
+  else copie.push(point)
+  return copie.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+}
+
+function bornerScore(v: number, fallback: number): number {
+  const base = Number.isFinite(v) ? v : fallback
+  return Math.max(0, Math.min(100, Math.round(base)))
+}
+
+/**
+ * Calcul unique des prédictions de profil (store + cron) à partir de la série
+ * canonique quotidienne : 3m/6m (ensemble), 12m (prolongement du rythme),
+ * intervalles 95 % autour de chaque point et confiance d'ensemble.
+ */
+export function computeProfilPredictions(
+  historique: Array<{ date: string; score: number }>,
+  scoreGlobal: number,
+): ProfilPredictions {
+  const canon = canonicaliserHistoriqueQuotidien(historique)
+  const scores = canon.map(h => h.score).filter(Number.isFinite)
+  const socle = bornerScore(scoreGlobal, 50)
+  if (canon.length < 2) {
+    return {
+      prediction_3m: socle,
+      prediction_6m: socle,
+      prediction_12m: socle,
+      prediction_interval_3m: { lower: Math.max(0, socle - 12), upper: Math.min(100, socle + 12) },
+      prediction_interval_6m: { lower: Math.max(0, socle - 18), upper: Math.min(100, socle + 18) },
+      ensemble_confidence: 20,
+    }
+  }
+  const ensemble = predictWithEnsemble(canon)
+  const p3 = bornerScore(ensemble.score3m, socle)
+  const p6 = bornerScore(ensemble.score6m, socle)
+  const p12 = bornerScore(p6 + (p6 - p3), p6)
+  const ic3 = computePredictionInterval(p3, scores, 0.95)
+  const ic6 = computePredictionInterval(p6, scores, 0.95)
+  return {
+    prediction_3m: p3,
+    prediction_6m: p6,
+    prediction_12m: p12,
+    prediction_interval_3m: { lower: Math.round(ic3.lower), upper: Math.round(ic3.upper) },
+    prediction_interval_6m: { lower: Math.round(ic6.lower), upper: Math.round(ic6.upper) },
+    ensemble_confidence: bornerScore(ensemble.confidence, 30),
+  }
 }
 
 // ============================================================
@@ -844,7 +940,7 @@ export function computeVelocityMetrics(
     };
   }
 
-  const scores = historique.sort((a, b) => 
+  const scores = [...historique].sort((a, b) => 
     new Date(a.date).getTime() - new Date(b.date).getTime()
   ).map(s => s.score);
   
@@ -1019,31 +1115,34 @@ export function computeHawkesContagion(
   const beta = params?.beta ?? 0.60;    // augmenté depuis 0.45 → alpha/beta = 0.67 < 1 ✓
   
   const now = Date.now();
+  const HORIZON_JOURS = 30;
   let intensity = mu;
   const backgroundContribution = mu;
   let triggeredContribution = 0;
+  // Espérance du nombre de nouveaux écarts sur 30 jours : on intègre le noyau
+  // de Hawkes sur l'horizon (décroissance exp(-beta*age)) au lieu de multiplier
+  // l'intensité instantanée par 30 — sinon un seul écart récent saturait
+  // mécaniquement la probabilité à 100 %.
+  let expectedTriggered = 0;
+  const facteurHorizon = 1 - Math.exp(-beta * HORIZON_JOURS);
   
   const recentEcarts = ecarts.filter(e => {
     const age = (now - new Date(e.createdAt).getTime()) / (1000 * 3600 * 24);
-    return age <= 90;
+    return age >= 0 && age <= 90;
   });
   
   for (const ecart of recentEcarts) {
     const ageJours = (now - new Date(ecart.createdAt).getTime()) / (1000 * 3600 * 24);
-    let contribution = alpha * beta * Math.exp(-beta * ageJours);
-    
-    if (ecart.niveau === 'critique') {
-      contribution *= 1.8;
-    } else if (ecart.niveau === 'eleve') {
-      contribution *= 1.3;
-    }
+    const poids = ecart.niveau === 'critique' ? 1.8 : ecart.niveau === 'eleve' ? 1.3 : 1;
+    const contribution = alpha * beta * Math.exp(-beta * ageJours) * poids;
     
     intensity += contribution;
     triggeredContribution += contribution;
+    expectedTriggered += alpha * Math.exp(-beta * ageJours) * poids * facteurHorizon;
   }
   
-  const proba30j = 1 - Math.exp(-intensity * 30);
-  const expectedNewEcarts = intensity * 30;
+  const expectedNewEcarts = mu * HORIZON_JOURS + expectedTriggered;
+  const proba30j = 1 - Math.exp(-expectedNewEcarts);
   
   return {
     currentIntensity: Math.round(intensity * 100) / 100,
@@ -1362,7 +1461,7 @@ export function computeProactiveAlert(
   } else if (hawkes.riskNext30Days > 60) {
     niveauUrgence = 'alerte'
     messageCourt = 'Risque de cascade d\'écarts'
-    messageLong = `Modèle Hawkes : ${hawkes.riskNext30Days}% de nouveaux écarts dans les 30 jours.`
+    messageLong = `Modèle Hawkes : probabilité estimée à ${hawkes.riskNext30Days}% d'au moins un nouvel écart dans les 30 jours (${hawkes.expectedNewEcarts} attendu(s)).`
     actionSuggerer = 'Renforcer le suivi des écarts ouverts'
     delaiEstimeJours = 30
   } else {

@@ -261,14 +261,27 @@ export const createProfilsSlice: StateCreator<AppStore, [], [], ProfilRisqueSlic
         const surveillancesAerodrome = surveillances.filter(s => s.aerodrome_id === aerodromeId)
         const evenementsAerodrome = (evenements || []).filter((e: EvenementSecurite) => e.aerodrome_id === aerodromeId)
         const existingHistory = historiqueScores[aerodromeId] || []
-        // Fallback : si le store n'a pas (encore) d'historique, le recharger depuis le profil persisté
-        const historiquePersiste = existingHistory.length === 0
-          ? (get().profilsRisque?.[aerodromeId]?.historical_scores || [])
-          : []
-        const historyFusionne = existingHistory.length > 0
-          ? existingHistory
-          : historiquePersiste
-        const lastScore = historyFusionne.length > 0 ? historyFusionne[historyFusionne.length - 1].score : null
+        // Le profil persisté et l'IDB local peuvent être partiels (un seul poste).
+        // La source canonique est score_history côté serveur : on la charge en
+        // best-effort puis on fusionne, en gardant au plus un point par jour UTC.
+        const historiquePersiste = get().profilsRisque?.[aerodromeId]?.historical_scores || []
+        let historiqueServeur: ScoreHistoryPoint[] = []
+        try {
+          const res = await fetch(`/api/risque/score-history?aerodrome_id=${encodeURIComponent(aerodromeId)}`)
+          if (res.ok) {
+            const data = await res.json()
+            if (Array.isArray(data?.points)) historiqueServeur = data.points as ScoreHistoryPoint[]
+          }
+        } catch { /* réseau indisponible — repli local */ }
+        const { canonicaliserHistoriqueQuotidien, upsertPointHistoriqueQuotidien, computeProfilPredictions } =
+          await import('../risque')
+        const historyCanonique = canonicaliserHistoriqueQuotidien<ScoreHistoryPoint>([
+          ...historiqueServeur,
+          ...historiquePersiste,
+          ...existingHistory,
+        ])
+        // Score de référence pour la tendance = dernier point connu AVANT le calcul courant.
+        const lastScore = historyCanonique.length > 0 ? historyCanonique[historyCanonique.length - 1].score : null
         const aerodrome = aerodromes.find(a => a.id === aerodromeId)
         const reponsesEnquetesAerodrome = (reponsesEnquetes || []).filter((r: ReponseEnquete) => r.aerodrome_id === aerodromeId)
 
@@ -326,44 +339,26 @@ export const createProfilsSlice: StateCreator<AppStore, [], [], ProfilRisqueSlic
           })
         }
 
+        // Série canonique quotidienne incluant le score courant : un seul point
+        // par jour UTC, partagé par le store et le cron (mêmes prédictions).
+        const nowCalcul = new Date().toISOString()
+        const historyFusionne = upsertPointHistoriqueQuotidien<ScoreHistoryPoint>(historyCanonique, {
+          date: nowCalcul,
+          score: scoreGlobal,
+          c1, c2, c3: c3Final, c4, c5,
+        })
+        const predictionsProfil = computeProfilPredictions(
+          historyFusionne.map(h => ({ date: h.date, score: h.score })),
+          scoreGlobal,
+        )
+        const prediction3m = predictionsProfil.prediction_3m
+        const prediction6m = predictionsProfil.prediction_6m
+        const prediction12m = predictionsProfil.prediction_12m
+        const predictionInterval3m = predictionsProfil.prediction_interval_3m
+        const predictionInterval6m = predictionsProfil.prediction_interval_6m
+        const ensembleConfidence = predictionsProfil.ensemble_confidence
         // Tendance : règle unique partagée avec le cron (vs dernier score).
-        // Les prédictions 3m/6m restent calculées ci-dessous mais ne
-        // l'écrasent plus (c'était une 2e règle divergente).
         const tendance = deriverTendance(scoreGlobal, lastScore)
-        let prediction3m = scoreGlobal
-        let prediction6m = scoreGlobal
-        let ensembleConfidence = 30
-        if (historyFusionne.length >= 2) {
-          const { predictRiskScore } = await import('../risque')
-          const predictions = predictRiskScore(historyFusionne.map(h => ({ date: h.date, score: h.score })))
-          prediction3m = predictions.score3m
-          prediction6m = predictions.score6m
-        }
-        // Ensemble EWMA + régression si assez de données
-        if (historyFusionne.length >= 3) {
-          const { predictWithEnsemble } = await import('../risque')
-          const ensemble = predictWithEnsemble(historyFusionne.map(h => ({ date: h.date, score: h.score })))
-          prediction3m = Math.round((prediction3m + ensemble.score3m) / 2)
-          prediction6m = Math.round((prediction6m + ensemble.score6m) / 2)
-          ensembleConfidence = ensemble.confidence
-        }
-        // ── IA Ensemble (LSTM + BayesianDynamic + XGBoost + RF) ──
-        // S'active automatiquement quand assez de données historiques
-        // Fallback → régression actuelle si insuffisant
-        if (historyFusionne.length >= 6) {
-          try {
-            const { ensembleModel } = await import('../ia/models/ensemble')
-            const iaEnsemble = await ensembleModel.predict(historyFusionne, 1)
-            // Garde honnête : n'écrase la régression que si l'ensemble s'appuie
-            // sur au moins un modèle réellement appris (pas 100 % heuristique).
-            const learnedModels = iaEnsemble.metadata.learnedModels ?? 0
-            if (iaEnsemble.metadata.nModels >= 2 && learnedModels >= 1 && iaEnsemble.confidence > ensembleConfidence) {
-              prediction3m = iaEnsemble.point
-              prediction6m = iaEnsemble.point
-              ensembleConfidence = iaEnsemble.confidence
-            }
-          } catch { /* IA ensemble indisponible — fallback régression */ }
-        }
         // ── Phase 3 : Modèles avancés (HMM, Survival, EVT, NB, Copulas, TS) ──
         // Procrastiné après construction de nouveauProfil car Copulas en a besoin
 
@@ -469,8 +464,11 @@ export const createProfilsSlice: StateCreator<AppStore, [], [], ProfilRisqueSlic
           c1, c2, c3: c3Final, c4, c5,
           prediction_3m: Number.isFinite(prediction3m) ? prediction3m : scoreGlobal,
           prediction_6m: Number.isFinite(prediction6m) ? prediction6m : scoreGlobal,
+          prediction_12m: prediction12m,
+          prediction_interval_3m: predictionInterval3m,
+          prediction_interval_6m: predictionInterval6m,
           tendance,
-          computed_at: new Date().toISOString(),
+          computed_at: nowCalcul,
           historical_scores: historyFusionne,
           incident_prediction_3m: incidentPred.probability3m,
           incident_prediction_6m: incidentPred.probability6m,
@@ -532,7 +530,7 @@ export const createProfilsSlice: StateCreator<AppStore, [], [], ProfilRisqueSlic
           } catch { /* Modèles avancés indisponibles */ }
         }
         // ── Fin Phase 3 ──
-        const now = new Date().toISOString()
+        const now = nowCalcul
         const profilFinal = assainirProfilRisque(nouveauProfil)
         // Dédup : ne pas polluer score_history (client + supabase) si le score n'a pas changé
         const scoreChange = lastScore === null || profilFinal.score_global !== lastScore

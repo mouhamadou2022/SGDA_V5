@@ -1,0 +1,29 @@
+# .github/workflows/cron-evaluer-predictions.yml
+# Vérifie les prédictions 3m/6m arrivées à échéance et publie MAE/biais
+# dans ia_thresholds (pred_3m_n, pred_3m_mae, pred_3m_biais, …).
+# Fréquence recommandée : hebdomadaire.
+
+name: Évaluation des prédictions (MAE / biais)
+
+on:
+  schedule:
+    - cron: '30 3 * * 1' # Lundi 03:30 UTC
+  workflow_dispatch:
+
+jobs:
+  evaluer:
+    name: Évaluer les prédictions 3m/6m
+    runs-on: ubuntu-latest
+    steps:
+      - name: Appeler l'API evaluer-predictions
+        run: |
+          HTTP_CODE=$(curl -s --max-time 300 -o response.json -w "%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.SITE_URL }}/api/cron/evaluer-predictions")
+          echo "HTTP status: $HTTP_CODE"
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            echo "Echec: reponse non 2xx, l'evaluation des predictions a echoue."
+            cat response.json
+            exit 1
+          fi
+          echo "Response: $(cat response.json)"

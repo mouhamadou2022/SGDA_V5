@@ -2,6 +2,7 @@
 // Zustand slice for AdvancedModelsManager (Random Forest + Graph Network)
 
 import { advancedModels } from './models'
+import { profilToFeatures } from '../risque/randomForest'
 import type { ModelTrainingConfig, ModelPerformanceMetrics, RandomForestModelStored, RiskGraphStored, TrainingHistoryEntry, TrainingStats } from './models'
 import type { AppStore, ProfilRisque } from '../store'
 import type { PropagationResult, recommendActionsFromGraph } from '../risque/graphNetwork'
@@ -178,7 +179,15 @@ export const createAdvancedModelsSlice = (
     const config = get().benchmarkConfig
     set({ isBenchmarking: true })
     try {
-      const rawOutcome = await runBenchmark(toBenchmarkSamples(samples), { config })
+      // Ordre canonique des features (identique au RF et à modelActive) :
+      // les échantillons hydratés depuis Supabase jsonb n'ont pas forcément
+      // le même ordre de clés que profilToFeatures. Sans cet ordre explicite,
+      // le benchmark et le modèle actif pouvaient recevoir des colonnes permutées.
+      const ordreFeatures = Object.keys(profilToFeatures({
+        score_global: 0, c1: 0, c2: 0, c3: 0, c4: 0, c5: 0,
+        tendance: 'stable', prediction_3m: 0, prediction_6m: 0,
+      }))
+      const rawOutcome = await runBenchmark(toBenchmarkSamples(samples, ordreFeatures), { config })
       // Garde statistique (M2) : test microscopique → pas de sélection auto.
       // Le benchmark s'affiche (transparence) mais ne pilote pas les prédictions.
       if (!isSelectionReliable(rawOutcome.datasetSize, rawOutcome.testSize)) {

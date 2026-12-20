@@ -228,7 +228,12 @@ export const createRiskAnalyticsSlice: StateCreator<AppStore, [], [], RiskAnalyt
           const profil = state.profilsRisque?.[aerodromeId]
           if (!profil) return
 
-          const historique = state.historiqueScores?.[aerodromeId] || []
+          // Priorité à la série canonique persistée dans le profil (même source
+          // que le cron), sinon repli sur l'historique local, toujours dédupliqué
+          // par jour UTC pour ne pas lire des recalculs intra-journaliers.
+          const historiqueBrut = (profil.historical_scores && profil.historical_scores.length > 0)
+            ? profil.historical_scores
+            : (state.historiqueScores?.[aerodromeId] || [])
           const ecartsAerodrome = state.ecarts.filter(e => e.aerodrome_id === aerodromeId)
           
           // Importer les modèles avancés
@@ -237,8 +242,10 @@ export const createRiskAnalyticsSlice: StateCreator<AppStore, [], [], RiskAnalyt
             computeHawkesContagion,
             computeSystemStress,
             computeProactiveAlert,
-            detectChangePoints
+            detectChangePoints,
+            canonicaliserHistoriqueQuotidien
           } = await import('../risque')
+          const historique = canonicaliserHistoriqueQuotidien(historiqueBrut)
           
           // Calculer les métriques avancées
           const velocityMetrics = computeVelocityMetrics(historique.map(h => ({ date: h.date, score: h.score })))
@@ -328,6 +335,7 @@ export const createRiskAnalyticsSlice: StateCreator<AppStore, [], [], RiskAnalyt
           },
           hawkes_intensity: hawkes.currentIntensity,
           effectiveness_score: state.computeEffectivenessScore(aerodromeId),
+          historical_scores: historique,
           last_change_point: changePoints.length > 0 ? changePoints[0].date : profil.last_change_point
         }
         

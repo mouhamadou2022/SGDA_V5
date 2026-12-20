@@ -103,9 +103,12 @@ export function toBenchmarkSamples(
   samples: Array<{ features: Record<string, number>; label: string }>,
   featuresOrder?: string[],
 ): BenchmarkSample[] {
+  // Sans ordre explicite, prendre l'union triée des clés de TOUS les
+  // échantillons (et non celles du premier seul : un lot mixte local/jsonb
+  // pouvait permuter les colonnes d'un échantillon à l'autre).
   const order = featuresOrder && featuresOrder.length > 0
     ? featuresOrder
-    : samples[0] ? Object.keys(samples[0].features) : []
+    : Array.from(new Set(samples.flatMap(s => Object.keys(s.features || {})))).sort()
   return samples.map(s => ({
     features: order.map(k => s.features[k] ?? 0),
     label: s.label,

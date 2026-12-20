@@ -39,7 +39,7 @@ export async function GET(request: Request) {
     const { data: lastLog } = await supabaseAdmin
       .from('ia_training_logs')
       .select('run_at')
-      .eq('type', 'langage_clair')
+      .eq('type', 'aerorisq-train-langage-clair')
       .order('run_at', { ascending: false })
       .limit(1)
     if (lastLog && lastLog.length > 0 && lastLog[0].run_at) {
@@ -131,7 +131,7 @@ export async function GET(request: Request) {
       datasetAjoutes,
       modules,
     }
-    await supabaseAdmin.from('ia_training_logs').insert({ type: 'langage_clair', resume })
+    await supabaseAdmin.from('ia_training_logs').insert({ type: 'aerorisq-train-langage-clair', resume })
 
     return NextResponse.json({
       message: 'Entraînement AERORISQ (langage clair) terminé',

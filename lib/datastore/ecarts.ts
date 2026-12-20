@@ -191,6 +191,20 @@ async function purgeEcartsRedaction(ecarts: EcartRedaction[]): Promise<void> {
  * Charge les écarts rédaction d'une surveillance depuis Supabase.
  * Utilisé comme fallback dans passerEtapeSuivante si le store Zustand est vide.
  */
+/**
+ * Met à jour uniquement la référence d'un brouillon (best-effort).
+ * Utilisé à la transmission quand une collision de référence est résolue juste
+ * avant la création de l'écart officiel.
+ */
+export async function updateEcartRedactionReference(id: string, reference: string): Promise<void> {
+  if (!id || !reference) return
+  const { error } = await supabase
+    .from('ecarts_redaction')
+    .update({ reference, updated_at: new Date().toISOString() })
+    .eq('id', id)
+  if (error) console.error('[datastore] updateEcartRedactionReference error:', error.message)
+}
+
 export async function fetchEcartsRedactionBySurveillance(surveillanceId: string): Promise<EcartRedaction[]> {
   const { data, error } = await supabase
     .from('ecarts_redaction')
