@@ -5,7 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/serverAuth'
-import { callWithFallback } from '@/lib/ia/providers'
+import { executerTacheIA } from '@/lib/ia/gateway'
 
 const SYSTEM_PROMPT = `Tu es un expert en securite aeroportuaire pour l'ANACIM. À partir de la description brute d'un evenement de securite, tu aides l'inspecteur à qualifier rapidement l'evenement.
 
@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
 
     const userPrompt = `Analyse cet evenement de securite et suggere les champs de qualification :\n\nDescription : ${description}\nLocalisation : ${localisation || 'Non specifiee'}\nAerodrome : ${aerodrome_code || 'Non specifie'}`
 
-    const { content: raw } = await callWithFallback({
+    const { content: raw } = await executerTacheIA('analyse_evenement', {
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: userPrompt },
@@ -70,6 +70,11 @@ export async function POST(req: NextRequest) {
       temperature: 0.3,
       max_tokens: 1000,
       response_format: { type: 'json_object' },
+    }, {
+      userId: auth.ctx.userId,
+      userRole: auth.ctx.role,
+      aerodromeId: auth.ctx.aerodromeId,
+      metadata: { analyse: 'suggestion' },
     })
 
     const parsed = JSON.parse(raw)

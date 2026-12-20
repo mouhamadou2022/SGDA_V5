@@ -7,6 +7,7 @@
 
 import { authFetch } from '@/lib/api/authFetch'
 import { makeStorageKey, getCached, setCached } from './cache'
+import type { TacheIA } from './gateway/types'
 
 function extractBalancedJSON(text: string): string | null {
   let depth = 0
@@ -48,6 +49,10 @@ export interface AICallOptions {
    * (2ᵉ/3ᵉ palier) qui n'ont pas besoin de la fenêtre pleine du 1ᵉʳ appel.
    */
   timeoutMs?: number
+  /** Tâche AI Gateway (routage + politique de confidentialité + journal). */
+  tache?: TacheIA
+  /** Agent émetteur (permet IA_GATEWAY_DISABLED_AGENTS et la traçabilité). */
+  agentId?: string
 }
 
 export interface AICallResult {
@@ -95,7 +100,7 @@ export function erreurIaEnClair(message: string | undefined | null): string {
 
 function hashOptions(opts: AICallOptions): string {
   const histStr = opts.history ? opts.history.map(h => `${h.role}:${h.content}`).join('|') : ''
-  return `${opts.systemPrompt}|${opts.userMessage}|${histStr}|${opts.responseFormat ?? 'text'}`
+  return `${opts.systemPrompt}|${opts.userMessage}|${histStr}|${opts.responseFormat ?? 'text'}|${opts.tache ?? ''}|${opts.agentId ?? ''}`
 }
 
 class AIClientClass {
@@ -180,6 +185,8 @@ class AIClientClass {
           maxTokens: options.maxTokens ?? 2048,
           responseFormat: options.responseFormat,
           think: options.think ?? false,
+          ...(options.tache ? { tache: options.tache } : {}),
+          ...(options.agentId ? { agentId: options.agentId } : {}),
         }),
         signal: AbortSignal.timeout(timeout),
       })
@@ -227,6 +234,8 @@ class AIClientClass {
       userMessage: options.userMessage,
       history: options.history,
       responseFormat: 'json_object',
+      tache: options.tache ?? '',
+      agentId: options.agentId ?? '',
     })
 
     const cached = await getCached<T>(cacheKey)
@@ -272,11 +281,18 @@ class AIClientClass {
       ? [premier, premier, Math.max(MIN_JSON_TOKENS, Math.floor(premier / 2))]
       : [32768, 16000, 8000]
 
-    // Marqueur renvoyé par /api/ia/analyze (code 'ALL_PROVIDERS_FAILED', status 503)
-    // quand TOUS les providers LLM ont échoué (quota, indisponibilité, abort serveur).
+    // Marqueurs renvoyés par /api/ia/analyze (status 503) :
+    //  - ALL_PROVIDERS_FAILED : tous les providers LLM ont échoué ;
+    //  - IA_DESACTIVEE / IA_CONFIDENTIALITE : refus de politique du AI Gateway.
     // C'est une panne déterministe : retenter des paliers inférieurs rejouerait la même
     // panne à l'identique (et consumerait du quota/timeout) — on renvoie le fallback.
     const ALL_PROVIDERS_FAILED = 'ALL_PROVIDERS_FAILED'
+    const estRefusDeterministe = (message: string | undefined) =>
+      !!message && (
+        message.includes(ALL_PROVIDERS_FAILED)
+        || message.includes('IA_DESACTIVEE')
+        || message.includes('IA_CONFIDENTIALITE')
+      )
 
     // Le 1er palier garde le timeout standard (la génération complète a besoin
     // de la fenêtre entière pour aboutir). Les paliers de retry, eux, ne servent
@@ -305,10 +321,10 @@ class AIClientClass {
       })
       if (!result.ok || !result.content) {
         if (result.error) erreursPaliers.push(`palier ${maxTokens}: ${result.error.slice(0, 160)}`)
-        // Panne déterministe (tous providers down) : quel que soit le palier,
-        // retenter rejoue la même panne — on renvoie le fallback direct.
-        if (result.error && result.error.includes(ALL_PROVIDERS_FAILED)) {
-          console.error('[aiClient] Tous les providers IA down — skip des paliers de retry:', result.error)
+        // Panne / refus déterministe : quel que soit le palier, retenter rejoue
+        // la même panne — on renvoie le fallback direct.
+        if (estRefusDeterministe(result.error)) {
+          console.error('[aiClient] IA indisponible/refusée par politique — skip des paliers de retry:', result.error)
           return fallback
         }
         continue

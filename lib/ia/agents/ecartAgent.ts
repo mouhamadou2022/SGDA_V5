@@ -426,6 +426,7 @@ Si plusieurs items sont combinés, une puce par item. Si des items sont séparé
     }
 
     const aiResult = await aiClient.call({
+      tache: 'redaction_ecart', agentId: 'ecart',
       systemPrompt: isSGS ? SGS_ECART_SYSTEM_PROMPT : ECART_SYSTEM_PROMPT,
       userMessage,
       temperature: 0.2,
@@ -819,6 +820,7 @@ ${JSON.stringify(contextPAC, null, 2)}`,
     })
 
     const aiResult = await aiClient.call({
+      tache: 'redaction_ecart', agentId: 'ecart',
       systemPrompt: `Tu es un inspecteur référent de l'ANACIM. Rédige le CORPS d'un courrier de relance officiel adressé à l'exploitant d'un aérodrome concernant un écart de conformité non régularisé.
 
 Format : lettre administrative française. Commence par "Objet :" puis le corps structuré en courts paragraphes (constat du retard, référence réglementaire, demande de régularisation avec échéance ferme, mise en garde proportionnée si l'écart est critique), et une formule de politesse signée "L'Inspecteur Référent".

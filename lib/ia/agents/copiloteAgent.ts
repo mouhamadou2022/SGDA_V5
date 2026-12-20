@@ -199,6 +199,7 @@ async function compresserNotes(notes: string[], cible: number): Promise<string> 
     for (const groupe of groupes) {
       try {
         const res = await aiClient.call({
+          tache: 'copilote_document', agentId: 'copilote',
           systemPrompt:
             'Tu fusionnes des notes extraites de documents réglementaires aéronautiques. ' +
             'Conserve UNIQUEMENT les faits présents dans les notes fournies : aucun ajout externe, ' +
@@ -237,6 +238,7 @@ async function extraireFaitsDesLots(
   const notes: string[] = []
   for (const lot of traites) {
     const res = await aiClient.call({
+      tache: 'copilote_document', agentId: 'copilote',
       systemPrompt:
         'Tu es un lecteur de documents réglementaires aéronautiques (OACI, ANACIM). ' +
         "Tu extrais UNIQUEMENT les faits présents dans le texte fourni. Tu n'inventes rien " +
@@ -488,6 +490,7 @@ class CopiloteAgent {
     )
 
     const result = await aiClient.call({
+      tache: 'copilote_document', agentId: 'copilote',
       systemPrompt: REPONDRE_COPILOTE_PROMPT
         + (avecPieces ? '\n[RÈGLE ABSOLUE DE CETTE DEMANDE : les PIÈCES JOINTES sont la source primaire ; n\'invente rien au-delà de leur texte ; le référentiel externe et l\'historique ne doivent jamais remplacer ni contredire le document joint.]' : '')
         + (historiqueTronque
@@ -508,6 +511,7 @@ class CopiloteAgent {
     const tokensGeneres = result.usage?.completion_tokens ?? 0
     if (result.ok && texte && tokensGeneres >= Math.floor(MAX_REPONSE_TOKENS * 0.9)) {
       const suite = await aiClient.call({
+        tache: 'copilote_document', agentId: 'copilote',
         systemPrompt: REPONDRE_COPILOTE_PROMPT,
         userMessage: `Votre réponse précédente a été coupée net faute de place. Continuez EXACTEMENT où vous vous êtes arrêté, sans répéter ni résumer :\n\n…${texte.slice(-3000)}`,
         history: historiquePlafonne.slice(-2),

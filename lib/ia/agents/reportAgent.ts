@@ -217,6 +217,7 @@ export class ReportAgent {
     const contexteReg = this.getReglementaireContext(request.surveillanceId, request.instruction)
 
     const aiResult = await aiClient.call({
+      tache: 'rapport_surveillance', agentId: 'rapport',
       systemPrompt: REPORT_SYSTEM_PROMPT,
       userMessage: `Instruction de l'inspecteur : "${request.instruction}"
 
@@ -661,6 +662,7 @@ Exécute l'instruction et retourne le contenu modifié ou ta réponse directemen
     const contexteReg = this.getReglementaireContext(request.surveillanceId, request.instruction, 3000)
 
     const aiResult = await aiClient.call({
+      tache: 'rapport_surveillance', agentId: 'rapport',
       systemPrompt: REPORT_SYSTEM_PROMPT,
       userMessage: `Améliore ce rapport de surveillance selon l'instruction suivante : "${request.instruction}"
 
@@ -1040,6 +1042,7 @@ Retourne le rapport amélioré en HTML. Conserve la structure globale, améliore
     const guide = sectionGuide[sectionId] ?? `Rédigez la section "${sectionTitre}".`
 
     const aiResult = await aiClient.call({
+      tache: 'rapport_surveillance', agentId: 'rapport',
       systemPrompt: REPORT_SYSTEM_PROMPT,
       userMessage: `${guide}
 

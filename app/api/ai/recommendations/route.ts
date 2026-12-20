@@ -4,7 +4,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/serverAuth'
-import { callWithFallback } from '@/lib/ia/providers'
+import { executerTacheIA } from '@/lib/ia/gateway'
 
 const SYSTEM_PROMPT = `Tu es un expert en securite aeroportuaire travaillant pour l'ANACIM (Agence Nationale de l'Aviation Civile et de la Meteorologie du Senegal). Tu aides les inspecteurs de securite a comprendre les signaux de risque et a planifier leurs actions de verification.
 
@@ -61,13 +61,17 @@ VERIFICATION: ...`
       let constat = ''
       let verification = ''
       try {
-        const { content: raw } = await callWithFallback({
+        const { content: raw } = await executerTacheIA('recommandations', {
           messages: [
             { role: 'system', content: SYSTEM_PROMPT },
             { role: 'user', content: userPrompt },
           ],
           temperature: 0.5,
           max_tokens: 400,
+        }, {
+          userId: auth.ctx.userId,
+          userRole: auth.ctx.role,
+          aerodromeId: auth.ctx.aerodromeId,
         })
 
         const constatMatch = raw.match(/CONSTAT:\s*(.+?)(?:\n|$)/i)

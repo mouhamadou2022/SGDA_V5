@@ -4882,3 +4882,52 @@ WHERE email = 'admin@anacim.sn';
 --
 -- ============================================================
 
+-- ============================================================
+-- SECTION 25 — AI GATEWAY SOUVERAIN : JOURNAL DE TRAÇABILITÉ (LOT 1)
+-- Une ligne par appel LLM (jamais le contenu du prompt : seulement une
+-- empreinte SHA-256, le provider, le modèle, le mode local/cloud, la
+-- confidentialité, la durée, les tokens, le statut et le code d'erreur).
+-- Écriture : exclusivement service_role (AI Gateway côté serveur).
+-- Lecture : admin / dg_anacim via la route protégée /api/ia/gateway/logs.
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS ia_gateway_logs (
+  id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  created_at        timestamptz NOT NULL DEFAULT now(),
+  tache             text NOT NULL,
+  agent_id          text,
+  user_id           uuid,
+  user_role         text,
+  aerodrome_id      uuid,
+  fournisseur       text,
+  modele            text,
+  mode              text CHECK (mode IN ('local', 'cloud')),
+  confidentialite   text NOT NULL DEFAULT 'interne'
+                    CHECK (confidentialite IN ('public', 'interne', 'confidentiel')),
+  statut            text NOT NULL CHECK (statut IN ('succes', 'echec')),
+  duree_ms          integer,
+  tokens_prompt     integer,
+  tokens_completion integer,
+  tokens_total      integer,
+  empreinte_requete text,
+  code_erreur       text,
+  message_erreur    text,
+  metadata          jsonb
+);
+
+CREATE INDEX IF NOT EXISTS idx_ia_gateway_logs_created ON ia_gateway_logs (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_ia_gateway_logs_tache ON ia_gateway_logs (tache, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_ia_gateway_logs_statut ON ia_gateway_logs (statut, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_ia_gateway_logs_user ON ia_gateway_logs (user_id, created_at DESC);
+
+ALTER TABLE ia_gateway_logs ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "ia_gateway_logs_lecture_admin" ON ia_gateway_logs;
+CREATE POLICY "ia_gateway_logs_lecture_admin" ON ia_gateway_logs
+  FOR SELECT TO authenticated
+  USING (get_user_role() IN ('admin', 'dg_anacim'));
+
+-- ============================================================
+-- FIN SECTION 25 — AI GATEWAY SOUVERAIN
+-- ============================================================
+

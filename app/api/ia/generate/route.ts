@@ -3,7 +3,7 @@
 // Multi-provider : Groq → OpenRouter → Google → … → Ollama (local, dernier recours)
 
 import { NextResponse } from 'next/server'
-import { callWithFallback } from '@/lib/ia/providers'
+import { executerTacheIA } from '@/lib/ia/gateway'
 import { requireAuth } from '@/lib/api/serverAuth'
 
 // Borne explicite la durée de la route plutôt que de dépendre du seul timeout
@@ -48,11 +48,15 @@ export async function POST(request: Request) {
       { role: 'user', content: prompt },
     ]
 
-    const result = await callWithFallback({
+    const result = await executerTacheIA('generation_contenu', {
       messages,
       temperature: 0.3,
       max_tokens: 4096,
       top_p: 0.9,
+    }, {
+      userId: auth.ctx.userId,
+      userRole: auth.ctx.role,
+      aerodromeId: auth.ctx.aerodromeId,
     })
 
     // callWithFallback retente automatiquement le provider suivant quand un

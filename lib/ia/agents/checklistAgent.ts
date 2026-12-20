@@ -160,6 +160,7 @@ export class ChecklistAgent {
     if (needsAIExplanation && request.itemDescription) {
       const histResume = prediction.historique?.slice(-3).map(h => h.resultat).join(', ') ?? 'N/A'
       const aiResult = await aiClient.call({
+        tache: 'checklist', agentId: 'checklist',
         systemPrompt: CHECKLIST_SYSTEM_PROMPT,
         userMessage: `Item checklist : "${request.itemDescription}" (domaine: ${request.domaine})
 Prédiction : ${prediction.prediction} (confiance: ${prediction.confiance}%)

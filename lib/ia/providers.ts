@@ -20,6 +20,18 @@ export interface LLMResponse {
   usage?: { prompt_tokens: number; completion_tokens: number; total_tokens: number }
 }
 
+/** Options de politique passées par l'AI Gateway (souveraineté / confidentialité). */
+export interface LLMFallbackOptions {
+  /** true = local avant cloud ; false = cloud avant local. Défaut : true. */
+  localFirst?: boolean
+  /** false = aucun provider cloud autorisé (local uniquement). */
+  autoriserCloud?: boolean
+  /** Force le local uniquement (équivalent à autoriserCloud=false). */
+  localOnly?: boolean
+  /** Liste blanche de préfixes providers (ex. ['ollama','aerorisq']). */
+  providersAutorises?: string[]
+}
+
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions'
 const GOOGLE_AI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
@@ -70,8 +82,10 @@ const OLLAMA_KEEP_ALIVE = '30m'
 export function isProviderEnabled(service: string): boolean {
   const flag = process.env[`IA_ENABLE_${service.toUpperCase()}`]
   if (flag !== undefined) return flag.trim().toLowerCase() === 'true'
-  // Valeurs par défaut : AERORISQ et Groq actifs, le reste inactif.
-  return service === 'aerorisq' || service === 'groq'
+  // Valeurs par défaut : AERORISQ, Groq et Ollama local actifs, le reste inactif.
+  // Ollama local est le socle souverain : toujours tentable (IA_ENABLE_OLLAMA=false
+  // pour le désactiver explicitement).
+  return service === 'aerorisq' || service === 'groq' || service === 'ollama'
 }
 
 interface KeyEntry {
@@ -140,13 +154,48 @@ async function callCloudflare(apiKey: string, model: string, body: LLMRequest, s
  * Partition stable local-d'abord (SGDA_LOCAL_FIRST) : les providers locaux
  * (Ollama, AERORISQ local) devant, le cloud en secours. Ordre relatif conservé.
  */
+export function estProviderLocalNom(nom: string, aerorisqEstLocal: boolean): boolean {
+  return nom.startsWith('ollama') || (nom.startsWith('aerorisq') && aerorisqEstLocal)
+}
+
 export function ordonnerProvidersLocalFirst<T extends { name: string }>(
   providers: T[],
   aerorisqEstLocal: boolean,
 ): T[] {
-  const estLocal = (nom: string) =>
-    nom.startsWith('ollama') || (nom.startsWith('aerorisq') && aerorisqEstLocal)
+  const estLocal = (nom: string) => estProviderLocalNom(nom, aerorisqEstLocal)
   return [...providers.filter(p => estLocal(p.name)), ...providers.filter(p => !estLocal(p.name))]
+}
+
+/**
+ * Applique la politique de souveraineté (localOnly / cloud interdit / liste
+ * blanche providers) à la chaîne construite. Fonction pure, testée.
+ */
+export function filtrerProvidersSelonPolitique<T extends { name: string }>(
+  providers: T[],
+  options: {
+    aerorisqEstLocal: boolean
+    localOnly?: boolean
+    autoriserCloud?: boolean
+    providersAutorises?: string[]
+  },
+): T[] {
+  const localOnly = options.localOnly === true || options.autoriserCloud === false
+  let resultat = localOnly
+    ? providers.filter(p => estProviderLocalNom(p.name, options.aerorisqEstLocal))
+    : [...providers]
+
+  if (options.providersAutorises && options.providersAutorises.length > 0) {
+    const prefixes = options.providersAutorises
+      .map(p => p.trim().toLowerCase())
+      .filter(Boolean)
+    resultat = resultat.filter((p) => {
+      const nom = p.name.toLowerCase()
+      return prefixes.some(pref =>
+        nom === pref || nom.startsWith(`${pref}_`) || nom.startsWith(pref),
+      )
+    })
+  }
+  return resultat
 }
 
 export function urlsOllama(): string[] {
@@ -363,7 +412,10 @@ function sameOrigin(a: string | undefined, b: string): boolean {
   try { return new URL(a).origin === new URL(b).origin } catch { return false }
 }
 
-export async function callWithFallback(request: LLMRequest): Promise<LLMResult> {
+export async function callWithFallback(
+  request: LLMRequest,
+  options: LLMFallbackOptions = {},
+): Promise<LLMResult> {
   const errors: string[] = []
 
   // Charger en PARALLÈLE les clés des providers ACTIVÉS uniquement
@@ -380,9 +432,14 @@ export async function callWithFallback(request: LLMRequest): Promise<LLMResult> 
 
   const allProviders: { name: string; key: string; call: ProviderCall; model: string }[] = []
 
-  // Ordre local vs cloud (SGDA_LOCAL_FIRST=true : souveraineté — le local
-  // passe devant, le cloud ne sert qu'en secours ; défaut false : rapidité).
-  const localFirst = (process.env.SGDA_LOCAL_FIRST || '').trim().toLowerCase() === 'true'
+  // Ordre local vs cloud : local-first PAR DÉFAUT (souveraineté). Le cloud ne
+  // sert qu'en secours quand un provider cloud est explicitement activé et que
+  // la politique de la tâche l'autorise. SGDA_LOCAL_FIRST=false pour inverser.
+  const envLocalFirst = process.env.SGDA_LOCAL_FIRST
+  const localFirst = options.localFirst
+    ?? (envLocalFirst === undefined
+      ? true
+      : !['false', '0', 'non', 'no', 'off'].includes(envLocalFirst.trim().toLowerCase()))
   // AERORISQ (IA maison) en PREMIER : prioritaire dès que son serveur est configuré.
   // SAUF s'il s'agit d'un Ollama local (localhost/127.0.0.1) : l'inférence locaux CPU est
   // très lente, on ne la met PAS en priorité — les providers cloud rapides passent d'abord.
@@ -393,8 +450,11 @@ export async function callWithFallback(request: LLMRequest): Promise<LLMResult> 
   // suffit comme unique tentative vers le serveur local, pour laisser du budget
   // à un éventuel vrai provider différent si le local échoue.
   const aerorisqIsOllama = sameOrigin(AERORISQ_URL, OLLAMA_URL)
+  const aerorisqActif = !!AERORISQ_URL && isProviderEnabled('aerorisq')
   const aerorisqEntries: typeof allProviders = []
-  for (const k of aerorisqKeys.length > 0 ? aerorisqKeys : (AERORISQ_URL ? [{ key_value: '', fallback_order: 0, is_active: true }] : [])) {
+  for (const k of aerorisqKeys.length > 0
+    ? aerorisqKeys
+    : (aerorisqActif ? [{ key_value: '', fallback_order: 0, is_active: true }] : [])) {
     if (!k.is_active) continue
     aerorisqEntries.push({ name: `aerorisq_${k.fallback_order}`, key: k.key_value, call: callAerorisq, model: AERORISQ_PRIMARY })
   }
@@ -449,23 +509,37 @@ export async function callWithFallback(request: LLMRequest): Promise<LLMResult> 
   // Les providers cloud (Groq, OpenRouter, Google…) sont priorisés pour la rapidité.
   // Si AERORISQ_API_URL pointe déjà vers ce même serveur Ollama, on le saute :
   // `aerorisq_0` couvre déjà cette machine (évite 3 tentatives redondantes).
-  if (!aerorisqIsOllama) {
+  if (isProviderEnabled('ollama') && !(aerorisqIsOllama && aerorisqActif)) {
     allProviders.push({ name: 'ollama', key: '', call: callOllama, model: OLLAMA_PRIMARY })
     allProviders.push({ name: 'ollama_fallback', key: '', call: callOllama, model: OLLAMA_FALLBACK })
   }
 
-  // SGDA_LOCAL_FIRST : le local (Ollama/AERORISQ local) passe devant, le cloud
-  // ne sert qu'en secours. Partition stable : l'ordre relatif est conservé.
+  // Local-first par défaut : le local (Ollama/AERORISQ local) passe devant, le
+  // cloud ne sert qu'en secours. Partition stable : l'ordre relatif est conservé.
   if (localFirst) {
     const ordonnes = ordonnerProvidersLocalFirst(allProviders, aerorisqLocal)
     allProviders.length = 0
     allProviders.push(...ordonnes)
   }
 
+  // Politique AI Gateway : filtrage local-only / cloud interdit / liste blanche.
+  const candidatsPolitique = filtrerProvidersSelonPolitique(allProviders, {
+    aerorisqEstLocal: aerorisqLocal,
+    localOnly: options.localOnly,
+    autoriserCloud: options.autoriserCloud,
+    providersAutorises: options.providersAutorises,
+  })
+  if (candidatsPolitique.length === 0) {
+    const raison = options.localOnly || options.autoriserCloud === false
+      ? 'cloud non autorisé pour cette tâche et aucun moteur local disponible'
+      : 'aucun provider ne correspond à la liste blanche'
+    throw new Error(`Politique IA : aucun provider autorisé (${raison}).`)
+  }
+
   // Context-aware routing : sauter les providers dont la fenêtre de contexte est trop petite
   // OU dont le tier gratuit refuserait (413) — on ne brûle ni quota ni secondes.
   const inputTokens = estimateInputTokens(request.messages)
-  const filtered = allProviders.filter(p => {
+  const filtered = candidatsPolitique.filter(p => {
     const maxInput = getProviderMaxInput(p.name)
     if (inputTokens > maxInput) {
       errors.push(`${p.name}: trop long (${inputTokens} > ${maxInput} tokens)`)
@@ -587,7 +661,15 @@ export interface LLMResult {
   usage?: { prompt_tokens: number; completion_tokens: number; total_tokens: number }
 }
 
+/** Vrai si le provider gagnant est local (Ollama ou AERORISQ servi en local). */
+export function estProviderLocal(nom: string): boolean {
+  return estProviderLocalNom(nom, isLocalUrl(AERORISQ_URL))
+}
+
 export function isLLMConfigured(): boolean {
+  // Ollama local est le socle souverain : toujours tentable sans aucune clé
+  // cloud (IA_ENABLE_OLLAMA=false pour le désactiver explicitement).
+  if (isProviderEnabled('ollama')) return true
   if (AERORISQ_URL && isProviderEnabled('aerorisq')) return true
   return (
     (isProviderEnabled('groq') && !!process.env.GROQ_API_KEY) ||
@@ -614,6 +696,7 @@ export function getAvailableProviders(): string[] {
     if (process.env.CLOUDFLARE_ACCOUNT_ID) list.push(`cloudflare (env)`)
     else list.push(`cloudflare (env — manque CLOUDFLARE_ACCOUNT_ID)`)
   }
-  list.push(`ollama (local — dernier recours)`)
+  if (isProviderEnabled('ollama')) list.push(`ollama (local — prioritaire)`)
+  else list.push(`ollama (local — désactivé par IA_ENABLE_OLLAMA=false)`)
   return list
 }

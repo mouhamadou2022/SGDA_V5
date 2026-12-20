@@ -550,6 +550,7 @@ ${JSON.stringify(contextData, null, 2)}`,
     }
 
     const aiResult = await aiClient.call({
+      tache: 'analyse_risque', agentId: 'risk',
       systemPrompt: RISK_SYSTEM_PROMPT,
       userMessage: `En 1 phrase courte et précise, explique pourquoi cet item checklist sera probablement "${prediction}" lors de la prochaine inspection. Données: ${JSON.stringify(patternContext)}`,
       temperature: 0.3,

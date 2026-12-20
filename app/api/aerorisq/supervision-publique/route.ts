@@ -10,7 +10,8 @@
 // chiffre inventé, aucune donnée sensible brute renvoyée.
 
 import { NextResponse } from 'next/server'
-import { callWithFallback, isLLMConfigured } from '@/lib/ia/providers'
+import { isLLMConfigured } from '@/lib/ia/providers'
+import { executerTacheIA } from '@/lib/ia/gateway'
 import { limiterRequete } from '@/lib/api/rateLimit'
 import {
   chargerContextePublic,
@@ -81,23 +82,33 @@ ${formaterContextePublic(contexte)}
 
 Rédige la synthèse publique en langage clair (3-5 phrases).`
 
-    const { content: raw } = await callWithFallback({
-      messages: [
-        { role: 'system', content: SYSTEM_PROMPT },
-        { role: 'user', content: userPrompt },
-      ],
-      temperature: 0.4,
-      max_tokens: 500,
-    })
+    try {
+      const { content: raw } = await executerTacheIA('supervision_publique', {
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'user', content: userPrompt },
+        ],
+        temperature: 0.4,
+        max_tokens: 500,
+      })
 
-    const synthese = (raw || '').trim()
+      const synthese = (raw || '').trim()
 
-    return NextResponse.json({
-      synthese: synthese || fallbackSynthese,
-      indicateurs,
-      generatedAt: new Date().toISOString(),
-      iaDisponible: true,
-    })
+      return NextResponse.json({
+        synthese: synthese || fallbackSynthese,
+        indicateurs,
+        generatedAt: new Date().toISOString(),
+        iaDisponible: true,
+      })
+    } catch (err) {
+      console.warn('[aerorisq/supervision-publique] IA échouée, fallback déterministe:', err)
+      return NextResponse.json({
+        synthese: fallbackSynthese,
+        indicateurs,
+        generatedAt: new Date().toISOString(),
+        iaDisponible: false,
+      })
+    }
   } catch (err) {
     console.error('[aerorisq/supervision-publique] Erreur:', err)
     return NextResponse.json({ error: 'Synthèse AERORISQ momentanément indisponible' }, { status: 500 })

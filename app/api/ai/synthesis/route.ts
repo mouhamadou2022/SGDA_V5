@@ -6,7 +6,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/serverAuth'
-import { callWithFallback } from '@/lib/ia/providers'
+import { executerTacheIA } from '@/lib/ia/gateway'
 
 const SYSTEM_PROMPT = `Tu es un expert en securite aeroportuaire pour l'ANACIM. À partir des données de profil de risque d'un aérodrome, tu génères une synthèse concise pour l'inspecteur.
 
@@ -86,7 +86,7 @@ ${JSON.stringify(signalData, null, 2)}
 
 Genere interpretation, recommandation et elementsClefs.`
 
-    const { content: raw } = await callWithFallback({
+    const { content: raw } = await executerTacheIA('synthese_risque', {
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: userPrompt },
@@ -94,6 +94,10 @@ Genere interpretation, recommandation et elementsClefs.`
       temperature: 0.3,
       max_tokens: 1000,
       response_format: { type: 'json_object' },
+    }, {
+      userId: auth.ctx.userId,
+      userRole: auth.ctx.role,
+      aerodromeId: auth.ctx.aerodromeId,
     })
 
     const parsed = JSON.parse(raw)

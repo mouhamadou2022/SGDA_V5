@@ -48,6 +48,7 @@ export function useAI<T = string>(options?: Partial<UseAIOptions>) {
 
     try {
       const result = await aiClient.call({
+        tache: 'analyse_generique',
         systemPrompt: callOptions.systemPrompt,
         userMessage: callOptions.userMessage,
         temperature: callOptions.temperature,

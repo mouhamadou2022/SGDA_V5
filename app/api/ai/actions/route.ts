@@ -5,7 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/serverAuth'
-import { callWithFallback } from '@/lib/ia/providers'
+import { executerTacheIA } from '@/lib/ia/gateway'
 
 interface ActionOutput {
   titre: string
@@ -110,7 +110,7 @@ ${JSON.stringify(signaux, null, 2)}
 
 Genere les actions de verification concretes pour cet aerodrome. Rappelle-toi : pas d'action si score ≥ 70.`
 
-    const { content: raw } = await callWithFallback({
+    const { content: raw } = await executerTacheIA('plan_actions', {
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: userPrompt },
@@ -118,6 +118,10 @@ Genere les actions de verification concretes pour cet aerodrome. Rappelle-toi : 
       temperature: 0.4,
       max_tokens: 2000,
       response_format: { type: 'json_object' },
+    }, {
+      userId: auth.ctx.userId,
+      userRole: auth.ctx.role,
+      aerodromeId: auth.ctx.aerodromeId,
     })
 
     const parsed = JSON.parse(raw)

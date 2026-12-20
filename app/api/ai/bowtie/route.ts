@@ -4,7 +4,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/serverAuth'
-import { callWithFallback } from '@/lib/ia/providers'
+import { executerTacheIA } from '@/lib/ia/gateway'
 import { generateDomaineBowTie } from '@/lib/risque/bowTieEngine'
 import type { GenerateBowTieParams } from '@/lib/risque/bowTieEngine'
 
@@ -89,7 +89,7 @@ Génère l'analyse Bow-Tie contextualisée pour ce domaine.`
 
     let raw: string
     try {
-      const result = await callWithFallback({
+      const result = await executerTacheIA('bowtie', {
         messages: [
           { role: 'system', content: SYSTEM_PROMPT },
           { role: 'user', content: userPrompt },
@@ -97,6 +97,10 @@ Génère l'analyse Bow-Tie contextualisée pour ce domaine.`
         temperature: 0.3,
         max_tokens: 2000,
         response_format: { type: 'json_object' },
+      }, {
+        userId: auth.ctx.userId,
+        userRole: auth.ctx.role,
+        aerodromeId: auth.ctx.aerodromeId,
       })
       raw = result.content
     } catch {

@@ -5,7 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/serverAuth'
-import { callWithFallback } from '@/lib/ia/providers'
+import { executerTacheIA } from '@/lib/ia/gateway'
 import { safeParseJSON } from '@/lib/safeParseJSON'
 
 const SYSTEM_PROMPT = `Tu es un expert en analyse causale d'evenements de securite aeroportuaire pour l'ANACIM.
@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
 
     const userPrompt = `Analyse cet evenement et suggere les causes et facteurs contributifs :\n\nType : ${type || 'Non specifie'}\nGravite : ${gravite || 'Non specifiee'}\nDescription : ${description}\nAnalyse preliminaire : ${analyse_preliminaire || 'Non disponible'}`
 
-    const { content: raw } = await callWithFallback({
+    const { content: raw } = await executerTacheIA('analyse_evenement', {
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: userPrompt },
@@ -53,6 +53,11 @@ export async function POST(req: NextRequest) {
       temperature: 0.3,
       max_tokens: 1000,
       response_format: { type: 'json_object' },
+    }, {
+      userId: auth.ctx.userId,
+      userRole: auth.ctx.role,
+      aerodromeId: auth.ctx.aerodromeId,
+      metadata: { analyse: 'causes' },
     })
 
     const parsed = safeParseJSON<{ causes?: string[]; facteurs_contributifs?: any }>(raw) || { causes: [], facteurs_contributifs: null }

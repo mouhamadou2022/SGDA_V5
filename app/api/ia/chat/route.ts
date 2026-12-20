@@ -7,7 +7,8 @@
 import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/serverAuth'
 import { CHAT_SYSTEM_PROMPT } from '@/lib/ia/prompts'
-import { callWithFallback, isLLMConfigured } from '@/lib/ia/providers'
+import { isLLMConfigured } from '@/lib/ia/providers'
+import { GatewayIABloqueeError, executerTacheIA } from '@/lib/ia/gateway'
 import { getFewShotContext } from '@/lib/ia/aerorisqRag'
 import { textePdf } from '@/lib/pdfText'
 import { retirerDiacritiques } from '@/lib/domaines'
@@ -23,6 +24,8 @@ function normaliserTexte(texte: string): string {
 
 export interface ChatAPIRequest {
   message: string
+  /** Agent émetteur optionnel (kill switch + traçabilité). */
+  agentId?: string
   contexte?: {
     aerodrome?: {
       code_oaci: string
@@ -514,12 +517,19 @@ export async function POST(request: Request) {
       normaliserTexte(body.message || ''),
     )
     const maxDemande = estRapportDetaille ? 4096 : 1024
-    const result = await callWithFallback({
+    const contexteGateway = {
+      userId: auth.ctx.userId,
+      userRole: auth.ctx.role,
+      aerodromeId: auth.ctx.aerodromeId,
+      agentId: typeof body.agentId === 'string' && body.agentId.trim() ? body.agentId.trim() : 'assistant',
+      metadata: { module: body.contexte?.module ?? null },
+    }
+    const result = await executerTacheIA('chat_interne', {
       messages,
       temperature: 0.4,
       max_tokens: maxDemande,
       top_p: 0.9,
-    })
+    }, contexteGateway)
 
     // Suite automatique si coupé au plafond (compteurs du provider) : UNE
     // suite allégée (fin du texte + 4 derniers messages), jamais de boucle.
@@ -527,7 +537,7 @@ export async function POST(request: Request) {
     let messageFinal = result.content
     const tokensGeneres = result.usage?.completion_tokens ?? 0
     if (tokensGeneres >= Math.floor(maxDemande * 0.9) && (result.content || '').trim()) {
-      const suite = await callWithFallback({
+      const suite = await executerTacheIA('chat_interne', {
         messages: [
           ...messages.slice(-4),
           { role: 'assistant', content: result.content.slice(-3000) },
@@ -536,7 +546,7 @@ export async function POST(request: Request) {
         temperature: 0.4,
         max_tokens: maxDemande,
         top_p: 0.9,
-      }).catch(() => null)
+      }, contexteGateway).catch(() => null)
       if (suite?.content?.trim()) messageFinal = `${result.content}\n${suite.content.trim()}`
     }
 
@@ -548,8 +558,9 @@ export async function POST(request: Request) {
     })
   } catch (error) {
     console.error('[IA Chat API]', error)
+    const code = error instanceof GatewayIABloqueeError ? error.code : 'ALL_PROVIDERS_FAILED'
     return NextResponse.json(
-      { error: (error as Error).message, code: 'ALL_PROVIDERS_FAILED' },
+      { error: (error as Error).message, code },
       { status: 503 }
     )
   }

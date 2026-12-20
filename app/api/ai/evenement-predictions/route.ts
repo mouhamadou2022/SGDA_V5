@@ -5,7 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/serverAuth'
-import { callWithFallback } from '@/lib/ia/providers'
+import { executerTacheIA } from '@/lib/ia/gateway'
 import { safeParseJSON } from '@/lib/safeParseJSON'
 
 interface EvenementBrut {
@@ -102,7 +102,7 @@ Types observes: ${[...new Set(evts.map(e => e.type))].slice(0, 8).join(', ') || 
 
     const userPrompt = `Analyse ces donnees d'evenements de securite pour l'aerodrome ${aerodrome_code || 'non specifie'} et genere les predictions pour les 3 prochains mois.\n\n${resumeStat}\n\nDetail par mois (12 derniers mois):\n${resumeMensuel.join('\n')}`
 
-    const { content: raw } = await callWithFallback({
+    const { content: raw } = await executerTacheIA('analyse_evenement', {
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: userPrompt },
@@ -110,6 +110,11 @@ Types observes: ${[...new Set(evts.map(e => e.type))].slice(0, 8).join(', ') || 
       temperature: 0.3,
       max_tokens: 1500,
       response_format: { type: 'json_object' },
+    }, {
+      userId: auth.ctx.userId,
+      userRole: auth.ctx.role,
+      aerodromeId: auth.ctx.aerodromeId,
+      metadata: { analyse: 'predictions' },
     })
 
     const parsed = safeParseJSON<{ predictions?: any[]; noteGlobale?: string }>(raw) || { predictions: [], noteGlobale: '' }

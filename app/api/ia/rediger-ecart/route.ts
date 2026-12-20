@@ -4,7 +4,7 @@
 
 import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/serverAuth'
-import { callWithFallback } from '@/lib/ia/providers'
+import { executerTacheIA } from '@/lib/ia/gateway'
 import { construireContexteAvecDocs } from '@/lib/ia/rag/reglementaireRag'
 import type { KitDocument } from '@/lib/store'
 import { supabase } from '@/lib/supabase'
@@ -91,13 +91,19 @@ Ne retourne que le texte brut reformulé (puces ou phrases courtes), pas de JSON
 
       const userMessage = `Reformule la constatation suivante :\n« ${constatationTexte} »\n${contexteReglementaire ? `\n${contexteReglementaire}` : ''}`
 
-      const result = await callWithFallback({
+      const result = await executerTacheIA('redaction_ecart', {
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userMessage },
         ],
         temperature: 0.2,
         max_tokens: 400,
+      }, {
+        userId: auth.ctx.userId,
+        userRole: auth.ctx.role,
+        aerodromeId: auth.ctx.aerodromeId,
+        agentId: 'ecart',
+        metadata: { mode: 'reformulation' },
       })
 
       if (!result.content?.trim()) {
@@ -164,13 +170,19 @@ Ne retourne que le texte brut du libellé (puces ou phrases courtes), pas de JSO
       userMessage = `Rédige le libellé du constat pour :\nAérodrome : ${aerodromeCode ?? ''} — ${aerodromeNom ?? ''}\nDomaine : ${domaine}\nItems :\n${itemsCtx}\n${contexteReglementaire ? `\n${contexteReglementaire}` : ''}`
     }
 
-    const result = await callWithFallback({
+    const result = await executerTacheIA('redaction_ecart', {
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userMessage },
       ],
       temperature: 0.2,
       max_tokens: 400,
+    }, {
+      userId: auth.ctx.userId,
+      userRole: auth.ctx.role,
+      aerodromeId: auth.ctx.aerodromeId,
+      agentId: 'ecart',
+      metadata: { mode: isSGS ? 'redaction_sgs' : 'redaction' },
     })
 
     if (!result.content?.trim()) {

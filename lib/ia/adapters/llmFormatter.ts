@@ -63,6 +63,7 @@ export class LlmFormatter {
     try {
       const { aiClient } = await import('../aiClient')
       const response = await aiClient.callJSON({
+        tache: 'analyse_generique',
         systemPrompt: 'Tu es un expert en securite aerienne. Reformule l analyse suivante de maniere professionnelle et concise pour un inspecteur ANACIM.',
         userMessage: JSON.stringify(base),
         temperature: 0.3,

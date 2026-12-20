@@ -910,6 +910,7 @@ ${JSON.stringify(aiContext, null, 2)}`,
     })
 
     const aiResult = await aiClient.call({
+      tache: 'certification', agentId: 'certification',
       systemPrompt: CERT_SYSTEM_PROMPT,
       userMessage: `Rédige le corps complet de cette lettre officielle ANACIM pour :
 ${JSON.stringify(lettreContext, null, 2)}

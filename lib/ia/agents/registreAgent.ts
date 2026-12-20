@@ -358,6 +358,7 @@ export class RegistreAgent {
     }
 
     const aiResult = await aiClient.call({
+      tache: 'registre', agentId: 'registre',
       systemPrompt: REGISTRE_SYSTEM_PROMPT,
       userMessage: `Commande utilisateur : "${command}"
 

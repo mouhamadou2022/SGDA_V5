@@ -4,7 +4,8 @@
 // Multi-provider : Groq → OpenRouter → lightweight fallback
 
 import { NextResponse } from 'next/server'
-import { callWithFallback, isLLMConfigured } from '@/lib/ia/providers'
+import { isLLMConfigured } from '@/lib/ia/providers'
+import { GatewayIABloqueeError, executerTacheIA, tacheDepuisRequete } from '@/lib/ia/gateway'
 import { requireAuth } from '@/lib/api/serverAuth'
 
 export interface AnalyzeRequest {
@@ -14,6 +15,10 @@ export interface AnalyzeRequest {
   maxTokens?: number
   responseFormat?: 'text' | 'json_object'
   think?: boolean
+  /** Tâche AI Gateway (optionnelle ; normalisée côté serveur). */
+  tache?: string
+  /** Agent émetteur (traçabilité + kill switch par agent). */
+  agentId?: string
 }
 
 // Inférence locale possible (Ollama) : laisser jusqu'à 5 min à la requête
@@ -43,18 +48,31 @@ export async function POST(request: Request) {
       ...(body.responseFormat === 'json_object' ? { response_format: { type: 'json_object' as const } } : {}),
     }
 
-    const result = await callWithFallback(llmRequest)
+    const tache = tacheDepuisRequete(body.tache, body.agentId)
+    const agentId = typeof body.agentId === 'string' && body.agentId.trim()
+      ? body.agentId.trim()
+      : undefined
+    const result = await executerTacheIA(tache, llmRequest, {
+      userId: auth.ctx.userId,
+      userRole: auth.ctx.role,
+      aerodromeId: auth.ctx.aerodromeId,
+      agentId,
+    })
 
     return NextResponse.json({
       content: result.content,
       model: result.model,
       provider: result.provider,
       usage: result.usage,
+      tache: result.tache,
+      confidentialite: result.confidentialite,
+      local: result.local,
     })
   } catch (error) {
     console.error('[/api/ia/analyze]', error)
+    const code = error instanceof GatewayIABloqueeError ? error.code : 'ALL_PROVIDERS_FAILED'
     return NextResponse.json(
-      { error: (error as Error).message, code: 'ALL_PROVIDERS_FAILED' },
+      { error: (error as Error).message, code },
       { status: 503 }
     )
   }

@@ -14,7 +14,8 @@
 // anonymisé (aucune donnée sensible brute).
 
 import { NextResponse } from 'next/server'
-import { callWithFallback, isLLMConfigured } from '@/lib/ia/providers'
+import { isLLMConfigured } from '@/lib/ia/providers'
+import { executerTacheIA } from '@/lib/ia/gateway'
 import { limiterRequete } from '@/lib/api/rateLimit'
 import {
   chargerContextePublic,
@@ -119,14 +120,14 @@ export async function POST(req: Request) {
       const systemPrompt = CHAT_SYSTEM_PROMPT.replace('{{CONTEXTE}}', contexteTexte)
 
       try {
-        const { content: raw } = await callWithFallback({
+        const { content: raw } = await executerTacheIA('assistant_public', {
           messages: [
             { role: 'system', content: systemPrompt },
             { role: 'user', content: message },
           ],
           temperature: 0.4,
           max_tokens: 600,
-        })
+        }, { metadata: { action: 'chat' } })
         return NextResponse.json({ reply: (raw || '').trim() || fallbackChat(message, contexte), iaDisponible: true })
       } catch (err) {
         console.error('[aerorisq/assistant] chat IA échoué, fallback local:', err)
@@ -143,7 +144,7 @@ export async function POST(req: Request) {
     }
 
     try {
-      const { content: raw } = await callWithFallback({
+      const { content: raw } = await executerTacheIA('quiz_public', {
         messages: [
           { role: 'system', content: QUIZ_SYSTEM_PROMPT },
           { role: 'user', content: `Génère une question de quiz pour le visiteur du portail public${body.theme ? ` sur le thème : ${body.theme}` : ''}.` },
@@ -151,7 +152,7 @@ export async function POST(req: Request) {
         temperature: 0.8,
         max_tokens: 500,
         response_format: { type: 'json_object' },
-      })
+      }, { metadata: { action: 'quiz', theme: body.theme ?? null } })
 
       const parsed = JSON.parse(raw)
       const question = typeof parsed.question === 'string' ? parsed.question : quizLocal.question
