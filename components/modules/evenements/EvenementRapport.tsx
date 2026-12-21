@@ -5,6 +5,7 @@ import { useState, useCallback } from 'react'
 import { useAppStore } from '@/lib/store'
 import { Download, Printer, FileText, X, Loader2 } from 'lucide-react'
 import { downloadBlob } from '@/lib/pdfGenerator'
+import type { BlocRapportIA, RapportIANormalise } from '@/lib/documents/rapports'
 import { formatDateCourte } from '@/lib/utils'
 
 interface EvenementRapportProps {
@@ -51,205 +52,107 @@ function EvenementRapport({ evenementId, onClose }: EvenementRapportProps) {
   const ecartLie = ecarts?.find(e => e.evenement_id === evenementId)
   const inspecteur = evt.inspecteur_id ? utilisateurs?.find(u => u.id === evt.inspecteur_id) : null
 
-  const genererRapportHTML = useCallback(() => {
+  const construireRapportEvenement = useCallback((): RapportIANormalise => {
     const graviteLabel = GRAVITE_LABELS[evt.gravite] || evt.gravite
-    return `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Rapport événement — ${evt.reference}</title>
-<style>
-  @page { margin: 20mm 15mm; size: A4; }
-  @media print { html, body { background: white; } }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.6; color: #0d1726; background: white; }
-  .header { text-align: center; margin-bottom: 30pt; }
-  .header .logo { width: 60px; height: 60px; border-radius: 50%; background: #965f10; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 20pt; margin: 0 auto 10pt; }
-  .header .republique { font-size: 10pt; color: #48566e; }
-  .header .agence { font-size: 14pt; font-weight: 600; }
-  .header .rapport-titre { border: 2pt solid #965f10; padding: 12pt 30pt; display: inline-block; margin-top: 15pt; }
-  .header .rapport-titre h1 { font-size: 18pt; font-weight: 700; color: #965f10; }
-  h2 { font-size: 13pt; font-weight: 700; margin: 18pt 0 10pt; color: #965f10; border-bottom: 1pt solid #965f10; padding-bottom: 4pt; }
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
-  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10pt; }
-  .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10pt; }
-  .label { color: #48566e; }
-  p { margin: 6pt 0; text-align: justify; }
-  ul { padding-left: 20pt; margin: 6pt 0; }
-  .signature-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30pt; margin-top: 20pt; }
-  .signature-line { border-bottom: 1pt solid #48566e; width: 180pt; margin-top: 40pt; }
-  footer { margin-top: 20pt; padding-top: 10pt; border-top: 1pt solid #cbd5e3; text-align: center; font-size: 9pt; color: #48566e; }
-</style></head><body>
-<div class="header">
-  <div class="logo">AN</div>
-  <p class="republique">RÉPUBLIQUE DU SÉNÉGAL</p>
-  <p class="agence">Agence Nationale de l'Aviation Civile et de la Météorologie</p>
-  <p style="font-size:9pt;color:#48566e">ANACIM</p>
-  <div class="rapport-titre">
-    <h1>RAPPORT D'ÉVÉNEMENT DE SÉCURITÉ</h1>
-    <p style="margin-top:4pt">Référence: ${evt.reference}</p>
-    <p style="font-size:10pt;color:#48566e">Date: ${evt.date} à ${evt.heure}</p>
-  </div>
-</div>
-
-<h2>1. Identification de l'événement</h2>
-<div class="grid-2">
-  <div><span class="label">Type d'événement:</span> ${evt.type}</div>
-  <div><span class="label">Niveau de gravité:</span> <strong>${graviteLabel}</strong></div>
-  <div><span class="label">Aérodrome:</span> ${aerodromeNom}</div>
-  <div><span class="label">Date et heure:</span> ${evt.date} à ${evt.heure} UTC</div>
-  <div style="grid-column:1/-1"><span class="label">Localisation précise:</span> ${evt.localisation}</div>
-  <div><span class="label">Référence rapport:</span> ${evt.reference}</div>
-</div>
-
-<h2>2. Description des faits</h2>
-<p>${evt.description}</p>
-
-<h2>3. Parties impliquées</h2>
-${evt.aeronef ? `
-<p style="font-weight:600;color:#965f10">Aéronef impliqué:</p>
-<div class="grid-3">
-  <div><span class="label">Immatriculation:</span> ${evt.aeronef.immatriculation}</div>
-  <div><span class="label">Type:</span> ${evt.aeronef.type}</div>
-  <div><span class="label">Exploitant:</span> ${evt.aeronef.exploitant}</div>
-</div>` : ''}
-${evt.blesses ? `
-<p style="font-weight:600;color:#965f10;margin-top:10pt">Bilan humain:</p>
-<div class="grid-4">
-  <div><span class="label">Décès:</span> ${evt.blesses.mortels}</div>
-  <div><span class="label">Graves:</span> ${evt.blesses.graves}</div>
-  <div><span class="label">Légers:</span> ${evt.blesses.legers}</div>
-  <div><span class="label">Indemnes:</span> ${evt.blesses.indemnes}</div>
-</div>` : ''}
-<p style="font-weight:600;color:#965f10;margin-top:10pt">Services alertés:</p>
-<ul>${evt.services_alertes.map(s => `<li>${s}</li>`).join('')}</ul>
-
-<h2>4. Actions immédiates</h2>
-<p>${evt.actions_immediates}</p>
-
-<h2>5. Analyse des causes</h2>
-${ecartLie ? `
-<p style="font-weight:600">Écart lié: <span style="font-family:monospace">${ecartLie.reference}</span></p>
-<p>${ecartLie.libelle}</p>
-${ecartLie.pac?.actions?.length ? `
-<p style="font-weight:600;margin-top:10pt">Actions correctives:</p>
-<ul>${ecartLie.pac.actions.map((a: any) => `<li>${a.description} — Resp: ${a.responsable}</li>`).join('')}</ul>` : ''}
-` : '<p style="font-style:italic;color:#48566e">Analyse en cours — rapport d\'investigation à joindre après clôture de l\'enquête.</p>'}
-
-<h2>6. Recommandations</h2>
-${ecartLie?.pac?.observations ? `<p>${ecartLie.pac.observations}</p>` : '<p style="font-style:italic;color:#48566e">Recommandations en cours d\'élaboration.</p>'}
-
-<h2>7. Signature de l'inspecteur responsable</h2>
-<div class="signature-grid">
-  <div>
-    <p><span class="label">Nom:</span> ${inspecteur ? `${inspecteur.prenom} ${inspecteur.nom}` : 'Inspecteur non assigné'}</p>
-    <p style="margin-top:10pt"><span class="label">Qualité:</span> Inspecteur — ANACIM</p>
-    <p style="margin-top:10pt"><span class="label">Date:</span> ${formatDateCourte(new Date())}</p>
-  </div>
-  <div>
-    <p class="label" style="margin-bottom:30pt">Signature:</p>
-    <div class="signature-line"></div>
-    <p style="font-size:9pt;color:#48566e;margin-top:4pt">Signature et cachet ANACIM</p>
-  </div>
-</div>
-
-<footer>ANACIM — Document officiel — ${evt.reference} — Dakar, Sénégal</footer>
-</body></html>`
+    const sections: RapportIANormalise['sections'] = [
+      {
+        titre: "Identification de l'événement",
+        blocs: [
+          { type: 'paragraphe', texte: `Ce rapport documente l'événement de sécurité ${evt.reference} survenu le ${evt.date} à ${evt.heure} sur l'aérodrome ${aerodromeNom}. Le tableau ci-dessous en précise le type, la gravité, la localisation et le statut de traitement.` },
+          { type: 'tableau', entetes: ['Rubrique', 'Valeur'], lignes: [
+            ["Type d'événement", evt.type || '—'], ['Niveau de gravité', graviteLabel], ['Aérodrome', aerodromeNom],
+            ['Date et heure', `${evt.date} à ${evt.heure} UTC`], ['Localisation précise', evt.localisation || '—'], ['Référence rapport', evt.reference],
+          ] },
+        ],
+      },
+      { titre: 'Description des faits', blocs: [{ type: 'paragraphe', texte: evt.description || '—' }] },
+    ]
+    const parties: BlocRapportIA[] = []
+    if (evt.aeronef) {
+      parties.push({ type: 'sousTitre', texte: 'Aéronef impliqué' })
+      parties.push({ type: 'tableau', entetes: ['Rubrique', 'Valeur'], lignes: [
+        ['Immatriculation', evt.aeronef.immatriculation || '—'], ['Type', evt.aeronef.type || '—'], ['Exploitant', evt.aeronef.exploitant || '—'],
+      ] })
+    }
+    if (evt.blesses) {
+      parties.push({ type: 'sousTitre', texte: 'Bilan humain' })
+      parties.push({ type: 'kpis', items: [
+        { valeur: String(evt.blesses.mortels ?? 0), libelle: 'Décès', ton: 'danger' },
+        { valeur: String(evt.blesses.graves ?? 0), libelle: 'Blessés graves', ton: 'warning' },
+        { valeur: String(evt.blesses.legers ?? 0), libelle: 'Blessés légers', ton: 'warning' },
+        { valeur: String(evt.blesses.indemnes ?? 0), libelle: 'Indemnes', ton: 'success' },
+      ] })
+    }
+    if (evt.services_alertes?.length) {
+      parties.push({ type: 'sousTitre', texte: 'Services alertés' })
+      parties.push({ type: 'puces', items: evt.services_alertes })
+    }
+    if (parties.length > 0) {
+      sections.push({
+        titre: 'Parties impliquées',
+        blocs: [{ type: 'paragraphe', texte: "Cette section identifie l'aéronef impliqué, le bilan humain et les services d'urgence alertés lors de l'événement." }, ...parties],
+      })
+    }
+    sections.push({ titre: 'Actions immédiates', blocs: [{ type: 'paragraphe', texte: evt.actions_immediates || '—' }] })
+    const analyseBlocs: BlocRapportIA[] = [{ type: 'paragraphe', texte: "L'analyse des causes et les actions correctives associées sont présentées ci-dessous, en lien avec l'écart éventuellement ouvert." }]
+    if (ecartLie) {
+      analyseBlocs.push({ type: 'sousTitre', texte: `Écart lié : ${ecartLie.reference}` })
+      analyseBlocs.push({ type: 'paragraphe', texte: ecartLie.libelle || '—' })
+      if (ecartLie.pac?.actions?.length) {
+        analyseBlocs.push({ type: 'sousTitre', texte: 'Actions correctives' })
+        analyseBlocs.push({ type: 'tableau', entetes: ['Action', 'Responsable'], lignes: ecartLie.pac.actions.map((a: any) => [a.description || '—', a.responsable || '—']) })
+      }
+    } else {
+      analyseBlocs.push({ type: 'paragraphe', texte: "Analyse en cours — rapport d'investigation à joindre après clôture de l'enquête." })
+    }
+    sections.push({ titre: 'Analyse des causes', blocs: analyseBlocs })
+    sections.push({ titre: 'Recommandations', blocs: [{ type: 'paragraphe', texte: ecartLie?.pac?.observations || "Recommandations en cours d'élaboration." }] })
+    sections.push({
+      titre: "Signature de l'inspecteur responsable",
+      blocs: [{ type: 'signatures', items: [{ nom: inspecteur ? `${inspecteur.prenom} ${inspecteur.nom}` : 'Inspecteur non assigné', fonction: `Inspecteur — ANACIM • ${formatDateCourte(new Date())}` }] }],
+    })
+    return {
+      meta: {
+        titre: "RAPPORT D'ÉVÉNEMENT DE SÉCURITÉ",
+        sousTitre: aerodromeNom,
+        reference: evt.reference,
+        date: new Date().toLocaleDateString('fr-FR'),
+        module: 'Événements',
+        aerodrome: aerodromeNom,
+        ...(inspecteur ? { redacteur: `${inspecteur.prenom} ${inspecteur.nom}` } : {}),
+        confidentialite: 'Document confidentiel — diffusion restreinte',
+      },
+      resume: [
+        { type: 'paragraphe', texte: `Le présent rapport documente l'événement de sécurité ${evt.reference} survenu le ${evt.date} à ${evt.heure} sur l'aérodrome ${aerodromeNom}. De type « ${evt.type} » et de gravité « ${graviteLabel} », il est localisé à : ${evt.localisation}. ${evt.description || ''}` },
+        { type: 'kpis', items: [
+          { valeur: graviteLabel, libelle: 'Gravité', ton: evt.gravite === 'CRITIQUE' ? 'danger' : evt.gravite === 'ORANGE' ? 'warning' : 'info' },
+          { valeur: evt.date || '—', libelle: 'Date', ton: 'primary' },
+          { valeur: evt.reference, libelle: 'Référence', ton: 'primary' },
+        ] },
+      ],
+      sections,
+      annexes: [],
+    }
   }, [evt, aerodromeNom, ecartLie, inspecteur])
 
-  const handlePrint = () => {
-    const html = genererRapportHTML()
-    const win = window.open('', '_blank')
-    if (!win) { alert('Veuillez autoriser les popups pour l\'impression.'); return }
-    win.document.write(html)
-    win.document.close()
-    win.focus()
-    win.print()
+  const handlePrint = async () => {
+    try {
+      const { rendreRapportPdf } = await import('@/lib/documents/rapports')
+      const blob = await rendreRapportPdf(construireRapportEvenement())
+      const url = URL.createObjectURL(blob)
+      const win = window.open(url, '_blank')
+      if (!win) { URL.revokeObjectURL(url); alert("Veuillez autoriser les popups pour l'impression."); return }
+    } catch (err) {
+      console.error('[EvenementRapport] Échec impression:', err)
+    }
   }
 
   const handleDownload = async () => {
     setIsExporting(true)
     try {
-      const { creerRapportPdf } = await import('@/lib/services/pdfRapport')
-      const graviteLabel = GRAVITE_LABELS[evt.gravite] || evt.gravite
-      const pdf = await creerRapportPdf()
-
-      pdf.coverPage({
-        titre: "RAPPORT D'ÉVÉNEMENT DE SÉCURITÉ",
-        sousTitre: aerodromeNom,
-        ref: evt.reference,
-        meta: [
-          ['Référence', evt.reference],
-          ['Type d\'événement', evt.type],
-          ['Niveau de gravité', graviteLabel],
-          ['Date', `${evt.date} à ${evt.heure} UTC`],
-        ],
-      })
-      pdf.addPage()
-
-      pdf.sectionTitle('1. IDENTIFICATION DE L\'ÉVÉNEMENT')
-      pdf.kvTable([
-        ['Type d\'événement', evt.type],
-        ['Niveau de gravité', graviteLabel],
-        ['Aérodrome', aerodromeNom],
-        ['Date et heure', `${evt.date} à ${evt.heure} UTC`],
-        ['Localisation précise', evt.localisation],
-        ['Référence rapport', evt.reference],
-      ])
-
-      pdf.sectionTitle('2. DESCRIPTION DES FAITS')
-      pdf.paragraph(evt.description)
-
-      pdf.sectionTitle('3. PARTIES IMPLIQUÉES')
-      if (evt.aeronef) {
-        pdf.subHeading('Aéronef impliqué')
-        pdf.kvTable([
-          ['Immatriculation', evt.aeronef.immatriculation],
-          ['Type', evt.aeronef.type],
-          ['Exploitant', evt.aeronef.exploitant],
-        ])
-      }
-      if (evt.blesses) {
-        pdf.subHeading('Bilan humain')
-        pdf.kvTable([
-          ['Décès', String(evt.blesses.mortels)],
-          ['Graves', String(evt.blesses.graves)],
-          ['Légers', String(evt.blesses.legers)],
-          ['Indemnes', String(evt.blesses.indemnes)],
-        ])
-      }
-      pdf.subHeading('Services alertés')
-      pdf.bulletList(evt.services_alertes)
-
-      pdf.sectionTitle('4. ACTIONS IMMÉDIATES')
-      pdf.paragraph(evt.actions_immediates)
-
-      pdf.sectionTitle('5. ANALYSE DES CAUSES')
-      if (ecartLie) {
-        pdf.paragraph(`Écart lié : ${ecartLie.reference}`, 9.5, { bold: true })
-        pdf.paragraph(ecartLie.libelle)
-        if (ecartLie.pac?.actions?.length) {
-          pdf.subHeading('Actions correctives')
-          pdf.bulletList(
-            ecartLie.pac.actions.map((a: any) => `${a.description} — Resp : ${a.responsable}`),
-          )
-        }
-      } else {
-        pdf.paragraph('Analyse en cours — rapport d\'investigation à joindre après clôture de l\'enquête.', 9.5, { italic: true })
-      }
-
-      pdf.sectionTitle('6. RECOMMANDATIONS')
-      if (ecartLie?.pac?.observations) {
-        pdf.paragraph(ecartLie.pac.observations)
-      } else {
-        pdf.paragraph('Recommandations en cours d\'élaboration.', 9.5, { italic: true })
-      }
-
-      pdf.sectionTitle('7. SIGNATURE DE L\'INSPECTEUR RESPONSABLE')
-      pdf.signatureBlock([
-        { label: 'Nom', value: inspecteur ? `${inspecteur.prenom} ${inspecteur.nom}` : 'Inspecteur non assigné' },
-        { label: 'Qualité', value: 'Inspecteur — ANACIM' },
-        { label: 'Date', value: formatDateCourte(new Date()) },
-      ])
-
-      pdf.drawFooter(`ANACIM — Rapport d'événement ${evt.reference} — Document officiel`)
-      downloadBlob(pdf.blob(), `rapport-${evt.reference}.pdf`)
+      const { rendreRapportPdf } = await import('@/lib/documents/rapports')
+      const blob = await rendreRapportPdf(construireRapportEvenement())
+      downloadBlob(blob, `rapport-${evt.reference}.pdf`)
     } catch (err) {
       console.error('[EvenementRapport] Échec export PDF:', err)
     } finally {

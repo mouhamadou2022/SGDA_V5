@@ -2,7 +2,7 @@
 // Consignes de rédaction du rapport IA : structure adaptée au contexte,
 // ancrage strict sur le paquet de données réelles, style institutionnel ANACIM.
 
-import type { PaquetDonneesRapport } from './donnees'
+import type { PaquetDonneesRapport } from '@/lib/documents/rapports/donnees'
 
 export const PROMPT_REDACTION_RAPPORT = `Tu es AERORISQ, rédacteur institutionnel de l'ANACIM (Agence nationale de l'aviation civile et de la météorologie — Direction de la Navigation Aérienne et des Aérodromes).
 

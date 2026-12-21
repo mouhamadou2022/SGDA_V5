@@ -10,11 +10,8 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { FileText, Loader2, Sparkles, X } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
-import {
-  genererRapportIA,
-  LIBELLES_MODULES_RAPPORT,
-  type ModuleRapportIA,
-} from '@/lib/documents/rapportIA'
+import { genererRapportIA } from '@/lib/documents/rapportIA'
+import { LIBELLES_MODULES_RAPPORT, type ModuleRapportIA } from '@/lib/documents/rapports/donnees'
 
 export interface BoutonRapportIAProps {
   module: ModuleRapportIA

@@ -6,8 +6,8 @@ import {
   normaliserBloc,
   nomFichierRapportIA,
   verifierExplicationsRapport,
-} from '../documents/rapportIA/modele'
-import { construireSommaireRapportWord } from '../documents/rapportIA/renduWord'
+} from '../documents/rapports/modele'
+import { construireSommaireRapportWord } from '../documents/rapports/renduWord'
 
 const RAPPORT_VALIDE = {
   meta: {

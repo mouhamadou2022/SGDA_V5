@@ -11,11 +11,11 @@ import JSZip from 'jszip'
 if (typeof (globalThis as any).TextEncoder === 'undefined') (globalThis as any).TextEncoder = TextEncoder
 if (typeof (globalThis as any).TextDecoder === 'undefined') (globalThis as any).TextDecoder = TextDecoder
 
-import type { RapportIANormalise } from '../documents/rapportIA/modele'
-import { construireSommaire } from '../documents/rapportIA/renduPdf'
-import { rendreRapportIAPdf, TAILLE_CORPS_RAPPORT, TAILLE_SOUS_TITRE_RAPPORT, TAILLE_TITRE_RAPPORT } from '../documents/rapportIA/renduPdf'
-import { rendreRapportIAWord } from '../documents/rapportIA/renduWord'
-import { reinitialiserCacheLogoAnacim } from '../documents/rapportIA/logo'
+import type { RapportIANormalise } from '../documents/rapports/modele'
+import { construireSommaire } from '../documents/rapports/renduPdf'
+import { rendreRapportIAPdf, TAILLE_CORPS_RAPPORT, TAILLE_SOUS_TITRE_RAPPORT, TAILLE_TITRE_RAPPORT } from '../documents/rapports/renduPdf'
+import { rendreRapportIAWord } from '../documents/rapports/renduWord'
+import { reinitialiserCacheLogoAnacim } from '../documents/rapports/logo'
 
 const RAPPORT: RapportIANormalise = {
   meta: {

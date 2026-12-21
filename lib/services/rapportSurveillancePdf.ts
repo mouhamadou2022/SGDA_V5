@@ -1,31 +1,37 @@
 // lib/services/rapportSurveillancePdf.ts
-// Builder PDF NATIF partagé du rapport de surveillance (style ANACIM).
-// Source unique de vérité utilisée par :
-//  - SurveillanceRapport.handleExportPDF (téléchargement côté inspecteur)
-//  - dossierTransmission.ts (publication du rapport signé vers le portail exploitant)
-// Reprend exactement la structure du rapport : couverture, sommaire, 12 sections.
+// Rapport de surveillance PDF — construit comme document normalisé et rendu par
+// le MOTEUR PARTAGÉ des rapports ANACIM (source unique : page de garde,
+// sommaire, résumé exécutif, en-tête ANACIM, logo, typographie 14/13/12 et
+// pagination, identiques au PDF Word et aux rapports IA).
 
-'use client';
+'use client'
 
-import { infosNiveauEcart, type InfosNiveauEcart } from '@/lib/ecarts/niveauEcart'
+import { infosNiveauEcart } from '@/lib/ecarts/niveauEcart'
 import { libelleStatutEcart } from '@/lib/ecarts/statutEcart'
 import { construireMetadonneesRapportSurveillance, REFERENTIEL_SURVEILLANCE_DEFAUT } from '@/lib/documents/socle'
 import { construireIndicateursRapportSurveillance } from '@/lib/documents/studio/indicateurs'
+import {
+  rendreRapportPdf,
+  type BlocRapportIA,
+  type RapportIANormalise,
+} from '@/lib/documents/rapports'
 
 export interface RapportSurveillanceData {
-  surveillance: any;
-  aerodrome?: any;
-  profil?: any;
+  surveillance: any
+  aerodrome?: any
+  profil?: any
   /** checklistItems[surveillanceId] */
-  items: any[];
-  /** écarts liés à la surveillance */
-  ecarts: any[];
-  utilisateurs: any[];
-  sections?: any;
-  pageGardeFields?: Record<string, string>;
-  dgNom?: string;
-  reference: string;
+  items: any[]
+  /** Écarts liés à la surveillance */
+  ecarts: any[]
+  utilisateurs: any[]
+  sections?: any
+  pageGardeFields?: Record<string, string>
+  dgNom?: string
+  reference: string
 }
+
+export const REFERENTIEL_DEFAUT = REFERENTIEL_SURVEILLANCE_DEFAUT
 
 const DEFAUT_SECTIONS = {
   resume: '',
@@ -38,369 +44,299 @@ const DEFAUT_SECTIONS = {
   conclusion: '',
   resultsIntro: '',
   resultsAnalysis: '',
-};
+}
 
-export const REFERENTIEL_DEFAUT = REFERENTIEL_SURVEILLANCE_DEFAUT;
+function htmlVersTexte(valeur: unknown): string {
+  return String(valeur || '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|h[1-6])>/gi, '\n')
+    .replace(/<li[^>]*>/gi, '• ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
 
-export async function batirRapportSurveillancePdf(data: RapportSurveillanceData): Promise<Blob> {
-  const { surveillance, aerodrome, profil, items, ecarts, utilisateurs, dgNom, reference } = data;
-  const sections = { ...DEFAUT_SECTIONS, ...(data.sections || {}), deroulement: { ...DEFAUT_SECTIONS.deroulement, ...(data.sections?.deroulement || {}) } };
-  const pageGardeFields = data.pageGardeFields || {};
-  const evaluationSgs = surveillance?.sgs_evaluation_prepa ?? null;
-  const indicateurs = construireIndicateursRapportSurveillance({ profil, items, ecarts, evaluationSgs });
+function blocsTexte(html: unknown, repli?: string): BlocRapportIA[] {
+  const texte = htmlVersTexte(html) || (repli || '').trim()
+  if (!texte) return []
+  const morceaux = texte.split(/\n+/).map(m => m.trim()).filter(Boolean)
+  const blocs: BlocRapportIA[] = []
+  for (const m of morceaux) {
+    if (/^[•\-–]\s+/.test(m)) {
+      const item = m.replace(/^[•\-–]\s+/, '').trim()
+      const dernier = blocs[blocs.length - 1]
+      if (dernier && dernier.type === 'puces') dernier.items.push(item)
+      else blocs.push({ type: 'puces', items: [item] })
+    } else {
+      blocs.push({ type: 'paragraphe', texte: m })
+    }
+  }
+  return blocs
+}
 
-  const { creerRapportPdf, PDF_COLORS } = await import('@/lib/services/pdfRapport');
-  const pdf = await creerRapportPdf();
+function libelleNiveauEcart(e: any, evaluationSgs: any): string {
+  return infosNiveauEcart(e, { evaluation: evaluationSgs }).label
+}
 
-  const scoreColor = (s: number) => (s >= 60 ? PDF_COLORS.green : s >= 40 ? PDF_COLORS.amber : PDF_COLORS.red);
-  const couleurNiveau = (infos: InfosNiveauEcart) => {
-    const niveau = infos.level
-    if (niveau === 'critique' || niveau === 'absent') return PDF_COLORS.red
-    if (niveau === 'eleve' || niveau === 'present' || niveau === 'approprie') return PDF_COLORS.amber
-    if (niveau === 'faible' || niveau === 'operationnel' || niveau === 'efficace') return PDF_COLORS.green
-    return PDF_COLORS.blue
-  };
-  const infosEcart = (e: any) => infosNiveauEcart(e, { evaluation: evaluationSgs });
-
-  // ── Page de garde (métadonnées normalisées par le socle) ──
+/** Document normalisé du rapport de surveillance (source unique PDF/Word). */
+export function construireRapportSurveillance(data: RapportSurveillanceData): RapportIANormalise {
+  const { surveillance, aerodrome, profil, items, ecarts, utilisateurs, dgNom, reference } = data
+  const sections = {
+    ...DEFAUT_SECTIONS,
+    ...(data.sections || {}),
+    deroulement: { ...DEFAUT_SECTIONS.deroulement, ...(data.sections?.deroulement || {}) },
+  }
+  const pageGardeFields = data.pageGardeFields || {}
+  const evaluationSgs = surveillance?.sgs_evaluation_prepa ?? null
+  const indicateurs = construireIndicateursRapportSurveillance({ profil, items, ecarts, evaluationSgs })
   const metadonnees = construireMetadonneesRapportSurveillance({
-    sections,
+    sections: sections as never,
     pageGardeFields,
     surveillance,
     aerodrome,
     reference,
     dgNom,
-  });
-  pdf.coverPage({
-    titre: metadonnees.titre,
-    sousTitre: metadonnees.sousTitre,
-    ref: metadonnees.reference,
-    meta: [
-      ['Ministère', pageGardeFields.ministere || 'MINISTÈRE DES TRANSPORTS TERRESTRES ET AÉRIENS'],
-      ['Direction', pageGardeFields.direction || 'DIRECTION DE LA NAVIGATION AÉRIENNE ET DES AÉRODROMES'],
-      ['Date de l\'inspection', pageGardeFields.dateInspection || metadonnees.dateInspection],
-      ['Référentiel', pageGardeFields.referentiel || metadonnees.referentiel],
-      ['Mandataire', dgNom || metadonnees.auteur],
-      ['Version', pageGardeFields.version || metadonnees.version],
+  })
+  const codeAero = String(aerodrome?.code_oaci || metadonnees.codeOaci || 'SITE')
+  const nomAero = String(aerodrome?.nom || '')
+  const dateDebut = String(surveillance?.date_debut || '')
+  const dateFin = String(surveillance?.date_fin || '')
+
+  const resume: BlocRapportIA[] = []
+  const resumeTexte = htmlVersTexte(sections.resume)
+  resume.push({
+    type: 'paragraphe',
+    texte: resumeTexte || `Le présent rapport rend compte de la surveillance réalisée sur l'aérodrome ${codeAero}${nomAero ? ` — ${nomAero}` : ''} du ${dateDebut || '—'} au ${dateFin || '—'}. La checklist comporte ${indicateurs.checklist.total} point(s) pour un taux de conformité de ${indicateurs.checklist.taux} % et ${indicateurs.ecarts.total} écart(s) ont été identifiés.`,
+  })
+  resume.push({
+    type: 'kpis',
+    items: [
+      { valeur: indicateurs.scoreGlobal != null ? `${indicateurs.scoreGlobal}/100` : '—', libelle: 'Score de risque', ton: 'primary' },
+      { valeur: `${indicateurs.checklist.taux} %`, libelle: 'Taux de conformité', ton: 'success' },
+      { valeur: String(indicateurs.ecarts.total), libelle: 'Écarts identifiés', ton: 'danger' },
+      { valeur: String(indicateurs.ecarts.critiques), libelle: 'Écarts critiques', ton: 'warning' },
     ],
-    confidentialite: metadonnees.confidentialite,
-  });
-  pdf.addPage();
+  })
 
-  // ── Sommaire ───────────────────────────────────────────
-  pdf.sectionTitle('SOMMAIRE');
-  pdf.bulletList([
-    '1. Résumé exécutif',
-    '2. Introduction et contexte',
-    '3. Méthodologie',
-    '4. Équipe d\'inspection',
-    '5. Déroulement de la surveillance',
-    '6. Résultats de l\'inspection',
-    '7. Préoccupations de sécurité',
-    '8. Non-conformités identifiées',
-    '9. Recommandations',
-    '10. Conclusion',
-    '11. Annexes',
-    '12. Signatures des inspecteurs',
-  ]);
-  pdf.addPage();
+  const out: RapportIANormalise['sections'] = []
 
-  // ── 1. Résumé exécutif ─────────────────────────────────
-  pdf.sectionTitle('1. RÉSUMÉ EXÉCUTIF');
-  pdf.paragraphsFromHtml(sections.resume || 'À compléter...');
+  // 2. Introduction et contexte
+  const introBlocs = blocsTexte(sections.introduction, `La surveillance ${surveillance?.type || ''} de l'aérodrome ${codeAero}${nomAero ? ` (${nomAero})` : ''} s'est déroulée du ${dateDebut || '—'} au ${dateFin || '—'}. Le référentiel appliqué est : ${metadonnees.referentiel}.`)
+  if (introBlocs.length === 0) introBlocs.push({ type: 'paragraphe', texte: `La surveillance de l'aérodrome ${codeAero} s'est déroulée du ${dateDebut || '—'} au ${dateFin || '—'}.` })
+  out.push({ titre: 'Introduction et contexte', blocs: introBlocs })
 
-  // ── 2. Introduction et contexte ────────────────────────
-  pdf.sectionTitle('2. INTRODUCTION ET CONTEXTE');
-  pdf.paragraphsFromHtml(sections.introduction || 'À compléter...');
+  // 3. Méthodologie
+  out.push({
+    titre: 'Méthodologie',
+    blocs: blocsTexte(sections.methodologie, `La surveillance a été conduite selon une approche structurée combinant examen documentaire, entretiens, vérifications sur site et restitution, conformément au référentiel ${metadonnees.referentiel}.`),
+  })
 
-  // ── 3. Méthodologie ─────────────────────────────────────
-  pdf.sectionTitle('3. MÉTHODOLOGIE');
-  pdf.paragraphsFromHtml(sections.methodologie || 'À compléter...');
-
-  // ── 4. Équipe d'inspection ──────────────────────────────
-  pdf.sectionTitle('4. ÉQUIPE D\'INSPECTION');
-  const membres = utilisateurs.filter(u => surveillance?.equipe_ids?.includes(u.id));
-  if (membres.length === 0) {
-    pdf.paragraph('Aucune équipe assignée.', 9.5);
-  } else {
-    pdf.table({
-      head: [['Nom', 'Fonction', 'Rôle']],
-      body: membres.map(u => [
-        `${u.prenom || ''} ${u.nom || ''}`,
-        Array.isArray(u.specialites) ? u.specialites.join(', ') : (u.specialites || u.service || '-'),
-        (u.role === 'chef_equipe' || u.id === surveillance?.chef_id) ? 'Chef d\'équipe' : 'Inspecteur',
-      ]),
-      columnStyles: {
-        0: { cellWidth: 62 },
-        1: { cellWidth: 64 },
-        2: { cellWidth: 40, halign: 'center' },
-      },
-      fontSize: 8.5,
-    });
-  }
-
-  // ── 5. Déroulement de la surveillance ───────────────────
-  pdf.sectionTitle('5. DÉROULEMENT DE LA SURVEILLANCE');
-  const derouleItems: Array<[string, string]> = [
-    ['5.1 Préparation', sections.deroulement.preparation],
-    ['5.2 Réunion d\'ouverture', sections.deroulement.reunionOuverture],
-    ['5.3 Vérification sur site', sections.deroulement.verificationSite],
-    ['5.4 Réunion de clôture', sections.deroulement.reunionCloture],
-  ];
-  for (const [titre, contenu] of derouleItems) {
-    if (contenu) {
-      pdf.subHeading(titre);
-      pdf.paragraphsFromHtml(contenu);
-    }
-  }
-  if (!derouleItems.some(([, c]) => c)) {
-    pdf.paragraph('À compléter...', 9.5);
-  }
-
-  // ── 6. Résultats de l'inspection ────────────────────────
-  pdf.sectionTitle('6. RÉSULTATS DE L\'INSPECTION');
-  if (sections.resultsIntro) {
-    pdf.subHeading('Introduction des résultats');
-    pdf.paragraphsFromHtml(sections.resultsIntro);
-  }
-  pdf.subHeading('6.1 Score de risque');
-  const scoreGlobal = indicateurs.scoreGlobal;
-  pdf.paragraph(`Score global : ${scoreGlobal ?? 'N/A'}/100 (tendance : ${indicateurs.libelleTendance})`, 10);
-  if (scoreGlobal != null) {
-    pdf.scoreGauge(scoreGlobal, { label: 'Score global de risque', tendance: indicateurs.libelleTendance });
-  }
-  pdf.kvTable(
-    indicateurs.criteres.map(c => [
-      `${c.code} — ${c.label}`,
-      c.libelle,
-    ]),
-  );
-  const criteresGraph = indicateurs.criteres.filter(c => c.valeur != null);
-  if (criteresGraph.length > 0) {
-    pdf.barChart(
-      criteresGraph.map(c => ({
-        label: `${c.code} — ${c.label}`,
-        value: c.valeur as number,
-        max: 100,
-        color: scoreColor(c.valeur as number),
-      })),
-      { title: 'Profil de risque (C1–C5)', max: 100 },
-    );
-  }
-
-  pdf.subHeading('6.2 Taux de conformité');
-  const statsChecklist = indicateurs.checklist;
-  pdf.kpiBoxes([
-    { value: String(statsChecklist.sa), label: 'Satisfaisant (SA)', color: PDF_COLORS.green },
-    { value: String(statsChecklist.ns), label: 'Non satisfaisant (NS)', color: PDF_COLORS.red },
-    { value: String(statsChecklist.nv), label: 'Non vérifié (NV)', color: PDF_COLORS.amber },
-    { value: `${statsChecklist.taux}%`, label: 'Taux de conformité', color: scoreColor(statsChecklist.taux) },
-  ]);
-  if (statsChecklist.total > 0) {
-    pdf.segmentedBar(
-      [
-        { label: 'SA — Satisfaisant', value: statsChecklist.sa, color: PDF_COLORS.green },
-        { label: 'NS — Non satisfaisant', value: statsChecklist.ns, color: PDF_COLORS.red },
-        { label: 'NV — Non vérifié', value: statsChecklist.nv, color: PDF_COLORS.amber },
-        { label: 'NA — Non applicable', value: statsChecklist.na, color: PDF_COLORS.gray },
+  // 4. Équipe d'inspection
+  const membresIds = [...new Set([
+    ...(surveillance?.chef_id ? [surveillance.chef_id] : []),
+    ...(Array.isArray(surveillance?.equipe_ids) ? surveillance.equipe_ids : []),
+  ])]
+  const membres = (utilisateurs || []).filter((u: any) => membresIds.includes(u?.id))
+  if (membres.length > 0) {
+    out.push({
+      titre: "Équipe d'inspection",
+      blocs: [
+        {
+          type: 'paragraphe',
+          texte: `L'équipe d'inspection mobilisée pour cette mission comprend ${membres.length} membre(s). Le tableau ci-dessous précise les noms, fonctions et rôles dans la mission.`,
+        },
+        {
+          type: 'tableau',
+          entetes: ['Nom', 'Fonction', 'Rôle dans la mission'],
+          lignes: membres.map((u: any) => [
+            `${u.prenom || ''} ${u.nom || ''}`.trim(),
+            String(u.fonction || u.poste || u.role || '—'),
+            u.id === surveillance?.chef_id ? "Chef d'équipe" : 'Membre',
+          ]),
+        },
       ],
-      { title: 'Répartition des points de checklist' },
-    );
-  }
-  pdf.paragraph(`Taux de conformité (SA / (SA + NS), NV et NA exclus) : ${statsChecklist.taux}%`, 9.5);
-  const critCount = indicateurs.ecarts.critiques;
-  if (critCount > 0) {
-    pdf.infoBox(`${critCount} écart(s) critique(s) nécessitent une action immédiate.`, { title: 'Avertissement', tone: 'red' });
+    })
   }
 
-  pdf.subHeading('6.3 Détail par domaine');
-  const domaineRows = indicateurs.domainesChecklist.map(d => [
-    d.domaine, String(d.sa), String(d.ns), String(d.nv), String(d.na), `${d.taux}%`,
-  ]);
-  if (domaineRows.length === 0) {
-    pdf.paragraph('Aucun domaine évalué.', 9.5);
-  } else {
-    pdf.table({
-      head: [['Domaine', 'SA', 'NS', 'NV', 'NA', 'Taux']],
-      body: domaineRows,
-      columnStyles: {
-        0: { cellWidth: 92 },
-        1: { cellWidth: 14, halign: 'center' },
-        2: { cellWidth: 14, halign: 'center' },
-        3: { cellWidth: 14, halign: 'center' },
-        4: { cellWidth: 14, halign: 'center' },
-        5: { cellWidth: 18, halign: 'center' },
-      },
-      didParseCell: (d: any) => {
-        if (d.section === 'body' && d.column.index === 5) {
-          const val = Number(String(d.cell.raw).replace('%', ''));
-          if (Number.isFinite(val)) {
-            d.cell.styles.textColor = scoreColor(val);
-            d.cell.styles.fontStyle = 'bold';
-          }
-        }
-      },
-    });
-    if (indicateurs.domainesChecklist.length <= 8) {
-      pdf.barChart(
-        indicateurs.domainesChecklist.map(d => ({
-          label: d.domaine,
-          value: d.taux,
-          max: 100,
-          color: scoreColor(d.taux),
-          affichage: `${d.taux}%`,
-        })),
-        { title: 'Taux de conformité par domaine', max: 100 },
-      );
+  // 5. Déroulement
+  const phases: Array<[string, string]> = [
+    ['Préparation', sections.deroulement.preparation],
+    ["Réunion d'ouverture", sections.deroulement.reunionOuverture],
+    ['Vérification sur site', sections.deroulement.verificationSite],
+    ['Réunion de clôture', sections.deroulement.reunionCloture],
+  ]
+  const phasesRenseignees = phases.filter(([, html]) => htmlVersTexte(html))
+  if (phasesRenseignees.length > 0) {
+    const blocs: BlocRapportIA[] = [
+      { type: 'paragraphe', texte: `Le déroulement de la surveillance est retracé ci-dessous à travers ses différentes phases, de la préparation à la réunion de clôture.` },
+    ]
+    for (const [titre, html] of phasesRenseignees) {
+      blocs.push({ type: 'sousTitre', texte: titre })
+      blocs.push(...blocsTexte(html))
     }
-  }
-  if (sections.resultsAnalysis) {
-    pdf.subHeading('Analyse approfondie des résultats');
-    pdf.paragraphsFromHtml(sections.resultsAnalysis);
+    out.push({ titre: 'Déroulement de la surveillance', blocs })
   }
 
-  // ── 7. Préoccupations de sécurité ───────────────────────
-  pdf.sectionTitle('7. PRÉOCCUPATIONS DE SÉCURITÉ');
-  pdf.paragraphsFromHtml(sections.preoccupations || 'Aucune préoccupation majeure identifiée.');
-
-  // ── 8. Non-conformités identifiées ──────────────────────
-  pdf.sectionTitle('8. NON-CONFORMITÉS IDENTIFIÉES');
-  if (ecarts.length === 0) {
-    pdf.paragraph('Aucun écart constaté.', 9.5);
-  } else {
-    const lignesEcarts = ecarts.map((e: any) => {
-      const infos = infosEcart(e);
-      return {
-        infos,
-        niveau: infos.label,
-        statut: libelleStatutEcart(e.statut),
-        domaine: e.domaine || '—',
-      };
-    });
-    pdf.paragraph(`${ecarts.length} écart(s) identifié(s). Synthèse ci-dessous ; la liste détaillée figure dans l'annexe 11.`, 9.5);
-
-    const compter = (valeurs: string[]) => {
-      const map = new Map<string, number>();
-      for (const v of valeurs) map.set(v, (map.get(v) || 0) + 1);
-      return [...map.entries()].map(([label, n]) => [label, String(n)] as [string, string]);
-    };
-
-    pdf.subHeading('Répartition par niveau / maturité');
-    pdf.table({
-      head: [['Niveau / Maturité', 'Nombre']],
-      body: compter(lignesEcarts.map(l => l.niveau)),
-      columnStyles: { 0: { cellWidth: 130 }, 1: { cellWidth: 36, halign: 'center' } },
-      fontSize: 8.5,
-    });
-    const maxParNiveau = Math.max(1, ...indicateurs.ecarts.parNiveau.map(r => r.count));
-    pdf.barChart(
-      indicateurs.ecarts.parNiveau.map(r => {
-        const enMinuscules = r.label.toLowerCase();
-        const couleur = enMinuscules.includes('critique') || enMinuscules.includes('absent')
-          ? PDF_COLORS.red
-          : enMinuscules.includes('élevé') || enMinuscules.includes('eleve') || enMinuscules.includes('présent')
-            ? PDF_COLORS.amber
-            : PDF_COLORS.primary;
-        return { label: r.label, value: r.count, max: maxParNiveau, color: couleur };
-      }),
-      { title: 'Écarts par niveau / maturité', max: maxParNiveau },
-    );
-
-    pdf.subHeading('Répartition par statut');
-    pdf.table({
-      head: [['Statut', 'Nombre']],
-      body: compter(lignesEcarts.map(l => l.statut)),
-      columnStyles: { 0: { cellWidth: 130 }, 1: { cellWidth: 36, halign: 'center' } },
-      fontSize: 8.5,
-    });
-    const maxParStatut = Math.max(1, ...indicateurs.ecarts.parStatut.map(r => r.count));
-    pdf.barChart(
-      indicateurs.ecarts.parStatut.map(r => ({ label: r.label, value: r.count, max: maxParStatut })),
-      { title: 'Écarts par statut', max: maxParStatut },
-    );
-
-    pdf.subHeading('Répartition par domaine');
-    pdf.table({
-      head: [['Domaine', 'Nombre']],
-      body: compter(lignesEcarts.map(l => l.domaine)),
-      columnStyles: { 0: { cellWidth: 130 }, 1: { cellWidth: 36, halign: 'center' } },
-      fontSize: 8.5,
-    });
-
-    const critiques = indicateurs.ecarts.critiques;
-    if (critiques > 0) {
-      pdf.paragraph(`${critiques} écart(s) de niveau critique à traiter en priorité (délai PAC : 3 jours).`, 9, { bold: true, color: PDF_COLORS.red });
-    }
-  }
-
-  // ── 9. Recommandations ──────────────────────────────────
-  pdf.sectionTitle('9. RECOMMANDATIONS');
-  pdf.paragraphsFromHtml(sections.recommandations || 'À compléter...');
-
-  // ── 10. Conclusion ──────────────────────────────────────
-  pdf.sectionTitle('10. CONCLUSION');
-  pdf.paragraphsFromHtml(sections.conclusion || 'À compléter...');
-
-  // ── 11. Annexes ─────────────────────────────────────────
-  pdf.sectionTitle('11. ANNEXES');
-  pdf.paragraph('Les annexes détaillées sont disponibles dans le dossier de surveillance.', 9.5, { italic: true });
-  if (ecarts.length > 0) {
-    const lignesAnnexe = ecarts.map((e: any) => {
-      const infos = infosEcart(e);
-      return {
-        infos,
-        cellules: [
-          e.reference || '—',
-          e.libelle || '—',
-          infos.label,
-          libelleStatutEcart(e.statut),
-        ] as string[],
-      };
-    });
-    pdf.subHeading(`Écarts constatés (${ecarts.length})`);
-    pdf.table({
-      head: [['Référence', 'Libellé', 'Niveau / Maturité', 'Statut']],
-      body: lignesAnnexe.map(l => l.cellules),
-      columnStyles: {
-        0: { cellWidth: 38 },
-        1: { cellWidth: 72 },
-        2: { cellWidth: 26, halign: 'center' },
-        3: { cellWidth: 30, halign: 'center' },
-      },
-      didParseCell: (d: any) => {
-        if (d.section === 'body' && d.column.index === 2) {
-          const item = lignesAnnexe[d.row.index];
-          if (item) {
-            d.cell.styles.textColor = couleurNiveau(item.infos);
-            d.cell.styles.fontStyle = 'bold';
-          }
-        }
-      },
-    });
-  }
-
-  // ── 12. Signatures des inspecteurs ──────────────────────
-  pdf.sectionTitle('12. SIGNATURES DES INSPECTEURS');
-  const signaturesRapport = Array.isArray(surveillance?.signatures_rapport)
-    ? surveillance.signatures_rapport
-    : [];
-  if (signaturesRapport.length === 0) {
-    pdf.paragraph('Aucune signature enregistrée.', 9.5, { italic: true });
-  } else {
-    pdf.table({
-      head: [['Inspecteur', 'Date de signature']],
-      body: signaturesRapport.map((s: any) => [
-        s.signataire_nom || s.signataire_id || '—',
-        s.date_signature ? new Date(s.date_signature).toLocaleDateString('fr-FR') : '—',
+  // 6. Résultats de l'inspection
+  const resultatsBlocs: BlocRapportIA[] = []
+  resultatsBlocs.push(...blocsTexte(sections.resultsIntro, `Les résultats de l'inspection portent sur le profil de risque du site, la checklist de surveillance et les écarts constatés.`))
+  resultatsBlocs.push({ type: 'sousTitre', texte: 'Profil de risque' })
+  resultatsBlocs.push({
+    type: 'paragraphe',
+    texte: `Le profil de risque du site affiche un score global de ${indicateurs.scoreGlobal ?? '—'}/100 (niveau ${indicateurs.niveau || '—'}, tendance ${indicateurs.libelleTendance || 'stable'}). Les dimensions C1 à C5 ci-dessous en détaillent les composantes.`,
+  })
+  resultatsBlocs.push({
+    type: 'tableau',
+    entetes: ['Critère', 'Valeur /100'],
+    lignes: indicateurs.criteres.map(c => [c.label, c.libelle]),
+    note: 'Source : profil de risque SGDA.',
+  })
+  resultatsBlocs.push({ type: 'sousTitre', texte: 'Répartition des points de checklist' })
+  resultatsBlocs.push({
+    type: 'paragraphe',
+    texte: `La checklist comporte ${indicateurs.checklist.total} point(s) : ${indicateurs.checklist.sa} satisfaisant(s), ${indicateurs.checklist.ns} non satisfaisant(s), ${indicateurs.checklist.nv} non vérifié(s) et ${indicateurs.checklist.na} non applicable(s), soit un taux de conformité de ${indicateurs.checklist.taux} %.`,
+  })
+  resultatsBlocs.push({
+    type: 'graphique',
+    items: [
+      { libelle: 'Satisfaisant', valeur: indicateurs.checklist.sa, ton: 'success' },
+      { libelle: 'Non satisfaisant', valeur: indicateurs.checklist.ns, ton: 'danger' },
+      { libelle: 'Non vérifié', valeur: indicateurs.checklist.nv, ton: 'warning' },
+      { libelle: 'Non applicable', valeur: indicateurs.checklist.na, ton: 'info' },
+    ],
+  })
+  if (indicateurs.domainesChecklist.length > 0) {
+    resultatsBlocs.push({
+      type: 'tableau',
+      titre: 'Détail par domaine',
+      entetes: ['Domaine', 'Total', 'SA', 'NS', 'NV', 'NA', 'Taux'],
+      lignes: indicateurs.domainesChecklist.map(d => [
+        d.domaine, String(d.total), String(d.sa), String(d.ns), String(d.nv), String(d.na), `${d.taux} %`,
       ]),
-      columnStyles: {
-        0: { cellWidth: 112 },
-        1: { cellWidth: 54, halign: 'center' },
+    })
+  }
+  resultatsBlocs.push({ type: 'sousTitre', texte: 'Écarts par niveau' })
+  resultatsBlocs.push({
+    type: 'paragraphe',
+    texte: `${indicateurs.ecarts.total} écart(s) ont été identifiés lors de la surveillance, dont ${indicateurs.ecarts.critiques} critique(s). Leur répartition par niveau et par statut ci-dessous permet de cibler les priorités de traitement.`,
+  })
+  if (indicateurs.ecarts.parNiveau.length > 0) {
+    resultatsBlocs.push({
+      type: 'graphique',
+      titre: 'Écarts par niveau',
+      items: indicateurs.ecarts.parNiveau.map(r => ({ libelle: r.label, valeur: r.count, affichage: `${r.count} (${r.pourcentage} %)` })),
+    })
+  }
+  resultatsBlocs.push(...blocsTexte(sections.resultsAnalysis))
+  out.push({ titre: "Résultats de l'inspection", blocs: resultatsBlocs })
+
+  // 7. Préoccupations de sécurité
+  out.push({
+    titre: 'Préoccupations de sécurité',
+    blocs: blocsTexte(sections.preoccupations, 'Aucune préoccupation majeure de sécurité n’a été identifiée au-delà des écarts mentionnés.'),
+  })
+
+  // 8. Non-conformités identifiées
+  if (indicateurs.ecarts.total > 0) {
+    const ncBlocs: BlocRapportIA[] = [
+      {
+        type: 'paragraphe',
+        texte: `Les ${indicateurs.ecarts.total} écart(s) identifié(s) se répartissent selon leur niveau de risque, leur statut de traitement et leur domaine technique. Ces éléments constituent la base du plan d'actions correctives à mettre en œuvre par l'exploitant.`,
       },
-      fontSize: 8.5,
-    });
+    ]
+    if (indicateurs.ecarts.parStatut.length > 0) {
+      ncBlocs.push({
+        type: 'tableau',
+        titre: 'Répartition par statut',
+        entetes: ['Statut', 'Nombre'],
+        lignes: indicateurs.ecarts.parStatut.map(r => [r.label, String(r.count)]),
+      })
+    }
+    if (indicateurs.ecarts.parDomaine.length > 0) {
+      ncBlocs.push({
+        type: 'tableau',
+        titre: 'Répartition par domaine',
+        entetes: ['Domaine', 'Nombre'],
+        lignes: indicateurs.ecarts.parDomaine.map(r => [r.label, String(r.count)]),
+      })
+    }
+    out.push({ titre: 'Non-conformités identifiées', blocs: ncBlocs })
   }
 
-  pdf.drawFooter(`ANACIM — Rapport de surveillance — ${aerodrome?.code_oaci || 'rapport'}`);
-  return pdf.blob();
+  // 9. Recommandations
+  out.push({
+    titre: 'Recommandations',
+    blocs: blocsTexte(sections.recommandations, `L'exploitant est invité à traiter en priorité les écarts critiques, à soumettre les plans d'actions correctives et à fournir les preuves attendues dans les délais prescrits.`),
+  })
+
+  // 10. Conclusion
+  out.push({
+    titre: 'Conclusion',
+    blocs: blocsTexte(sections.conclusion, `Au regard des résultats de la surveillance, l'exploitant doit maintenir ses efforts de conformité et mettre en œuvre les actions correctives nécessaires.`),
+  })
+
+  // 11-12. Annexes / signatures
+  const annexes: RapportIANormalise['annexes'] = []
+  if (ecarts.length > 0) {
+    annexes.push({
+      titre: 'Écarts constatés',
+      blocs: [
+        {
+          type: 'paragraphe',
+          texte: `Le tableau ci-dessous récapitule les ${ecarts.length} écart(s) constaté(s) lors de la surveillance, avec leur référence, leur domaine, leur niveau de risque et leur statut de traitement.`,
+        },
+        {
+          type: 'tableau',
+          entetes: ['Référence', 'Domaine', 'Libellé', 'Niveau', 'Statut'],
+          lignes: ecarts.map(e => [
+            String(e.reference || '—'),
+            String(e.domaine || '—'),
+            String(e.libelle || '').replace(/\s+/g, ' ').slice(0, 180),
+            libelleNiveauEcart(e, evaluationSgs),
+            libelleStatutEcart(e.statut),
+          ]),
+        },
+      ],
+    })
+  }
+  if (membres.length > 0) {
+    annexes.push({
+      titre: 'Signatures des inspecteurs',
+      blocs: [
+        {
+          type: 'signatures',
+          items: membres.map((u: any) => ({
+            nom: `${u.prenom || ''} ${u.nom || ''}`.trim(),
+            fonction: String(u.fonction || u.poste || u.role || 'Inspecteur'),
+          })),
+        },
+      ],
+    })
+  }
+
+  return {
+    meta: {
+      titre: metadonnees.titre,
+      sousTitre: metadonnees.sousTitre,
+      reference: metadonnees.reference,
+      date: new Date().toLocaleDateString('fr-FR'),
+      module: 'Surveillance',
+      aerodrome: metadonnees.sousTitre,
+      ...(dgNom ? { redacteur: dgNom } : {}),
+      confidentialite: metadonnees.confidentialite,
+    },
+    resume,
+    sections: out,
+    annexes,
+  }
+}
+
+export async function batirRapportSurveillancePdf(data: RapportSurveillanceData): Promise<Blob> {
+  return rendreRapportPdf(construireRapportSurveillance(data))
 }

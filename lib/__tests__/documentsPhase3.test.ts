@@ -111,7 +111,7 @@ describe('Document Studio — rendu PDF avec graphiques', () => {
       lecteur.onerror = () => reject(lecteur.error);
       lecteur.readAsBinaryString(blob);
     });
-    const pieds = pdf.match(/Page \d+\/\d+/g) || [];
+    const pieds = pdf.match(/Page \d+ \/ \d+/g) || [];
     expect(pieds.length).toBeGreaterThan(1);
     const total = Number((pieds[0] || '').split('/')[1] || 0);
     expect(pieds.length).toBe(total);

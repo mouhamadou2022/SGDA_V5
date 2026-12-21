@@ -21,7 +21,6 @@ import { getABStats, clearABHistory } from '@/lib/ab_testing'
 import { engineFeedback, type EngineLearningStats } from '@/lib/ia/engines/engineFeedback'
 import { inspecteurMonitoring, type CapaciteInspecteur, CAPACITES_INSPECTEUR, type InspecteurMonitoringStats } from '@/lib/ia/engines/inspecteurMonitoring'
 import { statsCacheOutils } from '@/lib/ia/pilote/bouclePilote'
-import { synthetiserModeles } from '@/lib/risque/modelSynthesis'
 import { makeProvenance, classifyProvenance, provenanceBadgeClass, isLearned } from '@/lib/ia/models/provenance'
 import { EnClairNote } from './EnClairNote'
 import { GlossaireML } from './GlossaireML'
@@ -41,7 +40,6 @@ import type { BenchmarkConfig } from '@/lib/ia/benchmark'
 import {
   XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, CartesianGrid,
 } from 'recharts'
-import { creerRapportPdf, PDF_COLORS } from '@/lib/services/pdfRapport'
 import { BoutonRapportIA } from '@/components/ui/BoutonRapportIA'
 import {
   Brain, Target, TrendingUp, AlertTriangle, CheckCircle2, RefreshCw,
@@ -174,110 +172,15 @@ export default function MLMonitoringModule({ user }: Props) {
   }
 
   const construireRapportMLPDF = useCallback(async (): Promise<Blob> => {
-    const pdf = await creerRapportPdf()
-
-    const aerodromeNom = premierProfil?.aerodrome_id
-      ? aerodromes.find(a => a.id === premierProfil.aerodrome_id)?.nom || premierProfil.aerodrome_id
-      : '—'
-    const diag = premierProfil ? synthetiserModeles(premierProfil) : null
-    const tendanceLabel = diag?.tendance === 'amelioration' ? 'Amélioration'
-      : diag?.tendance === 'degradation_rapide' ? 'Dégradation rapide'
-      : diag?.tendance === 'degradation_legere' ? 'Dégradation légère'
-      : 'Stable'
-    const date = new Date().toISOString().split('T')[0]
-
-    pdf.coverPage({
-      titre: 'RAPPORT DE MONITORING DES MODÈLES D’INTELLIGENCE ARTIFICIELLE',
-      sousTitre: 'Performance, entraînement et calibrage des modèles de risque — SGDA V5',
-      ref: `ML-${date.replace(/-/g, '')}-${(activeModelName || 'RF').toUpperCase().replace(/[^A-Z0-9]/g, '')}`,
-      meta: [
-        ['Aérodrome', aerodromeNom],
-        ['Date du rapport', new Date().toLocaleDateString('fr-FR')],
-        ['Modèle actif', activeModelName || 'aucun'],
-        ['Dernier entraînement', activeModelTrainedAt ? new Date(activeModelTrainedAt).toLocaleDateString('fr-FR') : '—'],
-        ['Corrélation ML / risque', `${mlRiskCorrelation.convergenceScore}%`],
-        ['Alertes en attente', `${pendingAlerts.length}`],
-      ],
-    })
-
-    pdf.addPage()
-
-    pdf.kpiBoxes([
-      { value: detailedStats ? `${detailedStats.taux_justesse.toFixed(1)}%` : '—', label: 'Précision apprentissage', color: PDF_COLORS.green },
-      { value: activeModelName || 'aucun', label: 'Modèle actif', color: PDF_COLORS.primary },
-      { value: inspecteurStats ? `${inspecteurStats.maturiteGlobale.toFixed(0)}/100` : '—', label: 'Maturité inspecteur', color: PDF_COLORS.blue },
-      { value: engineStats ? `${(engineStats.pertinenceRate * 100).toFixed(0)}%` : '—', label: 'Pertinence AERORISQ', color: PDF_COLORS.amber },
-      { value: `${mlRiskCorrelation.convergenceScore}%`, label: 'Corrélation ML/risque', color: PDF_COLORS.primary },
-      { value: `${pendingAlerts.length}`, label: 'Alertes en attente', color: pendingAlerts.length > 0 ? PDF_COLORS.red : PDF_COLORS.green },
+    const [{ useAppStore }, rapports] = await Promise.all([
+      import('@/lib/store'),
+      import('@/lib/documents/rapports'),
     ])
-
-    // 1. Synthèse en langage clair
-    pdf.sectionTitle('1. Synthèse en langage clair')
-    if (diag) {
-      pdf.infoBox(
-        `Tendance : ${tendanceLabel} — indice global ${Math.round(diag.indiceGlobal)}/100 (confiance ${Math.round(diag.confianceGlobale)}%)`,
-        { title: 'Diagnostic consolidé', tone: 'green' },
-      )
-      pdf.paragraph(`Interprétation : ${diag.interpretation}`)
-      pdf.paragraph(`Recommandation : ${diag.recommandation}`)
-      if (diag.elementsClefs.length > 0) pdf.bulletList(diag.elementsClefs)
-      if (diag.votes.length > 0) {
-        pdf.subHeading('Votes des modèles')
-        pdf.table({
-          head: [['Modèle', 'Indice', 'Confiance', 'Interprétation']],
-          body: diag.votes.map(v => [v.nom, String(v.indiceDegradation), `${v.confiance}%`, v.interpretation]),
-          columnStyles: { 0: { cellWidth: 42 }, 1: { cellWidth: 14, halign: 'right' }, 2: { cellWidth: 18, halign: 'right' } },
-        })
-      }
-    } else {
-      pdf.paragraph('Aucun profil de risque chargé — la synthèse IA n\'est pas disponible.')
-    }
-
-    // 2. Benchmark des modèles ML
-    pdf.sectionTitle('2. Benchmark des modèles ML')
-    if (benchmarkOutcome && benchmarkOutcome.ranked.length > 0) {
-      pdf.table({
-        head: [['#', 'Modèle', 'Score', 'Accuracy', 'F1', 'ROC-AUC']],
-        body: benchmarkOutcome.ranked.map((r, i) => [
-          String(i + 1), r.nom, r.score.toFixed(1),
-          `${(r.accuracy * 100).toFixed(1)}%`, `${(r.f1Score * 100).toFixed(1)}%`, `${(r.rocAuc * 100).toFixed(1)}%`,
-        ]),
-        columnStyles: { 0: { cellWidth: 10 }, 1: { cellWidth: 40 }, 2: { cellWidth: 22, halign: 'right' }, 3: { cellWidth: 24, halign: 'right' }, 4: { cellWidth: 20, halign: 'right' }, 5: { cellWidth: 26, halign: 'right' } },
-      })
-    } else {
-      pdf.paragraph('Benchmark non réalisé (il faut au moins 10 échantillons d\'entraînement).')
-    }
-
-    // 3. Précision par domaine
-    pdf.sectionTitle('3. Précision par domaine')
-    if (detailedStats && Object.keys(detailedStats.precision_par_domaine).length > 0) {
-      pdf.table({
-        head: [['Domaine', 'Précision']],
-        body: Object.entries(detailedStats.precision_par_domaine).map(([d, p]) => [d, `${p.toFixed(1)}%`]),
-        columnStyles: { 1: { cellWidth: 40, halign: 'right' } },
-      })
-    } else {
-      pdf.paragraph('Pas encore de données par domaine.')
-    }
-
-    // 4. Alertes de recalibrage
-    pdf.sectionTitle('4. Alertes de recalibrage')
-    if (pendingAlerts.length > 0) {
-      pendingAlerts.slice(0, 10).forEach(a => {
-        pdf.infoBox(a.message, {
-          title: a.niveau === 'critical' ? 'ALERTE CRITIQUE' : a.niveau === 'warning' ? 'Attention' : 'Information',
-          tone: a.niveau === 'critical' ? 'red' : a.niveau === 'warning' ? 'amber' : 'green',
-        })
-      })
-    } else {
-      pdf.paragraph('Aucune alerte de recalibrage en attente.')
-    }
-
-    pdf.paragraph('Ce rapport est généré par le module Monitoring ML de SGDA V5 à partir des données locales du poste. Les modèles mathématiques fournissent une interprétation automatique ; la décision finale reste de la responsabilité de l\'inspecteur.', 8, { color: PDF_COLORS.gray, italic: true })
-
-    pdf.drawFooter('SGDA V5 — MONITORING ML — ANACIM / Direction de la Navigation Aérienne')
-    return pdf.blob()
-  }, [premierProfil, aerodromes, detailedStats, activeModelName, activeModelTrainedAt, inspecteurStats, engineStats, mlRiskCorrelation, pendingAlerts, benchmarkOutcome])
+    const etat = useAppStore.getState() as any
+    const paquet = rapports.collecterPaquetRapport({ module: 'ml_monitoring' }, etat)
+    const rapport = rapports.construireRapportDepuisPaquet(paquet)
+    return rapports.rendreRapportPdf(rapport)
+  }, [])
 
   const handleExportPDF = async () => {
     setPdfExportError(null)

@@ -141,11 +141,11 @@ describe('rapport de surveillance PDF — rendu réel', () => {
       lecteur.onerror = () => reject(lecteur.error);
       lecteur.readAsBinaryString(blob);
     });
-    const pieds = pdf.match(/Page \d+\/\d+/g) || [];
+    const pieds = pdf.match(/Page \d+ \/ \d+/g) || [];
     expect(pieds.length).toBeGreaterThan(1);
     const premierPied = pieds[0] || '';
     const total = Number(premierPied.split('/')[1] || 0);
-    expect(premierPied).toBe(`Page 1/${total}`);
+    expect(premierPied).toBe(`Page 1 / ${total}`);
     expect(total).toBeGreaterThan(1);
     expect(pieds.length).toBe(total);
     expect(pdf).not.toMatch(/Aéroport de Aéroport de/);

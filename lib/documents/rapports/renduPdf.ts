@@ -10,16 +10,24 @@ import { creerRapportPdf, PDF_COLORS, type RGB } from '@/lib/services/pdfRapport
 import { textePdf } from '@/lib/pdfText'
 import { lireBrandingPdf } from '@/lib/parametres/branding'
 import { chargerLogoAnacim, type LogoAnacim } from './logo'
+import {
+  TAILLE_CORPS_RAPPORT,
+  TAILLE_NOTE_RAPPORT,
+  TAILLE_SOUS_TITRE_RAPPORT,
+  TAILLE_TITRE_RAPPORT,
+} from './theme'
 import type {
   BlocRapportIA,
   RapportIANormalise,
   TonRapport,
 } from './modele'
 
-export const TAILLE_TITRE_RAPPORT = 14
-export const TAILLE_SOUS_TITRE_RAPPORT = 13
-export const TAILLE_CORPS_RAPPORT = 12
-export const TAILLE_NOTE_RAPPORT = 10.5
+export {
+  TAILLE_CORPS_RAPPORT,
+  TAILLE_NOTE_RAPPORT,
+  TAILLE_SOUS_TITRE_RAPPORT,
+  TAILLE_TITRE_RAPPORT,
+} from './theme'
 
 const COULEUR_TON: Record<TonRapport, RGB> = {
   primary: PDF_COLORS.primary,

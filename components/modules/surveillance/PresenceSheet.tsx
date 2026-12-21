@@ -165,35 +165,58 @@ export function PresenceSheet({
   const handleExportPDF = async () => {
     addNotification({ user_id: user?.id || '', type: 'info' as const, title: 'Export PDF', message: 'Génération du PDF…', canal: 'in_app' as const });
     try {
-      const { creerRapportPdf } = await import('@/lib/services/pdfRapport');
+      const { rendreRapportPdf } = await import('@/lib/documents/rapports');
       const { downloadBlob } = await import('@/lib/pdfGenerator');
-      const pdf = await creerRapportPdf();
-      pdf.coverPage({
-        titre: 'FICHE DE PRÉSENCE',
-        sousTitre: currentSurveillance ? `${currentSurveillance.type.replace(/_/g, ' ').toUpperCase()}` : 'Surveillance',
-        ref: `PRESENCE-${surveillanceId.slice(0, 8).toUpperCase()}`,
-        meta: [
-          ['Date', new Date().toLocaleDateString('fr-FR')],
-          ['Participants', String(entries.length)],
-          ['Signatures', `${entries.filter(e => e.signature_url).length}/${entries.length}`],
+      const signes = entries.filter(e => e.signature_url).length;
+      const titreSurv = currentSurveillance ? currentSurveillance.type.replace(/_/g, ' ') : 'surveillance';
+      const rapport = {
+        meta: {
+          titre: 'FICHE DE PRÉSENCE',
+          sousTitre: currentSurveillance ? `${titreSurv.toUpperCase()}` : 'Surveillance',
+          reference: `PRESENCE-${surveillanceId.slice(0, 8).toUpperCase()}`,
+          date: new Date().toLocaleDateString('fr-FR'),
+          module: 'Surveillance',
+          confidentialite: 'Document confidentiel — diffusion restreinte',
+        },
+        resume: [
+          {
+            type: 'paragraphe' as const,
+            texte: `Cette fiche de présence recense les ${entries.length} participant(s) à la surveillance${currentSurveillance ? ` de type ${titreSurv}` : ''} du ${new Date().toLocaleDateString('fr-FR')}. ${signes} participant(s) ont signé la feuille de présence.`,
+          },
+          {
+            type: 'kpis' as const,
+            items: [
+              { valeur: String(entries.length), libelle: 'Participants', ton: 'primary' as const },
+              { valeur: String(signes), libelle: 'Signatures', ton: 'success' as const },
+              { valeur: String(entries.length - signes), libelle: 'Non signés', ton: 'warning' as const },
+            ],
+          },
         ],
-      });
-      pdf.addPage();
-      pdf.sectionTitle('Liste des participants');
-      if (entries.length > 0) {
-        pdf.table({
-          head: [['Nom complet', 'Structure', 'Fonction', 'Téléphone', 'Email', 'Signature']],
-          body: [...entries].sort((a, b) => a.ordre - b.ordre).map(e => [
-            e.prenom_nom || '-',
-            e.structure || '-',
-            e.fonction || '-',
-            e.telephone || '-',
-            e.email || '-',
-            e.signature_url ? 'Signé' : 'Non signé',
-          ]),
-        });
-      }
-      downloadBlob(pdf.blob(), `Fiche_presence_${surveillanceId.slice(0, 8)}.pdf`);
+        sections: [{
+          titre: 'Liste des participants',
+          blocs: [
+            {
+              type: 'paragraphe' as const,
+              texte: `Le tableau ci-dessous liste les participants par ordre d'inscription, avec leur structure, leur fonction et leur état de signature. Il permet de vérifier la couverture des parties prenantes de la mission.`,
+            },
+            {
+              type: 'tableau' as const,
+              entetes: ['Nom complet', 'Structure', 'Fonction', 'Téléphone', 'Email', 'Signature'],
+              lignes: [...entries].sort((a, b) => a.ordre - b.ordre).map(e => [
+                e.prenom_nom || '—',
+                e.structure || '—',
+                e.fonction || '—',
+                e.telephone || '—',
+                e.email || '—',
+                e.signature_url ? 'Signé' : 'Non signé',
+              ]),
+            },
+          ],
+        }],
+        annexes: [],
+      };
+      const blob = await rendreRapportPdf(rapport);
+      downloadBlob(blob, `Fiche_presence_${surveillanceId.slice(0, 8)}.pdf`);
       addNotification({ user_id: user?.id || '', type: 'success' as const, title: 'PDF généré', message: 'La fiche de présence a été exportée', canal: 'in_app' as const });
     } catch {
       addNotification({ user_id: user?.id || '', type: 'danger' as const, title: 'Export impossible', message: 'Impossible de générer le PDF', canal: 'in_app' as const });

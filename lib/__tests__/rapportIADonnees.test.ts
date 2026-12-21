@@ -1,7 +1,7 @@
 // lib/__tests__/rapportIADonnees.test.ts
 // Collecte déterministe des données réelles pour le rédacteur de rapports IA.
 
-import { collecterPaquetRapport, type EtatDonneesRapport } from '../documents/rapportIA/donnees'
+import { collecterPaquetRapport, type EtatDonneesRapport } from '../documents/rapports/donnees'
 import { construireMessageRedactionRapport } from '../documents/rapportIA/prompt'
 
 const ETAT: EtatDonneesRapport = {

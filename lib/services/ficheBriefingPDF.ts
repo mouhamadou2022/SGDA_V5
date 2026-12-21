@@ -1,27 +1,22 @@
 // lib/services/ficheBriefingPDF.ts
-// Fiche de briefing pré-mission PDF — ton administratif cohérent avec le
-// bulletin mensuel de sécurité (style ANACIM : page de garde, KPI, sections,
-// tableaux). Génération NATIVE jsPDF + jspdf-autotable, pagination automatique.
-// Génération réutilisable (Blob) pour téléchargement ou envoi email.
+// Fiche de briefing pré-mission — construite comme document normalisé et rendue
+// par le MOTEUR PARTAGÉ des rapports ANACIM (même charte, garde, sommaire,
+// en-tête, logo et pagination que tous les autres rapports).
 
 'use client'
 
 import { downloadBlob } from '@/lib/pdfGenerator'
+import { textePdf } from '@/lib/pdfText'
 import type { FicheBriefing } from '@/lib/store'
+import {
+  rendreRapportPdf,
+  type BlocRapportIA,
+  type RapportIANormalise,
+} from '@/lib/documents/rapports'
+import { libelleNiveauRisqueEcart } from '@/lib/ecarts/niveauEcart'
+import { libelleStatutEcart } from '@/lib/ecarts/statutEcart'
 
-const PRIMARY: [number, number, number] = [0x96, 0x5f, 0x10]
-const GREEN: [number, number, number] = [0x0b, 0x7a, 0x54]
-const RED: [number, number, number] = [0xbd, 0x34, 0x34]
-const AMBER: [number, number, number] = [0x94, 0x5c, 0x0c]
-const BLUE: [number, number, number] = [0x1a, 0x63, 0xc2]
-const GRAY: [number, number, number] = [0x48, 0x56, 0x6e]
-const LIGHT_GREEN_BG: [number, number, number] = [0xe7, 0xf2, 0xee]
-const GREEN_BORDER: [number, number, number] = [0xb9, 0xd9, 0xcc]
-
-const PAGE_W = 210
-const MARGIN = 18
-const CONTENT_W = PAGE_W - MARGIN * 2
-const FOOTER_Y = 287
+export { textePdf }
 
 export interface FicheBriefingPDFInput {
   fiche: FicheBriefing
@@ -41,10 +36,6 @@ export interface FicheBriefingPDFInput {
   redacteur?: string
 }
 
-function confianceColor(confiance: number): [number, number, number] {
-  return confiance >= 70 ? GREEN : confiance >= 40 ? AMBER : RED
-}
-
 function prioriteLabel(p?: string): string {
   switch (p) {
     case 'critique': return 'Critique'
@@ -62,7 +53,7 @@ function statutLabel(s?: string): string {
     case 'realisee': return 'Réalisée'
     case 'annulee': return 'Annulée'
     case 'en_retard': return 'En retard'
-    default: return '—'
+    default: return s || '—'
   }
 }
 
@@ -73,8 +64,14 @@ function declencheurLabel(d?: string): string {
     case 'renouvellement': return 'Renouvellement certification'
     case 'evenement': return 'Suite événement'
     case 'demande_dg': return 'Demande DG'
-    default: return '—'
+    default: return d || '—'
   }
+}
+
+function dateFr(valeur?: string): string {
+  if (!valeur) return '—'
+  const d = new Date(valeur)
+  return Number.isNaN(d.getTime()) ? valeur : d.toLocaleDateString('fr-FR')
 }
 
 export function buildFicheBriefingFilename(aerodromeCode?: string): string {
@@ -82,10 +79,6 @@ export function buildFicheBriefingFilename(aerodromeCode?: string): string {
   const today = new Date().toISOString().slice(0, 10)
   return `fiche_briefing_${base}_${today}.pdf`
 }
-
-/** Source unique : lib/pdfText.ts (importable côté serveur aussi). */
-import { textePdf } from '@/lib/pdfText'
-export { textePdf }
 
 /**
  * Normalise le type de mission pour le gabarit « mission de surveillance X »
@@ -97,394 +90,219 @@ export function normaliserTypeMission(typeMission?: string): string {
   return t.replace(/^surveillance\s+/i, '').trim() || 'non précisé'
 }
 
-async function buildBriefingPDF(data: FicheBriefingPDFInput): Promise<{ blob: Blob }> {
-  const { default: jsPDF } = await import('jspdf')
-  const { applyPlugin } = await import('jspdf-autotable')
-  applyPlugin(jsPDF as any)
-
-  const doc = new jsPDF('p', 'mm', 'a4')
-  let page = 1
-  let y = MARGIN
-
-  const ensure = (needed: number) => {
-    if (y + needed > FOOTER_Y - 5) {
-      doc.addPage()
-      page++
-      y = MARGIN
-    }
-  }
-
-  // Mesure TOUJOURS avec la police/taille réelle de rendu : sinon les lignes
-  // calculées trop longues débordent dans la marge droite.
-  const wrapped = (text: string, size: number, maxWidth = CONTENT_W, bold = false): string[] => {
-    doc.setFont('times', bold ? 'bold' : 'normal')
-    doc.setFontSize(size)
-    return doc.splitTextToSize(textePdf(text), maxWidth).map(String)
-  }
-
-  const paragraph = (text: string, size: number, opts: { color?: [number, number, number]; bold?: boolean; indent?: number; maxWidth?: number } = {}) => {
-    const lines = wrapped(text, size, opts.maxWidth ?? CONTENT_W - (opts.indent || 0), !!opts.bold)
-    const lineH = size * 0.45
-    for (const line of lines) {
-      ensure(lineH)
-      doc.setFont('times', opts.bold ? 'bold' : 'normal')
-      doc.setFontSize(size)
-      doc.setTextColor(...(opts.color || [0x0d, 0x17, 0x26]))
-      doc.text(line, MARGIN + (opts.indent || 0), y)
-      y += lineH
-    }
-    y += 1.5
-  }
-
-  const bulletList = (items: string[], size: number) => {
-    const lineH = size * 0.45
-    for (const item of items) {
-      const lines = wrapped(`•  ${item}`, size, CONTENT_W - 6)
-      for (const line of lines) {
-        ensure(lineH)
-        doc.setFont('times', 'normal')
-        doc.setFontSize(size)
-        doc.setTextColor(0x0d, 0x17, 0x26)
-        doc.text(line, MARGIN + 4, y)
-        y += lineH
-      }
-      y += 0.8
-    }
-    y += 1.5
-  }
-
-  const sectionTitle = (text: string) => {
-    ensure(12)
-    doc.setFont('times', 'bold')
-    doc.setFontSize(13)
-    doc.setTextColor(...PRIMARY)
-    doc.text(textePdf(text), MARGIN, y)
-    y += 2
-    doc.setDrawColor(...PRIMARY)
-    doc.setLineWidth(0.4)
-    doc.line(MARGIN, y, PAGE_W - MARGIN, y)
-    y += 6
-  }
-
-  const drawFooter = (count: number) => {
-    for (let i = 1; i <= count; i++) {
-      doc.setPage(i)
-      doc.setFont('times', 'normal')
-      doc.setFontSize(8)
-      doc.setTextColor(...GRAY)
-      doc.text(`ANACIM — Fiche de briefing pré-mission — Généré le ${new Date().toLocaleDateString('fr-FR')}`, MARGIN, FOOTER_Y)
-      doc.text(`Page ${i}/${count}`, PAGE_W - MARGIN, FOOTER_Y, { align: 'right' })
-    }
-  }
-
-  // Assainissement global : tout texte IA ou utilisateur est normalisé pour
-  // les polices standard (sinon glyphes corrompus type « !’ » et débordements).
-  const fiche = JSON.parse(JSON.stringify(data.fiche, (_k, v) => (typeof v === 'string' ? textePdf(v) : v))) as FicheBriefing
-  const { planning } = data
+/** Document normalisé de la fiche de briefing (partagé PDF/Word). */
+export function construireRapportBriefing(data: FicheBriefingPDFInput): RapportIANormalise {
+  const fiche = data.fiche
   const aerodrome = data.aerodrome
-    ? { ...data.aerodrome, nom: textePdf(data.aerodrome.nom) }
-    : undefined
-  const redacteur = textePdf(data.redacteur)
   const codeAero = aerodrome?.code_oaci || fiche.aerodrome || 'AÉRODROME'
+  const nomAero = aerodrome?.nom || fiche.aerodrome || ''
+  const typeMission = normaliserTypeMission(fiche.type_mission)
+  const dateGenere = dateFr(fiche.genere_le || new Date().toISOString())
+  const synthese = (fiche.synthese || '').trim()
 
-  // ── Page de garde ──────────────────────────────────────────
-  doc.setFont('times', 'normal')
-  doc.setFontSize(11)
-  doc.setTextColor(...GRAY)
-  const enteteLines = [
-    'RÉPUBLIQUE DU SÉNÉGAL',
-    "AGENCE NATIONALE DE L'AVIATION CIVILE ET DE LA MÉTÉOROLOGIE",
+  const resume: BlocRapportIA[] = [
+    {
+      type: 'paragraphe',
+      texte: `Fiche de briefing établie pour la mission de surveillance ${typeMission} de l'aérodrome ${codeAero}${nomAero ? ` (${nomAero})` : ''}, couvrant la période ${fiche.periode || '—'}. Elle consolide le profil de risque, l'historique des surveillances, les écarts actifs et les plans d'actions correctives du site.${synthese ? ` ${synthese}` : ''}`,
+    },
+    {
+      type: 'kpis',
+      items: [
+        { valeur: (fiche.reference || '—').slice(0, 24), libelle: 'Référence', ton: 'primary' },
+        { valeur: `${fiche.confiance ?? 0}%`, libelle: 'Confiance IA', ton: (fiche.confiance ?? 0) >= 70 ? 'success' : (fiche.confiance ?? 0) >= 40 ? 'warning' : 'danger' },
+        { valeur: String(fiche.objectifs?.length || 0), libelle: 'Objectifs', ton: 'info' },
+        { valeur: String(fiche.portee?.length || 0), libelle: 'Domaines', ton: 'warning' },
+      ],
+    },
   ]
-  enteteLines.forEach((l, i) => doc.text(l, PAGE_W / 2, 70 + i * 7, { align: 'center' }))
-
-  doc.setFont('times', 'bold')
-  doc.setFontSize(22)
-  doc.setTextColor(...PRIMARY)
-  doc.text('FICHE DE BRIEFING PRÉ-MISSION', PAGE_W / 2, 105, { align: 'center' })
-
-  doc.setFont('times', 'normal')
-  doc.setFontSize(13)
-  doc.setTextColor(...GRAY)
-  doc.text(`Surveillance — ${codeAero}`, PAGE_W / 2, 114, { align: 'center' })
-
-  doc.setDrawColor(0xcb, 0xd5, 0xe3)
-  doc.setLineWidth(0.6)
-  doc.line(PAGE_W / 2 - 40, 122, PAGE_W / 2 + 40, 122)
-
-  doc.setFontSize(10)
-  doc.setTextColor(0x48, 0x56, 0x6e)
-  const dateGenere = fiche.genere_le ? new Date(fiche.genere_le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
-  doc.text(`Émis le ${dateGenere}`, PAGE_W / 2, 138, { align: 'center' })
-  if (redacteur) {
-    doc.text(`Rédacteur : ${redacteur}`, PAGE_W / 2, 145, { align: 'center' })
-  }
-
-  doc.setFontSize(9)
-  doc.setTextColor(...GRAY)
-  doc.text('Document confidentiel — diffusion restreinte', PAGE_W / 2, 268, { align: 'center' })
-
-  doc.addPage()
-  page = 2
-  y = MARGIN
-
-  // ── 1. Récapitulatif de la mission ─────────────────────────
-  sectionTitle('1. RÉCAPITULATIF DE LA MISSION')
-  paragraph(`Fiche de briefing établie pour la mission de surveillance ${normaliserTypeMission(fiche.type_mission)} de l'aérodrome ${codeAero}, couvrant la période ${fiche.periode || '—'}. Elle consolide le profil de risque, l'historique des surveillances, les écarts actifs et les PAC en cours de l'aérodrome.`, 10.5)
-
-  // KPI boxes
-  const kpis = [
-    { value: (fiche.reference || '—').slice(0, 20), label: 'Référence', color: PRIMARY },
-    { value: `${fiche.confiance || 0}%`, label: 'Confiance IA', color: confianceColor(fiche.confiance ?? 0) },
-    { value: String(fiche.objectifs?.length || 0), label: 'Objectifs', color: BLUE },
-    { value: String(fiche.portee?.length || 0), label: 'Domaines', color: AMBER },
-  ]
-  const gap = 4
-  const boxW = (CONTENT_W - gap * 3) / 4
-  const boxH = 22
-  ensure(boxH + 4)
-  kpis.forEach((kpi, i) => {
-    const x = MARGIN + i * (boxW + gap)
-    doc.setDrawColor(0xe2, 0xe8, 0xf1)
-    doc.setLineWidth(0.4)
-    doc.roundedRect(x, y, boxW, boxH, 2, 2)
-    doc.setFont('times', 'bold')
-    doc.setFontSize(13)
-    doc.setTextColor(...kpi.color)
-    doc.text(kpi.value, x + boxW / 2, y + 12, { align: 'center' })
-    doc.setFont('times', 'normal')
-    doc.setFontSize(7.5)
-    doc.setTextColor(...GRAY)
-    doc.text(doc.splitTextToSize(kpi.label, boxW - 4).map(String), x + boxW / 2, y + 17.5, { align: 'center' })
-  })
-  y += boxH + 8
-
-  // ── 2. Synthèse AERORISQ ───────────────────────────────────
-  if (fiche.synthese?.trim()) {
-    sectionTitle('2. SYNTHÈSE AERORISQ')
-    paragraph(fiche.synthese, 10)
-  }
-
-  // ── 3. Profil de risque (C1-C5) ────────────────────────────
-  if (fiche.contexte_profil) {
-    sectionTitle('3. PROFIL DE RISQUE')
-    const cp = fiche.contexte_profil
-    const profilRows = [
-      ['Score global', `${cp.score_global}/100`],
-      ['Niveau de risque', cp.niveau || '—'],
-      ['Tendance', cp.tendance || '—'],
-      ['C1 — Maturité SGS', `${cp.c1}/100`],
-      ['C2 — Efficacité PAC', `${cp.c2}/100`],
-      ['C3 — Conformité', `${cp.c3}/100`],
-      ['C4 — Charge critique', `${cp.c4}/100`],
-      ['C5 — Résilience', `${cp.c5}/100`],
-    ]
-    ;(doc as any).autoTable({
-      startY: y,
-      head: [['Critère', 'Valeur']],
-      body: profilRows,
-      theme: 'grid',
-      tableWidth: 166,
-      styles: { font: 'times', fontSize: 8.5, cellPadding: 2 },
-      headStyles: { fillColor: PRIMARY, textColor: 255, fontSize: 8.5 },
-      columnStyles: { 0: { cellWidth: 92 }, 1: { cellWidth: 74 } },
-      margin: { left: MARGIN, right: MARGIN },
-    })
-    y = (doc as any).lastAutoTable.finalY + 8
-  }
-
-  // ── 4. Identité de la mission ──────────────────────────────
-  sectionTitle('4. IDENTITÉ DE LA MISSION')
-  const identiteRows = [
-    ['Type de mission', fiche.type_mission || '—'],
-    ['Aérodrome', `${aerodrome?.code_oaci || ''} ${aerodrome?.nom || fiche.aerodrome || ''}`.trim() || '—'],
-    ['Période', fiche.periode || '—'],
-    ['Année cible', planning?.annee_cible ? String(planning.annee_cible) : '—'],
-    ['Priorité', prioriteLabel(planning?.priorite)],
-    ['Statut', statutLabel(planning?.statut)],
-    ['Déclencheur', declencheurLabel(planning?.declencheur)],
-    ['Référence planning', fiche.reference || '—'],
-  ]
-  ;(doc as any).autoTable({
-    startY: y,
-    head: [['Champ', 'Valeur']],
-    body: identiteRows,
-    theme: 'grid',
-    tableWidth: 166,
-    styles: { font: 'times', fontSize: 8.5, cellPadding: 2 },
-    headStyles: { fillColor: PRIMARY, textColor: 255, fontSize: 8.5 },
-    columnStyles: { 0: { cellWidth: 62 }, 1: { cellWidth: 104 } },
-    margin: { left: MARGIN, right: MARGIN },
-  })
-  y = (doc as any).lastAutoTable.finalY + 8
-
-  // ── 5. Objectifs de la mission ─────────────────────────────
-  sectionTitle('5. OBJECTIFS DE LA MISSION')
-  if (fiche.objectifs?.length) {
-    bulletList(fiche.objectifs, 10)
-  } else {
-    paragraph('Aucun objectif précisé pour cette mission.', 9.5)
-  }
-
-  // ── 6. Portée de la surveillance ───────────────────────────
-  sectionTitle('6. PORTÉE DE LA SURVEILLANCE')
-  if (fiche.portee?.length) {
-    paragraph(fiche.portee.join(' — '), 10)
-  } else {
-    paragraph('Aucun domaine de la portée précisé.', 9.5)
-  }
-
-  // ── 7. Équipe de surveillance ──────────────────────────────
-  sectionTitle('7. ÉQUIPE DE SURVEILLANCE')
-  if (fiche.equipe?.length) {
-    const equipeRows = fiche.equipe.map((n, idx) => [idx === 0 ? 'Chef d\'équipe' : `Inspecteur ${idx}`, n])
-    ;(doc as any).autoTable({
-      startY: y,
-      head: [['Rôle', 'Nom']],
-      body: equipeRows,
-      theme: 'grid',
-      tableWidth: 166,
-      styles: { font: 'times', fontSize: 8.5, cellPadding: 2 },
-      headStyles: { fillColor: PRIMARY, textColor: 255, fontSize: 8.5 },
-      columnStyles: { 0: { cellWidth: 54 }, 1: { cellWidth: 112 } },
-      margin: { left: MARGIN, right: MARGIN },
-    })
-    y = (doc as any).lastAutoTable.finalY + 8
-  } else {
-    paragraph('Équipe non renseignée.', 9.5)
-  }
-
-  // ── 8. Points d'attention ──────────────────────────────────
   if (fiche.points_attention?.length) {
-    sectionTitle('8. POINTS D\'ATTENTION')
-    bulletList(fiche.points_attention, 9.5)
+    resume.push({ type: 'encadre', titre: "Points d'attention prioritaires", texte: fiche.points_attention.slice(0, 4).join(' '), ton: 'warning' })
   }
 
-  // ── 9. Preuves à vérifier ──────────────────────────────────
+  const sections = [] as RapportIANormalise['sections']
+
+  // 1. Synthèse et identité de la mission
+  const identite: BlocRapportIA[] = []
+  if (synthese) identite.push({ type: 'paragraphe', texte: synthese })
+  identite.push({
+    type: 'tableau',
+    titre: 'Identité de la mission',
+    entetes: ['Rubrique', 'Valeur'],
+    lignes: [
+      ['Type de mission', fiche.type_mission || '—'],
+      ['Aérodrome', `${codeAero}${nomAero ? ` — ${nomAero}` : ''}`],
+      ['Période', fiche.periode || '—'],
+      ['Référence planning', fiche.reference || '—'],
+      ['Date de génération', dateGenere],
+      ['Priorité', prioriteLabel(data.planning?.priorite)],
+      ['Statut du planning', statutLabel(data.planning?.statut)],
+      ['Déclencheur', declencheurLabel(data.planning?.declencheur)],
+      ...(data.redacteur ? [['Rédacteur', data.redacteur] as [string, string]] : []),
+    ],
+  })
+  if (identite.filter(b => b.type === 'paragraphe').join('').length < 120) {
+    identite.unshift({
+      type: 'paragraphe',
+      texte: `Cette fiche prépare la mission de surveillance ${typeMission} sur l'aérodrome ${codeAero}. Elle récapitule l'identité de la mission, le profil de risque du site, les objectifs, la portée, l'équipe, les points d'attention et les preuves à vérifier avant le départ sur site.`,
+    })
+  }
+  sections.push({ titre: 'Synthèse et identité de la mission', blocs: identite })
+
+  // 2. Profil de risque
+  if (fiche.contexte_profil) {
+    const cp = fiche.contexte_profil
+    sections.push({
+      titre: 'Profil de risque',
+      blocs: [
+        {
+          type: 'paragraphe',
+          texte: `Le profil de risque du site affiche un score global de ${cp.score_global}/100 (niveau ${cp.niveau}, tendance ${cp.tendance}). Les dimensions C1 à C5 détaillées ci-dessous permettent d'orienter les vérifications vers les critères les plus fragiles.`,
+        },
+        {
+          type: 'tableau',
+          titre: 'Dimensions du profil de risque',
+          entetes: ['Indicateur', 'Valeur /100'],
+          lignes: [
+            ['Score global', `${cp.score_global}`],
+            ['Niveau de risque', `${cp.niveau}`],
+            ['Tendance', `${cp.tendance}`],
+            ['C1 — Maturité SGS', `${cp.c1}`],
+            ['C2 — Efficacité PAC', `${cp.c2}`],
+            ['C3 — Conformité', `${cp.c3}`],
+            ['C4 — Charge critique', `${cp.c4}`],
+            ['C5 — Résilience', `${cp.c5}`],
+          ],
+          note: 'Source : profil de risque SGDA.',
+        },
+      ],
+    })
+  }
+
+  // 3. Objectifs, portée et équipe
+  const cadrageBlocs: BlocRapportIA[] = [
+    {
+      type: 'paragraphe',
+      texte: `La mission vise les objectifs définis pour la surveillance ${typeMission} de ${codeAero}. La portée couvre ${fiche.portee?.length ? fiche.portee.join(', ') : 'les domaines de la surveillance'} et l'équipe mobilisée est composée de ${fiche.equipe?.length ? `${fiche.equipe.length} membre(s)` : 'membres à désigner'}.`,
+    },
+  ]
+  if (fiche.objectifs?.length) {
+    cadrageBlocs.push({ type: 'sousTitre', texte: 'Objectifs de la mission' })
+    cadrageBlocs.push({ type: 'puces', items: fiche.objectifs })
+  }
+  if (fiche.portee?.length) {
+    cadrageBlocs.push({ type: 'sousTitre', texte: 'Portée de la surveillance' })
+    cadrageBlocs.push({ type: 'puces', items: fiche.portee })
+  }
+  if (fiche.equipe?.length) {
+    cadrageBlocs.push({ type: 'sousTitre', texte: 'Équipe de surveillance' })
+    cadrageBlocs.push({
+      type: 'tableau',
+      entetes: ['Rôle', 'Nom'],
+      lignes: fiche.equipe.map((n, idx) => [idx === 0 ? "Chef d'équipe" : `Inspecteur ${idx}`, n]),
+    })
+  }
+  sections.push({ titre: 'Objectifs, portée et équipe', blocs: cadrageBlocs })
+
+  // 4. Points d'attention et preuves à vérifier
+  const vigilanceBlocs: BlocRapportIA[] = [
+    {
+      type: 'paragraphe',
+      texte: "Les points d'attention et les preuves à vérifier ci-dessous orientent les vérifications documentaires et de terrain. Ils sont issus des données consolidées du site et de l'historique des écarts.",
+    },
+  ]
+  if (fiche.points_attention?.length) {
+    vigilanceBlocs.push({ type: 'sousTitre', texte: "Points d'attention" })
+    vigilanceBlocs.push({ type: 'puces', items: fiche.points_attention })
+  }
   if (fiche.preuves_a_verifier?.length) {
-    sectionTitle('9. PREUVES À VÉRIFIER')
-    bulletList(fiche.preuves_a_verifier, 9.5)
+    vigilanceBlocs.push({ type: 'sousTitre', texte: 'Preuves à vérifier' })
+    vigilanceBlocs.push({ type: 'puces', items: fiche.preuves_a_verifier })
+  }
+  if (fiche.points_attention?.length || fiche.preuves_a_verifier?.length) {
+    sections.push({ titre: "Points d'attention et preuves", blocs: vigilanceBlocs })
   }
 
-  // ── 10. Recommandations ────────────────────────────────────
+  // 5. Contexte du site (historique, écarts, événements)
+  if (fiche.contexte_historique?.length || fiche.contexte_ecarts?.length || fiche.contexte_evenements?.length) {
+    const contexteBlocs: BlocRapportIA[] = [
+      {
+        type: 'paragraphe',
+        texte: `Le contexte du site ${codeAero} est retracé à partir de l'historique des surveillances, des écarts actifs et PAC ainsi que des événements de sécurité récents. Ces éléments éclairent les vérifications prioritaires à conduire sur place.`,
+      },
+    ]
+    if (fiche.contexte_historique?.length) {
+      contexteBlocs.push({ type: 'sousTitre', texte: 'Historique des surveillances' })
+      contexteBlocs.push({
+        type: 'tableau',
+        entetes: ['Type', 'Date', 'Statut', 'Score'],
+        lignes: fiche.contexte_historique.map(s => [
+          s.type || '—', dateFr(s.date), s.statut || '—', s.score_global != null ? `${s.score_global}/100` : '—',
+        ]),
+      })
+    }
+    if (fiche.contexte_ecarts?.length) {
+      contexteBlocs.push({ type: 'sousTitre', texte: 'Écarts actifs et PAC' })
+      contexteBlocs.push({
+        type: 'tableau',
+        entetes: ['Référence', 'Libellé', 'Niveau', 'Statut', 'PAC'],
+        lignes: fiche.contexte_ecarts.map(e => [
+          e.reference || '—',
+          String(e.libelle || '').slice(0, 120),
+          libelleNiveauRisqueEcart({ niveau_risque: e.niveau_risque } as never),
+          libelleStatutEcart(e.statut as never),
+          e.pac ? 'Oui' : 'Non',
+        ]),
+      })
+    }
+    if (fiche.contexte_evenements?.length) {
+      contexteBlocs.push({ type: 'sousTitre', texte: 'Événements de sécurité récents' })
+      contexteBlocs.push({
+        type: 'tableau',
+        entetes: ['Date', 'Type', 'Gravité', 'Description'],
+        lignes: fiche.contexte_evenements.map(ev => [
+          dateFr(ev.date), ev.type || '—', ev.gravite || '—', String(ev.description || '').slice(0, 140),
+        ]),
+      })
+    }
+    sections.push({ titre: 'Contexte du site', blocs: contexteBlocs })
+  }
+
+  // 6. Recommandations et conclusion
+  const recoBlocs: BlocRapportIA[] = []
   if (fiche.recommandations?.length) {
-    sectionTitle('10. RECOMMANDATIONS')
-    const recLines = wrapped(fiche.recommandations.join(' '), 10, CONTENT_W - 12)
-    const recH = recLines.length * 4.5 + 10
-    ensure(recH)
-    doc.setFillColor(...LIGHT_GREEN_BG)
-    doc.roundedRect(MARGIN, y, CONTENT_W, recH, 2, 2, 'F')
-    doc.setFillColor(...GREEN_BORDER)
-    doc.rect(MARGIN, y, 2.5, recH, 'F')
-    doc.setFont('times', 'normal')
-    doc.setFontSize(10)
-    doc.setTextColor(0x0d, 0x17, 0x26)
-    doc.text(recLines, MARGIN + 6, y + 6.5)
-    y += recH + 8
+    recoBlocs.push({ type: 'paragraphe', texte: "Les recommandations suivantes sont formulées pour préparer et conduire la mission dans de bonnes conditions." })
+    recoBlocs.push({ type: 'puces', items: fiche.recommandations })
   }
+  recoBlocs.push({
+    type: 'paragraphe',
+    texte: synthese || "La présente fiche de briefing est établie pour préparer la mission de surveillance avant toute exécution sur site. Elle repose sur les données consolidées du système SGDA.",
+  })
+  sections.push({ titre: 'Recommandations et conclusion', blocs: recoBlocs })
 
-  // ── 11. Historique des surveillances passées ───────────────
-  if (fiche.contexte_historique?.length) {
-    sectionTitle('11. HISTORIQUE DES SURVEILLANCES PASSÉES')
-    const histRows = fiche.contexte_historique.map(s => [
-      s.type?.replace(/_/g, ' ') || '—',
-      s.date ? new Date(s.date).toLocaleDateString('fr-FR') : '—',
-      statutLabel(s.statut),
-      s.score_global != null ? `${s.score_global}/100` : '—',
-    ])
-    ;(doc as any).autoTable({
-      startY: y,
-      head: [['Type', 'Date', 'Statut', 'Score']],
-      body: histRows,
-      theme: 'grid',
-      tableWidth: 166,
-      styles: { font: 'times', fontSize: 8, cellPadding: 2 },
-      headStyles: { fillColor: BLUE, textColor: 255, fontSize: 8 },
-      columnStyles: { 0: { cellWidth: 72 }, 1: { cellWidth: 32 }, 2: { cellWidth: 34 }, 3: { cellWidth: 28 } },
-      margin: { left: MARGIN, right: MARGIN },
-    })
-    y = (doc as any).lastAutoTable.finalY + 8
+  return {
+    meta: {
+      titre: `FICHE DE BRIEFING — ${codeAero}`.toUpperCase(),
+      sousTitre: `${codeAero}${nomAero ? ` — ${nomAero}` : ''} • Mission du ${dateFr(data.planning?.date_debut) || fiche.periode || '—'}`,
+      reference: fiche.reference || `BRIEF-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}`,
+      date: new Date().toLocaleDateString('fr-FR'),
+      module: 'Briefing',
+      aerodrome: `${codeAero}${nomAero ? ` — ${nomAero}` : ''}`,
+      ...(data.redacteur ? { redacteur: data.redacteur } : {}),
+      confidentialite: 'Document confidentiel — diffusion restreinte',
+    },
+    resume,
+    sections,
+    annexes: [],
   }
-
-  // ── 12. Écarts actifs et PAC ───────────────────────────────
-  if (fiche.contexte_ecarts?.length) {
-    sectionTitle('12. ÉCARTS ACTIFS ET PAC')
-    const ecartRows = fiche.contexte_ecarts.map(e => [
-      e.reference || '—',
-      e.libelle || '—',
-      e.niveau_risque || '—',
-      e.statut?.replace(/_/g, ' ') || '—',
-      e.pac ? 'Oui' : 'Non',
-    ])
-    ;(doc as any).autoTable({
-      startY: y,
-      head: [['Référence', 'Libellé', 'Niveau', 'Statut', 'PAC']],
-      body: ecartRows,
-      theme: 'grid',
-      tableWidth: 166,
-      styles: { font: 'times', fontSize: 7.5, cellPadding: 2 },
-      headStyles: { fillColor: RED, textColor: 255, fontSize: 8 },
-      columnStyles: { 0: { cellWidth: 30 }, 1: { cellWidth: 66 }, 2: { cellWidth: 22 }, 3: { cellWidth: 30 }, 4: { cellWidth: 18 } },
-      margin: { left: MARGIN, right: MARGIN },
-    })
-    y = (doc as any).lastAutoTable.finalY + 8
-  }
-
-  // ── 13. Événements de sécurité récents ─────────────────────
-  if (fiche.contexte_evenements?.length) {
-    sectionTitle('13. ÉVÉNEMENTS DE SÉCURITÉ RÉCENTS')
-    const evtRows = fiche.contexte_evenements.map(ev => [
-      ev.date ? new Date(ev.date).toLocaleDateString('fr-FR') : '—',
-      ev.type?.replace(/_/g, ' ') || '—',
-      ev.gravite || '—',
-      ev.description || '',
-    ])
-    ;(doc as any).autoTable({
-      startY: y,
-      head: [['Date', 'Type', 'Gravité', 'Description']],
-      body: evtRows,
-      theme: 'grid',
-      tableWidth: 166,
-      styles: { font: 'times', fontSize: 7.5, cellPadding: 2 },
-      headStyles: { fillColor: AMBER, textColor: 255, fontSize: 8 },
-      columnStyles: { 0: { cellWidth: 24 }, 1: { cellWidth: 34 }, 2: { cellWidth: 22 }, 3: { cellWidth: 86 } },
-      margin: { left: MARGIN, right: MARGIN },
-    })
-    y = (doc as any).lastAutoTable.finalY + 8
-  }
-
-  // ── 14. Conclusion ─────────────────────────────────────────
-  sectionTitle('14. CONCLUSION')
-  paragraph(
-    fiche.synthese?.trim() || 'La présente fiche de briefing est établie pour préparer la mission de surveillance avant toute exécution sur site. Elle repose sur les données consolidées du système SGDA et les analyses produites par AERORISQ.',
-    10,
-  )
-
-  doc.setFont('times', 'normal')
-  doc.setFontSize(9)
-  doc.setTextColor(...GRAY)
-  ensure(12)
-  doc.text("ANACIM — Direction de la Sécurité et de la Sûreté", MARGIN, y)
-  y += 4.5
-  doc.text("Aéroport International Blaise Diagne — BP 8184 Aéroport de Dakar", MARGIN, y)
-  y += 4.5
-  doc.text("Ce document est confidentiel. Toute diffusion hors du circuit autorisé est interdite.", MARGIN, y)
-
-  drawFooter(page)
-  return { blob: doc.output('blob') }
 }
 
-/** Génère la fiche de briefing PDF (Blob). */
-export async function genererFicheBriefingBlob(
-  data: FicheBriefingPDFInput,
-): Promise<Blob> {
-  const { blob } = await buildBriefingPDF(data)
-  return blob
+/** Génère la fiche de briefing PDF (Blob) via le moteur partagé. */
+export async function genererFicheBriefingBlob(data: FicheBriefingPDFInput): Promise<Blob> {
+  return rendreRapportPdf(construireRapportBriefing(data))
 }
 
 /** Télécharge la fiche de briefing en PDF. */
-export async function exporterFicheBriefing(
-  data: FicheBriefingPDFInput,
-): Promise<void> {
+export async function exporterFicheBriefing(data: FicheBriefingPDFInput): Promise<void> {
   const blob = await genererFicheBriefingBlob(data)
   downloadBlob(blob, buildFicheBriefingFilename(data.aerodrome?.code_oaci))
 }

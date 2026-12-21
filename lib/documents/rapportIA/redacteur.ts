@@ -12,12 +12,12 @@ import {
   collecterPaquetRapportDepuisStore,
   type DemandePaquetRapport,
   type PaquetDonneesRapport,
-} from './donnees'
+} from '@/lib/documents/rapports/donnees'
 import {
   normaliserRapportIA,
   verifierExplicationsRapport,
   type RapportIANormalise,
-} from './modele'
+} from '@/lib/documents/rapports/modele'
 import {
   construireMessageRedactionRapport,
   PROMPT_REDACTION_RAPPORT,

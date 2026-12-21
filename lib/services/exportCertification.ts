@@ -9,8 +9,14 @@
 
 import type { Aerodrome, Certification, ProfilRisque } from '@/lib/store'
 import { useAppStore } from '@/lib/store'
-import { creerRapportPdf, PDF_COLORS } from '@/lib/services/pdfRapport'
+import { PDF_COLORS } from '@/lib/services/pdfRapport'
 import type { RGB } from '@/lib/services/pdfRapport'
+import {
+  rendreRapportPdf,
+  type BlocRapportIA,
+  type RapportIANormalise,
+  type TonRapport,
+} from '@/lib/documents/rapports'
 import { getPhaseStats, getCertificationProgress } from '@/lib/certificationUtils'
 import {
   formatDateFR, joursRestants, classerEcheance, libelleEcheance,
@@ -220,84 +226,138 @@ export function syntheseDeterministeCert(d: EtatCertification): string {
   return blocs.join('\n')
 }
 
-export async function batirRapportCertificationPdf(d: EtatCertification, synthese: string): Promise<Blob> {
-  const pdf = await creerRapportPdf({ orientation: 'landscape' })
-  const date = new Date().toISOString().split('T')[0]
-  const ref = `CERT-${date.replace(/-/g, '')}-${String(d.totalAerodromes).padStart(2, '0')}A`
+function texteSansHtml(valeur: string): string {
+  return String(valeur || '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|h[1-6])>/gi, '\n')
+    .replace(/<li[^>]*>/gi, '• ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
 
-  pdf.coverPage({
-    titre: "RAPPORT NATIONAL DE CERTIFICATION DES AÉRODROMES",
-    sousTitre: "État réglementaire des aérodromes internationaux — ANACIM Sénégal",
-    ref,
-    meta: [
-      ['Date du rapport', d.date],
-      ['Aérodromes concernés', `${d.totalAerodromes}`],
-      ['Certifiés', `${d.certifies}`],
-      ['En cours', `${d.enCours}`],
-      ['Suspendus / Expirés', `${d.suspendus} / ${d.expires}`],
-      ['Expirations ≤ 90 jours', `${d.expirants90}`],
-    ],
-  })
-
-  pdf.addPage()
-
-  pdf.kpiBoxes([
-    { value: String(d.certifies), label: 'Certifiés', color: PDF_COLORS.green },
-    { value: String(d.enCours), label: 'En cours', color: PDF_COLORS.blue },
-    { value: String(d.expirants30), label: 'Expirations ≤ 30 j', color: PDF_COLORS.red },
-    { value: String(d.expirants90), label: 'Expirations ≤ 90 j', color: PDF_COLORS.amber },
-    { value: String(d.suspendus), label: 'Suspendus', color: PDF_COLORS.amber },
-    { value: String(d.expires), label: 'Expirés', color: PDF_COLORS.red },
-    { value: String(d.renouvellements), label: 'Renouvellements', color: PDF_COLORS.blue },
-    { value: String(d.phasesBloquees), label: 'Phases bloquées', color: PDF_COLORS.red },
-  ])
-
-  pdf.sectionTitle('Synthèse décisionnelle')
-  const texte = synthese || syntheseDeterministeCert(d)
-  pdf.paragraphsFromHtml(`<p>${texte.replace(/\n/g, '<br/>')}</p>`)
-  pdf.paragraph(synthese ? 'Source : AERORISQ (analyse décisionnelle automatique).' : 'Source : analyse déterministe (AERORISQ indisponible au moment de l\'export).', 8, { color: PDF_COLORS.gray, italic: true })
-
-  pdf.addPage()
-  pdf.sectionTitle('Situation par aérodrome')
-
-  for (const x of d.details) {
-    pdf.ensure(16)
-    pdf.subHeading(`${x.code_oaci} — ${x.nom}`, { color: x.statutCouleur })
-    pdf.kvTable([
-      ['Statut', x.statutLabel],
-      ['Type de demande', x.typeDemande],
-      ['Phase active', x.certification ? `${x.phaseActive}/5` : '—'],
-      ['Progression', x.certification ? `${x.progression}%` : '—'],
-      ['Catégorie SSLIA', x.categorie || '—'],
-      ['Région', x.region || '—'],
-      ['Date de délivrance', formatDateFR(x.dateDelivrance)],
-      ['Date d\'expiration', formatDateFR(x.dateExpiration)],
-      ['Échéance', x.joursRestants !== null ? libelleEcheance(x.joursRestants) : '—'],
-      ['Score de risque', x.profil ? `${x.profil.score_global}/100 (${x.profil.niveau})` : '—'],
-    ])
-    if (x.alertes.length > 0) {
-      for (const alerte of x.alertes) {
-        pdf.infoBox(alerte.message, { title: alerte.niveau === 'critical' ? 'URGENT' : 'Attention', tone: alerte.niveau === 'critical' ? 'red' : 'amber' })
-      }
-    }
-    pdf.subHeading('Phases')
-    pdf.table({
-      head: [['Phase', 'Intitulé', 'État', 'Date', 'Clôture', 'Décision / Référence']],
-      body: x.phases.map(p => [
-        String(p.numero), p.nom,
-        p.etat === 'terminee' ? 'Terminée' : p.etat === 'en_cours' ? 'En cours' : p.etat === 'bloquee' ? 'Bloquée' : 'Non commencée',
-        formatDateFR(p.dateReception), formatDateFR(p.cloture), p.decision || '—',
-      ]),
-      columnStyles: {
-        0: { cellWidth: 12 }, 1: { cellWidth: 40 }, 2: { cellWidth: 24 },
-        3: { cellWidth: 26 }, 4: { cellWidth: 26 },
-      },
+/** Rapport normalisé de certification (source unique PDF + Word). */
+export function construireRapportCertification(d: EtatCertification, synthese: string): RapportIANormalise {
+  const dateJour = new Date().toISOString().slice(0, 10)
+  const ref = `CERT-${dateJour.replace(/-/g, '')}-${String(d.totalAerodromes).padStart(2, '0')}A`
+  const texte = texteSansHtml(synthese || syntheseDeterministeCert(d))
+  const tonKpi: TonRapport[] = ['success', 'info', 'danger', 'warning', 'warning', 'danger', 'info', 'danger']
+  const kpis: Array<{ value: string; label: string }> = [
+    { value: String(d.certifies), label: 'Certifiés' },
+    { value: String(d.enCours), label: 'En cours' },
+    { value: String(d.expirants30), label: 'Expirations ≤ 30 j' },
+    { value: String(d.expirants90), label: 'Expirations ≤ 90 j' },
+    { value: String(d.suspendus), label: 'Suspendus' },
+    { value: String(d.expires), label: 'Expirés' },
+    { value: String(d.renouvellements), label: 'Renouvellements' },
+    { value: String(d.phasesBloquees), label: 'Phases bloquées' },
+  ]
+  const resume: BlocRapportIA[] = [
+    {
+      type: 'paragraphe',
+      texte: texte.length >= 120
+        ? texte
+        : `${texte} Cette synthèse présente la situation réglementaire des ${d.totalAerodromes} aérodromes internationaux au ${d.date} : ${d.certifies} certifié(s), ${d.enCours} en cours, ${d.suspendus} suspendu(s) et ${d.expires} expiré(s).`,
+    },
+    { type: 'kpis', items: kpis.map((k, i) => ({ valeur: k.value, libelle: k.label, ton: tonKpi[i % tonKpi.length] })) },
+  ]
+  if (d.expirants30 > 0 || d.phasesBloquees > 0) {
+    resume.push({
+      type: 'encadre',
+      titre: "Points d'attention",
+      texte: [
+        d.expirants30 > 0 ? `${d.expirants30} certificat(s) expirent sous 30 jours.` : '',
+        d.phasesBloquees > 0 ? `${d.phasesBloquees} phase(s) sont bloquées sans activité depuis plus de 60 jours.` : '',
+      ].filter(Boolean).join(' '),
+      ton: 'warning',
     })
-    pdf.setY(pdf.y + 4)
   }
 
-  pdf.drawFooter('RAPPORT NATIONAL DE CERTIFICATION — ANACIM / Direction de la Navigation Aérienne')
-  return pdf.blob()
+  const syntheseBlocs: BlocRapportIA[] = [
+    { type: 'paragraphe', texte },
+    {
+      type: 'note',
+      texte: synthese
+        ? 'Source : AERORISQ (analyse décisionnelle automatique).'
+        : "Source : analyse déterministe (AERORISQ indisponible au moment de l'export).",
+    },
+  ]
+  const situationBlocs: BlocRapportIA[] = [
+    {
+      type: 'paragraphe',
+      texte: `La situation détaillée couvre ${d.details.length} aérodrome(s) : ${d.certifies} certifié(s), ${d.enCours} en cours, ${d.suspendus} suspendu(s) et ${d.expires} expiré(s). Pour chaque site, la fiche précise le statut réglementaire, l'échéance, le score de risque et l'avancement des phases de certification.`,
+    },
+  ]
+  const etatPhase = (etat: string) =>
+    etat === 'terminee' ? 'Terminée' : etat === 'en_cours' ? 'En cours' : etat === 'bloquee' ? 'Bloquée' : 'Non commencée'
+  for (const x of d.details) {
+    situationBlocs.push({ type: 'sousTitre', texte: `${x.code_oaci} — ${x.nom}` })
+    situationBlocs.push({
+      type: 'tableau',
+      titre: 'Fiche réglementaire',
+      entetes: ['Rubrique', 'Valeur'],
+      lignes: [
+        ['Statut', x.statutLabel],
+        ['Type de demande', x.typeDemande],
+        ['Phase active', x.certification ? `${x.phaseActive}/5` : '—'],
+        ['Progression', x.certification ? `${x.progression}%` : '—'],
+        ['Catégorie SSLIA', x.categorie || '—'],
+        ['Région', x.region || '—'],
+        ['Date de délivrance', formatDateFR(x.dateDelivrance)],
+        ["Date d'expiration", formatDateFR(x.dateExpiration)],
+        ['Échéance', x.joursRestants !== null ? libelleEcheance(x.joursRestants) : '—'],
+        ['Score de risque', x.profil ? `${x.profil.score_global}/100 (${x.profil.niveau})` : '—'],
+      ],
+    })
+    for (const alerte of x.alertes) {
+      situationBlocs.push({
+        type: 'encadre',
+        titre: alerte.niveau === 'critical' ? 'URGENT' : 'Attention',
+        texte: alerte.message,
+        ton: alerte.niveau === 'critical' ? 'danger' : 'warning',
+      })
+    }
+    situationBlocs.push({
+      type: 'tableau',
+      titre: 'Phases',
+      entetes: ['Phase', 'Intitulé', 'État', 'Date', 'Clôture', 'Décision / Référence'],
+      lignes: x.phases.map(p => [
+        String(p.numero),
+        p.nom,
+        etatPhase(p.etat),
+        formatDateFR(p.dateReception),
+        formatDateFR(p.cloture),
+        p.decision || '—',
+      ]),
+    })
+  }
+
+  return {
+    meta: {
+      titre: 'RAPPORT NATIONAL DE CERTIFICATION DES AÉRODROMES',
+      sousTitre: 'État réglementaire des aérodromes internationaux — ANACIM Sénégal',
+      reference: ref,
+      date: new Date().toLocaleDateString('fr-FR'),
+      module: 'Certification',
+      confidentialite: 'Document confidentiel — diffusion restreinte',
+    },
+    resume,
+    sections: [
+      { titre: 'Synthèse décisionnelle', blocs: syntheseBlocs },
+      { titre: 'Situation par aérodrome', blocs: situationBlocs },
+    ],
+    annexes: [],
+  }
+}
+
+export async function batirRapportCertificationPdf(d: EtatCertification, synthese: string): Promise<Blob> {
+  return rendreRapportPdf(construireRapportCertification(d, synthese))
 }
 
 export function nomFichierCertification(): string {

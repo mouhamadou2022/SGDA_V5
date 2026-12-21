@@ -78,19 +78,35 @@
 
 > Principe : le rapport AIBD est une **référence de qualité**, pas un gabarit figé. L'IA compose un rapport adapté à chaque contexte (module, objet, consigne) ; le rendu garantit **dans tout rapport** : page de garde, sommaire, résumé exécutif, en-tête ANACIM, numérotation des pages (PDF et Word).
 
-- `lib/documents/rapportIA/modele.ts` : modèle normalisé (meta, résumé, sections, annexes) + blocs (`paragraphe`, `puces`, `sousTitre`, `tableau`, `kpis`, `graphique`, `encadre`, `note`, `signatures`) + validation stricte.
-- `lib/documents/rapportIA/donnees.ts` : collecte déterministe des données réelles par module (`aerodrome`, `profil_risque`, `ml_monitoring`, `surveillance`, `global`) — KPIs, tableaux, faits, sources, limites. Aucun chiffre inventé par l'IA.
-- `lib/documents/rapportIA/prompt.ts` + `redacteur.ts` : rédaction via AI Gateway (`generation_contenu`, JSON structuré, retry si JSON/structure invalide).
-- `lib/documents/rapportIA/renduPdf.ts` : PDF natif (page de garde, sommaire paginé en 2 passes, résumé exécutif, sections, annexes, en-tête ANACIM, pied de page `Page i/N`).
-- `lib/documents/rapportIA/renduWord.ts` : Word `.docx` (mêmes garanties, en-tête ANACIM, `Page X / Y`, sommaire, résumé exécutif).
-- `lib/documents/rapportIA/index.ts` : `genererRapportIA()` (collecte → rédaction IA → rendu → téléchargement).
-- `components/ui/BoutonRapportIA.tsx` : bouton « Rapport IA » (format PDF/Word + consigne optionnelle), branché dans Aérodromes (liste + fiche), Profil de risque, Monitoring ML, Surveillance.
-- Outil copilote `generer_rapport_ia` (catalogue client + catalogue serveur Phase 2) : permet de générer un rapport libre en PDF/Word depuis la conversation.
-- **Typographie imposée** (PDF et Word) : titres 14 pt (y compris le titre de couverture), sous-titres 13 pt, corps 12 pt (paragraphes, puces, tableaux, sommaire, encadrés, graphiques, signatures, métadonnées de couverture ; les notes de source et en-têtes/pieds de page restent en petits corps).
-- **Explication des données** : le paquet de données fournit désormais un `glossaire` (sigles/domaines exacts) et des `analyses` (points de lecture calculés) ; le prompt impose qu'au moins un paragraphe développé accompagne chaque tableau/graphique/KPI ; un contrôle qualité (`verifierExplicationsRapport`) déclenche une correction si des données sont juxtaposées sans explication.
-- **Logo ANACIM** : `lib/documents/rapportIA/logo.ts` charge le logo de marque ou `/logo-anacim.png` ; intégré en page de garde et en en-tête (PDF et Word).
-- Corrections de fond : dates ISO converties en format français, statuts de surveillance libellés en français, pied de page sans « ANACIM - ANACIM/… », règle de prompt + fait de paquet pour ne jamais déclarer « introuvable » un aérodrome présent dans les données.
-- Tests : modèle, collecte des données, rendu PDF/Word (structure obligatoire, tailles 14/13/12, logo), outil/action, test live réel (données Supabase → JSON validé).
+### 6.1 Moteur partagé — SOURCE UNIQUE (`lib/documents/rapports/`)
+
+Tous les rapports des modules (exports métier historiques **et** rapports IA) passent désormais par ce moteur unique ; plus aucun service ne fabrique sa propre page de garde, son en-tête, sa pagination ou sa charte :
+
+- `theme.ts` : **source unique de la charte typographique** (titres 14 pt, sous-titres 13 pt, corps 12 pt, notes 10,5 pt, équivalents Word en demi-points).
+- `modele.ts` : modèle normalisé (`meta`, `resume`, `sections`, `annexes`) + blocs (`paragraphe`, `puces`, `sousTitre`, `tableau`, `kpis`, `graphique`, `encadre`, `note`, `signatures`) + validation et contrôle qualité (`verifierExplicationsRapport`).
+- `donnees.ts` : collecte déterministe des données réelles par module (`aerodrome`, `profil_risque`, `ml_monitoring`, `surveillance`, `global`) — KPIs, tableaux, faits, **analyses**, **glossaire**, sources, limites. Aucun chiffre inventé.
+- `depuisPaquet.ts` : générateur **déterministe** (sans IA) d'un rapport normalisé à partir du paquet de données — utilisé par les exports officiels des modules.
+- `logo.ts` : chargement du logo ANACIM (marque ou `/logo-anacim.png`), garde + en-tête PDF/Word.
+- `renduPdf.ts` / `renduWord.ts` : rendus uniques PDF et Word (page de garde 14 pt, sommaire, résumé exécutif, sections, annexes, en-tête ANACIM, logo, `Page i / N`).
+- `index.ts` : point d'entrée unique (`rendreRapportPdf`, `rendreRapportWord`, `construireRapportDepuisPaquet`, `collecterPaquetRapport`).
+
+### 6.2 Couche IA (`lib/documents/rapportIA/`)
+
+- `prompt.ts` + `redacteur.ts` + `index.ts` : rédaction via AI Gateway (`generation_contenu`, JSON structuré, retry si JSON/structure invalide ou données non expliquées), puis rendu par le moteur partagé.
+- `components/ui/BoutonRapportIA.tsx` : bouton « Rapport IA » branché dans Aérodromes (modale d'export unique), Profil de risque, Monitoring ML, Surveillance ; outil copilote `generer_rapport_ia`.
+
+### 6.3 Modules migrés vers le moteur partagé
+
+- **Aérodromes** : liste filtrée, fiche aérodrome, rapport IA.
+- **Profil de risque** : bulletin mensuel (PDF/email) + rapport IA.
+- **Monitoring ML** : rapport PDF déterministe + rapport IA.
+- **Surveillance** : rapport PDF, rapport Word, annexes Word, fiche de présence, dossier d'archive complet, simulation préparation, checklist PDF/Word, fiche de briefing PDF/Word.
+- **Certification / Homologation** : rapports nationaux PDF et Word.
+- **Événements** : rapport d'événement PDF et impression (via le PDF partagé).
+- **Registres** : fiches surveillance, écart/PAC, événement, formation.
+- **Copilote** : compte-rendu de conversation PDF/Word.
+
+Tous bénéficient automatiquement de la même page de garde, du sommaire paginé, du résumé exécutif, de l'en-tête ANACIM, du logo, de la typographie 14/13/12 et de la pagination `Page i / N`.
 
 ## 7. Points à trancher avec le métier
 

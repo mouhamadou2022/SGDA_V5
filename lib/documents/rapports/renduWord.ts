@@ -7,17 +7,18 @@
 
 import { lireBrandingPdf } from '@/lib/parametres/branding'
 import { chargerLogoAnacim } from './logo'
+import { WORD_CORPS, WORD_NOTE, WORD_SOUS_TITRE, WORD_TITRE } from './theme'
 import type {
   BlocRapportIA,
   RapportIANormalise,
   TonRapport,
 } from './modele'
 
-// Tailles Word (demi-points) : titres 14 pt, sous-titres 13 pt, corps 12 pt.
-const W_TITRE = 28
-const W_SOUS_TITRE = 26
-const W_CORPS = 24
-const W_NOTE = 21
+// Tailles Word (demi-points), dérivées de la source unique `theme.ts`.
+const W_TITRE = WORD_TITRE
+const W_SOUS_TITRE = WORD_SOUS_TITRE
+const W_CORPS = WORD_CORPS
+const W_NOTE = WORD_NOTE
 
 const C_PRIMARY = '965F10'
 const C_GRAY = '48566E'

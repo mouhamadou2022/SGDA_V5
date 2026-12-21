@@ -219,10 +219,10 @@ describeLive('AERORISQ WORKPLACE — intégration réelle Supabase & aérodromes
       ecarts: ecarts || [],
       surveillances: surveillances || [],
     }
-    const { collecterPaquetRapport } = await import('../documents/rapportIA/donnees')
+    const { collecterPaquetRapport } = await import('../documents/rapports/donnees')
     const { construireMessageRedactionRapport, PROMPT_REDACTION_RAPPORT } = await import('../documents/rapportIA/prompt')
     const { extraireJsonObjet } = await import('../ia/actions/catalogue')
-    const { normaliserRapportIA } = await import('../documents/rapportIA/modele')
+    const { normaliserRapportIA } = await import('../documents/rapports/modele')
     const { executerTacheIA } = await import('../ia/gateway')
 
     const paquet = collecterPaquetRapport({

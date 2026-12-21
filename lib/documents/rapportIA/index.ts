@@ -1,11 +1,12 @@
 // lib/documents/rapportIA/index.ts
-// Point d'entrée du rédacteur de rapports AERORISQ : contexte → paquet de
-// données réelles → rédaction IA (JSON validé) → rendu PDF ou Word.
+// Couche IA du rédacteur de rapports AERORISQ : contexte → paquet de données
+// réelles → rédaction IA (JSON validé) → rendu via le moteur PARTAGÉ
+// `lib/documents/rapports` (source unique du modèle, du style et des rendus).
 
 'use client'
 
-export * from './modele'
-export * from './donnees'
+export * from '@/lib/documents/rapports/modele'
+export * from '@/lib/documents/rapports/donnees'
 export { PROMPT_REDACTION_RAPPORT, construireMessageRedactionRapport } from './prompt'
 export {
   redigerRapportIA,
@@ -14,15 +15,15 @@ export {
   type OptionsRedactionRapport,
   type ResultatRedactionRapport,
 } from './redacteur'
-export { rendreRapportIAPdf, construireSommaire } from './renduPdf'
-export { rendreRapportIAWord, construireSommaireRapportWord } from './renduWord'
+export { rendreRapportIAPdf, construireSommaire } from '@/lib/documents/rapports/renduPdf'
+export { rendreRapportIAWord, construireSommaireRapportWord } from '@/lib/documents/rapports/renduWord'
 
 import type { ProgressionIA } from '@/lib/ia/gateway/types'
-import type { ModuleRapportIA } from './donnees'
-import { nomFichierRapportIA, type RapportIANormalise } from './modele'
+import type { ModuleRapportIA } from '@/lib/documents/rapports/donnees'
+import { nomFichierRapportIA, type RapportIANormalise } from '@/lib/documents/rapports/modele'
 import { redigerRapportDepuisContexte } from './redacteur'
-import { rendreRapportIAPdf } from './renduPdf'
-import { rendreRapportIAWord } from './renduWord'
+import { rendreRapportIAPdf } from '@/lib/documents/rapports/renduPdf'
+import { rendreRapportIAWord } from '@/lib/documents/rapports/renduWord'
 
 export interface OptionsGenerationRapportIA {
   module: ModuleRapportIA
