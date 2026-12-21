@@ -22,7 +22,7 @@ import {
   Users, Target, Download, Lock,
 } from 'lucide-react';
 import { kitDocAgent } from '@/lib/ia/agents/kitDocAgent';
-import { filtresTemplatesParType } from '@/lib/planning-lancement';
+import { filtresTemplatesParType, peutPreparerSurveillance } from '@/lib/planning-lancement';
 import { construireChecklistMaintienAuLancement } from '@/lib/surveillance/maintienChecklist';
 import { inferTypeEntite } from '@/lib/types/helistation';
 import { exporterFicheBriefing } from '@/lib/services/ficheBriefingPDF';
@@ -822,6 +822,7 @@ export default function PreparationChecklistPage() {
   const profilsRisque = useAppStore(s => s.profilsRisque);
   const ecarts = useAppStore(s => s.ecarts);
   const user = useAppStore(s => s.user);
+  const inspecteurs = useAppStore(s => s.inspecteurs);
   const updatePlanning = useAppStore(s => s.updatePlanning);
   const resoudreChecklist = useAppStore(s => s.resoudreChecklist);
   const masterChecklists = useAppStore(s => s.masterChecklists);
@@ -1369,6 +1370,24 @@ export default function PreparationChecklistPage() {
       <p className="text-muted-foreground">Planning non trouvé</p>
     </div>
   );
+  // La préparation est réservée à l'équipe de surveillance (chef + membres).
+  // L'admin/gestionnaire hors équipe ne peut pas ouvrir la checklist de préparation.
+  if (!isExecutee && !peutPreparerSurveillance(user, inspecteurs, planning)) {
+    return (
+      <div className="min-h-screen bg-background p-6 flex items-center justify-center">
+        <div className="text-center max-w-md space-y-3">
+          <Lock className="w-8 h-8 mx-auto text-brand" aria-hidden="true" />
+          <p className="font-semibold text-foreground text-lg">Préparation réservée à l&apos;équipe de surveillance</p>
+          <p className="text-sm text-muted-foreground">
+            Seuls le chef d&apos;équipe désigné et les membres de l&apos;équipe peuvent préparer cette surveillance.
+          </p>
+          <button type="button" className="btn btn-secondary" onClick={() => router.push('/')}>
+            Retour au module Planning
+          </button>
+        </div>
+      </div>
+    );
+  }
   if (isLoading) return <ModuleSkeleton label="Génération de la checklist…" />;
 
   // Mode SGS — page entière dédiée (pas de layout standard)

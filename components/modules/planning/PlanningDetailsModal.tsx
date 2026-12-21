@@ -22,6 +22,8 @@ interface Props {
   surveillanceId?: string
   isLancee?: boolean
   userRole: string
+  /** Vrai uniquement pour le chef d'équipe ou un membre de l'équipe désignée. */
+  canPrepare?: boolean
   onClose: () => void
   onPrepare?: (planning: Planning) => void
 }
@@ -49,7 +51,7 @@ const TYPE_LABELS: Record<string, string> = {
   maintien: 'Maintien',
 }
 
-export default function PlanningDetailsModal({ planning, aerodrome, surveillanceId, isLancee = false, userRole, onClose, onPrepare }: Props) {
+export default function PlanningDetailsModal({ planning, aerodrome, surveillanceId, isLancee = false, userRole, canPrepare = false, onClose, onPrepare }: Props) {
   const router = useRouter()
   const utilisateurs = useAppStore(s => s.utilisateurs)
   const profilsRisque = useAppStore(s => s.profilsRisque)
@@ -366,7 +368,7 @@ export default function PlanningDetailsModal({ planning, aerodrome, surveillance
             <div className="modal-footer border-t border-border flex justify-between gap-3 flex-wrap">
               <div className="flex gap-2">
                 <button type="button" className="btn btn-secondary" onClick={onClose}>Fermer</button>
-                {onPrepare && !isLancee && (
+                {onPrepare && canPrepare && !isLancee && (
                   <button type="button" className="btn btn-secondary gap-2" onClick={() => { onClose(); onPrepare(planning) }}>
                     <PlayCircle className="w-4 h-4" aria-hidden="true" />
                     Préparer la surveillance
@@ -374,7 +376,7 @@ export default function PlanningDetailsModal({ planning, aerodrome, surveillance
                 )}
               </div>
               <div className="flex gap-2">
-                {planning.checklist_hierarchy?.length || isLancee ? (
+                {isLancee || (canPrepare && planning.checklist_hierarchy?.length) ? (
                   <button type="button" className="btn btn-primary gap-2" onClick={() => {
                     onClose()
                     if (isLancee && survLiee) router.push(`/surveillance/${survLiee.id}`)

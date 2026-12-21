@@ -170,14 +170,11 @@ export const createPlanningsSlice: StateCreator<AppStore, [], [], PlanningSlice>
       }),
       addPlanning: async (planning) => {
         // Nettoyer les champs vides — assigner un chef par défaut si vide
-        // Normaliser le type vers le vocabulaire canonique (lib/planning.ts) :
-        // les valeurs legacy ne sont plus stockées.
+        // Normaliser le type vers le vocabulaire canonique (lib/planning.ts).
         const cleanPlanning = { ...planning, type: normalizePlanningType(planning.type) as Planning['type'] }
         if (!cleanPlanning.date_fin) cleanPlanning.date_fin = undefined as any;
         if (!cleanPlanning.chef_id || cleanPlanning.chef_id === '') cleanPlanning.chef_id = undefined as any;
         if (!cleanPlanning.chef_id || cleanPlanning.chef_id === '00000000-0000-0000-0000-000000000000') {
-          // 1) Inspecteur principal ou titulaire LIÉ à un compte (user_id).
-          // Sans lien, personne ne pourrait se connecter en tant que chef.
           const inspecteurs = get().inspecteurs || []
           const chefDefaut = inspecteurs.find(i => i.type === 'inspecteur_principal' && i.statut === 'en_service' && !i.deleted_at)
             || inspecteurs.find(i => i.type === 'inspecteur_titulaire' && i.statut === 'en_service' && !i.deleted_at)
@@ -185,23 +182,67 @@ export const createPlanningsSlice: StateCreator<AppStore, [], [], PlanningSlice>
           if (chefDefaut?.user_id) {
             cleanPlanning.chef_id = chefDefaut.user_id
           } else {
-            // 2) JAMAIS l'utilisateur courant ni un admin par défaut : un chef
-            // d'équipe est un inspecteur désigné. Sans chef liable, le chef
-            // reste vide et le lancement est bloqué jusqu'à désignation
-            // explicite (gardes isChefEquipe / peutLancer).
+            // JAMAIS l'utilisateur courant ni un admin par défaut : un chef
+            // d'équipe est un inspecteur désigné. Sans chef lié, le chef reste
+            // vide et le lancement est bloqué jusqu'à désignation explicite.
             cleanPlanning.chef_id = undefined as any
           }
         }
-        const result = await datastore.createPlanning(cleanPlanning)
-        if (result.error) {
-          console.error('Erreur création planning Supabase:', result.error)
-          throw new Error(result.error)
-        }
-        set((state) => state.plannings.some(p => p.id === (result.data as Planning).id)
-          ? {}
-          : ({ plannings: [...state.plannings, result.data as Planning] }))
 
-        // Notifier les membres de l'équipe par email
+        // Optimiste : le planning est visible IMMÉDIATEMENT dans le store
+        // (création, validation de suggestion, consolidation N+1) sans attendre
+        // le round-trip Supabase. Il est ensuite remplacé par la ligne serveur
+        // (id réel) ou retiré en cas d'échec (rollback).
+        const localId = cleanPlanning.id || crypto.randomUUID()
+        const optimiste: Planning = {
+          ...cleanPlanning,
+          id: localId,
+          equipe_ids: cleanPlanning.equipe_ids || [],
+          created_at: cleanPlanning.created_at || new Date().toISOString(),
+          updated_at: cleanPlanning.updated_at || new Date().toISOString(),
+        } as Planning
+        set((state) => state.plannings.some(p => p.id === localId)
+          ? {}
+          : ({ plannings: [...state.plannings, optimiste] }))
+
+        let result
+        try {
+          result = await datastore.createPlanning(cleanPlanning)
+          if (result.error || !result.data) {
+            console.error('Erreur création planning Supabase:', result.error)
+            throw new Error(result.error || 'Création du planning impossible')
+          }
+        } catch (err) {
+          set((state) => ({
+            plannings: state.plannings.filter(p => p.id !== localId),
+            currentPlanning: state.currentPlanning?.id === localId ? null : state.currentPlanning,
+          }))
+          throw err
+        }
+        const serveur = result.data as Planning
+        const finalPlanning: Planning = {
+          ...optimiste,
+          ...serveur,
+          id: serveur.id || localId,
+          equipe_ids: serveur.equipe_ids ?? optimiste.equipe_ids,
+        }
+        set((state) => {
+          // Remplace la version optimiste par la ligne serveur, en dédoublonnant
+          // si l'événement realtime INSERT est arrivé avant la réponse HTTP.
+          const indexLocal = state.plannings.findIndex(p => p.id === localId)
+          const reste = state.plannings.filter(p => p.id !== localId && p.id !== finalPlanning.id)
+          const position = indexLocal >= 0 ? Math.min(indexLocal, reste.length) : reste.length
+          reste.splice(position, 0, finalPlanning)
+          return {
+            plannings: reste,
+            currentPlanning: state.currentPlanning?.id === localId
+              || state.currentPlanning?.id === finalPlanning.id
+              ? finalPlanning
+              : state.currentPlanning,
+          }
+        })
+
+        // Notifier les membres de l'équipe par email (non bloquant)
         if (cleanPlanning.equipe_ids?.length) {
           const _aero = get().aerodromes.find(a => a.id === cleanPlanning.aerodrome_id)
           const _codeOaci = _aero?.code_oaci ?? ''
@@ -224,10 +265,7 @@ export const createPlanningsSlice: StateCreator<AppStore, [], [], PlanningSlice>
             }
           })
         }
-        // Retourner le planning réellement créé : l'id fourni par l'appelant
-        // est ignoré par Supabase (id généré), les liens phase ↔ planning
-        // doivent utiliser cet id-là.
-        return result.data as Planning
+        return finalPlanning
       },
       updatePlanning: async (id, data) => {
         const oldPlanning = get().plannings.find(p => p.id === id)
@@ -487,14 +525,41 @@ export const createPlanningsSlice: StateCreator<AppStore, [], [], PlanningSlice>
 
       consoliderPropositionsN1: async (ids) => {
         const state = get()
-        for (const id of ids) {
-          const prop = state.propositionsN1.find(p => p.id === id)
-          if (!prop) continue
+        const cibles = ids
+          .map(id => state.propositionsN1.find(p => p.id === id))
+          .filter((p): p is Planning => !!p)
+        if (cibles.length === 0) return
+        // Lancer toutes les créations en parallèle : chaque addPlanning ajoute
+        // immédiatement la version optimiste au store, puis les écritures
+        // Supabase s'exécutent concurremment (au lieu d'une boucle séquentielle).
+        const resultats = await Promise.all(cibles.map(async (prop) => {
           const { sort_order, source, ...cleanProp } = prop as any
-          const planning = { ...cleanProp, id: crypto.randomUUID(), est_proposition: false, updated_at: new Date().toISOString() }
-          await get().addPlanning(planning)
+          const planning = {
+            ...cleanProp,
+            id: crypto.randomUUID(),
+            est_proposition: false,
+            updated_at: new Date().toISOString(),
+          } as Planning
+          try {
+            await get().addPlanning(planning)
+            return { id: prop.id, ok: true as const }
+          } catch (e) {
+            console.error('[N+1] Échec consolidation proposition', prop.id, e)
+            return { id: prop.id, ok: false as const }
+          }
+        }))
+        const idsOk = new Set(resultats.filter(r => r.ok).map(r => r.id))
+        const echecs = resultats.filter(r => !r.ok).length
+        set((s) => ({ propositionsN1: s.propositionsN1.filter(p => !idsOk.has(p.id)) }))
+        if (echecs > 0 && typeof get().addNotification === 'function') {
+          get().addNotification({
+            user_id: get().user?.id || '',
+            type: 'danger',
+            title: 'Consolidation partielle du planning N+1',
+            message: `${idsOk.size} proposition(s) ajoutée(s), ${echecs} échec(s). Les propositions restantes peuvent être reconfirmées.`,
+            canal: 'in_app',
+          })
         }
-        set((s) => ({ propositionsN1: s.propositionsN1.filter(p => !ids.includes(p.id)) }))
       },
 
       marquerMissionTerminee: (planning_id, surveillance_id) => {

@@ -17,6 +17,7 @@ import { createPortal } from 'react-dom';
 import { useOptimizedStore } from '@/lib/performance/globalOptimizer';
 import { useAppStore, Planning, Aerodrome, Ecart, Exemption, MesureAtténuation, IaSuggestion } from '@/lib/store'
 import {
+  aUneActiviteEnCours,
   dedoublonnerSuggestionsIa,
   estSuggestionEncorePertinente,
   proposerEquipeSuggestion,
@@ -71,7 +72,7 @@ import {
 
 // Composants du module
 import { toDatetimeLocal } from './planningDates';
-import { buildExportCSV, delaisSuggestionIA, estChefDePlanning, estMembreEquipePlanning } from '@/lib/planning-lancement';
+import { buildExportCSV, delaisSuggestionIA, estChefDePlanning, estMembreEquipePlanning, peutPreparerSurveillance } from '@/lib/planning-lancement';
 import { ModaleSuppression, ModaleExecution, ModaleFormulaire, ModaleSuggestionsIA, ModaleFeedback } from './PlanningModals';
 import { PlanningCalendarView } from './PlanningCalendarView';
 import PlanningGanttView from './PlanningGanttView';
@@ -179,12 +180,12 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
 
   // Contrôle d'accès mission : une fois l'équipe désignée (chef + membres),
   // seul le chef d'équipe exécute, chef + membres préparent, l'admin passe en
-  // lecture seule stricte (il corrige uniquement avant désignation).
+  // lecture seule stricte (il désigne l'équipe par la modification du planning).
   // Source unique via lib/planning-lancement (résolution compte ↔ inspecteur).
   const isChefEquipeMission = (p: Planning) => estChefDePlanning(user, inspecteurs, p);
   const isMembreEquipeMission = (p: Planning) => estMembreEquipePlanning(user, inspecteurs, p);
   const equipeDesigneeMission = (p: Planning) => !!p.chef_id && (p.equipe_ids?.length ?? 0) > 0;
-  const canPrepareMission = (p: Planning) => isChefEquipeMission(p) || isMembreEquipeMission(p) || (isManager && !equipeDesigneeMission(p));
+  const canPrepareMission = (p: Planning) => peutPreparerSurveillance(user, inspecteurs, p);
   const canManageMission = (_p: Planning) => isManager;
 
   const aerodromesActifs = useMemo(() => aerodromes.filter(a => !a.deleted_at), [aerodromes]);
@@ -460,6 +461,10 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
       const decisionTrigger = prioriteDecision === 'critique' || prioriteDecision === 'haute'
       if (aero.niveauAlerte !== 'critique' && aero.niveauAlerte !== 'haute' && !decisionTrigger) continue
       if (suggestionAerodromeIds.has(aero.id)) continue
+      // Tant qu'une mission est planifiée/en cours pour cet aérodrome, ne pas
+      // recréer aussitôt une suggestion après validation (le planning optimiste
+      // est déjà présent dans planningsStore dès le clic).
+      if (aUneActiviteEnCours(aero.id, planningsStore || [], surveillances || [])) continue
 
       const portee = (aero.decisionSurveillance.domainesCibles || aero.domainesCritiques.map((d: { domaine: string; code: string; seuil: number; group: string | null; score: number }) => d.domaine).filter(Boolean))
           .filter(d => d !== 'SGS' || isSGSApplicable(aero))
@@ -1041,7 +1046,7 @@ const tableColumns = buildPlanningTableColumns({
           </span>{' '}
           <span className="text-foreground">
             {stats.enCours > 0 ? `${stats.enCours} en cours d’exécution. ` : ''}
-            Les plannings avec équipe désignée sont en lecture seule pour l&apos;admin : la préparation revient au chef d&apos;équipe et aux membres, l&apos;exécution au seul chef d&apos;équipe désigné.
+            La préparation est réservée à l&apos;équipe de surveillance (chef d&apos;équipe et membres) ; l&apos;admin hors équipe est en lecture seule, l&apos;exécution revient au seul chef d&apos;équipe désigné.
           </span>
         </p>
       </div>
@@ -1051,9 +1056,9 @@ const tableColumns = buildPlanningTableColumns({
         <div className="p-3 rounded-lg border border-info/40 bg-info-soft/20 flex items-start gap-2">
           <Shield className="w-4 h-4 text-info shrink-0 mt-0.5" />
           <p className="text-xs">
-            <span className="font-semibold text-foreground">Missions en cours d&apos;exécution :</span>{' '}
-            <span className="text-foreground">les plannings avec équipe désignée sont en lecture seule pour l&apos;admin.</span>{' '}
-            La préparation revient au chef d&apos;équipe et aux membres, l&apos;exécution au seul chef d&apos;équipe désigné.
+            <span className="font-semibold text-foreground">Préparation :</span>{' '}
+            <span className="text-foreground">elle est réservée au chef d&apos;équipe et aux membres désignés ; l&apos;admin hors équipe est en lecture seule.</span>{' '}
+            L&apos;exécution revient au seul chef d&apos;équipe désigné.
           </p>
         </div>
       )}
@@ -1589,6 +1594,7 @@ const tableColumns = buildPlanningTableColumns({
           isLancee={detailsPlanning ? !!surveillances.find(s => s.planning_id === detailsPlanning.id || s.id === detailsPlanning.surveillance_id) : false}
           userRole={userRole}
           onClose={() => setDetailsOpen(false)}
+          canPrepare={detailsPlanning ? canPrepareMission(detailsPlanning) : false}
           onPrepare={() => detailsPlanning && handlePrepare(detailsPlanning)}
         />
       )}

@@ -47,14 +47,31 @@ function safeJsonStringify(value: unknown): string {
   })
 }
 
-function flushWrite(name: string): void {
-  const value = pendingValue.get(name)
-  if (value === undefined) return
-  pendingValue.delete(name)
-  // Chaîne les écritures pour éviter les conflits IndexedDB
-  pendingWrite = pendingWrite.then(() =>
-    forage.setItem(name, safeJsonStringify(value)).then(() => {})
-  )
+// Coalescence des écritures : plusieurs set() synchrones (ex. création d'un
+// planning + retrait d'une suggestion + notifications) ne doivent produire
+// qu'UNE sérialisation/écriture IndexedDB du dernier état, pas autant
+// d'écritures que de set() (cause de latence UI sur un store volumineux).
+let flushPlanifiee = false
+function planifierFlush(): void {
+  if (flushPlanifiee) return
+  flushPlanifiee = true
+  Promise.resolve().then(() => {
+    flushPlanifiee = false
+    if (pendingValue.size === 0) return
+    const entries = Array.from(pendingValue.entries())
+    pendingValue.clear()
+    // Chaîne les écritures pour éviter les conflits IndexedDB, et absorbe
+    // les erreurs pour ne jamais bloquer les écritures suivantes.
+    pendingWrite = pendingWrite
+      .then(async () => {
+        for (const [name, value] of entries) {
+          try {
+            await forage.setItem(name, safeJsonStringify(value))
+          } catch { /* persistance best-effort */ }
+        }
+      })
+      .catch(() => {})
+  })
 }
 
 // Sauvegarde synchrone dans localStorage pour les cas de fermeture inopinée
@@ -97,7 +114,7 @@ export const zustandIDBStorage: PersistStorage<unknown> = {
     pendingValue.set(name, value)
     // Backup synchrone pour survie à la fermeture
     syncToLocalStorage(name, value)
-    flushWrite(name)
+    planifierFlush()
   },
   removeItem: async (name: string) => {
     pendingValue.delete(name)

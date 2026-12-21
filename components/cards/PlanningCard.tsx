@@ -103,14 +103,14 @@ export function PlanningCard({
   const currentUser = useAppStore(s => s.user)
   const isManager = canManageRole(userRole)
 
-  // Contrôle d'accès mission (source unique lib/planning-lancement) : une fois
-  // l'équipe désignée, seul le chef d'équipe exécute, le chef + les membres
-  // préparent, l'admin passe en lecture seule stricte.
+  // Contrôle d'accès mission (source unique lib/planning-lancement) :
+  // seul le chef d'équipe exécute, le chef + les membres préparent,
+  // l'admin/gestionnaire hors équipe passe en lecture seule (il désigne
+  // l'équipe par la modification du planning).
   const isChefEquipe = estChefDePlanning(currentUser, inspecteurs, planning);
   const isMembreEquipe = estMembreEquipePlanning(currentUser, inspecteurs, planning);
-  const equipeDesignee = !!planning.chef_id && (planning.equipe_ids?.length ?? 0) > 0;
   const canExecute = isChefEquipe;
-  const canPrepare = isChefEquipe || isMembreEquipe || (isManager && !equipeDesignee);
+  const canPrepare = isChefEquipe || isMembreEquipe;
   const canManage = isManager;
   
   // Récupérer les vrais inspecteurs depuis le store

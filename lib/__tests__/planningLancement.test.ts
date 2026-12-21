@@ -14,6 +14,7 @@ import {
   identitesUtilisateur,
   estChefDePlanning,
   estMembreEquipePlanning,
+  peutPreparerSurveillance,
   buildPlanningFromSuggestion,
   buildExportCSV,
   filtresTemplatesParType,
@@ -215,6 +216,20 @@ describe('divers', () => {
     expect(estMembreEquipePlanning({ id: 'u1' }, inspecteurs, planning)).toBe(true)
     expect(estMembreEquipePlanning({ id: 'u2' }, inspecteurs, planning)).toBe(false)
     expect(estMembreEquipePlanning({ id: 'u1' }, inspecteurs, { chef_id: '' })).toBe(false)
+  })
+  test('peutPreparerSurveillance : équipe uniquement, jamais l’admin hors équipe', () => {
+    const inspecteurs = [
+      { id: 'insp-1', user_id: 'u-chef' },
+      { id: 'insp-2', user_id: 'u-membre' },
+    ]
+    const admin = { id: 'admin-1', role: 'admin' } as any
+    const planning = { chef_id: 'u-chef', equipe_ids: ['u-chef', 'u-membre'] }
+    expect(peutPreparerSurveillance(admin, inspecteurs, planning)).toBe(false)
+    expect(peutPreparerSurveillance({ id: 'u-chef' }, inspecteurs, planning)).toBe(true)
+    expect(peutPreparerSurveillance({ id: 'u-membre' }, inspecteurs, planning)).toBe(true)
+    expect(peutPreparerSurveillance({ id: 'u-autre' }, inspecteurs, planning)).toBe(false)
+    // Même sans équipe désignée, l'admin hors équipe ne prépare pas.
+    expect(peutPreparerSurveillance(admin, inspecteurs, { chef_id: 'u-chef', equipe_ids: [] })).toBe(false)
   })
   test('appliquerPredictionsPrefill : hiérarchie vide → false, sans crash', () => {
     expect(appliquerPredictionsPrefill([], {

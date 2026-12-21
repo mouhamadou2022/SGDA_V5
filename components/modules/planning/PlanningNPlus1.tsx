@@ -9,6 +9,7 @@ import { useAppStore, Planning, ProfilRisque } from '@/lib/store'
 import { canManageRole } from '@/lib/config'
 import { DOMAINES_SURVEILLANCE } from '@/lib/domaines'
 import { normalizePlanningType, getPlanningTypeLabel } from '@/lib/planning'
+import { proposerEquipeSuggestion } from '@/lib/planning/suggestionsAerorisq'
 import { Calendar, CheckCircle2, XCircle, X, TrendingUp, AlertTriangle, Shield, Target, Edit2, Save, Users, Brain } from 'lucide-react'
 
 interface Props { onClose?: () => void; userRole?: string }
@@ -119,6 +120,30 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
     conflits: propositionsN1.filter(p => planningsN1.some(pe => pe.aerodrome_id === p.aerodrome_id && overlap(p, pe))).length,
   }), [propositionsN1, planningsN1])
 
+  const enrichirAvecEquipe = useCallback((propositions: Planning[]): Planning[] => {
+    const etat = useAppStore.getState()
+    const cacheEquipes = new Map<string, ReturnType<typeof proposerEquipeSuggestion>>()
+    return propositions.map(p => {
+      if ((p.equipe_ids?.length ?? 0) > 0 && p.chef_id) return p
+      const cle = `${p.aerodrome_id}|${p.priorite || 'moyenne'}|${(p.portee || []).join(',')}`
+      let equipe = cacheEquipes.get(cle)
+      if (!equipe) {
+        equipe = proposerEquipeSuggestion({
+          utilisateurs: etat.utilisateurs || [],
+          inspecteurs: etat.inspecteurs || [],
+          plannings: etat.plannings || [],
+          formations: etat.formations || [],
+          portee: p.portee || [],
+          priorite: (p.priorite || 'moyenne') as Planning['priorite'],
+          aerodromeId: p.aerodrome_id,
+          ecarts: (etat.ecarts || []).filter(e => e.aerodrome_id === p.aerodrome_id),
+        })
+        cacheEquipes.set(cle, equipe)
+      }
+      return { ...p, equipe_ids: equipe.equipe_ids, chef_id: equipe.chef_id }
+    })
+  }, [])
+
   const handleGenerer = useCallback(async (force = true) => {
     // Gardes : pas de génération concurrente ; en auto-génération
     // (force=false), ne jamais remplacer une revue en cours ni des
@@ -140,15 +165,36 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
         const props = genererPlanningN1(a.id, anneeN1)
         if (props?.length) toutes.push(...props)
       }
-      setPropositionsN1(toutes.map(p => ({ ...p, type: normalizePlanningType(p.type) as Planning['type'] })))
+      // Proposer une équipe (chef + membres) dès la génération N+1, comme
+      // pour les suggestions AERORISQ : la proposition consolidée est ainsi
+      // directement préparable par l'équipe de surveillance.
+      const enrichies = enrichirAvecEquipe(toutes)
+      setPropositionsN1(enrichies.map(p => ({ ...p, type: normalizePlanningType(p.type) as Planning['type'] })))
     } catch (e) { console.error('[N+1] Erreur:', e) } finally { setGenerating(false) }
-  }, [aerodromes, selectedAero, anneeN1, genererPlanningN1, setPropositionsN1, generating])
+  }, [aerodromes, selectedAero, anneeN1, genererPlanningN1, setPropositionsN1, generating, enrichirAvecEquipe])
 
   // Réf stable pour l'auto-génération (évite la dépendance circulaire d'effet)
   const handleGenererRef = useRef(handleGenerer)
   handleGenererRef.current = handleGenerer
 
-  // Ouvrir l'édition inline
+  // Enrichissement unique des propositions N+1 déjà persistées (anciennes
+  // versions sans équipe proposée) : évite des plannings consolidés sans équipe.
+  const enrichissementFaitRef = useRef(false)
+  useEffect(() => {
+    if (!isNovemberOrLater || enrichissementFaitRef.current) return
+    if (propositionsN1.length === 0) return
+    if (!propositionsN1.some(p => !(p.equipe_ids?.length) || !p.chef_id)) {
+      enrichissementFaitRef.current = true
+      return
+    }
+    enrichissementFaitRef.current = true
+    const enrichies = enrichirAvecEquipe(propositionsN1)
+    const change = enrichies.some((p, i) =>
+      p.chef_id !== propositionsN1[i].chef_id
+      || (p.equipe_ids || []).join(',') !== (propositionsN1[i].equipe_ids || []).join(','))
+    if (change) setPropositionsN1(enrichies)
+  }, [isNovemberOrLater, propositionsN1, setPropositionsN1, enrichirAvecEquipe])
+
   const handleStartEdit = (prop: Planning) => {
     setEditingId(prop.id!)
     setEditForm({
@@ -200,8 +246,19 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
     try {
       const ids = Array.from(validatedIds)
       await consoliderPropositionsN1(ids)
-      setValidatedIds(new Set())
-      setShowConsolidation(false)
+      const restantes = useAppStore.getState().propositionsN1.filter(p => ids.includes(p.id!))
+      const idsRestants = new Set(restantes.map(p => p.id!))
+      setValidatedIds(idsRestants)
+      if (idsRestants.size === 0) {
+        setShowConsolidation(false)
+        addNotification({
+          user_id: user?.id || '',
+          type: 'success',
+          title: 'Planning N+1 consolidé',
+          message: `${ids.length} proposition(s) ajoutée(s) au planning officiel ${anneeN1}.`,
+          canal: 'in_app',
+        })
+      }
     } catch (e) { console.error('[N+1] Erreur consolidation:', e) } finally { setConsolidating(false) }
   }
 
@@ -366,9 +423,12 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
                         {isValide && <span className="badge success text-xs">Validée</span>}
                         {conflict && <span className="badge warning text-xs">Conflit</span>}
                       </div>
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1.5">
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1.5 flex-wrap">
                         <span>{prop.date_debut ? formatDateCourte(prop.date_debut) : '?'} → {prop.date_fin ? formatDateCourte(prop.date_fin) : '?'}</span>
                         {prop.portee?.length > 0 && <span className="font-medium text-foreground">{prop.portee.slice(0, 4).join(', ')}</span>}
+                        {(prop.equipe_ids?.length ?? 0) > 0 && (
+                          <span className="text-xs">Équipe proposée : {prop.equipe_ids!.length} inspecteur(s)</span>
+                        )}
                       </div>
                       {source?.raison && <p className="text-xs text-muted-foreground mt-1 italic">{source.raison}</p>}
                       <div className="flex items-center gap-2 mt-2">

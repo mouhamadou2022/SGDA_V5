@@ -294,6 +294,21 @@ export function estMembreEquipePlanning(
   return (planning.equipe_ids || []).some(id => ids.includes(id))
 }
 
+/**
+ * Garde UNIQUE — préparation réservée à l'équipe de surveillance :
+ * seul le chef d'équipe désigné ou un membre de l'équipe peut préparer.
+ * L'admin/gestionnaire hors équipe reste en lecture seule, même avant
+ * désignation (il désigne l'équipe via la modification du planning).
+ */
+export function peutPreparerSurveillance(
+  user: IdentiteMission | null | undefined,
+  inspecteurs: FicheInspecteurLien[] | undefined,
+  planning: { chef_id?: string; equipe_ids?: string[] },
+): boolean {
+  return estChefDePlanning(user, inspecteurs, planning)
+    || estMembreEquipePlanning(user, inspecteurs, planning)
+}
+
 function estCritique(niveauAlerte: string | undefined | null, prioriteDecision: string | undefined | null): boolean {
   return niveauAlerte === 'critique' || prioriteDecision === 'critique'
 }
@@ -371,7 +386,7 @@ export function buildPlanningFromSuggestion(
     priorite: suggestion.priorite,
     objectifs: suggestion.objectifs,
     est_proposition: false,
-    annee_cible: new Date().getFullYear(),
+    annee_cible: new Date(suggestion.date_debut).getFullYear(),
     created_at: now,
     updated_at: now,
   }

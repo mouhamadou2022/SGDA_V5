@@ -4,6 +4,7 @@
 // depuis une suggestion est dédupliquée dans lib/planning-lancement.ts
 // (buildPlanningFromSuggestion).
 
+import { useRef } from 'react';
 import {
   useAppStore, type AppStore, type Planning, type IaSuggestion,
   type SuggestionFeedback, type Notification,
@@ -58,21 +59,31 @@ export function useIaSuggestions(deps: DepsIaSuggestions) {
     iaQuestion, setIsAskingIa, setIaAnswer, selectedAerodrome,
   } = deps;
 
+  // Garde anti double-clic : une suggestion ne peut être validée qu'une fois
+  // tant que sa création est en cours.
+  const validationsEnCours = useRef<Set<string>>(new Set());
+
   const handleValiderSuggestion = async (suggestion: IaSuggestion) => {
     if (!isManager) return;
+    if (validationsEnCours.current.has(suggestion.id)) return;
+    validationsEnCours.current.add(suggestion.id);
     const now = new Date().toISOString()
     const planning = buildPlanningFromSuggestion(suggestion, now)
+    // addPlanning est optimiste : le planning entre immédiatement dans le
+    // store, puis l'écriture Supabase se réconcilie en arrière-plan.
+    const creation = addPlanning(planning)
+    // Retrait immédiat de la suggestion : l'UI réagit sans attendre le réseau.
+    removeIaSuggestion(suggestion.id)
+    submitSuggestionFeedbackStore({
+      aerodrome_id: suggestion.aerodrome_id,
+      suggestion_type: 'audit_complet',
+      mission_type_suggeree: suggestion.type,
+      etait_pertinent: true,
+      date_suggestion: suggestion.created_at,
+      date_feedback: now,
+    })
     try {
-      await addPlanning(planning)
-      removeIaSuggestion(suggestion.id)
-      submitSuggestionFeedbackStore({
-        aerodrome_id: suggestion.aerodrome_id,
-        suggestion_type: 'audit_complet',
-        mission_type_suggeree: suggestion.type,
-        etait_pertinent: true,
-        date_suggestion: suggestion.created_at,
-        date_feedback: now,
-      })
+      await creation
       addNotification({
         user_id: user?.id || '',
         type: 'success',
@@ -82,13 +93,18 @@ export function useIaSuggestions(deps: DepsIaSuggestions) {
       })
     } catch (e) {
       console.error('Erreur validation suggestion:', e)
+      // Rollback : l'addPlanning optimiste a retiré le planning ; on remet la
+      // suggestion en attente pour que l'utilisateur puisse réessayer.
+      useAppStore.getState().addIaSuggestion?.(suggestion)
       addNotification({
         user_id: user?.id || '',
         type: 'danger',
         title: 'Erreur',
-        message: 'Impossible de créer le planning.',
+        message: 'Impossible de créer le planning. La suggestion a été conservée.',
         canal: 'in_app',
       })
+    } finally {
+      validationsEnCours.current.delete(suggestion.id)
     }
   };
 

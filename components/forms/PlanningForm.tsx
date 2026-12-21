@@ -430,80 +430,94 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
       // Vérifier que le chef est titulaire/principal
       const chefUser = inspecteursReels.find(i => i.id === data.chef_id)
       if (!chefUser || !peutEtreChef(chefUser)) {
-        setError('Le chef d\'équipe doit être un inspecteur titulaire ou principal.')
+        setError("Le chef d'équipe doit être un inspecteur titulaire ou principal.")
         setLoading('planningForm', false)
         return
       }
       // Vérifier que l'équipe contient au moins un titulaire/principal
       const equipe = inspecteursReels.filter(i => data.equipe_ids.includes(i.id))
       if (!equipeContientChefEligible(equipe)) {
-        setError('L\'équipe doit contenir au moins un inspecteur titulaire ou principal.')
+        setError("L'équipe doit contenir au moins un inspecteur titulaire ou principal.")
         setLoading('planningForm', false)
         return
       }
 
-      if (planning && plannings.some(p => p.id === planning.id)) {
-        await updatePlanning(planning.id, { ...data, updated_at: now });
-      } else {
-        await addPlanning({
-          id: crypto.randomUUID(),
-          ...data,
-          statut: 'planifiee' as const,
-          est_proposition: false,
-          annee_cible: new Date(data.date_debut).getFullYear(),
-          created_at: now,
-          updated_at: now,
-        });
-      }
-
-      // Notification de succès (inspecteur ANACIM) — après écriture réussie.
-      addNotification({
-        user_id: user?.id || '',
-        type: 'success',
-        title: planning ? 'Planning modifié' : 'Planning créé',
-        message: `Le planning pour ${aerodromes.find(a => a.id === data.aerodrome_id)?.code_oaci} a été ${planning ? 'modifié' : 'créé'} avec succès`,
-        canal: 'in_app'
-      });
-
-      // ── Notifier les exploitants de l'aérodrome ───────────────
       const aeroTarget = aerodromes.find(a => a.id === data.aerodrome_id);
       const typeLabel = (data.type as string)?.replace(/_/g, ' ') ?? 'surveillance';
-      const dateDebut = data.date_debut
-        ? formatDateCourte(data.date_debut)
-        : '—';
-      const dateFin = data.date_fin
-        ? formatDateCourte(data.date_fin)
-        : '—';
-      // ── Notifier l'équipe désignée (chef + inspecteurs) ──────
-      // Avant, seuls les exploitants étaient prévenus : l'équipe découvrait
-      // sa mission en ouvrant le planning. Source unique : equipe_ids/chef_id.
-      const equipeNotifIds = [...new Set([...(data.equipe_ids || []), data.chef_id].filter(Boolean))] as string[];
-      for (const uid of equipeNotifIds) {
-        addNotification({
-          user_id: uid,
-          type: 'info',
-          title: planning ? '🗓 Mission reprogrammée' : '🗓 Nouvelle mission programmée',
-          message: `Vous êtes désigné sur la surveillance ${typeLabel} à ${aeroTarget?.code_oaci ?? ''} du ${dateDebut} au ${dateFin}.`,
-          canal: 'in_app',
-        });
-      }
-      utilisateurs
-        .filter(u =>
-          u.aerodrome_id === data.aerodrome_id &&
-          ['focal_operator', 'dg_operator', 'staff_operator'].includes(u.role ?? '')
-        )
-        .forEach(u =>
-          addNotification({
-            user_id: u.id,
-            type: 'info',
-            title: planning ? '🗓 Surveillance reprogrammée' : '🗓 Surveillance planifiée',
-            message: `Une surveillance ${typeLabel} est prévue pour ${aeroTarget?.code_oaci ?? ''} du ${dateDebut} au ${dateFin}. Préparez vos documents.`,
-            canal: 'in_app',
-          })
-        );
-      // ─────────────────────────────────────────────────────────
+      const dateDebut = data.date_debut ? formatDateCourte(data.date_debut) : '—';
+      const dateFin = data.date_fin ? formatDateCourte(data.date_fin) : '—';
 
+      const notifierApresEcriture = () => {
+        addNotification({
+          user_id: user?.id || '',
+          type: 'success',
+          title: planning ? 'Planning modifié' : 'Planning créé',
+          message: `Le planning pour ${aeroTarget?.code_oaci} a été ${planning ? 'modifié' : 'créé'} avec succès`,
+          canal: 'in_app'
+        });
+
+        // Notifier l'équipe désignée (chef + inspecteurs)
+        const equipeNotifIds = [...new Set([...(data.equipe_ids || []), data.chef_id].filter(Boolean))] as string[];
+        for (const uid of equipeNotifIds) {
+          addNotification({
+            user_id: uid,
+            type: 'info',
+            title: planning ? '🗓 Mission reprogrammée' : '🗓 Nouvelle mission programmée',
+            message: `Vous êtes désigné sur la surveillance ${typeLabel} à ${aeroTarget?.code_oaci ?? ''} du ${dateDebut} au ${dateFin}.`,
+            canal: 'in_app',
+          });
+        }
+        // Notifier les exploitants de l'aérodrome
+        utilisateurs
+          .filter(u =>
+            u.aerodrome_id === data.aerodrome_id &&
+            ['focal_operator', 'dg_operator', 'staff_operator'].includes(u.role ?? '')
+          )
+          .forEach(u =>
+            addNotification({
+              user_id: u.id,
+              type: 'info',
+              title: planning ? '🗓 Surveillance reprogrammée' : '🗓 Surveillance planifiée',
+              message: `Une surveillance ${typeLabel} est prévue pour ${aeroTarget?.code_oaci ?? ''} du ${dateDebut} au ${dateFin}. Préparez vos documents.`,
+              canal: 'in_app',
+            })
+          );
+      };
+
+      if (planning && plannings.some(p => p.id === planning.id)) {
+        await updatePlanning(planning.id, { ...data, updated_at: now });
+        notifierApresEcriture();
+        onSuccess();
+        return;
+      }
+
+      // Création optimiste : addPlanning insère immédiatement le planning dans
+      // le store local ; le formulaire se ferme sans attendre le round-trip
+      // Supabase (la réconciliation serveur se fait en arrière-plan).
+      const creation = addPlanning({
+        id: crypto.randomUUID(),
+        ...data,
+        statut: 'planifiee' as const,
+        est_proposition: false,
+        annee_cible: new Date(data.date_debut).getFullYear(),
+        created_at: now,
+        updated_at: now,
+      });
       onSuccess();
+      setLoading('planningForm', false);
+      creation
+        .then(() => notifierApresEcriture())
+        .catch((err) => {
+          console.error('Erreur création planning:', err);
+          addNotification({
+            user_id: user?.id || '',
+            type: 'danger',
+            title: 'Création non enregistrée',
+            message: err instanceof Error ? err.message : 'Erreur serveur : impossible d\'enregistrer le planning.',
+            canal: 'in_app',
+          });
+        });
+      return;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Une erreur est survenue');
     } finally {

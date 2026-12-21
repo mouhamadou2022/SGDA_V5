@@ -6,9 +6,10 @@ import { createStore } from 'zustand/vanilla'
 import type { StateCreator } from 'zustand'
 import { createPlanningsSlice, type PlanningSlice, type Planning } from '../store/planningsSlice'
 import { storeEvents } from '../store/eventBus'
+import * as datastore from '../datastore'
 
 jest.mock('../datastore', () => ({
-  createPlanning: async (p: unknown) => ({ data: p, error: null }),
+  createPlanning: jest.fn(async (p: unknown) => ({ data: p, error: null })),
   updatePlanning: async () => ({ error: null }),
   deletePlanning: async () => ({ error: null }),
 }))
@@ -119,5 +120,71 @@ describe('planningsSlice', () => {
     expect(Array.isArray(props)).toBe(true)
     s.getState().setPropositionsN1(props)
     expect(s.getState().propositionsN1.every(p => p.id)).toBe(true)
+  })
+
+  test('addPlanning : affichage immédiat (optimiste) puis réconciliation de l’id serveur', async () => {
+    const s = isolated<PlanningSlice>(createPlanningsSlice)
+    s.setState({
+      inspecteurs: [], utilisateurs: [], user: null, aerodromes: [],
+      plannings: [], addNotification: () => {},
+    } as unknown as Partial<PlanningSlice>)
+    let resoudre!: (v: unknown) => void
+    ;(datastore.createPlanning as jest.Mock).mockImplementationOnce(
+      () => new Promise(resolve => { resoudre = resolve }),
+    )
+    const localId = '11111111-1111-4111-8111-111111111111'
+    const promesse = s.getState().addPlanning({ ...base, id: localId })
+    // Le planning est visible sans attendre la réponse Supabase.
+    expect(s.getState().plannings.map(p => p.id)).toEqual([localId])
+
+    const serveurId = '22222222-2222-4222-8222-222222222222'
+    resoudre({ data: { ...base, id: serveurId, equipe_ids: ['u1'] }, error: null })
+    const cree = await promesse
+    expect(cree?.id).toBe(serveurId)
+    expect(s.getState().plannings.map(p => p.id)).toEqual([serveurId])
+    expect(s.getState().plannings[0].equipe_ids).toEqual(['u1'])
+  })
+
+  test('addPlanning : rollback de l’optimiste si l’écriture Supabase échoue', async () => {
+    const s = isolated<PlanningSlice>(createPlanningsSlice)
+    s.setState({
+      inspecteurs: [], utilisateurs: [], user: null, aerodromes: [],
+      plannings: [], addNotification: () => {},
+    } as unknown as Partial<PlanningSlice>)
+    ;(datastore.createPlanning as jest.Mock).mockImplementationOnce(
+      async () => ({ data: null, error: 'boom serveur' }),
+    )
+    const localId = '33333333-3333-4333-8333-333333333333'
+    await expect(s.getState().addPlanning({ ...base, id: localId })).rejects.toThrow('boom serveur')
+    expect(s.getState().plannings).toHaveLength(0)
+  })
+
+  test('N+1 : consolidation optimiste et créations Supabase lancées en parallèle', async () => {
+    const s = isolated<PlanningSlice>(createPlanningsSlice)
+    const notifications: unknown[] = []
+    s.setState({
+      inspecteurs: [], utilisateurs: [], user: { id: 'u-admin' }, aerodromes: [],
+      plannings: [],
+      addNotification: (n: unknown) => { notifications.push(n) },
+      propositionsN1: [
+        { ...base, id: 'prop-1', est_proposition: true, annee_cible: 2027 },
+        { ...base, id: 'prop-2', est_proposition: true, annee_cible: 2027 },
+      ],
+    } as unknown as Partial<PlanningSlice>)
+    const resolveurs: Array<(v: unknown) => void> = []
+    ;(datastore.createPlanning as jest.Mock).mockImplementation(
+      () => new Promise(resolve => { resolveurs.push(resolve) }),
+    )
+    const promesse = s.getState().consoliderPropositionsN1(['prop-1', 'prop-2'])
+    // Les deux plannings optimistes sont présents et les deux appels réseau
+    // sont partis sans attendre le premier.
+    expect(s.getState().plannings).toHaveLength(2)
+    expect(resolveurs).toHaveLength(2)
+    resolveurs[0]({ data: { ...base, id: 'serveur-1' }, error: null })
+    resolveurs[1]({ data: { ...base, id: 'serveur-2' }, error: null })
+    await promesse
+    expect(s.getState().propositionsN1).toHaveLength(0)
+    expect(s.getState().plannings).toHaveLength(2)
+    expect(notifications).toHaveLength(0)
   })
 })
