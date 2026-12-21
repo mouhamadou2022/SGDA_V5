@@ -34,6 +34,9 @@ import type { CapacitesReponseCopilote, MessageCopilote, PieceJointeCopilote } f
 import { detecterFormatOffice, extractTextFromOffice } from '@/lib/services/officeExtractor'
 import { Markdown, markdownVersTexte } from '@/components/ui/markdown'
 import { executerPilote, selectionnerOutils } from '@/lib/ia/pilote/bouclePilote'
+import { trouverOutil } from '@/lib/ia/pilote/outils'
+import { demanderDecisionAction } from '@/lib/ia/actions/client'
+import { composerMessageAction, executerPlanActionIA } from '@/lib/ia/actions/execution'
 import { erreurIaEnClair } from '@/lib/ia/aiClient'
 import { exporterRapportConversation } from '@/lib/services/rapportConversation'
 import { construirePlanMission } from '@/lib/ia/capacites/planMission'
@@ -803,6 +806,27 @@ export function CopiloteInspecteur() {
 
   // ── Dialogue ──────────────────────────────────────────────
 
+  /** Confirmation humaine d'une écriture (rapports auto si l'option est cochée). */
+  const demanderConfirmation = (outil: string, args: Record<string, unknown>, signal: AbortSignal): Promise<boolean> => {
+    if (autoRapports && (outil === 'generer_rapport_pdf' || outil === 'generer_rapport_word')) {
+      setTracePilote(prev => [...prev, `✅ ${outil} (auto — rapports sans demander)`])
+      return Promise.resolve(true)
+    }
+    return new Promise<boolean>(resoudre => {
+      if (signal.aborted) { resoudre(false); return }
+      const surAbort = () => resoudre(false)
+      signal.addEventListener('abort', surAbort, { once: true })
+      setConfirmation({
+        outil,
+        args,
+        resoudre: (ok) => {
+          signal.removeEventListener('abort', surAbort)
+          resoudre(ok)
+        },
+      })
+    })
+  }
+
   const envoyer = async (questionForcee?: string) => {
     const q = (questionForcee ?? question).trim()
     if (!q || repondreLoading) return
@@ -842,6 +866,97 @@ export function CopiloteInspecteur() {
         // Le texte s'affiche au fil de la génération (placeholder mis à jour).
         const controleur = new AbortController()
         abortPiloteRef.current = controleur
+
+        // ── Phase 2 : décision d'action côté serveur (AI Gateway, JSON validé) ──
+        // Le serveur choisit l'outil et ses paramètres (rôle vérifié, journalisé) ;
+        // l'exécution reste locale APRÈS confirmation humaine. En cas d'échec,
+        // repli transparent sur la boucle d'outils locale historique (Ollama).
+        setTracePilote(['🧭 Décision d’action AERORISQ (serveur)…'])
+        setProgressionCopilote('Décision d’action…')
+        const decisionServeur = await demanderDecisionAction({
+          question: q,
+          historique: messages,
+          aerodromeNom: aerodromeNom || undefined,
+          contexte: contexte.trim() || undefined,
+          signal: controleur.signal,
+        })
+        if (controleur.signal.aborted) return
+        if (decisionServeur.ok && decisionServeur.decision) {
+          const decisionAction = decisionServeur.decision
+          if (decisionAction.outil === 'aucune') {
+            const clarification = (decisionAction.message || '').trim()
+            if (clarification) {
+              abortPiloteRef.current = null
+              setTracePilote([])
+              setProgressionCopilote('')
+              const capacitesDecision: CapacitesMessageCopilote = {
+                mode: 'action',
+                plan,
+                methodes: ['Décision AERORISQ (serveur)'],
+                sources: [],
+                outils: [],
+                alertes: [],
+                dureeMs: Date.now() - debutMission,
+              }
+              setMessages([...historique, { role: 'assistant', content: clarification, capacites: capacitesDecision }])
+              if (lectureActive) lireTexte(clarification)
+              return
+            }
+          } else if (trouverOutil(decisionAction.outil)) {
+            const indexPlaceHolderDecision = historique.length
+            setMessages([...historique, { role: 'assistant', content: '' }])
+            setTracePilote(prev => [...prev, `🧰 Action proposée : ${decisionAction.outil}`])
+            const execution = await executerPlanActionIA({
+              outil: decisionAction.outil,
+              parametres: decisionAction.parametres,
+              confirmer: (outil, args) => demanderConfirmation(outil, args, controleur.signal),
+              contexte: {
+                userId: user?.id,
+                userRole: (user as any)?.role,
+                userName: [(user as any)?.prenom, (user as any)?.nom].filter(Boolean).join(' ') || undefined,
+              },
+              signal: controleur.signal,
+            })
+            if (controleur.signal.aborted) return
+            abortPiloteRef.current = null
+            const contenuFinal = composerMessageAction({
+              message: decisionAction.message,
+              justification: decisionAction.justification,
+              outil: execution.outil,
+              statut: execution.statut,
+              detail: execution.detail,
+            })
+            const statutAction = execution.statut === 'executee'
+              ? 'exécutée'
+              : execution.statut === 'refusee'
+                ? 'refusée'
+                : 'erreur'
+            const capacitesDecision: CapacitesMessageCopilote = {
+              mode: 'action',
+              plan,
+              methodes: ['Décision AERORISQ (serveur)', 'Exécution confirmée côté client'],
+              sources: [],
+              outils: [execution.outil],
+              actions: [{ outil: execution.outil, statut: statutAction }],
+              alertes: execution.statut === 'erreur' && execution.detail ? [execution.detail] : [],
+              dureeMs: Date.now() - debutMission,
+            }
+            setMessages(prev => prev.map((m, i) =>
+              i === indexPlaceHolderDecision && m.role === 'assistant'
+                ? { ...m, content: contenuFinal, capacites: capacitesDecision }
+                : m))
+            setTracePilote([])
+            setProgressionCopilote('')
+            if (lectureActive) lireTexte(contenuFinal)
+            return
+          }
+        }
+        // Repli : décision serveur indisponible/inexploitable → boucle locale.
+        setTracePilote(prev => [
+          ...prev,
+          `↩️ ${decisionServeur.error ? String(decisionServeur.error).slice(0, 120) : 'Décision serveur indisponible'} — repli sur les outils locaux.`,
+        ])
+        setProgressionCopilote('')
         let textesPieces = ''
         if (pieces.length > 0) {
           const prep = await preparerContextePieces(pieces, q, 9000, controleur.signal)
@@ -870,22 +985,7 @@ export function CopiloteInspecteur() {
             userRole: (user as any)?.role,
             userName: [(user as any)?.prenom, (user as any)?.nom].filter(Boolean).join(' ') || undefined,
           },
-          onConfirmer: (outil, args) => {
-            // Rapports auto : génération + téléchargement sans demander.
-            if (autoRapports && (outil === 'generer_rapport_pdf' || outil === 'generer_rapport_word')) {
-              setTracePilote(prev => [...prev, `✅ ${outil} (auto — rapports sans demander)`])
-              return Promise.resolve(true)
-            }
-            return new Promise<boolean>(resoudre => {
-            if (controleur.signal.aborted) { resoudre(false); return }
-            const surAbort = () => resoudre(false)
-            controleur.signal.addEventListener('abort', surAbort, { once: true })
-            setConfirmation({ outil, args, resoudre: (ok) => {
-              controleur.signal.removeEventListener('abort', surAbort)
-              resoudre(ok)
-            } })
-            })
-          },
+          onConfirmer: (outil, args) => demanderConfirmation(outil, args, controleur.signal),
           onTrace: (etape) => setTracePilote(prev => [...prev, etape]),
           onToken: (texte) => {
             if (jetonReponse.current !== jeton) return

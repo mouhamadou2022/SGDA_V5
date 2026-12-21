@@ -179,4 +179,31 @@ describeLive('AERORISQ WORKPLACE — intégration réelle Supabase & aérodromes
     expect(typeof execution.reponse).toBe('string')
     expect((execution.reponse || '').trim().length).toBeGreaterThan(20)
   })
+
+  test('Phase 2 réelle : décision d’action serveur (Gateway cloud, JSON validé, site résolu)', async () => {
+    const { deciderActionServeur } = await import('../ia/actions/decisionServeur')
+
+    const decision = await deciderActionServeur({
+      admin,
+      userId: adminId,
+      userRole: 'inspector',
+      question: 'Planifie une surveillance périodique à Tambacounda le 30 décembre 2026',
+    })
+    expect(decision.ok).toBe(true)
+    expect(decision.decision).toBeDefined()
+    expect(decision.decision!.outil).toBe('proposer_surveillance')
+    expect(decision.decision!.parametres.site).toBe('GOTT')
+    expect(decision.decision!.parametres.date_debut).toBe('2026-12-30')
+    expect((decision.decision!.message || '').trim().length).toBeGreaterThan(10)
+
+    const briefing = await deciderActionServeur({
+      admin,
+      userId: adminId,
+      userRole: 'inspector',
+      question: 'Génère le briefing PDF de GOBD',
+    })
+    expect(briefing.ok).toBe(true)
+    expect(briefing.decision!.outil).toBe('generer_rapport_pdf')
+    expect(briefing.decision!.parametres).toEqual({ type: 'briefing', site: 'GOBD' })
+  })
 })

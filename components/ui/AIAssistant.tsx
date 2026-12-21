@@ -7,6 +7,9 @@ import { assistantAgent } from '@/lib/ia/agents/assistantAgent';
 import type { ActionSuggestion, SourceReference } from '@/lib/ia/agents/assistantAgent';
 import { Markdown } from '@/components/ui/markdown';
 import { executerPilote } from '@/lib/ia/pilote/bouclePilote';
+import { trouverOutil } from '@/lib/ia/pilote/outils';
+import { demanderDecisionAction } from '@/lib/ia/actions/client';
+import { composerMessageAction, executerPlanActionIA } from '@/lib/ia/actions/execution';
 import { estActionOutil } from '@/lib/ia/capacites/contexteApplication';
 import { erreurIaEnClair } from '@/lib/ia/aiClient';
 import { useAppStore } from '@/lib/store';
@@ -272,6 +275,79 @@ export function AIAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
         }]);
         const controleur = new AbortController();
         abortRef.current = controleur;
+        const majPlaceholder = (contenu: string) => {
+          if (requeteId.current !== jeton) return;
+          setConversation(prev => prev.map(m =>
+            m.id === placeholderId ? { ...m, content: contenu } : m));
+        };
+        const confirmer = (outil: string, args: Record<string, unknown>) => {
+          if (autoRapports && (outil === 'generer_rapport_pdf' || outil === 'generer_rapport_word')) {
+            setTracePilote(prev => [...prev, `✅ ${outil} (auto — rapports sans demander)`]);
+            return Promise.resolve(true);
+          }
+          return new Promise<boolean>(resoudre => {
+            if (controleur.signal.aborted) { resoudre(false); return; }
+            const surAbort = () => resoudre(false);
+            controleur.signal.addEventListener('abort', surAbort, { once: true });
+            setConfirmation({ outil, args, resoudre: (ok) => {
+              controleur.signal.removeEventListener('abort', surAbort);
+              resoudre(ok);
+            } });
+          });
+        };
+        const contexteOutils = {
+          userId: user?.id,
+          userRole: user?.role,
+          userName: [user?.prenom, user?.nom].filter(Boolean).join(' ') || undefined,
+        };
+        // Phase 2 : décision d'action côté serveur (Gateway, JSON validé, rôle vérifié).
+        setTracePilote(['🧭 Décision d’action AERORISQ (serveur)…']);
+        const decisionServeur = await demanderDecisionAction({
+          question: userMessage.content,
+          historique: [...conversation, userMessage].map(m => ({ role: m.role, content: m.content })),
+          aerodromeNom: currentAerodrome
+            ? `${currentAerodrome.code_oaci || ''} — ${currentAerodrome.nom || ''}`.trim()
+            : undefined,
+          signal: controleur.signal,
+        });
+        if (requeteId.current !== jeton) return;
+        if (controleur.signal.aborted) return;
+        if (decisionServeur.ok && decisionServeur.decision) {
+          const decisionAction = decisionServeur.decision;
+          if (decisionAction.outil === 'aucune' && (decisionAction.message || '').trim()) {
+            abortRef.current = null;
+            majPlaceholder((decisionAction.message || '').trim());
+            setTracePilote([]);
+            return;
+          }
+          if (decisionAction.outil !== 'aucune' && trouverOutil(decisionAction.outil)) {
+            setTracePilote(prev => [...prev, `🧰 Action proposée : ${decisionAction.outil}`]);
+            const execution = await executerPlanActionIA({
+              outil: decisionAction.outil,
+              parametres: decisionAction.parametres,
+              confirmer,
+              contexte: contexteOutils,
+              signal: controleur.signal,
+            });
+            if (requeteId.current !== jeton) return;
+            if (controleur.signal.aborted) return;
+            abortRef.current = null;
+            majPlaceholder(composerMessageAction({
+              message: decisionAction.message,
+              justification: decisionAction.justification,
+              outil: execution.outil,
+              statut: execution.statut,
+              detail: execution.detail,
+            }));
+            setTracePilote([]);
+            return;
+          }
+        }
+        // Repli : décision serveur indisponible/inexploitable → boucle locale.
+        setTracePilote(prev => [
+          ...prev,
+          `↩️ ${decisionServeur.error ? String(decisionServeur.error).slice(0, 120) : 'Décision serveur indisponible'} — repli sur les outils locaux.`,
+        ]);
         const ajouterTokens = (texte: string) => {
           if (requeteId.current !== jeton) return;
           setConversation(prev => prev.map(m =>
@@ -281,26 +357,8 @@ export function AIAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
           instruction: userMessage.content,
           historique: conversation.map(m => ({ role: m.role, content: m.content })),
           // Contexte utilisateur tenu à jour à chaque envoi (rôle vérifié côté outil).
-          contexte: {
-            userId: user?.id,
-            userRole: user?.role,
-            userName: [user?.prenom, user?.nom].filter(Boolean).join(' ') || undefined,
-          },
-          onConfirmer: (outil, args) => {
-            if (autoRapports && (outil === 'generer_rapport_pdf' || outil === 'generer_rapport_word')) {
-              setTracePilote(prev => [...prev, `✅ ${outil} (auto — rapports sans demander)`]);
-              return Promise.resolve(true);
-            }
-            return new Promise<boolean>(resoudre => {
-            if (controleur.signal.aborted) { resoudre(false); return; }
-            const surAbort = () => resoudre(false);
-            controleur.signal.addEventListener('abort', surAbort, { once: true });
-            setConfirmation({ outil, args, resoudre: (ok) => {
-              controleur.signal.removeEventListener('abort', surAbort);
-              resoudre(ok);
-            } });
-            });
-          },
+          contexte: contexteOutils,
+          onConfirmer: confirmer,
           onTrace: (etape) => setTracePilote(prev => [...prev.slice(-5), etape]),
           onToken: ajouterTokens,
           signal: controleur.signal,
