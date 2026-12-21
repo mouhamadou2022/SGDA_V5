@@ -1,6 +1,6 @@
 # Schéma SQL SGDA V5 — parties exécutables
 
-Le schéma de référence est découpé en **19 parties ordonnées**, chacune
+Le schéma de référence est découpé en **20 parties ordonnées**, chacune
 suffisamment petite pour être exécutée/sauvegardée dans le SQL Editor Supabase
 (< 30 Ko par partie ; limite de sécurité du script : 60 Ko).
 
@@ -10,7 +10,7 @@ pour les tests, l'archivage et `psql`, mais il ne faut plus l'éditer à la main
 ## Exécution dans Supabase
 
 1. Ouvrir **SQL Editor** dans Supabase.
-2. Exécuter les fichiers dans l'ordre numérique `01` → `19` (un fichier à la
+2. Exécuter les fichiers dans l'ordre numérique `01` → `20` (un fichier à la
    fois, en collant son contenu puis en cliquant sur **Run**).
 3. Chaque partie est **idempotente** (`IF NOT EXISTS`, `DROP POLICY IF EXISTS`,
    `CREATE OR REPLACE`, `ON CONFLICT`, `WHERE NOT EXISTS`) : les réexécuter ne
@@ -42,13 +42,14 @@ manquantes ou modifiées doivent être rejouées (par exemple `18_ai_gateway_et_
 | `17_verifications_et_annexes.sql` | Vérifications post-exécution et annexes manuelles (sections 10, 1, 11) |
 | `18_ai_gateway_et_knowledge.sql` | AI Gateway souverain et Knowledge Layer (sections 34, 35) |
 | `19_aerorisq_skills.sql` | AERORISQ Skills : catalogue, versions, audit (section 36) |
+| `20_aerorisq_skills_evaluation.sql` | AERORISQ Skills : jeux de tests inspecteurs, exécutions et scoring 5 critères (section 37) |
 
 ## Mettre à jour le schéma
 
 1. **Modification courante** : éditer la partie concernée dans `supabase/sql/`.
 2. **Nouvelle évolution** : créer un fichier numéroté suivant, par exemple
    `19_ma_nouvelle_evolution.sql`, idempotent et commenté (numéro de section
-   suivant : 36, etc.).
+   suivant : 37, etc.).
 3. Régénérer l'agrégat :
 
    ```bash

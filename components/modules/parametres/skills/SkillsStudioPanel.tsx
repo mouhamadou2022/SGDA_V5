@@ -11,10 +11,11 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import {
-  AlertTriangle, CheckCircle2, Eye, History, Info, Play, Plus,
+  AlertTriangle, CheckCircle2, ClipboardCheck, Eye, History, Info, Play, Plus,
   RefreshCw, RotateCcw, Save, ShieldCheck, Sparkles, XCircle,
 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
+import SkillsEvaluationPanel from './SkillsEvaluationPanel'
 import { authFetch } from '@/lib/api/authFetch'
 import { TACHES_IA_SKILLS } from '@/lib/ia/skills/constantes'
 import type {
@@ -252,7 +253,7 @@ function BadgeStatut({ statut }: { statut: StatutSkill }) {
   )
 }
 
-export default function SkillsStudioPanel() {
+function SkillsCataloguePanel() {
   const [skills, setSkills] = useState<SkillUi[]>([])
   const [flags, setFlags] = useState<FlagsSkills>({ runtimeActives: false, validationDuale: false })
   const [chargement, setChargement] = useState(true)
@@ -1263,6 +1264,44 @@ export default function SkillsStudioPanel() {
           )}
         </div>
       )}
+    </div>
+  )
+}
+
+/**
+ * Studio AERORISQ Skills : deux sous-vues indépendantes.
+ *  - « Catalogue & méthode » : identité, versions, validations et test mono-cas ;
+ *  - « Évaluation (L1-Éval) » : jeux de tests inspecteurs et scoring 5 critères.
+ */
+export default function SkillsStudioPanel() {
+  const [vue, setVue] = useState<'catalogue' | 'evaluation'>('catalogue')
+  return (
+    <div className="space-y-4">
+      <div className="inline-flex rounded-lg border border-border bg-card p-0.5 text-xs" role="tablist" aria-label="Sous-vues AERORISQ Skills">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={vue === 'catalogue'}
+          onClick={() => setVue('catalogue')}
+          className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition ${
+            vue === 'catalogue' ? 'bg-brand/10 text-foreground' : 'text-foreground/70 hover:bg-muted/20'
+          }`}
+        >
+          <Sparkles className="w-3.5 h-3.5" aria-hidden="true" /> Catalogue &amp; méthode
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={vue === 'evaluation'}
+          onClick={() => setVue('evaluation')}
+          className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition ${
+            vue === 'evaluation' ? 'bg-brand/10 text-foreground' : 'text-foreground/70 hover:bg-muted/20'
+          }`}
+        >
+          <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" /> Évaluation (L1-Éval)
+        </button>
+      </div>
+      {vue === 'catalogue' ? <SkillsCataloguePanel /> : <SkillsEvaluationPanel />}
     </div>
   )
 }
