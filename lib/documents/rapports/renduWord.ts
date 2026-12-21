@@ -100,8 +100,9 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
   })
 
   const cellule = (texte: string, opts: {
-    bold?: boolean; entete?: boolean; size?: number; color?: string; fond?: string; align?: any
+    bold?: boolean; entete?: boolean; size?: number; color?: string; fond?: string; align?: any; largeurPct?: number
   } = {}) => new TableCell({
+    ...(opts.largeurPct ? { width: { size: opts.largeurPct, type: WidthType.PERCENTAGE } } : {}),
     verticalAlign: VerticalAlign.CENTER,
     shading: opts.entete
       ? { type: ShadingType.CLEAR, color: 'auto', fill: C_PRIMARY }
@@ -121,8 +122,13 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
     })],
   })
 
-  const tableau = (entetes: string[], lignes: string[][], opts: { dense?: boolean } = {}) => {
+  const tableau = (entetes: string[], lignes: string[][], opts: { dense?: boolean; largeurs?: number[] } = {}) => {
     const taille = W_CORPS
+    const poids = opts.largeurs && opts.largeurs.length === entetes.length ? opts.largeurs : null
+    const totalPoids = poids ? poids.reduce((s, w) => s + w, 0) : 0
+    const pcts = poids && totalPoids > 0
+      ? poids.map(w => Math.max(1, Math.round((w / totalPoids) * 100)))
+      : null
     return new Table({
       width: { size: 100, type: WidthType.PERCENTAGE },
       borders: {
@@ -133,13 +139,18 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
         new TableRow({
           tableHeader: true,
           cantSplit: true,
-          children: entetes.map(h => cellule(h, { entete: true, size: taille })),
+          children: entetes.map((h, i) => cellule(h, {
+            entete: true,
+            size: taille,
+            ...(pcts ? { largeurPct: pcts[i] } : {}),
+          })),
         }),
         ...lignes.map((ligne, idx) => new TableRow({
           cantSplit: true,
           children: ligne.map((v, i) => cellule(i < entetes.length ? v : '', {
             size: taille,
             ...(idx % 2 === 1 ? { fond: 'F8F6F2' } : {}),
+            ...(pcts && i < entetes.length ? { largeurPct: pcts[i] } : {}),
           })),
         })),
       ],
@@ -196,7 +207,10 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
         sortie.push(titre2(bloc.texte))
       } else if (bloc.type === 'tableau') {
         if (bloc.titre) sortie.push(titre2(bloc.titre))
-        sortie.push(tableau(bloc.entetes, bloc.lignes, { dense: bloc.entetes.length >= 6 || bloc.lignes.length > 25 }))
+        sortie.push(tableau(bloc.entetes, bloc.lignes, {
+          dense: bloc.entetes.length >= 6 || bloc.lignes.length > 25,
+          ...(bloc.largeurs ? { largeurs: bloc.largeurs } : {}),
+        }))
         if (bloc.note) sortie.push(paragraphe(bloc.note, { italic: true, color: C_LIGHT, size: W_NOTE, after: 160 }))
         else sortie.push(new Paragraph({ spacing: { after: 120 }, children: [] }))
       } else if (bloc.type === 'kpis') {

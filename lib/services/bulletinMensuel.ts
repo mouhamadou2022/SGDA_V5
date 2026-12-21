@@ -57,8 +57,9 @@ function batirRecommandationDuMois(aerodromes: BulletinAerodrome[]): string {
   if (nbCritiquesTotal > 0) parts.push(`la résorption des ${nbCritiquesTotal} écart(s) critique(s) en cours`)
   if (retards > 0) parts.push(`la relance des ${retards} PAC en retard`)
   if (parts.length > 0) {
+    const site = pire.code && pire.code !== pire.nom ? `${pire.nom} (${pire.code})` : (pire.nom || pire.code)
     return `La priorité du mois est ${parts.join(' et ')}. `
-      + `${pire.nom} (${pire.code}) présente le score le plus dégradé (${pire.scoreGlobal}/100), `
+      + `${site} présente le score le plus dégradé (${pire.scoreGlobal}/100), `
       + `avec ${dim.label} comme dimension la plus faible (${pire[dim.key] as number}/100) : une inspection ciblée est recommandée. `
       + 'Une attention particulière sera portée aux aérodromes en tendance baissière et à ceux dont le C2 est inférieur à 40.'
   }
@@ -68,6 +69,13 @@ function batirRecommandationDuMois(aerodromes: BulletinAerodrome[]): string {
 // ─────────────────────────────────────────────────────────────
 // Données (lecture du store)
 // ─────────────────────────────────────────────────────────────
+
+export function codeAerodrome(aero: { code_oaci?: string | null; nom?: string | null }): string {
+  const code = (aero.code_oaci || '').trim()
+  if (code) return code
+  const nom = (aero.nom || '').trim()
+  return nom || 'SANS-CODE'
+}
 
 async function batirDonnees(mois: number, annee: number, redacteur?: string): Promise<BulletinData> {
   const { useAppStore } = await import('@/lib/store')
@@ -89,7 +97,9 @@ async function batirDonnees(mois: number, annee: number, redacteur?: string): Pr
       : undefined
     return {
       nom: aero.nom || '',
-      code: aero.code_oaci || aero.id,
+      // Ne jamais exposer l'identifiant technique UUID comme « code aérodrome »
+      // dans un document officiel : repli lisible sur le nom du site.
+      code: codeAerodrome(aero),
       scoreGlobal: p?.score_global ?? 50,
       tendance: p?.tendance ?? 'stable',
       niveauRisque: p?.niveau ?? 'moyen',
@@ -158,7 +168,7 @@ async function construireBulletinPdf(data: BulletinData): Promise<Blob> {
   return rendreRapportPdf(rapport)
 }
 
-function construireRapportBulletin(data: BulletinData): RapportIANormalise {
+export function construireRapportBulletin(data: BulletinData): RapportIANormalise {
   const moisTxt = moisLabel(data.mois)
   const moisCapital = moisTxt.charAt(0).toUpperCase() + moisTxt.slice(1)
   const niveauLabel = (n: string) => n === 'critique' ? 'Critique' : n === 'eleve' ? 'Élevé' : n === 'moyen' ? 'Moyen' : 'Faible'
@@ -196,19 +206,45 @@ function construireRapportBulletin(data: BulletinData): RapportIANormalise {
     },
   ]
 
+  const nomSite = (a: BulletinAerodrome): string => {
+    if (!a.code || a.code === a.nom) return a.nom || a.code || '—'
+    if (!a.nom) return a.code
+    return `${a.code} — ${a.nom}`
+  }
+  const codeCourt = (a: BulletinAerodrome): string => a.code || a.nom || '—'
+
   const situationBlocs: BlocRapportIA[] = [
     {
       type: 'paragraphe',
-      texte: `La situation par aérodrome présente, pour chaque site, le score global, le niveau de risque, la tendance, les cinq dimensions C1 à C5, le nombre d'écarts ouverts, d'écarts critiques et de PAC en retard.`,
+      texte: `Le tableau ci-dessous présente, pour chaque aérodrome, le score global, le niveau de risque, la tendance et la charge de travail (écarts ouverts, PAC en retard). Il permet d'identifier d'un coup d'œil les sites les plus dégradés et les plus sollicités. Les dimensions détaillées C1 à C5 font l'objet de la section suivante.`,
     },
     {
       type: 'tableau',
-      entetes: ['OACI', 'Aérodrome', 'Score', 'Niveau', 'Tendance', 'C1', 'C2', 'C3', 'C4', 'C5', 'Écarts', 'PAC retard'],
+      titre: 'Scores, niveaux de risque et charge',
+      entetes: ['Site', 'Score', 'Niveau', 'Tendance', 'Écarts ouverts', 'PAC retard'],
+      largeurs: [30, 9, 12, 15, 13, 11],
       lignes: data.aerodromes.map(a => [
-        a.code || '—', a.nom || '—', String(a.scoreGlobal), niveauLabel(a.niveauRisque), a.tendance || 'stable',
-        String(a.c1), String(a.c2), String(a.c3), String(a.c4), String(a.c5), String(a.ecartsOuverts), String(a.pacEnRetard),
+        nomSite(a), String(a.scoreGlobal), niveauLabel(a.niveauRisque), a.tendance || 'stable',
+        String(a.ecartsOuverts), String(a.pacEnRetard),
       ]),
-      note: 'Source : profils de risque et écarts SGDA ; C1 = maturité SGS, C2 = efficacité PAC, C3 = conformité, C4 = charge critique, C5 = résilience.',
+      note: 'Source : profils de risque et écarts SGDA.',
+    },
+  ]
+
+  const dimensionsBlocs: BlocRapportIA[] = [
+    {
+      type: 'paragraphe',
+      texte: `Ce tableau détaille les cinq dimensions du profil de risque de chaque aérodrome : C1 (maturité du système de gestion de la sécurité), C2 (efficacité des plans d'actions correctives), C3 (conformité technique), C4 (charge critique) et C5 (résilience opérationnelle). Une valeur faible signale l'axe prioritaire d'inspection.`,
+    },
+    {
+      type: 'tableau',
+      titre: 'Dimensions du profil de risque (C1 à C5)',
+      entetes: ['Site', 'C1', 'C2', 'C3', 'C4', 'C5'],
+      largeurs: [30, 12, 12, 12, 12, 12],
+      lignes: data.aerodromes.map(a => [
+        codeCourt(a), String(a.c1), String(a.c2), String(a.c3), String(a.c4), String(a.c5),
+      ]),
+      note: 'Source : profils de risque SGDA ; C1 = maturité SGS, C2 = efficacité PAC, C3 = conformité, C4 = charge critique, C5 = résilience.',
     },
   ]
 
@@ -217,7 +253,7 @@ function construireRapportBulletin(data: BulletinData): RapportIANormalise {
   ]
   for (const a of data.aerodromes) {
     const an = analyses[a.code]
-    analyseBlocs.push({ type: 'sousTitre', texte: `${a.code || '—'} — ${a.nom || '—'}` })
+    analyseBlocs.push({ type: 'sousTitre', texte: nomSite(a) })
     if (an) {
       analyseBlocs.push({
         type: 'paragraphe',
@@ -252,7 +288,7 @@ function construireRapportBulletin(data: BulletinData): RapportIANormalise {
       items: data.aerodromes
         .filter(a => analyses[a.code]?.recommandation || a.ecartsCritiques > 0 || a.pacEnRetard > 0 || a.scoreGlobal < 60)
         .slice(0, 8)
-        .map(a => `${a.code || a.nom} : ${analyses[a.code]?.recommandation || `traiter en priorité les ${a.ecartsCritiques} écart(s) critique(s) et les ${a.pacEnRetard} PAC en retard (score ${a.scoreGlobal}/100).`}`),
+        .map(a => `${codeCourt(a)} : ${analyses[a.code]?.recommandation || `traiter en priorité les ${a.ecartsCritiques} écart(s) critique(s) et les ${a.pacEnRetard} PAC en retard (score ${a.scoreGlobal}/100).`}`),
     },
   ]
 
@@ -269,7 +305,8 @@ function construireRapportBulletin(data: BulletinData): RapportIANormalise {
     resume,
     sections: [
       { titre: 'Synthèse de sécurité du mois', blocs: syntheseBlocs },
-      { titre: 'Situation par aérodrome', blocs: situationBlocs },
+      { titre: 'Situation par aérodrome : scores et charge', blocs: situationBlocs },
+      { titre: 'Dimensions du profil de risque (C1 à C5)', blocs: dimensionsBlocs },
       { titre: 'Analyse par aérodrome', blocs: analyseBlocs },
       { titre: 'Recommandations du mois', blocs: recoBlocs },
     ],

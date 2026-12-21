@@ -68,23 +68,31 @@ function rendreBlocs(pdf: Awaited<ReturnType<typeof creerRapportPdf>>, blocs: Bl
       if (bloc.titre) {
         pdf.subHeading(bloc.titre, { size: TAILLE_SOUS_TITRE_RAPPORT, color: PDF_COLORS.gray })
       }
+      const largeurTable = pdf.contentW - 4
+      const poids = bloc.largeurs && bloc.largeurs.length === bloc.entetes.length ? bloc.largeurs : null
+      const totalPoids = poids ? poids.reduce((s, w) => s + w, 0) : 0
+      const columnStyles = poids && totalPoids > 0
+        ? Object.fromEntries(poids.map((w, i) => [i, { cellWidth: (w / totalPoids) * largeurTable }]))
+        : undefined
       pdf.table({
         head: [bloc.entetes],
         body: bloc.lignes,
         fontSize: TAILLE_CORPS_RAPPORT,
         headFontSize: TAILLE_CORPS_RAPPORT,
-        tableWidth: pdf.contentW - 4,
+        tableWidth: largeurTable,
+        ...(columnStyles ? { columnStyles } : {}),
       })
       if (bloc.note) pdf.paragraph(bloc.note, TAILLE_NOTE_RAPPORT, { color: PDF_COLORS.gray, italic: true })
       pdf.setY(pdf.y + 2)
     } else if (bloc.type === 'kpis') {
+      const colsKpi = bloc.items.length <= 5 ? bloc.items.length : 4
       pdf.kpiBoxes(
         bloc.items.map(it => ({
           value: it.valeur,
           label: it.libelle,
           color: COULEUR_TON[it.ton || 'primary'],
         })),
-        { cols: Math.min(4, bloc.items.length), valueSize: TAILLE_TITRE_RAPPORT, labelSize: 10 },
+        { cols: Math.max(1, colsKpi), valueSize: TAILLE_TITRE_RAPPORT, labelSize: 10 },
       )
     } else if (bloc.type === 'graphique') {
       if (bloc.titre) pdf.subHeading(bloc.titre, { size: TAILLE_SOUS_TITRE_RAPPORT })

@@ -26,6 +26,8 @@ export interface BlocTableau {
   titre?: string
   entetes: string[]
   lignes: string[][]
+  /** Largeurs relatives des colonnes (ex. [12, 34, 10]) pour un rendu lisible. */
+  largeurs?: number[]
   note?: string
 }
 
@@ -158,11 +160,18 @@ function normaliserTableau(brut: Record<string, unknown>): BlocTableau | null {
     })
     .filter(l => l.some(c => c !== ''))
   if (lignes.length === 0) return null
+  const largeursBrutes = brut.largeurs ?? brut.columnWidths
+  let largeurs: number[] | undefined
+  if (Array.isArray(largeursBrutes) && largeursBrutes.length === nbCols) {
+    const valeurs = largeursBrutes.map(v => Number(v))
+    if (valeurs.every(v => Number.isFinite(v) && v > 0)) largeurs = valeurs
+  }
   return {
     type: 'tableau',
     ...(textePropre(brut.titre ?? brut.titreTableau, 220) ? { titre: textePropre(brut.titre ?? brut.titreTableau, 220) } : {}),
     entetes,
     lignes,
+    ...(largeurs ? { largeurs } : {}),
     ...(textePropre(brut.note ?? brut.source, 400) ? { note: textePropre(brut.note ?? brut.source, 400) } : {}),
   }
 }
