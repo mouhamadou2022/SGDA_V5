@@ -86,6 +86,22 @@ const LIBELLE_NIVEAU: Record<string, string> = {
   tres_faible: 'Très faible',
 }
 
+const LIBELLE_STATUT_SURV: Record<string, string> = {
+  planifiee: 'Planifiée',
+  en_cours: 'En cours',
+  checklist_signee: 'Checklist signée',
+  ecarts_signes: 'Écarts signés',
+  rapport_signe: 'Rapport signé',
+  lettre_signee: 'Lettre signée',
+  transmise: 'Transmise',
+  archivee: 'Archivée',
+}
+
+function libelleStatutSurveillance(statut: unknown): string {
+  const s = String(statut || '').trim()
+  return LIBELLE_STATUT_SURV[s.toLowerCase()] || s || '—'
+}
+
 const LIBELLE_TYPE_SURV: Record<string, string> = {
   periodique: 'Surveillance périodique',
   inopine: 'Surveillance inopinée',
@@ -199,6 +215,28 @@ function ligneProfil(aero: any, p: any): string[] {
 // COLLECTES PAR MODULE
 // ============================================================
 
+function normaliserComparaison(texte: unknown): string {
+  return String(texte ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function trouverAerodromeCite(texte: string, aerodromes: any[]): any | null {
+  const q = normaliserComparaison(texte)
+  if (!q) return null
+  for (const a of aerodromes) {
+    const code = normaliserComparaison(a.code_oaci)
+    if (code && code.length >= 3 && new RegExp(`(^|[^a-z0-9])${code.replace(/[^a-z0-9]/g, '')}([^a-z0-9]|$)`).test(q)) return a
+    const nom = normaliserComparaison(a.nom)
+    const mots = nom.split(' ').filter(m => m.length >= 5 && !['aeroport', 'aerodrome', 'international', 'national'].includes(m))
+    if (mots.some(m => q.includes(m))) return a
+  }
+  return null
+}
+
 function collecterGlobal(etat: EtatDonneesRapport, demande: DemandePaquetRapport): PaquetDonneesRapport {
   const aerodromes = aerodromesActifs(etat)
   const profils = etat.profilsRisque || {}
@@ -217,9 +255,13 @@ function collecterGlobal(etat: EtatDonneesRapport, demande: DemandePaquetRapport
   })
   const plusRisque = parScore[0]
   const plusSain = [...parScore].reverse()[0]
-  const surveillancesParStatut = repartir(surveillances.map(s => String(s.statut || 'inconnu')))
+  const surveillancesParStatut = repartir(surveillances.map(s => libelleStatutSurveillance(s.statut)))
   const ecartsParNiveau = repartir(ouverts.map(e => LIBELLE_NIVEAU[String(e.niveau_risque || '').toLowerCase()] || String(e.niveau_risque || 'non précisé')))
   const ecartsParDomaine = repartir(ouverts.map(e => String(e.domaine || 'Non précisé')))
+  const cite = trouverAerodromeCite(demande.instruction || '', aerodromes)
+  const faitCite = cite
+    ? `Aérodrome mentionné dans la consigne : ${nomAerodrome(cite)} — ${profilLecture(profils[cite.id])} — bien référencé dans le réseau.`
+    : ''
 
   return {
     module: 'global',
@@ -263,6 +305,7 @@ function collecterGlobal(etat: EtatDonneesRapport, demande: DemandePaquetRapport
       },
     ],
     faits: [
+      ...(faitCite ? [faitCite] : []),
       `${aerodromes.length} aérodrome(s) suivi(s) dans le réseau ; score moyen ${moyen != null ? `${moyen}/100` : 'non disponible'}.`,
       `${ouverts.length} écart(s) ouvert(s), dont ${critiques.length} critique(s) ; ${ecarts.filter(estEnRetard).length} en retard sur leur délai PAC.`,
       plusRisque && profils[plusRisque.id]
@@ -383,7 +426,7 @@ function collecterAerodrome(etat: EtatDonneesRapport, demande: DemandePaquetRapp
         formatDateRapport(s.date_fin),
         LIBELLE_TYPE_SURV[String(s.type || '').toLowerCase()] || String(s.type || '—'),
         Array.isArray(s.portee) && s.portee.length ? s.portee.join(', ') : '—',
-        String(s.statut || '—'),
+        libelleStatutSurveillance(s.statut),
         s.score_global != null ? `${arrondir(s.score_global)}/100` : '—',
       ]),
     })
@@ -643,7 +686,7 @@ function collecterSurveillance(etat: EtatDonneesRapport, demande: DemandePaquetR
               formatDateRapport(s.date_debut),
               aero ? nomAerodrome(aero) : '—',
               LIBELLE_TYPE_SURV[String(s.type || '').toLowerCase()] || String(s.type || '—'),
-              String(s.statut || '—'),
+              libelleStatutSurveillance(s.statut),
               s.score_global != null ? `${arrondir(s.score_global)}/100` : '—',
             ]
           }),
@@ -763,7 +806,7 @@ function collecterSurveillance(etat: EtatDonneesRapport, demande: DemandePaquetR
     ],
     tableaux,
     faits: [
-      `${typeLabel} sur ${aero ? nomAerodrome(aero) : 'un site'} du ${formatDateRapport(surveillance.date_debut)} au ${formatDateRapport(surveillance.date_fin)} ; statut ${surveillance.statut || '—'}.`,
+      `${typeLabel} sur ${aero ? nomAerodrome(aero) : 'un site'} du ${formatDateRapport(surveillance.date_debut)} au ${formatDateRapport(surveillance.date_fin)} ; statut ${libelleStatutSurveillance(surveillance.statut)}.`,
       `Checklist : ${indicateurs.checklist.total} point(s), ${indicateurs.checklist.sa} satisfaisant(s), ${indicateurs.checklist.ns} non satisfaisant(s), ${indicateurs.checklist.nv} non vérifié(s), ${indicateurs.checklist.na} non applicable(s) — taux de conformité ${indicateurs.checklist.taux} %.`,
       `${ecartsLies.length} écart(s) dont ${ecartsLies.filter(e => String(e.niveau_risque || '').toLowerCase() === 'critique').length} critique(s) ; ${pacActions} action(s) PAC déclarée(s).`,
       profil ? `Profil de risque du site : ${profilLecture(profil)}.` : 'Profil de risque du site non calculé.',

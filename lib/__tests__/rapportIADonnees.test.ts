@@ -107,6 +107,7 @@ describe('collecte des données de rapport IA', () => {
     expect(paquet.metaSuggeree.titre).toContain('SYNTHÈSE DES SURVEILLANCES')
     expect(paquet.tableaux[0].titre).toBe('Surveillances récentes')
     expect(paquet.tableaux[0].lignes[0][0]).toBe('14/12/2026')
+    expect(paquet.tableaux[0].lignes[0][3]).toBe('Rapport signé')
     expect(paquet.limites.join(' ')).toContain('introuvable')
   })
 
@@ -140,6 +141,12 @@ describe('collecte des données de rapport IA', () => {
     const vide = collecterPaquetRapport({ module: 'ml_monitoring' }, {})
     expect(vide.faits.length).toBeGreaterThan(0)
     expect(vide.limites.join(' ')).toContain('Aucun feedback')
+  })
+
+  test('module global : un aérodrome cité dans la consigne est confirmé comme référencé', () => {
+    const paquet = collecterPaquetRapport({ module: 'global', instruction: 'Focus sur GOTT' }, ETAT)
+    expect(paquet.faits.join(' ')).toContain('Aérodrome mentionné dans la consigne : GOTT')
+    expect(paquet.faits.join(' ')).toContain('bien référencé dans le réseau')
   })
 
   test('module global : synthèse réseau cohérente', () => {

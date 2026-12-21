@@ -301,6 +301,14 @@ export function normaliserSections(brut: unknown): SectionRapportIA[] {
   return sections
 }
 
+function formaterDateMeta(valeur: string): string {
+  if (/^\d{4}-\d{2}-\d{2}/.test(valeur)) {
+    const date = new Date(valeur.length === 10 ? `${valeur}T12:00:00` : valeur)
+    if (!Number.isNaN(date.getTime())) return date.toLocaleDateString('fr-FR')
+  }
+  return valeur
+}
+
 function normaliserMeta(brut: unknown, repli: RepliMetaRapportIA = {}): MetaRapportIA {
   const o = (brut && typeof brut === 'object' && !Array.isArray(brut) ? brut : {}) as Record<string, unknown>
   const choisir = (cle: string, max = 240): string | undefined => {
@@ -317,7 +325,7 @@ function normaliserMeta(brut: unknown, repli: RepliMetaRapportIA = {}): MetaRapp
   const reference = choisir('reference', 120)
   if (reference) meta.reference = reference
   const date = choisir('date', 80)
-  if (date) meta.date = date
+  if (date) meta.date = formaterDateMeta(date)
   const module = choisir('module', 80)
   if (module) meta.module = module
   const aerodrome = choisir('aerodrome', 180)

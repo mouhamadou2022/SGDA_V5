@@ -95,6 +95,15 @@ describe('modèle de rapport IA', () => {
     if (liste.ok) expect(liste.rapport.resume).toHaveLength(2)
   })
 
+  test('formate les dates ISO des métadonnées en français', () => {
+    const res = normaliserRapportIA({
+      ...RAPPORT_VALIDE,
+      meta: { ...RAPPORT_VALIDE.meta, date: '2026-12-21' },
+    })
+    expect(res.ok).toBe(true)
+    if (res.ok) expect(res.rapport.meta.date).toBe('21/12/2026')
+  })
+
   test('utilise les métadonnées de repli quand le modèle les omet', () => {
     const res = normaliserRapportIA(
       { resume: ['ok'], sections: [{ titre: 'Section', blocs: [{ type: 'paragraphe', texte: 'Contenu.' }] }] },

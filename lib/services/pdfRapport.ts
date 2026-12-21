@@ -57,6 +57,8 @@ export interface CoverPageOptions {
   ref?: string
   meta?: Array<[string, string]>
   confidentialite?: string
+  /** Logo à afficher en page de garde (data URL). `null` = pas de logo. */
+  logoDataUrl?: string | null
 }
 
 export interface ParagraphOptions {
@@ -134,10 +136,11 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
       return y
     },
 
-    sectionTitle(text: string, opts: { small?: boolean } = {}) {
-      api.ensure(14)
+    sectionTitle(text: string, opts: { small?: boolean; size?: number } = {}) {
+      const taille = opts.size ?? (opts.small ? 11 : 13)
+      api.ensure(Math.max(14, taille * 1.05))
       doc.setFont('times', 'bold')
-      doc.setFontSize(opts.small ? 11 : 13)
+      doc.setFontSize(taille)
       doc.setTextColor(...primary)
       const titrePlan = textePdf(text)
       doc.text(titrePlan, margin, y)
@@ -153,13 +156,14 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
       return y
     },
 
-    subHeading(text: string, opts: { color?: RGB } = {}) {
-      api.ensure(8)
+    subHeading(text: string, opts: { color?: RGB; size?: number } = {}) {
+      const taille = opts.size ?? 10.5
+      api.ensure(Math.max(8, taille * 0.75))
       doc.setFont('times', 'bold')
-      doc.setFontSize(10.5)
+      doc.setFontSize(taille)
       doc.setTextColor(...(opts.color || primary))
       doc.text(textePdf(text), margin, y)
-      y += 4.5
+      y += 4.5 * (taille / 10.5)
       return y
     },
 
@@ -249,11 +253,18 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
       return y
     },
 
-    kpiBoxes(items: Array<{ value: string; label: string; color: RGB }>, opts: { cols?: number } = {}) {
+    kpiBoxes(
+      items: Array<{ value: string; label: string; color: RGB }>,
+      opts: { cols?: number; valueSize?: number; labelSize?: number } = {},
+    ) {
       const cols = opts.cols ?? Math.max(1, Math.min(4, items.length))
       const gap = 4
       const boxW = (contentW - gap * (cols - 1)) / cols
-      const boxH = 22
+      const valueSize = opts.valueSize ?? 17
+      const labelSize = opts.labelSize ?? 7.5
+      const boxH = opts.valueSize || opts.labelSize
+        ? Math.max(24, valueSize * 0.55 + labelSize * 0.95 + 8)
+        : 22
       api.ensure(boxH + 4)
       items.forEach((item, i) => {
         if (i > 0 && i % cols === 0) {
@@ -265,13 +276,18 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
         doc.setLineWidth(0.4)
         doc.roundedRect(x, y, boxW, boxH, 2, 2)
         doc.setFont('times', 'bold')
-        doc.setFontSize(17)
+        doc.setFontSize(valueSize)
         doc.setTextColor(...item.color)
-        doc.text(textePdf(item.value), x + boxW / 2, y + 12, { align: 'center' })
+        const yValeur = y + (opts.valueSize ? valueSize * 0.62 + 4 : 12)
+        doc.text(textePdf(item.value), x + boxW / 2, yValeur, { align: 'center' })
         doc.setFont('times', 'normal')
-        doc.setFontSize(7.5)
+        doc.setFontSize(labelSize)
         doc.setTextColor(...PDF_COLORS.gray)
-        doc.text(doc.splitTextToSize(textePdf(item.label), boxW - 4).map(String), x + boxW / 2, y + 17.5, { align: 'center' })
+        const lignesLibelle = doc.splitTextToSize(textePdf(item.label), boxW - 4).map(String).slice(0, 2)
+        const yLibelle = opts.labelSize
+          ? y + boxH - 3.2 - Math.max(0, lignesLibelle.length - 1) * labelSize * 0.42
+          : y + 17.5
+        doc.text(lignesLibelle, x + boxW / 2, yLibelle, { align: 'center' })
       })
       y += boxH + 8
       return y
@@ -323,13 +339,16 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
      */
     barChart(
       items: Array<{ label: string; value: number; max?: number; color?: RGB; affichage?: string }>,
-      opts: { title?: string; max?: number; showValues?: boolean; labelWidth?: number } = {},
+      opts: { title?: string; max?: number; showValues?: boolean; labelWidth?: number; fontSize?: number; valueSize?: number } = {},
     ) {
       if (!items.length) return y
       const maxGlobal = opts.max ?? Math.max(1, ...items.map(i => i.max ?? i.value))
-      const rowH = 7.5
+      const fontSize = opts.fontSize ?? 8
+      const valueSize = opts.valueSize ?? 8
+      const rowH = Math.max(7.5, fontSize * 0.62 + 2)
+      const barH = Math.min(5.4, Math.max(4, rowH - 4))
       const labelW = opts.labelWidth ?? 58
-      const valueW = 18
+      const valueW = Math.max(18, valueSize * 1.8)
       const trackX = margin + labelW
       const trackW = Math.max(20, contentW - labelW - valueW - 4)
       const totalH = (opts.title ? 7 : 0) + items.length * rowH + 4
@@ -352,22 +371,23 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
         const labelSain = textePdf(item.label)
         const labelAffiche = doc.splitTextToSize(labelSain, labelW - 3)[0] || labelSain
         doc.setFont('times', 'normal')
-        doc.setFontSize(8)
+        doc.setFontSize(fontSize)
         doc.setTextColor(...PDF_COLORS.dark)
-        doc.text(String(labelAffiche), margin, y + 4.5)
+        doc.text(String(labelAffiche), margin, y + rowH * 0.6)
+        const yBarre = y + (rowH - barH) / 2
         doc.setFillColor(...PALETTE_DOCUMENT.fondPiste.rgb)
-        doc.roundedRect(trackX, y + 1.2, trackW, 4.6, 1.2, 1.2, 'F')
+        doc.roundedRect(trackX, yBarre, trackW, barH, 1.2, 1.2, 'F')
         const barW = ratio > 0 ? Math.max(1, ratio * trackW) : 0
         if (barW > 0) {
           doc.setFillColor(...(item.color || primary))
-          doc.roundedRect(trackX, y + 1.2, barW, 4.6, 1.2, 1.2, 'F')
+          doc.roundedRect(trackX, yBarre, barW, barH, 1.2, 1.2, 'F')
         }
         if (opts.showValues !== false) {
           doc.setFont('times', 'bold')
-          doc.setFontSize(8)
+          doc.setFontSize(valueSize)
           doc.setTextColor(...PDF_COLORS.dark)
           const affichage = item.affichage ?? String(item.value)
-          doc.text(textePdf(affichage), margin + contentW, y + 4.5, { align: 'right' })
+          doc.text(textePdf(affichage), margin + contentW, y + rowH * 0.6, { align: 'right' })
         }
         y += rowH
       }
@@ -431,11 +451,19 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
       return y
     },
 
-    infoBox(text: string, opts: { title?: string; tone?: 'red' | 'amber' | 'green' | 'blue' } = {}) {      const tone = opts.tone || 'red'
+    infoBox(
+      text: string,
+      opts: { title?: string; tone?: 'red' | 'amber' | 'green' | 'blue'; size?: number; titleSize?: number } = {},
+    ) {
+      const tone = opts.tone || 'red'
       const bg = tone === 'green' ? PDF_COLORS.lightGreenBg : tone === 'amber' ? PDF_COLORS.lightAmberBg : tone === 'blue' ? PDF_COLORS.lightBlueBg : PDF_COLORS.lightRedBg
       const border = tone === 'green' ? PDF_COLORS.greenBorder : tone === 'amber' ? PDF_COLORS.amberBorder : tone === 'blue' ? PDF_COLORS.blueBorder : PDF_COLORS.redBorder
-      const lines = api.wrapped(text, 9, contentW - 16)
-      const blockH = lines.length * 4.2 + (opts.title ? 12 : 8)
+      const size = opts.size ?? 9
+      const titleSize = opts.titleSize ?? 9.5
+      const lineH = size * 0.45
+      const lines = api.wrapped(text, size, contentW - 16)
+      const titleH = opts.title ? titleSize * 0.45 + 3 : 0
+      const blockH = lines.length * lineH + titleH + 8
       api.ensure(blockH)
       doc.setFillColor(...bg)
       doc.roundedRect(margin, y, contentW, blockH, 2, 2, 'F')
@@ -444,14 +472,14 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
       doc.setTextColor(...PDF_COLORS.dark)
       if (opts.title) {
         doc.setFont('times', 'bold')
-        doc.setFontSize(9.5)
+        doc.setFontSize(titleSize)
         doc.text(textePdf(opts.title), margin + 6, y + 5.5)
         doc.setFont('times', 'normal')
-        doc.setFontSize(9)
+        doc.setFontSize(size)
         doc.text(lines, margin + 6, y + 10.5)
       } else {
         doc.setFont('times', 'normal')
-        doc.setFontSize(9)
+        doc.setFontSize(size)
         doc.text(lines, margin + 6, y + 6.5)
       }
       y += blockH + 6
@@ -467,10 +495,22 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
         author: textePdf(branding.nomOrganisme || 'ANACIM'),
         creator: 'AERORISQ — ANACIM',
       })
-      if (branding.logoDataUrl) {
+      const logo = opts.logoDataUrl !== undefined ? opts.logoDataUrl : branding.logoDataUrl
+      if (logo) {
         try {
-          const fmt = branding.logoDataUrl.startsWith('data:image/png') ? 'PNG' : 'JPEG'
-          doc.addImage(branding.logoDataUrl, fmt, pageW / 2 - 11, 34, 22, 22)
+          const fmt = logo.startsWith('data:image/png') ? 'PNG' : 'JPEG'
+          let w = 22
+          let h = 22
+          try {
+            const props = (doc as any).getImageProperties?.(logo)
+            if (props?.width && props?.height) {
+              const ratio = props.width / props.height
+              const maxW = 32
+              const maxH = 22
+              if (ratio >= 1) { w = maxW; h = maxW / ratio } else { h = maxH; w = maxH * ratio }
+            }
+          } catch { /* dimensions indisponibles : carré par défaut */ }
+          doc.addImage(logo, fmt, pageW / 2 - w / 2, 30, w, h)
         } catch { /* logo illisible : on garde l'en-tête texte */ }
       }
       doc.setFont('times', 'normal')

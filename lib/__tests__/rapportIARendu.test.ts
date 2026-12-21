@@ -4,6 +4,8 @@
 // numéros de page.
 
 import { TextEncoder, TextDecoder } from 'util'
+import fs from 'fs'
+import path from 'path'
 import JSZip from 'jszip'
 
 if (typeof (globalThis as any).TextEncoder === 'undefined') (globalThis as any).TextEncoder = TextEncoder
@@ -11,8 +13,9 @@ if (typeof (globalThis as any).TextDecoder === 'undefined') (globalThis as any).
 
 import type { RapportIANormalise } from '../documents/rapportIA/modele'
 import { construireSommaire } from '../documents/rapportIA/renduPdf'
-import { rendreRapportIAPdf } from '../documents/rapportIA/renduPdf'
+import { rendreRapportIAPdf, TAILLE_CORPS_RAPPORT, TAILLE_SOUS_TITRE_RAPPORT, TAILLE_TITRE_RAPPORT } from '../documents/rapportIA/renduPdf'
 import { rendreRapportIAWord } from '../documents/rapportIA/renduWord'
+import { reinitialiserCacheLogoAnacim } from '../documents/rapportIA/logo'
 
 const RAPPORT: RapportIANormalise = {
   meta: {
@@ -72,6 +75,14 @@ function blobVersBuffer(blob: Blob): Promise<ArrayBuffer> {
 }
 
 describe('rendu des rapports IA (PDF et Word)', () => {
+  beforeEach(() => { reinitialiserCacheLogoAnacim() })
+
+  test('typographie imposée : titres 14, sous-titres 13, corps 12', () => {
+    expect(TAILLE_TITRE_RAPPORT).toBe(14)
+    expect(TAILLE_SOUS_TITRE_RAPPORT).toBe(13)
+    expect(TAILLE_CORPS_RAPPORT).toBe(12)
+  })
+
   test('sommaire : résumé exécutif, sections numérotées, annexes', () => {
     expect(construireSommaire(RAPPORT).map(e => e.libelle)).toEqual([
       'Résumé exécutif',
@@ -119,9 +130,44 @@ describe('rendu des rapports IA (PDF et Word)', () => {
     expect(documentXml).toContain('1. Situation générale')
     expect(documentXml).toContain('2. Analyse et recommandations')
     expect(documentXml).toContain('ANNEXE A')
+    // Typographie Word : titres 14 pt (28), sous-titres 13 pt (26), corps 12 pt (24).
+    expect(documentXml).toContain('w:val="28"')
+    expect(documentXml).toContain('w:val="26"')
+    expect(documentXml).toContain('w:val="24"')
     expect(entetes).toContain('ANACIM')
     expect(entetes).toContain('Direction de la Navigation Aérienne et des Aérodromes')
     expect(pieds).toContain('Page')
     expect(pieds).toMatch(/PAGE|NUMPAGES/)
+  })
+
+  test('logo ANACIM : intégré au PDF et au Word (page de garde + en-tête)', async () => {
+    const originalFetch = global.fetch
+    const bufferLogo = fs.readFileSync(path.resolve(process.cwd(), 'public/logo-anacim.png'))
+    const arrayBufferLogo = bufferLogo.buffer.slice(bufferLogo.byteOffset, bufferLogo.byteOffset + bufferLogo.byteLength)
+    ;(global as any).fetch = jest.fn(async () => ({
+      ok: true,
+      arrayBuffer: async () => arrayBufferLogo,
+    }))
+    reinitialiserCacheLogoAnacim()
+    try {
+      const pdf = await rendreRapportIAPdf(RAPPORT)
+      expect(pdf.size).toBeGreaterThan(2000)
+      const textePdf = Buffer.from(await blobVersBuffer(pdf)).toString('latin1')
+      expect(textePdf).toContain('/Image')
+
+      const word = await rendreRapportIAWord(RAPPORT)
+      const zip = await JSZip.loadAsync(await blobVersBuffer(word))
+      const medias = Object.keys(zip.files).filter(f => f.startsWith('word/media/'))
+      expect(medias.length).toBeGreaterThan(0)
+      const entetes = await Promise.all(
+        Object.keys(zip.files)
+          .filter(f => /^word\/header\d*\.xml$/.test(f))
+          .map(f => zip.file(f)!.async('string')),
+      )
+      expect(entetes.join('\n')).toContain('drawing')
+    } finally {
+      ;(global as any).fetch = originalFetch
+      reinitialiserCacheLogoAnacim()
+    }
   })
 })

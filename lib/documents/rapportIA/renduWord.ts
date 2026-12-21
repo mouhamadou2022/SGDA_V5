@@ -6,11 +6,18 @@
 'use client'
 
 import { lireBrandingPdf } from '@/lib/parametres/branding'
+import { chargerLogoAnacim } from './logo'
 import type {
   BlocRapportIA,
   RapportIANormalise,
   TonRapport,
 } from './modele'
+
+// Tailles Word (demi-points) : titres 14 pt, sous-titres 13 pt, corps 12 pt.
+const W_TITRE = 28
+const W_SOUS_TITRE = 26
+const W_CORPS = 24
+const W_NOTE = 21
 
 const C_PRIMARY = '965F10'
 const C_GRAY = '48566E'
@@ -38,10 +45,11 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
   const {
     Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, Header, Footer,
     PageNumber, PageBreak, BorderStyle, WidthType, Table, TableRow, TableCell,
-    VerticalAlign, ShadingType,
+    VerticalAlign, ShadingType, ImageRun,
   } = await import('docx')
 
   const branding = lireBrandingPdf()
+  const logo = await chargerLogoAnacim()
   const meta = rapport.meta
   const dateAffichee = meta.date || new Date().toLocaleDateString('fr-FR')
   const reference = meta.reference || ''
@@ -59,7 +67,7 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
       text: texte,
       bold: opts.bold,
       italics: opts.italic,
-      size: opts.size ?? 20,
+      size: opts.size ?? W_CORPS,
       color: opts.color ?? C_DARK,
     })],
   })
@@ -72,7 +80,7 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
         text: texte,
         bold: opts.bold,
         italics: opts.italic,
-        size: opts.size ?? 20,
+        size: opts.size ?? W_CORPS,
         color: opts.color ?? C_DARK,
       })],
     })
@@ -81,13 +89,13 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
     heading: HeadingLevel.HEADING_1,
     spacing: { before: 240, after: 160 },
     border: { bottom: { color: C_PRIMARY, size: 8, style: BorderStyle.SINGLE, space: 4 } },
-    children: [new TextRun({ text: texte, bold: true, size: 26, color: C_PRIMARY })],
+    children: [new TextRun({ text: texte, bold: true, size: W_TITRE, color: C_PRIMARY })],
   })
 
   const titre2 = (texte: string) => new Paragraph({
     heading: HeadingLevel.HEADING_2,
     spacing: { before: 160, after: 90 },
-    children: [new TextRun({ text: texte, bold: true, size: 22, color: C_GRAY })],
+    children: [new TextRun({ text: texte, bold: true, size: W_SOUS_TITRE, color: C_GRAY })],
   })
 
   const cellule = (texte: string, opts: {
@@ -106,14 +114,14 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
       children: [new TextRun({
         text: texte || '',
         bold: opts.bold ?? opts.entete,
-        size: opts.size ?? 16,
+        size: opts.size ?? W_CORPS,
         color: opts.entete ? 'FFFFFF' : (opts.color ?? C_DARK),
       })],
     })],
   })
 
   const tableau = (entetes: string[], lignes: string[][], opts: { dense?: boolean } = {}) => {
-    const taille = opts.dense ? 14 : 16
+    const taille = W_CORPS
     return new Table({
       width: { size: 100, type: WidthType.PERCENTAGE },
       borders: {
@@ -157,10 +165,10 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
           children: [
             ...(titre ? [new Paragraph({
               spacing: { after: 60 },
-              children: [new TextRun({ text: titre, bold: true, size: 18, color: c.couleur })],
+              children: [new TextRun({ text: titre, bold: true, size: W_SOUS_TITRE, color: c.couleur })],
             })] : []),
             new Paragraph({
-              children: [new TextRun({ text: texte, size: 18, color: C_DARK })],
+              children: [new TextRun({ text: texte, size: W_CORPS, color: C_DARK })],
             }),
           ],
         })],
@@ -180,15 +188,15 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
           sortie.push(new Paragraph({
             bullet: { level: 0 },
             spacing: { after: 60 },
-            children: [new TextRun({ text: item, size: 20, color: C_DARK })],
+            children: [new TextRun({ text: item, size: W_CORPS, color: C_DARK })],
           }))
         }
       } else if (bloc.type === 'sousTitre') {
         sortie.push(titre2(bloc.texte))
       } else if (bloc.type === 'tableau') {
-        if (bloc.titre) sortie.push(paragraphe(bloc.titre, { bold: true, color: C_GRAY, size: 18, after: 60 }))
+        if (bloc.titre) sortie.push(titre2(bloc.titre))
         sortie.push(tableau(bloc.entetes, bloc.lignes, { dense: bloc.entetes.length >= 6 || bloc.lignes.length > 25 }))
-        if (bloc.note) sortie.push(paragraphe(bloc.note, { italic: true, color: C_LIGHT, size: 14, after: 160 }))
+        if (bloc.note) sortie.push(paragraphe(bloc.note, { italic: true, color: C_LIGHT, size: W_NOTE, after: 160 }))
         else sortie.push(new Paragraph({ spacing: { after: 120 }, children: [] }))
       } else if (bloc.type === 'kpis') {
         const cols = bloc.items.length
@@ -206,11 +214,11 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
                 new Paragraph({
                   alignment: AlignmentType.CENTER,
                   spacing: { after: 40 },
-                  children: [new TextRun({ text: it.valeur, bold: true, size: 28, color: c.couleur })],
+                  children: [new TextRun({ text: it.valeur, bold: true, size: W_TITRE, color: c.couleur })],
                 }),
                 new Paragraph({
                   alignment: AlignmentType.CENTER,
-                  children: [new TextRun({ text: it.libelle, size: 14, color: C_GRAY })],
+                  children: [new TextRun({ text: it.libelle, size: 20, color: C_GRAY })],
                 }),
               ],
             })
@@ -222,7 +230,7 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
           sortie.push(new Paragraph({ spacing: { after: 120 }, children: [] }))
         }
       } else if (bloc.type === 'graphique') {
-        if (bloc.titre) sortie.push(paragraphe(bloc.titre, { bold: true, color: C_GRAY, size: 18, after: 60 }))
+        if (bloc.titre) sortie.push(titre2(bloc.titre))
         const max = Math.max(1, ...bloc.items.map(i => i.valeur))
         const lignes = bloc.items.map(it => {
           const n = Math.max(0, Math.round((it.valeur / max) * 20))
@@ -233,13 +241,13 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
           ]
         })
         sortie.push(tableau(['Libellé', 'Valeur', 'Répartition'], lignes))
-        if (bloc.note) sortie.push(paragraphe(bloc.note, { italic: true, color: C_LIGHT, size: 14, after: 160 }))
+        if (bloc.note) sortie.push(paragraphe(bloc.note, { italic: true, color: C_LIGHT, size: W_NOTE, after: 160 }))
         else sortie.push(new Paragraph({ spacing: { after: 120 }, children: [] }))
       } else if (bloc.type === 'encadre') {
         sortie.push(encadre(bloc.titre, bloc.texte, bloc.ton || 'info'))
         sortie.push(new Paragraph({ spacing: { after: 100 }, children: [] }))
       } else if (bloc.type === 'note') {
-        sortie.push(paragraphe(bloc.texte, { italic: true, color: C_LIGHT, size: 14 }))
+        sortie.push(paragraphe(bloc.texte, { italic: true, color: C_LIGHT, size: W_NOTE }))
       } else if (bloc.type === 'signatures') {
         sortie.push(titre2('Signatures'))
         const lignes: Array<InstanceType<typeof TableRow>> = []
@@ -258,9 +266,9 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
               margins: { top: 160, bottom: 140, left: 80, right: 120 },
               children: item
                 ? [
-                    new Paragraph({ children: [new TextRun({ text: item.nom, bold: true, size: 19, color: C_DARK })] }),
-                    ...(item.fonction ? [new Paragraph({ children: [new TextRun({ text: item.fonction, size: 16, color: C_GRAY })] })] : []),
-                    new Paragraph({ spacing: { before: 420 }, children: [new TextRun({ text: 'Signature : ______________', size: 15, color: C_LIGHT })] }),
+                    new Paragraph({ children: [new TextRun({ text: item.nom, bold: true, size: W_CORPS, color: C_DARK })] }),
+                    ...(item.fonction ? [new Paragraph({ children: [new TextRun({ text: item.fonction, size: W_NOTE, color: C_GRAY })] })] : []),
+                    new Paragraph({ spacing: { before: 360 }, children: [new TextRun({ text: 'Signature : ______________', size: W_NOTE, color: C_LIGHT })] }),
                   ]
                 : [new Paragraph({ children: [] })],
             })),
@@ -278,13 +286,24 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
   // Page de garde
   const ligne1 = branding.ligneInstitutionnelle1 || 'RÉPUBLIQUE DU SÉNÉGAL'
   const ligne2 = branding.ligneInstitutionnelle2 || "AGENCE NATIONALE DE L'AVIATION CIVILE ET DE LA MÉTÉOROLOGIE"
-  contenu.push(centre(ligne1, { bold: true, size: 24, color: C_PRIMARY, before: 720, after: 100 }))
+  if (logo) {
+    contenu.push(new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { before: 240, after: 140 },
+      children: [new ImageRun({
+        type: logo.format === 'JPEG' ? 'jpg' : 'png',
+        data: logo.bytes,
+        transformation: { width: 112, height: 78 },
+      })],
+    }))
+  }
+  contenu.push(centre(ligne1, { bold: true, size: 24, color: C_PRIMARY, before: logo ? 120 : 720, after: 100 }))
   contenu.push(centre('MINISTÈRE DES TRANSPORTS TERRESTRES ET AÉRIENS', { size: 18, color: C_GRAY, after: 50 }))
   contenu.push(centre(ligne2, { bold: true, size: 20, color: C_GRAY, after: 50 }))
   contenu.push(centre('DIRECTION DE LA NAVIGATION AÉRIENNE ET DES AÉRODROMES (DNAA)', { size: 18, color: C_GRAY, after: 60 }))
   contenu.push(centre('', { rule: true, after: 640 }))
-  contenu.push(centre(meta.titre, { bold: true, size: 38, color: C_PRIMARY, before: 300, after: 200 }))
-  if (meta.sousTitre) contenu.push(centre(meta.sousTitre, { bold: true, size: 24, color: C_DARK, after: 160 }))
+  contenu.push(centre(meta.titre, { bold: true, size: 36, color: C_PRIMARY, before: 300, after: 200 }))
+  if (meta.sousTitre) contenu.push(centre(meta.sousTitre, { bold: true, size: W_SOUS_TITRE, color: C_DARK, after: 160 }))
   contenu.push(centre('', { rule: true, after: 520 }))
 
   const metaLignes: Array<[string, string]> = [
@@ -311,19 +330,19 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
         new TableCell({
           width: { size: 34, type: WidthType.PERCENTAGE },
           margins: { top: 80, bottom: 80, left: 80, right: 80 },
-          children: [new Paragraph({ children: [new TextRun({ text: `${k} :`, bold: true, size: 19, color: C_GRAY })] })],
+          children: [new Paragraph({ children: [new TextRun({ text: `${k} :`, bold: true, size: W_CORPS, color: C_GRAY })] })],
         }),
         new TableCell({
           width: { size: 66, type: WidthType.PERCENTAGE },
           margins: { top: 80, bottom: 80, left: 80, right: 80 },
-          children: [new Paragraph({ children: [new TextRun({ text: v, size: 19, color: C_DARK })] })],
+          children: [new Paragraph({ children: [new TextRun({ text: v, size: W_CORPS, color: C_DARK })] })],
         }),
       ],
     })),
   }))
   const confidentialite = meta.confidentialite || branding.mentionConfidentialite || 'Document confidentiel — diffusion restreinte'
   contenu.push(new Paragraph({ spacing: { before: 720 }, children: [] }))
-  contenu.push(centre(confidentialite, { size: 16, color: C_LIGHT, italic: true }))
+  contenu.push(centre(confidentialite, { size: 20, color: C_LIGHT, italic: true }))
 
   // Sommaire
   contenu.push(new Paragraph({ children: [new PageBreak()] }))
@@ -331,7 +350,7 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
   for (const entree of construireSommaireRapportWord(rapport)) {
     contenu.push(new Paragraph({
       spacing: { after: 100 },
-      children: [new TextRun({ text: entree, size: 21, color: C_DARK })],
+      children: [new TextRun({ text: entree, size: W_CORPS, color: C_DARK })],
     }))
   }
   contenu.push(new Paragraph({
@@ -339,7 +358,7 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
     children: [new TextRun({
       text: 'Les numéros de page figurent en pied de page.',
       italics: true,
-      size: 16,
+      size: W_NOTE,
       color: C_LIGHT,
     })],
   }))
@@ -369,6 +388,14 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
         spacing: { after: 40 },
         border: { bottom: { color: C_PRIMARY, size: 6, style: BorderStyle.SINGLE, space: 2 } },
         children: [
+          ...(logo ? [
+            new ImageRun({
+              type: logo.format === 'JPEG' ? 'jpg' : 'png',
+              data: logo.bytes,
+              transformation: { width: 34, height: 24 },
+            }),
+            new TextRun({ text: '   ', size: 15, color: C_GRAY }),
+          ] : []),
           new TextRun({
             text: `${branding.nomOrganisme || 'ANACIM'} — Direction de la Navigation Aérienne et des Aérodromes`,
             bold: true,
@@ -411,7 +438,7 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
     features: { updateFields: true },
     styles: {
       default: {
-        document: { run: { font: 'Times New Roman', size: 20, language: { value: 'fr-FR' } } },
+        document: { run: { font: 'Times New Roman', size: W_CORPS, language: { value: 'fr-FR' } } },
       },
     },
     sections: [{
