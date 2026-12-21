@@ -171,7 +171,7 @@ function BibliothequeCapacites({
       variant="level"
       levelColor="primary"
       title="Méthodes & agents"
-      subtitle="Capacités autorisées pour votre rôle."
+      subtitle="Autorisées pour votre rôle"
       icon={<Sparkles className="w-5 h-5 text-brand" />}
     >
       {!capacites && !erreur && (
@@ -1038,7 +1038,7 @@ export function CopiloteInspecteur() {
         subtitle="Dialogue libre avec l'IA : posez vos questions, joignez des documents si besoin, et exportez la conversation. Aucun parcours imposé."
         icon={<MessageSquare className="w-5 h-5 text-brand" />}
       >
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4 xl:items-end">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[minmax(190px,1fr)_minmax(300px,2fr)_auto] xl:items-end">
           <label className="block min-w-0">
             <span className="text-xs text-muted-foreground">Aérodrome concerné (optionnel)</span>
             <select
@@ -1050,7 +1050,7 @@ export function CopiloteInspecteur() {
               {aerodromes.map(a => <option key={a.id} value={a.id}>{a.code_oaci} — {a.nom}</option>)}
             </select>
           </label>
-          <label className="block min-w-0 md:col-span-1 xl:col-span-2">
+          <label className="block min-w-0 md:col-span-1">
             <span className="text-xs text-muted-foreground">Contexte de travail (optionnel)</span>
             <input aria-label="Ex : étude de sécurité, aéroport de Diass — je prépare un avis technique."
               value={contexte}
@@ -1071,7 +1071,7 @@ export function CopiloteInspecteur() {
             </span>
           </label>
           {modePilote && (
-            <label className="flex items-center gap-1.5 cursor-pointer md:col-span-2 xl:col-span-4" title="PDF/Word générés et téléchargés aussitôt, sans demander. Ne concerne QUE les rapports (lecture seule) — planifications et écarts restent confirmés un par un.">
+            <label className="flex items-center gap-1.5 cursor-pointer md:col-span-2 xl:col-span-3" title="PDF/Word générés et téléchargés aussitôt, sans demander. Ne concerne QUE les rapports (lecture seule) — planifications et écarts restent confirmés un par un.">
               <input
                 type="checkbox"
                 checked={autoRapports}
@@ -1103,10 +1103,10 @@ export function CopiloteInspecteur() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]">
         {/* Pièces jointes + capacités (optionnel) */}
-        <div className="min-w-0 space-y-4 lg:col-span-4 xl:col-span-3">
-          <Card className="min-w-0" contentClassName="min-w-0" variant="level" levelColor="primary" title="Documents joints" subtitle="Optionnel — l’IA garde le contexte des pièces déposées." icon={<Paperclip className="w-5 h-5 text-brand" />}>
+        <div className="min-w-0 space-y-4">
+          <Card className="min-w-0" contentClassName="min-w-0" variant="level" levelColor="primary" title="Documents joints" subtitle="Optionnel — pièces jointes" icon={<Paperclip className="w-5 h-5 text-brand" />}>
             <button
               onClick={() => fileInputRef.current?.click()}
               className="w-full flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-card p-6 text-center cursor-pointer hover:border-brand/40 transition-colors"
@@ -1152,8 +1152,8 @@ export function CopiloteInspecteur() {
         </div>
 
         {/* Conversation */}
-        <div className="min-w-0 lg:col-span-8 xl:col-span-9">
-          <Card className="min-w-0" contentClassName="min-w-0" variant="role" title="Conversation" subtitle="Copilote = conseil ; Mode action = exécution avec votre approbation." icon={<Sparkles className="w-5 h-5 text-brand" />}>
+        <div className="min-w-0">
+          <Card className="min-w-0" contentClassName="min-w-0" variant="role" title="Conversation" subtitle="Conseil ou action avec validation." icon={<Sparkles className="w-5 h-5 text-brand" />}>
             {modePilote && (
               <p className="mb-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-1.5 text-xs text-foreground">
                 ⚡ Mode action actif : AERORISQ consulte les données et propose des actions — chacune sera soumise à votre approbation.
