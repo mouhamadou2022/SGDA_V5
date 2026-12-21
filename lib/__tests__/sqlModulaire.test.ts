@@ -1,6 +1,6 @@
 // lib/__tests__/sqlModulaire.test.ts
 // Garde-fou sur le découpage du schéma SQL :
-//  - 20 parties numérotées dans supabase/sql/, chacune < 60 Ko ;
+//  - 21 parties numérotées dans supabase/sql/, chacune < 60 Ko ;
 //  - l'agrégat SGDA_v5_FINAL_COMPLET.sql contient toutes les parties dans l'ordre ;
 //  - les sections critiques (AI Gateway, Knowledge Layer) sont présentes.
 
@@ -19,11 +19,11 @@ function partiesSql(): string[] {
 }
 
 describe('schéma SQL modulaire (supabase/sql)', () => {
-  test('20 parties ordonnées, non vides et sous la limite de taille', () => {
+  test('21 parties ordonnées, non vides et sous la limite de taille', () => {
     const parties = partiesSql()
-    expect(parties).toHaveLength(20)
+    expect(parties).toHaveLength(21)
     expect(parties[0]).toMatch(/^01_/)
-    expect(parties[parties.length - 1]).toMatch(/^20_/)
+    expect(parties[parties.length - 1]).toMatch(/^21_/)
     for (const fichier of parties) {
       const contenu = fs.readFileSync(path.join(DOSSIER_SQL, fichier), 'utf8')
       expect(contenu.trim().length).toBeGreaterThan(50)
@@ -45,6 +45,7 @@ describe('schéma SQL modulaire (supabase/sql)', () => {
     expect(agregat).toContain('SECTION 35 — KNOWLEDGE LAYER')
     expect(agregat).toContain('SECTION 36 — AERORISQ SKILLS')
     expect(agregat).toContain('SECTION 37 — AERORISQ SKILLS ÉVALUATION')
+    expect(agregat).toContain('SECTION 38 — AERORISQ AGENTS')
     expect(agregat).not.toContain('\uFFFD')
   })
 
