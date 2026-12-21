@@ -38,6 +38,7 @@ import { erreurIaEnClair } from '@/lib/ia/aiClient'
 import { exporterRapportConversation } from '@/lib/services/rapportConversation'
 import { construirePlanMission } from '@/lib/ia/capacites/planMission'
 import { estSalutationSimple } from '@/lib/ia/capacites/salutations'
+import { estQuestionApplication, estActionApplicative } from '@/lib/ia/capacites/contexteApplication'
 import type { CapacitesDisponibles, CapacitesMessageCopilote } from '@/lib/ia/capacites/types'
 
 const SUGGESTIONS = [
@@ -810,13 +811,18 @@ export function CopiloteInspecteur() {
     setErreur(null)
     const debutMission = Date.now()
     const modeMission: 'copilote' | 'action' = modePilote ? 'action' : 'copilote'
+    const reponseDirecteApp = pieces.length === 0
+      && estQuestionApplication(q)
+      && !estActionApplicative(q)
     const plan = estSalutationSimple(q)
       ? []
-      : construirePlanMission({
-          mode: modeMission,
-          pieces: pieces.map(p => p.nom),
-          outils: modePilote ? selectionnerOutils(q) : [],
-        })
+      : reponseDirecteApp
+        ? ['Lecture des données réelles de l’application', 'Rédaction de la réponse']
+        : construirePlanMission({
+            mode: modeMission,
+            pieces: pieces.map(p => p.nom),
+            outils: modePilote ? selectionnerOutils(q) : [],
+          })
     setPlanMission(plan)
     const userMsg: MessageCopilote = { role: 'user', content: q }
     const historique = [...messages, userMsg]
@@ -827,6 +833,53 @@ export function CopiloteInspecteur() {
     const jeton = ++jetonReponse.current
     try {
       if (modePilote) {
+        // Mode action + question sur les données réelles de l'application sans
+        // action d'écriture : réponse IA rapide avec le même contexte factuel
+        // que le mode conseil (pas de boucle d'outils locale lente).
+        if (reponseDirecteApp) {
+          const controleurApp = new AbortController()
+          abortNormalRef.current = controleurApp
+          const metaAppRef: { valeur: CapacitesReponseCopilote | null } = { valeur: null }
+          let reponseApp: string
+          try {
+            reponseApp = await copiloteAgent.repondre({
+              question: q,
+              pieces,
+              historique: messages,
+              aerodromeNom: aerodromeNom || undefined,
+              instructions: contexte.trim() || undefined,
+              signal: controleurApp.signal,
+              onCapacites: (meta) => { metaAppRef.valeur = meta },
+              onToken: (fragment) => {
+                if (jetonReponse.current !== jeton || controleurApp.signal.aborted) return
+                setReponseEnCours(prev => prev + fragment)
+              },
+              onProgression: (progression) => {
+                if (jetonReponse.current !== jeton || controleurApp.signal.aborted) return
+                setProgressionCopilote(progression.label || progression.phase)
+              },
+            })
+          } finally {
+            if (abortNormalRef.current === controleurApp) abortNormalRef.current = null
+          }
+          if (controleurApp.signal.aborted) return
+          if (jetonReponse.current !== jeton) return
+          setReponseEnCours('')
+          setProgressionCopilote('')
+          const metaApp = metaAppRef.valeur
+          const capacitesApp: CapacitesMessageCopilote = {
+            mode: 'action',
+            plan,
+            methodes: ['Données réelles SGDA — lecture directe'],
+            sources: [...(metaApp?.donneesApplication || [])],
+            outils: [],
+            alertes: metaApp?.alertes || [],
+            dureeMs: Date.now() - debutMission,
+          }
+          setMessages([...historique, { role: 'assistant', content: reponseApp, capacites: capacitesApp }])
+          if (lectureActive) lireTexte(reponseApp)
+          return
+        }
         // MODE PILOTE : AERORISQ agit via ses outils (confirmations humaines).
         // Le texte s'affiche au fil de la génération (placeholder mis à jour).
         const controleur = new AbortController()
@@ -942,8 +995,10 @@ export function CopiloteInspecteur() {
         const metaNormal = metaNormalRef.valeur
         const methodesNormal: string[] = ['Dialogue documentaire AERORISQ']
         if (metaNormal?.ragUtilise) methodesNormal.push('Référentiel réglementaire (Kit Inspecteur / RAG)')
+        if (metaNormal?.donneesApplication?.length) methodesNormal.push('Données réelles SGDA (aérodromes, profils, écarts)')
         const sourcesNormal: string[] = [...(metaNormal?.piecesUtilisees || [])]
         if (metaNormal?.ragUtilise) sourcesNormal.push('Référentiel OACI / IATA / ANACIM')
+        sourcesNormal.push(...(metaNormal?.donneesApplication || []))
         const capacitesNormal: CapacitesMessageCopilote = {
           mode: 'copilote',
           plan,

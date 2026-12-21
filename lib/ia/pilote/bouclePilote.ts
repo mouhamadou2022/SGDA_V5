@@ -10,6 +10,8 @@ import { listerOutils, declarerOutil, trouverOutil, type ContexteOutils } from '
 import { normaliserRecherche } from '@/lib/domaines'
 import { estSalutationSimple } from '@/lib/ia/capacites/salutations'
 import { repondreConversationLegere } from '@/lib/ia/capacites/iaLegere'
+import { estQuestionApplication, estActionApplicative } from '@/lib/ia/capacites/contexteApplication'
+import { repondreQuestionApplication } from '@/lib/ia/capacites/iaApplication'
 
 export const MODELE_PILOTE = 'aerorisq'
 export const URL_OLLAMA = 'http://localhost:11434'
@@ -358,6 +360,27 @@ export async function executerPilote(params: {
       throw new Error(legere.error || 'AERORISQ n’a pas pu répondre.')
     }
     return { reponse: legere.content, actions, modeleAbsent: false }
+  }
+  // Question sur les données réelles de l'application (aérodromes, profils,
+  // écarts…) sans action d'écriture : chemin IA rapide avec contexte factuel,
+  // au lieu d'une boucle d'outils locale lente.
+  if (
+    estQuestionApplication(params.instruction)
+    && !estActionApplicative(params.instruction)
+    && !params.instruction.includes('=== PIÈCES JOINTES')
+  ) {
+    params.onTrace?.('📊 Données de l’application — réponse directe IA.')
+    const app = await repondreQuestionApplication({
+      question: params.instruction,
+      historique: params.historique,
+      signal: params.signal,
+      onToken: params.onToken,
+    })
+    if (params.signal?.aborted || app.error === 'Requête annulée') {
+      return { reponse: '', actions, modeleAbsent: false, interrompu: true }
+    }
+    if (!app.ok) throw new Error(app.error || 'AERORISQ n’a pas pu répondre.')
+    return { reponse: app.content, actions, modeleAbsent: false }
   }
   // Rappel collé à la demande (effet de récence) : les consignes critiques
   // survivent mieux ici qu'enfouies dans le système avec les 34 outils.

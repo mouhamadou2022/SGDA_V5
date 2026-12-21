@@ -23,6 +23,7 @@ import { REPONDRE_COPILOTE_PROMPT } from '@/lib/ia/prompts'
 import type { CapacitesMessageCopilote } from '@/lib/ia/capacites/types'
 import { estSalutationSimple } from '@/lib/ia/capacites/salutations'
 import { repondreConversationLegere } from '@/lib/ia/capacites/iaLegere'
+import { construireContexteApplicationDepuisStore } from '@/lib/ia/capacites/contexteApplicationStore'
 
 // ============================================================
 // TYPES PUBLICS
@@ -57,6 +58,8 @@ export interface CapacitesReponseCopilote {
   piecesEchouees: string[]
   ragUtilise: boolean
   alertes: string[]
+  /** Sources réelles de l'application SGDA (aérodromes, profils, écarts…). */
+  donneesApplication?: string[]
 }
 
 // ============================================================
@@ -618,7 +621,8 @@ class CopiloteAgent {
     const histSig = params.historique.length > 0
       ? empreinteChaine(params.historique[params.historique.length - 1]?.content || '')
       : ''
-    const cacheKey = `${params.question}|${params.aerodromeNom || ''}|${params.instructions || ''}|${(params.domaines || []).join(',')}|${piecesSig}|${histSig}`
+    const contexteApplication = construireContexteApplicationDepuisStore(params.question)
+    const cacheKey = `${params.question}|${params.aerodromeNom || ''}|${params.instructions || ''}|${(params.domaines || []).join(',')}|${piecesSig}|${histSig}|${empreinteChaine(contexteApplication.texte || '')}`
     const cached = this.cacheReponses.get(cacheKey)
     if (cached && Date.now() - cached.timestamp < 120_000) {
       if (cached.capacites) params.onCapacites?.(cached.capacites)
@@ -658,12 +662,16 @@ class CopiloteAgent {
     const regBlock = contexteReg
       ? `=== RÉFÉRENTIEL EXTERNE (Kit Inspecteur) — SOURCE SECONDAIRE DE COMPARAISON ===\n${contexteReg}\n=== FIN RÉFÉRENTIEL EXTERNE ===`
       : ''
+    const appBlock = contexteApplication.texte
+      ? `=== DONNÉES RÉELLES DE L'APPLICATION SGDA ===\n${contexteApplication.texte}\n=== FIN DONNÉES APPLICATION ===`
+      : ''
 
     const userMessage = [
       params.aerodromeNom ? `Aérodrome concerné : ${params.aerodromeNom}` : '',
       params.instructions ? `Contexte donné par l'inspecteur : ${params.instructions}` : '',
       pieces.length ? piecesBlock : '(aucune pièce jointe)',
       echecsBlock,
+      appBlock,
       regBlock,
       `=== DEMANDE ACTUELLE DE L'INSPECTEUR ===\n${params.question}`,
     ].filter(s => s.trim()).join('\n\n')
@@ -693,6 +701,7 @@ class CopiloteAgent {
       tache: tacheFinale, agentId: 'copilote',
       systemPrompt: REPONDRE_COPILOTE_PROMPT
         + (avecPieces ? '\n[RÈGLE ABSOLUE DE CETTE DEMANDE : les PIÈCES JOINTES sont la source primaire ; n\'invente rien au-delà de leur texte ; le référentiel externe et l\'historique ne doivent jamais remplacer ni contredire le document joint.]' : '')
+        + (contexteApplication.texte ? '\n[RÈGLE DONNÉES APPLICATION : la question porte sur les données réelles de SGDA. Réponds à partir du bloc DONNÉES RÉELLES DE L\'APPLICATION SGDA ; cite les codes OACI, scores, niveaux et références exacts ; n\'invente aucune donnée absente et ne demande pas de pièce jointe.]' : '')
         + (historiqueTronque
           ? '\n[Note : historique de conversation tronqué aux échanges récents pour tenir dans la fenêtre du modèle.]'
           : ''),
@@ -742,6 +751,7 @@ class CopiloteAgent {
       piecesEchouees: prep?.echecs.map(e => e.nom) || [],
       ragUtilise: !!contexteReg,
       alertes,
+      donneesApplication: contexteApplication.texte ? contexteApplication.sources : [],
     }
     params.onCapacites?.(capacites)
     const base = texte || (result.error

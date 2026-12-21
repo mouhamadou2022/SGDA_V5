@@ -1,0 +1,70 @@
+// lib/__tests__/contexteApplication.test.ts
+// Contexte des données réelles SGDA injecté dans le copilote (sans pièce jointe).
+
+import {
+  construireContexteApplication,
+  estActionApplicative,
+  estQuestionApplication,
+} from '../ia/capacites/contexteApplication'
+
+const etat = {
+  aerodromes: [
+    { id: 'a1', code_oaci: 'GOTT', nom: 'Aéroport de Tambacounda', region: 'Tambacounda', type: 'national', statut_sgs: 'complet' },
+    { id: 'a2', code_oaci: 'GOBD', nom: 'Aéroport Blaise Diagne', region: 'Dakar', type: 'international', statut_sgs: 'complet' },
+  ],
+  profilsRisque: {
+    a1: { score_global: 60, niveau: 'moyen', tendance: 'stable', c1: 20, c2: 50, c3: 55, c4: 70, c5: 45 },
+    a2: { score_global: 82, niveau: 'faible', tendance: 'stable', c1: 80, c2: 70, c3: 75, c4: 65, c5: 80 },
+  },
+  ecarts: [
+    { id: 'e1', aerodrome_id: 'a1', reference: 'ECA-1', libelle: 'Fissure piste', niveau_risque: 'critique', statut: 'ouvert', delai_pac: '2026-12-31' },
+    { id: 'e2', aerodrome_id: 'a1', reference: 'ECA-2', libelle: 'Marquage', niveau_risque: 'eleve', statut: 'preuves_soumises' },
+  ],
+  surveillances: [
+    { id: 's1', aerodrome_id: 'a1', type: 'periodique', statut: 'transmise', date_debut: '2026-02-02', date_fin: '2026-02-04', score_global: 60 },
+  ],
+}
+
+describe('contexte application SGDA', () => {
+  test('détecte les questions sur les données de l’application', () => {
+    expect(estQuestionApplication('Quels sont les aérodromes à risque élevé ?')).toBe(true)
+    expect(estQuestionApplication('Liste les écarts critiques de GOTT')).toBe(true)
+    expect(estQuestionApplication('bonjour')).toBe(false)
+    expect(estQuestionApplication('Rédige un guide sur la sécurité')).toBe(false)
+  })
+
+  test('distingue une question de données d’une action applicative', () => {
+    expect(estActionApplicative('Quels sont les aérodromes à risque élevé ?')).toBe(false)
+    expect(estActionApplicative('Planifie une surveillance périodique à GOTT')).toBe(true)
+    expect(estActionApplicative('Génère le rapport PDF de GOTT')).toBe(true)
+    expect(estActionApplicative('Crée un écart critique')).toBe(true)
+  })
+
+  test('injecte les aérodromes, scores, niveaux et écarts réels', () => {
+    const ctx = construireContexteApplication('Quels sont les aérodromes à risque élevé ?', etat)
+    expect(ctx.utilise).toBe(true)
+    expect(ctx.intention).toBe('risque')
+    expect(ctx.texte).toContain('GOTT')
+    expect(ctx.texte).toContain('Aéroport de Tambacounda')
+    expect(ctx.texte).toContain('score 60/100')
+    expect(ctx.texte).toContain('niveau Moyen')
+    expect(ctx.texte).toContain('critiques 1')
+    expect(ctx.sources).toEqual(expect.arrayContaining(['Aérodromes SGDA (2)', 'Profils de risque (2)']))
+  })
+
+  test('inclut le détail des écarts ouverts pour une question écarts', () => {
+    const ctx = construireContexteApplication('Quels sont les écarts ouverts à GOTT ?', etat)
+    expect(ctx.utilise).toBe(true)
+    expect(ctx.intention).toBe('ecarts')
+    expect(ctx.texte).toContain('ÉCARTS OUVERTS')
+    expect(ctx.texte).toContain('ECA-1')
+    expect(ctx.texte).toContain('Critique')
+    expect(ctx.texte).toContain('Ouvert')
+  })
+
+  test('retourne un contexte vide pour une question hors application', () => {
+    const ctx = construireContexteApplication('Rédige un courrier de félicitations', etat)
+    expect(ctx.utilise).toBe(false)
+    expect(ctx.texte).toBe('')
+  })
+})

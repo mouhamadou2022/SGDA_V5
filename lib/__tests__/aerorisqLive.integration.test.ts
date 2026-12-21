@@ -114,6 +114,45 @@ describeLive('AERORISQ WORKPLACE — intégration réelle Supabase & aérodromes
     expect(result.provider).toBeTruthy()
   })
 
+  test('Question réelle « aérodromes à risque élevé » : contexte SGDA réel + réponse IA', async () => {
+    const { data: aerodromes } = await admin
+      .from('aerodromes')
+      .select('id, code_oaci, nom, region, type, statut_sgs, deleted_at')
+      .is('deleted_at', null)
+    const { data: profils } = await admin.from('profils_risque').select('*')
+    const { data: ecarts } = await admin.from('ecarts').select('*').is('deleted_at', null)
+    const profilsRisque = Object.fromEntries((profils || []).map((p: any) => [p.aerodrome_id, p]))
+
+    const { construireContexteApplication } = await import('../ia/capacites/contexteApplication')
+    const { PROMPT_APPLICATION } = await import('../ia/capacites/iaApplication')
+    const { executerTacheIA } = await import('../ia/gateway')
+
+    const contexte = construireContexteApplication('Quels sont les aérodromes à risque élevé ?', {
+      aerodromes: aerodromes || [],
+      profilsRisque,
+      ecarts: ecarts || [],
+    })
+    expect(contexte.utilise).toBe(true)
+    expect(contexte.texte).toContain('GOTT')
+    expect(contexte.texte).toContain('Tambacounda')
+    expect(contexte.sources.some(s => s.startsWith('Aérodromes SGDA'))).toBe(true)
+
+    const result = await executerTacheIA(
+      'chat_interne',
+      {
+        messages: [
+          { role: 'system', content: PROMPT_APPLICATION },
+          { role: 'user', content: `=== DONNÉES RÉELLES DE L'APPLICATION SGDA ===\n${contexte.texte}\n=== FIN DONNÉES APPLICATION ===\n\nQuestion : Quels sont les aérodromes à risque élevé ?` },
+        ],
+        temperature: 0.2,
+        max_tokens: 900,
+      },
+      { userRole: 'inspector', agentId: 'copilote' },
+    )
+    expect(result.content.trim().length).toBeGreaterThan(20)
+    expect(result.content).toMatch(/GOTT|Tambacounda/i)
+  })
+
   test('Agent réel : composition Skills + RAG + outils MCP et exécution', async () => {
     const { executerAgentAdmin } = await import('../ia/agentsL2/executeur')
     const acteur = { userId: adminId, role: 'admin' }
