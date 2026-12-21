@@ -139,11 +139,14 @@ export const PERMISSIONS = {
   },
 
   // Invité : consultation publique — vue réseau + documentation technique
+  // Mode consultation publique : accès limité au tableau de bord, au Kit
+  // références et à l'espace AERORISQ WORKPLACE (vue découverte sans assistant opérationnel).
   guest: {
     modules: [
       'dashboard',
       'guest-dashboard',
       'operator-documentations',
+      'agents',
       'parametres',
     ],
   }

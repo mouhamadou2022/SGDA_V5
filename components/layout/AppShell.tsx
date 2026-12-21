@@ -255,7 +255,7 @@ export function AppShell({ user, children, onLogout }: AppShellProps) {
       codes: "Codes d'Accès",
       parametres: 'Paramètres',
       'ml-monitoring': 'ML Monitoring',
-      agents: 'Agents IA',
+      agents: 'AERORISQ WORKPLACE',
       'operator-dashboard': 'Mon Dashboard',
       'operator-situation-securite': 'Situation Sécurité',
       'operator-conformite-echeances': 'Conformité & Échéances',

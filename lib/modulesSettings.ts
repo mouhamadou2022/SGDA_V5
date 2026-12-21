@@ -16,7 +16,7 @@ export const MODULES_OPTIONNELS = [
   { id: 'messagerie', label: 'Messagerie', description: 'Messagerie interne ANACIM / exploitants.' },
   { id: 'charge', label: 'Charge de travail', description: 'Répartition de la charge des inspecteurs.' },
   { id: 'ml-monitoring', label: 'ML Monitoring', description: 'Supervision technique des modèles IA (admin / inspecteur).' },
-  { id: 'agents', label: 'Agents IA', description: 'Pilotage des agents IA et de leur apprentissage.' },
+  { id: 'agents', label: 'AERORISQ WORKPLACE', description: 'Espace AERORISQ : copilote, entraînement, apprentissage et gouvernance IA.' },
 ] as const
 
 export type OptionalModuleId = typeof MODULES_OPTIONNELS[number]['id']

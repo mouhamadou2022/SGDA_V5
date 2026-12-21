@@ -95,7 +95,7 @@ const NAVIGATION_COMMANDS: Command[] = [
   { id: 'parametres', label: 'Paramètres', icon: <Settings className="w-4 h-4" />, module: 'parametres', keywords: ['apparence', 'theme', 'couleur', 'police', 'préférences'], category: 'navigation' },
   { id: 'charge', label: 'Charge de Travail', icon: <ClipboardList className="w-4 h-4" />, module: 'charge', keywords: ['taches', 'workload'], category: 'navigation' },
   { id: 'plans-actions', label: 'Plans d\'Actions', icon: <Rocket className="w-4 h-4" />, module: 'plans-actions', keywords: ['pac', 'ecarts'], category: 'navigation' },
-  { id: 'agents', label: 'Agents IA', icon: <Brain className="w-4 h-4" />, module: 'agents', keywords: ['ia', 'aerorisq', 'copilote'], category: 'navigation' },
+  { id: 'agents', label: 'AERORISQ WORKPLACE', icon: <Brain className="w-4 h-4" />, module: 'agents', keywords: ['ia', 'aerorisq', 'workplace', 'copilote', 'agents'], category: 'navigation' },
   { id: 'dossiers', label: 'Dossiers', icon: <FileText className="w-4 h-4" />, module: 'dossiers', keywords: ['dossiers', 'instruction'], category: 'navigation' },
   { id: 'ml-monitoring', label: 'Monitoring ML', icon: <Cpu className="w-4 h-4" />, module: 'ml-monitoring', keywords: ['ml', 'modeles', 'benchmark'], category: 'navigation' },
 ]

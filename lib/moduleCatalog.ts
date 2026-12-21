@@ -29,7 +29,7 @@ export const MODULE_CATALOG: readonly ModuleCatalogEntry[] = [
   { id: 'risque', label: 'Profil Risque', group: 'Analyse', roles: ['admin', 'inspector', 'focal_operator'] },
   { id: 'charge', label: 'Charge Travail', group: 'Analyse', roles: ['admin', 'inspector'] },
   { id: 'ml-monitoring', label: 'ML Monitoring', group: 'Analyse', roles: ['admin', 'inspector'] },
-  { id: 'agents', label: 'Agents IA', group: 'Analyse', roles: ['admin', 'inspector', 'dg_anacim'] },
+  { id: 'agents', label: 'AERORISQ WORKPLACE', group: 'Analyse', roles: ['admin', 'inspector', 'dg_anacim', 'guest'] },
   { id: 'utilisateurs', label: 'Utilisateurs', group: 'Administration', roles: ['admin'] },
   { id: 'audit', label: 'Journal Audit', group: 'Administration', roles: ['admin'] },
   { id: 'codes', label: "Codes d'Accès", group: 'Administration', roles: ['admin'] },

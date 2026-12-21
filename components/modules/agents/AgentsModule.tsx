@@ -1,13 +1,21 @@
 // components/modules/agents/AgentsModule.tsx
-// Module « Agents IA » : copilote conversationnel libre, création de tâches
-// personnalisées (entraînement) et suivi des stats d'apprentissage AERORISQ.
+// AERORISQ WORKPLACE : espace IA adaptatif selon le rôle (admin, inspecteur,
+// DG ANACIM, invité). Réutilise les briques existantes sans duplication :
+// - CopiloteInspecteur (conversation, pièces jointes, mode pilote) ;
+// - Entraînement (tâches personnalisées via taskRunner) ;
+// - Apprentissage (statistiques et maturité des agents) ;
+// - pour l'admin : lien vers la gouvernance Skills / Agents & MCP (Paramètres) ;
+// - pour le DG : accès aux modules stratégiques existants ;
+// - pour l'invité : découverte vers l'assistant public et le Kit références.
 
 'use client'
 
 import React, { useState, useEffect, useCallback } from 'react'
 import { Card } from '@/components/ui/card'
 import { ModuleHeader } from '@/components/layout/ModuleHeader'
+import { useAppStore } from '@/lib/store'
 import {
+  ArrowRight,
   Bot,
   Gauge,
   ShieldCheck,
@@ -73,11 +81,95 @@ function formatDate(iso: string): string {
   }
 }
 
+type WorkplaceTab = 'copilote' | 'entrainement' | 'stats'
+
+interface WorkplaceRoleConfig {
+  label: string
+  description: string
+}
+
+const WORKPLACE_ROLES: Record<string, WorkplaceRoleConfig> = {
+  admin: {
+    label: 'Administrateur',
+    description: 'Copilote, entraînement et apprentissage des agents AERORISQ. La gouvernance Skills / Agents & MCP reste centralisée dans Paramètres, sans duplication.',
+  },
+  inspector: {
+    label: 'Inspecteur',
+    description: 'Votre copilote opérationnel, l’entraînement des agents et le suivi de leur apprentissage AERORISQ.',
+  },
+  dg_anacim: {
+    label: 'DG ANACIM',
+    description: 'Interrogation en langage naturel de vos données autorisées — lecture seule, sans configuration technique des agents.',
+  },
+  guest: {
+    label: 'Invité',
+    description: 'Découvrez l’écosystème AERORISQ en mode consultation — accès limité, aucune donnée opérationnelle.',
+  },
+}
+
+function GuestWorkplace({ setActiveModule }: { setActiveModule: (module: string) => void }) {
+  return (
+    <div className="space-y-6 pb-8" data-module="aerorisq-workplace" data-role="guest">
+      <ModuleHeader
+        icon={<Rocket className="w-6 h-6 text-brand" />}
+        title="AERORISQ WORKPLACE"
+        description="Espace de découverte AERORISQ — mode consultation publique."
+      />
+      <div role="status" className="flex items-start gap-3 rounded-xl border border-brand/30 bg-brand-soft/60 px-4 py-3 text-sm text-foreground">
+        <Sparkles className="w-4 h-4 text-brand shrink-0 mt-0.5" aria-hidden="true" />
+        <div>
+          <p className="font-semibold">Mode invité</p>
+          <p className="text-foreground/70">
+            L’assistant opérationnel, l’entraînement et la configuration des agents sont réservés aux comptes ANACIM authentifiés.
+            Vous pouvez consulter l’assistant public et les ressources de référence.
+          </p>
+        </div>
+      </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <Card
+          variant="role"
+          title="Assistant public AERORISQ"
+          subtitle="Questions générales, quiz et synthèse publique de la sécurité."
+          icon={<Sparkles className="w-5 h-5 text-brand" />}
+        >
+          <button
+            type="button"
+            onClick={() => setActiveModule('guest-dashboard')}
+            className="btn btn-primary h-9 px-3 text-xs gap-1.5"
+          >
+            Ouvrir la consultation <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+        </Card>
+        <Card
+          variant="role"
+          title="Kit de références"
+          subtitle="Documents et référentiels accessibles en consultation."
+          icon={<BookOpen className="w-5 h-5 text-brand" />}
+        >
+          <button
+            type="button"
+            onClick={() => setActiveModule('operator-documentations')}
+            className="btn btn-secondary h-9 px-3 text-xs gap-1.5"
+          >
+            Ouvrir le kit <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+        </Card>
+      </div>
+    </div>
+  )
+}
+
 export function AgentsModule({ user }: Props) {
-  const isDG = user?.role === 'dg_anacim'
-  // DG : copilote uniquement (entraînement et stats masqués).
-  const canTrain = !isDG && ['admin', 'inspector', 'dg_anacim'].includes(user?.role ?? '')
-  const [tab, setTab] = useState<'copilote' | 'entrainement' | 'stats'>('copilote')
+  const setActiveModule = useAppStore(s => s.setActiveModule)
+  const role = user?.role || 'inspector'
+  const isAdmin = role === 'admin'
+  const isDG = role === 'dg_anacim'
+  const isGuest = role === 'guest'
+  const workplaceRole = WORKPLACE_ROLES[role] || WORKPLACE_ROLES.inspector
+  // DG : copilote uniquement (entraînement et stats masqués) ; invité : vue découverte.
+  const canTrain = !isDG && !isGuest && (isAdmin || role === 'inspector')
+  const canStats = !isDG && !isGuest && (isAdmin || role === 'inspector')
+  const [tab, setTab] = useState<WorkplaceTab>('copilote')
   const [customTasks, setCustomTasks] = useState<CustomTask[]>([])
   const [customForm, setCustomForm] = useState({ nom: '', description: '', agentId: '', prompt: '' })
   const [result, setResult] = useState<TaskExecutionRecord | null>(null)
@@ -96,9 +188,15 @@ export function AgentsModule({ user }: Props) {
   }, [])
 
   useEffect(() => {
+    if (isGuest) return
     refreshStats().catch(console.error)
     refreshCustom()
-  }, [refreshStats, refreshCustom])
+  }, [refreshStats, refreshCustom, isGuest])
+
+  useEffect(() => {
+    if (tab === 'entrainement' && !canTrain) setTab('copilote')
+    if (tab === 'stats' && !canStats) setTab('copilote')
+  }, [tab, canTrain, canStats])
 
   const runCustom = async (task: CustomTask) => {
     setRunning(true)
@@ -142,24 +240,98 @@ export function AgentsModule({ user }: Props) {
     refreshCustom()
   }
 
+  if (isGuest) {
+    return <GuestWorkplace setActiveModule={setActiveModule} />
+  }
+
+  const tabs: { key: WorkplaceTab; label: string }[] = [
+    { key: 'copilote', label: 'Copilote' },
+    ...(canTrain ? [{ key: 'entrainement' as const, label: 'Entraînement' }] : []),
+    ...(canStats ? [{ key: 'stats' as const, label: 'Apprentissage' }] : []),
+  ]
+
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-6 pb-8" data-module="aerorisq-workplace" data-role={role}>
       <ModuleHeader
         icon={<Rocket className="w-6 h-6 text-brand" />}
-        title="Agents IA"
-        description="Interrogez librement l'IA, entraînez les agents et suivez leur apprentissage."
+        title="AERORISQ WORKPLACE"
+        description={workplaceRole.description}
       />
 
-      {/* Onglets (DG : copilote uniquement) */}
-      <div className="flex items-center gap-1 bg-muted/50 rounded-lg p-1 w-fit">
-        {([
-          ['copilote', 'Copilote'],
-          ...(canTrain ? ([['entrainement', 'Entraînement']] as const) : []),
-          ...(!isDG ? ([['stats', 'Apprentissage']] as const) : []),
-        ] as const).map(([key, label]) => (
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-xs">
+        <span className="badge primary">{workplaceRole.label}</span>
+        <span className="text-foreground/70">{AGENT_REGISTRY.length} agents disponibles</span>
+        {isDG && <span className="badge">Lecture seule</span>}
+        {isAdmin && <span className="badge">Gouvernance</span>}
+        <span className="ml-auto text-foreground/50">Permissions appliquées côté serveur</span>
+      </div>
+
+      {isAdmin && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-foreground">Gouvernance AERORISQ</p>
+            <p className="text-xs text-foreground/60">
+              Skills, Agents &amp; MCP, flags runtime et évaluations restent gérés dans Paramètres — sans duplication.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveModule('parametres')}
+            className="btn btn-secondary h-8 px-3 text-xs gap-1.5"
+          >
+            Ouvrir la gouvernance <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      {isDG && (
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4" aria-label="Accès stratégiques DG">
+          {[
+            ['dg-pilotage-securite', 'Pilotage Sécurité'],
+            ['dg-conformite-controle', 'Conformité & Contrôle'],
+            ['dg-decisions-impact', 'Décisions & Impact'],
+            ['signatures', 'Signatures DG'],
+          ].map(([moduleId, label]) => (
+            <button
+              key={moduleId}
+              type="button"
+              onClick={() => setActiveModule(moduleId)}
+              className="rounded-xl border border-border bg-card px-3 py-2 text-left text-xs font-medium text-foreground transition-colors hover:border-brand/40 hover:bg-brand-soft/30"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Onglets adaptés au rôle */}
+      <div
+        role="tablist"
+        aria-label="Sections de AERORISQ WORKPLACE"
+        className="flex w-fit items-center gap-1 rounded-lg bg-muted/50 p-1"
+      >
+        {tabs.map(({ key, label }) => (
           <button
             key={key}
+            type="button"
+            role="tab"
+            id={`workplace-tab-${key}`}
+            aria-selected={tab === key}
+            aria-controls={`workplace-panel-${key}`}
+            tabIndex={tab === key ? 0 : -1}
             onClick={() => setTab(key)}
+            onKeyDown={(e) => {
+              if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+              e.preventDefault()
+              const index = tabs.findIndex(t => t.key === tab)
+              const next = e.key === 'ArrowRight'
+                ? tabs[(index + 1) % tabs.length]
+                : tabs[(index - 1 + tabs.length) % tabs.length]
+              if (next) {
+                setTab(next.key)
+                document.getElementById(`workplace-tab-${next.key}`)?.focus()
+              }
+            }}
             className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
               tab === key ? 'bg-card shadow-sm text-brand' : 'text-foreground/60 hover:text-foreground'
             }`}
@@ -170,11 +342,18 @@ export function AgentsModule({ user }: Props) {
       </div>
 
       {tab === 'copilote' && (
-        <CopiloteInspecteur />
+        <div role="tabpanel" id="workplace-panel-copilote" aria-labelledby="workplace-tab-copilote">
+          <CopiloteInspecteur />
+        </div>
       )}
 
       {tab === 'entrainement' && (
-        <div className="space-y-6">
+        <div
+          role="tabpanel"
+          id="workplace-panel-entrainement"
+          aria-labelledby="workplace-tab-entrainement"
+          className="space-y-6"
+        >
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
           <div>
             <Card
@@ -305,7 +484,11 @@ export function AgentsModule({ user }: Props) {
         </div>
       )}
 
-      {tab === 'stats' && <StatsTab stats={stats} onRefresh={refreshStats} />}
+      {tab === 'stats' && (
+        <div role="tabpanel" id="workplace-panel-stats" aria-labelledby="workplace-tab-stats">
+          <StatsTab stats={stats} onRefresh={refreshStats} />
+        </div>
+      )}
     </div>
   )
 }
