@@ -9,6 +9,7 @@ import { libelleStatutEcart } from '@/lib/ecarts/statutEcart'
 import { construireIndicateursRapportSurveillance } from '@/lib/documents/studio/indicateurs'
 import { engineFeedback } from '@/lib/ia/engines/engineFeedback'
 import { inspecteurMonitoring } from '@/lib/ia/engines/inspecteurMonitoring'
+import { DOMAINES_SURVEILLANCE, getDomaineLabel } from '@/lib/domaines'
 
 export type ModuleRapportIA = 'aerodrome' | 'profil_risque' | 'ml_monitoring' | 'surveillance' | 'global'
 
@@ -37,6 +38,10 @@ export interface PaquetDonneesRapport {
   indicateursCles: Array<{ libelle: string; valeur: string }>
   tableaux: Array<{ titre: string; entetes: string[]; lignes: string[][]; note?: string }>
   faits: string[]
+  /** Points de lecture calculés à partir des données pour expliquer les chiffres. */
+  analyses: string[]
+  /** Signification des sigles et domaines (à respecter dans la rédaction). */
+  glossaire: Array<{ sigle: string; signification: string }>
   sources: string[]
   limites: string[]
 }
@@ -84,6 +89,35 @@ const LIBELLE_NIVEAU: Record<string, string> = {
   moyen: 'Moyen',
   faible: 'Faible',
   tres_faible: 'Très faible',
+}
+
+const GLOSSAIRE_RAPPORT: Array<{ sigle: string; signification: string }> = (() => {
+  const map = new Map<string, string>()
+  for (const d of DOMAINES_SURVEILLANCE) map.set(d.code, d.label)
+  const ajouts: Array<[string, string]> = [
+    ['ANACIM', "Agence nationale de l'aviation civile et de la météorologie"],
+    ['DNAA', 'Direction de la Navigation Aérienne et des Aérodromes'],
+    ['OACI', "Organisation de l'aviation civile internationale"],
+    ['RAS 14', 'Règlement aéronautique du Sénégal n° 14 — Aérodromes'],
+    ['PAC', "Plan d'actions correctives"],
+    ['SMS', 'Système de management de la sécurité (SGS en français)'],
+    ['SSLI', "Service de sauvetage et de lutte contre l'incendie"],
+    ['NOTAM', 'Avis aux navigants'],
+    ['FOD', "Débris d'objets étrangers (Foreign Object Debris)"],
+    ['ML', 'Machine Learning (apprentissage automatique)'],
+    ['AIBD', 'Aéroport international Blaise DIAGNE'],
+  ]
+  for (const [sigle, signification] of ajouts) {
+    if (!map.has(sigle)) map.set(sigle, signification)
+  }
+  return [...map.entries()].map(([sigle, signification]) => ({ sigle, signification }))
+})()
+
+function domaineLisible(code: unknown): string {
+  const c = String(code || '').trim().toUpperCase()
+  if (!c) return 'Non précisé'
+  const label = getDomaineLabel(c)
+  return label && label !== c ? `${c} — ${label}` : c
 }
 
 const LIBELLE_STATUT_SURV: Record<string, string> = {
@@ -257,11 +291,27 @@ function collecterGlobal(etat: EtatDonneesRapport, demande: DemandePaquetRapport
   const plusSain = [...parScore].reverse()[0]
   const surveillancesParStatut = repartir(surveillances.map(s => libelleStatutSurveillance(s.statut)))
   const ecartsParNiveau = repartir(ouverts.map(e => LIBELLE_NIVEAU[String(e.niveau_risque || '').toLowerCase()] || String(e.niveau_risque || 'non précisé')))
-  const ecartsParDomaine = repartir(ouverts.map(e => String(e.domaine || 'Non précisé')))
+  const ecartsParDomaine = repartir(ouverts.map(e => domaineLisible(e.domaine)))
   const cite = trouverAerodromeCite(demande.instruction || '', aerodromes)
   const faitCite = cite
     ? `Aérodrome mentionné dans la consigne : ${nomAerodrome(cite)} — ${profilLecture(profils[cite.id])} — bien référencé dans le réseau.`
     : ''
+  const analyses: string[] = []
+  if (ouverts.length > 0) {
+    const enRetard = ouverts.filter(estEnRetard).length
+    analyses.push(`Sur ${ouverts.length} écart(s) ouvert(s), ${critiques.length} sont critiques (${pourcent(critiques.length, ouverts.length)}) et ${enRetard} dépassent leur délai PAC (${pourcent(enRetard, ouverts.length)}).`)
+    const topDomaine = ecartsParDomaine[0]
+    if (topDomaine) analyses.push(`Le domaine ${topDomaine.label} concentre ${topDomaine.count} écart(s) ouvert(s) (${pourcent(topDomaine.count, ouverts.length)}), ce qui en fait le principal axe d'effort.`)
+  }
+  if (moyen != null && plusRisque && profils[plusRisque.id]) {
+    const scorePlusRisque = arrondir(profils[plusRisque.id].score_global)
+    if (scorePlusRisque != null && scorePlusRisque < moyen) {
+      analyses.push(`${nomAerodrome(plusRisque)} se situe à ${scorePlusRisque}/100, soit ${moyen - scorePlusRisque} point(s) sous la moyenne du réseau (${moyen}/100).`)
+    }
+  }
+  if (surveillances.length > 0) {
+    analyses.push(`Surveillances : ${surveillancesParStatut.map(s => `${s.label} (${s.count})`).join(', ')}. Les statuts « Écarts signés » et « Rapport signé » correspondent à des constats déjà formalisés à instruire.`)
+  }
 
   return {
     module: 'global',
@@ -316,6 +366,8 @@ function collecterGlobal(etat: EtatDonneesRapport, demande: DemandePaquetRapport
         : '',
       `${surveillances.length} surveillance(s) enregistrée(s) (${surveillancesParStatut.map(s => `${s.label} : ${s.count}`).join(', ') || 'aucune'}).`,
     ].filter(Boolean),
+    analyses,
+    glossaire: GLOSSAIRE_RAPPORT,
     sources: ['Aérodromes (SGDA)', 'Profils de risque (SGDA)', 'Écarts (SGDA)', 'Surveillances (SGDA)'],
     limites: ['Données issues de l’application au moment de la génération ; les profils non calculés sont signalés « — ».'],
   }
@@ -451,6 +503,46 @@ function collecterAerodrome(etat: EtatDonneesRapport, demande: DemandePaquetRapp
     tableaux.push({ titre: 'Dossiers réglementaires', entetes: ['Dossier', 'Statut', 'Expiration'], lignes })
   }
 
+  const analyses: string[] = []
+  if (profil) {
+    const criteres: Array<[string, number | null]> = [
+      ['C1 — Maturité SGS', arrondir(profil.c1)],
+      ['C2 — Efficacité PAC', arrondir(profil.c2)],
+      ['C3 — Conformité', arrondir(profil.c3)],
+      ['C4 — Charge critique', arrondir(profil.c4)],
+      ['C5 — Résilience', arrondir(profil.c5)],
+    ]
+    const applicables = aero.statut_sgs === 'non_applicable' ? criteres.filter(c => !c[0].startsWith('C1')) : criteres
+    const plusFaible = [...applicables].filter(c => c[1] != null).sort((a, b) => (a[1] as number) - (b[1] as number))[0]
+    if (plusFaible) {
+      analyses.push(`Le critère le plus faible du profil est ${plusFaible[0]} (${plusFaible[1]}/100), qui pèse sur le score global (${arrondir(profil.score_global)}/100).`)
+    }
+    const pred = arrondir(profil.prediction_3m)
+    const actuel = arrondir(profil.score_global)
+    if (pred != null && actuel != null) {
+      const delta = pred - actuel
+      analyses.push(delta < 0
+        ? `La prédiction à 3 mois (${pred}/100) est inférieure de ${Math.abs(delta)} point(s) au score actuel, signalant une dégradation attendue si aucune mesure n'est prise.`
+        : delta > 0
+          ? `La prédiction à 3 mois (${pred}/100) est supérieure de ${delta} point(s) au score actuel, suggérant une amélioration attendue.`
+          : `La prédiction à 3 mois est stable à ${pred}/100.`)
+    }
+  }
+  if (ouverts.length > 0) {
+    const enRetard = ouverts.filter(estEnRetard).length
+    analyses.push(`${ouverts.length} écart(s) ouvert(s) dont ${critiques.length} critique(s) ; ${enRetard} dépassent leur délai PAC.`)
+    const topDomaine = repartir(ouverts.map(e => domaineLisible(e.domaine)))[0]
+    if (topDomaine) analyses.push(`Le domaine ${topDomaine.label} concentre ${topDomaine.count} écart(s) ouvert(s) sur ce site.`)
+  }
+  if (critiques.length > 0) {
+    analyses.push(`Écarts critiques ouverts à traiter en priorité : ${critiques.slice(0, 6).map(e => e.reference || tronquer(e.libelle, 40)).join(' ; ')}.`)
+  }
+  if (evts.length > 0) {
+    const graves = evts.filter(e => ['critique', 'eleve'].includes(String(e.gravite || '').toLowerCase())).length
+    if (graves > 0) analyses.push(`${graves} événement(s) de sécurité de gravité critique ou élevée sont enregistrés pour ce site.`)
+  }
+  if (surv.length === 0) analyses.push('Aucune surveillance n’est enregistrée pour ce site dans les données actuelles.')
+
   return {
     module: 'aerodrome',
     moduleLibelle: LIBELLES_MODULES_RAPPORT.aerodrome,
@@ -478,6 +570,8 @@ function collecterAerodrome(etat: EtatDonneesRapport, demande: DemandePaquetRapp
       `${surv.length} surveillance(s) enregistrée(s) pour ce site${surv[0] ? `, dernière le ${formatDateRapport(surv[0].date_debut)} (${LIBELLE_TYPE_SURV[String(surv[0].type || '').toLowerCase()] || surv[0].type || '—'})` : ''}.`,
       evts.length ? `${evts.length} événement(s) de sécurité enregistré(s) pour ce site.` : '',
     ].filter(Boolean),
+    analyses,
+    glossaire: GLOSSAIRE_RAPPORT,
     sources: [
       'Aérodromes (SGDA)',
       'Profils de risque (SGDA)',
@@ -506,6 +600,27 @@ function collecterProfilRisque(etat: EtatDonneesRapport, demande: DemandePaquetR
     const excellents = avecProfil.filter(x => Number(x.p.score_global) >= 80).length
     const degradations = avecProfil.filter(x => x.p.tendance === 'baisse').length
     const aujourdHui = new Date().toISOString().slice(0, 10)
+    const analyses: string[] = []
+    if (avecProfil.length > 0) {
+      const tries = [...avecProfil].sort((x, y) => Number(x.p.score_global) - Number(y.p.score_global))
+      const pire = tries[0]
+      const scorePire = arrondir(pire.p.score_global)
+      if (moyen != null && scorePire != null && scorePire < moyen) {
+        analyses.push(`${nomAerodrome(pire.a)} présente le score le plus faible (${scorePire}/100), soit ${moyen - scorePire} point(s) sous la moyenne du réseau (${moyen}/100).`)
+      }
+      analyses.push(`${degradations} site(s) sur ${avecProfil.length} sont en tendance baissière ; ${critiques} site(s) sont sous 30/100 et ${excellents} à 80/100 ou plus.`)
+      const dimensions: Array<[string, string]> = [
+        ['C1 — Maturité SGS', 'c1'], ['C2 — Efficacité PAC', 'c2'], ['C3 — Conformité', 'c3'],
+        ['C4 — Charge critique', 'c4'], ['C5 — Résilience', 'c5'],
+      ]
+      const moyennes = dimensions.map(([label, cle]) => {
+        const vals = avecProfil.map(x => Number((x.p as any)[cle])).filter(Number.isFinite)
+        return { label, moyenne: vals.length ? Math.round(vals.reduce((s, v) => s + v, 0) / vals.length) : null }
+      }).filter(x => x.moyenne != null).sort((a, b) => (a.moyenne as number) - (b.moyenne as number))
+      if (moyennes.length > 1) {
+        analyses.push(`À l'échelle du réseau, la dimension la plus faible est ${moyennes[0].label} (moyenne ${moyennes[0].moyenne}/100) et la plus solide est ${moyennes[moyennes.length - 1].label} (${moyennes[moyennes.length - 1].moyenne}/100).`)
+      }
+    }
     return {
       module: 'profil_risque',
       moduleLibelle: LIBELLES_MODULES_RAPPORT.profil_risque,
@@ -553,6 +668,8 @@ function collecterProfilRisque(etat: EtatDonneesRapport, demande: DemandePaquetR
           ? `Site le plus dégradé : ${nomAerodrome([...avecProfil].sort((x, y) => Number(x.p.score_global) - Number(y.p.score_global))[0].a)}.`
           : '',
       ].filter(Boolean),
+      analyses,
+      glossaire: GLOSSAIRE_RAPPORT,
       sources: ['Aérodromes (SGDA)', 'Profils de risque (SGDA)'],
       limites: avecProfil.length === 0 ? ['Aucun profil de risque calculé dans l’application.'] : [],
     }
@@ -574,6 +691,36 @@ function collecterProfilRisque(etat: EtatDonneesRapport, demande: DemandePaquetR
   const plusFaible = criteres.length > 0
     ? [...criteres].filter(c => c[2] !== 'Non applicable').sort((a, b) => (a[1] ?? 999) - (b[1] ?? 999))[0]
     : null
+  const analyses: string[] = []
+  if (p) {
+    if (plusFaible) {
+      analyses.push(`Le critère le plus faible est ${plusFaible[0]} (${plusFaible[1] ?? '—'}/100) ; il constitue le principal levier d'amélioration du score global (${arrondir(p.score_global) ?? '—'}/100).`)
+    }
+    const pred3 = arrondir(p.prediction_3m)
+    const actuel = arrondir(p.score_global)
+    if (pred3 != null && actuel != null) {
+      const delta = pred3 - actuel
+      analyses.push(delta < 0
+        ? `La prédiction à 3 mois (${pred3}/100) est inférieure de ${Math.abs(delta)} point(s) au score actuel, signalant une dégradation attendue si aucune action n'est engagée.`
+        : delta > 0
+          ? `La prédiction à 3 mois (${pred3}/100) est supérieure de ${delta} point(s) au score actuel, suggérant une amélioration attendue.`
+          : `La prédiction à 3 mois est stable à ${pred3}/100.`)
+    }
+    const sous40 = criteres.filter(c => c[2] !== 'Non applicable' && c[1] != null && (c[1] as number) < 40).map(c => `${c[0]} (${c[1]}/100)`)
+    if (sous40.length > 0) analyses.push(`Critères sous 40/100 : ${sous40.join(', ')} — zones de fragilité à traiter en priorité.`)
+    if (p.qualityScore != null && Number.isFinite(Number(p.qualityScore))) {
+      analyses.push(`Qualité des données du profil : ${Math.round(Number(p.qualityScore))}/100${Number(p.qualityScore) < 60 ? ' — fiabilité limitée, à confirmer par des vérifications de terrain.' : ' — données jugées fiables.'}`)
+    }
+  }
+  if (ouverts.length > 0) {
+    const enRetard = ouverts.filter(estEnRetard).length
+    const critiquesSite = ouverts.filter(e => String(e.niveau_risque || '').toLowerCase() === 'critique').length
+    analyses.push(`${ouverts.length} écart(s) ouvert(s) sur le site dont ${critiquesSite} critique(s) ; ${enRetard} dépassent leur délai PAC.`)
+    const topDomaine = repartir(ouverts.map(e => domaineLisible(e.domaine)))[0]
+    if (topDomaine) analyses.push(`Le domaine ${topDomaine.label} concentre ${topDomaine.count} écart(s) ouvert(s) sur ce site.`)
+  } else {
+    analyses.push('Aucun écart ouvert enregistré pour ce site dans les données actuelles.')
+  }
 
   return {
     module: 'profil_risque',
@@ -633,6 +780,8 @@ function collecterProfilRisque(etat: EtatDonneesRapport, demande: DemandePaquetR
       p ? `Prédictions : 3 mois ${arrondir(p.prediction_3m) ?? '—'}/100, 6 mois ${arrondir(p.prediction_6m) ?? '—'}/100.` : 'Profil de risque non calculé.',
       `${ouverts.length} écart(s) ouvert(s) sur le site, dont ${ouverts.filter(e => String(e.niveau_risque || '').toLowerCase() === 'critique').length} critique(s).`,
     ].filter(Boolean),
+    analyses,
+    glossaire: GLOSSAIRE_RAPPORT,
     sources: ['Aérodromes (SGDA)', 'Profils de risque (SGDA)', 'Écarts (SGDA)'],
     limites: !p ? ['Profil de risque non calculé pour ce site.'] : [],
   }
@@ -785,6 +934,30 @@ function collecterSurveillance(etat: EtatDonneesRapport, demande: DemandePaquetR
   }
   const pacActions = ecartsLies.reduce((n, e) => n + (Array.isArray(e?.pac?.actions) ? e.pac.actions.length : 0), 0)
 
+  const analyses: string[] = []
+  if (items.length > 0) {
+    const evalues = indicateurs.checklist.sa + indicateurs.checklist.ns
+    analyses.push(`La checklist comporte ${indicateurs.checklist.total} point(s) : ${indicateurs.checklist.sa} satisfaisant(s) (${pourcent(indicateurs.checklist.sa, evalues)} des points évalués), ${indicateurs.checklist.ns} non satisfaisant(s), ${indicateurs.checklist.nv} non vérifié(s) et ${indicateurs.checklist.na} non applicable(s) ; le taux de conformité s'établit à ${indicateurs.checklist.taux} %.`)
+    const faibles = indicateurs.domainesChecklist.filter(d => d.total > 0 && d.taux < 70).sort((a, b) => a.taux - b.taux)
+    if (faibles.length > 0) {
+      analyses.push(`Domaines les plus fragiles (taux de conformité inférieur à 70 %) : ${faibles.slice(0, 4).map(d => `${domaineLisible(d.domaine)} (${d.taux} %)`).join(', ')}.`)
+    }
+  } else {
+    analyses.push('Aucun point de checklist exploitable n’est disponible pour cette surveillance : l’appréciation de conformité doit être complétée.')
+  }
+  if (ecartsLies.length > 0) {
+    const critiquesSurv = ecartsLies.filter(e => String(e.niveau_risque || '').toLowerCase() === 'critique').length
+    const enRetardSurv = ecartsLies.filter(estEnRetard).length
+    analyses.push(`${ecartsLies.length} écart(s) identifié(s)${critiquesSurv ? ` dont ${critiquesSurv} critique(s)` : ''} ; ${enRetardSurv} ont dépassé leur délai PAC${pacActions ? ` ; ${pacActions} action(s) PAC déclarée(s)` : ''}.`)
+    const topDomaine = repartir(ecartsLies.map(e => domaineLisible(e.domaine)))[0]
+    if (topDomaine) analyses.push(`Le domaine ${topDomaine.label} concentre ${topDomaine.count} écart(s) de cette surveillance.`)
+  } else {
+    analyses.push('Aucun écart n’est rattaché à cette surveillance dans les données actuelles.')
+  }
+  if (profil) {
+    analyses.push(`Le profil de risque du site affiche ${arrondir(profil.score_global) ?? '—'}/100 (niveau ${LIBELLE_NIVEAU[String(profil.niveau || '').toLowerCase()] || profil.niveau || '—'}, tendance ${profil.tendance || 'stable'}).`)
+  }
+
   return {
     module: 'surveillance',
     moduleLibelle: LIBELLES_MODULES_RAPPORT.surveillance,
@@ -812,6 +985,8 @@ function collecterSurveillance(etat: EtatDonneesRapport, demande: DemandePaquetR
       profil ? `Profil de risque du site : ${profilLecture(profil)}.` : 'Profil de risque du site non calculé.',
       equipe.length > 0 ? `${equipe.length} membre(s) d’équipe identifié(s) pour la mission.` : '',
     ].filter(Boolean),
+    analyses,
+    glossaire: GLOSSAIRE_RAPPORT,
     sources: [
       'Surveillances (SGDA)',
       'Checklist de surveillance (SGDA)',
@@ -909,6 +1084,39 @@ function collecterMl(etat: EtatDonneesRapport, demande: DemandePaquetRapport): P
     })
   }
 
+  const analyses: string[] = []
+  if (benchmark && Array.isArray(benchmark.ranked) && benchmark.ranked.length > 0) {
+    const meilleur = benchmark.ranked[0]
+    const nomMeilleur = String(meilleur.nom || meilleur.modelId || '—')
+    if (modeleActif) {
+      analyses.push(nomMeilleur.toLowerCase() === String(modeleActif).toLowerCase()
+        ? `Le modèle actif (${modeleActif}) est aussi le mieux classé au benchmark (score ${Number(meilleur.score).toFixed(1)}).`
+        : `Le modèle actif (${modeleActif}) n'est pas le mieux classé au benchmark : ${nomMeilleur} obtient le meilleur score (${Number(meilleur.score).toFixed(1)}). Un réexamen du modèle actif est recommandé.`)
+    } else {
+      analyses.push(`Le benchmark place ${nomMeilleur} en tête (score ${Number(meilleur.score).toFixed(1)}), mais aucun modèle n'est sélectionné comme actif.`)
+    }
+    if (benchmark.datasetSize != null && Number(benchmark.datasetSize) < 10) {
+      analyses.push(`Le jeu de données du benchmark est faible (${benchmark.datasetSize} échantillon(s) pour un minimum recommandé de 10) : les résultats sont indicatifs.`)
+    }
+  } else {
+    analyses.push('Aucun benchmark n’a été exécuté : la comparaison chiffrée des modèles n’est pas disponible.')
+  }
+  if (feedbacks.length < 10) {
+    analyses.push(`Le volume de feedbacks d’apprentissage est limité (${feedbacks.length}) : les taux de précision et de pertinence doivent être interprétés avec prudence.`)
+  }
+  if (etat.rfSamplesCount != null && Number(etat.rfSamplesCount) < 10) {
+    analyses.push(`Le nombre d’échantillons d’entraînement (${etat.rfSamplesCount}) est inférieur au seuil minimal de 10 : l’entraînement du modèle reste peu fiable.`)
+  }
+  if (alertes.length > 0) {
+    analyses.push(`${alertes.length} alerte(s) de recalibrage restent en attente de traitement : elles signalent une dérive potentielle des performances à vérifier.`)
+  }
+  if (detailed && Number.isFinite(Number(detailed.taux_justesse))) {
+    analyses.push(`La précision d’apprentissage de ${Number(detailed.taux_justesse).toFixed(1)} % reflète l’accord entre les suggestions AERORISQ et les décisions des inspecteurs.`)
+  }
+  if (correlation && Number.isFinite(Number(correlation.convergenceScore))) {
+    analyses.push(`La corrélation entre les modèles ML et les profils de risque est de ${correlation.convergenceScore} % : ${Number(correlation.convergenceScore) >= 60 ? 'les deux approches convergent globalement.' : 'un écart persiste entre les deux approches, à analyser.'}`)
+  }
+
   return {
     module: 'ml_monitoring',
     moduleLibelle: LIBELLES_MODULES_RAPPORT.ml_monitoring,
@@ -936,6 +1144,8 @@ function collecterMl(etat: EtatDonneesRapport, demande: DemandePaquetRapport): P
         ? `Apprentissage PAC : ${Number(pacStats.apprentissage?.total ?? pacStats.total)} retour(s).`
         : '',
     ].filter(Boolean),
+    analyses,
+    glossaire: GLOSSAIRE_RAPPORT,
     sources: ['Monitoring ML (SGDA)', 'Apprentissage AERORISQ', 'Profils de risque (SGDA)'],
     limites: [
       ...(feedbacks.length === 0 ? ['Aucun feedback d’apprentissage enregistré : les indicateurs de fiabilité sont partiels.'] : []),

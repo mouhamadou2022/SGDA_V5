@@ -239,6 +239,9 @@ async function construirePasse(
     meta: metaCouverture,
     ...(meta.confidentialite ? { confidentialite: meta.confidentialite } : {}),
     logoDataUrl: logo?.dataUrl ?? null,
+    titreSize: TAILLE_TITRE_RAPPORT,
+    sousTitreSize: TAILLE_SOUS_TITRE_RAPPORT,
+    metaSize: TAILLE_CORPS_RAPPORT,
   })
 
   // ── SOMMAIRE paginé (toujours présent) ─────────────────────────────

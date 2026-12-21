@@ -368,6 +368,40 @@ export function normaliserRapportIA(
   return { ok: true, rapport: { meta, resume, sections, annexes } }
 }
 
+/**
+ * Contrôle de qualité rédactionnelle : les tableaux, graphiques et KPI doivent
+ * être expliqués par du texte dans la même section, et le résumé exécutif doit
+ * être rédigé (pas seulement des chiffres). Retourne un message d'erreur ou null.
+ */
+export function verifierExplicationsRapport(rapport: RapportIANormalise): string | null {
+  for (const section of rapport.sections) {
+    const contientDonnees = section.blocs.some(b => b.type === 'tableau' || b.type === 'graphique' || b.type === 'kpis')
+    if (!contientDonnees) continue
+    const texteExplicatif = section.blocs
+      .map(b => {
+        if (b.type === 'paragraphe') return b.texte
+        if (b.type === 'puces') return b.items.join(' ')
+        if (b.type === 'encadre') return `${b.titre || ''} ${b.texte}`
+        return ''
+      })
+      .join(' ')
+      .trim()
+    if (texteExplicatif.length < 120) {
+      return `La section « ${section.titre} » contient des tableaux, graphiques ou KPI sans véritable texte d'explication. Ajoute dans la même section au moins un paragraphe développé (120 caractères minimum) qui introduit les données, lit les chiffres marquants et explique leur signification.`
+    }
+  }
+  const texteResume = rapport.resume
+    .filter(b => b.type === 'paragraphe')
+    .map(b => b.texte)
+    .join(' ')
+    .trim()
+  const resumeStructure = rapport.resume.some(b => b.type === 'encadre' || b.type === 'puces')
+  if (texteResume.length < 80 && !resumeStructure) {
+    return "Le résumé exécutif doit être un texte rédigé et explicatif (au moins un paragraphe développé), pas seulement des chiffres ou des titres."
+  }
+  return null
+}
+
 function assainirFichier(valeur: string): string {
   return valeur
     .normalize('NFD')

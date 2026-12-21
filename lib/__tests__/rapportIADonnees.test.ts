@@ -54,6 +54,9 @@ describe('collecte des données de rapport IA', () => {
     expect(fiche.lignes.find(l => l[0] === 'Code OACI')?.[1]).toBe('GOTT')
     expect(paquet.faits.join(' ')).toContain('2 écart(s) ouvert(s)')
     expect(paquet.sources).toEqual(expect.arrayContaining(['Aérodromes (SGDA)', 'Profils de risque (SGDA)', 'Écarts (SGDA)']))
+    expect(paquet.glossaire.find(g => g.sigle === 'SGS')?.signification).toContain('Système de Gestion de la Sécurité')
+    expect(paquet.analyses.join(' ')).toContain('Le critère le plus faible du profil est C1')
+    expect(paquet.analyses.join(' ')).toContain('dégradation attendue')
   })
 
   test('module aérodrome inconnu : repli réseau avec limite explicite', () => {
@@ -100,6 +103,9 @@ describe('collecte des données de rapport IA', () => {
     expect(paquet.tableaux.some(t => t.titre === 'Écarts (2)')).toBe(true)
     expect(paquet.faits.join(' ')).toContain('2 action(s) PAC déclarée(s)')
     expect(paquet.metaSuggeree.reference).toMatch(/^ANACIM\/DNAA\/GOTT\/SC\/2026\//)
+    expect(paquet.analyses.join(' ')).toContain('taux de conformité s\'établit à 67 %')
+    expect(paquet.analyses.join(' ')).toContain('Domaines les plus fragiles')
+    expect(paquet.glossaire.some(g => g.sigle === 'PAC')).toBe(true)
   })
 
   test('module surveillance inconnue : synthèse des surveillances du réseau', () => {
@@ -137,6 +143,8 @@ describe('collecte des données de rapport IA', () => {
       'Benchmark des modèles ML', 'Précision par domaine', 'Alertes de recalibrage en attente',
     ]))
     expect(paquet.faits.join(' ')).toContain('Meilleur modèle au benchmark : Random Forest')
+    expect(paquet.analyses.join(' ')).toContain('Le modèle actif (Random Forest) est aussi le mieux classé au benchmark')
+    expect(paquet.analyses.join(' ')).toContain('volume de feedbacks d’apprentissage est limité (2)')
 
     const vide = collecterPaquetRapport({ module: 'ml_monitoring' }, {})
     expect(vide.faits.length).toBeGreaterThan(0)

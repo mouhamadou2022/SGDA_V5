@@ -59,6 +59,12 @@ export interface CoverPageOptions {
   confidentialite?: string
   /** Logo à afficher en page de garde (data URL). `null` = pas de logo. */
   logoDataUrl?: string | null
+  /** Taille du titre principal de couverture en points (défaut 20). */
+  titreSize?: number
+  /** Taille du sous-titre de couverture en points (défaut 13). */
+  sousTitreSize?: number
+  /** Taille des métadonnées de couverture en points (défaut 10.5). */
+  metaSize?: number
 }
 
 export interface ParagraphOptions {
@@ -523,20 +529,25 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
       doc.setLineWidth(0.6)
       doc.line(pageW / 2 - 45, 82, pageW / 2 + 45, 82)
 
+      const titreSize = opts.titreSize ?? 20
+      const sousTitreSize = opts.sousTitreSize ?? 13
+      const metaSize = opts.metaSize ?? 10.5
+      const titreLineH = titreSize * 0.5
       doc.setFont('times', 'bold')
-      doc.setFontSize(22)
+      doc.setFontSize(titreSize)
       doc.setTextColor(...primary)
-      const titleLines = api.wrapped(opts.titre, 20, pageW - 60)
-      titleLines.forEach((l, i) => doc.text(l, pageW / 2, 98 + i * 10, { align: 'center' }))
-      let bottom = 98 + titleLines.length * 10
+      const titleLines = api.wrapped(opts.titre, titreSize, pageW - 60, true)
+      titleLines.forEach((l, i) => doc.text(l, pageW / 2, 98 + i * titreLineH, { align: 'center' }))
+      let bottom = 98 + titleLines.length * titreLineH
 
       if (opts.sousTitre) {
+        const sousLigneH = sousTitreSize * 0.48
         doc.setFont('times', 'normal')
-        doc.setFontSize(13)
+        doc.setFontSize(sousTitreSize)
         doc.setTextColor(...PDF_COLORS.gray)
-        const subLines = api.wrapped(opts.sousTitre, 12, pageW - 60)
-        subLines.forEach((l, i) => doc.text(l, pageW / 2, bottom + 8 + i * 6, { align: 'center' }))
-        bottom += 8 + subLines.length * 6
+        const subLines = api.wrapped(opts.sousTitre, sousTitreSize, pageW - 60)
+        subLines.forEach((l, i) => doc.text(l, pageW / 2, bottom + 8 + i * sousLigneH, { align: 'center' }))
+        bottom += 8 + subLines.length * sousLigneH
       }
 
       doc.setDrawColor(0xcb, 0xd5, 0xe3)
@@ -544,8 +555,9 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
       doc.line(pageW / 2 - 45, bottom + 14, pageW / 2 + 45, bottom + 14)
 
       if (opts.meta && opts.meta.length > 0) {
+        const metaLineH = metaSize * 0.52
         let my = bottom + 30
-        doc.setFontSize(10.5)
+        doc.setFontSize(metaSize)
         for (const [k, v] of opts.meta) {
           if (my > footerY - 20) { doc.addPage(); page++; my = margin + 10 }
           doc.setFont('times', 'bold')
@@ -553,9 +565,9 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
           doc.text(`${textePdf(k)} :`, pageW / 2 - 42, my, { align: 'right' })
           doc.setFont('times', 'normal')
           doc.setTextColor(...PDF_COLORS.dark)
-          const vLines = api.wrapped(v, 10.5, pageW / 2 - 38)
-          vLines.forEach((l, i) => doc.text(l, pageW / 2 - 36, my + i * 5.5, { align: 'left' }))
-          my += Math.max(1, vLines.length) * 5.5 + 3
+          const vLines = api.wrapped(v, metaSize, pageW / 2 - 38)
+          vLines.forEach((l, i) => doc.text(l, pageW / 2 - 36, my + i * metaLineH, { align: 'left' }))
+          my += Math.max(1, vLines.length) * metaLineH + 3
         }
       }
 

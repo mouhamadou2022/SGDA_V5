@@ -86,7 +86,8 @@
 - `lib/documents/rapportIA/index.ts` : `genererRapportIA()` (collecte → rédaction IA → rendu → téléchargement).
 - `components/ui/BoutonRapportIA.tsx` : bouton « Rapport IA » (format PDF/Word + consigne optionnelle), branché dans Aérodromes (liste + fiche), Profil de risque, Monitoring ML, Surveillance.
 - Outil copilote `generer_rapport_ia` (catalogue client + catalogue serveur Phase 2) : permet de générer un rapport libre en PDF/Word depuis la conversation.
-- **Typographie imposée** (PDF et Word) : titres 14 pt, sous-titres 13 pt, corps 12 pt (paragraphes, puces, tableaux, sommaire, encadrés, graphiques, signatures ; les notes de source et en-têtes/pieds de page restent en petits corps).
+- **Typographie imposée** (PDF et Word) : titres 14 pt (y compris le titre de couverture), sous-titres 13 pt, corps 12 pt (paragraphes, puces, tableaux, sommaire, encadrés, graphiques, signatures, métadonnées de couverture ; les notes de source et en-têtes/pieds de page restent en petits corps).
+- **Explication des données** : le paquet de données fournit désormais un `glossaire` (sigles/domaines exacts) et des `analyses` (points de lecture calculés) ; le prompt impose qu'au moins un paragraphe développé accompagne chaque tableau/graphique/KPI ; un contrôle qualité (`verifierExplicationsRapport`) déclenche une correction si des données sont juxtaposées sans explication.
 - **Logo ANACIM** : `lib/documents/rapportIA/logo.ts` charge le logo de marque ou `/logo-anacim.png` ; intégré en page de garde et en en-tête (PDF et Word).
 - Corrections de fond : dates ISO converties en format français, statuts de surveillance libellés en français, pied de page sans « ANACIM - ANACIM/… », règle de prompt + fait de paquet pour ne jamais déclarer « introuvable » un aérodrome présent dans les données.
 - Tests : modèle, collecte des données, rendu PDF/Word (structure obligatoire, tailles 14/13/12, logo), outil/action, test live réel (données Supabase → JSON validé).

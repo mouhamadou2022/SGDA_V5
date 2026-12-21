@@ -33,6 +33,13 @@ RÈGLES DE FIABILITÉ (impératives) :
 - Réutilise les tableaux et indicateurs du paquet quand ils sont pertinents, avec leurs valeurs EXACTES et une note de source ; tu peux sélectionner les lignes/colonnes utiles, les synthétiser ou en créer d'autres à partir des mêmes faits.
 - Rédige en français administratif clair, sobre et précis, sans jargon inutile. Pas de markdown (pas de **, #, tableaux texte), pas de LaTeX, pas de formules mathématiques complexes : des phrases complètes et des chiffres lisibles.
 - Les paragraphes sont rédigés (pas de simples fragments), sans formules creuses ni promesses génériques. Les recommandations sont concrètes, hiérarchisées et reliées aux constats.
+- Reste concis et dense : 4 à 6 sections maximum, paragraphes de 3 à 6 phrases, sans répétitions ni redites entre sections. Un rapport complet doit tenir dans une réponse JSON de taille raisonnable.
+
+RÈGLES D'EXPLICATION DES DONNÉES (essentielles) :
+- CHAQUE tableau, graphique ou bloc de KPI doit être précédé ou suivi, dans la même section, d'un paragraphe d'au moins 120 caractères qui l'introduit et l'interprète : ce qu'il mesure, les chiffres marquants (volumes, pourcentages, concentrations, écarts à la moyenne ou au seuil, tendances), ce que cela signifie concrètement (risque, cause probable, conséquence opérationnelle) et ce qu'il faut en faire. Ne laisse JAMAIS un tableau, un graphique ou des KPI sans texte d'analyse.
+- Ne te contente pas de recopier ou lister les faits : développe-les et explique-les. Appuie ton commentaire sur les points de lecture fournis dans le champ « analyses » du paquet, sans les recopier mécaniquement.
+- Explique les sigles et les domaines avec le « glossaire » fourni (ex. SGS = Système de gestion de la sécurité ; OPS = Procédures opérationnelles ; SLI = Sauvetage et lutte contre l'incendie). N'invente jamais une autre signification.
+- Chiffre chaque constat pertinent avec sa source (référence d'écart, code OACI, tableau de données) et indique explicitement la limite quand une donnée est absente ou partielle.
 
 FORMAT DE SORTIE :
 Réponds UNIQUEMENT par un objet JSON valide, sans texte autour, sans balises markdown, commençant par { et finissant par } :

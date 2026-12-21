@@ -302,7 +302,7 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
   contenu.push(centre(ligne2, { bold: true, size: 20, color: C_GRAY, after: 50 }))
   contenu.push(centre('DIRECTION DE LA NAVIGATION AÉRIENNE ET DES AÉRODROMES (DNAA)', { size: 18, color: C_GRAY, after: 60 }))
   contenu.push(centre('', { rule: true, after: 640 }))
-  contenu.push(centre(meta.titre, { bold: true, size: 36, color: C_PRIMARY, before: 300, after: 200 }))
+  contenu.push(centre(meta.titre, { bold: true, size: W_TITRE, color: C_PRIMARY, before: 300, after: 200 }))
   if (meta.sousTitre) contenu.push(centre(meta.sousTitre, { bold: true, size: W_SOUS_TITRE, color: C_DARK, after: 160 }))
   contenu.push(centre('', { rule: true, after: 520 }))
 

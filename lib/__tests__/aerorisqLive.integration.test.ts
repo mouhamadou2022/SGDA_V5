@@ -240,7 +240,7 @@ describeLive('AERORISQ WORKPLACE — intégration réelle Supabase & aérodromes
           { role: 'user', content: construireMessageRedactionRapport(paquet, { format: 'pdf', redacteur: 'Test Live' }) },
         ],
         temperature: 0.2,
-        max_tokens: 3400,
+        max_tokens: 6000,
         response_format: { type: 'json_object' },
       },
       { userRole: 'inspector', agentId: 'rapport', metadata: { processus: 'rapport_ia_live' } },
@@ -260,5 +260,5 @@ describeLive('AERORISQ WORKPLACE — intégration réelle Supabase & aérodromes
     expect(rapport.sections.length).toBeGreaterThanOrEqual(3)
     const texteComplet = JSON.stringify(rapport)
     expect(texteComplet).toContain(aeroGo.code_oaci)
-  })
+  }, 240000)
 })

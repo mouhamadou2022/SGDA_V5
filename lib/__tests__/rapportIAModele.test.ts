@@ -5,6 +5,7 @@ import {
   normaliserRapportIA,
   normaliserBloc,
   nomFichierRapportIA,
+  verifierExplicationsRapport,
 } from '../documents/rapportIA/modele'
 import { construireSommaireRapportWord } from '../documents/rapportIA/renduWord'
 
@@ -138,6 +139,49 @@ describe('modèle de rapport IA', () => {
       '2. Résultats',
       'Annexe A — Détail des actions',
     ])
+  })
+
+  test('contrôle de qualité : un tableau/KPI doit être expliqué par un paragraphe', () => {
+    const sansExplication = normaliserRapportIA({
+      ...RAPPORT_VALIDE,
+      sections: [
+        {
+          titre: 'Résultats',
+          blocs: [
+            { type: 'tableau', entetes: ['A', 'B'], lignes: [['1', '2']] },
+            { type: 'kpis', items: [{ valeur: '3', libelle: 'Écarts' }] },
+          ],
+        },
+      ],
+    })
+    expect(sansExplication.ok).toBe(true)
+    if (!sansExplication.ok) return
+    const alerte = verifierExplicationsRapport(sansExplication.rapport)
+    expect(alerte).toMatch(/sans véritable texte d'explication/)
+
+    const avecExplication = normaliserRapportIA({
+      ...RAPPORT_VALIDE,
+      resume: [
+        {
+          type: 'paragraphe',
+          texte: 'La synthèse met en évidence une concentration des écarts sur les procédures opérationnelles et une progression encore partielle des plans d’actions correctifs. Les priorités portent sur les écarts critiques et les retards de traitement.',
+        },
+      ],
+      sections: [
+        {
+          titre: 'Résultats',
+          blocs: [
+            {
+              type: 'paragraphe',
+              texte: 'Le tableau met en évidence une concentration des écarts sur le domaine OPS : 25 des 43 écarts ouverts y sont recensés, soit plus de la moitié du total. Cette situation traduit une faiblesse des procédures opérationnelles et justifie un plan d’actions prioritaire.',
+            },
+            { type: 'tableau', entetes: ['Domaine', 'Nombre'], lignes: [['OPS — Procédures Opérationnelles', '25']] },
+          ],
+        },
+      ],
+    })
+    expect(avecExplication.ok).toBe(true)
+    if (avecExplication.ok) expect(verifierExplicationsRapport(avecExplication.rapport)).toBeNull()
   })
 
   test('nom de fichier assaini et format', () => {

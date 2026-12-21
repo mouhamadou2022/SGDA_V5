@@ -15,6 +15,7 @@ import {
 } from './donnees'
 import {
   normaliserRapportIA,
+  verifierExplicationsRapport,
   type RapportIANormalise,
 } from './modele'
 import {
@@ -69,9 +70,9 @@ export async function redigerRapportIA(options: OptionsRedactionRapport): Promis
       erreurPrecedente,
     }),
     temperature: 0.2,
-    maxTokens: 4200,
+    maxTokens: 6000,
     responseFormat: 'json_object',
-    timeoutMs: 90000,
+    timeoutMs: 120000,
     signal: options.signal,
     ...(options.onProgression ? { onProgression: options.onProgression } : {}),
   })
@@ -95,26 +96,44 @@ export async function redigerRapportIA(options: OptionsRedactionRapport): Promis
   let validation = brut
     ? normaliserRapportIA(brut, repli)
     : { ok: false as const, code: 'JSON_ILLISIBLE', message: 'Le modèle n’a pas renvoyé un objet JSON exploitable.' }
+  let rapportValide: RapportIANormalise | null = validation.ok ? validation.rapport : null
+  const erreurQualite = validation.ok
+    ? verifierExplicationsRapport(validation.rapport)
+    : validation.message
 
-  // Une seule tentative de correction si la structure ou le JSON est invalide.
-  if (!validation.ok) {
-    const seconde = await appel(validation.message)
+  // Une seule tentative de correction si le JSON/structure est invalide ou si
+  // des données ne sont pas suffisamment expliquées.
+  if (!rapportValide || erreurQualite) {
+    const seconde = await appel(erreurQualite || undefined)
     if (seconde.annule || options.signal?.aborted) {
       return { ok: false, code: 'ANNULE', error: 'Requête annulée.' }
     }
     if (seconde.ok && seconde.content) {
       brut = extraireJsonObjet(seconde.content)
-      validation = brut
+      const validation2 = brut
         ? normaliserRapportIA(brut, repli)
         : { ok: false as const, code: 'JSON_ILLISIBLE', message: 'Le modèle n’a pas renvoyé un objet JSON exploitable.' }
+      if (validation2.ok) {
+        const erreur2 = verifierExplicationsRapport(validation2.rapport)
+        if (!erreur2 || !rapportValide) rapportValide = validation2.rapport
+        if (!erreur2) {
+          // Rapport conforme : on le retient.
+        }
+      } else if (!rapportValide) {
+        validation = validation2
+      }
     }
   }
 
-  if (!validation.ok) {
+  if (!rapportValide) {
+    const code = validation.ok ? 'QUALITE_INSUFFISANTE' : validation.code
+    const message = validation.ok
+      ? (erreurQualite || 'Le rapport ne respecte pas les règles d’explication des données.')
+      : validation.message
     return {
       ok: false,
-      code: validation.code,
-      error: validation.message,
+      code,
+      error: message,
       ...(premiere.modele ? { modele: premiere.modele } : {}),
       ...(premiere.fournisseur ? { fournisseur: premiere.fournisseur } : {}),
       ...(premiere.dureeMs != null ? { dureeMs: premiere.dureeMs } : {}),
@@ -123,7 +142,7 @@ export async function redigerRapportIA(options: OptionsRedactionRapport): Promis
 
   return {
     ok: true,
-    rapport: validation.rapport,
+    rapport: rapportValide,
     ...(premiere.modele ? { modele: premiere.modele } : {}),
     ...(premiere.fournisseur ? { fournisseur: premiere.fournisseur } : {}),
     ...(premiere.dureeMs != null ? { dureeMs: premiere.dureeMs } : {}),
