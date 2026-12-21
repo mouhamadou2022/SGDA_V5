@@ -13,12 +13,11 @@ import { useShallow } from 'zustand/react/shallow';
 import {
   Plane, Search, Grid3x3, List, Map, Plus, Eye, PenSquare,
   Trash2, Download, Shield, Scale, AlertTriangle, Clock,
-  MapPin, X, QrCode, Loader2, Filter, Building2,
+  MapPin, X, QrCode, Loader2, Filter, Building2, Sparkles,
 } from 'lucide-react';
 import { useAppStore, type Aerodrome } from '@/lib/store';
 import { toast } from '@/lib/toast';
 import { ModuleHeader } from '@/components/layout/ModuleHeader';
-import { BoutonRapportIA } from '@/components/ui/BoutonRapportIA';
 import { canWriteOperatorRole } from '@/lib/config';
 import { lireRegions } from '@/lib/parametres/referentiel';
 import AerodromeForm from '@/components/forms/AerodromeForm';
@@ -105,6 +104,10 @@ const activeDepartement = useAppStore(s => s.activeDepartement)
 
   const [showExportModal,   setShowExportModal]   = useState(false);
   const [exportSearch,      setExportSearch]      = useState('');
+  const [exportIAFormat,    setExportIAFormat]    = useState<'pdf' | 'word'>('pdf');
+  const [exportConsigne,    setExportConsigne]    = useState('');
+  const [generatingIA,      setGeneratingIA]      = useState<string | null>(null);
+  const [exportIAError,     setExportIAError]     = useState<string | null>(null);
 
   const [mounted,           setMounted]           = useState(false);
 
@@ -234,6 +237,39 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
     closeExportModal: () => setShowExportModal(false),
     notify: toast,
   });
+
+  // Rapport IA contextuel (PDF ou Word) : aérodrome précis ou synthèse réseau.
+  const handleRapportIA = async (aero: Aerodrome | null) => {
+    if (generatingIA || exportingPdf) return;
+    setExportIAError(null);
+    setGeneratingIA(aero ? aero.id : 'global');
+    try {
+      const { genererRapportIA } = await import('@/lib/documents/rapportIA');
+      const redacteur = user ? `${user.prenom || ''} ${user.nom || ''}`.trim() : undefined;
+      const res = await genererRapportIA({
+        module: 'aerodrome',
+        aerodromeId: aero?.id,
+        instruction: exportConsigne.trim() || undefined,
+        format: exportIAFormat,
+        redacteur: redacteur || undefined,
+      });
+      if (!res.ok) {
+        setExportIAError(res.error || 'Génération du rapport IA impossible.');
+        return;
+      }
+      toast(
+        'success',
+        `${res.nomFichier || 'Rapport téléchargé'} — rapport ${res.format === 'word' ? 'Word' : 'PDF'} généré à partir des données réelles.`,
+        'Rapport IA généré',
+      );
+      setShowExportModal(false);
+      setExportConsigne('');
+    } catch (err) {
+      setExportIAError(err instanceof Error ? err.message : 'Génération du rapport IA impossible.');
+    } finally {
+      setGeneratingIA(null);
+    }
+  };
 
   // ── Vue Liste ─────────────────────────────────────────────────────────────
   const renderListView = () => {
@@ -408,16 +444,11 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
         icon={<Plane />}
         title={isOperator ? 'Mon Infrastructure' : 'Aérodromes & Hélistations'}
         description={isOperator ? 'Consultation de votre infrastructure' : 'Gestion des infrastructures aéronautiques du Sénégal'}
-        actions={
-          <div className="flex items-center gap-2">
-            <BoutonRapportIA module="aerodrome" />
-            {isManager && (
-              <button onClick={() => { setSelectedAerodrome(null); setShowFormDialog(true); }} className="btn btn-primary gap-2">
-                <Plus className="w-4 h-4" />Nouvelle infrastructure
-              </button>
-            )}
-          </div>
-        }
+        actions={isManager ? (
+          <button onClick={() => { setSelectedAerodrome(null); setShowFormDialog(true); }} className="btn btn-primary gap-2">
+            <Plus className="w-4 h-4" />Nouvelle infrastructure
+          </button>
+        ) : undefined}
       />
 
       {/* ── KPIs ─────────────────────────────────────────────────────────── */}
@@ -600,23 +631,55 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
         document.body
       )}
 
-      {/* ── Modale Sélection Export ── */}
+      {/* ── Modale Sélection Export (fiche PDF, liste PDF, Rapport IA) ── */}
       {showExportModal && createPortal(
-        <div className="modal-overlay" onClick={() => setShowExportModal(false)}>
-          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-2xl max-h-[85vh] rounded-2xl overflow-hidden border-t-4 border-t-brand flex flex-col" onClick={e => e.stopPropagation()}>
+        <div className="modal-overlay" onClick={() => { if (!generatingIA) { setShowExportModal(false); setExportIAError(null) } }}>
+          <div role="dialog" aria-modal="true" aria-label="Exporter ou rédiger un rapport" className="modal-content max-w-2xl max-h-[85vh] rounded-2xl overflow-hidden border-t-4 border-t-brand flex flex-col" onClick={e => e.stopPropagation()}>
             <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
               <div className="modal-title">
                 <Download className="w-5 h-5 text-brand" />
-                Exporter une fiche aérodrome
+                Exporter une fiche ou rédiger un rapport IA
               </div>
-              <button className="modal-close" onClick={() => setShowExportModal(false)}>
+              <button className="modal-close" onClick={() => { if (!generatingIA) { setShowExportModal(false); setExportIAError(null) } }} disabled={!!generatingIA}>
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="modal-body p-5 flex flex-col gap-4 min-h-0 overflow-hidden">
               <p className="text-small text-muted-foreground">
-                Sélectionnez une infrastructure pour générer sa <span className="font-semibold text-foreground">fiche descriptive complète</span> (identification, exploitant, infrastructure, risque, certification, écarts, surveillances) — consultable hors ligne lors des inspections.
+                Sélectionnez une infrastructure pour générer sa <span className="font-semibold text-foreground">fiche descriptive PDF</span> (consultable hors ligne) ou demander à AERORISQ un <span className="font-semibold text-foreground">rapport IA</span> rédigé à partir des données réelles.
               </p>
+
+              <div className="rounded-xl border border-border bg-background/60 p-3 flex flex-col gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
+                    Rapport IA — page de garde, sommaire, résumé exécutif, en-tête ANACIM et pagination inclus
+                  </span>
+                  <div className="ml-auto flex items-center gap-1" role="group" aria-label="Format du rapport IA">
+                    {(['pdf', 'word'] as const).map(f => (
+                      <button
+                        key={f}
+                        type="button"
+                        onClick={() => setExportIAFormat(f)}
+                        disabled={!!generatingIA}
+                        className={`px-2.5 py-1 rounded-lg border text-xs ${exportIAFormat === f ? 'border-brand bg-brand/10 font-medium text-foreground' : 'border-border text-foreground/70'}`}
+                      >
+                        {f === 'pdf' ? 'PDF' : 'Word'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <input
+                  aria-label="Consigne optionnelle pour le rapport IA"
+                  type="text"
+                  placeholder="Consigne optionnelle pour l'IA (ex. : synthèse pour le DG, insister sur les écarts critiques)"
+                  value={exportConsigne}
+                  onChange={e => setExportConsigne(e.target.value)}
+                  disabled={!!generatingIA}
+                  className="w-full h-9 px-3 rounded-lg border border-border bg-background text-foreground text-xs placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand"
+                />
+              </div>
+
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground"/>
                 <input aria-label="Rechercher par nom ou code OACI…" type="text" placeholder="Rechercher par nom ou code OACI…" value={exportSearch}
@@ -632,10 +695,10 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
                 ) : exportList.map(a => {
                   const p = profilsRisque[a.id];
                   const ecartsN = ecarts.filter(e => e.aerodrome_id === a.id && e.statut !== 'cloture').length;
+                  const occupe = !!generatingIA || exportingPdf;
                   return (
-                    <button key={a.id} onClick={() => handleExportFichePDF(a)} disabled={exportingPdf}
-                      className="w-full flex items-center justify-between gap-3 px-4 py-3 hover:bg-brand-soft/60 transition-colors text-left disabled:opacity-60">
-                      <div className="flex items-center gap-3 min-w-0">
+                    <div key={a.id} className="w-full flex items-center justify-between gap-2 px-4 py-3 hover:bg-brand-soft/40 transition-colors">
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
                         <div className="w-8 h-8 rounded-xl bg-brand-soft flex items-center justify-center shrink-0">
                           <EntiteIcon typeEntite={a.type_entite} className="w-4 h-4 text-brand" />
                         </div>
@@ -651,21 +714,46 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
                           </div>
                         </div>
                       </div>
-                      <span className="text-xs text-brand whitespace-nowrap shrink-0">
-                        <Download className="w-4 h-4" />
-                      </span>
-                    </button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onClick={() => handleExportFichePDF(a)} disabled={occupe}
+                          className="action-button" title="Exporter la fiche PDF" aria-label={`Exporter la fiche PDF de ${a.code_oaci}`}>
+                          <Download className="w-4 h-4" />
+                        </button>
+                        <button type="button" onClick={() => handleRapportIA(a)} disabled={occupe}
+                          className="btn btn-sm btn-secondary gap-1 whitespace-nowrap" title={`Rédiger un rapport IA sur ${a.code_oaci}`}>
+                          {generatingIA === a.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5 text-brand" />}
+                          Rapport IA
+                        </button>
+                      </div>
+                    </div>
                   );
                 })}
               </div>
-              <div className="flex items-center justify-between border-t border-border pt-3">
+              {generatingIA && (
+                <p className="flex items-center gap-2 text-xs text-foreground/75" role="status" aria-live="polite">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  {generatingIA === 'global' ? 'Rédaction du rapport IA — synthèse réseau…' : 'Rédaction du rapport IA…'}
+                </p>
+              )}
+              {exportIAError && (
+                <p className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-foreground" role="alert">
+                  {exportIAError}
+                </p>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
                 <span className="text-xs text-muted-foreground">
                   {exportList.length} infrastructure{exportList.length !== 1 ? 's' : ''}
                 </span>
-                <button className="btn btn-secondary gap-2" onClick={() => { setShowExportModal(false); handleExportListePDF(); }} disabled={exportingPdf}>
-                  {exportingPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                  Exporter la liste ({filteredAerodromes.length})
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" className="btn btn-secondary gap-2" onClick={() => { setShowExportModal(false); handleExportListePDF(); }} disabled={!!generatingIA || exportingPdf}>
+                    {exportingPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                    Exporter la liste ({filteredAerodromes.length})
+                  </button>
+                  <button type="button" className="btn btn-primary gap-2" onClick={() => handleRapportIA(null)} disabled={!!generatingIA || exportingPdf}>
+                    {generatingIA === 'global' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                    Synthèse réseau IA
+                  </button>
+                </div>
               </div>
             </div>
           </div>
