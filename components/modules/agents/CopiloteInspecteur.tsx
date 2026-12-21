@@ -28,12 +28,14 @@ import {
   VolumeX,
 } from 'lucide-react'
 import { copiloteAgent, preparerContextePieces, messagePiecesIllisibles } from '@/lib/ia/agents/copiloteAgent'
-import type { MessageCopilote, PieceJointeCopilote } from '@/lib/ia/agents/copiloteAgent'
+import type { CapacitesReponseCopilote, MessageCopilote, PieceJointeCopilote } from '@/lib/ia/agents/copiloteAgent'
 import { detecterFormatOffice, extractTextFromOffice } from '@/lib/services/officeExtractor'
 import { Markdown, markdownVersTexte } from '@/components/ui/markdown'
-import { executerPilote } from '@/lib/ia/pilote/bouclePilote'
+import { executerPilote, selectionnerOutils } from '@/lib/ia/pilote/bouclePilote'
 import { erreurIaEnClair } from '@/lib/ia/aiClient'
 import { exporterRapportConversation } from '@/lib/services/rapportConversation'
+import { construirePlanMission } from '@/lib/ia/capacites/planMission'
+import type { CapacitesDisponibles, CapacitesMessageCopilote } from '@/lib/ia/capacites/types'
 
 const SUGGESTIONS = [
   'Peux-tu analyser les documents joints et m\'en faire une synthèse ?',
@@ -55,6 +57,244 @@ function libelleLecture(p: PieceJointeCopilote): string {
   if (statut === 'vision') return 'lu par l’IA locale'
   if (statut === 'ocr') return 'scan récupéré par OCR'
   return p.detailEchec || 'non exploitable'
+}
+
+function CapacitesMessageBloc({ capacites }: { capacites: CapacitesMessageCopilote }) {
+  const nbSources = capacites.sources?.length || 0
+  const nbOutils = capacites.outils?.length || 0
+  const resume = [
+    capacites.mode === 'action' ? 'Mode action' : 'Mode conseil',
+    nbSources > 0 ? `${nbSources} source${nbSources > 1 ? 's' : ''}` : null,
+    nbOutils > 0 ? `${nbOutils} outil${nbOutils > 1 ? 's' : ''}` : null,
+  ].filter(Boolean).join(' · ')
+
+  return (
+    <details className="rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-foreground/80">
+      <summary className="cursor-pointer select-none font-medium text-foreground/80">
+        Capacités mobilisées
+        <span className="font-normal text-muted-foreground"> — {resume}</span>
+      </summary>
+      <div className="mt-2 space-y-2">
+        {capacites.plan && capacites.plan.length > 0 && (
+          <div>
+            <p className="font-semibold text-foreground/80">Plan de mission</p>
+            <ol className="mt-0.5 list-decimal space-y-0.5 pl-4 text-foreground/70">
+              {capacites.plan.map((etape, index) => <li key={index}>{etape}</li>)}
+            </ol>
+          </div>
+        )}
+        {capacites.methodes && capacites.methodes.length > 0 && (
+          <div>
+            <p className="font-semibold text-foreground/80">Méthodes</p>
+            <div className="mt-0.5 flex flex-wrap gap-1">
+              {capacites.methodes.map((methode, index) => (
+                <span key={index} className="rounded-full border border-border bg-card px-2 py-0.5 text-[11px] text-foreground/80">
+                  {methode}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+        {capacites.sources && capacites.sources.length > 0 && (
+          <div>
+            <p className="font-semibold text-foreground/80">Sources</p>
+            <ul className="mt-0.5 list-disc space-y-0.5 pl-4 text-foreground/70">
+              {capacites.sources.map((source, index) => <li key={index}>{source}</li>)}
+            </ul>
+          </div>
+        )}
+        {capacites.outils && capacites.outils.length > 0 && (
+          <div>
+            <p className="font-semibold text-foreground/80">Outils mobilisés</p>
+            <div className="mt-0.5 flex flex-wrap gap-1">
+              {capacites.outils.slice(0, 8).map((outil, index) => (
+                <span key={index} className="rounded border border-border bg-muted/40 px-1.5 py-0.5 font-mono text-[10.5px] text-foreground/75">
+                  {outil}
+                </span>
+              ))}
+              {capacites.outils.length > 8 && (
+                <span className="text-[11px] text-muted-foreground">+{capacites.outils.length - 8} autre(s)</span>
+              )}
+            </div>
+          </div>
+        )}
+        {capacites.actions && capacites.actions.length > 0 && (
+          <div>
+            <p className="font-semibold text-foreground/80">Actions</p>
+            <ul className="mt-0.5 space-y-0.5 text-foreground/70">
+              {capacites.actions.map((action, index) => (
+                <li key={index} className="flex items-center gap-1.5">
+                  <span className="font-mono text-[10.5px]">{action.outil}</span>
+                  <span className="text-foreground/50">·</span>
+                  <span className={
+                    action.statut === 'refusée' || action.statut === 'erreur'
+                      ? 'text-danger'
+                      : 'text-success'
+                  }>
+                    {action.statut}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {capacites.alertes && capacites.alertes.length > 0 && (
+          <div className="rounded-md border border-warning/30 bg-warning/10 px-2 py-1 text-warning">
+            {capacites.alertes.map((alerte, index) => <p key={index}>{alerte}</p>)}
+          </div>
+        )}
+        {typeof capacites.dureeMs === 'number' && (
+          <p className="text-[10.5px] text-muted-foreground">Durée : {(capacites.dureeMs / 1000).toFixed(1)} s</p>
+        )}
+      </div>
+    </details>
+  )
+}
+
+function BibliothequeCapacites({
+  capacites,
+  erreur,
+  onPreparerDemande,
+}: {
+  capacites: CapacitesDisponibles | null
+  erreur: string | null
+  onPreparerDemande: (texte: string) => void
+}) {
+  const outilsActifs = capacites ? capacites.outils.filter(o => o.actif).length : 0
+  return (
+    <Card
+      variant="level"
+      levelColor="primary"
+      title="Méthodes & agents"
+      subtitle="Capacités autorisées pour votre rôle — sélection automatique par AERORISQ."
+      icon={<Sparkles className="w-5 h-5 text-brand" />}
+    >
+      {!capacites && !erreur && (
+        <p className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Loader2 className="w-3.5 h-3.5 animate-spin" /> Chargement des capacités…
+        </p>
+      )}
+      {erreur && (
+        <p className="text-xs text-danger">Bibliothèque indisponible : {erreur}</p>
+      )}
+      {capacites && (
+        <div className="space-y-2">
+          <details open className="rounded-lg border border-border px-2 py-1.5">
+            <summary className="cursor-pointer select-none text-xs font-medium text-foreground">
+              Agents disponibles ({capacites.agents.length})
+            </summary>
+            <ul className="mt-1.5 max-h-56 space-y-1.5 overflow-y-auto pr-1">
+              {capacites.agents.map(agent => (
+                <li key={`${agent.source}-${agent.id}`} className="text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="font-medium text-foreground">{agent.nom}</span>
+                      <span className="block truncate text-[11px] text-muted-foreground" title={agent.description}>
+                        {agent.description}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onPreparerDemande(`Utilise l'agent « ${agent.nom} » pour : `)}
+                      className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] text-brand hover:bg-brand-soft"
+                      aria-label={`Préparer une demande avec l'agent ${agent.nom}`}
+                    >
+                      Utiliser
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </details>
+
+          <details className="rounded-lg border border-border px-2 py-1.5">
+            <summary className="cursor-pointer select-none text-xs font-medium text-foreground">
+              Skills actifs ({capacites.skills.length})
+              {!capacites.skillsRuntimeActives && (
+                <span className="ml-1 font-normal text-warning">— runtime inactif</span>
+              )}
+            </summary>
+            {!capacites.skillsDisponibles ? (
+              <p className="mt-1.5 text-[11px] text-muted-foreground">
+                Liste des skills indisponible (configuration serveur à vérifier).
+              </p>
+            ) : capacites.skills.length === 0 ? (
+              <p className="mt-1.5 text-[11px] text-muted-foreground">
+                Aucun skill actif configuré par l’administrateur.
+              </p>
+            ) : (
+              <ul className="mt-1.5 max-h-56 space-y-1.5 overflow-y-auto pr-1">
+                {capacites.skills.map(skill => (
+                  <li key={skill.id} className="text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="font-medium text-foreground">{skill.nom}</span>
+                        <span className="block truncate text-[11px] text-muted-foreground" title={skill.description}>
+                          {skill.domaine}{skill.version != null ? ` · v${skill.version}` : ''}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onPreparerDemande(`Utilise la méthode « ${skill.nom} » pour : `)}
+                        className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] text-brand hover:bg-brand-soft"
+                        aria-label={`Préparer une demande avec la méthode ${skill.nom}`}
+                      >
+                        Utiliser
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </details>
+
+          <details className="rounded-lg border border-border px-2 py-1.5">
+            <summary className="cursor-pointer select-none text-xs font-medium text-foreground">
+              Outils lecture seule ({outilsActifs}/{capacites.outils.length})
+            </summary>
+            {!capacites.outilsDisponibles ? (
+              <p className="mt-1.5 text-[11px] text-muted-foreground">
+                Catalogue des outils indisponible (configuration serveur à vérifier).
+              </p>
+            ) : capacites.outils.length === 0 ? (
+              <p className="mt-1.5 text-[11px] text-muted-foreground">
+                Aucun outil autorisé pour votre rôle.
+              </p>
+            ) : (
+              <ul className="mt-1.5 max-h-56 space-y-1.5 overflow-y-auto pr-1">
+                {capacites.outils.map(outil => (
+                  <li key={outil.nom} className="text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="font-medium text-foreground">{outil.titre}</span>
+                        <span className="block truncate text-[11px] text-muted-foreground" title={outil.description}>
+                          {outil.nom}
+                        </span>
+                      </div>
+                      <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] ${
+                        outil.actif ? 'bg-success/15 text-success' : 'bg-muted text-muted-foreground'
+                      }`}>
+                        {outil.actif ? 'actif' : 'inactif'}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </details>
+
+          {!capacites.agentsDeclaratifsDisponibles && (
+            <p className="text-[11px] text-muted-foreground">
+              Les agents déclaratifs complémentaires ne sont pas disponibles pour le moment.
+            </p>
+          )}
+          <p className="text-[10.5px] leading-snug text-muted-foreground">
+            La sélection des méthodes et outils est automatique ; écrivez simplement votre besoin.
+          </p>
+        </div>
+      )}
+    </Card>
+  )
 }
 
 export function CopiloteInspecteur() {
@@ -89,6 +329,9 @@ export function CopiloteInspecteur() {
     try { localStorage.setItem('sgda_auto_rapports', v ? '1' : '0') } catch { /* stockage indisponible */ }
   }
   const [tracePilote, setTracePilote] = useState<string[]>([])
+  const [planMission, setPlanMission] = useState<string[]>([])
+  const [capacitesDisponibles, setCapacitesDisponibles] = useState<CapacitesDisponibles | null>(null)
+  const [capacitesErreur, setCapacitesErreur] = useState<string | null>(null)
   const [confirmation, setConfirmation] = useState<{
     outil: string
     args: Record<string, unknown>
@@ -396,6 +639,29 @@ export function CopiloteInspecteur() {
     envoyerRef.current = envoyer
   })
 
+  // Bibliothèque en lecture seule des capacités autorisées pour le rôle.
+  useEffect(() => {
+    let annule = false
+    ;(async () => {
+      try {
+        const res = await authFetch('/api/ia/capacites')
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok) throw new Error((data as any)?.error || 'Capacités AERORISQ indisponibles.')
+        if (!annule) {
+          setCapacitesDisponibles(data as CapacitesDisponibles)
+          setCapacitesErreur(null)
+        }
+      } catch (err) {
+        if (!annule) setCapacitesErreur((err as Error)?.message || 'Capacités AERORISQ indisponibles.')
+      }
+    })()
+    return () => { annule = true }
+  }, [])
+
+  const preparerDemande = (texte: string) => {
+    setQuestion(texte)
+  }
+
   // Chronomètre d'attente pendant la réponse IA (rassure quand le modèle est lent).
   useEffect(() => {
     if (!repondreLoading) return
@@ -491,6 +757,14 @@ export function CopiloteInspecteur() {
     setReponseEnCours('')
     setProgressionCopilote('')
     setErreur(null)
+    const debutMission = Date.now()
+    const modeMission: 'copilote' | 'action' = modePilote ? 'action' : 'copilote'
+    const plan = construirePlanMission({
+      mode: modeMission,
+      pieces: pieces.map(p => p.nom),
+      outils: modePilote ? selectionnerOutils(q) : [],
+    })
+    setPlanMission(plan)
     const userMsg: MessageCopilote = { role: 'user', content: q }
     const historique = [...messages, userMsg]
     setMessages(historique)
@@ -522,8 +796,10 @@ export function CopiloteInspecteur() {
         const indexPlaceHolder = historique.length
         setMessages([...historique, { role: 'assistant' as const, content: '' }])
         let texteStream = ''
+        const instructionPilote = [textesPieces, `DEMANDE : ${q}`].filter(Boolean).join('\n\n')
+        const outilsSelectionnes = selectionnerOutils(instructionPilote)
         const resultat = await executerPilote({
-          instruction: [textesPieces, `DEMANDE : ${q}`].filter(Boolean).join('\n\n'),
+          instruction: instructionPilote,
           historique: messages,
           contexte: {
             userId: user?.id,
@@ -563,7 +839,20 @@ export function CopiloteInspecteur() {
           ? `\n\n---\n**Actions du pilote :**\n${resultat.actions.map(a => `- ${a.outil} : ${a.statut}`).join('\n')}`
           : ''
         const contenuFinal = (texteStream + resumeActions).trim() || resultat.reponse + resumeActions
-        setMessages([...historique, { role: 'assistant', content: contenuFinal }])
+        const capacitesPilote: CapacitesMessageCopilote = {
+          mode: 'action',
+          plan,
+          methodes: ['Mode action — outils AERORISQ'],
+          sources: pieces.filter(p => statutPiece(p) !== 'echec').map(p => p.nom),
+          outils: outilsSelectionnes,
+          actions: resultat.actions.map(a => ({
+            outil: a.outil,
+            statut: a.statut === 'executee' ? 'exécutée' : a.statut === 'refusee' ? 'refusée' : 'erreur',
+          })),
+          alertes: resultat.modeleAbsent ? ['Modèle pilote indisponible ou injoignable.'] : [],
+          dureeMs: Date.now() - debutMission,
+        }
+        setMessages([...historique, { role: 'assistant', content: contenuFinal, capacites: capacitesPilote }])
         if (lectureActive) lireTexte(contenuFinal)
       } else {
         // MODE NORMAL : appel annulable de bout en bout, réponse en flux.
@@ -571,6 +860,7 @@ export function CopiloteInspecteur() {
         abortNormalRef.current = controleurNormal
         setProgressionCopilote('Préparation de la réponse…')
         let reponse: string
+        const metaNormalRef: { valeur: CapacitesReponseCopilote | null } = { valeur: null }
         try {
           reponse = await copiloteAgent.repondre({
             question: q,
@@ -579,6 +869,7 @@ export function CopiloteInspecteur() {
             aerodromeNom: aerodromeNom || undefined,
             instructions: contexte.trim() || undefined,
             signal: controleurNormal.signal,
+            onCapacites: (meta) => { metaNormalRef.valeur = meta },
             onToken: (fragment) => {
               if (jetonReponse.current !== jeton || controleurNormal.signal.aborted) return
               setReponseEnCours(prev => prev + fragment)
@@ -595,7 +886,21 @@ export function CopiloteInspecteur() {
         if (jetonReponse.current !== jeton) return
         setReponseEnCours('')
         setProgressionCopilote('')
-        setMessages([...historique, { role: 'assistant', content: reponse }])
+        const metaNormal = metaNormalRef.valeur
+        const methodesNormal: string[] = ['Dialogue documentaire AERORISQ']
+        if (metaNormal?.ragUtilise) methodesNormal.push('Référentiel réglementaire (Kit Inspecteur / RAG)')
+        const sourcesNormal: string[] = [...(metaNormal?.piecesUtilisees || [])]
+        if (metaNormal?.ragUtilise) sourcesNormal.push('Référentiel OACI / IATA / ANACIM')
+        const capacitesNormal: CapacitesMessageCopilote = {
+          mode: 'copilote',
+          plan,
+          methodes: methodesNormal,
+          sources: sourcesNormal,
+          outils: [],
+          alertes: metaNormal?.alertes || [],
+          dureeMs: Date.now() - debutMission,
+        }
+        setMessages([...historique, { role: 'assistant', content: reponse, capacites: capacitesNormal }])
         if (lectureActive) lireTexte(reponse)
       }
     } catch (err) {
@@ -610,6 +915,7 @@ export function CopiloteInspecteur() {
         setRepondreLoading(false)
         setReponseEnCours('')
         setProgressionCopilote('')
+        setPlanMission([])
         setConfirmation(null)
       }
     }
@@ -625,6 +931,7 @@ export function CopiloteInspecteur() {
     setRepondreLoading(false)
     setReponseEnCours('')
     setProgressionCopilote('')
+    setPlanMission([])
     setConfirmation(null)
     setMessages(prev => [...prev, { role: 'assistant', content: 'Réponse interrompue à votre demande — reformulez ou réessayez.' }])
   }
@@ -642,6 +949,7 @@ export function CopiloteInspecteur() {
     setErreur(null)
     setReponseEnCours('')
     setProgressionCopilote('')
+    setPlanMission([])
     setTracePilote([])
     setConfirmation(null)
   }
@@ -781,6 +1089,12 @@ export function CopiloteInspecteur() {
               <p className="text-xs text-muted-foreground mt-3">Le dialogue fonctionne sans pièce jointe : l&apos;IA s&apos;appuie alors sur la réglementation OACI / IATA / ANACIM.</p>
             )}
           </Card>
+
+          <BibliothequeCapacites
+            capacites={capacitesDisponibles}
+            erreur={capacitesErreur}
+            onPreparerDemande={preparerDemande}
+          />
         </div>
 
         {/* Conversation */}
@@ -790,6 +1104,16 @@ export function CopiloteInspecteur() {
               <p className="mb-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-1.5 text-xs text-foreground">
                 ⚡ Mode action actif : AERORISQ consulte les données et propose des actions — chacune sera soumise à votre approbation.
               </p>
+            )}
+            {repondreLoading && planMission.length > 0 && (
+              <div className="mb-3 rounded-xl border border-brand/25 bg-brand-soft/30 px-3 py-2 text-xs" role="status" aria-live="polite">
+                <p className="flex items-center gap-1.5 font-semibold text-foreground">
+                  <Sparkles className="w-3.5 h-3.5 text-brand" aria-hidden="true" /> Plan de mission
+                </p>
+                <ol className="mt-1 list-decimal space-y-0.5 pl-4 text-foreground/75">
+                  {planMission.map((etape, index) => <li key={index}>{etape}</li>)}
+                </ol>
+              </div>
             )}
             <div className="space-y-3 max-h-[26rem] overflow-y-auto pr-1 mb-3">
               {messages.length === 0 && (
@@ -812,8 +1136,13 @@ export function CopiloteInspecteur() {
               )}
               {messages.map((m, i) => (
                 <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[85%] rounded-xl px-3 py-2 text-sm leading-relaxed ${m.role === 'user' ? 'bg-brand text-brand-foreground whitespace-pre-wrap' : 'bg-muted text-foreground'}`}>
-                    {m.role === 'user' ? m.content : <Markdown texte={m.content} />}
+                  <div className={`max-w-[85%] ${m.role === 'assistant' ? 'space-y-1.5' : ''}`}>
+                    <div className={`rounded-xl px-3 py-2 text-sm leading-relaxed ${m.role === 'user' ? 'bg-brand text-brand-foreground whitespace-pre-wrap' : 'bg-muted text-foreground'}`}>
+                      {m.role === 'user' ? m.content : <Markdown texte={m.content} />}
+                    </div>
+                    {m.role === 'assistant' && m.capacites && (
+                      <CapacitesMessageBloc capacites={m.capacites} />
+                    )}
                   </div>
                 </div>
               ))}

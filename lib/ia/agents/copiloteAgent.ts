@@ -20,6 +20,7 @@ import {
 } from '@/lib/ia/documentChunking'
 import { construireContexteReglementaire } from '@/lib/ia/rag/reglementaireRagClient'
 import { REPONDRE_COPILOTE_PROMPT } from '@/lib/ia/prompts'
+import type { CapacitesMessageCopilote } from '@/lib/ia/capacites/types'
 
 // ============================================================
 // TYPES PUBLICS
@@ -44,6 +45,16 @@ export interface PieceJointeCopilote {
 export interface MessageCopilote {
   role: 'user' | 'assistant'
   content: string
+  /** Capacités réellement mobilisées pour ce tour (affichées sous la réponse). */
+  capacites?: CapacitesMessageCopilote
+}
+
+/** Métadonnées réelles remontées par le copilote après une réponse. */
+export interface CapacitesReponseCopilote {
+  piecesUtilisees: string[]
+  piecesEchouees: string[]
+  ragUtilise: boolean
+  alertes: string[]
 }
 
 // ============================================================
@@ -541,7 +552,7 @@ class CopiloteAgent {
     }
   }
 
-  private cacheReponses = new Map<string, { timestamp: number; texte: string }>()
+  private cacheReponses = new Map<string, { timestamp: number; texte: string; capacites?: CapacitesReponseCopilote }>()
 
   /** Réponse libre : s'appuie sur les pièces jointes + RAG réglementaire + historique. */
   async repondre(params: {
@@ -557,6 +568,8 @@ class CopiloteAgent {
     onToken?: (texte: string) => void
     /** Progression lisible (lecture documentaire, rédaction, suite…). */
     onProgression?: (progression: ProgressionIA) => void
+    /** Métadonnées réelles sur les sources/méthodes utilisées (capacités mobilisées). */
+    onCapacites?: (capacites: CapacitesReponseCopilote) => void
   }): Promise<string> {
     const { signal, onToken, onProgression } = params
     if (signal?.aborted) throw creerErreurAnnulationCopilote()
@@ -575,7 +588,10 @@ class CopiloteAgent {
       : ''
     const cacheKey = `${params.question}|${params.aerodromeNom || ''}|${params.instructions || ''}|${(params.domaines || []).join(',')}|${piecesSig}|${histSig}`
     const cached = this.cacheReponses.get(cacheKey)
-    if (cached && Date.now() - cached.timestamp < 120_000) return cached.texte
+    if (cached && Date.now() - cached.timestamp < 120_000) {
+      if (cached.capacites) params.onCapacites?.(cached.capacites)
+      return cached.texte
+    }
 
     // Lecture documentaire : pièces non lisibles écartées + lecture intégrale
     // (map/reduce) pour les demandes globales, sinon extraits pertinents.
@@ -682,9 +698,16 @@ class CopiloteAgent {
     if (prep?.noteLecture && /^\[(LECTURE PARTIELLE|Extraits)/.test(prep.noteLecture)) {
       alertes.push(`ℹ️ ${prep.noteLecture}`)
     }
+    const capacites: CapacitesReponseCopilote = {
+      piecesUtilisees: avecPieces ? pieces.filter(estPieceLisible).map(p => p.nom) : [],
+      piecesEchouees: prep?.echecs.map(e => e.nom) || [],
+      ragUtilise: !!contexteReg,
+      alertes,
+    }
+    params.onCapacites?.(capacites)
     const base = texte || 'Je n\'ai pas pu formuler de réponse. Reformulez votre demande, ou vérifiez que les documents joints sont bien lus.'
     const final = alertes.length > 0 ? `${base}\n\n---\n${alertes.join('\n')}` : base
-    this.cacheReponses.set(cacheKey, { timestamp: Date.now(), texte: final })
+    this.cacheReponses.set(cacheKey, { timestamp: Date.now(), texte: final, capacites })
     signaler('termine', 'Réponse prête')
     return final
   }
