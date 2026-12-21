@@ -7,10 +7,10 @@
 
 'use client';
 
-import { getSgsMaturiteLabel } from '@/lib/utils'
 import { infosNiveauEcart, type InfosNiveauEcart } from '@/lib/ecarts/niveauEcart'
 import { libelleStatutEcart } from '@/lib/ecarts/statutEcart'
 import { construireMetadonneesRapportSurveillance, REFERENTIEL_SURVEILLANCE_DEFAUT } from '@/lib/documents/socle'
+import { construireIndicateursRapportSurveillance } from '@/lib/documents/studio/indicateurs'
 
 export interface RapportSurveillanceData {
   surveillance: any;
@@ -47,12 +47,11 @@ export async function batirRapportSurveillancePdf(data: RapportSurveillanceData)
   const sections = { ...DEFAUT_SECTIONS, ...(data.sections || {}), deroulement: { ...DEFAUT_SECTIONS.deroulement, ...(data.sections?.deroulement || {}) } };
   const pageGardeFields = data.pageGardeFields || {};
   const evaluationSgs = surveillance?.sgs_evaluation_prepa ?? null;
+  const indicateurs = construireIndicateursRapportSurveillance({ profil, items, ecarts, evaluationSgs });
 
   const { creerRapportPdf, PDF_COLORS } = await import('@/lib/services/pdfRapport');
   const pdf = await creerRapportPdf();
 
-  const dateDebut = surveillance?.date_debut ? new Date(surveillance.date_debut).toLocaleDateString('fr-FR') : 'N/A';
-  const dateFin = surveillance?.date_fin ? new Date(surveillance.date_fin).toLocaleDateString('fr-FR') : 'N/A';
   const scoreColor = (s: number) => (s >= 60 ? PDF_COLORS.green : s >= 40 ? PDF_COLORS.amber : PDF_COLORS.red);
   const couleurNiveau = (infos: InfosNiveauEcart) => {
     const niveau = infos.level
@@ -62,20 +61,6 @@ export async function batirRapportSurveillancePdf(data: RapportSurveillanceData)
     return PDF_COLORS.blue
   };
   const infosEcart = (e: any) => infosNiveauEcart(e, { evaluation: evaluationSgs });
-  const fmt = (v: number | null | undefined): string => (v === null || v === undefined ? 'N/A' : String(v));
-  const libelleTendance = (t?: string | null) => (
-    t === 'hausse' ? 'en hausse' : t === 'baisse' ? 'en baisse' : 'stable'
-  );
-
-  const checklistStats = (() => {
-    const total = items.length;
-    const sa = items.filter(i => i.resultat === 'SA').length;
-    const ns = items.filter(i => i.resultat === 'NS').length;
-    const nv = items.filter(i => i.resultat === 'NV' || !i.resultat).length;
-    const na = items.filter(i => i.resultat === 'NA').length;
-    const taux = (sa + ns) > 0 ? Math.round((sa / (sa + ns)) * 100) : 0;
-    return { total, sa, ns, nv, na, taux };
-  })();
 
   // ── Page de garde (métadonnées normalisées par le socle) ──
   const metadonnees = construireMetadonneesRapportSurveillance({
@@ -98,6 +83,7 @@ export async function batirRapportSurveillancePdf(data: RapportSurveillanceData)
       ['Mandataire', dgNom || metadonnees.auteur],
       ['Version', pageGardeFields.version || metadonnees.version],
     ],
+    confidentialite: metadonnees.confidentialite,
   });
   pdf.addPage();
 
@@ -178,52 +164,65 @@ export async function batirRapportSurveillancePdf(data: RapportSurveillanceData)
     pdf.paragraphsFromHtml(sections.resultsIntro);
   }
   pdf.subHeading('6.1 Score de risque');
-  const scoreGlobal = profil?.score_global ?? null;
-  pdf.paragraph(`Score global : ${fmt(scoreGlobal)}/100 (tendance : ${libelleTendance(profil?.tendance)})`, 10);
-  const c1 = profil?.c1;
-  const c1AvecMaturite = typeof c1 === 'number' && Number.isFinite(c1)
-    ? `${fmt(c1)}/100 (${getSgsMaturiteLabel(c1)})`
-    : 'N/A';
-  pdf.kvTable([
-    ['C1 — Maturité SGS', c1AvecMaturite],
-    ['C2 — Efficacité PAC', `${fmt(profil?.c2)}/100`],
-    ['C3 — Conformité', `${fmt(profil?.c3)}/100`],
-    ['C4 — Charge critique', `${fmt(profil?.c4)}/100`],
-    ['C5 — Résilience', `${fmt(profil?.c5)}/100`],
-  ]);
+  const scoreGlobal = indicateurs.scoreGlobal;
+  pdf.paragraph(`Score global : ${scoreGlobal ?? 'N/A'}/100 (tendance : ${indicateurs.libelleTendance})`, 10);
+  if (scoreGlobal != null) {
+    pdf.scoreGauge(scoreGlobal, { label: 'Score global de risque', tendance: indicateurs.libelleTendance });
+  }
+  pdf.kvTable(
+    indicateurs.criteres.map(c => [
+      `${c.code} — ${c.label}`,
+      c.libelle,
+    ]),
+  );
+  const criteresGraph = indicateurs.criteres.filter(c => c.valeur != null);
+  if (criteresGraph.length > 0) {
+    pdf.barChart(
+      criteresGraph.map(c => ({
+        label: `${c.code} — ${c.label}`,
+        value: c.valeur as number,
+        max: 100,
+        color: scoreColor(c.valeur as number),
+      })),
+      { title: 'Profil de risque (C1–C5)', max: 100 },
+    );
+  }
 
   pdf.subHeading('6.2 Taux de conformité');
+  const statsChecklist = indicateurs.checklist;
   pdf.kpiBoxes([
-    { value: String(checklistStats.sa), label: 'Satisfaisant (SA)', color: PDF_COLORS.green },
-    { value: String(checklistStats.ns), label: 'Non satisfaisant (NS)', color: PDF_COLORS.red },
-    { value: String(checklistStats.nv), label: 'Non vérifié (NV)', color: PDF_COLORS.amber },
-    { value: `${checklistStats.taux}%`, label: 'Taux de conformité', color: scoreColor(checklistStats.taux) },
+    { value: String(statsChecklist.sa), label: 'Satisfaisant (SA)', color: PDF_COLORS.green },
+    { value: String(statsChecklist.ns), label: 'Non satisfaisant (NS)', color: PDF_COLORS.red },
+    { value: String(statsChecklist.nv), label: 'Non vérifié (NV)', color: PDF_COLORS.amber },
+    { value: `${statsChecklist.taux}%`, label: 'Taux de conformité', color: scoreColor(statsChecklist.taux) },
   ]);
-  pdf.paragraph(`Taux de conformité (SA / (SA + NS), NV et NA exclus) : ${checklistStats.taux}%`, 9.5);
-  const critCount = ecarts.filter(e => infosEcart(e).kind === 'risque' && infosEcart(e).level === 'critique').length;
+  if (statsChecklist.total > 0) {
+    pdf.segmentedBar(
+      [
+        { label: 'SA — Satisfaisant', value: statsChecklist.sa, color: PDF_COLORS.green },
+        { label: 'NS — Non satisfaisant', value: statsChecklist.ns, color: PDF_COLORS.red },
+        { label: 'NV — Non vérifié', value: statsChecklist.nv, color: PDF_COLORS.amber },
+        { label: 'NA — Non applicable', value: statsChecklist.na, color: PDF_COLORS.gray },
+      ],
+      { title: 'Répartition des points de checklist' },
+    );
+  }
+  pdf.paragraph(`Taux de conformité (SA / (SA + NS), NV et NA exclus) : ${statsChecklist.taux}%`, 9.5);
+  const critCount = indicateurs.ecarts.critiques;
   if (critCount > 0) {
     pdf.infoBox(`${critCount} écart(s) critique(s) nécessitent une action immédiate.`, { title: 'Avertissement', tone: 'red' });
   }
 
   pdf.subHeading('6.3 Détail par domaine');
-  const byDomaine: Record<string, { sa: number; ns: number; nv: number; na: number }> = {};
-  items.forEach(item => {
-    if (!byDomaine[item.domaine]) byDomaine[item.domaine] = { sa: 0, ns: 0, nv: 0, na: 0 };
-    if (item.resultat === 'SA') byDomaine[item.domaine].sa++;
-    else if (item.resultat === 'NS') byDomaine[item.domaine].ns++;
-    else if (item.resultat === 'NA') byDomaine[item.domaine].na++;
-    else if (item.resultat === 'NV' || !item.resultat) byDomaine[item.domaine].nv++;
-  });
-  const domaineRows = Object.entries(byDomaine).map(([domaine, st]) => {
-    const dTaux = (st.sa + st.ns) > 0 ? Math.round((st.sa / (st.sa + st.ns)) * 100) : 0;
-    return [domaine, String(st.sa), String(st.ns), String(st.nv), String(st.na), `${dTaux}%`];
-  });
+  const domaineRows = indicateurs.domainesChecklist.map(d => [
+    d.domaine, String(d.sa), String(d.ns), String(d.nv), String(d.na), `${d.taux}%`,
+  ]);
   if (domaineRows.length === 0) {
     pdf.paragraph('Aucun domaine évalué.', 9.5);
   } else {
     pdf.table({
       head: [['Domaine', 'SA', 'NS', 'NV', 'NA', 'Taux']],
-      body: domaineRows.map(([domaine, sa, ns, nv, na, taux]) => [domaine, sa, ns, nv, na, taux]),
+      body: domaineRows,
       columnStyles: {
         0: { cellWidth: 92 },
         1: { cellWidth: 14, halign: 'center' },
@@ -242,6 +241,18 @@ export async function batirRapportSurveillancePdf(data: RapportSurveillanceData)
         }
       },
     });
+    if (indicateurs.domainesChecklist.length <= 8) {
+      pdf.barChart(
+        indicateurs.domainesChecklist.map(d => ({
+          label: d.domaine,
+          value: d.taux,
+          max: 100,
+          color: scoreColor(d.taux),
+          affichage: `${d.taux}%`,
+        })),
+        { title: 'Taux de conformité par domaine', max: 100 },
+      );
+    }
   }
   if (sections.resultsAnalysis) {
     pdf.subHeading('Analyse approfondie des résultats');
@@ -281,6 +292,19 @@ export async function batirRapportSurveillancePdf(data: RapportSurveillanceData)
       columnStyles: { 0: { cellWidth: 130 }, 1: { cellWidth: 36, halign: 'center' } },
       fontSize: 8.5,
     });
+    const maxParNiveau = Math.max(1, ...indicateurs.ecarts.parNiveau.map(r => r.count));
+    pdf.barChart(
+      indicateurs.ecarts.parNiveau.map(r => {
+        const enMinuscules = r.label.toLowerCase();
+        const couleur = enMinuscules.includes('critique') || enMinuscules.includes('absent')
+          ? PDF_COLORS.red
+          : enMinuscules.includes('élevé') || enMinuscules.includes('eleve') || enMinuscules.includes('présent')
+            ? PDF_COLORS.amber
+            : PDF_COLORS.primary;
+        return { label: r.label, value: r.count, max: maxParNiveau, color: couleur };
+      }),
+      { title: 'Écarts par niveau / maturité', max: maxParNiveau },
+    );
 
     pdf.subHeading('Répartition par statut');
     pdf.table({
@@ -289,6 +313,11 @@ export async function batirRapportSurveillancePdf(data: RapportSurveillanceData)
       columnStyles: { 0: { cellWidth: 130 }, 1: { cellWidth: 36, halign: 'center' } },
       fontSize: 8.5,
     });
+    const maxParStatut = Math.max(1, ...indicateurs.ecarts.parStatut.map(r => r.count));
+    pdf.barChart(
+      indicateurs.ecarts.parStatut.map(r => ({ label: r.label, value: r.count, max: maxParStatut })),
+      { title: 'Écarts par statut', max: maxParStatut },
+    );
 
     pdf.subHeading('Répartition par domaine');
     pdf.table({
@@ -298,7 +327,7 @@ export async function batirRapportSurveillancePdf(data: RapportSurveillanceData)
       fontSize: 8.5,
     });
 
-    const critiques = lignesEcarts.filter(l => l.infos.kind === 'risque' && l.infos.level === 'critique').length;
+    const critiques = indicateurs.ecarts.critiques;
     if (critiques > 0) {
       pdf.paragraph(`${critiques} écart(s) de niveau critique à traiter en priorité (délai PAC : 3 jours).`, 9, { bold: true, color: PDF_COLORS.red });
     }

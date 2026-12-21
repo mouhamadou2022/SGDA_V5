@@ -12,6 +12,7 @@
 import { textePdf } from '@/lib/pdfText'
 import { ACCENT_PDF_RGB, lireBrandingPdf } from '@/lib/parametres/branding'
 import { lireApparenceCachee } from '@/lib/preferences'
+import { PALETTE_DOCUMENT, couleurScoreDocument } from '@/lib/documents/studio/theme'
 
 export type RGB = [number, number, number]
 
@@ -53,6 +54,7 @@ export interface CoverPageOptions {
   sousTitre?: string
   ref?: string
   meta?: Array<[string, string]>
+  confidentialite?: string
 }
 
 export interface ParagraphOptions {
@@ -272,6 +274,160 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
       return y
     },
 
+    /**
+     * Jauge de score sur 100 (zones rouge / ambre / vert + repère).
+     * Utilisée pour le score global de risque du rapport.
+     */
+    scoreGauge(score: number | null | undefined, opts: { label?: string; tendance?: string } = {}) {
+      if (score == null || !Number.isFinite(score)) return y
+      const borne = Math.max(0, Math.min(100, score))
+      const couleur = couleurScoreDocument(borne) as RGB
+      api.ensure(24)
+      doc.setFont('times', 'bold')
+      doc.setFontSize(20)
+      doc.setTextColor(...couleur)
+      doc.text(`${Math.round(borne)}/100`, margin, y + 9)
+      doc.setFont('times', 'normal')
+      doc.setFontSize(8.5)
+      doc.setTextColor(...PDF_COLORS.gray)
+      const libelle = `${opts.label || 'Score global'}${opts.tendance ? ` — tendance ${opts.tendance}` : ''}`
+      doc.text(textePdf(libelle), margin + 36, y + 5.5)
+      const yBar = y + 13
+      const w = contentW
+      doc.setFillColor(...PDF_COLORS.red)
+      doc.rect(margin, yBar, w * 0.4, 3.5, 'F')
+      doc.setFillColor(...PDF_COLORS.amber)
+      doc.rect(margin + w * 0.4, yBar, w * 0.2, 3.5, 'F')
+      doc.setFillColor(...PDF_COLORS.green)
+      doc.rect(margin + w * 0.6, yBar, w * 0.4, 3.5, 'F')
+      const mx = margin + (borne / 100) * w
+      doc.setFillColor(...PDF_COLORS.dark)
+      doc.rect(mx - 0.8, yBar - 1.5, 1.6, 6.5, 'F')
+      doc.setFont('times', 'normal')
+      doc.setFontSize(7)
+      doc.setTextColor(...PDF_COLORS.gray)
+      doc.text('0', margin, yBar + 8)
+      doc.text('40', margin + w * 0.4, yBar + 8, { align: 'center' })
+      doc.text('60', margin + w * 0.6, yBar + 8, { align: 'center' })
+      doc.text('100', margin + w, yBar + 8, { align: 'right' })
+      y = yBar + 12
+      return y
+    },
+
+    /**
+     * Graphique à barres horizontales (vectoriel, 100 % texte réel).
+     * items[].color permet une couleur sémantique par barre.
+     */
+    barChart(
+      items: Array<{ label: string; value: number; max?: number; color?: RGB; affichage?: string }>,
+      opts: { title?: string; max?: number; showValues?: boolean; labelWidth?: number } = {},
+    ) {
+      if (!items.length) return y
+      const maxGlobal = opts.max ?? Math.max(1, ...items.map(i => i.max ?? i.value))
+      const rowH = 7.5
+      const labelW = opts.labelWidth ?? 58
+      const valueW = 18
+      const trackX = margin + labelW
+      const trackW = Math.max(20, contentW - labelW - valueW - 4)
+      const totalH = (opts.title ? 7 : 0) + items.length * rowH + 4
+      api.ensure(totalH)
+      if (opts.title) {
+        doc.setFont('times', 'bold')
+        doc.setFontSize(9.5)
+        doc.setTextColor(...PDF_COLORS.gray)
+        doc.text(textePdf(opts.title), margin, y + 3)
+        y += 7
+      }
+      for (const item of items) {
+        if (y + rowH > footerY - 5) {
+          doc.addPage()
+          page++
+          y = margin
+        }
+        const max = item.max ?? maxGlobal
+        const ratio = max > 0 ? Math.max(0, Math.min(1, item.value / max)) : 0
+        const labelSain = textePdf(item.label)
+        const labelAffiche = doc.splitTextToSize(labelSain, labelW - 3)[0] || labelSain
+        doc.setFont('times', 'normal')
+        doc.setFontSize(8)
+        doc.setTextColor(...PDF_COLORS.dark)
+        doc.text(String(labelAffiche), margin, y + 4.5)
+        doc.setFillColor(...PALETTE_DOCUMENT.fondPiste.rgb)
+        doc.roundedRect(trackX, y + 1.2, trackW, 4.6, 1.2, 1.2, 'F')
+        const barW = ratio > 0 ? Math.max(1, ratio * trackW) : 0
+        if (barW > 0) {
+          doc.setFillColor(...(item.color || primary))
+          doc.roundedRect(trackX, y + 1.2, barW, 4.6, 1.2, 1.2, 'F')
+        }
+        if (opts.showValues !== false) {
+          doc.setFont('times', 'bold')
+          doc.setFontSize(8)
+          doc.setTextColor(...PDF_COLORS.dark)
+          const affichage = item.affichage ?? String(item.value)
+          doc.text(textePdf(affichage), margin + contentW, y + 4.5, { align: 'right' })
+        }
+        y += rowH
+      }
+      y += 4
+      return y
+    },
+
+    /**
+     * Barre empilée proportionnelle + légende (ex. répartition SA/NS/NV/NA).
+     */
+    segmentedBar(
+      segments: Array<{ label: string; value: number; color?: RGB }>,
+      opts: { title?: string; showLegend?: boolean } = {},
+    ) {
+      const visibles = segments.filter(s => s.value > 0)
+      if (!visibles.length) return y
+      const total = visibles.reduce((somme, s) => somme + s.value, 0)
+      const legendH = opts.showLegend === false ? 0 : Math.ceil(visibles.length / 2) * 4.8 + 2
+      const blockH = (opts.title ? 7 : 0) + 8 + legendH + 2
+      api.ensure(blockH)
+      if (opts.title) {
+        doc.setFont('times', 'bold')
+        doc.setFontSize(9.5)
+        doc.setTextColor(...PDF_COLORS.gray)
+        doc.text(textePdf(opts.title), margin, y + 3)
+        y += 7
+      }
+      const couleursDefaut: RGB[] = [
+        PDF_COLORS.green,
+        PDF_COLORS.red,
+        PDF_COLORS.amber,
+        PDF_COLORS.blue,
+        PDF_COLORS.gray,
+      ]
+      let curseur = margin
+      visibles.forEach((seg, i) => {
+        const largeur = total > 0 ? (seg.value / total) * contentW : 0
+        doc.setFillColor(...(seg.color || couleursDefaut[i % couleursDefaut.length]))
+        doc.rect(curseur, y, largeur, 6, 'F')
+        curseur += largeur
+      })
+      y += 9
+      if (opts.showLegend !== false) {
+        const colW = contentW / 2
+        visibles.forEach((seg, i) => {
+          const col = i % 2
+          const ligne = Math.floor(i / 2)
+          const x = margin + col * colW
+          const yy = y + ligne * 4.8
+          const pct = total > 0 ? Math.round((seg.value / total) * 100) : 0
+          doc.setFillColor(...(seg.color || couleursDefaut[i % couleursDefaut.length]))
+          doc.rect(x, yy, 2.5, 2.5, 'F')
+          doc.setFont('times', 'normal')
+          doc.setFontSize(7.5)
+          doc.setTextColor(...PDF_COLORS.dark)
+          doc.text(textePdf(`${seg.label} : ${seg.value} (${pct}%)`), x + 4, yy + 2.4)
+        })
+        y += legendH
+      }
+      y += 2
+      return y
+    },
+
     infoBox(text: string, opts: { title?: string; tone?: 'red' | 'amber' | 'green' } = {}) {      const tone = opts.tone || 'red'
       const bg = tone === 'green' ? PDF_COLORS.lightGreenBg : tone === 'amber' ? PDF_COLORS.lightAmberBg : PDF_COLORS.lightRedBg
       const border = tone === 'green' ? PDF_COLORS.greenBorder : tone === 'amber' ? PDF_COLORS.amberBorder : PDF_COLORS.redBorder
@@ -371,7 +527,12 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
       }
       doc.setFontSize(9)
       doc.setTextColor(...PDF_COLORS.gray)
-      doc.text(textePdf(lireBrandingPdf().mentionConfidentialite || 'Document confidentiel — diffusion restreinte'), pageW / 2, pageH - 26, { align: 'center' })
+      doc.text(
+        textePdf(opts.confidentialite || lireBrandingPdf().mentionConfidentialite || 'Document confidentiel — diffusion restreinte'),
+        pageW / 2,
+        pageH - 26,
+        { align: 'center' },
+      )
     },
 
     signatureBlock(

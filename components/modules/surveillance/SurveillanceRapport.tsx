@@ -24,6 +24,7 @@ import { libelleStatutEcart } from '@/lib/ecarts/statutEcart';
 import { nomAerodromeAvecCode, corrigerDoublePrefixeSite } from '@/lib/nomAerodrome';
 import { preflightRapportSurveillance, formaterAlertesPreflight, grouperAlertesPreflight, texteBrutHtml } from '@/lib/documents/qualite/preflight';
 import { construireReferenceRapport, lireRapportSectionsPersistees, serialiserRapportSections } from '@/lib/documents/socle';
+import { construireIndicateursRapportSurveillance } from '@/lib/documents/studio/indicateurs';
 
 
 // Classes CSS réutilisées
@@ -1455,19 +1456,22 @@ N'inclus PAS le titre de la section dans le contenu.`;
   ) => {
     const ecartsList = ecartsArray;
     const itemsDoc = checklistItemsEffectifs;
-    const saCount = itemsDoc.filter(i => i.resultat === 'SA').length;
-    const nsCount = itemsDoc.filter(i => i.resultat === 'NS').length;
-    const nvCount = itemsDoc.filter(i => i.resultat === 'NV' || !i.resultat).length;
-    const denom = saCount + nsCount;
-    const tauxConformite = denom > 0 ? Math.round((saCount / denom) * 100) : 0;
-    const byDomaine: Record<string, { sa: number; ns: number; nv: number }> = {};
-    itemsDoc.forEach(item => {
-      if (!byDomaine[item.domaine]) byDomaine[item.domaine] = { sa: 0, ns: 0, nv: 0 };
-      if (item.resultat === 'SA') byDomaine[item.domaine].sa++;
-      else if (item.resultat === 'NS') byDomaine[item.domaine].ns++;
-      else if (item.resultat === 'NV' || !item.resultat) byDomaine[item.domaine].nv++;
+    const indicateurs = construireIndicateursRapportSurveillance({
+      profil,
+      items: itemsDoc,
+      ecarts: ecartsList,
+      evaluationSgs: sgsEvalRapport,
     });
-    const critCount = ecartsList.filter(e => e.domaine !== 'SGS' && e.niveau_risque === 'critique').length;
+    const statsChecklist = indicateurs.checklist;
+    const saCount = statsChecklist.sa;
+    const nsCount = statsChecklist.ns;
+    const nvCount = statsChecklist.nv;
+    const naCount = statsChecklist.na;
+    const tauxConformite = statsChecklist.taux;
+    const byDomaineRows = indicateurs.domainesChecklist
+      .map(d => `<tr><td>${d.domaine}</td><td>${d.sa}</td><td>${d.ns}</td><td>${d.nv}</td><td>${d.taux}%</td></tr>`)
+      .join('');
+    const critCount = indicateurs.ecarts.critiques;
     const compterHtml = (valeurs: string[]) => {
       const map = new Map<string, number>();
       for (const v of valeurs) map.set(v, (map.get(v) || 0) + 1);
@@ -1475,12 +1479,23 @@ N'inclus PAS le titre de la section dans le contenu.`;
     };
     const resumeNiveaux = compterHtml(ecartsList.map(e => libelleNiveauEcart(e, { evaluation: sgsEvalRapport })));
     const resumeStatuts = compterHtml(ecartsList.map(e => libelleStatutEcart(e.statut)));
-
-    let byDomaineRows = '';
-    Object.entries(byDomaine).forEach(([domaine, st]) => {
-      const dTaux = (st.sa + st.ns) > 0 ? Math.round((st.sa / (st.sa + st.ns)) * 100) : 0;
-      byDomaineRows += `<tr><td>${domaine}</td><td>${st.sa}</td><td>${st.ns}</td><td>${st.nv}</td><td>${dTaux}%</td></tr>`;
-    });
+    const couleurScoreHtml = (v: number) => (v >= 60 ? '#0b7a54' : v >= 40 ? '#945c0c' : '#bd3434');
+    const barresProfilHtml = indicateurs.criteres
+      .filter(c => c.valeur != null)
+      .map(c => {
+        const valeur = Math.max(0, Math.min(100, c.valeur as number));
+        return `<div class="bar-row"><span class="bar-label">${c.code} — ${c.label}</span><span class="bar-track"><span class="bar-fill" style="width:${valeur}%;background:${couleurScoreHtml(valeur)}"></span></span><span class="bar-value">${valeur}</span></div>`;
+      })
+      .join('');
+    const totalChecklist = statsChecklist.total;
+    const segmentHtml = totalChecklist > 0
+      ? `<div class="seg-bar">
+          ${statsChecklist.sa > 0 ? `<span class="seg" style="width:${(statsChecklist.sa / totalChecklist) * 100}%;background:#0b7a54"></span>` : ''}
+          ${statsChecklist.ns > 0 ? `<span class="seg" style="width:${(statsChecklist.ns / totalChecklist) * 100}%;background:#bd3434"></span>` : ''}
+          ${statsChecklist.nv > 0 ? `<span class="seg" style="width:${(statsChecklist.nv / totalChecklist) * 100}%;background:#945c0c"></span>` : ''}
+          ${statsChecklist.na > 0 ? `<span class="seg" style="width:${(statsChecklist.na / totalChecklist) * 100}%;background:#48566e"></span>` : ''}
+        </div>`
+      : '';
 
     const pageGardeHtml = `
       <div class="page-garde">
@@ -1511,21 +1526,25 @@ N'inclus PAS le titre de la section dans le contenu.`;
     const resultsHtml = `
       ${sections.resultsIntro ? `<div class="results-intro">${sections.resultsIntro}</div>` : ''}
       <h3>6.1 Score de risque</h3>
-      <p>Score global : <strong>${profil?.score_global || 'N/A'}/100</strong> (tendance : ${profil?.tendance || 'stable'})</p>
+      <p>Score global : <strong>${indicateurs.scoreGlobal ?? 'N/A'}/100</strong> (tendance : ${indicateurs.libelleTendance})</p>
       <table>
         <tr><th scope="col">Critère</th><th scope="col">Valeur</th></tr>
-        <tr><td>C1 — Maturité SGS</td><td>${profil?.c1 ?? 'N/A'}/100${profil?.c1 != null ? ` (${getSgsMaturiteLabel(profil.c1)})` : ''}</td></tr>
-        <tr><td>C2 — Efficacité PAC</td><td>${profil?.c2 ?? 'N/A'}/100</td></tr>
-        <tr><td>C3 — Conformité</td><td>${profil?.c3 ?? 'N/A'}/100</td></tr>
-        <tr><td>C4 — Charge critique</td><td>${profil?.c4 ?? 'N/A'}/100</td></tr>
-        <tr><td>C5 — Résilience</td><td>${profil?.c5 ?? 'N/A'}/100</td></tr>
+        <tr><td>C1 — Maturité SGS</td><td>${indicateurs.criteres[0]?.libelle ?? 'N/A'}</td></tr>
+        <tr><td>C2 — Efficacité PAC</td><td>${indicateurs.criteres[1]?.libelle ?? 'N/A'}</td></tr>
+        <tr><td>C3 — Conformité</td><td>${indicateurs.criteres[2]?.libelle ?? 'N/A'}</td></tr>
+        <tr><td>C4 — Charge critique</td><td>${indicateurs.criteres[3]?.libelle ?? 'N/A'}</td></tr>
+        <tr><td>C5 — Résilience</td><td>${indicateurs.criteres[4]?.libelle ?? 'N/A'}</td></tr>
       </table>
+      ${barresProfilHtml ? `<div class="bars"><div class="bars-title">Profil de risque (C1–C5)</div>${barresProfilHtml}</div>` : ''}
       <h3>6.2 Taux de conformité</h3>
       <div class="stats-grid">
         <div><div class="num">${saCount}</div><div class="label">SA</div></div>
         <div><div class="num">${nsCount}</div><div class="label">NS</div></div>
         <div><div class="num">${nvCount}</div><div class="label">NV</div></div>
+        <div><div class="num">${naCount}</div><div class="label">NA</div></div>
       </div>
+      ${segmentHtml}
+      <div class="seg-legend"><span><i style="background:#0b7a54"></i>SA</span><span><i style="background:#bd3434"></i>NS</span><span><i style="background:#945c0c"></i>NV</span><span><i style="background:#48566e"></i>NA</span></div>
       <p>Taux de conformité : <strong>${tauxConformite}%</strong></p>
       ${critCount > 0 ? `<div style="background:#f8ebeb;border:1px solid #e9c2c2;border-radius:4pt;padding:8pt 12pt;margin:12pt 0"><strong style="color:#bd3434">Avertissement :</strong> ${critCount} écart(s) critique(s) nécessitent une action immédiate.</div>` : ''}
       <h3>6.3 Détail par domaine</h3>
@@ -1582,6 +1601,17 @@ N'inclus PAS le titre de la section dans le contenu.`;
   .stats-grid > div { flex: 1; text-align: center; padding: 8pt; border: 1px solid #e2e8f1; border-radius: 4pt; }
   .stats-grid .num { font-size: 18pt; font-weight: 700; }
   .stats-grid .label { font-size: 9pt; color: #48566e; }
+  .bars { margin: 10pt 0 14pt; }
+  .bars-title { font-size: 10pt; font-weight: 700; color: #48566e; margin-bottom: 4pt; }
+  .bar-row { display: flex; align-items: center; gap: 8pt; margin: 3pt 0; font-size: 9.5pt; }
+  .bar-label { width: 34%; }
+  .bar-track { flex: 1; height: 7pt; background: #f1f4f8; border-radius: 2pt; overflow: hidden; }
+  .bar-fill { display: block; height: 100%; border-radius: 2pt; }
+  .bar-value { width: 24pt; text-align: right; font-weight: 700; }
+  .seg-bar { display: flex; height: 9pt; margin: 8pt 0 4pt; border-radius: 2pt; overflow: hidden; }
+  .seg { display: block; height: 100%; }
+  .seg-legend { display: flex; gap: 14pt; font-size: 9pt; color: #48566e; }
+  .seg-legend i { display: inline-block; width: 7pt; height: 7pt; margin-right: 3pt; vertical-align: middle; }
 </style>
 </head>
 <body>
