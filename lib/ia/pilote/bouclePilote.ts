@@ -8,6 +8,8 @@
 
 import { listerOutils, declarerOutil, trouverOutil, type ContexteOutils } from './outils'
 import { normaliserRecherche } from '@/lib/domaines'
+import { estSalutationSimple } from '@/lib/ia/capacites/salutations'
+import { repondreConversationLegere } from '@/lib/ia/capacites/iaLegere'
 
 export const MODELE_PILOTE = 'aerorisq'
 export const URL_OLLAMA = 'http://localhost:11434'
@@ -39,15 +41,13 @@ export function variantesUrlOllama(url: string): string[] {
 }
 
 /**
- * Politesses pures (« bonjour », « merci »…) : jamais d'outils, jamais de
- * boucle — un micro-appel direct (mesuré : la boucle complète avec les 35
- * outils prend 200 s+ sur CPU pour un simple « bonsoir »).
- * Strict : le message normalisé doit être EXACTEMENT une politesse.
+ * Politesses pures (« bonjour », « comment ça va ? », « merci »…) :
+ * détectées pour emprunter le chemin IA léger (sans outils ni RAG), mais la
+ * réponse est toujours produite par le modèle — aucun message prédéfini.
  */
-const SALUTATIONS = new Set([
-  'bonjour', 'bonsoir', 'salut', 'hello', 'merci', 'ok',
-  'au revoir', 'a bientot', 'ciao', 'yo', 'coucou',
-]);
+export function estSalutation(texte: string): boolean {
+  return estSalutationSimple(texte);
+}
 
 /**
  * Tâche dure = réflexion rentable malgré le coût CPU : évaluations,
@@ -60,22 +60,6 @@ const MOTS_DURS =
 export function necessiteReflexion(texte: string): boolean {
   const t = texte || '';
   return t.length > 250 || MOTS_DURS.test(t);
-}
-
-export function estSalutation(texte: string): boolean {
-  // Le copilote préfixe « DEMANDE : … » (et joint des pièces) : on juge sur
-  // la demande elle-même (DERNIER segment), sinon « bonsoir » + préfixe rate
-  // le fast-path et le petit modèle résume son prompt système au lieu de
-  // saluer (mesuré en prod).
-  const morceaux = (texte || '').split(/demande\s*:/i);
-  const cible = morceaux.length > 1 ? morceaux[morceaux.length - 1] : texte;
-  const n = normaliserRecherche(cible);
-  if (SALUTATIONS.has(n)) return true;
-  // Politesse avec intensifieur seul (« merci beaucoup », « merci bien ») :
-  // reste une salutation pure. Dès qu'un autre contenu suit (« merci pour
-  // le rapport… »), ce n'est plus une salutation.
-  if (/^merci(\s+(beaucoup|bien|infiniment))?$/.test(n)) return true;
-  return false;
 }
 
 /**
@@ -358,6 +342,23 @@ export async function executerPilote(params: {
   signal?: AbortSignal
 }): Promise<ResultatPilote> {
   const actions: ActionPilote[] = []
+  // Salutation / politesse pure : chemin IA léger (sans pré-vol Ollama ni
+  // outils). La réponse vient du modèle, jamais d'un message prédéfini.
+  if (estSalutationSimple(params.instruction)) {
+    params.onTrace?.('👋 Message conversationnel simple — réponse IA légère.')
+    const legere = await repondreConversationLegere({
+      texte: params.instruction,
+      signal: params.signal,
+      onToken: params.onToken,
+    })
+    if (params.signal?.aborted || legere.error === 'Requête annulée') {
+      return { reponse: '', actions, modeleAbsent: false, interrompu: true }
+    }
+    if (!legere.ok) {
+      throw new Error(legere.error || 'AERORISQ n’a pas pu répondre.')
+    }
+    return { reponse: legere.content, actions, modeleAbsent: false }
+  }
   // Rappel collé à la demande (effet de récence) : les consignes critiques
   // survivent mieux ici qu'enfouies dans le système avec les 34 outils.
   const RAPPEL_CONSIGNES = ` Rappel : cite les codes OACI, références et dates exacts ; AIP/SUP/guide → rechercher_web d'abord ; code incertain → rechercher_aerodrome d'abord ; Compare X et Y → comparer_sites une fois ; briefing PDF → generer_rapport_pdf(type="briefing") ; mise en oeuvre ou suivi → écris le mot suivi (PAC non acceptés) ; Doc/RAS/§/conformité → rechercher_reglementaire (Kit) ; AIP/SUP publié → rechercher_web.`;
@@ -389,65 +390,6 @@ export async function executerPilote(params: {
     params.onTrace?.('✅ Ollama joignable — raisonnement en cours…')
   }
 
-  // Politesse pure : micro-appel direct SANS outils (rapide), jamais la boucle.
-  if (estSalutation(params.instruction)) {
-    params.onTrace?.('👋 Simple salutation — réponse directe.')
-    const { signal, annuler } = combinerSignaux(params.signal, 60000)
-    try {
-      const salut = await fetch(`${urlActive}/api/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: modele,
-          messages: [
-            { role: 'system', content: 'Tu es AERORISQ, l\u2019inspecteur virtuel de l\u2019ANACIM. Salue brièvement en une phrase et propose ton aide.' },
-            { role: 'user', content: params.instruction },
-          ],
-          stream: typeof params.onToken === 'function',
-          think: false,
-          keep_alive: '30m',
-          options: { temperature: 0.3, num_ctx: 2048, num_predict: 100 },
-        }),
-        signal,
-      })
-      if (!salut.ok) {
-        return { reponse: 'Bonjour ! Je suis AERORISQ. Comment puis-je vous aider ?', actions, modeleAbsent: false }
-      }
-      if (typeof params.onToken === 'function' && salut.body) {
-        const lecteur = salut.body.getReader()
-        const decodeur = new TextDecoder()
-        let texte = ''
-        for (;;) {
-          const { done, value } = await lecteur.read()
-          if (done) break
-          const lignes = (decodeur.decode(value, { stream: true })).split('\n')
-          for (const ligne of lignes) {
-            const t = ligne.trim()
-            if (!t || t === '[DONE]') continue
-            try {
-              const partiel = JSON.parse(t)?.message?.content
-              if (typeof partiel === 'string' && partiel) {
-                texte += partiel
-                params.onToken(partiel)
-              }
-            } catch { /* fragment incomplet : ignoré */ }
-          }
-        }
-        return { reponse: texte.trim() || 'Bonjour ! Je suis AERORISQ. Comment puis-je vous aider ?', actions, modeleAbsent: false }
-      }
-      const dataSalut = await salut.json().catch(() => null)
-      const texteSalut = (dataSalut?.message?.content || '').trim()
-      if (texteSalut && typeof params.onToken === 'function') params.onToken(texteSalut)
-      return { reponse: texteSalut || 'Bonjour ! Je suis AERORISQ. Comment puis-je vous aider ?', actions, modeleAbsent: false }
-    } catch (err) {
-      if ((err as Error)?.name === 'AbortError' || params.signal?.aborted) {
-        return { reponse: '', actions, modeleAbsent: false, interrompu: true }
-      }
-      return { reponse: 'Bonjour ! Je suis AERORISQ. Comment puis-je vous aider ?', actions, modeleAbsent: false }
-    } finally {
-      annuler()
-    }
-  }
   // Réflexion sélective : vite par défaut, profond sur demande (tâche dure).
   const reflexionProfonde = necessiteReflexion(params.instruction);
   if (reflexionProfonde) {

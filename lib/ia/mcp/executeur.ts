@@ -241,7 +241,7 @@ async function outilListerAerodromes(
 
   const { data, error } = await admin
     .from('aerodromes')
-    .select('id, code_oaci, nom, type, type_entite, region, departement, statut, statut_sgs, maturite_sgs')
+    .select('id, code_oaci, nom, type, type_entite, region, statut, statut_sgs, maturite_sgs')
     .is('deleted_at', null)
     .order('nom', { ascending: true })
     .limit(500)
@@ -289,7 +289,8 @@ async function outilListerAerodromes(
         type: l.type ?? null,
         type_entite: l.type_entite ?? null,
         region: l.region ?? null,
-        departement: l.departement ?? null,
+        // La colonne `departement` n'existe pas dans le schéma aerodromes.
+        departement: null,
         statut: l.statut ?? null,
         statut_sgs: l.statut_sgs ?? null,
         maturite_sgs: nombreArrondi(maturite),

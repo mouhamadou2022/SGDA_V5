@@ -16,3 +16,15 @@ Contenu de ce dossier et de la maquette :
 ## Portée
 
 Cette phase ne modifie **aucun code applicatif** et ne touche pas aux workflows verrouillés (Planning, Surveillance, Écart, Portail exploitant). Elle sert à valider la direction avant l'implémentation des phases B à G.
+
+## Initialisation réelle et tests live
+
+```bash
+# Seed idempotent : 9 Skills actifs, 4 Agents L2 actifs, 5 outils MCP lecture seule, flags runtime
+npm run aerorisq:seed
+
+# Tests d'intégration réels (Supabase + aérodromes réels GOTT/GOBD/…, IA réelle)
+npm run aerorisq:test:live
+```
+
+Le seed nécessite `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` et `IA_SKILLS_ENABLED=true` dans `.env.local`.

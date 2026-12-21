@@ -1,0 +1,143 @@
+/** @jest-environment node */
+// lib/__tests__/aerorisqLive.integration.test.ts
+// Tests d'intégration réels AERORISQ WORKPLACE : Supabase réel + données
+// réelles des aérodromes (GOTT, GOBD, ...), Skills/Agents/MCP actifs.
+// Exécution : SGDA_LIVE_TESTS=1 npx jest lib/__tests__/aerorisqLive.integration.test.ts --runInBand
+// Sans SGDA_LIVE_TESTS=1, les tests sont ignorés (CI hors environnement connecté).
+
+import path from 'path'
+import dotenv from 'dotenv'
+
+dotenv.config({ path: path.resolve(process.cwd(), '.env.local'), quiet: true })
+process.env.IA_SKILLS_ENABLED = process.env.IA_SKILLS_ENABLED || 'true'
+process.env.IA_AGENTS_ENABLED = process.env.IA_AGENTS_ENABLED || 'true'
+process.env.IA_MCP_ENABLED = process.env.IA_MCP_ENABLED || 'true'
+
+const live = process.env.SGDA_LIVE_TESTS === '1'
+  && !!process.env.NEXT_PUBLIC_SUPABASE_URL
+  && !!process.env.SUPABASE_SERVICE_ROLE_KEY
+const describeLive = live ? describe : describe.skip
+
+jest.setTimeout(90000)
+
+describeLive('AERORISQ WORKPLACE — intégration réelle Supabase & aérodromes', () => {
+  let admin: any
+  let adminId: string | null = null
+
+  beforeAll(async () => {
+    const { createClient } = await import('@supabase/supabase-js')
+    admin = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!,
+      { auth: { persistSession: false } },
+    )
+    const { data } = await admin
+      .from('utilisateurs')
+      .select('id')
+      .eq('role', 'admin')
+      .limit(1)
+      .maybeSingle()
+    adminId = data?.id ?? null
+  })
+
+  test('MCP lecture seule : données réelles des aérodromes sénégalais', async () => {
+    const { executerOutilMcp } = await import('../ia/mcp/executeur')
+    const ctx = { admin, acteur: { userId: adminId, role: 'inspector' } }
+
+    const liste: any = await executerOutilMcp(ctx, 'sgda_lister_aerodromes', { limite: 20 })
+    const codes = liste.aerodromes.map((a: any) => a.code_oaci)
+    expect(codes).toEqual(expect.arrayContaining(['GOTT', 'GOBD', 'GOGG']))
+    const gott = liste.aerodromes.find((a: any) => a.code_oaci === 'GOTT')
+    expect(gott.nom).toContain('Tambacounda')
+
+    const profil: any = await executerOutilMcp(ctx, 'sgda_profil_risque', { site: 'GOTT' })
+    expect(profil.site).toBe('GOTT')
+    expect(profil.profil).not.toBeNull()
+    expect(typeof profil.profil.score_global).toBe('number')
+    expect(profil.profil.criteres).toEqual(expect.objectContaining({ c1: expect.any(Number) }))
+
+    const ecarts: any = await executerOutilMcp(ctx, 'sgda_lister_ecarts', { site: 'GOTT', limite: 5 })
+    expect(ecarts.total_ouverts).toBeGreaterThanOrEqual(0)
+    expect(Array.isArray(ecarts.ecarts)).toBe(true)
+
+    const surveillances: any = await executerOutilMcp(ctx, 'sgda_etat_surveillances', { site: 'GOTT', limite: 5 })
+    expect(Array.isArray(surveillances.surveillances)).toBe(true)
+
+    // Permissions réelles : les dossiers ne sont pas ouverts au DG ni à l'invité.
+    const dgCtx = { admin, acteur: { userId: adminId, role: 'dg_anacim' } }
+    await expect(executerOutilMcp(dgCtx, 'sgda_lister_dossiers', {})).rejects.toMatchObject({ code: 'ROLE_NON_AUTORISE' })
+    const guestCtx = { admin, acteur: { userId: null, role: 'guest' } }
+    await expect(executerOutilMcp(guestCtx, 'sgda_lister_aerodromes', {})).rejects.toMatchObject({ code: 'ROLE_NON_AUTORISE' })
+  })
+
+  test('Skills actifs et planificateur : le bon Skill est retenu pour un PAC', async () => {
+    const { chargerSkillsActifs } = await import('../ia/skills/storeServeur')
+    const chargement = await chargerSkillsActifs(admin)
+    expect(chargement.skills.length).toBeGreaterThanOrEqual(4)
+    const ids = chargement.skills.map(s => s.id)
+    expect(ids).toEqual(expect.arrayContaining([
+      'evaluation_pac',
+      'inspection_surveillance_aerodromes',
+      'redaction_administrative',
+      'referentiels_oaci_ras',
+    ]))
+
+    const { planifierOrchestrationIA } = await import('../ia/orchestrateur/planificateur')
+    const plan = planifierOrchestrationIA(
+      { requete: 'Évalue le PAC de l’aérodrome de Tambacounda' },
+      { skillsActifs: chargement.skills },
+    )
+    expect(plan.intention).toBe('ecart')
+    expect(plan.skills?.map(s => s.id)).toContain('evaluation_pac')
+    expect(plan.validationHumaineRequise).toBe(true)
+  })
+
+  test('Message simple « bonsoir » : vraie réponse IA rapide (pas de message prédéfini)', async () => {
+    const { executerTacheIA } = await import('../ia/gateway')
+    const { PROMPT_CONVERSATION_LEGERE } = await import('../ia/capacites/iaLegere')
+    const debut = Date.now()
+    const result = await executerTacheIA(
+      'chat_interne',
+      {
+        messages: [
+          { role: 'system', content: PROMPT_CONVERSATION_LEGERE },
+          { role: 'user', content: 'Bonsoir' },
+        ],
+        temperature: 0.45,
+        max_tokens: 160,
+      },
+      { userRole: 'inspector', agentId: 'copilote' },
+    )
+    const duree = Date.now() - debut
+    expect(result.content.trim().length).toBeGreaterThan(5)
+    expect(duree).toBeLessThan(15000)
+    expect(result.provider).toBeTruthy()
+  })
+
+  test('Agent réel : composition Skills + RAG + outils MCP et exécution', async () => {
+    const { executerAgentAdmin } = await import('../ia/agentsL2/executeur')
+    const acteur = { userId: adminId, role: 'admin' }
+
+    const apercu = await executerAgentAdmin(admin, acteur, {
+      agentId: 'agent_pac_guide',
+      requete: 'Prépare un guide institutionnel pour le PAC de GOTT',
+      executer: false,
+    })
+    expect(apercu.mode).toBe('apercu')
+    expect(apercu.composition.skillsRetenus.map(s => s.id)).toEqual(expect.arrayContaining([
+      'evaluation_pac',
+      'redaction_administrative',
+    ]))
+    expect(apercu.composition.outils.some(o => o.nom === 'sgda_profil_risque' && o.utilisable)).toBe(true)
+    expect(apercu.flags.skillsRuntimeActives).toBe(true)
+
+    const execution = await executerAgentAdmin(admin, acteur, {
+      agentId: 'agent_pac_guide',
+      requete: 'En deux phrases, explique comment tu rédiges un guide institutionnel à partir d’un PAC, sans inventer de données.',
+      executer: true,
+    })
+    expect(execution.mode).toBe('execution')
+    expect(typeof execution.reponse).toBe('string')
+    expect((execution.reponse || '').trim().length).toBeGreaterThan(20)
+  })
+})

@@ -21,6 +21,8 @@ import {
 import { construireContexteReglementaire } from '@/lib/ia/rag/reglementaireRagClient'
 import { REPONDRE_COPILOTE_PROMPT } from '@/lib/ia/prompts'
 import type { CapacitesMessageCopilote } from '@/lib/ia/capacites/types'
+import { estSalutationSimple } from '@/lib/ia/capacites/salutations'
+import { repondreConversationLegere } from '@/lib/ia/capacites/iaLegere'
 
 // ============================================================
 // TYPES PUBLICS
@@ -578,6 +580,36 @@ class CopiloteAgent {
       signalerProgression(onProgression, { phase, ...(label ? { label } : {}) })
     }
     const pieces = params.pieces || []
+    // Salutations / politesses pures : chemin IA léger (sans RAG ni outils),
+    // la réponse vient du modèle — jamais d'un message prédéfini — et reste
+    // journalisée pour l'apprentissage AERORISQ.
+    if (estSalutationSimple(params.question)) {
+      signaler('redaction', 'Préparation de la réponse…')
+      const legere = await repondreConversationLegere({
+        texte: params.question,
+        signal,
+        onToken,
+        onProgression,
+      })
+      if (signal?.aborted) throw creerErreurAnnulationCopilote()
+      if (!legere.ok) {
+        params.onCapacites?.({
+          piecesUtilisees: [],
+          piecesEchouees: [],
+          ragUtilise: false,
+          alertes: [legere.error || 'Réponse IA indisponible.'],
+        })
+        throw new Error(legere.error || 'AERORISQ n’a pas pu répondre.')
+      }
+      params.onCapacites?.({
+        piecesUtilisees: [],
+        piecesEchouees: [],
+        ragUtilise: false,
+        alertes: [],
+      })
+      signaler('termine', 'Réponse prête')
+      return legere.content
+    }
     // Clé de cache : empreinte du CONTENU des pièces (et non leur nombre) —
     // sinon un nouveau document joint renvoyait la réponse de l'ancien pendant 2 min.
     const piecesSig = pieces
@@ -605,7 +637,9 @@ class CopiloteAgent {
     }
 
     const avecPieces = pieces.length > 0 && !!prep?.texte.trim()
-    const besoinRag = !avecPieces || questionSembleReglementaire(`${params.question} ${params.instructions || ''}`)
+    // RAG ciblé uniquement quand la demande porte sur le référentiel : les
+    // questions générales sans document ne paient plus le coût du RAG.
+    const besoinRag = questionSembleReglementaire(`${params.question} ${params.instructions || ''}`)
     const contexteReg = besoinRag
       ? construireContexteReglementaire({
           requete: `${params.question} ${params.instructions || ''}`,
@@ -650,8 +684,13 @@ class CopiloteAgent {
     signaler('redaction', avecPieces
       ? 'Rédaction de la réponse à partir des documents joints…'
       : 'Rédaction de la réponse…')
+    // Sans pièce jointe, aucun contenu confidentiel n'est envoyé : on reste sur
+    // la tâche interne (cloud autorisé si provider activé) au lieu de forcer le
+    // local lent via `copilote_document` (confidentiel). Avec pièces jointes,
+    // la politique confidentielle reste strictement appliquée.
+    const tacheFinale = avecPieces ? 'copilote_document' : 'chat_interne'
     const result = await aiClient.call({
-      tache: 'copilote_document', agentId: 'copilote',
+      tache: tacheFinale, agentId: 'copilote',
       systemPrompt: REPONDRE_COPILOTE_PROMPT
         + (avecPieces ? '\n[RÈGLE ABSOLUE DE CETTE DEMANDE : les PIÈCES JOINTES sont la source primaire ; n\'invente rien au-delà de leur texte ; le référentiel externe et l\'historique ne doivent jamais remplacer ni contredire le document joint.]' : '')
         + (historiqueTronque
@@ -676,7 +715,7 @@ class CopiloteAgent {
     if (result.ok && texte && tokensGeneres >= Math.floor(MAX_REPONSE_TOKENS * 0.9)) {
       signaler('continuation', 'Réponse longue — rédaction de la suite…')
       const suite = await aiClient.call({
-        tache: 'copilote_document', agentId: 'copilote',
+        tache: tacheFinale, agentId: 'copilote',
         systemPrompt: REPONDRE_COPILOTE_PROMPT,
         userMessage: `Votre réponse précédente a été coupée net faute de place. Continuez EXACTEMENT où vous vous êtes arrêté, sans répéter ni résumer :\n\n…${texte.slice(-3000)}`,
         history: historiquePlafonne.slice(-2),
@@ -705,7 +744,9 @@ class CopiloteAgent {
       alertes,
     }
     params.onCapacites?.(capacites)
-    const base = texte || 'Je n\'ai pas pu formuler de réponse. Reformulez votre demande, ou vérifiez que les documents joints sont bien lus.'
+    const base = texte || (result.error
+      ? `Je n’ai pas pu obtenir de réponse AERORISQ : ${result.error}`
+      : 'Je n\'ai pas pu formuler de réponse. Reformulez votre demande, ou vérifiez que les documents joints sont bien lus.')
     const final = alertes.length > 0 ? `${base}\n\n---\n${alertes.join('\n')}` : base
     this.cacheReponses.set(cacheKey, { timestamp: Date.now(), texte: final, capacites })
     signaler('termine', 'Réponse prête')

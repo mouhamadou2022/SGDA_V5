@@ -26,6 +26,8 @@ import {
   MicOff,
   Volume2,
   VolumeX,
+  ThumbsUp,
+  ThumbsDown,
 } from 'lucide-react'
 import { copiloteAgent, preparerContextePieces, messagePiecesIllisibles } from '@/lib/ia/agents/copiloteAgent'
 import type { CapacitesReponseCopilote, MessageCopilote, PieceJointeCopilote } from '@/lib/ia/agents/copiloteAgent'
@@ -35,6 +37,7 @@ import { executerPilote, selectionnerOutils } from '@/lib/ia/pilote/bouclePilote
 import { erreurIaEnClair } from '@/lib/ia/aiClient'
 import { exporterRapportConversation } from '@/lib/services/rapportConversation'
 import { construirePlanMission } from '@/lib/ia/capacites/planMission'
+import { estSalutationSimple } from '@/lib/ia/capacites/salutations'
 import type { CapacitesDisponibles, CapacitesMessageCopilote } from '@/lib/ia/capacites/types'
 
 const SUGGESTIONS = [
@@ -163,10 +166,12 @@ function BibliothequeCapacites({
   const outilsActifs = capacites ? capacites.outils.filter(o => o.actif).length : 0
   return (
     <Card
+      className="min-w-0"
+      contentClassName="min-w-0"
       variant="level"
       levelColor="primary"
       title="Méthodes & agents"
-      subtitle="Capacités autorisées pour votre rôle — sélection automatique par AERORISQ."
+      subtitle="Capacités autorisées pour votre rôle."
       icon={<Sparkles className="w-5 h-5 text-brand" />}
     >
       {!capacites && !erreur && (
@@ -329,6 +334,12 @@ export function CopiloteInspecteur() {
     try { localStorage.setItem('sgda_auto_rapports', v ? '1' : '0') } catch { /* stockage indisponible */ }
   }
   const [tracePilote, setTracePilote] = useState<string[]>([])
+  const [feedbackMessages, setFeedbackMessages] = useState<Record<number, {
+    vote?: 'up' | 'down'
+    correction?: string
+    envoye?: boolean
+    erreur?: string
+  }>>({})
   const [planMission, setPlanMission] = useState<string[]>([])
   const [capacitesDisponibles, setCapacitesDisponibles] = useState<CapacitesDisponibles | null>(null)
   const [capacitesErreur, setCapacitesErreur] = useState<string | null>(null)
@@ -662,6 +673,46 @@ export function CopiloteInspecteur() {
     setQuestion(texte)
   }
 
+  // Retour utilisateur → dataset d'apprentissage AERORISQ (best-effort, non bloquant).
+  const enregistrerFeedback = async (
+    index: number,
+    message: MessageCopilote,
+    vote: 'up' | 'down',
+    correction?: string,
+  ) => {
+    setFeedbackMessages(prev => ({
+      ...prev,
+      [index]: { ...(prev[index] || {}), vote, correction, envoye: false, erreur: undefined },
+    }))
+    try {
+      const res = await authFetch('/api/ia/training', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          module: 'agent-copilote',
+          agentId: 'copilote',
+          texte: message.content.slice(0, 4000),
+          vote,
+          contexte: {
+            source: 'copilote_inspecteur',
+            aerodromeId: aerodromeId || undefined,
+            ...(correction?.trim() ? { correction: correction.trim().slice(0, 1000) } : {}),
+          },
+        }),
+      })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      setFeedbackMessages(prev => ({
+        ...prev,
+        [index]: { ...(prev[index] || {}), vote, correction, envoye: true, erreur: undefined },
+      }))
+    } catch {
+      setFeedbackMessages(prev => ({
+        ...prev,
+        [index]: { ...(prev[index] || {}), vote, correction, envoye: false, erreur: 'Retour non enregistré.' },
+      }))
+    }
+  }
+
   // Chronomètre d'attente pendant la réponse IA (rassure quand le modèle est lent).
   useEffect(() => {
     if (!repondreLoading) return
@@ -759,11 +810,13 @@ export function CopiloteInspecteur() {
     setErreur(null)
     const debutMission = Date.now()
     const modeMission: 'copilote' | 'action' = modePilote ? 'action' : 'copilote'
-    const plan = construirePlanMission({
-      mode: modeMission,
-      pieces: pieces.map(p => p.nom),
-      outils: modePilote ? selectionnerOutils(q) : [],
-    })
+    const plan = estSalutationSimple(q)
+      ? []
+      : construirePlanMission({
+          mode: modeMission,
+          pieces: pieces.map(p => p.nom),
+          outils: modePilote ? selectionnerOutils(q) : [],
+        })
     setPlanMission(plan)
     const userMsg: MessageCopilote = { role: 'user', content: q }
     const historique = [...messages, userMsg]
@@ -951,6 +1004,7 @@ export function CopiloteInspecteur() {
     setProgressionCopilote('')
     setPlanMission([])
     setTracePilote([])
+    setFeedbackMessages({})
     setConfirmation(null)
   }
 
@@ -984,8 +1038,8 @@ export function CopiloteInspecteur() {
         subtitle="Dialogue libre avec l'IA : posez vos questions, joignez des documents si besoin, et exportez la conversation. Aucun parcours imposé."
         icon={<MessageSquare className="w-5 h-5 text-brand" />}
       >
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="block">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4 xl:items-end">
+          <label className="block min-w-0">
             <span className="text-xs text-muted-foreground">Aérodrome concerné (optionnel)</span>
             <select
               value={aerodromeId}
@@ -996,7 +1050,7 @@ export function CopiloteInspecteur() {
               {aerodromes.map(a => <option key={a.id} value={a.id}>{a.code_oaci} — {a.nom}</option>)}
             </select>
           </label>
-          <label className="block flex-1 min-w-[220px]">
+          <label className="block min-w-0 md:col-span-1 xl:col-span-2">
             <span className="text-xs text-muted-foreground">Contexte de travail (optionnel)</span>
             <input aria-label="Ex : étude de sécurité, aéroport de Diass — je prépare un avis technique."
               value={contexte}
@@ -1005,7 +1059,7 @@ export function CopiloteInspecteur() {
               className="mt-0.5 w-full rounded-lg border border-border bg-card px-3 py-1.5 text-sm text-foreground"
             />
           </label>
-          <label className="flex items-center gap-2 ml-auto cursor-pointer" title="Le copilote conseille ; le mode action EXÉCUTE via des outils (profil de risque, écarts, propositions de surveillance). Chaque écriture demande votre approbation.">
+          <label className="flex items-center gap-2 cursor-pointer xl:self-end" title="Le copilote conseille ; le mode action EXÉCUTE via des outils (profil de risque, écarts, propositions de surveillance). Chaque écriture demande votre approbation.">
             <input
               type="checkbox"
               checked={modePilote}
@@ -1017,7 +1071,7 @@ export function CopiloteInspecteur() {
             </span>
           </label>
           {modePilote && (
-            <label className="flex items-center gap-1.5 cursor-pointer" title="PDF/Word générés et téléchargés aussitôt, sans demander. Ne concerne QUE les rapports (lecture seule) — planifications et écarts restent confirmés un par un.">
+            <label className="flex items-center gap-1.5 cursor-pointer md:col-span-2 xl:col-span-4" title="PDF/Word générés et téléchargés aussitôt, sans demander. Ne concerne QUE les rapports (lecture seule) — planifications et écarts restent confirmés un par un.">
               <input
                 type="checkbox"
                 checked={autoRapports}
@@ -1027,20 +1081,20 @@ export function CopiloteInspecteur() {
               <span className="text-xs text-foreground/70">Rapports auto (PDF/Word sans demander)</span>
             </label>
           )}
-          {messages.length > 0 && (
-            <div className="flex items-center gap-2 ml-auto">
-              <button onClick={resetAll} className="btn btn-secondary h-9 px-3 text-xs gap-1.5">
-                <Eraser className="w-3.5 h-3.5" /> Nouvelle conversation
-              </button>
-              <button onClick={() => telecharger('pdf')} disabled={exporting !== null} className="btn btn-primary h-9 px-3 text-xs gap-1.5">
-                {exporting === 'pdf' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />} PDF
-              </button>
-              <button onClick={() => telecharger('word')} disabled={exporting !== null} className="btn btn-secondary h-9 px-3 text-xs gap-1.5">
-                {exporting === 'word' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />} Word
-              </button>
-            </div>
-          )}
         </div>
+        {messages.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
+            <button onClick={resetAll} className="btn btn-secondary h-9 px-3 text-xs gap-1.5">
+              <Eraser className="w-3.5 h-3.5" /> Nouvelle conversation
+            </button>
+            <button onClick={() => telecharger('pdf')} disabled={exporting !== null} className="btn btn-primary h-9 px-3 text-xs gap-1.5">
+              {exporting === 'pdf' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />} PDF
+            </button>
+            <button onClick={() => telecharger('word')} disabled={exporting !== null} className="btn btn-secondary h-9 px-3 text-xs gap-1.5">
+              {exporting === 'word' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />} Word
+            </button>
+          </div>
+        )}
       </Card>
 
       {erreur && (
@@ -1049,10 +1103,10 @@ export function CopiloteInspecteur() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Pièces jointes (optionnel) */}
-        <div className="lg:col-span-3 space-y-3">
-          <Card variant="level" levelColor="primary" title="Documents joints" subtitle="Optionnel — l'IA garde le contexte des pièces déposées." icon={<Paperclip className="w-5 h-5 text-brand" />}>
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+        {/* Pièces jointes + capacités (optionnel) */}
+        <div className="min-w-0 space-y-4 lg:col-span-4 xl:col-span-3">
+          <Card className="min-w-0" contentClassName="min-w-0" variant="level" levelColor="primary" title="Documents joints" subtitle="Optionnel — l’IA garde le contexte des pièces déposées." icon={<Paperclip className="w-5 h-5 text-brand" />}>
             <button
               onClick={() => fileInputRef.current?.click()}
               className="w-full flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-card p-6 text-center cursor-pointer hover:border-brand/40 transition-colors"
@@ -1098,8 +1152,8 @@ export function CopiloteInspecteur() {
         </div>
 
         {/* Conversation */}
-        <div className="lg:col-span-9">
-          <Card variant="role" title="Conversation" subtitle="Copilote = conseil. Mode action = l’IA exécute via ses outils (avec votre approbation). Réponses fondées sur les pièces jointes et les référentiels OACI / IATA / ANACIM." icon={<Sparkles className="w-5 h-5 text-brand" />}>
+        <div className="min-w-0 lg:col-span-8 xl:col-span-9">
+          <Card className="min-w-0" contentClassName="min-w-0" variant="role" title="Conversation" subtitle="Copilote = conseil ; Mode action = exécution avec votre approbation." icon={<Sparkles className="w-5 h-5 text-brand" />}>
             {modePilote && (
               <p className="mb-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-1.5 text-xs text-foreground">
                 ⚡ Mode action actif : AERORISQ consulte les données et propose des actions — chacune sera soumise à votre approbation.
@@ -1115,7 +1169,7 @@ export function CopiloteInspecteur() {
                 </ol>
               </div>
             )}
-            <div className="space-y-3 max-h-[26rem] overflow-y-auto pr-1 mb-3">
+            <div className="mb-3 min-h-[18rem] max-h-[32rem] space-y-3 overflow-y-auto pr-1">
               {messages.length === 0 && (
                 <div className="text-center py-10 text-foreground/50">
                   <MessageSquare className="w-10 h-10 mx-auto mb-3 opacity-30" />
@@ -1142,6 +1196,69 @@ export function CopiloteInspecteur() {
                     </div>
                     {m.role === 'assistant' && m.capacites && (
                       <CapacitesMessageBloc capacites={m.capacites} />
+                    )}
+                    {m.role === 'assistant' && (
+                      <div className="rounded-lg border border-border/70 bg-card/60 px-2.5 py-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                          <span className="text-muted-foreground">Cette réponse est-elle utile ?</span>
+                          <button
+                            type="button"
+                            onClick={() => enregistrerFeedback(i, m, 'up')}
+                            aria-label="Réponse utile"
+                            title="Utile — aide AERORISQ à apprendre"
+                            className={`rounded-md border px-1.5 py-0.5 transition-colors ${
+                              feedbackMessages[i]?.vote === 'up'
+                                ? 'border-success bg-success/15 text-success'
+                                : 'border-border text-foreground/60 hover:border-success hover:text-success'
+                            }`}
+                          >
+                            <ThumbsUp className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setFeedbackMessages(prev => ({
+                              ...prev,
+                              [i]: { ...(prev[i] || {}), vote: 'down', envoye: false, erreur: undefined },
+                            }))}
+                            aria-label="Réponse à améliorer"
+                            title="À améliorer — indiquer la correction attendue"
+                            className={`rounded-md border px-1.5 py-0.5 transition-colors ${
+                              feedbackMessages[i]?.vote === 'down'
+                                ? 'border-danger bg-danger/15 text-danger'
+                                : 'border-border text-foreground/60 hover:border-danger hover:text-danger'
+                            }`}
+                          >
+                            <ThumbsDown className="w-3.5 h-3.5" />
+                          </button>
+                          {feedbackMessages[i]?.envoye && (
+                            <span className="text-success">Retour enregistré — merci.</span>
+                          )}
+                          {feedbackMessages[i]?.erreur && (
+                            <span className="text-danger">{feedbackMessages[i]?.erreur}</span>
+                          )}
+                        </div>
+                        {feedbackMessages[i]?.vote === 'down' && !feedbackMessages[i]?.envoye && (
+                          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                            <input
+                              aria-label="Correction attendue pour aider AERORISQ à apprendre"
+                              value={feedbackMessages[i]?.correction || ''}
+                              onChange={(e) => setFeedbackMessages(prev => ({
+                                ...prev,
+                                [i]: { ...(prev[i] || {}), correction: e.target.value },
+                              }))}
+                              placeholder="Ce qui devrait être corrigé…"
+                              className="min-w-[180px] flex-1 rounded-md border border-border bg-card px-2 py-1 text-xs text-foreground"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => enregistrerFeedback(i, m, 'down', feedbackMessages[i]?.correction)}
+                              className="btn btn-secondary h-7 px-2.5 text-xs"
+                            >
+                              Envoyer
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     )}
                   </div>
                 </div>
