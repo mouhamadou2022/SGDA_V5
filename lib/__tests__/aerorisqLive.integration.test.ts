@@ -206,4 +206,59 @@ describeLive('AERORISQ WORKPLACE — intégration réelle Supabase & aérodromes
     expect(briefing.decision!.outil).toBe('generer_rapport_pdf')
     expect(briefing.decision!.parametres).toEqual({ type: 'briefing', site: 'GOBD' })
   })
+
+  test('Rapport IA réel : collecte Supabase → JSON structuré validé (résumé + sections)', async () => {
+    const { data: aerodromes } = await admin.from('aerodromes').select('*').is('deleted_at', null)
+    const { data: profils } = await admin.from('profils_risque').select('*')
+    const { data: ecarts } = await admin.from('ecarts').select('*').is('deleted_at', null)
+    const { data: surveillances } = await admin.from('surveillances').select('*').is('deleted_at', null)
+    const aeroGo = (aerodromes || []).find((a: any) => a.code_oaci === 'GOBD') || (aerodromes || [])[0]
+    const etat = {
+      aerodromes: aerodromes || [],
+      profilsRisque: Object.fromEntries((profils || []).map((p: any) => [p.aerodrome_id, p])),
+      ecarts: ecarts || [],
+      surveillances: surveillances || [],
+    }
+    const { collecterPaquetRapport } = await import('../documents/rapportIA/donnees')
+    const { construireMessageRedactionRapport, PROMPT_REDACTION_RAPPORT } = await import('../documents/rapportIA/prompt')
+    const { extraireJsonObjet } = await import('../ia/actions/catalogue')
+    const { normaliserRapportIA } = await import('../documents/rapportIA/modele')
+    const { executerTacheIA } = await import('../ia/gateway')
+
+    const paquet = collecterPaquetRapport({
+      module: 'aerodrome',
+      aerodromeId: aeroGo.id,
+      instruction: 'Synthèse pour le Directeur général : situation générale, écarts critiques et priorités.',
+    }, etat)
+    expect(paquet.faits.length).toBeGreaterThan(1)
+
+    const result = await executerTacheIA(
+      'generation_contenu',
+      {
+        messages: [
+          { role: 'system', content: PROMPT_REDACTION_RAPPORT },
+          { role: 'user', content: construireMessageRedactionRapport(paquet, { format: 'pdf', redacteur: 'Test Live' }) },
+        ],
+        temperature: 0.2,
+        max_tokens: 3400,
+        response_format: { type: 'json_object' },
+      },
+      { userRole: 'inspector', agentId: 'rapport', metadata: { processus: 'rapport_ia_live' } },
+    )
+    const brut = extraireJsonObjet(result.content || '')
+    expect(brut).not.toBeNull()
+    const normalise = normaliserRapportIA(brut, {
+      titre: paquet.metaSuggeree.titre,
+      reference: paquet.metaSuggeree.reference,
+      aerodrome: paquet.metaSuggeree.aerodrome,
+    })
+    expect(normalise.ok).toBe(true)
+    if (!normalise.ok) return
+    const rapport = normalise.rapport
+    expect(rapport.meta.titre.length).toBeGreaterThan(5)
+    expect(rapport.resume.length).toBeGreaterThan(0)
+    expect(rapport.sections.length).toBeGreaterThanOrEqual(3)
+    const texteComplet = JSON.stringify(rapport)
+    expect(texteComplet).toContain(aeroGo.code_oaci)
+  })
 })

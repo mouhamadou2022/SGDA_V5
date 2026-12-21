@@ -46,6 +46,7 @@ describe('contexte application SGDA', () => {
     expect(estActionOutil('Prépare la checklist de GOTT')).toBe(true)
     expect(estActionOutil('Génère le rapport PDF de GOTT')).toBe(true)
     expect(estActionOutil('Fais un briefing de GOBD en Word')).toBe(true)
+    expect(estActionOutil('Rédige le rapport de synthèse du réseau en PDF')).toBe(true)
     expect(estActionOutil('Crée un écart critique')).toBe(true)
     expect(estActionOutil('Rédige un courrier aux exploitants')).toBe(false)
     expect(estActionOutil('Rédige le rapport de synthèse de GOTT')).toBe(false)

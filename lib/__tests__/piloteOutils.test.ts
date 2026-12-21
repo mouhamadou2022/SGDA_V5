@@ -10,7 +10,7 @@ describe('registre outils pilote', () => {
 
   test('écritures soumises à confirmation (brouillons + téléchargements, jamais de destructif)', () => {
     const ecritures = listerOutils().filter(o => o.ecriture).map(o => o.nom).sort()
-    expect(ecritures).toEqual(['creer_ecart', 'generer_rapport_pdf', 'generer_rapport_word', 'preparer_checklist', 'proposer_surveillance'])
+    expect(ecritures).toEqual(['creer_ecart', 'generer_rapport_ia', 'generer_rapport_pdf', 'generer_rapport_word', 'preparer_checklist', 'proposer_surveillance'])
   })
 
   test('outils ancrage données présents (lectures ciblées)', () => {
@@ -63,7 +63,7 @@ describe('registre outils pilote', () => {
 
   test('écriture IA : admin/inspector seulement, jamais dg_anacim (lecture seule)', async () => {
     expect([...ROLES_ECRITURE_IA].sort()).toEqual(['admin', 'inspector'])
-    for (const nom of ['proposer_surveillance', 'creer_ecart', 'preparer_checklist', 'generer_rapport_pdf', 'generer_rapport_word']) {
+    for (const nom of ['proposer_surveillance', 'creer_ecart', 'preparer_checklist', 'generer_rapport_pdf', 'generer_rapport_word', 'generer_rapport_ia']) {
       const outil = trouverOutil(nom)!
       const refuse = JSON.parse(await outil.executer({}, { userRole: 'dg_anacim' }))
       expect(refuse.erreur).toMatch(/réservé|autoris/i)
@@ -101,7 +101,7 @@ describe('registre outils pilote', () => {
   })
 
   test('écritures refusées sans rôle inspecteur (garde côté outil)', async () => {
-    for (const nom of ['proposer_surveillance', 'creer_ecart', 'preparer_checklist', 'generer_rapport_pdf', 'generer_rapport_word']) {
+    for (const nom of ['proposer_surveillance', 'creer_ecart', 'preparer_checklist', 'generer_rapport_pdf', 'generer_rapport_word', 'generer_rapport_ia']) {
       const outil = trouverOutil(nom)!
       const res = JSON.parse(await outil.executer({ site: 'GOOY', date_debut: '2026-12-01', type: 'periodique', domaine: 'SGS', libelle: 'x', niveau_risque: 'moyen' }, { userRole: 'focal_operator' }))
       expect(res.erreur).toMatch(/réservé aux inspecteurs/i)

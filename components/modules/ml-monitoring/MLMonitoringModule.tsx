@@ -42,6 +42,7 @@ import {
   XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, CartesianGrid,
 } from 'recharts'
 import { creerRapportPdf, PDF_COLORS } from '@/lib/services/pdfRapport'
+import { BoutonRapportIA } from '@/components/ui/BoutonRapportIA'
 import {
   Brain, Target, TrendingUp, AlertTriangle, CheckCircle2, RefreshCw,
   Database, Download, Upload, RotateCcw,
@@ -326,6 +327,7 @@ export default function MLMonitoringModule({ user }: Props) {
           : 'Fiabilité des modèles et des agents IA — lecture seule'}
         actions={<div className="flex items-center gap-2">
           <button type="button" onClick={() => setShowHelp(true)} className="btn btn-sm btn-secondary gap-1.5"><BookOpen className="w-3.5 h-3.5" aria-hidden="true" />Aide</button>
+          <BoutonRapportIA module="ml_monitoring" />
           <button type="button" onClick={handleExportPDF} disabled={exportingPdf} className="btn btn-sm btn-primary gap-1.5"><FileText className="h-4 w-4" aria-hidden="true" />{exportingPdf ? 'Génération…' : 'Rapport PDF'}</button>
           {isAdmin && <button type="button" onClick={handleImport} className="btn btn-sm btn-secondary gap-1.5"><Upload className="h-4 w-4" aria-hidden="true" />Importer</button>}
         </div>}

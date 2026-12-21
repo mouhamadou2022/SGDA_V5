@@ -15,9 +15,10 @@ const SITES = [
 ]
 
 describe('catalogue actions IA (Phase 2)', () => {
-  test('5 actions d’écriture déclarées avec schéma et rôles admin/inspector', () => {
+  test('6 actions d’écriture déclarées avec schéma et rôles admin/inspector', () => {
     expect(ACTIONS_IA.map(a => a.nom).sort()).toEqual([
       'creer_ecart',
+      'generer_rapport_ia',
       'generer_rapport_pdf',
       'generer_rapport_word',
       'preparer_checklist',
@@ -104,6 +105,21 @@ describe('catalogue actions IA (Phase 2)', () => {
     const certif = validerDecisionAction({ outil: 'generer_rapport_word', parametres: { type: 'certification', site: 'GOBD' } }, { role: 'inspector' })
     expect(certif.ok).toBe(true)
     if (certif.ok) expect(certif.decision.parametres).toEqual({ type: 'certification' })
+  })
+
+  test('validation : rapport IA contextuel (format, module, sujet requis)', () => {
+    expect(validerDecisionAction({ outil: 'generer_rapport_ia', parametres: { format: 'PDF', sujet: 'Synthèse pour le DG' } }, { role: 'inspector' })).toMatchObject({
+      ok: true,
+      decision: {
+        outil: 'generer_rapport_ia',
+        parametres: { format: 'pdf', sujet: 'Synthèse pour le DG' },
+      },
+    })
+    expect(validerDecisionAction({ outil: 'generer_rapport_ia', parametres: { format: 'html', sujet: 'Test' } }, { role: 'inspector' })).toMatchObject({ ok: false, code: 'PARAMETRES_INVALIDES' })
+    expect(validerDecisionAction({ outil: 'generer_rapport_ia', parametres: { format: 'word' } }, { role: 'inspector' })).toMatchObject({ ok: false, code: 'PARAMETRES_MANQUANTS' })
+    const complet = validerDecisionAction({ outil: 'generer_rapport_ia', parametres: { format: 'word', sujet: 'Suivi PAC AIBD', module: 'surveillance', site: 'GOBD' } }, { role: 'admin' })
+    expect(complet.ok).toBe(true)
+    if (complet.ok) expect(complet.decision.parametres).toEqual({ format: 'word', sujet: 'Suivi PAC AIBD', module: 'surveillance', site: 'GOBD' })
   })
 
   test('résolution d’un site saisi vers le code OACI connu', () => {

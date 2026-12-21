@@ -92,7 +92,7 @@ const OUTILS_SOCLE = ['rechercher_aerodrome', 'etat_site', 'rechercher_web'];
  */
 const INTENTIONS_OUTILS: Array<{ motif: RegExp; outils: string[] }> = [
   { motif: /compar/, outils: ['comparer_sites', 'consulter_profil_risque', 'lister_ecarts'] },
-  { motif: /briefing|rapport|pdf|word/, outils: ['generer_rapport_pdf', 'generer_rapport_word', 'lister_plannings', 'suivi_surveillances', 'rapport_surveillance'] },
+  { motif: /briefing|rapport|pdf|word/, outils: ['generer_rapport_pdf', 'generer_rapport_word', 'generer_rapport_ia', 'lister_plannings', 'suivi_surveillances', 'rapport_surveillance'] },
   { motif: /planifi|program|surveillance/, outils: ['proposer_surveillance', 'preparer_checklist', 'lister_plannings', 'suivi_surveillances'] },
   { motif: /planning/, outils: ['lister_plannings', 'suivi_surveillances', 'proposer_surveillance'] },
   { motif: /ecart|pac|mise en oeuvre|suivi/, outils: ['lister_ecarts', 'detail_ecart', 'creer_ecart', 'suivi_surveillances'] },

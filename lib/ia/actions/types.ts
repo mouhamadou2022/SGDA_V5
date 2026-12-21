@@ -8,6 +8,7 @@ export type ActionIaNom =
   | 'preparer_checklist'
   | 'generer_rapport_pdf'
   | 'generer_rapport_word'
+  | 'generer_rapport_ia'
 
 /** `aucune` = pas d'action outil : demande de précision ou refus argumenté. */
 export type ActionIaDecisionNom = ActionIaNom | 'aucune'

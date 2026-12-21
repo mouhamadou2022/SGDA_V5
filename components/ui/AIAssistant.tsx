@@ -281,7 +281,7 @@ export function AIAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
             m.id === placeholderId ? { ...m, content: contenu } : m));
         };
         const confirmer = (outil: string, args: Record<string, unknown>) => {
-          if (autoRapports && (outil === 'generer_rapport_pdf' || outil === 'generer_rapport_word')) {
+          if (autoRapports && (outil === 'generer_rapport_pdf' || outil === 'generer_rapport_word' || outil === 'generer_rapport_ia')) {
             setTracePilote(prev => [...prev, `✅ ${outil} (auto — rapports sans demander)`]);
             return Promise.resolve(true);
           }

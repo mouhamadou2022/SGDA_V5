@@ -25,6 +25,7 @@ import { nomAerodromeAvecCode, corrigerDoublePrefixeSite } from '@/lib/nomAerodr
 import { preflightRapportSurveillance, formaterAlertesPreflight, grouperAlertesPreflight, texteBrutHtml } from '@/lib/documents/qualite/preflight';
 import { construireReferenceRapport, lireRapportSectionsPersistees, serialiserRapportSections } from '@/lib/documents/socle';
 import { construireIndicateursRapportSurveillance } from '@/lib/documents/studio/indicateurs';
+import { BoutonRapportIA } from '@/components/ui/BoutonRapportIA';
 
 
 // Classes CSS réutilisées
@@ -2024,6 +2025,12 @@ ${pageGardeHtml}
             <Printer className="h-4 w-4" />
             Imprimer
           </button>
+          <BoutonRapportIA
+            module="surveillance"
+            surveillanceId={surveillanceId}
+            aerodromeId={aerodrome?.id}
+            className="btn btn-secondary gap-2"
+          />
         </div>
       </Card>
     );
@@ -2082,6 +2089,13 @@ ${pageGardeHtml}
           </div>
         </div>
       )}
+      <div className="mx-4 mt-2 flex justify-end">
+        <BoutonRapportIA
+          module="surveillance"
+          surveillanceId={surveillanceId}
+          aerodromeId={aerodrome?.id}
+        />
+      </div>
       <RapportRibbon
         onExecCommand={execCommand}
         onPrint={handlePrint}

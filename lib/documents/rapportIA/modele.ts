@@ -1,0 +1,377 @@
+// lib/documents/rapportIA/modele.ts
+// Modèle normalisé d'un rapport rédigé par AERORISQ (PDF ou Word).
+// Le rendu garantit TOUJOURS : page de garde, résumé exécutif, sommaire,
+// en-tête ANACIM et numérotation des pages — quelle que soit la demande.
+// La structure des sections, elle, est libre et adaptée au contexte par l'IA.
+
+export type TonRapport = 'primary' | 'success' | 'warning' | 'danger' | 'info'
+
+export interface BlocParagraphe {
+  type: 'paragraphe'
+  texte: string
+}
+
+export interface BlocPuces {
+  type: 'puces'
+  items: string[]
+}
+
+export interface BlocSousTitre {
+  type: 'sousTitre'
+  texte: string
+}
+
+export interface BlocTableau {
+  type: 'tableau'
+  titre?: string
+  entetes: string[]
+  lignes: string[][]
+  note?: string
+}
+
+export interface BlocKpis {
+  type: 'kpis'
+  items: Array<{ valeur: string; libelle: string; ton?: TonRapport }>
+}
+
+export interface BlocGraphique {
+  type: 'graphique'
+  titre?: string
+  items: Array<{ libelle: string; valeur: number; affichage?: string; ton?: TonRapport }>
+  note?: string
+}
+
+export interface BlocEncadre {
+  type: 'encadre'
+  titre?: string
+  texte: string
+  ton?: 'info' | 'success' | 'warning' | 'danger'
+}
+
+export interface BlocNote {
+  type: 'note'
+  texte: string
+}
+
+export interface BlocSignatures {
+  type: 'signatures'
+  items: Array<{ nom: string; fonction?: string }>
+}
+
+export type BlocRapportIA =
+  | BlocParagraphe
+  | BlocPuces
+  | BlocSousTitre
+  | BlocTableau
+  | BlocKpis
+  | BlocGraphique
+  | BlocEncadre
+  | BlocNote
+  | BlocSignatures
+
+export interface SectionRapportIA {
+  titre: string
+  blocs: BlocRapportIA[]
+}
+
+export interface MetaRapportIA {
+  titre: string
+  sousTitre?: string
+  reference?: string
+  date?: string
+  module?: string
+  aerodrome?: string
+  redacteur?: string
+  destinataire?: string
+  confidentialite?: string
+}
+
+export interface RapportIANormalise {
+  meta: MetaRapportIA
+  resume: BlocRapportIA[]
+  sections: SectionRapportIA[]
+  annexes: SectionRapportIA[]
+}
+
+export interface RepliMetaRapportIA {
+  titre?: string
+  sousTitre?: string
+  reference?: string
+  date?: string
+  module?: string
+  aerodrome?: string
+  redacteur?: string
+  destinataire?: string
+  confidentialite?: string
+}
+
+export type ResultatNormalisationRapport =
+  | { ok: true; rapport: RapportIANormalise }
+  | { ok: false; code: string; message: string }
+
+function textePropre(valeur: unknown, max = 6000): string {
+  return String(valeur ?? '')
+    .replace(/\r\n/g, '\n')
+    .replace(/[*_`]{2,}/g, '')
+    .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+    .slice(0, max)
+}
+
+function cellule(valeur: unknown): string {
+  if (valeur === null || valeur === undefined) return ''
+  if (typeof valeur === 'number') return Number.isFinite(valeur) ? String(valeur) : ''
+  if (typeof valeur === 'boolean') return valeur ? 'Oui' : 'Non'
+  if (typeof valeur === 'object') {
+    try { return JSON.stringify(valeur).slice(0, 200) } catch { return '' }
+  }
+  return textePropre(valeur, 220)
+}
+
+export function normaliserTon(valeur: unknown): TonRapport | undefined {
+  const v = String(valeur ?? '').trim().toLowerCase()
+  if (!v) return undefined
+  if (['primary', 'brand', 'neutre', 'neutral', 'info'].includes(v)) return v === 'brand' ? 'primary' : v === 'neutre' || v === 'neutral' ? 'primary' : v as TonRapport
+  if (['success', 'green', 'vert', 'ok', 'favorable'].includes(v)) return 'success'
+  if (['warning', 'amber', 'orange', 'attention', 'vigilance'].includes(v)) return 'warning'
+  if (['danger', 'red', 'rouge', 'critique', 'alerte'].includes(v)) return 'danger'
+  if (['info', 'blue', 'bleu'].includes(v)) return 'info'
+  return undefined
+}
+
+function normaliserTableau(brut: Record<string, unknown>): BlocTableau | null {
+  const entetesBrutes = brut.entetes ?? brut.colonnes ?? brut.headers
+  const lignesBrutes = brut.lignes ?? brut.rows
+  if (!Array.isArray(entetesBrutes) || !Array.isArray(lignesBrutes)) return null
+  const entetes = entetesBrutes.map(h => cellule(h)).filter(Boolean).slice(0, 12)
+  if (entetes.length < 1) return null
+  const nbCols = entetes.length
+  const lignes = lignesBrutes
+    .filter(l => Array.isArray(l))
+    .slice(0, 120)
+    .map(l => {
+      const ligne = (l as unknown[]).slice(0, nbCols).map(cellule)
+      while (ligne.length < nbCols) ligne.push('')
+      return ligne
+    })
+    .filter(l => l.some(c => c !== ''))
+  if (lignes.length === 0) return null
+  return {
+    type: 'tableau',
+    ...(textePropre(brut.titre ?? brut.titreTableau, 220) ? { titre: textePropre(brut.titre ?? brut.titreTableau, 220) } : {}),
+    entetes,
+    lignes,
+    ...(textePropre(brut.note ?? brut.source, 400) ? { note: textePropre(brut.note ?? brut.source, 400) } : {}),
+  }
+}
+
+export function normaliserBloc(brut: unknown): BlocRapportIA | null {
+  if (!brut || typeof brut !== 'object' || Array.isArray(brut)) return null
+  const obj = brut as Record<string, unknown>
+  const typeBrut = String(obj.type ?? '').trim()
+  const type = typeBrut.toLowerCase().replace(/[-_\s]/g, '')
+
+  if (type === 'paragraphe' || type === 'paragraph' || type === 'texte') {
+    const texte = textePropre(obj.texte ?? obj.text ?? obj.contenu, 8000)
+    return texte ? { type: 'paragraphe', texte } : null
+  }
+  if (type === 'puces' || type === 'liste' || type === 'bullets' || type === 'list') {
+    const source = obj.items ?? obj.elements ?? obj.puces
+    if (!Array.isArray(source)) return null
+    const items = source.map(i => textePropre(typeof i === 'string' ? i : (i as any)?.texte ?? (i as any)?.text, 1500)).filter(Boolean).slice(0, 40)
+    return items.length > 0 ? { type: 'puces', items } : null
+  }
+  if (type === 'soustitre' || type === 'sous-titre' || type === 'subtitle') {
+    const texte = textePropre(obj.texte ?? obj.text, 240)
+    return texte ? { type: 'sousTitre', texte } : null
+  }
+  if (type === 'tableau' || type === 'table') {
+    return normaliserTableau(obj)
+  }
+  if (type === 'kpis' || type === 'kpi' || type === 'indicateurs') {
+    const source = obj.items ?? obj.indicateurs
+    if (!Array.isArray(source)) return null
+    const items = source
+      .map(i => {
+        const o = (i ?? {}) as Record<string, unknown>
+        const valeur = textePropre(o.valeur ?? o.value, 80)
+        const libelle = textePropre(o.libelle ?? o.label, 160)
+        if (!valeur || !libelle) return null
+        const ton = normaliserTon(o.ton)
+        return { valeur, libelle, ...(ton ? { ton } : {}) }
+      })
+      .filter((i): i is { valeur: string; libelle: string; ton?: TonRapport } => !!i)
+      .slice(0, 8)
+    return items.length > 0 ? { type: 'kpis', items } : null
+  }
+  if (type === 'graphique' || type === 'graph' || type === 'chart' || type === 'barres') {
+    const source = obj.items ?? obj.barres
+    if (!Array.isArray(source)) return null
+    const items = source
+      .map(i => {
+        const o = (i ?? {}) as Record<string, unknown>
+        const libelle = textePropre(o.libelle ?? o.label, 160)
+        const valeur = Number(o.valeur ?? o.value)
+        if (!libelle || !Number.isFinite(valeur)) return null
+        const affichage = textePropre(o.affichage, 80) || undefined
+        const ton = normaliserTon(o.ton)
+        return { libelle, valeur, ...(affichage ? { affichage } : {}), ...(ton ? { ton } : {}) }
+      })
+      .filter((i): i is { libelle: string; valeur: number; affichage?: string; ton?: TonRapport } => !!i)
+      .slice(0, 24)
+    if (items.length === 0) return null
+    return {
+      type: 'graphique',
+      ...(textePropre(obj.titre, 220) ? { titre: textePropre(obj.titre, 220) } : {}),
+      items,
+      ...(textePropre(obj.note ?? obj.source, 400) ? { note: textePropre(obj.note ?? obj.source, 400) } : {}),
+    }
+  }
+  if (type === 'encadre' || type === 'callout') {
+    const texte = textePropre(obj.texte ?? obj.text, 3000)
+    if (!texte) return null
+    const tonBrut = normaliserTon(obj.ton)
+    const ton = tonBrut === 'success' || tonBrut === 'warning' || tonBrut === 'danger' ? tonBrut : 'info'
+    return {
+      type: 'encadre',
+      ...(textePropre(obj.titre, 200) ? { titre: textePropre(obj.titre, 200) } : {}),
+      texte,
+      ton,
+    }
+  }
+  if (type === 'note' || type === 'source') {
+    const texte = textePropre(obj.texte ?? obj.text, 1500)
+    return texte ? { type: 'note', texte } : null
+  }
+  if (type === 'signatures' || type === 'signature') {
+    const source = obj.items ?? obj.signataires
+    if (!Array.isArray(source)) return null
+    const items = source
+      .map(i => {
+        if (typeof i === 'string') return { nom: textePropre(i, 160) }
+        const o = (i ?? {}) as Record<string, unknown>
+        const nom = textePropre(o.nom ?? o.name, 160)
+        if (!nom) return null
+        const fonction = textePropre(o.fonction ?? o.role, 240)
+        return { nom, ...(fonction ? { fonction } : {}) }
+      })
+      .filter((i): i is { nom: string; fonction?: string } => !!i)
+      .slice(0, 10)
+    return items.length > 0 ? { type: 'signatures', items } : null
+  }
+  return null
+}
+
+export function normaliserBlocs(brut: unknown, maxBlocs = 40): BlocRapportIA[] {
+  if (!Array.isArray(brut)) return []
+  return brut.map(normaliserBloc).filter((b): b is BlocRapportIA => !!b).slice(0, maxBlocs)
+}
+
+export function normaliserResume(brut: unknown): BlocRapportIA[] {
+  if (typeof brut === 'string') {
+    const texte = textePropre(brut, 8000)
+    return texte ? [{ type: 'paragraphe', texte }] : []
+  }
+  if (!Array.isArray(brut)) return []
+  if (brut.length > 0 && brut.every(x => typeof x === 'string')) {
+    return normaliserBlocs(brut.map(t => ({ type: 'paragraphe', texte: t })))
+  }
+  return normaliserBlocs(brut, 25)
+}
+
+export function normaliserSections(brut: unknown): SectionRapportIA[] {
+  if (!Array.isArray(brut)) return []
+  const sections: SectionRapportIA[] = []
+  for (const element of brut) {
+    if (!element || typeof element !== 'object') continue
+    const s = element as Record<string, unknown>
+    const titre = textePropre(s.titre ?? s.title, 240)
+    if (!titre) continue
+    const blocsBruts = s.blocs ?? s.blocks
+    let blocs = normaliserBlocs(blocsBruts, 30)
+    if (blocs.length === 0 && typeof s.contenu === 'string' && s.contenu.trim()) {
+      blocs = [{ type: 'paragraphe', texte: textePropre(s.contenu, 8000) }]
+    }
+    if (blocs.length === 0) continue
+    sections.push({ titre, blocs })
+    if (sections.length >= 18) break
+  }
+  return sections
+}
+
+function normaliserMeta(brut: unknown, repli: RepliMetaRapportIA = {}): MetaRapportIA {
+  const o = (brut && typeof brut === 'object' && !Array.isArray(brut) ? brut : {}) as Record<string, unknown>
+  const choisir = (cle: string, max = 240): string | undefined => {
+    const val = textePropre(o[cle], max)
+    if (val) return val
+    const rep = repli[cle as keyof RepliMetaRapportIA]
+    return rep ? textePropre(rep, max) : undefined
+  }
+  const meta: MetaRapportIA = {
+    titre: choisir('titre', 200) || 'RAPPORT ANACIM',
+  }
+  const sousTitre = choisir('sousTitre', 300)
+  if (sousTitre) meta.sousTitre = sousTitre
+  const reference = choisir('reference', 120)
+  if (reference) meta.reference = reference
+  const date = choisir('date', 80)
+  if (date) meta.date = date
+  const module = choisir('module', 80)
+  if (module) meta.module = module
+  const aerodrome = choisir('aerodrome', 180)
+  if (aerodrome) meta.aerodrome = aerodrome
+  const redacteur = choisir('redacteur', 160)
+  if (redacteur) meta.redacteur = redacteur
+  const destinataire = choisir('destinataire', 200)
+  if (destinataire) meta.destinataire = destinataire
+  const confidentialite = choisir('confidentialite', 240)
+  if (confidentialite) meta.confidentialite = confidentialite
+  return meta
+}
+
+/**
+ * Valide et normalise la sortie JSON du modèle en rapport prêt à rendre.
+ * Exige un titre, un résumé exécutif non vide et au moins une section.
+ */
+export function normaliserRapportIA(
+  brut: unknown,
+  repli: RepliMetaRapportIA = {},
+): ResultatNormalisationRapport {
+  if (!brut || typeof brut !== 'object' || Array.isArray(brut)) {
+    return { ok: false, code: 'RAPPORT_INVALIDE', message: 'Le rapport renvoyé n’est pas un objet JSON.' }
+  }
+  const o = brut as Record<string, unknown>
+  const meta = normaliserMeta(o.meta ?? o.metadonnees, repli)
+  let resume = normaliserResume(o.resume ?? o.resume_executif ?? o.resumeExecutif)
+  if (resume.length === 0 && typeof o.resume_executif === 'string') {
+    resume = normaliserResume(o.resume_executif)
+  }
+  const sections = normaliserSections(o.sections)
+  const annexes = normaliserSections(o.annexes)
+
+  if (resume.length === 0) {
+    return { ok: false, code: 'RESUME_MANQUANT', message: 'Le résumé exécutif du rapport est manquant.' }
+  }
+  if (sections.length === 0) {
+    return { ok: false, code: 'SECTIONS_MANQUANTES', message: 'Le rapport ne contient aucune section rédigée.' }
+  }
+  return { ok: true, rapport: { meta, resume, sections, annexes } }
+}
+
+function assainirFichier(valeur: string): string {
+  return valeur
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9]+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 80) || 'Rapport_AERORISQ'
+}
+
+export function nomFichierRapportIA(meta: MetaRapportIA, format: 'pdf' | 'word'): string {
+  const base = assainirFichier(meta.reference || meta.titre)
+  const aujourdHui = new Date().toISOString().slice(0, 10).replace(/-/g, '')
+  return `${base}_${aujourdHui}.${format === 'word' ? 'docx' : 'pdf'}`
+}

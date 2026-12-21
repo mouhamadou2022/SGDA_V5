@@ -1,0 +1,127 @@
+// lib/__tests__/rapportIARendu.test.ts
+// Vérifie que le rendu PDF et Word produit un vrai fichier avec les éléments
+// obligatoires : page de garde, sommaire, résumé exécutif, en-tête ANACIM,
+// numéros de page.
+
+import { TextEncoder, TextDecoder } from 'util'
+import JSZip from 'jszip'
+
+if (typeof (globalThis as any).TextEncoder === 'undefined') (globalThis as any).TextEncoder = TextEncoder
+if (typeof (globalThis as any).TextDecoder === 'undefined') (globalThis as any).TextDecoder = TextDecoder
+
+import type { RapportIANormalise } from '../documents/rapportIA/modele'
+import { construireSommaire } from '../documents/rapportIA/renduPdf'
+import { rendreRapportIAPdf } from '../documents/rapportIA/renduPdf'
+import { rendreRapportIAWord } from '../documents/rapportIA/renduWord'
+
+const RAPPORT: RapportIANormalise = {
+  meta: {
+    titre: 'RAPPORT D’ANALYSE — AÉRODROME DE TAMBACOUNDA (GOTT)',
+    sousTitre: 'Profil de risque, écarts et priorités',
+    reference: 'ANACIM/DNAA/AERO/GOTT/20261221',
+    date: '21/12/2026',
+    module: 'Aérodromes',
+    aerodrome: 'GOTT — Aéroport de Tambacounda',
+    redacteur: 'Mouhamadou BA',
+    confidentialite: 'Document confidentiel — diffusion restreinte',
+  },
+  resume: [
+    { type: 'paragraphe', texte: 'Le site présente un score global de 60/100 et 39 écarts ouverts dont 3 critiques.' },
+    { type: 'kpis', items: [{ valeur: '60/100', libelle: 'Score global', ton: 'warning' }] },
+  ],
+  sections: [
+    {
+      titre: 'Situation générale',
+      blocs: [
+        { type: 'paragraphe', texte: 'L’aérodrome de Tambacounda est suivi dans le réseau ANACIM.' },
+        { type: 'puces', items: ['Piste principale suivie', 'SGS applicable'] },
+      ],
+    },
+    {
+      titre: 'Analyse et recommandations',
+      blocs: [
+        { type: 'sousTitre', texte: 'Indicateurs clés' },
+        {
+          type: 'tableau',
+          titre: 'Écarts ouverts par niveau',
+          entetes: ['Niveau', 'Nombre'],
+          lignes: [['Critique', '3'], ['Élevé', '12']],
+          note: 'Source : module Écarts SGDA.',
+        },
+        { type: 'graphique', titre: 'Répartition par domaine', items: [{ libelle: 'SGS', valeur: 20, affichage: '20' }, { libelle: 'PHY', valeur: 10, affichage: '10' }] },
+        { type: 'encadre', titre: 'Point de vigilance', texte: 'Trois écarts critiques nécessitent un traitement sans délai.', ton: 'warning' },
+        { type: 'note', texte: 'Données arrêtées au 21 décembre 2026.' },
+        { type: 'signatures', items: [{ nom: 'Alioune THIAM', fonction: 'Chef d’équipe' }, { nom: 'Mouhamadou BA', fonction: 'Inspecteur' }] },
+      ],
+    },
+  ],
+  annexes: [
+    { titre: 'Liste des écarts', blocs: [{ type: 'tableau', entetes: ['Référence'], lignes: [['ECA-1']] }] },
+  ],
+}
+
+jest.setTimeout(30000)
+
+function blobVersBuffer(blob: Blob): Promise<ArrayBuffer> {
+  return new Promise((resolve, reject) => {
+    const lecteur = new FileReader()
+    lecteur.onload = () => resolve(lecteur.result as ArrayBuffer)
+    lecteur.onerror = () => reject(lecteur.error)
+    lecteur.readAsArrayBuffer(blob)
+  })
+}
+
+describe('rendu des rapports IA (PDF et Word)', () => {
+  test('sommaire : résumé exécutif, sections numérotées, annexes', () => {
+    expect(construireSommaire(RAPPORT).map(e => e.libelle)).toEqual([
+      'Résumé exécutif',
+      '1. Situation générale',
+      '2. Analyse et recommandations',
+      'Annexe A — Liste des écarts',
+    ])
+  })
+
+  test('PDF : fichier valide, non vide, avec contenu et pagination', async () => {
+    const blob = await rendreRapportIAPdf(RAPPORT)
+    expect(blob).toBeInstanceOf(Blob)
+    expect(blob.size).toBeGreaterThan(2000)
+    const buffer = await blobVersBuffer(blob)
+    const octets = new Uint8Array(buffer)
+    const entete = String.fromCharCode(...octets.slice(0, 5))
+    expect(entete).toContain('%PDF')
+    const texte = Buffer.from(buffer).toString('latin1')
+    expect(texte).toContain('ANACIM')
+    expect(texte).toContain('Page ')
+  })
+
+  test('Word : .docx valide avec page de garde, sommaire, résumé, en-tête ANACIM et numéros de page', async () => {
+    const blob = await rendreRapportIAWord(RAPPORT)
+    expect(blob).toBeInstanceOf(Blob)
+    expect(blob.size).toBeGreaterThan(4000)
+    const bufferWord = await blobVersBuffer(blob)
+    const octets = new Uint8Array(bufferWord)
+    expect(String.fromCharCode(octets[0], octets[1])).toBe('PK')
+
+    const zip = await JSZip.loadAsync(bufferWord)
+    const documentXml = await zip.file('word/document.xml')!.async('string')
+    const fichiers = Object.keys(zip.files)
+    const headerXml = fichiers.filter(f => /^word\/header\d*\.xml$/.test(f))
+      .map(async f => zip.file(f)!.async('string'))
+    const footerXml = fichiers.filter(f => /^word\/footer\d*\.xml$/.test(f))
+      .map(async f => zip.file(f)!.async('string'))
+    const entetes = (await Promise.all(headerXml)).join('\n')
+    const pieds = (await Promise.all(footerXml)).join('\n')
+
+    expect(documentXml).toContain('RÉPUBLIQUE DU SÉNÉGAL')
+    expect(documentXml).toContain('RAPPORT D’ANALYSE')
+    expect(documentXml).toContain('SOMMAIRE')
+    expect(documentXml).toContain('RÉSUMÉ EXÉCUTIF')
+    expect(documentXml).toContain('1. Situation générale')
+    expect(documentXml).toContain('2. Analyse et recommandations')
+    expect(documentXml).toContain('ANNEXE A')
+    expect(entetes).toContain('ANACIM')
+    expect(entetes).toContain('Direction de la Navigation Aérienne et des Aérodromes')
+    expect(pieds).toContain('Page')
+    expect(pieds).toMatch(/PAGE|NUMPAGES/)
+  })
+})

@@ -13,6 +13,7 @@ import {
 import { riskAgent } from '@/lib/ia/agents/riskAgent';
 import type { RiskAnalysisResult } from '@/lib/ia/agents/riskAgent';
 import AdminInspecteurDashboard from './AdminInspecteurDashboard';
+import { BoutonRapportIA } from '@/components/ui/BoutonRapportIA';
 import { libelleNiveauEcart } from '@/lib/ecarts/niveauEcart';
 import { OngletInfo, OngletRisque, OngletTechnique, OngletCertification, OngletSurveillances, OngletDocuments, OngletHistorique, OngletAerorisq } from './AerodromeDetailTabs';
 // Badges partagés (source unique — voir aerodromeBadges.tsx).
@@ -209,6 +210,11 @@ export default function AerodromeDetail({ aerodrome, onClose, onEdit, userRole: 
         {aerodrome.statut_sgs === 'non_applicable' && (
           <span className="badge neutral text-[11px]">SGS non applicable</span>
         )}
+        <BoutonRapportIA
+          module="aerodrome"
+          aerodromeId={aerodrome.id}
+          className="btn btn-sm btn-secondary gap-1.5 ml-auto"
+        />
       </div>
 
       {/* Vue unifiée Admin/Inspecteur — pas d'onglets */}

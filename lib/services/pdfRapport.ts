@@ -30,6 +30,8 @@ export const PDF_COLORS: Record<string, RGB> = {
   redBorder: [0xe9, 0xc2, 0xc2],
   lightAmberBg: [0xf3, 0xee, 0xe5],
   amberBorder: [0xe2, 0xd0, 0xb6],
+  lightBlueBg: [0xe9, 0xf0, 0xfb],
+  blueBorder: [0xbf, 0xd3, 0xf0],
 }
 
 export interface PdfRapportOptions {
@@ -92,6 +94,7 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
     setY(v: number) { y = v },
     get contentW() { return contentW },
     get pageW() { return pageW },
+    get pageH() { return pageH },
     get margin() { return margin },
 
     addPage() {
@@ -428,9 +431,9 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
       return y
     },
 
-    infoBox(text: string, opts: { title?: string; tone?: 'red' | 'amber' | 'green' } = {}) {      const tone = opts.tone || 'red'
-      const bg = tone === 'green' ? PDF_COLORS.lightGreenBg : tone === 'amber' ? PDF_COLORS.lightAmberBg : PDF_COLORS.lightRedBg
-      const border = tone === 'green' ? PDF_COLORS.greenBorder : tone === 'amber' ? PDF_COLORS.amberBorder : PDF_COLORS.redBorder
+    infoBox(text: string, opts: { title?: string; tone?: 'red' | 'amber' | 'green' | 'blue' } = {}) {      const tone = opts.tone || 'red'
+      const bg = tone === 'green' ? PDF_COLORS.lightGreenBg : tone === 'amber' ? PDF_COLORS.lightAmberBg : tone === 'blue' ? PDF_COLORS.lightBlueBg : PDF_COLORS.lightRedBg
+      const border = tone === 'green' ? PDF_COLORS.greenBorder : tone === 'amber' ? PDF_COLORS.amberBorder : tone === 'blue' ? PDF_COLORS.blueBorder : PDF_COLORS.redBorder
       const lines = api.wrapped(text, 9, contentW - 16)
       const blockH = lines.length * 4.2 + (opts.title ? 12 : 8)
       api.ensure(blockH)

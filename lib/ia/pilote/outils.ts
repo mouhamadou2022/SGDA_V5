@@ -721,6 +721,62 @@ const OUTILS: OutilPilote[] = [
     },
   },
   {
+    nom: 'generer_rapport_ia',
+    description: "RAPPORT IA CONTEXTUEL (PDF ou Word) : rédige un rapport professionnel complet adapté au contexte (page de garde, sommaire, résumé exécutif, en-tête ANACIM, pagination). À utiliser pour tout rapport libre : synthèse réseau, rapport de profil de risque, rapport de suivi PAC, rapport d'aérodrome, monitoring ML, etc. Ne pas utiliser pour les rapports normalisés briefing/checklist/certification/homologation (generer_rapport_pdf/word).",
+    ecriture: true,
+    parametres: {
+      type: 'object',
+      properties: {
+        format: { type: 'string', description: 'pdf ou word', enum: ['pdf', 'word'] },
+        sujet: { type: 'string', description: 'Objet / consigne de rédaction (ex. synthèse pour le DG, suivi PAC, analyse du profil de risque)' },
+        module: { type: 'string', description: 'aerodrome, profil_risque, ml_monitoring, surveillance ou global', enum: ['aerodrome', 'profil_risque', 'ml_monitoring', 'surveillance', 'global'] },
+        site: { type: 'string', description: 'Code OACI ou nom de l’aérodrome (optionnel)' },
+      },
+    },
+    requis: ['format', 'sujet'],
+    executer: async (args, ctx) => {
+      const refus = refuserSiRoleInsuffisant(ctx, 'generer_rapport_ia')
+      if (refus) return refus
+      const format = String(args.format || '').toLowerCase() === 'word' ? 'word' : 'pdf'
+      const moduleDemande = String(args.module || '').toLowerCase()
+      const modulesValides = ['aerodrome', 'profil_risque', 'ml_monitoring', 'surveillance', 'global']
+      const module = (modulesValides.includes(moduleDemande) ? moduleDemande : 'global') as
+        | 'aerodrome' | 'profil_risque' | 'ml_monitoring' | 'surveillance' | 'global'
+      const etat = useAppStore.getState()
+      let aerodromeId: string | undefined
+      if (args.site) {
+        const aero = trouverAerodrome(String(args.site))
+        if (aero) aerodromeId = aero.id
+      }
+      let surveillanceId: string | undefined
+      if (module === 'surveillance') {
+        const surveillances = (etat.surveillances || []).filter(s => s && !(s as any).deleted_at)
+        const cible = aerodromeId
+          ? surveillances.filter(s => s.aerodrome_id === aerodromeId)
+          : surveillances
+        const derniere = [...cible].sort((a, b) => new Date(b.date_debut || 0).getTime() - new Date(a.date_debut || 0).getTime())[0]
+        surveillanceId = derniere?.id
+      }
+      const { genererRapportIA } = await import('@/lib/documents/rapportIA')
+      const res = await genererRapportIA({
+        module,
+        aerodromeId,
+        surveillanceId,
+        instruction: String(args.sujet || ''),
+        format,
+        redacteur: ctx.userName,
+        telecharger: true,
+      })
+      if (!res.ok) return JSON.stringify({ erreur: res.error || 'Génération du rapport impossible.' })
+      return JSON.stringify({
+        rapport_genere: true,
+        format: res.format,
+        fichier: res.nomFichier,
+        note: `Rapport ${res.format === 'word' ? 'Word' : 'PDF'} généré et téléchargé.`,
+      })
+    },
+  },
+  {
     nom: 'detail_ecart',
     description: "Détail complet d'un écart (PAC, évaluation, preuves). Dès qu'on parle d'un écart précis.",
     ecriture: false,

@@ -808,7 +808,7 @@ export function CopiloteInspecteur() {
 
   /** Confirmation humaine d'une écriture (rapports auto si l'option est cochée). */
   const demanderConfirmation = (outil: string, args: Record<string, unknown>, signal: AbortSignal): Promise<boolean> => {
-    if (autoRapports && (outil === 'generer_rapport_pdf' || outil === 'generer_rapport_word')) {
+    if (autoRapports && (outil === 'generer_rapport_pdf' || outil === 'generer_rapport_word' || outil === 'generer_rapport_ia')) {
       setTracePilote(prev => [...prev, `✅ ${outil} (auto — rapports sans demander)`])
       return Promise.resolve(true)
     }

@@ -99,8 +99,8 @@ export const ACTIONS_IA: DefinitionActionIA[] = [
   },
   {
     nom: 'generer_rapport_word',
-    titre: 'Générer un rapport Word',
-    description: "GÉNÈRE et TÉLÉCHARGE un vrai rapport Word ANACIM : briefing ou checklist par site, certification ou homologation national. Site requis pour briefing/checklist.",
+    titre: 'Générer un rapport Word normalisé',
+    description: "GÉNÈRE et TÉLÉCHARGE un rapport Word ANACIM normalisé : briefing ou checklist par site, certification ou homologation national. Site requis pour briefing/checklist.",
     ecriture: true,
     rolesAutorises: ROLES_ACTIONS_IA,
     schema: {
@@ -109,6 +109,22 @@ export const ACTIONS_IA: DefinitionActionIA[] = [
         site: { type: 'string', description: 'Code OACI ou nom (requis pour briefing/checklist)' },
       },
       required: ['type'],
+    },
+  },
+  {
+    nom: 'generer_rapport_ia',
+    titre: 'Rédiger un rapport IA contextuel',
+    description: "RÉDIGE et TÉLÉCHARGE un rapport professionnel complet adapté au contexte (page de garde, sommaire, résumé exécutif, en-tête ANACIM, pagination) à partir des données réelles : synthèse réseau, rapport de suivi PAC, rapport d’aérodrome, analyse de profil de risque, rapport de monitoring ML, etc. À privilégier pour tout rapport libre ; ne pas utiliser pour les 4 types normalisés briefing/checklist/certification/homologation.",
+    ecriture: true,
+    rolesAutorises: ROLES_ACTIONS_IA,
+    schema: {
+      properties: {
+        format: { type: 'string', description: 'Format du fichier', enum: ['pdf', 'word'] },
+        sujet: { type: 'string', description: 'Objet et consigne de rédaction (destinataire, points à souligner)' },
+        module: { type: 'string', description: 'Module source des données', enum: ['aerodrome', 'profil_risque', 'ml_monitoring', 'surveillance', 'global'] },
+        site: { type: 'string', description: 'Code OACI ou nom de l’aérodrome (optionnel)' },
+      },
+      required: ['format', 'sujet'],
     },
   },
 ]
@@ -189,7 +205,8 @@ RÈGLES IMPÉRATIVES :
 6. Pour generer_rapport_pdf / generer_rapport_word : "type" vaut briefing, checklist, certification ou homologation ; "site" est obligatoire pour briefing et checklist, et absent pour certification et homologation.
 7. "message" est une phrase courte en français (institutionnel, sans LaTeX) qui présente l'action proposée (ou la demande de précision si "aucune").
 8. "justification" est une raison courte et factuelle.
-9. Tu ne peux pas supprimer ni modifier des données existantes : aucune action destructive n'est autorisée.`
+9. Tu ne peux pas supprimer ni modifier des données existantes : aucune action destructive n'est autorisée.
+10. Choix entre rapports : pour briefing, checklist, certification ou homologation (types normalisés), utilise generer_rapport_pdf ou generer_rapport_word. Pour tout autre rapport (suivi PAC, synthèse réseau, analyse de profil de risque, rapport d’aérodrome, monitoring ML, note de synthèse…), utilise generer_rapport_ia avec le module et le sujet adaptés.`
 }
 
 /** Extrait le premier objet JSON exploitable d'une réponse modèle (fences tolérées). */
@@ -226,6 +243,9 @@ const LONGUEURS: Record<string, number> = {
   libelle: 800,
   niveau_risque: 20,
   reference_reglementaire: 160,
+  format: 10,
+  sujet: 600,
+  module: 40,
 }
 
 export type ResultatValidationAction =

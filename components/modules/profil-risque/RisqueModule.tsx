@@ -17,6 +17,7 @@ import { clavierActivation } from '@/lib/a11y'
 
 import { OngletExplicationCard } from './OngletExplicationCard'
 import { BulletinMensuelButton } from './BulletinMensuelButton'
+import { BoutonRapportIA } from '@/components/ui/BoutonRapportIA'
 import { SyntheseTab } from './SyntheseTab'
 import { DiagnosticTab } from './DiagnosticTab'
 import AnticipationTab from './AnticipationTab'
@@ -185,6 +186,7 @@ export function RisqueModule({ userRole }: Props) {
           {selectedAerodromeId && (
             <button onClick={handleBack} className="btn btn-sm btn-secondary gap-1.5"><ArrowLeft className="w-3.5 h-3.5" />Retour</button>
           )}
+          <BoutonRapportIA module="profil_risque" aerodromeId={selectedAerodromeId || undefined} />
           <BulletinMensuelButton />
           <button onClick={() => setShowHelp(true)} className="btn btn-sm btn-secondary gap-1.5"><BookOpen className="w-3.5 h-3.5" />Aide</button>
         </div>}

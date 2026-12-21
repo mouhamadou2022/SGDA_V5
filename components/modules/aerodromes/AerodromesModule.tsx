@@ -18,6 +18,7 @@ import {
 import { useAppStore, type Aerodrome } from '@/lib/store';
 import { toast } from '@/lib/toast';
 import { ModuleHeader } from '@/components/layout/ModuleHeader';
+import { BoutonRapportIA } from '@/components/ui/BoutonRapportIA';
 import { canWriteOperatorRole } from '@/lib/config';
 import { lireRegions } from '@/lib/parametres/referentiel';
 import AerodromeForm from '@/components/forms/AerodromeForm';
@@ -407,11 +408,16 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
         icon={<Plane />}
         title={isOperator ? 'Mon Infrastructure' : 'Aérodromes & Hélistations'}
         description={isOperator ? 'Consultation de votre infrastructure' : 'Gestion des infrastructures aéronautiques du Sénégal'}
-        actions={isManager ? (
-          <button onClick={() => { setSelectedAerodrome(null); setShowFormDialog(true); }} className="btn btn-primary gap-2">
-            <Plus className="w-4 h-4" />Nouvelle infrastructure
-          </button>
-        ) : undefined}
+        actions={
+          <div className="flex items-center gap-2">
+            <BoutonRapportIA module="aerodrome" />
+            {isManager && (
+              <button onClick={() => { setSelectedAerodrome(null); setShowFormDialog(true); }} className="btn btn-primary gap-2">
+                <Plus className="w-4 h-4" />Nouvelle infrastructure
+              </button>
+            )}
+          </div>
+        }
       />
 
       {/* ── KPIs ─────────────────────────────────────────────────────────── */}

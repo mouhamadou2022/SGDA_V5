@@ -74,7 +74,21 @@
    - P4 : ML Monitoring ;
    - P5 : Certification / Homologation / Briefing / Checklist (alignement charte et intitulés).
 
-## 6. Points à trancher avec le métier
+## 6. Mise en œuvre livrée — rédacteur de rapports IA contextuel
+
+> Principe : le rapport AIBD est une **référence de qualité**, pas un gabarit figé. L'IA compose un rapport adapté à chaque contexte (module, objet, consigne) ; le rendu garantit **dans tout rapport** : page de garde, sommaire, résumé exécutif, en-tête ANACIM, numérotation des pages (PDF et Word).
+
+- `lib/documents/rapportIA/modele.ts` : modèle normalisé (meta, résumé, sections, annexes) + blocs (`paragraphe`, `puces`, `sousTitre`, `tableau`, `kpis`, `graphique`, `encadre`, `note`, `signatures`) + validation stricte.
+- `lib/documents/rapportIA/donnees.ts` : collecte déterministe des données réelles par module (`aerodrome`, `profil_risque`, `ml_monitoring`, `surveillance`, `global`) — KPIs, tableaux, faits, sources, limites. Aucun chiffre inventé par l'IA.
+- `lib/documents/rapportIA/prompt.ts` + `redacteur.ts` : rédaction via AI Gateway (`generation_contenu`, JSON structuré, retry si JSON/structure invalide).
+- `lib/documents/rapportIA/renduPdf.ts` : PDF natif (page de garde, sommaire paginé en 2 passes, résumé exécutif, sections, annexes, en-tête ANACIM, pied de page `Page i/N`).
+- `lib/documents/rapportIA/renduWord.ts` : Word `.docx` (mêmes garanties, en-tête ANACIM, `Page X / Y`, sommaire, résumé exécutif).
+- `lib/documents/rapportIA/index.ts` : `genererRapportIA()` (collecte → rédaction IA → rendu → téléchargement).
+- `components/ui/BoutonRapportIA.tsx` : bouton « Rapport IA » (format PDF/Word + consigne optionnelle), branché dans Aérodromes (liste + fiche), Profil de risque, Monitoring ML, Surveillance.
+- Outil copilote `generer_rapport_ia` (catalogue client + catalogue serveur Phase 2) : permet de générer un rapport libre en PDF/Word depuis la conversation.
+- Tests : modèle, collecte des données, rendu PDF/Word (structure obligatoire), outil/action, test live réel (données Supabase → JSON validé).
+
+## 7. Points à trancher avec le métier
 
 - Le modèle AIBD est-il à appliquer **exclusivement** aux inspections de suivi PAC, ou comme **standard général** de tous les rapports ?
 - Matrice de risque de référence : matrice ANACIM officielle (probabilité × gravité) à confirmer (Doc 9859 cité dans le modèle).

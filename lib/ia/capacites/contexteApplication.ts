@@ -66,6 +66,7 @@ export function estActionOutil(texte: string): boolean {
   if (VERBES_ECRITURE.test(q) || VERBE_PLANIFICATION.test(q)) return true
   if (/\b(preparer?|prepare)\b.{0,30}\b(checklist|surveillance)\b/.test(q)) return true
   if (/\b(generer|genere|produire|produis|faire)\b.{0,30}\bchecklist\b/.test(q)) return true
+  if (/\b(rediger?|redige)\b.{0,30}\b(rapport|briefing|document)\b.{0,40}\b(pdf|word)\b/.test(q)) return true
   if (/\b(generer|genere|produire|produis|exporter?|exporte|telecharger?|telecharge|faire)\b.{0,40}\b(rapport|briefing|document)\b.{0,30}\b(pdf|word)\b/.test(q)) return true
   if (/\b(rapport|briefing|checklist)\b.{0,20}\b(pdf|word)\b/.test(q)) return true
   if (/\b(export|exporter|exporte|telecharger|telecharge)\b/.test(q)) return true
