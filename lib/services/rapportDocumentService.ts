@@ -106,24 +106,49 @@ export interface RapportData {
   pac_sc_details: RapportPacScDetail[];
 }
 
+/** Nettoie un fragment de nom de fichier/archive (accents, séparateurs, caractères réservés). */
+export function sanitiserNomFichier(valeur?: string | null, repli = 'document'): string {
+  const base = String(valeur ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_')
+    .replace(/\s+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^[._]+|[._]+$/g, '')
+    .trim()
+  return base || repli
+}
+
+function libelleErreur(err: unknown): string {
+  if (err instanceof Error) return err.message
+  return String(err)
+}
+
 export async function generateRapportDOCX(data: RapportData): Promise<Blob> {
-  const PizZip = (await import('pizzip')).default;
-  const Docxtemplater = (await import('docxtemplater')).default;
+  try {
+    const PizZip = (await import('pizzip')).default;
+    const Docxtemplater = (await import('docxtemplater')).default;
 
-  const response = await fetch('/templates/rapport-template.docx');
-  if (!response.ok) throw new Error(`Template non trouvé: ${response.status}`);
-  const arrayBuffer = await response.arrayBuffer();
+    const response = await fetch('/templates/rapport-template.docx');
+    if (!response.ok) throw new Error(`Template non trouvé: ${response.status}`);
+    const arrayBuffer = await response.arrayBuffer();
 
-  const zip = new PizZip(arrayBuffer);
-  const doc = new Docxtemplater(zip, { linebreaks: true, paragraphLoop: true });
+    const zip = new PizZip(arrayBuffer);
+    const doc = new Docxtemplater(zip, {
+      linebreaks: true,
+      paragraphLoop: true,
+      nullGetter: () => '',
+    });
 
-  doc.render(data);
+    doc.render(data);
 
-  const blob = doc.getZip().generate({
-    type: 'blob',
-    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  });
-  return blob;
+    return doc.getZip().generate({
+      type: 'blob',
+      mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    });
+  } catch (err) {
+    throw new Error(`Génération DOCX impossible : ${libelleErreur(err)}`);
+  }
 }
 
 export async function exportRapportDOCX(data: RapportData, filename?: string): Promise<void> {
@@ -150,27 +175,33 @@ export async function exportRapportDOCXByDomaine(
   const JSZip = (await import('jszip')).default;
   const { generateChecklistDOCX } = await import('./documentTemplater');
   const zip = new JSZip();
+  const aerodromeSain = sanitiserNomFichier(meta.aerodrome, 'aerodrome');
+  const referenceSaine = sanitiserNomFichier(meta.reference, 'reference');
 
-  zip.file(`Rapport_${meta.aerodrome}_${meta.reference}.docx`, rapportBlob);
+  try {
+    zip.file(`Rapport_${aerodromeSain}_${referenceSaine}.docx`, rapportBlob);
 
-  for (const domaine of domaines) {
-    const safeName = domaine.nom.replace(/[\\/:"*?<>|]/g, '_');
-    const docxBlob = await generateChecklistDOCX([domaine], {
-      titre: `${meta.aerodrome} — ${domaine.nom}`,
-      code: `${meta.code}_${safeName}`,
-      portee: [domaine.nom],
-      aerodrome: meta.aerodrome,
-    });
-    zip.file(`Checklist_${safeName}.docx`, docxBlob);
+    for (const domaine of domaines) {
+      const safeName = sanitiserNomFichier(domaine.nom, 'domaine');
+      const docxBlob = await generateChecklistDOCX([domaine], {
+        titre: `${meta.aerodrome} — ${domaine.nom}`,
+        code: `${meta.code}_${safeName}`,
+        portee: [domaine.nom],
+        aerodrome: meta.aerodrome,
+      });
+      zip.file(`Checklist_${safeName}.docx`, docxBlob);
+    }
+
+    const blob = await zip.generateAsync({ type: 'blob' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Dossier_${aerodromeSain}_${referenceSaine}.zip`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    throw new Error(`Génération de l'archive DOCX impossible : ${libelleErreur(err)}`);
   }
-
-  const blob = await zip.generateAsync({ type: 'blob' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `Dossier_${meta.aerodrome}_${meta.reference}.zip`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
 }

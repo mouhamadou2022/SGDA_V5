@@ -2,6 +2,8 @@
 import type { Ecart, StatistiquesPAC } from './store'
 import { getDelaisNiveauxRisqueEcart } from './parametres/reglesMetier'
 
+import { libelleStatutEcart } from './ecarts/statutEcart'
+
 export const plansActionsUtils = {
   /**
    * Génère la référence auto pour un écart
@@ -66,18 +68,7 @@ export const plansActionsUtils = {
    * Formate le statut pour affichage
    */
   formatStatut(statut: string): string {
-    const map: Record<string, string> = {
-      'ouvert': 'Ouvert',
-      'pac_attendu': 'PAC attendu',
-      'pac_soumis': 'PAC soumis',
-      'pac_refuse': 'PAC refusé',
-      'pac_accepte': 'PAC accepté',
-      'preuves_soumises': 'Preuves soumises',
-      'preuves_evaluees': 'Preuves évaluées',
-      'en_retard': 'En retard',
-      'cloture': 'Clôturé'
-    }
-    return map[statut] || statut
+    return libelleStatutEcart(statut)
   },
 
   /**

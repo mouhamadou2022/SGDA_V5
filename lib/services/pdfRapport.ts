@@ -68,9 +68,10 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
   const { applyPlugin } = await import('jspdf-autotable')
   applyPlugin(jsPDF as any)
 
-  // Marque avancée : accent PDF synchronisé sur l'apparence de l'organisation.
+  // Accent de l'apparence courante, isolé par document (pas de mutation de la
+  // palette globale partagée entre deux rapports d'une même session).
   const accentPdf = ACCENT_PDF_RGB[lireApparenceCachee().accent]
-  if (accentPdf) PDF_COLORS.primary = [...accentPdf] as RGB
+  const primary: RGB = accentPdf ? [...accentPdf] as RGB : PDF_COLORS.primary
 
   const landscape = options.orientation === 'landscape'
   const doc = new jsPDF(landscape ? 'l' : 'p', 'mm', 'a4')
@@ -132,13 +133,18 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
       api.ensure(14)
       doc.setFont('times', 'bold')
       doc.setFontSize(opts.small ? 11 : 13)
-      doc.setTextColor(...PDF_COLORS.primary)
-      doc.text(text, margin, y)
+      doc.setTextColor(...primary)
+      const titrePlan = textePdf(text)
+      doc.text(titrePlan, margin, y)
       y += 2
-      doc.setDrawColor(...PDF_COLORS.primary)
+      doc.setDrawColor(...primary)
       doc.setLineWidth(0.4)
       doc.line(margin, y, pageW - margin, y)
       y += 6
+      // Signet PDF (volet navigation) pour chaque titre de section.
+      try {
+        ;(doc as any).outline?.add(null, titrePlan, { pageNumber: page })
+      } catch { /* signets facultatifs */ }
       return y
     },
 
@@ -146,8 +152,8 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
       api.ensure(8)
       doc.setFont('times', 'bold')
       doc.setFontSize(10.5)
-      doc.setTextColor(...(opts.color || PDF_COLORS.primary))
-      doc.text(text, margin, y)
+      doc.setTextColor(...(opts.color || primary))
+      doc.text(textePdf(text), margin, y)
       y += 4.5
       return y
     },
@@ -204,20 +210,36 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
         head: (opts.head ?? []).map((ligne) => ligne.map((c) => (typeof c === 'string' ? textePdf(c) : c))),
         body: corpsSain,
         theme: 'grid',
-        styles: { font: 'times', fontSize: opts.fontSize ?? 8, cellPadding: 2 },
+        styles: {
+          font: 'times',
+          fontSize: opts.fontSize ?? 8,
+          cellPadding: 2,
+          overflow: 'linebreak',
+          valign: 'middle',
+        },
         headStyles: {
-          fillColor: PDF_COLORS.primary,
+          fillColor: primary,
           textColor: 255,
           fontSize: opts.headFontSize ?? 8.5,
           halign: 'center',
+          valign: 'middle',
           ...(opts.headStyles || {}),
         },
+        alternateRowStyles: { fillColor: [248, 246, 242] },
         bodyStyles: { ...(opts.bodyStyles || {}) },
         columnStyles: opts.columnStyles,
-        margin: { left: margin, right: margin },
+        // Réserve la bande du pied de page sur chaque page créée par autoTable,
+        // répète l'en-tête et ne coupe jamais une ligne entre deux pages.
+        margin: { left: margin, right: margin, top: margin, bottom: 16 },
+        showHead: 'everyPage',
+        rowPageBreak: 'avoid',
         didParseCell: opts.didParseCell,
         ...(opts.tableWidth ? { tableWidth: opts.tableWidth } : { tableWidth: contentW - 8 }),
       })
+      // autoTable peut ajouter des pages en interne : le pied de page les
+      // numérotera via getNumberOfPages() à la fin, mais on resynchronise le
+      // compteur local pour les appels ensure()/addPage() suivants.
+      page = doc.getNumberOfPages()
       y = (doc as any).lastAutoTable.finalY + 8
       return y
     },
@@ -244,7 +266,7 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
         doc.setFont('times', 'normal')
         doc.setFontSize(7.5)
         doc.setTextColor(...PDF_COLORS.gray)
-        doc.text(doc.splitTextToSize(item.label, boxW - 4).map(String), x + boxW / 2, y + 17.5, { align: 'center' })
+        doc.text(doc.splitTextToSize(textePdf(item.label), boxW - 4).map(String), x + boxW / 2, y + 17.5, { align: 'center' })
       })
       y += boxH + 8
       return y
@@ -264,7 +286,7 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
       if (opts.title) {
         doc.setFont('times', 'bold')
         doc.setFontSize(9.5)
-        doc.text(opts.title, margin + 6, y + 5.5)
+        doc.text(textePdf(opts.title), margin + 6, y + 5.5)
         doc.setFont('times', 'normal')
         doc.setFontSize(9)
         doc.text(lines, margin + 6, y + 10.5)
@@ -279,6 +301,13 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
 
     coverPage(opts: CoverPageOptions) {
       const branding = lireBrandingPdf()
+      // Métadonnées PDF (titre/auteur) exploitables par les lecteurs et archives.
+      doc.setProperties({
+        title: textePdf(opts.titre),
+        subject: opts.sousTitre ? textePdf(opts.sousTitre) : undefined,
+        author: textePdf(branding.nomOrganisme || 'ANACIM'),
+        creator: 'AERORISQ — ANACIM',
+      })
       if (branding.logoDataUrl) {
         try {
           const fmt = branding.logoDataUrl.startsWith('data:image/png') ? 'PNG' : 'JPEG'
@@ -297,7 +326,7 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
 
       doc.setFont('times', 'bold')
       doc.setFontSize(22)
-      doc.setTextColor(...PDF_COLORS.primary)
+      doc.setTextColor(...primary)
       const titleLines = api.wrapped(opts.titre, 20, pageW - 60)
       titleLines.forEach((l, i) => doc.text(l, pageW / 2, 98 + i * 10, { align: 'center' }))
       let bottom = 98 + titleLines.length * 10
@@ -322,7 +351,7 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
           if (my > footerY - 20) { doc.addPage(); page++; my = margin + 10 }
           doc.setFont('times', 'bold')
           doc.setTextColor(...PDF_COLORS.gray)
-          doc.text(`${k} :`, pageW / 2 - 42, my, { align: 'right' })
+          doc.text(`${textePdf(k)} :`, pageW / 2 - 42, my, { align: 'right' })
           doc.setFont('times', 'normal')
           doc.setTextColor(...PDF_COLORS.dark)
           const vLines = api.wrapped(v, 10.5, pageW / 2 - 38)
@@ -335,7 +364,10 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
         doc.setFont('times', 'normal')
         doc.setFontSize(9)
         doc.setTextColor(...PDF_COLORS.gray)
-        doc.text(`Référence : ${textePdf(opts.ref).slice(0, 24)}`, pageW / 2, pageH - 36, { align: 'center' })
+        const refLines = api.wrapped(`Référence : ${opts.ref}`, 8.5, pageW - 60)
+        refLines.forEach((l, i) => {
+          doc.text(l, pageW / 2, pageH - 36 - (refLines.length - 1 - i) * 4.5, { align: 'center' })
+        })
       }
       doc.setFontSize(9)
       doc.setTextColor(...PDF_COLORS.gray)
@@ -353,7 +385,7 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
         doc.setFont('times', 'bold')
         doc.setFontSize(9.5)
         doc.setTextColor(...PDF_COLORS.gray)
-        doc.text(e.label, margin, my)
+        doc.text(textePdf(e.label), margin, my)
         my += 5
         doc.setFont('times', 'normal')
         doc.setTextColor(...PDF_COLORS.dark)
@@ -367,7 +399,7 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
       doc.line(margin + leftW + 10, sigY, pageW - margin, sigY)
       doc.setFontSize(8.5)
       doc.setTextColor(...PDF_COLORS.gray)
-      doc.text(opts.rightTitle || `Signature et cachet ${lireBrandingPdf().nomOrganisme}`, margin + leftW + 10, sigY + 5)
+      doc.text(textePdf(opts.rightTitle || `Signature et cachet ${lireBrandingPdf().nomOrganisme}`), margin + leftW + 10, sigY + 5)
       y = my + 2
       return y
     },
@@ -376,13 +408,16 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
       const prefixSain = textePdf(prefix)
       const branding = lireBrandingPdf()
       const piedSain = branding.piedPage ? textePdf(branding.piedPage) : ''
-      for (let i = 1; i <= page; i++) {
+      // Les pages ajoutées en interne par autoTable ne passent pas par addPage() :
+      // on numérote toutes les pages réellement présentes dans le document.
+      const total = doc.getNumberOfPages()
+      for (let i = 1; i <= total; i++) {
         doc.setPage(i)
         doc.setFont('times', 'normal')
         doc.setFontSize(8)
         doc.setTextColor(...PDF_COLORS.gray)
         doc.text(prefixSain, margin, footerY)
-        doc.text(`Page ${i}/${page}`, pageW - margin, footerY, { align: 'right' })
+        doc.text(`Page ${i}/${total}`, pageW - margin, footerY, { align: 'right' })
         if (piedSain) {
           doc.setFontSize(7)
           doc.text(piedSain, pageW / 2, footerY + 4, { align: 'center' })

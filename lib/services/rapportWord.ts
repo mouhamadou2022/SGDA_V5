@@ -15,6 +15,8 @@ import {
   syntheseDeterministeHomo,
 } from './exportHomologation';
 import type { FicheBriefing, DomaineChecklist, ChecklistItem } from '@/lib/store';
+import { libelleStatutEcart } from '@/lib/ecarts/statutEcart';
+import { libelleNiveauRisqueEcart } from '@/lib/ecarts/niveauEcart';
 
 export type TypeRapportWord = 'briefing' | 'checklist' | 'certification' | 'homologation';
 
@@ -32,8 +34,15 @@ interface DocumentWordInput {
   sections: SectionWord[];
 }
 
-const fmtDate = (iso?: string): string =>
-  iso ? new Date(iso).toLocaleDateString('fr-FR') : '—';
+const fmtDate = (iso?: string): string => {
+  if (!iso) return '—';
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T12:00:00`) : new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('fr-FR');
+};
+
+/** Date locale AAAA-MM-JJ (pas de bascule UTC pour les noms de fichier). */
+const fmtDateFichier = (d: Date = new Date()): string =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 async function construireDocument(input: DocumentWordInput): Promise<Blob> {
   const {
@@ -86,6 +95,7 @@ async function construireDocument(input: DocumentWordInput): Promise<Blob> {
   content.push(new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     rows: input.meta.map(([k, v]) => new TableRow({
+      cantSplit: true,
       children: [
         new TableCell({
           width: { size: 30, type: WidthType.PERCENTAGE },
@@ -128,8 +138,9 @@ async function construireDocument(input: DocumentWordInput): Promise<Blob> {
       content.push(new Table({
         width: { size: 100, type: WidthType.PERCENTAGE },
         rows: [
-          new TableRow({ children: entetes.map(h => cellule(h, { entete: true })) }),
+          new TableRow({ tableHeader: true, cantSplit: true, children: entetes.map(h => cellule(h, { entete: true })) }),
           ...lignes.map(ligne => new TableRow({
+            cantSplit: true,
             children: ligne.map((v, i) => cellule(i < entetes.length ? v : '')),
           })),
         ],
@@ -138,7 +149,18 @@ async function construireDocument(input: DocumentWordInput): Promise<Blob> {
   }
 
   const doc = new Document({
-    styles: { default: { document: { run: { font: 'Times New Roman', size: 20 } } } },
+    title: input.titre,
+    subject: input.sousTitre,
+    creator: 'AERORISQ — ANACIM',
+    description: 'Document institutionnel ANACIM généré par AERORISQ',
+    keywords: 'ANACIM, surveillance, sécurité aérienne',
+    lastModifiedBy: 'AERORISQ — ANACIM',
+    features: { updateFields: true },
+    styles: {
+      default: {
+        document: { run: { font: 'Times New Roman', size: 20, language: { value: 'fr-FR' } } },
+      },
+    },
     sections: [{
       properties: {
         titlePage: true,
@@ -205,7 +227,7 @@ export async function genererRapportWordCertification(): Promise<{ fichier: stri
       },
     ],
   });
-  const fichier = `Rapport_Certifications_${new Date().toISOString().split('T')[0]}.docx`;
+  const fichier = `Rapport_Certifications_${fmtDateFichier()}.docx`;
   downloadBlob(blob, fichier);
   return { fichier };
 }
@@ -238,7 +260,7 @@ export async function genererRapportWordHomologation(): Promise<{ fichier: strin
       },
     ],
   });
-  const fichier = `Rapport_Homologations_${new Date().toISOString().split('T')[0]}.docx`;
+  const fichier = `Rapport_Homologations_${fmtDateFichier()}.docx`;
   downloadBlob(blob, fichier);
   return { fichier };
 }
@@ -270,12 +292,17 @@ export async function genererRapportWordBriefing(
         titre: 'Écarts actifs',
         tableau: {
           entetes: ['Référence', 'Libellé', 'Risque', 'Statut'],
-          lignes: fiche.contexte_ecarts.map(e => [e.reference, e.libelle, e.niveau_risque, e.statut]),
+          lignes: fiche.contexte_ecarts.map(e => [
+            e.reference,
+            e.libelle,
+            libelleNiveauRisqueEcart(e.niveau_risque),
+            libelleStatutEcart(e.statut),
+          ]),
         },
       }] : []),
     ],
   });
-  const fichier = `Briefing_${info.codeOaci}_${new Date().toISOString().split('T')[0]}.docx`;
+  const fichier = `Briefing_${info.codeOaci}_${fmtDateFichier()}.docx`;
   downloadBlob(blob, fichier);
   return { fichier };
 }

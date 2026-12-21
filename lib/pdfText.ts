@@ -16,6 +16,12 @@ export function textePdf(texte: unknown): string {
     .replace(/[‘’]/g, "'")
     .replace(/[“”]/g, '"')
     .replace(/[…]/g, '...')
+    // WinAnsi ne contient ni œ/Œ ni • ni € : translittération lisible plutôt
+    // que suppression silencieuse (sinon « œuvre » devenait « uvre »).
+    .replace(/œ/g, 'oe')
+    .replace(/Œ/g, 'OE')
+    .replace(/[•●▪]/g, '-')
+    .replace(/€/g, 'EUR')
     .replace(/[\u200B-\u200D\uFEFF]/g, '')
   // Emojis et pictos (plans astraux + dingbats) : supprimés, jamais rendus.
   s = s.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, '').replace(/[☀-➿⬀-⯿]/g, '')

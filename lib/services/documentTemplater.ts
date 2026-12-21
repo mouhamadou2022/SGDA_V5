@@ -39,7 +39,7 @@ export interface ExportMeta {
 }
 
 const RESULTAT_LABELS: Record<string, string> = {
-  SA: 'Satisfaisant', NS: 'Non Satisfaisant', NV: 'Non Validé', NA: 'Non Applicable',
+  SA: 'Satisfaisant', NS: 'Non Satisfaisant', NV: 'Non vérifié', NA: 'Non Applicable',
 };
 
 // Palette « papier » SGDA (miroir des tokens --doc-*, sans #)
@@ -126,12 +126,14 @@ export async function generateChecklistDOCX(domaines: DomaineChecklist[], meta: 
     ];
     const headerRow = new TableRow({
       tableHeader: true,
+      cantSplit: true,
       children: columns.map(c => headerCell(c.label, c.width)),
     });
     const rows = items.map((item, i) => {
       const resultatLabel = item.resultat ? (RESULTAT_LABELS[item.resultat] || item.resultat) : '—';
       const resultatColor = item.resultat ? RESULTAT_COLORS[item.resultat] : undefined;
       return new TableRow({
+        cantSplit: true,
         children: [
           bodyCell(String(i + 1), columns[0].width, { align: AlignmentType.CENTER }),
           bodyCell(item.numero || '', columns[1].width, { align: AlignmentType.CENTER }),
@@ -159,6 +161,7 @@ export async function generateChecklistDOCX(domaines: DomaineChecklist[], meta: 
     ];
     const headerRow = new TableRow({
       tableHeader: true,
+      cantSplit: true,
       children: columns.map(c => headerCell(c.label, c.width)),
     });
     const rows = entry.questions.map(q => {
@@ -166,6 +169,7 @@ export async function generateChecklistDOCX(domaines: DomaineChecklist[], meta: 
       const resultatLabel = item?.resultat ? (RESULTAT_LABELS[item.resultat] || item.resultat) : '—';
       const resultatColor = item?.resultat ? RESULTAT_COLORS[item.resultat] : undefined;
       return new TableRow({
+        cantSplit: true,
         children: [
           bodyCell(q.ref, columns[0].width, { align: AlignmentType.CENTER }),
           bodyCell(q.texte, columns[1].width),
@@ -211,12 +215,14 @@ export async function generateChecklistDOCX(domaines: DomaineChecklist[], meta: 
       }));
       const headerRow = new TableRow({
         tableHeader: true,
+        cantSplit: true,
         children: niveaux.map(n => headerCell(n.label, Math.floor(100 / niveaux.length))),
       });
       const maxLines = Math.max(...niveaux.map(n => n.texts.length));
       const contentRows: any[] = [];
       for (let i = 0; i < maxLines; i++) {
         contentRows.push(new TableRow({
+          cantSplit: true,
           children: niveaux.map(n => bodyCell(n.texts[i] || '', Math.floor(100 / niveaux.length))),
         }));
       }
@@ -294,9 +300,14 @@ export async function generateChecklistDOCX(domaines: DomaineChecklist[], meta: 
   });
 
   const doc = new Document({
+    title: meta.titre || 'Checklist',
+    creator: 'AERORISQ — ANACIM',
+    description: 'Checklist de surveillance ANACIM générée par AERORISQ',
+    lastModifiedBy: 'AERORISQ — ANACIM',
+    features: { updateFields: true },
     styles: {
       default: {
-        document: { run: { font: 'Calibri', size: 20 } },
+        document: { run: { font: 'Calibri', size: 20, language: { value: 'fr-FR' } } },
       },
     },
     sections: [{

@@ -3,9 +3,14 @@
 // Source unique de vérité utilisée par :
 //  - SurveillanceRapport.handleExportPDF (téléchargement côté inspecteur)
 //  - dossierTransmission.ts (publication du rapport signé vers le portail exploitant)
-// Reprend exactement la structure du rapport : couverture, sommaire, 11 sections.
+// Reprend exactement la structure du rapport : couverture, sommaire, 12 sections.
 
 'use client';
+
+import { getSgsMaturiteLabel } from '@/lib/utils'
+import { infosNiveauEcart, type InfosNiveauEcart } from '@/lib/ecarts/niveauEcart'
+import { libelleStatutEcart } from '@/lib/ecarts/statutEcart'
+import { nomAerodromeAvecCode, corrigerDoublePrefixeSite } from '@/lib/nomAerodrome'
 
 export interface RapportSurveillanceData {
   surveillance: any;
@@ -35,10 +40,13 @@ const DEFAUT_SECTIONS = {
   resultsAnalysis: '',
 };
 
+export const REFERENTIEL_DEFAUT = 'RAS 14, OACI Annexe 19 (SGS), Manuel SGS ANACIM et procédures DNA';
+
 export async function batirRapportSurveillancePdf(data: RapportSurveillanceData): Promise<Blob> {
   const { surveillance, aerodrome, profil, items, ecarts, utilisateurs, dgNom, reference } = data;
   const sections = { ...DEFAUT_SECTIONS, ...(data.sections || {}), deroulement: { ...DEFAUT_SECTIONS.deroulement, ...(data.sections?.deroulement || {}) } };
   const pageGardeFields = data.pageGardeFields || {};
+  const evaluationSgs = surveillance?.sgs_evaluation_prepa ?? null;
 
   const { creerRapportPdf, PDF_COLORS } = await import('@/lib/services/pdfRapport');
   const pdf = await creerRapportPdf();
@@ -46,8 +54,18 @@ export async function batirRapportSurveillancePdf(data: RapportSurveillanceData)
   const dateDebut = surveillance?.date_debut ? new Date(surveillance.date_debut).toLocaleDateString('fr-FR') : 'N/A';
   const dateFin = surveillance?.date_fin ? new Date(surveillance.date_fin).toLocaleDateString('fr-FR') : 'N/A';
   const scoreColor = (s: number) => (s >= 60 ? PDF_COLORS.green : s >= 40 ? PDF_COLORS.amber : PDF_COLORS.red);
-  const niveauColor = (n: string) => (n === 'critique' ? PDF_COLORS.red : n === 'eleve' ? PDF_COLORS.amber : PDF_COLORS.blue);
+  const couleurNiveau = (infos: InfosNiveauEcart) => {
+    const niveau = infos.level
+    if (niveau === 'critique' || niveau === 'absent') return PDF_COLORS.red
+    if (niveau === 'eleve' || niveau === 'present' || niveau === 'approprie') return PDF_COLORS.amber
+    if (niveau === 'faible' || niveau === 'operationnel' || niveau === 'efficace') return PDF_COLORS.green
+    return PDF_COLORS.blue
+  };
+  const infosEcart = (e: any) => infosNiveauEcart(e, { evaluation: evaluationSgs });
   const fmt = (v: number | null | undefined): string => (v === null || v === undefined ? 'N/A' : String(v));
+  const libelleTendance = (t?: string | null) => (
+    t === 'hausse' ? 'en hausse' : t === 'baisse' ? 'en baisse' : 'stable'
+  );
 
   const checklistStats = (() => {
     const total = items.length;
@@ -62,14 +80,17 @@ export async function batirRapportSurveillancePdf(data: RapportSurveillanceData)
   // ── Page de garde ──────────────────────────────────────
   pdf.coverPage({
     titre: pageGardeFields.titreLigne1 || 'Rapport de surveillance',
-    sousTitre: pageGardeFields.titreLigne2 || `Aéroport de ${aerodrome?.nom || ''} (${aerodrome?.code_oaci || ''})`,
+    sousTitre: pageGardeFields.titreLigne2
+      ? corrigerDoublePrefixeSite(pageGardeFields.titreLigne2)
+      : nomAerodromeAvecCode(aerodrome?.nom, aerodrome?.code_oaci),
     ref: reference,
     meta: [
       ['Ministère', pageGardeFields.ministere || 'MINISTÈRE DES TRANSPORTS TERRESTRES ET AÉRIENS'],
       ['Direction', pageGardeFields.direction || 'DIRECTION DE LA NAVIGATION AÉRIENNE ET DES AÉRODROMES'],
       ['Date de l\'inspection', pageGardeFields.dateInspection || `du ${dateDebut} au ${dateFin}`],
-      ['Référentiel', pageGardeFields.referentiel || reference],
+      ['Référentiel', pageGardeFields.referentiel || REFERENTIEL_DEFAUT],
       ['Mandataire', dgNom || 'Directeur général ANACIM'],
+      ['Version', pageGardeFields.version || '1.0'],
     ],
   });
   pdf.addPage();
@@ -146,11 +167,19 @@ export async function batirRapportSurveillancePdf(data: RapportSurveillanceData)
 
   // ── 6. Résultats de l'inspection ────────────────────────
   pdf.sectionTitle('6. RÉSULTATS DE L\'INSPECTION');
+  if (sections.resultsIntro) {
+    pdf.subHeading('Introduction des résultats');
+    pdf.paragraphsFromHtml(sections.resultsIntro);
+  }
   pdf.subHeading('6.1 Score de risque');
   const scoreGlobal = profil?.score_global ?? null;
-  pdf.paragraph(`Score global : ${fmt(scoreGlobal)}/100 (tendance : ${profil?.tendance || 'stable'})`, 10);
+  pdf.paragraph(`Score global : ${fmt(scoreGlobal)}/100 (tendance : ${libelleTendance(profil?.tendance)})`, 10);
+  const c1 = profil?.c1;
+  const c1AvecMaturite = typeof c1 === 'number' && Number.isFinite(c1)
+    ? `${fmt(c1)}/100 (${getSgsMaturiteLabel(c1)})`
+    : 'N/A';
   pdf.kvTable([
-    ['C1 — Maturité SGS', `${fmt(profil?.c1)}/100`],
+    ['C1 — Maturité SGS', c1AvecMaturite],
     ['C2 — Efficacité PAC', `${fmt(profil?.c2)}/100`],
     ['C3 — Conformité', `${fmt(profil?.c3)}/100`],
     ['C4 — Charge critique', `${fmt(profil?.c4)}/100`],
@@ -164,46 +193,53 @@ export async function batirRapportSurveillancePdf(data: RapportSurveillanceData)
     { value: String(checklistStats.nv), label: 'Non vérifié (NV)', color: PDF_COLORS.amber },
     { value: `${checklistStats.taux}%`, label: 'Taux de conformité', color: scoreColor(checklistStats.taux) },
   ]);
-  pdf.paragraph('Taux de conformité réel (NV = NS) : ' + String(checklistStats.taux) + '%');
-  const critCount = ecarts.filter(e => e.niveau_risque === 'critique').length;
+  pdf.paragraph(`Taux de conformité (SA / (SA + NS), NV et NA exclus) : ${checklistStats.taux}%`, 9.5);
+  const critCount = ecarts.filter(e => infosEcart(e).kind === 'risque' && infosEcart(e).level === 'critique').length;
   if (critCount > 0) {
-    pdf.infoBox(`${critCount} écart(s) critique(s) nécessitent une action immédiate.`, { title: '⚠ Attention', tone: 'red' });
+    pdf.infoBox(`${critCount} écart(s) critique(s) nécessitent une action immédiate.`, { title: 'Avertissement', tone: 'red' });
   }
 
   pdf.subHeading('6.3 Détail par domaine');
-  const byDomaine: Record<string, { sa: number; ns: number; nv: number }> = {};
+  const byDomaine: Record<string, { sa: number; ns: number; nv: number; na: number }> = {};
   items.forEach(item => {
-    if (!byDomaine[item.domaine]) byDomaine[item.domaine] = { sa: 0, ns: 0, nv: 0 };
+    if (!byDomaine[item.domaine]) byDomaine[item.domaine] = { sa: 0, ns: 0, nv: 0, na: 0 };
     if (item.resultat === 'SA') byDomaine[item.domaine].sa++;
     else if (item.resultat === 'NS') byDomaine[item.domaine].ns++;
+    else if (item.resultat === 'NA') byDomaine[item.domaine].na++;
     else if (item.resultat === 'NV' || !item.resultat) byDomaine[item.domaine].nv++;
   });
   const domaineRows = Object.entries(byDomaine).map(([domaine, st]) => {
-    const dTotal = st.sa + st.ns + st.nv;
-    const dTaux = dTotal > 0 ? Math.round((st.sa / dTotal) * 100) : 0;
-    return [domaine, String(st.sa), String(st.ns), String(st.nv), `${dTaux}%`];
+    const dTaux = (st.sa + st.ns) > 0 ? Math.round((st.sa / (st.sa + st.ns)) * 100) : 0;
+    return [domaine, String(st.sa), String(st.ns), String(st.nv), String(st.na), `${dTaux}%`];
   });
   if (domaineRows.length === 0) {
     pdf.paragraph('Aucun domaine évalué.', 9.5);
   } else {
     pdf.table({
-      head: [['Domaine', 'SA', 'NS', 'NV', 'Taux']],
-      body: domaineRows,
+      head: [['Domaine', 'SA', 'NS', 'NV', 'NA', 'Taux']],
+      body: domaineRows.map(([domaine, sa, ns, nv, na, taux]) => [domaine, sa, ns, nv, na, taux]),
       columnStyles: {
-        0: { cellWidth: 106 },
-        1: { cellWidth: 15, halign: 'center' },
-        2: { cellWidth: 15, halign: 'center' },
-        3: { cellWidth: 15, halign: 'center' },
-        4: { cellWidth: 15, halign: 'center' },
+        0: { cellWidth: 92 },
+        1: { cellWidth: 14, halign: 'center' },
+        2: { cellWidth: 14, halign: 'center' },
+        3: { cellWidth: 14, halign: 'center' },
+        4: { cellWidth: 14, halign: 'center' },
+        5: { cellWidth: 18, halign: 'center' },
       },
       didParseCell: (d: any) => {
-        if (d.section === 'body' && d.column.index === 4) {
+        if (d.section === 'body' && d.column.index === 5) {
           const val = Number(String(d.cell.raw).replace('%', ''));
-          d.cell.styles.textColor = scoreColor(val);
-          d.cell.styles.fontStyle = 'bold';
+          if (Number.isFinite(val)) {
+            d.cell.styles.textColor = scoreColor(val);
+            d.cell.styles.fontStyle = 'bold';
+          }
         }
       },
     });
+  }
+  if (sections.resultsAnalysis) {
+    pdf.subHeading('Analyse approfondie des résultats');
+    pdf.paragraphsFromHtml(sections.resultsAnalysis);
   }
 
   // ── 7. Préoccupations de sécurité ───────────────────────
@@ -215,22 +251,51 @@ export async function batirRapportSurveillancePdf(data: RapportSurveillanceData)
   if (ecarts.length === 0) {
     pdf.paragraph('Aucun écart constaté.', 9.5);
   } else {
-    pdf.table({
-      head: [['Référence', 'Libellé', 'Niveau', 'Statut']],
-      body: ecarts.map(e => [e.reference, e.libelle, e.niveau_risque, e.statut]),
-      columnStyles: {
-        0: { cellWidth: 32 },
-        1: { cellWidth: 94 },
-        2: { cellWidth: 22, halign: 'center' },
-        3: { cellWidth: 18, halign: 'center' },
-      },
-      didParseCell: (d: any) => {
-        if (d.section === 'body' && d.column.index === 2) {
-          d.cell.styles.textColor = niveauColor(String(d.cell.raw));
-          d.cell.styles.fontStyle = 'bold';
-        }
-      },
+    const lignesEcarts = ecarts.map((e: any) => {
+      const infos = infosEcart(e);
+      return {
+        infos,
+        niveau: infos.label,
+        statut: libelleStatutEcart(e.statut),
+        domaine: e.domaine || '—',
+      };
     });
+    pdf.paragraph(`${ecarts.length} écart(s) identifié(s). Synthèse ci-dessous ; la liste détaillée figure dans l'annexe 11.`, 9.5);
+
+    const compter = (valeurs: string[]) => {
+      const map = new Map<string, number>();
+      for (const v of valeurs) map.set(v, (map.get(v) || 0) + 1);
+      return [...map.entries()].map(([label, n]) => [label, String(n)] as [string, string]);
+    };
+
+    pdf.subHeading('Répartition par niveau / maturité');
+    pdf.table({
+      head: [['Niveau / Maturité', 'Nombre']],
+      body: compter(lignesEcarts.map(l => l.niveau)),
+      columnStyles: { 0: { cellWidth: 130 }, 1: { cellWidth: 36, halign: 'center' } },
+      fontSize: 8.5,
+    });
+
+    pdf.subHeading('Répartition par statut');
+    pdf.table({
+      head: [['Statut', 'Nombre']],
+      body: compter(lignesEcarts.map(l => l.statut)),
+      columnStyles: { 0: { cellWidth: 130 }, 1: { cellWidth: 36, halign: 'center' } },
+      fontSize: 8.5,
+    });
+
+    pdf.subHeading('Répartition par domaine');
+    pdf.table({
+      head: [['Domaine', 'Nombre']],
+      body: compter(lignesEcarts.map(l => l.domaine)),
+      columnStyles: { 0: { cellWidth: 130 }, 1: { cellWidth: 36, halign: 'center' } },
+      fontSize: 8.5,
+    });
+
+    const critiques = lignesEcarts.filter(l => l.infos.kind === 'risque' && l.infos.level === 'critique').length;
+    if (critiques > 0) {
+      pdf.paragraph(`${critiques} écart(s) de niveau critique à traiter en priorité (délai PAC : 3 jours).`, 9, { bold: true, color: PDF_COLORS.red });
+    }
   }
 
   // ── 9. Recommandations ──────────────────────────────────
@@ -245,15 +310,36 @@ export async function batirRapportSurveillancePdf(data: RapportSurveillanceData)
   pdf.sectionTitle('11. ANNEXES');
   pdf.paragraph('Les annexes détaillées sont disponibles dans le dossier de surveillance.', 9.5, { italic: true });
   if (ecarts.length > 0) {
+    const lignesAnnexe = ecarts.map((e: any) => {
+      const infos = infosEcart(e);
+      return {
+        infos,
+        cellules: [
+          e.reference || '—',
+          e.libelle || '—',
+          infos.label,
+          libelleStatutEcart(e.statut),
+        ] as string[],
+      };
+    });
     pdf.subHeading(`Écarts constatés (${ecarts.length})`);
     pdf.table({
-      head: [['Référence', 'Libellé', 'Niveau', 'Statut']],
-      body: ecarts.map(e => [e.reference, e.libelle, e.niveau_risque, e.statut]),
+      head: [['Référence', 'Libellé', 'Niveau / Maturité', 'Statut']],
+      body: lignesAnnexe.map(l => l.cellules),
       columnStyles: {
-        0: { cellWidth: 32 },
-        1: { cellWidth: 94 },
-        2: { cellWidth: 22, halign: 'center' },
-        3: { cellWidth: 18, halign: 'center' },
+        0: { cellWidth: 38 },
+        1: { cellWidth: 72 },
+        2: { cellWidth: 26, halign: 'center' },
+        3: { cellWidth: 30, halign: 'center' },
+      },
+      didParseCell: (d: any) => {
+        if (d.section === 'body' && d.column.index === 2) {
+          const item = lignesAnnexe[d.row.index];
+          if (item) {
+            d.cell.styles.textColor = couleurNiveau(item.infos);
+            d.cell.styles.fontStyle = 'bold';
+          }
+        }
       },
     });
   }
@@ -273,7 +359,7 @@ export async function batirRapportSurveillancePdf(data: RapportSurveillanceData)
         s.date_signature ? new Date(s.date_signature).toLocaleDateString('fr-FR') : '—',
       ]),
       columnStyles: {
-        0: { cellWidth: 120 },
+        0: { cellWidth: 112 },
         1: { cellWidth: 54, halign: 'center' },
       },
       fontSize: 8.5,

@@ -197,3 +197,11 @@ export function libelleNiveauEcart(
 ): string {
   return infosNiveauEcart(ecart, options).label
 }
+
+/** Libellé d'un niveau de risque isolé (sans contexte SGS), clé inconnue conservée. */
+export function libelleNiveauRisqueEcart(niveau?: string | null): string {
+  const brut = String(niveau ?? '').trim()
+  if (!brut) return '—'
+  const normalise = normaliserNiveauRisque(brut)
+  return normalise ? libelleNiveauRisque(normalise) : brut
+}

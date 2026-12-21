@@ -18,6 +18,7 @@ export function generateEquipeTableHtml(
 }
 
 import { infosNiveauEcart } from '@/lib/ecarts/niveauEcart';
+import { libelleStatutEcart } from '@/lib/ecarts/statutEcart';
 
 export function generateEcartsTableHtml(
   ecarts: Array<{
@@ -35,7 +36,7 @@ export function generateEcartsTableHtml(
   let html = `<table class="table"><thead><tr><th>Référence</th><th>Libellé</th><th>${aDesSgs ? 'Niveau / Maturité' : 'Niveau'}</th><th>Statut</th></tr></thead><tbody>`;
   for (const e of ecarts) {
     const infos = infosNiveauEcart(e);
-    html += `<tr><td class="code-oaci-badge">${e.reference}</td><td>${e.libelle}</td><td><span class="${infos.badgeClass}">${infos.label}</span></td><td>${e.statut}</td></tr>`;
+    html += `<tr><td class="code-oaci-badge">${e.reference}</td><td>${e.libelle}</td><td><span class="${infos.badgeClass}">${infos.label}</span></td><td>${libelleStatutEcart(e.statut)}</td></tr>`;
   }
   html += '</tbody></table>';
   return html;

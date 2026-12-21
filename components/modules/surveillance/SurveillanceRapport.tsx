@@ -19,7 +19,10 @@ import { reportAgent } from '@/lib/ia/agents/reportAgent';
 import RapportRibbon from './RapportRibbon';
 import { ChatIALateralRapport } from './ChatIALateralRapport';
 import { clavierActivation } from '@/lib/a11y';
-import { libelleNiveauEcart, maturiteEcart } from '@/lib/ecarts/niveauEcart';
+import { libelleNiveauEcart, libelleNiveauRisqueEcart, maturiteEcart } from '@/lib/ecarts/niveauEcart';
+import { libelleStatutEcart } from '@/lib/ecarts/statutEcart';
+import { nomAerodromeAvecCode, corrigerDoublePrefixeSite } from '@/lib/nomAerodrome';
+import { preflightRapportSurveillance, formaterAlertesPreflight, texteBrutHtml } from '@/lib/documents/qualite/preflight';
 
 
 // Classes CSS réutilisées
@@ -76,7 +79,11 @@ function PageGarde({
   const [ministere, setMinistere] = useState(values?.ministere ?? "MINISTERE DES TRANSPORTS TERRESTRES ET AERIENS");
   const [direction, setDirection] = useState(values?.direction ?? "DIRECTION DE LA NAVIGATION AERIENNE ET DES AERODROMES");
   const [titreLigne1, setTitreLigne1] = useState(values?.titreLigne1 ?? "Rapport de surveillance");
-  const [titreLigne2, setTitreLigne2] = useState(values?.titreLigne2 ?? `Aéroport de ${aerodrome?.nom || ''} (${aerodrome?.code_oaci || ''})`);
+  const [titreLigne2, setTitreLigne2] = useState(
+    values?.titreLigne2
+      ? corrigerDoublePrefixeSite(values.titreLigne2)
+      : nomAerodromeAvecCode(aerodrome?.nom, aerodrome?.code_oaci),
+  );
   const [dateInspection, setDateInspection] = useState(values?.dateInspection ?? `du ${formatDateCourte(surveillance?.date_debut)} au ${formatDateCourte(surveillance?.date_fin)}`);
   const [referentiel, setReferentiel] = useState(values?.referentiel ?? `${new Date().getFullYear()}_01_${aerodrome?.code_oaci || 'XXX'}_SURV`);
   const [isEditing, setIsEditing] = useState(false);
@@ -86,7 +93,7 @@ function PageGarde({
       if (values.ministere !== undefined) setMinistere(values.ministere);
       if (values.direction !== undefined) setDirection(values.direction);
       if (values.titreLigne1 !== undefined) setTitreLigne1(values.titreLigne1);
-      if (values.titreLigne2 !== undefined) setTitreLigne2(values.titreLigne2);
+      if (values.titreLigne2 !== undefined) setTitreLigne2(corrigerDoublePrefixeSite(values.titreLigne2));
       if (values.dateInspection !== undefined) setDateInspection(values.dateInspection);
       if (values.referentiel !== undefined) setReferentiel(values.referentiel);
     }
@@ -483,9 +490,31 @@ export default function SurveillanceRapport({
   });
   const [pageGardeFields, setPageGardeFields] = useState<Record<string, string>>({});
 
+  // Référence stable et lisible du rapport, dérivée de la date de la
+  // surveillance (et non du jour d'export). Persistée avec la page de garde.
+  const referenceRapport = useMemo(() => {
+    const base = surveillance?.date_debut ? new Date(surveillance.date_debut) : new Date();
+    const d = Number.isNaN(base.getTime()) ? new Date() : base;
+    return `${aerodrome?.code_oaci || 'XXX'}_${d.getFullYear()}_${String(d.getMonth() + 1).padStart(2, '0')}_SURV`;
+  }, [surveillance?.date_debut, aerodrome?.code_oaci]);
+  const referenceActuelle = pageGardeFields.reference || referenceRapport;
+
+  useEffect(() => {
+    setPageGardeFields(prev => (prev.reference ? prev : { ...prev, reference: referenceRapport }));
+  }, [referenceRapport]);
+
   const handlePageGardeChange = (field: string, value: string) => {
     setPageGardeFields(prev => ({ ...prev, [field]: value }));
   };
+
+  // Les champs de page de garde sont persistés dans le même JSON que les
+  // sections (clé réservée _pageGardeFields) : rétrocompatible avec les
+  // rapports existants qui ne connaissent que les sections.
+  const serialiserRapportSections = useCallback(
+    (s: Record<string, any>, pg: Record<string, string>) =>
+      JSON.stringify({ ...s, _pageGardeFields: pg }),
+    [],
+  );
 
   const reportContainerRef = useRef<HTMLDivElement>(null);
 
@@ -818,7 +847,7 @@ export default function SurveillanceRapport({
       const ecartsStr = ecartsList.map(e => {
         const estSgs = e.domaine === 'SGS'
         const label = libelleNiveauEcart(e, { evaluation: sgsEvalRapport })
-        return `- ${e.reference}: ${e.libelle.replace(/<[^>]*>/g, '').substring(0, 120)} — ${estSgs ? 'Maturité SGS' : 'Niveau'}: ${label} — Statut: ${e.statut}${!estSgs && e.cellule_risque_oaci ? ` — OACI: ${e.cellule_risque_oaci}` : ''}`
+        return `- ${e.reference}: ${e.libelle.replace(/<[^>]*>/g, '').substring(0, 120)} — ${estSgs ? 'Maturité SGS' : 'Niveau'}: ${label} — Statut: ${libelleStatutEcart(e.statut)}${!estSgs && e.cellule_risque_oaci ? ` — OACI: ${e.cellule_risque_oaci}` : ''}`
       }).join('\n');
       const sgsEval = surveillance?.sgs_evaluation_prepa as any;
       const portee = Array.isArray(surveillance?.portee) ? surveillance.portee.join(', ') : surveillance?.portee || 'N/A';
@@ -1011,7 +1040,7 @@ Ne mets aucun texte avant ou après le JSON. Utilise du HTML simple et SANS styl
       const ecartsStr = ecartsList.map(e => {
         const estSgs = e.domaine === 'SGS'
         const label = libelleNiveauEcart(e, { evaluation: sgsEvalRapport })
-        return `- ${e.reference}: ${e.libelle.replace(/<[^>]*>/g, '').substring(0, 120)} — ${estSgs ? 'Maturité SGS' : 'Niveau'}: ${label} — Statut: ${e.statut}${!estSgs && e.cellule_risque_oaci ? ` — OACI: ${e.cellule_risque_oaci}` : ''}`
+        return `- ${e.reference}: ${e.libelle.replace(/<[^>]*>/g, '').substring(0, 120)} — ${estSgs ? 'Maturité SGS' : 'Niveau'}: ${label} — Statut: ${libelleStatutEcart(e.statut)}${!estSgs && e.cellule_risque_oaci ? ` — OACI: ${e.cellule_risque_oaci}` : ''}`
       }).join('\n');
       const sgsEval = surveillance?.sgs_evaluation_prepa as any;
       let richContext = '';
@@ -1155,6 +1184,8 @@ N'inclus PAS le titre de la section dans le contenu.`;
   };
 
   // Sauvegarde auto — toutes les 15s, persist aussi les sections
+  const pageGardeFieldsRef = useRef(pageGardeFields);
+  pageGardeFieldsRef.current = pageGardeFields;
   useEffect(() => {
     if (readOnly || isSigned) return;
     const interval = setInterval(() => {
@@ -1163,11 +1194,11 @@ N'inclus PAS le titre de la section dans le contenu.`;
       onSave?.(rapportHtml);
       updateSurveillance(surveillanceId, {
         rapport_html: rapportHtml,
-        rapport_sections: JSON.stringify(sections),
+        rapport_sections: serialiserRapportSections(sections, pageGardeFieldsRef.current),
       });
     }, 15000);
     return () => clearInterval(interval);
-  }, [readOnly, isSigned, onSave, surveillanceId, updateSurveillance, sections]);
+  }, [readOnly, isSigned, onSave, surveillanceId, updateSurveillance, sections, serialiserRapportSections]);
 
   // Restaurer les sections depuis le stockage persistant au montage
   useEffect(() => {
@@ -1175,11 +1206,16 @@ N'inclus PAS le titre de la section dans le contenu.`;
     if (surveillance.rapport_sections) {
       try {
         const parsed = JSON.parse(surveillance.rapport_sections);
+        const { _pageGardeFields, pageGardeFields: legacyPageGarde, ...sectionsPersistees } = parsed || {};
         setSections(prev => ({
           ...prev,
-          ...parsed,
-          deroulement: { ...prev.deroulement, ...(parsed.deroulement || {}) },
+          ...sectionsPersistees,
+          deroulement: { ...prev.deroulement, ...(sectionsPersistees.deroulement || {}) },
         }));
+        const pg = _pageGardeFields || legacyPageGarde;
+        if (pg && typeof pg === 'object') {
+          setPageGardeFields(prev => ({ ...prev, ...pg }));
+        }
       } catch { /* ignore parse error */ }
     }
   }, [surveillance?.id]);
@@ -1192,7 +1228,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
     if (readOnly || isSigned || !surveillance) return;
     const timer = setTimeout(() => {
       const prev = surveillance.rapport_sections;
-      const next = JSON.stringify(sectionsRef.current);
+      const next = serialiserRapportSections(sectionsRef.current, pageGardeFieldsRef.current);
       if (prev === next) return;
       updateSurveillance(surveillanceId, { rapport_sections: next });
       // Snapshot version (toutes les 30s max)
@@ -1204,7 +1240,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
       }
     }, 3000);
     return () => clearTimeout(timer);
-  }, [sections, readOnly, isSigned, surveillanceId, updateSurveillance, surveillance]);
+  }, [sections, pageGardeFields, readOnly, isSigned, surveillanceId, updateSurveillance, surveillance, serialiserRapportSections]);
 
   // Générer le rapport IA uniquement si :
   // - le rapport n'est pas déjà signé/transmis
@@ -1219,11 +1255,36 @@ N'inclus PAS le titre de la section dans le contenu.`;
   }, [aerodrome?.code_oaci, readOnly, isSigned, rapportType]);
 
   // ─── Helper: convertit le HTML du rapport en texte clair pour DOCX ─────
-  const stripHtml = (html: string) => html.replace(/<[^>]*>/g, '').trim();
+  const stripHtml = (html: string) => texteBrutHtml(html);
+
+  // Contrôle qualité pré-génération : signale sans jamais bloquer ni modifier.
+  const controlerAvantGeneration = useCallback(() => {
+    const preflight = preflightRapportSurveillance({
+      sections,
+      profil,
+      reference: referenceActuelle,
+      pageGardeFields,
+      ecarts: surveillanceEcarts(),
+      items: checklistItemsEffectifs,
+    });
+    if (!preflight.ok) {
+      const message = formaterAlertesPreflight(preflight.alertes);
+      toast('warning', `Contrôle qualité du rapport : ${preflight.alertes.length} point(s) à vérifier.\n${message}`, 'Contrôle qualité pré-génération', 9000);
+      addNotification({
+        user_id: user?.id || '',
+        type: 'warning',
+        title: 'Contrôle qualité pré-génération',
+        message: preflight.alertes.map(a => a.message).join(' '),
+        canal: 'in_app',
+      });
+    }
+    return preflight;
+  }, [sections, profil, referenceActuelle, pageGardeFields, surveillanceEcarts, checklistItemsEffectifs, user?.id, addNotification]);
 
   // Export Word (.docx) via Docxtemplater + template ANACIM enrichi
   const handleExportDOCX = async () => {
     try {
+      controlerAvantGeneration();
       const { exportRapportDOCX } = await import('@/lib/services/rapportDocumentService');
       const ecartsArray = surveillanceEcarts();
       const itemsDoc = checklistItemsEffectifs;
@@ -1234,6 +1295,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
       const nvCount = itemsDoc.filter(i => i.resultat === 'NV' || !i.resultat).length;
       const naCount = itemsDoc.filter(i => i.resultat === 'NA').length;
       const totalItems = itemsDoc.length;
+      void nvCount; void naCount; void totalItems;
 
       // Carte des labels de risque
       const risqueLabels: Record<string, string> = {
@@ -1242,7 +1304,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
 
       // Synthèse profil de risque
       const profilAnalyse = profil
-        ? `Score global: ${profil.score_global}/100 (${profil.niveau}). `
+        ? `Score global: ${profil.score_global}/100 (${libelleNiveauRisqueEcart(profil.niveau)}). `
           + `C1 Maturité SGS: ${profil.c1}/100. C2 Efficacité PAC: ${profil.c2}/100. `
           + `C3 Conformité: ${profil.c3}/100. C4 Charge critique: ${profil.c4}/100. `
           + `C5 Résilience: ${profil.c5}/100. `
@@ -1269,22 +1331,9 @@ N'inclus PAS le titre de la section dans le contenu.`;
           delai_ecart: e.delai_pac ? formatDateCourte(e.delai_pac) : '—',
         }));
 
-      // Évolution PAC depuis historique du profil + données aérodrome
+      // Évolution PAC : uniquement des comptages réels des PAC de l'aérodrome
+      // (aucune valeur déduite d'un score).
       const evolutionPacData: { date_evol: string; ouverts_evol: number; fermes_evol: number; taux_evol: string }[] = [];
-      if (profil?.historical_scores?.length) {
-        profil.historical_scores.forEach(h => {
-          if (h.date) {
-            const score = h.score || 0;
-            evolutionPacData.push({
-              date_evol: formatDateCourte(h.date),
-              ouverts_evol: Math.round((100 - score) / 2),
-              fermes_evol: Math.round(score / 2),
-              taux_evol: `${score}%`,
-            });
-          }
-        });
-      }
-      // Ajouter synthèse globale de l'aérodrome (tous PAC confondus)
       if (aerodromePacStats.total > 0) {
         evolutionPacData.push({
           date_evol: `${formatDateCourte(new Date())} (global aérodrome)`,
@@ -1299,8 +1348,8 @@ N'inclus PAS le titre de la section dans le contenu.`;
         ref_pac: item.reference_reglementaire || item.numero || '—',
         etat_initial_pac: item.resultat === 'SA' ? 'Réalisé' : 'Ouvert',
         etat_precedent_pac: '—',
-        etat_actuel_pac: item.resultat === 'SA' ? 'Fermé (100%)' : item.resultat === 'NS' ? 'En cours (0%)' : 'Non vérifié',
-        progression_pac: item.resultat === 'SA' ? '100%' : item.resultat === 'NS' ? '0%' : '—',
+        etat_actuel_pac: item.resultat === 'SA' ? 'Fermé' : item.resultat === 'NS' ? 'En cours' : 'Non vérifié',
+        progression_pac: item.resultat === 'SA' ? '100%' : '—',
         statut_pac: item.resultat === 'SA' ? 'Fermé' : item.resultat === 'NS' ? 'Ouvert' : 'Non évalué',
       }));
 
@@ -1310,7 +1359,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
         return {
           ref_pac_sc: e.reference || '—',
           taux_pac_sc: `${pct}%`,
-          etat_pac_sc: e.statut === 'cloture' ? 'Fermé' : e.statut === 'pac_accepte' || e.statut === 'preuves_evaluees' ? 'En évaluation' : 'Ouvert',
+          etat_pac_sc: libelleStatutEcart(e.statut),
         };
       });
 
@@ -1325,10 +1374,10 @@ N'inclus PAS le titre de la section dans le contenu.`;
         date_debut: surveillance?.date_debut ? formatDateCourte(surveillance.date_debut) : 'N/A',
         date_fin: surveillance?.date_fin ? formatDateCourte(surveillance.date_fin) : 'N/A',
         type_surveillance: surveillance?.type?.replace(/_/g, ' ') || '',
-        reference: `${aerodrome?.code_oaci || 'XXX'}_${new Date().getFullYear()}_SURV`,
+        reference: referenceActuelle,
         chef_equipe: `${user?.prenom || ''} ${user?.nom || ''}`,
         equipe_inspecteurs: equipeNoms,
-        niveau_risque: profil ? `${profil.score_global}/100 — ${profil.niveau.toUpperCase()}` : 'Non évalué',
+        niveau_risque: profil ? `${profil.score_global}/100 — ${libelleNiveauRisqueEcart(profil.niveau)}` : 'Non évalué',
         date_signature: formatDateCourte(new Date()),
 
         // TOC
@@ -1423,6 +1472,13 @@ N'inclus PAS le titre de la section dans le contenu.`;
       else if (item.resultat === 'NV' || !item.resultat) byDomaine[item.domaine].nv++;
     });
     const critCount = ecartsList.filter(e => e.domaine !== 'SGS' && e.niveau_risque === 'critique').length;
+    const compterHtml = (valeurs: string[]) => {
+      const map = new Map<string, number>();
+      for (const v of valeurs) map.set(v, (map.get(v) || 0) + 1);
+      return [...map.entries()].map(([label, n]) => `${label} : ${n}`).join(' — ') || 'Aucun';
+    };
+    const resumeNiveaux = compterHtml(ecartsList.map(e => libelleNiveauEcart(e, { evaluation: sgsEvalRapport })));
+    const resumeStatuts = compterHtml(ecartsList.map(e => libelleStatutEcart(e.statut)));
 
     let byDomaineRows = '';
     Object.entries(byDomaine).forEach(([domaine, st]) => {
@@ -1441,7 +1497,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
         <p class="direction">${pgFields.direction || 'DIRECTION DE LA NAVIGATION AERIENNE ET DES AERODROMES'}</p>
         <hr class="sep" />
         <h1 class="titre-rapport">${pgFields.titreLigne1 || 'Rapport de surveillance'}</h1>
-        <h2 class="sous-titre">${pgFields.titreLigne2 || `Aéroport de ${aero?.nom || ''} (${aero?.code_oaci || ''})`}</h2>
+        <h2 class="sous-titre">${pgFields.titreLigne2 ? corrigerDoublePrefixeSite(pgFields.titreLigne2) : nomAerodromeAvecCode(aero?.nom, aero?.code_oaci)}</h2>
         <hr class="sep" />
         <table class="infos">
           <tr><td><strong>Date de l'inspection :</strong></td><td>${pgFields.dateInspection || `du ${surv?.date_debut ? formatDateCourte(surv.date_debut) : 'N/A'} au ${surv?.date_fin ? formatDateCourte(surv.date_fin) : 'N/A'}`}</td></tr>
@@ -1457,6 +1513,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
     `;
 
     const resultsHtml = `
+      ${sections.resultsIntro ? `<div class="results-intro">${sections.resultsIntro}</div>` : ''}
       <h3>6.1 Score de risque</h3>
       <p>Score global : <strong>${profil?.score_global || 'N/A'}/100</strong> (tendance : ${profil?.tendance || 'stable'})</p>
       <table>
@@ -1474,12 +1531,13 @@ N'inclus PAS le titre de la section dans le contenu.`;
         <div><div class="num">${nvCount}</div><div class="label">NV</div></div>
       </div>
       <p>Taux de conformité : <strong>${tauxConformite}%</strong></p>
-      ${critCount > 0 ? `<div style="background:#f8ebeb;border:1px solid #e9c2c2;border-radius:4pt;padding:8pt 12pt;margin:12pt 0"><strong style="color:#bd3434">⚠ Attention :</strong> ${critCount} écart(s) critique(s) nécessitent une action immédiate.</div>` : ''}
+      ${critCount > 0 ? `<div style="background:#f8ebeb;border:1px solid #e9c2c2;border-radius:4pt;padding:8pt 12pt;margin:12pt 0"><strong style="color:#bd3434">Avertissement :</strong> ${critCount} écart(s) critique(s) nécessitent une action immédiate.</div>` : ''}
       <h3>6.3 Détail par domaine</h3>
       <table>
         <thead><tr><th scope="col">Domaine</th><th scope="col">SA</th><th scope="col">NS</th><th scope="col">NV</th><th scope="col">Taux</th></tr></thead>
         <tbody>${byDomaineRows || '<tr><td colspan="5">Aucun domaine évalué</td></tr>'}</tbody>
-      </table>`;
+      </table>
+      ${sections.resultsAnalysis ? `<h3>Analyse approfondie des résultats</h3><div class="results-analysis">${sections.resultsAnalysis}</div>` : ''}`;
 
     return `<!DOCTYPE html>
 <html lang="fr">
@@ -1582,7 +1640,11 @@ ${pageGardeHtml}
 
 <div class="page-break"></div>
 <h2>8. Non-conformités identifiées</h2>
-<div class="section-content">${ecartsTable}</div>
+<div class="section-content">
+  <p>${ecartsList.length} écart(s) identifié(s). Synthèse ci-dessous ; la liste détaillée figure dans l'annexe 11.</p>
+  <p><strong>Répartition par niveau / maturité :</strong> ${resumeNiveaux}</p>
+  <p><strong>Répartition par statut :</strong> ${resumeStatuts}</p>
+</div>
 
 <div class="page-break"></div>
 <h2>9. Recommandations</h2>
@@ -1688,7 +1750,7 @@ ${pageGardeHtml}
     updateSurveillance(surveillanceId, {
       ...(complet ? { statut: 'rapport_signe' as const } : {}),
       rapport_html: rapportHtml,
-      rapport_sections: JSON.stringify(sections),
+      rapport_sections: serialiserRapportSections(sections, pageGardeFields),
       rapport_signe_le: new Date().toISOString(),
       signatures_rapport: fusionnees,
     });
@@ -1709,7 +1771,7 @@ ${pageGardeHtml}
     onSave?.(rapportHtml);
     updateSurveillance(surveillanceId, {
       rapport_html: rapportHtml,
-      rapport_sections: JSON.stringify(sections),
+      rapport_sections: serialiserRapportSections(sections, pageGardeFields),
     });
     setLastSaved(new Date());
     addNotification({
@@ -1723,6 +1785,7 @@ ${pageGardeHtml}
 
   const handleExportPDF = async () => {
     try {
+      controlerAvantGeneration();
       addNotification({
         user_id: user?.id || '',
         type: 'info',
@@ -1731,8 +1794,7 @@ ${pageGardeHtml}
         canal: 'in_app',
       });
 
-      const today = new Date();
-      const reference = `${aerodrome?.code_oaci || 'XXX'}_${today.getFullYear()}_${String(today.getMonth()+1).padStart(2,'0')}_SURV`;
+      const reference = referenceActuelle;
 
       const { batirRapportSurveillancePdf } = await import('@/lib/services/rapportSurveillancePdf');
       const blob = await batirRapportSurveillancePdf({
@@ -1768,8 +1830,8 @@ ${pageGardeHtml}
   };
 
   const handlePrint = () => {
-    const today = new Date();
-    const reference = `${aerodrome?.code_oaci || 'XXX'}_${today.getFullYear()}_${String(today.getMonth()+1).padStart(2,'0')}_SURV`;
+    controlerAvantGeneration();
+    const reference = referenceActuelle;
     const equipeHtml = generateEquipeHtml();
     const ecartsTableHtml = generateEcartsTable();
     const deroulementHtml = [
@@ -1825,7 +1887,10 @@ ${pageGardeHtml}
     if (report.content) {
       try {
         const restored = JSON.parse(report.content) as Record<string, unknown>;
-        setSections(prev => ({ ...prev, ...restored }));
+        const { _pageGardeFields, pageGardeFields: legacyPg, ...restoredSections } = restored as any;
+        setSections(prev => ({ ...prev, ...restoredSections }));
+        const pg = _pageGardeFields || legacyPg;
+        if (pg && typeof pg === 'object') setPageGardeFields(prev => ({ ...prev, ...pg }));
       } catch {
         addNotification({
           user_id: user?.id || '',

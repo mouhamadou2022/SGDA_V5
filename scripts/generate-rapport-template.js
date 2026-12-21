@@ -1,7 +1,7 @@
 const {
   Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
   AlignmentType, BorderStyle, WidthType, ShadingType, PageBreak,
-  Header, Footer, TabStopPosition, TabStopType,
+  Header, Footer, TabStopPosition, TabStopType, PageNumber, TableOfContents, HeadingLevel,
 } = require('docx');
 const fs = require('fs');
 
@@ -49,6 +49,7 @@ function lCell(text, opts = {}) {
 
 function sectionTitle(num, title) {
   return new Paragraph({
+    heading: HeadingLevel.HEADING_1,
     spacing: { before: 300, after: 200 },
     border: {
       left: { style: BorderStyle.SINGLE, size: 24, color: HCOLOR },
@@ -61,6 +62,7 @@ function sectionTitle(num, title) {
 
 function subSectionTitle(num, title) {
   return new Paragraph({
+    heading: HeadingLevel.HEADING_2,
     spacing: { before: 200, after: 120 },
     children: [new TextRun({ text: `${num} ${title}`, bold: true, size: 20, color: HCOLOR, font: 'Arial' })],
   });
@@ -176,7 +178,7 @@ const cover = [
 // ─── En-tête et pied de page ─────────────────────────────────────────
 const headerTable = new Table({
   rows: [
-    new TableRow({
+    new TableRow({ cantSplit: true,
       children: [
         new TableCell({
           width: { size: 3000, type: WidthType.DXA },
@@ -209,7 +211,9 @@ const footerComponent = new Footer({
       spacing: { before: 40 },
       children: [
         new TextRun({ text: 'ANACIM — Document confidentiel — Page ', size: 16, color: '666666', font: 'Arial' }),
-        new TextRun({ children: [], text: '' }),
+        new TextRun({ children: [PageNumber.CURRENT], size: 16, color: '666666', font: 'Arial' }),
+        new TextRun({ text: ' / ', size: 16, color: '666666', font: 'Arial' }),
+        new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 16, color: '666666', font: 'Arial' }),
       ],
     }),
   ],
@@ -221,11 +225,12 @@ const tocSection = [
   new Paragraph({
     spacing: { before: 200, after: 400 },
     alignment: AlignmentType.CENTER,
+    heading: HeadingLevel.HEADING_1,
     children: [new TextRun({ text: 'TABLE DES MATIÈRES', bold: true, size: 24, color: HCOLOR, font: 'Arial' })],
   }),
-  new Paragraph({
-    spacing: { after: 200 },
-    children: [new TextRun({ text: '{toc}', size: 20, font: 'Times New Roman' })],
+  new TableOfContents('Sommaire', {
+    hyperlink: true,
+    headingStyleRange: '1-2',
   }),
 ];
 
@@ -253,7 +258,7 @@ const sIntro = [
   new Table({
     columnWidths: [4000, 5000, 3000],
     rows: [
-      new TableRow({
+      new TableRow({ cantSplit: true, tableHeader: true,
         children: [
           hdrCell('Nom & Prénom(s)'),
           hdrCell('Fonction / Spécialité'),
@@ -261,7 +266,7 @@ const sIntro = [
         ],
       }),
       // Ligne avec loop pour les membres de l'équipe
-      new TableRow({
+      new TableRow({ cantSplit: true,
         children: [
           lCell('{#equipe_membres}{nom_membre}{/equipe_membres}'),
           lCell('{fonction_membre}'),
@@ -280,12 +285,12 @@ const sInfo = [
   new Table({
     columnWidths: [5000, 7000],
     rows: [
-      new TableRow({ children: [lCell('Nom', { bold: true }), lCell('{aerodrome_nom}')] }),
-      new TableRow({ children: [lCell('Code OACI', { bold: true }), lCell('{aerodrome_code}')] }),
-      new TableRow({ children: [lCell('Type', { bold: true }), lCell('{aerodrome_type}')] }),
-      new TableRow({ children: [lCell('Catégorie SSLIA', { bold: true }), lCell('{aerodrome_categorie_sslia}')] }),
-      new TableRow({ children: [lCell('Région', { bold: true }), lCell('{aerodrome_region}')] }),
-      new TableRow({ children: [lCell('Exploitant', { bold: true }), lCell('{aerodrome_exploitant}')] }),
+      new TableRow({ cantSplit: true, children: [lCell('Nom', { bold: true }), lCell('{aerodrome_nom}')] }),
+      new TableRow({ cantSplit: true, children: [lCell('Code OACI', { bold: true }), lCell('{aerodrome_code}')] }),
+      new TableRow({ cantSplit: true, children: [lCell('Type', { bold: true }), lCell('{aerodrome_type}')] }),
+      new TableRow({ cantSplit: true, children: [lCell('Catégorie SSLIA', { bold: true }), lCell('{aerodrome_categorie_sslia}')] }),
+      new TableRow({ cantSplit: true, children: [lCell('Région', { bold: true }), lCell('{aerodrome_region}')] }),
+      new TableRow({ cantSplit: true, children: [lCell('Exploitant', { bold: true }), lCell('{aerodrome_exploitant}')] }),
     ],
   }),
   new Paragraph({ spacing: { after: 200 }, children: [] }),
@@ -329,7 +334,7 @@ function syntheseTable(label, prefix) {
   return new Table({
     columnWidths: [3000, 3000, 3000, 3000, 3000],
     rows: [
-      new TableRow({
+      new TableRow({ cantSplit: true, tableHeader: true,
         children: [
           hdrCell(''),
           hdrCell('PAC\nexaminés'),
@@ -338,7 +343,7 @@ function syntheseTable(label, prefix) {
           hdrCell('PAC\nnon réalisés'),
         ],
       }),
-      new TableRow({
+      new TableRow({ cantSplit: true,
         children: [
           lCell(label, { bold: true }),
           rCell(`{${prefix}_examines}`),
@@ -355,7 +360,7 @@ function syntheseTable(label, prefix) {
 const evolutionTable = new Table({
   columnWidths: [4000, 3000, 3000, 3000],
   rows: [
-    new TableRow({
+    new TableRow({ cantSplit: true, tableHeader: true,
       children: [
         hdrCell('Date et type d\'inspection'),
         hdrCell('Nb PAC ouverts'),
@@ -363,7 +368,7 @@ const evolutionTable = new Table({
         hdrCell('Taux'),
       ],
     }),
-    new TableRow({
+    new TableRow({ cantSplit: true,
       children: [
         lCell('{#evolution_pac}{date_evol}{/evolution_pac}'),
         rCell('{ouverts_evol}'),
@@ -376,7 +381,7 @@ const evolutionTable = new Table({
 
 // Tableau 5: État détaillé PAC certification initiale
 const pacDetHeader = [
-  new TableRow({
+  new TableRow({ cantSplit: true, tableHeader: true,
     children: [
       hdrCell('Référence'),
       hdrCell('État initial'),
@@ -395,7 +400,7 @@ function pacDetRow(isLoop, prefix) {
   const last = isLoop
     ? rCell('{statut_pac}{/' + prefix + '_details}')
     : rCell('{statut_pac}');
-  return new TableRow({
+  return new TableRow({ cantSplit: true,
     children: [
       first,
       rCell('{etat_initial_pac}'),
@@ -416,7 +421,7 @@ const pacDetInitialTable = new Table({
 const pacScTable = new Table({
   columnWidths: [3000, 3000, 3000, 3000, 3000],
   rows: [
-    new TableRow({
+    new TableRow({ cantSplit: true, tableHeader: true,
       children: [
         hdrCell(''),
         hdrCell('PAC SC\nexaminés'),
@@ -425,7 +430,7 @@ const pacScTable = new Table({
         hdrCell('PAC SC\nnon réalisés'),
       ],
     }),
-    new TableRow({
+    new TableRow({ cantSplit: true,
       children: [
         lCell('Surveillance continue', { bold: true }),
         rCell('{pac_sc_examines}'),
@@ -441,7 +446,7 @@ const pacScTable = new Table({
 const ecartsTable = new Table({
   columnWidths: [1000, 2000, 5000, 2000, 2000],
   rows: [
-    new TableRow({
+    new TableRow({ cantSplit: true, tableHeader: true,
       children: [
         hdrCell('N°'),
         hdrCell('Domaine'),
@@ -450,7 +455,7 @@ const ecartsTable = new Table({
         hdrCell('Délai'),
       ],
     }),
-    new TableRow({
+    new TableRow({ cantSplit: true,
       children: [
         rCell('{#ecarts_critiques}{num_ecart}{/ecarts_critiques}'),
         rCell('{domaine_ecart}'),
@@ -466,14 +471,14 @@ const ecartsTable = new Table({
 const pacScDetTable = new Table({
   columnWidths: [4000, 3000, 4000],
   rows: [
-    new TableRow({
+    new TableRow({ cantSplit: true, tableHeader: true,
       children: [
         hdrCell('Référence'),
         hdrCell('Taux mise en œuvre'),
         hdrCell('État'),
       ],
     }),
-    new TableRow({
+    new TableRow({ cantSplit: true,
       children: [
         lCell('{#pac_sc_details}{ref_pac_sc}{/pac_sc_details}'),
         rCell('{taux_pac_sc}'),
@@ -591,6 +596,12 @@ const children = [
 ];
 
 const doc = new Document({
+  title: 'Rapport de surveillance — modèle ANACIM',
+  subject: 'Rapport de surveillance AERORISQ',
+  creator: 'AERORISQ — ANACIM',
+  description: 'Modèle institutionnel de rapport de surveillance ANACIM',
+  lastModifiedBy: 'AERORISQ — ANACIM',
+  features: { updateFields: true },
   sections: [{
     properties: {
       page: {
@@ -603,7 +614,7 @@ const doc = new Document({
   }],
   styles: {
     default: {
-      document: { run: { font: 'Times New Roman', size: 20 } },
+      document: { run: { font: 'Times New Roman', size: 20, language: { value: 'fr-FR' } } },
     },
   },
 });
