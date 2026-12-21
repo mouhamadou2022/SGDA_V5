@@ -6,7 +6,8 @@
 
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { FileText, Loader2, Sparkles, X } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
 import {
@@ -44,6 +45,19 @@ export function BoutonRapportIA({
   // Rapports institutionnels ANACIM réservés aux rôles internes (les
   // exploitants disposent de leur propre portail).
   const roleAutorise = !role || ['admin', 'inspector', 'inspecteur', 'chef_inspecteur', 'dg_anacim'].includes(role)
+
+  useEffect(() => {
+    if (!ouvert) return
+    const surTouche = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !chargement) {
+        setOuvert(false)
+        setErreur(null)
+      }
+    }
+    window.addEventListener('keydown', surTouche)
+    return () => window.removeEventListener('keydown', surTouche)
+  }, [ouvert, chargement])
+
   if (!roleAutorise) return null
 
   const fermer = () => {
@@ -93,9 +107,10 @@ export function BoutonRapportIA({
         {libelle}
       </button>
 
-      {ouvert && (
+      {ouvert && typeof document !== 'undefined' && createPortal(
         <div
-          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+          style={{ position: 'fixed', inset: 0, zIndex: 1200 }}
           role="dialog"
           aria-modal="true"
           aria-label={`Rapport IA — ${moduleLibelle}`}
@@ -103,6 +118,7 @@ export function BoutonRapportIA({
         >
           <div
             className="w-full max-w-lg rounded-2xl border border-border bg-card shadow-2xl"
+            style={{ maxHeight: '90vh', overflowY: 'auto' }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
@@ -173,7 +189,8 @@ export function BoutonRapportIA({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   )
