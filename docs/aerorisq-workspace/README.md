@@ -1,0 +1,18 @@
+# AERORISQ Workspace — Phase A (cadrage)
+
+Contenu de ce dossier et de la maquette :
+
+- [`SPECIFICATIONS.md`](./SPECIFICATIONS.md) — vision à long terme, rôles, orchestration documentaire (PAC → guide, guide libre…), plugins/skills, sécurité, accessibilité, architecture cible et feuille de route.
+- Maquette interactive : [`public/maquettes/aerorisq-workspace.html`](../../public/maquettes/aerorisq-workspace.html), accessible dans l'application à l'URL `/maquettes/aerorisq-workspace.html` ou directement en ouvrant le fichier.
+
+## Ce que montre la maquette
+
+- Bascule entre les 4 rôles : **Inspecteur**, **DG ANACIM**, **Admin**, **Invité**.
+- Coque commune : barre de contexte, rail latéral, surface centrale, panneau preuves/actions, composeur collant.
+- Parcours « PAC → guide institutionnel » avec capacités mobilisées, sources citées, préflight et validation humaine.
+- Cockpit stratégique national DG, console de gouvernance admin (catalogue, matrice de capacités, audit), mode invité isolé.
+- Accessibilité : navigation clavier, focus visible, rôles ARIA, `aria-live`, contrastes, `prefers-reduced-motion`, cibles lisibles.
+
+## Portée
+
+Cette phase ne modifie **aucun code applicatif** et ne touche pas aux workflows verrouillés (Planning, Surveillance, Écart, Portail exploitant). Elle sert à valider la direction avant l'implémentation des phases B à G.
