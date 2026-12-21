@@ -38,7 +38,7 @@ import { erreurIaEnClair } from '@/lib/ia/aiClient'
 import { exporterRapportConversation } from '@/lib/services/rapportConversation'
 import { construirePlanMission } from '@/lib/ia/capacites/planMission'
 import { estSalutationSimple } from '@/lib/ia/capacites/salutations'
-import { estQuestionApplication, estActionApplicative } from '@/lib/ia/capacites/contexteApplication'
+import { estQuestionApplication, estActionOutil } from '@/lib/ia/capacites/contexteApplication'
 import type { CapacitesDisponibles, CapacitesMessageCopilote } from '@/lib/ia/capacites/types'
 
 const SUGGESTIONS = [
@@ -67,7 +67,7 @@ function CapacitesMessageBloc({ capacites }: { capacites: CapacitesMessageCopilo
   const nbSources = capacites.sources?.length || 0
   const nbOutils = capacites.outils?.length || 0
   const resume = [
-    capacites.mode === 'action' ? 'Mode action' : 'Mode conseil',
+    capacites.mode === 'action' ? 'Mode actions' : 'Mode conseil',
     nbSources > 0 ? `${nbSources} source${nbSources > 1 ? 's' : ''}` : null,
     nbOutils > 0 ? `${nbOutils} outil${nbOutils > 1 ? 's' : ''}` : null,
   ].filter(Boolean).join(' · ')
@@ -306,6 +306,9 @@ function BibliothequeCapacites({
 export function CopiloteInspecteur() {
   const aerodromes = useAppStore(s => s.aerodromes)
   const user = useAppStore(s => s.user)
+  // Écritures IA réservées admin/inspector : un rôle lecture seule (DG) ne
+  // dispose pas du mode actions et ne peut jamais préparer d'écriture.
+  const peutActions = ['admin', 'inspector'].includes(String((user as any)?.role || ''))
 
   const [messages, setMessages] = useState<MessageCopilote[]>([])
   const [question, setQuestion] = useState('')
@@ -810,10 +813,9 @@ export function CopiloteInspecteur() {
     setProgressionCopilote('')
     setErreur(null)
     const debutMission = Date.now()
-    const modeMission: 'copilote' | 'action' = modePilote ? 'action' : 'copilote'
-    const reponseDirecteApp = pieces.length === 0
-      && estQuestionApplication(q)
-      && !estActionApplicative(q)
+    const demandeAction = modePilote && peutActions && estActionOutil(q)
+    const modeMission: 'copilote' | 'action' = demandeAction ? 'action' : 'copilote'
+    const reponseDirecteApp = !demandeAction && pieces.length === 0 && estQuestionApplication(q)
     const plan = estSalutationSimple(q)
       ? []
       : reponseDirecteApp
@@ -821,7 +823,7 @@ export function CopiloteInspecteur() {
         : construirePlanMission({
             mode: modeMission,
             pieces: pieces.map(p => p.nom),
-            outils: modePilote ? selectionnerOutils(q) : [],
+            outils: demandeAction ? selectionnerOutils(q) : [],
           })
     setPlanMission(plan)
     const userMsg: MessageCopilote = { role: 'user', content: q }
@@ -832,55 +834,11 @@ export function CopiloteInspecteur() {
     // simplement la réponse à son arrivée (flag) au lieu de la perdre en erreur.
     const jeton = ++jetonReponse.current
     try {
-      if (modePilote) {
-        // Mode action + question sur les données réelles de l'application sans
-        // action d'écriture : réponse IA rapide avec le même contexte factuel
-        // que le mode conseil (pas de boucle d'outils locale lente).
-        if (reponseDirecteApp) {
-          const controleurApp = new AbortController()
-          abortNormalRef.current = controleurApp
-          const metaAppRef: { valeur: CapacitesReponseCopilote | null } = { valeur: null }
-          let reponseApp: string
-          try {
-            reponseApp = await copiloteAgent.repondre({
-              question: q,
-              pieces,
-              historique: messages,
-              aerodromeNom: aerodromeNom || undefined,
-              instructions: contexte.trim() || undefined,
-              signal: controleurApp.signal,
-              onCapacites: (meta) => { metaAppRef.valeur = meta },
-              onToken: (fragment) => {
-                if (jetonReponse.current !== jeton || controleurApp.signal.aborted) return
-                setReponseEnCours(prev => prev + fragment)
-              },
-              onProgression: (progression) => {
-                if (jetonReponse.current !== jeton || controleurApp.signal.aborted) return
-                setProgressionCopilote(progression.label || progression.phase)
-              },
-            })
-          } finally {
-            if (abortNormalRef.current === controleurApp) abortNormalRef.current = null
-          }
-          if (controleurApp.signal.aborted) return
-          if (jetonReponse.current !== jeton) return
-          setReponseEnCours('')
-          setProgressionCopilote('')
-          const metaApp = metaAppRef.valeur
-          const capacitesApp: CapacitesMessageCopilote = {
-            mode: 'action',
-            plan,
-            methodes: ['Données réelles SGDA — lecture directe'],
-            sources: [...(metaApp?.donneesApplication || [])],
-            outils: [],
-            alertes: metaApp?.alertes || [],
-            dureeMs: Date.now() - debutMission,
-          }
-          setMessages([...historique, { role: 'assistant', content: reponseApp, capacites: capacitesApp }])
-          if (lectureActive) lireTexte(reponseApp)
-          return
-        }
-        // MODE PILOTE : AERORISQ agit via ses outils (confirmations humaines).
+      if (demandeAction) {
+        // MODE ACTIONS : AERORISQ prépare des actions via ses outils
+        // (confirmations humaines). Les questions de lecture (données,
+        // réglementation, rédaction libre) passent par le copilote conseil
+        // ci-dessous, rapide et sans Ollama local.
         // Le texte s'affiche au fil de la génération (placeholder mis à jour).
         const controleur = new AbortController()
         abortPiloteRef.current = controleur
@@ -948,7 +906,7 @@ export function CopiloteInspecteur() {
         const capacitesPilote: CapacitesMessageCopilote = {
           mode: 'action',
           plan,
-          methodes: ['Mode action — outils AERORISQ'],
+          methodes: ['Mode actions — outils AERORISQ'],
           sources: pieces.filter(p => statutPiece(p) !== 'echec').map(p => p.nom),
           outils: outilsSelectionnes,
           actions: resultat.actions.map(a => ({
@@ -961,7 +919,7 @@ export function CopiloteInspecteur() {
         setMessages([...historique, { role: 'assistant', content: contenuFinal, capacites: capacitesPilote }])
         if (lectureActive) lireTexte(contenuFinal)
       } else {
-        // MODE NORMAL : appel annulable de bout en bout, réponse en flux.
+        // MODE CONSEIL : appel annulable de bout en bout, réponse en flux.
         const controleurNormal = new AbortController()
         abortNormalRef.current = controleurNormal
         setProgressionCopilote('Préparation de la réponse…')
@@ -1114,7 +1072,8 @@ export function CopiloteInspecteur() {
               className="mt-0.5 w-full rounded-lg border border-border bg-card px-3 py-1.5 text-sm text-foreground"
             />
           </label>
-          <label className="flex items-center gap-2 cursor-pointer xl:self-end" title="Le copilote conseille ; le mode action EXÉCUTE via des outils (profil de risque, écarts, propositions de surveillance). Chaque écriture demande votre approbation.">
+          {peutActions && (
+          <label className="flex items-center gap-2 cursor-pointer xl:self-end" title="Le copilote conseille ; le mode actions PRÉPARE des actions réelles (surveillance, écart, checklist, rapports PDF/Word) que vous confirmez avant exécution. Les questions de lecture restent traitées par le copilote rapide.">
             <input
               type="checkbox"
               checked={modePilote}
@@ -1122,10 +1081,11 @@ export function CopiloteInspecteur() {
               className="accent-warning w-4 h-4"
             />
             <span className={`text-xs font-medium flex items-center gap-1 rounded-full px-2.5 py-1 border ${modePilote ? 'bg-warning/10 border-warning/40 text-foreground' : 'border-border text-foreground/70'}`}>
-              <Sparkles className="w-3.5 h-3.5 text-warning" /> Mode action — l’IA exécute
+              <Sparkles className="w-3.5 h-3.5 text-warning" /> Mode actions — à confirmer
             </span>
           </label>
-          {modePilote && (
+          )}
+          {peutActions && modePilote && (
             <label className="flex items-center gap-1.5 cursor-pointer md:col-span-2 xl:col-span-3" title="PDF/Word générés et téléchargés aussitôt, sans demander. Ne concerne QUE les rapports (lecture seule) — planifications et écarts restent confirmés un par un.">
               <input
                 type="checkbox"
@@ -1209,9 +1169,9 @@ export function CopiloteInspecteur() {
         {/* Conversation */}
         <div className="min-w-0">
           <Card className="min-w-0" contentClassName="min-w-0" variant="role" title="Conversation" subtitle="Conseil ou action avec validation." icon={<Sparkles className="w-5 h-5 text-brand" />}>
-            {modePilote && (
+            {peutActions && modePilote && (
               <p className="mb-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-1.5 text-xs text-foreground">
-                ⚡ Mode action actif : AERORISQ consulte les données et propose des actions — chacune sera soumise à votre approbation.
+                ⚡ Mode actions actif : AERORISQ prépare les actions (surveillance, écart, checklist, rapports) et vous les soumet pour confirmation. Les questions de lecture sont traitées normalement par le copilote.
               </p>
             )}
             {repondreLoading && planMission.length > 0 && (

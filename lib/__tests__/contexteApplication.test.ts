@@ -4,6 +4,7 @@
 import {
   construireContexteApplication,
   estActionApplicative,
+  estActionOutil,
   estQuestionApplication,
 } from '../ia/capacites/contexteApplication'
 
@@ -38,6 +39,19 @@ describe('contexte application SGDA', () => {
     expect(estActionApplicative('Planifie une surveillance périodique à GOTT')).toBe(true)
     expect(estActionApplicative('Génère le rapport PDF de GOTT')).toBe(true)
     expect(estActionApplicative('Crée un écart critique')).toBe(true)
+  })
+
+  test('estActionOutil : seules les écritures ou générations de fichiers déclenchent le mode actions', () => {
+    expect(estActionOutil('Planifie une surveillance périodique à GOTT')).toBe(true)
+    expect(estActionOutil('Prépare la checklist de GOTT')).toBe(true)
+    expect(estActionOutil('Génère le rapport PDF de GOTT')).toBe(true)
+    expect(estActionOutil('Fais un briefing de GOBD en Word')).toBe(true)
+    expect(estActionOutil('Crée un écart critique')).toBe(true)
+    expect(estActionOutil('Rédige un courrier aux exploitants')).toBe(false)
+    expect(estActionOutil('Rédige le rapport de synthèse de GOTT')).toBe(false)
+    expect(estActionOutil('Fais un rapport sur Tambacounda')).toBe(false)
+    expect(estActionOutil('Quel est le programme de surveillance 2026 ?')).toBe(false)
+    expect(estActionOutil('Quels sont les aérodromes à risque élevé ?')).toBe(false)
   })
 
   test('injecte les aérodromes, scores, niveaux et écarts réels', () => {

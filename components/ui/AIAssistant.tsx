@@ -7,6 +7,7 @@ import { assistantAgent } from '@/lib/ia/agents/assistantAgent';
 import type { ActionSuggestion, SourceReference } from '@/lib/ia/agents/assistantAgent';
 import { Markdown } from '@/components/ui/markdown';
 import { executerPilote } from '@/lib/ia/pilote/bouclePilote';
+import { estActionOutil } from '@/lib/ia/capacites/contexteApplication';
 import { erreurIaEnClair } from '@/lib/ia/aiClient';
 import { useAppStore } from '@/lib/store';
 
@@ -71,7 +72,8 @@ export function AIAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
   // Progression du pilote (étapes outils en direct) + interruption.
   const [tracePilote, setTracePilote] = useState<string[]>([]);
   const requeteId = useRef(0);
-  // Mode action AERORISQ : l'IA exécute via ses outils (écritures confirmées).
+  // Mode actions AERORISQ : prépare des actions via ses outils (écritures confirmées).
+  // Les questions de lecture restent au copilote conseil (rapide, sans Ollama).
   const [modePilote, setModePilote] = useState(false);
   // Rapports auto : PDF/Word sans demander (lecture seule). Le reste confirmé.
   const [autoRapports, setAutoRapports] = useState(() => {
@@ -91,8 +93,9 @@ export function AIAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
   // Assistant flottant global : mêmes rôles que le bouton des en-têtes de modules.
   // Jamais aux exploitants (portail opérateur inchangé visuellement).
   const peutVoirAssistant = ['admin', 'inspector', 'dg_anacim'].includes(user?.role || '');
-  // Réservé aux rôles IA internes — jamais aux exploitants.
-  const peutPiloter = peutVoirAssistant;
+  // Mode actions (écritures IA) réservé admin/inspector : le DG est lecture seule,
+  // les exploitants n'ont pas accès à l'assistant.
+  const peutPiloter = ['admin', 'inspector'].includes(user?.role || '');
   const addNotification = useAppStore(s => s.addNotification);
   const currentAerodrome = useAppStore(s => s.currentAerodrome);
   const activeModule = useAppStore(s => s.activeModule);
@@ -211,7 +214,7 @@ export function AIAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
     }
   };
 
-  // Relance la dernière question en Mode action (bouton « Générer le PDF ») :
+  // Relance la dernière question en Mode actions (bouton « Générer le PDF ») :
   // active le pilote puis réenvoie tel quel — les écritures restent confirmées.
   const relancerEnPilote = () => {
     if (!peutPiloter || isLoading) return;
@@ -258,7 +261,7 @@ export function AIAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
     setIsLoading(true);
     const jeton = ++requeteId.current;
     try {
-      if ((forcerPilote || modePilote) && peutPiloter) {
+      if ((forcerPilote || (modePilote && estActionOutil(texte))) && peutPiloter) {
         // Message placeholder : le texte s'affiche au fil de la génération.
         const placeholderId = `pilote-${Date.now()}`;
         setConversation(prev => [...prev, {
@@ -311,7 +314,7 @@ export function AIAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
         // Ollama local absent/injoignable : guider vers le mode conseil (sans Ollama).
         const ollamaKO = resultat.modeleAbsent || /injoignable|absent|démarré/i.test(resultat.reponse);
         const conseil = ollamaKO
-          ? `\n\n---\n**Astuce :** le Mode action exige Ollama + le modèle « aerorisq » sur ce poste. Décochez « Mode action » pour une réponse immédiate en mode conseil (aucune installation requise).`
+          ? `\n\n---\n**Astuce :** le mode actions exige Ollama + le modèle « aerorisq » sur ce poste. Décochez « Mode actions » pour une réponse immédiate en mode conseil (aucune installation requise).`
           : '';
         setConversation(prev => prev.map(m =>
           m.id === placeholderId
@@ -455,7 +458,7 @@ export function AIAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
         <>
           {peutPiloter && (
           <div className="px-4 pt-2">
-            <label className="flex items-center gap-1.5 cursor-pointer w-fit" title="Le mode conseil répond ; le mode action EXÉCUTE via des outils (chaque écriture demande votre approbation).">
+            <label className="flex items-center gap-1.5 cursor-pointer w-fit" title="Le mode conseil répond ; le mode actions PRÉPARE des actions via des outils (chaque écriture demande votre approbation). Les questions de lecture restent en mode conseil.">
               <input
                 type="checkbox"
                 checked={modePilote}
@@ -463,7 +466,7 @@ export function AIAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
                 className="accent-warning w-3.5 h-3.5"
               />
               <span className="text-[11px] font-medium text-foreground/80 flex items-center gap-1">
-                <Zap className="w-3 h-3 text-warning" /> Mode action — l’IA exécute
+                <Zap className="w-3 h-3 text-warning" /> Mode actions — à confirmer
               </span>
             </label>
             {modePilote && (
@@ -522,7 +525,7 @@ export function AIAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
                               key={a.id}
                               onClick={relancerEnPilote}
                               className="btn btn-primary h-7 px-2.5 text-[11px] gap-1"
-                              title="Bascule en Mode action et régénère le vrai document PDF téléchargeable (chaque écriture reste confirmée)"
+                              title="Bascule en Mode actions et régénère le vrai document PDF téléchargeable (chaque écriture reste confirmée)"
                             >
                               {a.label} ⬇
                             </button>

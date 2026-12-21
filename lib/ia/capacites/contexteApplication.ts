@@ -35,19 +35,39 @@ function normaliser(texte: string): string {
     .trim()
 }
 
-const MOTS_APPLICATION = /\b(aeroports?|aerodromes?|sites?|risques?|scores?|niveaux?|profils?|c1|c2|c3|c4|c5|tendances?|predictions?|ecarts?|pacs?|plans? d action|actions? correctives?|conformites?|surveillances?|inspections?|plannings?|programmes?|certifications?|homologations?|sgs|maturites?|critiques?|eleves?|faibles?|moyens?|priorites?|classements?|situations?|donnees?|preuves?|non conformites?)\b/
+const MOTS_APPLICATION = /\b(aeroports?|aerodromes?|sites?|risques?|scores?|niveaux?|profils?|c1|c2|c3|c4|c5|tendances?|predictions?|ecarts?|pacs?|plans? d action|actions? correctives?|conformites?|surveillances?|inspections?|plannings?|programmes?|certifications?|homologations?|sgs|maturites?|critiques?|eleves?|faibles?|moyens?|priorites?|classements?|situations?|donnees?|preuves?|non conformites?|comparaisons?|comparer?|compare|resumes?|resumer|syntheses?|activites?|etats?|alertes?|dossiers?|evenements?|incidents?|accidents?)\b/
 
 export function estQuestionApplication(texte: string): boolean {
   return MOTS_APPLICATION.test(normaliser(texte))
 }
 
-/** Vrai si la demande exige une action/écriture ou une génération de document (mode action). */
+const VERBES_ECRITURE = /\b(creer?|ajouter?|modifier?|supprimer?|enregistrer?|proposer?|mettre a jour|mets a jour|cloturer?)\b/
+const VERBE_PLANIFICATION = /\b(planifie[rz]?|programme[rz]?)\s+(?:(?:une?|la|le|les|des|du)\s+)?(?:surveillances?|inspections?|missions?|plannings?)\b/
+
+/** Vrai si la demande exige une action/écriture ou une génération de document (garde du chemin données). */
 export function estActionApplicative(texte: string): boolean {
   const q = normaliser(texte)
-  if (/\b(creer?|cree|ajouter?|ajoute|modifier|modifie|supprimer|supprime|planifier|planifie|programmer|programme|enregistrer|enregistre|proposer|propose|mettre a jour|mets a jour|cloturer|cloture)\b/.test(q)) return true
-  if (/\b(rediger?|redige|ecrire|ecris|redaction)\b/.test(q)) return true
-  if (/\b(generer|genere|produire|produis|faire)\b.{0,30}\b(rapport|briefing|pdf|word|lettre|courrier|document|guide)\b/.test(q)) return true
-  if (/\b(rapport|briefing)\b.{0,20}\b(pdf|word)\b/.test(q)) return true
+  if (VERBES_ECRITURE.test(q) || VERBE_PLANIFICATION.test(q)) return true
+  if (/\b(rediger?|ecrire|ecris|redaction)\b/.test(q)) return true
+  if (/\b(preparer?|prepare)\b.{0,30}\b(checklist|surveillance|rapport|briefing)\b/.test(q)) return true
+  if (/\b(generer|genere|produire|produis|faire)\b.{0,30}\b(rapport|briefing|pdf|word|lettre|courrier|document|guide|checklist)\b/.test(q)) return true
+  if (/\b(rapport|briefing|checklist)\b.{0,20}\b(pdf|word)\b/.test(q)) return true
+  if (/\b(export|exporter|exporte|telecharger|telecharge)\b/.test(q)) return true
+  return false
+}
+
+/**
+ * Action outil SGDA réelle : écriture (planning, écart, checklist) ou génération
+ * de fichier (PDF/Word/export). Seules ces demandes passent par le mode actions ;
+ * la rédaction libre (lettre, note, rapport texte) reste au copilote conseil.
+ */
+export function estActionOutil(texte: string): boolean {
+  const q = normaliser(texte)
+  if (VERBES_ECRITURE.test(q) || VERBE_PLANIFICATION.test(q)) return true
+  if (/\b(preparer?|prepare)\b.{0,30}\b(checklist|surveillance)\b/.test(q)) return true
+  if (/\b(generer|genere|produire|produis|faire)\b.{0,30}\bchecklist\b/.test(q)) return true
+  if (/\b(generer|genere|produire|produis|exporter?|exporte|telecharger?|telecharge|faire)\b.{0,40}\b(rapport|briefing|document)\b.{0,30}\b(pdf|word)\b/.test(q)) return true
+  if (/\b(rapport|briefing|checklist)\b.{0,20}\b(pdf|word)\b/.test(q)) return true
   if (/\b(export|exporter|exporte|telecharger|telecharge)\b/.test(q)) return true
   return false
 }

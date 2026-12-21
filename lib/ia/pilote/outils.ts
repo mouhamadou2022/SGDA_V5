@@ -20,8 +20,11 @@ export interface ContexteOutils {
   userName?: string
 }
 
-/** Rôles autorisés à déclencher les outils d'écriture (lecture : tous les rôles connectés). */
-export const ROLES_ECRITURE_IA = ['admin', 'inspector', 'dg_anacim']
+/**
+ * Rôles autorisés à déclencher les outils d'écriture (lecture : tous les rôles connectés).
+ * `dg_anacim` est un portail stratégique en LECTURE SEULE : jamais d'écriture via l'IA.
+ */
+export const ROLES_ECRITURE_IA = ['admin', 'inspector']
 
 /** Retourne un message d'erreur si le rôle du contexte n'autorise pas l'écriture, sinon null. */
 function refuserSiRoleInsuffisant(ctx: ContexteOutils, outil: string): string | null {

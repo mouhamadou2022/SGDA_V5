@@ -1,4 +1,4 @@
-import { listerOutils, trouverOutil, declarerOutil } from '../ia/pilote/outils'
+import { listerOutils, trouverOutil, declarerOutil, ROLES_ECRITURE_IA } from '../ia/pilote/outils'
 
 describe('registre outils pilote', () => {
   test('noms uniques, descriptions renseignées', () => {
@@ -58,6 +58,15 @@ describe('registre outils pilote', () => {
     // utilisateurs + codes (données sensibles/secrets), agents (méta-module IA), dashboards (vues).
     for (const [module, outils] of Object.entries(couverture)) {
       expect(outils.some(n => noms.has(n))).toBe(true)
+    }
+  })
+
+  test('écriture IA : admin/inspector seulement, jamais dg_anacim (lecture seule)', async () => {
+    expect([...ROLES_ECRITURE_IA].sort()).toEqual(['admin', 'inspector'])
+    for (const nom of ['proposer_surveillance', 'creer_ecart', 'preparer_checklist', 'generer_rapport_pdf', 'generer_rapport_word']) {
+      const outil = trouverOutil(nom)!
+      const refuse = JSON.parse(await outil.executer({}, { userRole: 'dg_anacim' }))
+      expect(refuse.erreur).toMatch(/réservé|autoris/i)
     }
   })
 

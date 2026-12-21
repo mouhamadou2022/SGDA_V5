@@ -26,7 +26,7 @@ describe('salutations isolées', () => {
 describe('intention PDF (bypass déterministe — le LLM ne doit jamais nier)', () => {
   it('« fais un rapport pdf … » → réponse locale + action generate, sans appel LLM', async () => {
     const r = await assistantAgent.chat({ message: 'fais un rapport pdf détaillé sur Tambacounda', userRole: 'inspector' })
-    expect(r.message).toMatch(/Mode action/)
+    expect(r.message).toMatch(/Mode actions/)
     expect(r.message).not.toMatch(/ne peux pas/i)
     expect(r.actions).toEqual([
       expect.objectContaining({ type: 'generate', target: 'report' }),
@@ -35,6 +35,6 @@ describe('intention PDF (bypass déterministe — le LLM ne doit jamais nier)', 
 
   it('« fais un rapport sur X » (sans pdf) → circuit normal, pas le bypass', async () => {
     const r = await assistantAgent.chat({ message: 'fais un rapport sur Tambacounda', userRole: 'inspector' })
-    expect(r.message).not.toContain('rebascule en **Mode action**')
+    expect(r.message).not.toContain('rebascule en **Mode actions**')
   })
 })

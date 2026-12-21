@@ -783,8 +783,8 @@ export class AssistantAgent {
 
   private handlePdfIntent(): ChatResponse {
     return {
-      message: `Pour un **fichier PDF téléchargeable** (vrai document ANACIM, jamais de contenu factice), cliquez ci-dessous : cela rebascule en **Mode action** et régénère le document depuis les données réelles — fiche briefing ou checklist par site, rapport national de certification/homologation. Chaque étape reste confirmée par vous.\n\nSi vous vouliez seulement *lire* le contenu ici, reformulez sans « pdf » (ex. « situation détaillée de Tambacounda »).`,
-      actions: [{ id: 'pdf', label: 'Générer le PDF (Mode action)', description: 'Télécharge le vrai document via le pilote', type: 'generate', target: 'report' }],
+      message: `Pour un **fichier PDF téléchargeable** (vrai document ANACIM, jamais de contenu factice), cliquez ci-dessous : cela rebascule en **Mode actions** et régénère le document depuis les données réelles — fiche briefing ou checklist par site, rapport national de certification/homologation. Chaque étape reste confirmée par vous.\n\nSi vous vouliez seulement *lire* le contenu ici, reformulez sans « pdf » (ex. « situation détaillée de Tambacounda »).`,
+      actions: [{ id: 'pdf', label: 'Générer le PDF (Mode actions)', description: 'Télécharge le vrai document via le pilote', type: 'generate', target: 'report' }],
       sources: [],
       confidence: 100,
     }
