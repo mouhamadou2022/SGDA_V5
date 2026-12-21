@@ -31,7 +31,8 @@ import {
 } from '@/lib/ia/skills/storeServeur'
 import { definitionOutilMcp, estRoleMcp } from '@/lib/ia/mcp/catalogue'
 import { chargerEtatsOutilsMcp } from '@/lib/ia/mcp/executeur'
-import { agentsRuntimeActives, mcpRuntimeActif } from '@/lib/ia/mcp/flag'
+import { lireFlagsRuntimeIa } from '@/lib/ia/runtimeFlags'
+import type { EtatFlagsRuntimeIA } from '@/lib/ia/runtimeFlagsTypes'
 import {
   detailAgentAdmin,
   ErreurAgentsAdmin,
@@ -104,14 +105,6 @@ function niveauDocumentKit(valeur: unknown): NiveauConfidentialite {
   return estNiveauConfidentialite(valeur) ? valeur : 'interne'
 }
 
-function etatFlagsAgent(): ReponseAgentAdmin['flags'] {
-  return {
-    agentsRuntimeActives: agentsRuntimeActives(),
-    skillsRuntimeActives: skillsRuntimeActives(),
-    mcpRuntimeActif: mcpRuntimeActif(),
-  }
-}
-
 function rolesAgentAutorisesPourOutil(
   definitionRolesMax: string[],
   rolesAutorisesDb: string[],
@@ -149,6 +142,7 @@ async function resoudreOutilsAgent(
   version: VersionAgent,
   identite: { confidentialiteMin: NiveauConfidentialite },
   role: string | null,
+  flagMcp: boolean,
 ): Promise<{ outils: OutilAgentEffectif[]; avertissements: string[] }> {
   const avertissements: string[] = []
   const demandes = version.outilsMcp
@@ -164,7 +158,6 @@ async function resoudreOutilsAgent(
     avertissements.push('Catalogue MCP momentanément indisponible : aucun outil ne sera mobilisé.')
   }
 
-  const flagMcp = mcpRuntimeActif()
   const versionActive = version.statut === 'actif'
   const outils: OutilAgentEffectif[] = demandes.map((nom): OutilAgentEffectif => {
     const definition = definitionOutilMcp(nom)
@@ -186,7 +179,7 @@ async function resoudreOutilsAgent(
     let raison: string | undefined
     if (!versionActive) raison = 'version de l’Agent non active'
     else if (!actif) raison = 'outil MCP désactivé dans le Studio'
-    else if (!flagMcp) raison = 'couche MCP désactivée (IA_MCP_ENABLED=false)'
+    else if (!flagMcp) raison = 'couche MCP désactivée (flag runtime inactif)'
     else if (!roleAutorise) raison = 'rôle non autorisé pour cet outil MCP'
     const utilisable = !raison
     if (raison) {
@@ -221,7 +214,11 @@ export async function composerAgent(
     tacheGateway: TacheIA
     confidentialiteMin: NiveauConfidentialite
   },
-  options: { requete?: string; pourExecution?: boolean } = {},
+  options: {
+    requete?: string
+    pourExecution?: boolean
+    flagsRuntime?: EtatFlagsRuntimeIA
+  } = {},
 ): Promise<ResultatCompositionAgent> {
   const tache = CATALOGUE_TACHES_IA[identite.tacheGateway]
   if (!tache) {
@@ -235,6 +232,7 @@ export async function composerAgent(
     )
   }
 
+  const flagsRuntime = options.flagsRuntime ?? await lireFlagsRuntimeIa(admin)
   const contenu: ContenuAgent = extraireContenuVersionAgent(version)
   const avertissements: string[] = []
   const skillIdsDemandes = [...contenu.skills]
@@ -325,6 +323,7 @@ export async function composerAgent(
     version,
     identite,
     acteur.role,
+    flagsRuntime.mcp.actif,
   )
   avertissements.push(...avertissementsOutils)
 
@@ -455,13 +454,18 @@ export async function executerAgentAdmin(
     throw new ErreurAgentsAdmin('TACHE_INCONNUE', 422, 'Tâche AI Gateway inconnue pour cet Agent.')
   }
 
-  const flags = etatFlagsAgent()
+  const flagsRuntime = await lireFlagsRuntimeIa(admin)
+  const flags: ReponseAgentAdmin['flags'] = {
+    agentsRuntimeActives: flagsRuntime.agents.actif,
+    skillsRuntimeActives: skillsRuntimeActives(),
+    mcpRuntimeActif: flagsRuntime.mcp.actif,
+  }
   const resultatComposition = await composerAgent(
     admin,
     acteur,
     version,
     identite,
-    { requete, pourExecution: executer },
+    { requete, pourExecution: executer, flagsRuntime },
   )
 
   if (!executer) {
@@ -485,7 +489,7 @@ export async function executerAgentAdmin(
     throw new ErreurAgentsAdmin(
       'AGENTS_FLAG_OFF',
       409,
-      'Exécution LLM des Agents désactivée (IA_AGENTS_ENABLED=false). L’aperçu reste disponible.',
+      'Exécution LLM des Agents désactivée (flag runtime inactif : IA_AGENTS_ENABLED=false ou pilotage Studio). L’aperçu reste disponible.',
     )
   }
 
@@ -549,7 +553,7 @@ export async function executerAgentAdmin(
       blocSkills: resultatComposition.blocSkills,
       sources: resultatComposition.sources,
       avertissements: resultatComposition.avertissements,
-      flags: etatFlagsAgent(),
+      flags,
       reponse: resultat.content,
       fournisseur: resultat.provider,
       modele: resultat.model,
@@ -611,11 +615,12 @@ export async function executerAgentActif(
   if (!admin) {
     throw new ErreurAgentsAdmin('AGENTS_INDISPONIBLES', 503, 'Base indisponible pour les Agents.')
   }
-  if (!agentsRuntimeActives()) {
+  const flagsRuntime = await lireFlagsRuntimeIa(admin)
+  if (!flagsRuntime.agents.actif) {
     throw new ErreurAgentsAdmin(
       'AGENTS_FLAG_OFF',
       409,
-      'Exécution runtime des Agents désactivée (IA_AGENTS_ENABLED=false).',
+      'Exécution runtime des Agents désactivée (flag runtime inactif : IA_AGENTS_ENABLED=false ou pilotage Studio).',
     )
   }
   const agentId = typeof demande.agentId === 'string' ? demande.agentId.trim() : ''
@@ -662,7 +667,7 @@ export async function executerAgentActif(
       tacheGateway: charge.tacheGateway,
       confidentialiteMin: charge.confidentialiteMin,
     },
-    { requete, pourExecution: true },
+    { requete, pourExecution: true, flagsRuntime },
   )
 
   const journalAgent: AgentJournalise = {

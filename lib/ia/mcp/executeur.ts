@@ -21,7 +21,7 @@ import {
   estRoleMcp,
   rolesMcpAutorisesMax,
 } from './catalogue'
-import { mcpRuntimeActif } from './flag'
+import { lireFlagsRuntimeIa } from '@/lib/ia/runtimeFlags'
 import type { ActionAuditMcp, RoleMcp } from './types'
 
 export class ErreurMcp extends Error {
@@ -559,11 +559,12 @@ export async function executerOutilMcp(
     if (!estOutilMcpConnu(nom)) {
       throw new ErreurMcp('OUTIL_INCONNU', 404, `Outil MCP « ${nom} » inconnu.`)
     }
-    if (!mcpRuntimeActif()) {
+    const flagsRuntime = await lireFlagsRuntimeIa(contexte.admin)
+    if (!flagsRuntime.mcp.actif) {
       throw new ErreurMcp(
         'MCP_FLAG_OFF',
         409,
-        'Exécution des outils MCP désactivée (IA_MCP_ENABLED=false).',
+        'Exécution des outils MCP désactivée (flag runtime inactif : IA_MCP_ENABLED=false ou pilotage Studio).',
       )
     }
 

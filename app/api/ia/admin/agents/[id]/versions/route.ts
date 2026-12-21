@@ -25,7 +25,7 @@ export async function POST(request: Request, contexte: ContexteRoute) {
       id,
       sourceVersion,
     )
-    return NextResponse.json({ ...detail, flags: etatFlagsAgents() }, { status: 201 })
+    return NextResponse.json({ ...detail, flags: await etatFlagsAgents(auth.admin) }, { status: 201 })
   } catch (error) {
     return repondreErreurAgents(error)
   }

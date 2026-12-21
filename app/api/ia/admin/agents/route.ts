@@ -14,7 +14,7 @@ export async function GET(request: Request) {
     const agents = await listerAgentsAdmin(auth.admin)
     return NextResponse.json({
       agents,
-      flags: etatFlagsAgents(),
+      flags: await etatFlagsAgents(auth.admin),
       disponible: true,
     })
   } catch (error) {
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
       { identite: body.identite, contenu: body.contenu },
     )
     return NextResponse.json(
-      { ...detail, flags: etatFlagsAgents() },
+      { ...detail, flags: await etatFlagsAgents(auth.admin) },
       { status: 201 },
     )
   } catch (error) {

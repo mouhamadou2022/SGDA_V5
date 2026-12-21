@@ -10,7 +10,7 @@ import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/serverAuth'
 import { definitionOutilMcp, estRoleMcp } from '@/lib/ia/mcp/catalogue'
 import { chargerEtatsOutilsMcp, ErreurMcp, executerOutilMcp } from '@/lib/ia/mcp/executeur'
-import { mcpRuntimeActif } from '@/lib/ia/mcp/flag'
+import { lireFlagsRuntimeIa } from '@/lib/ia/runtimeFlags'
 import type { ReponseJsonRpc } from '@/lib/ia/mcp/types'
 
 function repondre(r: ReponseJsonRpc, status = 200) {
@@ -79,7 +79,8 @@ export async function POST(request: Request) {
   }
 
   if (methode === 'tools/list') {
-    if (!mcpRuntimeActif()) {
+    const flagsRuntime = await lireFlagsRuntimeIa(auth.admin)
+    if (!flagsRuntime.mcp.actif) {
       return repondre({ jsonrpc: '2.0', id, result: { tools: [] } })
     }
     try {

@@ -13,7 +13,7 @@ import {
   estRoleMcp,
   rolesMcpAutorisesMax,
 } from './catalogue'
-import { mcpRuntimeActif } from './flag'
+import { lireFlagsRuntimeIa } from '@/lib/ia/runtimeFlags'
 import {
   ErreurMcp,
   chargerEtatsOutilsMcp,
@@ -119,10 +119,15 @@ export async function listerCoucheMcpAdmin(admin: SupabaseClient): Promise<EtatC
     audit = (Array.isArray(auditData) ? auditData : []).map(r => mapperAudit(r as AuditRow))
   }
 
+  const flagsRuntime = await lireFlagsRuntimeIa(admin)
   return {
     outils,
     audit,
-    flags: { runtimeActives: mcpRuntimeActif() },
+    flags: {
+      runtimeActives: flagsRuntime.mcp.actif,
+      source: flagsRuntime.mcp.source,
+      envActif: flagsRuntime.mcp.envActif,
+    },
   }
 }
 

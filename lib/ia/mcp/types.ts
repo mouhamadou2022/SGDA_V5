@@ -47,7 +47,11 @@ export interface EntreeAuditMcp {
 export interface EtatCoucheMcpAdmin {
   outils: EtatOutilMcpAdmin[]
   audit: EntreeAuditMcp[]
-  flags: { runtimeActives: boolean }
+  flags: {
+    runtimeActives: boolean
+    source?: 'studio' | 'env'
+    envActif?: boolean
+  }
 }
 
 export interface EntreeBasculerOutilMcp {

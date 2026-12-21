@@ -23,6 +23,7 @@ import type {
 } from '@/lib/ia/agentsL2/types'
 import type { RoleMcp } from '@/lib/ia/mcp/types'
 import { ROLES_MCP_AUTORISES } from '@/lib/ia/mcp/types'
+import InterrupteursRuntimeIA from './InterrupteursRuntimeIA'
 
 interface FlagsAgents {
   agentsRuntimeActives: boolean
@@ -191,7 +192,7 @@ function contenuInitial(version: VersionAgent): {
   }
 }
 
-function AgentsVue() {
+function AgentsVue({ versionFlags }: { versionFlags: number }) {
   const [agents, setAgents] = useState<AgentUi[]>([])
   const [flags, setFlags] = useState<FlagsAgents>({ agentsRuntimeActives: false })
   const [indisponible, setIndisponible] = useState(false)
@@ -282,7 +283,7 @@ function AgentsVue() {
   useEffect(() => {
     void chargerListe()
     void chargerReferentiels()
-  }, [chargerListe, chargerReferentiels])
+  }, [chargerListe, chargerReferentiels, versionFlags])
 
   const selectionner = (id: string) => {
     setSelectionId(id)
@@ -463,7 +464,7 @@ function AgentsVue() {
             et que la version de l’Agent est active. Aucune écriture SGDA n’est effectuée par un outil MCP.
           </p>
           <p>
-            Exécution LLM : <strong>{flags.agentsRuntimeActives ? 'IA_AGENTS_ENABLED=true' : 'IA_AGENTS_ENABLED=false (exécution désactivée)'}</strong>
+            Exécution LLM : <strong>{flags.agentsRuntimeActives ? 'activée' : 'désactivée (exécution LLM impossible)'}</strong>
             {' · '} Skills runtime : <strong>{flags.skillsRuntimeActives ? 'activé' : 'désactivé'}</strong>
             {' · '} MCP : <strong>{flags.mcpRuntimeActif ? 'activé' : 'désactivé'}</strong>.
             L’aperçu reste disponible sans exécution LLM. La validation technique n’est pas une certification réglementaire.
@@ -795,7 +796,7 @@ function AgentsVue() {
                         <Eye className="w-3.5 h-3.5" aria-hidden="true" /> Aperçu de composition
                       </button>
                       <button type="button" className="btn btn-primary btn-sm gap-1.5" disabled={testEnCours}
-                        title={!flags.agentsRuntimeActives ? 'Nécessite IA_AGENTS_ENABLED=true' : undefined}
+                        title={!flags.agentsRuntimeActives ? 'Exécution des Agents désactivée (flag runtime / pilotage Studio)' : undefined}
                         onClick={() => void lancerTest(true)}>
                         <Play className="w-3.5 h-3.5" aria-hidden="true" /> Exécuter via AI Gateway
                       </button>
@@ -879,7 +880,7 @@ function HistoryIcon() {
   return <Info className="w-4 h-4" aria-hidden="true" />
 }
 
-function McpVue() {
+function McpVue({ versionFlags }: { versionFlags: number }) {
   const [couche, setCouche] = useState<CoucheMcpUi | null>(null)
   const [erreur, setErreur] = useState<unknown>(null)
   const [messageSucces, setMessageSucces] = useState('')
@@ -895,7 +896,7 @@ function McpVue() {
     }
   }, [])
 
-  useEffect(() => { void charger() }, [charger])
+  useEffect(() => { void charger() }, [charger, versionFlags])
 
   const basculerOutil = async (outil: OutilMcpUi, actif: boolean, rolesAutorises: RoleMcp[]) => {
     setEnregistrement(outil.nom)
@@ -923,8 +924,8 @@ function McpVue() {
           <p className="text-foreground font-medium">MCP — outils SGDA en lecture seule (allowlist de rôles)</p>
           <p>
             Tous les outils sont inactifs par défaut et ne peuvent jamais être ouverts au-delà de leurs rôles maximaux
-            (admin, inspector, dg_anacim ; dossiers réservés à admin/inspector). Le flag runtime
-            <code> IA_MCP_ENABLED=true</code> est requis en plus de l’activation.
+            (admin, inspector, dg_anacim ; dossiers réservés à admin/inspector). Le flag runtime MCP
+            (variable <code>IA_MCP_ENABLED</code> ou surcharge Studio ci-dessus) est requis en plus de l’activation.
             État runtime : <strong>{couche?.flags.runtimeActives ? 'activé' : 'désactivé'}</strong>.
           </p>
         </div>
@@ -1039,8 +1040,10 @@ function OutilMcpLigne({
 
 export default function AgentsMcpStudioPanel() {
   const [vue, setVue] = useState<'agents' | 'mcp'>('agents')
+  const [versionFlags, setVersionFlags] = useState(0)
   return (
     <div className="space-y-4">
+      <InterrupteursRuntimeIA onFlagsChange={() => setVersionFlags(v => v + 1)} />
       <div className="inline-flex rounded-lg border border-border bg-card p-0.5 text-xs" role="tablist" aria-label="Sous-vues AERORISQ Agents et MCP">
         <button
           type="button"
@@ -1065,7 +1068,7 @@ export default function AgentsMcpStudioPanel() {
           <Wrench className="w-3.5 h-3.5" aria-hidden="true" /> Outils MCP
         </button>
       </div>
-      {vue === 'agents' ? <AgentsVue /> : <McpVue />}
+      {vue === 'agents' ? <AgentsVue versionFlags={versionFlags} /> : <McpVue versionFlags={versionFlags} />}
     </div>
   )
 }

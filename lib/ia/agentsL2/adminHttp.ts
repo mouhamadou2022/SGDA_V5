@@ -3,8 +3,10 @@
 // 503 `AGENTS_DB_ABSENTE` si la migration 21 n'a pas été appliquée.
 
 import { NextResponse } from 'next/server'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { ErreurAgentsAdmin, estErreurTableAgentsAbsente } from './adminStore'
-import { agentsRuntimeActives, mcpRuntimeActif } from '@/lib/ia/mcp/flag'
+import { lireFlagsRuntimeIa } from '@/lib/ia/runtimeFlags'
+import { skillsRuntimeActives } from '@/lib/ia/skills/flag'
 
 export function repondreErreurAgents(error: unknown): NextResponse {
   if (error instanceof ErreurAgentsAdmin) {
@@ -33,12 +35,19 @@ export function repondreErreurAgents(error: unknown): NextResponse {
   )
 }
 
-export function etatFlagsAgents(): {
+/**
+ * État effectif des flags runtime pour les routes admin Agents :
+ * surcharge Studio (app_settings) sinon variable d'environnement.
+ */
+export async function etatFlagsAgents(admin?: SupabaseClient | null): Promise<{
   agentsRuntimeActives: boolean
   mcpRuntimeActif: boolean
-} {
+  skillsRuntimeActives: boolean
+}> {
+  const flags = await lireFlagsRuntimeIa(admin)
   return {
-    agentsRuntimeActives: agentsRuntimeActives(),
-    mcpRuntimeActif: mcpRuntimeActif(),
+    agentsRuntimeActives: flags.agents.actif,
+    mcpRuntimeActif: flags.mcp.actif,
+    skillsRuntimeActives: skillsRuntimeActives(),
   }
 }

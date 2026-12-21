@@ -185,7 +185,11 @@ describe('L2 — routes Agents', () => {
     expect(resListe.status).toBe(200)
     expect(resListe.body).toEqual({
       agents: [],
-      flags: { agentsRuntimeActives: false, mcpRuntimeActif: false },
+      flags: {
+        agentsRuntimeActives: false,
+        mcpRuntimeActif: false,
+        skillsRuntimeActives: expect.any(Boolean),
+      },
       disponible: true,
     })
 

@@ -28,7 +28,7 @@ export async function PUT(request: Request, contexte: ContexteRoute) {
       Math.floor(numero),
       body.contenu ?? body,
     )
-    return NextResponse.json({ ...detail, flags: etatFlagsAgents() })
+    return NextResponse.json({ ...detail, flags: await etatFlagsAgents(auth.admin) })
   } catch (error) {
     return repondreErreurAgents(error)
   }

@@ -17,7 +17,7 @@ export async function GET(request: Request, contexte: ContexteRoute) {
     if (!auth.ok) return auth.response
     const { id } = await contexte.params
     const detail = await detailAgentAdmin(auth.admin, id)
-    return NextResponse.json({ ...detail, flags: etatFlagsAgents() })
+    return NextResponse.json({ ...detail, flags: await etatFlagsAgents(auth.admin) })
   } catch (error) {
     return repondreErreurAgents(error)
   }
@@ -35,7 +35,7 @@ export async function PATCH(request: Request, contexte: ContexteRoute) {
       id,
       body,
     )
-    return NextResponse.json({ ...detail, flags: etatFlagsAgents() })
+    return NextResponse.json({ ...detail, flags: await etatFlagsAgents(auth.admin) })
   } catch (error) {
     return repondreErreurAgents(error)
   }

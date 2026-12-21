@@ -33,7 +33,7 @@ export async function POST(request: Request, contexte: ContexteRoute) {
 
     if (action === 'desactiver') {
       const detail = await desactiverAgentAdmin(auth.admin, acteur, id, version)
-      return NextResponse.json({ ...detail, flags: etatFlagsAgents() })
+      return NextResponse.json({ ...detail, flags: await etatFlagsAgents(auth.admin) })
     }
 
     if (version === undefined || version < 1) {
@@ -42,12 +42,12 @@ export async function POST(request: Request, contexte: ContexteRoute) {
 
     if (action === 'valider_technique') {
       const detail = await validerTechniquementVersionAgentAdmin(auth.admin, acteur, id, version)
-      return NextResponse.json({ ...detail, flags: etatFlagsAgents() })
+      return NextResponse.json({ ...detail, flags: await etatFlagsAgents(auth.admin) })
     }
 
     if (action === 'activer' || action === 'restaurer') {
       const detail = await activerOuRestaurerVersionAgentAdmin(auth.admin, acteur, id, version)
-      return NextResponse.json({ ...detail, flags: etatFlagsAgents() })
+      return NextResponse.json({ ...detail, flags: await etatFlagsAgents(auth.admin) })
     }
 
     throw new ErreurAgentsAdmin('ACTION_INCONNUE', 400, 'Action Agent inconnue.')
