@@ -10,7 +10,7 @@
 import { getSgsMaturiteLabel } from '@/lib/utils'
 import { infosNiveauEcart, type InfosNiveauEcart } from '@/lib/ecarts/niveauEcart'
 import { libelleStatutEcart } from '@/lib/ecarts/statutEcart'
-import { nomAerodromeAvecCode, corrigerDoublePrefixeSite } from '@/lib/nomAerodrome'
+import { construireMetadonneesRapportSurveillance, REFERENTIEL_SURVEILLANCE_DEFAUT } from '@/lib/documents/socle'
 
 export interface RapportSurveillanceData {
   surveillance: any;
@@ -40,7 +40,7 @@ const DEFAUT_SECTIONS = {
   resultsAnalysis: '',
 };
 
-export const REFERENTIEL_DEFAUT = 'RAS 14, OACI Annexe 19 (SGS), Manuel SGS ANACIM et procédures DNA';
+export const REFERENTIEL_DEFAUT = REFERENTIEL_SURVEILLANCE_DEFAUT;
 
 export async function batirRapportSurveillancePdf(data: RapportSurveillanceData): Promise<Blob> {
   const { surveillance, aerodrome, profil, items, ecarts, utilisateurs, dgNom, reference } = data;
@@ -77,20 +77,26 @@ export async function batirRapportSurveillancePdf(data: RapportSurveillanceData)
     return { total, sa, ns, nv, na, taux };
   })();
 
-  // ── Page de garde ──────────────────────────────────────
+  // ── Page de garde (métadonnées normalisées par le socle) ──
+  const metadonnees = construireMetadonneesRapportSurveillance({
+    sections,
+    pageGardeFields,
+    surveillance,
+    aerodrome,
+    reference,
+    dgNom,
+  });
   pdf.coverPage({
-    titre: pageGardeFields.titreLigne1 || 'Rapport de surveillance',
-    sousTitre: pageGardeFields.titreLigne2
-      ? corrigerDoublePrefixeSite(pageGardeFields.titreLigne2)
-      : nomAerodromeAvecCode(aerodrome?.nom, aerodrome?.code_oaci),
-    ref: reference,
+    titre: metadonnees.titre,
+    sousTitre: metadonnees.sousTitre,
+    ref: metadonnees.reference,
     meta: [
       ['Ministère', pageGardeFields.ministere || 'MINISTÈRE DES TRANSPORTS TERRESTRES ET AÉRIENS'],
       ['Direction', pageGardeFields.direction || 'DIRECTION DE LA NAVIGATION AÉRIENNE ET DES AÉRODROMES'],
-      ['Date de l\'inspection', pageGardeFields.dateInspection || `du ${dateDebut} au ${dateFin}`],
-      ['Référentiel', pageGardeFields.referentiel || REFERENTIEL_DEFAUT],
-      ['Mandataire', dgNom || 'Directeur général ANACIM'],
-      ['Version', pageGardeFields.version || '1.0'],
+      ['Date de l\'inspection', pageGardeFields.dateInspection || metadonnees.dateInspection],
+      ['Référentiel', pageGardeFields.referentiel || metadonnees.referentiel],
+      ['Mandataire', dgNom || metadonnees.auteur],
+      ['Version', pageGardeFields.version || metadonnees.version],
     ],
   });
   pdf.addPage();

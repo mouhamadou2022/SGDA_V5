@@ -10,6 +10,7 @@
 import type { DomaineChecklist } from '@/types/checklist';
 import type { Surveillance } from '@/lib/store';
 import { uploadFile } from '@/lib/datastore';
+import { construireReferenceRapport, lireRapportSectionsPersistees } from '@/lib/documents/socle';
 
 const BUCKET = 'documents';
 
@@ -27,17 +28,6 @@ export function dataUrlToBlob(dataUrl: string): Blob | null {
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return new Blob([bytes], { type: mime });
-  } catch {
-    return null;
-  }
-}
-
-function parseSections(json?: string): any | null {
-  if (!json) return null;
-  try {
-    const parsed = JSON.parse(json);
-    if (parsed && typeof parsed === 'object') return parsed;
-    return null;
   } catch {
     return null;
   }
@@ -72,8 +62,8 @@ async function genererRapportPdfUrl(surveillance: Surveillance): Promise<string 
   }
 
   // Rapport rédigé en interne → reconstruire le PDF natif depuis les sections persistées
-  const sections = parseSections(surveillance.rapport_sections);
-  if (!sections) return undefined;
+  const { sections, pageGardeFields } = lireRapportSectionsPersistees(surveillance.rapport_sections);
+  if (!surveillance.rapport_sections) return undefined;
 
   const { useAppStore } = await import('@/lib/store');
   const st = useAppStore.getState();
@@ -88,8 +78,7 @@ async function genererRapportPdfUrl(surveillance: Surveillance): Promise<string 
   const dgAnacim = utilisateurs.find(u => u.role === 'dg_anacim');
   const dgNom = dgAnacim ? `${dgAnacim.prenom || ''} ${dgAnacim.nom || ''}` : 'Le Directeur Général';
 
-  const today = new Date();
-  const reference = `${aerodrome?.code_oaci || 'XXX'}_${today.getFullYear()}_${String(today.getMonth() + 1).padStart(2, '0')}_SURV`;
+  const reference = pageGardeFields.reference || construireReferenceRapport(aerodrome?.code_oaci, surveillance.date_debut);
 
   const { batirRapportSurveillancePdf } = await import('@/lib/services/rapportSurveillancePdf');
   const blob = await batirRapportSurveillancePdf({
@@ -100,6 +89,7 @@ async function genererRapportPdfUrl(surveillance: Surveillance): Promise<string 
     ecarts,
     utilisateurs,
     sections,
+    pageGardeFields,
     dgNom,
     reference,
   });

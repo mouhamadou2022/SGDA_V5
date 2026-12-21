@@ -22,7 +22,8 @@ import { clavierActivation } from '@/lib/a11y';
 import { libelleNiveauEcart, libelleNiveauRisqueEcart, maturiteEcart } from '@/lib/ecarts/niveauEcart';
 import { libelleStatutEcart } from '@/lib/ecarts/statutEcart';
 import { nomAerodromeAvecCode, corrigerDoublePrefixeSite } from '@/lib/nomAerodrome';
-import { preflightRapportSurveillance, formaterAlertesPreflight, texteBrutHtml } from '@/lib/documents/qualite/preflight';
+import { preflightRapportSurveillance, formaterAlertesPreflight, grouperAlertesPreflight, texteBrutHtml } from '@/lib/documents/qualite/preflight';
+import { construireReferenceRapport, lireRapportSectionsPersistees, serialiserRapportSections } from '@/lib/documents/socle';
 
 
 // Classes CSS réutilisées
@@ -467,6 +468,7 @@ export default function SurveillanceRapport({
   const [analyseResult, setAnalyseResult] = useState<{ score: number; grade: string; forces: string[]; faiblesses: string[] } | null>(null);
   const [showVersionHistory, setShowVersionHistory] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [showPreflightDetails, setShowPreflightDetails] = useState(false);
   const recognitionRef = useRef<any>(null);
 
   // Layout & Design state for the ribbon
@@ -492,11 +494,10 @@ export default function SurveillanceRapport({
 
   // Référence stable et lisible du rapport, dérivée de la date de la
   // surveillance (et non du jour d'export). Persistée avec la page de garde.
-  const referenceRapport = useMemo(() => {
-    const base = surveillance?.date_debut ? new Date(surveillance.date_debut) : new Date();
-    const d = Number.isNaN(base.getTime()) ? new Date() : base;
-    return `${aerodrome?.code_oaci || 'XXX'}_${d.getFullYear()}_${String(d.getMonth() + 1).padStart(2, '0')}_SURV`;
-  }, [surveillance?.date_debut, aerodrome?.code_oaci]);
+  const referenceRapport = useMemo(
+    () => construireReferenceRapport(aerodrome?.code_oaci, surveillance?.date_debut),
+    [surveillance?.date_debut, aerodrome?.code_oaci],
+  );
   const referenceActuelle = pageGardeFields.reference || referenceRapport;
 
   useEffect(() => {
@@ -506,15 +507,6 @@ export default function SurveillanceRapport({
   const handlePageGardeChange = (field: string, value: string) => {
     setPageGardeFields(prev => ({ ...prev, [field]: value }));
   };
-
-  // Les champs de page de garde sont persistés dans le même JSON que les
-  // sections (clé réservée _pageGardeFields) : rétrocompatible avec les
-  // rapports existants qui ne connaissent que les sections.
-  const serialiserRapportSections = useCallback(
-    (s: Record<string, any>, pg: Record<string, string>) =>
-      JSON.stringify({ ...s, _pageGardeFields: pg }),
-    [],
-  );
 
   const reportContainerRef = useRef<HTMLDivElement>(null);
 
@@ -1204,19 +1196,16 @@ N'inclus PAS le titre de la section dans le contenu.`;
   useEffect(() => {
     if (!surveillance) return;
     if (surveillance.rapport_sections) {
-      try {
-        const parsed = JSON.parse(surveillance.rapport_sections);
-        const { _pageGardeFields, pageGardeFields: legacyPageGarde, ...sectionsPersistees } = parsed || {};
-        setSections(prev => ({
-          ...prev,
-          ...sectionsPersistees,
-          deroulement: { ...prev.deroulement, ...(sectionsPersistees.deroulement || {}) },
-        }));
-        const pg = _pageGardeFields || legacyPageGarde;
-        if (pg && typeof pg === 'object') {
-          setPageGardeFields(prev => ({ ...prev, ...pg }));
-        }
-      } catch { /* ignore parse error */ }
+      const { sections: sectionsPersistees, pageGardeFields: pgPersistee } =
+        lireRapportSectionsPersistees(surveillance.rapport_sections);
+      setSections(prev => ({
+        ...prev,
+        ...sectionsPersistees,
+        deroulement: { ...prev.deroulement, ...(sectionsPersistees.deroulement || {}) },
+      }));
+      if (Object.keys(pgPersistee).length > 0) {
+        setPageGardeFields(prev => ({ ...prev, ...pgPersistee }));
+      }
     }
   }, [surveillance?.id]);
 
@@ -1258,15 +1247,22 @@ N'inclus PAS le titre de la section dans le contenu.`;
   const stripHtml = (html: string) => texteBrutHtml(html);
 
   // Contrôle qualité pré-génération : signale sans jamais bloquer ni modifier.
-  const controlerAvantGeneration = useCallback(() => {
-    const preflight = preflightRapportSurveillance({
+  const preflightCourant = useMemo(
+    () => preflightRapportSurveillance({
       sections,
       profil,
       reference: referenceActuelle,
       pageGardeFields,
       ecarts: surveillanceEcarts(),
       items: checklistItemsEffectifs,
-    });
+      surveillance,
+      aerodrome,
+    }),
+    [sections, profil, referenceActuelle, pageGardeFields, surveillanceEcarts, checklistItemsEffectifs, surveillance, aerodrome],
+  );
+
+  const controlerAvantGeneration = useCallback(() => {
+    const preflight = preflightCourant;
     if (!preflight.ok) {
       const message = formaterAlertesPreflight(preflight.alertes);
       toast('warning', `Contrôle qualité du rapport : ${preflight.alertes.length} point(s) à vérifier.\n${message}`, 'Contrôle qualité pré-génération', 9000);
@@ -1279,7 +1275,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
       });
     }
     return preflight;
-  }, [sections, profil, referenceActuelle, pageGardeFields, surveillanceEcarts, checklistItemsEffectifs, user?.id, addNotification]);
+  }, [preflightCourant, user?.id, addNotification]);
 
   // Export Word (.docx) via Docxtemplater + template ANACIM enrichi
   const handleExportDOCX = async () => {
@@ -1886,11 +1882,16 @@ ${pageGardeHtml}
   const handleSelectReport = (report: { id: string; content?: string }) => {
     if (report.content) {
       try {
-        const restored = JSON.parse(report.content) as Record<string, unknown>;
-        const { _pageGardeFields, pageGardeFields: legacyPg, ...restoredSections } = restored as any;
-        setSections(prev => ({ ...prev, ...restoredSections }));
-        const pg = _pageGardeFields || legacyPg;
-        if (pg && typeof pg === 'object') setPageGardeFields(prev => ({ ...prev, ...pg }));
+        const { sections: restoredSections, pageGardeFields: restoredPg } =
+          lireRapportSectionsPersistees(report.content);
+        setSections(prev => ({
+          ...prev,
+          ...restoredSections,
+          deroulement: { ...prev.deroulement, ...restoredSections.deroulement },
+        }));
+        if (Object.keys(restoredPg).length > 0) {
+          setPageGardeFields(prev => ({ ...prev, ...restoredPg }));
+        }
       } catch {
         addNotification({
           user_id: user?.id || '',
@@ -2000,6 +2001,44 @@ ${pageGardeHtml}
 
   return (
     <div data-role={userRole} data-module="surveillance-rapport" className="flex flex-col h-[calc(100vh-124px)]">
+      {!readOnly && !isSigned && preflightCourant.alertes.length > 0 && (
+        <div className="mx-4 mt-2 rounded-xl border border-warning/40 bg-warning/10 px-3 py-1.5 text-xs" data-testid="preflight-banner">
+          <button
+            type="button"
+            onClick={() => setShowPreflightDetails(v => !v)}
+            className="flex w-full items-center gap-2 text-left text-foreground"
+            aria-expanded={showPreflightDetails}
+          >
+            <AlertCircle className="h-4 w-4 text-warning shrink-0" />
+            <span className="font-medium">
+              Contrôle qualité pré-génération : {preflightCourant.alertes.length} point{preflightCourant.alertes.length > 1 ? 's' : ''} à vérifier
+            </span>
+            <span className="ml-auto text-muted-foreground">{showPreflightDetails ? 'Masquer' : 'Détails'}</span>
+          </button>
+          {showPreflightDetails && (
+            <div className="mt-2 max-h-48 space-y-2 overflow-y-auto border-t border-warning/20 pt-2">
+              {grouperAlertesPreflight(preflightCourant.alertes).map(groupe => (
+                <div key={groupe.categorie}>
+                  <p className="font-semibold text-foreground">
+                    {{
+                      contenu: 'Contenu',
+                      coherence: 'Cohérence',
+                      references: 'Références',
+                      metadonnees: 'Métadonnées',
+                      mise_en_page: 'Mise en page',
+                    }[groupe.categorie]}
+                  </p>
+                  <ul className="list-disc space-y-0.5 pl-5 text-foreground/90">
+                    {groupe.alertes.map((alerte, index) => (
+                      <li key={`${alerte.code}-${index}`}>{alerte.message}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       {restantsNoms.length > 0 && (
         <div className="mx-4 mt-3 flex items-start gap-3 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3">
           <Clock className="h-5 w-5 text-warning shrink-0 mt-0.5" />
