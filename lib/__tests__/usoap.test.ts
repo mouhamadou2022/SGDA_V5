@@ -39,6 +39,7 @@ import { CIBLES_CONTRIBUTION, STATUTS_CONTRIBUTION, TYPES_DEMANDE_CONTRIBUTION }
 import { exigerAdminUsoap, exigerProducteurUsoap } from '@/lib/usoap/roles'
 import { analyserCorpusPreuve, motsClesAnalyse, normaliserTexteAnalyse } from '@/lib/usoap/analyse/service'
 import datasetOaci from '../../scripts/data/usoap-oaci-aga-reports.json'
+import datasetSgs from '../../scripts/data/usoap-sgs-pac-2024.json'
 
 function cellule(texte: string): string {
   const t = texte
@@ -346,6 +347,27 @@ describe('USOAP AGA — cockpit PAC', () => {
     const defEc6 = g.comparatif_ec.find((r: any) => r.ec === 'EC-6') as any
     expect(defEc6.total).toBe(2)
     expect(defEc6.resolues_officielles).toBe(1)
+  })
+})
+
+describe('USOAP AGA — PAC SGS 2024 (un PAC par PQ)', () => {
+  test('9 PAC SGS, 9 PQ distinctes et 27 actions correctrices', () => {
+    expect(datasetSgs.pacs).toHaveLength(9)
+    const numeros = datasetSgs.pacs.map((p: any) => p.pq_numero)
+    expect(new Set(numeros).size).toBe(9)
+    expect(numeros).toEqual(expect.arrayContaining(['8.901', '8.905', '8.909', '8.913', '8.917', '8.921', '8.929', '8.937', '8.941']))
+    for (const pac of datasetSgs.pacs as any[]) {
+      expect(pac.reference).toMatch(/^PAC-SGS2024-8\.\d+$/)
+      expect(pac.reference).toContain(pac.pq_numero)
+      expect(pac.actions.length).toBeGreaterThanOrEqual(3)
+      expect(pac.ec_principal).toMatch(/^EC-[1-8]$/)
+      for (const action of pac.actions) {
+        expect(action.libelle.length).toBeGreaterThan(10)
+        expect(['planifiee', 'en_cours', 'realisee', 'verifiee']).toContain(action.statut)
+      }
+    }
+    const totalActions = datasetSgs.pacs.reduce((n: number, p: any) => n + p.actions.length, 0)
+    expect(totalActions).toBe(27)
   })
 })
 

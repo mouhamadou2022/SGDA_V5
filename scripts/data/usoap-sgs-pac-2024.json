@@ -1,0 +1,342 @@
+{
+  "meta": {
+    "libelle": "PAC SGS — questions de protocole AGA 2024 (Annexe 19)",
+    "note": "Un PAC par PQ (règle : un PAC = une seule PQ pour ces plans SGS 2024). Actions et échéances proposées à valider par l'ANACIM ; le suivi s'effectue dans le module USOAP, onglet PAC OACI.",
+    "source": "Référentiel USOAP CMA AGA 2024 — PQ 8.901, 8.905, 8.909, 8.913, 8.917, 8.921, 8.929, 8.937, 8.941 (Annexe 19 — SGS)"
+  },
+  "pacs": [
+    {
+      "reference": "PAC-SGS2024-8.901",
+      "pq_numero": "8.901",
+      "ec_principal": "EC-2",
+      "titre": "Réglementation SGS des exploitants d’aérodrome certifiés",
+      "description": "Rendre satisfaisante la PQ 8.901 : promulguer des règlements d’exploitation spécifiques exigeant des exploitants d’aérodrome certifiés la mise en œuvre d’un SGS conforme à l’Annexe 19 (appendice 2) et aux derniers amendements.",
+      "echeance_cible": "2027-09-30",
+      "actions": [
+        {
+          "ordre": 1,
+          "libelle": "Élaborer/réviser le règlement d’exploitation spécifique imposant un SGS aux exploitants d’aérodrome certifiés",
+          "description": "Intégrer les exigences de l’Annexe 19, appendice 2 (politique et objectifs de sécurité, gestion des risques, assurance de la sécurité, promotion de la sécurité) et les derniers amendements. Preuves attendues : projet de règlement, note d’analyse réglementaire.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-01-15",
+          "date_fin_prevue": "2027-03-31",
+          "statut": "planifiee"
+        },
+        {
+          "ordre": 2,
+          "libelle": "Adopter et diffuser le règlement SGS aux exploitants d’aérodrome",
+          "description": "Finaliser la procédure d’adoption (arrêté/RAS 14), publier la version applicable et la communiquer officiellement aux exploitants. Preuves attendues : règlement signé, bordereau de diffusion, accusés de réception.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-04-01",
+          "date_fin_prevue": "2027-06-30",
+          "statut": "planifiee"
+        },
+        {
+          "ordre": 3,
+          "libelle": "Mettre en place les outils de contrôle de l’application du règlement SGS",
+          "description": "Élaborer/mettre à jour les checklists de certification et de surveillance continue couvrant les exigences SGS, et former les inspecteurs. Preuves attendues : checklists approuvées, preuve de formation.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-07-01",
+          "date_fin_prevue": "2027-09-30",
+          "statut": "planifiee"
+        }
+      ]
+    },
+    {
+      "reference": "PAC-SGS2024-8.905",
+      "pq_numero": "8.905",
+      "ec_principal": "EC-4",
+      "titre": "Qualification du personnel ANACIM chargé de l’acceptation et de la surveillance du SGS",
+      "description": "Rendre satisfaisante la PQ 8.905 : s’assurer que le personnel de l’ANACIM chargé de l’acceptation et de la surveillance continue du SGS des exploitants d’aérodrome est qualifié.",
+      "echeance_cible": "2027-09-30",
+      "actions": [
+        {
+          "ordre": 1,
+          "libelle": "Recenser les compétences requises pour l’acceptation et la surveillance continue du SGS",
+          "description": "Définir les profils de compétence : évaluation et acceptation du SGS, acceptation des IPS, surveillance continue, détermination des dangers et gestion du risque, protection des données, application de la loi, compétences générales. Preuves attendues : référentiel de compétences validé.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-01-15",
+          "date_fin_prevue": "2027-02-28",
+          "statut": "planifiee"
+        },
+        {
+          "ordre": 2,
+          "libelle": "Élaborer le programme et le plan de formation initiale, en cours d’emploi et continue",
+          "description": "Construire un programme couvrant l’Annexe 19 appendice 2, avec périodes précises et organismes/experts. Preuves attendues : programme approuvé, plan de formation chiffré et calendrier.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-03-01",
+          "date_fin_prevue": "2027-04-30",
+          "statut": "planifiee"
+        },
+        {
+          "ordre": 3,
+          "libelle": "Former les inspecteurs concernés et tenir à jour les dossiers de formation",
+          "description": "Mettre en œuvre le plan de formation, évaluer les acquis et archiver les attestations/dossiers de formation. Preuves attendues : listes de présence, attestations, dossiers de formation.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-05-01",
+          "date_fin_prevue": "2027-09-30",
+          "statut": "planifiee"
+        }
+      ]
+    },
+    {
+      "reference": "PAC-SGS2024-8.909",
+      "pq_numero": "8.909",
+      "ec_principal": "EC-5",
+      "titre": "Orientations aux exploitants pour l’établissement et la gestion d’un SGS",
+      "description": "Rendre satisfaisante la PQ 8.909 : fournir aux exploitants d’aérodrome des orientations actualisées sur l’établissement et la gestion d’un SGS conforme à l’Annexe 19.",
+      "echeance_cible": "2027-07-31",
+      "actions": [
+        {
+          "ordre": 1,
+          "libelle": "Élaborer/actualiser le guide d’orientation SGS destiné aux exploitants d’aérodrome",
+          "description": "Couvrir les processus d’établissement et de gestion du SGS et les éléments du cadre Annexe 19 appendice 2. Preuves attendues : guide approuvé, table de correspondance avec les exigences.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-01-15",
+          "date_fin_prevue": "2027-03-31",
+          "statut": "planifiee"
+        },
+        {
+          "ordre": 2,
+          "libelle": "Diffuser le guide actualisé aux exploitants d’aérodrome",
+          "description": "Mettre le guide à disposition par les canaux officiels et tracer la diffusion. Preuves attendues : note de diffusion, version publiée, accusés de réception.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-04-01",
+          "date_fin_prevue": "2027-05-31",
+          "statut": "planifiee"
+        },
+        {
+          "ordre": 3,
+          "libelle": "Organiser des ateliers de sensibilisation et recueillir les retours des exploitants",
+          "description": "Présenter le guide, répondre aux questions et tracer les échanges pour amélioration continue. Preuves attendues : supports, listes de présence, compte rendu.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-06-01",
+          "date_fin_prevue": "2027-07-31",
+          "statut": "planifiee"
+        }
+      ]
+    },
+    {
+      "reference": "PAC-SGS2024-8.913",
+      "pq_numero": "8.913",
+      "ec_principal": "EC-5",
+      "titre": "Procédure d’acceptation du SGS d’un exploitant d’aérodrome",
+      "description": "Rendre satisfaisante la PQ 8.913 : établir et documenter les procédures d’acceptation du SGS d’un exploitant d’aérodrome.",
+      "echeance_cible": "2027-09-30",
+      "actions": [
+        {
+          "ordre": 1,
+          "libelle": "Rédiger la procédure d’acceptation du SGS d’un exploitant d’aérodrome",
+          "description": "Décrire le processus, le contenu minimal du manuel SGS (politique, système, responsabilités, compte rendu, dangers/risques, IPS, formation/communication, audit interne, gestion du changement, documentation, urgence) et les critères de décision. Preuves attendues : procédure approuvée, checklist d’acceptation.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-01-15",
+          "date_fin_prevue": "2027-04-30",
+          "statut": "planifiee"
+        },
+        {
+          "ordre": 2,
+          "libelle": "Valider et diffuser la procédure aux inspecteurs chargés de l’acceptation",
+          "description": "Approuver la procédure et la mettre à disposition du personnel concerné. Preuves attendues : décision d’approbation, preuve de diffusion/formation.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-05-01",
+          "date_fin_prevue": "2027-06-30",
+          "statut": "planifiee"
+        },
+        {
+          "ordre": 3,
+          "libelle": "Tester la procédure sur un premier exploitant et consigner les leçons",
+          "description": "Appliquer la procédure d’acceptation à un exploitant pilote, documenter les écarts et ajuster si nécessaire. Preuves attendues : dossier d’acceptation complet, rapport de retour d’expérience.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-07-01",
+          "date_fin_prevue": "2027-09-30",
+          "statut": "planifiee"
+        }
+      ]
+    },
+    {
+      "reference": "PAC-SGS2024-8.917",
+      "pq_numero": "8.917",
+      "ec_principal": "EC-5",
+      "titre": "Procédure de surveillance continue du SGS d’un exploitant d’aérodrome",
+      "description": "Rendre satisfaisante la PQ 8.917 : établir les procédures de surveillance continue du SGS des exploitants d’aérodrome.",
+      "echeance_cible": "2027-09-30",
+      "actions": [
+        {
+          "ordre": 1,
+          "libelle": "Rédiger la procédure de surveillance continue du SGS",
+          "description": "Décrire la planification, les inspections, les revues documentaires, le suivi des IPS et des actions correctrices. Preuves attendues : procédure approuvée, checklists de surveillance SGS.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-01-15",
+          "date_fin_prevue": "2027-05-31",
+          "statut": "planifiee"
+        },
+        {
+          "ordre": 2,
+          "libelle": "Intégrer la surveillance SGS au programme annuel de surveillance AGA",
+          "description": "Inscrire les activités SGS dans le planning et le programme de surveillance, avec fréquences et responsabilités. Preuves attendues : programme de surveillance actualisé.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-06-01",
+          "date_fin_prevue": "2027-07-31",
+          "statut": "planifiee"
+        },
+        {
+          "ordre": 3,
+          "libelle": "Former les inspecteurs à la surveillance continue du SGS",
+          "description": "Former les inspecteurs à la procédure et aux checklists de surveillance SGS et tracer les compétences. Preuves attendues : support, liste de présence, attestations.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-08-01",
+          "date_fin_prevue": "2027-09-30",
+          "statut": "planifiee"
+        }
+      ]
+    },
+    {
+      "reference": "PAC-SGS2024-8.921",
+      "pq_numero": "8.921",
+      "ec_principal": "EC-6",
+      "titre": "Acceptation du SGS des exploitants d’aérodrome",
+      "description": "Rendre satisfaisante la PQ 8.921 : accepter le SGS des exploitants d’aérodrome conformément aux procédures et tenir à jour les dossiers.",
+      "echeance_cible": "2027-12-31",
+      "actions": [
+        {
+          "ordre": 1,
+          "libelle": "Recenser les exploitants d’aérodrome certifiés soumis à l’acceptation SGS",
+          "description": "Établir la liste actualisée des exploitants certifiés et planifier l’acceptation de leur SGS. Preuves attendues : registre des exploitants, planning d’acceptation.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-02-01",
+          "date_fin_prevue": "2027-03-31",
+          "statut": "planifiee"
+        },
+        {
+          "ordre": 2,
+          "libelle": "Évaluer et accepter le SGS de chaque exploitant d’aérodrome",
+          "description": "Appliquer la procédure d’acceptation, examiner le manuel SGS et les IPS, tracer les décisions. Preuves attendues : dossiers d’acceptation, décisions d’acceptation signées.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-04-01",
+          "date_fin_prevue": "2027-10-31",
+          "statut": "planifiee"
+        },
+        {
+          "ordre": 3,
+          "libelle": "Tenir à jour les dossiers d’exploitation du SGS acceptés",
+          "description": "Mettre à jour les versions, décisions et suites des revues pour chaque exploitant. Preuves attendues : registre des dossiers SGS à jour, preuve d’audit interne.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-11-01",
+          "date_fin_prevue": "2027-12-31",
+          "statut": "planifiee"
+        }
+      ]
+    },
+    {
+      "reference": "PAC-SGS2024-8.929",
+      "pq_numero": "8.929",
+      "ec_principal": "EC-6",
+      "titre": "Acceptation des indicateurs et cibles de performance de sécurité (IPS) des exploitants",
+      "description": "Rendre satisfaisante la PQ 8.929 : s’assurer que les IPS et cibles établis par les exploitants d’aérodrome sont acceptés selon un mécanisme formel et des critères SMART alignés sur les objectifs de l’État.",
+      "echeance_cible": "2027-11-30",
+      "actions": [
+        {
+          "ordre": 1,
+          "libelle": "Établir les critères et le mécanisme d’acceptation des IPS et cibles",
+          "description": "Définir une grille d’évaluation (spécifique, mesurable, pertinent, limité dans le temps, aligné sur les objectifs de sécurité de l’État) et le circuit d’approbation. Preuves attendues : procédure/grille d’acceptation des IPS.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-01-15",
+          "date_fin_prevue": "2027-04-30",
+          "statut": "planifiee"
+        },
+        {
+          "ordre": 2,
+          "libelle": "Intégrer l’examen et l’acceptation des IPS dans l’acceptation du SGS",
+          "description": "Mettre à jour la procédure d’acceptation du SGS et les checklists pour inclure l’examen des IPS et cibles des exploitants. Preuves attendues : procédure/checklist mise à jour.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-05-01",
+          "date_fin_prevue": "2027-06-30",
+          "statut": "planifiee"
+        },
+        {
+          "ordre": 3,
+          "libelle": "Vérifier par échantillonnage les IPS acceptés et assurer leur suivi",
+          "description": "Contrôler les décisions d’acceptation des IPS et suivre leur performance lors des inspections. Preuves attendues : échantillon de dossiers, rapports de suivi des IPS.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-07-01",
+          "date_fin_prevue": "2027-11-30",
+          "statut": "planifiee"
+        }
+      ]
+    },
+    {
+      "reference": "PAC-SGS2024-8.937",
+      "pq_numero": "8.937",
+      "ec_principal": "EC-7",
+      "titre": "Qualification du personnel des exploitants participant à la gestion du SGS",
+      "description": "Rendre satisfaisante la PQ 8.937 : s’assurer que le personnel des exploitants d’aérodrome participant à la gestion du SGS est qualifié et que les dossiers sont contrôlés.",
+      "echeance_cible": "2027-10-31",
+      "actions": [
+        {
+          "ordre": 1,
+          "libelle": "Établir et diffuser le mécanisme de validation des compétences du personnel SGS des exploitants",
+          "description": "Définir les exigences de qualification proportionnées aux fonctions et les modalités de vérification (formation, expérience, évaluation). Preuves attendues : exigences/guide de qualification, communication aux exploitants.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-01-15",
+          "date_fin_prevue": "2027-04-30",
+          "statut": "planifiee"
+        },
+        {
+          "ordre": 2,
+          "libelle": "Contrôler par échantillonnage les dossiers de formation et de qualification SGS lors des inspections",
+          "description": "Intégrer ce contrôle aux checklists de surveillance et vérifier les dossiers des personnes clés SGS. Preuves attendues : checklists mises à jour, rapports d’inspection avec échantillonnage.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-05-01",
+          "date_fin_prevue": "2027-08-31",
+          "statut": "planifiee"
+        },
+        {
+          "ordre": 3,
+          "libelle": "Suivre les écarts de qualification et les actions correctives des exploitants",
+          "description": "Tracer les écarts relevés et vérifier la mise en œuvre des actions correctives. Preuves attendues : registre des écarts, preuves de clôture.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-09-01",
+          "date_fin_prevue": "2027-10-31",
+          "statut": "planifiee"
+        }
+      ]
+    },
+    {
+      "reference": "PAC-SGS2024-8.941",
+      "pq_numero": "8.941",
+      "ec_principal": "EC-7",
+      "titre": "Promotion constante de la sécurité par les exploitants d’aérodrome",
+      "description": "Rendre satisfaisante la PQ 8.941 : s’assurer que les exploitants d’aérodrome élaborent et maintiennent une méthode formelle de communication et de promotion de la sécurité.",
+      "echeance_cible": "2027-11-30",
+      "actions": [
+        {
+          "ordre": 1,
+          "libelle": "Établir les attentes et critères de la méthode formelle de communication/promotion de la sécurité",
+          "description": "Définir les objectifs (informer le personnel selon ses fonctions, transmettre les informations essentielles, expliquer les mesures et procédures, communication externe). Preuves attendues : guide/critère de promotion de la sécurité.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-01-15",
+          "date_fin_prevue": "2027-04-30",
+          "statut": "planifiee"
+        },
+        {
+          "ordre": 2,
+          "libelle": "Vérifier en inspection l’existence et l’efficacité des actions de promotion de la sécurité",
+          "description": "Ajouter les éléments de promotion de la sécurité aux checklists et contrôler les preuves (supports, campagnes, comptes rendus). Preuves attendues : rapports d’inspection, échantillons de supports.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-05-01",
+          "date_fin_prevue": "2027-09-30",
+          "statut": "planifiee"
+        },
+        {
+          "ordre": 3,
+          "libelle": "Suivre les indicateurs de promotion et partager les bonnes pratiques",
+          "description": "Consolider les résultats et diffuser les bonnes pratiques aux exploitants. Preuves attendues : synthèse de suivi, note de partage.",
+          "bureau_code": "DNSA",
+          "date_debut_prevue": "2027-10-01",
+          "date_fin_prevue": "2027-11-30",
+          "statut": "planifiee"
+        }
+      ]
+    }
+  ]
+}

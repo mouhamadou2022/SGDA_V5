@@ -31,6 +31,8 @@ import {
 function CartePac({
   pac,
   preuves,
+  structures,
+  pq,
   estAdmin,
   onRafraichir,
   setErreur,
@@ -38,6 +40,8 @@ function CartePac({
 }: {
   pac: any
   preuves: any[]
+  structures: any[]
+  pq: any[]
   estAdmin: boolean
   onRafraichir: () => Promise<void> | void
   setErreur: (s: string) => void
@@ -47,6 +51,13 @@ function CartePac({
   const [preuveId, setPreuveId] = useState('')
   const [etapePreuve, setEtapePreuve] = useState('mise_en_oeuvre_demontree')
   const [evenements, setEvenements] = useState<any[] | null>(null)
+  const [actionLibelle, setActionLibelle] = useState('')
+  const [actionDescription, setActionDescription] = useState('')
+  const [actionStructure, setActionStructure] = useState('')
+  const [actionDebut, setActionDebut] = useState('')
+  const [actionFin, setActionFin] = useState('')
+  const [actionStatut, setActionStatut] = useState('planifiee')
+  const [actionEnCours, setActionEnCours] = useState(false)
 
   const executer = async (fn: () => Promise<any>, succes?: string) => {
     setOccupe(true); setErreur(''); setMessage('')
@@ -140,9 +151,43 @@ function CartePac({
     }
   }
 
+  const ajouterAction = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!actionLibelle.trim()) { setErreur('Le libellé de l’action est obligatoire.'); return }
+    setActionEnCours(true)
+    executer(
+      () => envoyerJson<any>(`pac/${pac.id}/actions`, 'POST', {
+        libelle: actionLibelle.trim(),
+        description: actionDescription.trim() || null,
+        structure_id: actionStructure || null,
+        date_debut_prevue: actionDebut || null,
+        date_fin_prevue: actionFin || null,
+        statut: actionStatut,
+      }),
+      'Action correctrice ajoutée au PAC.',
+    ).then(() => {
+      setActionLibelle(''); setActionDescription(''); setActionDebut(''); setActionFin(''); setActionStatut('planifiee')
+    }).finally(() => setActionEnCours(false))
+  }
+
+  const changerStatutAction = (actionId: string, statut: string) => {
+    setActionEnCours(true)
+    executer(
+      () => envoyerJson<any>(`pac/${pac.id}/actions/${actionId}`, 'PATCH', { statut }),
+      'Statut de l’action correctrice mis à jour.',
+    ).finally(() => setActionEnCours(false))
+  }
+
   const etapes = [...(pac.etapes ?? [])].sort((a: any, b: any) => (a.ordre || 0) - (b.ordre || 0))
+  const actions = [...(pac.actions ?? [])].sort((a: any, b: any) => (a.ordre || 0) - (b.ordre || 0))
   const statutSoumission = pac.statut_soumission_oaci
   const preuveParId = new Map(preuves.map((p: any) => [p.id, p]))
+  const structureParId = new Map(structures.map((s: any) => [s.id, s.nom]))
+  const pqParId = new Map(pq.map((p: any) => [p.pq_id, p]))
+  const libellePq = (pac.pq_ids ?? []).map((id: string) => {
+    const p = pqParId.get(id) as any
+    return p?.numero_affiche || id
+  }).join(', ')
 
   return (
     <Card
@@ -157,7 +202,7 @@ function CartePac({
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
           <div className="rounded border border-border p-2"><span className="text-foreground/55">Origine :</span> {pac.origine}</div>
-          <div className="rounded border border-border p-2"><span className="text-foreground/55">PQ couvertes :</span> {pac.pq_ids?.length ?? 0}</div>
+          <div className="rounded border border-border p-2"><span className="text-foreground/55">PQ couverte(s) :</span> {pac.pq_ids?.length ?? 0}{libellePq ? ` — ${libellePq}` : ''}</div>
           <div className="rounded border border-border p-2"><span className="text-foreground/55">Déficiences :</span> {pac.liens_deficiences?.length ?? 0}</div>
           <div className="rounded border border-border p-2"><span className="text-foreground/55">Mise en œuvre :</span> {pac.statut_mise_en_oeuvre}</div>
           <div className="rounded border border-border p-2"><span className="text-foreground/55">Soumis le :</span> {formatDate(pac.date_soumission)}</div>
@@ -203,6 +248,92 @@ function CartePac({
               )
             })}
           </div>
+        </div>
+
+        <div className="rounded-lg border border-border p-3 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-sm font-semibold">Plan d’actions correctrices ({actions.length})</h4>
+            <Badge variant={actions.some((a: any) => a.statut === 'verifiee') ? 'success' : actions.some((a: any) => a.statut === 'en_cours') ? 'warning' : 'neutral'}>
+              {actions.filter((a: any) => ['realisee', 'verifiee'].includes(a.statut)).length}/{actions.length} réalisée(s)
+            </Badge>
+          </div>
+          {actions.length === 0 ? (
+            <div className="text-xs text-foreground/55">Aucune action correctrice détaillée pour ce PAC.</div>
+          ) : (
+            <div className="space-y-1">
+              {actions.map((a: any, index: number) => (
+                <div key={a.id} className="rounded border border-border px-3 py-2 text-sm">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-medium text-foreground">
+                        <span className="text-foreground/50 mr-1">{a.ordre ?? index + 1}.</span>{a.libelle}
+                      </div>
+                      {a.description && <div className="text-xs text-foreground/65 mt-0.5 whitespace-pre-wrap">{a.description}</div>}
+                      <div className="text-[11px] text-foreground/55 mt-1 flex flex-wrap gap-3">
+                        <span>Bureau : {a.structure_id ? (structureParId.get(a.structure_id) || '—') : '—'}</span>
+                        <span>Début prévu : {formatDate(a.date_debut_prevue)}</span>
+                        <span>Fin prévue : {formatDate(a.date_fin_prevue)}</span>
+                        <span>Fin réelle : {formatDate(a.date_fin_reelle)}</span>
+                      </div>
+                    </div>
+                    <select
+                      className={classesInput}
+                      style={{ maxWidth: 160 }}
+                      value={a.statut}
+                      disabled={actionEnCours}
+                      onChange={e => changerStatutAction(a.id, e.target.value)}
+                      aria-label={`Statut de l’action ${a.ordre ?? index + 1}`}
+                    >
+                      <option value="planifiee">Planifiée</option>
+                      <option value="en_cours">En cours</option>
+                      <option value="realisee">Réalisée</option>
+                      <option value="verifiee">Vérifiée</option>
+                    </select>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          <details className="text-sm">
+            <summary className="cursor-pointer text-brand font-medium">Ajouter une action correctrice</summary>
+            <form onSubmit={ajouterAction} className="mt-3 grid grid-cols-1 md:grid-cols-4 gap-2 items-end">
+              <div className="md:col-span-2">
+                <Champ label="Libellé *">
+                  <input className={classesInput} value={actionLibelle} onChange={e => setActionLibelle(e.target.value)} placeholder="Action à mettre en œuvre…" required />
+                </Champ>
+              </div>
+              <Champ label="Bureau / structure">
+                <select className={classesInput} value={actionStructure} onChange={e => setActionStructure(e.target.value)}>
+                  <option value="">— Aucune —</option>
+                  {structures.map((s: any) => <option key={s.id} value={s.id}>{s.nom}</option>)}
+                </select>
+              </Champ>
+              <Champ label="Statut">
+                <select className={classesInput} value={actionStatut} onChange={e => setActionStatut(e.target.value)}>
+                  <option value="planifiee">Planifiée</option>
+                  <option value="en_cours">En cours</option>
+                  <option value="realisee">Réalisée</option>
+                  <option value="verifiee">Vérifiée</option>
+                </select>
+              </Champ>
+              <Champ label="Début prévu">
+                <input type="date" className={classesInput} value={actionDebut} onChange={e => setActionDebut(e.target.value)} />
+              </Champ>
+              <Champ label="Fin prévue">
+                <input type="date" className={classesInput} value={actionFin} onChange={e => setActionFin(e.target.value)} />
+              </Champ>
+              <div className="md:col-span-2">
+                <Champ label="Description / preuves attendues">
+                  <input className={classesInput} value={actionDescription} onChange={e => setActionDescription(e.target.value)} />
+                </Champ>
+              </div>
+              <div className="md:col-span-4">
+                <button type="submit" className="btn btn-secondary btn-sm" disabled={actionEnCours || !actionLibelle.trim()}>
+                  {actionEnCours ? 'Enregistrement…' : 'Ajouter l’action'}
+                </button>
+              </div>
+            </form>
+          </details>
         </div>
 
         <div className="rounded-lg border border-border p-3 space-y-2">
@@ -450,6 +581,8 @@ export function PacEspace({ cycleId, cycle, estAdmin }: EspaceUsoapProps) {
               key={p.id}
               pac={p}
               preuves={preuves}
+              structures={structures}
+              pq={pq}
               estAdmin={estAdmin}
               onRafraichir={charger}
               setErreur={setErreur}

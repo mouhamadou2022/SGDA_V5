@@ -89,6 +89,8 @@ import {
   ajouterPreuvePac,
   historiquePac,
   lierEcartPac,
+  ajouterActionPac,
+  mettreAJourActionPac,
 } from '@/lib/usoap/pac/service'
 import {
   chargerCockpitPac,
@@ -694,6 +696,20 @@ export async function POST(request: Request, contexteRoute: ParamsRoute) {
     }
 
     if (a === 'pac') {
+      if (b && c === 'actions') {
+        const body = await lireCorps(request)
+        return json(await ajouterActionPac(admin, {
+          pacId: b,
+          libelle: String(body.libelle || ''),
+          description: chaine(body.description),
+          structureId: chaine(body.structure_id),
+          dateDebutPrevue: chaine(body.date_debut_prevue),
+          dateFinPrevue: chaine(body.date_fin_prevue),
+          dateFinReelle: chaine(body.date_fin_reelle),
+          statut: chaine(body.statut) || 'planifiee',
+          acteur,
+        }), 201)
+      }
       if (!b) {
         const body = await lireCorps(request)
         return json(await creerPac(admin, {
@@ -962,7 +978,7 @@ export async function PATCH(request: Request, contexteRoute: ParamsRoute) {
   const { admin, acteur } = ctx
   try {
     const chemin = (await contexteRoute.params).chemin || []
-    const [a, b, c] = chemin
+    const [a, b, c, d] = chemin
     const body = await lireCorps(request)
 
     if (a === 'cycles' && b) {
@@ -984,6 +1000,22 @@ export async function PATCH(request: Request, contexteRoute: ParamsRoute) {
         acteur,
       }))
     }
+    if (a === 'pac' && b && c === 'actions' && d) {
+      return json(await mettreAJourActionPac(admin, {
+        pacId: b,
+        actionId: d,
+        patch: {
+          libelle: body.libelle !== undefined ? String(body.libelle) : undefined,
+          description: body.description !== undefined ? chaine(body.description) : undefined,
+          structureId: body.structure_id !== undefined ? chaine(body.structure_id) : undefined,
+          dateDebutPrevue: body.date_debut_prevue !== undefined ? chaine(body.date_debut_prevue) : undefined,
+          dateFinPrevue: body.date_fin_prevue !== undefined ? chaine(body.date_fin_prevue) : undefined,
+          dateFinReelle: body.date_fin_reelle !== undefined ? chaine(body.date_fin_reelle) : undefined,
+          statut: body.statut !== undefined ? String(body.statut) : undefined,
+        },
+        acteur,
+      }))
+    }
     if ((a === 'pac') && b) {
       return json(await modifierPac(admin, b, {
         titre: body.titre !== undefined ? String(body.titre) : undefined,
@@ -999,7 +1031,6 @@ export async function PATCH(request: Request, contexteRoute: ParamsRoute) {
       exigerAdminUsoap(acteur)
       return json(await enregistrerSeuilsAlertes(admin, body, acteur))
     }
-    void c
     return json({ error: 'Route USOAP inconnue.', code: 'ROUTE_INCONNUE' }, 404)
   } catch (error) {
     return repondreErreur(error)

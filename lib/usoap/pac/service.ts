@@ -50,17 +50,19 @@ export async function listerPac(
   const pacs = data ?? []
   if (pacs.length === 0) return []
   const ids = pacs.map(p => p.id)
-  const [etapes, liensPq, liensDef, liensStruct, preuves, structures] = await Promise.all([
+  const [etapes, liensPq, liensDef, liensStruct, preuves, structures, actions] = await Promise.all([
     client.from('usoap_pac_etapes').select('*').in('pac_id', ids).order('ordre'),
     client.from('usoap_pac_pq').select('*').in('pac_id', ids),
     client.from('usoap_pac_deficiences').select('*').in('pac_id', ids),
     client.from('usoap_pac_structures').select('*').in('pac_id', ids),
     client.from('usoap_pac_preuves').select('*').in('pac_id', ids),
     client.from('usoap_structures').select('*').eq('actif', true).order('nom'),
+    client.from('usoap_pac_actions').select('*').in('pac_id', ids).order('ordre'),
   ])
   return pacs.map(p => ({
     ...p,
     etapes: (etapes.data ?? []).filter(e => e.pac_id === p.id),
+    actions: (actions.data ?? []).filter(a => a.pac_id === p.id),
     pq_ids: (liensPq.data ?? []).filter(l => l.pac_id === p.id).map(l => l.pq_id),
     liens_pq: (liensPq.data ?? []).filter(l => l.pac_id === p.id),
     liens_deficiences: (liensDef.data ?? []).filter(l => l.pac_id === p.id),
@@ -649,6 +651,148 @@ export async function lierEcartPac(
     entiteType: 'pac',
     entiteId: pac.id,
     apres: { ecart_id: params.ecartId },
+  })
+  return data
+}
+
+const STATUTS_ACTION_PAC = ['planifiee', 'en_cours', 'realisee', 'verifiee'] as const
+
+export async function ajouterActionPac(
+  client: SupabaseClient,
+  params: {
+    pacId: string
+    libelle: string
+    description?: string | null
+    structureId?: string | null
+    dateDebutPrevue?: string | null
+    dateFinPrevue?: string | null
+    dateFinReelle?: string | null
+    statut?: string | null
+    acteur: ActeurUsoap
+  },
+) {
+  const pac = await chargerPac(client, params.pacId)
+  if (pac.statut_mise_en_oeuvre === 'annule') throw new ErreurUsoap('PAC annulé.', 409, 'PAC_ANNULE')
+  const libelle = String(params.libelle || '').trim()
+  if (!libelle) throw new ErreurUsoap('Le libellé de l’action est obligatoire.', 400, 'LIBELLE_REQUIS')
+  const statut = String(params.statut || 'planifiee')
+  if (!(STATUTS_ACTION_PAC as readonly string[]).includes(statut)) {
+    throw new ErreurUsoap('Statut d’action invalide.', 400, 'STATUT_ACTION_INVALIDE')
+  }
+  const { data: existantes } = await client
+    .from('usoap_pac_actions')
+    .select('ordre')
+    .eq('pac_id', params.pacId)
+  const ordre = Math.max(0, ...(existantes ?? []).map(a => Number(a.ordre) || 0)) + 1
+  const { data, error } = await client
+    .from('usoap_pac_actions')
+    .insert({
+      pac_id: params.pacId,
+      ordre,
+      libelle: libelle.slice(0, 1000),
+      description: params.description || null,
+      structure_id: params.structureId || null,
+      date_debut_prevue: params.dateDebutPrevue || null,
+      date_fin_prevue: params.dateFinPrevue || null,
+      date_fin_reelle: params.dateFinReelle || null,
+      statut,
+    })
+    .select('*')
+    .single()
+  if (error || !data) throw new ErreurUsoap(`Ajout de l’action PAC impossible : ${error?.message}`, 500)
+  await journaliserAudit(client, {
+    acteur: params.acteur,
+    action: 'ajout_action_pac',
+    entiteType: 'pac',
+    entiteId: params.pacId,
+    apres: { action_id: data.id, ordre, libelle, statut },
+  })
+  await journaliserPacEvenement(client, {
+    pacId: params.pacId,
+    typeEvenement: 'action_ajoutee',
+    acteur: params.acteur,
+    apres: { action_id: data.id, ordre, libelle, statut },
+  })
+  await emettreEvenement(client, {
+    cycleId: pac.cycle_id,
+    typeEvenement: 'pac_action_ajoutee',
+    entiteType: 'pac',
+    entiteId: params.pacId,
+    payload: { action_id: data.id, ordre, statut },
+    acteur: params.acteur,
+  })
+  return data
+}
+
+export async function mettreAJourActionPac(
+  client: SupabaseClient,
+  params: {
+    pacId: string
+    actionId: string
+    patch: {
+      libelle?: string
+      description?: string | null
+      structureId?: string | null
+      dateDebutPrevue?: string | null
+      dateFinPrevue?: string | null
+      dateFinReelle?: string | null
+      statut?: string
+    }
+    acteur: ActeurUsoap
+  },
+) {
+  const pac = await chargerPac(client, params.pacId)
+  if (pac.statut_mise_en_oeuvre === 'annule') throw new ErreurUsoap('PAC annulé.', 409, 'PAC_ANNULE')
+  const { data: avant } = await client
+    .from('usoap_pac_actions')
+    .select('*')
+    .eq('id', params.actionId)
+    .eq('pac_id', params.pacId)
+    .maybeSingle()
+  if (!avant) throw new ErreurUsoap('Action PAC introuvable.', 404, 'ACTION_PAC_INTROUVABLE')
+  const maj: Record<string, unknown> = {}
+  if (params.patch.libelle !== undefined) {
+    const libelle = String(params.patch.libelle || '').trim()
+    if (!libelle) throw new ErreurUsoap('Le libellé de l’action est obligatoire.', 400, 'LIBELLE_REQUIS')
+    maj.libelle = libelle.slice(0, 1000)
+  }
+  if (params.patch.description !== undefined) maj.description = params.patch.description
+  if (params.patch.structureId !== undefined) maj.structure_id = params.patch.structureId || null
+  if (params.patch.dateDebutPrevue !== undefined) maj.date_debut_prevue = params.patch.dateDebutPrevue || null
+  if (params.patch.dateFinPrevue !== undefined) maj.date_fin_prevue = params.patch.dateFinPrevue || null
+  if (params.patch.dateFinReelle !== undefined) maj.date_fin_reelle = params.patch.dateFinReelle || null
+  if (params.patch.statut !== undefined) {
+    if (!(STATUTS_ACTION_PAC as readonly string[]).includes(params.patch.statut)) {
+      throw new ErreurUsoap('Statut d’action invalide.', 400, 'STATUT_ACTION_INVALIDE')
+    }
+    maj.statut = params.patch.statut
+    if (['realisee', 'verifiee'].includes(params.patch.statut) && params.patch.dateFinReelle === undefined && !avant.date_fin_reelle) {
+      maj.date_fin_reelle = new Date().toISOString().slice(0, 10)
+    }
+  }
+  if (Object.keys(maj).length === 0) return avant
+  const { data, error } = await client
+    .from('usoap_pac_actions')
+    .update(maj)
+    .eq('id', params.actionId)
+    .eq('pac_id', params.pacId)
+    .select('*')
+    .single()
+  if (error || !data) throw new ErreurUsoap(`Mise à jour de l’action PAC impossible : ${error?.message}`, 500)
+  await journaliserAudit(client, {
+    acteur: params.acteur,
+    action: 'maj_action_pac',
+    entiteType: 'pac',
+    entiteId: params.pacId,
+    avant: { action_id: params.actionId, statut: avant.statut, date_fin_reelle: avant.date_fin_reelle },
+    apres: { action_id: params.actionId, ...maj },
+  })
+  await journaliserPacEvenement(client, {
+    pacId: params.pacId,
+    typeEvenement: 'action_maj',
+    acteur: params.acteur,
+    avant: { statut: avant.statut },
+    apres: maj,
   })
   return data
 }
