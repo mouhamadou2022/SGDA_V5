@@ -7,6 +7,7 @@
 
 import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/serverAuth'
+import { ROLES_IA_ANACIM } from '@/lib/ia/roles'
 import { AGENT_REGISTRY } from '@/lib/ia/registry/agentCatalogue'
 import { chargerAgentsActifs } from '@/lib/ia/agentsL2/storeServeur'
 import { OUTILS_MCP } from '@/lib/ia/mcp/catalogue'
@@ -20,7 +21,7 @@ export const dynamic = 'force-dynamic'
 
 export async function GET(request: Request) {
   try {
-    const auth = await requireAuth(request, ['admin', 'inspector', 'dg_anacim'])
+    const auth = await requireAuth(request, ROLES_IA_ANACIM)
     if (!auth.ok) return auth.response
 
     const role = auth.ctx.role || ''

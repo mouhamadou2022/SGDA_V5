@@ -77,7 +77,7 @@ export async function requireSession(request: Request): Promise<SessionResult> {
 
 export async function requireAuth(
   request: Request,
-  rolesAutorises?: string[],
+  rolesAutorises?: readonly string[],
 ): Promise<AuthResult> {
   const sessionResult = await requireSession(request)
   if (!sessionResult.ok) return sessionResult
@@ -101,7 +101,7 @@ export async function requireAuth(
     if (!ctx.role || !rolesAutorises.includes(ctx.role)) {
       return {
         ok: false,
-        response: NextResponse.json({ error: 'Rôle non autorisé' }, { status: 403 }),
+        response: NextResponse.json({ error: 'Rôle non autorisé', code: 'ROLE_NON_AUTORISE' }, { status: 403 }),
       }
     }
   }

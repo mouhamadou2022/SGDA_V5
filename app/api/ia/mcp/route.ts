@@ -8,6 +8,7 @@
 
 import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/serverAuth'
+import { ROLES_IA_ANACIM } from '@/lib/ia/roles'
 import { definitionOutilMcp, estRoleMcp } from '@/lib/ia/mcp/catalogue'
 import { chargerEtatsOutilsMcp, ErreurMcp, executerOutilMcp } from '@/lib/ia/mcp/executeur'
 import { lireFlagsRuntimeIa } from '@/lib/ia/runtimeFlags'
@@ -40,7 +41,7 @@ function codeRpcDepuisMcp(erreur: ErreurMcp): number {
 }
 
 export async function POST(request: Request) {
-  const auth = await requireAuth(request)
+  const auth = await requireAuth(request, ROLES_IA_ANACIM)
   if (!auth.ok) return auth.response
 
   let corps: Record<string, unknown>

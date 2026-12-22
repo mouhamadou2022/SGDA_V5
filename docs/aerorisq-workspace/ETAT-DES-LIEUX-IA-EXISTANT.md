@@ -210,6 +210,7 @@ Le dépôt contient déjà un écosystème IA riche et hétérogène :
 - `planningIA` via `MissionLangageClair`.
 - `synthesesDgIA` (état des processus pour `DgOperatorDashboardModule`).
 - Aucune écriture IA côté exploitant : les dépôts (certification, homologation, exemptions, événements, auto-évaluation) restent des actions métier explicites et contrôlées par les routes/API et RLS.
+- **Décision 22/12/2026** : aucun accès IA du tout pour les exploitants ; toutes les routes `/api/ia/*` et `/api/ai/*` exigent `admin`, `inspector` ou `dg_anacim` (`docs/aerorisq-workspace/PERIMETRE-IA-ROLES.md`).
 
 **Règle impérative** : le copilote/portail exploitant ne doit jamais exposer de données internes ANACIM (écarts internes non transmis, dossiers, profils complets non autorisés) ; filtrage **côté serveur** et périmètre `aerodrome_id`.
 

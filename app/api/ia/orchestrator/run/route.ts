@@ -9,6 +9,7 @@
 
 import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/serverAuth'
+import { ROLES_IA_ANACIM } from '@/lib/ia/roles'
 import { GatewayIABloqueeError } from '@/lib/ia/gateway'
 import {
   estIntentionOrchestrateur,
@@ -43,7 +44,7 @@ function messageErreur(error: unknown): { message: string; code?: string } {
 
 export async function POST(request: Request) {
   try {
-    const auth = await requireAuth(request, ['admin', 'inspector', 'dg_anacim'])
+    const auth = await requireAuth(request, ROLES_IA_ANACIM)
     if (!auth.ok) return auth.response
 
     const body = await request.json().catch(() => ({})) as CorpsOrchestrateur

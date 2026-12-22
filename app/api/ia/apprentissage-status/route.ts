@@ -9,6 +9,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { PLAN_APPRENTISSAGE } from '@/lib/ia/predictionLearning'
 import { requireAuth } from '@/lib/api/serverAuth'
+import { ROLES_IA_ANACIM } from '@/lib/ia/roles'
 
 async function compter(
   sb: any,
@@ -28,7 +29,7 @@ async function compter(
 
 export async function GET(request: Request) {
   try {
-    const auth = await requireAuth(request)
+    const auth = await requireAuth(request, ROLES_IA_ANACIM)
     if (!auth.ok) return auth.response
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY

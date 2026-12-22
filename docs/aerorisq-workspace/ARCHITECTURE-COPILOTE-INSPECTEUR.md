@@ -262,7 +262,7 @@ Le SLM (Small Language Model local, via Ollama/providers existants) n'est **pas 
 ## 9. Points à arbitrer avant implémentation
 
 1. **Portée exacte du DG ANACIM dans le copilote** : agrégats uniquement, ou accès en lecture à certains statuts individuels (sans dossiers détaillés) ? La proposition par défaut est **agrégats + statuts autorisés, jamais de dossiers détaillés**.
-2. **Portail exploitant** : l'assistant y reste-t-il limité aux explications/préparation existantes en Phase 1, sans chat libre ? La proposition est **oui**, pour préserver le périmètre et éviter toute fuite inter-aérodromes.
+2. **Portail exploitant** : **tranché le 22/12/2026** — aucun accès IA pour les exploitants (`dg_operator`, `focal_operator`, `staff_operator`) ; ils conservent leurs workflows existants et soumettent eux-mêmes preuves, PAC et formulaires. L'IA reste côté `admin`, `inspector`, `dg_anacim` (`docs/aerorisq-workspace/PERIMETRE-IA-ROLES.md`).
 3. **Modèle SLM de référence** : à choisir après benchmark sur le jeu ANACIM (familles 3–8B quantifiées exécutables localement) ; aucune décision de modèle avant résultats d'évaluation.
 4. **Outils MCP à ajouter en priorité** : événements, certification/homologation, dossiers (admin/inspector) ; à confirmer dans cet ordre.
 5. **Actions Phase 2** : liste exacte à valider une fois la Phase 1 stabilisée.

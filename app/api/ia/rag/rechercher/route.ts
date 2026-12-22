@@ -5,6 +5,7 @@
 
 import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/serverAuth'
+import { ROLES_IA_ANACIM } from '@/lib/ia/roles'
 import type { KitDocument } from '@/lib/store'
 import { rechercherConnaissancesHybrides } from '@/lib/ia/knowledge/rechercheHybride'
 import type { RecuperationParams, TypeEntiteRag } from '@/lib/ia/rag/reglementaireRag'
@@ -22,7 +23,7 @@ interface CorpsRecherche {
 
 export async function POST(request: Request) {
   try {
-    const auth = await requireAuth(request)
+    const auth = await requireAuth(request, ROLES_IA_ANACIM)
     if (!auth.ok) return auth.response
 
     const body = await request.json().catch(() => ({})) as CorpsRecherche

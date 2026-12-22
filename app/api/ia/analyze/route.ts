@@ -8,6 +8,7 @@ import { isLLMConfigured } from '@/lib/ia/providers'
 import { GatewayIABloqueeError, executerTacheIA, tacheDepuisRequete } from '@/lib/ia/gateway'
 import type { EvenementFluxAnalyze } from '@/lib/ia/gateway/types'
 import { requireAuth } from '@/lib/api/serverAuth'
+import { ROLES_IA_ANACIM } from '@/lib/ia/roles'
 import { chargerMemoireCorrections } from '@/lib/ia/corrections/memoireCorrections'
 
 export interface AnalyzeRequest {
@@ -31,7 +32,7 @@ export const maxDuration = 300
 export async function POST(request: Request) {
   const preparationDebut = Date.now()
   try {
-    const auth = await requireAuth(request)
+    const auth = await requireAuth(request, ROLES_IA_ANACIM)
     if (!auth.ok) return auth.response
     const body: AnalyzeRequest = await request.json()
 

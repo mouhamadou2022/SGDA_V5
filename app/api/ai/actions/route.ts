@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/serverAuth'
+import { ROLES_IA_ANACIM } from '@/lib/ia/roles'
 import { executerTacheIA } from '@/lib/ia/gateway'
 
 interface ActionOutput {
@@ -53,7 +54,7 @@ Reponds UNIQUEMENT un objet JSON avec la structure :
 
 export async function POST(req: NextRequest) {
   try {
-    const auth = await requireAuth(req)
+    const auth = await requireAuth(req, ROLES_IA_ANACIM)
     if (!auth.ok) return auth.response
     const body = await req.json()
     const profil = body.profil

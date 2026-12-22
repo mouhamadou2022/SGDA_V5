@@ -74,6 +74,7 @@ import { POST as testAgent } from '../../app/api/ia/admin/agents/[id]/test/route
 import { GET as listerMcpAdmin, POST as basculerMcp } from '../../app/api/ia/admin/mcp/route'
 import { POST as mcpRpc, GET as mcpGet } from '../../app/api/ia/mcp/route'
 import { requireAuth } from '../api/serverAuth'
+import { ROLES_IA_ANACIM } from '../ia/roles'
 import {
   activerOuRestaurerVersionAgentAdmin,
   creerAgentAdmin,
@@ -353,6 +354,6 @@ describe('L2 — routes MCP admin et passerelle JSON-RPC', () => {
     authMock.mockResolvedValueOnce({ ok: false, response: refus })
     const resRefus = await mcpRpc(requete({ jsonrpc: '2.0', id: 1, method: 'initialize' })) as any
     expect(resRefus).toBe(refus)
-    expect(requireAuth).toHaveBeenCalledWith(expect.anything())
+    expect(requireAuth).toHaveBeenCalledWith(expect.anything(), ROLES_IA_ANACIM)
   })
 })

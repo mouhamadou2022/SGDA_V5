@@ -509,6 +509,8 @@ class AIClientClass {
         message.includes(ALL_PROVIDERS_FAILED)
         || message.includes('IA_DESACTIVEE')
         || message.includes('IA_CONFIDENTIALITE')
+        // Rôle hors périmètre IA (ex. exploitant) : inutile de retenter.
+        || message.includes('ROLE_NON_AUTORISE')
       )
 
     // Le 1er palier garde le timeout standard (la génération complète a besoin

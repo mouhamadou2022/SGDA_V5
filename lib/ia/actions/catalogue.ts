@@ -4,8 +4,9 @@
 // utilisable par la route API, les tests et le client (types/formatage).
 
 import type { ActionIaNom, DecisionActionIA } from './types'
+import { ROLES_IA_ACTIONS } from '../roles'
 
-export const ROLES_ACTIONS_IA = ['admin', 'inspector'] as const
+export const ROLES_ACTIONS_IA = ROLES_IA_ACTIONS
 
 export interface ChampActionIA {
   type: 'string'

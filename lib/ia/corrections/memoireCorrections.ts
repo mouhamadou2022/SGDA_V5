@@ -7,6 +7,7 @@
 import { createHash } from 'crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { retirerDiacritiques } from '@/lib/domaines'
+import { ROLES_IA_CORRECTIONS } from '@/lib/ia/roles'
 
 export type StatutCorrectionIa = 'en_attente' | 'validee' | 'rejetee'
 
@@ -60,7 +61,7 @@ export interface EntreeCorrectionIa {
   contexte?: Record<string, unknown>
 }
 
-const ROLES_CORRECTION = ['admin', 'inspector']
+const ROLES_CORRECTION: readonly string[] = ROLES_IA_CORRECTIONS
 const MAX_QUESTION = 4000
 const MAX_REPONSE = 8000
 const MAX_CORRECTION = 4000

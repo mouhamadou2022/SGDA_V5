@@ -7,6 +7,7 @@
 
 import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/serverAuth'
+import { ROLES_IA_ANACIM } from '@/lib/ia/roles'
 import {
   estAutoriteAviation,
   autoritePourHostname,
@@ -105,7 +106,7 @@ async function rechercheDuckDuckGo(queries: string[]): Promise<ResultatWebAutori
 
 export async function POST(request: Request) {
   try {
-    const auth = await requireAuth(request)
+    const auth = await requireAuth(request, ROLES_IA_ANACIM)
     if (!auth.ok) return auth.response
     const body: RequeteRechercheWeb = await request.json()
     const q = (body.q || '').trim()

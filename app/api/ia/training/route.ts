@@ -6,10 +6,11 @@
 
 import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/serverAuth'
+import { ROLES_IA_ANACIM } from '@/lib/ia/roles'
 
 export async function POST(request: Request) {
   try {
-    const auth = await requireAuth(request)
+    const auth = await requireAuth(request, ROLES_IA_ANACIM)
     if (!auth.ok) return auth.response
     let body: Record<string, unknown> = {}
     try {

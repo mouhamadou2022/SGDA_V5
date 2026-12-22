@@ -6,6 +6,7 @@
 
 import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/serverAuth'
+import { ROLES_IA_CORRECTIONS } from '@/lib/ia/roles'
 import {
   enregistrerCorrectionIa,
   ErreurCorrectionIa,
@@ -15,7 +16,7 @@ export const dynamic = 'force-dynamic'
 
 export async function POST(request: Request) {
   try {
-    const auth = await requireAuth(request, ['admin', 'inspector'])
+    const auth = await requireAuth(request, ROLES_IA_CORRECTIONS)
     if (!auth.ok) return auth.response
 
     let body: Record<string, unknown>

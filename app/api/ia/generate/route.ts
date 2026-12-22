@@ -5,6 +5,7 @@
 import { NextResponse } from 'next/server'
 import { executerTacheIA } from '@/lib/ia/gateway'
 import { requireAuth } from '@/lib/api/serverAuth'
+import { ROLES_IA_ANACIM } from '@/lib/ia/roles'
 
 // Borne explicite la durée de la route plutôt que de dépendre du seul timeout
 // de la plateforme d'hébergement. Doit rester STRICTEMENT SUPÉRIEUR au pire
@@ -18,7 +19,7 @@ function erreurDetail(err: unknown): string {
 }
 
 export async function POST(request: Request) {
-  const auth = await requireAuth(request)
+  const auth = await requireAuth(request, ROLES_IA_ANACIM)
   if (!auth.ok) return auth.response
   let prompt: unknown
   try {

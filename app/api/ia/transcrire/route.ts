@@ -6,6 +6,7 @@
 
 import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/serverAuth'
+import { ROLES_IA_ANACIM } from '@/lib/ia/roles'
 import { getServiceKeys } from '@/lib/ia/providers'
 import { journaliserAppelIA } from '@/lib/ia/gateway/journal'
 import { resoudrePolitiqueTache } from '@/lib/ia/gateway/politique'
@@ -33,7 +34,7 @@ function estHallucination(texte: string): boolean {
 
 export async function POST(request: Request) {
   try {
-    const auth = await requireAuth(request)
+    const auth = await requireAuth(request, ROLES_IA_ANACIM)
     if (!auth.ok) return auth.response
     const form = await request.formData().catch(() => null)
     const audio = form?.get('audio')

@@ -6,6 +6,7 @@
 
 import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/serverAuth'
+import { ROLES_IA_ANACIM } from '@/lib/ia/roles'
 import { CHAT_SYSTEM_PROMPT } from '@/lib/ia/prompts'
 import { isLLMConfigured } from '@/lib/ia/providers'
 import { GatewayIABloqueeError, executerTacheIA } from '@/lib/ia/gateway'
@@ -462,7 +463,7 @@ async function genererVraiPdfDepuisBase(request: { type?: string }, contexte?: a
 
 export async function POST(request: Request) {
   try {
-    const auth = await requireAuth(request)
+    const auth = await requireAuth(request, ROLES_IA_ANACIM)
     if (!auth.ok) return auth.response
     const body: ChatAPIRequest = await request.json()
 

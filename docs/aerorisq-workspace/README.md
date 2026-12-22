@@ -7,6 +7,7 @@ Contenu de ce dossier et de la maquette :
 - [`ARCHITECTURE-COPILOTE-INSPECTEUR.md`](./ARCHITECTURE-COPILOTE-INSPECTEUR.md) — **Phase 0** : architecture cible du Copilote d'inspection, rôle du SLM local, plan détaillé de la Phase 1 et critères d'acceptation.
 - [`PHASE-1-IMPLEMENTATION.md`](./PHASE-1-IMPLEMENTATION.md) — **Phase 1 livrée** : 11 outils MCP lecture seule, orchestrateur canonique en flux, contexte enrichi, traçabilité, accessibilité et jeu d'évaluation ANACIM.
 - [`APPRENTISSAGE-CORRECTIONS.md`](./APPRENTISSAGE-CORRECTIONS.md) — **Phase 2 livrée** : correction utilisateur du Copilote, mémoire validée réinjectée en few-shot ciblé et gouvernance admin.
+- [`PERIMETRE-IA-ROLES.md`](./PERIMETRE-IA-ROLES.md) — **Décision ANACIM** : IA réservée à `admin`, `inspector`, `dg_anacim` ; aucun accès IA pour les exploitants.
 - Maquette interactive : [`public/maquettes/aerorisq-workspace.html`](../../public/maquettes/aerorisq-workspace.html), accessible dans l'application à l'URL `/maquettes/aerorisq-workspace.html` ou directement en ouvrant le fichier.
 
 ## Ce que montre la maquette

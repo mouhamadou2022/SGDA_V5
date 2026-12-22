@@ -7,12 +7,13 @@
 
 import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/serverAuth'
+import { ROLES_IA_ANACIM } from '@/lib/ia/roles'
 
 const LABELS_VALIDES = ['critique', 'eleve', 'moyen', 'faible']
 
 export async function POST(request: Request) {
   try {
-    const auth = await requireAuth(request)
+    const auth = await requireAuth(request, ROLES_IA_ANACIM)
     if (!auth.ok) return auth.response
     let body: Record<string, unknown> = {}
     try {
@@ -65,7 +66,7 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
-  const auth = await requireAuth(request)
+  const auth = await requireAuth(request, ROLES_IA_ANACIM)
   if (!auth.ok) return auth.response
   // Par défaut : comptage simple pour le monitoring (ML Monitoring / module Agents).
   // Avec ?select=samples : retourne les échantillons labellisés terrain pour
