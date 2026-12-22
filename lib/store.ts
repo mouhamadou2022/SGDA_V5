@@ -154,6 +154,10 @@ export interface SignatureInfo {
    * checklists sans écraser ses signatures précédentes.
    */
   checklist?: 'standard' | 'suivi_ecarts' | 'pac' | 'sgs';
+  /** Signature d'un expert externe (phase 3 certif/homologation, sans compte). */
+  externe?: boolean;
+  specialite?: string;
+  organisme?: string;
 }
 
 // Type Surveillance : source unique lib/store/surveillancesSlice.ts

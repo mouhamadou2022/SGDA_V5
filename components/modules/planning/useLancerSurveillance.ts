@@ -12,6 +12,15 @@ import {
 } from '@/lib/store';
 import { isSGSApplicable } from '@/lib/risque';
 import { normalizePlanningType } from '@/lib/planning';
+import { expertsExternesDepuisPhases } from '@/lib/certification/expertsExternes';
+import {
+  activerAccesTemporairesExperts,
+  construireDescriptionAccesExpert,
+} from '@/lib/certification/accesTemporaireExperts';
+import {
+  normaliserGroupes,
+  synchroniserExpertsDansGroupes,
+} from '@/lib/certification/groupesVerification';
 import { verifierCompositionEquipe, getDomaineLabel, justifierSurveillancePAC } from '@/lib/domaines';
 import { kitDocAgent } from '@/lib/ia/agents/kitDocAgent';
 import { construireChecklistMaintienAuLancement, trouverInspectionPrecedente } from '@/lib/surveillance/maintienChecklist';
@@ -362,14 +371,48 @@ export function useLancerSurveillance(deps: DepsLancement) {
         c => c.aerodrome_id === planning.aerodrome_id && c.phase_active === 3 && c.statut_global === 'en_cours'
       );
       if (relatedCert) {
-        const currentPhase3 = relatedCert.phases_data?.phase3;
+        const currentPhase3 = relatedCert.phases_data?.phase3 as Record<string, any> | undefined;
+        const expertsInit = expertsExternesDepuisPhases(relatedCert.phases_data);
+        let expertsPhase3 = expertsInit;
+        let groupesPhase3 = normaliserGroupes(currentPhase3?.groupes);
+        if (expertsInit.length > 0) {
+          // Accès temporaires des experts externes : ouverts au lancement de la
+          // surveillance, clôturés à la signature du rapport final.
+          const { experts: expertsMaj, nouveaux } = activerAccesTemporairesExperts(expertsInit, {
+            surveillanceId: surveillance.id,
+            certificationId: relatedCert.id,
+            debutLe: new Date().toISOString(),
+            codeOaci: planningAerodrome?.code_oaci || 'XXXX',
+            codesExistants: (store.codesAcces || []).map(c => c.code),
+          });
+          expertsPhase3 = expertsMaj;
+          groupesPhase3 = synchroniserExpertsDansGroupes(groupesPhase3, expertsMaj);
+          const expiresAt = new Date(Date.now() + 365 * 86400000).toISOString();
+          for (const acces of nouveaux) {
+            const description = construireDescriptionAccesExpert(
+              { id: acces.expert_id, nom: acces.nom },
+              { surveillanceId: surveillance.id, certificationId: relatedCert.id },
+            );
+            store.genererCode(
+              planning.aerodrome_id,
+              description,
+              expiresAt,
+              acces.code,
+              'EX',
+              '', '', '', '', '', '', '',
+              acces.email,
+            );
+          }
+        }
         store.updateCertification(relatedCert.id, {
           phases_data: {
             ...relatedCert.phases_data,
             phase3: {
               ...(currentPhase3 || {}),
               surveillance_id: surveillance.id,
-            } as NonNullable<Certification['phases_data']['phase3']>,
+              experts_externes: expertsPhase3,
+              groupes: groupesPhase3,
+            } as unknown as NonNullable<Certification['phases_data']['phase3']>,
           },
         });
       }

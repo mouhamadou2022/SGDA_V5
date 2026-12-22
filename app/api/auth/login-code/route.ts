@@ -2,6 +2,14 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { genererMotDePasseTemporaire } from '@/lib/api/tempPassword'
 import { limiterRequete } from '@/lib/api/rateLimit'
+import { lireDescriptionAccesExpert } from '@/lib/certification/accesTemporaireExperts'
+
+function decouperNomComplet(nom: string): { prenom: string; nom: string } {
+  const morceaux = nom.trim().split(/\s+/).filter(Boolean)
+  if (morceaux.length === 0) return { prenom: 'Expert', nom: 'Externe' }
+  if (morceaux.length === 1) return { prenom: morceaux[0], nom: '' }
+  return { prenom: morceaux[0], nom: morceaux.slice(1).join(' ') }
+}
 
 export async function POST(request: Request) {
   try {
@@ -43,11 +51,41 @@ export async function POST(request: Request) {
       const parts = code.toUpperCase().split('-')
       if (parts.length >= 2) codeType = parts[1]
     }
-    const roleMap: Record<string, string> = { DG: 'dg_operator', FP: 'focal_operator', ST: 'staff_operator' }
+    const metaExpert = lireDescriptionAccesExpert(codeData.description)
+    if (metaExpert) codeType = 'EX'
+    const roleMap: Record<string, string> = { DG: 'dg_operator', FP: 'focal_operator', ST: 'staff_operator', EX: 'inspector' }
     const expectedRole = roleMap[codeType || ''] || 'focal_operator'
+    const estExpertExterne = codeType === 'EX'
+
+    // 2b. Expert externe temporaire : vérifier que l'accès est toujours actif
+    // dans le dossier de certification (repli si la révocation serveur a échoué).
+    if (estExpertExterne) {
+      if (!metaExpert) {
+        return NextResponse.json({ error: "Code d'accès expert invalide" }, { status: 401 })
+      }
+      if (metaExpert.certification_id) {
+        const { data: cert } = await supabaseAdmin
+          .from('certifications')
+          .select('phases_data')
+          .eq('id', metaExpert.certification_id)
+          .maybeSingle()
+        const p3 = (cert?.phases_data as Record<string, any> | undefined)?.phase3
+        const experts: any[] = Array.isArray(p3?.experts_externes) ? p3.experts_externes : []
+        const expert = experts.find(e => e?.id === metaExpert.expert_id)
+        if (!expert || expert?.acces_temporaire?.statut !== 'actif') {
+          await supabaseAdmin.from('codes_acces').update({ statut: 'revogue' }).eq('id', codeData.id)
+          return NextResponse.json(
+            { error: "Accès temporaire clôturé — la mission est terminée" },
+            { status: 401 },
+          )
+        }
+      }
+    }
 
     // 3. Déterminer l'email (collecté OBLIGATOIREMENT dans le formulaire de création du code)
-    const identifiant = `${expectedRole}_${codeData.aerodrome_id}`.toLowerCase()
+    const identifiant = estExpertExterne
+      ? String(codeData.email || '').split('@')[0].toLowerCase()
+      : `${expectedRole}_${codeData.aerodrome_id}`.toLowerCase()
     const emailExploitant = codeData.email
     if (!emailExploitant) {
       return NextResponse.json({
@@ -62,8 +100,9 @@ export async function POST(request: Request) {
       .eq('email', emailExploitant)
       .maybeSingle()
 
-    if (!utilisateur) {
-      // Fallback: chercher par aérodrome + rôle (si l'email a changé entre-temps)
+    if (!utilisateur && !estExpertExterne) {
+      // Fallback: chercher par aérodrome + rôle (si l'email a changé entre-temps).
+      // Jamais pour un expert externe : son compte technique est isolé par email.
       const { data: fallbackUser } = await supabaseAdmin
         .from('utilisateurs')
         .select('*')
@@ -78,7 +117,9 @@ export async function POST(request: Request) {
       focal_operator:  { prenom: codeData.focal_prenom || 'Focal',  nom: codeData.focal_nom || 'Exploitant' },
       staff_operator:  { prenom: codeData.staff_prenom || 'Staff',  nom: codeData.staff_nom || 'Exploitant' },
     }
-    const names = nameMap[expectedRole] || { prenom: 'Exploitant', nom: 'Exploitant' }
+    const names = estExpertExterne
+      ? decouperNomComplet(metaExpert?.expert_nom || 'Expert Externe')
+      : (nameMap[expectedRole] || { prenom: 'Exploitant', nom: 'Exploitant' })
 
     if (utilisateur) {
       // Mettre à jour l'utilisateur existant (réactiver le statut, forcer aerodrome_id)
@@ -92,6 +133,11 @@ export async function POST(request: Request) {
           role: expectedRole,
           password_temporaire: true,
           updated_at: new Date().toISOString(),
+          ...(estExpertExterne ? {
+            type_inspecteur: 'expert_externe',
+            deleted_at: null,
+            force_pwd_change: false,
+          } : {}),
         })
         .eq('id', utilisateur.id)
       if (updateError) {
@@ -121,6 +167,7 @@ export async function POST(request: Request) {
           notifications_email: false,
           notifications_sms: false,
           force_pwd_change: false,
+          ...(estExpertExterne ? { type_inspecteur: 'expert_externe' } : {}),
         })
         .select()
         .single()
@@ -136,6 +183,11 @@ export async function POST(request: Request) {
             aerodrome_id: codeData.aerodrome_id,
             role: expectedRole,
             password_temporaire: true,
+            ...(estExpertExterne ? {
+              type_inspecteur: 'expert_externe',
+              deleted_at: null,
+              force_pwd_change: false,
+            } : {}),
           })
           .eq('email', emailExploitant)
           .select()
@@ -164,7 +216,13 @@ export async function POST(request: Request) {
       email,
       password: motDePasseTemporaire,
       email_confirm: true,
-      user_metadata: { role: expectedRole, aerodrome_id: codeData.aerodrome_id },
+      user_metadata: {
+        role: expectedRole,
+        aerodrome_id: codeData.aerodrome_id,
+        prenom: names.prenom,
+        nom: names.nom,
+        ...(estExpertExterne ? { type_inspecteur: 'expert_externe' } : {}),
+      },
     })
     
     if (!authCreateError && newAuthUser?.user) {
@@ -212,6 +270,46 @@ export async function POST(request: Request) {
         .eq('id', utilisateur.id)
     }
 
+    // Expert externe : le trigger handle_new_user a pu réécrire prenom/nom
+    // (metadata vide) et forcer le changement de mot de passe. On réaffirme
+    // l'identité technique et le marqueur expert_externe.
+    if (estExpertExterne && utilisateur?.id) {
+      await supabaseAdmin
+        .from('utilisateurs')
+        .update({
+          prenom: names.prenom,
+          nom: names.nom,
+          role: expectedRole,
+          type_inspecteur: 'expert_externe',
+          statut: 'actif',
+          deleted_at: null,
+          force_pwd_change: false,
+          password_temporaire: true,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', utilisateur.id)
+    }
+
+    // Expert externe : rattacher le compte temporaire à l'équipe de la
+    // surveillance ciblée (visibilité checklist/rapport limitée à la mission).
+    if (estExpertExterne && metaExpert?.surveillance_id && utilisateur?.id) {
+      try {
+        const { data: deja } = await supabaseAdmin
+          .from('surveillance_equipe')
+          .select('id')
+          .eq('surveillance_id', metaExpert.surveillance_id)
+          .eq('utilisateur_id', utilisateur.id)
+          .maybeSingle()
+        if (!deja) {
+          await supabaseAdmin
+            .from('surveillance_equipe')
+            .insert({ surveillance_id: metaExpert.surveillance_id, utilisateur_id: utilisateur.id })
+        }
+      } catch (err) {
+        console.warn('[login-code] Rattachement équipe expert ignoré:', err)
+      }
+    }
+
     // 5. Incrémenter le compteur de connexions
     await supabaseAdmin
       .from('codes_acces')
@@ -221,6 +319,7 @@ export async function POST(request: Request) {
       })
       .eq('id', codeData.id)
 
+    const nowIso = new Date().toISOString()
     return NextResponse.json({
       user: {
         id: utilisateur.id,
@@ -229,7 +328,17 @@ export async function POST(request: Request) {
         prenom: utilisateur.prenom,
         role: expectedRole,
         aerodrome_id: utilisateur.aerodrome_id,
-        last_login: new Date().toISOString(),
+        last_login: nowIso,
+        ...(estExpertExterne ? {
+          type_inspecteur: 'expert_externe',
+          acces_temporaire: {
+            type: 'expert_externe',
+            expert_id: metaExpert?.expert_id,
+            surveillance_id: metaExpert?.surveillance_id,
+            certification_id: metaExpert?.certification_id,
+            expire_le: codeData.expires_at || undefined,
+          },
+        } : {}),
       },
       // Utilisé une seule fois par le client pour ouvrir la session Supabase Auth.
       mot_de_passe_temporaire: motDePasseTemporaire,

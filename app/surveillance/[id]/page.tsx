@@ -24,6 +24,7 @@ import { SurveillanceStepper } from '@/components/modules/surveillance/Surveilla
 import { ChefDashboard } from '@/components/modules/surveillance/ChefDashboard';
 import { InspecteurDelegationPanel } from '@/components/modules/surveillance/InspecteurDelegationPanel';
 import { DelegationZone, type InspecteurDisponible } from '@/components/modules/surveillance/DelegationZone'
+import { GroupesVerificationPanel } from '@/components/modules/surveillance/GroupesVerificationPanel'
 import {
   ArrowLeft, MapPin, Calendar, Users, Eye, AlertTriangle,
   FileText, ClipboardList, ChevronRight, Shield, Mail, X, Send, Wrench, CheckCircle2, Download, Archive
@@ -924,6 +925,9 @@ export default function SurveillanceDetailPage() {
                 </div>
               </div>
             </div>
+
+            {/* ── Groupes de vérification (certification phase 3) ── */}
+            <GroupesVerificationPanel surveillanceId={surveillanceId} />
 
             {/* ── Tableau de bord délégations (chef d'équipe, optionnel) ── */}
             {user?.id === surveillance.chef_id && (

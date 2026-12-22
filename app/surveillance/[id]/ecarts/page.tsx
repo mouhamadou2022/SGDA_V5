@@ -9,6 +9,7 @@ import { canEditSurveillanceContent } from '@/lib/config';
 import { qualiteCompte } from '@/lib/domaines';
 import { compterElementsSGSASuivre } from '@/lib/workflow/ecartsRequis';
 import { getSurveillanceEquipeIds, getSurveillanceChefId } from '@/lib/surveillanceTeam';
+import { groupesPourSurveillance, domainesGroupePourUtilisateur } from '@/lib/certification/groupesVerification';
 import SurveillanceEcartsRedaction, { QuestionNSNV, EcartRedaction } from '@/components/modules/surveillance/SurveillanceEcartsRedaction';
 import {
   ArrowLeft,
@@ -58,18 +59,23 @@ export default function EcartsPage() {
   const getChecklistItemsFromHierarchy = useAppStore(s => s.getChecklistItemsFromHierarchy)
   const getEcartsBySurveillance = useAppStore(s => s.getEcartsBySurveillance);
   const delegations = useAppStore(s => s.delegations);
+  const certifications = useAppStore(s => s.certifications);
 
   // Délégué : il ne rédige/signe QUE les écarts de ses domaines délégués.
   // Sans ce filtre il voyait les 52 items NS/NV de toute la surveillance et ne
   // pouvait jamais signer (la porte exigeait que tout soit traité).
+  // Les groupes de vérification (phase 3 certification) étendent ce périmètre
+  // aux domaines du groupe de l'utilisateur.
   const mesDomainesDelegues = useMemo(() => {
     if (!user?.id) return [];
-    return Array.from(new Set(
-      delegations
-        .filter(d => d.surveillance_id === surveillanceId && d.assigne_a === user.id && d.domaine.toUpperCase() !== 'SGS')
-        .map(d => d.domaine.toUpperCase()),
-    ));
-  }, [delegations, surveillanceId, user?.id]);
+    const directs = delegations
+      .filter(d => d.surveillance_id === surveillanceId && d.assigne_a === user.id && d.domaine.toUpperCase() !== 'SGS')
+      .map(d => d.domaine.toUpperCase());
+    const surv = surveillances.find(s => s.id === surveillanceId);
+    const groupes = groupesPourSurveillance(surv, certifications);
+    const viaGroupes = domainesGroupePourUtilisateur(groupes, user.id, user.email).filter(d => d !== 'SGS');
+    return Array.from(new Set([...directs, ...viaGroupes]));
+  }, [delegations, certifications, surveillances, surveillanceId, user?.id]);
   const estDelegataire = mesDomainesDelegues.length > 0;
 
   // ── data-role sur body pour les variables CSS de rôle (btn-primary, bg-brand…) ──

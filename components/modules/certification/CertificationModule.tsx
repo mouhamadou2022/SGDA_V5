@@ -52,6 +52,20 @@ import { ExemptionManager } from '../exemptions/ExemptionManager';
 import { PhaseDocsModal } from './PhaseDocsModal';
 import { AssignationInstruction, peutInstruire } from './AssignationInstruction';
 import { lireInstruction } from '@/lib/instructionHabilitation';
+import { ExpertsExternesPhase3 } from './ExpertsExternesPhase3';
+import { GroupesVerificationPhase3 } from './GroupesVerificationPhase3';
+import { normaliserExpertsExternes, type ExpertExterne } from '@/lib/certification/expertsExternes';
+import {
+  normaliserGroupes,
+  validerGroupes,
+  construireDelegationsDepuisGroupes,
+  membresInternesDesGroupes,
+  synchroniserExpertsDansGroupes,
+} from '@/lib/certification/groupesVerification';
+import {
+  activerAccesTemporairesExperts,
+  construireDescriptionAccesExpert,
+} from '@/lib/certification/accesTemporaireExperts';
 import { prioriteDossier, estDossierBloque } from '@/lib/processusTri';
 import { doitProposer, notifierChefProposition, notifierProposant, retransmettreDecision } from '@/lib/instructionValidation';
 import { peutInstruireRole } from '@/lib/config';
@@ -356,9 +370,17 @@ function PhaseModal({
   useEffect(() => {
     setMounted(true);
     if (open && certification) {
-      setPhaseData(
-        (certification?.phases_data as Record<string, CertificationPhaseData | undefined>)?.[`phase${phase}`] || {}
-      );
+      const base = {
+        ...((certification?.phases_data as Record<string, CertificationPhaseData | undefined>)?.[`phase${phase}`] || {}),
+      } as CertificationPhaseData & { experts_externes?: ExpertExterne[]; groupes?: unknown }
+      if (phase === 3) {
+        const instruction = lireInstruction(certification.phases_data as Record<string, never> | undefined)
+        if (base.experts_externes === undefined) {
+          base.experts_externes = normaliserExpertsExternes(instruction.externes || [])
+        }
+        if (base.groupes === undefined) base.groupes = []
+      }
+      setPhaseData(base)
     }
   }, [open, certification, phase]);
 
@@ -416,7 +438,9 @@ function PhaseModal({
       const allPacAccepted = related.length === 0 || related.every(e => e.statut === 'pac_accepte' || e.statut === 'cloture');
       const certExemps = exemptions.filter(e => e.parent_id === certification?.id);
       const allExemptionsEval = certExemps.length === 0 || certExemps.every(e => e.avis_final !== undefined);
-      return !!(phaseData.date_debut || phaseData.date_verification) && !!phaseData.date_fin && !dateError && !!phaseData.chef_id && isTransmise && allPacAccepted && allExemptionsEval && (phaseData.conclusion === 'favorable' || phaseData.conclusion === 'favorable_conditions');
+      const groupesPhase3 = normaliserGroupes((phaseData as Record<string, unknown>).groupes)
+      const groupesValides = validerGroupes(groupesPhase3).length === 0;
+      return !!(phaseData.date_debut || phaseData.date_verification) && !!phaseData.date_fin && !dateError && !!phaseData.chef_id && isTransmise && allPacAccepted && allExemptionsEval && groupesValides && (phaseData.conclusion === 'favorable' || phaseData.conclusion === 'favorable_conditions');
     }
     if (phase === 4) return !!phaseData.numero_certificat && !!phaseData.date_delivrance && !!phaseData.date_expiration && new Date(phaseData.date_expiration) > new Date(phaseData.date_delivrance) && controleDecision.ok
     if (phase === 5) return false
@@ -675,12 +699,17 @@ function PhaseModal({
     // Supabase génère l'id : utiliser celui réellement persisté, sinon le
     // lien phase ↔ planning pointe vers un id inexistant.
     const persistedPlanningId = created?.id || planningId;
+    const instruction = lireInstruction(certification?.phases_data as Record<string, never> | undefined)
 
     setPhaseData(prev => ({
       ...prev,
       planning_id: persistedPlanningId,
       date_verification: today,
-    }));
+      experts_externes: normaliserExpertsExternes(
+        (prev as Record<string, unknown>).experts_externes ?? instruction.externes ?? [],
+      ),
+      groupes: normaliserGroupes((prev as Record<string, unknown>).groupes),
+    } as CertificationPhaseData));
 
     const operators = utilisateurs.filter(u =>
       u.aerodrome_id === aerodrome.id &&
@@ -1341,6 +1370,21 @@ function PhaseModal({
                 </div>
               </div>
             </div>
+
+            <ExpertsExternesPhase3
+              experts={normaliserExpertsExternes((phaseData as Record<string, unknown>).experts_externes)}
+              onChange={(experts) => setPhaseData({ ...phaseData, experts_externes: experts } as CertificationPhaseData)}
+              readOnly={isLocked || isCompleted}
+            />
+
+            <GroupesVerificationPhase3
+              groupes={normaliserGroupes((phaseData as Record<string, unknown>).groupes)}
+              experts={normaliserExpertsExternes((phaseData as Record<string, unknown>).experts_externes)}
+              inspecteurs={utilisateurs.filter(u => !u.deleted_at && peutInstruireRole(u.role))}
+              domaines={['SGS', 'SLI', 'PHY', 'OLS', 'RA', 'ELEC', 'MFP', 'COP', 'OPS']}
+              onChange={(groupes) => setPhaseData({ ...phaseData, groupes } as CertificationPhaseData)}
+              readOnly={isLocked || isCompleted}
+            />
 
             <div className="grid grid-cols-2 gap-4">
               <div className="form-field">
@@ -2034,6 +2078,66 @@ export default function CertificationModule({ userRole: userRoleProp, user: user
         || ((certification?.phases_data?.phase4 as Record<string, any> | undefined)?.numero_certificat as string | undefined);
       const dateDelivrance = (phaseData.date_delivrance as string | undefined)
         || ((certification?.phases_data?.phase4 as Record<string, any> | undefined)?.date_delivrance as string | undefined);
+
+      // Phase 3 : synchroniser les groupes de vérification avec le planning
+      // (délégations des domaines aux chefs de groupe + équipe de surveillance).
+      if (selectedPhase.phase === 3) {
+        const p3 = updatedPhasesData.phase3 as Record<string, any> | undefined
+        // Surveillance déjà lancée : ouvrir un accès temporaire aux experts
+        // externes ajoutés après le lancement (idempotent pour les autres).
+        const surveillanceId = p3?.surveillance_id as string | undefined
+        if (p3 && surveillanceId) {
+          const expertsInit = normaliserExpertsExternes(p3.experts_externes)
+          if (expertsInit.length > 0) {
+            const storeState = useAppStore.getState()
+            const { experts: expertsMaj, nouveaux } = activerAccesTemporairesExperts(expertsInit, {
+              surveillanceId,
+              certificationId: certification?.id,
+              debutLe: now,
+              codeOaci: selectedPhase.aerodrome.code_oaci || 'XXXX',
+              codesExistants: (storeState.codesAcces || []).map(c => c.code),
+            })
+            if (nouveaux.length > 0) {
+              const expiresAt = new Date(Date.now() + 365 * 86400000).toISOString()
+              for (const acces of nouveaux) {
+                const description = construireDescriptionAccesExpert(
+                  { id: acces.expert_id, nom: acces.nom },
+                  { surveillanceId, certificationId: certification?.id },
+                )
+                storeState.genererCode(
+                  selectedPhase.aerodrome.id,
+                  description,
+                  expiresAt,
+                  acces.code,
+                  'EX',
+                  '', '', '', '', '', '', '',
+                  acces.email,
+                )
+              }
+              p3.experts_externes = expertsMaj
+              p3.groupes = synchroniserExpertsDansGroupes(normaliserGroupes(p3.groupes), expertsMaj)
+            }
+          }
+        }
+        const planningId = p3?.planning_id as string | undefined
+        if (planningId) {
+          const groupes = normaliserGroupes(p3?.groupes)
+          const delegationsGroupes = construireDelegationsDepuisGroupes(groupes)
+          const membresGroupes = membresInternesDesGroupes(groupes)
+          const equipe = [...new Set([
+            ...(Array.isArray(p3?.equipe_ids) ? p3.equipe_ids : []),
+            ...(p3?.chef_id ? [p3.chef_id] : []),
+            ...membresGroupes,
+          ].filter(Boolean))]
+          const patchPlanning: Record<string, unknown> = {}
+          if (Object.keys(delegationsGroupes).length > 0) patchPlanning.delegations = delegationsGroupes
+          if (equipe.length > 0) patchPlanning.equipe_ids = equipe
+          if (p3?.chef_id) patchPlanning.chef_id = p3.chef_id
+          if (Object.keys(patchPlanning).length > 0) {
+            await useAppStore.getState().updatePlanning(planningId, patchPlanning as never)
+          }
+        }
+      }
 
       if (certification) {
         await updateCertification(certification.id, {

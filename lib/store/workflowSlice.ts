@@ -40,8 +40,9 @@ import {
 import { buildEcartOfficiel } from '../workflow/conversionEcarts'
 import { etapeEcartsSansObjet } from '../workflow/ecartsRequis'
 import { garantirReferenceEcartUnique } from '../surveillanceUtils'
-import { qualiteCompte, signatairesRequisRapport } from '../domaines'
+import { qualiteCompte } from '../domaines'
 import { calculerScoreChecklist } from '../workflow/scoreChecklist'
+import { signatairesRequisRapportEtendus } from '../certification/expertsExternes'
 
 /**
  * Boucle de feedback AERORISQ d'une checklist clôturée : échantillon ML
@@ -709,33 +710,39 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
           }
           case 'ecarts_signes': {
             // Le rapport ne peut passer à « signé » qu'avec la signature de
-            // tous les inspecteurs qualifiés de l'équipe (chef compris).
+            // tous les inspecteurs qualifiés de l'équipe (chef compris) et des
+            // experts externes éventuels du dossier de certification.
             const signatures = surveillance.signatures_rapport || []
             const stRapport = get()
-            const requis = signatairesRequisRapport(
-              surveillance.equipe_ids, surveillance.chef_id,
-              stRapport.inspecteurs || [], stRapport.utilisateurs || [],
-            )
+            const requis = signatairesRequisRapportEtendus({
+              surveillance,
+              inspecteurs: stRapport.inspecteurs || [],
+              utilisateurs: stRapport.utilisateurs || [],
+              certifications: stRapport.certifications || [],
+            }).tous
             const signataires = new Set(signatures.map(s => s.signataire_id))
             const manquants = requis.filter(id => !signataires.has(id))
             if (manquants.length > 0) {
-              return { peut: false, raison: `Signature du rapport : ${manquants.length} signataire(s) qualifié(s) manquant(s) — titulaires et principaux uniquement` }
+              return { peut: false, raison: `Signature du rapport : ${manquants.length} signataire(s) qualifié(s) manquant(s) — titulaires/principaux et experts externes` }
             }
             return { peut: true }
           }
           case 'rapport_signe': {
             // R3 — le rapport est signé par tous les titulaires et principaux
-            // de l'équipe (chef compris), observateurs exclus.
+            // de l'équipe (chef compris), observateurs exclus, ainsi que par
+            // les experts externes du dossier de certification.
             const signatures = surveillance.signatures_rapport || []
             const stRapport = get()
-            const requis = signatairesRequisRapport(
-              surveillance.equipe_ids, surveillance.chef_id,
-              stRapport.inspecteurs || [], stRapport.utilisateurs || [],
-            )
+            const requis = signatairesRequisRapportEtendus({
+              surveillance,
+              inspecteurs: stRapport.inspecteurs || [],
+              utilisateurs: stRapport.utilisateurs || [],
+              certifications: stRapport.certifications || [],
+            }).tous
             const signataires = new Set(signatures.map(s => s.signataire_id))
             const manquants = requis.filter(id => !signataires.has(id))
             if (manquants.length > 0) {
-              return { peut: false, raison: `Signature du rapport : ${manquants.length} signataire(s) qualifié(s) manquant(s) — titulaires et principaux uniquement` }
+              return { peut: false, raison: `Signature du rapport : ${manquants.length} signataire(s) qualifié(s) manquant(s) — titulaires/principaux et experts externes` }
             }
             return { peut: true }
           }
@@ -800,6 +807,19 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
               }
             }
             await get().updateSurveillance(surveillanceId, updateData)
+            // Rapport final signé : clôture des accès temporaires des experts
+            // externes (codes d'accès + comptes techniques de mission).
+            if (nouveauStatut === 'rapport_signe') {
+              void import('@/lib/services/accesTemporaireExperts')
+                .then(({ revoquerAccesExpertsPourSurveillance }) =>
+                  revoquerAccesExpertsPourSurveillance({
+                    surveillance: { id: surveillanceId, planning_id: surveillance.planning_id },
+                    certifications: get().certifications || [],
+                    updateCertification: get().updateCertification,
+                  })
+                )
+                .catch((err: unknown) => console.warn('[passerEtapeSuivante] Clôture accès experts:', err))
+            }
             // Sync Planning lors de l'archivage : le planning lié bascule à
             // `realisee` via événement (le slice plannings s'abonne).
             if (nouveauStatut === 'archivee') {
@@ -1039,11 +1059,14 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
           (!!surveillance.sgs_evaluation_prepa || !!surveillance.sgs_evaluation_signee_le)
         const checklistSignee = checklistsSignees && (!sgsRequis || !!surveillance.sgs_evaluation_signee_le)
         const ecartsTraites = itemsNSNV.length === ecarts.length
-        // Cohérent avec la garde : tous les signataires qualifiés (R3).
-        const requisRapport = signatairesRequisRapport(
-          surveillance.equipe_ids, surveillance.chef_id,
-          get().inspecteurs || [], get().utilisateurs || [],
-        )
+        // Cohérent avec la garde : tous les signataires qualifiés (R3) +
+        // experts externes éventuels du dossier de certification.
+        const requisRapport = signatairesRequisRapportEtendus({
+          surveillance,
+          inspecteurs: get().inspecteurs || [],
+          utilisateurs: get().utilisateurs || [],
+          certifications: get().certifications || [],
+        }).tous
         const signatairesRapport = new Set((surveillance.signatures_rapport || []).map(s => s.signataire_id))
         const rapportSigne = requisRapport.length > 0 && requisRapport.every(id => signatairesRapport.has(id))
         const lettreSigneeDG = !!surveillance.lettre_signee_url

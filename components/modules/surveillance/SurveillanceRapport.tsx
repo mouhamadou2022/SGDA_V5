@@ -12,7 +12,12 @@ import { RapportAnnexes } from './RapportAnnexes';
 import { SignaturePadWithColor } from '@/components/modules/signatures/SignaturePadWithColor';
 import { generateEquipeTableHtml, generateEcartsTableHtml } from '@/lib/rapportHtml';
 import { getSurveillanceEquipeIds, getSurveillanceChefId } from '@/lib/surveillanceTeam';
-import { estResultatValide, qualiteCompte, signatairesRequisRapport } from '@/lib/domaines';
+import { estResultatValide, qualiteCompte } from '@/lib/domaines';
+import {
+  signatairesRequisRapportEtendus,
+  nomSignataireRapport,
+  type ExpertExterne,
+} from '@/lib/certification/expertsExternes';
 import { getSgsMaturiteLabel, formatDateCourte, formatDateHeure } from '@/lib/utils';
 import { PAOE_LABELS, type PAOELevel } from '@/types/checklist';
 import { reportAgent } from '@/lib/ia/agents/reportAgent';
@@ -421,7 +426,12 @@ export default function SurveillanceRapport({
   const getEcartsEffectifs = useAppStore(s => s.getEcartsEffectifsSurveillance);
   const checklistItems = useAppStore(s => s.checklistItems);
   const profilsRisque = useAppStore(s => s.profilsRisque);
+  const certifications = useAppStore(s => s.certifications);
+  const updateCertification = useAppStore(s => s.updateCertification);
   const getFichesBySurveillance = useAppStore(s => s.getFichesBySurveillance);
+  const monExpertId = user?.acces_temporaire?.type === 'expert_externe'
+    ? user.acces_temporaire.expert_id
+    : undefined;
 
   const surveillance = surveillances.find(s => s.id === surveillanceId);
   const aerodrome = aerodromes.find(a => a.id === surveillance?.aerodrome_id);
@@ -430,10 +440,24 @@ export default function SurveillanceRapport({
   const dgNom = dgAnacim ? `${dgAnacim.prenom} ${dgAnacim.nom}` : 'Le Directeur Général';
 
   // Signataires requis du rapport : tous les inspecteurs qualifiés de l'équipe
-  // (chef compris), observateurs exclus — source unique lib/domaines.
-  const requisRapport = useMemo(
-    () => signatairesRequisRapport(surveillance?.equipe_ids, surveillance?.chef_id, inspecteurs, utilisateurs),
-    [surveillance?.equipe_ids, surveillance?.chef_id, inspecteurs, utilisateurs],
+  // (chef compris), observateurs exclus, + experts externes du dossier de
+  // certification (phase 3) qui participent à la mission.
+  const {
+    internes: requisRapport,
+    experts: expertsRequis,
+    tous: tousRequisRapport,
+  } = useMemo(
+    () => signatairesRequisRapportEtendus({
+      surveillance,
+      inspecteurs,
+      utilisateurs,
+      certifications,
+    }),
+    [surveillance, inspecteurs, utilisateurs, certifications],
+  );
+  const nomRequis = useCallback(
+    (id: string) => nomSignataireRapport(id, utilisateurs, expertsRequis),
+    [utilisateurs, expertsRequis],
   );
   const signaturesRapportParId = useMemo(
     () => new Map((surveillance?.signatures_rapport || []).map(s => [s.signataire_id, s] as const)),
@@ -457,6 +481,7 @@ export default function SurveillanceRapport({
   const [isImproving, setIsImproving] = useState(false);
   const [isDictating, setIsDictating] = useState(false);
   const [signatureDialogOpen, setSignatureDialogOpen] = useState(false);
+  const [externalSignTarget, setExternalSignTarget] = useState<ExpertExterne | null>(null);
   const [isSigned, setIsSigned] = useState(() =>
     ['rapport_signe', 'lettre_signee', 'transmise', 'archivee'].includes(surveillance?.statut || '')
   );
@@ -549,10 +574,18 @@ export default function SurveillanceRapport({
   // Génération du tableau de l'équipe
   const generateEquipeHtml = useCallback(() => {
     const equipeIds = getSurveillanceEquipeIds(surveillance, plannings);
-    const membres = utilisateurs.filter(u => equipeIds.includes(u.id));
+    // Les comptes techniques d'experts externes sont listés via expertsRequis
+    // (sans doublon dans le tableau de l'équipe).
+    const membres = utilisateurs.filter(u => equipeIds.includes(u.id) && u.type_inspecteur !== 'expert_externe');
     const chefId = getSurveillanceChefId(surveillance, plannings);
-    return generateEquipeTableHtml(membres, chefId);
-  }, [surveillance, utilisateurs, plannings]);
+    const expertsMembres = expertsRequis.map(expert => ({
+      prenom: expert.nom,
+      nom: '',
+      specialites: expert.specialite || expert.organisme || 'Expert externe',
+      role: 'expert_externe',
+    }));
+    return generateEquipeTableHtml([...membres, ...expertsMembres], chefId);
+  }, [surveillance, utilisateurs, plannings, expertsRequis]);
 
   // Évaluation SGS de la surveillance (maturité PAOE pour les écarts SGS)
   const sgsEvalRapport = (surveillance as { sgs_evaluation_prepa?: any } | undefined)?.sgs_evaluation_prepa
@@ -1286,8 +1319,11 @@ N'inclus PAS le titre de la section dans le contenu.`;
       const { exportRapportDOCX } = await import('@/lib/services/rapportDocumentService');
       const ecartsArray = surveillanceEcarts();
       const itemsDoc = checklistItemsEffectifs;
-      const equipeMembres = utilisateurs.filter(u => getSurveillanceEquipeIds(surveillance, plannings).includes(u.id));
-      const equipeNoms = equipeMembres.map(u => `${u.prenom} ${u.nom}`).join(', ');
+      const equipeMembres = utilisateurs.filter(u => getSurveillanceEquipeIds(surveillance, plannings).includes(u.id) && u.type_inspecteur !== 'expert_externe');
+      const equipeNoms = [
+        ...equipeMembres.map(u => `${u.prenom} ${u.nom}`),
+        ...expertsRequis.map(e => e.nom),
+      ].join(', ');
       const saCount = itemsDoc.filter(i => i.resultat === 'SA').length;
       const nsCount = itemsDoc.filter(i => i.resultat === 'NS').length;
       const nvCount = itemsDoc.filter(i => i.resultat === 'NV' || !i.resultat).length;
@@ -1311,12 +1347,19 @@ N'inclus PAS le titre de la section dans le contenu.`;
           + (profil.prediction_6m ? ` Prédiction à 6 mois: ${profil.prediction_6m}/100.` : '')
         : 'Données de risque non disponibles.';
 
-      // Équipe pour boucle
-      const equipeMembresData = equipeMembres.map(u => ({
-        nom_membre: `${u.prenom || ''} ${u.nom || ''}`,
-        fonction_membre: (Array.isArray(u.specialites) ? u.specialites.join(', ') : u.specialites) || u.service || 'Inspecteur',
-        role_membre: (u.role === 'chef_equipe' || u.id === surveillance?.chef_id) ? "Chef d'équipe" : 'Inspecteur',
-      }));
+      // Équipe pour boucle (inspecteurs + experts externes de la phase 3)
+      const equipeMembresData = [
+        ...equipeMembres.map(u => ({
+          nom_membre: `${u.prenom || ''} ${u.nom || ''}`,
+          fonction_membre: (Array.isArray(u.specialites) ? u.specialites.join(', ') : u.specialites) || u.service || 'Inspecteur',
+          role_membre: (u.role === 'chef_equipe' || u.id === surveillance?.chef_id) ? "Chef d'équipe" : 'Inspecteur',
+        })),
+        ...expertsRequis.map(e => ({
+          nom_membre: e.nom,
+          fonction_membre: [e.specialite, e.organisme].filter(Boolean).join(' — ') || 'Expert externe',
+          role_membre: 'Expert externe',
+        })),
+      ];
 
       // Écarts critiques pour tableau
       const ecartsCritiquesData = ecartsArray
@@ -1752,9 +1795,10 @@ ${pageGardeHtml}
       return;
     }
     setSignatureDialogOpen(false);
+    setExternalSignTarget(null);
     const rapportHtml = capturerRapportHtml();
     // Fusion (jamais d'écrasement) : chaque signataire qualifié s'ajoute.
-    // Le statut n'avance que quand TOUS les requis ont signé (R3).
+    // Le statut n'avance que quand TOUS les requis ont signé (R3 + experts externes).
     const existantes = surveillance?.signatures_rapport || [];
     const nouvelle = {
       signataire_id: user?.id || '',
@@ -1763,15 +1807,10 @@ ${pageGardeHtml}
       signature_url: signatureUrl,
     };
     const fusionnees = [...existantes.filter(s => s.signataire_id !== user?.id), nouvelle];
-    const requis = signatairesRequisRapport(
-      surveillance?.equipe_ids, surveillance?.chef_id, inspecteurs, utilisateurs,
-    );
+    const requis = tousRequisRapport;
     const signataires = new Set(fusionnees.map(s => s.signataire_id));
     const restantsIds = requis.filter(id => !signataires.has(id));
-    setRestantsNoms(restantsIds.map(id => {
-      const u = utilisateurs.find(x => x.id === id);
-      return (u ? `${u.prenom || ''} ${u.nom || ''}`.trim() || u.email || '' : '') || id;
-    }));
+    setRestantsNoms(restantsIds.map(nomRequis));
     const complet = requis.length > 0 && restantsIds.length === 0;
     setIsSigned(complet);
     updateSurveillance(surveillanceId, {
@@ -1781,6 +1820,18 @@ ${pageGardeHtml}
       rapport_signe_le: new Date().toISOString(),
       signatures_rapport: fusionnees,
     });
+    if (complet) {
+      // Rapport final signé : clôture des accès temporaires des experts externes.
+      void import('@/lib/services/accesTemporaireExperts')
+        .then(({ revoquerAccesExpertsPourSurveillance }) =>
+          revoquerAccesExpertsPourSurveillance({
+            surveillance: surveillance ? { id: surveillance.id, planning_id: surveillance.planning_id } : { id: surveillanceId },
+            certifications,
+            updateCertification,
+          })
+        )
+        .catch(err => console.warn('[SurveillanceRapport] Clôture accès experts:', err));
+    }
     onSigner?.(signatureUrl);
     addNotification({
       user_id: user?.id || '',
@@ -1788,7 +1839,64 @@ ${pageGardeHtml}
       title: complet ? 'Rapport signé' : 'Signature enregistrée',
       message: complet
         ? 'Le rapport a été signé par tous les signataires qualifiés'
-        : `Signature enregistrée — encore ${requis.filter(id => !signataires.has(id)).length} signataire(s) qualifié(s) attendu(s)`,
+        : `Signature enregistrée — encore ${restantsIds.length} signataire(s) attendu(s)`,
+      canal: 'in_app',
+    });
+  };
+
+  /**
+   * Signature d'un expert externe (sans compte) : le chef d'équipe / un membre
+   * de l'équipe collecte sa signature manuscrite sur l'appareil. L'expert est
+   * signataire requis du rapport final.
+   */
+  const onExternalSignatureSave = (signatureUrl: string, expert: ExpertExterne) => {
+    if (readOnly) return;
+    if (monExpertId && expert.id !== monExpertId) return;
+    setExternalSignTarget(null);
+    const rapportHtml = capturerRapportHtml();
+    const existantes = surveillance?.signatures_rapport || [];
+    const nouvelle = {
+      signataire_id: expert.id,
+      signataire_nom: expert.nom,
+      date_signature: new Date().toISOString(),
+      signature_url: signatureUrl,
+      externe: true,
+      ...(expert.specialite ? { specialite: expert.specialite } : {}),
+      ...(expert.organisme ? { organisme: expert.organisme } : {}),
+    };
+    const fusionnees = [...existantes.filter(s => s.signataire_id !== expert.id), nouvelle];
+    const signataires = new Set(fusionnees.map(s => s.signataire_id));
+    const restantsIds = tousRequisRapport.filter(id => !signataires.has(id));
+    setRestantsNoms(restantsIds.map(nomRequis));
+    const complet = tousRequisRapport.length > 0 && restantsIds.length === 0;
+    setIsSigned(complet);
+    updateSurveillance(surveillanceId, {
+      ...(complet ? { statut: 'rapport_signe' as const } : {}),
+      rapport_html: rapportHtml,
+      rapport_sections: serialiserRapportSections(sections, pageGardeFields),
+      rapport_signe_le: new Date().toISOString(),
+      signatures_rapport: fusionnees,
+    });
+    if (complet) {
+      // Rapport final signé : clôture des accès temporaires des experts externes.
+      void import('@/lib/services/accesTemporaireExperts')
+        .then(({ revoquerAccesExpertsPourSurveillance }) =>
+          revoquerAccesExpertsPourSurveillance({
+            surveillance: surveillance ? { id: surveillance.id, planning_id: surveillance.planning_id } : { id: surveillanceId },
+            certifications,
+            updateCertification,
+          })
+        )
+        .catch(err => console.warn('[SurveillanceRapport] Clôture accès experts:', err));
+    }
+    setSignatureDialogOpen(false);
+    addNotification({
+      user_id: user?.id || '',
+      type: complet ? 'success' : 'info',
+      title: complet ? 'Rapport signé' : 'Signature expert externe enregistrée',
+      message: complet
+        ? 'Le rapport a été signé par tous les inspecteurs qualifiés et experts externes'
+        : `Signature de ${expert.nom} enregistrée — encore ${restantsIds.length} signataire(s) attendu(s)`,
       canal: 'in_app',
     });
   };
@@ -1831,6 +1939,7 @@ ${pageGardeHtml}
         items: checklistItemsEffectifs,
         ecarts: surveillanceEcarts(),
         utilisateurs,
+        expertsExternes: expertsRequis,
         sections,
         pageGardeFields,
         dgNom,
@@ -2469,42 +2578,74 @@ ${pageGardeHtml}
       )}
 
       {signatureDialogOpen && createPortal(
-        <div className="modal-overlay" onClick={() => setSignatureDialogOpen(false)}>
+        <div className="modal-overlay" onClick={() => { setSignatureDialogOpen(false); setExternalSignTarget(null); }}>
           <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-2xl" onClick={e => e.stopPropagation()}>
             <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
               <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent">
                 <div className="modal-title">Signature du rapport</div>
-                <button className="modal-close" onClick={() => setSignatureDialogOpen(false)}><X className="w-4 h-4" /></button>
+                <button className="modal-close" onClick={() => { setSignatureDialogOpen(false); setExternalSignTarget(null); }}><X className="w-4 h-4" /></button>
               </div>
               <div className="modal-body">
                 {/* Signatures requises : le rapport n'est définitivement signé que
-                    lorsque tous les inspecteurs qualifiés ont signé. */}
+                    lorsque tous les inspecteurs qualifiés et les experts externes
+                    du dossier de certification ont signé. */}
                 <div className="mb-4 space-y-1.5">
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Signatures requises ({signaturesRapportParId.size}/{requisRapport.length})
+                    Signatures requises ({tousRequisRapport.filter(id => signaturesRapportParId.has(id)).length}/{tousRequisRapport.length})
                   </p>
-                  {requisRapport.map(id => {
-                    const u = utilisateurs.find(x => x.id === id);
-                    const nom = `${u?.prenom || ''} ${u?.nom || ''}`.trim() || u?.email || id;
+                  {tousRequisRapport.map(id => {
+                    const expert = expertsRequis.find(e => e.id === id);
+                    const nom = nomRequis(id);
                     const sig = signaturesRapportParId.get(id);
                     return (
                       <div
                         key={id}
-                        className={`flex items-center justify-between text-xs px-2 py-1 rounded border ${
+                        className={`flex items-center justify-between gap-2 text-xs px-2 py-1 rounded border ${
                           sig ? 'bg-success/10 border-success/30' : 'bg-warning/10 border-warning/30'
                         }`}
                       >
                         <span className="font-medium">
-                          {nom}{id === surveillance?.chef_id ? " (chef d'équipe)" : ''}
+                          {nom}
+                          {expert
+                            ? ` (expert externe${expert.specialite ? ` — ${expert.specialite}` : expert.organisme ? ` — ${expert.organisme}` : ''})`
+                            : id === surveillance?.chef_id ? " (chef d'équipe)" : ''}
                         </span>
-                        <span className={sig ? 'text-success font-medium' : 'text-warning font-medium'}>
-                          {sig ? `Signé le ${formatDateCourte(sig.date_signature)}` : 'En attente'}
-                        </span>
+                        {sig ? (
+                          <span className="text-success font-medium shrink-0">Signé le {formatDateCourte(sig.date_signature)}</span>
+                        ) : expert && !readOnly && (!monExpertId || expert.id === monExpertId) ? (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-secondary shrink-0"
+                            onClick={() => setExternalSignTarget(expert)}
+                          >
+                            {monExpertId === expert.id ? 'Signer mon rapport' : 'Faire signer l’expert'}
+                          </button>
+                        ) : (
+                          <span className="text-warning font-medium shrink-0">En attente</span>
+                        )}
                       </div>
                     );
                   })}
                 </div>
-                <SignaturePadWithColor onSave={onSignatureSave} onCancel={() => setSignatureDialogOpen(false)} signataireNom={`${user?.prenom || ''} ${user?.nom || ''}`} />
+                {externalSignTarget ? (
+                  <div>
+                    <p className="mb-2 text-sm font-medium text-foreground">
+                      Signature de l’expert externe : {externalSignTarget.nom}
+                      {externalSignTarget.specialite ? ` (${externalSignTarget.specialite})` : ''}
+                    </p>
+                    <SignaturePadWithColor
+                      onSave={(url) => onExternalSignatureSave(url, externalSignTarget)}
+                      onCancel={() => setExternalSignTarget(null)}
+                      signataireNom={externalSignTarget.nom}
+                    />
+                  </div>
+                ) : qualiteCompte(inspecteurs, utilisateurs.find(u => u.id === user?.id)) === 'observateur' ? (
+                  <p className="text-xs text-muted-foreground">
+                    Les observateurs ne signent pas le rapport. Seuls les inspecteurs titulaires/principaux et les experts externes requis signent.
+                  </p>
+                ) : (
+                  <SignaturePadWithColor onSave={onSignatureSave} onCancel={() => setSignatureDialogOpen(false)} signataireNom={`${user?.prenom || ''} ${user?.nom || ''}`} />
+                )}
               </div>
             </div>
           </div>

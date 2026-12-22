@@ -6,6 +6,7 @@
 // Socle partage (types + helpers purs) : lib/datastore/_shared.ts.
 
 import { supabase } from './supabase';
+import { filtrerDonneesPerimetreExpert } from './certification/perimetreExpertTemporaire';
 import type {
   Aerodrome,
   Surveillance,
@@ -80,8 +81,14 @@ export interface InitialData {
   checklistMemory: ChecklistMemoryRecord[]
 }
 
-export async function loadInitialData(userId: string, role: string): Promise<DatastoreResult<InitialData>> {
+export async function loadInitialData(
+  userId: string,
+  role: string,
+  options?: { acces_temporaire?: { type?: string; surveillance_id?: string } | null },
+): Promise<DatastoreResult<InitialData>> {
   try {
+    const estScopeExpert = options?.acces_temporaire?.type === 'expert_externe'
+    const vide = () => Promise.resolve({ data: [] as any[], error: null as null })
     const [
       aerodromesRes,
       surveillancesRes,
@@ -120,12 +127,12 @@ export async function loadInitialData(userId: string, role: string): Promise<Dat
       // Événements : chargement initial systématique (sinon seules la mémoire
       // IDB locale et le realtime — s'il est live — les fournissent, et un autre
       // poste ne voit jamais les déclarations). RLS restreint par rôle/aérodrome.
-      supabase.from('evenements_securite').select('*').order('date', { ascending: false }).limit(500),
+      estScopeExpert ? vide() : supabase.from('evenements_securite').select('*').order('date', { ascending: false }).limit(500),
       // Présences + audit : mêmes orphelins que les événements (jamais chargés
       // au démarrage). RLS restreint la lecture (audit : admin uniquement).
-      supabase.from('presence_entries').select('*').order('signature_date', { ascending: false }).limit(2000),
-      supabase.from('audit_logs').select('*').order('date', { ascending: false }).limit(200),
-      supabase.from('dossiers')
+      estScopeExpert ? vide() : supabase.from('presence_entries').select('*').order('signature_date', { ascending: false }).limit(2000),
+      estScopeExpert ? vide() : supabase.from('audit_logs').select('*').order('date', { ascending: false }).limit(200),
+      estScopeExpert ? vide() : supabase.from('dossiers')
         .select('*')
         .or('statut.is.null,statut.in.(en_attente,en_cours,termine)')
         .order('date_limite', { ascending: true })
@@ -136,22 +143,22 @@ export async function loadInitialData(userId: string, role: string): Promise<Dat
       supabase.from('homologations').select('*'),
       supabase.from('profils_risque').select('*'),
       supabase.from('notifications').select('*').eq('user_id', userId).order('sent_at', { ascending: false }).limit(50),
-      supabase.from('codes_acces').select('*'),
-      supabase.from('formations').select('*').order('date', { ascending: false }),
+      estScopeExpert ? vide() : supabase.from('codes_acces').select('*'),
+      estScopeExpert ? vide() : supabase.from('formations').select('*').order('date', { ascending: false }),
       supabase.from('inspecteurs').select('*').is('deleted_at', null).order('nom'),
-      supabase.from('competences').select('*'),
-      supabase.from('kit_documents').select('*').order('created_at', { ascending: false }),
-      supabase.from('messages').select('*').or(`from_id.eq.${userId},to_id.eq.${userId}`).order('created_at', { ascending: false }).limit(200),
-      supabase.from('api_keys').select('*').order('service').order('fallback_order'),
+      estScopeExpert ? vide() : supabase.from('competences').select('*'),
+      estScopeExpert ? vide() : supabase.from('kit_documents').select('*').order('created_at', { ascending: false }),
+      estScopeExpert ? vide() : supabase.from('messages').select('*').or(`from_id.eq.${userId},to_id.eq.${userId}`).order('created_at', { ascending: false }).limit(200),
+      estScopeExpert ? vide() : supabase.from('api_keys').select('*').order('service').order('fallback_order'),
       supabase.from('planning_equipe').select('*'),
-      supabase.from('registre_entries').select('*').order('date_entree', { ascending: false }),
-      supabase.from('amdec_analyses').select('*').order('updated_at', { ascending: false }),
-      supabase.from('fta_analyses').select('*').order('updated_at', { ascending: false }),
-      supabase.from('exemptions').select('*').order('updated_at', { ascending: false }),
+      estScopeExpert ? vide() : supabase.from('registre_entries').select('*').order('date_entree', { ascending: false }),
+      estScopeExpert ? vide() : supabase.from('amdec_analyses').select('*').order('updated_at', { ascending: false }),
+      estScopeExpert ? vide() : supabase.from('fta_analyses').select('*').order('updated_at', { ascending: false }),
+      estScopeExpert ? vide() : supabase.from('exemptions').select('*').order('updated_at', { ascending: false }),
       supabase.from('delegations').select('*').order('assigne_le', { ascending: false }),
-      supabase.from('enquetes').select('*').order('updated_at', { ascending: false }),
-      supabase.from('reponses_enquetes').select('*').order('submitted_at', { ascending: false }),
-      supabase.from('checklist_memory').select('*').order('updated_at', { ascending: false }).limit(5000),
+      estScopeExpert ? vide() : supabase.from('enquetes').select('*').order('updated_at', { ascending: false }),
+      estScopeExpert ? vide() : supabase.from('reponses_enquetes').select('*').order('submitted_at', { ascending: false }),
+      estScopeExpert ? vide() : supabase.from('checklist_memory').select('*').order('updated_at', { ascending: false }).limit(5000),
       supabase.from('surveillance_equipe').select('*'),
     ])
 
@@ -221,8 +228,7 @@ export async function loadInitialData(userId: string, role: string): Promise<Dat
     const resolved = await Promise.all(upsertPromises);
     nouveauxProfils.push(...resolved.filter(Boolean) as ProfilRisque[]);
 
-    return {
-      data: {
+    const donneesInitiales = {
         aerodromes: aerodromes,
         surveillances: surveillancesAvecEquipe as Surveillance[],
         ecarts: ((ecartsRes.data ?? []) as Ecart[]).map(sanitizeEcart),
@@ -261,7 +267,12 @@ export async function loadInitialData(userId: string, role: string): Promise<Dat
         enquetes: (enquetesRes?.data ?? []) as Enquete[],
         reponsesEnquetes: ((reponsesEnquetesRes?.data ?? []) as any[]).map(unmarshalReponseEnquete),
         checklistMemory: (checklistMemoryRes?.data ?? []) as ChecklistMemoryRecord[],
-      },
+    }
+    const scope = options?.acces_temporaire?.type === 'expert_externe'
+      ? filtrerDonneesPerimetreExpert(donneesInitiales, options.acces_temporaire.surveillance_id)
+      : donneesInitiales
+    return {
+      data: scope,
       error: null,
     }
   } catch (err) {

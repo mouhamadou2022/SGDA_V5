@@ -25,6 +25,8 @@ export interface RapportSurveillanceData {
   /** Écarts liés à la surveillance */
   ecarts: any[]
   utilisateurs: any[]
+  /** Experts externes (phase 3 certification) : participent et signent le rapport. */
+  expertsExternes?: Array<{ id: string; nom: string; specialite?: string; organisme?: string }>
   sections?: any
   pageGardeFields?: Record<string, string>
   dgNom?: string
@@ -86,7 +88,7 @@ function libelleNiveauEcart(e: any, evaluationSgs: any): string {
 
 /** Document normalisé du rapport de surveillance (source unique PDF/Word). */
 export function construireRapportSurveillance(data: RapportSurveillanceData): RapportIANormalise {
-  const { surveillance, aerodrome, profil, items, ecarts, utilisateurs, dgNom, reference } = data
+  const { surveillance, aerodrome, profil, items, ecarts, utilisateurs, expertsExternes = [], dgNom, reference } = data
   const sections = {
     ...DEFAUT_SECTIONS,
     ...(data.sections || {}),
@@ -142,23 +144,31 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
     ...(surveillance?.chef_id ? [surveillance.chef_id] : []),
     ...(Array.isArray(surveillance?.equipe_ids) ? surveillance.equipe_ids : []),
   ])]
-  const membres = (utilisateurs || []).filter((u: any) => membresIds.includes(u?.id))
-  if (membres.length > 0) {
+  const membres = (utilisateurs || []).filter((u: any) => membresIds.includes(u?.id) && u?.type_inspecteur !== 'expert_externe')
+  if (membres.length > 0 || expertsExternes.length > 0) {
+    const lignesEquipe: string[][] = [
+      ...membres.map((u: any) => [
+        `${u.prenom || ''} ${u.nom || ''}`.trim(),
+        String(u.fonction || u.poste || u.role || '—'),
+        u.id === surveillance?.chef_id ? "Chef d'équipe" : 'Membre',
+      ]),
+      ...expertsExternes.map(e => [
+        e.nom,
+        [e.specialite, e.organisme].filter(Boolean).join(' — ') || 'Expert externe',
+        'Expert externe',
+      ]),
+    ]
     out.push({
       titre: "Équipe d'inspection",
       blocs: [
         {
           type: 'paragraphe',
-          texte: `L'équipe d'inspection mobilisée pour cette mission comprend ${membres.length} membre(s). Le tableau ci-dessous précise les noms, fonctions et rôles dans la mission.`,
+          texte: `L'équipe d'inspection mobilisée pour cette mission comprend ${membres.length + expertsExternes.length} membre(s), dont ${expertsExternes.length} expert(s) externe(s). Le tableau ci-dessous précise les noms, fonctions et rôles dans la mission.`,
         },
         {
           type: 'tableau',
           entetes: ['Nom', 'Fonction', 'Rôle dans la mission'],
-          lignes: membres.map((u: any) => [
-            `${u.prenom || ''} ${u.nom || ''}`.trim(),
-            String(u.fonction || u.poste || u.role || '—'),
-            u.id === surveillance?.chef_id ? "Chef d'équipe" : 'Membre',
-          ]),
+          lignes: lignesEquipe,
         },
       ],
     })
@@ -305,16 +315,22 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
       ],
     })
   }
-  if (membres.length > 0) {
+  if (membres.length > 0 || expertsExternes.length > 0) {
     annexes.push({
-      titre: 'Signatures des inspecteurs',
+      titre: 'Signatures des inspecteurs et experts externes',
       blocs: [
         {
           type: 'signatures',
-          items: membres.map((u: any) => ({
-            nom: `${u.prenom || ''} ${u.nom || ''}`.trim(),
-            fonction: String(u.fonction || u.poste || u.role || 'Inspecteur'),
-          })),
+          items: [
+            ...membres.map((u: any) => ({
+              nom: `${u.prenom || ''} ${u.nom || ''}`.trim(),
+              fonction: String(u.fonction || u.poste || u.role || 'Inspecteur'),
+            })),
+            ...expertsExternes.map(e => ({
+              nom: e.nom,
+              fonction: [e.specialite, e.organisme].filter(Boolean).join(' — ') || 'Expert externe',
+            })),
+          ],
         },
       ],
     })

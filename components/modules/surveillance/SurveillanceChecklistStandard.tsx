@@ -18,6 +18,7 @@ import { ChecklistStandardTable } from '@/components/modules/checklist/Checklist
 import { EquipeNoms } from './EquipeNoms';
 import { veillerItemStandard } from '@/lib/ia/watchdogEvaluation';
 import { estResultatValide, estItemTermine } from '@/lib/domaines';
+import { groupesPourSurveillance, domainesGroupePourUtilisateur } from '@/lib/certification/groupesVerification';
 import { veillerCoherenceChecklist, veillerQuestionsChecklist } from '@/lib/ia/watchdogEvaluation';
 import { ConfidenceIndicator } from '@/components/modules/checklist/ChecklistFormContent';
 import {
@@ -342,11 +343,15 @@ export function SurveillanceChecklistStandard({
         const isChef = user?.id === (surveillanceObj as any).chef_id || user?.role === 'admin'
         if (!isChef && user?.id) {
           const mesDomaines = new Set(delegs.filter(d => d.assigne_a === user?.id).map(d => d.domaine.toUpperCase()))
+          // Groupes de vérification (phase 3 certification) : un membre du
+          // groupe voit aussi les domaines attribués à son groupe.
+          const groupes = groupesPourSurveillance(surveillanceObj as never, storeDel.certifications || [])
+          const mesDomainesGroupe = new Set(domainesGroupePourUtilisateur(groupes, user.id, user.email))
           const tousDomainesDelegues = new Set(delegs.map(d => d.domaine.toUpperCase()))
           hierarchy = hierarchy.filter(d => {
             const code = (d.nom || d.id || '').toUpperCase()
-            // Garder si c'est mon domaine OU si le domaine n'est délégué à personne
-            return mesDomaines.has(code) || !tousDomainesDelegues.has(code)
+            // Garder si c'est mon domaine, un domaine de mon groupe, ou non délégué
+            return mesDomaines.has(code) || mesDomainesGroupe.has(code) || !tousDomainesDelegues.has(code)
           })
         }
       }

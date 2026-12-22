@@ -41,6 +41,7 @@ export function AppNav({ userRole, activeModule, onModuleChange, collapsed = fal
   const homologations = useAppStore(s => s.homologations);
   const aerodromes = useAppStore(s => s.aerodromes);
   const user = useAppStore(s => s.user);
+  const estExpertTemporaire = user?.acces_temporaire?.type === 'expert_externe';
   const modulesDesactives = useModulesDesactives();
   const userId = user?.id || '';
   const messagesNonLus = useMemo(() => messages.filter(m => {
@@ -173,7 +174,8 @@ export function AppNav({ userRole, activeModule, onModuleChange, collapsed = fal
   // Filtrer par rôle, condition optionnelle ET modules exclus par département
   const excludedModules = getModulesExclus(activeDepartement)
   const filteredModules = modules.filter(m =>
-    m.roles.includes(userRole)
+    (!estExpertTemporaire || m.id === 'surveillance')
+    && m.roles.includes(userRole)
     && (m.condition === undefined || m.condition)
     && !excludedModules.includes(m.id)
     && !modulesDesactives.includes(m.id)

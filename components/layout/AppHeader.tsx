@@ -62,6 +62,8 @@ export function AppHeader({ user, onLogout }: AppHeaderProps) {
     return icons[role] || <User className="w-3 h-3" />;
   };
 
+  const estExpertTemporaire = user.acces_temporaire?.type === 'expert_externe'
+
   const getInitials = (firstName: string, lastName: string): string => {
     return `${firstName?.charAt(0) || ''}${lastName?.charAt(0) || ''}`.toUpperCase();
   };
@@ -91,7 +93,7 @@ export function AppHeader({ user, onLogout }: AppHeaderProps) {
         </div>
         <Badge variant="role" className="role flex items-center gap-1">
           {getRoleIcon(user.role)}
-          {getRoleLabel(user.role)}
+          {estExpertTemporaire ? 'EXPERT EXTERNE · TEMPORAIRE' : getRoleLabel(user.role)}
         </Badge>
       </div>
 

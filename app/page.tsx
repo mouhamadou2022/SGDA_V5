@@ -1036,7 +1036,7 @@ export default function Page() {
         }
       }
 
-      const { data, error } = await loadInitialData(u.id, u.role)
+      const { data, error } = await loadInitialData(u.id, u.role, { acces_temporaire: u.acces_temporaire })
       if (error) {
         // Silencieux en production
       } else if (data) {
@@ -1338,6 +1338,9 @@ export default function Page() {
           if (['dg_operator', 'focal_operator', 'staff_operator'].includes(u.role)) {
             setActiveModule('dashboard')
           }
+          if (u.acces_temporaire?.type === 'expert_externe') {
+            setActiveModule('surveillance')
+          }
           setShowWelcome(true)
           handleSyncData(u)
         }} />
@@ -1400,6 +1403,7 @@ function WelcomeToast({ user, onClose }: { user: AuthUser; onClose: () => void }
     return () => clearTimeout(timer)
   }, [onClose])
 
+  const estExpertTemporaire = user.acces_temporaire?.type === 'expert_externe'
   const messages: Record<string, string> = {
     admin: `Accès administrateur — Tous modules disponibles.`,
     inspector: `Inspecteur — Bon retour.`,
@@ -1418,7 +1422,11 @@ function WelcomeToast({ user, onClose }: { user: AuthUser; onClose: () => void }
         </div>
         <div>
           <p className="font-semibold text-sm">Bienvenue, {user.prenom} {user.nom}</p>
-          <p className="text-xs text-white">{messages[user.role] || 'Connecté avec succès'}</p>
+          <p className="text-xs text-white">
+            {estExpertTemporaire
+              ? 'Expert externe — accès temporaire de mission actif.'
+              : (messages[user.role] || 'Connecté avec succès')}
+          </p>
         </div>
       </div>
     </div>
@@ -1465,7 +1473,10 @@ class ChunkErrorBoundary extends Component<{ children: ReactNode }, { hasError: 
 }
 
 function ActiveModuleRenderer({ moduleKey, user }: { moduleKey: string; user: AuthUser }) {
-  const resolvedKey = moduleKey === 'dashboard' ? (DASHBOARD_BY_ROLE[user.role] ?? 'dashboard') : moduleKey
+  const estExpertTemporaire = user.acces_temporaire?.type === 'expert_externe'
+  const resolvedKey = estExpertTemporaire
+    ? 'surveillance'
+    : moduleKey === 'dashboard' ? (DASHBOARD_BY_ROLE[user.role] ?? 'dashboard') : moduleKey
   const modulesDesactives = useModulesDesactives()
 
   /**
@@ -1481,9 +1492,11 @@ function ActiveModuleRenderer({ moduleKey, user }: { moduleKey: string; user: Au
   }
 
   const perms = PERMISSIONS[user.role] as PermissionsEntry
-  const hasAccess = perms.all === true || moduleKey === 'dashboard' ||
-    (perms.modules && perms.modules.includes(resolvedKey)) ||
-    (perms.modules && perms.modules.includes(moduleKey))
+  const hasAccess = estExpertTemporaire
+    ? (moduleKey === 'surveillance' || moduleKey === 'dashboard')
+    : (perms.all === true || moduleKey === 'dashboard' ||
+      (perms.modules && perms.modules.includes(resolvedKey)) ||
+      (perms.modules && perms.modules.includes(moduleKey)))
 
   if (!hasAccess) {
     return (

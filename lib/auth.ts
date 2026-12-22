@@ -4,6 +4,15 @@ import { retirerDiacritiques } from './domaines'
 
 export type PosteANACIM = 'chef_dnsa' | 'chef_ssa' | 'chef_sna' | 'inspecteur'
 
+export interface AccesTemporaireAuth {
+  type: 'expert_externe'
+  expert_id?: string
+  surveillance_id?: string
+  certification_id?: string
+  debut_le?: string
+  expire_le?: string
+}
+
 export interface AuthUser {
   id: string
   email: string
@@ -19,6 +28,8 @@ export interface AuthUser {
   must_change_password?: boolean
   last_login?: string
   readOnly?: boolean
+  /** Accès temporaire de mission (expert externe phase 3 certification). */
+  acces_temporaire?: AccesTemporaireAuth
 }
 
 export type LoginType = 'email' | 'code_acces'

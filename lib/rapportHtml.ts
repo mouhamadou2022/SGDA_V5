@@ -10,8 +10,10 @@ export function generateEquipeTableHtml(
   let html = '<table class="table"><thead><tr><th>Nom</th><th>Fonction</th><th>Rôle</th></tr></thead><tbody>';
   for (const u of membres) {
     const specs = Array.isArray(u.specialites) ? u.specialites.join(', ') : (u.specialites || u.service || '-');
-    const role = (u.role === 'chef_equipe' || u.id === chefId) ? "Chef d'équipe" : 'Inspecteur';
-    html += `<tr><td>${u.prenom || ''} ${u.nom || ''}</td><td>${specs}</td><td>${role}</td></tr>`;
+    const role = u.role === 'expert_externe'
+      ? 'Expert externe'
+      : (u.role === 'chef_equipe' || u.id === chefId) ? "Chef d'équipe" : 'Inspecteur';
+    html += `<tr><td>${`${u.prenom || ''} ${u.nom || ''}`.trim()}</td><td>${specs}</td><td>${role}</td></tr>`;
   }
   html += '</tbody></table>';
   return html;

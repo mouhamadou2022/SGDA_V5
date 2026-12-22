@@ -80,6 +80,8 @@ async function genererRapportPdfUrl(surveillance: Surveillance): Promise<string 
 
   const reference = pageGardeFields.reference || construireReferenceRapport(aerodrome?.code_oaci, surveillance.date_debut);
 
+  const { expertsExternesPourSurveillance } = await import('@/lib/certification/expertsExternes');
+  const expertsExternes = expertsExternesPourSurveillance(surveillance, st.certifications || []);
   const { batirRapportSurveillancePdf } = await import('@/lib/services/rapportSurveillancePdf');
   const blob = await batirRapportSurveillancePdf({
     surveillance,
@@ -88,6 +90,7 @@ async function genererRapportPdfUrl(surveillance: Surveillance): Promise<string 
     items,
     ecarts,
     utilisateurs,
+    expertsExternes,
     sections,
     pageGardeFields,
     dgNom,
@@ -110,7 +113,7 @@ async function genererChecklistPdfUrl(surveillance: Surveillance): Promise<strin
   const st = useAppStore.getState();
   const aerodrome = st.aerodromes.find(a => a.id === surveillance.aerodrome_id);
   const utilisateurs = st.utilisateurs || [];
-  const membres = utilisateurs.filter(u => surveillance.equipe_ids?.includes(u.id));
+  const membres = utilisateurs.filter(u => surveillance.equipe_ids?.includes(u.id) && u.type_inspecteur !== 'expert_externe');
   const inspecteurs = membres.length > 0
     ? membres.map(u => `${u.prenom || ''} ${u.nom || ''}`).join(', ')
     : undefined;
