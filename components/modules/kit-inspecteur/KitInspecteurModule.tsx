@@ -15,6 +15,7 @@ import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { FormShell } from '@/components/ui/FormShell';
 import { confirmDialog } from '@/lib/confirmDialog';
+import MisesAJourReglementairesAdmin from './MisesAJourReglementairesAdmin';
 import { AccordionSection, AccordionGroup } from '@/components/ui/AccordionSection';
 import {
   Briefcase,
@@ -390,7 +391,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
   const [showDetails, setShowDetails] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [viewMode, setViewMode] = useState<'liste' | 'grille'>('liste');
-  const [sousTab, setSousTab] = useState<'documents' | 'templates'>('documents');
+  const [sousTab, setSousTab] = useState<'documents' | 'templates' | 'mises_a_jour'>('documents');
 
   // Filtres templates
   const [templateSearch, setTemplateSearch] = useState('');
@@ -1336,8 +1337,23 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
             <LayoutList className="w-4 h-4 inline mr-2" />
             Templates
           </button>
+          <button
+            className={`tab px-4 py-2 font-medium transition-all ${
+              sousTab === 'mises_a_jour'
+                ? 'active border-b-2 border-brand text-brand'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+            onClick={() => setSousTab('mises_a_jour')}
+          >
+            <RefreshCw className="w-4 h-4 inline mr-2" />
+            Mises à jour réglementaires
+          </button>
         </div>
       </div>
+
+      {sousTab === 'mises_a_jour' && (
+        <MisesAJourReglementairesAdmin userRole={userRole} />
+      )}
 
       {/* Contenu Documents */}
       {sousTab === 'documents' && (

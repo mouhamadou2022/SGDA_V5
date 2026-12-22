@@ -10,6 +10,7 @@ Contenu de ce dossier et de la maquette :
 - [`PERIMETRE-IA-ROLES.md`](./PERIMETRE-IA-ROLES.md) — **Décision ANACIM** : IA réservée à `admin`, `inspector`, `dg_anacim` ; aucun accès IA pour les exploitants.
 - [`PREPARATION-EXPLOITANT.md`](./PREPARATION-EXPLOITANT.md) — **Lot 1 livré** : checklist envoyée par l’inspecteur, page de préparation exploitant, auto-évaluation SGS réelle, persistance corrigée et compteurs fiabilisés.
 - [`CAMPAGNES-AUTO-EVALUATION.md`](./CAMPAGNES-AUTO-EVALUATION.md) — **Lot 2 livré** : campagnes calées sur les plannings, dates confirmées/reportées, priorités déterministes, synthèse DG exploitant et rappels.
+- [`MISES-A-JOUR-REGLEMENTAIRES.md`](./MISES-A-JOUR-REGLEMENTAIRES.md) — **Lot 2.3 livré** : publication des mises à jour réglementaires, parties amendées, formations requises et suivi exploitant.
 - Maquette interactive : [`public/maquettes/aerorisq-workspace.html`](../../public/maquettes/aerorisq-workspace.html), accessible dans l'application à l'URL `/maquettes/aerorisq-workspace.html` ou directement en ouvrant le fichier.
 
 ## Ce que montre la maquette
