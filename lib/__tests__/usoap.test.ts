@@ -86,6 +86,7 @@ describe('USOAP AGA — terminologie et permissions', () => {
     expect(PERMISSIONS.dg_anacim.modules).toContain('dg-usoap-aga')
     const dg = MODULE_CATALOG.find(m => m.id === 'dg-usoap-aga')
     expect(dg).toBeDefined()
+    expect(dg?.roles).toEqual(['dg_anacim'])
     expect(libelleModule('dg-usoap-aga')).toBe('Pilotage stratégique USOAP CMA – AGA')
     expect(libelleModule('usoap-aga')).toBe('USOAP CMA – AGA')
     // Les workflows verrouillés restent présents et inchangés.

@@ -1494,11 +1494,16 @@ function ActiveModuleRenderer({ moduleKey, user }: { moduleKey: string; user: Au
   }
 
   const perms = PERMISSIONS[user.role] as PermissionsEntry
-  const hasAccess = estExpertTemporaire
+  // L'espace « Pilotage stratégique USOAP CMA – AGA » est réservé au rôle DG ANACIM
+  // (l'admin utilise le module opérationnel `usoap-aga`). Cette garde couvre aussi
+  // un éventuel `activeModule` restauré depuis localStorage.
+  const estEspaceDgUsoap = resolvedKey === 'dg-usoap-aga' || moduleKey === 'dg-usoap-aga'
+  const aAccesDgUsoap = !estEspaceDgUsoap || user.role === 'dg_anacim'
+  const hasAccess = aAccesDgUsoap && (estExpertTemporaire
     ? (moduleKey === 'surveillance' || moduleKey === 'dashboard')
     : (perms.all === true || moduleKey === 'dashboard' ||
       (perms.modules && perms.modules.includes(resolvedKey)) ||
-      (perms.modules && perms.modules.includes(moduleKey)))
+      (perms.modules && perms.modules.includes(moduleKey))))
 
   if (!hasAccess) {
     return (
