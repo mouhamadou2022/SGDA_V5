@@ -278,7 +278,9 @@ async function chargerEiOfficielAgrege(
     .order('calcule_le', { ascending: false })
     .limit(200)
   if (error || !data) return null
-  const lignes = (data as any[]).filter(l => l.details && l.details.agregat_officiel === true)
+  const lignes = (data as any[]).filter(l =>
+    l.details && l.details.agregat_officiel === true && l.details.perimetre_audit === 'AGA',
+  )
   if (lignes.length === 0) return null
   const domaineLigne = lignes.find(l => l.portee === 'domaine' && l.valeur !== null && l.valeur !== undefined)
   if (!domaineLigne) return null
@@ -367,5 +369,11 @@ export async function listerSnapshotsEi(
   if (params.limite) requete = requete.limit(params.limite)
   const { data, error } = await requete
   if (error) throw new ErreurUsoap(`Lecture des séries EI impossible : ${error.message}`, 500)
-  return data ?? []
+  // Les anciens imports agrégés sans périmètre explicite (mélangeant tous les
+  // domaines OACI) sont ignorés : seuls les snapshots de périmètre AGA font foi.
+  return ((data ?? []) as any[]).filter(r => {
+    const d = r.details || {}
+    if (d.import_oaci === true && d.agregat_officiel === true) return d.perimetre_audit === 'AGA'
+    return true
+  })
 }

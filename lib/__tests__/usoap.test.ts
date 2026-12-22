@@ -100,11 +100,16 @@ describe('USOAP AGA — terminologie et permissions', () => {
 
   test('données réelles OACI extraites : 2 missions historiques et 17 constats AGA', () => {
     expect(datasetOaci.history.missions).toHaveLength(2)
-    expect(datasetOaci.history.missions[0].ei.apres).toBe(67)
+    // Volet AGA retenu par l'application (distinct des EI globaux tous domaines)
+    expect(datasetOaci.history.missions[0].ei.domaine_aga_avant).toBe(64.23)
+    expect(datasetOaci.history.missions[0].ei.domaine_aga_apres).toBe(50.33)
+    expect(datasetOaci.history.missions[0].ei.global_tous_domaines_apres).toBe(67)
     expect(datasetOaci.history.missions[0].perimetre.nb_pq).toBe(839)
     expect(datasetOaci.history.missions[1].type_mission).toBe('icvm')
-    expect(datasetOaci.history.missions[1].ei.avant).toBe(63.26)
-    expect(datasetOaci.history.missions[1].ei.apres).toBe(84.89)
+    expect(datasetOaci.history.missions[1].ei.domaine_aga_avant).toBe(46.83)
+    expect(datasetOaci.history.missions[1].ei.domaine_aga_apres).toBe(86.18)
+    expect(datasetOaci.history.missions[1].ei.global_tous_domaines_avant).toBe(63.26)
+    expect(datasetOaci.history.missions[1].ei.global_tous_domaines_apres).toBe(84.89)
     expect(datasetOaci.history.missions[1].perimetre.nb_pq_examinees).toBe(173)
     expect(datasetOaci.aga_findings).toHaveLength(17)
     expect(datasetOaci.aga_findings.map((f: any) => f.numero)).toEqual([
@@ -114,7 +119,10 @@ describe('USOAP AGA — terminologie et permissions', () => {
     for (const f of datasetOaci.aga_findings) {
       expect(f.ec_code).toMatch(/^EC-[1-8]$/)
       expect(f.preuves_a_collecter.length).toBeGreaterThan(0)
+      expect(Array.isArray((f as any).actions_cap)).toBe(true)
     }
+    const totalActions = datasetOaci.aga_findings.reduce((n: number, f: any) => n + (f.actions_cap?.length || 0), 0)
+    expect(totalActions).toBe(34)
   })
 
   test('intégration additive des modules et permissions', () => {

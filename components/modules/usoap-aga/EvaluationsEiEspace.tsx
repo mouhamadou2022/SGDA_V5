@@ -158,7 +158,7 @@ export function EvaluationsEiEspace({ cycleId, cycle, estAdmin, onNaviguer }: Es
                 <div className="text-3xl font-bold text-foreground">{pourcentage(officiel.domaine?.valeur)}</div>
                 {(officiel.domaine?.details as any)?.agregat_officiel ? (
                   <div className="text-xs text-foreground/60 mt-1">
-                    Agrégat officiel OACI (rapport) — pas de détail par PQ dans le rapport source.
+                    Volet AGA du rapport OACI multi-domaines (agrégat officiel) — pas de détail par PQ dans le rapport source.
                     {(officiel.domaine?.details as any)?.source_libelle ? ` Source : ${(officiel.domaine?.details as any).source_libelle}` : ''}
                   </div>
                 ) : (

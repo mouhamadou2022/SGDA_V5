@@ -108,10 +108,19 @@ export function TableauBordEspace({ cycleId, cycle, onNaviguer }: EspaceUsoapPro
                 <>
                   <div className="text-3xl font-bold text-foreground">{pourcentage(ei.officiel.domaine?.valeur)}</div>
                   {(ei.officiel.domaine?.details as any)?.agregat_officiel ? (
-                    <div className="text-xs text-foreground/60 mt-1">
-                      Agrégat officiel OACI (rapport {formatDate((ei.officiel.domaine?.details as any)?.calcule_le)})
-                      {' '}— pas de résultat par PQ dans le rapport source.
-                      {(ei.officiel.domaine?.details as any)?.source_libelle ? ` Source : ${(ei.officiel.domaine?.details as any).source_libelle}` : ''}
+                    <div className="text-xs text-foreground/60 mt-1 space-y-0.5">
+                      <div>
+                        Volet <strong>AGA</strong> du rapport OACI multi-domaines (agrégat officiel) — pas de résultat par PQ dans le rapport source.
+                        {(ei.officiel.domaine?.details as any)?.source_libelle ? ` Source : ${(ei.officiel.domaine?.details as any).source_libelle}` : ''}
+                      </div>
+                      {(ei.officiel.domaine?.details as any)?.valeur_avant !== undefined && (
+                        <div>
+                          Évolution rapport : {pourcentage((ei.officiel.domaine?.details as any)?.valeur_avant)} → {pourcentage((ei.officiel.domaine?.details as any)?.valeur_apres)}.
+                          {(ei.officiel.domaine?.details as any)?.contexte_tous_domaines && (
+                            <> EI global tous domaines (pour mémoire, non utilisé pour l’EI AGA) : {pourcentage((ei.officiel.domaine?.details as any).contexte_tous_domaines.ei_global_avant)} → {pourcentage((ei.officiel.domaine?.details as any).contexte_tous_domaines.ei_global_apres)}.</>
+                          )}
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <div className="text-xs text-foreground/60 mt-1">

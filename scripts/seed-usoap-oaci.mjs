@@ -57,6 +57,21 @@ function sha256(buffer) {
   return crypto.createHash('sha256').update(buffer).digest('hex')
 }
 
+function dateFrVersIso(valeur) {
+  if (!valeur) return null
+  const m = String(valeur).trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/)
+  if (!m) return null
+  return `${m[3]}-${m[2]}-${m[1]}`
+}
+
+function statutActionDepuisAvancement(avancement) {
+  const a = String(avancement || '').toLowerCase()
+  if (a.includes('achev') || a.includes('termin')) return 'realisee'
+  if (a.includes('non d') || a.includes('début') || a.includes('debut')) return 'planifiee'
+  if (a.includes('%')) return 'en_cours'
+  return 'planifiee'
+}
+
 function nomSecurise(nom) {
   return String(nom || 'document').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'document'
@@ -145,8 +160,18 @@ async function assurerEditionHistorique(adminId) {
     .eq('revision', h.revision)
     .maybeSingle()
   if (existante) {
+    const { data: maj } = await sb.from('usoap_editions').update({
+      libelle: h.libelle,
+      metadata: {
+        historique: true,
+        import_oaci: true,
+        perimetre_import: 'AGA',
+        source_documents: dataset.meta.source_documents,
+        note: dataset.meta.note_referentiel,
+      },
+    }).eq('id', existante.id).select('*').single()
     console.log(`= Édition historique existante : ${h.code_edition}`)
-    return existante
+    return maj || existante
   }
   const { data, error } = await sb.from('usoap_editions').insert({
     domaine_code: 'AGA',
@@ -178,8 +203,9 @@ async function assurerCycleHistorique(adminId, editionId) {
   const c = dataset.history.cycle
   const { data: existant } = await sb.from('usoap_cycles').select('*').eq('code', c.code).maybeSingle()
   if (existant) {
+    const { data: maj } = await sb.from('usoap_cycles').update({ libelle: c.libelle }).eq('id', existant.id).select('*').single()
     console.log(`= Cycle historique existant : ${c.code}`)
-    return existant
+    return maj || existant
   }
   const { data, error } = await sb.from('usoap_cycles').insert({
     domaine_code: 'AGA',
@@ -199,13 +225,25 @@ async function assurerCycleHistorique(adminId, editionId) {
 }
 
 async function assurerMission(adminId, cycle, editionId, mission, docParFichier) {
-  const { data: existante } = await sb.from('usoap_missions').select('*').eq('code_oaci', mission.code_oaci).maybeSingle()
-  if (existante) {
-    console.log(`= Mission existante : ${mission.code_oaci}`)
-    return existante
-  }
   const sourceFichier = mission.perimetre?.source_fichier
   const documentRapportId = sourceFichier ? (docParFichier.get(sourceFichier)?.id || null) : null
+  const { data: existante } = await sb.from('usoap_missions').select('*').eq('code_oaci', mission.code_oaci).maybeSingle()
+  if (existante) {
+    const { data: maj } = await sb.from('usoap_missions').update({
+      titre: mission.titre,
+      date_debut: mission.date_debut,
+      date_fin: mission.date_fin,
+      date_confirmation_oaci: mission.date_confirmation_oaci,
+      statut: mission.statut,
+      perimetre_type: mission.perimetre_type,
+      perimetre: mission.perimetre,
+      document_rapport_id: documentRapportId || existante.document_rapport_id,
+      reference_oaci: mission.reference_oaci,
+      observations: mission.observations,
+    }).eq('id', existante.id).select('*').single()
+    console.log(`= Mission existante mise à jour (volet AGA) : ${mission.code_oaci}`)
+    return maj || existante
+  }
   const { data, error } = await sb.from('usoap_missions').insert({
     cycle_id: cycle.id,
     type_mission: mission.type_mission,
@@ -241,25 +279,41 @@ async function snapshotExiste(missionId, cleImport) {
 }
 
 async function assurerSnapshotsMission(adminId, cycle, editionId, mission, missionDb) {
-  const cle = `oaci-${mission.key}-${mission.ei.apres}`
+  // Attention : les rapports OACI couvrent TOUS les domaines d'audit.
+  // L'application étant limitée au domaine AGA, on n'importe comme snapshot
+  // officiel que la valeur du domaine AGA. Les valeurs globales et par EC
+  // (tous domaines) restent dans details.contexte_tous_domaines pour mémoire.
+  const ei = mission.ei
+  const cle = `oaci-${mission.key}-aga-${ei.domaine_aga_apres}`
   if (await snapshotExiste(missionDb.id, cle)) {
-    console.log(`= Snapshots déjà présents pour ${mission.code_oaci}`)
+    console.log(`= Snapshot AGA déjà présent pour ${mission.code_oaci}`)
     return 0
   }
-  const commonDetails = {
+  const details = {
     cle_import: cle,
     import_oaci: true,
     agregat_officiel: true,
+    perimetre_audit: 'AGA',
+    domaine_code: 'AGA',
+    portee_libelle: 'Domaine AGA — volet AGA du rapport OACI multi-domaines',
     source_fichier: mission.perimetre?.source_fichier || null,
     source_libelle: mission.reference_oaci,
-    valeur_avant: mission.ei.avant,
-    valeur_apres: mission.ei.apres,
-    par_domaine_avant: mission.ei.par_domaine_avant,
-    par_domaine_apres: mission.ei.par_domaine_apres,
+    source_reference: mission.reference_oaci,
+    valeur_avant: ei.domaine_aga_avant,
+    valeur_apres: ei.domaine_aga_apres,
+    contexte_tous_domaines: {
+      ei_global_avant: ei.global_tous_domaines_avant,
+      ei_global_apres: ei.global_tous_domaines_apres,
+      par_ec_avant: ei.par_ec_tous_domaines_avant,
+      par_ec_apres: ei.par_ec_tous_domaines_apres,
+      par_domaine_avant: ei.par_domaine_tous_domaines_avant,
+      par_domaine_apres: ei.par_domaine_tous_domaines_apres,
+      note: 'Valeurs OACI tous domaines d’audit (LEG, ORG, PEL, OPS, AIR, AIG, ANS, AGA) conservées pour mémoire ; non utilisées pour l’EI AGA.',
+    },
     perimetre: mission.perimetre,
-    note: 'EI agrégé publié dans le rapport officiel OACI ; pas de résultat par PQ dans le rapport PDF source.',
+    note: 'EI du domaine AGA publié dans le rapport officiel OACI (rapport multi-domaines). Aucun résultat par PQ dans le rapport PDF source.',
   }
-  const lignes = [{
+  const { error } = await sb.from('usoap_ei_snapshots').insert({
     cycle_id: cycle.id,
     edition_id: editionId,
     mission_id: missionDb.id,
@@ -273,42 +327,17 @@ async function assurerSnapshotsMission(adminId, cycle, editionId, mission, missi
     nb_non_applicables: 0,
     nb_non_evaluees: 0,
     nb_applicables: 0,
-    valeur: mission.ei.apres,
+    valeur: ei.domaine_aga_apres,
     taux_couverture: null,
     formule_version: 'USOAP-EI-v1',
     declencheur: 'recalcul_manuel',
     calcule_le: mission.calcule_le,
     calcule_par: adminId,
-    details: { ...commonDetails, portee_libelle: 'Domaine AGA — agrégat rapport OACI' },
-  }]
-  for (const [ecCode, valeur] of Object.entries(mission.ei.par_ec_apres || {})) {
-    lignes.push({
-      cycle_id: cycle.id,
-      edition_id: editionId,
-      mission_id: missionDb.id,
-      type_ei: 'officiel',
-      portee: 'ec',
-      ec_code: ecCode,
-      ppq_only: false,
-      portee_calcul: 'mission',
-      nb_satisfaisantes: 0,
-      nb_non_satisfaisantes: 0,
-      nb_non_applicables: 0,
-      nb_non_evaluees: 0,
-      nb_applicables: 0,
-      valeur,
-      taux_couverture: null,
-      formule_version: 'USOAP-EI-v1',
-      declencheur: 'recalcul_manuel',
-      calcule_le: mission.calcule_le,
-      calcule_par: adminId,
-      details: { ...commonDetails, portee_libelle: `${ecCode} — agrégat rapport OACI`, valeur_avant: mission.ei.par_ec_avant?.[ecCode] ?? null },
-    })
-  }
-  const { error } = await sb.from('usoap_ei_snapshots').insert(lignes)
-  if (error) throw new Error(`Snapshots EI impossibles pour ${mission.code_oaci} : ${error.message}`)
-  console.log(`+ ${lignes.length} snapshots EI officiels agrégés créés pour ${mission.code_oaci}`)
-  return lignes.length
+    details,
+  })
+  if (error) throw new Error(`Snapshot EI AGA impossible pour ${mission.code_oaci} : ${error.message}`)
+  console.log(`+ Snapshot EI officiel agrégé AGA créé pour ${mission.code_oaci} : ${ei.domaine_aga_avant} % -> ${ei.domaine_aga_apres} % (global tous domaines : ${ei.global_tous_domaines_avant} % -> ${ei.global_tous_domaines_apres} %)`)
+  return 1
 }
 
 async function assurerDonneesAga2024(adminId) {
@@ -353,7 +382,68 @@ async function assurerDonneesAga2024(adminId) {
     }
   }
 
-  const { data: structureDnaa } = await sb.from('usoap_structures').select('*').eq('code', 'DNAA').maybeSingle()
+  let { data: structureDnaa } = await sb.from('usoap_structures').select('*').eq('code', 'DNAA').maybeSingle()
+  if (!structureDnaa) {
+    const { data: cree } = await sb.from('usoap_structures').insert({
+      nom: 'Direction de la Navigation Aérienne et des Aérodromes',
+      code: 'DNAA',
+      type: 'direction',
+    }).select('*').maybeSingle()
+    structureDnaa = cree || null
+  }
+  const structuresParCode = new Map()
+  const structurePourBureau = async (bureau) => {
+    const brut = String(bureau || '').split(/[\/,;]/)[0].trim()
+    if (!brut) return structureDnaa?.id || null
+    const code = brut.toUpperCase().replace(/[^A-Z0-9_-]+/g, '-').slice(0, 30)
+    if (structuresParCode.has(code)) return structuresParCode.get(code)
+    const { data: existante } = await sb.from('usoap_structures').select('*').eq('code', code).maybeSingle()
+    if (existante) {
+      structuresParCode.set(code, existante.id)
+      return existante.id
+    }
+    const { data: cree } = await sb.from('usoap_structures').insert({
+      nom: brut,
+      code,
+      type: 'service',
+      parent_id: structureDnaa?.id || null,
+    }).select('*').maybeSingle()
+    const id = cree?.id || structureDnaa?.id || null
+    structuresParCode.set(code, id)
+    return id
+  }
+  const insererActionsPac = async (pacId, f) => {
+    const actions = Array.isArray(f.actions_cap) ? f.actions_cap : []
+    if (actions.length === 0) return 0
+    const { data: deja } = await sb.from('usoap_pac_actions').select('id').eq('pac_id', pacId).limit(1)
+    if ((deja ?? []).length > 0) return 0
+    const lignes = []
+    for (let i = 0; i < actions.length; i += 1) {
+      const a = actions[i]
+      const datePrevue = dateFrVersIso(a.date_prevue)
+      const dateRevisee = dateFrVersIso(a.date_revisee)
+      const dateAchevement = dateFrVersIso(a.date_achevement)
+      lignes.push({
+        pac_id: pacId,
+        ordre: Number(a.etape) || i + 1,
+        libelle: (a.action || `Action correctrice ${i + 1}`).slice(0, 1000),
+        description: [
+          a.bureau ? `Bureau responsable : ${a.bureau}` : '',
+          a.references_preuves ? `Références des preuves : ${a.references_preuves}` : '',
+          a.avancement ? `Niveau d’avancement déclaré : ${a.avancement}` : '',
+          dateAchevement ? `Date d’achèvement déclarée : ${a.date_achevement}` : '',
+        ].filter(Boolean).join(' | ').slice(0, 4000) || null,
+        structure_id: await structurePourBureau(a.bureau),
+        date_debut_prevue: datePrevue,
+        date_fin_prevue: dateRevisee || datePrevue,
+        date_fin_reelle: String(a.avancement || '').toLowerCase().includes('achev') ? dateAchevement : null,
+        statut: statutActionDepuisAvancement(a.avancement),
+      })
+    }
+    const { error } = await sb.from('usoap_pac_actions').insert(lignes)
+    if (error) throw new Error(`Actions PAC impossibles ${f.numero} : ${error.message}`)
+    return lignes.length
+  }
 
   for (const f of dataset.aga_findings) {
     const pq = pqParNumero.get(f.numero) || null
@@ -375,12 +465,14 @@ async function assurerDonneesAga2024(adminId) {
         motif: `Constats ICVM 2024 (${f.etat_oaci}) : ${f.constatation}`.slice(0, 7000),
         proposition: {
           preuves_attendues: f.preuves_a_collecter || [],
+          actions_cap: f.actions_cap || [],
           pq_numero: f.numero,
           ec_code: f.ec_code,
           reference_oaci: f.reference_oaci,
           question_pq: f.question,
           progress_documentes: f.progres_documentes,
           directives: f.directives,
+          pac_reference: `PAC-ICVM2024-${f.numero}`,
         },
         priorite: 'haute',
         statut: 'ouverte',
@@ -400,6 +492,22 @@ async function assurerDonneesAga2024(adminId) {
         message: `Importée depuis « ${sourceRef} » — ${f.preuves_a_collecter.length} preuve(s) attendue(s).`,
       })
       resume.contributions += 1
+    } else {
+      const propExistante = contribExist.proposition && typeof contribExist.proposition === 'object' ? contribExist.proposition : {}
+      const majProp = {
+        ...propExistante,
+        preuves_attendues: f.preuves_a_collecter || propExistante.preuves_attendues || [],
+        actions_cap: f.actions_cap || propExistante.actions_cap || [],
+        pac_reference: propExistante.pac_reference || `PAC-ICVM2024-${f.numero}`,
+        ...(pq?.pq_id && !contribExist.cible_id ? { cible_id: pq.pq_id } : {}),
+      }
+      const majContribution = {}
+      if (!propExistante.actions_cap && (f.actions_cap || []).length > 0) majContribution.proposition = majProp
+      if (cycle?.id && !contribExist.cycle_id) majContribution.cycle_id = cycle.id
+      if (pq?.pq_id && !contribExist.cible_id) majContribution.cible_id = pq.pq_id
+      if (Object.keys(majContribution).length > 0) {
+        await sb.from('usoap_contributions').update(majContribution).eq('id', contribExist.id)
+      }
     }
     }
 
@@ -434,18 +542,27 @@ async function assurerDonneesAga2024(adminId) {
     // 3. PAC (plan d'actions correctives à compléter par les structures)
     const referencePac = `PAC-ICVM2024-${f.numero}`
     const { data: pacExist } = await sb.from('usoap_pac').select('*').eq('reference', referencePac).maybeSingle()
+    const datesActions = (f.actions_cap || [])
+      .flatMap(a => [dateFrVersIso(a.date_achevement), dateFrVersIso(a.date_revisee), dateFrVersIso(a.date_prevue)])
+      .filter(Boolean)
+      .sort()
+    const echeanceCible = datesActions.length > 0 ? datesActions[datesActions.length - 1] : null
     if (!pacExist) {
       const { data: pac, error: errPac } = await sb.from('usoap_pac').insert({
         cycle_id: cycle.id,
         reference: referencePac,
         titre: `PAC ICVM 2024 — PQ ${f.numero}`,
-        description: `Constatation OACI (ICVM avril 2024) : ${f.constatation}\n\nProgrès documentés : ${f.progres_documentes}`.slice(0, 20000),
+        description: [
+          `Constatation OACI (ICVM avril 2024) : ${f.constatation}`,
+          `Progrès documentés : ${f.progres_documentes}`,
+          (f.actions_cap || []).length > 0 ? `Actions correctrices importées du PAC AGA 2026 : ${f.actions_cap.length} action(s).` : '',
+        ].filter(Boolean).join('\n\n').slice(0, 20000),
         origine: 'mission_icvm',
         statut_soumission_oaci: 'non_soumis',
         statut_mise_en_oeuvre: 'planifie',
         etape_courante: 'planifiee',
         ec_principal: f.ec_code,
-        echeance_cible: null,
+        echeance_cible: echeanceCible,
         responsable_structure_id: structureDnaa?.id || null,
         created_by: adminId,
       }).select('*').single()
@@ -471,15 +588,22 @@ async function assurerDonneesAga2024(adminId) {
         niveau_validation: 'interne',
         commentaire: ordre === 1 ? 'PAC importé du PAC ICVM 2024 (à compléter).' : null,
       })))
+      await insererActionsPac(pac.id, f)
       await sb.from('usoap_pac_evenements').insert({
         pac_id: pac.id,
         type_evenement: 'import_oaci',
         acteur_id: adminId,
         acteur_role: 'admin',
-        apres: { reference: referencePac, pq: f.numero, ec_code: f.ec_code },
-        motif: 'Import du PAC ICVM 2024 et du rapport OACI.',
+        apres: { reference: referencePac, pq: f.numero, ec_code: f.ec_code, nb_actions: (f.actions_cap || []).length },
+        motif: 'Import du PAC AGA 2026 (SenegalAGACAP20260710000000000.docx) et du rapport ICVM 2024.',
       })
       resume.pacs += 1
+    } else {
+      const nbActions = await insererActionsPac(pacExist.id, f)
+      if (nbActions > 0) resume.pacs += 1
+      if (echeanceCible && !pacExist.echeance_cible) {
+        await sb.from('usoap_pac').update({ echeance_cible: echeanceCible }).eq('id', pacExist.id)
+      }
     }
     resume.questions += 1
   }

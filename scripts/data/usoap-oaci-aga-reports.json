@@ -18,18 +18,24 @@
         "libelle": "Preuves à collecter pour la mise en œuvre du PAC issu de l’audit ICVM"
       }
     ],
-    "note_referentiel": "Les rapports OACI 2019/2024 portent sur une édition antérieure des PQ et ne remplacent pas l’édition AGA 2024 (153 PQ). Les constats du PAC 2026 référencent 17 PQ AGA."
+    "note_referentiel": "Les rapports OACI 2019 et ICVM 2024 couvrent tous les domaines d?audit (LEG, ORG, PEL, OPS, AIR, AIG, ANS, AGA). L?application USOAP CMA ? AGA ne reprend dans son cycle que le volet AGA ; les EI globaux et par EC tous domaines sont conserv?s pour m?moire et ne sont pas utilis?s comme EI AGA. Les rapports ne fournissent pas de r?sultat par PQ et portent sur une ?dition ant?rieure des PQ (ne remplacent pas l??dition AGA 2024 ? 153 PQ).",
+    "pac_source": {
+      "fichier": "SenegalAGACAP20260710000000000.docx",
+      "nb_pq": 17,
+      "nb_actions_cap": 34,
+      "note": "PAC AGA actuel (export OACI/ANACIM) : 17 PQ non satisfaisantes avec actions correctrices, bureaux responsables, références de preuves, dates et avancement."
+    }
   },
   "history": {
     "edition": {
       "code_edition": "RAPPORT-OACI-2019-2024",
       "revision": "Rapports Full Scope 2019 / ICVM 2024",
-      "libelle": "Référentiel historique — rapports OACI USOAP CMA Sénégal 2019 et 2024 (édition antérieure)",
+      "libelle": "R?f?rentiel historique ? volet AGA des rapports OACI USOAP CMA S?n?gal 2019 et 2024 (?dition ant?rieure multi-domaines)",
       "date_edition": "2024-09-30"
     },
     "cycle": {
       "code": "USOAP-AGA-HIST-2019-2024",
-      "libelle": "Cycle historique OACI — Full Scope 2019 & ICVM 2024 (EI agrégés officiels)",
+      "libelle": "Cycle historique OACI ? volet AGA extrait des rapports multi-domaines Full Scope 2019 & ICVM 2024",
       "date_ouverture": "2019-02-11",
       "date_cloture": "2024-09-30"
     },
@@ -46,7 +52,7 @@
         "statut": "realisee",
         "perimetre_type": "complet",
         "reference_oaci": "Rapport final USOAP CMA — juillet 2019",
-        "observations": "Audit portant sur LEG, ORG, PEL, OPS, AIR, ANS et AGA ; AIG non audité. 839 PQ : 482 satisfaisantes, 221 non satisfaisantes, 136 non applicables. EI global après audit : 67,00 % (64,26 % avant). Sources : rapport final juillet 2019 p. 3, 8-12.",
+        "observations": "Rapport OACI multi-domaines : audit portant sur LEG, ORG, PEL, OPS, AIR, ANS et AGA ; AIG non audit?. 839 PQ tous domaines : 482 satisfaisantes, 221 non satisfaisantes, 136 non applicables. Volet AGA retenu par l?application : EI AGA 64,23 % avant ? 50,33 % apr?s. EI global tous domaines (pour m?moire, non utilis? pour l?EI AGA) : 64,26 % ? 67,00 %. Sources : rapport final juillet 2019 p. 3, 8-12.",
         "perimetre": {
           "agregat_oaci": true,
           "source_fichier": "Senegal_CMA_Audit_Final_Report_full.pdf",
@@ -63,12 +69,20 @@
           "nb_pq": 839,
           "nb_satisfaisantes": 482,
           "nb_non_satisfaisantes": 221,
-          "nb_non_applicables": 136
+          "nb_non_applicables": 136,
+          "perimetre_import": "volet AGA uniquement (rapport OACI multi-domaines)",
+          "domaine_cible": "AGA",
+          "ei_domaine_aga_avant": 64.23,
+          "ei_domaine_aga_apres": 50.33,
+          "ei_global_tous_domaines_avant": 64.26,
+          "ei_global_tous_domaines_apres": 67
         },
         "ei": {
-          "avant": 64.26,
-          "apres": 67,
-          "par_ec_avant": {
+          "domaine_aga_avant": 64.23,
+          "domaine_aga_apres": 50.33,
+          "global_tous_domaines_avant": 64.26,
+          "global_tous_domaines_apres": 67,
+          "par_ec_tous_domaines_avant": {
             "EC-1": 93.75,
             "EC-2": 86.73,
             "EC-3": 72.29,
@@ -78,7 +92,7 @@
             "EC-7": 56,
             "EC-8": 45.65
           },
-          "par_ec_apres": {
+          "par_ec_tous_domaines_apres": {
             "EC-1": 90.32,
             "EC-2": 91.89,
             "EC-3": 81.25,
@@ -88,7 +102,7 @@
             "EC-7": 46.25,
             "EC-8": 47.92
           },
-          "par_domaine_avant": {
+          "par_domaine_tous_domaines_avant": {
             "LEG": 76.19,
             "ORG": 63.64,
             "PEL": 70.37,
@@ -98,7 +112,7 @@
             "ANS": 46.2,
             "AGA": 64.23
           },
-          "par_domaine_apres": {
+          "par_domaine_tous_domaines_apres": {
             "LEG": 85,
             "ORG": 91.67,
             "PEL": 64.89,
@@ -123,7 +137,7 @@
         "statut": "realisee",
         "perimetre_type": "partiel",
         "reference_oaci": "Rapport final ICVM — septembre 2024",
-        "observations": "ICVM sur LEG, PEL, OPS et AGA sur le terrain et AIR en virtuel ; ORG, AIG et ANS non validés. 173 PQ examinées : 137 passées satisfaisantes, 3 non applicables, 33 restées non satisfaisantes. EI global actualisé : 84,89 % (63,26 % avant). Sources : rapport final septembre 2024 p. 2-3, 7-10.",
+        "observations": "Rapport OACI multi-domaines : ICVM sur LEG, PEL, OPS et AGA sur le terrain et AIR en virtuel ; ORG, AIG et ANS non valid?s. 173 PQ examin?es : 137 pass?es satisfaisantes, 3 non applicables, 33 rest?es non satisfaisantes. Volet AGA retenu par l?application : EI AGA 46,83 % avant ? 86,18 % apr?s. EI global tous domaines (pour m?moire, non utilis? pour l?EI AGA) : 63,26 % ? 84,89 %. Sources : rapport final septembre 2024 p. 2-3, 7-10.",
         "perimetre": {
           "agregat_oaci": true,
           "source_fichier": "SEN_ICVM_Final_Report_FR_Sept+2024.pdf",
@@ -142,12 +156,20 @@
           "nb_pq_examinees": 173,
           "nb_satisfaisantes": 137,
           "nb_non_applicables": 3,
-          "nb_non_satisfaisantes": 33
+          "nb_non_satisfaisantes": 33,
+          "perimetre_import": "volet AGA uniquement (rapport OACI multi-domaines)",
+          "domaine_cible": "AGA",
+          "ei_domaine_aga_avant": 46.83,
+          "ei_domaine_aga_apres": 86.18,
+          "ei_global_tous_domaines_avant": 63.26,
+          "ei_global_tous_domaines_apres": 84.89
         },
         "ei": {
-          "avant": 63.26,
-          "apres": 84.89,
-          "par_ec_avant": {
+          "domaine_aga_avant": 46.83,
+          "domaine_aga_apres": 86.18,
+          "global_tous_domaines_avant": 63.26,
+          "global_tous_domaines_apres": 84.89,
+          "par_ec_tous_domaines_avant": {
             "EC-1": 89.29,
             "EC-2": 91.95,
             "EC-3": 86.44,
@@ -157,7 +179,7 @@
             "EC-7": 45.83,
             "EC-8": 43.9
           },
-          "par_ec_apres": {
+          "par_ec_tous_domaines_apres": {
             "EC-1": 89.29,
             "EC-2": 97.7,
             "EC-3": 89.83,
@@ -167,7 +189,7 @@
             "EC-7": 82.29,
             "EC-8": 70.73
           },
-          "par_domaine_avant": {
+          "par_domaine_tous_domaines_avant": {
             "LEG": 85,
             "ORG": 100,
             "PEL": 61.18,
@@ -177,7 +199,7 @@
             "ANS": 74.77,
             "AGA": 46.83
           },
-          "par_domaine_apres": {
+          "par_domaine_tous_domaines_apres": {
             "LEG": 90,
             "ORG": 100,
             "PEL": 97.65,
@@ -206,6 +228,28 @@
         "Plan d’enlèvement Aéroport Cap Skirring approuvé",
         "Protocol AIBD SA – Tramar",
         "AIP ASECNA GOGS -AD2.6"
+      ],
+      "actions_cap": [
+        {
+          "etape": 1,
+          "action": "Veiller à la l’amendement du plan d’enlèvement des aéronefs accidentellement immobilisés de l’Aéroport international de Cap Skirring prenant en compte le protocole d’accord avec les services spécialisés",
+          "bureau": "DNSA",
+          "references_preuves": "Plan d’enlèvement existant de l’Aéroport de Cap-Skirringprotocole AIBD SA – Tramar",
+          "date_prevue": "30/06/2025",
+          "date_revisee": "",
+          "date_achevement": "05/08/2026",
+          "avancement": "25%"
+        },
+        {
+          "etape": 2,
+          "action": "Veiller à la publication des renseignements relatifs au plan d’enlèvement des aéronefs accidentellement immobilisés de l’Aéroport international de Cap Skirring dans l’AIP",
+          "bureau": "DNSA",
+          "references_preuves": "AIP ASECNA GOGS-AD2.6",
+          "date_prevue": "07/08/2025",
+          "date_revisee": "",
+          "date_achevement": "05/08/2026",
+          "avancement": "Non débuté"
+        }
       ]
     },
     {
@@ -221,6 +265,18 @@
         "Paragraphe 3.5 du RAS 14 Volume I (dernière amendement)",
         "Checklist Caractéristiques physique AIBD rensiegnée",
         "Photo des RESA (pour la conformité)"
+      ],
+      "actions_cap": [
+        {
+          "etape": 1,
+          "action": "Veiller à ce que les aires de sécurité d’extrémité de piste soient correctement nivelées et dégagées de tout obstacle",
+          "bureau": "DNSA",
+          "references_preuves": "",
+          "date_prevue": "30/06/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "Non débuté"
+        }
       ]
     },
     {
@@ -236,6 +292,18 @@
         "Plan d’implémentation des panneaux approuvé pour l’aéroport de Cap Skirring",
         "Checklist inspection Cap Skirring sur les panneaux renseignés",
         "Photo des panneaux (preuve de conformité)"
+      ],
+      "actions_cap": [
+        {
+          "etape": 1,
+          "action": "Veiller à ce que les panneaux de signalisation de l’Aéroport international de Cap-Skirring soient installés",
+          "bureau": "DNSA",
+          "references_preuves": "Plan d’implantation des panneaux approuvé",
+          "date_prevue": "30/06/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "25%"
+        }
       ]
     },
     {
@@ -251,6 +319,18 @@
         "Checklist évaluation SMGCS Cap Skirring",
         "Rapport évaluation SMGCS",
         "Photos (marquage, balisage, panneaux, etc)"
+      ],
+      "actions_cap": [
+        {
+          "etape": 1,
+          "action": "Veiller à ce que les panneaux de signalisation de l’Aéroport international de Cap Skirring soient installés",
+          "bureau": "DNSA",
+          "references_preuves": "",
+          "date_prevue": "30/06/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "25%"
+        }
       ]
     },
     {
@@ -266,6 +346,28 @@
         "Checklits SOP Cap skirring renseignée sur les zones d’emploi limitée",
         "Procédure de fermeture de piste, voie de circulation, aire de trafic de Cap Skirring approuvé",
         "Preuves de mise en œuvre (si c’est déjà arrivé)"
+      ],
+      "actions_cap": [
+        {
+          "etape": 1,
+          "action": "Veiller à ce que la procédure de marquage et de balisage des zones d’emploi limité de l’Aéroport international de Cap Skirring prenne en compte la nécessité d’empêcher l’entrée d’aéronefs sur une piste ou voie de circulation définitivement fermée en éliminant le balisage lumineux",
+          "bureau": "DNSA",
+          "references_preuves": "",
+          "date_prevue": "31/03/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "Non débuté"
+        },
+        {
+          "etape": 2,
+          "action": "Veiller à ce que la procédure amendée soit mise en œuvre",
+          "bureau": "DNSA",
+          "references_preuves": "",
+          "date_prevue": "30/06/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "Non débuté"
+        }
       ]
     },
     {
@@ -282,6 +384,38 @@
         "Guide maintenance des aides visuelles approuvé",
         "Checklist inspection Réseaux électriques, feux renseignés de l’aéroport de Cap Skirring",
         "Preuves de mise en œuvre des mesures de l’intensité des feux (rapport évaluation approuvé par exemple)"
+      ],
+      "actions_cap": [
+        {
+          "etape": 1,
+          "action": "Elaborer un guide de maintenance des aides visuelles prenant en compte les mesures d’intensité lumineuse des feux de piste",
+          "bureau": "DNSA",
+          "references_preuves": "",
+          "date_prevue": "28/02/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "Non débuté"
+        },
+        {
+          "etape": 2,
+          "action": "Veiller à ce que les exploitants d’aérodromes élaborent des procédures relatives à la maintenance des aides visuelles prenant en compte les mesures d’intensité lumineuse des feux de piste",
+          "bureau": "DNSA",
+          "references_preuves": "",
+          "date_prevue": "31/05/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "Non débuté"
+        },
+        {
+          "etape": 3,
+          "action": "Veiller à ce que les procédures relatives à la maintenance des aides visuelles prenant en compte les mesures d’intensité lumineuse des feux de piste soient mises en œuvre",
+          "bureau": "DNSA",
+          "references_preuves": "",
+          "date_prevue": "31/12/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "Non débuté"
+        }
       ]
     },
     {
@@ -298,6 +432,28 @@
         "Programme entretien de l’aéroport de Cap Skirring approuvé",
         "Planning de maintenance de l’aéroport de Cap Skirirng (2026)",
         "preuves de mise en œuvre (rapport d’entretien, mesure de CFL, dégommage, etc)"
+      ],
+      "actions_cap": [
+        {
+          "etape": 1,
+          "action": "Veiller à ce que les exploitants d’aérodromes élaborent des programmes d’entretien prenant en compte le maintien des bonnes caractéristiques de frottements et une faible résistance au roulement sur les pistes",
+          "bureau": "DNSA",
+          "references_preuves": "Programme d’entretien de l’AIBD ; - Programme dentretien de l’Aéroport de Cap-Skirring",
+          "date_prevue": "07/03/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "50%"
+        },
+        {
+          "etape": 2,
+          "action": "Veiller à la mise en œuvre des programmes d’entretien établis prenant en compte le maintien des bonnes caractéristiques de frottements et une faible résistance au roulement sur les pistes",
+          "bureau": "DNSA",
+          "references_preuves": "",
+          "date_prevue": "31/12/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "Non débuté"
+        }
       ]
     },
     {
@@ -314,6 +470,48 @@
         "Checklist SOP AIBD renseignée",
         "Checklist SOP GOGS renseignée",
         "Preuves de mise en œuvre des programmes d’entretien (planning d’entretien et l’exécution)"
+      ],
+      "actions_cap": [
+        {
+          "etape": 1,
+          "action": "Elaborer un guide d’entretien prenant en compte les objectifs de niveau de performance de l’entretien concernant les aides visuelles et les limitations des travaux de construction ou d’entretien à proximité des circuits électriques d’aérodrome durant les opérations par faible visibilité ?",
+          "bureau": "DNSA",
+          "references_preuves": "",
+          "date_prevue": "14/03/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "Non débuté"
+        },
+        {
+          "etape": 2,
+          "action": "Veiller à ce que les exploitants élaborent des programmes d’entretien prenant en compte les objectifs de niveau de performance de l’entretien concernant les aides visuelles et les limitations des travaux de construction ou d’entretien à proximité des circuits électriques d’aérodrome durant les opérations par faible visibilité ?",
+          "bureau": "DNSA",
+          "references_preuves": "",
+          "date_prevue": "09/06/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "Non débuté"
+        },
+        {
+          "etape": 3,
+          "action": "Mettre à jour les listes de vérifications prenant en compte les objectifs de niveau de performance de l’entretien des aides visuelles et les limitations des travaux de construction ou d’entretien à proximité des circuits électriques d’aérodrome durant les opérations par faible visibilité ?",
+          "bureau": "DNSA",
+          "references_preuves": "",
+          "date_prevue": "19/03/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "Non débuté"
+        },
+        {
+          "etape": 4,
+          "action": "Veiller à la mise en œuvre des programmes d’entretien",
+          "bureau": "",
+          "references_preuves": "",
+          "date_prevue": "31/12/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "Non débuté"
+        }
       ]
     },
     {
@@ -328,6 +526,18 @@
       "preuves_a_collecter": [
         "Checklist SOP/IT sur la mise en œuvre des exigences de la bande de piste (GOBD, GOGS, etc)",
         "Preuves de mise en oeuvre (portance, photo, etc)"
+      ],
+      "actions_cap": [
+        {
+          "etape": 1,
+          "action": "Veiller à ce que les bandes de pistes d’aérodromes soient dégagées de tout obstacle non frangible",
+          "bureau": "DNSA",
+          "references_preuves": "Check-lists renseignés et fiches de suivi des PAC de l’AIBD et de l’Aéroport de Cap-Skirring",
+          "date_prevue": "25/06/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "50%"
+        }
       ]
     },
     {
@@ -343,6 +553,28 @@
         "Checkist SOP SLI GOGS",
         "Protocole AIBD – BNSP",
         "Plan d’urgence GOGS approuvé"
+      ],
+      "actions_cap": [
+        {
+          "etape": 1,
+          "action": "Veiller à ce que le protocole d’accord entre l’AIBD SA et la BNSP précise pas les moyens spécialisés à mettre en place par la BNSP pour assurer les services de sauvetage spécialisés.",
+          "bureau": "",
+          "references_preuves": "Protocole existant (ne prenant pas en compte les moyens spécialisés)",
+          "date_prevue": "17/03/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "25%"
+        },
+        {
+          "etape": 2,
+          "action": "Veiller à ce que le plan d’urgence de l’Aéroport de Cap Skirring soit mis à jour pour prendre en compte l’évaluation des aires d’approche et de départ sur une distance de 1000 mètres par rapport aux seuils de piste",
+          "bureau": "",
+          "references_preuves": "",
+          "date_prevue": "30/06/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "Non débuté"
+        }
       ]
     },
     {
@@ -360,6 +592,28 @@
         "Plan d’urgence GOGS approuvé",
         "Plan du CDOU et PCM",
         "Documentation sur le CDOU et PCM"
+      ],
+      "actions_cap": [
+        {
+          "etape": 1,
+          "action": "Veiller à ce que les centres directeurs des opérations (CDOU) d’urgence et les postes de commandement mobile soient mis en place",
+          "bureau": "DNSA",
+          "references_preuves": "Check-lists renseignés pour l’AIBD et l’Aéroport de Cap-Skirring existants",
+          "date_prevue": "18/06/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "50%"
+        },
+        {
+          "etape": 2,
+          "action": "Veiller à ce que les centres directeurs des opérations d’urgence et des postes de commandement mobile soient dotés en personnel et en équipement leur permettant une communication adéquate",
+          "bureau": "DNSA",
+          "references_preuves": "Check-lists renseignés pour l’AIBD et l’Aéroport de Cap-Skirring existants",
+          "date_prevue": "31/12/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "25%"
+        }
       ]
     },
     {
@@ -375,6 +629,18 @@
         "Checklist SOP PUA GOGS",
         "Preuves de la disponibilité des liaison spécialisés",
         "Photos"
+      ],
+      "actions_cap": [
+        {
+          "etape": 1,
+          "action": "Veiller à l’installation d’un système d’alarme à l’Aéroport de Cap Skirring",
+          "bureau": "DNSA",
+          "references_preuves": "Check-list renseigné pour l’Aéroport de Cap-Skirring",
+          "date_prevue": "31/12/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "50%"
+        }
       ]
     },
     {
@@ -390,6 +656,38 @@
         "Checklist SOP GOGS",
         "Plan d’enlèvement GOGS approuvé",
         "Preuves publication dans l’AIP"
+      ],
+      "actions_cap": [
+        {
+          "etape": 1,
+          "action": "Veiller à la finalisation du plan d’enlèvement des aéronefs accidentellement immobilisés de l’Aéroport international de Cap Skirring prenant en compte le protocole d’accord avec les services spécialisés",
+          "bureau": "DNSA",
+          "references_preuves": "",
+          "date_prevue": "30/06/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "Non débuté"
+        },
+        {
+          "etape": 2,
+          "action": "Veiller à la publication des renseignements relatifs au plan d’enlèvement des aéronefs accidentellement immobilisés de l’Aéroport international de Cap Skirring dans l’AIP",
+          "bureau": "DNSA",
+          "references_preuves": "",
+          "date_prevue": "07/08/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "Non débuté"
+        },
+        {
+          "etape": 3,
+          "action": "S’assurer de la mise en œuvre des plans d’enlèvement",
+          "bureau": "DNSA",
+          "references_preuves": "",
+          "date_prevue": "31/12/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "Non débuté"
+        }
       ]
     },
     {
@@ -405,6 +703,38 @@
         "Projet code l’aviation civile",
         "Projet arreté comité national péril animalier",
         "Projet de décret de zonage"
+      ],
+      "actions_cap": [
+        {
+          "etape": 1,
+          "action": "Veiller à ce que l’amendement du projet de loi portant code de l’aviation civile et prenant en compte la gestion de la faune soit promulgué",
+          "bureau": "DNSA",
+          "references_preuves": "Projet d’amendement (preuve de transmission au MITTA)",
+          "date_prevue": "31/12/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "25%"
+        },
+        {
+          "etape": 2,
+          "action": "Veiller à la finalisation du projet de décret relatif aux « règlements de zonage destinés à limiter les obstacles, les feux non aéronautiques et l’aménagement des terres autour d’un aérodrome »",
+          "bureau": "DNSA",
+          "references_preuves": "Projet de décret (preuve de transmission au MITTA)",
+          "date_prevue": "30/06/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "25%"
+        },
+        {
+          "etape": 3,
+          "action": "S’assurer de la mise en application de ce décret",
+          "bureau": "DNSA",
+          "references_preuves": "",
+          "date_prevue": "31/12/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "Non débuté"
+        }
       ]
     },
     {
@@ -418,6 +748,28 @@
       "directives": "1) Examiner le processus établi démontrant la priorité accordée à la sécurité. 2) Examiner des preuves pour confirmer la mise en œuvre effective.",
       "preuves_a_collecter": [
         "Projet arreté comité national péril animalier"
+      ],
+      "actions_cap": [
+        {
+          "etape": 1,
+          "action": "Finaliser le projet d’amendement de l’arrêté instituant le Comité national de lutte contre le péril aviaire.",
+          "bureau": "DNSA",
+          "references_preuves": "",
+          "date_prevue": "24/06/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "Non débuté"
+        },
+        {
+          "etape": 2,
+          "action": "Veiller au fonctionnement du Comité national de lutte contre le péril aviaire.",
+          "bureau": "DNSA",
+          "references_preuves": "",
+          "date_prevue": "31/12/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "Non débuté"
+        }
       ]
     },
     {
@@ -433,6 +785,28 @@
         "Checklist SOP GOGS sur les véhicules sur l’aire de mouvement",
         "Procédure circulation des véhicules sur l’aire mouvements approuvée GOGS",
         "Preuves de mise en œuvre (permis, sanction, etc)"
+      ],
+      "actions_cap": [
+        {
+          "etape": 1,
+          "action": "Veiller à ce que les exploitants d’aérodromes établissent des procédures de contrôle des véhicules sur les aires de mouvement",
+          "bureau": "DNSA",
+          "references_preuves": "",
+          "date_prevue": "30/06/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "Non débuté"
+        },
+        {
+          "etape": 2,
+          "action": "S’assurer que ces procédures de contrôles des véhicules sur les aires de mouvement soient mises en œuvre",
+          "bureau": "DNSA",
+          "references_preuves": "",
+          "date_prevue": "31/12/2025",
+          "date_revisee": "",
+          "date_achevement": "31/12/2025",
+          "avancement": "Non débuté"
+        }
       ]
     },
     {
@@ -448,6 +822,28 @@
         "Décret n° 2025-1750 du 24 10 2025 sur les pénalités aéronautiques",
         "RAS 00",
         "Procédure de sanctions"
+      ],
+      "actions_cap": [
+        {
+          "etape": 1,
+          "action": "Veiller à la signature du décret relatif aux sanctions",
+          "bureau": "DNSA",
+          "references_preuves": "",
+          "date_prevue": "15/12/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "Non débuté"
+        },
+        {
+          "etape": 2,
+          "action": "Veiller à la mise en application du décret relatif aux sanctions",
+          "bureau": "",
+          "references_preuves": "",
+          "date_prevue": "31/12/2025",
+          "date_revisee": "",
+          "date_achevement": "",
+          "avancement": "Non débuté"
+        }
       ]
     }
   ]

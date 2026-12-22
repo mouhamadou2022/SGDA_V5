@@ -343,7 +343,7 @@ function SectionEi({ data, series }: { data: any; series: any[] }) {
                 <div className="text-3xl font-bold text-foreground">{pourcentage(off.valeur)}</div>
                 {(off.composantes?.details as any)?.agregat_officiel ? (
                   <div className="text-xs text-foreground/60 mt-1">
-                    Agrégat officiel OACI (rapport) — pas de détail par PQ dans le rapport source.
+                    Volet AGA du rapport OACI multi-domaines (agrégat officiel) — pas de détail par PQ dans le rapport source.
                   </div>
                 ) : (
                   <div className="text-xs text-foreground/60 mt-1">

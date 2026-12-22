@@ -134,6 +134,7 @@ function ContributionCard({
 
   const peutAppliquer = ['ouverte', 'en_revue', 'acceptee'].includes(item.statut) && (estAdmin || item.demandeur_id === utilisateurId)
   const preuvesAttendues: string[] = Array.isArray(item.proposition?.preuves_attendues) ? item.proposition.preuves_attendues : []
+  const actionsCap: any[] = Array.isArray(item.proposition?.actions_cap) ? item.proposition.actions_cap : []
   const propositionTexte: string = typeof item.proposition?.texte === 'string' ? item.proposition.texte : ''
 
   return (
@@ -158,6 +159,26 @@ function ContributionCard({
             <ul className="list-disc list-inside text-sm text-foreground space-y-0.5">
               {preuvesAttendues.map((p, i) => <li key={i}>{p}</li>)}
             </ul>
+          </div>
+        )}
+        {actionsCap.length > 0 && (
+          <div>
+            <div className="text-xs font-semibold uppercase text-foreground/60 mb-1">
+              Actions correctrices du PAC ({actionsCap.length})
+            </div>
+            <ol className="space-y-1 text-xs text-foreground/85">
+              {actionsCap.map((a: any, i: number) => (
+                <li key={`${a.etape}-${i}`} className="rounded border border-border/70 px-2 py-1.5">
+                  <span className="font-semibold">Étape {a.etape} :</span> {a.action}
+                  <div className="text-[11px] text-foreground/60 mt-0.5">
+                    {a.bureau ? `Bureau : ${a.bureau} • ` : ''}
+                    {a.date_prevue ? `Échéance : ${a.date_prevue} • ` : ''}
+                    {a.avancement ? `Avancement déclaré : ${a.avancement}` : ''}
+                    {a.references_preuves ? ` • Preuves : ${texteCourt(a.references_preuves, 140)}` : ''}
+                  </div>
+                </li>
+              ))}
+            </ol>
           </div>
         )}
         {propositionTexte && (
