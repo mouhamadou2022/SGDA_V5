@@ -115,4 +115,27 @@ describe('groupes de vérification — certification phase 3', () => {
     expect(erreurs.some(e => e.includes('chef de groupe requis'))).toBe(true)
     expect(erreurs.some(e => e.includes('plusieurs groupes'))).toBe(true)
   })
+
+  test('homologation : groupes de la phase 2 et délégations par chef de groupe', () => {
+    const HOMO = {
+      id: 'hom-1',
+      phases_data: {
+        phase2: {
+          planning_id: 'hp-1',
+          surveillance_id: 'hs-1',
+          groupes: [
+            { id: 'g1', nom: 'Groupe Infrastructure', chef_id: 'u-chef-g1', membres_ids: [], domaines: ['PHY', 'OLS'] },
+            { id: 'g2', nom: 'Groupe Opérations', chef_id: 'u-chef-g2', membres_ids: [], domaines: ['OPS'] },
+          ],
+        },
+      },
+    }
+    const groupes = groupesPourSurveillance({ id: 'hs-1', planning_id: 'hp-1' }, [], [HOMO])
+    expect(groupes).toHaveLength(2)
+    expect(construireDelegationsDepuisGroupes(groupes)).toEqual({
+      PHY: 'u-chef-g1', OLS: 'u-chef-g1', OPS: 'u-chef-g2',
+    })
+    expect(membresInternesDesGroupes(groupes).sort()).toEqual(['u-chef-g1', 'u-chef-g2'])
+    expect(domainesGroupePourUtilisateur(groupes, 'u-chef-g2')).toEqual(['OPS'])
+  })
 })

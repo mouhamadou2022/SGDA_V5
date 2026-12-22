@@ -14,6 +14,7 @@ import { groupesPourSurveillance, groupesDirigesPar } from '@/lib/certification/
 export function GroupesVerificationPanel({ surveillanceId }: { surveillanceId: string }) {
   const surveillance = useAppStore(s => s.surveillances.find(x => x.id === surveillanceId))
   const certifications = useAppStore(s => s.certifications)
+  const homologations = useAppStore(s => s.homologations)
   const utilisateurs = useAppStore(s => s.utilisateurs)
   const user = useAppStore(s => s.user)
   const addNotification = useAppStore(s => s.addNotification)
@@ -21,8 +22,8 @@ export function GroupesVerificationPanel({ surveillanceId }: { surveillanceId: s
   const [envoyes, setEnvoyes] = useState<Record<string, boolean>>({})
 
   const groupes = useMemo(
-    () => groupesPourSurveillance(surveillance, certifications),
-    [surveillance, certifications],
+    () => groupesPourSurveillance(surveillance, certifications, homologations),
+    [surveillance, certifications, homologations],
   )
   if (!surveillance || groupes.length === 0) return null
 

@@ -52,15 +52,32 @@ export function normaliserGroupes(input: unknown): GroupeVerification[] {
 
 export function groupesDepuisPhases(phasesData: unknown): GroupeVerification[] {
   const phases = (phasesData && typeof phasesData === 'object' ? phasesData : {}) as Record<string, any>
-  return normaliserGroupes(phases.phase3?.groupes)
+  // Certification : groupes en phase 3 ; homologation : groupes en phase 2.
+  return normaliserGroupes(phases.phase3?.groupes ?? phases.phase2?.groupes)
+}
+
+export function trouverHomologationSurveillance(
+  surveillance: { id?: string; planning_id?: string } | null | undefined,
+  homologations: readonly any[] | null | undefined,
+): any | undefined {
+  if (!surveillance || !homologations) return undefined
+  return homologations.find(h => {
+    const p2 = (h?.phases_data as Record<string, any> | undefined)?.phase2
+    if (!p2) return false
+    if (surveillance.id && p2.surveillance_id === surveillance.id) return true
+    return !!(surveillance.planning_id && p2.planning_id === surveillance.planning_id)
+  })
 }
 
 export function groupesPourSurveillance(
   surveillance: { id?: string; planning_id?: string } | null | undefined,
   certifications: readonly any[] | null | undefined,
+  homologations?: readonly any[] | null | undefined,
 ): GroupeVerification[] {
   const cert = trouverCertificationSurveillance(surveillance, certifications)
-  return cert ? groupesDepuisPhases(cert.phases_data) : []
+  if (cert) return groupesDepuisPhases(cert.phases_data)
+  const homo = trouverHomologationSurveillance(surveillance, homologations)
+  return homo ? groupesDepuisPhases(homo.phases_data) : []
 }
 
 /** Validation légère des groupes (non bloquante si aucun groupe). */

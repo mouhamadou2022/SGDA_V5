@@ -4,7 +4,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
-import { Scale, ShieldCheck, AlertCircle, ClipboardList, Eye, PenSquare, Trash2, Lock, CheckCircle2, Clock, FileText, Calendar, Users, MapPin, Download, Upload, XCircle, Search, User, Paperclip, AlertTriangle, Shield, Brain, Loader2, BarChart3, Filter, ChevronRight, Archive } from 'lucide-react'
+import { Scale, ShieldCheck, AlertCircle, ClipboardList, Eye, PenSquare, Trash2, Lock, CheckCircle2, Clock, FileText, Calendar, Users, MapPin, Download, Upload, XCircle, Search, User, Paperclip, AlertTriangle, Shield, Brain, Loader2, BarChart3, Filter, ChevronRight } from 'lucide-react'
 
 import { useAppStore, Homologation, Aerodrome, Planning } from '@/lib/store';
 import { confirmDialog } from '@/lib/confirmDialog';
@@ -24,8 +24,15 @@ import { ecartCouvertParExemptionAcceptee, estExemptionAcceptee } from '@/lib/ex
 import { doitProposer, notifierChefProposition, notifierProposant, retransmettreDecision } from '@/lib/instructionValidation';
 import { LettreTransmissionUpload } from '@/components/ui/LettreTransmissionUpload';
 import { ExemptionManager } from '../exemptions/ExemptionManager';
-import { ArchiveAccordion } from '../archive/ArchiveAccordion';
 import { PhaseDocsModal } from '../certification/PhaseDocsModal';
+import { GroupesVerificationPhase3 } from '../certification/GroupesVerificationPhase3';
+import { HomologationPhaseDetailsModal } from './HomologationPhaseDetailsModal';
+import {
+  normaliserGroupes,
+  validerGroupes,
+  construireDelegationsDepuisGroupes,
+  membresInternesDesGroupes,
+} from '@/lib/certification/groupesVerification';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 const selectStyle = {
@@ -349,7 +356,7 @@ function PhaseModal({
     }
   }, [open, homologation, phase]);
 
-  const isLocked = homologation?.statut_global === 'archive' || false;
+  const isLocked = false;
   const isCompleted = phase < (homologation?.phase_active ?? 1);
   // Progression affichée dans l'en-tête du modal : cohérente avec la carte de phase.
   const phaseProgress = useMemo(() => {
@@ -562,6 +569,14 @@ function PhaseModal({
     const today = now.split('T')[0];
 
     const planningId = crypto.randomUUID();
+    const groupesInit = normaliserGroupes((phaseData as Record<string, unknown>).groupes);
+    const membresGroupesInit = membresInternesDesGroupes(groupesInit);
+    const delegationsInit = construireDelegationsDepuisGroupes(groupesInit);
+    const equipeInit = [...new Set([
+      ...(phaseData.equipe_ids || []),
+      ...(phaseData.chef_id ? [phaseData.chef_id] : []),
+      ...membresGroupesInit,
+    ].filter(Boolean))];
     const planning: Planning = {
       id: planningId,
       aerodrome_id: aerodrome.id,
@@ -569,8 +584,9 @@ function PhaseModal({
       date_debut: today,
       date_fin: today,
       portee: ['SGS', 'SLI', 'PHY', 'OLS', 'RA', 'ELEC', 'MFP', 'COP', 'OPS'],
-      equipe_ids: [],
-      chef_id: null as any,
+      equipe_ids: equipeInit,
+      chef_id: (phaseData.chef_id || null) as any,
+      ...(Object.keys(delegationsInit).length > 0 ? { delegations: delegationsInit } : {}),
       statut: 'planifiee',
       priorite: 'haute',
       declencheur: 'automatique',
@@ -638,7 +654,8 @@ function PhaseModal({
         || ecartCouvertParExemptionAcceptee(e.id, homoExemps, { parentId: homologation?.id }),
       );
       const allExemptionsEval = homoExemps.length === 0 || homoExemps.every(e => estExemptionAcceptee(e));
-      return !!(phaseData.date_debut || phaseData.date_verification) && !!phaseData.date_fin && !dateError && !!phaseData.chef_id && isTransmise && allPacAccepted && allExemptionsEval && (phaseData.conclusion === 'favorable' || phaseData.conclusion === 'favorable_conditions');
+      const groupesValides = validerGroupes(normaliserGroupes((phaseData as Record<string, unknown>).groupes)).length === 0;
+      return !!(phaseData.date_debut || phaseData.date_verification) && !!phaseData.date_fin && !dateError && !!phaseData.chef_id && isTransmise && allPacAccepted && allExemptionsEval && groupesValides && (phaseData.conclusion === 'favorable' || phaseData.conclusion === 'favorable_conditions');
     }
     if (phase === 3) return decisionComplete && (decisionRefusee || controleDecision.ok);
     return true;
@@ -1045,6 +1062,17 @@ function PhaseModal({
                 </div>
               </div>
             </div>
+
+            {/* Groupes de vérification : répartition par groupe, chef de groupe
+                et domaines délégués (même principe que la certification). */}
+            <GroupesVerificationPhase3
+              groupes={normaliserGroupes((phaseData as Record<string, unknown>).groupes)}
+              experts={((assignationPhase as Record<string, unknown>).externes || []) as any}
+              inspecteurs={utilisateurs.filter(u => peutInstruireRole(u.role))}
+              domaines={['SGS', 'SLI', 'PHY', 'OLS', 'RA', 'ELEC', 'MFP', 'COP', 'OPS']}
+              onChange={(groupes) => setPhaseData({ ...phaseData, groupes } as HomologationPhaseDataLocal)}
+              readOnly={isLocked || isCompleted}
+            />
 
             <div className="grid grid-cols-2 gap-4">
               <div className="form-field">
@@ -1479,7 +1507,7 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
   const aerodromes = useAppStore(s => s.aerodromes)
   const homologations = useAppStore(s => s.homologations)
   const updateHomologation = useAppStore(s => s.updateHomologation)
-  const archiverHomologation = useAppStore(s => s.archiverHomologation)
+  const updatePlanning = useAppStore(s => s.updatePlanning)
   const updateAerodrome = useAppStore(s => s.updateAerodrome)
   const addHomologation = useAppStore(s => s.addHomologation)
   const addNotification = useAppStore(s => s.addNotification)
@@ -1494,6 +1522,7 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
 
   const [selectedPhase, setSelectedPhase] = useState<{ aerodrome: Aerodrome; phase: number } | null>(null);
   const [phaseModalOpen, setPhaseModalOpen] = useState(false);
+  const [phaseViewModalOpen, setPhaseViewModalOpen] = useState(false);
   const [filterStatut, setFilterStatut] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterAerodrome, setFilterAerodrome] = useState<string>('all');
@@ -1580,15 +1609,10 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
       prioriteDossier(getHomologation(a.id) ?? null) - prioriteDossier(getHomologation(b.id) ?? null));
   }, [nationalAerodromes, filterAerodrome, filterPhase, filterStatut, searchTerm, homologations]);
 
-  // Homologations archivées (retirées du circuit actif)
-  const archivedHomologations = useMemo(() => {
-    return allHomologations.filter(h => h.statut_global === 'archive');
-  }, [allHomologations]);
-
   const stats = useMemo(() => {
     const total = nationalAerodromes.length;
     const enCours = allHomologations.filter(h => h.statut_global === 'en_cours').length;
-    const homologues = allHomologations.filter(h => h.statut_global === 'homologue').length;
+    const homologues = allHomologations.filter(h => h.statut_global === 'homologue' || h.statut_global === 'archive').length;
     const suspendus = allHomologations.filter(h => h.statut_global === 'suspendu').length;
 
     const blockedPhases = allHomologations.reduce((acc, homo) => {
@@ -1624,7 +1648,7 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
     // (clôture), pas par un passage à une phase 4 inexistante.
     if (phase === 3) {
       const p3 = (homologation.phases_data as any)?.phase3
-      return !!(p3?.cloture_le || homologation.statut_global === 'homologue')
+      return !!(p3?.cloture_le || homologation.statut_global === 'homologue' || homologation.statut_global === 'archive')
     }
     return false;
   };
@@ -1684,7 +1708,11 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
     }
 
     setSelectedPhase({ aerodrome, phase });
-    setPhaseModalOpen(true);
+    if (action === 'view') {
+      setPhaseViewModalOpen(true);
+    } else {
+      setPhaseModalOpen(true);
+    }
   };
 
   const handleSavePhase = (phaseData: Partial<HomologationPhaseDataLocal>, advancePhase?: boolean) => {
@@ -1754,6 +1782,34 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
           ? { statut_global: decisionAccordee ? 'homologue' : 'en_cours' as const }
           : {}),
       });
+      // Phase 2 : propager le chef, l'équipe et les groupes de vérification au
+      // planning lié (délégations des domaines aux chefs de groupe), sinon le
+      // lancement de la surveillance resterait impossible.
+      if (selectedPhase.phase === 2) {
+        const p2 = updatedPhasesData.phase2 as Record<string, any> | undefined
+        const planningId = p2?.planning_id
+        const chefId = p2?.chef_id
+        const equipeIds = p2?.equipe_ids
+        const groupes = normaliserGroupes(p2?.groupes)
+        const delegationsGroupes = construireDelegationsDepuisGroupes(groupes)
+        const membresGroupes = membresInternesDesGroupes(groupes)
+        if (planningId) {
+          const equipe = [...new Set([
+            ...(Array.isArray(equipeIds) ? equipeIds : []),
+            ...(chefId ? [chefId] : []),
+            ...membresGroupes,
+          ].filter(Boolean))]
+          const patchPlanning: Record<string, unknown> = {
+            ...(chefId ? { chef_id: chefId } : {}),
+            ...(equipe.length > 0 ? { equipe_ids: equipe } : {}),
+            ...(Object.keys(delegationsGroupes).length > 0 ? { delegations: delegationsGroupes } : {}),
+            updated_at: now,
+          }
+          if (Object.keys(patchPlanning).length > 1) {
+            Promise.resolve(updatePlanning(planningId, patchPlanning)).catch(() => {})
+          }
+        }
+      }
       // Décision accordée : l'aérodrome devient homologué (statut affiché dans
       // tous les modules et utilisé par le profil de risque).
       if (decisionComplete && decisionAccordee) {
@@ -1791,40 +1847,6 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
       type: 'success',
       title: 'Phase mise à jour',
       message: msg,
-      canal: 'in_app',
-    });
-  };
-
-  const handleRestoreFromArchive = (item: any) => {
-    updateHomologation(item.id, { statut_global: 'en_cours', archived_at: null });
-    addNotification({
-      user_id: user?.id || '',
-      type: 'success',
-      title: 'Dossier restauré',
-      message: `Le dossier ${item.reference} a été restauré depuis les archives.`,
-      canal: 'in_app',
-    });
-  };
-
-  /**
-   * Archivage d'une homologation délivrée : la retire du circuit actif, la
-   * rend consultable dans les archives (ANACIM + exploitant) et conserve
-   * l'entrée du registre officiel (idempotente).
-   */
-  const handleArchiverHomologation = async (homo: Homologation) => {
-    const ok = await confirmDialog({
-      title: 'Archiver l’homologation',
-      message: `Archiver définitivement l'homologation ${homo.reference} ?\n\nLe dossier restera consultable dans les archives et au registre officiel.`,
-      confirmLabel: 'Archiver',
-      variant: 'warning',
-    });
-    if (!ok) return;
-    archiverHomologation(homo.id);
-    addNotification({
-      user_id: user?.id || '',
-      type: 'success',
-      title: 'Homologation archivée',
-      message: `Le dossier ${homo.reference} est archivé et inscrit au registre.`,
       canal: 'in_app',
     });
   };
@@ -2004,14 +2026,12 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
           const bloque = estDossierBloque(homologation ?? null);
 
           const getStatutClass = () => {
-            if (homologation?.statut_global === 'archive') return 'badge neutral';
-            if (aerodrome.statut_certification === 'homologue' || homologation?.statut_global === 'homologue') return 'badge success';
+            if (aerodrome.statut_certification === 'homologue' || homologation?.statut_global === 'homologue' || homologation?.statut_global === 'archive') return 'badge success';
             if (!homologation) return 'badge neutral';
             return 'badge primary';
           };
           const getStatutLabel = () => {
-            if (homologation?.statut_global === 'archive') return 'Archivé';
-            if (aerodrome.statut_certification === 'homologue' || homologation?.statut_global === 'homologue') return 'Homologué';
+            if (aerodrome.statut_certification === 'homologue' || homologation?.statut_global === 'homologue' || homologation?.statut_global === 'archive') return 'Homologué';
             if (!homologation) return 'Non homologué';
             return 'En cours';
           };
@@ -2019,7 +2039,7 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
           return (
             <AccordionSection
               key={aerodrome.id}
-              icon={homologation?.statut_global === 'homologue' ? <ShieldCheck className="w-4 h-4 text-white" /> : <Scale className="w-4 h-4 text-white" />}
+              icon={homologation?.statut_global === 'homologue' || homologation?.statut_global === 'archive' ? <ShieldCheck className="w-4 h-4 text-white" /> : <Scale className="w-4 h-4 text-white" />}
               title={<><span className="code-oaci-badge mr-2">{aerodrome.code_oaci}</span>{aerodrome.nom}</>}
               badges={
                 <>
@@ -2033,18 +2053,6 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
               }
               actions={
                 <>
-                  {homologation?.statut_global === 'homologue' && (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleArchiverHomologation(homologation);
-                      }}
-                      className="action-button text-brand"
-                      aria-label="Archiver l'homologation délivrée" title="Archiver l'homologation délivrée"
-                    >
-                      <Archive className="w-4 h-4" />
-                    </button>
-                  )}
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
@@ -2053,6 +2061,7 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
                     disabled={isIaAnalyzing}
                     className="action-button text-brand"
                     title="Analyser avec IA"
+                    aria-label="Analyser l'homologation avec l'IA"
                   >
                     {isIaAnalyzing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Brain className="w-4 h-4" />}
                   </button>
@@ -2138,18 +2147,20 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
         )}
       </AccordionGroup>
 
-      {/* Archives : dossiers homologués puis archivés */}
-      {archivedHomologations.length > 0 && (
-        <div className="mt-6">
-          <ArchiveAccordion
-            items={archivedHomologations}
-            type="homologation"
-            onRestore={handleRestoreFromArchive}
-          />
-        </div>
+      {/* Modal de consultation détaillée (bouton Voir) */}
+      {selectedPhase && (
+        <HomologationPhaseDetailsModal
+          open={phaseViewModalOpen}
+          onOpenChange={setPhaseViewModalOpen}
+          phase={selectedPhase.phase}
+          aerodrome={selectedPhase.aerodrome}
+          homologation={getHomologation(selectedPhase.aerodrome.id)}
+          userRole={userRole}
+          onEdit={() => setPhaseModalOpen(true)}
+        />
       )}
 
-      {/* Modal de phase */}
+      {/* Modal de phase (édition) */}
       {selectedPhase && (
         <PhaseModal
           open={phaseModalOpen}

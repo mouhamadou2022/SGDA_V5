@@ -377,6 +377,25 @@ describe('HomologationModule', () => {
     })
   })
 
+  // ── 6b. Modale de consultation détaillée (bouton Voir) ───────────────────
+
+  describe('Modale de consultation détaillée', () => {
+    it('ouvre la consultation (même principe que la certification) au clic sur Voir', async () => {
+      renderModule()
+      openAccordion('GOOK')
+      const viewButtons = screen.getAllByTitle('Voir les détails')
+      await act(async () => {
+        fireEvent.click(viewButtons[0])
+      })
+      await waitFor(() => {
+        expect(screen.getByTestId('form-shell-title')).toHaveTextContent(/Phase 1 — Demande Formelle/i)
+      })
+      expect(screen.getByText("Vue d'ensemble")).toBeInTheDocument()
+      expect(screen.getByText('Détails complets')).toBeInTheDocument()
+      expect(screen.getByText('Assistant AERORISQ')).toBeInTheDocument()
+    })
+  })
+
   // ── 7. État vide ──────────────────────────────────────────────────────────
 
   describe('État vide', () => {

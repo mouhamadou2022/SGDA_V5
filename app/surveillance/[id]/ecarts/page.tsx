@@ -61,6 +61,7 @@ export default function EcartsPage() {
   const getEcartsBySurveillance = useAppStore(s => s.getEcartsBySurveillance);
   const delegations = useAppStore(s => s.delegations);
   const certifications = useAppStore(s => s.certifications);
+  const homologations = useAppStore(s => s.homologations);
 
   // Délégué : il ne rédige/signe QUE les écarts de ses domaines délégués.
   // Sans ce filtre il voyait les 52 items NS/NV de toute la surveillance et ne
@@ -73,10 +74,10 @@ export default function EcartsPage() {
       .filter(d => d.surveillance_id === surveillanceId && d.assigne_a === user.id && d.domaine.toUpperCase() !== 'SGS')
       .map(d => d.domaine.toUpperCase());
     const surv = surveillances.find(s => s.id === surveillanceId);
-    const groupes = groupesPourSurveillance(surv, certifications);
+    const groupes = groupesPourSurveillance(surv, certifications, homologations);
     const viaGroupes = domainesGroupePourUtilisateur(groupes, user.id, user.email).filter(d => d !== 'SGS');
     return Array.from(new Set([...directs, ...viaGroupes]));
-  }, [delegations, certifications, surveillances, surveillanceId, user?.id]);
+  }, [delegations, certifications, homologations, surveillances, surveillanceId, user?.id]);
   const estDelegataire = mesDomainesDelegues.length > 0;
 
   // ── data-role sur body pour les variables CSS de rôle (btn-primary, bg-brand…) ──
