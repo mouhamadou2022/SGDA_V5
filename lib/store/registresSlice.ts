@@ -14,7 +14,7 @@ export interface CertificationMetadata {
   numero_certificat?: string
   date_delivrance?: string
   duree?: number
-  statut_officiel?: 'en_cours' | 'revoque' | 'suspendu' | 'annule'
+  statut_officiel?: 'en_cours' | 'certifie' | 'certifie_restrictions' | 'revoque' | 'suspendu' | 'annule'
   exemption?: { date?: string; type?: string; numero?: string }
   reference_aip?: string
   restriction?: string
@@ -23,7 +23,7 @@ export interface CertificationMetadata {
 export interface HomologationMetadata {
   numero_decision?: string
   date_delivrance?: string
-  statut_officiel?: 'en_cours' | 'revoque' | 'suspendu' | 'annule'
+  statut_officiel?: 'en_cours' | 'homologue' | 'revoque' | 'suspendu' | 'annule'
   exemption?: { date?: string; type?: string; numero?: string }
   restriction?: string
 }
@@ -92,7 +92,31 @@ export const createRegistresSlice: StateCreator<AppStore, [], [], RegistreSlice>
         e => e.source_id === entry.source_id && e.source_type === entry.source_type,
       )
       if (existant) {
-        console.info('[store] Entrée registre déjà archivée pour cette source — réutilisée.')
+        // Source déjà archivée : mettre à jour la fiche (certificat délivré à
+        // nouveau, référence humaine, métadonnées, pièces) au lieu de conserver
+        // une ancienne version ou de créer un doublon. On préserve l'id, la
+        // date de création et l'auteur d'origine.
+        console.info('[store] Entrée registre déjà archivée pour cette source — mise à jour.')
+        const timelineExistante = Array.isArray(existant.timeline) ? existant.timeline : []
+        const timelineNouvelle = Array.isArray(entry.timeline) ? entry.timeline : []
+        const timeline = [
+          ...timelineExistante,
+          ...timelineNouvelle.filter((s: any) =>
+            !timelineExistante.some((t: any) => t?.etape === s?.etape && t?.date === s?.date),
+          ),
+        ]
+        const patch: Partial<RegistreEntry> = {
+          reference: entry.reference || existant.reference,
+          titre: entry.titre || existant.titre,
+          description: entry.description || existant.description,
+          date_entree: entry.date_entree || existant.date_entree,
+          aerodrome_id: entry.aerodrome_id ?? existant.aerodrome_id,
+          fichiers: entry.fichiers && entry.fichiers.length > 0 ? entry.fichiers : existant.fichiers,
+          timeline,
+          statut: entry.statut || existant.statut,
+          metadata: entry.metadata ?? existant.metadata,
+        }
+        await get().updateRegistreEntry(existant.id, patch)
         return
       }
     }

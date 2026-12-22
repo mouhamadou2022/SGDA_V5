@@ -1017,7 +1017,7 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
             const surv = get().surveillances.find(s => s.id === surveillanceId)
             if (surv) {
               const aero = get().aerodromes.find(a => a.id === surv.aerodrome_id)
-              const entryData = registreUtils.toRegistreEntryFromSurveillance(surv, aero)
+              const entryData = registreUtils.toRegistreEntryFromSurveillance(surv, aero, get().registreEntries)
               storeEvents.emit('registre:ajouter', {
                 id: crypto.randomUUID(),
                 ...entryData,

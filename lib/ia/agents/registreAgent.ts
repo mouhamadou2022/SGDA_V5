@@ -77,6 +77,19 @@ export interface SemanticSearchResult {
   matchedTerms: string[]
 }
 
+export interface ExplicationRegistreRequest {
+  sujet?: 'processus' | 'surveillance' | 'archivage' | 'registre'
+  question?: string
+  entry?: RegistreEntry | null
+}
+
+export interface ExplicationRegistreResult {
+  ok: boolean
+  texte: string
+  source: 'ia' | 'deterministe' | 'indisponible'
+  genere_le: string
+}
+
 // ============================================================
 // AGENT REGISTRE COMPLET
 // ============================================================
@@ -349,16 +362,33 @@ export class RegistreAgent {
       }
     }
 
+    // Commande d'explication détaillée / approfondie (processus, surveillance, archivage)
+    if (/explique|explication|détaill|approfond|processus|archiv|parcours|comprendre/i.test(lower)) {
+      const sujet = lower.includes('archiv')
+        ? 'archivage'
+        : lower.includes('surveillance')
+          ? 'surveillance'
+          : lower.includes('registre')
+            ? 'registre'
+            : 'processus'
+      const res = await this.explain({ sujet, question: command })
+      return { success: res.ok, message: res.texte, data: res }
+    }
+
     // Commande libre — traitement par LLM avec contexte du registre
     const store = useAppStore.getState()
     const entries = store.registreEntries || []
     const statsContext = {
       total: entries.length,
       par_type: entries.reduce((acc: Record<string, number>, e: RegistreEntry) => { acc[e.type] = (acc[e.type] || 0) + 1; return acc }, {}),
+      dernieres_entrees: [...entries]
+        .sort((a, b) => new Date(b.date_entree).getTime() - new Date(a.date_entree).getTime())
+        .slice(0, 8)
+        .map(e => ({ reference: e.reference, titre: e.titre, type: e.type, date: e.date_entree?.slice(0, 10), statut: e.statut })),
     }
 
     const aiResult = await aiClient.call({
-      tache: 'registre', agentId: 'registre',
+      tache: 'registre', agentId: 'registre', module: 'registre',
       systemPrompt: REGISTRE_SYSTEM_PROMPT,
       userMessage: `Commande utilisateur : "${command}"
 
@@ -367,7 +397,7 @@ ${JSON.stringify(statsContext, null, 2)}
 
 Réponds à cette commande de façon professionnelle et utile pour l'inspecteur.`,
       temperature: 0.4,
-      maxTokens: 600,
+      maxTokens: 800,
     })
 
     if (aiResult.ok) {
@@ -376,8 +406,209 @@ Réponds à cette commande de façon professionnelle et utile pour l'inspecteur.
 
     return {
       success: false,
-      message: 'Commande non reconnue. Essayez : recherche [terme], statistiques, tendances, résumé, besoin formation, alerte.',
+      message: 'Commande non reconnue. Essayez : recherche [terme], statistiques, tendances, résumé, besoin formation, alerte, ou demandez une explication du processus d’archivage / de surveillance.',
     }
+  }
+
+  /**
+   * Explication détaillée et approfondie, par l'IA, à partir des données
+   * réelles du registre (et éventuellement d'une entrée archivée précise).
+   */
+  async explain(request: ExplicationRegistreRequest = {}): Promise<ExplicationRegistreResult> {
+    const store = useAppStore.getState()
+    const entries = store.registreEntries || []
+    const aerodromes = store.aerodromes || []
+    const sujet = request.sujet || 'registre'
+    const parType = entries.reduce((acc: Record<string, number>, e: RegistreEntry) => {
+      acc[e.type] = (acc[e.type] || 0) + 1
+      return acc
+    }, {})
+    const entreesTriees = [...entries].sort((a, b) => new Date(b.date_entree).getTime() - new Date(a.date_entree).getTime())
+    const dernieres = entreesTriees.slice(0, 10).map(e => ({
+      reference: e.reference,
+      titre: e.titre,
+      type: e.type,
+      statut: e.statut,
+      date_entree: e.date_entree?.slice(0, 10),
+      aerodrome: aerodromes.find((a: any) => a.id === e.aerodrome_id)?.code_oaci || undefined,
+    }))
+    const entry = request.entry
+    const entryContext = entry ? {
+      reference: entry.reference,
+      titre: entry.titre,
+      type: entry.type,
+      description: entry.description,
+      statut: entry.statut,
+      date_entree: entry.date_entree,
+      source_type: entry.source_type,
+      source_id: entry.source_id,
+      metadata: entry.metadata || null,
+      fichiers: (entry.fichiers || []).map(f => f.nom),
+      timeline: (entry.timeline || []).map(s => ({
+        etape: s.etape,
+        date: s.date,
+        acteur: s.acteur,
+        role: s.acteur_role,
+        details: s.details,
+      })),
+    } : null
+
+    const libelleSujet: Record<string, string> = {
+      processus: "le processus complet d'une certification ou homologation d'aérodrome",
+      surveillance: "le processus de surveillance sur site et le suivi continu des écarts, PAC et exemptions",
+      archivage: "l'archivage au registre officiel, sa traçabilité et sa consultation",
+      registre: "le registre officiel de l'aviation civile et son organisation",
+    }
+    const question = request.question?.trim() || `Donne une explication détaillée et approfondie sur ${libelleSujet[sujet] || libelleSujet.registre}.`
+
+    const aiResult = await aiClient.call({
+      tache: 'registre',
+      agentId: 'registre',
+      module: 'registre',
+      systemPrompt: REGISTRE_SYSTEM_PROMPT,
+      userMessage: `Tu dois donner à l'utilisateur une explication détaillée, approfondie et pédagogique, en français administratif ANACIM.
+
+Cadre institutionnel exact à respecter : ANACIM — Direction de la Navigation Aérienne et des Aérodromes (DNAA), Division Sécurité des Aérodromes.
+Repères de processus :
+- Certification : 1) Expression d'intérêt, 2) Demande formelle, 3) Vérification sur site, 4) Délivrance du certificat, 5) Publication du statut (AIP).
+- Homologation : 1) Expression d'intérêt, 2) Vérification sur site, 3) Décision et notification.
+- Surveillance : vérification sur site, écarts, PAC, exemptions et mesures d'atténuation suivies en surveillance continue.
+N'invente pas d'organismes, de références réglementaires, de dates ni de chiffres absents du contexte fourni.
+
+Sujet demandé : ${libelleSujet[sujet] || libelleSujet.registre}
+Question / demande de l'utilisateur : "${question}"
+
+Données réelles du registre (à utiliser sans inventer de faits absents) :
+- Nombre total d'entrées : ${entries.length}
+- Répartition par type : ${JSON.stringify(parType)}
+- Dernières entrées : ${JSON.stringify(dernieres, null, 2)}
+${entryContext ? `- Entrée archivée sélectionnée : ${JSON.stringify(entryContext, null, 2)}` : ''}
+
+Structure attendue : réponds directement par une explication claire et concrète en 5 sections numérotées (environ 500 à 600 mots maximum, sans en-tête administratif du type « NOTE TECHNIQUE ») :
+1. Objet et portée
+2. Déroulé du processus, acteurs et preuves attendues
+3. Surveillance, écarts, PAC, exemptions et mesures d'atténuation
+4. Archivage, traçabilité et consultation au registre
+5. Lecture des données réelles ci-dessus et points de vigilance
+
+Ne te contente pas de généralités : relie chaque étape aux données réelles fournies, explique le « pourquoi » des contrôles et termine par une phrase de conclusion.`,
+      temperature: 0.3,
+      maxTokens: 1400,
+      // Au-delà de 30 s sans réponse cloud, on bascule sur la synthèse locale
+      // détaillée plutôt que de faire attendre l'utilisateur.
+      timeoutMs: 30000,
+    })
+
+    const genere_le = new Date().toISOString()
+    if (aiResult.ok && aiResult.content?.trim()) {
+      return { ok: true, texte: aiResult.content.trim(), source: 'ia', genere_le }
+    }
+    // IA momentanément indisponible (quotas cloud épuisés, modèle local trop
+    // lent) : fournir une synthèse locale détaillée, construite sur les données
+    // réelles du registre, sans prétendre qu'elle vient du LLM.
+    return {
+      ok: true,
+      texte: this.construireExplicationLocale({
+        sujet,
+        entries,
+        aerodromes,
+        parType,
+        dernieres,
+        entry,
+        erreurIA: aiResult.error,
+      }),
+      source: 'deterministe',
+      genere_le,
+    }
+  }
+
+  private construireExplicationLocale(args: {
+    sujet: ExplicationRegistreRequest['sujet']
+    entries: RegistreEntry[]
+    aerodromes: any[]
+    parType: Record<string, number>
+    dernieres: Array<Record<string, unknown>>
+    entry: RegistreEntry | null | undefined
+    erreurIA?: string
+  }): string {
+    const { sujet, entries, parType, dernieres, entry, erreurIA } = args
+    const lignes: string[] = []
+    lignes.push('## Synthèse détaillée du registre officiel')
+    if (erreurIA) {
+      lignes.push("Information : l'IA n'est momentanément pas disponible (fournisseurs saturés ou modèle local trop lent) ; cette synthèse est générée localement à partir des données réelles du registre.")
+      lignes.push('')
+    }
+    const typeLabels: Record<string, string> = {
+      certification: 'certifications', homologation: 'homologations', surveillance: 'surveillances',
+      ecart: 'écarts', evenement: 'événements', formation: 'formations', dossier: 'dossiers', document: 'documents',
+    }
+    lignes.push('### 1. Objet et portée')
+    if (sujet === 'surveillance') {
+      lignes.push("La surveillance vérifie sur site la conformité de l'exploitant aux exigences de sécurité. Elle produit une checklist, des écarts éventuels, un rapport signé et une lettre de transmission ; les écarts, PAC, exemptions et mesures d'atténuation restent suivis en surveillance continue.")
+    } else if (sujet === 'archivage') {
+      lignes.push("Le registre officiel conserve la trace opposable de chaque décision et de chaque contrôle : certification, homologation, surveillance, écart, événement, formation, dossier ou document. L'archivage doit permettre de retrouver une référence lisible, sa chronologie, ses pièces et son statut.")
+    } else if (sujet === 'processus') {
+      lignes.push("Le processus ANACIM encadre le cycle de vie d'un dossier d'aérodrome : instruction, vérification sur site, décision et publication. Chaque étape produit des preuves et des décisions tracées au registre.")
+    } else {
+      lignes.push("Le registre officiel centralise la traçabilité des certifications, homologations, surveillances, écarts, événements, formations, dossiers et documents de l'aviation civile.")
+    }
+    lignes.push('')
+    lignes.push('### 2. Déroulé et acteurs')
+    if (sujet === 'surveillance') {
+      lignes.push('- Planification de la surveillance et constitution de l’équipe.')
+      lignes.push('- Réalisation sur site : checklist standard, éventuelle évaluation SGS, rédaction des écarts constatés.')
+      lignes.push('- Traitement des écarts : PAC soumis puis accepté, ou exemption demandée par l’exploitant pour un écart non corrigeable dans les délais (contraintes financières, topographiques, environnementales, etc.).')
+      lignes.push('- Signature du rapport final et de la lettre de transmission DG, puis transmission au portail exploitant.')
+      lignes.push('- Surveillance continue : réévaluation des mesures d’atténuation et de leur efficacité, avec impact sur le profil de risque.')
+    } else if (sujet === 'archivage') {
+      lignes.push('- Dès la décision favorable (certificat délivré, homologation accordée) ou la transmission de la surveillance, une fiche est créée au registre avec une référence lisible et unique.')
+      lignes.push('- La fiche conserve le type, l’aérodrome, la date d’entrée, le statut, les métadonnées (numéro de certificat/décision, AIP, restrictions) et les pièces justificatives.')
+      lignes.push('- La chronologie retrace les étapes clés : délivrance, publication AIP, transmission, archivage.')
+      lignes.push('- Les références techniques (UUID) sont converties en références métier lisibles (ex. CERT-GOBD-2026, SURV-GOBD-2026-CERT-01).')
+    } else {
+      lignes.push('- Certification en 5 phases : 1) Expression d’intérêt, 2) Demande formelle, 3) Vérification sur site, 4) Délivrance du certificat, 5) Publication du statut (AIP).')
+      lignes.push('- Homologation en 3 phases : 1) Expression d’intérêt, 2) Vérification sur site, 3) Décision et notification.')
+      lignes.push('- Acteurs : inspecteurs et chef d’équipe, experts externes éventuels, administrateur ANACIM, exploitant pour les demandes et les preuves.')
+      lignes.push('- Contrôles avant délivrance : surveillance transmise, écarts soldés par PAC accepté ou clôture, exemptions évaluées et acceptées, absence d’écart critique ou élevé non soldé, risque acceptable.')
+    }
+    lignes.push('')
+    lignes.push('### 3. Lecture des données réelles du registre')
+    lignes.push(`- Total : ${entries.length} entrée(s) archivée(s).`)
+    const repartition = Object.entries(parType).map(([t, c]) => `${typeLabels[t] || t} : ${c}`).join(', ')
+    if (repartition) lignes.push(`- Répartition : ${repartition}.`)
+    if (dernieres.length > 0) {
+      lignes.push('- Dernières entrées :')
+      for (const e of dernieres.slice(0, 6)) {
+        lignes.push(`  - ${e.reference} — ${e.titre} (${String(e.date_entree || '').slice(0, 10) || 'date non renseignée'}, ${e.statut})`)
+      }
+    }
+    if (entry) {
+      lignes.push('')
+      lignes.push('### 4. Entrée sélectionnée')
+      lignes.push(`- Référence : ${entry.reference}`)
+      lignes.push(`- Titre : ${entry.titre}`)
+      lignes.push(`- Type : ${typeLabels[entry.type] || entry.type} — statut : ${entry.statut}`)
+      lignes.push(`- Date d’entrée : ${String(entry.date_entree || '').slice(0, 10) || 'non renseignée'}`)
+      lignes.push(`- Description : ${entry.description || 'aucune'}`)
+      if (entry.metadata && Object.keys(entry.metadata).length > 0) {
+        lignes.push(`- Métadonnées : ${JSON.stringify(entry.metadata)}`)
+      }
+      if (entry.timeline?.length) {
+        lignes.push('- Chronologie :')
+        for (const step of entry.timeline) {
+          lignes.push(`  - ${String(step.date || '').slice(0, 10)} — ${step.etape}${step.details ? ` : ${step.details}` : ''}`)
+        }
+      }
+      if (entry.fichiers?.length) {
+        lignes.push(`- Pièces jointes : ${entry.fichiers.map(f => f.nom).join(', ')}`)
+      }
+    }
+    lignes.push('')
+    lignes.push('### 5. Points de vigilance et suites')
+    lignes.push('- Vérifier que chaque entrée possède une référence lisible, une date d’entrée cohérente, une chronologie et ses pièces justificatives.')
+    lignes.push('- S’assurer que les écarts non clôturés sont couverts par un PAC accepté ou une exemption acceptée, et que les mesures d’atténuation sont réévaluées en surveillance continue.')
+    lignes.push('- Conserver la traçabilité des décisions et des documents signés pour toute consultation ou audit ultérieur.')
+    return lignes.join('\n')
   }
 
   private getTypeLabel(type: string): string {

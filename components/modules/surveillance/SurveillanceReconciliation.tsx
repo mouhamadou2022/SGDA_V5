@@ -72,6 +72,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
   const addNotification = useAppStore(s => s.addNotification);
   const addHistoriqueEntry = useAppStore(s => s.addHistoriqueEntry);
   const addRegistreEntry = useAppStore(s => s.addRegistreEntry);
+  const registreEntries = useAppStore(s => s.registreEntries);
   const updatePlanning = useAppStore(s => s.updatePlanning);
   const certifications = useAppStore(s => s.certifications);
   const homologations = useAppStore(s => s.homologations);
@@ -535,7 +536,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
 
         // Créer l'entrée dans le registre (timeline complète du cycle de vie + archivage)
         const previousAerodrome = aerodromes.find(a => a.id === previousSurveillance.aerodrome_id);
-        const entryData = registreUtils.toRegistreEntryFromSurveillance(previousSurveillance, previousAerodrome);
+        const entryData = registreUtils.toRegistreEntryFromSurveillance(previousSurveillance, previousAerodrome, registreEntries);
         addRegistreEntry({
           id: crypto.randomUUID(),
           ...entryData,

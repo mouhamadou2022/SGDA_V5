@@ -1,5 +1,59 @@
 // lib/registreUtils.ts
-import type { RegistreEntry } from './store'
+import type { RegistreEntry, CertificationMetadata, HomologationMetadata } from './store'
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** Une référence purement technique (UUID) ne doit jamais être affichée au registre. */
+export function estReferenceTechnique(reference?: string | null): boolean {
+  return !!reference && UUID_RE.test(reference.trim())
+}
+
+const TYPES_SURVEILLANCE_COURTS: Record<string, string> = {
+  programmee: 'PER',
+  periodique: 'PER',
+  surveillance_periodique: 'PER',
+  inopinee: 'INO',
+  inopine: 'INO',
+  surveillance_inopinee: 'INO',
+  speciale: 'SPE',
+  suivi_ecarts: 'SUI',
+  mise_oeuvre_pac: 'PAC',
+  certification: 'CERT',
+  homologation: 'HOMO',
+  audit_complet: 'AUD',
+  urgence: 'URG',
+  maintien: 'MAI',
+  maintien_securite: 'MAI',
+}
+
+/**
+ * Référence lisible et stable pour une surveillance au registre :
+ * `SURV-<OACI>-<année>-<type>-<séquence>` (jamais l'UUID technique).
+ */
+export function referenceSurveillanceRegistre(
+  surveillance: any,
+  aerodrome?: any,
+  entries: ReadonlyArray<{ reference?: string | null }> = [],
+): string {
+  const code = String(aerodrome?.code_oaci || 'XXXX').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'XXXX'
+  const dateRef = surveillance?.date_debut || surveillance?.created_at || new Date().toISOString()
+  const d = new Date(dateRef)
+  const annee = Number.isNaN(d.getTime()) ? new Date().getFullYear() : d.getFullYear()
+  const typeBrut = String(surveillance?.type || 'surveillance').toLowerCase()
+  const typeCourt = TYPES_SURVEILLANCE_COURTS[typeBrut] || typeBrut.replace(/[^a-z0-9]+/gi, '').slice(0, 4).toUpperCase() || 'SURV'
+  const tete = `SURV-${code}-${annee}-${typeCourt}-`
+  let max = 0
+  for (const e of entries || []) {
+    const ref = String(e?.reference || '')
+    if (ref.startsWith(tete)) {
+      const n = parseInt(ref.slice(tete.length), 10)
+      if (Number.isFinite(n) && n > max) max = n
+    }
+  }
+  const existante = (entries || []).some(e => e?.reference === `${tete}${String(Math.max(1, max || 0)).padStart(2, '0')}`)
+  const suivant = existante ? max + 1 : Math.max(1, max + 1)
+  return `${tete}${String(suivant).padStart(2, '0')}`
+}
 
 export const registreUtils = {
   genererReference(type: string, annee: number, compteur: number): string {
@@ -31,6 +85,8 @@ export const registreUtils = {
   toRegistreEntryFromCertification(certification: any, aerodrome?: any): Omit<RegistreEntry, 'id' | 'created_at' | 'timeline'> {
     const fichiers: { nom: string; url: string }[] = []
     const phasesData = certification.phases_data || {}
+    const p4 = phasesData.phase4 || {}
+    const p5 = phasesData.phase5 || {}
     for (const key of ['phase1', 'phase2', 'phase3', 'phase4', 'phase5']) {
       const phase = phasesData[key]
       if (phase?.inspecteur_fichiers) {
@@ -39,18 +95,43 @@ export const registreUtils = {
         })
       }
     }
+    const numeroCertificat = p4.numero_certificat || certification.numero_cert || ''
+    const dateDelivrance = p4.date_delivrance || certification.date_delivrance || ''
+    if (p4.certificat_url) {
+      fichiers.push({ nom: `certificat_${(numeroCertificat || certification.reference || 'certification').replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`, url: p4.certificat_url })
+    }
+    if (certification.lettre_signee_url) {
+      fichiers.push({ nom: 'lettre_transmission.pdf', url: certification.lettre_signee_url })
+    }
+    const statutOfficiel: CertificationMetadata['statut_officiel'] =
+      certification.statut_global === 'certifie' ? 'certifie'
+        : certification.statut_global === 'archive' ? 'certifie'
+          : certification.statut_global === 'suspendu' ? 'suspendu'
+            : certification.statut_global === 'expire' ? 'revoque'
+              : 'en_cours'
+    const metadata: CertificationMetadata = {
+      ...(numeroCertificat ? { numero_certificat: numeroCertificat } : {}),
+      ...(dateDelivrance ? { date_delivrance: dateDelivrance } : {}),
+      ...(p4.date_expiration || certification.date_expiration
+        ? { duree: Math.round((new Date(p4.date_expiration || certification.date_expiration).getTime() - new Date(dateDelivrance || certification.created_at).getTime()) / 31536000000) }
+        : {}),
+      statut_officiel: statutOfficiel,
+      ...(p5.reference_aip ? { reference_aip: p5.reference_aip } : {}),
+      ...(p4.limitations || p4.conditions_exploitation ? { restriction: p4.limitations || p4.conditions_exploitation } : {}),
+    }
     return {
       type: 'certification',
-      reference: certification.reference || certification.numero_cert || '',
-      titre: `Certification ${aerodrome?.code_oaci || ''} - ${certification.numero_cert || certification.reference || ''}`,
-      description: `Certification ${certification.statut_global} — Phase ${certification.phase_active}/5`,
-      date_entree: certification.date_delivrance || certification.created_at || new Date().toISOString(),
+      reference: certification.reference || numeroCertificat || '',
+      titre: `Certification ${aerodrome?.code_oaci || ''} — ${numeroCertificat || certification.reference || ''}`.trim(),
+      description: `Certification ${certification.statut_global} — Phase ${certification.phase_active}/5${numeroCertificat ? ` — Certificat ${numeroCertificat}` : ''}`,
+      date_entree: dateDelivrance || p4.date_signature || certification.date_delivrance || certification.created_at || new Date().toISOString(),
       aerodrome_id: certification.aerodrome_id,
       fichiers,
-      statut: certification.statut_global === 'certifie' ? 'valide' : 'archive',
+      statut: certification.statut_global === 'certifie' || certification.statut_global === 'archive' ? 'valide' : 'archive',
       auto_generated: true,
       source_id: certification.id,
       source_type: 'certification',
+      metadata,
       created_by: certification.created_by || '',
     }
   },
@@ -61,6 +142,7 @@ export const registreUtils = {
   toRegistreEntryFromHomologation(homologation: any, aerodrome?: any): Omit<RegistreEntry, 'id' | 'created_at' | 'timeline'> {
     const fichiers: { nom: string; url: string }[] = []
     const phasesData = homologation.phases_data || {}
+    const p3 = phasesData.phase3 || {}
     for (const key of ['phase1', 'phase2', 'phase3']) {
       const phase = phasesData[key]
       if (phase?.inspecteur_fichiers) {
@@ -69,18 +151,39 @@ export const registreUtils = {
         })
       }
     }
+    const numeroDecision = p3.numero_decision || homologation.numero_decision || ''
+    const dateDelivrance = p3.date_delivrance || homologation.date_delivrance || ''
+    if (p3.decision_url) {
+      fichiers.push({ nom: `decision_${(numeroDecision || homologation.reference || 'homologation').replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`, url: p3.decision_url })
+    }
+    const statutOfficiel: HomologationMetadata['statut_officiel'] =
+      homologation.statut_global === 'homologue' ? 'homologue'
+        : homologation.statut_global === 'archive' ? 'homologue'
+          : homologation.statut_global === 'suspendu' ? 'suspendu'
+            : homologation.statut_global === 'expire' ? 'revoque'
+              : 'en_cours'
+    const metadata: HomologationMetadata = {
+      ...(numeroDecision ? { numero_decision: numeroDecision } : {}),
+      ...(dateDelivrance ? { date_delivrance: dateDelivrance } : {}),
+      statut_officiel: statutOfficiel,
+      ...(homologation.date_expiration
+        ? { duree: Math.round((new Date(homologation.date_expiration).getTime() - new Date(dateDelivrance || homologation.created_at).getTime()) / 31536000000) }
+        : {}),
+      ...(p3.conditions_exploitation || homologation.conditions_exploitation ? { restriction: p3.conditions_exploitation || homologation.conditions_exploitation } : {}),
+    }
     return {
       type: 'homologation',
-      reference: homologation.reference || '',
-      titre: `Homologation ${aerodrome?.code_oaci || ''} — ${homologation.reference || ''}`,
-      description: `Homologation ${homologation.statut_global} — Phase ${homologation.phase_active}/3`,
-      date_entree: homologation.date_delivrance || homologation.created_at || new Date().toISOString(),
+      reference: homologation.reference || numeroDecision || '',
+      titre: `Homologation ${aerodrome?.code_oaci || ''} — ${numeroDecision || homologation.reference || ''}`.trim(),
+      description: `Homologation ${homologation.statut_global} — Phase ${homologation.phase_active}/3${numeroDecision ? ` — Décision ${numeroDecision}` : ''}`,
+      date_entree: dateDelivrance || homologation.date_delivrance || homologation.created_at || new Date().toISOString(),
       aerodrome_id: homologation.aerodrome_id,
       fichiers,
-      statut: homologation.statut_global === 'homologue' ? 'valide' : 'archive',
+      statut: homologation.statut_global === 'homologue' || homologation.statut_global === 'archive' ? 'valide' : 'archive',
       auto_generated: true,
       source_id: homologation.id,
       source_type: 'homologation',
+      metadata,
       created_by: homologation.created_by || '',
     }
   },
@@ -205,7 +308,11 @@ export const registreUtils = {
   /**
    * Convertit une surveillance en RegistreEntry (nouveau store)
    */
-  toRegistreEntryFromSurveillance(surveillance: any, aerodrome?: any): Omit<RegistreEntry, 'id' | 'created_at'> {
+  toRegistreEntryFromSurveillance(
+    surveillance: any,
+    aerodrome?: any,
+    entries: ReadonlyArray<{ reference?: string | null }> = [],
+  ): Omit<RegistreEntry, 'id' | 'created_at'> {
     const fichiers: { nom: string; url: string }[] = []
     const rapportSigneUrl = surveillance.rapport_pdf_url || surveillance.rapport_fichier_url
     if (rapportSigneUrl) {
@@ -336,12 +443,13 @@ export const registreUtils = {
       })
     }
 
+    const reference = referenceSurveillanceRegistre(surveillance, aerodrome, entries)
     return {
       type: 'surveillance',
-      reference: surveillance.id,
+      reference,
       titre: `Surveillance ${aerodrome?.code_oaci || ''} — ${(surveillance.type || '').replace(/_/g, ' ')}`,
       description: surveillance.observations || `Surveillance ${(surveillance.type || '').replace(/_/g, ' ')} archivée`,
-      date_entree: surveillance.date_debut,
+      date_entree: surveillance.date_debut || surveillance.created_at || new Date().toISOString(),
       aerodrome_id: surveillance.aerodrome_id,
       fichiers,
       timeline,

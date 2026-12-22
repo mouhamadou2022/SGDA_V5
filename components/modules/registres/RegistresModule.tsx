@@ -24,6 +24,7 @@ import { exporterRegistreSurveillancePDF, exporterRegistreEcartPDF, exporterRegi
 import { Card } from '@/components/ui/card';
 import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge';
 import { DataTable, type Column } from '@/components/ui/DataTable';
+import { estReferenceTechnique, referenceSurveillanceRegistre } from '@/lib/registreUtils';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 const selectStyle = {
@@ -152,16 +153,108 @@ function FichiersSection({ fichiers }: { fichiers: { nom: string; url: string }[
   if (!fichiers.length) return null
   return (
     <div>
-      <h4 className="font-semibold text-sm mb-2 flex items-center gap-2"><FileText className="w-4 h-4 text-brand" />Documents joints</h4>
+      <h4 className="font-semibold text-sm mb-2 flex items-center gap-2 text-foreground"><FileText className="w-4 h-4 text-brand" />Documents joints</h4>
       <div className="space-y-2">
         {fichiers.map((f, idx) => (
           <div key={idx} className="flex items-center justify-between p-2 bg-brand-soft rounded-lg">
-            <div className="flex items-center gap-2"><FileText className="w-4 h-4 text-brand" /><span className="text-sm">{f.nom}</span></div>
-            <button onClick={() => window.open(f.url, '_blank')} className="action-button hover:scale-105"><Download className="w-4 h-4" /></button>
+            <div className="flex items-center gap-2"><FileText className="w-4 h-4 text-brand" /><span className="text-sm text-foreground">{f.nom}</span></div>
+            <button
+              type="button"
+              onClick={() => window.open(f.url, '_blank')}
+              className="action-button hover:scale-105"
+              aria-label={`Télécharger ${f.nom}`}
+              title={`Télécharger ${f.nom}`}
+            >
+              <Download className="w-4 h-4" />
+            </button>
           </div>
         ))}
       </div>
     </div>
+  )
+}
+
+/** Rendu lisible d'une explication IA (titres, listes, gras simples). */
+function FormattedIA({ text }: { text: string }) {
+  const lignes = String(text || '').replace(/\r\n/g, '\n').split('\n')
+  const renduGras = (contenu: string) => {
+    const morceaux = contenu.split(/(\*\*[^*]+\*\*)/g)
+    return morceaux.map((m, i) => m.startsWith('**') && m.endsWith('**')
+      ? <strong key={i} className="font-semibold text-foreground">{m.slice(2, -2)}</strong>
+      : <span key={i}>{m}</span>)
+  }
+  return (
+    <div className="space-y-1.5 text-sm text-foreground leading-relaxed">
+      {lignes.map((ligne, i) => {
+        const t = ligne.trim()
+        if (!t) return <div key={i} className="h-1.5" aria-hidden="true" />
+        if (t.startsWith('### ')) return <h5 key={i} className="font-semibold text-sm text-foreground mt-2">{renduGras(t.slice(4))}</h5>
+        if (t.startsWith('## ') || t.startsWith('# ')) return <h4 key={i} className="font-semibold text-sm text-foreground mt-3">{renduGras(t.replace(/^#+\s*/, ''))}</h4>
+        if (/^[-*•]\s+/.test(t)) return <p key={i} className="pl-4 relative before:content-['•'] before:absolute before:left-1 before:text-brand">{renduGras(t.replace(/^[-*•]\s+/, ''))}</p>
+        if (/^\d+[.)]\s+/.test(t)) return <p key={i} className="pl-1">{renduGras(t)}</p>
+        return <p key={i}>{renduGras(t)}</p>
+      })}
+    </div>
+  )
+}
+
+/** Explication IA à la demande pour une entrée archivée du registre. */
+function EntryIAExplanation({ entry }: { entry: RegistreEntry }) {
+  const [loading, setLoading] = useState(false)
+  const [texte, setTexte] = useState<string | null>(null)
+  const [erreur, setErreur] = useState<string | null>(null)
+  const [ouvert, setOuvert] = useState(false)
+
+  const demander = async () => {
+    if (loading) return
+    if (texte) { setOuvert(o => !o); return }
+    setLoading(true)
+    setErreur(null)
+    try {
+      const res = await registreAgent.explain({
+        entry,
+        sujet: entry.type === 'surveillance' ? 'surveillance' : 'archivage',
+        question: `Explique-moi en détail cette entrée du registre officiel (${entry.reference} — ${entry.titre}) : son processus, le rôle de la surveillance et son archivage.`,
+      })
+      if (res.ok) {
+        setTexte(res.texte)
+        setOuvert(true)
+      } else {
+        setErreur(res.texte)
+      }
+    } catch (err) {
+      setErreur(err instanceof Error ? err.message : 'Explication IA indisponible.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <section className="rounded-xl border border-brand/25 bg-brand-soft/30 p-3 space-y-2" aria-label="Explication IA de l'entrée">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <p className="text-xs font-semibold uppercase tracking-wide text-brand flex items-center gap-1.5">
+          <Brain className="w-3.5 h-3.5" aria-hidden="true" /> Explication IA
+        </p>
+        <button
+          type="button"
+          onClick={() => { void demander() }}
+          disabled={loading}
+          aria-expanded={texte ? ouvert : undefined}
+          className="btn btn-secondary btn-sm gap-1.5"
+        >
+          {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
+          {loading ? 'Analyse en cours…' : texte ? (ouvert ? 'Masquer l’explication' : 'Afficher l’explication') : 'Expliquer avec l’IA'}
+        </button>
+      </div>
+      {erreur && (
+        <p role="alert" className="text-xs text-danger">{erreur}</p>
+      )}
+      {texte && ouvert && (
+        <div role="status" aria-live="polite" className="rounded-lg border border-border bg-card p-3 max-h-80 overflow-y-auto">
+          <FormattedIA text={texte} />
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -221,10 +314,14 @@ function DashboardTab() {
       last6Months.push(key);
     }
     (registreEntries || []).forEach(entry => {
-      const month = entry.date_entree.slice(0, 7);
+      const month = String(entry.date_entree || '').slice(0, 7);
       if (months[month] !== undefined) months[month]++;
     });
-    return last6Months.map(m => ({ month: m, count: months[m] || 0 }));
+    return last6Months.map(m => ({
+      month: m,
+      count: months[m] || 0,
+      libelle: new Date(`${m}-01T12:00:00`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }),
+    }));
   }, [registreEntries]);
 
   // Dernières entrées
@@ -235,24 +332,42 @@ function DashboardTab() {
   }, [registreEntries]);
 
   const maxCount = Math.max(...entriesByMonth.map(e => e.count), 1);
+  const total6Mois = entriesByMonth.reduce((s, e) => s + e.count, 0);
 
   return (<>
     <div className="space-y-6">
-      {/* Graphique tendance */}
-      <Card icon={<TrendingUp className="w-4 h-4 text-brand" />} title="Évolution des entrées (6 derniers mois)">
-        <div className="flex items-end gap-2 h-32">
-          {entriesByMonth.map((item, idx) => {
-            const height = (item.count / maxCount) * 100;
-            const monthName = new Date(item.month + '-01').toLocaleDateString('fr-FR', { month: 'short' });
+      {/* Graphique tendance — hauteurs en pixels pour un rendu fiable et accessible */}
+      <Card
+        icon={<TrendingUp className="w-4 h-4 text-brand" aria-hidden="true" />}
+        title="Évolution des entrées (6 derniers mois)"
+        badge={<span className="badge neutral">{total6Mois} entrée(s) sur 6 mois</span>}
+      >
+        <div
+          role="img"
+          aria-label={`Évolution des entrées du registre sur 6 mois : ${entriesByMonth.map(e => `${e.libelle} ${e.count}`).join(', ')}`}
+          className="grid grid-cols-6 gap-2 sm:gap-3 items-end"
+        >
+          {entriesByMonth.map((item) => {
+            const heightPx = item.count > 0 ? Math.max(10, Math.round((item.count / maxCount) * 112)) : 2;
+            const moisCourt = new Date(`${item.month}-01T12:00:00`).toLocaleDateString('fr-FR', { month: 'short' });
             return (
-              <div key={idx} className="flex-1 flex flex-col items-center gap-1">
-                <div className="w-full bg-brand-soft rounded-t-lg transition-all duration-300 hover:bg-brand" style={{ height: `${height}%`, minHeight: '4px' }} />
-                <span className="text-xs text-muted-foreground">{monthName}</span>
-                <span className="text-xs font-medium">{item.count}</span>
+              <div key={item.month} className="flex min-w-0 flex-col items-center justify-end gap-1">
+                <span className="text-xs font-semibold text-foreground tabular-nums" aria-hidden="true">{item.count}</span>
+                <div className="flex h-28 w-full items-end justify-center" aria-hidden="true">
+                  <div
+                    className={`w-full max-w-14 rounded-t-lg transition-all duration-300 ${item.count > 0 ? 'bg-brand hover:bg-brand/80' : 'bg-muted'}`}
+                    style={{ height: `${heightPx}px` }}
+                    title={`${item.libelle} : ${item.count} entrée(s)`}
+                  />
+                </div>
+                <span className="text-xs text-muted-foreground capitalize truncate w-full text-center" aria-hidden="true">{moisCourt}</span>
               </div>
             );
           })}
         </div>
+        <p className="text-xs text-muted-foreground mt-3">
+          Chaque barre représente le nombre d’entrées archivées au registre officiel pour le mois correspondant.
+        </p>
       </Card>
 
       {/* Dernières entrées */}
@@ -331,14 +446,20 @@ function DashboardTab() {
           )}
           {selectedEntry.fichiers && selectedEntry.fichiers.length > 0 && (
             <div>
-              <h4 className="font-semibold text-sm mb-2 flex items-center gap-2">
+              <h4 className="font-semibold text-sm mb-2 flex items-center gap-2 text-foreground">
                 <FileText className="w-4 h-4 text-brand" />Documents joints
               </h4>
               <div className="space-y-2">
                 {selectedEntry.fichiers.map((f, i) => (
                   <div key={i} className="flex items-center justify-between p-2 bg-brand-soft rounded-lg">
-                    <span className="text-sm flex items-center gap-2"><FileText className="w-3.5 h-3.5 text-brand" />{f.nom}</span>
-                    <button onClick={() => window.open(f.url, '_blank')} className="action-button">
+                    <span className="text-sm text-foreground flex items-center gap-2"><FileText className="w-3.5 h-3.5 text-brand" />{f.nom}</span>
+                    <button
+                      type="button"
+                      onClick={() => window.open(f.url, '_blank')}
+                      className="action-button"
+                      aria-label={`Télécharger ${f.nom}`}
+                      title={`Télécharger ${f.nom}`}
+                    >
                       <Download className="w-4 h-4" />
                     </button>
                   </div>
@@ -346,6 +467,7 @@ function DashboardTab() {
               </div>
             </div>
           )}
+          <EntryIAExplanation entry={selectedEntry} />
         </div>
       )}
     </FormShell>
@@ -387,7 +509,8 @@ function CertificationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) =>
 
   const getStatutBadge = (statut: string) => {
     switch(statut) {
-      case 'certifie': return 'badge success';
+      case 'certifie':
+      case 'certifie_restrictions': return 'badge success';
       case 'expire': return 'badge danger';
       case 'suspendu': return 'badge warning';
       default: return 'badge primary';
@@ -397,6 +520,7 @@ function CertificationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) =>
   const getStatutLabel = (statut: string) => {
     switch(statut) {
       case 'certifie': return 'Certifié';
+      case 'certifie_restrictions': return 'Certifié avec restrictions';
       case 'expire': return 'Expiré';
       case 'suspendu': return 'Suspendu';
       default: return 'En cours';
@@ -823,8 +947,17 @@ function SurveillancesTab() {
   const surveillances = useAppStore((s) => s.surveillances);
   const aerodromes = useAppStore((s) => s.aerodromes);
   const plannings = useAppStore((s) => s.plannings);
+  const registreEntries = useAppStore((s) => s.registreEntries);
   const [selectedSurv, setSelectedSurv] = useState<any | null>(null);
   const [modalMode, setModalMode] = useState<'checklist' | 'rapport' | 'details' | null>(null);
+
+  const referenceSurveillance = (sv: any) => {
+    const entry = (registreEntries || []).find(
+      (e) => e.type === 'surveillance' && e.source_id === sv.id && !estReferenceTechnique(e.reference),
+    )
+    if (entry?.reference) return entry.reference
+    return referenceSurveillanceRegistre(sv, sv.aerodrome || aerodromes.find(a => a.id === sv.aerodrome_id), registreEntries)
+  };
 
   const archivedSurveillances = useMemo(() => {
     return surveillances.filter(s => s.statut === 'transmise' || s.statut === 'archivee');
@@ -891,7 +1024,7 @@ function SurveillancesTab() {
                     <DataTable
                       data={aerodromeSurvs}
                       columns={[
-                        { key: 'reference', header: 'Référence', render: (sv: any) => <span className="font-mono text-xs">{sv.id.slice(-6)}</span> },
+                        { key: 'reference', header: 'Référence', render: (sv: any) => <span className="font-mono text-xs text-foreground">{referenceSurveillance(sv)}</span> },
                         { key: 'type', header: 'Type', render: (sv: any) => getTypeLabel(sv.type) },
                         { key: 'periode', header: 'Période', render: (sv: any) => (
                           <span className="text-small">
@@ -950,6 +1083,10 @@ function SurveillancesTab() {
       {selectedSurv && modalMode === 'details' && (
         <div id="registre-detail-surveillance" className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
+            <div className="p-3 bg-brand-soft rounded-xl col-span-2">
+              <p className="text-xs text-muted-foreground mb-1">Référence au registre</p>
+              <p className="font-semibold text-sm font-mono text-foreground">{referenceSurveillance(selectedSurv)}</p>
+            </div>
             <div className="p-3 bg-brand-soft rounded-xl">
               <p className="text-xs text-muted-foreground mb-1">Aérodrome</p>
               <p className="font-semibold text-sm">{selectedSurv.aerodrome?.nom || '—'} ({selectedSurv.aerodrome?.code_oaci || '—'})</p>
@@ -994,7 +1131,7 @@ function SurveillancesTab() {
           </div>
           <TimelineSection steps={construireTimelineSurveillance(selectedSurv)} />
           <FichiersSection fichiers={extraireFichiersSurveillance(selectedSurv)} />
-          <div className="flex justify-end"><ExportPDFButton onExport={() => exporterRegistreSurveillancePDF(selectedSurv, construireTimelineSurveillance(selectedSurv), extraireFichiersSurveillance(selectedSurv))} /></div>
+          <div className="flex justify-end"><ExportPDFButton onExport={() => exporterRegistreSurveillancePDF({ ...selectedSurv, reference: referenceSurveillance(selectedSurv) }, construireTimelineSurveillance(selectedSurv), extraireFichiersSurveillance(selectedSurv))} /></div>
         </div>
       )}
       {selectedSurv && modalMode === 'rapport' && (
@@ -1855,19 +1992,20 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
     dossiers: registreEntries?.filter(e => e.type === 'dossier').length || 0,
   }), [registreEntries]);
 
-  const handleIACommand = async () => {
-    if (!iaCommand.trim()) return;
+  const handleIACommand = async (commande?: string) => {
+    const texte = (commande ?? iaCommand).trim();
+    if (!texte) return;
     setIsIaProcessing(true);
     setIaResponse(null);
     try {
-      const result = await registreAgent.executeCommand(iaCommand);
+      const result = await registreAgent.executeCommand(texte);
       if (result.success) {
         setIaResponse(result.message);
         addNotification({
           user_id: user?.id || '',
           type: 'success',
-          title: 'Commande AERORISQ exécutée',
-          message: result.message,
+          title: 'AERORISQ — Explication du registre',
+          message: result.message.slice(0, 280),
           canal: 'in_app',
         });
       } else {
@@ -1880,6 +2018,13 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
       setIaCommand('');
     }
   };
+
+  const suggestionsIA = [
+    { label: 'Processus d’archivage', prompt: 'Explique-moi en détail et de façon approfondie le processus d’archivage au registre officiel.' },
+    { label: 'Processus de surveillance', prompt: 'Explique-moi en détail et de façon approfondie le processus de surveillance, des écarts, des PAC et des exemptions.' },
+    { label: 'Entrées archivées', prompt: 'Explique-moi en détail et de façon approfondie ce que contient le registre officiel et comment lire les entrées archivées.' },
+    { label: 'Synthèse approfondie', prompt: 'Fais une analyse approfondie et détaillée du registre officiel à partir des données réelles.' },
+  ];
 
   const handleTrainingNeedsAnalysis = async () => {
     setIsAnalyzingNeeds(true);
@@ -2083,27 +2228,52 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
         </div>
       )}
 
-      {/* Assistant IA */}
-      <Card className="border-brand/20 bg-brand-soft/30" icon={<Brain className="w-4 h-4 text-brand" />} title="Assistant Registre">
-        <div className="flex gap-2">
-          <input aria-label="Ex: statistiques, tendances, analyse besoins formation..."
+      {/* Assistant IA — explications détaillées sur les processus, la surveillance et l'archivage */}
+      <Card className="border-brand/20 bg-brand-soft/30" icon={<Brain className="w-4 h-4 text-brand" aria-hidden="true" />} title="Assistant Registre — explications IA">
+        <p className="text-xs text-foreground/80 mb-3">
+          L’IA s’appuie sur les données réelles du registre (entrées, statuts, chronologies, pièces) pour expliquer en profondeur les processus, la surveillance et l’archivage.
+        </p>
+        <div className="flex flex-wrap gap-2 mb-3" role="group" aria-label="Sujets d'explication IA">
+          {suggestionsIA.map(s => (
+            <button
+              key={s.label}
+              type="button"
+              disabled={isIaProcessing}
+              onClick={() => { setIaCommand(s.prompt); void handleIACommand(s.prompt); }}
+              className="btn btn-secondary btn-sm disabled:opacity-50"
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <input
+            aria-label="Poser une question ou demander une explication sur le registre"
             type="text"
             value={iaCommand}
             onChange={(e) => setIaCommand(e.target.value)}
-            placeholder="Ex: statistiques, tendances, analyse besoins formation..."
+            placeholder="Ex: explique-moi le processus d’archivage, la surveillance, une entrée archivée…"
             className={`flex-1 form-input text-sm ${focusClass}`}
-            onKeyDown={(e) => e.key === 'Enter' && handleIACommand()}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void handleIACommand(); } }}
+            aria-busy={isIaProcessing}
           />
-          <button onClick={handleIACommand} disabled={isIaProcessing || !iaCommand.trim()} className="btn btn-primary gap-2">
-            {isIaProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-            Exécuter
+          <button
+            type="button"
+            onClick={() => { void handleIACommand(); }}
+            disabled={isIaProcessing || !iaCommand.trim()}
+            className="btn btn-primary gap-2"
+          >
+            {isIaProcessing ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Send className="w-4 h-4" aria-hidden="true" />}
+            {isIaProcessing ? 'Analyse…' : 'Exécuter'}
           </button>
         </div>
         {iaResponse && (
-          <div className="mt-3 p-3 bg-white rounded-lg border border-gray-200">
+          <div role="status" aria-live="polite" className="mt-3 p-3 bg-card rounded-lg border border-border">
             <div className="flex items-start gap-2">
-              <Sparkles className="w-4 h-4 text-brand mt-0.5 flex-shrink-0" />
-              <p className="text-sm text-gray-700">{iaResponse}</p>
+              <Sparkles className="w-4 h-4 text-brand mt-0.5 flex-shrink-0" aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <FormattedIA text={iaResponse} />
+              </div>
             </div>
           </div>
         )}
@@ -2176,7 +2346,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
       )}
 
       {/* Sous-onglets */}
-      <div className="tabs-container border-b border-border">
+      <div className="tabs-container border-b border-border" role="tablist" aria-label="Sections du registre officiel">
         <div className="tabs flex gap-1 flex-wrap">
           {TAB_CONFIG.map(tab => {
             const Icon = tab.icon;
@@ -2191,6 +2361,9 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
             return (
               <button
                 key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`tab px-4 py-2 font-medium transition-all whitespace-nowrap flex items-center gap-2 ${
                   activeTab === tab.id
@@ -2198,7 +2371,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <Icon className="w-4 h-4 flex-shrink-0" />
+                <Icon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
                 {tab.label}
                 {count > 0 && (
                   <span className={`text-xs px-1.5 py-0.5 rounded-full ${
@@ -2310,7 +2483,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
 
             {selectedEntry.fichiers && selectedEntry.fichiers.length > 0 && (
               <div>
-                <h4 className="font-semibold text-sm mb-2 flex items-center gap-2">
+                <h4 className="font-semibold text-sm mb-2 flex items-center gap-2 text-foreground">
                   <FileText className="w-4 h-4 text-brand" />
                   Documents joints
                 </h4>
@@ -2319,9 +2492,15 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
                     <div key={idx} className="flex items-center justify-between p-2 bg-brand-soft rounded-lg">
                       <div className="flex items-center gap-2">
                         <FileText className="w-4 h-4 text-brand" />
-                        <span className="text-sm">{f.nom}</span>
+                        <span className="text-sm text-foreground">{f.nom}</span>
                       </div>
-                      <button onClick={() => window.open(f.url, '_blank')} className="action-button hover:scale-105 transition-all duration-200">
+                      <button
+                        type="button"
+                        onClick={() => window.open(f.url, '_blank')}
+                        className="action-button hover:scale-105 transition-all duration-200"
+                        aria-label={`Télécharger ${f.nom}`}
+                        title={`Télécharger ${f.nom}`}
+                      >
                         <Download className="w-4 h-4" />
                       </button>
                     </div>
@@ -2329,6 +2508,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
                 </div>
               </div>
             )}
+            <EntryIAExplanation entry={selectedEntry} />
           </div>
         )}
       </FormShell>

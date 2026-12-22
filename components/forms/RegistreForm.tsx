@@ -85,7 +85,7 @@ export function RegistreForm({
     numero_certificat: '',
     date_delivrance: '',
     duree: 3,
-    statut_officiel: 'en_cours' as 'en_cours' | 'revoque' | 'suspendu' | 'annule',
+    statut_officiel: 'en_cours' as 'en_cours' | 'certifie' | 'certifie_restrictions' | 'homologue' | 'revoque' | 'suspendu' | 'annule',
     exemption_date: '',
     exemption_type: '',
     exemption_numero: '',
@@ -193,8 +193,11 @@ export function RegistreForm({
           duree: sourceData.date_expiration && sourceData.date_delivrance
             ? Math.round((new Date(sourceData.date_expiration).getTime() - new Date(sourceData.date_delivrance).getTime()) / 31536000000)
             : 3,
-          statut_officiel: sourceData.statut_global === 'certifie' || sourceData.statut_global === 'homologue'
-            ? 'en_cours' : (sourceData.statut_global === 'suspendu' ? 'suspendu' : 'en_cours'),
+          statut_officiel: sourceData.statut_global === 'certifie'
+            ? 'certifie'
+            : sourceData.statut_global === 'homologue'
+              ? 'homologue'
+              : sourceData.statut_global === 'suspendu' ? 'suspendu' : 'en_cours',
           reference_aip: sourceData.phases_data?.phase5?.reference_aip || '',
           restriction: sourceData.phases_data?.phase4?.limitations || sourceData.phases_data?.phase4?.conditions_exploitation || sourceData.phases_data?.phase3?.conditions_exploitation || '',
         }));
@@ -511,6 +514,8 @@ export function RegistreForm({
                         onChange={e => setFormData({ ...formData, statut_officiel: e.target.value as any })}
                         className={`form-select ${focusClass}`} style={selectStyle}>
                         <option value="en_cours">En cours</option>
+                        <option value="certifie">Certifié</option>
+                        <option value="certifie_restrictions">Certifié avec restrictions</option>
                         <option value="revoque">Révoqué</option>
                         <option value="suspendu">Suspendu</option>
                         <option value="annule">Annulé</option>
@@ -524,7 +529,7 @@ export function RegistreForm({
                       rows={2} placeholder="Limitations d'exploitation, conditions particulières..."
                       className={`form-textarea ${focusClass}`} />
                   </div>
-                  <div className="p-3 bg-white rounded-lg border border-warning/20">
+                  <div className="p-3 bg-card rounded-lg border border-border">
                     <p className="text-xs font-semibold text-warning uppercase tracking-wide mb-2">Exemption</p>
                     <div className="form-grid grid-cols-1 md:grid-cols-3 gap-3">
                       <div className="form-field">
@@ -575,6 +580,7 @@ export function RegistreForm({
                       onChange={e => setFormData({ ...formData, statut_officiel: e.target.value as any })}
                       className={`form-select ${focusClass}`} style={selectStyle}>
                       <option value="en_cours">En cours</option>
+                      <option value="homologue">Homologué</option>
                       <option value="revoque">Révoqué</option>
                       <option value="suspendu">Suspendu</option>
                       <option value="annule">Annulé</option>
