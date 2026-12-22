@@ -20,6 +20,7 @@ import { peutInstruireRole } from '@/lib/config';
 import { lireInstruction } from '@/lib/instructionHabilitation';
 import { prioriteDossier, estDossierBloque } from '@/lib/processusTri';
 import { verifierConditionsDecision } from '@/lib/workflow/decisionGate';
+import { ecartCouvertParExemptionAcceptee, estExemptionAcceptee } from '@/lib/exemptions';
 import { doitProposer, notifierChefProposition, notifierProposant, retransmettreDecision } from '@/lib/instructionValidation';
 import { LettreTransmissionUpload } from '@/components/ui/LettreTransmissionUpload';
 import { ExemptionManager } from '../exemptions/ExemptionManager';
@@ -630,9 +631,13 @@ function PhaseModal({
       const surv = surveillances.find(s => s.id === phaseData.surveillance_id);
       const isTransmise = surv?.statut === 'transmise';
       const related = ecarts.filter(e => e.surveillance_id === phaseData.surveillance_id);
-      const allPacAccepted = related.length === 0 || related.every(e => e.statut === 'pac_accepte' || e.statut === 'cloture');
       const homoExemps = exemptions.filter(e => e.parent_id === homologation?.id);
-      const allExemptionsEval = homoExemps.length === 0 || homoExemps.every(e => e.avis_final !== undefined);
+      const allPacAccepted = related.length === 0 || related.every(e =>
+        e.statut === 'pac_accepte'
+        || e.statut === 'cloture'
+        || ecartCouvertParExemptionAcceptee(e.id, homoExemps, { parentId: homologation?.id }),
+      );
+      const allExemptionsEval = homoExemps.length === 0 || homoExemps.every(e => estExemptionAcceptee(e));
       return !!(phaseData.date_debut || phaseData.date_verification) && !!phaseData.date_fin && !dateError && !!phaseData.chef_id && isTransmise && allPacAccepted && allExemptionsEval && (phaseData.conclusion === 'favorable' || phaseData.conclusion === 'favorable_conditions');
     }
     if (phase === 3) return decisionComplete && (decisionRefusee || controleDecision.ok);
@@ -893,9 +898,13 @@ function PhaseModal({
         const denominator = saCount + nvCount + nsCount;
         const tcScore = denominator > 0 ? Math.round((saCount / denominator) * 100) : surv?.score_global ?? 0;
         const relatedEcarts = ecarts.filter(e => e.surveillance_id === phaseData.surveillance_id);
-        const allPacAccepted = relatedEcarts.length === 0 || relatedEcarts.every(e => e.statut === 'pac_accepte' || e.statut === 'cloture');
         const homoExemptions = exemptions.filter(e => e.parent_id === homologation?.id);
-        const allExemptionsEval = homoExemptions.length === 0 || homoExemptions.every(e => e.avis_final !== undefined);
+        const allPacAccepted = relatedEcarts.length === 0 || relatedEcarts.every(e =>
+          e.statut === 'pac_accepte'
+          || e.statut === 'cloture'
+          || ecartCouvertParExemptionAcceptee(e.id, homoExemptions, { parentId: homologation?.id }),
+        );
+        const allExemptionsEval = homoExemptions.length === 0 || homoExemptions.every(e => estExemptionAcceptee(e));
         const conclusionUnlocked = isTransmise && allPacAccepted && allExemptionsEval;
 
         return (
@@ -1080,8 +1089,8 @@ function PhaseModal({
                 <div className="flex items-center gap-3">
                   {allExemptionsEval ? <CheckCircle2 className="w-5 h-5 text-success shrink-0" /> : <Clock className="w-5 h-5 text-warning shrink-0" />}
                   <div className="flex-1">
-                    <p className="text-sm font-medium">{homoExemptions.length > 0 ? 'Exemptions évaluées' : 'Exemptions'}</p>
-                    <p className="text-xs text-muted-foreground">{allExemptionsEval ? (homoExemptions.length > 0 ? `${homoExemptions.length} exemption(s) évaluée(s)` : 'Aucune exemption requise') : `${homoExemptions.filter(e => e.avis_final !== undefined).length}/${homoExemptions.length} évaluée(s)`}</p>
+                    <p className="text-sm font-medium">{homoExemptions.length > 0 ? 'Exemptions évaluées et acceptées' : 'Exemptions'}</p>
+                    <p className="text-xs text-muted-foreground">{allExemptionsEval ? (homoExemptions.length > 0 ? `${homoExemptions.length} exemption(s) acceptée(s)` : 'Aucune exemption requise') : `${homoExemptions.filter(e => estExemptionAcceptee(e as any)).length}/${homoExemptions.length} acceptée(s)`}</p>
                   </div>
                 </div>
               </div>

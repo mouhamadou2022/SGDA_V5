@@ -18,10 +18,13 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { normaliserContraintesExemption } from '@/lib/exemptions'
+import { normaliserReglesMetier } from '@/lib/parametres/reglesMetier'
 
 const ALLOWED_COLS = [
   'id', 'reference', 'parent_id', 'parent_type', 'certification_id',
-  'homologation_id', 'aerodrome_id', 'date_demande', 'domaines_concerne',
+  'homologation_id', 'aerodrome_id', 'ecart_id', 'contraintes',
+  'date_demande', 'domaines_concerne',
   'description', 'etude_securite_url', 'formulaire_dg_url', 'decision',
   'numero_arrete', 'date_arrete', 'date_debut', 'date_fin', 'date_fin_prevue',
   'duree_mois', 'statut', 'mesures', 'workflow_statut', 'avis_final',
@@ -104,40 +107,112 @@ export async function POST(req: NextRequest) {
     if (!clean.created_at) clean.created_at = now
     clean.updated_at = now
 
+    // Toute exemption doit être rattachée à un écart que l'exploitant ne peut
+    // corriger dans les délais requis (contraintes financières, topographiques,
+    // environnementales, etc.). Le rattachement est vérifié côté serveur.
+    if (!clean.ecart_id) {
+      return NextResponse.json(
+        { error: 'Une exemption doit être rattachée à un écart.' },
+        { status: 400 },
+      )
+    }
+    const { data: ecartLie } = await ctx.sb
+      .from('ecarts')
+      .select('id, aerodrome_id, statut, surveillance_id')
+      .eq('id', clean.ecart_id as string)
+      .maybeSingle()
+    if (!ecartLie) {
+      return NextResponse.json({ error: 'Écart introuvable.' }, { status: 404 })
+    }
+    if (ecartLie.aerodrome_id !== clean.aerodrome_id) {
+      return NextResponse.json({ error: 'L\'écart ne dépend pas de cet aérodrome.' }, { status: 403 })
+    }
+    if (ecartLie.statut === 'cloture') {
+      return NextResponse.json(
+        { error: 'Écart clôturé : aucune exemption n\'est recevable pour cet écart.' },
+        { status: 409 },
+      )
+    }
+    const contraintes = normaliserContraintesExemption(clean.contraintes)
+    if (contraintes.length === 0) {
+      return NextResponse.json(
+        { error: 'Au moins une contrainte justifiant l\'exemption doit être renseignée.' },
+        { status: 400 },
+      )
+    }
+    clean.contraintes = contraintes
+
     const estInstructeur = !!ctx.role && ROLES_INSTRUCTEURS.includes(ctx.role)
+    if (!estInstructeur && (!ctx.role || !ROLES_EXPLOITANTS.includes(ctx.role))) {
+      return NextResponse.json({ error: 'Rôle non autorisé à déposer une exemption' }, { status: 403 })
+    }
+    if (!estInstructeur && (!ctx.aerodromeId || clean.aerodrome_id !== ctx.aerodromeId)) {
+      return NextResponse.json({ error: 'Un exploitant ne peut déposer que pour son aérodrome' }, { status: 403 })
+    }
+
+    // Rattachement au dossier et contrôle du plafond configurable.
+    const parentId = clean.parent_id as string | undefined
+    const parentType = clean.parent_type as string | undefined
+    if (parentId && (parentType === 'homologation' || parentType === 'certification')) {
+      const table = parentType === 'homologation' ? 'homologations' : 'certifications'
+      const { data: dossier } = await ctx.sb
+        .from(table)
+        .select('aerodrome_id, statut_global, phases_data')
+        .eq('id', parentId)
+        .maybeSingle()
+      if (dossier && dossier.aerodrome_id && dossier.aerodrome_id !== clean.aerodrome_id) {
+        return NextResponse.json({ error: 'Dossier hors de votre aérodrome' }, { status: 403 })
+      }
+      const clos = parentType === 'homologation'
+        ? dossier?.statut_global === 'homologue'
+        : dossier?.statut_global === 'certifie'
+      if (clos) {
+        return NextResponse.json(
+          { error: 'Dossier clôturé : aucune demande d\'exemption n\'est plus recevable.' },
+          { status: 409 },
+        )
+      }
+      // L'exemption doit porter sur un écart identifié durant la phase de
+      // vérification sur site (surveillance de phase 3 certification /
+      // phase 2 homologation), pas sur un écart quelconque de l'aérodrome.
+      const phase = parentType === 'homologation' ? 'phase2' : 'phase3'
+      const surveillanceVerificationId = (dossier?.phases_data as Record<string, any> | undefined)?.[phase]?.surveillance_id as string | undefined
+      if (!surveillanceVerificationId) {
+        return NextResponse.json(
+          { error: 'Aucune surveillance de vérification sur site n\'est rattachée à ce dossier.' },
+          { status: 409 },
+        )
+      }
+      if (ecartLie.surveillance_id !== surveillanceVerificationId) {
+        return NextResponse.json(
+          { error: 'L\'écart doit avoir été identifié durant la phase de vérification sur site du dossier.' },
+          { status: 409 },
+        )
+      }
+
+      // Nombre maximal de demandes d'exemption par dossier (5 par défaut,
+      // configurable par l'admin dans les règles métier).
+      const { data: setting } = await ctx.sb
+        .from('app_settings')
+        .select('value')
+        .eq('key', 'regles_metier')
+        .maybeSingle()
+      const regles = normaliserReglesMetier(setting?.value)
+      const maxDemandes = regles.exemptions.nombreMaxDemandes
+      const { count } = await ctx.sb
+        .from('exemptions')
+        .select('id', { count: 'exact', head: true })
+        .eq('parent_id', parentId)
+        .is('deleted_at', null)
+      if ((count || 0) >= maxDemandes) {
+        return NextResponse.json(
+          { error: `Le nombre maximal de demandes d'exemption pour ce dossier (${maxDemandes}) est atteint.` },
+          { status: 409 },
+        )
+      }
+    }
+
     if (!estInstructeur) {
-      if (!ctx.role || !ROLES_EXPLOITANTS.includes(ctx.role)) {
-        return NextResponse.json({ error: 'Rôle non autorisé à déposer une exemption' }, { status: 403 })
-      }
-      if (!ctx.aerodromeId || clean.aerodrome_id !== ctx.aerodromeId) {
-        return NextResponse.json({ error: 'Un exploitant ne peut déposer que pour son aérodrome' }, { status: 403 })
-      }
-      // Une exemption ne se demande que PENDANT le processus en cours : une
-      // fois la décision délivrée (homologation homologuée / certification
-      // certifiée), le dossier est clos. Le portail masque déjà le bouton ;
-      // ce garde-fou serveur empêche un appel direct à l'API.
-      const parentId = clean.parent_id as string | undefined
-      const parentType = clean.parent_type as string | undefined
-      if (parentId && (parentType === 'homologation' || parentType === 'certification')) {
-        const table = parentType === 'homologation' ? 'homologations' : 'certifications'
-        const { data: dossier } = await ctx.sb
-          .from(table)
-          .select('aerodrome_id, statut_global')
-          .eq('id', parentId)
-          .maybeSingle()
-        if (dossier && dossier.aerodrome_id && dossier.aerodrome_id !== ctx.aerodromeId) {
-          return NextResponse.json({ error: 'Dossier hors de votre aérodrome' }, { status: 403 })
-        }
-        const clos = parentType === 'homologation'
-          ? dossier?.statut_global === 'homologue'
-          : dossier?.statut_global === 'certifie'
-        if (clos) {
-          return NextResponse.json(
-            { error: 'Dossier clôturé : aucune demande d\'exemption n\'est plus recevable.' },
-            { status: 409 },
-          )
-        }
-      }
       // Demande en attente : la décision appartient à l'inspecteur.
       for (const key of CHAMPS_INSTRUCTION) delete clean[key]
       clean.decision = 'refusee'

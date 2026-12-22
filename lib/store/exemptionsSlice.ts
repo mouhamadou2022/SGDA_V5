@@ -10,6 +10,7 @@ import { authFetch } from '@/lib/api/authFetch'
 import type { StateCreator } from 'zustand'
 import type { AppStore } from '../store'
 import { storeEvents } from './eventBus'
+import { estExemptionActive } from '../exemptions'
 
 /**
  * Clés d'exemption impactant le C3 (via calculateC3WithExemptions).
@@ -17,7 +18,7 @@ import { storeEvents } from './eventBus'
  * `dernier_score_c3_ajuste` via updateExemption : ces clés seules ne
  * doivent JAMAIS redéclencher (garde anti-boucle).
  */
-const CLES_RISQUE_EXEMPTION = ['statut', 'avis_final', 'mesures', 'domaines_concerne', 'date_fin_prevue']
+const CLES_RISQUE_EXEMPTION = ['statut', 'avis_final', 'mesures', 'domaines_concerne', 'date_fin_prevue', 'ecart_id', 'decision']
 
 // ─────────────────────────────────────────────────────────────
 // Types (source unique — réexportés par lib/store.ts)
@@ -52,6 +53,10 @@ export interface Exemption {
   certification_id?: string;
   homologation_id?: string;
   aerodrome_id: string;
+  /** Écart que l'exploitant ne peut corriger dans les délais requis. */
+  ecart_id?: string;
+  /** Contraintes justifiant l'exemption (financière, topographique, etc.). */
+  contraintes?: string[];
   date_demande?: string;
   domaines_concerne?: string[];
   description: string;
@@ -147,6 +152,9 @@ export const createExemptionsSlice: StateCreator<AppStore, [], [], ExemptionSlic
   addExemption: (exemption) => {
     const nouvelle: Exemption = {
       ...exemption,
+      date_fin_prevue: exemption.date_fin_prevue || exemption.date_fin,
+      ecart_id: exemption.ecart_id,
+      contraintes: exemption.contraintes || [],
       id: crypto.randomUUID(),
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
@@ -212,11 +220,7 @@ export const createExemptionsSlice: StateCreator<AppStore, [], [], ExemptionSlic
       // déposée (statut 'active' par défaut côté SQL, décision neutre
       // 'refusee') ne doit pas gonfler C3 avant l'avis de l'inspecteur.
       // Constaté sur EX-HOMO-GOGG-2026-22 : score 84 → 85 dès le dépôt.
-      (e.decision === 'acceptee' || e.decision === 'acceptee_partiellement' || e.avis_final === 'favorable') &&
-      e.date_fin_prevue &&
-      new Date(e.date_fin_prevue) >= now &&
-      // Une exemption à date de début future n'est pas encore active.
-      (!e.date_debut || new Date(e.date_debut) <= now)
+      estExemptionActive(e, now)
     );
   },
 

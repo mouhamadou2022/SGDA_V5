@@ -14,6 +14,8 @@
 //
 // Fonction pure (aucun accès au store) → testable unitairement.
 
+import { ecartCouvertParExemptionAcceptee, estExemptionAcceptee } from '../exemptions'
+
 export interface PointControleDecision {
   id: string
   label: string
@@ -31,6 +33,7 @@ export interface ControleDecision {
 }
 
 export interface EcartDecision {
+  id?: string
   reference?: string
   surveillance_id?: string
   statut?: string
@@ -39,11 +42,16 @@ export interface EcartDecision {
 }
 
 export interface ExemptionDecision {
+  id?: string
   reference?: string
   parent_id?: string
+  ecart_id?: string | null
   avis_final?: string
   decision?: string
   statut?: string
+  date_debut?: string | null
+  date_fin?: string | null
+  date_fin_prevue?: string | null
 }
 
 export interface ProfilRisqueDecision {
@@ -78,6 +86,11 @@ function normaliserNiveau(niveau?: string): string {
 export function verifierConditionsDecision(params: ParametresControleDecision): ControleDecision {
   const points: PointControleDecision[] = []
   const surveillanceId = params.surveillanceId || null
+  const exemptions = params.parentId
+    ? (params.exemptions || []).filter(e => e.parent_id === params.parentId)
+    : (params.exemptions || [])
+  const estCouvertParExemption = (e: EcartDecision) =>
+    ecartCouvertParExemptionAcceptee(e.id, exemptions, { parentId: params.parentId })
 
   // 1) Surveillance de vérification transmise.
   const statutSurveillance = params.surveillance?.statut
@@ -93,20 +106,25 @@ export function verifierConditionsDecision(params: ParametresControleDecision): 
         : `Statut de la surveillance : ${statutSurveillance || 'inconnu'}`,
   })
 
-  // 2) Écarts soldés (PAC soumis, évalué et accepté, ou écart clôturé).
+  // 2) Écarts soldés (PAC accepté, écart clôturé, ou écart couvert par une
+  //    exemption accordée avec mesures d'atténuation suivies).
   const ecartsLies = surveillanceId
     ? params.ecarts.filter(e => e.surveillance_id === surveillanceId)
     : []
-  const ecartsOuverts = ecartsLies.filter(e => !STATUTS_ECART_SOLDES.includes(String(e.statut) as never))
+  const ecartsOuverts = ecartsLies.filter(e =>
+    !STATUTS_ECART_SOLDES.includes(String(e.statut) as never) && !estCouvertParExemption(e),
+  )
+  const ecartsCouverts = ecartsLies.length - ecartsOuverts.length -
+    ecartsLies.filter(e => STATUTS_ECART_SOLDES.includes(String(e.statut) as never)).length
   points.push({
     id: 'ecarts_soldes',
-    label: 'Écarts soldés (PAC acceptés ou écarts clôturés)',
+    label: 'Écarts soldés (PAC acceptés, clôturés ou couverts par exemption)',
     ok: ecartsOuverts.length === 0,
     bloquant: true,
     detail: ecartsLies.length === 0
       ? 'Aucun écart relevé par la surveillance'
       : ecartsOuverts.length === 0
-        ? `${ecartsLies.length} écart(s) soldé(s)`
+        ? `${ecartsLies.length} écart(s) soldé(s)${ecartsCouverts > 0 ? ` dont ${ecartsCouverts} couvert(s) par exemption` : ''}`
         : `${ecartsOuverts.length}/${ecartsLies.length} écart(s) non soldé(s) : ${ecartsOuverts
             .map(e => `${e.reference || 'sans réf.'} (${e.statut || 'statut inconnu'})`)
             .slice(0, 5)
@@ -131,11 +149,8 @@ export function verifierConditionsDecision(params: ParametresControleDecision): 
   })
 
   // 4) Exemptions du dossier évaluées puis acceptées.
-  const exemptions = params.parentId
-    ? (params.exemptions || []).filter(e => e.parent_id === params.parentId)
-    : (params.exemptions || [])
   const exemptionsNonEvaluees = exemptions.filter(e => !e.avis_final)
-  const exemptionsRefusees = exemptions.filter(e => e.avis_final === 'defavorable')
+  const exemptionsNonAcceptees = exemptions.filter(e => !estExemptionAcceptee(e))
 
   points.push({
     id: 'exemptions_evaluees',
@@ -155,14 +170,14 @@ export function verifierConditionsDecision(params: ParametresControleDecision): 
   points.push({
     id: 'exemptions_acceptees',
     label: 'Exemptions acceptées',
-    ok: exemptionsRefusees.length === 0,
+    ok: exemptionsNonAcceptees.length === 0,
     bloquant: true,
-    detail: exemptionsRefusees.length === 0
+    detail: exemptionsNonAcceptees.length === 0
       ? exemptions.length === 0
         ? 'Aucune exemption à accepter'
         : 'Toutes les exemptions sont favorables'
-      : `${exemptionsRefusees.length} exemption(s) refusée(s) : ${exemptionsRefusees
-          .map(e => e.reference || 'sans réf.')
+      : `${exemptionsNonAcceptees.length} exemption(s) non acceptée(s) : ${exemptionsNonAcceptees
+          .map(e => `${e.reference || 'sans réf.'} (${e.avis_final || 'en attente'})`)
           .slice(0, 5)
           .join(', ')} — l'exigence reste à satisfaire`,
   })

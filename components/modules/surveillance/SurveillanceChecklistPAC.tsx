@@ -27,6 +27,7 @@ import {
   type ContexteSignaturesChecklist,
 } from '@/lib/workflow/signaturesChecklists';
 import { isEcartProcessusActif } from '@/lib/processus/isEcartProcessusActif';
+import { estExemptionActive } from '@/lib/exemptions';
 import { inspecteurMonitoring } from '@/lib/ia/engines/inspecteurMonitoring';
 import { veillerItemPACAction } from '@/lib/ia/watchdogEvaluation';
 import { clavierActivation } from '@/lib/a11y';
@@ -1110,6 +1111,7 @@ export function SurveillanceChecklistPAC({
   const user = useOptimizedStore(s => s.user);
   const addNotification = useAppStore(s => s.addNotification);
   const updateSurveillance = useAppStore(s => s.updateSurveillance);
+  const updateMesureAtténuation = useAppStore(s => s.updateMesureAtténuation);
   const ecarts = useOptimizedStore(s => s.ecarts);
   const exemptions = useOptimizedStore(s => s.exemptions);
   const certifications = useAppStore(s => s.certifications);
@@ -1182,14 +1184,14 @@ export function SurveillanceChecklistPAC({
     )
   }, [ecarts, aerodromeId, certifications, homologations])
 
-  // Trouver les exemptions actives (pour mesures)
+  // Exemptions accordées et actives (même règle que getExemptionsActives) :
+  // seules les mesures des exemptions réellement accordées sont suivies.
   const exemptionsActives = useMemo(() => {
     const now = new Date();
     return (exemptions || []).filter(e =>
       e.aerodrome_id === aerodromeId &&
       e.statut === 'active' &&
-      e.date_fin &&
-      new Date(e.date_fin) >= now
+      estExemptionActive(e, now)
     );
   }, [exemptions, aerodromeId]);
 
@@ -1422,7 +1424,29 @@ export function SurveillanceChecklistPAC({
       updateProgression(newItems);
       return { ...prev, items: newItems };
     });
-  }, [updateProgression, user?.id]);
+    // Réévaluation d'une mesure d'atténuation en surveillance continue :
+    // reporter le résultat et l'efficacité sur l'exemption pour recalcul du
+    // risque (C3) et suivi des mesures (sans attendre la clôture).
+    if (updatedItem.type === 'mesure_atténuation' && updatedItem.exemption_id && updatedItem.source_id) {
+      const patch: Record<string, unknown> = {
+        dernier_evenement_surveillance_id: surveillanceId,
+      };
+      if (updatedItem.resultat === 'SA' || updatedItem.resultat === 'NS' || updatedItem.resultat === 'NV') {
+        patch.dernier_resultat_mise_oeuvre = updatedItem.resultat;
+      }
+      if (typeof updatedItem.efficacite_validee === 'number') {
+        patch.efficacite_validee = updatedItem.efficacite_validee;
+      }
+      if (updatedItem.resultat === 'SA') {
+        patch.statut = 'realisee';
+        if (!updatedItem.efficacite_validee) patch.date_fin_reelle = new Date().toISOString().slice(0, 10);
+      } else if (updatedItem.resultat === 'NS') {
+        const echeance = updatedItem.date_prevue ? new Date(updatedItem.date_prevue).getTime() : NaN;
+        patch.statut = !isNaN(echeance) && echeance < Date.now() ? 'en_retard' : 'en_cours';
+      }
+      updateMesureAtténuation(updatedItem.exemption_id, updatedItem.source_id, patch as any);
+    }
+  }, [updateProgression, user?.id, surveillanceId, updateMesureAtténuation]);
 
   const handleAddFile = useCallback((itemId: string, file: Preuve) => {
     setChecklistData(prev => {

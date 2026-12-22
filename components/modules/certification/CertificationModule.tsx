@@ -73,6 +73,7 @@ import { prioriteDossier, estDossierBloque } from '@/lib/processusTri';
 import { doitProposer, notifierChefProposition, notifierProposant, retransmettreDecision } from '@/lib/instructionValidation';
 import { peutInstruireRole } from '@/lib/config';
 import { verifierConditionsDecision } from '@/lib/workflow/decisionGate';
+import { ecartCouvertParExemptionAcceptee, estExemptionAcceptee } from '@/lib/exemptions';
 import { ArchiveAccordion } from '../archive/ArchiveAccordion';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
@@ -458,9 +459,13 @@ function PhaseModal({
       const surv = surveillances.find(s => s.id === phaseData.surveillance_id);
       const isTransmise = surv?.statut === 'transmise';
       const related = ecarts.filter(e => e.surveillance_id === phaseData.surveillance_id);
-      const allPacAccepted = related.length === 0 || related.every(e => e.statut === 'pac_accepte' || e.statut === 'cloture');
       const certExemps = exemptions.filter(e => e.parent_id === certification?.id);
-      const allExemptionsEval = certExemps.length === 0 || certExemps.every(e => e.avis_final !== undefined);
+      const allPacAccepted = related.length === 0 || related.every(e =>
+        e.statut === 'pac_accepte'
+        || e.statut === 'cloture'
+        || ecartCouvertParExemptionAcceptee(e.id, certExemps, { parentId: certification?.id }),
+      );
+      const allExemptionsEval = certExemps.length === 0 || certExemps.every(e => estExemptionAcceptee(e));
       const groupesPhase3 = normaliserGroupes((phaseData as Record<string, unknown>).groupes)
       const groupesValides = validerGroupes(groupesPhase3).length === 0;
       return !!(phaseData.date_debut || phaseData.date_verification) && !!phaseData.date_fin && !dateError && !!chefEffectifPhase3 && isTransmise && allPacAccepted && allExemptionsEval && groupesValides && (phaseData.conclusion === 'favorable' || phaseData.conclusion === 'favorable_conditions');
@@ -1263,9 +1268,13 @@ function PhaseModal({
         const denominator = saCount + nvCount + nsCount;
         const tcScore = denominator > 0 ? Math.round((saCount / denominator) * 100) : surv?.score_global ?? 0;
         const relatedEcarts = ecarts.filter(e => e.surveillance_id === phaseData.surveillance_id);
-        const allPacAccepted = relatedEcarts.length === 0 || relatedEcarts.every(e => e.statut === 'pac_accepte' || e.statut === 'cloture');
         const certExemptions = exemptions.filter(e => e.parent_id === certification?.id);
-        const allExemptionsEval = certExemptions.length === 0 || certExemptions.every(e => e.avis_final !== undefined);
+        const allPacAccepted = relatedEcarts.length === 0 || relatedEcarts.every(e =>
+          e.statut === 'pac_accepte'
+          || e.statut === 'cloture'
+          || ecartCouvertParExemptionAcceptee(e.id, certExemptions, { parentId: certification?.id }),
+        );
+        const allExemptionsEval = certExemptions.length === 0 || certExemptions.every(e => estExemptionAcceptee(e));
         const conclusionUnlocked = isTransmise && allPacAccepted && allExemptionsEval;
 
         return (
@@ -1476,8 +1485,8 @@ function PhaseModal({
                 <div className="flex items-center gap-3">
                   {allExemptionsEval ? <CheckCircle2 className="w-5 h-5 text-success shrink-0" /> : <Clock className="w-5 h-5 text-warning shrink-0" />}
                   <div className="flex-1">
-                    <p className="text-sm font-medium">{certExemptions.length > 0 ? 'Exemptions évaluées' : 'Exemptions'}</p>
-                    <p className="text-xs text-muted-foreground">{allExemptionsEval ? (certExemptions.length > 0 ? `${certExemptions.length} exemption(s) évaluée(s)` : 'Aucune exemption requise') : `${certExemptions.filter(e => e.avis_final !== undefined).length}/${certExemptions.length} évaluée(s)`}</p>
+                    <p className="text-sm font-medium">{certExemptions.length > 0 ? 'Exemptions évaluées et acceptées' : 'Exemptions'}</p>
+                    <p className="text-xs text-muted-foreground">{allExemptionsEval ? (certExemptions.length > 0 ? `${certExemptions.length} exemption(s) acceptée(s)` : 'Aucune exemption requise') : `${certExemptions.filter(e => estExemptionAcceptee(e as any)).length}/${certExemptions.length} acceptée(s)`}</p>
                   </div>
                 </div>
               </div>

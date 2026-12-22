@@ -34,6 +34,7 @@ import {
   type EtapeProgression,
 } from '@/lib/certification/phaseDetails'
 import { verifierConditionsDecision } from '@/lib/workflow/decisionGate'
+import { estExemptionAcceptee, libelleContrainteExemption } from '@/lib/exemptions'
 
 const TITRES: Record<number, string> = {
   1: "Expression d'Intérêt",
@@ -193,7 +194,7 @@ export function PhaseDetailsModal({
     () => exemptions.filter((e: any) => e.parent_id === certification?.id),
     [exemptions, certification?.id],
   )
-  const exemptionsNonEvaluees = exemptionsCert.filter((e: any) => e.avis_final === undefined).length
+  const exemptionsNonEvaluees = exemptionsCert.filter((e: any) => !estExemptionAcceptee(e)).length
   const groupesPhase3 = useMemo(
     () => (phase === 3 ? normaliserGroupes(phaseData.groupes) : []),
     [phase, phaseData.groupes],
@@ -245,6 +246,7 @@ export function PhaseDetailsModal({
         ecarts: ecartsPhase3,
         NbEcartsDraft: brouillonsPhase3,
         exemptionsNonEvaluees,
+        exemptions: exemptionsCert as any,
       })
     }
     if (phase === 4) {
@@ -267,7 +269,7 @@ export function PhaseDetailsModal({
       { id: 'aip', label: 'Publication AIP', description: phaseData.reference_aip ? `${phaseData.reference_aip} — ${fmtDate(phaseData.date_publication_aip)}` : 'Référence et date AIP attendues', etat: phaseData.reference_aip && phaseData.date_publication_aip ? 'fait' : 'en_cours' },
       { id: 'notification', label: 'Notification exploitant', description: phaseData.notification_envoyee ? 'Notification confirmée' : 'En attente', etat: phaseData.notification_envoyee ? 'fait' : 'a_faire' },
     ]
-  }, [phase, phaseData, surveillance, ecartsPhase3, brouillonsPhase3, exemptionsNonEvaluees, certification, ecarts, exemptions, profilsRisque, aerodrome?.id, surveillances])
+  }, [phase, phaseData, surveillance, ecartsPhase3, brouillonsPhase3, exemptionsNonEvaluees, exemptionsCert, certification, ecarts, exemptions, profilsRisque, aerodrome?.id, surveillances])
 
   const progression = useMemo(() => {
     if (isCompleted) return 100
@@ -600,7 +602,7 @@ export function PhaseDetailsModal({
                   </div>
                   <div className="p-2 rounded-lg border border-border bg-background">
                     <span className="text-muted-foreground">Exemptions</span>
-                    <p className="font-semibold text-foreground">{exemptionsCert.length > 0 ? `${exemptionsCert.length} (${exemptionsNonEvaluees} à évaluer)` : 'Aucune'}</p>
+                    <p className="font-semibold text-foreground">{exemptionsCert.length > 0 ? `${exemptionsCert.length} (${exemptionsNonEvaluees} à évaluer/accepter)` : 'Aucune'}</p>
                   </div>
                 </div>
                 {ecartsPhase3.length > 0 && (
@@ -611,6 +613,40 @@ export function PhaseDetailsModal({
                         <span className="badge neutral shrink-0">{String(e.statut || '—').replace(/_/g, ' ')}</span>
                       </div>
                     ))}
+                  </div>
+                )}
+                {exemptionsCert.length > 0 && (
+                  <div className="space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Exemptions liées aux écarts</p>
+                    {exemptionsCert.map((ex: any) => {
+                      const ec = ecarts.find((e: any) => e.id === ex.ecart_id)
+                      return (
+                        <div key={ex.id} className="p-2 rounded-lg border border-border bg-background text-xs space-y-1">
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <span className="font-mono font-semibold text-foreground">{ex.reference}</span>
+                            <span className={`badge ${ex.avis_final === 'favorable' ? 'success' : ex.avis_final === 'defavorable' ? 'danger' : ex.avis_final === 'a_reviser' ? 'warning' : 'neutral'}`}>
+                              {ex.avis_final === 'favorable' ? 'Acceptée' : ex.avis_final === 'defavorable' ? 'Refusée' : ex.avis_final === 'a_reviser' ? 'À réviser' : 'En attente'}
+                            </span>
+                          </div>
+                          {ex.ecart_id && (
+                            <p className="text-foreground">
+                              Écart : <span className="font-mono">{ec?.reference || ex.ecart_id}</span>
+                              {ec?.libelle ? ` — ${String(ec.libelle).replace(/<[^>]*>/g, '').slice(0, 110)}` : ''}
+                            </p>
+                          )}
+                          {ex.contraintes?.length > 0 && (
+                            <div className="flex flex-wrap gap-1">
+                              {ex.contraintes.map((c: string) => (
+                                <span key={c} className="badge warning text-[10px]">{libelleContrainteExemption(c)}</span>
+                              ))}
+                            </div>
+                          )}
+                          {ex.mesures?.length > 0 && (
+                            <p className="text-muted-foreground">{ex.mesures.length} mesure(s) d'atténuation suivie(s) en surveillance continue</p>
+                          )}
+                        </div>
+                      )
+                    })}
                   </div>
                 )}
                 <div className="flex flex-wrap gap-2 text-xs">

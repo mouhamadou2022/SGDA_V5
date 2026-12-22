@@ -34,6 +34,10 @@ export interface ReglesMetier {
     anticipationRenouvellementCertificationJours: number
     dureeRenouvellementCertificationJours: number
   }
+  exemptions: {
+    /** Nombre maximal de demandes d'exemption par dossier (défaut 5). */
+    nombreMaxDemandes: number
+  }
 }
 
 export const REGLES_METIER_SETTING_KEY = 'regles_metier'
@@ -72,6 +76,9 @@ export const DEFAULT_REGLES_METIER: ReglesMetier = {
     anticipationRenouvellementCertificationJours: 120,
     dureeRenouvellementCertificationJours: 5,
   },
+  exemptions: {
+    nombreMaxDemandes: 5,
+  },
 }
 
 function asRecord(raw: unknown): Record<string, unknown> {
@@ -101,6 +108,7 @@ export function normaliserReglesMetier(raw: unknown): ReglesMetier {
   const delaisRaw = asRecord(ecarts.delais)
   const calibration = asRecord(r.calibration)
   const planning = asRecord(r.planning)
+  const exemptions = asRecord(r.exemptions)
 
   const delais = {} as Record<NiveauEcart, DelaisNiveauEcart>
   for (const niveau of ['critique', 'eleve', 'moyen', 'faible'] as const) {
@@ -132,6 +140,10 @@ export function normaliserReglesMetier(raw: unknown): ReglesMetier {
         nombre(planning.anticipationRenouvellementCertificationJours, DEFAULT_REGLES_METIER.planning.anticipationRenouvellementCertificationJours), 30, 365),
       dureeRenouvellementCertificationJours: borner(
         nombre(planning.dureeRenouvellementCertificationJours, DEFAULT_REGLES_METIER.planning.dureeRenouvellementCertificationJours), 1, 30),
+    },
+    exemptions: {
+      nombreMaxDemandes: borner(
+        nombre(exemptions.nombreMaxDemandes, DEFAULT_REGLES_METIER.exemptions.nombreMaxDemandes), 1, 50),
     },
   }
 }
@@ -172,6 +184,11 @@ export function validerReglesMetier(regles: ReglesMetier): string[] {
     if (!Number.isFinite(valeur) || valeur < 1 || valeur > 365) {
       erreurs.push(`Paramètre de planification ${cle} invalide.`)
     }
+  }
+  if (!Number.isFinite(regles.exemptions?.nombreMaxDemandes)
+    || regles.exemptions.nombreMaxDemandes < 1
+    || regles.exemptions.nombreMaxDemandes > 50) {
+    erreurs.push('Le nombre maximal de demandes d’exemption par dossier doit être compris entre 1 et 50.')
   }
   return erreurs
 }
@@ -219,4 +236,9 @@ export function lireReglesMetier(): ReglesMetier {
 
 export function getDelaisNiveauxRisqueEcart(): Record<NiveauEcart, DelaisNiveauEcart> {
   return courant.ecarts.delais
+}
+
+/** Nombre maximal de demandes d'exemption autorisées par dossier (défaut 5). */
+export function getNombreMaxDemandesExemption(): number {
+  return courant.exemptions.nombreMaxDemandes
 }

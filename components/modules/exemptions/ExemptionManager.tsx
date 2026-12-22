@@ -8,6 +8,12 @@ import { useAppStore } from '@/lib/store';
 import { canManageRole, peutInstruireRole } from '@/lib/config';
 import { verifierEquipeInstruction, type ExpertExterne } from '@/lib/instructionHabilitation';
 import { confirmDialog } from '@/lib/confirmDialog';
+import {
+  CONTRAINTES_EXEMPTION,
+  libelleContrainteExemption,
+  normaliserContraintesExemption,
+} from '@/lib/exemptions';
+import { getNombreMaxDemandesExemption } from '@/lib/parametres/reglesMetier';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
@@ -52,6 +58,8 @@ interface Exemption {
   parent_id: string;
   parent_type: string;
   aerodrome_id: string;
+  ecart_id?: string;
+  contraintes?: string[];
   date_demande: string;
   description: string;
   etude_securite_url?: string;
@@ -62,6 +70,7 @@ interface Exemption {
   duree_mois: number;
   date_debut: string;
   date_fin: string;
+  date_fin_prevue?: string;
   statut: 'active' | 'expiree' | 'cloturee' | 'revoquee';
   domaines_concerne?: string[];
   created_at: string;
@@ -201,6 +210,9 @@ function AssignationEquipeExemption(props: {
 
 export function ExemptionManager({ open, onOpenChange, parentId, parentType, parentReference, aerodromeId, userRole }: ExemptionManagerProps) {
   const aerodromes = useAppStore(s => s.aerodromes)
+  const ecarts = useAppStore(s => s.ecarts)
+  const certifications = useAppStore(s => s.certifications)
+  const homologations = useAppStore(s => s.homologations)
   const addExemption = useAppStore(s => s.addExemption)
   const updateExemption = useAppStore(s => s.updateExemption)
   const deleteExemption = useAppStore(s => s.deleteExemption)
@@ -219,6 +231,8 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
   // Formulaire
   const [formData, setFormData] = useState({
     reference: '',
+    ecart_id: '',
+    contraintes: [] as string[],
     description: '',
     etude_securite_url: '',
     duree_mois: 6,
@@ -255,10 +269,28 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
   }, [open, aerodromeId, parentId, parentType, getExemptionsByAerodrome]);
 
   const aerodrome = aerodromes?.find(a => a.id === aerodromeId);
+  // Écarts éligibles : ceux identifiés durant la phase de vérification sur
+  // site du dossier (surveillance phase 3 certification / phase 2 homologation).
+  const dossierCourant: any = parentType === 'homologation'
+    ? (homologations || []).find((h: any) => h.id === parentId)
+    : (certifications || []).find((c: any) => c.id === parentId);
+  const phaseSurveillance = parentType === 'homologation'
+    ? (dossierCourant?.phases_data as any)?.phase2?.surveillance_id
+    : (dossierCourant?.phases_data as any)?.phase3?.surveillance_id;
+  const ecartsDisponibles = (ecarts || []).filter((e: any) =>
+    !!phaseSurveillance
+    && e.aerodrome_id === aerodromeId
+    && e.surveillance_id === phaseSurveillance
+    && e.statut !== 'cloture'
+    && !e.deleted_at
+  );
+  const ecartSelectionne = (ecarts || []).find((e: any) => e.id === formData.ecart_id);
 
   const resetForm = () => {
     setFormData({
       reference: '',
+      ecart_id: '',
+      contraintes: [],
       description: '',
       etude_securite_url: '',
       duree_mois: 6,
@@ -318,6 +350,23 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
   };
 
   const handleSubmitExemption = () => {
+    if (!editingExemption) {
+      const maxDemandes = getNombreMaxDemandesExemption();
+      const toutes = getExemptionsByAerodrome?.(aerodromeId) || [];
+      const demandesDossier = toutes.filter((e: any) =>
+        e.parent_id === parentId && e.parent_type === parentType && !e.deleted_at
+      ).length;
+      if (demandesDossier >= maxDemandes) {
+        addNotification({
+          user_id: user?.id || '',
+          type: 'warning',
+          title: 'Plafond atteint',
+          message: `Le nombre maximal de demandes d'exemption pour ce dossier (${maxDemandes}) est atteint.`,
+          canal: 'in_app',
+        });
+        return;
+      }
+    }
     if (!formData.description) {
       addNotification({
         user_id: user?.id || '',
@@ -328,6 +377,32 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
       });
       return;
     }
+    if (!formData.ecart_id) {
+      addNotification({
+        user_id: user?.id || '',
+        type: 'warning',
+        title: 'Écart requis',
+        message: 'L\'exemption doit être rattachée à un écart que l\'exploitant ne peut corriger dans les délais requis.',
+        canal: 'in_app',
+      });
+      return;
+    }
+    if (formData.contraintes.length === 0) {
+      addNotification({
+        user_id: user?.id || '',
+        type: 'warning',
+        title: 'Contrainte requise',
+        message: 'Sélectionnez au moins une contrainte justifiant l\'exemption (financière, topographique, environnementale, etc.).',
+        canal: 'in_app',
+      });
+      return;
+    }
+
+    const domaineEcart = String(ecartSelectionne?.domaine || '').trim();
+    const domainesConcerne = Array.from(new Set([
+      ...formData.domaines_concerne,
+      ...(domaineEcart ? [domaineEcart] : []),
+    ]));
 
     const newExemption: Exemption = {
       id: editingExemption?.id || `ex_${Date.now()}`,
@@ -338,6 +413,8 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
       parent_id: parentId,
       parent_type: parentType,
       aerodrome_id: aerodromeId,
+      ecart_id: formData.ecart_id,
+      contraintes: normaliserContraintesExemption(formData.contraintes),
       date_demande: new Date().toISOString().slice(0, 10),
       description: formData.description,
       etude_securite_url: formData.etude_securite_url,
@@ -348,8 +425,9 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
       duree_mois: formData.duree_mois,
       date_debut: formData.date_debut,
       date_fin: formData.date_fin,
+      date_fin_prevue: formData.date_fin,
       statut: 'active',
-      domaines_concerne: formData.domaines_concerne,
+      domaines_concerne: domainesConcerne,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
@@ -389,6 +467,8 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
     setEditingExemption(exemption);
     setFormData({
       reference: exemption.reference,
+      ecart_id: exemption.ecart_id || '',
+      contraintes: normaliserContraintesExemption(exemption.contraintes),
       description: exemption.description,
       etude_securite_url: exemption.etude_securite_url || '',
       duree_mois: exemption.duree_mois,
@@ -461,8 +541,6 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
   const [assignExternes, setAssignExternes] = useState<ExpertExterne[]>([]);
   const [nomExterne, setNomExterne] = useState('');
   const utilisateurs = useAppStore(s => s.utilisateurs);
-  const homologations = useAppStore(s => s.homologations);
-  const certifications = useAppStore(s => s.certifications);
   const assignerEquipeExemption = useAppStore(s => s.assignerEquipeExemption);
   const deciderExemption = useAppStore(s => s.deciderExemption);
   const estAdmin = canManageRole(userRole);
@@ -678,7 +756,40 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                       </div>
                     </div>
                     <div className="card-content space-y-3">
-                      <p className="text-sm">{ex.description}</p>
+                      {ex.ecart_id && (() => {
+                        const ec = (ecarts || []).find((e: any) => e.id === ex.ecart_id);
+                        return (
+                          <div className="p-3 rounded-lg border border-brand/20 bg-brand-soft/10 space-y-1">
+                            <p className="text-xs font-semibold text-brand">Écart concerné</p>
+                            <p className="text-sm text-foreground">
+                              <span className="font-mono text-xs mr-1.5">{ec?.reference || ex.ecart_id}</span>
+                              {String(ec?.libelle || 'Écart rattaché à l\'aérodrome').replace(/<[^>]*>/g, '')}
+                            </p>
+                            {ec && (
+                              <div className="flex flex-wrap gap-3 text-[11px] text-muted-foreground">
+                                <span>Domaine : {ec.domaine || '-'}</span>
+                                <span>Statut : {String(ec.statut || '-').replace(/_/g, ' ')}</span>
+                                {ec.delai_pac && <span>Délai PAC : {formatDate(ec.delai_pac)}</span>}
+                                {ec.delai_regularisation && <span>Régularisation : {formatDate(ec.delai_regularisation)}</span>}
+                              </div>
+                            )}
+                            {ex.contraintes && ex.contraintes.length > 0 && (
+                              <div className="flex flex-wrap gap-1.5 pt-1">
+                                {ex.contraintes.map(c => (
+                                  <span key={c} className="badge warning text-[11px]">{libelleContrainteExemption(c)}</span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
+                      {(!ex.ecart_id || !ex.contraintes?.length) && (
+                        <p className="text-sm">{ex.description}</p>
+                      )}
+
+                      {ex.contraintes && ex.contraintes.length > 0 && ex.ecart_id && (
+                        <p className="text-sm text-foreground whitespace-pre-wrap">{ex.description}</p>
+                      )}
 
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
                         <div>
@@ -1028,6 +1139,83 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
             {/* Formulaire d'exemption */}
             {selectedTab === 'form' && (
               <div className="space-y-5">
+                {/* Écart concerné : une exemption porte sur un écart que
+                    l'exploitant ne peut corriger dans les délais requis. */}
+                <div className="form-field">
+                  <label className="filter-label" htmlFor="exemption-ecart">Écart concerné *</label>
+                  <select
+                    id="exemption-ecart"
+                    aria-label="Écart concerné"
+                    className={`form-input ${focusClass}`}
+                    value={formData.ecart_id}
+                    onChange={(e) => {
+                      const ecartId = e.target.value;
+                      const ec = (ecarts || []).find((x: any) => x.id === ecartId);
+                      const domaine = String(ec?.domaine || '').trim();
+                      setFormData({
+                        ...formData,
+                        ecart_id: ecartId,
+                        domaines_concerne: domaine
+                          ? Array.from(new Set([...formData.domaines_concerne, domaine]))
+                          : formData.domaines_concerne,
+                      });
+                    }}
+                  >
+                    <option value="">Sélectionner un écart identifié lors de la vérification sur site...</option>
+                    {ecartsDisponibles.map((ec: any) => (
+                      <option key={ec.id} value={ec.id}>
+                        {ec.reference} — {String(ec.libelle || '').replace(/<[^>]*>/g, '').slice(0, 80)} ({String(ec.statut || '').replace(/_/g, ' ')})
+                      </option>
+                    ))}
+                    {editingExemption?.ecart_id && !ecartsDisponibles.some((ec: any) => ec.id === editingExemption.ecart_id) && (
+                      <option value={editingExemption.ecart_id}>Écart lié (clôturé ou archivé)</option>
+                    )}
+                  </select>
+                  <p className="field-description">
+                    L'exemption porte sur un écart identifié durant la phase de vérification sur site que l'exploitant ne peut corriger dans les délais requis.
+                  </p>
+                  {ecartSelectionne && (
+                    <div className="mt-2 p-3 rounded-lg border border-brand/20 bg-brand-soft/10 text-xs space-y-1">
+                      <p className="font-semibold text-foreground">
+                        <span className="font-mono mr-1.5">{ecartSelectionne.reference}</span>
+                        {String(ecartSelectionne.libelle || '').replace(/<[^>]*>/g, '')}
+                      </p>
+                      <div className="flex flex-wrap gap-3 text-muted-foreground">
+                        <span>Domaine : {ecartSelectionne.domaine || '-'}</span>
+                        <span>Niveau : {String(ecartSelectionne.niveau_risque || '-').replace(/_/g, ' ')}</span>
+                        {ecartSelectionne.delai_pac && <span>Délai PAC : {formatDate(ecartSelectionne.delai_pac)}</span>}
+                        {ecartSelectionne.delai_regularisation && <span>Régularisation : {formatDate(ecartSelectionne.delai_regularisation)}</span>}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Contraintes empêchant la correction dans les délais */}
+                <div className="form-field">
+                  <label className="filter-label">Contraintes justifiant l'exemption *</label>
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2 border border-border rounded-lg p-3">
+                    {CONTRAINTES_EXEMPTION.map(c => (
+                      <label key={c.value} className="form-checkbox cursor-pointer text-sm">
+                        <input
+                          type="checkbox"
+                          checked={formData.contraintes.includes(c.value)}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setFormData({ ...formData, contraintes: [...formData.contraintes, c.value] });
+                            } else {
+                              setFormData({ ...formData, contraintes: formData.contraintes.filter(x => x !== c.value) });
+                            }
+                          }}
+                        />
+                        <span>{c.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <p className="field-description">
+                    Pourquoi l'écart ne peut pas être corrigé dans les délais requis (financière, topographique, environnementale, etc.).
+                  </p>
+                </div>
+
                 <div className="form-field">
                   <label className="filter-label">Description de l'exemption *</label>
                   <textarea aria-label="Décrire la demande d'exemption et sa justification..."
@@ -1060,7 +1248,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                       </label>
                     ))}
                   </div>
-                  <p className="field-description">Sélectionnez les domaines concernés par l'exemption</p>
+                  <p className="field-description">Renseignés depuis l'écart, ajustables si nécessaire.</p>
                 </div>
 
                 <div className="form-field">

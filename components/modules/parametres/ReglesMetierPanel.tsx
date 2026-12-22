@@ -6,7 +6,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { SlidersHorizontal, Clock, FileWarning, Scale, CalendarClock, Save, RotateCcw, CheckCircle2, AlertTriangle, Info } from 'lucide-react'
+import { SlidersHorizontal, Clock, FileWarning, Scale, CalendarClock, Shield, Save, RotateCcw, CheckCircle2, AlertTriangle, Info } from 'lucide-react'
 import type { AuthUser } from '@/lib/auth'
 import { useAppStore } from '@/lib/store'
 import { Card } from '@/components/ui/card'
@@ -71,6 +71,10 @@ export function ReglesMetierPanel({ user }: { user: AuthUser }) {
     setDraft(d => ({ ...d, calibration: { ...d.calibration, [key]: valeur } }))
     setStatut('idle')
   }
+  const modifierExemptions = (key: keyof ReglesMetier['exemptions'], valeur: number) => {
+    setDraft(d => ({ ...d, exemptions: { ...d.exemptions, [key]: valeur } }))
+    setStatut('idle')
+  }
   const modifierDelai = (niveau: NiveauEcart, key: keyof ReglesMetier['ecarts']['delais']['moyen'], valeur: number) => {
     setDraft(d => ({
       ...d,
@@ -108,7 +112,7 @@ export function ReglesMetierPanel({ user }: { user: AuthUser }) {
       entite_type: 'parametres_regles_metier',
       entite_id: REGLES_METIER_SETTING_KEY,
       entite_nom: 'Règles métier (charge, écarts, calibration, planning)',
-      details: { charge: next.charge, calibration: next.calibration, planning: next.planning },
+      details: { charge: next.charge, calibration: next.calibration, planning: next.planning, exemptions: next.exemptions },
     })
   }
 
@@ -118,6 +122,7 @@ export function ReglesMetierPanel({ user }: { user: AuthUser }) {
       ecarts: { delais: JSON.parse(JSON.stringify(DEFAULT_REGLES_METIER.ecarts.delais)) },
       calibration: { ...DEFAULT_REGLES_METIER.calibration },
       planning: { ...DEFAULT_REGLES_METIER.planning },
+      exemptions: { ...DEFAULT_REGLES_METIER.exemptions },
     })
     setErreurs([])
     setStatut('idle')
@@ -242,6 +247,27 @@ export function ReglesMetierPanel({ user }: { user: AuthUser }) {
             <input type="number" min={1} max={30} step={1} value={draft.planning.dureeRenouvellementCertificationJours}
               onChange={e => modifierPlanning('dureeRenouvellementCertificationJours', nombre(e.target.value))}
               aria-label="Durée du créneau de renouvellement en jours" className="form-input w-24 text-sm py-1.5 mt-2 text-right" />
+          </label>
+        </div>
+      </Card>
+
+      <Card icon={<Shield className="w-4 h-4 text-brand" aria-hidden="true" />} title="Exemptions — plafond par dossier">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <label className="rounded-lg border border-border p-3 block">
+            <span className="block text-sm font-medium text-foreground">Nombre maximal de demandes d’exemption par dossier</span>
+            <span className="block text-xs text-foreground/70 mt-0.5">
+              Une exemption est rattachée à un écart identifié durant la vérification sur site. Plafond des demandes déposées par l’exploitant sur un même dossier (5 par défaut).
+            </span>
+            <input
+              type="number"
+              min={1}
+              max={50}
+              step={1}
+              value={draft.exemptions.nombreMaxDemandes}
+              onChange={e => modifierExemptions('nombreMaxDemandes', nombre(e.target.value))}
+              aria-label="Nombre maximal de demandes d’exemption par dossier"
+              className="form-input w-24 text-sm py-1.5 mt-2 text-right"
+            />
           </label>
         </div>
       </Card>

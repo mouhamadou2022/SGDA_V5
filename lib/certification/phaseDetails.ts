@@ -3,6 +3,8 @@
 // dates cohérentes, étapes progressives, statistiques checklist et synthèses.
 // Fonctions pures, sans accès au store (testables isolément).
 
+import { ecartCouvertParExemptionAcceptee, type ExemptionPourCouverture } from '../exemptions'
+
 export type EtatEtape = 'fait' | 'en_cours' | 'a_faire' | 'bloque'
 
 export interface EtapeProgression {
@@ -81,15 +83,20 @@ export function statsChecklistHierarchy(hierarchy: unknown): StatsChecklistPhase
 export function etapesPhase3(args: {
   phase3?: Record<string, any> | null
   surveillance?: Record<string, any> | null
-  ecarts?: Array<{ statut?: string }>
+  ecarts?: Array<{ id?: string; statut?: string }>
   NbEcartsDraft?: number
   exemptionsNonEvaluees?: number
+  exemptions?: Array<ExemptionPourCouverture>
 }): EtapeProgression[] {
-  const { phase3, surveillance, ecarts = [], NbEcartsDraft = 0, exemptionsNonEvaluees = 0 } = args
+  const { phase3, surveillance, ecarts = [], NbEcartsDraft = 0, exemptionsNonEvaluees = 0, exemptions = [] } = args
   const statutSurv = String(surveillance?.statut || '')
   const rang = ['planifiee', 'en_cours', 'checklist_signee', 'ecarts_signes', 'rapport_signe', 'lettre_signee', 'transmise', 'archivee']
   const idx = rang.indexOf(statutSurv)
-  const ecartsTousAcceptes = ecarts.length === 0 || ecarts.every(e => e.statut === 'pac_accepte' || e.statut === 'cloture')
+  const ecartsTousAcceptes = ecarts.length === 0 || ecarts.every(e =>
+    e.statut === 'pac_accepte'
+    || e.statut === 'cloture'
+    || ecartCouvertParExemptionAcceptee(e.id, exemptions),
+  )
   const conclusion = !!phase3?.conclusion
 
   return [
@@ -115,7 +122,7 @@ export function etapesPhase3(args: {
       id: 'ecarts',
       label: 'Écarts rédigés et signés',
       description: idx >= 3
-        ? `${ecarts.length} écart(s) — ${ecarts.filter(e => e.statut === 'pac_accepte' || e.statut === 'cloture').length} PAC accepté(s)`
+        ? `${ecarts.length} écart(s) — ${ecarts.filter(e => e.statut === 'pac_accepte' || e.statut === 'cloture').length} PAC accepté(s)${ecarts.filter(e => e.statut !== 'pac_accepte' && e.statut !== 'cloture' && ecartCouvertParExemptionAcceptee(e.id, exemptions)).length > 0 ? `, ${ecarts.filter(e => e.statut !== 'pac_accepte' && e.statut !== 'cloture' && ecartCouvertParExemptionAcceptee(e.id, exemptions)).length} couvert(s) par exemption` : ''}`
         : NbEcartsDraft > 0 ? `${NbEcartsDraft} brouillon(s) en cours` : 'Aucun écart signé pour le moment',
       etat: idx >= 3 ? 'fait' : idx === 2 ? 'en_cours' : 'a_faire',
     },
@@ -140,7 +147,7 @@ export function etapesPhase3(args: {
     {
       id: 'conclusion',
       label: 'Conclusion de la phase 3',
-      description: conclusion ? `Conclusion : ${String(phase3?.conclusion).replace(/_/g, ' ')}` : 'Déverrouillée après transmission et PAC acceptés',
+      description: conclusion ? `Conclusion : ${String(phase3?.conclusion).replace(/_/g, ' ')}` : 'Déverrouillée après transmission, PAC acceptés et exemptions évaluées',
       etat: conclusion ? 'fait' : (idx >= 6 && ecartsTousAcceptes && exemptionsNonEvaluees === 0) ? 'en_cours' : 'a_faire',
     },
   ]
