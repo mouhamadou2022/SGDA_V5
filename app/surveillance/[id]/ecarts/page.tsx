@@ -74,10 +74,10 @@ export default function EcartsPage() {
       .filter(d => d.surveillance_id === surveillanceId && d.assigne_a === user.id && d.domaine.toUpperCase() !== 'SGS')
       .map(d => d.domaine.toUpperCase());
     const surv = surveillances.find(s => s.id === surveillanceId);
-    const groupes = groupesPourSurveillance(surv, certifications, homologations);
+    const groupes = groupesPourSurveillance(surv, certifications, homologations, plannings);
     const viaGroupes = domainesGroupePourUtilisateur(groupes, user.id, user.email).filter(d => d !== 'SGS');
     return Array.from(new Set([...directs, ...viaGroupes]));
-  }, [delegations, certifications, homologations, surveillances, surveillanceId, user?.id]);
+  }, [delegations, certifications, homologations, plannings, surveillances, surveillanceId, user?.id]);
   const estDelegataire = mesDomainesDelegues.length > 0;
 
   // ── data-role sur body pour les variables CSS de rôle (btn-primary, bg-brand…) ──

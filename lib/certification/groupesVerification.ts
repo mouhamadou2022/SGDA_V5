@@ -69,15 +69,68 @@ export function trouverHomologationSurveillance(
   })
 }
 
+export interface DossierLieGroupes {
+  type: 'certification' | 'homologation'
+  dossier: any
+  phaseKey: 'phase3' | 'phase2'
+}
+
+/** Retrouve le dossier certification/homologation lié à un planning ou une surveillance. */
+export function trouverDossierLieGroupes(
+  params: { planningId?: string | null; surveillanceId?: string | null },
+  certifications?: readonly any[] | null,
+  homologations?: readonly any[] | null,
+): DossierLieGroupes | null {
+  const { planningId, surveillanceId } = params
+  if (!planningId && !surveillanceId) return null
+  const cert = (certifications || []).find((c: any) => {
+    const p3 = c?.phases_data?.phase3
+    if (!p3) return false
+    return (!!surveillanceId && p3.surveillance_id === surveillanceId)
+      || (!!planningId && p3.planning_id === planningId)
+  })
+  if (cert) return { type: 'certification', dossier: cert, phaseKey: 'phase3' }
+  const homo = (homologations || []).find((h: any) => {
+    const p2 = h?.phases_data?.phase2
+    if (!p2) return false
+    return (!!surveillanceId && p2.surveillance_id === surveillanceId)
+      || (!!planningId && p2.planning_id === planningId)
+  })
+  return homo ? { type: 'homologation', dossier: homo, phaseKey: 'phase2' } : null
+}
+
+export function groupesPourPlanning(
+  planning: { id?: string; surveillance_id?: string; groupes?: unknown } | null | undefined,
+  certifications?: readonly any[] | null,
+  homologations?: readonly any[] | null,
+): GroupeVerification[] {
+  const directs = normaliserGroupes(planning?.groupes)
+  if (directs.length > 0) return directs
+  const lie = trouverDossierLieGroupes(
+    { planningId: planning?.id, surveillanceId: planning?.surveillance_id },
+    certifications,
+    homologations,
+  )
+  return lie ? groupesDepuisPhases(lie.dossier.phases_data) : []
+}
+
 export function groupesPourSurveillance(
-  surveillance: { id?: string; planning_id?: string } | null | undefined,
+  surveillance: { id?: string; planning_id?: string; groupes?: unknown } | null | undefined,
   certifications: readonly any[] | null | undefined,
   homologations?: readonly any[] | null | undefined,
+  plannings?: readonly any[] | null | undefined,
 ): GroupeVerification[] {
+  const directs = normaliserGroupes(surveillance?.groupes)
+  if (directs.length > 0) return directs
   const cert = trouverCertificationSurveillance(surveillance, certifications)
   if (cert) return groupesDepuisPhases(cert.phases_data)
   const homo = trouverHomologationSurveillance(surveillance, homologations)
-  return homo ? groupesDepuisPhases(homo.phases_data) : []
+  if (homo) return groupesDepuisPhases(homo.phases_data)
+  if (plannings && surveillance?.planning_id) {
+    const planning = (plannings as any[]).find(p => p?.id === surveillance.planning_id)
+    if (planning) return groupesPourPlanning(planning, certifications, homologations)
+  }
+  return []
 }
 
 /** Validation légère des groupes (non bloquante si aucun groupe). */

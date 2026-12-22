@@ -22,6 +22,16 @@ import AerorisqAnalyse from '@/components/ia/AerorisqAnalyse'
 import SimulationSurveillancePrepa from './SimulationSurveillancePrepa'
 import OrchestrateurDiagnosticPrepa from './OrchestrateurDiagnosticPrepa'
 import CampagnesPlanningInspecteur from './CampagnesPlanningInspecteur'
+import { GroupesVerificationPhase3 } from '@/components/modules/certification/GroupesVerificationPhase3'
+import {
+  normaliserGroupes,
+  validerGroupes,
+  construireDelegationsDepuisGroupes,
+  membresInternesDesGroupes,
+  groupesPourPlanning,
+  type GroupeVerification,
+} from '@/lib/certification/groupesVerification'
+import { synchroniserGroupesVersDossierLie } from '@/lib/groupesVerificationSync'
 import {
   Calendar, CheckCircle2, ClipboardList, Clock, FileText, History, LayoutGrid,
   MapPin, PlayCircle, Send, Shield, Target, TrendingDown, TrendingUp, Users,
@@ -53,6 +63,8 @@ export default function PreparationModal({ open, planning, onClose, userRole, re
   const inspecteurs = useAppStore(s => s.inspecteurs)
   const ecarts = useAppStore(s => s.ecarts)
   const user = useAppStore(s => s.user)
+  const certifications = useAppStore(s => s.certifications || [])
+  const homologations = useAppStore(s => s.homologations || [])
   const addNotification = useAppStore(s => s.addNotification)
   const updatePlanning = useAppStore(s => s.updatePlanning)
   const kitDocuments = useAppStore(s => s.kitDocuments)
@@ -61,8 +73,11 @@ export default function PreparationModal({ open, planning, onClose, userRole, re
 
   const decisionData = useDecisionEngine(planning?.aerodrome_id ?? null)
 
-  const [activeTab, setActiveTab] = useState<'profil' | 'historique' | 'aerorisq' | 'simulation' | 'checklist' | 'delegation'>('profil')
+  const [activeTab, setActiveTab] = useState<'profil' | 'historique' | 'aerorisq' | 'simulation' | 'checklist' | 'delegation' | 'groupes'>('profil')
   const [delegations, setDelegations] = useState<Record<string, string>>({})
+  const [groupes, setGroupes] = useState<GroupeVerification[]>(() =>
+    groupesPourPlanning(planning, certifications, homologations),
+  )
   const [showTypeChoice, setShowTypeChoice] = useState(false)
   const [sendingChecklist, setSendingChecklist] = useState(false)
   const [briefingLoading, setBriefingLoading] = useState(false)
@@ -124,6 +139,11 @@ export default function PreparationModal({ open, planning, onClose, userRole, re
       }
       setDelegations(fromSupabase || {})
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [planning?.id])
+
+  useEffect(() => {
+    setGroupes(groupesPourPlanning(planning, certifications, homologations))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [planning?.id])
 
@@ -230,6 +250,50 @@ export default function PreparationModal({ open, planning, onClose, userRole, re
       canal: 'in_app',
     })
     toast('success', `Délégations enregistrées (${nbDelegations} domaine(s))`, 'Sauvegarde réussie')
+  }
+
+  const handleSaveGroupes = async () => {
+    if (!planning?.id || readOnly) return
+    const groupesPropres = normaliserGroupes(groupes)
+    const erreurs = validerGroupes(groupesPropres)
+    if (erreurs.length > 0) {
+      addNotification({
+        user_id: user?.id || '',
+        type: 'warning',
+        title: 'Groupes incomplets',
+        message: erreurs[0],
+        canal: 'in_app',
+      })
+      return
+    }
+    const membresGroupes = membresInternesDesGroupes(groupesPropres)
+    const equipe = [...new Set([
+      ...(planning.equipe_ids || []),
+      ...(planning.chef_id ? [planning.chef_id] : []),
+      ...membresGroupes,
+    ].filter(Boolean))]
+    const delegationsGroupes = construireDelegationsDepuisGroupes(groupesPropres)
+    const delegationsMaj: Record<string, string> = { ...delegations }
+    const groupesPrecedents = construireDelegationsDepuisGroupes(
+      groupesPourPlanning(planning, certifications, homologations),
+    )
+    for (const domaine of Object.keys(groupesPrecedents)) delete delegationsMaj[domaine]
+    Object.assign(delegationsMaj, delegationsGroupes)
+    await updatePlanning(planning.id, {
+      groupes: groupesPropres,
+      equipe_ids: equipe,
+      delegations: delegationsMaj,
+    })
+    setDelegations(delegationsMaj)
+    synchroniserGroupesVersDossierLie({ planningId: planning.id, surveillanceId: planning.surveillance_id, groupes: groupesPropres })
+    addNotification({
+      user_id: user?.id || '',
+      type: 'success',
+      title: 'Groupes de vérification enregistrés',
+      message: `${groupesPropres.length} groupe(s) enregistré(s) — domaines délégués aux chefs de groupe.`,
+      canal: 'in_app',
+    })
+    toast('success', `Groupes enregistrés (${groupesPropres.length})`, 'Sauvegarde réussie')
   }
 
   const handlePrefillChecklist = () => {
@@ -465,6 +529,7 @@ export default function PreparationModal({ open, planning, onClose, userRole, re
                 <button onClick={() => setActiveTab('simulation')} className={`tab ${activeTab === 'simulation' ? 'active' : ''}`}><ClipboardList className="w-4 h-4 inline mr-2" />Simulation</button>
                 <button onClick={() => setActiveTab('checklist')} className={`tab ${activeTab === 'checklist' ? 'active' : ''}`}><ClipboardList className="w-4 h-4 inline mr-2" />Checklist</button>
                 <button onClick={() => setActiveTab('delegation')} className={`tab ${activeTab === 'delegation' ? 'active' : ''}`}><UserCheck className="w-4 h-4 inline mr-2" />Délégation</button>
+                <button onClick={() => setActiveTab('groupes')} className={`tab ${activeTab === 'groupes' ? 'active' : ''}`}><Users className="w-4 h-4 inline mr-2" />Groupes</button>
               </div>
 
               {/* ========== ONGLET PROFIL DE RISQUE ========== */}
@@ -855,6 +920,32 @@ export default function PreparationModal({ open, planning, onClose, userRole, re
                   {!readOnly && (
                     <div className="flex justify-end">
                       <button className="btn btn-primary btn-sm gap-1" onClick={handleSaveDelegations}><Save className="w-3 h-3" />Enregistrer les délégations</button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* ========== ONGLET GROUPES DE VÉRIFICATION ========== */}
+              {activeTab === 'groupes' && (
+                <div className="tab-content space-y-3">
+                  <p className="text-sm text-muted-foreground">
+                    Créez les groupes d'inspecteurs, désignez un chef de groupe et attribuez les domaines et les inspecteurs.
+                    Les domaines d'un groupe sont délégués à son chef.
+                  </p>
+                  <GroupesVerificationPhase3
+                    groupes={groupes}
+                    experts={Array.from(new Map(groupes.flatMap(g => g.experts_externes).map(e => [e.id, e])).values())}
+                    inspecteurs={inspecteursDisponibles}
+                    domaines={domainesList.map(d => d.code)}
+                    onChange={setGroupes}
+                    readOnly={readOnly}
+                    afficherExperts={groupes.some(g => g.experts_externes.length > 0)}
+                  />
+                  {!readOnly && (
+                    <div className="flex justify-end">
+                      <button className="btn btn-primary btn-sm gap-1" onClick={handleSaveGroupes}>
+                        <Save className="w-3 h-3" />Enregistrer les groupes
+                      </button>
                     </div>
                   )}
                 </div>

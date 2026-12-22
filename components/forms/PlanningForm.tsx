@@ -40,6 +40,16 @@ import { useDecisionEngine } from '@/hooks/useDecisionEngine';
 import { useFormProgress } from '@/hooks/useFormProgress';
 import { FormProgressContext } from '@/components/ui/FormShell';
 import { determinerInspecteurContinuiteSuivi } from '@/lib/planning/suggestionsAerorisq';
+import { GroupesVerificationPhase3 } from '@/components/modules/certification/GroupesVerificationPhase3';
+import {
+  normaliserGroupes,
+  validerGroupes,
+  construireDelegationsDepuisGroupes,
+  membresInternesDesGroupes,
+  groupesPourPlanning,
+  type GroupeVerification,
+} from '@/lib/certification/groupesVerification';
+import { synchroniserGroupesVersDossierLie } from '@/lib/groupesVerificationSync';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
@@ -199,6 +209,15 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
   const user = useAppStore(s => s.user);
   const plannings = useAppStore(s => s.plannings);
   const ecarts = useAppStore(s => s.ecarts);
+  const certifications = useAppStore(s => s.certifications || []);
+  const homologations = useAppStore(s => s.homologations || []);
+  const [groupes, setGroupes] = useState<GroupeVerification[]>(() =>
+    groupesPourPlanning(planning, certifications, homologations),
+  );
+  useEffect(() => {
+    setGroupes(groupesPourPlanning(planning, certifications, homologations));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [planning?.id]);
   const [error, setError] = useState<string | null>(null);
   const [suggestedDomains, setSuggestedDomains] = useState<string[]>([]);
   const [suggestionsApplied, setSuggestionsApplied] = useState(false);
@@ -435,12 +454,36 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
         setLoading('planningForm', false)
         return
       }
+      // Valider les groupes de vérification et intégrer leurs membres à l'équipe
+      const groupesPropres = normaliserGroupes(groupes)
+      const erreursGroupes = validerGroupes(groupesPropres)
+      if (erreursGroupes.length > 0) {
+        setError(`Groupes de vérification : ${erreursGroupes[0]}`)
+        setLoading('planningForm', false)
+        return
+      }
+      const membresGroupes = membresInternesDesGroupes(groupesPropres)
+      const equipeIds = [...new Set([...(data.equipe_ids || []), ...membresGroupes])]
       // Vérifier que l'équipe contient au moins un titulaire/principal
-      const equipe = inspecteursReels.filter(i => data.equipe_ids.includes(i.id))
+      const equipe = inspecteursReels.filter(i => equipeIds.includes(i.id))
       if (!equipeContientChefEligible(equipe)) {
         setError("L'équipe doit contenir au moins un inspecteur titulaire ou principal.")
         setLoading('planningForm', false)
         return
+      }
+      // Les domaines des groupes sont délégués à leurs chefs de groupe.
+      const delegationsGroupes = construireDelegationsDepuisGroupes(groupesPropres)
+      const delegationsBase: Record<string, string> = { ...(planning?.delegations || {}) }
+      const groupesPrecedents = construireDelegationsDepuisGroupes(
+        groupesPourPlanning(planning, certifications, homologations),
+      )
+      for (const domaine of Object.keys(groupesPrecedents)) delete delegationsBase[domaine]
+      Object.assign(delegationsBase, delegationsGroupes)
+      const donneesPlanification = {
+        ...data,
+        equipe_ids: equipeIds,
+        groupes: groupesPropres,
+        delegations: delegationsBase,
       }
 
       const aeroTarget = aerodromes.find(a => a.id === data.aerodrome_id);
@@ -458,7 +501,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
         });
 
         // Notifier l'équipe désignée (chef + inspecteurs)
-        const equipeNotifIds = [...new Set([...(data.equipe_ids || []), data.chef_id].filter(Boolean))] as string[];
+        const equipeNotifIds = [...new Set([...(donneesPlanification.equipe_ids || []), data.chef_id].filter(Boolean))] as string[];
         for (const uid of equipeNotifIds) {
           addNotification({
             user_id: uid,
@@ -486,9 +529,10 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
       };
 
       if (planning && plannings.some(p => p.id === planning.id)) {
-        await updatePlanning(planning.id, { ...data, updated_at: now });
+        await updatePlanning(planning.id, { ...donneesPlanification, updated_at: now });
+        synchroniserGroupesVersDossierLie({ planningId: planning.id, groupes: groupesPropres })
         notifierApresEcriture();
-        onSuccess({ ...planning, ...data, updated_at: now } as Planning);
+        onSuccess({ ...planning, ...donneesPlanification, updated_at: now } as Planning);
         return;
       }
 
@@ -497,7 +541,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
       // Supabase (la réconciliation serveur se fait en arrière-plan).
       const nouveauPlanning: Planning = {
         id: crypto.randomUUID(),
-        ...data,
+        ...donneesPlanification,
         statut: 'planifiee' as const,
         est_proposition: false,
         annee_cible: new Date(data.date_debut).getFullYear(),
@@ -794,6 +838,12 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
                   {type.label}
                 </option>
               ))}
+              {planning && (planning.type === 'certification' || planning.type === 'homologation') &&
+                !TYPES_SURVEILLANCE.some(t => t.code === planning.type) && (
+                  <option value={planning.type}>
+                    {planning.type === 'certification' ? 'Certification' : 'Homologation'}
+                  </option>
+                )}
             </select>
             {watchType === 'audit_complet' && (
               <p className="text-xs text-info mt-1">🔍 Audit complet recommandé pour les situations critiques</p>
@@ -1051,6 +1101,16 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
             {errors.chef_id && <p id="planning-chef-error" role="alert" className="field-error">{errors.chef_id.message}</p>}
           </div>
         )}
+
+        {/* Groupes de vérification : chef de groupe, domaines et inspecteurs */}
+        <GroupesVerificationPhase3
+          groupes={groupes}
+          experts={[]}
+          inspecteurs={inspecteursReels}
+          domaines={watchPortee.length > 0 ? watchPortee : ['SGS', 'SLI', 'PHY', 'OLS', 'RA', 'ELEC', 'MFP', 'COP', 'OPS']}
+          onChange={setGroupes}
+          afficherExperts={false}
+        />
 
         {/* Objectifs avec suggestion */}
         <div className="form-field">

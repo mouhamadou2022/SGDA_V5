@@ -345,7 +345,7 @@ export function SurveillanceChecklistStandard({
           const mesDomaines = new Set(delegs.filter(d => d.assigne_a === user?.id).map(d => d.domaine.toUpperCase()))
           // Groupes de vérification (phase 3 certification) : un membre du
           // groupe voit aussi les domaines attribués à son groupe.
-          const groupes = groupesPourSurveillance(surveillanceObj as never, storeDel.certifications || [], storeDel.homologations || [])
+          const groupes = groupesPourSurveillance(surveillanceObj as never, storeDel.certifications || [], storeDel.homologations || [], storeDel.plannings || [])
           const mesDomainesGroupe = new Set(domainesGroupePourUtilisateur(groupes, user.id, user.email))
           const tousDomainesDelegues = new Set(delegs.map(d => d.domaine.toUpperCase()))
           hierarchy = hierarchy.filter(d => {

@@ -12,6 +12,7 @@ import type { AppStore } from '../store'
 import type { TypeSurveillanceContinue, TypeChecklist } from '../domaines'
 import type { SignatureInfo } from '../store'
 import type { DomaineChecklist } from './checklistSlice'
+import type { GroupeVerification } from '../certification/groupesVerification'
 import * as datastore from '../datastore'
 import { supabase } from '../supabase'
 import { toast } from '../toast'
@@ -86,6 +87,7 @@ export interface Surveillance {
   checklist_hierarchy?: DomaineChecklist[]
   checklist_suivi_ecarts?: { items: Array<Record<string, unknown>>; observations_generales?: string }  // onSaveSuivi (Suivi des écarts)
   checklist_pac?: { items: Array<Record<string, unknown>>; observations_generales?: string }           // onSavePAC (Mise en œuvre PAC)
+  groupes?: GroupeVerification[]  // Groupes de vérification (chef de groupe, domaines, inspecteurs)
   sgs_evaluation_prepa?: any  // EvaluationSGS — transférée depuis le planning lors du lancement
   sgs_evaluation_signee_le?: string  // date ISO de signature de l'évaluation SGS (PAOE)
   sgs_ecarts_signes_le?: string      // date ISO de signature des écarts SGS

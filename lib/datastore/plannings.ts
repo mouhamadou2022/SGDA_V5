@@ -3,7 +3,7 @@
 
 import { supabase } from '../supabase';
 import type { Planning } from '../store';
-import { DatastoreResult, groupEquipeIds } from './_shared';
+import { DatastoreResult, groupEquipeIds, ecrireAvecReparation } from './_shared';
 
 // ─────────────────────────────────────────────────────────────
 // PLANNINGS
@@ -25,12 +25,13 @@ export async function createPlanning(payload: Omit<Planning, 'id' | 'created_at'
   // Un id fourni par erreur serait rejeté (conflit) : on l'écarte défensivement.
   const clean = { ...restPayload } as Record<string, unknown>
   delete clean.id
-  const { data, error } = await supabase
-    .from('plannings')
-    .insert({ ...clean, created_at: now, updated_at: now })
-    .select()
-    .single()
-  if (error || !data) return { data: null, error: error?.message ?? null }
+  const result = await ecrireAvecReparation<Planning>(
+    (p) => supabase.from('plannings').insert({ ...p, created_at: now, updated_at: now }).select().single(),
+    clean,
+  )
+  const data = result.data
+  const error = result.error
+  if (error || !data) return { data: null, error: error ?? null }
   if (equipe_ids && equipe_ids.length > 0) {
     const rows = equipe_ids.map((uid: string) => ({ planning_id: data.id, utilisateur_id: uid }))
     await supabase.from('planning_equipe').insert(rows)
@@ -44,13 +45,18 @@ export async function updatePlanning(id: string, payload: Partial<Planning>): Pr
     return { data: null, error: 'ID de planning invalide' }
   }
   const { equipe_ids, ...restPayload } = payload
-  const { data, error } = await supabase
-    .from('plannings')
-    .update({ ...restPayload, updated_at: new Date().toISOString() })
-    .eq('id', id)
-    .select()
-    .maybeSingle()
-  if (error) return { data: null, error: error?.message ?? null }
+  const result = await ecrireAvecReparation<Planning>(
+    (p) => supabase
+      .from('plannings')
+      .update({ ...p, updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .select()
+      .maybeSingle(),
+    restPayload,
+  )
+  const data = result.data
+  const error = result.error
+  if (error) return { data: null, error: error ?? null }
   if (!data) {
     // 0 ligne mise à jour : le planning n'existe pas en base (id local hors-ligne)
     // ou la RLS le masque. On ne considère pas ça comme une erreur bloquante.

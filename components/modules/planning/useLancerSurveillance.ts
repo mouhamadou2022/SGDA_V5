@@ -20,6 +20,8 @@ import {
 import {
   normaliserGroupes,
   synchroniserExpertsDansGroupes,
+  groupesPourPlanning,
+  construireDelegationsDepuisGroupes,
 } from '@/lib/certification/groupesVerification';
 import { verifierCompositionEquipe, getDomaineLabel, justifierSurveillancePAC } from '@/lib/domaines';
 import { kitDocAgent } from '@/lib/ia/agents/kitDocAgent';
@@ -189,14 +191,31 @@ export function useLancerSurveillance(deps: DepsLancement) {
       }
     }
 
-    const surveillance = await addSurveillance(
-      buildNouvelleSurveillance(planning, porteeComplete, dateDebutReelleISO, dateFinReelleISO),
-    );
+    const groupesPlanning = groupesPourPlanning(
+      planning,
+      store.certifications || [],
+      store.homologations || [],
+    )
+    const delegationsGroupes = construireDelegationsDepuisGroupes(groupesPlanning)
+    const planningPourDelegations: Planning = {
+      ...planning,
+      ...(Object.keys(delegationsGroupes).length > 0
+        ? { delegations: { ...(planning.delegations || {}), ...delegationsGroupes } }
+        : {}),
+    }
+    const surveillance = await addSurveillance({
+      ...buildNouvelleSurveillance(planning, porteeComplete, dateDebutReelleISO, dateFinReelleISO),
+      groupes: groupesPlanning,
+    });
 
     if (surveillance && surveillance.id) {
       updatePlanning(planning.id, {
         statut: 'en_cours',
         surveillance_id: surveillance.id,
+        ...(groupesPlanning.length > 0 ? { groupes: groupesPlanning } : {}),
+        ...(Object.keys(delegationsGroupes).length > 0
+          ? { delegations: { ...(planning.delegations || {}), ...delegationsGroupes } }
+          : {}),
         updated_at: new Date().toISOString(),
       });
 
@@ -317,7 +336,7 @@ export function useLancerSurveillance(deps: DepsLancement) {
         || useAppStore.getState().surveillances.find(s => s.id === surveillance.id)?.checklist_hierarchy
         || planning.checklist_hierarchy || []
       const delegations = convertirDelegationsPlanning(
-        planning, surveillance.id,
+        planningPourDelegations, surveillance.id,
         planning.chef_id || surveillance.chef_id || '',
         hierarchy, user?.id || '', now,
       )

@@ -13,6 +13,8 @@ import {
   normaliserGroupes,
   groupesDepuisPhases,
   groupesPourSurveillance,
+  groupesPourPlanning,
+  trouverDossierLieGroupes,
   validerGroupes,
   domainesGroupePourUtilisateur,
   construireDelegationsDepuisGroupes,
@@ -137,5 +139,34 @@ describe('groupes de vérification — certification phase 3', () => {
     })
     expect(membresInternesDesGroupes(groupes).sort()).toEqual(['u-chef-g1', 'u-chef-g2'])
     expect(domainesGroupePourUtilisateur(groupes, 'u-chef-g2')).toEqual(['OPS'])
+  })
+
+  test('planning et surveillance : groupes directs prioritaires, repli dossier lié', () => {
+    const HOMO = {
+      id: 'hom-2',
+      phases_data: {
+        phase2: {
+          planning_id: 'hp-2',
+          surveillance_id: 'hs-2',
+          groupes: [
+            { id: 'g1', nom: 'Groupe Infrastructure', chef_id: 'u-chef-g1', membres_ids: [], domaines: ['PHY'] },
+          ],
+        },
+      },
+    }
+    const lie = trouverDossierLieGroupes({ planningId: 'hp-2' }, [], [HOMO])
+    expect(lie?.type).toBe('homologation')
+    expect(lie?.phaseKey).toBe('phase2')
+
+    // Repli sur le dossier lié quand le planning/surveillance n'a pas encore de groupes propres
+    expect(groupesPourPlanning({ id: 'hp-2' }, [], [HOMO])).toHaveLength(1)
+    expect(groupesPourSurveillance({ id: 'hs-2', planning_id: 'hp-2' }, [], [HOMO])).toHaveLength(1)
+
+    // Groupes propres prioritaires
+    const groupesPropres = [
+      { id: 'gp', nom: 'Groupe propre', chef_id: 'u-chef-p', membres_ids: [], domaines: ['OPS'] },
+    ]
+    expect(groupesPourPlanning({ id: 'hp-2', groupes: groupesPropres }, [], [HOMO])[0].nom).toBe('Groupe propre')
+    expect(groupesPourSurveillance({ id: 'hs-2', planning_id: 'hp-2', groupes: groupesPropres }, [], [HOMO])[0].nom).toBe('Groupe propre')
   })
 })

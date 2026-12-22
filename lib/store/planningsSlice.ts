@@ -9,6 +9,7 @@ import type { StateCreator } from 'zustand'
 import type { AppStore } from '../store'
 import { storeEvents } from './eventBus'
 import type { DomaineChecklist } from './checklistSlice'
+import type { GroupeVerification } from '../certification/groupesVerification'
 import { normalizePlanningType, type PlanningStatut, type PlanningType } from '../planning'
 import { evaluerDepassementPlanning } from '../vigie'
 import { genererPlanning } from '../services/planningGenerator'
@@ -43,6 +44,8 @@ export interface Planning {
   sgs_evaluation_prepa?: any  // EvaluationSGS — sauvegardée lors de la préparation
   // Délégations préparatoires { domaine_code → inspecteur_id }
   delegations?: Record<string, string>
+  // Groupes de vérification (chef de groupe, domaines attribués, inspecteurs)
+  groupes?: GroupeVerification[]
   // Fiche de briefing pré-mission générée par l'IA (Préparation / préparation-checklist)
   briefing_fiche?: FicheBriefing
   // Rappels avant surveillance

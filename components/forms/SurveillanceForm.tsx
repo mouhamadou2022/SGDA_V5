@@ -12,6 +12,15 @@ import { SURVEILLANCE_TYPES, SURVEILLANCE_DOMAINS } from '@/lib/config'
 import { useFormProgress } from '@/hooks/useFormProgress'
 import { FormProgressContext } from '@/components/ui/FormShell'
 import { classeFondRisque, libelleNiveauRisque, mapScoreToRiskLevel } from '@/lib/risque'
+import { GroupesVerificationPhase3 } from '@/components/modules/certification/GroupesVerificationPhase3'
+import {
+  normaliserGroupes,
+  validerGroupes,
+  membresInternesDesGroupes,
+  groupesPourSurveillance,
+  type GroupeVerification,
+} from '@/lib/certification/groupesVerification'
+import { appliquerGroupesASurveillance } from '@/lib/groupesVerificationSync'
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
@@ -132,6 +141,9 @@ export const SurveillanceForm = memo(function SurveillanceForm({
   const aerodromes = useAppStore(s => s.aerodromes)
   const utilisateurs = useAppStore(s => s.utilisateurs)
   const inspecteurs = useAppStore(s => s.inspecteurs)
+  const certifications = useAppStore(s => s.certifications || [])
+  const homologations = useAppStore(s => s.homologations || [])
+  const plannings = useAppStore(s => s.plannings || [])
   const profilsRisque = useAppStore(s => s.profilsRisque)
   const addSurveillance = useAppStore(s => s.addSurveillance)
   const updateSurveillance = useAppStore(s => s.updateSurveillance)
@@ -141,6 +153,13 @@ export const SurveillanceForm = memo(function SurveillanceForm({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [suggestedDomains, setSuggestedDomains] = useState<string[]>([])
   const [showSuggestions, setShowSuggestions] = useState(true)
+  const [groupes, setGroupes] = useState<GroupeVerification[]>(() =>
+    groupesPourSurveillance(surveillance, certifications, homologations, plannings),
+  )
+  useEffect(() => {
+    setGroupes(groupesPourSurveillance(surveillance, certifications, homologations, plannings))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [surveillance?.id])
 
   // Inspecteurs réels depuis le store
   const inspecteursReels = useMemo(() => {
@@ -258,8 +277,24 @@ export const SurveillanceForm = memo(function SurveillanceForm({
         setIsSubmitting(false)
         return
       }
+      // Valider les groupes de vérification et intégrer leurs membres à l'équipe
+      const groupesPropres = normaliserGroupes(groupes)
+      const erreursGroupes = validerGroupes(groupesPropres)
+      if (erreursGroupes.length > 0) {
+        addNotification({
+          user_id: user?.id || '',
+          type: 'danger',
+          title: 'Groupes incomplets',
+          message: erreursGroupes[0],
+          canal: 'in_app'
+        })
+        setIsSubmitting(false)
+        return
+      }
+      const membresGroupes = membresInternesDesGroupes(groupesPropres)
+      const equipeIds = [...new Set([...(data.equipe_ids || []), ...membresGroupes])]
       // Vérifier que l'équipe contient au moins un titulaire/principal
-      const equipe = inspecteursReels.filter(i => data.equipe_ids.includes(i.id))
+      const equipe = inspecteursReels.filter(i => equipeIds.includes(i.id))
       if (!equipeContientChefEligible(equipe)) {
         addNotification({
           user_id: user?.id || '',
@@ -271,13 +306,32 @@ export const SurveillanceForm = memo(function SurveillanceForm({
         setIsSubmitting(false)
         return
       }
+      const payload = {
+        ...data,
+        equipe_ids: equipeIds,
+        groupes: groupesPropres,
+      }
 
       if (surveillance) {
         await updateSurveillance(surveillance.id, {
-          ...data,
+          ...payload,
           updated_at: now,
           updated_by: user?.id
         })
+        const resGroupes = await appliquerGroupesASurveillance({
+          surveillanceId: surveillance.id,
+          groupes: groupesPropres,
+          utilisateurId: user?.id,
+        })
+        if (!resGroupes.ok && resGroupes.erreur) {
+          addNotification({
+            user_id: user?.id || '',
+            type: 'warning',
+            title: 'Groupes non appliqués',
+            message: resGroupes.erreur,
+            canal: 'in_app',
+          })
+        }
         addNotification({
           user_id: user?.id || '',
           type: 'success',
@@ -286,13 +340,29 @@ export const SurveillanceForm = memo(function SurveillanceForm({
           canal: 'in_app'
         })
       } else {
-        await addSurveillance({
-          ...data,
+        const created = await addSurveillance({
+          ...payload,
           statut: 'planifiee',
           progression: 0,
           created_by: user?.id,
           updated_by: user?.id,
         })
+        if (created?.id) {
+          const resGroupes = await appliquerGroupesASurveillance({
+            surveillanceId: created.id,
+            groupes: groupesPropres,
+            utilisateurId: user?.id,
+          })
+          if (!resGroupes.ok && resGroupes.erreur) {
+            addNotification({
+              user_id: user?.id || '',
+              type: 'warning',
+              title: 'Groupes non appliqués',
+              message: resGroupes.erreur,
+              canal: 'in_app',
+            })
+          }
+        }
         addNotification({
           user_id: user?.id || '',
           type: 'success',
@@ -615,6 +685,16 @@ export const SurveillanceForm = memo(function SurveillanceForm({
            {errors.chef_id && <p id="surv-chef-error" role="alert" className="field-error">{errors.chef_id.message}</p>}
          </div>
        )}
+
+       {/* Groupes de vérification : chef de groupe, domaines et inspecteurs */}
+       <GroupesVerificationPhase3
+         groupes={groupes}
+         experts={[]}
+         inspecteurs={inspecteursReels}
+         domaines={watchPortee.length > 0 ? watchPortee : ['SGS', 'SLI', 'PHY', 'OLS', 'RA', 'ELEC', 'MFP', 'COP', 'OPS']}
+         onChange={setGroupes}
+         afficherExperts={false}
+       />
 
        {/* Objectifs */}
        <div className="form-field">

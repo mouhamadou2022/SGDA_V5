@@ -1,37 +1,125 @@
 'use client'
 
 // components/modules/surveillance/GroupesVerificationPanel.tsx
-// Affichage des groupes de vérification (phase 3 certification) sur la
-// surveillance : composition, domaines, chef de groupe. Le chef de groupe
-// peut signaler un problème au chef d'équipe de certification (notification).
+// Groupes de vérification sur la surveillance : composition, domaines et chef
+// de groupe. Le chef d'équipe (ou l'admin) peut créer/modifier les groupes
+// directement depuis le module Surveillance ; les chefs de groupe peuvent
+// signaler un problème au chef d'équipe.
 
-import { useMemo, useState } from 'react'
-import { Users, Send, CheckCircle2 } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Users, Send, CheckCircle2, Save, X, PenSquare, Plus } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { useAppStore } from '@/lib/store'
-import { groupesPourSurveillance, groupesDirigesPar } from '@/lib/certification/groupesVerification'
+import {
+  groupesPourSurveillance,
+  groupesDirigesPar,
+  normaliserGroupes,
+  type GroupeVerification,
+} from '@/lib/certification/groupesVerification'
+import { appliquerGroupesASurveillance } from '@/lib/groupesVerificationSync'
+import { GroupesVerificationPhase3 } from '@/components/modules/certification/GroupesVerificationPhase3'
+
+const DOMAINES_DEFAUT = ['SGS', 'SLI', 'PHY', 'OLS', 'RA', 'ELEC', 'MFP', 'COP', 'OPS']
+const STATUTS_GROUPES_VERROUILLES = ['checklist_signee', 'ecarts_signes', 'rapport_signe', 'lettre_signee', 'transmise', 'archivee']
 
 export function GroupesVerificationPanel({ surveillanceId }: { surveillanceId: string }) {
   const surveillance = useAppStore(s => s.surveillances.find(x => x.id === surveillanceId))
   const certifications = useAppStore(s => s.certifications)
   const homologations = useAppStore(s => s.homologations)
+  const plannings = useAppStore(s => s.plannings)
   const utilisateurs = useAppStore(s => s.utilisateurs)
   const user = useAppStore(s => s.user)
   const addNotification = useAppStore(s => s.addNotification)
   const [messages, setMessages] = useState<Record<string, string>>({})
   const [envoyes, setEnvoyes] = useState<Record<string, boolean>>({})
+  const [editing, setEditing] = useState(false)
+  const [draftGroupes, setDraftGroupes] = useState<GroupeVerification[]>([])
+  const [saving, setSaving] = useState(false)
 
   const groupes = useMemo(
-    () => groupesPourSurveillance(surveillance, certifications, homologations),
-    [surveillance, certifications, homologations],
+    () => groupesPourSurveillance(surveillance, certifications, homologations, plannings),
+    [surveillance, certifications, homologations, plannings],
   )
-  if (!surveillance || groupes.length === 0) return null
+
+  useEffect(() => {
+    setEditing(false)
+    setDraftGroupes([])
+  }, [surveillanceId])
+
+  if (!surveillance) return null
+
+  const statutVerrouille = STATUTS_GROUPES_VERROUILLES.includes(String(surveillance.statut || ''))
+  const peutGerer = (user?.role === 'admin' || user?.id === surveillance.chef_id) && !statutVerrouille
+  if (groupes.length === 0 && !peutGerer && !editing) return null
 
   const nom = (id: string) => {
     const u = utilisateurs.find(x => x.id === id)
     return u ? `${u.prenom || ''} ${u.nom || ''}`.trim() || u.email || id : id
   }
   const groupesDiriges = groupesDirigesPar(groupes, user?.id)
+
+  const inspecteursOptions = utilisateurs
+    .filter(u => u.role === 'inspector' && u.statut !== 'inactif' && u.statut !== 'suspendu' && !u.deleted_at)
+    .map(u => ({ id: u.id, prenom: u.prenom, nom: u.nom, email: u.email }))
+  const expertsDisponibles = Array.from(new Map(
+    [...groupes, ...draftGroupes]
+      .flatMap(g => g.experts_externes || [])
+      .map(e => [e.id, e]),
+  ).values())
+  const domainesSurveillance = (surveillance.portee && surveillance.portee.length > 0)
+    ? surveillance.portee
+    : DOMAINES_DEFAUT
+
+  const demarrerEdition = () => {
+    setDraftGroupes(normaliserGroupes(groupes))
+    setEditing(true)
+  }
+
+  const annulerEdition = () => {
+    setEditing(false)
+    setDraftGroupes([])
+  }
+
+  const enregistrerGroupes = async () => {
+    if (saving) return
+    setSaving(true)
+    try {
+      const result = await appliquerGroupesASurveillance({
+        surveillanceId: surveillance.id,
+        groupes: draftGroupes,
+        utilisateurId: user?.id,
+      })
+      if (!result.ok) {
+        addNotification({
+          user_id: user?.id || '',
+          type: 'warning',
+          title: 'Groupes incomplets',
+          message: result.erreur || 'Veuillez compléter les groupes.',
+          canal: 'in_app',
+        })
+        return
+      }
+      addNotification({
+        user_id: user?.id || '',
+        type: 'success',
+        title: 'Groupes de vérification enregistrés',
+        message: `${normaliserGroupes(draftGroupes).length} groupe(s) — domaines délégués aux chefs de groupe.`,
+        canal: 'in_app',
+      })
+      setEditing(false)
+      setDraftGroupes([])
+    } catch (err) {
+      addNotification({
+        user_id: user?.id || '',
+        type: 'danger',
+        title: 'Enregistrement impossible',
+        message: err instanceof Error ? err.message : 'Erreur lors de la sauvegarde des groupes.',
+        canal: 'in_app',
+      })
+    } finally {
+      setSaving(false)
+    }
+  }
 
   const signaler = (groupeId: string, groupeNom: string) => {
     const texte = (messages[groupeId] || '').trim()
@@ -63,7 +151,42 @@ export function GroupesVerificationPanel({ surveillanceId }: { surveillanceId: s
       badge={<span className="badge outline text-[11px]">{groupes.length} groupe(s)</span>}
     >
       <div className="space-y-3">
-        {groupes.map(g => {
+        {peutGerer && !editing && (
+          <div className="flex justify-end">
+            <button type="button" onClick={demarrerEdition} className="btn btn-sm btn-secondary gap-1.5">
+              {groupes.length > 0 ? <PenSquare className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+              {groupes.length > 0 ? 'Modifier les groupes' : 'Créer des groupes'}
+            </button>
+          </div>
+        )}
+        {editing && (
+          <div className="space-y-3">
+            <GroupesVerificationPhase3
+              groupes={draftGroupes}
+              experts={expertsDisponibles}
+              inspecteurs={inspecteursOptions}
+              domaines={domainesSurveillance}
+              onChange={setDraftGroupes}
+              afficherExperts={expertsDisponibles.length > 0}
+            />
+            <div className="flex items-center justify-end gap-2">
+              <button type="button" onClick={annulerEdition} disabled={saving} className="btn btn-sm btn-secondary gap-1.5">
+                <X className="w-3.5 h-3.5" /> Annuler
+              </button>
+              <button type="button" onClick={enregistrerGroupes} disabled={saving} className="btn btn-sm btn-primary gap-1.5">
+                <Save className="w-3.5 h-3.5" /> {saving ? 'Enregistrement…' : 'Enregistrer les groupes'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {!editing && groupes.length === 0 && peutGerer && (
+          <p className="text-sm text-muted-foreground">
+            Aucun groupe configuré. Créez des groupes, désignez un chef de groupe et attribuez les domaines et inspecteurs.
+          </p>
+        )}
+
+        {!editing && groupes.map(g => {
           const estChef = groupesDiriges.some(x => x.id === g.id)
           return (
             <article key={g.id} className="rounded-xl border border-border p-3 space-y-2">

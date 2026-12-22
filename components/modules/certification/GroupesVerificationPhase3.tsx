@@ -27,6 +27,8 @@ interface Props {
   domaines: string[]
   onChange: (groupes: GroupeVerification[]) => void
   readOnly?: boolean
+  /** Affiche la sélection des experts externes (certification) ou seulement les inspecteurs. */
+  afficherExperts?: boolean
 }
 
 const DOMAINES_CERTIFICATION = ['SGS', 'SLI', 'PHY', 'OLS', 'RA', 'ELEC', 'MFP', 'COP', 'OPS']
@@ -43,6 +45,7 @@ export function GroupesVerificationPhase3({
   domaines,
   onChange,
   readOnly = false,
+  afficherExperts = true,
 }: Props) {
   const listeDomaines = domaines.length > 0 ? domaines : DOMAINES_CERTIFICATION
   const erreurs = validerGroupes(groupes)
@@ -181,6 +184,7 @@ export function GroupesVerificationPhase3({
                 })}
               </div>
             </div>
+            {afficherExperts && (
             <div>
               <p className="text-[11px] uppercase tracking-wide text-muted-foreground mb-1">Experts externes du groupe</p>
               {experts.length === 0 ? (
@@ -210,6 +214,7 @@ export function GroupesVerificationPhase3({
                 </div>
               )}
             </div>
+            )}
           </div>
         </div>
       ))}
