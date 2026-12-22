@@ -25,6 +25,7 @@ import {
   texteCourt,
   Vide,
 } from './helpers'
+import { ImportPreuvesAdmin } from './ImportPreuvesAdmin'
 
 export function PreuvesEspace({ cycle, cycleId, estAdmin, onNaviguer }: EspaceUsoapProps) {
   const [preuves, setPreuves] = useState<any[]>([])
@@ -158,6 +159,8 @@ export function PreuvesEspace({ cycle, cycleId, estAdmin, onNaviguer }: EspaceUs
     <div className="space-y-4">
       {erreur && <BlocErreur message={erreur} onRetry={charger} />}
       {message && <BlocSucces message={message} />}
+
+      {estAdmin && <ImportPreuvesAdmin cycle={cycle} onImporte={charger} />}
 
       <Card title="Créer une preuve localisée" subtitle="Une preuve est réutilisable sur plusieurs PQ sans copier le document source" variant="role">
         <form onSubmit={creer} className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">

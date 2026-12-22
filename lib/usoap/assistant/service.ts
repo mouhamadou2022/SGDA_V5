@@ -24,9 +24,20 @@ export async function rechercherSources(
 ) {
   const q = nettoyerRecherche(params.q)
   const limite = Math.max(1, Math.min(20, params.limite || 8))
-  if (!q) return { chunks: [], pq: [], lecons: [] }
+  if (!q) return { chunks: [], pq: [], lecons: [], preuves: [] }
 
   const chunks = await rechercherChunks(client, { requete: q, limite }).catch(() => [])
+
+  let preuves: any[] = []
+  try {
+    const { data } = await client
+      .from('usoap_preuves')
+      .select('id, document_id, extrait_texte, localisation_texte, nature, etat_validation, date_preuve, document:usoap_documents(titre, reference)')
+      .is('deleted_at', null)
+      .or(`extrait_texte.ilike.%${q}%,localisation_texte.ilike.%${q}%`)
+      .limit(limite)
+    preuves = data ?? []
+  } catch { preuves = [] }
 
   let lecons: any[] = []
   try {
@@ -51,7 +62,7 @@ export async function rechercherSources(
       .limit(limite)
     pq = data ?? []
   }
-  return { chunks, pq, lecons }
+  return { chunks, pq, lecons, preuves }
 }
 
 export interface ReponseAssistant {
@@ -69,9 +80,9 @@ export async function repondreAssistant(
   const question = params.question.trim()
   if (!question) throw new ErreurUsoap('Question requise.', 400, 'QUESTION_REQUISE')
   const avertissement = 'Réponse produite par le moteur déterministe local à partir des sources citées. Aucune décision ni écriture automatique.'
-  const { chunks, pq, lecons } = await rechercherSources(client, { q: question, limite: 6 })
+  const { chunks, pq, lecons, preuves } = await rechercherSources(client, { q: question, limite: 6 })
 
-  if (chunks.length === 0 && pq.length === 0 && lecons.length === 0) {
+  if (chunks.length === 0 && pq.length === 0 && lecons.length === 0 && preuves.length === 0) {
     const reponse: ReponseAssistant = {
       mode: 'deterministe',
       reponse: 'Aucune source documentaire ou PQ du référentiel ne permet de répondre à cette question. Ajoutez les documents ou précisez la question.',
@@ -108,6 +119,26 @@ export async function repondreAssistant(
       lignes.push(`- [${ref}] ${l.cible_libelle || l.contexte || 'Leçon apprise'} : ${extrait(l.regle_a_appliquer || l.correction_appliquee || l.erreur_constatee || '', 220)}`)
     }
     blocs.push(`Leçons apprises AERORISQ (corrections validées) :\n${lignes.join('\n')}`)
+  }
+
+  if (preuves.length > 0) {
+    const lignes: string[] = []
+    for (const p of preuves as any[]) {
+      const ref = `S${sources.length + 1}`
+      const docTitre = Array.isArray(p.document) ? p.document[0]?.titre : p.document?.titre
+      sources.push({
+        ref,
+        type: 'preuve',
+        id: p.id,
+        document_id: p.document_id,
+        document: docTitre || null,
+        localisation: p.localisation_texte || null,
+        etat_validation: p.etat_validation,
+        extrait: extrait(p.extrait_texte || p.localisation_texte || ''),
+      })
+      lignes.push(`- [${ref}] ${docTitre || 'Preuve'}${p.localisation_texte ? ` (${p.localisation_texte})` : ''} [${p.etat_validation}] : ${extrait(p.extrait_texte || p.localisation_texte || '', 220)}`)
+    }
+    blocs.push(`Preuves importées / référencées AERORISQ :\n${lignes.join('\n')}`)
   }
 
   if (pq.length > 0) {

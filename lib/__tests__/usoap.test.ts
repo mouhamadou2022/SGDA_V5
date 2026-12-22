@@ -37,6 +37,7 @@ import { PERMISSIONS } from '@/lib/config'
 import { MODULE_CATALOG, libelleModule } from '@/lib/moduleCatalog'
 import { CIBLES_CONTRIBUTION, STATUTS_CONTRIBUTION, TYPES_DEMANDE_CONTRIBUTION } from '@/lib/usoap/constantes'
 import { exigerAdminUsoap, exigerProducteurUsoap } from '@/lib/usoap/roles'
+import { analyserCorpusPreuve, motsClesAnalyse, normaliserTexteAnalyse } from '@/lib/usoap/analyse/service'
 import datasetOaci from '../../scripts/data/usoap-oaci-aga-reports.json'
 
 function cellule(texte: string): string {
@@ -337,6 +338,46 @@ describe('USOAP AGA — cockpit PAC', () => {
     const defEc6 = g.comparatif_ec.find((r: any) => r.ec === 'EC-6') as any
     expect(defEc6.total).toBe(2)
     expect(defEc6.resolues_officielles).toBe(1)
+  })
+})
+
+describe('USOAP AGA — analyse déterministe des preuves importées', () => {
+  const question = 'L’État veille-t-il à ce que les exploitants d’aérodrome indiquent les personnes et services à contacter et les moyens disponibles à l’aérodrome pour l’enlèvement des aéronefs immobilisés ?'
+  const directives = 'Évaluer le mécanisme établi pour assurer la communication des coordonnées du personnel et des moyens disponibles pour enlever les aéronefs immobilisés. Examiner des preuves pour confirmer la mise en œuvre.'
+
+  test('normalisation et extraction des mots-clés français', () => {
+    expect(normaliserTexteAnalyse('Aérodrome — Exploitants')).toBe('aerodrome — exploitants')
+    const mots = motsClesAnalyse('L’État veille à ce que les exploitants d’aérodrome indiquent les personnes à contacter')
+    expect(mots).toEqual(expect.arrayContaining(['exploitants', 'aerodrome', 'indiquent', 'personnes', 'contacter']))
+    expect(mots).not.toContain('les')
+  })
+
+  test('une preuve pertinente obtient un score élevé et couvre les preuves attendues', () => {
+    const r = analyserCorpusPreuve({
+      corpus: 'Plan d’enlèvement de l’aéroport de Cap Skirring approuvé. Protocole AIBD SA – Tramar. AIP GOGS AD 2.6 : coordonnées des personnes et services à contacter, moyens disponibles pour l’enlèvement des aéronefs immobilisés. Exploitants d’aérodrome informés.',
+      question,
+      directives,
+      preuvesAttendues: ['Plan d’enlèvement Cap Skirring approuvé', 'Protocole AIBD – Tramar', 'AIP GOGS AD 2.6'],
+      nomFichier: 'plan-enlevement-8.151.pdf',
+    })
+    expect(r.score_correspondance).toBeGreaterThan(50)
+    expect(r.preuves_attendues_couvertes.length).toBe(3)
+    expect(r.preuves_attendues_manquantes).toEqual([])
+    expect(r.signaux).toContain('preuves_attendues_couvertes')
+  })
+
+  test('une preuve hors sujet est signalée et les preuves attendues manquantes listées', () => {
+    const r = analyserCorpusPreuve({
+      corpus: 'Budget prévisionnel de formation des personnels administratifs pour l’année prochaine.',
+      question,
+      directives,
+      preuvesAttendues: ['Plan d’enlèvement Cap Skirring approuvé', 'Protocole AIBD – Tramar'],
+      nomFichier: 'budget.pdf',
+    })
+    expect(r.score_correspondance).toBeLessThan(30)
+    expect(r.preuves_attendues_couvertes).toEqual([])
+    expect(r.preuves_attendues_manquantes.length).toBe(2)
+    expect(r.signaux).toEqual(expect.arrayContaining(['faible_correspondance_pq', 'preuves_attendues_manquantes']))
   })
 })
 

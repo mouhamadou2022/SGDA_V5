@@ -349,6 +349,8 @@ export async function extraireDocument(
 
   let methode = 'saisie_manuel'
   let resultat: { texte: string; paragraphes: Array<{ texte: string; page: number }> }
+  const estImage = /^image\//.test(mime) || /\.(png|jpe?g|webp|gif|bmp|tiff?)$/i.test(nom)
+  const estTexte = /^text\//.test(mime) || /\.(txt|csv|md|json)$/i.test(nom)
   try {
     if (nom.endsWith('.docx') || mime.includes('wordprocessingml')) {
       methode = 'docx_natif'
@@ -359,9 +361,15 @@ export async function extraireDocument(
     } else if (nom.endsWith('.pdf') || mime.includes('pdf')) {
       methode = 'pdf_texte'
       resultat = extrairePdfSimple(buffer)
-    } else {
+    } else if (estTexte) {
       methode = 'saisie_manuel'
       resultat = extraireTexteBrut(buffer)
+    } else if (estImage) {
+      methode = 'ocr_vision'
+      throw new Error('Image importée : analyse basée sur les métadonnées et le commentaire (aucun OCR local disponible). Le document original est conservé comme preuve.')
+    } else {
+      methode = 'saisie_manuel'
+      throw new Error('Format binaire non pris en charge pour l’extraction automatique (utilisez PDF texte, DOCX, XLSX, TXT ou image). Le document original est conservé.')
     }
   } catch (error) {
     const message = (error as Error).message

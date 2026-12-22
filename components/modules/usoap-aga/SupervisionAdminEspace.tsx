@@ -21,8 +21,9 @@ import {
   texteCourt,
   Vide,
 } from './helpers'
+import { ImportPreuvesAdmin } from './ImportPreuvesAdmin'
 
-export function SupervisionAdminEspace({ cycleId, onNaviguer }: EspaceUsoapProps) {
+export function SupervisionAdminEspace({ cycleId, cycle, onNaviguer }: EspaceUsoapProps) {
   const [data, setData] = useState<any>(null)
   const [chargement, setChargement] = useState(true)
   const [envoi, setEnvoi] = useState(false)
@@ -96,6 +97,7 @@ export function SupervisionAdminEspace({ cycleId, onNaviguer }: EspaceUsoapProps
             ['Imports référentiel à valider', c.imports_a_valider],
             ['Jobs en échec', c.jobs_echec],
             ['Leçons apprises', c.lecons_apprises],
+            ['Suggestions AERORISQ à examiner', c.suggestions_a_examiner],
           ].map(([libelle, valeur]) => (
             <button
               type="button"
@@ -110,6 +112,31 @@ export function SupervisionAdminEspace({ cycleId, onNaviguer }: EspaceUsoapProps
           ))}
         </div>
       </Card>
+
+      <ImportPreuvesAdmin cycle={cycle} onImporte={charger} />
+
+      {(data.suggestions ?? []).length > 0 && (
+        <Card title="Analyses et suggestions AERORISQ à examiner" subtitle="Propositions issues de l’analyse des preuves importées — décision humaine requise" variant="level" levelColor="warning" badge={<Badge variant="warning">{data.suggestions.length}</Badge>}>
+          <TableSimple colonnes={['Créée le', 'Cible', 'Type', 'Statut', 'PQ / statut suggéré', 'Justification']}>
+            {(data.suggestions ?? []).slice(0, 40).map((s: any) => (
+              <tr key={s.id}>
+                <td className={classesTable.td}>{formatDateHeure(s.created_at)}</td>
+                <td className={classesTable.td}>{s.cible_type}</td>
+                <td className={classesTable.td}>{s.type_suggestion}</td>
+                <td className={classesTable.td}><Badge variant="warning">{s.statut}</Badge></td>
+                <td className={classesTable.td}>
+                  {s.contenu?.pq_numero ? `PQ ${s.contenu.pq_numero}` : '—'}
+                  {s.contenu?.statut_suggere ? <div className="text-xs text-foreground/60">Suggéré : {s.contenu.statut_suggere}</div> : null}
+                </td>
+                <td className={`${classesTable.td} max-w-[360px] text-xs`}>{texteCourt(s.contenu?.justification || s.contenu?.synthese, 220)}</td>
+              </tr>
+            ))}
+          </TableSimple>
+          <div className="mt-2">
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNaviguer('evaluations')}>Ouvrir les évaluations internes</button>
+          </div>
+        </Card>
+      )}
 
       <Card title="Évaluations internes en attente de validation admin" variant="role" badge={<Badge variant="warning">{data.evaluations.length}</Badge>}>
         {data.evaluations.length === 0 ? <Vide message="Aucune évaluation en attente." /> : (

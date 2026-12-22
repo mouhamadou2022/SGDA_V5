@@ -19,6 +19,7 @@ export interface EspaceUsoapProps {
   onCycleChange: (id: string) => void
   onNaviguer: (espace: string) => void
   rafraichirCycles?: () => void
+  onImporte?: () => void
 }
 
 export async function appelApi<T = any>(chemin: string, init?: RequestInit): Promise<T> {
@@ -83,10 +84,12 @@ export const classesTable = {
   table: 'w-full text-sm border-collapse',
 }
 
+export const classesFocus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background'
+
 export function Chargement({ label = 'Chargement…' }: { label?: string }) {
   return (
-    <div className="flex items-center gap-2 text-sm text-foreground/60 py-6" role="status" aria-live="polite">
-      <span className="inline-block h-4 w-4 rounded-full border-2 border-brand border-t-transparent animate-spin" />
+    <div className="flex items-center gap-2 text-sm text-foreground/60 py-6" role="status" aria-live="polite" aria-busy="true">
+      <span className="inline-block h-4 w-4 rounded-full border-2 border-brand border-t-transparent animate-spin" aria-hidden="true" />
       {label}
     </div>
   )
@@ -95,10 +98,10 @@ export function Chargement({ label = 'Chargement…' }: { label?: string }) {
 export function BlocErreur({ message, onRetry }: { message: string; onRetry?: () => void }) {
   if (!message) return null
   return (
-    <div className="rounded-lg border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger flex items-start justify-between gap-3" role="alert">
+    <div className="rounded-lg border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger flex items-start justify-between gap-3" role="alert" aria-live="assertive">
       <span className="whitespace-pre-wrap">{message}</span>
       {onRetry && (
-        <button type="button" className="btn btn-secondary btn-sm shrink-0" onClick={onRetry}>
+        <button type="button" className={`btn btn-secondary btn-sm shrink-0 ${classesFocus}`} onClick={onRetry}>
           Réessayer
         </button>
       )}
@@ -109,14 +112,14 @@ export function BlocErreur({ message, onRetry }: { message: string; onRetry?: ()
 export function BlocSucces({ message }: { message: string }) {
   if (!message) return null
   return (
-    <div className="rounded-lg border border-success/30 bg-success/5 px-4 py-3 text-sm text-success" role="status">
+    <div className="rounded-lg border border-success/30 bg-success/5 px-4 py-3 text-sm text-success" role="status" aria-live="polite">
       {message}
     </div>
   )
 }
 
 export function Vide({ message = 'Aucune donnée enregistrée.' }: { message?: string }) {
-  return <div className="text-sm text-foreground/55 py-5 text-center">{message}</div>
+  return <div className="text-sm text-foreground/55 py-5 text-center" role="status">{message}</div>
 }
 
 export function BadgeOfficiel() {
@@ -177,13 +180,13 @@ export function SelecteurMultiplePq({
     onChange(selection.includes(id) ? selection.filter(x => x !== id) : [...selection, id])
   }
   return (
-    <div className="rounded-lg border border-border max-h-64 overflow-y-auto divide-y divide-border/60">
+    <div className="rounded-lg border border-border max-h-64 overflow-y-auto divide-y divide-border/60" role="group" aria-label="Sélection des PQ">
       {visibles.length === 0 && <div className="px-3 py-2 text-xs text-foreground/55">Aucune PQ ne correspond.</div>}
       {visibles.map(p => (
-        <label key={p.id} className="flex items-start gap-2 px-3 py-2 text-sm cursor-pointer hover:bg-muted/30">
+        <label key={p.id} className="flex items-start gap-2 px-3 py-2 text-sm cursor-pointer hover:bg-muted/30 focus-within:bg-brand/5">
           <input
             type="checkbox"
-            className="mt-1"
+            className={`mt-1 ${classesFocus}`}
             checked={selection.includes(p.id)}
             onChange={() => basculer(p.id)}
           />

@@ -119,6 +119,54 @@ export async function extraireFichierRequete(
   }
 }
 
+/** Extrait plusieurs fichiers d'une requête multipart (champs `fichiers`, `fichier`, `file`, `document`). */
+export async function extraireFichiersRequete(
+  request: Request,
+  champsFichier: string[] = ['fichiers', 'fichier', 'file', 'document'],
+): Promise<{ fichiers: Array<{ buffer: Uint8Array; nom: string; mime: string }>; champs: Record<string, any> }> {
+  const contentType = request.headers.get('content-type') || ''
+  if (!contentType.includes('multipart/form-data')) {
+    const body = await lireCorps(request)
+    const liste: any[] = Array.isArray(body.fichiers) ? body.fichiers : (Array.isArray(body.files) ? body.files : [])
+    const fichiers: Array<{ buffer: Uint8Array; nom: string; mime: string }> = []
+    for (const f of liste) {
+      const base64 = typeof f?.base64 === 'string' ? f.base64 : ''
+      if (!base64) continue
+      const buffer = new Uint8Array(Buffer.from(base64.replace(/^data:[^;]+;base64,/, ''), 'base64'))
+      if (buffer.length === 0) continue
+      fichiers.push({
+        buffer,
+        nom: String(f.fichier_nom || f.nom || 'document'),
+        mime: String(f.fichier_mime || f.mime || 'application/octet-stream'),
+      })
+    }
+    if (fichiers.length === 0) {
+      throw new ErreurUsoap('Aucun fichier reçu (multipart ou liste base64 attendue).', 400, 'FICHIER_MANQUANT')
+    }
+    return { fichiers, champs: body }
+  }
+  const form = await request.formData()
+  const champs: Record<string, any> = {}
+  const fichiers: Array<{ buffer: Uint8Array; nom: string; mime: string }> = []
+  for (const [cle, valeur] of form.entries()) {
+    if (typeof valeur === 'string') {
+      champs[cle] = valeur
+    } else if (champsFichier.includes(cle)) {
+      const file = valeur as File
+      const buffer = new Uint8Array(await file.arrayBuffer())
+      if (buffer.length > 0) {
+        fichiers.push({
+          buffer,
+          nom: file.name || 'document',
+          mime: file.type || 'application/octet-stream',
+        })
+      }
+    }
+  }
+  if (fichiers.length === 0) throw new ErreurUsoap('Aucun fichier reçu.', 400, 'FICHIER_MANQUANT')
+  return { fichiers, champs }
+}
+
 export function acteurDepuisAuth(ctx: { userId: string | null; role: string | null; email: string }) {
   return {
     userId: ctx.userId as string,

@@ -13,6 +13,7 @@ import {
 import {
   acteurDepuisAuth,
   extraireFichierRequete,
+  extraireFichiersRequete,
   lireCorps,
   parametresUrl,
   repondreErreur,
@@ -68,6 +69,7 @@ import {
   validerPreuve,
   dossierPq,
 } from '@/lib/usoap/preuves/service'
+import { importerPreuvesAdmin } from '@/lib/usoap/preuves/import'
 import {
   listerEvaluations,
   soumettreEvaluation,
@@ -480,6 +482,44 @@ export async function POST(request: Request, contexteRoute: ParamsRoute) {
     }
 
     if (a === 'preuves') {
+      if (b === 'import') {
+        exigerAdminUsoap(acteur)
+        const { fichiers, champs } = await extraireFichiersRequete(request)
+        let pqIds: string[] = []
+        const brutPq = champs.pq_ids
+        if (typeof brutPq === 'string') {
+          try {
+            const parsed = JSON.parse(brutPq)
+            if (Array.isArray(parsed)) pqIds = parsed.map(String).filter(Boolean)
+            else pqIds = brutPq.split(',').map(s => s.trim()).filter(Boolean)
+          } catch {
+            pqIds = brutPq.split(',').map(s => s.trim()).filter(Boolean)
+          }
+        } else if (Array.isArray(brutPq)) {
+          pqIds = brutPq.map(String).filter(Boolean)
+        }
+        const bool = (v: unknown, defaut: boolean) => {
+          if (v === undefined || v === null || v === '') return defaut
+          if (typeof v === 'boolean') return v
+          return !['false', '0', 'non', 'off'].includes(String(v).toLowerCase())
+        }
+        const resultat = await importerPreuvesAdmin(admin, {
+          fichiers,
+          cycleId: chaine(champs.cycle_id),
+          pqIds,
+          rubriqueId: chaine(champs.rubrique_id),
+          rubriqueCode: chaine(champs.rubrique_code),
+          nature: chaine(champs.nature) || 'documentaire',
+          pertinence: chaine(champs.pertinence) || 'directe',
+          datePreuve: chaine(champs.date_preuve),
+          commentaire: chaine(champs.commentaire),
+          titre: chaine(champs.titre),
+          valider: bool(champs.valider, true),
+          analyser: bool(champs.analyser, true),
+          acteur,
+        })
+        return json(resultat, 201)
+      }
       if (b && c === 'valider') {
         exigerAdminUsoap(acteur)
         const body = await lireCorps(request)

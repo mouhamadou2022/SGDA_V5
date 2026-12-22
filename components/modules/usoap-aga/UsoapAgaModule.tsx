@@ -12,7 +12,8 @@ import {
 } from 'lucide-react'
 import { ModuleHeader } from '@/components/layout/ModuleHeader'
 import { Card } from '@/components/ui/card'
-import { appelApi, BlocErreur, Chargement, classesInput, EspaceUsoapProps } from './helpers'
+import { Badge } from '@/components/ui/badge'
+import { appelApi, BlocErreur, Chargement, classesFocus, classesInput, EspaceUsoapProps } from './helpers'
 import { TableauBordEspace } from './TableauBordEspace'
 import { ReferentielEspace } from './ReferentielEspace'
 import { EvolutionReferentielEspace } from './EvolutionReferentielEspace'
@@ -116,13 +117,16 @@ export function UsoapAgaModule({ user }: { user?: any; userRole?: string }) {
   }
 
   return (
-    <div className="space-y-5 animate-fade-in" data-module="usoap-aga" data-role={user?.role}>
+    <div className="space-y-5 animate-fade-in" data-module="usoap-aga" data-role={user?.role} aria-busy={chargementCycles}>
       <ModuleHeader
         icon={<Globe className="w-5 h-5" />}
         title="USOAP CMA – AGA"
         description="Référentiel OACI versionné, preuves, évaluations internes, cycle USOAP, EI dynamique, PAC OACI, cockpit graphique et historique inter-missions."
         actions={(
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Badge variant={estAdmin ? 'primary' : 'neutral'}>
+              {estAdmin ? 'Administrateur — supervision & validation' : 'Inspecteur — production & propositions'}
+            </Badge>
             <label className="text-xs text-foreground/60" htmlFor="usoap-cycle-select">Cycle :</label>
             <select
               id="usoap-cycle-select"
@@ -131,6 +135,7 @@ export function UsoapAgaModule({ user }: { user?: any; userRole?: string }) {
               value={cycleId || ''}
               onChange={e => props.onCycleChange(e.target.value)}
               disabled={chargementCycles}
+              aria-label="Cycle USOAP actif"
             >
               {cycles.length === 0 && <option value="">Aucun cycle</option>}
               {cycles.map((c: any) => (
@@ -145,7 +150,7 @@ export function UsoapAgaModule({ user }: { user?: any; userRole?: string }) {
 
       {erreur && <BlocErreur message={erreur} onRetry={rafraichirCycles} />}
 
-      <nav aria-label="Espaces du module USOAP AGA" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2">
+      <nav aria-label="Espaces du module USOAP AGA" className="sticky top-0 z-20 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2 rounded-xl border border-border bg-card/95 p-2 shadow-sm backdrop-blur">
         {espacesVisibles.map((e, index) => {
           const Icone = e.icon
           const actif = espaceActif === e.id
@@ -156,12 +161,12 @@ export function UsoapAgaModule({ user }: { user?: any; userRole?: string }) {
               title={e.label}
               aria-current={actif ? 'page' : undefined}
               onClick={() => setEspace(e.id)}
-              className={`flex flex-col items-start gap-1 rounded-xl border px-3 py-2 text-left transition-colors ${
+              className={`flex flex-col items-start gap-1 rounded-xl border px-3 py-2 text-left transition-colors ${classesFocus} ${
                 actif ? 'border-brand bg-brand/10 text-brand' : 'border-border bg-card text-foreground hover:border-brand/40'
               }`}
             >
               <span className="flex items-center gap-1.5 text-[11px] font-semibold text-foreground/50">
-                <Icone className="w-3.5 h-3.5" /> {index + 1}
+                <Icone className="w-3.5 h-3.5" aria-hidden="true" /> {index + 1}
               </span>
               <span className="text-xs font-semibold leading-tight">{e.label}</span>
             </button>
@@ -169,7 +174,9 @@ export function UsoapAgaModule({ user }: { user?: any; userRole?: string }) {
         })}
       </nav>
 
-      {chargementCycles ? <Chargement label="Chargement des cycles USOAP…" /> : rendreEspace()}
+      <section aria-label={espacesVisibles.find(e => e.id === espaceActif)?.label || 'Espace USOAP AGA'}>
+        {chargementCycles ? <Chargement label="Chargement des cycles USOAP…" /> : rendreEspace()}
+      </section>
 
       <Card variant="role" size="sm" contentClassName="text-xs text-foreground/65">
         Module autonome USOAP CMA – AGA : les workflows verrouillés Planning, Surveillance, Écarts et Portail exploitant ne sont pas modifiés.

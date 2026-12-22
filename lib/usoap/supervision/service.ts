@@ -71,11 +71,12 @@ export async function tableauBordSupervision(
       activite_inspecteurs: [],
       audit_recent: [],
       lecons: [],
+      suggestions: [],
       contributions_ouvertes: 0,
     }
   }
 
-  const [evalsRes, preuvesRes, docsRes, resultatsRes, pacsRes, importsRes, jobsRes, auditRes, utilisateurs, contributions, lecons] = await Promise.all([
+  const [evalsRes, preuvesRes, docsRes, resultatsRes, pacsRes, importsRes, jobsRes, auditRes, suggestionsRes, utilisateurs, contributions, lecons] = await Promise.all([
     client.from('usoap_evaluations').select('*').eq('cycle_id', cycle.id).order('updated_at', { ascending: false }).limit(1000),
     client.from('usoap_preuves').select('*').is('deleted_at', null).order('created_at', { ascending: false }).limit(1000),
     client.from('usoap_documents').select('id, titre, statut_cycle_vie, created_by, created_at').is('deleted_at', null).order('created_at', { ascending: false }).limit(1000),
@@ -84,6 +85,7 @@ export async function tableauBordSupervision(
     client.from('usoap_referentiel_imports').select('*').order('created_at', { ascending: false }).limit(100),
     client.from('usoap_jobs').select('*').order('created_at', { ascending: false }).limit(100),
     client.from('usoap_audit_log').select('*').order('created_at', { ascending: false }).limit(100),
+    client.from('usoap_suggestions_ia').select('*').eq('statut', 'proposee').order('created_at', { ascending: false }).limit(100),
     chargerUtilisateurs(client),
     listerContributions(client, { limite: 200, avecEvenements: false }),
     listerLecons(client, { limite: 100 }),
@@ -97,6 +99,7 @@ export async function tableauBordSupervision(
   const imports = (importsRes.data ?? []) as any[]
   const jobs = (jobsRes.data ?? []) as any[]
   const audit = (auditRes.data ?? []) as any[]
+  const suggestions = (suggestionsRes.data ?? []) as any[]
 
   const pacIds = pacs.map(p => p.id)
   const etapesRes = pacIds.length > 0
@@ -213,7 +216,9 @@ export async function tableauBordSupervision(
       imports_a_valider: importsAValider.length,
       jobs_echec: jobsEchec.length,
       lecons_apprises: lecons.length,
+      suggestions_a_examiner: suggestions.length,
     },
+    suggestions,
     evaluations: evaluationsEnAttente,
     preuves: preuvesFile,
     resultats: resultatsFile,
