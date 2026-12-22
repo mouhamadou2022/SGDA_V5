@@ -9,6 +9,7 @@ import { ROLES_IA_ANACIM } from '@/lib/ia/roles'
 import type { KitDocument } from '@/lib/store'
 import { rechercherConnaissancesHybrides } from '@/lib/ia/knowledge/rechercheHybride'
 import type { RecuperationParams, TypeEntiteRag } from '@/lib/ia/rag/reglementaireRag'
+import { construirePreuvesCliquables } from '@/lib/ia/rag/preuves'
 
 export const maxDuration = 120
 
@@ -70,8 +71,10 @@ export async function POST(request: Request) {
       },
     )
 
+    const documents = (data ?? []) as Array<{ id: string; fichier_url?: string | null }>
     return NextResponse.json({
       extraits: resultat.extraits,
+      preuves: construirePreuvesCliquables(resultat.extraits, documents),
       contexte: resultat.contexte,
       moteur: resultat.moteur,
       stats: resultat.stats,

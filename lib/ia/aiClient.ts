@@ -53,6 +53,8 @@ export interface AICallOptions {
   tache?: TacheIA
   /** Agent émetteur (permet IA_GATEWAY_DISABLED_AGENTS et la traçabilité). */
   agentId?: string
+  /** Module applicatif émetteur (mémoire des corrections ciblée par module). */
+  module?: string
   /** Signal d'annulation propagé jusqu'à la requête HTTP serveur. */
   signal?: AbortSignal
   /**
@@ -371,6 +373,7 @@ class AIClientClass {
             think: options.think ?? false,
             ...(options.tache ? { tache: options.tache } : {}),
             ...(options.agentId ? { agentId: options.agentId } : {}),
+            ...(options.module ? { module: options.module } : {}),
             ...(modeFlux ? { stream: true } : {}),
           }),
           signal: controller.signal,
@@ -453,6 +456,7 @@ class AIClientClass {
       responseFormat: 'json_object',
       tache: options.tache ?? '',
       agentId: options.agentId ?? '',
+      module: options.module ?? '',
     })
 
     const cached = await getCached<T>(cacheKey)

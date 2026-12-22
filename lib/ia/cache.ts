@@ -47,9 +47,10 @@ export function buildCacheKey(opts: {
   responseFormat?: string
   tache?: string
   agentId?: string
+  module?: string
 }): string {
   const histStr = opts.history ? opts.history.map(h => `${h.role}:${h.content}`).join('|') : ''
-  return `${opts.systemPrompt}|${opts.userMessage}|${histStr}|${opts.responseFormat ?? 'text'}|${opts.tache ?? ''}|${opts.agentId ?? ''}`
+  return `${opts.systemPrompt}|${opts.userMessage}|${histStr}|${opts.responseFormat ?? 'text'}|${opts.tache ?? ''}|${opts.agentId ?? ''}|${opts.module ?? ''}`
 }
 
 export async function makeStorageKey(opts: Parameters<typeof buildCacheKey>[0]): Promise<string> {

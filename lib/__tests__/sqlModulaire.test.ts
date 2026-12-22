@@ -1,6 +1,6 @@
 // lib/__tests__/sqlModulaire.test.ts
 // Garde-fou sur le découpage du schéma SQL :
-//  - 25 parties numérotées dans supabase/sql/, chacune < 60 Ko ;
+//  - 26 parties numérotées dans supabase/sql/, chacune < 60 Ko ;
 //  - l'agrégat SGDA_v5_FINAL_COMPLET.sql contient toutes les parties dans l'ordre ;
 //  - les sections critiques (AI Gateway, Knowledge Layer) sont présentes.
 
@@ -19,11 +19,11 @@ function partiesSql(): string[] {
 }
 
 describe('schéma SQL modulaire (supabase/sql)', () => {
-  test('25 parties ordonnées, non vides et sous la limite de taille', () => {
+  test('26 parties ordonnées, non vides et sous la limite de taille', () => {
     const parties = partiesSql()
-    expect(parties).toHaveLength(25)
+    expect(parties).toHaveLength(26)
     expect(parties[0]).toMatch(/^01_/)
-    expect(parties[parties.length - 1]).toMatch(/^25_/)
+    expect(parties[parties.length - 1]).toMatch(/^26_/)
     for (const fichier of parties) {
       const contenu = fs.readFileSync(path.join(DOSSIER_SQL, fichier), 'utf8')
       expect(contenu.trim().length).toBeGreaterThan(50)
@@ -50,6 +50,7 @@ describe('schéma SQL modulaire (supabase/sql)', () => {
     expect(agregat).toContain('SECTION 40 — AUTO-ÉVALUATION & PRÉPARATION EXPLOITANT')
     expect(agregat).toContain("SECTION 41 — CAMPAGNES D'AUTO-ÉVALUATION PLANIFIÉES")
     expect(agregat).toContain('SECTION 42 — VEILLE RÉGLEMENTAIRE DIFFUSÉE AUX EXPLOITANTS')
+    expect(agregat).toContain('SECTION 43 — INTEROPÉRABILITÉ ENCADRÉE & PERFORMANCE')
     expect(agregat).not.toContain('\uFFFD')
   })
 

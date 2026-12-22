@@ -20,5 +20,9 @@ jobs:
         run: npm ci
       - name: TypeScript
         run: npm run typecheck
+      - name: Schéma SQL modulaire
+        run: npm run sql:check
+      - name: Souveraineté AERORISQ
+        run: npm run check:souverainete
       - name: Tests
         run: npm test -- --runInBand --silent --forceExit

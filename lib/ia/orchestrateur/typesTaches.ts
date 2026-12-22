@@ -38,6 +38,10 @@ export interface DemandeOrchestrateur {
   contexte?: Record<string, unknown>
   utiliserRag?: boolean
   maxTokens?: number
+  /** Module applicatif émetteur (mémoire des corrections ciblée). */
+  module?: string
+  /** Agent émetteur (mémoire des corrections ciblée). */
+  agentId?: string
 }
 
 export type TypeEtapeOrchestrateur =

@@ -41,6 +41,8 @@ jest.mock('../ia/mcp/executeur', () => {
 
 jest.mock('../ia/corrections/memoireCorrections', () => ({
   chargerMemoireCorrections: jest.fn(async () => ({ bloc: '', ids: [] })),
+  moduleCorrectionsParDefaut: jest.fn((agentId?: string | null, module?: string | null) =>
+    module && module.trim() ? module.trim() : !agentId || agentId === 'copilote' ? 'agent-copilote' : `agent-${agentId}`),
 }))
 
 import { executerOutilMcp } from '../ia/mcp/executeur'

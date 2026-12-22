@@ -7,6 +7,7 @@
 import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/serverAuth'
 import { ROLES_IA_ANACIM } from '@/lib/ia/roles'
+import { hacherFeedbackIa } from '@/lib/ia/training/feedbackHash'
 
 export async function POST(request: Request) {
   try {
@@ -28,7 +29,7 @@ export async function POST(request: Request) {
     const texteHash =
       typeof body.texte_hash === 'string' && body.texte_hash
         ? body.texte_hash
-        : `${nomModule}::${texte.length}::${(body.agentId ?? '').toString()}`.replace(/[^a-zA-Z0-9]/g, '_')
+        : hacherFeedbackIa(nomModule, typeof body.agentId === 'string' ? body.agentId : '', texte)
 
     const vote = body.vote === 'up' || body.vote === 'down' ? body.vote : null
     const fallbackIA = body.fallbackIA === true

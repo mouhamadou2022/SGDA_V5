@@ -25,6 +25,9 @@ import type { RoleMcp } from '@/lib/ia/mcp/types'
 import { ROLES_MCP_AUTORISES } from '@/lib/ia/mcp/types'
 import InterrupteursRuntimeIA from './InterrupteursRuntimeIA'
 import CorrectionsIaPanel from './CorrectionsIaPanel'
+import TableauBordQualiteIA from './TableauBordQualiteIA'
+import SouveraineteAnacimPanel from './SouveraineteAnacimPanel'
+import InteroperabilitePanel from './InteroperabilitePanel'
 
 interface FlagsAgents {
   agentsRuntimeActives: boolean
@@ -1042,12 +1045,15 @@ function OutilMcpLigne({
 }
 
 export default function AgentsMcpStudioPanel() {
-  const [vue, setVue] = useState<'agents' | 'mcp' | 'corrections'>('agents')
+  const [vue, setVue] = useState<'agents' | 'mcp' | 'corrections' | 'qualite' | 'souverainete' | 'interop'>('agents')
   const [versionFlags, setVersionFlags] = useState(0)
   const onglets: Array<{ id: typeof vue; label: string; icon: ReactNode }> = [
     { id: 'agents', label: 'Agents (L2)', icon: <Bot className="w-3.5 h-3.5" aria-hidden="true" /> },
     { id: 'mcp', label: 'Outils MCP', icon: <Wrench className="w-3.5 h-3.5" aria-hidden="true" /> },
     { id: 'corrections', label: 'Corrections apprises', icon: <BookOpen className="w-3.5 h-3.5" aria-hidden="true" /> },
+    { id: 'qualite', label: 'Qualité IA', icon: <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" /> },
+    { id: 'souverainete', label: 'Souveraineté', icon: <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" /> },
+    { id: 'interop', label: 'Interopérabilité', icon: <Wrench className="w-3.5 h-3.5" aria-hidden="true" /> },
   ]
   return (
     <div className="space-y-4">
@@ -1083,6 +1089,21 @@ export default function AgentsMcpStudioPanel() {
       {vue === 'corrections' && (
         <div role="tabpanel" id="ia-panneau-corrections" aria-labelledby="ia-sous-vue-corrections">
           <CorrectionsIaPanel />
+        </div>
+      )}
+      {vue === 'qualite' && (
+        <div role="tabpanel" id="ia-panneau-qualite" aria-labelledby="ia-sous-vue-qualite">
+          <TableauBordQualiteIA />
+        </div>
+      )}
+      {vue === 'souverainete' && (
+        <div role="tabpanel" id="ia-panneau-souverainete" aria-labelledby="ia-sous-vue-souverainete">
+          <SouveraineteAnacimPanel />
+        </div>
+      )}
+      {vue === 'interop' && (
+        <div role="tabpanel" id="ia-panneau-interop" aria-labelledby="ia-sous-vue-interop">
+          <InteroperabilitePanel />
         </div>
       )}
     </div>

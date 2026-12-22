@@ -1,6 +1,6 @@
 # Schéma SQL SGDA V5 — parties exécutables
 
-Le schéma de référence est découpé en **25 parties ordonnées**, chacune
+Le schéma de référence est découpé en **26 parties ordonnées**, chacune
 suffisamment petite pour être exécutée/sauvegardée dans le SQL Editor Supabase
 (< 30 Ko par partie ; limite de sécurité du script : 60 Ko).
 
@@ -10,7 +10,7 @@ pour les tests, l'archivage et `psql`, mais il ne faut plus l'éditer à la main
 ## Exécution dans Supabase
 
 1. Ouvrir **SQL Editor** dans Supabase.
-2. Exécuter les fichiers dans l'ordre numérique `01` → `25` (un fichier à la
+2. Exécuter les fichiers dans l'ordre numérique `01` → `26` (un fichier à la
    fois, en collant son contenu puis en cliquant sur **Run**).
 3. Chaque partie est **idempotente** (`IF NOT EXISTS`, `DROP POLICY IF EXISTS`,
    `CREATE OR REPLACE`, `ON CONFLICT`, `WHERE NOT EXISTS`) : les réexécuter ne
@@ -48,6 +48,7 @@ manquantes ou modifiées doivent être rejouées (par exemple `18_ai_gateway_et_
 | `23_aerorisq_preparation_exploitant.sql` | Auto-évaluation exploitant (réponses standard/SGS séparées) et progression de la checklist de préparation (section 40) |
 | `24_aerorisq_campagnes_auto_evaluation.sql` | Campagnes d'auto-évaluation planifiées (dates, report, résultats, transmission) (section 41) |
 | `25_aerorisq_mises_a_jour_reglementaires.sql` | Mises à jour réglementaires (parties amendées, échéance, formation) et suivi par aérodrome (section 42) |
+| `26_aerorisq_phase3_interop_performance.sql` | Connecteurs d'interopérabilité encadrés (jetons hashés, scopes, audit) et index de performance (section 43) |
 
 ## Mettre à jour le schéma
 

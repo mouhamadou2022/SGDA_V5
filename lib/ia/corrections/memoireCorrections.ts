@@ -8,6 +8,10 @@ import { createHash } from 'crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { retirerDiacritiques } from '@/lib/domaines'
 import { ROLES_IA_CORRECTIONS } from '@/lib/ia/roles'
+import {
+  desactiverCasEvaluationCorrection,
+  synchroniserCorrectionVersEvaluation,
+} from '@/lib/ia/corrections/evalCorrections'
 
 export type StatutCorrectionIa = 'en_attente' | 'validee' | 'rejetee'
 
@@ -62,6 +66,13 @@ export interface EntreeCorrectionIa {
 }
 
 const ROLES_CORRECTION: readonly string[] = ROLES_IA_CORRECTIONS
+
+/** Module de mémoire par défaut selon l'agent émetteur (Copilote ou autre). */
+export function moduleCorrectionsParDefaut(agentId?: string | null, module?: string | null): string {
+  if (module && module.trim()) return module.trim().slice(0, 80)
+  if (!agentId || agentId === 'copilote') return 'agent-copilote'
+  return `agent-${agentId}`.slice(0, 80)
+}
 const MAX_QUESTION = 4000
 const MAX_REPONSE = 8000
 const MAX_CORRECTION = 4000
@@ -206,6 +217,10 @@ export async function enregistrerCorrectionIa(
     acteur,
     metadata: { module: propre.module, agent_id: propre.agentId, texte_hash: texteHash },
   })
+  // Cas de non-régression : transformer la correction validée en cas d'évaluation.
+  if (correction) {
+    await synchroniserCorrectionVersEvaluation(admin, correction, { userId: acteur.userId })
+  }
   return correction
 }
 
@@ -244,9 +259,18 @@ export async function basculerCorrectionIaAdmin(
 ): Promise<void> {
   if (!entree.id) throw new ErreurCorrectionIa('VALIDATION_ECHOUEE', 422, 'Identifiant de correction requis.')
   const now = new Date().toISOString()
+  const { data: existante } = await admin
+    .from('ia_corrections')
+    .select('*')
+    .eq('id', entree.id)
+    .maybeSingle()
+  const correctionExistante = (existante as unknown as CorrectionIa | null) ?? null
   if (entree.action === 'supprimer') {
     const { error } = await admin.from('ia_corrections').delete().eq('id', entree.id)
     if (error) verifierErreurDb(error, 'suppression correction IA')
+    if (correctionExistante) {
+      await desactiverCasEvaluationCorrection(admin, correctionExistante.question)
+    }
     await journaliserAuditCorrection(admin, {
       correctionId: entree.id,
       action: 'suppression',
@@ -267,6 +291,17 @@ export async function basculerCorrectionIaAdmin(
     acteur,
     metadata: entree.motif ? { motif: entree.motif.slice(0, 500) } : null,
   })
+  if (correctionExistante) {
+    if (entree.action === 'valider') {
+      await synchroniserCorrectionVersEvaluation(
+        admin,
+        { ...correctionExistante, statut: 'validee' },
+        { userId: acteur.userId },
+      )
+    } else if (entree.action === 'rejeter') {
+      await desactiverCasEvaluationCorrection(admin, correctionExistante.question)
+    }
+  }
 }
 
 async function chargerCorrectionsValidees(

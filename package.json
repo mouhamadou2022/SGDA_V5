@@ -14,6 +14,7 @@
     "ci": "npm run typecheck && npm run lint && npm run test",
     "sql:build": "node scripts/sql/build.mjs",
     "sql:check": "node scripts/sql/build.mjs --check",
+    "check:souverainete": "node scripts/check-souverainete.mjs",
     "migrate:inspecteurs": "ts-node --project tsconfig.json scripts/migrate-inspecteurs.ts",
     "aerorisq:modelfile": "node scripts/build-aerorisq-modelfile.mjs",
     "skills:seed": "node scripts/seed-skills.mjs",

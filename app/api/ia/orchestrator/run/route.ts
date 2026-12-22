@@ -33,6 +33,8 @@ interface CorpsOrchestrateur {
   utiliserRag?: boolean
   maxTokens?: number
   stream?: boolean
+  module?: string
+  agentId?: string
 }
 
 function messageErreur(error: unknown): { message: string; code?: string } {
@@ -106,6 +108,8 @@ export async function POST(request: Request) {
       maxTokens: Number.isFinite(Number(body.maxTokens))
         ? Math.max(200, Math.min(4096, Math.floor(Number(body.maxTokens))))
         : undefined,
+      ...(typeof body.module === 'string' && body.module.trim() ? { module: body.module.trim().slice(0, 80) } : {}),
+      ...(typeof body.agentId === 'string' && body.agentId.trim() ? { agentId: body.agentId.trim().slice(0, 80) } : {}),
     }
 
     const executer = (onToken?: (texte: string) => void, onPlan?: (plan: PlanOrchestrationIA) => void) =>

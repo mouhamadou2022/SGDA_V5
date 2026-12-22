@@ -292,6 +292,7 @@ export * from './datastore/selfAssessments';
 export * from './datastore/preparationExploitant';
 export * from './datastore/campagnesAutoEvaluation';
 export * from './datastore/regulatoryUpdates';
+export * from './datastore/interopConnecteurs';
 export * from './datastore/iaFeedbacks';
 export * from './datastore/iaModeles';
 export * from './datastore/profilsRisque';

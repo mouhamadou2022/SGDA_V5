@@ -43,6 +43,7 @@ import { AGENT_REGISTRY } from '@/lib/ia/registry/agentRegistry'
 import { assistantAgent } from '@/lib/ia/agents/assistantAgent'
 import { Markdown } from '@/components/ui/markdown'
 import CopiloteInspecteur from './CopiloteInspecteur'
+import RechercheSourcesAerorisq from './RechercheSourcesAerorisq'
 import type {
   TaskExecutionRecord,
   TaskVote,
@@ -81,7 +82,7 @@ function formatDate(iso: string): string {
   }
 }
 
-type WorkplaceTab = 'copilote' | 'entrainement' | 'stats'
+type WorkplaceTab = 'copilote' | 'recherche' | 'entrainement' | 'stats'
 
 interface WorkplaceRoleConfig {
   label: string
@@ -167,6 +168,7 @@ export function AgentsModule({ user }: Props) {
   const isGuest = role === 'guest'
   const workplaceRole = WORKPLACE_ROLES[role] || WORKPLACE_ROLES.inspector
   // DG : copilote uniquement (entraînement et stats masqués) ; invité : vue découverte.
+  const canSearch = ['admin', 'inspector', 'dg_anacim'].includes(role)
   const canTrain = !isDG && !isGuest && (isAdmin || role === 'inspector')
   const canStats = !isDG && !isGuest && (isAdmin || role === 'inspector')
   const [tab, setTab] = useState<WorkplaceTab>('copilote')
@@ -194,9 +196,10 @@ export function AgentsModule({ user }: Props) {
   }, [refreshStats, refreshCustom, isGuest])
 
   useEffect(() => {
+    if (tab === 'recherche' && !canSearch) setTab('copilote')
     if (tab === 'entrainement' && !canTrain) setTab('copilote')
     if (tab === 'stats' && !canStats) setTab('copilote')
-  }, [tab, canTrain, canStats])
+  }, [tab, canTrain, canStats, canSearch])
 
   const runCustom = async (task: CustomTask) => {
     setRunning(true)
@@ -246,6 +249,7 @@ export function AgentsModule({ user }: Props) {
 
   const tabs: { key: WorkplaceTab; label: string }[] = [
     { key: 'copilote', label: 'Copilote' },
+    ...(canSearch ? [{ key: 'recherche' as const, label: 'Recherche sourcée' }] : []),
     ...(canTrain ? [{ key: 'entrainement' as const, label: 'Entraînement' }] : []),
     ...(canStats ? [{ key: 'stats' as const, label: 'Apprentissage' }] : []),
   ]
@@ -344,6 +348,12 @@ export function AgentsModule({ user }: Props) {
       {tab === 'copilote' && (
         <div role="tabpanel" id="workplace-panel-copilote" aria-labelledby="workplace-tab-copilote">
           <CopiloteInspecteur />
+        </div>
+      )}
+
+      {tab === 'recherche' && (
+        <div role="tabpanel" id="workplace-panel-recherche" aria-labelledby="workplace-tab-recherche">
+          <RechercheSourcesAerorisq />
         </div>
       )}
 

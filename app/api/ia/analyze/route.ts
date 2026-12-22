@@ -9,7 +9,7 @@ import { GatewayIABloqueeError, executerTacheIA, tacheDepuisRequete } from '@/li
 import type { EvenementFluxAnalyze } from '@/lib/ia/gateway/types'
 import { requireAuth } from '@/lib/api/serverAuth'
 import { ROLES_IA_ANACIM } from '@/lib/ia/roles'
-import { chargerMemoireCorrections } from '@/lib/ia/corrections/memoireCorrections'
+import { chargerMemoireCorrections, moduleCorrectionsParDefaut } from '@/lib/ia/corrections/memoireCorrections'
 
 export interface AnalyzeRequest {
   systemPrompt: string
@@ -22,6 +22,8 @@ export interface AnalyzeRequest {
   tache?: string
   /** Agent émetteur (traçabilité + kill switch par agent). */
   agentId?: string
+  /** Module applicatif émetteur (mémoire des corrections ciblée par module). */
+  module?: string
   /** Mode flux opt-in : réponse NDJSON (progress/token/done/error). */
   stream?: boolean
 }
@@ -45,17 +47,21 @@ export async function POST(request: Request) {
       ? body.agentId.trim()
       : undefined
 
-    // Mémoire des corrections utilisateurs validées : injectée uniquement pour
-    // le Copilote (chemin de repli / pièces jointes). Best-effort, jamais bloquant.
+    // Mémoire des corrections utilisateurs validées : ciblée par module/agent
+    // (Copilote, écarts, rapports, événements…). Best-effort, jamais bloquant.
     let systemPrompt = body.systemPrompt
-    if (agentId === 'copilote') {
+    const moduleCorrection = moduleCorrectionsParDefaut(
+      agentId,
+      typeof body.module === 'string' ? body.module : null,
+    )
+    if (agentId || typeof body.module === 'string') {
       const derniereQuestion = [...(body.messages || [])]
         .reverse()
         .find(m => m.role === 'user')?.content || ''
       const memoire = await chargerMemoireCorrections(auth.admin, {
         question: derniereQuestion,
-        module: 'agent-copilote',
-        agentId: 'copilote',
+        module: moduleCorrection,
+        agentId: agentId || undefined,
       })
       if (memoire.bloc) systemPrompt = `${systemPrompt}\n\n${memoire.bloc}`
     }

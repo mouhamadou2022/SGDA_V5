@@ -14,7 +14,7 @@ import { rechercherConnaissancesHybrides } from '@/lib/ia/knowledge/rechercheHyb
 import { planifierOrchestrationIA } from './planificateur'
 import { definitionOutilMcp } from '@/lib/ia/mcp/catalogue'
 import { ErreurMcp, executerOutilMcp } from '@/lib/ia/mcp/executeur'
-import { chargerMemoireCorrections } from '@/lib/ia/corrections/memoireCorrections'
+import { chargerMemoireCorrections, moduleCorrectionsParDefaut } from '@/lib/ia/corrections/memoireCorrections'
 import { skillsRuntimeActives, limitesSkillsDepuisEnv } from '@/lib/ia/skills/flag'
 import {
   chargerConfidentialiteDocuments,
@@ -366,10 +366,11 @@ export async function executerOrchestrationIA(
   let blocCorrections = ''
   let correctionsUtilisees: string[] = []
   if (contexte.utiliserCorrections === true && contexte.admin) {
+    const moduleCorrection = moduleCorrectionsParDefaut(demande.agentId, demande.module)
     const memoire = await chargerMemoireCorrections(contexte.admin, {
       question: requete,
-      module: 'agent-copilote',
-      agentId: 'copilote',
+      module: moduleCorrection,
+      agentId: demande.agentId || 'copilote',
       intention: plan.intention,
       aerodromeId: demande.aerodromeId ?? contexte.aerodromeId ?? null,
     })

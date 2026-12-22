@@ -194,7 +194,9 @@ describe('Lot 0 — non-régression du code source', () => {
       'app/api/aerorisq/assistant/route.ts',
       'app/api/aerorisq/supervision-publique/route.ts',
     ])
-    const protections = /requireAuth|requireSession|requireCron|CRON_SECRET|auth\.getUser/
+    // authentifierConnecteur : authentification par jeton Bearer hashé des
+    // connecteurs d'interopérabilité encadrée (scopes + expiration + audit).
+    const protections = /requireAuth|requireSession|requireCron|CRON_SECRET|auth\.getUser|authentifierConnecteur/
     const nonProtegees: string[] = []
     const publiquesNonLimitees: string[] = []
     for (const f of routesApi) {
