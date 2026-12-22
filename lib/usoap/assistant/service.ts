@@ -24,9 +24,20 @@ export async function rechercherSources(
 ) {
   const q = nettoyerRecherche(params.q)
   const limite = Math.max(1, Math.min(20, params.limite || 8))
-  if (!q) return { chunks: [], pq: [] }
+  if (!q) return { chunks: [], pq: [], lecons: [] }
 
   const chunks = await rechercherChunks(client, { requete: q, limite }).catch(() => [])
+
+  let lecons: any[] = []
+  try {
+    const { data } = await client
+      .from('usoap_lecons_apprises')
+      .select('*')
+      .or(`contexte.ilike.%${q}%,erreur_constatee.ilike.%${q}%,correction_appliquee.ilike.%${q}%,regle_a_appliquer.ilike.%${q}%,cible_libelle.ilike.%${q}%`)
+      .order('created_at', { ascending: false })
+      .limit(limite)
+    lecons = data ?? []
+  } catch { lecons = [] }
 
   const { data: active } = await client.from('usoap_editions').select('id').eq('statut', 'active').maybeSingle()
   let pq: any[] = []
@@ -40,7 +51,7 @@ export async function rechercherSources(
       .limit(limite)
     pq = data ?? []
   }
-  return { chunks, pq }
+  return { chunks, pq, lecons }
 }
 
 export interface ReponseAssistant {
@@ -58,9 +69,9 @@ export async function repondreAssistant(
   const question = params.question.trim()
   if (!question) throw new ErreurUsoap('Question requise.', 400, 'QUESTION_REQUISE')
   const avertissement = 'Réponse produite par le moteur déterministe local à partir des sources citées. Aucune décision ni écriture automatique.'
-  const { chunks, pq } = await rechercherSources(client, { q: question, limite: 6 })
+  const { chunks, pq, lecons } = await rechercherSources(client, { q: question, limite: 6 })
 
-  if (chunks.length === 0 && pq.length === 0) {
+  if (chunks.length === 0 && pq.length === 0 && lecons.length === 0) {
     const reponse: ReponseAssistant = {
       mode: 'deterministe',
       reponse: 'Aucune source documentaire ou PQ du référentiel ne permet de répondre à cette question. Ajoutez les documents ou précisez la question.',
@@ -80,6 +91,24 @@ export async function repondreAssistant(
 
   const sources: Array<Record<string, unknown>> = []
   const blocs: string[] = []
+
+  if (lecons.length > 0) {
+    const lignes: string[] = []
+    for (const l of lecons as any[]) {
+      const ref = `S${sources.length + 1}`
+      sources.push({
+        ref,
+        type: 'lecon',
+        id: l.id,
+        cible_type: l.cible_type,
+        cible_id: l.cible_id,
+        cible_libelle: l.cible_libelle,
+        extrait: extrait(l.regle_a_appliquer || l.correction_appliquee || l.contexte || ''),
+      })
+      lignes.push(`- [${ref}] ${l.cible_libelle || l.contexte || 'Leçon apprise'} : ${extrait(l.regle_a_appliquer || l.correction_appliquee || l.erreur_constatee || '', 220)}`)
+    }
+    blocs.push(`Leçons apprises AERORISQ (corrections validées) :\n${lignes.join('\n')}`)
+  }
 
   if (pq.length > 0) {
     const lignes: string[] = []

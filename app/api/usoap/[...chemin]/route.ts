@@ -124,6 +124,21 @@ import {
   deciderSuggestion,
 } from '@/lib/usoap/assistant/service'
 import { listerJobs, creerJob, relancerJob, traiterFileJobs, TYPES_JOBS } from '@/lib/usoap/jobs/queue'
+import {
+  creerContribution,
+  listerContributions,
+  obtenirContribution,
+  commenterContribution,
+  deciderContribution,
+  appliquerContribution,
+  listerLecons,
+} from '@/lib/usoap/contributions/service'
+import { tableauBordSupervision, monTravailUsoap } from '@/lib/usoap/supervision/service'
+import {
+  exigerAdminUsoap,
+  exigerProducteurUsoap,
+  ETAPES_PAC_VALIDATION_ADMIN,
+} from '@/lib/usoap/roles'
 
 type ParamsRoute = { params: Promise<{ chemin: string[] }> }
 type CtxRoute = { admin: SupabaseClient; acteur: ActeurUsoap }
@@ -323,6 +338,38 @@ export async function GET(request: Request, contexteRoute: ParamsRoute) {
       return json({ items: await listerJobs(admin, { statut: q('statut'), type: q('type'), limite: q('limite') ? Number(q('limite')) : 50 }) })
     }
 
+    if (a === 'contributions') {
+      exigerProducteurUsoap(acteur)
+      if (b === 'lecons') {
+        return json({ items: await listerLecons(admin, { cycleId: q('cycle_id'), limite: q('limite') ? Number(q('limite')) : 100 }) })
+      }
+      if (b) return json(await obtenirContribution(admin, b))
+      return json({
+        items: await listerContributions(admin, {
+          cycleId: q('cycle_id'),
+          statut: q('statut'),
+          cibleType: q('cible_type'),
+          typeDemande: q('type_demande'),
+          priorite: q('priorite'),
+          demandeurId: q('demandeur_id'),
+          q: q('q') || q('recherche'),
+          limite: q('limite') ? Number(q('limite')) : 100,
+        }),
+      })
+    }
+
+    if (a === 'supervision') {
+      exigerAdminUsoap(acteur)
+      if (b === 'tableau-bord' || !b) {
+        return json(await tableauBordSupervision(admin, { cycleId: q('cycle_id'), acteur }))
+      }
+    }
+
+    if (a === 'mon-travail') {
+      exigerProducteurUsoap(acteur)
+      return json(await monTravailUsoap(admin, { cycleId: q('cycle_id'), acteur }))
+    }
+
     return json({ error: 'Route USOAP inconnue.', code: 'ROUTE_INCONNUE' }, 404)
   } catch (error) {
     return repondreErreur(error)
@@ -363,12 +410,14 @@ export async function POST(request: Request, contexteRoute: ParamsRoute) {
         }), 201)
       }
       if (b === 'activate' || b === 'activer') {
+        exigerAdminUsoap(acteur)
         const body = await lireCorps(request)
         const editionId = String(body.edition_id || body.editionId || body.id || '')
         if (!editionId) throw new ErreurUsoap('edition_id requis.', 400, 'PARAMETRE_REQUIS')
         return json(await activerEdition(admin, editionId, acteur, chaine(body.motif)))
       }
       if (b === 'impact') {
+        exigerAdminUsoap(acteur)
         const body = await lireCorps(request)
         if (body.ligne_id || body.ligneId) {
           return json(await deciderImpact(
@@ -432,6 +481,7 @@ export async function POST(request: Request, contexteRoute: ParamsRoute) {
 
     if (a === 'preuves') {
       if (b && c === 'valider') {
+        exigerAdminUsoap(acteur)
         const body = await lireCorps(request)
         return json(await validerPreuve(admin, {
           preuveId: b,
@@ -492,10 +542,12 @@ export async function POST(request: Request, contexteRoute: ParamsRoute) {
         }), 201)
       }
       if (b && c === 'valider') {
+        exigerAdminUsoap(acteur)
         const body = await lireCorps(request).catch(() => ({} as Record<string, any>))
         return json(await validerEvaluation(admin, b, acteur, { commentaire: chaine(body.commentaire) }))
       }
       if (b && c === 'reviser') {
+        exigerAdminUsoap(acteur)
         const body = await lireCorps(request)
         return json(await marquerEvaluationAReviser(admin, { evaluationId: b, motif: String(body.motif || ''), acteur }))
       }
@@ -513,6 +565,7 @@ export async function POST(request: Request, contexteRoute: ParamsRoute) {
         }), 201)
       }
       if (c === 'cloturer') {
+        exigerAdminUsoap(acteur)
         const body = await lireCorps(request).catch(() => ({} as Record<string, any>))
         return json(await cloturerCycle(admin, b, acteur, chaine(body.motif)))
       }
@@ -573,6 +626,7 @@ export async function POST(request: Request, contexteRoute: ParamsRoute) {
 
     if (a === 'resultats-officiels' && b) {
       if (c === 'valider') {
+        exigerAdminUsoap(acteur)
         const body = await lireCorps(request).catch(() => ({} as Record<string, any>))
         return json(await validerResultatOfficiel(admin, b, acteur, {
           referenceOaci: chaine(body.reference_oaci),
@@ -619,6 +673,7 @@ export async function POST(request: Request, contexteRoute: ParamsRoute) {
         }), 201)
       }
       if (c === 'soumettre') {
+        exigerAdminUsoap(acteur)
         const body = await lireCorps(request).catch(() => ({} as Record<string, any>))
         return json(await soumettrePac(admin, b, {
           dateSoumission: chaine(body.date_soumission),
@@ -628,6 +683,7 @@ export async function POST(request: Request, contexteRoute: ParamsRoute) {
         }))
       }
       if (c === 'decision-oaci') {
+        exigerAdminUsoap(acteur)
         const body = await lireCorps(request)
         return json(await decisionOaciPac(admin, b, {
           decision: String(body.decision || '') as any,
@@ -638,6 +694,9 @@ export async function POST(request: Request, contexteRoute: ParamsRoute) {
         }))
       }
       if (c === 'etapes' && d) {
+        if ((ETAPES_PAC_VALIDATION_ADMIN as readonly string[]).includes(d)) {
+          exigerAdminUsoap(acteur)
+        }
         const body = await lireCorps(request)
         return json(await transitionnerEtapePac(admin, {
           pacId: b,
@@ -676,6 +735,7 @@ export async function POST(request: Request, contexteRoute: ParamsRoute) {
 
     if (a === 'alertes') {
       if (b === 'seuils') {
+        exigerAdminUsoap(acteur)
         const body = await lireCorps(request)
         return json(await enregistrerSeuilsAlertes(admin, body, acteur))
       }
@@ -776,6 +836,52 @@ export async function POST(request: Request, contexteRoute: ParamsRoute) {
       }
     }
 
+    if (a === 'contributions') {
+      if (b && c === 'decider') {
+        const body = await lireCorps(request)
+        return json(await deciderContribution(admin, b, {
+          decision: String(body.decision || 'acceptee') as any,
+          motif: chaine(body.motif),
+          leconApprise: chaine(body.lecon_apprise),
+          acteur,
+        }))
+      }
+      if (b && c === 'appliquer') {
+        const body = await lireCorps(request)
+        return json(await appliquerContribution(admin, b, {
+          noteApplication: chaine(body.note_application),
+          leconApprise: chaine(body.lecon_apprise),
+          correctionAppliquee: chaine(body.correction_appliquee),
+          regleAAssurer: chaine(body.regle_a_appliquer),
+          acteur,
+        }))
+      }
+      if (b && c === 'commenter') {
+        const body = await lireCorps(request)
+        return json(await commenterContribution(admin, {
+          contributionId: b,
+          message: String(body.message || ''),
+          acteur,
+        }))
+      }
+      if (!b) {
+        const body = await lireCorps(request)
+        return json(await creerContribution(admin, {
+          cycleId: chaine(body.cycle_id),
+          cibleType: String(body.cible_type || 'autre'),
+          cibleId: chaine(body.cible_id),
+          cibleLibelle: chaine(body.cible_libelle),
+          typeDemande: String(body.type_demande || 'suggestion'),
+          titre: String(body.titre || ''),
+          motif: chaine(body.motif),
+          proposition: body.proposition && typeof body.proposition === 'object' && !Array.isArray(body.proposition) ? body.proposition : {},
+          priorite: chaine(body.priorite) || 'moyenne',
+          echeance: chaine(body.echeance),
+          acteur,
+        }), 201)
+      }
+    }
+
     if (a === 'jobs') {
       if (b && c === 'relancer') return json(await relancerJob(admin, b, acteur))
       if (b === 'traiter') {
@@ -828,6 +934,7 @@ export async function PATCH(request: Request, contexteRoute: ParamsRoute) {
       }, acteur))
     }
     if (a === 'deficiences' && b) {
+      if (body.statut_officiel !== undefined) exigerAdminUsoap(acteur)
       return json(await mettreAJourDeficience(admin, b, {
         libelle: body.libelle !== undefined ? String(body.libelle) : undefined,
         description: body.description !== undefined ? chaine(body.description) : undefined,
@@ -849,6 +956,7 @@ export async function PATCH(request: Request, contexteRoute: ParamsRoute) {
       }))
     }
     if (a === 'alertes' && b === 'seuils') {
+      exigerAdminUsoap(acteur)
       return json(await enregistrerSeuilsAlertes(admin, body, acteur))
     }
     void c

@@ -26,7 +26,7 @@ import {
   Vide,
 } from './helpers'
 
-export function CyclesMissionsEspace({ cycleId, cycle, cycles, onCycleChange, rafraichirCycles }: EspaceUsoapProps) {
+export function CyclesMissionsEspace({ cycleId, cycle, cycles, estAdmin, onCycleChange, rafraichirCycles }: EspaceUsoapProps) {
   const editionId = cycle?.edition_id || ''
   const [editions, setEditions] = useState<any[]>([])
   const [pq, setPq] = useState<any[]>([])
@@ -292,7 +292,7 @@ export function CyclesMissionsEspace({ cycleId, cycle, cycles, onCycleChange, ra
               <td className={classesTable.td}>{formatDate(c.date_cloture)}</td>
               <td className={classesTable.td}>{c.nb_icvm_realisees ?? 0}</td>
               <td className={classesTable.td}>
-                {c.id === cycleId && c.statut === 'en_cours' && (
+                {c.id === cycleId && c.statut === 'en_cours' && estAdmin && (
                   <button type="button" className="btn btn-danger btn-sm" disabled={envoi} onClick={cloturerCycle}>Clôturer</button>
                 )}
               </td>
@@ -418,7 +418,9 @@ export function CyclesMissionsEspace({ cycleId, cycle, cycles, onCycleChange, ra
                       <td className={classesTable.td}>{r.reference_oaci || '—'}</td>
                       <td className={classesTable.td}>
                         {r.statut_enregistrement !== 'valide' && r.actif && (
-                          <button type="button" className="btn btn-success btn-sm" disabled={envoi} onClick={() => validerResultat(r.id)}>Valider</button>
+                          estAdmin
+                            ? <button type="button" className="btn btn-success btn-sm" disabled={envoi} onClick={() => validerResultat(r.id)}>Valider</button>
+                            : <span className="text-[11px] text-warning font-medium">Validation admin requise</span>
                         )}
                       </td>
                     </tr>
@@ -476,15 +478,19 @@ export function CyclesMissionsEspace({ cycleId, cycle, cycles, onCycleChange, ra
                     <td className={classesTable.td}>{d.statut_officiel}</td>
                     <td className={classesTable.td}>{formatDate(d.date_identification)}</td>
                     <td className={classesTable.td}>
-                      <select
-                        className={classesInput}
-                        value={d.statut_officiel}
-                        disabled={envoi}
-                        onChange={e => majDeficience(d.id, e.target.value)}
-                      >
-                        <option value="ouverte">Ouverte</option>
-                        <option value="resolue_oaci">Résolue OACI</option>
-                      </select>
+                      {estAdmin ? (
+                        <select
+                          className={classesInput}
+                          value={d.statut_officiel}
+                          disabled={envoi}
+                          onChange={e => majDeficience(d.id, e.target.value)}
+                        >
+                          <option value="ouverte">Ouverte</option>
+                          <option value="resolue_oaci">Résolue OACI</option>
+                        </select>
+                      ) : (
+                        <Badge variant={d.statut_officiel === 'resolue_oaci' ? 'success' : 'warning'}>{d.statut_officiel}</Badge>
+                      )}
                     </td>
                   </tr>
                 ))}

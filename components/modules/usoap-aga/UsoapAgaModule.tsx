@@ -8,7 +8,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   LayoutDashboard, BookOpen, GitBranch, FileText, ClipboardCheck,
   SlidersHorizontal, CalendarRange, Target, BarChart3, BellRing,
-  FlaskConical, Download, Globe,
+  FlaskConical, Download, Globe, ShieldCheck, ListTodo, MessageSquare,
 } from 'lucide-react'
 import { ModuleHeader } from '@/components/layout/ModuleHeader'
 import { Card } from '@/components/ui/card'
@@ -25,8 +25,14 @@ import { CockpitEspace } from './CockpitEspace'
 import { AlertesEspace } from './AlertesEspace'
 import { PreparationsEspace } from './PreparationsEspace'
 import { GouvernanceEspace } from './GouvernanceEspace'
+import { SupervisionAdminEspace } from './SupervisionAdminEspace'
+import { MonTravailEspace } from './MonTravailEspace'
+import { ContributionsEspace } from './ContributionsEspace'
 
-const ESPACES: Array<{ id: string; label: string; icon: React.ElementType }> = [
+const ESPACES: Array<{ id: string; label: string; icon: React.ElementType; adminOnly?: boolean; inspectorOnly?: boolean }> = [
+  { id: 'supervision', label: 'Supervision AERORISQ', icon: ShieldCheck, adminOnly: true },
+  { id: 'mon-travail', label: 'Mon travail USOAP', icon: ListTodo, inspectorOnly: true },
+  { id: 'contributions', label: 'Corrections, preuves & leçons', icon: MessageSquare },
   { id: 'tableau-bord', label: 'Tableau de bord', icon: LayoutDashboard },
   { id: 'referentiel', label: 'Référentiel PQ AGA', icon: BookOpen },
   { id: 'evolution', label: 'Évolution du référentiel', icon: GitBranch },
@@ -42,9 +48,12 @@ const ESPACES: Array<{ id: string; label: string; icon: React.ElementType }> = [
 ]
 
 export function UsoapAgaModule({ user }: { user?: any; userRole?: string }) {
+  const role = String(user?.role || 'inspector')
+  const estAdmin = role === 'admin'
+  const utilisateurId = String(user?.id || '')
   const [cycles, setCycles] = useState<any[]>([])
   const [cycleId, setCycleId] = useState<string | null>(null)
-  const [espace, setEspace] = useState('tableau-bord')
+  const [espace, setEspace] = useState(estAdmin ? 'supervision' : 'mon-travail')
   const [chargementCycles, setChargementCycles] = useState(true)
   const [erreur, setErreur] = useState('')
 
@@ -70,17 +79,26 @@ export function UsoapAgaModule({ user }: { user?: any; userRole?: string }) {
 
   const cycle = useMemo(() => cycles.find((c: any) => c.id === cycleId) || null, [cycles, cycleId])
 
+  const espacesVisibles = ESPACES.filter(e => (!e.adminOnly || estAdmin) && (!e.inspectorOnly || !estAdmin))
+  const espaceActif = espacesVisibles.some(e => e.id === espace) ? espace : (estAdmin ? 'supervision' : 'mon-travail')
+
   const props: EspaceUsoapProps = {
     cycleId,
     cycle,
     cycles,
+    role,
+    estAdmin,
+    utilisateurId,
     onCycleChange: (id: string) => setCycleId(id || null),
     onNaviguer: (id: string) => setEspace(id),
     rafraichirCycles,
   }
 
   const rendreEspace = () => {
-    switch (espace) {
+    switch (espaceActif) {
+      case 'supervision': return estAdmin ? <SupervisionAdminEspace {...props} /> : <TableauBordEspace {...props} />
+      case 'mon-travail': return estAdmin ? <SupervisionAdminEspace {...props} /> : <MonTravailEspace {...props} />
+      case 'contributions': return <ContributionsEspace {...props} />
       case 'tableau-bord': return <TableauBordEspace {...props} />
       case 'referentiel': return <ReferentielEspace {...props} />
       case 'evolution': return <EvolutionReferentielEspace {...props} />
@@ -128,9 +146,9 @@ export function UsoapAgaModule({ user }: { user?: any; userRole?: string }) {
       {erreur && <BlocErreur message={erreur} onRetry={rafraichirCycles} />}
 
       <nav aria-label="Espaces du module USOAP AGA" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2">
-        {ESPACES.map((e, index) => {
+        {espacesVisibles.map((e, index) => {
           const Icone = e.icon
-          const actif = espace === e.id
+          const actif = espaceActif === e.id
           return (
             <button
               key={e.id}

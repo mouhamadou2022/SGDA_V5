@@ -24,7 +24,7 @@ import {
   Vide,
 } from './helpers'
 
-export function EvolutionReferentielEspace({ rafraichirCycles }: EspaceUsoapProps) {
+export function EvolutionReferentielEspace({ estAdmin, rafraichirCycles }: EspaceUsoapProps) {
   const [editions, setEditions] = useState<any[]>([])
   const [controles, setControles] = useState<any[]>([])
   const [impacts, setImpacts] = useState<any[]>([])
@@ -179,10 +179,13 @@ export function EvolutionReferentielEspace({ rafraichirCycles }: EspaceUsoapProp
                 <td className={classesTable.td}>{formatDate(e.date_edition)}</td>
                 <td className={classesTable.td}>{formatDateHeure(e.created_at)}</td>
                 <td className={classesTable.td}>
-                  {e.statut !== 'active' && e.statut !== 'archivee' && (
+                  {e.statut !== 'active' && e.statut !== 'archivee' && estAdmin && (
                     <button type="button" className="btn btn-secondary btn-sm" disabled={envoi} onClick={() => activer(e.id)}>
                       Activer
                     </button>
+                  )}
+                  {e.statut !== 'active' && e.statut !== 'archivee' && !estAdmin && (
+                    <span className="text-[11px] text-warning font-medium">Activation réservée admin</span>
                   )}
                   {e.empreinte_source && <div className="text-[10px] font-mono text-foreground/45 mt-1">SHA-256 {String(e.empreinte_source).slice(0, 12)}…</div>}
                 </td>
@@ -249,11 +252,15 @@ export function EvolutionReferentielEspace({ rafraichirCycles }: EspaceUsoapProp
                   <td className={classesTable.td}>{l.type_changement}</td>
                   <td className={classesTable.td}><Badge variant={l.decision_humaine === 'a_revoir' ? 'warning' : 'neutral'}>{l.decision_humaine}</Badge></td>
                   <td className={classesTable.td}>
-                    <div className="flex flex-wrap gap-1">
-                      {['maintenir', 'reclasser', 'invalider', 'a_revoir'].map(d => (
-                        <button key={d} type="button" className="btn btn-secondary btn-sm" disabled={envoi} onClick={() => decider(l.id, d)}>{d}</button>
-                      ))}
-                    </div>
+                    {estAdmin ? (
+                      <div className="flex flex-wrap gap-1">
+                        {['maintenir', 'reclasser', 'invalider', 'a_revoir'].map(d => (
+                          <button key={d} type="button" className="btn btn-secondary btn-sm" disabled={envoi} onClick={() => decider(l.id, d)}>{d}</button>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="text-[11px] text-warning font-medium">Décision réservée admin</span>
+                    )}
                   </td>
                 </tr>
               ))}

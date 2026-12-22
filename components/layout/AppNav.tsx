@@ -128,6 +128,7 @@ export function AppNav({ userRole, activeModule, onModuleChange, collapsed = fal
   // Tous les rôles utilisent id='dashboard' — DASHBOARD_BY_ROLE dispatche vers le bon composant
   const modules: NavModule[] = [
     { id: 'dashboard', label: 'Tableau de Bord', icon: LayoutDashboard, group: 'Pilotage', roles: ['admin', 'inspector', 'dg_anacim', 'dg_operator', 'focal_operator', 'staff_operator', 'guest'] },
+    { id: 'usoap-aga', label: 'USOAP CMA – AGA', icon: Globe, group: 'Pilotage', roles: ['admin', 'inspector'] },
     // ── Modules ANACIM (admin, inspector, chef DNSA) ──
     { id: 'aerodromes', label: activeDepartement === 'DNA' ? 'Prestataires' : 'Aérodromes', icon: Plane, group: 'Référentiels', roles: ['admin', 'inspector', 'dg_operator'] },
     { id: 'certification', label: 'Certification', icon: ShieldCheck, group: 'Référentiels', roles: ['admin', 'inspector'], condition: showCertification },
@@ -135,7 +136,6 @@ export function AppNav({ userRole, activeModule, onModuleChange, collapsed = fal
     { id: 'planning', label: 'Planning', icon: CalendarDays, group: 'Surveillance', roles: ['admin', 'inspector'], badge: nbSuggestionsIA, badgeVariant: 'warning' },
     { id: 'surveillance', label: 'Surveillance', icon: Eye, group: 'Surveillance', roles: ['admin', 'inspector'] },
     { id: 'plans-actions', label: 'Écarts & PAC', icon: Flame, group: 'Surveillance', roles: ['admin', 'inspector'], badge: nbEcartsCritiques, badgeVariant: 'danger' },
-    { id: 'usoap-aga', label: 'USOAP CMA – AGA', icon: Globe, group: 'Surveillance', roles: ['admin', 'inspector'] },
     { id: 'registres', label: 'Registres', icon: BookOpen, group: 'Ressources', roles: ['admin', 'inspector'] },
     { id: 'dossiers', label: 'Dossiers', icon: FolderOpen, group: 'Ressources', roles: ['admin', 'inspector'] },
     { id: 'formation', label: 'Formation', icon: GraduationCap, group: 'Ressources', roles: ['admin', 'inspector'] },

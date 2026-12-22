@@ -29,7 +29,7 @@ import {
   Vide,
 } from './helpers'
 
-export function EvaluationsEiEspace({ cycleId, cycle }: EspaceUsoapProps) {
+export function EvaluationsEiEspace({ cycleId, cycle, estAdmin, onNaviguer }: EspaceUsoapProps) {
   const editionId = cycle?.edition_id || ''
   const [evaluations, setEvaluations] = useState<any[]>([])
   const [pq, setPq] = useState<any[]>([])
@@ -156,9 +156,16 @@ export function EvaluationsEiEspace({ cycleId, cycle }: EspaceUsoapProps) {
             {officiel?.disponible ? (
               <div>
                 <div className="text-3xl font-bold text-foreground">{pourcentage(officiel.domaine?.valeur)}</div>
-                <div className="text-xs text-foreground/60 mt-1">
-                  {officiel.domaine?.nb_satisfaisantes} / {officiel.domaine?.nb_applicables} applicables • couverture {pourcentage(officiel.domaine?.taux_couverture)}
-                </div>
+                {(officiel.domaine?.details as any)?.agregat_officiel ? (
+                  <div className="text-xs text-foreground/60 mt-1">
+                    Agrégat officiel OACI (rapport) — pas de détail par PQ dans le rapport source.
+                    {(officiel.domaine?.details as any)?.source_libelle ? ` Source : ${(officiel.domaine?.details as any).source_libelle}` : ''}
+                  </div>
+                ) : (
+                  <div className="text-xs text-foreground/60 mt-1">
+                    {officiel.domaine?.nb_satisfaisantes} / {officiel.domaine?.nb_applicables} applicables • couverture {pourcentage(officiel.domaine?.taux_couverture)}
+                  </div>
+                )}
               </div>
             ) : (
               <p className="text-sm text-foreground/65">EI officiel non disponible : seuls des résultats officiels OACI validés le modifient.</p>
@@ -255,9 +262,16 @@ export function EvaluationsEiEspace({ cycleId, cycle }: EspaceUsoapProps) {
                   <td className={classesTable.td}>v{ev.version}</td>
                   <td className={classesTable.td}>
                     <div className="flex flex-wrap gap-1">
-                      <button type="button" className="btn btn-success btn-sm" disabled={envoi} onClick={() => valider(ev.id)}>Valider</button>
-                      <button type="button" className="btn btn-secondary btn-sm" disabled={envoi || !ev.statut_interne_valide} onClick={() => reviser(ev.id)}>À réviser</button>
+                      {estAdmin ? (
+                        <>
+                          <button type="button" className="btn btn-success btn-sm" disabled={envoi} onClick={() => valider(ev.id)}>Valider</button>
+                          <button type="button" className="btn btn-secondary btn-sm" disabled={envoi || !ev.statut_interne_valide} onClick={() => reviser(ev.id)}>À réviser</button>
+                        </>
+                      ) : (
+                        <span className="text-[11px] text-warning font-medium">Validation admin requise</span>
+                      )}
                       <button type="button" className="btn btn-secondary btn-sm" onClick={() => voirHistorique(ev.id)}>Historique</button>
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => onNaviguer('contributions')}>Demander une correction</button>
                     </div>
                   </td>
                 </tr>

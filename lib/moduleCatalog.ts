@@ -13,13 +13,13 @@ export interface ModuleCatalogEntry {
 
 export const MODULE_CATALOG: readonly ModuleCatalogEntry[] = [
   { id: 'dashboard', label: 'Tableau de Bord', group: 'Pilotage', roles: ['admin', 'inspector', 'dg_anacim', 'dg_operator', 'focal_operator', 'staff_operator', 'guest'] },
+  { id: 'usoap-aga', label: 'USOAP CMA – AGA', group: 'Pilotage', roles: ['admin', 'inspector'] },
   { id: 'aerodromes', label: 'Aérodromes', group: 'Référentiels', roles: ['admin', 'inspector', 'dg_operator'] },
   { id: 'certification', label: 'Certification', group: 'Référentiels', roles: ['admin', 'inspector'] },
   { id: 'homologation', label: 'Homologation', group: 'Référentiels', roles: ['admin', 'inspector'] },
   { id: 'planning', label: 'Planning', group: 'Surveillance', roles: ['admin', 'inspector'] },
   { id: 'surveillance', label: 'Surveillance', group: 'Surveillance', roles: ['admin', 'inspector'] },
   { id: 'plans-actions', label: 'Écarts & PAC', group: 'Surveillance', roles: ['admin', 'inspector'] },
-  { id: 'usoap-aga', label: 'USOAP CMA – AGA', group: 'Surveillance', roles: ['admin', 'inspector'] },
   { id: 'registres', label: 'Registres', group: 'Ressources', roles: ['admin', 'inspector'] },
   { id: 'dossiers', label: 'Dossiers', group: 'Ressources', roles: ['admin', 'inspector'] },
   { id: 'formation', label: 'Formation', group: 'Ressources', roles: ['admin', 'inspector'] },

@@ -26,7 +26,7 @@ import {
   Vide,
 } from './helpers'
 
-export function PreuvesEspace({ cycle, cycleId }: EspaceUsoapProps) {
+export function PreuvesEspace({ cycle, cycleId, estAdmin, onNaviguer }: EspaceUsoapProps) {
   const [preuves, setPreuves] = useState<any[]>([])
   const [rubriques, setRubriques] = useState<any[]>([])
   const [documents, setDocuments] = useState<any[]>([])
@@ -277,8 +277,14 @@ export function PreuvesEspace({ cycle, cycleId }: EspaceUsoapProps) {
                   <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-border px-3 py-2 text-sm">
                     <span>{p.document?.titre || 'Document'} — {texteCourt(p.extrait_texte, 120)} ({p.etat_validation})</span>
                     <div className="flex gap-1">
-                      <button type="button" className="btn btn-success btn-sm" disabled={envoi} onClick={() => validerPreuve(p.id, 'validee')}>Valider</button>
-                      <button type="button" className="btn btn-danger btn-sm" disabled={envoi} onClick={() => validerPreuve(p.id, 'rejetee')}>Rejeter</button>
+                      {estAdmin ? (
+                        <>
+                          <button type="button" className="btn btn-success btn-sm" disabled={envoi} onClick={() => validerPreuve(p.id, 'validee')}>Valider</button>
+                          <button type="button" className="btn btn-danger btn-sm" disabled={envoi} onClick={() => validerPreuve(p.id, 'rejetee')}>Rejeter</button>
+                        </>
+                      ) : (
+                        <span className="text-[11px] text-warning font-medium">Validation admin requise</span>
+                      )}
                       {p.lien_id && <button type="button" className="btn btn-secondary btn-sm" disabled={envoi} onClick={() => retirerLien(p.lien_id)}>Retirer le lien</button>}
                     </div>
                   </div>
@@ -302,10 +308,14 @@ export function PreuvesEspace({ cycle, cycleId }: EspaceUsoapProps) {
                 <td className={classesTable.td}><Badge variant={p.etat_validation === 'validee' ? 'success' : p.etat_validation === 'rejetee' ? 'danger' : 'warning'}>{p.etat_validation}</Badge></td>
                 <td className={classesTable.td}>{p.liens?.length ?? 0}</td>
                 <td className={classesTable.td}>
-                  <div className="flex flex-wrap gap-1">
-                    <button type="button" className="btn btn-success btn-sm" disabled={envoi} onClick={() => validerPreuve(p.id, 'validee')}>Valider</button>
-                    <button type="button" className="btn btn-danger btn-sm" disabled={envoi} onClick={() => validerPreuve(p.id, 'rejetee')}>Rejeter</button>
-                  </div>
+                  {estAdmin ? (
+                    <div className="flex flex-wrap gap-1">
+                      <button type="button" className="btn btn-success btn-sm" disabled={envoi} onClick={() => validerPreuve(p.id, 'validee')}>Valider</button>
+                      <button type="button" className="btn btn-danger btn-sm" disabled={envoi} onClick={() => validerPreuve(p.id, 'rejetee')}>Rejeter</button>
+                    </div>
+                  ) : (
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => onNaviguer('contributions')}>Demander une correction</button>
+                  )}
                   <div className="text-[10px] text-foreground/45 mt-1">{formatDateHeure(p.created_at)}</div>
                 </td>
               </tr>

@@ -13,6 +13,9 @@ export interface EspaceUsoapProps {
   cycleId: string | null
   cycle: any | null
   cycles: any[]
+  role: string
+  estAdmin: boolean
+  utilisateurId: string
   onCycleChange: (id: string) => void
   onNaviguer: (espace: string) => void
   rafraichirCycles?: () => void

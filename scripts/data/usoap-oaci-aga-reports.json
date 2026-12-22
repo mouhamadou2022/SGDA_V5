@@ -1,0 +1,454 @@
+{
+  "meta": {
+    "source_documents": [
+      {
+        "fichier": "Senegal_CMA_Audit_Final_Report_full.pdf",
+        "libelle": "Rapport final d’audit USOAP CMA — Sénégal (11–21 février 2019), juillet 2019"
+      },
+      {
+        "fichier": "SEN_ICVM_Final_Report_FR_Sept+2024.pdf",
+        "libelle": "Rapport final ICVM — Sénégal (17–24 avril 2024), septembre 2024"
+      },
+      {
+        "fichier": "SenegalAGACAP20260710000000000.docx",
+        "libelle": "Projet de PAC AGA issu de l’audit ICVM (2026)"
+      },
+      {
+        "fichier": "Preuves à collecter pour la mise en œuvre du PAC issu de l.docx",
+        "libelle": "Preuves à collecter pour la mise en œuvre du PAC issu de l’audit ICVM"
+      }
+    ],
+    "note_referentiel": "Les rapports OACI 2019/2024 portent sur une édition antérieure des PQ et ne remplacent pas l’édition AGA 2024 (153 PQ). Les constats du PAC 2026 référencent 17 PQ AGA."
+  },
+  "history": {
+    "edition": {
+      "code_edition": "RAPPORT-OACI-2019-2024",
+      "revision": "Rapports Full Scope 2019 / ICVM 2024",
+      "libelle": "Référentiel historique — rapports OACI USOAP CMA Sénégal 2019 et 2024 (édition antérieure)",
+      "date_edition": "2024-09-30"
+    },
+    "cycle": {
+      "code": "USOAP-AGA-HIST-2019-2024",
+      "libelle": "Cycle historique OACI — Full Scope 2019 & ICVM 2024 (EI agrégés officiels)",
+      "date_ouverture": "2019-02-11",
+      "date_cloture": "2024-09-30"
+    },
+    "missions": [
+      {
+        "key": "full_scope_2019",
+        "type_mission": "full_scope",
+        "code_oaci": "USOAP-AGA-SN-2019",
+        "titre": "Audit USOAP CMA Full Scope — Sénégal (11–21 février 2019)",
+        "ordre_sequence": 1,
+        "date_debut": "2019-02-11",
+        "date_fin": "2019-02-21",
+        "date_confirmation_oaci": "2019-02-11",
+        "statut": "realisee",
+        "perimetre_type": "complet",
+        "reference_oaci": "Rapport final USOAP CMA — juillet 2019",
+        "observations": "Audit portant sur LEG, ORG, PEL, OPS, AIR, ANS et AGA ; AIG non audité. 839 PQ : 482 satisfaisantes, 221 non satisfaisantes, 136 non applicables. EI global après audit : 67,00 % (64,26 % avant). Sources : rapport final juillet 2019 p. 3, 8-12.",
+        "perimetre": {
+          "agregat_oaci": true,
+          "source_fichier": "Senegal_CMA_Audit_Final_Report_full.pdf",
+          "domaines_audites": [
+            "LEG",
+            "ORG",
+            "PEL",
+            "OPS",
+            "AIR",
+            "ANS",
+            "AGA"
+          ],
+          "domaine_non_audite": "AIG",
+          "nb_pq": 839,
+          "nb_satisfaisantes": 482,
+          "nb_non_satisfaisantes": 221,
+          "nb_non_applicables": 136
+        },
+        "ei": {
+          "avant": 64.26,
+          "apres": 67,
+          "par_ec_avant": {
+            "EC-1": 93.75,
+            "EC-2": 86.73,
+            "EC-3": 72.29,
+            "EC-4": 41.67,
+            "EC-5": 64.39,
+            "EC-6": 60.99,
+            "EC-7": 56,
+            "EC-8": 45.65
+          },
+          "par_ec_apres": {
+            "EC-1": 90.32,
+            "EC-2": 91.89,
+            "EC-3": 81.25,
+            "EC-4": 89.19,
+            "EC-5": 69.5,
+            "EC-6": 50,
+            "EC-7": 46.25,
+            "EC-8": 47.92
+          },
+          "par_domaine_avant": {
+            "LEG": 76.19,
+            "ORG": 63.64,
+            "PEL": 70.37,
+            "OPS": 74.59,
+            "AIR": 80.51,
+            "AIG": 56,
+            "ANS": 46.2,
+            "AGA": 64.23
+          },
+          "par_domaine_apres": {
+            "LEG": 85,
+            "ORG": 91.67,
+            "PEL": 64.89,
+            "OPS": 60,
+            "AIR": 83.76,
+            "AIG": 56,
+            "ANS": 79.31,
+            "AGA": 50.33
+          }
+        },
+        "calcule_le": "2019-07-31T00:00:00Z"
+      },
+      {
+        "key": "icvm_2024",
+        "type_mission": "icvm",
+        "code_oaci": "ICVM-AGA-SN-2024",
+        "titre": "ICVM OACI — Sénégal (17–24 avril 2024)",
+        "ordre_sequence": 2,
+        "date_debut": "2024-04-17",
+        "date_fin": "2024-04-24",
+        "date_confirmation_oaci": "2024-04-17",
+        "statut": "realisee",
+        "perimetre_type": "partiel",
+        "reference_oaci": "Rapport final ICVM — septembre 2024",
+        "observations": "ICVM sur LEG, PEL, OPS et AGA sur le terrain et AIR en virtuel ; ORG, AIG et ANS non validés. 173 PQ examinées : 137 passées satisfaisantes, 3 non applicables, 33 restées non satisfaisantes. EI global actualisé : 84,89 % (63,26 % avant). Sources : rapport final septembre 2024 p. 2-3, 7-10.",
+        "perimetre": {
+          "agregat_oaci": true,
+          "source_fichier": "SEN_ICVM_Final_Report_FR_Sept+2024.pdf",
+          "domaines_valides": [
+            "LEG",
+            "PEL",
+            "OPS",
+            "AGA",
+            "AIR"
+          ],
+          "domaines_non_valides": [
+            "ORG",
+            "AIG",
+            "ANS"
+          ],
+          "nb_pq_examinees": 173,
+          "nb_satisfaisantes": 137,
+          "nb_non_applicables": 3,
+          "nb_non_satisfaisantes": 33
+        },
+        "ei": {
+          "avant": 63.26,
+          "apres": 84.89,
+          "par_ec_avant": {
+            "EC-1": 89.29,
+            "EC-2": 91.95,
+            "EC-3": 86.44,
+            "EC-4": 83.72,
+            "EC-5": 64.55,
+            "EC-6": 45.86,
+            "EC-7": 45.83,
+            "EC-8": 43.9
+          },
+          "par_ec_apres": {
+            "EC-1": 89.29,
+            "EC-2": 97.7,
+            "EC-3": 89.83,
+            "EC-4": 88.37,
+            "EC-5": 77.27,
+            "EC-6": 84.83,
+            "EC-7": 82.29,
+            "EC-8": 70.73
+          },
+          "par_domaine_avant": {
+            "LEG": 85,
+            "ORG": 100,
+            "PEL": 61.18,
+            "OPS": 55.65,
+            "AIR": 80.81,
+            "AIG": 54.43,
+            "ANS": 74.77,
+            "AGA": 46.83
+          },
+          "par_domaine_apres": {
+            "LEG": 90,
+            "ORG": 100,
+            "PEL": 97.65,
+            "OPS": 91.3,
+            "AIR": 97.98,
+            "AIG": 54.43,
+            "ANS": 74.77,
+            "AGA": 86.18
+          }
+        },
+        "calcule_le": "2024-09-30T00:00:00Z"
+      }
+    ]
+  },
+  "aga_findings": [
+    {
+      "numero": "8.151",
+      "ec_code": "EC-6",
+      "etat_oaci": "Not Satisfactory",
+      "reference_oaci": "RP A14 Vol. I, 2.10.1, 2.10.2 et 9.3.1 à 9.3.2]",
+      "question": "L’État veille-t-il à ce que les exploitants d’aérodrome indiquent les personnes et services à contacter et les moyens disponibles à l’aérodrome pour l’enlèvement des aéronefs immobilisés ?",
+      "constatation": "Concernant l’aéroport principal Sénégalais, dans le cadre du processus de certification, des constats ont été notifiés par l’ANACIM à l’exploitant de l’aéroport. Celui-ci a produit un plan d’actions correctives qui a été évalué puis accepté par l’ANACIM. Les actions correctives ont été mises en œuvre, et l’ANACIM a vérifié la conformité lors d’actions de surveillance ultérieures. Concernant les aéroports régionaux, des constats ont été relevés par les inspecteurs aérodromes de l’ANACIM, lors des inspections de surveillance continue sur site entre 2016 et 2018 et ces constats ont été signifiés à l’exploitant de ces aérodromes dans le mois suivant l’inspection. Toutefois, l’exploitant des aérodromes n’a soumis un « plan d’actions correctives » à l’ANACIM qu’en 2019 pendant l’audit USOAP-CMA de l’OACI. De plus, ce plan d’actions correctives est très général : il ne traite pas les aérodromes un par un, ni ne traite chaque constat spécifiquement, mais regroupe les actions par grand domaine sans donner de détail sur les actions prévues. Enfin, en raison de la date tardive de soumission, le plan d’actions correctives n’a pas encore fait l’objet d’une réponse de la part de l’ANACIM.",
+      "progres_documentes": "ICVM nr.1, Avril 2024. PD. Suite à une proposition d’amendement du Plan de navigation aérienne de l’OACI pour la Région Afrique et Océan Indien (eANP) introduite par la République du Sénégal le 29/09/2020, le nombre d’aérodromes internationaux a été réduit à deux (02). Après la certification de l’aéroport principal du Sénégal, l’ANACIM a délivré un certificat d’aérodrome à l’exploitant du second aéroport international. Cependant, la mise en oeuvre des exigences relatives au plan d’enlèvement des aéronefs immobilisés n’est pas encore complète. En effet, un projet de protocole est en cours. En outre, la publication des renseignements relatifs au plan d’enlèvement n’est pas encore effectuée.",
+      "directives": "1) Évaluer le mécanisme établi pour assurer une mise en œuvre effective de la communication des informations suivantes : a) les coordonnées du personnel à contacter aux aérodromes ; b) les renseignements sur les moyens disponibles pour enlever les aéronefs immobilisés sur l’aire de mouvement ou à proximité. 2) Examiner des preuves pour confirmer la mise en œuvre effective.",
+      "preuves_a_collecter": [
+        "Plan d’enlèvement Aéroport Cap Skirring approuvé",
+        "Protocol AIBD SA – Tramar",
+        "AIP ASECNA GOGS -AD2.6"
+      ]
+    },
+    {
+      "numero": "8.163",
+      "ec_code": "EC-6",
+      "etat_oaci": "Not Satisfactory",
+      "reference_oaci": "STD A14 Vol. I, 3.5.1, 3.5.3 et 3.5.5 RP A14 Vol. I, 3.5.2, 3.5.4 et 3.5.6]",
+      "question": "L’État exige-t-il et assure-t-il l’aménagement d’aires de sécurité d’extrémité de piste (RESA) aux aérodromes ?",
+      "constatation": "This description contains all the findings to the previous version PQs that have been merged into this PQ: L’ANACIM a établi mais n’a pas mis en œuvre les exigences relatives à l’aménagement d’aires de sécurité d’extrémité de piste (RESA) dans tous les aérodromes ouverts à la circulation aérienne publique. L’ANACIM n’a ni établi ni mis en ouvre un mécanisme assurant que la zone périphérique de la piste est sans danger pour un avion qui atterrirait trop court ou dépasserait la piste.",
+      "progres_documentes": "ICVM nr.1, Avril 2024. PD. Suite à une proposition d’amendement du Plan de navigation aérienne de l’OACI pour la Région Afrique et Océan Indien (eANP) introduite par la République du Sénégal le 29/09/2020, le nombre d’aérodromes internationaux a été réduit à deux (02). Après la certification de l’aéroport principal du Sénégal, l’ANACIM a délivré un certificat d’aérodrome à l’exploitant du second aéroport international du Sénégal. Lors du processus de certification, des vérifications ont été effectuées par l’ANACIM en ce qui concerne la conformité aux exigences relatives à l’aménagement des RESA. Cependant, lors de la visite de l’industrie, il a été constaté que la RESA sur l’un des seuils de l’aéroport n’est pas correctement nivelée à cause de la présence de massifs de béton.",
+      "directives": "1) Vérifier les règlements. 2) Examiner des preuves pour confirmer la mise en œuvre effective dans tous les aérodromes ouverts au public, y compris les renseignements pertinents publiés dans l’AIP. 3) Évaluer le mécanisme utilisé par l’État pour assurer la sécurité d’un aéronef en cas d’atterrissage trop court ou de dépassement de la piste, si la RESA n’a pas été prévue.",
+      "preuves_a_collecter": [
+        "Paragraphe 3.5 du RAS 14 Volume I (dernière amendement)",
+        "Checklist Caractéristiques physique AIBD rensiegnée",
+        "Photo des RESA (pour la conformité)"
+      ]
+    },
+    {
+      "numero": "8.209",
+      "ec_code": "EC-6",
+      "etat_oaci": "Not Satisfactory",
+      "reference_oaci": "STD et RP A14 Vol. I, 5.4 et 9.8 GM Doc 9476]",
+      "question": "L’État veille-t-il à ce que les exploitants d’aérodrome respectent les règlements relatifs à l’installation d’un système de guidage et de contrôle de la circulation de surface (SMGCS) et à ce qu’il leur soit fourni des panneaux de signalisation portant des instructions obligatoires ou des indications sur un emplacement ou une destination spécifiques sur l’aire de mouvement ?",
+      "constatation": "This description contains all the findings to the previous version PQs that have been merged into this PQ: Dans le cadre du processus de certification de l’aéroport principal du Sénégal, l’ANACIM a vérifié la conformité des panneaux d’obligation et d’indication, la mise en place d’une Equipe de sécurité de piste (Runway Safety Team, RST) qui s’assure notamment que l’installation de panneaux de signalisation à message fixe ou à message variable, tout en tenant compte des exigences du système de guidage et de contrôle de la circulation de surface (SMGCS) Toutefois, sur les autres aérodromes régionaux, il n’a pas été mis en place une Runway Safety Team. De plus, il n’a pas été installé de panneaux (obligation et/ou indication) sur ces aérodromes et les checklistes des surveillance continue de ces aérodromes mentionnent uniquement que les questions relatives à la conformité des panneaux sont Non applicables Concernant l’aéroport principal Sénégalais, dans le cadre du processus de certification, l’ANACIM a vérifié les feux, panneaux de signalisation et marques, ce qui est tracé dans la liste de vérification des aides au sol, réseaux électriques, marques, feux et panneaux, remplie. Toutefois, il n’a pas été soumis de preuves, en dehors de quelques photos générales, attestant d’une vérification des panneaux de signalisation sur les autres aérodromes (indication « Non Applicable » sur la check liste). De plus, il a été indiqué qu’il n‎ a pas de panneaux de signalisation installés sur ces aérodromes.",
+      "progres_documentes": "ICVM nr.1, Avril 2024. PD. Suite à une proposition d’amendement du Plan de navigation aérienne de l’OACI pour la Région Afrique et Océan Indien (eANP) introduite par la République du Sénégal le 29/09/2020, visant à retirer de ce Plan les aérodromes de Saint Louis (GOSS), de Tambacounda (GOTT) et de Ziguinchor (GOGG), le Président du Conseil de l’OACI a approuvé le 23 février 2021 cette proposition, autorisant le retrait des aérodromes visés. Par conséquent, la République du Sénégal ne dispose plus que de deux (2) aéroports internationaux : 1- DAKAR – DIASS / Blaise Diagne (GOBD) ; 2- CAP SKIRRING (GOGS). Après la certification de l’aéroport principal du Sénégal, l’ANACIM a examiné l’ensemble des dispositions du processus de certification du Sénégal s’appliquant à l’exploitant de l’aéroport de Cap Skirring, y compris les exigences relatives à l’installation d’un système de guidage et de contrôle de la circulation de surface (SMGCS) et à ce qu’il soit fourni des panneaux de signalisation portant des instructions obligatoires ou des indications sur un emplacement ou une destination particulière sur l’aire de mouvement. Un plan d’implantation des panneaux a été soumis pour un aérodrome. Cependant, les panneaux ne sont pas encore installés.",
+      "directives": "1) Examiner le processus établi et les exigences nationales, en tenant compte de la densité de la circulation aérienne et des conditions de visibilité dans lesquelles doivent se dérouler des opérations. 2) Évaluer le mécanisme établi pour assurer une mise en œuvre effective. 3) Examiner des preuves pour confirmer la mise en œuvre effective.",
+      "preuves_a_collecter": [
+        "Plan d’implémentation des panneaux approuvé pour l’aéroport de Cap Skirring",
+        "Checklist inspection Cap Skirring sur les panneaux renseignés",
+        "Photo des panneaux (preuve de conformité)"
+      ]
+    },
+    {
+      "numero": "8.221",
+      "ec_code": "EC-6",
+      "etat_oaci": "Not Satisfactory",
+      "reference_oaci": "STD et RP A14 Vol. I, 9.8.4 et 9.8.5 GM Doc 9476 Doc 9157 Partie 4]",
+      "question": "L’État veille-t-il à ce que le système de guidage et de contrôle de la circulation de surface (SMGCS) d’aérodrome soient conçus pour aider à prévenir les incursions accidentelles d’aéronefs et de véhicules sur les pistes ou les voies de circulation actives ou les collisions partout sur l’aire de mouvement ?",
+      "constatation": "Concernant l’aéroport principal Sénégalais, dans le cadre du processus de certification, l’ANACIM a vérifié le SMGCS, ce qui est tracé dans la liste de vérification correspondante, remplie. De plus il a été mis en place sur cet aérodrome une Equipe de sécurité de piste qui a fait des remarques relatives aux éléments du système de guidage de surface. Toutefois, les autres aérodromes du Sénégal ne sont pas équipés de panneaux, notamment d’obligation au niveau du point d’arrêt sur la voie de circulation, avant l’entrée sur la piste.",
+      "progres_documentes": "ICVM nr.1, Avril 2024. PD. Suite à une proposition d’amendement du Plan de navigation aérienne de l’OACI pour la Région Afrique et Océan Indien (eANP) introduite par la République du Sénégal le 29/09/2020, visant à retirer de ce Plan les aérodromes de Saint Louis (GOSS), de Tambacounda (GOTT) et de Ziguinchor (GOGG), le Président du Conseil de l’OACI a approuvé le 23 février 2021 cette proposition, autorisant le retrait des aérodromes visés. Par conséquent, la République du Sénégal ne dispose plus que de deux (2) aéroports internationaux : 1- DAKAR – DIASS / Blaise Diagne (GOBD) ; 2- CAP SKIRRING (GOGS). Après la certification de l’aéroport principal du Sénégal, l’ANACIM a examiné l’ensemble des dispositions du processus de certification du Sénégal s’appliquant à l’exploitant de l’aéroport de Cap Skirring, y compris les exigences relatives à la conception d’un système de guidage et de contrôle de la circulation de surface (SMGCS). De plus il a été mis en place une équipe de sécurité de piste opérationnelle. Toutefois, des preuves n’ont pas été fournies pour démontrer une mise en œuvre formelle et effective des exigences de conception du SMGCS.",
+      "directives": "1) Examiner les documents attestant l’établissement des exigences. 2) Évaluer le mécanisme établi pour assurer une mise en œuvre effective. 3) Examiner des preuves confirmant la conformité de l’exploitant d’aérodrome aux spécifications de l’Annexe 14, Volume I, sur les marques, les feux et les panneaux de signalisation.",
+      "preuves_a_collecter": [
+        "Checklist évaluation SMGCS Cap Skirring",
+        "Rapport évaluation SMGCS",
+        "Photos (marquage, balisage, panneaux, etc)"
+      ]
+    },
+    {
+      "numero": "8.225",
+      "ec_code": "EC-6",
+      "etat_oaci": "Not Satisfactory",
+      "reference_oaci": "STD et RP A14 Vol. I, 7.1]",
+      "question": "L’État veille-t-il à ce que les exploitants d’aérodrome établissent et mettent en œuvre des procédures pour le marquage des zones de mouvement fermées de façon permanente ou temporaire, conformément aux exigences relatives à l’emplacement et aux caractéristiques de ces zones ?",
+      "constatation": "This description contains all the findings to the previous version PQs that have been merged into this PQ: Concernant l'aéroport principal sénégalais, dans le cadre du processus de certification, des constats ont été notifiés par l'ANACIM à l'exploitant de l'aéroport. Celui-ci a produit un plan d'actions correctives qui a été évalué puis accepté par l'ANACIM. Les actions correctives ont été mises en œuvre, et l'ANACIM a vérifié la conformité lors d'actions de surveillance ultérieures. Concernant les aéroports régionaux, des constats ont été relevés par les inspecteurs d'aérodrome de l’ANACIM, lors des inspections de surveillance continue sur site entre 2016 et 2018 et ces constats ont été signifiés à l’exploitant de ces aérodromes dans le mois suivant l’inspection. Toutefois, l’exploitant des aérodromes n’a soumis un « plan d’actions correctives » à l’ANACIM qu’en 2019 pendant l’audit USOAP-CMA de l’OACI. De plus, ce plan d’actions correctives est très général : il ne traite pas des aérodromes un par un, ni ne traite chaque constat spécifiquement, mais regroupe les actions par domaine sans donner de détail sur les actions prévues. Enfin, en raison de la date tardive de soumission, le plan d’actions correctives n’a pas encore fait l’objet d’une réponse de la part de l’ANACIM. Concernant l’aéroport principal Sénégalais, dans le cadre du processus de certification, des constats ont été notifiés par l’ANACIM à l’exploitant de l’aéroport. Celui-ci a produit un plan d’actions correctives qui a été évalué puis accepté par l’ANACIM. Les actions correctives ont été mises en œuvre, et l’ANACIM a vérifié la conformité lors d’actions de surveillance ultérieures. Concernant les aéroports régionaux, des constats ont été relevés par les inspecteurs aérodromes de l’ANACIM, lors des inspections de surveillance continue sur site entre 2016 et 2018 et ces constats ont été signifiés à l’exploitant de ces aérodromes dans le mois suivant l’inspection. Toutefois, l’exploitant des aérodromes n’a soumis un « plan d’actions correctives » à l’ANACIM qu’en 2019 pendant l’audit USOAP-CMA de l’OACI. De plus, ce plan d’actions correctives est très général : il ne traite pas les aérodromes un par un, ni ne traite chaque constat spécifiquement, mais regroupe les actions par grand domaine sans donner de détail sur les actions prévues. Enfin, en raison de la date tardive de soumission, le plan d’actions correctives n’a pas encore fait l’objet d’une réponse de la part de l’ANACIM.",
+      "progres_documentes": "ICVM nr.1, Avril 2024. PD. Suite à une proposition d’amendement du Plan de navigation aérienne de l’OACI pour la Région Afrique et Océan Indien (eANP) introduite par la République du Sénégal le 29/09/2020, visant à retirer de ce Plan les aérodromes de Saint Louis (GOSS), de Tambacounda (GOTT) et de Ziguinchor (GOGG), le Président du Conseil de l’OACI a approuvé le 23 février 2021 cette proposition, autorisant le retrait des aérodromes visés. Par conséquent, la République du Sénégal ne dispose plus que de deux (2) aéroports internationaux : 1- DAKAR – DIASS / Blaise Diagne (GOBD) ; 2- CAP SKIRRING (GOGS). Après la certification de l’aéroport principal du Sénégal, l’ANACIM a examiné l’ensemble des dispositions du processus de certification du Sénégal s’appliquant à l’exploitant de l’aéroport de Cap Skirring, y compris les exigences relatives à établissement et à la mise en œuvre par l’exploitant des procédures pour le marquage des zones de mouvement fermées de façon permanente ou temporaire, conformément aux exigences relatives à l’emplacement et aux caractéristiques de ces zones.L’exploitant a établi une procédure y relative. Cependant, cette procédure ne prend pas en compte la nécessité d’empêcher l’entrée d’aéronefs sur une piste ou voie de circulation définitivement fermée en éliminant le balisage lumineux. De plus, des éléments de preuve relatifs à la mise en œuvre de la procédure et à la vérification à effectuer par les inspecteurs de l’ANACIM n’ont pas été fournis.",
+      "directives": "1) Évaluer le mécanisme établi pour assurer une mise en œuvre effective des procédures : a) pour le marquage des zones de l’aire de mouvement qui sont fermées de façon permanente ou temporaire ; b) pour empêcher l’entrée d’aéronefs sur une piste ou voie de circulation définitivement fermée en éliminant le balisage lumineux et en masquant les marques normales. 2) Examiner des preuves pour confirmer la mise en œuvre effective.",
+      "preuves_a_collecter": [
+        "Checklits SOP Cap skirring renseignée sur les zones d’emploi limitée",
+        "Procédure de fermeture de piste, voie de circulation, aire de trafic de Cap Skirring approuvé",
+        "Preuves de mise en œuvre (si c’est déjà arrivé)"
+      ]
+    },
+    {
+      "numero": "8.235",
+      "ec_code": "EC-6",
+      "etat_oaci": "Not Satisfactory",
+      "reference_oaci": "STD A14 Vol. I, 5.3.1.9 à 5.3.1.12 PANS Doc 9981 (AGA) App. 1 au C2, Section 2.1 GM Doc 9157 Partie 4]",
+      "question": "L’État veille-t-il à ce que les exploitants d’aérodrome respectent les règlements pour le réglage de l’intensité des feux de piste ?",
+      "constatation": "Concernant l’aéroport principal Sénégalais, dans le cadre du processus de certification, des constats ont été notifiés par l’ANACIM à l’exploitant de l’aéroport. Celui-ci a produit un plan d’actions correctives qui a été évalué puis accepté par l’ANACIM. Les actions correctives ont été mises en œuvre, et l’ANACIM a vérifié la conformité lors d’actions de surveillance ultérieures. Concernant les aéroports régionaux, Il n’a pas été mis en évidence de preuve de vérification de l’intensité lumineuse des feux.",
+      "progres_documentes": "ICVM nr.1, Avril 2024. PD. Lors du processus de certification de l’aéroport de Cap Skirring, des vérifications sur les mesures de photométrie ont été programmées. Cependant, elles n’ont pas été effectuées au moment de l’activité ICVM.",
+      "directives": "1) Évaluer le mécanisme établi pour assurer une mise en œuvre effective. 2) Examiner des preuves pour confirmer la mise en œuvre effective. 3) Déterminer comment l’État considère le dispositif de balisage lumineux de piste dans son ensemble.",
+      "preuves_a_collecter": [
+        "Extrait RAS 14, Volume I, §5",
+        "Guide maintenance des aides visuelles approuvé",
+        "Checklist inspection Réseaux électriques, feux renseignés de l’aéroport de Cap Skirring",
+        "Preuves de mise en œuvre des mesures de l’intensité des feux (rapport évaluation approuvé par exemple)"
+      ]
+    },
+    {
+      "numero": "8.257",
+      "ec_code": "EC-7",
+      "etat_oaci": "Not Satisfactory",
+      "reference_oaci": "STD A14 Vol. I, 10.2.3 à 10.2.7 et 10.3.1 GM Doc 9137 Partie 2]",
+      "question": "L’État a-t-il établi et mis en œuvre un mécanisme pour s’assurer que les exploitants d’aérodrome maintiennent de bonnes caractéristiques de frottement et une faible résistance au roulement sur les pistes ?",
+      "constatation": "Concernant l’aéroport principal Sénégalais, dans le cadre du processus de certification, des constats ont été notifiés par l’ANACIM à l’exploitant de l’aéroport. Celui-ci a produit un plan d’actions correctives qui a été évalué puis accepté par l’ANACIM. Les actions correctives ont été mises en œuvre, et l’ANACIM a vérifié la conformité lors d’actions de surveillance ultérieures. Concernant les aéroports régionaux, des constats concernant l’absence de programme d’entretien, ont été relevés par les inspecteurs aérodromes de l’ANACIM, lors des inspections de surveillance continue sur site entre 2016 et 2018 et ces constats ont été signifiés à l’exploitant de ces aérodromes dans le mois suivant l’inspection. Toutefois, l’exploitant des aérodromes n’a soumis un « plan d’actions correctives » à l’ANACIM qu’en 2019 pendant l’audit USOAP-CMA de l’OACI. De plus, ce plan d’actions correctives est très général : il ne traite pas les aérodromes un par un, ni ne traite chaque constat spécifiquement, mais regroupe les actions par grand domaine sans donner de détail sur les actions prévues. Enfin, en raison de la date tardive de soumission, le plan d’actions correctives n’a pas encore fait l’objet d’une réponse de la part de l’ANACIM.",
+      "progres_documentes": "ICVM nr.1, Avril 2024. PD. Dans le cadre du programme de surveillance des aérodromes du Sénégal, des inspections ont été effectuées sur un aérodrome régional et ont relevé, entre autres préoccupations de sécurité, l’absence d’un programme d’entretien. Un PAC accepté par l’ANACIM est en cours de mise en œuvre par l’exploitant d’aérodrome pour apporter les corrections nécessaires.",
+      "directives": "1) Évaluer le mécanisme établi pour assurer une mise en œuvre effective. 2) Examiner la méthode utilisée pour l’élimination en temps utile des contaminants, tels que les dépôts de caoutchouc, l’eau stagnante, la neige, le sable, etc. 3) Examiner les résultats de frottement enregistrés pour confirmer que la fréquence des mesures et la méthode utilisée correspondent au niveau d’activité de la piste.",
+      "preuves_a_collecter": [
+        "Checklist SOP renseignée de l’aéroport de Cap Skiring",
+        "Programme entretien de l’aéroport de Cap Skirring approuvé",
+        "Planning de maintenance de l’aéroport de Cap Skirirng (2026)",
+        "preuves de mise en œuvre (rapport d’entretien, mesure de CFL, dégommage, etc)"
+      ]
+    },
+    {
+      "numero": "8.259",
+      "ec_code": "EC-6",
+      "etat_oaci": "Not Satisfactory",
+      "reference_oaci": "STD A14 Vol. I, 10.5.1, 10.5.2 et 10.5.7 à 10.5.12 RP A14 Vol. I, 10.5.3 à 10.5.6 et 10.5.13 PANS Doc 9981 (AGA) App. 1 au C2, Section 2.1]",
+      "question": "L’État veille-t-il à ce que les exploitants d’aérodrome : a) définissent les objectifs de niveau de performance de l’entretien concernant les aides visuelles dans le cadre de leur programme d’entretien préventif ; b) limitent les travaux de construction ou d’entretien à proximité des circuits électriques d’aérodrome durant les opérations par faible visibilité ?",
+      "constatation": "This description contains all the findings to the previous version PQs that have been merged into this PQ: Concernant l’aéroport principal Sénégalais, dans le cadre du processus de certification, des constats ont été notifiés par l’ANACIM à l’exploitant de l’aéroport. Celui-ci a produit un plan d’actions correctives qui a été évalué puis accepté par l’ANACIM. Les actions correctives ont été mises en œuvre, et l’ANACIM a vérifié la conformité lors d’actions de surveillance ultérieures. C Concernant les aéroports régionaux, des constats concernant l’absence de programme d’entretien, ont été relevés par les inspecteurs aérodromes de l’ANACIM, lors des inspections de surveillance continue sur site entre 2016 et 2018 et ces constats ont été signifiés à l’exploitant de ces aérodromes dans le mois suivant l’inspection. Toutefois, l’exploitant des aérodromes n’a soumis un « plan d’actions correctives » à l’ANACIM qu’en 2019 pendant l’audit USOAP-CMA de l’OACI. De plus, ce plan d’actions correctives est très général : il ne traite pas les aérodromes un par un, ni ne traite chaque constat spécifiquement, mais regroupe les actions par grand domaine sans donner de détail sur les actions prévues. Enfin, en raison de la date tardive de soumission, le plan d’actions correctives n’a pas encore fait l’objet d’une réponse de la part de l’ANACIM. Concernant l’aéroport principal Sénégalais, dans le cadre du processus de certification, des constats ont été notifiés par l’ANACIM à l’exploitant de l’aéroport. Celui-ci a produit un plan d’actions correctives qui a été évalué puis accepté par l’ANACIM. Les actions correctives ont été mises en œuvre, et l’ANACIM a vérifié la conformité lors d’actions de surveillance ultérieures. Concernant les aéroports régionaux, des constats ont été relevés par les inspecteurs aérodromes de l’ANACIM, lors des inspections de surveillance continue sur site entre 2016 et 2018 et ces constats ont été signifiés à l’exploitant de ces aérodromes dans le mois suivant l’inspection. Toutefois, l’exploitant des aérodromes n’a soumis un « plan d’actions correctives » à l’ANACIM qu’en 2019 pendant l’audit USOAP-CMA de l’OACI. De plus, ce plan d’actions correctives est très général : il ne traite pas les aérodromes un par un, ni ne traite chaque constat spécifiquement, mais regroupe les actions par grand domaine sans donner de détail sur les actions prévues. Enfin, en raison de la date tardive de soumission, le plan d’actions correctives n’a pas encore fait l’objet d’une réponse de la part de l’ANACIM.",
+      "progres_documentes": "ICVM nr.1, Avril 2024. PD. Suite à une proposition d’amendement du Plan de navigation aérienne de l’OACI pour la Région Afrique et Océan Indien (eANP) introduite par la République du Sénégal le 29/09/2020, visant à retirer de ce Plan les aérodromes de Saint Louis (GOSS), de Tambacounda (GOTT) et de Ziguinchor (GOGG), le Président du Conseil de l’OACI a approuvé le 23 février 2021 cette proposition, autorisant le retrait des aérodromes visés. Par conséquent, la République du Sénégal ne dispose plus que de deux (2) aéroports internationaux : 1- DAKAR – DIASS / Blaise Diagne (GOBD) ; 2- CAP SKIRRING (GOGS). Lors de la certification des aéroports, l’ANACIM a examiné les dispositions réglementaires relatives aux objectifs de niveau de performance de l’entretien concernant les aides visuelles, dans le cadre de son programme d’entretien préventif, ainsi que celles relatives aux limitations des travaux de construction ou d’entretien à proximité des circuits électriques d’aérodrome durant les operations par faible visibilité. Toutefois, les checklists utilisées ne sont pas suffisamment détaillées pour permettre la vérification de tous les éléments contenus dans le programme d’entretien de l’exploitant.",
+      "directives": "1) Évaluer le mécanisme établi pour assurer une mise en œuvre effective. 2) Examiner les programmes d’entretien et les résultats de contrôle/d’inspection correspondants démontrant la conformité (p. ex. feux de barres d’arrêt ou de voie de circulation). 3) Définition d’une situation où un feu est jugé hors service.",
+      "preuves_a_collecter": [
+        "Checklist SOP mis à jour",
+        "Checklist SOP AIBD renseignée",
+        "Checklist SOP GOGS renseignée",
+        "Preuves de mise en œuvre des programmes d’entretien (planning d’entretien et l’exécution)"
+      ]
+    },
+    {
+      "numero": "8.273",
+      "ec_code": "EC-7",
+      "etat_oaci": "Not Satisfactory",
+      "reference_oaci": "STD A14 Vol. I, 3.4.7 RP A14 Vol. I, 3.4.6 PANS Doc 9981 (AGA) App. 1 au C2, 2.1 ; App. au C4, 2.5.2 GM Doc 9774 App. 1, 4.13]",
+      "question": "L’État s’assure-t-il que les exploitants d’aérodrome mettent en œuvre les exigences afin que les bandes de pistes soient libres de tout objet sauf si celui-ci est nécessaire pour les besoins de la navigation aérienne ou s’il répond aux spécifications de frangibilité ?",
+      "constatation": "Concernant l’aéroport principal Sénégalais, dans le cadre du processus de certification, des constats ont été notifiés par l’ANACIM à l’exploitant de l’aéroport. Celui-ci a produit un premier plan d’actions correctives qui a été rejeté puis un deuxième plan d’actions correctives a été évalué puis accepté par l’ANACIM. Les actions correctives ont été mises en œuvre, et l’ANACIM a vérifié la conformité lors d’actions de surveillance ultérieures. Concernant les aéroports régionaux, des constats ont été relevés par les inspecteurs aérodromes de l’ANACIM, lors des inspections de surveillance continue sur site entre 2016 et 2018 et ces constats ont été signifiés à l’exploitant de ces aérodromes dans le mois suivant l’inspection. Toutefois, l’exploitant des aérodromes n’a soumis un « plan d’actions correctives » à l’ANACIM qu’en 2019 pendant l’audit USOAP-CMA de l’OACI. De plus, ce plan d’actions correctives est très général : il ne traite pas les aérodromes un par un, ni ne traite chaque constat spécifiquement, mais regroupe les actions par grand domaine sans donner de détail sur les actions prévues. Enfin, en raison de la date tardive de soumission, le plan d’actions correctives n’a pas encore fait l’objet d’une réponse de la part de l’ANACIM.",
+      "progres_documentes": "ICVM nr.1, Avril 2024. PD. Dans le cadre du programme de surveillance des aérodromes du Sénégal, des inspections ont été effectuées sur un aérodrome régional et ont relevé, entre autres préoccupations de sécurité, une non-conformité sur la bande de piste. Un PAC accepté par l’ANACIM, est en cours de mise en œuvre par l’exploitant d’aérodrome pour apporter les corrections nécessaires.",
+      "directives": "1) Évaluer le mécanisme établi pour assurer une mise en œuvre effective. 2) Examiner des preuves pour confirmer la mise en œuvre effective, c. à d. rapports d’inspection, listes de vérification remplies, etc.",
+      "preuves_a_collecter": [
+        "Checklist SOP/IT sur la mise en œuvre des exigences de la bande de piste (GOBD, GOGS, etc)",
+        "Preuves de mise en oeuvre (portance, photo, etc)"
+      ]
+    },
+    {
+      "numero": "8.297",
+      "ec_code": "EC-6",
+      "etat_oaci": "Not Satisfactory",
+      "reference_oaci": "STD A14 Vol. I, 9.1.14 RP A14 Vol. I, 9.1.15 et 9.1.16]",
+      "question": "L’État veille-t-il à la mise en œuvre des exigences relatives à la disponibilité et à la coordination de services de sauvetage spécialisés et à ce que ceux-ci soient prévus dans les plans d’urgence des aérodromes situés à proximité d’étendues d’eau, de marécages ou de terrain difficile ?",
+      "constatation": "Concernant les aérodromes situés à proximité d’étendues d’eau, de marécages ou de terrain difficile, le Sénégal n’a pas mis en œuvre les exigences relatives à la disponibilité et à la coordination de services de sauvetage spécialisés.",
+      "progres_documentes": "ICVM nr.1, Avril 2024. PD. Le second aérodrome certifié du Sénégal est situé à proximité d’étendues d’eau. Son plan d’urgence prévoit une coordination de services de sauvetage spécialisés avec la BNSP. Cependant, ce protocole ne précise pas les moyens spécialisés à mettre en place par la BNSP pour assurer ces services de sauvetage spécialisés. De plus, le plan d’urgence de cet aérodrome ne prévoit pas non plus, comme l’exige la réglementation sénégalaise, une évaluation des aires d’approche et de départ sur une distance de 1000 mètres par rapport aux seuils de piste.",
+      "directives": "Examiner les documents attestant l’existence d’un plan d’urgence type d’un aérodrome situé à proximité d’étendues d’eau, de marécages ou de terrain difficile, confirmant les éléments mentionnés dans les notes aux SARP, ainsi que l’essai de mise à l’épreuve et l’évaluation d’une telle intervention.",
+      "preuves_a_collecter": [
+        "Checkist SOP SLI GOGS",
+        "Protocole AIBD – BNSP",
+        "Plan d’urgence GOGS approuvé"
+      ]
+    },
+    {
+      "numero": "8.299",
+      "ec_code": "EC-6",
+      "etat_oaci": "Not Satisfactory",
+      "reference_oaci": "RP A14 Vol. I, 9.1.7 à 9.1.11",
+      "question": "L’État veille-t-il à la mise en œuvre des exigences d’établissement et de dotation en personnel des centres directeurs des opérations d’urgence et des postes de commandement mobile, et de communication entre eux ?",
+      "constatation": "Concernant l’aéroport principal Sénégalais, dans le cadre du processus de certification, des constats ont été notifiés par l’ANACIM à l’exploitant de l’aéroport. Celui-ci a produit un plan d’actions correctives qui a été évalué puis accepté par l’ANACIM. Les actions correctives ont été mises en œuvre, et l’ANACIM a vérifié la conformité lors d’actions de surveillance ultérieures. Concernant les aéroports régionaux, des constats ont été relevés par les inspecteurs aérodromes de l’ANACIM, lors des inspections de surveillance continue sur site entre 2016 et 2018 et ces constats ont été signifiés à l’exploitant de ces aérodromes dans le mois suivant l’inspection. Toutefois, l’exploitant des aérodromes n’a soumis un « plan d’actions correctives » à l’ANACIM qu’en 2019 pendant l’audit USOAP-CMA de l’OACI. De plus, ce plan d’actions correctives est très général : il ne traite pas les aérodromes un par un, ni ne traite chaque constat spécifiquement, mais regroupe les actions par grand domaine sans donner de détail sur les actions prévues. Enfin, en raison de la date tardive de soumission, le plan d’actions correctives n’a pas encore fait l’objet d’une réponse de la part de l’ANACIM.",
+      "progres_documentes": "ICVM nr.1, Avril 2024. PD. Suite à une proposition d’amendement du Plan de navigation aérienne de l’OACI pour la Région Afrique et Océan Indien (eANP) introduite par la République du Sénégal le 29/09/2020, visant à retirer de ce Plan les aérodromes de Saint Louis (GOSS), de Tambacounda (GOTT) et de Ziguinchor (GOGG), le Président du Conseil de l’OACI a approuvé le 23 février 2021 cette proposition, autorisant le retrait des aérodromes visés. Par conséquent, la République du Sénégal ne dispose plus que de deux (2) aéroports internationaux : 1- DAKAR – DIASS / Blaise Diagne (GOBD) ; 2- CAP SKIRRING (GOGS). Après la certification de l’aéroport principal du Sénégal, l’ANACIM a examiné l’ensemble des dispositions du processus de certification du Sénégal s’appliquant à l’exploitant de l’aéroport de Cap Skirring, y compris la vérification de la mise en œuvre des exigences d’établissement et de dotation en personnel des centres directeurs des opérations d’urgence et des postes de commandement mobile, et de communication entre eux. Lors des inspections effectuées, des constatations relatives au CDOU et au PCM ont été relevées. Le PAC soumis par l’exploitant a été accepté par l’ANACIM. Cependant, toutes les actions correctrices retenues ne sont pas encore entièrement réalisées au moment de l’ICVM, notamment celles relatives à l’absence du CDOU et du PCM.",
+      "directives": "1) Examiner les documents attestant de l’établissement des exigences. 2) Évaluer le mécanisme établi pour assurer une mise en œuvre effective. 3) Examiner des preuves pour confirmer la mise en œuvre effective.",
+      "preuves_a_collecter": [
+        "Checkist SOP -PUA GOGS",
+        "Protocole AIBD – BNSP",
+        "Plan d’urgence GOGS approuvé",
+        "Plan du CDOU et PCM",
+        "Documentation sur le CDOU et PCM"
+      ]
+    },
+    {
+      "numero": "8.309",
+      "ec_code": "EC-6",
+      "etat_oaci": "Not Satisfactory",
+      "reference_oaci": "RP A14 Vol. I, 9.2.38 et 9.2.39]",
+      "question": "L’État s’assure-t-il que les exploitants d’aérodrome installent un système de liaisons spécialisées et un système d’alarme entre les véhicules, les postes d’incendie et la tour de contrôle de l’aérodrome ?",
+      "constatation": "Concernant l’aéroport principal Sénégalais, dans le cadre du processus de certification, des constats ont été notifiés par l’ANACIM à l’exploitant de l’aéroport. Celui-ci a produit un plan d’actions correctives qui a été évalué puis accepté par l’ANACIM. Les actions correctives ont été mises en œuvre, et l’ANACIM a vérifié la conformité lors d’actions de surveillance ultérieures. Concernant les aéroports régionaux, des constats ont été relevés par les inspecteurs aérodromes de l’ANACIM, lors des inspections de surveillance continue sur site entre 2016 et 2018 et ces constats ont été signifiés à l’exploitant de ces aérodromes dans le mois suivant l’inspection. Toutefois, l’exploitant des aérodromes n’a soumis un « plan d’actions correctives » à l’ANACIM qu’en 2019 pendant l’audit USOAP-CMA de l’OACI. De plus, ce plan d’actions correctives est très général : il ne traite pas les aérodromes un par un, ni ne traite chaque constat spécifiquement, mais regroupe les actions par grand domaine sans donner de détail sur les actions prévues. Enfin, en raison de la date tardive de soumission, le plan d’actions correctives n’a pas encore fait l’objet d’une réponse de la part de l’ANACIM.",
+      "progres_documentes": "ICVM nr.1, Avril 2024. PD. Suite à une proposition d’amendement du Plan de navigation aérienne de l’OACI pour la Région Afrique et Océan Indien (eANP) introduite par la République du Sénégal le 29/09/2020, visant à retirer de ce Plan les aérodromes de Saint Louis (GOSS), de Tambacounda (GOTT) et de Ziguinchor (GOGG), le Président du Conseil de l’OACI a approuvé le 23 février 2021 cette proposition, autorisant le retrait des aérodromes visés. Par conséquent, la République du Sénégal ne dispose plus que de deux (2) aéroports internationaux : 1- DAKAR – DIASS / Blaise Diagne (GOBD) ; 2- CAP SKIRRING (GOGS). Après la certification de l’aéroport principal du Sénégal, l’ANACIM a examiné l’ensemble des dispositions du processus de certification du Sénégal s’appliquant à l’exploitant de l’aéroport de Cap Skirring, y compris les exigences relatives à l’installation d’un système de liaisons spécialisées et un système d’alarme entre les véhicules, les postes d’incendie et la tour de contrôle de l’aérodrome. Des constatations ont été relevées par les Inspecteurs ayant conduit à la soumission d’un PAC, en cours de mise en œuvre au moment de l’ICVM. Toutefois, le système d’alarme n’est pas encore installé.",
+      "directives": "1) Évaluer le mécanisme établi pour assurer une mise en œuvre effective. 2) Examiner des preuves pour confirmer la mise en œuvre effective.",
+      "preuves_a_collecter": [
+        "Checklist SOP PUA GOGS",
+        "Preuves de la disponibilité des liaison spécialisés",
+        "Photos"
+      ]
+    },
+    {
+      "numero": "8.321",
+      "ec_code": "EC-6",
+      "etat_oaci": "Not Satisfactory",
+      "reference_oaci": "RP A14 Vol. I, 9.3.1 et 9.3.2 A13 C3 PANS Doc 9981 (AGA) 2.1.2.2; App. 1 au C2, 3.1; Suppl. A au C2 et Suppl. C au C2, 5.14 GM Doc 9774 App. 1, 4.14 Doc 9137 Partie 5]",
+      "question": "L’État s’assure-t-il que l’aérodrome dispose de plans d’enlèvement d’aéronefs immobilisés, notamment des arrangements pour désigner des coordonnateurs, assurer la disponibilité et le déploiement rapides de matériel de récupération et d’enlèvement des aéronefs entre aérodromes, et la protection des indices, la garde et l’enlèvement des aéronefs conformément à l’Annexe 13 ?",
+      "constatation": "Concernant l’aéroport principal Sénégalais, dans le cadre du processus de certification, des constats ont été notifiés par l’ANACIM à l’exploitant de l’aéroport. Celui-ci a produit un plan d’actions correctives qui a été évalué puis accepté par l’ANACIM. Les actions correctives ont été mises en œuvre, et l’ANACIM a vérifié la conformité lors d’actions de surveillance ultérieures. Concernant les aéroports régionaux, il n’y a pas de traçabilité relative á l’existence et la vérification du contenu des plans d’enlèvement d’aéronefs immobilisés.",
+      "progres_documentes": "ICVM nr.1, Avril 2024. PD. Suite à une proposition d’amendement du Plan de navigation aérienne de l’OACI pour la Région Afrique et Océan Indien (eANP) introduite par la République du Sénégal le 29/09/2020, visant à retirer de ce Plan les aérodromes de Saint Louis (GOSS), de Tambacounda (GOTT) et de Ziguinchor (GOGG), le Président du Conseil de l’OACI a approuvé le 23 février 2021 cette proposition, autorisant le retrait des aérodromes visés. Par conséquent, la République du Sénégal ne dispose plus que de deux (2) aéroports internationaux : 1- DAKAR – DIASS / Blaise Diagne (GOBD) ; 2- CAP SKIRRING (GOGS). Après la certification de l’aéroport principal du Sénégal, l’ANACIM a examiné l’ensemble des dispositions du processus de certification du Sénégal s’appliquant à l’exploitant de l’aéroport de Cap Skirring, y compris les exigences relatives aux plans d’enlèvement d’aéronefs immobilisés. Cependant, les renseignements y relatifs ne sont pas publiés, compte tenu de l’absence d’un protocole de coordination, en projet au moment de l’ICVM.",
+      "directives": "1) Examiner les documents attestant l’existence d’un plan type pour l’enlèvement d’aéronefs immobilisés, incluant les fonctions de coordination. 2) Confirmer durant la visite de l’industrie aéroportuaire.",
+      "preuves_a_collecter": [
+        "Checklist SOP GOGS",
+        "Plan d’enlèvement GOGS approuvé",
+        "Preuves publication dans l’AIP"
+      ]
+    },
+    {
+      "numero": "8.333",
+      "ec_code": "EC-1",
+      "etat_oaci": "Not Satisfactory",
+      "reference_oaci": "STD A14 Vol. I, 9.4.1 et 9.4.4 RP A14 Vol. I, 9.4.5 GM Doc 9774 App. 1, 4.12]",
+      "question": "L’État a-t-il promulgué des règlements : a) imposant la réalisation d’une étude ou d’une évaluation des risques d’impacts d’animaux (y compris les oiseaux) pour chacun de ses aérodromes ; b) régissant la construction d’installations susceptibles d’attirer les animaux vers un aérodrome ou dans son voisinage ?",
+      "constatation": "This description contains all the findings to the previous version PQs that have been merged into this PQ: L’ANACIM a promulgué les dispositions nécessaires, au niveau du RAS 14, pour éliminer les éléments qui risquent d’attirer des animaux aux aérodromes ou à proximité de celui-ci et qui peuvent constituer un risque pour les aéronefs qui exploitent les aérodromes Sénégalais. Toutefois, le RAS 14 est une réglementation du Ministère chargé du Transport ce qui ne la rend pas opposable aux tierces parties, y compris l’autorité responsable de l’utilisation des terrains et l’autorité locale, les entreprises ou les propriétaires fonciers. Il n’a pas été établi une disposition équivalente au niveau d’une législation de base du Sénégal.",
+      "progres_documentes": "ICVM nr.1, Avril 2024. PD. Des projets de Loi et de Décret sont en cours mais non encore adoptés.",
+      "directives": "1) Vérifier les règlements. 2) Vérifier leur promulgation à un niveau assurant leur application aux tierces parties, y compris l’autorité responsable de l’utilisation des terrains et l’autorité locale.",
+      "preuves_a_collecter": [
+        "Projet code l’aviation civile",
+        "Projet arreté comité national péril animalier",
+        "Projet de décret de zonage"
+      ]
+    },
+    {
+      "numero": "8.335",
+      "ec_code": "EC-8",
+      "etat_oaci": "Not Satisfactory",
+      "reference_oaci": "STD et RP A14 Vol. I, 9.4]",
+      "question": "L’État a-t-il établi et mis en œuvre un processus pour atténuer l’augmentation réelle ou potentielle des risques d’impacts d’animaux causée par l’aménagement de terrains avoisinant des aérodromes susceptibles d’attirer les animaux ?",
+      "constatation": "Le Sénégal a établi un arrêté pour créer un Comité national de lutte contre le péril aviaire chargé notamment, d’atténuer l’augmentation réelle ou potentielle des risques d’impacts d’animaux causée par l’aménagement de terrains avoisinant des aérodromes susceptibles d’attirer les animaux’. Toutefois, il n’y a pas été fourni de preuves d’activité de ce comité.",
+      "progres_documentes": "ICVM nr.1, Avril 2024. PD. Des efforts de mise ne œuvre ont été signalés, à commencer par la révision en cours de l’arrêté instituant le Comité national de lutte contre le péril aviaire. Toutefois, il n’a pas été fourni de preuves d’activité de ce Comité.",
+      "directives": "1) Examiner le processus établi démontrant la priorité accordée à la sécurité. 2) Examiner des preuves pour confirmer la mise en œuvre effective.",
+      "preuves_a_collecter": [
+        "Projet arreté comité national péril animalier"
+      ]
+    },
+    {
+      "numero": "8.341",
+      "ec_code": "EC-7",
+      "etat_oaci": "Not Satisfactory",
+      "reference_oaci": "STD et RP A14 Vol. I, 9.5 PANS Doc 9981 (AGA) Suppl. A au C2 et Suppl. C au C2, 5.9]",
+      "question": "En l’absence de services de gestion d’aire de trafic, l’État assure-t-il la sécurité de l’exploitation technique des aéronefs sur les aires de trafic, compte tenu des mouvements de véhicules ?",
+      "constatation": "Concernant les aéroports régionaux, il n’y a pas de traçabilité relative au contrôle des mouvements de véhicules pour assurer la sécurité des aéronefs.",
+      "progres_documentes": "ICVM nr.1, Avril 2024. PD. Concernant les aéroports régionaux, il n’y a pas de traçabilité relative au contrôle des mouvements de véhicules pour assurer la sécurité des aéronefs.",
+      "directives": "1) Évaluer le mécanisme de contrôle des mouvements de véhicules pour assurer la sécurité des aéronefs. 2) Examiner des preuves pour confirmer la mise en œuvre effective.",
+      "preuves_a_collecter": [
+        "Checklist SOP GOGS sur les véhicules sur l’aire de mouvement",
+        "Procédure circulation des véhicules sur l’aire mouvements approuvée GOGS",
+        "Preuves de mise en œuvre (permis, sanction, etc)"
+      ]
+    },
+    {
+      "numero": "8.413",
+      "ec_code": "EC-8",
+      "etat_oaci": "Not Satisfactory",
+      "reference_oaci": "PANS Doc 9981 (AGA) 2.5.7 et 2.5.8 GM Doc 9734 Partie A, C3 Doc 9774 2.3 et 5.2.5]",
+      "question": "L’autorité de réglementation des aérodromes a-t-elle établi et mis en œuvre un processus pour prendre des mesures, y compris des mesures d’application (incluant, le cas échéant, des mesures coercitives), si les carences constatées au cours d’une inspection ne sont pas corrigées dans un délai raisonnable par l’exploitant d’aérodrome ?",
+      "constatation": "Concernant les aéroports régionaux, des constats ont été relevés par les inspecteurs aérodromes de l’ANACIM, lors des inspections de surveillance continue sur site entre 2016 et 2018 et ces constats ont été signifiés à l’exploitant de ces aérodromes dans le mois suivant l’inspection. Toutefois, l’exploitant des aérodromes n’a soumis un « plan d’actions correctives » à l’ANACIM qu’en 2019 pendant l’audit USOAP-CMA de l’OACI. De plus, ce plan d’actions correctives est très général : il ne traite pas les aérodromes un par un, ni ne traite chaque constat spécifiquement, mais regroupe les actions par grand domaine sans donner de détail sur les actions prévues. Enfin, en raison de la date tardive de soumission, le plan d’actions correctives n’a pas encore fait l’objet d’une réponse de la part de l’ANACIM..",
+      "progres_documentes": "ICVM nr.1, Avril 2024. PD. L’autorité de réglementation des aérodromes n’a p)as établi ni mis en œuvre un processus formel et cohérent pour prendre des mesures, y compris des mesures d’application (sanctions), si les carences constatées au cours d’une inspection ne sont pas corrigées dans un délai raisonnable par l’exploitant d’aérodrome. Les éléments de preuve fournis ne répondent pas de manière spécifique à la question de protocole.",
+      "directives": "1) Examiner des exemples de carences détectées et de mesures de suivi prises pour assurer une correction rapide. 2) Examiner des exemples de mesures d’application (incluant, le cas échéant, des mesures coercitives).",
+      "preuves_a_collecter": [
+        "Décret n° 2025-1750 du 24 10 2025 sur les pénalités aéronautiques",
+        "RAS 00",
+        "Procédure de sanctions"
+      ]
+    }
+  ]
+}

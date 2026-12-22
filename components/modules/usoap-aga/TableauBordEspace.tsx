@@ -107,10 +107,18 @@ export function TableauBordEspace({ cycleId, cycle, onNaviguer }: EspaceUsoapPro
               {ei?.officiel?.disponible ? (
                 <>
                   <div className="text-3xl font-bold text-foreground">{pourcentage(ei.officiel.domaine?.valeur)}</div>
-                  <div className="text-xs text-foreground/60 mt-1">
-                    {ei.officiel.domaine?.nb_satisfaisantes ?? 0} satisfaisantes / {ei.officiel.domaine?.nb_applicables ?? 0} applicables
-                    • couverture {pourcentage(ei.officiel.domaine?.taux_couverture)}
-                  </div>
+                  {(ei.officiel.domaine?.details as any)?.agregat_officiel ? (
+                    <div className="text-xs text-foreground/60 mt-1">
+                      Agrégat officiel OACI (rapport {formatDate((ei.officiel.domaine?.details as any)?.calcule_le)})
+                      {' '}— pas de résultat par PQ dans le rapport source.
+                      {(ei.officiel.domaine?.details as any)?.source_libelle ? ` Source : ${(ei.officiel.domaine?.details as any).source_libelle}` : ''}
+                    </div>
+                  ) : (
+                    <div className="text-xs text-foreground/60 mt-1">
+                      {ei.officiel.domaine?.nb_satisfaisantes ?? 0} satisfaisantes / {ei.officiel.domaine?.nb_applicables ?? 0} applicables
+                      • couverture {pourcentage(ei.officiel.domaine?.taux_couverture)}
+                    </div>
+                  )}
                 </>
               ) : (
                 <div className="text-sm text-foreground/60">EI officiel non disponible : aucun résultat officiel OACI validé.</div>

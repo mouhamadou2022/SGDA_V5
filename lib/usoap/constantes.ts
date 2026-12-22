@@ -153,7 +153,39 @@ export const FORMULE_EI_TEXTE = 'EI = (Nombre de PQ satisfaisantes / Nombre de P
 
 export const ROLES_USOAP_LECTURE = ['admin', 'inspector', 'dg_anacim'] as const
 export const ROLES_USOAP_ECRITURE = ['admin', 'inspector'] as const
+export const ROLES_USOAP_VALIDATION = ['admin'] as const
 export const ROLES_USOAP_DG = ['admin', 'dg_anacim'] as const
+
+export const STATUTS_CONTRIBUTION = ['ouverte', 'en_revue', 'acceptee', 'refusee', 'appliquee', 'cloturee'] as const
+export type StatutContribution = (typeof STATUTS_CONTRIBUTION)[number]
+
+export const TYPES_DEMANDE_CONTRIBUTION = ['correction', 'suggestion', 'demande_preuve', 'demande_evaluation'] as const
+export type TypeDemandeContribution = (typeof TYPES_DEMANDE_CONTRIBUTION)[number]
+
+export const CIBLES_CONTRIBUTION = [
+  'pq', 'preuve', 'evaluation', 'document', 'pac',
+  'resultat_officiel', 'deficience', 'referentiel', 'autre',
+] as const
+export type CibleContribution = (typeof CIBLES_CONTRIBUTION)[number]
+
+export const PRIORITES_CONTRIBUTION = ['basse', 'moyenne', 'haute', 'critique'] as const
+export type PrioriteContribution = (typeof PRIORITES_CONTRIBUTION)[number]
+
+export const LIBELLES_TYPES_DEMANDE_CONTRIBUTION: Record<TypeDemandeContribution, string> = {
+  correction: 'Correction',
+  suggestion: 'Suggestion',
+  demande_preuve: 'Demande de preuve',
+  demande_evaluation: 'Demande d’évaluation',
+}
+
+export const LIBELLES_STATUTS_CONTRIBUTION: Record<StatutContribution, string> = {
+  ouverte: 'Ouverte',
+  en_revue: 'En revue',
+  acceptee: 'Acceptée',
+  refusee: 'Refusée',
+  appliquee: 'Appliquée',
+  cloturee: 'Clôturée',
+}
 
 export function normaliserCodeEc(valeur: string): EcCode | null {
   const brut = String(valeur || '').trim().toUpperCase()

@@ -31,12 +31,14 @@ import {
 function CartePac({
   pac,
   preuves,
+  estAdmin,
   onRafraichir,
   setErreur,
   setMessage,
 }: {
   pac: any
   preuves: any[]
+  estAdmin: boolean
   onRafraichir: () => Promise<void> | void
   setErreur: (s: string) => void
   setMessage: (s: string) => void
@@ -182,14 +184,18 @@ function CartePac({
                     </div>
                   </div>
                   {statut !== 'atteinte' && statut !== 'non_applicable' && (
-                    <div className="flex gap-1">
-                      <button type="button" className="btn btn-success btn-sm" disabled={occupe || !precedenteOk} onClick={() => atteindre(etape, index + 1)}>
-                        Atteindre
-                      </button>
-                      <button type="button" className="btn btn-secondary btn-sm" disabled={occupe} onClick={() => nonApplicable(etape)}>
-                        N/A
-                      </button>
-                    </div>
+                    ['mise_en_oeuvre_demontree', 'efficacite_verifiee', 'deficience_resolue'].includes(etape) && !estAdmin
+                      ? <span className="text-[11px] text-warning font-medium">Validation admin requise</span>
+                      : (
+                        <div className="flex gap-1">
+                          <button type="button" className="btn btn-success btn-sm" disabled={occupe || !precedenteOk} onClick={() => atteindre(etape, index + 1)}>
+                            Atteindre
+                          </button>
+                          <button type="button" className="btn btn-secondary btn-sm" disabled={occupe} onClick={() => nonApplicable(etape)}>
+                            N/A
+                          </button>
+                        </div>
+                      )
                   )}
                   {statut === 'atteinte' && <Badge variant="success">Atteinte</Badge>}
                   {statut === 'non_applicable' && <Badge variant="neutral">Non applicable</Badge>}
@@ -232,15 +238,18 @@ function CartePac({
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {(statutSoumission === 'non_soumis' || statutSoumission === 'retourne_complement') && (
+          {estAdmin && (statutSoumission === 'non_soumis' || statutSoumission === 'retourne_complement') && (
             <button type="button" className="btn btn-primary btn-sm" disabled={occupe} onClick={soumettre}>Soumettre à l’OACI</button>
           )}
-          {statutSoumission === 'soumis_en_attente' && (
+          {estAdmin && statutSoumission === 'soumis_en_attente' && (
             <>
               <button type="button" className="btn btn-success btn-sm" disabled={occupe} onClick={() => decision('accepte')}>Accepté par l’OACI</button>
               <button type="button" className="btn btn-secondary btn-sm" disabled={occupe} onClick={() => decision('retourne_complement')}>Retourné pour complément</button>
               <button type="button" className="btn btn-danger btn-sm" disabled={occupe} onClick={() => decision('rejete')}>Rejeté</button>
             </>
+          )}
+          {!estAdmin && statutSoumission !== 'accepte' && (
+            <span className="text-[11px] text-warning font-medium">Soumission/décision OACI réservée à l’administrateur ANACIM.</span>
           )}
           <button type="button" className="btn btn-secondary btn-sm" disabled={occupe} onClick={voirHistorique}>Historique</button>
         </div>
@@ -268,7 +277,7 @@ function CartePac({
   )
 }
 
-export function PacEspace({ cycleId, cycle }: EspaceUsoapProps) {
+export function PacEspace({ cycleId, cycle, estAdmin }: EspaceUsoapProps) {
   const editionId = cycle?.edition_id || ''
   const [pacs, setPacs] = useState<any[]>([])
   const [structures, setStructures] = useState<any[]>([])
@@ -441,6 +450,7 @@ export function PacEspace({ cycleId, cycle }: EspaceUsoapProps) {
               key={p.id}
               pac={p}
               preuves={preuves}
+              estAdmin={estAdmin}
               onRafraichir={charger}
               setErreur={setErreur}
               setMessage={setMessage}

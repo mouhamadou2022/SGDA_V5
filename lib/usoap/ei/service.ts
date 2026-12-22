@@ -256,6 +256,73 @@ function organiser(snapshots: SnapshotEiCalcule[]) {
   return { disponible: domaine.disponible, domaine, par_ec, ppq }
 }
 
+/**
+ * Fallback EI officiel agrégé : lorsque les rapports officiels OACI ne
+ * fournissent que des EI par domaine/EC (sans résultat par PQ), on expose le
+ * dernier snapshot officiel importé en le marquant clairement dans ses details
+ * (`agregat_officiel = true`, source du rapport). Aucun résultat par PQ n'est
+ * inventé.
+ */
+async function chargerEiOfficielAgrege(
+  client: SupabaseClient,
+  cycleId: string,
+  editionId: string,
+): Promise<EtatEi['officiel'] | null> {
+  const { data, error } = await client
+    .from('usoap_ei_snapshots')
+    .select('*')
+    .eq('cycle_id', cycleId)
+    .eq('edition_id', editionId)
+    .eq('type_ei', 'officiel')
+    .eq('portee_calcul', 'mission')
+    .order('calcule_le', { ascending: false })
+    .limit(200)
+  if (error || !data) return null
+  const lignes = (data as any[]).filter(l => l.details && l.details.agregat_officiel === true)
+  if (lignes.length === 0) return null
+  const domaineLigne = lignes.find(l => l.portee === 'domaine' && l.valeur !== null && l.valeur !== undefined)
+  if (!domaineLigne) return null
+  const versSnapshot = (ligne: any, portee: 'domaine' | 'ec' | 'ppq', ec: EcCode | null): SnapshotEiCalcule => ({
+    type_ei: 'officiel',
+    portee,
+    ec_code: ec,
+    ppq_only: false,
+    portee_calcul: 'mission',
+    nb_satisfaisantes: Number(ligne.nb_satisfaisantes) || 0,
+    nb_non_satisfaisantes: Number(ligne.nb_non_satisfaisantes) || 0,
+    nb_non_applicables: Number(ligne.nb_non_applicables) || 0,
+    nb_non_evaluees: Number(ligne.nb_non_evaluees) || 0,
+    nb_applicables: Number(ligne.nb_applicables) || 0,
+    valeur: ligne.valeur !== null && ligne.valeur !== undefined ? Number(ligne.valeur) : null,
+    taux_couverture: ligne.taux_couverture !== null && ligne.taux_couverture !== undefined ? Number(ligne.taux_couverture) : null,
+    formule_version: ligne.formule_version || FORMULE_EI_VERSION,
+    disponible: true,
+    details: {
+      population: 0,
+      pq_satisfaisantes: [],
+      pq_non_satisfaisantes: [],
+      pq_non_evaluees: [],
+      pq_non_applicables: [],
+      pq_ids: [],
+      ...(ligne.details || {}),
+    },
+  })
+  const par_ec: Record<string, SnapshotEiCalcule> = {}
+  for (const ligne of lignes.filter(l => l.portee === 'ec' && l.ec_code && l.valeur !== null && l.valeur !== undefined)) {
+    if (!par_ec[ligne.ec_code]) par_ec[ligne.ec_code] = versSnapshot(ligne, 'ec', ligne.ec_code as EcCode)
+  }
+  const domaine = versSnapshot(domaineLigne, 'domaine', null)
+  const ppq: SnapshotEiCalcule = {
+    ...domaine,
+    portee: 'ppq',
+    ppq_only: true,
+    valeur: null,
+    disponible: false,
+    details: { ...domaine.details, note: 'Pas de valeur PPQ distincte dans le rapport OACI agrégé.' },
+  }
+  return { disponible: true, domaine, par_ec, ppq }
+}
+
 export async function calculerEtatEi(client: SupabaseClient, params: { cycleId: string; editionId: string }): Promise<EtatEi> {
   const { population } = await chargerPopulation(client, params.editionId)
   const resultats = await chargerResultatsOfficiels(client, params.cycleId)
@@ -275,6 +342,10 @@ export async function calculerEtatEi(client: SupabaseClient, params: { cycleId: 
   })
   const officielOrganise = organiser(officielSnapshots)
   const interneOrganise = organiser(interneSnapshots)
+  if (mapRes.size === 0) {
+    const agrege = await chargerEiOfficielAgrege(client, params.cycleId, params.editionId).catch(() => null)
+    if (agrege) return { officiel: agrege, interne: interneOrganise }
+  }
   return {
     officiel: mapRes.size > 0 ? officielOrganise : null,
     interne: interneOrganise,

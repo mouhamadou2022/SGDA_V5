@@ -341,9 +341,15 @@ function SectionEi({ data, series }: { data: any; series: any[] }) {
             {off?.disponible ? (
               <>
                 <div className="text-3xl font-bold text-foreground">{pourcentage(off.valeur)}</div>
-                <div className="text-xs text-foreground/60 mt-1">
-                  {off.composantes?.nb_satisfaisantes ?? 0} / {off.composantes?.nb_applicables ?? 0} applicables • couverture {pourcentage(off.taux_couverture)}
-                </div>
+                {(off.composantes?.details as any)?.agregat_officiel ? (
+                  <div className="text-xs text-foreground/60 mt-1">
+                    Agrégat officiel OACI (rapport) — pas de détail par PQ dans le rapport source.
+                  </div>
+                ) : (
+                  <div className="text-xs text-foreground/60 mt-1">
+                    {off.composantes?.nb_satisfaisantes ?? 0} / {off.composantes?.nb_applicables ?? 0} applicables • couverture {pourcentage(off.taux_couverture)}
+                  </div>
+                )}
               </>
             ) : <p className="text-sm text-foreground/65">{off?.message || 'EI officiel non disponible.'}</p>}
           </div>

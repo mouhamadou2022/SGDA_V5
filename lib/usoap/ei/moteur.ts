@@ -69,6 +69,7 @@ export interface SnapshotEiCalcule {
     pq_non_evaluees: string[]
     pq_non_applicables: string[]
     pq_ids: string[]
+    [cle: string]: unknown
   }
 }
 

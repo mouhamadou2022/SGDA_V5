@@ -25,7 +25,7 @@ import {
   Vide,
 } from './helpers'
 
-export function AlertesEspace({ cycleId }: EspaceUsoapProps) {
+export function AlertesEspace({ cycleId, estAdmin }: EspaceUsoapProps) {
   const [alertes, setAlertes] = useState<any[]>([])
   const [seuils, setSeuils] = useState<any>({ ei_ec_bas: 60, baisse_ei_points: 5, jours_retard: 0, couverture_min: 50 })
   const [chargement, setChargement] = useState(true)
@@ -167,7 +167,9 @@ export function AlertesEspace({ cycleId }: EspaceUsoapProps) {
             <input type="number" className={classesInput} value={seuils.couverture_min ?? 50} onChange={e => setSeuils({ ...seuils, couverture_min: e.target.value })} />
           </Champ>
           <div>
-            <button type="submit" className="btn btn-secondary" disabled={envoi}>Enregistrer</button>
+            {estAdmin
+              ? <button type="submit" className="btn btn-secondary" disabled={envoi}>Enregistrer</button>
+              : <span className="text-[11px] text-warning font-medium">Seuils réservés à l’admin</span>}
           </div>
         </form>
       </Card>

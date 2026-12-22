@@ -35,6 +35,9 @@ import {
 } from '@/lib/usoap/exports/service'
 import { PERMISSIONS } from '@/lib/config'
 import { MODULE_CATALOG, libelleModule } from '@/lib/moduleCatalog'
+import { CIBLES_CONTRIBUTION, STATUTS_CONTRIBUTION, TYPES_DEMANDE_CONTRIBUTION } from '@/lib/usoap/constantes'
+import { exigerAdminUsoap, exigerProducteurUsoap } from '@/lib/usoap/roles'
+import datasetOaci from '../../scripts/data/usoap-oaci-aga-reports.json'
 
 function cellule(texte: string): string {
   const t = texte
@@ -79,6 +82,38 @@ describe('USOAP AGA — terminologie et permissions', () => {
     expect(normaliserCodeEc('EC-9')).toBeNull()
     expect(EC_CODES).toEqual(['EC-1', 'EC-2', 'EC-3', 'EC-4', 'EC-5', 'EC-6', 'EC-7', 'EC-8'])
     expect(EC_LIBELLES['EC-6']).toContain('Aérodromes')
+  })
+
+  test('contrôles de rôle : validation réservée admin, production admin/inspector', () => {
+    const admin = { userId: 'u-admin', role: 'admin' }
+    const inspecteur = { userId: 'u-inspecteur', role: 'inspector' }
+    const dg = { userId: 'u-dg', role: 'dg_anacim' }
+    expect(() => exigerAdminUsoap(admin)).not.toThrow()
+    expect(() => exigerAdminUsoap(inspecteur)).toThrow(/administrateur ANACIM/)
+    expect(() => exigerProducteurUsoap(inspecteur)).not.toThrow()
+    expect(() => exigerProducteurUsoap(dg)).toThrow(/admin et inspector/)
+    expect(CIBLES_CONTRIBUTION).toEqual(expect.arrayContaining(['pq', 'preuve', 'evaluation', 'pac', 'referentiel']))
+    expect(TYPES_DEMANDE_CONTRIBUTION).toEqual(expect.arrayContaining(['correction', 'suggestion', 'demande_preuve']))
+    expect(STATUTS_CONTRIBUTION).toEqual(expect.arrayContaining(['ouverte', 'en_revue', 'acceptee', 'refusee', 'appliquee']))
+  })
+
+  test('données réelles OACI extraites : 2 missions historiques et 17 constats AGA', () => {
+    expect(datasetOaci.history.missions).toHaveLength(2)
+    expect(datasetOaci.history.missions[0].ei.apres).toBe(67)
+    expect(datasetOaci.history.missions[0].perimetre.nb_pq).toBe(839)
+    expect(datasetOaci.history.missions[1].type_mission).toBe('icvm')
+    expect(datasetOaci.history.missions[1].ei.avant).toBe(63.26)
+    expect(datasetOaci.history.missions[1].ei.apres).toBe(84.89)
+    expect(datasetOaci.history.missions[1].perimetre.nb_pq_examinees).toBe(173)
+    expect(datasetOaci.aga_findings).toHaveLength(17)
+    expect(datasetOaci.aga_findings.map((f: any) => f.numero)).toEqual([
+      '8.151', '8.163', '8.209', '8.221', '8.225', '8.235', '8.257', '8.259',
+      '8.273', '8.297', '8.299', '8.309', '8.321', '8.333', '8.335', '8.341', '8.413',
+    ])
+    for (const f of datasetOaci.aga_findings) {
+      expect(f.ec_code).toMatch(/^EC-[1-8]$/)
+      expect(f.preuves_a_collecter.length).toBeGreaterThan(0)
+    }
   })
 
   test('intégration additive des modules et permissions', () => {
