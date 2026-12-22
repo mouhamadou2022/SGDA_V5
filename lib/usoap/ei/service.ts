@@ -1,0 +1,300 @@
+// lib/usoap/ei/service.ts
+// Persistance et lecture des snapshots EI. Le calcul reste dans moteur.ts
+// (fonctions pures). Aucune contamination officiel/interne.
+
+import type { SupabaseClient } from '@supabase/supabase-js'
+import {
+  calculerTousSnapshotsEi,
+  filtrerPopulation,
+  type EvaluationInternePq,
+  type PqPopulation,
+  type ResultatOfficielPq,
+  type SnapshotEiCalcule,
+} from '@/lib/usoap/ei/moteur'
+import { FORMULE_EI_VERSION, type EcCode } from '@/lib/usoap/constantes'
+import { ErreurUsoap, type ActeurUsoap } from '@/lib/usoap/types'
+
+export interface PopulationDetaillee {
+  population: PqPopulation[]
+  versionParPq: Map<string, string>
+  numeroParPq: Map<string, string>
+}
+
+export async function chargerPopulation(client: SupabaseClient, editionId: string): Promise<PopulationDetaillee> {
+  const { data, error } = await client
+    .from('usoap_pq_versions')
+    .select('id, pq_id, numero_affiche, ec_code, ppq')
+    .eq('edition_id', editionId)
+    .eq('statut_ligne', 'active')
+    .order('ordre', { ascending: true })
+  if (error) throw new ErreurUsoap(`Chargement du référentiel impossible : ${error.message}`, 500)
+  const population: PqPopulation[] = []
+  const versionParPq = new Map<string, string>()
+  const numeroParPq = new Map<string, string>()
+  for (const v of data ?? []) {
+    population.push({ pq_id: v.pq_id, numero: v.numero_affiche, ec_code: v.ec_code, ppq: !!v.ppq })
+    versionParPq.set(v.pq_id, v.id)
+    numeroParPq.set(v.pq_id, v.numero_affiche)
+  }
+  return { population, versionParPq, numeroParPq }
+}
+
+type LigneResultat = {
+  pq_id: string
+  statut_officiel: string
+  date_resultat?: string | null
+  valide_le?: string | null
+  created_at?: string | null
+  mission_id?: string | null
+}
+
+function derniersParPq<T extends LigneResultat>(lignes: T[]): Map<string, T> {
+  const map = new Map<string, T>()
+  for (const ligne of lignes) {
+    const existant = map.get(ligne.pq_id)
+    if (!existant) {
+      map.set(ligne.pq_id, ligne)
+      continue
+    }
+    const dateNouvelle = ligne.date_resultat || ligne.valide_le || ligne.created_at || ''
+    const dateExistante = existant.date_resultat || existant.valide_le || existant.created_at || ''
+    if (dateNouvelle > dateExistante || (dateNouvelle === dateExistante && (ligne.created_at || '') > (existant.created_at || ''))) {
+      map.set(ligne.pq_id, ligne)
+    }
+  }
+  return map
+}
+
+async function chargerResultatsOfficiels(client: SupabaseClient, cycleId: string) {
+  const { data, error } = await client
+    .from('usoap_resultats_officiels')
+    .select('*')
+    .eq('cycle_id', cycleId)
+    .eq('actif', true)
+    .eq('statut_enregistrement', 'valide')
+  if (error) throw new ErreurUsoap(`Résultats officiels illisibles : ${error.message}`, 500)
+  return data ?? []
+}
+
+export async function chargerEvaluationsInternes(client: SupabaseClient, cycleId: string, editionId: string) {
+  const { data, error } = await client
+    .from('usoap_evaluations')
+    .select('*')
+    .eq('cycle_id', cycleId)
+    .eq('edition_id', editionId)
+  if (error) throw new ErreurUsoap(`Évaluations internes illisibles : ${error.message}`, 500)
+  const map = new Map<string, EvaluationInternePq>()
+  for (const e of data ?? []) {
+    map.set(e.pq_id, {
+      pq_id: e.pq_id,
+      statut_interne: e.statut_interne,
+      statut_interne_valide: e.statut_interne_valide,
+      etat_cycle_vie: e.etat_cycle_vie,
+      a_reviser: e.a_reviser,
+      justification: e.justification,
+    })
+  }
+  return map
+}
+
+export interface RecalculEiParams {
+  cycleId: string
+  editionId: string
+  missionId?: string | null
+  type?: 'officiel' | 'interne' | 'tous'
+  declencheur:
+    | 'mission_officielle'
+    | 'resultat_officiel_valide'
+    | 'resultat_officiel_corrige'
+    | 'evaluation_interne_validee'
+    | 'edition_activee'
+    | 'recalcul_manuel'
+  acteur?: ActeurUsoap | null
+  sourceEvenementId?: string | null
+}
+
+function preparerLignesSnapshot(
+  snapshots: SnapshotEiCalcule[],
+  params: {
+    cycleId: string
+    editionId: string
+    missionId: string | null
+    missionOnly: boolean
+    declencheur: RecalculEiParams['declencheur']
+    acteur?: ActeurUsoap | null
+    sourceEvenementId?: string | null
+  },
+) {
+  return snapshots.map(s => ({
+    cycle_id: params.cycleId,
+    edition_id: params.editionId,
+    mission_id: params.missionOnly ? params.missionId : null,
+    type_ei: s.type_ei,
+    portee: s.portee,
+    ec_code: s.ec_code,
+    ppq_only: s.ppq_only,
+    portee_calcul: params.missionOnly ? 'mission' : 'cumul_cycle',
+    nb_satisfaisantes: s.nb_satisfaisantes,
+    nb_non_satisfaisantes: s.nb_non_satisfaisantes,
+    nb_non_applicables: s.nb_non_applicables,
+    nb_non_evaluees: s.nb_non_evaluees,
+    nb_applicables: s.nb_applicables,
+    valeur: s.valeur,
+    taux_couverture: s.taux_couverture,
+    formule_version: FORMULE_EI_VERSION,
+    declencheur: params.declencheur,
+    source_evenement_id: params.sourceEvenementId ?? null,
+    calcule_par: params.acteur?.userId ?? null,
+    calcule_le: new Date().toISOString(),
+    details: s.details,
+  }))
+}
+
+export async function recalculerEtStockerEi(client: SupabaseClient, params: RecalculEiParams) {
+  const { population } = await chargerPopulation(client, params.editionId)
+  const resultats = await chargerResultatsOfficiels(client, params.cycleId)
+  const evaluations = await chargerEvaluationsInternes(client, params.cycleId, params.editionId)
+
+  const resultatsCumul = derniersParPq(resultats)
+  const type = params.type || 'tous'
+  const lignes: Record<string, unknown>[] = []
+
+  if (type === 'officiel' || type === 'tous') {
+    const snapshotsOfficiels = calculerTousSnapshotsEi({
+      type: 'officiel',
+      portee_calcul: 'cumul_cycle',
+      population,
+      resultats_officiels: new Map(
+        Array.from(resultatsCumul.entries()).map(([pqId, r]) => [pqId, r.statut_officiel]),
+      ),
+    })
+    lignes.push(...preparerLignesSnapshot(snapshotsOfficiels, {
+      cycleId: params.cycleId,
+      editionId: params.editionId,
+      missionId: null,
+      missionOnly: false,
+      declencheur: params.declencheur,
+      acteur: params.acteur,
+      sourceEvenementId: params.sourceEvenementId,
+    }))
+
+    if (params.missionId) {
+      const { data: perimetre } = await client
+        .from('usoap_mission_pq')
+        .select('pq_id, incluse, pq_version_id')
+        .eq('mission_id', params.missionId)
+      const popMission = perimetre && perimetre.length > 0
+        ? population.filter(p => perimetre.some(m => m.pq_id === p.pq_id && m.incluse !== false))
+        : filtrerPopulation(population, {})
+      const resultatsMission = resultats.filter(r => r.mission_id === params.missionId)
+      const mapMission = derniersParPq(resultatsMission)
+      const snapshotsMission = calculerTousSnapshotsEi({
+        type: 'officiel',
+        portee_calcul: 'mission',
+        population: popMission,
+        resultats_officiels: new Map(Array.from(mapMission.entries()).map(([pqId, r]) => [pqId, r.statut_officiel])),
+      })
+      lignes.push(...preparerLignesSnapshot(snapshotsMission, {
+        cycleId: params.cycleId,
+        editionId: params.editionId,
+        missionId: params.missionId,
+        missionOnly: true,
+        declencheur: params.declencheur,
+        acteur: params.acteur,
+        sourceEvenementId: params.sourceEvenementId,
+      }))
+    }
+  }
+
+  if (type === 'interne' || type === 'tous') {
+    const snapshotsInternes = calculerTousSnapshotsEi({
+      type: 'interne',
+      portee_calcul: 'cumul_cycle',
+      population,
+      evaluations_internes: evaluations,
+    })
+    lignes.push(...preparerLignesSnapshot(snapshotsInternes, {
+      cycleId: params.cycleId,
+      editionId: params.editionId,
+      missionId: null,
+      missionOnly: false,
+      declencheur: params.declencheur,
+      acteur: params.acteur,
+      sourceEvenementId: params.sourceEvenementId,
+    }))
+  }
+
+  for (let i = 0; i < lignes.length; i += 100) {
+    const { error } = await client.from('usoap_ei_snapshots').insert(lignes.slice(i, i + 100))
+    if (error) throw new ErreurUsoap(`Enregistrement des snapshots EI impossible : ${error.message}`, 500)
+  }
+  return { nb_snapshots: lignes.length, resultats_cumul: resultatsCumul.size, evaluations: evaluations.size }
+}
+
+export interface EtatEi {
+  officiel: {
+    disponible: boolean
+    domaine: SnapshotEiCalcule
+    par_ec: Record<string, SnapshotEiCalcule>
+    ppq: SnapshotEiCalcule
+  } | null
+  interne: {
+    disponible: boolean
+    domaine: SnapshotEiCalcule
+    par_ec: Record<string, SnapshotEiCalcule>
+    ppq: SnapshotEiCalcule
+  }
+}
+
+function organiser(snapshots: SnapshotEiCalcule[]) {
+  const domaine = snapshots.find(s => s.portee === 'domaine')!
+  const ppq = snapshots.find(s => s.portee === 'ppq')!
+  const par_ec: Record<string, SnapshotEiCalcule> = {}
+  for (const s of snapshots.filter(x => x.portee === 'ec' && x.ec_code)) {
+    par_ec[s.ec_code as EcCode] = s
+  }
+  return { disponible: domaine.disponible, domaine, par_ec, ppq }
+}
+
+export async function calculerEtatEi(client: SupabaseClient, params: { cycleId: string; editionId: string }): Promise<EtatEi> {
+  const { population } = await chargerPopulation(client, params.editionId)
+  const resultats = await chargerResultatsOfficiels(client, params.cycleId)
+  const evaluations = await chargerEvaluationsInternes(client, params.cycleId, params.editionId)
+  const mapRes = derniersParPq(resultats)
+  const officielSnapshots = calculerTousSnapshotsEi({
+    type: 'officiel',
+    portee_calcul: 'cumul_cycle',
+    population,
+    resultats_officiels: new Map(Array.from(mapRes.entries()).map(([pqId, r]) => [pqId, r.statut_officiel])),
+  })
+  const interneSnapshots = calculerTousSnapshotsEi({
+    type: 'interne',
+    portee_calcul: 'cumul_cycle',
+    population,
+    evaluations_internes: evaluations,
+  })
+  const officielOrganise = organiser(officielSnapshots)
+  const interneOrganise = organiser(interneSnapshots)
+  return {
+    officiel: mapRes.size > 0 ? officielOrganise : null,
+    interne: interneOrganise,
+  }
+}
+
+export async function listerSnapshotsEi(
+  client: SupabaseClient,
+  params: { cycleId: string; type?: string | null; portee?: string | null; ec?: string | null; limite?: number },
+) {
+  let requete = client
+    .from('v_usoap_ei_series')
+    .select('*')
+    .eq('cycle_id', params.cycleId)
+    .order('calcule_le', { ascending: true })
+  if (params.type) requete = requete.eq('type_ei', params.type)
+  if (params.portee) requete = requete.eq('portee', params.portee)
+  if (params.ec) requete = requete.eq('ec_code', params.ec)
+  if (params.limite) requete = requete.limit(params.limite)
+  const { data, error } = await requete
+  if (error) throw new ErreurUsoap(`Lecture des séries EI impossible : ${error.message}`, 500)
+  return data ?? []
+}

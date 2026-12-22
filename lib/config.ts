@@ -82,7 +82,8 @@ export const PERMISSIONS = {
       'dashboard', 'aerodromes', 'certification', 'homologation', 
       'planning', 'surveillance', 'registres', 'dossiers', 
       'formation', 'kit', 'evenements', 'enquetes', 'messagerie', 
-      'risque', 'charge', 'plans-actions', 'ml-monitoring', 'agents', 'parametres'
+      'risque', 'charge', 'plans-actions', 'ml-monitoring', 'agents', 'parametres',
+      'usoap-aga'
     ]
   },
   
@@ -93,6 +94,7 @@ export const PERMISSIONS = {
       'dg-pilotage-securite',
       'dg-conformite-controle',
       'dg-decisions-impact',
+      'dg-usoap-aga',
       'signatures',
       'agents',
       'parametres',

@@ -6377,3 +6377,2046 @@ COMMENT ON COLUMN plannings.cloture_le IS
   'Date de clôture réelle : surveillance clôturée et rapport transmis à l''exploitant';
 COMMENT ON COLUMN plannings.decision_n1 IS
   'Décision d''arbitrage N+1 conservée pour audit : { statut, motif, le }';
+
+-- ============================================================
+-- SOURCE: supabase/sql/30_usoap_referentiel.sql
+-- ============================================================
+-- SGDA V5 — Partie 30 : USOAP CMA AGA — Référentiel PQ versionné (section 47)
+--
+-- Référentiel OACI dynamique et versionné : éditions, PQ stables, versions
+-- verbatim par édition, éléments critiques EC-1 à EC-8, lignage inter-éditions,
+-- imports contrôlés et analyses d'impact. Aucune édition n'est figée comme
+-- référentiel permanent : l'édition active est un choix humain tracé.
+--
+-- Idempotent : peut être rejoué sans détruire les données existantes.
+
+-- ============================================================
+-- SECTION 47 — SOCLE COMMUN USOAP
+-- ============================================================
+
+CREATE OR REPLACE FUNCTION fn_usoap_touch_updated_at()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
+$$;
+
+-- ============================================================
+-- SECTION 47.1 — ÉDITIONS DU RÉFÉRENTIEL
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS usoap_editions (
+  id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  domaine_code      text NOT NULL DEFAULT 'AGA',
+  code_edition      text NOT NULL,
+  libelle           text NOT NULL,
+  revision          text,
+  langue            text NOT NULL DEFAULT 'fr',
+  date_edition      date,
+  date_reception    date,
+  source_document_id uuid,
+  empreinte_source  text,
+  nb_pq_attendu     integer,
+  nb_pq_importees   integer,
+  statut            text NOT NULL DEFAULT 'brouillon'
+                    CHECK (statut IN ('brouillon', 'active', 'remplacee', 'archivee')),
+  metadata          jsonb NOT NULL DEFAULT '{}'::jsonb,
+  importe_par       uuid,
+  valide_par        uuid,
+  valide_le         timestamptz,
+  created_at        timestamptz NOT NULL DEFAULT now(),
+  updated_at        timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_usoap_editions_identite
+  ON usoap_editions (domaine_code, code_edition, COALESCE(revision, ''));
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_usoap_editions_active_unique
+  ON usoap_editions (domaine_code)
+  WHERE statut = 'active';
+
+CREATE INDEX IF NOT EXISTS idx_usoap_editions_domaine ON usoap_editions (domaine_code, statut);
+
+DROP TRIGGER IF EXISTS trg_usoap_editions_touch ON usoap_editions;
+CREATE TRIGGER trg_usoap_editions_touch
+  BEFORE UPDATE ON usoap_editions
+  FOR EACH ROW EXECUTE FUNCTION fn_usoap_touch_updated_at();
+
+-- ============================================================
+-- SECTION 47.2 — ÉLÉMENTS CRITIQUES EC-1 À EC-8
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS usoap_ec (
+  code       text PRIMARY KEY,
+  libelle    text NOT NULL,
+  ordre      integer NOT NULL,
+  actif      boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+INSERT INTO usoap_ec (code, libelle, ordre) VALUES
+  ('EC-1', 'Législation primaire de l''aviation civile', 1),
+  ('EC-2', 'Organisation de l''aviation civile', 2),
+  ('EC-3', 'Personnel navigant et licences', 3),
+  ('EC-4', 'Exploitation technique des aéronefs', 4),
+  ('EC-5', 'Navigabilité des aéronefs', 5),
+  ('EC-6', 'Aérodromes', 6),
+  ('EC-7', 'Services de la navigation aérienne', 7),
+  ('EC-8', 'Enquêtes sur les accidents et incidents d''aviation civile', 8)
+ON CONFLICT (code) DO NOTHING;
+
+-- ============================================================
+-- SECTION 47.3 — PQ STABLES ET VERSIONS PAR ÉDITION
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS usoap_pq (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  domaine_code   text NOT NULL DEFAULT 'AGA',
+  code_canonique text NOT NULL,
+  actif          boolean NOT NULL DEFAULT true,
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  updated_at     timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (domaine_code, code_canonique)
+);
+
+CREATE TABLE IF NOT EXISTS usoap_pq_versions (
+  id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  pq_id             uuid NOT NULL REFERENCES usoap_pq(id) ON DELETE RESTRICT,
+  edition_id        uuid NOT NULL REFERENCES usoap_editions(id) ON DELETE CASCADE,
+  numero_affiche    text NOT NULL,
+  question_texte    text NOT NULL CHECK (length(btrim(question_texte)) > 0),
+  directives_texte  text NOT NULL CHECK (length(btrim(directives_texte)) > 0),
+  references_oaci   text,
+  ppq               boolean NOT NULL DEFAULT false,
+  ec_code           text NOT NULL REFERENCES usoap_ec(code),
+  notes_auditeur    text,
+  ordre             integer NOT NULL DEFAULT 0,
+  empreinte_contenu text NOT NULL,
+  statut_ligne      text NOT NULL DEFAULT 'active'
+                    CHECK (statut_ligne IN ('active', 'supprimee', 'fusionnee', 'scindee', 'remplacee')),
+  metadata          jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at        timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (edition_id, numero_affiche),
+  UNIQUE (pq_id, edition_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_usoap_pq_versions_edition ON usoap_pq_versions (edition_id, ordre);
+CREATE INDEX IF NOT EXISTS idx_usoap_pq_versions_ec ON usoap_pq_versions (edition_id, ec_code);
+CREATE INDEX IF NOT EXISTS idx_usoap_pq_versions_ppq ON usoap_pq_versions (edition_id, ppq);
+
+CREATE OR REPLACE FUNCTION fn_usoap_pq_version_verbatim_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_edition_statut text;
+BEGIN
+  IF TG_OP = 'UPDATE' THEN
+    SELECT statut INTO v_edition_statut FROM usoap_editions WHERE id = OLD.edition_id;
+    IF v_edition_statut IN ('active', 'remplacee', 'archivee')
+       AND (OLD.question_texte IS DISTINCT FROM NEW.question_texte
+            OR OLD.directives_texte IS DISTINCT FROM NEW.directives_texte
+            OR OLD.numero_affiche IS DISTINCT FROM NEW.numero_affiche
+            OR OLD.ec_code IS DISTINCT FROM NEW.ec_code
+            OR OLD.ppq IS DISTINCT FROM NEW.ppq) THEN
+      RAISE EXCEPTION 'Texte/identité d''une PQ d''une édition validée non modifiable (édition %)', v_edition_statut;
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_usoap_pq_versions_verbatim ON usoap_pq_versions;
+CREATE TRIGGER trg_usoap_pq_versions_verbatim
+  BEFORE UPDATE ON usoap_pq_versions
+  FOR EACH ROW EXECUTE FUNCTION fn_usoap_pq_version_verbatim_guard();
+
+-- ============================================================
+-- SECTION 47.4 — LIGNAGE INTER-ÉDITIONS
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS usoap_pq_lignage (
+  id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  edition_source_id uuid NOT NULL REFERENCES usoap_editions(id) ON DELETE CASCADE,
+  edition_cible_id  uuid NOT NULL REFERENCES usoap_editions(id) ON DELETE CASCADE,
+  pq_source_id      uuid REFERENCES usoap_pq(id) ON DELETE RESTRICT,
+  pq_cible_id       uuid REFERENCES usoap_pq(id) ON DELETE RESTRICT,
+  type_relation     text NOT NULL CHECK (type_relation IN (
+                      'inchangee', 'revisee', 'fusionnee_vers', 'scindee_depuis',
+                      'supprimee', 'ajoutee')),
+  justification     text,
+  statut            text NOT NULL DEFAULT 'propose'
+                    CHECK (statut IN ('propose', 'valide', 'rejete')),
+  propose_par       uuid,
+  valide_par        uuid,
+  valide_le         timestamptz,
+  metadata          jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at        timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_usoap_pq_lignage_editions
+  ON usoap_pq_lignage (edition_source_id, edition_cible_id, statut);
+
+-- ============================================================
+-- SECTION 47.5 — IMPORTS ET AMENDEMENTS
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS usoap_referentiel_imports (
+  id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  edition_id       uuid NOT NULL REFERENCES usoap_editions(id) ON DELETE CASCADE,
+  fichier_nom      text NOT NULL,
+  fichier_path     text,
+  sha256           text,
+  statut           text NOT NULL DEFAULT 'en_attente'
+                   CHECK (statut IN ('en_attente', 'analyse', 'a_valider', 'valide', 'rejete')),
+  rapport_controle jsonb NOT NULL DEFAULT '{}'::jsonb,
+  donnees_brutes   jsonb,
+  cree_par         uuid,
+  valide_par       uuid,
+  valide_le        timestamptz,
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  updated_at       timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_usoap_imports_edition ON usoap_referentiel_imports (edition_id, statut);
+
+DROP TRIGGER IF EXISTS trg_usoap_imports_touch ON usoap_referentiel_imports;
+CREATE TRIGGER trg_usoap_imports_touch
+  BEFORE UPDATE ON usoap_referentiel_imports
+  FOR EACH ROW EXECUTE FUNCTION fn_usoap_touch_updated_at();
+
+CREATE TABLE IF NOT EXISTS usoap_referentiel_amendements (
+  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  edition_id         uuid NOT NULL REFERENCES usoap_editions(id) ON DELETE CASCADE,
+  pq_ancien_numero   text,
+  pq_nouveau_numero  text,
+  type_amendement    text,
+  description        text,
+  donnees_brutes     jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at         timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_usoap_amendements_edition ON usoap_referentiel_amendements (edition_id);
+
+-- ============================================================
+-- SECTION 47.6 — ANALYSES D'IMPACT DU RÉFÉRENTIEL
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS usoap_analyses_impact_referentiel (
+  id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  edition_source_id uuid NOT NULL REFERENCES usoap_editions(id) ON DELETE CASCADE,
+  edition_cible_id  uuid NOT NULL REFERENCES usoap_editions(id) ON DELETE CASCADE,
+  statut            text NOT NULL DEFAULT 'en_attente'
+                    CHECK (statut IN ('en_attente', 'en_cours', 'terminee', 'validee')),
+  resume            jsonb NOT NULL DEFAULT '{}'::jsonb,
+  cree_par          uuid,
+  valide_par        uuid,
+  valide_le         timestamptz,
+  created_at        timestamptz NOT NULL DEFAULT now(),
+  updated_at        timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS usoap_analyses_impact_lignes (
+  id                     uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  analyse_id             uuid NOT NULL REFERENCES usoap_analyses_impact_referentiel(id) ON DELETE CASCADE,
+  pq_id                  uuid REFERENCES usoap_pq(id) ON DELETE SET NULL,
+  pq_version_cible_id    uuid REFERENCES usoap_pq_versions(id) ON DELETE SET NULL,
+  type_changement        text NOT NULL CHECK (type_changement IN (
+                           'inchangee', 'revisee', 'ajoutee', 'supprimee',
+                           'fusionnee', 'scindee', 'reclassee')),
+  preuves_impactees      jsonb NOT NULL DEFAULT '[]'::jsonb,
+  evaluations_impactees  jsonb NOT NULL DEFAULT '[]'::jsonb,
+  pac_impactes           jsonb NOT NULL DEFAULT '[]'::jsonb,
+  decision_humaine       text CHECK (decision_humaine IN ('a_revoir', 'maintenir', 'reclasser', 'invalider')),
+  commentaire            text,
+  traite_par             uuid,
+  traite_le              timestamptz,
+  created_at             timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_usoap_analyses_lignes_analyse
+  ON usoap_analyses_impact_lignes (analyse_id, type_changement);
+
+DROP TRIGGER IF EXISTS trg_usoap_analyses_impact_touch ON usoap_analyses_impact_referentiel;
+CREATE TRIGGER trg_usoap_analyses_impact_touch
+  BEFORE UPDATE ON usoap_analyses_impact_referentiel
+  FOR EACH ROW EXECUTE FUNCTION fn_usoap_touch_updated_at();
+
+DROP TRIGGER IF EXISTS trg_usoap_pq_touch ON usoap_pq;
+CREATE TRIGGER trg_usoap_pq_touch
+  BEFORE UPDATE ON usoap_pq
+  FOR EACH ROW EXECUTE FUNCTION fn_usoap_touch_updated_at();
+
+-- ============================================================
+-- SOURCE: supabase/sql/31_usoap_cycles_missions.sql
+-- ============================================================
+-- SGDA V5 — Partie 31 : USOAP CMA AGA — Cycles, missions officielles,
+-- résultats officiels OACI et déficiences (section 48)
+--
+-- Un cycle est ouvert par un audit Full Scope et se clôture par une décision
+-- humaine. Il contient plusieurs missions ICVM successives. Chaque mission
+-- conserve son périmètre, ses dates, ses résultats et l'édition du référentiel
+-- utilisée. Les travaux internes sont dans les tables usoap_preparations.
+--
+-- Idempotent : peut être rejoué sans détruire les données existantes.
+
+-- ============================================================
+-- SECTION 48.1 — CYCLES USOAP CMA
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS usoap_cycles (
+  id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  domaine_code        text NOT NULL DEFAULT 'AGA',
+  code                text NOT NULL UNIQUE,
+  libelle             text NOT NULL,
+  statut              text NOT NULL DEFAULT 'en_cours'
+                      CHECK (statut IN ('en_cours', 'cloture', 'archive')),
+  date_ouverture      date NOT NULL DEFAULT CURRENT_DATE,
+  date_cloture        date,
+  edition_id          uuid NOT NULL REFERENCES usoap_editions(id) ON DELETE RESTRICT,
+  created_by          uuid,
+  valide_par          uuid,
+  valide_le           timestamptz,
+  created_at          timestamptz NOT NULL DEFAULT now(),
+  updated_at          timestamptz NOT NULL DEFAULT now(),
+  CHECK (statut = 'en_cours' OR date_cloture IS NOT NULL)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_usoap_cycles_en_cours_unique
+  ON usoap_cycles (domaine_code)
+  WHERE statut = 'en_cours';
+
+CREATE INDEX IF NOT EXISTS idx_usoap_cycles_domaine ON usoap_cycles (domaine_code, statut);
+
+DROP TRIGGER IF EXISTS trg_usoap_cycles_touch ON usoap_cycles;
+CREATE TRIGGER trg_usoap_cycles_touch
+  BEFORE UPDATE ON usoap_cycles
+  FOR EACH ROW EXECUTE FUNCTION fn_usoap_touch_updated_at();
+
+-- ============================================================
+-- SECTION 48.2 — MISSIONS OFFICIELLES OACI (FULL SCOPE / ICVM)
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS usoap_missions (
+  id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  cycle_id              uuid NOT NULL REFERENCES usoap_cycles(id) ON DELETE CASCADE,
+  type_mission          text NOT NULL CHECK (type_mission IN ('full_scope', 'icvm')),
+  code_oaci             text,
+  titre                 text NOT NULL,
+  ordre_sequence        integer NOT NULL DEFAULT 1,
+  date_debut            date,
+  date_fin              date,
+  date_confirmation_oaci date,
+  statut                text NOT NULL DEFAULT 'confirmee_oaci'
+                        CHECK (statut IN ('confirmee_oaci', 'realisee', 'annulee')),
+  edition_id            uuid NOT NULL REFERENCES usoap_editions(id) ON DELETE RESTRICT,
+  perimetre_type        text NOT NULL DEFAULT 'partiel'
+                        CHECK (perimetre_type IN ('complet', 'partiel', 'cible')),
+  perimetre             jsonb NOT NULL DEFAULT '{}'::jsonb,
+  document_rapport_id   uuid,
+  reference_oaci        text,
+  observations          text,
+  cree_par              uuid,
+  valide_par            uuid,
+  valide_le             timestamptz,
+  created_at            timestamptz NOT NULL DEFAULT now(),
+  updated_at            timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_usoap_missions_un_full_scope
+  ON usoap_missions (cycle_id)
+  WHERE type_mission = 'full_scope' AND statut <> 'annulee';
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_usoap_missions_code_oaci
+  ON usoap_missions (code_oaci)
+  WHERE code_oaci IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_usoap_missions_cycle
+  ON usoap_missions (cycle_id, ordre_sequence);
+
+CREATE OR REPLACE FUNCTION fn_usoap_mission_coherence()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_edition_cycle uuid;
+BEGIN
+  SELECT edition_id INTO v_edition_cycle FROM usoap_cycles WHERE id = NEW.cycle_id;
+  IF v_edition_cycle IS NULL THEN
+    RAISE EXCEPTION 'Cycle USOAP introuvable';
+  END IF;
+  IF NEW.edition_id IS DISTINCT FROM v_edition_cycle THEN
+    RAISE EXCEPTION 'L''édition de la mission doit être celle du cycle (un référentiel modifié ouvre un nouveau cycle)';
+  END IF;
+  IF NEW.statut = 'realisee' AND NEW.date_fin IS NULL THEN
+    RAISE EXCEPTION 'Une mission réalisée exige une date de fin';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_usoap_missions_coherence ON usoap_missions;
+CREATE TRIGGER trg_usoap_missions_coherence
+  BEFORE INSERT OR UPDATE ON usoap_missions
+  FOR EACH ROW EXECUTE FUNCTION fn_usoap_mission_coherence();
+
+DROP TRIGGER IF EXISTS trg_usoap_missions_touch ON usoap_missions;
+CREATE TRIGGER trg_usoap_missions_touch
+  BEFORE UPDATE ON usoap_missions
+  FOR EACH ROW EXECUTE FUNCTION fn_usoap_touch_updated_at();
+
+-- Périmètre détaillé par mission (PQ incluses).
+CREATE TABLE IF NOT EXISTS usoap_mission_pq (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  mission_id    uuid NOT NULL REFERENCES usoap_missions(id) ON DELETE CASCADE,
+  pq_id         uuid NOT NULL REFERENCES usoap_pq(id) ON DELETE RESTRICT,
+  pq_version_id uuid NOT NULL REFERENCES usoap_pq_versions(id) ON DELETE RESTRICT,
+  incluse       boolean NOT NULL DEFAULT true,
+  commentaire   text,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (mission_id, pq_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_usoap_mission_pq_mission ON usoap_mission_pq (mission_id, incluse);
+
+-- ============================================================
+-- SECTION 48.3 — RÉSULTATS OFFICIELS OACI PAR MISSION ET PQ
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS usoap_resultats_officiels (
+  id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  cycle_id             uuid NOT NULL REFERENCES usoap_cycles(id) ON DELETE CASCADE,
+  mission_id           uuid NOT NULL REFERENCES usoap_missions(id) ON DELETE CASCADE,
+  pq_id                uuid NOT NULL REFERENCES usoap_pq(id) ON DELETE RESTRICT,
+  pq_version_id        uuid NOT NULL REFERENCES usoap_pq_versions(id) ON DELETE RESTRICT,
+  statut_officiel      text NOT NULL CHECK (statut_officiel IN (
+                         'satisfaisant', 'non_satisfaisant', 'non_applicable', 'non_evalue')),
+  date_resultat        date,
+  reference_oaci       text,
+  source_document_id   uuid,
+  observation          text,
+  actif                boolean NOT NULL DEFAULT true,
+  remplace_id          uuid REFERENCES usoap_resultats_officiels(id) ON DELETE SET NULL,
+  statut_enregistrement text NOT NULL DEFAULT 'saisi'
+                        CHECK (statut_enregistrement IN ('saisi', 'valide', 'corrige')),
+  saisi_par            uuid,
+  saisi_le             timestamptz NOT NULL DEFAULT now(),
+  valide_par           uuid,
+  valide_le            timestamptz,
+  created_at           timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_usoap_resultats_actif_unique
+  ON usoap_resultats_officiels (mission_id, pq_id)
+  WHERE actif = true;
+
+CREATE INDEX IF NOT EXISTS idx_usoap_resultats_cycle_pq
+  ON usoap_resultats_officiels (cycle_id, pq_id, actif, statut_enregistrement);
+
+CREATE OR REPLACE FUNCTION fn_usoap_resultat_officiel_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_cycle_mission uuid;
+  v_edition_mission uuid;
+  v_edition_version uuid;
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'Les résultats officiels OACI ne peuvent pas être supprimés (correction par remplacement tracée)';
+  END IF;
+  IF TG_OP = 'INSERT' THEN
+    SELECT cycle_id INTO v_cycle_mission FROM usoap_missions WHERE id = NEW.mission_id;
+    IF NEW.cycle_id IS DISTINCT FROM v_cycle_mission THEN
+      RAISE EXCEPTION 'Le cycle du résultat doit être celui de la mission';
+    END IF;
+    SELECT edition_id INTO v_edition_version FROM usoap_pq_versions WHERE id = NEW.pq_version_id;
+    SELECT edition_id INTO v_edition_mission FROM usoap_missions WHERE id = NEW.mission_id;
+    IF v_edition_version IS DISTINCT FROM v_edition_mission THEN
+      RAISE EXCEPTION 'La version de PQ doit appartenir à l''édition du référentiel de la mission';
+    END IF;
+    RETURN NEW;
+  END IF;
+  IF TG_OP = 'UPDATE' THEN
+    IF OLD.statut_enregistrement = 'valide'
+       AND (NEW.statut_officiel IS DISTINCT FROM OLD.statut_officiel
+            OR NEW.pq_id IS DISTINCT FROM OLD.pq_id
+            OR NEW.pq_version_id IS DISTINCT FROM OLD.pq_version_id
+            OR NEW.reference_oaci IS DISTINCT FROM OLD.reference_oaci)
+       AND NOT (OLD.actif = true AND NEW.actif = false AND NEW.statut_enregistrement = 'corrige') THEN
+      RAISE EXCEPTION 'Un résultat officiel validé ne se modifie que par correction par remplacement';
+    END IF;
+    RETURN NEW;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_usoap_resultats_guard ON usoap_resultats_officiels;
+CREATE TRIGGER trg_usoap_resultats_guard
+  BEFORE INSERT OR UPDATE OR DELETE ON usoap_resultats_officiels
+  FOR EACH ROW EXECUTE FUNCTION fn_usoap_resultat_officiel_guard();
+
+-- Vue du dernier résultat officiel actif validé par cycle et PQ.
+CREATE OR REPLACE VIEW v_usoap_dernier_resultat_officiel AS
+SELECT DISTINCT ON (r.cycle_id, r.pq_id)
+  r.id,
+  r.cycle_id,
+  r.mission_id,
+  r.pq_id,
+  r.pq_version_id,
+  r.statut_officiel,
+  r.date_resultat,
+  r.reference_oaci,
+  r.source_document_id,
+  r.observation,
+  r.valide_par,
+  r.valide_le,
+  v.edition_id,
+  v.ec_code,
+  v.ppq,
+  v.numero_affiche
+FROM usoap_resultats_officiels r
+JOIN usoap_pq_versions v ON v.id = r.pq_version_id
+WHERE r.actif = true AND r.statut_enregistrement = 'valide'
+ORDER BY r.cycle_id, r.pq_id, COALESCE(r.date_resultat, r.valide_le::date) DESC,
+         r.valide_le DESC NULLS LAST, r.created_at DESC;
+
+-- ============================================================
+-- SECTION 48.4 — DÉFICIENCES OACI
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS usoap_deficiences (
+  id                     uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  cycle_id               uuid NOT NULL REFERENCES usoap_cycles(id) ON DELETE CASCADE,
+  mission_origine_id     uuid REFERENCES usoap_missions(id) ON DELETE SET NULL,
+  pq_id                  uuid NOT NULL REFERENCES usoap_pq(id) ON DELETE RESTRICT,
+  pq_version_id          uuid NOT NULL REFERENCES usoap_pq_versions(id) ON DELETE RESTRICT,
+  ec_code                text NOT NULL REFERENCES usoap_ec(code),
+  code_officiel          text,
+  libelle                text NOT NULL,
+  description            text,
+  reference_oaci         text,
+  source_document_id     uuid,
+  date_identification    date,
+  statut_interne         text NOT NULL DEFAULT 'ouverte'
+                         CHECK (statut_interne IN ('ouverte', 'en_traitement',
+                           'mise_en_oeuvre_demontree', 'efficacite_verifiee', 'resolue_interne')),
+  statut_officiel        text NOT NULL DEFAULT 'ouverte'
+                         CHECK (statut_officiel IN ('ouverte', 'resolue_oaci')),
+  date_resolution_interne date,
+  date_resolution_officielle date,
+  pac_principal_id       uuid,
+  saisi_par              uuid,
+  valide_par             uuid,
+  valide_le              timestamptz,
+  created_at             timestamptz NOT NULL DEFAULT now(),
+  updated_at             timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_usoap_deficiences_cycle ON usoap_deficiences (cycle_id, statut_interne);
+CREATE INDEX IF NOT EXISTS idx_usoap_deficiences_ec ON usoap_deficiences (cycle_id, ec_code);
+CREATE INDEX IF NOT EXISTS idx_usoap_deficiences_pq ON usoap_deficiences (pq_id);
+
+DROP TRIGGER IF EXISTS trg_usoap_deficiences_touch ON usoap_deficiences;
+CREATE TRIGGER trg_usoap_deficiences_touch
+  BEFORE UPDATE ON usoap_deficiences
+  FOR EACH ROW EXECUTE FUNCTION fn_usoap_touch_updated_at();
+
+-- Lien optionnel résultat officiel <-> déficience (confirmation/résolution).
+CREATE TABLE IF NOT EXISTS usoap_resultats_officiels_liens (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  resultat_id  uuid NOT NULL REFERENCES usoap_resultats_officiels(id) ON DELETE CASCADE,
+  deficience_id uuid NOT NULL REFERENCES usoap_deficiences(id) ON DELETE CASCADE,
+  effet        text NOT NULL CHECK (effet IN ('confirme', 'resout')),
+  commentaire  text,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (resultat_id, deficience_id, effet)
+);
+
+-- ============================================================
+-- SOURCE: supabase/sql/32_usoap_documents_preuves.sql
+-- ============================================================
+-- SGDA V5 — Partie 32 : USOAP CMA AGA — Bibliothèque documentaire,
+-- versions immuables, extraction/index et preuves par PQ (section 49)
+--
+-- Un document est stocké une seule fois ; ses versions sont immuables et
+-- archivées dans un bucket privé dédié. Les preuves sont des sélections
+-- localisées (page/section/extrait) réutilisables sur plusieurs PQ via la
+-- table de liaison usoap_pq_preuves (10 rubriques). Aucune copie physique
+-- d'un document par PQ.
+--
+-- Idempotent : peut être rejoué sans détruire les données existantes.
+
+-- ============================================================
+-- SECTION 49.1 — BUCKET PRIVÉ DÉDIÉ
+-- ============================================================
+
+INSERT INTO storage.buckets (id, name, public)
+SELECT 'usoap-evidence', 'usoap-evidence', false
+WHERE NOT EXISTS (SELECT 1 FROM storage.buckets WHERE id = 'usoap-evidence');
+
+-- ============================================================
+-- SECTION 49.2 — DOCUMENTS ET VERSIONS
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS usoap_documents (
+  id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  titre                text NOT NULL,
+  type_document        text NOT NULL DEFAULT 'autre',
+  emetteur             text,
+  reference            text,
+  version_libelle      text,
+  date_document        date,
+  langue               text NOT NULL DEFAULT 'fr',
+  statut_cycle_vie     text NOT NULL DEFAULT 'actif'
+                       CHECK (statut_cycle_vie IN ('brouillon', 'actif', 'remplace', 'obsolete', 'archive')),
+  origine              text NOT NULL DEFAULT 'televerse'
+                       CHECK (origine IN ('televerse', 'lien_externe', 'interne_aerorisq')),
+  origine_table        text,
+  origine_id           text,
+  url_source           text,
+  fichier_nom          text,
+  fichier_mime         text,
+  fichier_taille       integer,
+  version_courante_id  uuid,
+  empreinte_sha256     text,
+  description          text,
+  metadata             jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_by           uuid,
+  deleted_at           timestamptz,
+  created_at           timestamptz NOT NULL DEFAULT now(),
+  updated_at           timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_usoap_documents_statut ON usoap_documents (statut_cycle_vie, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_usoap_documents_origine ON usoap_documents (origine, origine_table, origine_id);
+
+DROP TRIGGER IF EXISTS trg_usoap_documents_touch ON usoap_documents;
+CREATE TRIGGER trg_usoap_documents_touch
+  BEFORE UPDATE ON usoap_documents
+  FOR EACH ROW EXECUTE FUNCTION fn_usoap_touch_updated_at();
+
+CREATE TABLE IF NOT EXISTS usoap_document_versions (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  document_id    uuid NOT NULL REFERENCES usoap_documents(id) ON DELETE CASCADE,
+  numero_version integer NOT NULL,
+  fichier_path   text,
+  fichier_nom    text,
+  fichier_mime   text,
+  fichier_taille integer,
+  sha256         text,
+  date_document  date,
+  motif          text,
+  depose_par     uuid,
+  depose_le      timestamptz NOT NULL DEFAULT now(),
+  statut         text NOT NULL DEFAULT 'active'
+                 CHECK (statut IN ('active', 'remplacee', 'obsolete', 'archivee')),
+  UNIQUE (document_id, numero_version)
+);
+
+CREATE INDEX IF NOT EXISTS idx_usoap_document_versions_doc ON usoap_document_versions (document_id, numero_version DESC);
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'fk_usoap_documents_version_courante'
+  ) THEN
+    ALTER TABLE usoap_documents
+      ADD CONSTRAINT fk_usoap_documents_version_courante
+      FOREIGN KEY (version_courante_id) REFERENCES usoap_document_versions(id) ON DELETE SET NULL;
+  END IF;
+END;
+$$;
+
+-- ============================================================
+-- SECTION 49.3 — EXTRACTIONS, CHUNKS ET INDEX
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS usoap_document_extractions (
+  id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  document_id       uuid NOT NULL REFERENCES usoap_documents(id) ON DELETE CASCADE,
+  version_id        uuid NOT NULL REFERENCES usoap_document_versions(id) ON DELETE CASCADE,
+  methode           text NOT NULL CHECK (methode IN (
+                      'docx_natif', 'xlsx_natif', 'pdf_texte', 'ocr_vision', 'saisie_manuel')),
+  statut            text NOT NULL DEFAULT 'en_attente'
+                    CHECK (statut IN ('en_attente', 'en_cours', 'terminee', 'echec')),
+  texte_integral    text,
+  structure         jsonb NOT NULL DEFAULT '{}'::jsonb,
+  nb_pages          integer,
+  empreinte_texte   text,
+  modele_ia         text,
+  job_id            uuid,
+  erreur            text,
+  created_at        timestamptz NOT NULL DEFAULT now(),
+  termine_le        timestamptz
+);
+
+CREATE INDEX IF NOT EXISTS idx_usoap_extractions_version
+  ON usoap_document_extractions (version_id, statut);
+
+CREATE TABLE IF NOT EXISTS usoap_document_chunks (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  document_id    uuid NOT NULL REFERENCES usoap_documents(id) ON DELETE CASCADE,
+  version_id     uuid NOT NULL REFERENCES usoap_document_versions(id) ON DELETE CASCADE,
+  extraction_id  uuid REFERENCES usoap_document_extractions(id) ON DELETE SET NULL,
+  chunk_id       text NOT NULL,
+  page           integer,
+  section        text,
+  paragraphe     text,
+  offset_debut   integer,
+  offset_fin     integer,
+  texte          text NOT NULL,
+  empreinte      text,
+  ordre          integer NOT NULL DEFAULT 0,
+  tsv            tsvector GENERATED ALWAYS AS (
+                   to_tsvector('french', coalesce(section, '') || ' ' || coalesce(texte, ''))
+                 ) STORED,
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (document_id, version_id, chunk_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_usoap_chunks_version ON usoap_document_chunks (document_id, version_id, ordre);
+CREATE INDEX IF NOT EXISTS idx_usoap_chunks_tsv ON usoap_document_chunks USING GIN (tsv);
+
+CREATE TABLE IF NOT EXISTS usoap_chunk_embeddings (
+  chunk_pk   uuid NOT NULL REFERENCES usoap_document_chunks(id) ON DELETE CASCADE,
+  modele     text NOT NULL,
+  embedding  jsonb NOT NULL,
+  dims       integer,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (chunk_pk, modele)
+);
+
+-- ============================================================
+-- SECTION 49.4 — 10 RUBRIQUES DU DOSSIER DE PREUVES
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS usoap_rubriques (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  code        text NOT NULL UNIQUE,
+  libelle     text NOT NULL,
+  description text,
+  ordre       integer NOT NULL,
+  actif       boolean NOT NULL DEFAULT true,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  updated_at  timestamptz NOT NULL DEFAULT now()
+);
+
+INSERT INTO usoap_rubriques (code, libelle, ordre) VALUES
+  ('R1', 'Cadre légal et réglementaire', 1),
+  ('R2', 'Politiques, manuels et procédures', 2),
+  ('R3', 'Organisation, rôles et responsabilités', 3),
+  ('R4', 'Programmes, plans et objectifs', 4),
+  ('R5', 'Ressources humaines, formation et compétences', 5),
+  ('R6', 'Ressources techniques, infrastructures et outils', 6),
+  ('R7', 'Enregistrements de mise en œuvre et données d''exploitation', 7),
+  ('R8', 'Activités de surveillance, contrôle et inspections', 8),
+  ('R9', 'Traitement des écarts, actions correctives et amélioration continue', 9),
+  ('R10', 'Preuves d''efficacité et résultats mesurés', 10)
+ON CONFLICT (code) DO NOTHING;
+
+-- ============================================================
+-- SECTION 49.5 — PREUVES LOCALISÉES ET LIAISON MULTI-PQ
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS usoap_preuves (
+  id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  document_id      uuid REFERENCES usoap_documents(id) ON DELETE SET NULL,
+  version_id       uuid REFERENCES usoap_document_versions(id) ON DELETE SET NULL,
+  extraction_id    uuid REFERENCES usoap_document_extractions(id) ON DELETE SET NULL,
+  chunk_pk         uuid REFERENCES usoap_document_chunks(id) ON DELETE SET NULL,
+  localisation_texte text,
+  localisation_jsonb jsonb NOT NULL DEFAULT '{}'::jsonb,
+  extrait_texte    text,
+  date_preuve      date,
+  nature           text NOT NULL CHECK (nature IN (
+                     'documentaire', 'operationnelle', 'conception', 'mise_en_oeuvre', 'efficacite')),
+  pertinence       text NOT NULL CHECK (pertinence IN (
+                     'directe', 'indirecte', 'complementaire', 'faible', 'non_pertinente')),
+  etat_validation  text NOT NULL DEFAULT 'brouillon'
+                   CHECK (etat_validation IN (
+                     'brouillon', 'proposee_ia', 'en_attente', 'validee', 'rejetee', 'obsolete')),
+  source_creation  text NOT NULL DEFAULT 'humain'
+                   CHECK (source_creation IN ('humain', 'import', 'ia_suggestion')),
+  valide_par       uuid,
+  valide_le        timestamptz,
+  motif_validation text,
+  obsolete_le      timestamptz,
+  metadata         jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_by       uuid,
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  updated_at       timestamptz NOT NULL DEFAULT now(),
+  deleted_at       timestamptz
+);
+
+CREATE INDEX IF NOT EXISTS idx_usoap_preuves_document ON usoap_preuves (document_id, version_id);
+CREATE INDEX IF NOT EXISTS idx_usoap_preuves_validation ON usoap_preuves (etat_validation);
+
+DROP TRIGGER IF EXISTS trg_usoap_preuves_touch ON usoap_preuves;
+CREATE TRIGGER trg_usoap_preuves_touch
+  BEFORE UPDATE ON usoap_preuves
+  FOR EACH ROW EXECUTE FUNCTION fn_usoap_touch_updated_at();
+
+CREATE TABLE IF NOT EXISTS usoap_pq_preuves (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  pq_id         uuid NOT NULL REFERENCES usoap_pq(id) ON DELETE CASCADE,
+  preuve_id     uuid NOT NULL REFERENCES usoap_preuves(id) ON DELETE CASCADE,
+  rubrique_id   uuid NOT NULL REFERENCES usoap_rubriques(id) ON DELETE RESTRICT,
+  role          text NOT NULL DEFAULT 'preuve_principale'
+                CHECK (role IN ('preuve_principale', 'preuve_complementaire')),
+  commentaire   text,
+  statut_lien   text NOT NULL DEFAULT 'actif' CHECK (statut_lien IN ('actif', 'retire')),
+  ajoute_par    uuid,
+  ajoute_le     timestamptz NOT NULL DEFAULT now(),
+  retire_par    uuid,
+  retire_le     timestamptz,
+  UNIQUE (pq_id, preuve_id, rubrique_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_usoap_pq_preuves_pq ON usoap_pq_preuves (pq_id, statut_lien);
+CREATE INDEX IF NOT EXISTS idx_usoap_pq_preuves_preuve ON usoap_pq_preuves (preuve_id);
+
+-- ============================================================
+-- SOURCE: supabase/sql/33_usoap_evaluations_ei.sql
+-- ============================================================
+-- SGDA V5 — Partie 33 : USOAP CMA AGA — Évaluations internes, historique
+-- et snapshots EI (section 50)
+--
+-- Séparation stricte : l'évaluation interne AERORISQ n'est jamais un statut
+-- officiel OACI. L'EI officiel provient uniquement des résultats officiels
+-- validés (partie 31). L'EI interne provient uniquement des évaluations
+-- internes validées. Une PAC déclarée réalisée ne modifie jamais l'EI.
+--
+-- Idempotent : peut être rejoué sans détruire les données existantes.
+
+-- ============================================================
+-- SECTION 50.1 — ÉVALUATIONS INTERNES PAR PQ / CYCLE / ÉDITION
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS usoap_evaluations (
+  id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  cycle_id              uuid NOT NULL REFERENCES usoap_cycles(id) ON DELETE CASCADE,
+  pq_id                 uuid NOT NULL REFERENCES usoap_pq(id) ON DELETE RESTRICT,
+  edition_id            uuid NOT NULL REFERENCES usoap_editions(id) ON DELETE RESTRICT,
+  statut_interne        text NOT NULL CHECK (statut_interne IN (
+                          'satisfaisant', 'non_satisfaisant', 'en_cours_analyse',
+                          'a_verifier', 'na')),
+  justification         text,
+  synthese              text,
+  statut_interne_valide text CHECK (statut_interne_valide IN (
+                          'satisfaisant', 'non_satisfaisant', 'en_cours_analyse',
+                          'a_verifier', 'na')),
+  source_decision       text NOT NULL DEFAULT 'humain'
+                        CHECK (source_decision IN ('humain', 'ia_suggestion')),
+  etat_cycle_vie        text NOT NULL DEFAULT 'brouillon'
+                        CHECK (etat_cycle_vie IN (
+                          'brouillon', 'en_attente_validation', 'valide', 'a_reviser', 'archive')),
+  a_reviser             boolean NOT NULL DEFAULT false,
+  motif_a_reviser       text,
+  propose_par           uuid,
+  propose_le            timestamptz,
+  valide_par            uuid,
+  valide_le             timestamptz,
+  version               integer NOT NULL DEFAULT 1,
+  created_at            timestamptz NOT NULL DEFAULT now(),
+  updated_at            timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (cycle_id, pq_id, edition_id),
+  CHECK (statut_interne <> 'na' OR length(btrim(coalesce(justification, ''))) > 0),
+  CHECK (etat_cycle_vie <> 'valide'
+         OR (valide_par IS NOT NULL AND valide_le IS NOT NULL AND statut_interne_valide IS NOT NULL))
+);
+
+CREATE INDEX IF NOT EXISTS idx_usoap_evaluations_cycle
+  ON usoap_evaluations (cycle_id, edition_id, etat_cycle_vie);
+CREATE INDEX IF NOT EXISTS idx_usoap_evaluations_pq ON usoap_evaluations (pq_id);
+
+DROP TRIGGER IF EXISTS trg_usoap_evaluations_touch ON usoap_evaluations;
+CREATE TRIGGER trg_usoap_evaluations_touch
+  BEFORE UPDATE ON usoap_evaluations
+  FOR EACH ROW EXECUTE FUNCTION fn_usoap_touch_updated_at();
+
+-- Historique append-only des évaluations internes.
+CREATE TABLE IF NOT EXISTS usoap_evaluation_historique (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  evaluation_id  uuid NOT NULL REFERENCES usoap_evaluations(id) ON DELETE CASCADE,
+  version        integer NOT NULL,
+  statut_interne text NOT NULL,
+  justification  text,
+  synthese       text,
+  etat_cycle_vie text NOT NULL,
+  a_reviser      boolean NOT NULL DEFAULT false,
+  motif_a_reviser text,
+  acteur_id      uuid,
+  acteur_role    text,
+  action         text NOT NULL,
+  commentaire    text,
+  created_at     timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_usoap_eval_hist_eval
+  ON usoap_evaluation_historique (evaluation_id, created_at DESC);
+
+CREATE OR REPLACE FUNCTION fn_usoap_evaluation_historique_append_only()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  RAISE EXCEPTION 'L''historique des évaluations USOAP est en insertion seule';
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_usoap_eval_hist_guard ON usoap_evaluation_historique;
+CREATE TRIGGER trg_usoap_eval_hist_guard
+  BEFORE UPDATE OR DELETE ON usoap_evaluation_historique
+  FOR EACH ROW EXECUTE FUNCTION fn_usoap_evaluation_historique_append_only();
+
+-- ============================================================
+-- SECTION 50.2 — SNAPSHOTS EI (OFFICIEL / INTERNE)
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS usoap_ei_snapshots (
+  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  cycle_id           uuid NOT NULL REFERENCES usoap_cycles(id) ON DELETE CASCADE,
+  edition_id         uuid NOT NULL REFERENCES usoap_editions(id) ON DELETE RESTRICT,
+  mission_id         uuid REFERENCES usoap_missions(id) ON DELETE SET NULL,
+  type_ei            text NOT NULL CHECK (type_ei IN ('officiel', 'interne')),
+  portee             text NOT NULL CHECK (portee IN ('domaine', 'ec', 'ppq')),
+  ec_code            text REFERENCES usoap_ec(code),
+  ppq_only           boolean NOT NULL DEFAULT false,
+  portee_calcul      text NOT NULL CHECK (portee_calcul IN ('mission', 'cumul_cycle', 'edition')),
+  nb_satisfaisantes  integer NOT NULL DEFAULT 0,
+  nb_non_satisfaisantes integer NOT NULL DEFAULT 0,
+  nb_non_applicables integer NOT NULL DEFAULT 0,
+  nb_non_evaluees    integer NOT NULL DEFAULT 0,
+  nb_applicables     integer NOT NULL DEFAULT 0,
+  valeur             numeric(5,2),
+  taux_couverture    numeric(5,2),
+  formule_version    text NOT NULL DEFAULT 'USOAP-EI-v1',
+  declencheur        text NOT NULL CHECK (declencheur IN (
+                       'mission_officielle', 'resultat_officiel_valide',
+                       'resultat_officiel_corrige', 'evaluation_interne_validee',
+                       'edition_activee', 'recalcul_manuel')),
+  source_evenement_id uuid,
+  calcule_le         timestamptz NOT NULL DEFAULT now(),
+  calcule_par        uuid,
+  details            jsonb NOT NULL DEFAULT '{}'::jsonb,
+  CHECK (portee <> 'ec' OR ec_code IS NOT NULL),
+  CHECK (portee <> 'ppq' OR ppq_only = true)
+);
+
+CREATE INDEX IF NOT EXISTS idx_usoap_ei_snapshots_cycle
+  ON usoap_ei_snapshots (cycle_id, edition_id, type_ei, calcule_le DESC);
+CREATE INDEX IF NOT EXISTS idx_usoap_ei_snapshots_serie
+  ON usoap_ei_snapshots (cycle_id, type_ei, portee, ec_code, ppq_only, calcule_le DESC);
+
+CREATE OR REPLACE FUNCTION fn_usoap_ei_snapshots_append_only()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  RAISE EXCEPTION 'Les snapshots EI USOAP sont en insertion seule';
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_usoap_ei_snapshots_guard ON usoap_ei_snapshots;
+CREATE TRIGGER trg_usoap_ei_snapshots_guard
+  BEFORE UPDATE OR DELETE ON usoap_ei_snapshots
+  FOR EACH ROW EXECUTE FUNCTION fn_usoap_ei_snapshots_append_only();
+
+-- Dernier snapshot par grandeur (cycle, édition, type, portée, EC, PPQ, mode).
+CREATE OR REPLACE VIEW v_usoap_derniers_snapshots_ei AS
+SELECT DISTINCT ON (
+  cycle_id, edition_id, type_ei, portee, COALESCE(ec_code, ''), ppq_only, portee_calcul
+)
+  *
+FROM usoap_ei_snapshots
+ORDER BY cycle_id, edition_id, type_ei, portee, COALESCE(ec_code, ''), ppq_only,
+         portee_calcul, calcule_le DESC, id DESC;
+
+-- ============================================================
+-- SOURCE: supabase/sql/34_usoap_pac.sql
+-- ============================================================
+-- SGDA V5 — Partie 34 : USOAP CMA AGA — PAC OACI (Corrective Action Plans)
+-- multi-PQ, multi-déficiences, multi-structures et 6 étapes contrôlées (section 51)
+--
+-- Un PAC couvre une ou plusieurs PQ, déficiences et structures. La soumission
+-- OACI et la mise en œuvre sont deux axes distincts. Les 6 étapes sont
+-- ordonnées et validées par un humain ; les étapes 4, 5 et 6 exigent des
+-- preuves validées. Aucune étape PAC ne modifie l'EI (interne ou officiel).
+--
+-- Idempotent : peut être rejoué sans détruire les données existantes.
+
+-- ============================================================
+-- SECTION 51.1 — STRUCTURES DE L'ÉTAT (DESCRIPTIF, SANS DROIT)
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS usoap_structures (
+  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  nom        text NOT NULL,
+  code       text UNIQUE,
+  type       text NOT NULL DEFAULT 'service'
+             CHECK (type IN ('direction', 'service', 'bureau', 'exploitant', 'autre')),
+  parent_id  uuid REFERENCES usoap_structures(id) ON DELETE SET NULL,
+  actif      boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+INSERT INTO usoap_structures (nom, code, type) VALUES
+  ('Direction Générale ANACIM', 'ANACIM-DG', 'direction'),
+  ('Direction de la Navigation Aérienne et des Aérodromes', 'DNAA', 'direction')
+ON CONFLICT (code) DO NOTHING;
+
+DROP TRIGGER IF EXISTS trg_usoap_structures_touch ON usoap_structures;
+CREATE TRIGGER trg_usoap_structures_touch
+  BEFORE UPDATE ON usoap_structures
+  FOR EACH ROW EXECUTE FUNCTION fn_usoap_touch_updated_at();
+
+-- ============================================================
+-- SECTION 51.2 — PAC OACI
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS usoap_pac (
+  id                     uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  cycle_id               uuid NOT NULL REFERENCES usoap_cycles(id) ON DELETE CASCADE,
+  reference              text NOT NULL UNIQUE,
+  titre                  text NOT NULL,
+  description            text,
+  origine                text NOT NULL DEFAULT 'audit_oaci'
+                         CHECK (origine IN ('evaluation_interne', 'audit_oaci',
+                           'mission_icvm', 'revue_documentaire', 'autre')),
+  statut_soumission_oaci text NOT NULL DEFAULT 'non_soumis'
+                         CHECK (statut_soumission_oaci IN (
+                           'non_soumis', 'soumis_en_attente', 'accepte',
+                           'retourne_complement', 'rejete')),
+  date_soumission        date,
+  date_evaluation_oaci   date,
+  date_acceptation       date,
+  reference_oaci         text,
+  document_soumission_id uuid REFERENCES usoap_documents(id) ON DELETE SET NULL,
+  statut_mise_en_oeuvre  text NOT NULL DEFAULT 'planifie'
+                         CHECK (statut_mise_en_oeuvre IN (
+                           'planifie', 'en_cours', 'declare_realise',
+                           'mise_en_oeuvre_demontree', 'efficacite_verifiee',
+                           'deficience_resolue', 'annule')),
+  etape_courante         text NOT NULL DEFAULT 'planifiee',
+  ec_principal           text NOT NULL REFERENCES usoap_ec(code),
+  echeance_cible         date,
+  responsable_structure_id uuid REFERENCES usoap_structures(id) ON DELETE SET NULL,
+  responsable_id         uuid,
+  created_by             uuid,
+  valide_par             uuid,
+  valide_le              timestamptz,
+  created_at             timestamptz NOT NULL DEFAULT now(),
+  updated_at             timestamptz NOT NULL DEFAULT now(),
+  deleted_at             timestamptz
+);
+
+CREATE INDEX IF NOT EXISTS idx_usoap_pac_cycle ON usoap_pac (cycle_id, statut_soumission_oaci, statut_mise_en_oeuvre);
+CREATE INDEX IF NOT EXISTS idx_usoap_pac_ec ON usoap_pac (cycle_id, ec_principal);
+CREATE INDEX IF NOT EXISTS idx_usoap_pac_structure ON usoap_pac (responsable_structure_id);
+CREATE INDEX IF NOT EXISTS idx_usoap_pac_echeance ON usoap_pac (echeance_cible);
+
+DROP TRIGGER IF EXISTS trg_usoap_pac_touch ON usoap_pac;
+CREATE TRIGGER trg_usoap_pac_touch
+  BEFORE UPDATE ON usoap_pac
+  FOR EACH ROW EXECUTE FUNCTION fn_usoap_touch_updated_at();
+
+-- Couverture multi-PQ.
+CREATE TABLE IF NOT EXISTS usoap_pac_pq (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  pac_id        uuid NOT NULL REFERENCES usoap_pac(id) ON DELETE CASCADE,
+  pq_id         uuid NOT NULL REFERENCES usoap_pq(id) ON DELETE RESTRICT,
+  pq_version_id uuid REFERENCES usoap_pq_versions(id) ON DELETE SET NULL,
+  commentaire   text,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (pac_id, pq_id)
+);
+
+-- Couverture multi-déficiences.
+CREATE TABLE IF NOT EXISTS usoap_pac_deficiences (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  pac_id         uuid NOT NULL REFERENCES usoap_pac(id) ON DELETE CASCADE,
+  deficience_id  uuid NOT NULL REFERENCES usoap_deficiences(id) ON DELETE CASCADE,
+  role           text NOT NULL DEFAULT 'principale'
+                 CHECK (role IN ('principale', 'complementaire')),
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (pac_id, deficience_id)
+);
+
+-- Couverture multi-structures.
+CREATE TABLE IF NOT EXISTS usoap_pac_structures (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  pac_id       uuid NOT NULL REFERENCES usoap_pac(id) ON DELETE CASCADE,
+  structure_id uuid NOT NULL REFERENCES usoap_structures(id) ON DELETE CASCADE,
+  role         text NOT NULL DEFAULT 'concernee'
+               CHECK (role IN ('responsable', 'appui', 'concernee')),
+  commentaire  text,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (pac_id, structure_id)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_usoap_pac_structure_responsable_unique
+  ON usoap_pac_structures (pac_id)
+  WHERE role = 'responsable';
+
+-- Décomposition optionnelle en actions.
+CREATE TABLE IF NOT EXISTS usoap_pac_actions (
+  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  pac_id             uuid NOT NULL REFERENCES usoap_pac(id) ON DELETE CASCADE,
+  ordre              integer NOT NULL DEFAULT 0,
+  libelle            text NOT NULL,
+  description        text,
+  responsable_id     uuid,
+  structure_id       uuid REFERENCES usoap_structures(id) ON DELETE SET NULL,
+  date_debut_prevue  date,
+  date_fin_prevue    date,
+  date_fin_reelle    date,
+  statut             text NOT NULL DEFAULT 'planifiee'
+                     CHECK (statut IN ('planifiee', 'en_cours', 'realisee', 'verifiee')),
+  created_at         timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_usoap_pac_actions_pac ON usoap_pac_actions (pac_id, ordre);
+
+-- ============================================================
+-- SECTION 51.3 — LES 6 ÉTAPES CONTRÔLÉES
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS usoap_pac_etapes (
+  id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  pac_id           uuid NOT NULL REFERENCES usoap_pac(id) ON DELETE CASCADE,
+  etape            text NOT NULL CHECK (etape IN (
+                     'planifiee', 'en_cours', 'declaree_realisee',
+                     'mise_en_oeuvre_demontree', 'efficacite_verifiee',
+                     'deficience_resolue')),
+  ordre            integer NOT NULL CHECK (ordre BETWEEN 1 AND 6),
+  statut           text NOT NULL DEFAULT 'a_faire'
+                   CHECK (statut IN ('a_faire', 'en_cours', 'atteinte', 'non_atteinte', 'non_applicable')),
+  date_prevue      date,
+  date_atteinte    date,
+  declaree_par     uuid,
+  realisee_par     uuid,
+  validee_par      uuid,
+  validee_le       timestamptz,
+  niveau_validation text NOT NULL DEFAULT 'interne'
+                    CHECK (niveau_validation IN ('interne', 'officielle_oaci')),
+  reference_oaci   text,
+  commentaire      text,
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  updated_at       timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (pac_id, etape),
+  UNIQUE (pac_id, ordre),
+  CHECK (statut <> 'atteinte' OR validee_par IS NOT NULL),
+  CHECK (niveau_validation <> 'officielle_oaci' OR length(btrim(coalesce(reference_oaci, ''))) > 0),
+  CHECK (statut <> 'non_applicable' OR length(btrim(coalesce(commentaire, ''))) > 0)
+);
+
+CREATE INDEX IF NOT EXISTS idx_usoap_pac_etapes_pac ON usoap_pac_etapes (pac_id, ordre);
+
+DROP TRIGGER IF EXISTS trg_usoap_pac_etapes_touch ON usoap_pac_etapes;
+CREATE TRIGGER trg_usoap_pac_etapes_touch
+  BEFORE UPDATE ON usoap_pac_etapes
+  FOR EACH ROW EXECUTE FUNCTION fn_usoap_touch_updated_at();
+
+CREATE OR REPLACE FUNCTION fn_usoap_pac_etape_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_precedent text;
+  v_nb_preuves integer;
+BEGIN
+  IF NEW.statut IN ('atteinte', 'en_cours') THEN
+    IF NEW.ordre > 1 THEN
+      SELECT statut INTO v_precedent
+      FROM usoap_pac_etapes
+      WHERE pac_id = NEW.pac_id AND ordre = NEW.ordre - 1;
+      IF v_precedent IS NULL OR v_precedent NOT IN ('atteinte', 'non_applicable') THEN
+        RAISE EXCEPTION 'L''étape % ne peut être activée/atteinte avant l''étape précédente (statut: %)',
+          NEW.etape, COALESCE(v_precedent, 'absente');
+      END IF;
+    END IF;
+  END IF;
+  IF NEW.statut = 'atteinte' AND NEW.etape IN (
+       'mise_en_oeuvre_demontree', 'efficacite_verifiee', 'deficience_resolue') THEN
+    SELECT count(*) INTO v_nb_preuves
+    FROM usoap_pac_preuves pp
+    JOIN usoap_preuves p ON p.id = pp.preuve_id
+    WHERE pp.pac_id = NEW.pac_id
+      AND pp.etape = NEW.etape
+      AND p.etat_validation = 'validee'
+      AND p.deleted_at IS NULL;
+    IF v_nb_preuves = 0 THEN
+      RAISE EXCEPTION 'L''étape % exige au moins une preuve validée liée', NEW.etape;
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+-- Preuves liées aux étapes PAC.
+CREATE TABLE IF NOT EXISTS usoap_pac_preuves (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  pac_id      uuid NOT NULL REFERENCES usoap_pac(id) ON DELETE CASCADE,
+  etape       text NOT NULL CHECK (etape IN (
+                'planifiee', 'en_cours', 'declaree_realisee',
+                'mise_en_oeuvre_demontree', 'efficacite_verifiee',
+                'deficience_resolue')),
+  preuve_id   uuid NOT NULL REFERENCES usoap_preuves(id) ON DELETE CASCADE,
+  role        text NOT NULL DEFAULT 'preuve_principale'
+              CHECK (role IN ('preuve_principale', 'preuve_complementaire')),
+  commentaire text,
+  ajoute_par  uuid,
+  ajoute_le   timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (pac_id, etape, preuve_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_usoap_pac_preuves_pac ON usoap_pac_preuves (pac_id, etape);
+
+DROP TRIGGER IF EXISTS trg_usoap_pac_etapes_guard ON usoap_pac_etapes;
+CREATE TRIGGER trg_usoap_pac_etapes_guard
+  BEFORE INSERT OR UPDATE ON usoap_pac_etapes
+  FOR EACH ROW EXECUTE FUNCTION fn_usoap_pac_etape_guard();
+
+-- Mise à jour dérivée du PAC et des déficiences liées après changement d'étape.
+CREATE OR REPLACE FUNCTION fn_usoap_pac_maj_statut(p_pac_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_etape text;
+  v_ordre integer;
+  v_statut text;
+  v_statut_def text;
+BEGIN
+  SELECT e.etape, e.ordre INTO v_etape, v_ordre
+  FROM usoap_pac_etapes e
+  WHERE e.pac_id = p_pac_id AND e.statut = 'atteinte'
+  ORDER BY e.ordre DESC
+  LIMIT 1;
+
+  v_statut := CASE COALESCE(v_etape, '')
+    WHEN 'deficience_resolue' THEN 'deficience_resolue'
+    WHEN 'efficacite_verifiee' THEN 'efficacite_verifiee'
+    WHEN 'mise_en_oeuvre_demontree' THEN 'mise_en_oeuvre_demontree'
+    WHEN 'declaree_realisee' THEN 'declare_realise'
+    WHEN 'en_cours' THEN 'en_cours'
+    WHEN 'planifiee' THEN 'planifie'
+    ELSE 'planifie'
+  END;
+
+  UPDATE usoap_pac
+  SET statut_mise_en_oeuvre = v_statut,
+      etape_courante = COALESCE(v_etape, 'planifiee')
+  WHERE id = p_pac_id AND statut_mise_en_oeuvre <> 'annule';
+
+  v_statut_def := CASE COALESCE(v_etape, '')
+    WHEN 'deficience_resolue' THEN 'resolue_interne'
+    WHEN 'efficacite_verifiee' THEN 'efficacite_verifiee'
+    WHEN 'mise_en_oeuvre_demontree' THEN 'mise_en_oeuvre_demontree'
+    WHEN 'declaree_realisee' THEN 'en_traitement'
+    WHEN 'en_cours' THEN 'en_traitement'
+    ELSE 'ouverte'
+  END;
+
+  UPDATE usoap_deficiences d
+  SET statut_interne = v_statut_def,
+      date_resolution_interne = CASE WHEN v_statut_def = 'resolue_interne'
+                                     THEN COALESCE(d.date_resolution_interne, CURRENT_DATE)
+                                     ELSE NULL END
+  WHERE d.id IN (SELECT deficience_id FROM usoap_pac_deficiences WHERE pac_id = p_pac_id)
+    AND d.statut_interne IS DISTINCT FROM v_statut_def;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION fn_usoap_pac_etape_after()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    PERFORM fn_usoap_pac_maj_statut(OLD.pac_id);
+  ELSE
+    PERFORM fn_usoap_pac_maj_statut(NEW.pac_id);
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_usoap_pac_etape_after ON usoap_pac_etapes;
+CREATE TRIGGER trg_usoap_pac_etape_after
+  AFTER INSERT OR UPDATE OR DELETE ON usoap_pac_etapes
+  FOR EACH ROW EXECUTE FUNCTION fn_usoap_pac_etape_after();
+
+-- ============================================================
+-- SECTION 51.4 — HISTORIQUE, ÉVÉNEMENTS ET LIEN ÉCARTS EXISTANTS
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS usoap_pac_evenements (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  pac_id      uuid NOT NULL REFERENCES usoap_pac(id) ON DELETE CASCADE,
+  type_evenement text NOT NULL,
+  acteur_id   uuid,
+  acteur_role text,
+  avant       jsonb,
+  apres       jsonb,
+  motif       text,
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_usoap_pac_evenements_pac ON usoap_pac_evenements (pac_id, created_at DESC);
+
+CREATE OR REPLACE FUNCTION fn_usoap_append_only()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  RAISE EXCEPTION 'Table d''historique USOAP en insertion seule';
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_usoap_pac_evenements_guard ON usoap_pac_evenements;
+CREATE TRIGGER trg_usoap_pac_evenements_guard
+  BEFORE UPDATE OR DELETE ON usoap_pac_evenements
+  FOR EACH ROW EXECUTE FUNCTION fn_usoap_append_only();
+
+-- Lien optionnel vers les écarts existants (lecture seule côté écart).
+CREATE TABLE IF NOT EXISTS usoap_pac_liens_ecarts (
+  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  pac_id     uuid NOT NULL REFERENCES usoap_pac(id) ON DELETE CASCADE,
+  ecart_id   uuid NOT NULL REFERENCES ecarts(id) ON DELETE CASCADE,
+  commentaire text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (pac_id, ecart_id)
+);
+
+-- Contraintes différées (tables créées dans une partie antérieure).
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'fk_usoap_deficiences_pac_principal'
+  ) THEN
+    ALTER TABLE usoap_deficiences
+      ADD CONSTRAINT fk_usoap_deficiences_pac_principal
+      FOREIGN KEY (pac_principal_id) REFERENCES usoap_pac(id) ON DELETE SET NULL;
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'fk_usoap_missions_document_rapport'
+  ) THEN
+    ALTER TABLE usoap_missions
+      ADD CONSTRAINT fk_usoap_missions_document_rapport
+      FOREIGN KEY (document_rapport_id) REFERENCES usoap_documents(id) ON DELETE SET NULL;
+  END IF;
+END;
+$$;
+
+-- ============================================================
+-- SOURCE: supabase/sql/35_usoap_cockpit_alertes_jobs.sql
+-- ============================================================
+-- SGDA V5 — Partie 35 : USOAP CMA AGA — Cockpit, alertes, événements,
+-- audit, préparation de missions, simulations, exports et file de jobs (section 52)
+--
+-- Les alertes sont déterministes et dérivées des mêmes tables que le cockpit
+-- et le portail DG. Les snapshots d'indicateurs de préparation sont des
+-- historiques dérivés ; aucune table d'indicateurs n'est saisie manuellement.
+--
+-- Idempotent : peut être rejoué sans détruire les données existantes.
+
+-- ============================================================
+-- SECTION 52.1 — ÉVÉNEMENTS ET AUDIT (INSERTION SEULE)
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS usoap_evenements (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  cycle_id     uuid REFERENCES usoap_cycles(id) ON DELETE SET NULL,
+  type_evenement text NOT NULL,
+  entite_type  text NOT NULL,
+  entite_id    uuid,
+  payload      jsonb NOT NULL DEFAULT '{}'::jsonb,
+  acteur_id    uuid,
+  acteur_role  text,
+  created_at   timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_usoap_evenements_cycle ON usoap_evenements (cycle_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_usoap_evenements_entite ON usoap_evenements (entite_type, entite_id, created_at DESC);
+
+DROP TRIGGER IF EXISTS trg_usoap_evenements_guard ON usoap_evenements;
+CREATE TRIGGER trg_usoap_evenements_guard
+  BEFORE UPDATE OR DELETE ON usoap_evenements
+  FOR EACH ROW EXECUTE FUNCTION fn_usoap_append_only();
+
+CREATE TABLE IF NOT EXISTS usoap_audit_log (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  acteur_id   uuid,
+  acteur_role text,
+  action      text NOT NULL,
+  entite_type text NOT NULL,
+  entite_id   uuid,
+  avant       jsonb,
+  apres       jsonb,
+  motif       text,
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_usoap_audit_entite ON usoap_audit_log (entite_type, entite_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_usoap_audit_acteur ON usoap_audit_log (acteur_id, created_at DESC);
+
+DROP TRIGGER IF EXISTS trg_usoap_audit_guard ON usoap_audit_log;
+CREATE TRIGGER trg_usoap_audit_guard
+  BEFORE UPDATE OR DELETE ON usoap_audit_log
+  FOR EACH ROW EXECUTE FUNCTION fn_usoap_append_only();
+
+-- ============================================================
+-- SECTION 52.2 — ALERTES ET PARAMÈTRES
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS usoap_parametres (
+  cle         text PRIMARY KEY,
+  valeur      jsonb NOT NULL,
+  description text,
+  updated_by  uuid,
+  updated_at  timestamptz NOT NULL DEFAULT now()
+);
+
+INSERT INTO usoap_parametres (cle, valeur, description) VALUES
+  ('seuils_alertes', '{"ei_ec_bas":60,"baisse_ei_points":5,"jours_retard":0}'::jsonb,
+   'Seuils stratégiques USOAP (EI par EC bas, baisse EI, jours de retard)')
+ON CONFLICT (cle) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS usoap_alertes (
+  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  cycle_id           uuid REFERENCES usoap_cycles(id) ON DELETE CASCADE,
+  pq_id              uuid REFERENCES usoap_pq(id) ON DELETE SET NULL,
+  ec_code            text REFERENCES usoap_ec(code),
+  type_alerte        text NOT NULL CHECK (type_alerte IN (
+                       'pac_retard', 'pac_non_accepte', 'deficience_persistante',
+                       'ec_difficulte', 'ppq_non_satisfaisante', 'preuve_efficacite_manquante',
+                       'evolution_ei_defavorable', 'nouvelle_preuve', 'contradiction_potentielle',
+                       'preuve_obsolete', 'evaluation_a_revoir', 'changement_referentiel',
+                       'couverture_insuffisante', 'autre')),
+  gravite            text NOT NULL DEFAULT 'avertissement'
+                     CHECK (gravite IN ('info', 'avertissement', 'majeure', 'critique')),
+  niveau_strategique boolean NOT NULL DEFAULT false,
+  titre              text NOT NULL,
+  detail             text,
+  source_type        text,
+  source_id          uuid,
+  origine            text NOT NULL DEFAULT 'systeme'
+                     CHECK (origine IN ('systeme', 'ia', 'humain')),
+  statut             text NOT NULL DEFAULT 'nouvelle'
+                     CHECK (statut IN ('nouvelle', 'en_revue', 'resolue', 'ignoree')),
+  traite_par         uuid,
+  traite_le          timestamptz,
+  decision           text,
+  commentaire        text,
+  created_at         timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_usoap_alertes_cycle ON usoap_alertes (cycle_id, statut, gravite);
+CREATE INDEX IF NOT EXISTS idx_usoap_alertes_dg ON usoap_alertes (cycle_id, niveau_strategique, statut);
+
+-- ============================================================
+-- SECTION 52.3 — PRÉPARATIONS INTERNES, SIMULATIONS, SUGGESTIONS IA
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS usoap_preparations (
+  id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  cycle_cible_id   uuid REFERENCES usoap_cycles(id) ON DELETE SET NULL,
+  titre            text NOT NULL,
+  type_preparation text NOT NULL DEFAULT 'full_scope_blanc'
+                   CHECK (type_preparation IN ('full_scope_blanc', 'icvm_blanche', 'revue_interne')),
+  statut           text NOT NULL DEFAULT 'brouillon'
+                   CHECK (statut IN ('brouillon', 'en_preparation', 'terminee', 'archivee')),
+  edition_id       uuid NOT NULL REFERENCES usoap_editions(id) ON DELETE RESTRICT,
+  perimetre        jsonb NOT NULL DEFAULT '{}'::jsonb,
+  date_cible       date,
+  objectifs        text,
+  details          jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_by       uuid,
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  updated_at       timestamptz NOT NULL DEFAULT now()
+);
+
+DROP TRIGGER IF EXISTS trg_usoap_preparations_touch ON usoap_preparations;
+CREATE TRIGGER trg_usoap_preparations_touch
+  BEFORE UPDATE ON usoap_preparations
+  FOR EACH ROW EXECUTE FUNCTION fn_usoap_touch_updated_at();
+
+CREATE TABLE IF NOT EXISTS usoap_preparation_pq (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  preparation_id uuid NOT NULL REFERENCES usoap_preparations(id) ON DELETE CASCADE,
+  pq_id          uuid NOT NULL REFERENCES usoap_pq(id) ON DELETE RESTRICT,
+  pq_version_id  uuid NOT NULL REFERENCES usoap_pq_versions(id) ON DELETE RESTRICT,
+  incluse        boolean NOT NULL DEFAULT true,
+  priorite       integer NOT NULL DEFAULT 3,
+  commentaire    text,
+  UNIQUE (preparation_id, pq_id)
+);
+
+CREATE TABLE IF NOT EXISTS usoap_preparation_indicateurs (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  preparation_id uuid NOT NULL REFERENCES usoap_preparations(id) ON DELETE CASCADE,
+  calcule_le     timestamptz NOT NULL DEFAULT now(),
+  donnees        jsonb NOT NULL DEFAULT '{}'::jsonb
+);
+
+CREATE TABLE IF NOT EXISTS usoap_simulations (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  preparation_id uuid REFERENCES usoap_preparations(id) ON DELETE CASCADE,
+  mission_id     uuid REFERENCES usoap_missions(id) ON DELETE SET NULL,
+  type_simulation text NOT NULL DEFAULT 'auditeur_oaci',
+  perimetre      jsonb NOT NULL DEFAULT '{}'::jsonb,
+  resultat       jsonb NOT NULL DEFAULT '{}'::jsonb,
+  sources        jsonb NOT NULL DEFAULT '[]'::jsonb,
+  modele         text,
+  created_by     uuid,
+  created_at     timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS usoap_suggestions_ia (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  cible_type     text NOT NULL CHECK (cible_type IN (
+                   'preuve', 'evaluation', 'lien_pq', 'impact', 'pac', 'simulation')),
+  cible_id       uuid,
+  type_suggestion text NOT NULL,
+  contenu        jsonb NOT NULL DEFAULT '{}'::jsonb,
+  sources        jsonb NOT NULL DEFAULT '[]'::jsonb,
+  modele         text,
+  tache          text,
+  statut         text NOT NULL DEFAULT 'proposee'
+                 CHECK (statut IN ('proposee', 'acceptee', 'rejetee', 'expiree')),
+  traite_par     uuid,
+  traite_le      timestamptz,
+  created_at     timestamptz NOT NULL DEFAULT now()
+);
+
+-- ============================================================
+-- SECTION 52.4 — EXPORTS
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS usoap_exports (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  type_export  text NOT NULL CHECK (type_export IN (
+                 'dossier_pq', 'dossier_cycle', 'synthese_pac', 'rapport_evaluation',
+                 'archive_preuves', 'tableau_bord')),
+  format       text NOT NULL CHECK (format IN ('pdf', 'docx', 'xlsx', 'zip')),
+  mode         text NOT NULL DEFAULT 'travail' CHECK (mode IN ('travail', 'valide')),
+  perimetre    jsonb NOT NULL DEFAULT '{}'::jsonb,
+  statut       text NOT NULL DEFAULT 'en_attente'
+               CHECK (statut IN ('en_attente', 'en_cours', 'termine', 'echec')),
+  fichier_path text,
+  fichier_nom  text,
+  taille       integer,
+  sha256       text,
+  genere_par   uuid,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  termine_le   timestamptz,
+  metadata     jsonb NOT NULL DEFAULT '{}'::jsonb
+);
+
+CREATE INDEX IF NOT EXISTS idx_usoap_exports_date ON usoap_exports (created_at DESC);
+
+-- ============================================================
+-- SECTION 52.5 — FILE DE JOBS PERSISTANTE
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS usoap_jobs (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  type_job       text NOT NULL CHECK (type_job IN (
+                   'import_referentiel', 'comparer_referentiel',
+                   'analyser_impact_referentiel', 'extraire_document',
+                   'indexer_document', 'analyser_impact_document',
+                   'suggestion_ia', 'simulation_auditeur', 'export_dossier',
+                   'recalcul_ei', 'controle_alertes')),
+  statut         text NOT NULL DEFAULT 'en_attente'
+                 CHECK (statut IN ('en_attente', 'en_cours', 'termine', 'echec', 'annule')),
+  priorite       integer NOT NULL DEFAULT 5,
+  dedupe_key     text,
+  payload        jsonb NOT NULL DEFAULT '{}'::jsonb,
+  resultat       jsonb NOT NULL DEFAULT '{}'::jsonb,
+  etape          text,
+  progression    integer NOT NULL DEFAULT 0 CHECK (progression BETWEEN 0 AND 100),
+  erreur         text,
+  tentatives      integer NOT NULL DEFAULT 0,
+  max_tentatives integer NOT NULL DEFAULT 3,
+  verrou_par     text,
+  verrou_le      timestamptz,
+  demarre_le     timestamptz,
+  termine_le     timestamptz,
+  cree_par       uuid,
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  updated_at     timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_usoap_jobs_dedupe_actif
+  ON usoap_jobs (dedupe_key)
+  WHERE dedupe_key IS NOT NULL AND statut IN ('en_attente', 'en_cours');
+
+CREATE INDEX IF NOT EXISTS idx_usoap_jobs_file ON usoap_jobs (statut, priorite DESC, created_at);
+CREATE INDEX IF NOT EXISTS idx_usoap_jobs_type ON usoap_jobs (type_job, statut);
+
+DROP TRIGGER IF EXISTS trg_usoap_jobs_touch ON usoap_jobs;
+CREATE TRIGGER trg_usoap_jobs_touch
+  BEFORE UPDATE ON usoap_jobs
+  FOR EACH ROW EXECUTE FUNCTION fn_usoap_touch_updated_at();
+
+-- Réserve atomique de jobs (FOR UPDATE SKIP LOCKED), reprise par bail expiré.
+CREATE OR REPLACE FUNCTION fn_usoap_claim_jobs(p_type text DEFAULT NULL, p_limit integer DEFAULT 5)
+RETURNS SETOF usoap_jobs
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  WITH candidats AS (
+    SELECT id
+    FROM usoap_jobs
+    WHERE statut = 'en_attente'
+      AND (p_type IS NULL OR type_job = p_type)
+    ORDER BY priorite DESC, created_at ASC
+    FOR UPDATE SKIP LOCKED
+    LIMIT GREATEST(1, LEAST(coalesce(p_limit, 5), 50))
+  )
+  UPDATE usoap_jobs j
+  SET statut = 'en_cours',
+      verrou_le = now(),
+      verrou_par = 'cron/usoap-jobs',
+      demarre_le = coalesce(j.demarre_le, now()),
+      tentatives = j.tentatives + 1
+  FROM candidats c
+  WHERE j.id = c.id
+  RETURNING j.*;
+$$;
+
+CREATE OR REPLACE FUNCTION fn_usoap_requeue_baux_expires(p_bail_minutes integer DEFAULT 15)
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_nb integer;
+BEGIN
+  UPDATE usoap_jobs
+  SET statut = 'en_attente',
+      verrou_par = NULL,
+      verrou_le = NULL,
+      erreur = COALESCE(erreur, 'Bail expiré — reprise automatique')
+  WHERE statut = 'en_cours'
+    AND verrou_le IS NOT NULL
+    AND verrou_le < now() - make_interval(mins => GREATEST(1, p_bail_minutes))
+    AND tentatives < max_tentatives;
+  GET DIAGNOSTICS v_nb = ROW_COUNT;
+
+  UPDATE usoap_jobs
+  SET statut = 'echec',
+      termine_le = now(),
+      erreur = COALESCE(erreur, 'Tentatives maximales atteintes')
+  WHERE statut = 'en_cours'
+    AND verrou_le IS NOT NULL
+    AND verrou_le < now() - make_interval(mins => GREATEST(1, p_bail_minutes))
+    AND tentatives >= max_tentatives;
+  RETURN v_nb;
+END;
+$$;
+
+-- Vue de synthèse des indicateurs PAC par cycle et EC (source unique cockpit/DG).
+CREATE OR REPLACE VIEW v_usoap_pac_synthese AS
+SELECT
+  p.cycle_id,
+  p.ec_principal AS ec_code,
+  count(*) AS total_pac,
+  count(*) FILTER (WHERE p.statut_soumission_oaci = 'non_soumis') AS non_soumis,
+  count(*) FILTER (WHERE p.date_soumission IS NOT NULL OR p.statut_soumission_oaci <> 'non_soumis') AS soumis,
+  count(*) FILTER (WHERE p.statut_soumission_oaci = 'soumis_en_attente') AS en_attente_evaluation,
+  count(*) FILTER (WHERE p.statut_soumission_oaci = 'accepte') AS acceptes,
+  count(*) FILTER (WHERE p.statut_soumission_oaci = 'retourne_complement') AS retournes_complement,
+  count(*) FILTER (WHERE p.statut_soumission_oaci = 'rejete') AS rejetes,
+  count(*) FILTER (WHERE p.statut_mise_en_oeuvre IN (
+    'en_cours', 'declare_realise', 'mise_en_oeuvre_demontree',
+    'efficacite_verifiee', 'deficience_resolue')) AS en_cours_mise_en_oeuvre,
+  count(*) FILTER (WHERE p.statut_mise_en_oeuvre IN (
+    'declare_realise', 'mise_en_oeuvre_demontree',
+    'efficacite_verifiee', 'deficience_resolue')) AS declares_realises,
+  count(*) FILTER (WHERE p.statut_mise_en_oeuvre IN (
+    'mise_en_oeuvre_demontree', 'efficacite_verifiee', 'deficience_resolue')) AS mise_en_oeuvre_demontree,
+  count(*) FILTER (WHERE p.statut_mise_en_oeuvre IN (
+    'efficacite_verifiee', 'deficience_resolue')) AS efficacite_verifiee,
+  count(*) FILTER (WHERE p.statut_mise_en_oeuvre = 'deficience_resolue') AS deficience_resolue,
+  count(*) FILTER (WHERE p.statut_mise_en_oeuvre <> 'deficience_resolue'
+    AND p.echeance_cible IS NOT NULL
+    AND p.echeance_cible < CURRENT_DATE) AS en_retard
+FROM usoap_pac p
+WHERE p.deleted_at IS NULL AND p.statut_mise_en_oeuvre <> 'annule'
+GROUP BY p.cycle_id, p.ec_principal;
+
+-- ============================================================
+-- SOURCE: supabase/sql/36_usoap_rls.sql
+-- ============================================================
+-- SGDA V5 — Partie 36 : USOAP CMA AGA — RLS, gouvernance et stockage (section 53)
+--
+-- Règle : admin et inspector écrivent les données opérationnelles ; dg_anacim
+-- est strictement en lecture seule sur les données USOAP ; les exploitants et
+-- invités n'ont aucun accès USOAP. Les tables d'historique/audit/snapshots sont
+-- en lecture et insertion seule (écriture via service_role/triggers serveur).
+--
+-- Idempotent : peut être rejoué sans détruire les données existantes.
+
+-- ============================================================
+-- SECTION 53.1 — RLS DES TABLES USOAP
+-- ============================================================
+
+DO $$
+DECLARE
+  t text;
+  tables_operationnelles text[] := ARRAY[
+    'usoap_editions', 'usoap_ec', 'usoap_pq', 'usoap_pq_versions',
+    'usoap_pq_lignage', 'usoap_referentiel_imports', 'usoap_referentiel_amendements',
+    'usoap_analyses_impact_referentiel', 'usoap_analyses_impact_lignes',
+    'usoap_cycles', 'usoap_missions', 'usoap_mission_pq',
+    'usoap_resultats_officiels', 'usoap_deficiences', 'usoap_resultats_officiels_liens',
+    'usoap_documents', 'usoap_document_versions', 'usoap_document_extractions',
+    'usoap_document_chunks', 'usoap_chunk_embeddings',
+    'usoap_rubriques', 'usoap_preuves', 'usoap_pq_preuves',
+    'usoap_evaluations', 'usoap_structures', 'usoap_pac', 'usoap_pac_pq',
+    'usoap_pac_deficiences', 'usoap_pac_structures', 'usoap_pac_actions',
+    'usoap_pac_etapes', 'usoap_pac_preuves', 'usoap_pac_liens_ecarts',
+    'usoap_parametres', 'usoap_alertes', 'usoap_preparations',
+    'usoap_preparation_pq', 'usoap_preparation_indicateurs', 'usoap_simulations',
+    'usoap_suggestions_ia', 'usoap_exports', 'usoap_jobs'
+  ];
+  tables_historique text[] := ARRAY[
+    'usoap_evaluation_historique', 'usoap_ei_snapshots',
+    'usoap_pac_evenements', 'usoap_evenements', 'usoap_audit_log'
+  ];
+BEGIN
+  FOREACH t IN ARRAY tables_operationnelles LOOP
+    EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
+
+    EXECUTE format('DROP POLICY IF EXISTS %I ON %I', t || '_select', t);
+    EXECUTE format(
+      'CREATE POLICY %I ON %I FOR SELECT TO authenticated USING (get_user_role() IN (''admin'', ''inspector'', ''dg_anacim''))',
+      t || '_select', t
+    );
+
+    EXECUTE format('DROP POLICY IF EXISTS %I ON %I', t || '_insert', t);
+    EXECUTE format(
+      'CREATE POLICY %I ON %I FOR INSERT TO authenticated WITH CHECK (get_user_role() IN (''admin'', ''inspector''))',
+      t || '_insert', t
+    );
+
+    EXECUTE format('DROP POLICY IF EXISTS %I ON %I', t || '_update', t);
+    EXECUTE format(
+      'CREATE POLICY %I ON %I FOR UPDATE TO authenticated USING (get_user_role() IN (''admin'', ''inspector'')) WITH CHECK (get_user_role() IN (''admin'', ''inspector''))',
+      t || '_update', t
+    );
+  END LOOP;
+
+  FOREACH t IN ARRAY tables_historique LOOP
+    EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
+
+    EXECUTE format('DROP POLICY IF EXISTS %I ON %I', t || '_select', t);
+    EXECUTE format(
+      'CREATE POLICY %I ON %I FOR SELECT TO authenticated USING (get_user_role() IN (''admin'', ''inspector'', ''dg_anacim''))',
+      t || '_select', t
+    );
+
+    EXECUTE format('DROP POLICY IF EXISTS %I ON %I', t || '_insert', t);
+    EXECUTE format(
+      'CREATE POLICY %I ON %I FOR INSERT TO authenticated WITH CHECK (get_user_role() IN (''admin'', ''inspector''))',
+      t || '_insert', t
+    );
+  END LOOP;
+END;
+$$;
+
+-- ============================================================
+-- SECTION 53.2 — STOCKAGE PRIVÉ DES PREUVES
+-- ============================================================
+
+DROP POLICY IF EXISTS "usoap_evidence_lecture" ON storage.objects;
+CREATE POLICY "usoap_evidence_lecture" ON storage.objects
+  FOR SELECT TO authenticated
+  USING (
+    bucket_id = 'usoap-evidence'
+    AND get_user_role() IN ('admin', 'inspector', 'dg_anacim')
+  );
+
+DROP POLICY IF EXISTS "usoap_evidence_insert" ON storage.objects;
+CREATE POLICY "usoap_evidence_insert" ON storage.objects
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    bucket_id = 'usoap-evidence'
+    AND get_user_role() IN ('admin', 'inspector')
+  );
+
+-- Aucune politique UPDATE/DELETE : les originaux sont immuables.
+-- Les corrections/versions créent un nouvel objet et une nouvelle version.
+
+-- ============================================================
+-- SOURCE: supabase/sql/37_usoap_vues.sql
+-- ============================================================
+-- SGDA V5 — Partie 37 : USOAP CMA AGA — Vues agrégées, séries et vues
+-- partagées entre le module USOAP et l'espace DG (section 54)
+--
+-- Ces vues ne stockent aucune donnée : elles agrègent à la volée les tables
+-- sources uniques. Le module USOAP et le portail DG lisent les mêmes vues.
+--
+-- Idempotent : peut être rejoué sans détruire les données existantes.
+
+-- ============================================================
+-- SECTION 54.1 — SÉRIES EI (HISTORIQUE)
+-- ============================================================
+
+CREATE OR REPLACE VIEW v_usoap_ei_series AS
+SELECT
+  s.id,
+  s.cycle_id,
+  s.edition_id,
+  s.mission_id,
+  s.type_ei,
+  s.portee,
+  s.ec_code,
+  s.ppq_only,
+  s.portee_calcul,
+  s.nb_satisfaisantes,
+  s.nb_non_satisfaisantes,
+  s.nb_non_applicables,
+  s.nb_non_evaluees,
+  s.nb_applicables,
+  s.valeur,
+  s.taux_couverture,
+  s.formule_version,
+  s.declencheur,
+  s.source_evenement_id,
+  s.calcule_le,
+  s.calcule_par,
+  s.details,
+  CASE
+    WHEN s.valeur IS NULL OR LAG(s.valeur) OVER (
+      PARTITION BY s.cycle_id, s.edition_id, s.type_ei, s.portee,
+                   COALESCE(s.ec_code, ''), s.ppq_only, s.portee_calcul
+      ORDER BY s.calcule_le, s.id
+    ) IS NULL THEN NULL
+    ELSE round(
+      s.valeur - LAG(s.valeur) OVER (
+        PARTITION BY s.cycle_id, s.edition_id, s.type_ei, s.portee,
+                     COALESCE(s.ec_code, ''), s.ppq_only, s.portee_calcul
+        ORDER BY s.calcule_le, s.id
+      ), 2)
+  END AS variation_points,
+  LAG(s.valeur) OVER (
+    PARTITION BY s.cycle_id, s.edition_id, s.type_ei, s.portee,
+                 COALESCE(s.ec_code, ''), s.ppq_only, s.portee_calcul
+    ORDER BY s.calcule_le, s.id
+  ) AS valeur_precedente
+FROM usoap_ei_snapshots s;
+
+-- ============================================================
+-- SECTION 54.2 — SYNTHÈSE PAR ÉLÉMENT CRITIQUE (EC) ET CYCLE
+-- ============================================================
+
+CREATE OR REPLACE VIEW v_usoap_ec_synthese AS
+SELECT
+  c.id AS cycle_id,
+  c.edition_id,
+  ec.code AS ec_code,
+  ec.libelle AS ec_libelle,
+  ec.ordre AS ec_ordre,
+  (
+    SELECT count(*)
+    FROM usoap_pq_versions v
+    WHERE v.edition_id = c.edition_id
+      AND v.ec_code = ec.code
+      AND v.statut_ligne = 'active'
+  ) AS nb_pq,
+  (
+    SELECT count(*)
+    FROM usoap_pq_versions v
+    WHERE v.edition_id = c.edition_id
+      AND v.ec_code = ec.code
+      AND v.statut_ligne = 'active'
+      AND v.ppq = true
+  ) AS nb_ppq,
+  (
+    SELECT count(*)
+    FROM usoap_deficiences d
+    WHERE d.cycle_id = c.id AND d.ec_code = ec.code
+  ) AS nb_deficiences,
+  (
+    SELECT count(*)
+    FROM usoap_deficiences d
+    WHERE d.cycle_id = c.id AND d.ec_code = ec.code
+      AND d.statut_interne = 'resolue_interne'
+  ) AS nb_deficiences_resolues_internes,
+  (
+    SELECT count(*)
+    FROM usoap_deficiences d
+    WHERE d.cycle_id = c.id AND d.ec_code = ec.code
+      AND d.statut_officiel = 'resolue_oaci'
+  ) AS nb_deficiences_resolues_officielles,
+  (
+    SELECT count(*)
+    FROM usoap_pac p
+    WHERE p.cycle_id = c.id AND p.ec_principal = ec.code
+      AND p.deleted_at IS NULL AND p.statut_mise_en_oeuvre <> 'annule'
+  ) AS nb_pac,
+  (
+    SELECT count(*)
+    FROM usoap_pac p
+    WHERE p.cycle_id = c.id AND p.ec_principal = ec.code
+      AND p.deleted_at IS NULL AND p.statut_mise_en_oeuvre <> 'annule'
+      AND p.statut_mise_en_oeuvre = 'deficience_resolue'
+  ) AS nb_pac_resolues,
+  (
+    SELECT count(*)
+    FROM usoap_pac p
+    WHERE p.cycle_id = c.id AND p.ec_principal = ec.code
+      AND p.deleted_at IS NULL AND p.statut_mise_en_oeuvre <> 'annule'
+      AND p.statut_soumission_oaci <> 'accepte'
+  ) AS nb_pac_non_acceptes,
+  (
+    SELECT count(*)
+    FROM usoap_pac p
+    WHERE p.cycle_id = c.id AND p.ec_principal = ec.code
+      AND p.deleted_at IS NULL AND p.statut_mise_en_oeuvre <> 'annule'
+      AND p.echeance_cible IS NOT NULL AND p.echeance_cible < CURRENT_DATE
+      AND p.statut_mise_en_oeuvre <> 'deficience_resolue'
+  ) AS nb_pac_en_retard,
+  (
+    SELECT count(*)
+    FROM usoap_alertes a
+    WHERE a.cycle_id = c.id AND a.ec_code = ec.code AND a.statut = 'nouvelle'
+  ) AS nb_alertes_ouvertes
+FROM usoap_cycles c
+CROSS JOIN usoap_ec ec
+WHERE ec.actif = true;
+
+-- ============================================================
+-- SECTION 54.3 — VUE ALERTES ACTIVES ET SITUATION CYCLES
+-- ============================================================
+
+CREATE OR REPLACE VIEW v_usoap_alertes_actives AS
+SELECT a.*
+FROM usoap_alertes a
+WHERE a.statut IN ('nouvelle', 'en_revue');
+
+CREATE OR REPLACE VIEW v_usoap_cycles_situation AS
+SELECT
+  c.id,
+  c.domaine_code,
+  c.code,
+  c.libelle,
+  c.statut,
+  c.date_ouverture,
+  c.date_cloture,
+  c.edition_id,
+  e.code_edition,
+  e.revision,
+  e.libelle AS edition_libelle,
+  (
+    SELECT count(*)
+    FROM usoap_missions m
+    WHERE m.cycle_id = c.id AND m.type_mission = 'icvm'
+      AND m.statut = 'realisee'
+  ) AS nb_icvm_realisees,
+  (
+    SELECT m.date_fin
+    FROM usoap_missions m
+    WHERE m.cycle_id = c.id AND m.type_mission = 'icvm'
+      AND m.statut = 'realisee'
+    ORDER BY m.ordre_sequence DESC
+    LIMIT 1
+  ) AS date_derniere_icvm,
+  (
+    SELECT m.date_fin
+    FROM usoap_missions m
+    WHERE m.cycle_id = c.id AND m.type_mission = 'full_scope'
+      AND m.statut = 'realisee'
+    ORDER BY m.ordre_sequence DESC
+    LIMIT 1
+  ) AS date_dernier_full_scope,
+  (
+    SELECT m.code_oaci
+    FROM usoap_missions m
+    WHERE m.cycle_id = c.id AND m.type_mission = 'full_scope'
+      AND m.statut = 'realisee'
+    ORDER BY m.ordre_sequence DESC
+    LIMIT 1
+  ) AS reference_dernier_full_scope,
+  (
+    SELECT m.date_debut
+    FROM usoap_missions m
+    WHERE m.cycle_id = c.id
+      AND m.statut = 'confirmee_oaci'
+      AND m.date_debut IS NOT NULL
+      AND m.date_debut >= CURRENT_DATE
+    ORDER BY m.date_debut ASC
+    LIMIT 1
+  ) AS date_prochaine_mission_confirmee,
+  (
+    SELECT m.titre
+    FROM usoap_missions m
+    WHERE m.cycle_id = c.id
+      AND m.statut = 'confirmee_oaci'
+      AND m.date_debut IS NOT NULL
+      AND m.date_debut >= CURRENT_DATE
+    ORDER BY m.date_debut ASC
+    LIMIT 1
+  ) AS libelle_prochaine_mission_confirmee,
+  (
+    SELECT m.reference_oaci
+    FROM usoap_missions m
+    WHERE m.cycle_id = c.id
+      AND m.statut = 'confirmee_oaci'
+      AND m.date_debut IS NOT NULL
+      AND m.date_debut >= CURRENT_DATE
+    ORDER BY m.date_debut ASC
+    LIMIT 1
+  ) AS reference_prochaine_mission_confirmee,
+  c.created_at,
+  c.updated_at
+FROM usoap_cycles c
+LEFT JOIN usoap_editions e ON e.id = c.edition_id;
+
+-- ============================================================
+-- SECTION 54.4 — SYNTHÈSE PAC GLOBALE PAR CYCLE
+-- ============================================================
+
+CREATE OR REPLACE VIEW v_usoap_pac_synthese_cycle AS
+SELECT
+  p.cycle_id,
+  count(*) AS total_pac,
+  count(*) FILTER (WHERE p.statut_soumission_oaci = 'non_soumis') AS non_soumis,
+  count(*) FILTER (WHERE p.date_soumission IS NOT NULL OR p.statut_soumission_oaci <> 'non_soumis') AS soumis,
+  count(*) FILTER (WHERE p.statut_soumission_oaci = 'soumis_en_attente') AS en_attente_evaluation,
+  count(*) FILTER (WHERE p.statut_soumission_oaci = 'accepte') AS acceptes,
+  count(*) FILTER (WHERE p.statut_soumission_oaci = 'retourne_complement') AS retournes_complement,
+  count(*) FILTER (WHERE p.statut_soumission_oaci = 'rejete') AS rejetes,
+  count(*) FILTER (WHERE p.statut_mise_en_oeuvre IN ('en_cours', 'declare_realise', 'mise_en_oeuvre_demontree', 'efficacite_verifiee', 'deficience_resolue')) AS en_cours_mise_en_oeuvre,
+  count(*) FILTER (WHERE p.statut_mise_en_oeuvre IN ('declare_realise', 'mise_en_oeuvre_demontree', 'efficacite_verifiee', 'deficience_resolue')) AS declares_realises,
+  count(*) FILTER (WHERE p.statut_mise_en_oeuvre IN ('mise_en_oeuvre_demontree', 'efficacite_verifiee', 'deficience_resolue')) AS mise_en_oeuvre_demontree,
+  count(*) FILTER (WHERE p.statut_mise_en_oeuvre IN ('efficacite_verifiee', 'deficience_resolue')) AS efficacite_verifiee,
+  count(*) FILTER (WHERE p.statut_mise_en_oeuvre = 'deficience_resolue') AS deficience_resolue,
+  count(*) FILTER (WHERE p.statut_mise_en_oeuvre <> 'deficience_resolue' AND p.echeance_cible IS NOT NULL AND p.echeance_cible < CURRENT_DATE) AS en_retard
+FROM usoap_pac p
+WHERE p.deleted_at IS NULL AND p.statut_mise_en_oeuvre <> 'annule'
+GROUP BY p.cycle_id;
+
+-- ============================================================
+-- SECTION 54.5 — DERNIERS SNAPSHOTS EI PAR PORTÉE (VUE PARTAGÉE)
+-- ============================================================
+
+CREATE OR REPLACE VIEW v_usoap_ei_courant AS
+SELECT DISTINCT ON (
+  cycle_id, edition_id, type_ei, portee, COALESCE(ec_code, ''), ppq_only, portee_calcul
+)
+  *
+FROM usoap_ei_snapshots
+ORDER BY cycle_id, edition_id, type_ei, portee, COALESCE(ec_code, ''), ppq_only,
+         portee_calcul, calcule_le DESC, id DESC;

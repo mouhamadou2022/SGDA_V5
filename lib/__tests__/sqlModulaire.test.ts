@@ -1,6 +1,6 @@
 // lib/__tests__/sqlModulaire.test.ts
 // Garde-fou sur le découpage du schéma SQL :
-//  - 29 parties numérotées dans supabase/sql/, chacune < 60 Ko ;
+//  - 37 parties numérotées dans supabase/sql/, chacune < 60 Ko ;
 //  - l'agrégat SGDA_v5_FINAL_COMPLET.sql contient toutes les parties dans l'ordre ;
 //  - les sections critiques (AI Gateway, Knowledge Layer) sont présentes.
 
@@ -19,11 +19,11 @@ function partiesSql(): string[] {
 }
 
 describe('schéma SQL modulaire (supabase/sql)', () => {
-  test('29 parties ordonnées, non vides et sous la limite de taille', () => {
+  test('37 parties ordonnées, non vides et sous la limite de taille', () => {
     const parties = partiesSql()
-    expect(parties).toHaveLength(29)
+    expect(parties).toHaveLength(37)
     expect(parties[0]).toMatch(/^01_/)
-    expect(parties[parties.length - 1]).toMatch(/^29_/)
+    expect(parties[parties.length - 1]).toMatch(/^37_/)
     for (const fichier of parties) {
       const contenu = fs.readFileSync(path.join(DOSSIER_SQL, fichier), 'utf8')
       expect(contenu.trim().length).toBeGreaterThan(50)
@@ -54,6 +54,13 @@ describe('schéma SQL modulaire (supabase/sql)', () => {
     expect(agregat).toContain('Partie 27 : Exemptions rattachées aux écarts (section 44)')
     expect(agregat).toContain('Groupes de vérification (section 45)')
     expect(agregat).toContain('Plan annuel — traçabilité de la pertinence et clôture (section 46)')
+    // Module USOAP CMA – AGA (parties 30 à 37)
+    expect(agregat).toContain('CREATE TABLE IF NOT EXISTS usoap_editions')
+    expect(agregat).toContain('CREATE TABLE IF NOT EXISTS usoap_pac')
+    expect(agregat).toContain('CREATE OR REPLACE VIEW v_usoap_ec_synthese')
+    expect(agregat).toContain('CREATE OR REPLACE VIEW v_usoap_ei_series')
+    expect(agregat).toContain('SECTION 49.1 — BUCKET PRIVÉ DÉDIÉ')
+    expect(agregat).toContain("bucket_id = 'usoap-evidence'")
     expect(agregat).not.toContain('\uFFFD')
   })
 
