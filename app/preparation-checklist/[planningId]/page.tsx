@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { kitDocAgent } from '@/lib/ia/agents/kitDocAgent';
 import { filtresTemplatesParType, peutPreparerSurveillance } from '@/lib/planning-lancement';
+import { accesExpertPlanningAutorise } from '@/lib/certification/perimetreExpertTemporaire';
 import { construireChecklistMaintienAuLancement } from '@/lib/surveillance/maintienChecklist';
 import { inferTypeEntite } from '@/lib/types/helistation';
 import { exporterFicheBriefing } from '@/lib/services/ficheBriefingPDF';
@@ -1365,6 +1366,17 @@ export default function PreparationChecklistPage() {
     return { total: 0, sa: 0, ns: 0, nv: 0, na: 0, progression: 0 };
   }, [checklistType, isMixte, mixteTab, standardDomaines, pacItems, suiviItems]);
 
+  if (!accesExpertPlanningAutorise(user, planningId, plannings)) {
+    return (
+      <div className="min-h-screen bg-background p-6 flex items-center justify-center">
+        <div className="text-center max-w-md space-y-3">
+          <Lock className="w-8 h-8 mx-auto text-danger" />
+          <p className="font-semibold text-foreground text-lg">Accès limité à votre mission</p>
+          <p className="text-sm text-muted-foreground">Votre accès temporaire d’expert externe ne couvre que la préparation de la surveillance de votre mission.</p>
+        </div>
+      </div>
+    );
+  }
   if (!planning) return (
     <div className="min-h-screen bg-background p-6 flex items-center justify-center">
       <p className="text-muted-foreground">Planning non trouvé</p>

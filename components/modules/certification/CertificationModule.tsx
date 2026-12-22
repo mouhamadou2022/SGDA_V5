@@ -66,6 +66,9 @@ import {
   activerAccesTemporairesExperts,
   construireDescriptionAccesExpert,
 } from '@/lib/certification/accesTemporaireExperts';
+import { equipeDepuisPhases } from '@/lib/certification/equipeCertification';
+import { dateFinPhase3 } from '@/lib/certification/phaseDetails';
+import { PhaseDetailsModal } from './PhaseDetailsModal';
 import { prioriteDossier, estDossierBloque } from '@/lib/processusTri';
 import { doitProposer, notifierChefProposition, notifierProposant, retransmettreDecision } from '@/lib/instructionValidation';
 import { peutInstruireRole } from '@/lib/config';
@@ -374,15 +377,35 @@ function PhaseModal({
         ...((certification?.phases_data as Record<string, CertificationPhaseData | undefined>)?.[`phase${phase}`] || {}),
       } as CertificationPhaseData & { experts_externes?: ExpertExterne[]; groupes?: unknown }
       if (phase === 3) {
-        const instruction = lireInstruction(certification.phases_data as Record<string, never> | undefined)
-        if (base.experts_externes === undefined) {
+        const equipe = equipeDepuisPhases(certification.phases_data)
+        if (equipe.experts.length > 0) {
+          base.experts_externes = equipe.experts
+        } else if (base.experts_externes === undefined) {
+          const instruction = lireInstruction(certification.phases_data as Record<string, never> | undefined)
           base.experts_externes = normaliserExpertsExternes(instruction.externes || [])
         }
+        if (equipe.chef_id) base.chef_id = equipe.chef_id
+        if (equipe.equipe_ids.length > 0) base.equipe_ids = equipe.equipe_ids
         if (base.groupes === undefined) base.groupes = []
+        // Date de fin alignée sur la fin réelle de la phase 3 : clôture si
+        // terminée, sinon fin de surveillance, sinon date du jour.
+        const survLiee = (certification.phases_data as any)?.phase3?.surveillance_id
+          ? (surveillances || []).find(s => s.id === (certification.phases_data as any).phase3.surveillance_id)
+          : undefined
+        const fin = dateFinPhase3(base as Record<string, unknown>, survLiee as unknown as Record<string, unknown>)
+        base.date_fin = (fin.date || base.cloture_le || new Date().toISOString()).slice(0, 10)
       }
       setPhaseData(base)
     }
   }, [open, certification, phase]);
+
+  const equipeCertification = useMemo(() => equipeDepuisPhases(certification?.phases_data), [certification?.phases_data]);
+  const expertsEffectifsPhase3 = useMemo(() => {
+    const depuisEquipe = equipeCertification.experts
+    if (depuisEquipe.length > 0) return depuisEquipe
+    return normaliserExpertsExternes((phaseData as Record<string, unknown>).experts_externes)
+  }, [equipeCertification.experts, phaseData]);
+  const chefEffectifPhase3 = equipeCertification.chef_id || phaseData.chef_id || '';
 
   const isLocked = phase > (certification?.phase_active || 1);
   const isCompleted = phase < (certification?.phase_active || 1);
@@ -440,12 +463,12 @@ function PhaseModal({
       const allExemptionsEval = certExemps.length === 0 || certExemps.every(e => e.avis_final !== undefined);
       const groupesPhase3 = normaliserGroupes((phaseData as Record<string, unknown>).groupes)
       const groupesValides = validerGroupes(groupesPhase3).length === 0;
-      return !!(phaseData.date_debut || phaseData.date_verification) && !!phaseData.date_fin && !dateError && !!phaseData.chef_id && isTransmise && allPacAccepted && allExemptionsEval && groupesValides && (phaseData.conclusion === 'favorable' || phaseData.conclusion === 'favorable_conditions');
+      return !!(phaseData.date_debut || phaseData.date_verification) && !!phaseData.date_fin && !dateError && !!chefEffectifPhase3 && isTransmise && allPacAccepted && allExemptionsEval && groupesValides && (phaseData.conclusion === 'favorable' || phaseData.conclusion === 'favorable_conditions');
     }
     if (phase === 4) return !!phaseData.numero_certificat && !!phaseData.date_delivrance && !!phaseData.date_expiration && new Date(phaseData.date_expiration) > new Date(phaseData.date_delivrance) && controleDecision.ok
     if (phase === 5) return false
     return false
-  }, [phase, phaseData, surveillances, ecarts, exemptions, certification, controleDecision]);
+  }, [phase, phaseData, surveillances, ecarts, exemptions, certification, controleDecision, chefEffectifPhase3]);
 
   // Progression affichée dans l'en-tête du modal : cohérente avec la carte de phase.
   const phaseProgress = useMemo(() => {
@@ -463,11 +486,18 @@ function PhaseModal({
     try {
       const shouldAdvance = typeof advancePhase === 'boolean' ? advancePhase : false;
       // La date de début affichée peut provenir de date_verification :
-      // on la matérialise avant persistance.
-      const payload = {
+      // on la matérialise avant persistance. En phase 3, la date de fin
+      // coïncide toujours avec la fin réelle de la phase (date de clôture).
+      const payload: CertificationPhaseData = {
         ...phaseData,
         date_debut: phaseData.date_debut || phaseData.date_verification,
-      };
+        ...(phase === 3 ? {
+          chef_id: chefEffectifPhase3,
+          equipe_ids: equipeCertification.equipe_ids.length > 0 ? equipeCertification.equipe_ids : (phaseData.equipe_ids || []),
+          experts_externes: expertsEffectifsPhase3,
+          date_fin: shouldAdvance ? new Date().toISOString().slice(0, 10) : phaseData.date_fin,
+        } : {}),
+      } as CertificationPhaseData;
       await onSave(payload, shouldAdvance);
       onOpenChange(false);
     } catch (error) {
@@ -1333,8 +1363,18 @@ function PhaseModal({
                 <input aria-label="Date début" type="date" className={`form-input ${focusClass}`} max={phaseData.date_fin || undefined} value={phaseData.date_debut || phaseData.date_verification || ''} onChange={(e) => setPhaseData({ ...phaseData, date_debut: e.target.value })} disabled={isLocked || isCompleted} />
               </div>
               <div className="form-field">
-                <label className="filter-label"><Calendar className="h-3.5 w-3.5 mr-1 inline" />Date fin *</label>
-                <input aria-label="Date fin" type="date" className={`form-input ${focusClass}`} min={phaseData.date_debut || today} value={phaseData.date_fin || ''} onChange={(e) => setPhaseData({ ...phaseData, date_fin: e.target.value })} disabled={isLocked || isCompleted} />
+                <label className="filter-label"><Calendar className="h-3.5 w-3.5 mr-1 inline" />Date de fin de la phase 3 *</label>
+                <input
+                  aria-label="Date de fin de la phase 3"
+                  type="date"
+                  className={`form-input bg-muted/30 cursor-not-allowed ${focusClass}`}
+                  value={(phaseData.cloture_le ? String(phaseData.cloture_le).slice(0, 10) : phaseData.date_fin) || dateFinPhase3(phaseData as Record<string, unknown>, surv as unknown as Record<string, unknown>).date.slice(0, 10)}
+                  readOnly
+                  title="Alignée automatiquement sur la fin réelle de la phase 3 (date de clôture)"
+                />
+                <p className="text-[11px] text-muted-foreground mt-1">
+                  Alignée sur la fin réelle de la phase 3 : elle est fixée à la date de clôture lors de la validation.
+                </p>
               </div>
             </div>
 
@@ -1345,41 +1385,47 @@ function PhaseModal({
               </div>
             )}
 
-            {/* Équipe de surveillance */}
+            {/* Équipe de certification : fixée en phase 1, modifiable en cas de besoin */}
             <div className="p-4 bg-card border border-border rounded-xl">
-              <label className="filter-label mb-3"><Users className="h-3.5 w-3.5 mr-1 inline" />Équipe de surveillance</label>
-              <div className="space-y-3">
-                <div className="form-field">
-                  <label className="text-xs text-muted-foreground">Chef d'équipe *</label>
-                  <select aria-label="Chef d'équipe" className={`form-select ${focusClass}`} style={selectStyle} value={phaseData.chef_id || ''} onChange={(e) => setPhaseData({ ...phaseData, chef_id: e.target.value })} disabled={isLocked || isCompleted}>
-                    <option value="">Sélectionner</option>
-                    {utilisateurs.filter(u => peutInstruireRole(u.role)).map(u => (
-                      <option key={u.id} value={u.id}>{u.prenom} {u.nom}</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {utilisateurs.filter(u => peutInstruireRole(u.role)).map(u => (
-                    <button key={u.id} type="button"
-                      onClick={() => { const current = phaseData.equipe_ids || []; const next = current.includes(u.id) ? current.filter((i: string) => i !== u.id) : [...current, u.id]; setPhaseData({ ...phaseData, equipe_ids: next }); }}
-                      disabled={isLocked || isCompleted}
-                      className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${phaseData.equipe_ids?.includes(u.id) ? 'bg-brand text-brand-foreground' : 'btn btn-secondary'}`}>
-                      {u.prenom} {u.nom}
-                    </button>
-                  ))}
+              <label className="filter-label mb-3"><Users className="h-3.5 w-3.5 mr-1 inline" />Équipe de certification (fixée en phase 1)</label>
+              <div className="space-y-2 text-xs text-foreground">
+                <p>
+                  <span className="text-muted-foreground">Chef d'équipe :</span>{' '}
+                  <span className="font-medium">
+                    {(() => {
+                      const u = utilisateurs.find(x => x.id === chefEffectifPhase3)
+                      return u ? `${u.prenom || ''} ${u.nom || ''}`.trim() : (chefEffectifPhase3 || 'Non désigné')
+                    })()}
+                  </span>
+                </p>
+                <div>
+                  <span className="text-muted-foreground">Équipe interne :</span>{' '}
+                  <span className="font-medium">
+                    {(() => {
+                      const ids = equipeCertification.equipe_ids.length > 0 ? equipeCertification.equipe_ids : (phaseData.equipe_ids || [])
+                      if (ids.length === 0) return 'Aucun membre'
+                      return ids.map((id: string) => {
+                        const u = utilisateurs.find(x => x.id === id)
+                        return u ? `${u.prenom || ''} ${u.nom || ''}`.trim() : id
+                      }).join(', ')
+                    })()}
+                  </span>
                 </div>
               </div>
+              <p className="mt-2 text-[11px] text-muted-foreground">
+                Cette équipe est fixe pour tout le dossier. Elle reste modifiable en cas de besoin depuis la phase 1 ou 2 (bouton Voir → Modifier la phase → Équipe d'instruction).
+              </p>
             </div>
 
             <ExpertsExternesPhase3
-              experts={normaliserExpertsExternes((phaseData as Record<string, unknown>).experts_externes)}
-              onChange={(experts) => setPhaseData({ ...phaseData, experts_externes: experts } as CertificationPhaseData)}
-              readOnly={isLocked || isCompleted}
+              experts={expertsEffectifsPhase3}
+              onChange={() => {}}
+              readOnly
             />
 
             <GroupesVerificationPhase3
               groupes={normaliserGroupes((phaseData as Record<string, unknown>).groupes)}
-              experts={normaliserExpertsExternes((phaseData as Record<string, unknown>).experts_externes)}
+              experts={expertsEffectifsPhase3}
               inspecteurs={utilisateurs.filter(u => !u.deleted_at && peutInstruireRole(u.role))}
               domaines={['SGS', 'SLI', 'PHY', 'OLS', 'RA', 'ELEC', 'MFP', 'COP', 'OPS']}
               onChange={(groupes) => setPhaseData({ ...phaseData, groupes } as CertificationPhaseData)}
@@ -1824,6 +1870,7 @@ export default function CertificationModule({ userRole: userRoleProp, user: user
 
   const [selectedPhase, setSelectedPhase] = useState<{ aerodrome: Aerodrome; phase: number } | null>(null);
   const [phaseModalOpen, setPhaseModalOpen] = useState(false);
+  const [phaseViewModalOpen, setPhaseViewModalOpen] = useState(false);
   const [filterStatut, setFilterStatut] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterAerodrome, setFilterAerodrome] = useState<string>('all');
@@ -2022,7 +2069,11 @@ export default function CertificationModule({ userRole: userRoleProp, user: user
     }
 
     setSelectedPhase({ aerodrome, phase });
-    startTransition(() => setPhaseModalOpen(true));
+    if (action === 'view') {
+      startTransition(() => setPhaseViewModalOpen(true));
+    } else {
+      startTransition(() => setPhaseModalOpen(true));
+    }
   };
 
   const handleSavePhase = async (phaseData: CertificationPhaseData, advancePhase = true) => {
@@ -2061,6 +2112,9 @@ export default function CertificationModule({ userRole: userRoleProp, user: user
         ...(certification?.phases_data || {}),
         [`phase${selectedPhase.phase}`]: {
           ...phaseData,
+          // Phase 3 : la date de fin coïncide avec la fin réelle de la phase
+          // (date de clôture) dès qu'on la valide.
+          ...(selectedPhase.phase === 3 && advancePhase ? { date_fin: now.slice(0, 10) } : {}),
           last_activity: now,
           ...(advancePhase ? { cloture_le: now } : {}),
         } as any
@@ -2573,7 +2627,20 @@ export default function CertificationModule({ userRole: userRoleProp, user: user
         </div>
       )}
 
-      {/* Modal de phase */}
+      {/* Modal de consultation détaillée (bouton Voir) */}
+      {selectedPhase && (
+        <PhaseDetailsModal
+          open={phaseViewModalOpen}
+          onOpenChange={setPhaseViewModalOpen}
+          phase={selectedPhase.phase}
+          aerodrome={selectedPhase.aerodrome}
+          certification={getCertification(selectedPhase.aerodrome.id)}
+          userRole={userRole}
+          onEdit={() => startTransition(() => setPhaseModalOpen(true))}
+        />
+      )}
+
+      {/* Modal de phase (édition) */}
       {selectedPhase && (
         <PhaseModal
           open={phaseModalOpen}

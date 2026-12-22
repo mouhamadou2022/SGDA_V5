@@ -25,9 +25,15 @@ import { ChefDashboard } from '@/components/modules/surveillance/ChefDashboard';
 import { InspecteurDelegationPanel } from '@/components/modules/surveillance/InspecteurDelegationPanel';
 import { DelegationZone, type InspecteurDisponible } from '@/components/modules/surveillance/DelegationZone'
 import { GroupesVerificationPanel } from '@/components/modules/surveillance/GroupesVerificationPanel'
+import { DocumentsTechniquesModal } from '@/components/modules/surveillance/DocumentsTechniquesModal'
+import PreparationModal from '@/components/modules/planning/PreparationModal'
+import {
+  estExpertTemporaire,
+  accesExpertSurveillanceAutorise,
+} from '@/lib/certification/perimetreExpertTemporaire'
 import {
   ArrowLeft, MapPin, Calendar, Users, Eye, AlertTriangle,
-  FileText, ClipboardList, ChevronRight, Shield, Mail, X, Send, Wrench, CheckCircle2, Download, Archive
+  FileText, ClipboardList, ChevronRight, Shield, Mail, X, Send, Wrench, CheckCircle2, Download, Archive, FolderOpen
 } from 'lucide-react';
 
 class ErrorBoundary extends Component<{ children: React.ReactNode }, { hasError: boolean; error: Error | null }> {
@@ -65,6 +71,7 @@ export default function SurveillanceDetailPage() {
   const aerodromes = useAppStore(s => s.aerodromes)
   const user = useAppStore(s => s.user)
   const utilisateurs = useAppStore(s => s.utilisateurs)
+  const plannings = useAppStore(s => s.plannings || [])
   const ecarts = useAppStore(s => s.ecarts)
   const getExemptionsActives = useAppStore(s => s.getExemptionsActives);
   const passerEtapeSuivante = useAppStore(s => s.passerEtapeSuivante);
@@ -81,6 +88,8 @@ export default function SurveillanceDetailPage() {
   const [exportingPdf, setExportingPdf] = useState(false);
   const [exportingDocx, setExportingDocx] = useState(false);
   const [showDelegationZone, setShowDelegationZone] = useState(false);
+  const [showPreparationModal, setShowPreparationModal] = useState(false);
+  const [showDocumentsTechniques, setShowDocumentsTechniques] = useState(false);
 
   // ── data-role sur body pour les variables CSS de rôle (btn-primary, bg-brand…) ──
   useEffect(() => {
@@ -99,6 +108,9 @@ export default function SurveillanceDetailPage() {
 
   const surveillance = surveillances.find(s => s.id === surveillanceId);
   const aerodrome = aerodromes.find(a => a.id === surveillance?.aerodrome_id);
+  const expertTemporaire = estExpertTemporaire(user);
+  const accesExpertAutorise = accesExpertSurveillanceAutorise(user, surveillanceId);
+  const planningLie = plannings.find(p => p.id === surveillance?.planning_id || p.surveillance_id === surveillanceId);
   const exemptionsActives = surveillance ? getExemptionsActives(surveillance.aerodrome_id) : [];
   // Lecture seule stricte : dès qu'une équipe est désignée, seuls le chef et les
   // membres éditent (l'admin ANACIM et les autres inspecteurs consultent).
@@ -305,6 +317,21 @@ export default function SurveillanceDetailPage() {
     }
   };
 
+  if (!accesExpertAutorise) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center p-8">
+          <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-danger/10 flex items-center justify-center">
+            <Shield className="w-10 h-10 text-danger" />
+          </div>
+          <p className="text-lg font-medium text-foreground mb-2">Accès limité à votre mission</p>
+          <p className="text-sm text-muted-foreground mb-4">Votre accès temporaire d’expert externe ne couvre que la surveillance de votre mission en cours.</p>
+          <button onClick={() => router.push('/')} className="btn btn-primary">Retour à l’espace mission</button>
+        </div>
+      </div>
+    );
+  }
+
   if (!surveillance) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -484,10 +511,15 @@ export default function SurveillanceDetailPage() {
     return map[statut] || statut;
   };
 
-  const equipeNoms = (surveillance.equipe_ids || []).map(id => {
-    const u = useAppStore.getState().utilisateurs.find(u => u.id === id);
-    return `${u?.prenom || ''} ${u?.nom || ''}`.trim() || id;
-  });
+  const equipeNoms = (surveillance.equipe_ids || [])
+    .filter(id => {
+      const u = utilisateurs.find(x => x.id === id)
+      return u?.type_inspecteur !== 'expert_externe'
+    })
+    .map(id => {
+      const u = utilisateurs.find(x => x.id === id);
+      return `${u?.prenom || ''} ${u?.nom || ''}`.trim() || id;
+    });
 
   const chefNom = surveillance.chef_id ? (() => {
     const chef = useAppStore.getState().utilisateurs.find(u => u.id === surveillance.chef_id);
@@ -629,6 +661,59 @@ export default function SurveillanceDetailPage() {
                   Actions
                 </h2>
                 <div className="flex flex-col gap-3">
+
+                  {/* ── Espace expert externe temporaire : accès limité aux seuls besoins de la mission ── */}
+                  {expertTemporaire && (
+                    <div className="rounded-xl border border-brand/25 bg-brand-soft/10 p-3 space-y-2">
+                      <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                        <Shield className="w-3.5 h-3.5 text-brand" />
+                        Espace expert — accès temporaire de mission
+                      </p>
+                      <p className="text-[11px] text-muted-foreground">
+                        Accès limité au périmètre requis : préparation, checklist, documents techniques, rédaction des écarts et rapport final.
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setShowPreparationModal(true)}
+                          disabled={!planningLie}
+                          className="btn btn-sm btn-secondary justify-start gap-2 disabled:opacity-50"
+                        >
+                          <ClipboardList className="w-4 h-4" /> Préparation
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowDocumentsTechniques(true)}
+                          className="btn btn-sm btn-secondary justify-start gap-2"
+                        >
+                          <FolderOpen className="w-4 h-4" /> Documents techniques
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleChecklistAction}
+                          className="btn btn-sm btn-secondary justify-start gap-2"
+                        >
+                          <ClipboardList className="w-4 h-4" /> Checklist
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleEcartClick}
+                          className="btn btn-sm btn-secondary justify-start gap-2"
+                        >
+                          <AlertTriangle className="w-4 h-4" /> Rédaction des écarts
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => router.push(`/surveillance/${surveillanceId}/rapport`)}
+                          className="btn btn-sm btn-primary justify-start gap-2 sm:col-span-2"
+                        >
+                          <FileText className="w-4 h-4" /> Rapport final
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {!expertTemporaire && (<>
 
                   {/* ── planifiee / en_cours ── */}
                   {(surveillance.statut === 'planifiee' || surveillance.statut === 'en_cours') && (
@@ -921,6 +1006,7 @@ export default function SurveillanceDetailPage() {
                       </button>
                     )}
                   </div>
+                  </>)}
 
                 </div>
               </div>
@@ -930,7 +1016,7 @@ export default function SurveillanceDetailPage() {
             <GroupesVerificationPanel surveillanceId={surveillanceId} />
 
             {/* ── Tableau de bord délégations (chef d'équipe, optionnel) ── */}
-            {user?.id === surveillance.chef_id && (
+            {!expertTemporaire && user?.id === surveillance.chef_id && (
               <ChefDashboard
                 surveillanceId={surveillanceId}
                 onToutRecu={() => setShowRapportModal(true)}
@@ -938,7 +1024,7 @@ export default function SurveillanceDetailPage() {
             )}
 
             {/* ── Panel inspecteur délégué (membres de l'équipe uniquement) ── */}
-            {user?.id !== surveillance.chef_id && (surveillance.equipe_ids || []).includes(user?.id || '') && (
+            {!expertTemporaire && user?.id !== surveillance.chef_id && (surveillance.equipe_ids || []).includes(user?.id || '') && (
               <InspecteurDelegationPanel
                 surveillanceId={surveillanceId}
                 portee={surveillance.portee}
@@ -946,7 +1032,7 @@ export default function SurveillanceDetailPage() {
             )}
 
             {/* ── Zone de délégation avancée (chef) ── */}
-            {showDelegationZone && user?.id === surveillance?.chef_id && surveillance && (
+            {!expertTemporaire && showDelegationZone && user?.id === surveillance?.chef_id && surveillance && (
               <DelegationZone
                 surveillanceId={surveillanceId}
                 typeSurveillance={(surveillance.type === 'periodique' || surveillance.type === 'inopine' || surveillance.type === 'inopinee' || surveillance.type === 'maintien' ? surveillance.type : 'periodique') as any}
@@ -959,6 +1045,22 @@ export default function SurveillanceDetailPage() {
           </div>
         </div>
       </div>
+
+      {showPreparationModal && planningLie && (
+        <PreparationModal
+          open={showPreparationModal}
+          planning={planningLie}
+          onClose={() => setShowPreparationModal(false)}
+          userRole={user?.role || 'inspector'}
+          readOnly
+        />
+      )}
+
+      <DocumentsTechniquesModal
+        open={showDocumentsTechniques}
+        onClose={() => setShowDocumentsTechniques(false)}
+        surveillanceId={surveillanceId}
+      />
 
       {/* Modale — Lettre de transmission */}
       {showLettreModal && createPortal(

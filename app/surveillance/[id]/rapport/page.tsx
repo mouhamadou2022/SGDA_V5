@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useAppStore } from '@/lib/store';
 import SurveillanceRapport from '@/components/modules/surveillance/SurveillanceRapport';
 import { canEditSurveillanceContent } from '@/lib/config';
+import { accesExpertSurveillanceAutorise } from '@/lib/certification/perimetreExpertTemporaire';
 import { ArrowLeft, FileText, Wifi, WifiOff, FileDown, Eye, Sparkles, Loader2, AlertCircle, RefreshCw, AlertTriangle } from 'lucide-react'
 
 export default function RapportPage() {
@@ -43,6 +44,19 @@ export default function RapportPage() {
     || surveillance?.statut === 'lettre_signee'
     || surveillance?.statut === 'transmise'
     || surveillance?.statut === 'archivee';
+
+  if (!accesExpertSurveillanceAutorise(user, surveillanceId)) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
+        <div className="text-center max-w-md">
+          <AlertTriangle className="w-10 h-10 text-danger mx-auto mb-3" />
+          <p className="text-lg font-medium text-foreground mb-2">Accès limité à votre mission</p>
+          <p className="text-sm text-muted-foreground mb-4">Votre accès temporaire d’expert externe ne couvre que la surveillance de votre mission.</p>
+          <button onClick={() => router.push('/')} className="btn btn-primary">Retour à l’espace mission</button>
+        </div>
+      </div>
+    );
+  }
 
   if (!surveillance) {
     return (

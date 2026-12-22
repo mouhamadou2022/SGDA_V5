@@ -10,6 +10,7 @@ import { qualiteCompte } from '@/lib/domaines';
 import { compterElementsSGSASuivre } from '@/lib/workflow/ecartsRequis';
 import { getSurveillanceEquipeIds, getSurveillanceChefId } from '@/lib/surveillanceTeam';
 import { groupesPourSurveillance, domainesGroupePourUtilisateur } from '@/lib/certification/groupesVerification';
+import { accesExpertSurveillanceAutorise } from '@/lib/certification/perimetreExpertTemporaire';
 import SurveillanceEcartsRedaction, { QuestionNSNV, EcartRedaction } from '@/components/modules/surveillance/SurveillanceEcartsRedaction';
 import {
   ArrowLeft,
@@ -254,6 +255,19 @@ export default function EcartsPage() {
   }, [surveillanceEcarts, itemsNSNV]);
   const itemsRestants = itemsNSNV.length - itemsRedigesCount;
   const progression = itemsNSNV.length > 0 ? Math.round((itemsRedigesCount / itemsNSNV.length) * 100) : 100;
+
+  if (!accesExpertSurveillanceAutorise(user, surveillanceId)) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
+        <div className="text-center max-w-md">
+          <AlertTriangle className="w-10 h-10 text-danger mx-auto mb-3" />
+          <p className="text-lg font-medium text-foreground mb-2">Accès limité à votre mission</p>
+          <p className="text-sm text-muted-foreground mb-4">Votre accès temporaire d’expert externe ne couvre que la surveillance de votre mission.</p>
+          <button onClick={() => router.push('/')} className="btn btn-primary">Retour à l’espace mission</button>
+        </div>
+      </div>
+    );
+  }
 
   if (!surveillance) {
     return (

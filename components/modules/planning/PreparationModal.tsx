@@ -34,6 +34,8 @@ interface Props {
   planning: Planning | null
   onClose: () => void
   userRole: string
+  /** Consultation seule (expert externe temporaire : préparation sans modification). */
+  readOnly?: boolean
 }
 
 function formatNumber(value: number | null | undefined, digits: number = 2): string {
@@ -41,7 +43,7 @@ function formatNumber(value: number | null | undefined, digits: number = 2): str
   return value.toFixed(digits)
 }
 
-export default function PreparationModal({ open, planning, onClose, userRole }: Props) {
+export default function PreparationModal({ open, planning, onClose, userRole, readOnly = false }: Props) {
   const router = useRouter()
 
   const aerodromes = useAppStore(s => s.aerodromes)
@@ -369,7 +371,7 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
 
     onClose()
     // Sauvegarder les délégations avant d'ouvrir la checklist
-    if (Object.keys(delegations).filter(d => delegations[d]).length > 0) {
+    if (!readOnly && Object.keys(delegations).filter(d => delegations[d]).length > 0) {
       updatePlanning(planning.id, { delegations })
     }
     const chosenType = possibleTypes[0]?.type || 'standard'
@@ -799,7 +801,7 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                     </Card>
                   )}
                   <div className="flex justify-end">
-                    {!isSgsPortee && (
+                    {!isSgsPortee && !readOnly && (
                       <button className="btn btn-secondary btn-sm gap-1" onClick={handlePrefillChecklist}><Brain className="w-3 h-3" />Pré-remplir avec l'historique</button>
                     )}
                   </div>
@@ -821,7 +823,7 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                           )}
                         </div>
                         <div className="flex items-center gap-2">
-                          <select aria-label={`Assigner un inspecteur au domaine ${code}`} className="form-select text-sm py-3" value={delegations[code] || ''} onChange={(e) => setDelegations(prev => ({ ...prev, [code]: e.target.value }))}>
+                          <select aria-label={`Assigner un inspecteur au domaine ${code}`} className="form-select text-sm py-3" value={delegations[code] || ''} onChange={(e) => !readOnly && setDelegations(prev => ({ ...prev, [code]: e.target.value }))} disabled={readOnly}>
                             <option value="">Non assigné</option>
                             {inspecteursDisponibles.map(insp => (
                               <option key={insp.id} value={insp.id}>{insp.prenom} {insp.nom} (
@@ -831,7 +833,7 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                               )</option>
                             ))}
                           </select>
-                          {delegations[code] && (
+                          {delegations[code] && !readOnly && (
                             <button onClick={() => setDelegations(prev => ({ ...prev, [code]: '' }))} className="btn btn-sm px-3 py-1 btn-danger"><X className="w-3 h-3" /></button>
                           )}
                         </div>
@@ -850,33 +852,41 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                       </div>
                     </Card>
                   )}
-                  <div className="flex justify-end">
-                    <button className="btn btn-primary btn-sm gap-1" onClick={handleSaveDelegations}><Save className="w-3 h-3" />Enregistrer les délégations</button>
-                  </div>
+                  {!readOnly && (
+                    <div className="flex justify-end">
+                      <button className="btn btn-primary btn-sm gap-1" onClick={handleSaveDelegations}><Save className="w-3 h-3" />Enregistrer les délégations</button>
+                    </div>
+                  )}
                 </div>
               )}
 
-              <div className="border-t border-border pt-3 mt-3">
-                <CampagnesPlanningInspecteur planningId={planning.id} aerodromeId={planning.aerodrome_id} />
-              </div>
+              {!readOnly && (
+                <div className="border-t border-border pt-3 mt-3">
+                  <CampagnesPlanningInspecteur planningId={planning.id} aerodromeId={planning.aerodrome_id} />
+                </div>
+              )}
 
             </div>
 
             {/* Footer */}
             <div className="modal-footer border-t border-border flex justify-end gap-3 flex-wrap">
-              <button className="btn btn-secondary" onClick={onClose}>Annuler</button>
-              <button className="btn btn-secondary gap-2" onClick={handleGenererBriefing} disabled={briefingLoading} title="Générer la fiche de briefing pré-mission">
-                {briefingLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
-                {briefingLoading ? 'Génération...' : briefing ? 'Régénérer le briefing' : 'Générer la fiche de briefing'}
-              </button>
+              <button className="btn btn-secondary" onClick={onClose}>{readOnly ? 'Fermer' : 'Annuler'}</button>
+              {!readOnly && (
+                <button className="btn btn-secondary gap-2" onClick={handleGenererBriefing} disabled={briefingLoading} title="Générer la fiche de briefing pré-mission">
+                  {briefingLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
+                  {briefingLoading ? 'Génération...' : briefing ? 'Régénérer le briefing' : 'Générer la fiche de briefing'}
+                </button>
+              )}
               <button className="btn btn-secondary gap-2" onClick={handleDownloadBriefing} disabled={!briefing || briefingDownloading} title="Télécharger la fiche de briefing (PDF)">
                 {briefingDownloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                 {briefingDownloading ? 'Export...' : 'Télécharger le PDF'}
               </button>
-              <button className="btn btn-secondary gap-2" onClick={handleNotifyOperator} disabled={sendingChecklist} title="Envoyer la checklist aux exploitants">
-                {sendingChecklist ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                {sendingChecklist ? 'Envoi...' : 'Envoyer la checklist'}
-              </button>
+              {!readOnly && (
+                <button className="btn btn-secondary gap-2" onClick={handleNotifyOperator} disabled={sendingChecklist} title="Envoyer la checklist aux exploitants">
+                  {sendingChecklist ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                  {sendingChecklist ? 'Envoi...' : 'Envoyer la checklist'}
+                </button>
+              )}
               <button className="btn btn-primary gap-2" onClick={handleOpenChecklist}>
                 <PlayCircle className="w-4 h-4" />
                 {isSgsPortee ? 'Ouvrir l\'évaluation SGS (PAOE)'

@@ -15,6 +15,7 @@ import { qualiteCompte, estItemTermine } from '@/lib/domaines';
 import { ArrowLeft, Wifi, WifiOff, ClipboardList, AlertTriangle, CheckCircle2, LayoutGrid, FileText, Shield, Users, Keyboard, PenLine, Type } from 'lucide-react';
 import { buildSGSTemplateFromMaster } from '@/lib/services/checklistParser';
 import { canEditSurveillanceContent } from '@/lib/config';
+import { accesExpertSurveillanceAutorise } from '@/lib/certification/perimetreExpertTemporaire';
 import { getSgsMaturiteLabel } from '@/lib/utils';
 import {
   checklistsUtilisees,
@@ -982,6 +983,19 @@ component: (
     : niveauRisque === 'moyen' ? 'bg-warning/20 text-warning border-warning'
     : niveauRisque === 'eleve' ? 'bg-warning-soft text-warning border-warning/20'
     : 'bg-danger/20 text-danger border-danger';
+
+  if (!accesExpertSurveillanceAutorise(user, surveillanceId)) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
+        <div className="text-center max-w-md">
+          <AlertTriangle className="w-10 h-10 text-danger mx-auto mb-3" />
+          <p className="text-lg font-medium text-foreground mb-2">Accès limité à votre mission</p>
+          <p className="text-sm text-muted-foreground mb-4">Votre accès temporaire d’expert externe ne couvre que la surveillance de votre mission.</p>
+          <button onClick={() => router.push('/')} className="btn btn-primary">Retour à l’espace mission</button>
+        </div>
+      </div>
+    );
+  }
 
   if (!surveillance) {
     return (

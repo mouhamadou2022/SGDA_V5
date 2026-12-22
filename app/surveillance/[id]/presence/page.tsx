@@ -4,6 +4,7 @@ import React, { useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAppStore } from '@/lib/store';
 import { PresenceSheet } from '@/components/modules/surveillance/PresenceSheet';
+import { estExpertTemporaire } from '@/lib/certification/perimetreExpertTemporaire';
 import {
   ArrowLeft, Users, Calendar, Shield, User,
 } from 'lucide-react';
@@ -49,6 +50,19 @@ export default function PresencePage() {
     ecarts_signes: 'badge primary', rapport_signe: 'badge success',
     lettre_signee: 'badge success', transmise: 'badge success', archivee: 'badge neutral',
   };
+
+  if (estExpertTemporaire(user)) {
+    return (
+      <div className="min-h-screen bg-background p-6 flex items-center justify-center">
+        <div className="text-center max-w-md space-y-3">
+          <Shield className="w-8 h-8 mx-auto text-danger" />
+          <p className="font-semibold text-foreground text-lg">Accès limité à votre mission</p>
+          <p className="text-sm text-muted-foreground">La feuille de présence n’est pas requise pour la mission d’expert externe.</p>
+          <button onClick={() => router.push(`/surveillance/${surveillanceId}`)} className="btn btn-primary">Retour à la mission</button>
+        </div>
+      </div>
+    );
+  }
 
   if (!surveillance) {
     return (

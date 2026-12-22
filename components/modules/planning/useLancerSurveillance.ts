@@ -410,6 +410,8 @@ export function useLancerSurveillance(deps: DepsLancement) {
             phase3: {
               ...(currentPhase3 || {}),
               surveillance_id: surveillance.id,
+              date_debut: currentPhase3?.date_debut || dateDebutReelleISO.slice(0, 10),
+              date_fin: currentPhase3?.date_fin || dateFinReelleISO.slice(0, 10),
               experts_externes: expertsPhase3,
               groupes: groupesPhase3,
             } as unknown as NonNullable<Certification['phases_data']['phase3']>,

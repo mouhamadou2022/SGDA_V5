@@ -147,7 +147,8 @@ export async function loadInitialData(
       estScopeExpert ? vide() : supabase.from('formations').select('*').order('date', { ascending: false }),
       supabase.from('inspecteurs').select('*').is('deleted_at', null).order('nom'),
       estScopeExpert ? vide() : supabase.from('competences').select('*'),
-      estScopeExpert ? vide() : supabase.from('kit_documents').select('*').order('created_at', { ascending: false }),
+      // Documents techniques du Kit : nécessaires aux experts externes pendant la mission.
+      supabase.from('kit_documents').select('*').order('created_at', { ascending: false }),
       estScopeExpert ? vide() : supabase.from('messages').select('*').or(`from_id.eq.${userId},to_id.eq.${userId}`).order('created_at', { ascending: false }).limit(200),
       estScopeExpert ? vide() : supabase.from('api_keys').select('*').order('service').order('fallback_order'),
       supabase.from('planning_equipe').select('*'),

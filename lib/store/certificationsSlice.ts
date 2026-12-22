@@ -8,6 +8,11 @@ import type { StateCreator } from 'zustand'
 import type { AppStore } from '../store'
 import { registreUtils } from '../registreUtils'
 import { storeEvents } from './eventBus'
+import { fusionnerExpertsAvecAcces } from '../certification/equipeCertification'
+import {
+  normaliserGroupes,
+  synchroniserExpertsDansGroupes,
+} from '../certification/groupesVerification'
 
 // ─────────────────────────────────────────────────────────────
 // Types (source unique — réexportés par lib/store.ts)
@@ -332,13 +337,44 @@ export const createCertificationsSlice: StateCreator<AppStore, [], [], Certifica
       equipe_ids: partagee.equipe_ids,
       chef_id: partagee.chef_id,
     })
-    const phasesData = {
+    const p3 = (cert.phases_data as any)?.phase3 as Record<string, any> | undefined
+    let phasesData: Record<string, any> = {
       ...cert.phases_data,
       instruction: partagee,
       phase1: miroir((cert.phases_data as any)?.phase1),
       phase2: miroir((cert.phases_data as any)?.phase2),
     }
+    // L'équipe de certification (fixée en phase 1) s'applique à la phase 3
+    // lorsqu'elle existe : chef, membres et experts (accès temporaires préservés).
+    if (p3) {
+      const expertsExistants = Array.isArray(p3.experts_externes) ? p3.experts_externes : []
+      const expertsMaj = fusionnerExpertsAvecAcces(partagee.externes || [], expertsExistants)
+      const groupes = synchroniserExpertsDansGroupes(normaliserGroupes(p3.groupes), expertsMaj)
+      phasesData = {
+        ...phasesData,
+        phase3: {
+          ...p3,
+          chef_id: partagee.chef_id,
+          equipe_ids: partagee.equipe_ids,
+          experts_externes: expertsMaj,
+          groupes,
+        },
+      }
+    }
     get().updateCertification(cert.id, { phases_data: phasesData } as any)
+    // Propager au planning lié (chef + équipe) pour que le lancement de la
+    // surveillance reprenne exactement l'équipe de certification.
+    const planningId = p3?.planning_id as string | undefined
+    if (planningId && typeof (get() as any).updatePlanning === 'function') {
+      const equipePlanning = [...new Set([
+        partagee.chef_id,
+        ...(partagee.equipe_ids || []),
+      ].filter(Boolean))] as string[]
+      ;(get() as any).updatePlanning(planningId, {
+        ...(partagee.chef_id ? { chef_id: partagee.chef_id } : {}),
+        ...(equipePlanning.length > 0 ? { equipe_ids: equipePlanning } : {}),
+      })
+    }
     // Notifier les désignés internes (responsable + équipe + chef, dédupliqués).
     const aero = get().aerodromes.find(a => a.id === cert.aerodrome_id)
     const dests = [...new Set([

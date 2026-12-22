@@ -283,18 +283,21 @@ export function SurveillanceCard({
   const getInitiales = (prenom: string, nom: string) =>
     `${prenom.charAt(0)}${nom.charAt(0)}`.toUpperCase()
 
-  const peutEditer = ['planifiee', 'en_cours'].includes(surveillance.statut)
+  // Expert externe temporaire : consultation/contribution uniquement via les
+  // accès dédiés (préparation, checklist, documents, écarts, rapport final).
+  const estExpertTemporaire = currentUser?.acces_temporaire?.type === 'expert_externe'
+  const peutEditer = !estExpertTemporaire && ['planifiee', 'en_cours'].includes(surveillance.statut)
   const peutContinuer = surveillance.statut === 'en_cours'
-  const isManager = canManageRole(userRole)
+  const isManager = !estExpertTemporaire && canManageRole(userRole)
   const isTransmisOuArchive = ['transmise', 'archivee'].includes(surveillance.statut)
   const peutAfficherChecklist = ['en_cours', 'checklist_signee', 'ecarts_signes', 'rapport_signe', 'lettre_signee', 'transmise', 'archivee'].includes(surveillance.statut)
   const peutAfficherRapport = ['rapport_signe', 'lettre_signee', 'transmise', 'archivee'].includes(surveillance.statut)
   const peutAfficherEcarts = ['ecarts_signes', 'rapport_signe', 'lettre_signee'].includes(surveillance.statut)
-  const peutAfficherLettre = ['lettre_signee', 'transmise', 'archivee'].includes(surveillance.statut)
-  const peutTransmettre = surveillance.statut === 'lettre_signee'
+  const peutAfficherLettre = !estExpertTemporaire && ['lettre_signee', 'transmise', 'archivee'].includes(surveillance.statut)
+  const peutTransmettre = !estExpertTemporaire && surveillance.statut === 'lettre_signee'
   // Seule une surveillance encore planifiée (non démarrée) est supprimable.
   // Une surveillance en cours ou terminée (transmise/archivée) est protégée.
-  const peutSupprimer = surveillance.statut === 'planifiee'
+  const peutSupprimer = !estExpertTemporaire && surveillance.statut === 'planifiee'
 
   const dateDebut = new Date(surveillance.date_debut)
   const dateFin = new Date(surveillance.date_fin)
@@ -370,12 +373,16 @@ export function SurveillanceCard({
       console.error('[SurveillanceCard] surveillance.id is missing:', surveillance)
       return
     }
+    // Accès expert temporaire : ni lettre DG, ni transmission, ni réconciliation.
+    if (estExpertTemporaire && (stepId === 'lettre' || stepId === 'transmission')) return
     switch (stepId) {
       case 'checklist':
         handleChecklistAction()
         break
       case 'ecarts':
-        if (onViewEcarts) {
+        if (estExpertTemporaire) {
+          router.push(`/surveillance/${surveillance.id}/ecarts`)
+        } else if (onViewEcarts) {
           onViewEcarts()
         } else {
           const isSGS = (surveillance.portee || []).length === 1 && surveillance.portee?.[0] === 'SGS';
@@ -570,7 +577,7 @@ export function SurveillanceCard({
                   <ClipboardList className="h-3 w-3" />
                 </button>
               )}
-              {surveillance.statut !== 'archivee' && (
+              {!estExpertTemporaire && surveillance.statut !== 'archivee' && (
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); router.push(`/surveillance/${surveillance.id}/presence`); }}
@@ -676,7 +683,7 @@ export function SurveillanceCard({
               >
                 <Eye className="h-4 w-4" />
               </button>
-              {surveillance.statut !== 'archivee' && (
+              {!estExpertTemporaire && surveillance.statut !== 'archivee' && (
                 <button
                   type="button"
                   className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
@@ -803,11 +810,11 @@ export function SurveillanceCard({
               <Users className="h-4 w-4 text-brand" />
               <span className="text-sm font-medium">Équipe de surveillance</span>
               <span className="badge outline ml-auto text-xs">
-                {(surveillance.equipe_ids || []).length} inspecteur(s)
+                {(surveillance.equipe_ids || []).filter((id: string) => utilisateurs.find(x => x.id === id)?.type_inspecteur !== 'expert_externe').length} inspecteur(s)
               </span>
             </div>
             <div className="flex flex-wrap gap-2">
-              {(surveillance.equipe_ids || []).map((id: string) => {
+              {(surveillance.equipe_ids || []).filter((id: string) => utilisateurs.find(x => x.id === id)?.type_inspecteur !== 'expert_externe').map((id: string) => {
                 const insp = utilisateurs.find(u => u.id === id)
                 if (!insp) return null
                 const estChef = id === surveillance.chef_id
