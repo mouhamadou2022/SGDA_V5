@@ -21,6 +21,7 @@ import { useDecisionEngine } from '@/hooks/useDecisionEngine'
 import AerorisqAnalyse from '@/components/ia/AerorisqAnalyse'
 import SimulationSurveillancePrepa from './SimulationSurveillancePrepa'
 import OrchestrateurDiagnosticPrepa from './OrchestrateurDiagnosticPrepa'
+import CampagnesPlanningInspecteur from './CampagnesPlanningInspecteur'
 import {
   Calendar, CheckCircle2, ClipboardList, Clock, FileText, History, LayoutGrid,
   MapPin, PlayCircle, Send, Shield, Target, TrendingDown, TrendingUp, Users,
@@ -273,6 +274,14 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
 
       const checklistUrl = `${window.location.origin}/preparation-exploitant/${planning.id}`
       const messageChecklist = `La checklist de préparation de la surveillance ${aerodrome?.code_oaci || ''} est disponible dans votre espace exploitant.`
+
+      // Créer (si absente) la campagne d'auto-évaluation liée au planning.
+      try {
+        const { assurerCampagnePreparationPlanning } = await import('@/lib/datastore/campagnesAutoEvaluation')
+        await assurerCampagnePreparationPlanning(planning, user?.id)
+      } catch (err) {
+        console.warn('[PreparationModal] Création campagne auto-évaluation impossible:', err)
+      }
       ops.forEach((op: Utilisateur) => {
         addNotification({
           user_id: op.id,
@@ -846,6 +855,10 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
                   </div>
                 </div>
               )}
+
+              <div className="border-t border-border pt-3 mt-3">
+                <CampagnesPlanningInspecteur planningId={planning.id} aerodromeId={planning.aerodrome_id} />
+              </div>
 
             </div>
 

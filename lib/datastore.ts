@@ -290,6 +290,7 @@ export * from './datastore/audit';
 export * from './datastore/historiqueEcarts';
 export * from './datastore/selfAssessments';
 export * from './datastore/preparationExploitant';
+export * from './datastore/campagnesAutoEvaluation';
 export * from './datastore/iaFeedbacks';
 export * from './datastore/iaModeles';
 export * from './datastore/profilsRisque';
