@@ -8,6 +8,7 @@ import { isLLMConfigured } from '@/lib/ia/providers'
 import { GatewayIABloqueeError, executerTacheIA, tacheDepuisRequete } from '@/lib/ia/gateway'
 import type { EvenementFluxAnalyze } from '@/lib/ia/gateway/types'
 import { requireAuth } from '@/lib/api/serverAuth'
+import { chargerMemoireCorrections } from '@/lib/ia/corrections/memoireCorrections'
 
 export interface AnalyzeRequest {
   systemPrompt: string
@@ -38,8 +39,28 @@ export async function POST(request: Request) {
       console.warn('[/api/ia/analyze] Aucune clé API cloud configurée — tentative via Ollama (local) uniquement')
     }
 
+    const tache = tacheDepuisRequete(body.tache, body.agentId)
+    const agentId = typeof body.agentId === 'string' && body.agentId.trim()
+      ? body.agentId.trim()
+      : undefined
+
+    // Mémoire des corrections utilisateurs validées : injectée uniquement pour
+    // le Copilote (chemin de repli / pièces jointes). Best-effort, jamais bloquant.
+    let systemPrompt = body.systemPrompt
+    if (agentId === 'copilote') {
+      const derniereQuestion = [...(body.messages || [])]
+        .reverse()
+        .find(m => m.role === 'user')?.content || ''
+      const memoire = await chargerMemoireCorrections(auth.admin, {
+        question: derniereQuestion,
+        module: 'agent-copilote',
+        agentId: 'copilote',
+      })
+      if (memoire.bloc) systemPrompt = `${systemPrompt}\n\n${memoire.bloc}`
+    }
+
     const messages = [
-      { role: 'system', content: body.systemPrompt },
+      { role: 'system', content: systemPrompt },
       ...body.messages,
     ]
 
@@ -51,11 +72,6 @@ export async function POST(request: Request) {
       think: body.think ?? false,
       ...(body.responseFormat === 'json_object' ? { response_format: { type: 'json_object' as const } } : {}),
     }
-
-    const tache = tacheDepuisRequete(body.tache, body.agentId)
-    const agentId = typeof body.agentId === 'string' && body.agentId.trim()
-      ? body.agentId.trim()
-      : undefined
 
     if (body.stream === true) {
       const controleurAnnulation = new AbortController()

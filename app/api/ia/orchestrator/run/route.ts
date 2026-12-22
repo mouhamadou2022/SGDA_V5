@@ -115,6 +115,7 @@ export async function POST(request: Request) {
         signal: request.signal,
         aerodromeId: auth.ctx.aerodromeId,
         utiliserOutils: true,
+        utiliserCorrections: true,
         ...(onToken ? { onToken } : {}),
         ...(onPlan ? { onPlan } : {}),
       })

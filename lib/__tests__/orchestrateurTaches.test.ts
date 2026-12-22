@@ -39,11 +39,17 @@ jest.mock('../ia/mcp/executeur', () => {
   return { ErreurMcp, executerOutilMcp: jest.fn() }
 })
 
+jest.mock('../ia/corrections/memoireCorrections', () => ({
+  chargerMemoireCorrections: jest.fn(async () => ({ bloc: '', ids: [] })),
+}))
+
 import { executerOutilMcp } from '../ia/mcp/executeur'
+import { chargerMemoireCorrections } from '../ia/corrections/memoireCorrections'
 
 const executerTacheIAMock = executerTacheIA as unknown as jest.Mock
 const rechercherMock = rechercherConnaissancesHybrides as unknown as jest.Mock
 const executerOutilMcpMock = executerOutilMcp as unknown as jest.Mock
+const memoireCorrectionsMock = chargerMemoireCorrections as unknown as jest.Mock
 
 function makeProfil(overrides: Partial<ProfilRisque> = {}): ProfilRisque {
   return {
@@ -64,6 +70,8 @@ beforeEach(() => {
   executerTacheIAMock.mockReset()
   rechercherMock.mockReset()
   executerOutilMcpMock.mockReset()
+  memoireCorrectionsMock.mockReset()
+  memoireCorrectionsMock.mockResolvedValue({ bloc: '', ids: [] })
 })
 
 describe('classification d’intention', () => {
@@ -284,6 +292,26 @@ describe('exécution de l’orchestrateur', () => {
     expect(system).toContain('ÉVÉNEMENTS DE SÉCURITÉ (2)')
     expect(system).toContain('Résume pour la réunion de direction.')
     expect(system).toContain('Sources application')
+  })
+
+  test('mémoire des corrections validées injectée en few-shot et journalisée', async () => {
+    executerTacheIAMock.mockResolvedValue({ content: 'Réponse corrigée.', provider: 'ollama', model: 'mistral', local: true })
+    memoireCorrectionsMock.mockResolvedValue({
+      bloc: '[MÉMOIRE DE CORRECTIONS VALIDÉES]\n- Réponse corrigée à privilégier : pour GOTT aucune homologation.',
+      ids: ['corr-1'],
+    })
+    const res = await executerOrchestrationIA(
+      { requete: 'Où en est l’homologation de GOTT ?', intention: 'homologation', aerodromeId: 'aero-gott' },
+      { admin: {} as any, userId: 'u1', userRole: 'inspector', utiliserCorrections: true },
+    )
+    expect(memoireCorrectionsMock).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ question: 'Où en est l’homologation de GOTT ?', module: 'agent-copilote', agentId: 'copilote' }),
+    )
+    const [, requete, ctx] = executerTacheIAMock.mock.calls[0]
+    expect(requete.messages[0].content).toContain('MÉMOIRE DE CORRECTIONS VALIDÉES')
+    expect(ctx.metadata.corrections_utilisees).toEqual(['corr-1'])
+    expect(res.correctionsUtilisees).toEqual(['corr-1'])
   })
 
   test('site ciblé : règle anti-mélange inter-sites, priorité aux données MCP et budget de réponse complet', async () => {

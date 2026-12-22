@@ -14,6 +14,7 @@ import { rechercherConnaissancesHybrides } from '@/lib/ia/knowledge/rechercheHyb
 import { planifierOrchestrationIA } from './planificateur'
 import { definitionOutilMcp } from '@/lib/ia/mcp/catalogue'
 import { ErreurMcp, executerOutilMcp } from '@/lib/ia/mcp/executeur'
+import { chargerMemoireCorrections } from '@/lib/ia/corrections/memoireCorrections'
 import { skillsRuntimeActives, limitesSkillsDepuisEnv } from '@/lib/ia/skills/flag'
 import {
   chargerConfidentialiteDocuments,
@@ -38,6 +39,8 @@ export interface ContexteExecutionOrchestrateur {
   aerodromeId?: string | null
   /** Active la lecture des données SGDA via les outils MCP (lecture seule). */
   utiliserOutils?: boolean
+  /** Active la mémoire des corrections utilisateurs validées. */
+  utiliserCorrections?: boolean
   /** Signal d'annulation propagé jusqu'au provider LLM. */
   signal?: AbortSignal
   /** Callback palette pour le rendu en flux (NDJSON côté route). */
@@ -359,7 +362,21 @@ export async function executerOrchestrationIA(
     blocOutils = outilsContexte.bloc
     if (outilsContexte.outils.length > 0) outilsJournalises = outilsContexte.outils
   }
-  const blocContexte = [contexteClient, blocOutils].filter(Boolean).join('\n\n')
+  // Mémoire des corrections validées : injectée en few-shot ciblé.
+  let blocCorrections = ''
+  let correctionsUtilisees: string[] = []
+  if (contexte.utiliserCorrections === true && contexte.admin) {
+    const memoire = await chargerMemoireCorrections(contexte.admin, {
+      question: requete,
+      module: 'agent-copilote',
+      agentId: 'copilote',
+      intention: plan.intention,
+      aerodromeId: demande.aerodromeId ?? contexte.aerodromeId ?? null,
+    })
+    blocCorrections = memoire.bloc
+    correctionsUtilisees = memoire.ids
+  }
+  const blocContexte = [blocCorrections, contexteClient, blocOutils].filter(Boolean).join('\n\n')
   const siteCible = siteDepuisDemande(requete, demande)
 
   const messages: Array<{ role: string; content: string }> = [
@@ -397,6 +414,7 @@ export async function executerOrchestrationIA(
         modeleAnalyse: plan.modeleAnalyse?.selected ?? null,
         ...(skillsJournalises ? { skills: skillsJournalises, skills_mode: 'runtime' as const } : {}),
         ...(outilsJournalises ? { outils: outilsJournalises, outils_mode: 'mcp_lecture' as const } : {}),
+        ...(correctionsUtilisees.length > 0 ? { corrections_utilisees: correctionsUtilisees } : {}),
       },
     },
   )
@@ -409,6 +427,7 @@ export async function executerOrchestrationIA(
     reponse: result.content,
     sources,
     ...(outilsJournalises ? { outils: outilsJournalises } : {}),
+    ...(correctionsUtilisees.length > 0 ? { correctionsUtilisees } : {}),
     fournisseur: result.provider,
     modele: result.model,
     mode: result.local ? 'local' : 'cloud',

@@ -101,6 +101,8 @@ export interface ResultatOrchestrationIA {
   reponse: string
   sources: ExtraitCite[]
   outils?: OutilOrchestrateurJournalise[]
+  /** Identifiants des corrections validées injectées dans le prompt. */
+  correctionsUtilisees?: string[]
   fournisseur?: string
   modele?: string
   mode?: 'local' | 'cloud'

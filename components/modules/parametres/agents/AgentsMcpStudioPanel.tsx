@@ -7,9 +7,9 @@
 
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import {
-  AlertTriangle, Bot, CheckCircle2, Eye, Info, Play, Plus, RefreshCw,
+  AlertTriangle, BookOpen, Bot, CheckCircle2, Eye, Info, Play, Plus, RefreshCw,
   Save, ShieldCheck, Wrench, XCircle,
 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
@@ -24,6 +24,7 @@ import type {
 import type { RoleMcp } from '@/lib/ia/mcp/types'
 import { ROLES_MCP_AUTORISES } from '@/lib/ia/mcp/types'
 import InterrupteursRuntimeIA from './InterrupteursRuntimeIA'
+import CorrectionsIaPanel from './CorrectionsIaPanel'
 
 interface FlagsAgents {
   agentsRuntimeActives: boolean
@@ -1041,36 +1042,49 @@ function OutilMcpLigne({
 }
 
 export default function AgentsMcpStudioPanel() {
-  const [vue, setVue] = useState<'agents' | 'mcp'>('agents')
+  const [vue, setVue] = useState<'agents' | 'mcp' | 'corrections'>('agents')
   const [versionFlags, setVersionFlags] = useState(0)
+  const onglets: Array<{ id: typeof vue; label: string; icon: ReactNode }> = [
+    { id: 'agents', label: 'Agents (L2)', icon: <Bot className="w-3.5 h-3.5" aria-hidden="true" /> },
+    { id: 'mcp', label: 'Outils MCP', icon: <Wrench className="w-3.5 h-3.5" aria-hidden="true" /> },
+    { id: 'corrections', label: 'Corrections apprises', icon: <BookOpen className="w-3.5 h-3.5" aria-hidden="true" /> },
+  ]
   return (
     <div className="space-y-4">
       <InterrupteursRuntimeIA onFlagsChange={() => setVersionFlags(v => v + 1)} />
-      <div className="inline-flex rounded-lg border border-border bg-card p-0.5 text-xs" role="tablist" aria-label="Sous-vues AERORISQ Agents et MCP">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={vue === 'agents'}
-          onClick={() => setVue('agents')}
-          className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition ${
-            vue === 'agents' ? 'bg-brand/10 text-foreground' : 'text-foreground/70 hover:bg-muted/20'
-          }`}
-        >
-          <Bot className="w-3.5 h-3.5" aria-hidden="true" /> Agents (L2)
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={vue === 'mcp'}
-          onClick={() => setVue('mcp')}
-          className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition ${
-            vue === 'mcp' ? 'bg-brand/10 text-foreground' : 'text-foreground/70 hover:bg-muted/20'
-          }`}
-        >
-          <Wrench className="w-3.5 h-3.5" aria-hidden="true" /> Outils MCP
-        </button>
+      <div className="inline-flex flex-wrap rounded-lg border border-border bg-card p-0.5 text-xs" role="tablist" aria-label="Sous-vues AERORISQ Agents, MCP et corrections">
+        {onglets.map(o => (
+          <button
+            key={o.id}
+            type="button"
+            role="tab"
+            id={`ia-sous-vue-${o.id}`}
+            aria-selected={vue === o.id}
+            aria-controls={`ia-panneau-${o.id}`}
+            onClick={() => setVue(o.id)}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 ${
+              vue === o.id ? 'bg-brand/10 text-foreground' : 'text-foreground/70 hover:bg-muted/20'
+            }`}
+          >
+            {o.icon} {o.label}
+          </button>
+        ))}
       </div>
-      {vue === 'agents' ? <AgentsVue versionFlags={versionFlags} /> : <McpVue versionFlags={versionFlags} />}
+      {vue === 'agents' && (
+        <div role="tabpanel" id="ia-panneau-agents" aria-labelledby="ia-sous-vue-agents">
+          <AgentsVue versionFlags={versionFlags} />
+        </div>
+      )}
+      {vue === 'mcp' && (
+        <div role="tabpanel" id="ia-panneau-mcp" aria-labelledby="ia-sous-vue-mcp">
+          <McpVue versionFlags={versionFlags} />
+        </div>
+      )}
+      {vue === 'corrections' && (
+        <div role="tabpanel" id="ia-panneau-corrections" aria-labelledby="ia-sous-vue-corrections">
+          <CorrectionsIaPanel />
+        </div>
+      )}
     </div>
   )
 }

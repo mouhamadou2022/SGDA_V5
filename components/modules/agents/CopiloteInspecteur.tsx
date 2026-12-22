@@ -716,31 +716,84 @@ export function CopiloteInspecteur() {
       ...prev,
       [index]: { ...(prev[index] || {}), vote, correction, envoye: false, erreur: undefined },
     }))
+    const correctionPropre = typeof correction === 'string' ? correction.trim() : ''
+    const estCorrection = vote === 'down' && correctionPropre.length > 0
     try {
-      const res = await authFetch('/api/ia/training', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          module: 'agent-copilote',
-          agentId: 'copilote',
-          texte: message.content.slice(0, 4000),
-          vote,
-          contexte: {
-            source: 'copilote_inspecteur',
-            aerodromeId: aerodromeId || undefined,
-            ...(correction?.trim() ? { correction: correction.trim().slice(0, 1000) } : {}),
-          },
-        }),
-      })
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      if (estCorrection) {
+        const questionOrigine = [...messages.slice(0, index)]
+          .reverse()
+          .find(m => m.role === 'user')?.content || ''
+        const res = await authFetch('/api/ia/corrections', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            module: 'agent-copilote',
+            agent_id: 'copilote',
+            question: questionOrigine.slice(0, 4000),
+            reponse_ia: message.content.slice(0, 8000),
+            correction: correctionPropre.slice(0, 4000),
+            aerodrome_id: aerodromeId || undefined,
+            contexte: {
+              source: 'copilote_inspecteur',
+              aerodromeId: aerodromeId || undefined,
+              intention: message.capacites?.intention,
+            },
+          }),
+        })
+        if (!res.ok) {
+          const json = await res.json().catch(() => ({})) as { error?: string }
+          throw new Error(json.error || `HTTP ${res.status}`)
+        }
+        // Trace complémentaire de vote (best-effort, non bloquant).
+        authFetch('/api/ia/training', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            module: 'agent-copilote',
+            agentId: 'copilote',
+            texte: message.content.slice(0, 4000),
+            vote: 'down',
+            contexte: {
+              source: 'copilote_inspecteur',
+              aerodromeId: aerodromeId || undefined,
+              correction: correctionPropre.slice(0, 1000),
+            },
+          }),
+        }).catch(() => {})
+      } else {
+        const res = await authFetch('/api/ia/training', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            module: 'agent-copilote',
+            agentId: 'copilote',
+            texte: message.content.slice(0, 4000),
+            vote,
+            contexte: {
+              source: 'copilote_inspecteur',
+              aerodromeId: aerodromeId || undefined,
+            },
+          }),
+        })
+        if (!res.ok) {
+          const json = await res.json().catch(() => ({})) as { error?: string }
+          throw new Error(json.error || `HTTP ${res.status}`)
+        }
+      }
       setFeedbackMessages(prev => ({
         ...prev,
         [index]: { ...(prev[index] || {}), vote, correction, envoye: true, erreur: undefined },
       }))
-    } catch {
+    } catch (err) {
       setFeedbackMessages(prev => ({
         ...prev,
-        [index]: { ...(prev[index] || {}), vote, correction, envoye: false, erreur: 'Retour non enregistré.' },
+        [index]: {
+          ...(prev[index] || {}),
+          vote,
+          correction,
+          envoye: false,
+          erreur: (err as Error)?.message || 'Retour non enregistré.',
+        },
       }))
     }
   }
@@ -1107,6 +1160,9 @@ export function CopiloteInspecteur() {
             if (resultat.outils?.some(o => o.statut === 'succes')) {
               methodes.push('Données SGDA en lecture seule (outils MCP)')
             }
+            if (resultat.correctionsUtilisees?.length) {
+              methodes.push(`Mémoire de corrections validées (${resultat.correctionsUtilisees.length})`)
+            }
             const capacitesNormal: CapacitesMessageCopilote = {
               mode: 'copilote',
               plan: planFinal,
@@ -1468,32 +1524,47 @@ export function CopiloteInspecteur() {
                             <ThumbsDown className="w-3.5 h-3.5" />
                           </button>
                           {feedbackMessages[i]?.envoye && (
-                            <span className="text-success">Retour enregistré — merci.</span>
+                            <span className="text-success">
+                              {feedbackMessages[i]?.correction?.trim()
+                                ? 'Correction enregistrée — AERORISQ l’utilisera.'
+                                : 'Retour enregistré — merci.'}
+                            </span>
                           )}
                           {feedbackMessages[i]?.erreur && (
                             <span className="text-danger">{feedbackMessages[i]?.erreur}</span>
                           )}
                         </div>
-                        {feedbackMessages[i]?.vote === 'down' && !feedbackMessages[i]?.envoye && (
-                          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                            <input
-                              aria-label="Correction attendue pour aider AERORISQ à apprendre"
-                              value={feedbackMessages[i]?.correction || ''}
-                              onChange={(e) => setFeedbackMessages(prev => ({
-                                ...prev,
-                                [i]: { ...(prev[i] || {}), correction: e.target.value },
-                              }))}
-                              placeholder="Ce qui devrait être corrigé…"
-                              className="min-w-[180px] flex-1 rounded-md border border-border bg-card px-2 py-1 text-xs text-foreground"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => enregistrerFeedback(i, m, 'down', feedbackMessages[i]?.correction)}
-                              className="btn btn-secondary h-7 px-2.5 text-xs"
-                            >
-                              Envoyer
-                            </button>
+                        {feedbackMessages[i]?.vote === 'down' && !feedbackMessages[i]?.envoye && peutActions && (
+                          <div className="mt-1.5 space-y-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <input
+                                aria-label="Correction attendue pour aider AERORISQ à apprendre"
+                                value={feedbackMessages[i]?.correction || ''}
+                                onChange={(e) => setFeedbackMessages(prev => ({
+                                  ...prev,
+                                  [i]: { ...(prev[i] || {}), correction: e.target.value },
+                                }))}
+                                placeholder="Ce qui devrait être corrigé…"
+                                className="min-w-[180px] flex-1 rounded-md border border-border bg-card px-2 py-1 text-xs text-foreground"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => enregistrerFeedback(i, m, 'down', feedbackMessages[i]?.correction)}
+                                className="btn btn-secondary h-7 px-2.5 text-xs"
+                                disabled={!feedbackMessages[i]?.correction?.trim()}
+                              >
+                                Envoyer la correction
+                              </button>
+                            </div>
+                            <p className="text-[11px] text-muted-foreground">
+                              La correction est enregistrée comme mémoire d’apprentissage validée (réversible par un administrateur).
+                            </p>
                           </div>
+                        )}
+                        {feedbackMessages[i]?.vote === 'down' && !peutActions && (
+                          <p className="mt-1.5 text-[11px] text-muted-foreground">
+                            La correction des réponses IA est réservée aux inspecteurs et administrateurs.
+                          </p>
                         )}
                       </div>
                     )}
