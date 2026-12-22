@@ -31,6 +31,7 @@ export function EvolutionReferentielEspace({ estAdmin, rafraichirCycles }: Espac
   const [chargement, setChargement] = useState(true)
   const [erreur, setErreur] = useState('')
   const [message, setMessage] = useState('')
+  const [rapportImport, setRapportImport] = useState<any>(null)
   const [envoi, setEnvoi] = useState(false)
 
   const [fichier, setFichier] = useState<File | null>(null)
@@ -71,6 +72,7 @@ export function EvolutionReferentielEspace({ estAdmin, rafraichirCycles }: Espac
     setEnvoi(true)
     setErreur('')
     setMessage('')
+    setRapportImport(null)
     try {
       const fd = new FormData()
       fd.append('fichier', fichier)
@@ -79,7 +81,14 @@ export function EvolutionReferentielEspace({ estAdmin, rafraichirCycles }: Espac
       if (libelle.trim()) fd.append('libelle', libelle.trim())
       if (dateEdition) fd.append('date_edition', dateEdition)
       const r = await envoyerMultipart<any>('referentiel/import', fd)
-      setMessage(`Import enregistré : ${r?.edition?.code_edition || codeEdition} — ${r?.edition?.nb_pq_importees ?? r?.items?.length ?? '?'} PQ.`)
+      setRapportImport(r?.rapport ?? null)
+      if (r?.valide === false || r?.rapport?.valide === false) {
+        const erreurs = (r?.rapport?.erreurs ?? []).join(' • ')
+        setErreur(`Import rejeté par le contrôle de complétude : ${erreurs || 'voir le rapport de contrôle ci-dessous.'}`)
+        await charger()
+        return
+      }
+      setMessage(`Import réussi : ${r?.edition?.code_edition || codeEdition} — ${r?.edition?.nb_pq_importees ?? r?.rapport?.nb_pq_trouvees ?? '?'} PQ importées (statut brouillon, à activer par l’admin).`)
       setFichier(null)
       await charger()
     } catch (err) {
@@ -142,7 +151,7 @@ export function EvolutionReferentielEspace({ estAdmin, rafraichirCycles }: Espac
 
       <Card title="Importer une édition du référentiel OACI AGA (DOCX)" subtitle="Parseur XML des tableaux — textes verbatim, contrôle de complétude des 153 PQ" variant="role">
         <form onSubmit={importer} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 items-end">
-          <Champ label="Fichier DOCX officiel">
+          <Champ label="Fichier DOCX officiel" aide="DOCX original avec tableaux Word (pas un PDF ni un DOCX converti) — 153 PQ AGA attendues.">
             <input type="file" accept=".docx" className={classesInput} onChange={e => setFichier(e.target.files?.[0] || null)} />
           </Champ>
           <Champ label="Code édition">
@@ -164,6 +173,33 @@ export function EvolutionReferentielEspace({ estAdmin, rafraichirCycles }: Espac
           </div>
         </form>
       </Card>
+
+      {rapportImport && (
+        <Card
+          title="Rapport de contrôle de l’import"
+          subtitle={rapportImport.valide ? 'Contrôle de complétude validé — édition créée en brouillon' : 'Contrôle de complétude rejeté — corrigez le fichier source'}
+          variant="level"
+          levelColor={rapportImport.valide ? 'success' : 'danger'}
+          badge={<Badge variant={rapportImport.valide ? 'success' : 'danger'}>{rapportImport.valide ? 'Valide' : 'Rejeté'}</Badge>}
+        >
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm mb-3">
+            <div><div className="text-xs text-foreground/60">Tableaux détectés</div><div className="font-bold">{rapportImport.tableaux_trouves ?? '—'} / 3</div></div>
+            <div><div className="text-xs text-foreground/60">PQ attendues</div><div className="font-bold">{rapportImport.nb_pq_attendues ?? 153}</div></div>
+            <div><div className="text-xs text-foreground/60">PQ trouvées</div><div className="font-bold">{rapportImport.nb_pq_trouvees ?? '—'}</div></div>
+            <div><div className="text-xs text-foreground/60">PQ uniques / PPQ</div><div className="font-bold">{rapportImport.nb_pq_uniques ?? '—'} / {rapportImport.nb_ppq ?? '—'}</div></div>
+          </div>
+          {(rapportImport.erreurs ?? []).length > 0 && (
+            <div className="rounded border border-danger/30 bg-danger/5 px-3 py-2 text-xs text-danger mb-2">
+              <strong>Erreurs :</strong> {(rapportImport.erreurs ?? []).join(' • ')}
+            </div>
+          )}
+          {(rapportImport.avertissements ?? []).length > 0 && (
+            <div className="rounded border border-warning/30 bg-warning/5 px-3 py-2 text-xs text-foreground/80">
+              <strong>Avertissements :</strong> {(rapportImport.avertissements ?? []).join(' • ')}
+            </div>
+          )}
+        </Card>
+      )}
 
       <Card title="Éditions du référentiel" variant="role" badge={<Badge variant="neutral">{editions.length}</Badge>}>
         {chargement ? <Chargement /> : editions.length === 0 ? <Vide message="Aucune édition importée." /> : (
