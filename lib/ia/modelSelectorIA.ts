@@ -101,7 +101,7 @@ Retourne uniquement un JSON :
 Chaque raison doit expliquer ce que l'inspecteur gagne à utiliser ce modèle, en fonction des données réelles (écarts, surveillances, événements, analyses existantes).`
 
   const result = await aiClient.callJSON<TraductionIA>(
-    {
+    { tache: 'analyse_generique', agentId: 'inspecteur',
       systemPrompt: RISK_SYSTEM_PROMPT,
       userMessage,
       temperature: 0.3,

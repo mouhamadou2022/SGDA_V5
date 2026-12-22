@@ -9,8 +9,10 @@ import {
   type EtatApplicationDonnees,
 } from './contexteApplication'
 
-export function construireContexteApplicationDepuisStore(question: string): ContexteApplication {
+export function construireContexteApplicationDepuisStore(question: string, role?: string): ContexteApplication {
   const etat = useAppStore.getState() as unknown as EtatApplicationDonnees
+  // Les dossiers techniques sont strictement réservés à admin/inspector.
+  const peutVoirDossiers = role === 'admin' || role === 'inspector'
   return construireContexteApplication(question, {
     aerodromes: etat.aerodromes,
     profilsRisque: etat.profilsRisque,
@@ -20,5 +22,7 @@ export function construireContexteApplicationDepuisStore(question: string): Cont
     certifications: etat.certifications,
     homologations: etat.homologations,
     evenements: etat.evenements,
+    dossiers: peutVoirDossiers ? etat.dossiers : undefined,
+    formations: etat.formations,
   })
 }

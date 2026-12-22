@@ -53,4 +53,9 @@ export interface CapacitesMessageCopilote {
   actions?: Array<{ outil: string; statut: string }>
   alertes?: string[]
   dureeMs?: number
+  /** Transparence : intention métier, moteur et mode d'exécution réels. */
+  intention?: string
+  modele?: string
+  modeExecution?: 'local' | 'cloud'
+  fournisseur?: string
 }

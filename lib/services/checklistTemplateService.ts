@@ -279,7 +279,7 @@ Ne donne PAS de code JSON, réponds en français simple.`
 
   try {
     const result = await aiClient.callJSON<{ analyse: string }>(
-      { systemPrompt, userMessage, temperature: 0.3, maxTokens: 800, responseFormat: 'json_object' },
+      { tache: 'analyse_generique', agentId: 'inspecteur', systemPrompt, userMessage, temperature: 0.3, maxTokens: 800, responseFormat: 'json_object' },
       { analyse: "L'IA n'a pas pu analyser la comparaison pour le moment." },
     )
     return result.analyse || "L'IA n'a pas pu analyser la comparaison pour le moment."

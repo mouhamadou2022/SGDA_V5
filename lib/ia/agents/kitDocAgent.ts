@@ -732,7 +732,7 @@ export class KitDocAgent {
     if (sourceIA) {
       type ExtraitAI = { reference: string; titre: string; resume: string; seuil?: string }
       const aiResult = await aiClient.callJSON<{ extraits: ExtraitAI[] }>(
-        {
+        { tache: 'generation_contenu', agentId: 'inspecteur',
           systemPrompt: KITDOC_SYSTEM_PROMPT,
           userMessage: `Document: "${doc.nom}" (${reference_base})
 Texte réglementaire (extrait) : ${sourceIA}
@@ -1297,7 +1297,7 @@ Identifie jusqu'à 5 extraits clés. Format:
     }
 
     const aiResult = await aiClient.callJSON<{ rows: Row[] }>(
-      {
+      { tache: 'generation_contenu', agentId: 'inspecteur',
         systemPrompt: `Tu es un expert en réglementation aéronautique ANACIM Sénégal (RAS 14, Doc 9137, Doc 9157).
 Extrais les lignes de checklist standard à partir des extraits fournis.
 
@@ -1473,7 +1473,7 @@ Génère un JSON avec cette structure exacte (guide_etapes = tirets, PAS de num�
     }
 
     const result = await aiClient.callJSON<StandardGenerationResult>(
-      {
+      { tache: 'generation_contenu', agentId: 'inspecteur',
         systemPrompt,
         userMessage,
         temperature: 0.2,
@@ -1597,7 +1597,7 @@ ${contexteReg}
 
 Évalue ce document et retourne le JSON demandé.`
       return aiClient.callJSON<AnalyseDocumentLot>(
-        {
+        { tache: 'generation_contenu', agentId: 'inspecteur',
           systemPrompt: ANALYSER_DOCUMENT_DOSSIER_PROMPT,
           userMessage,
           temperature: 0.2,
@@ -1745,7 +1745,7 @@ Génère la checklist de traitement et retourne le JSON demandé.`
     let json: ChecklistJSON
     try {
       json = await aiClient.callJSON<ChecklistJSON>(
-        {
+        { tache: 'generation_contenu', agentId: 'inspecteur',
           systemPrompt: GENERER_CHECKLIST_TRAITEMENT_PROMPT,
           userMessage,
           temperature: 0.25,
@@ -1885,7 +1885,7 @@ Génère la fiche de briefing de cette mission et retourne le JSON demandé.`
     let json: BriefingJSON
     try {
       json = await aiClient.callJSON<BriefingJSON>(
-        {
+        { tache: 'generation_contenu', agentId: 'inspecteur',
           systemPrompt: GENERER_FICHE_BRIEFING_PROMPT,
           userMessage,
           temperature: 0.3,
@@ -2431,7 +2431,7 @@ Génère la fiche de briefing de cette mission et retourne le JSON demandé.`
       for (const lot of lotsTexte) {
         const position = lotsTexte.length > 1 ? ` (partie ${lot.index + 1}/${lotsTexte.length})` : ''
         const aiResult = await aiClient.callJSON<{ items: any[] }>(
-          {
+          { tache: 'generation_contenu', agentId: 'inspecteur',
             systemPrompt: GENERER_ITEMS_CHECKLIST_PROMPT,
             userMessage: `Document: "${docMaj.nom}" (${docMaj.reference_base || ''})
 Domaine cible: ${domaine}${indicationSources}

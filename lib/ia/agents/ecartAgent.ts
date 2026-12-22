@@ -655,7 +655,7 @@ Si plusieurs items sont combinés, une puce par item. Si des items sont séparé
     }
 
     const aiResult = await aiClient.callJSON<PACFeedbackJSON>(
-      {
+      { tache: 'redaction_ecart', agentId: 'ecart',
         systemPrompt: PAC_SYSTEM_PROMPT,
         userMessage: `Évalue ce PAC et retourne JSON {"commentaire": "...", "suggestions": ["...", "..."]}:
 ${JSON.stringify(contextPAC, null, 2)}`,
@@ -705,7 +705,7 @@ ${JSON.stringify(contextPAC, null, 2)}`,
     }
 
     const aiResult = await aiClient.callJSON<ActionsJSON>(
-      {
+      { tache: 'redaction_ecart', agentId: 'ecart',
         systemPrompt: ECART_SYSTEM_PROMPT,
         userMessage: `Propose 3-4 actions correctives concrètes pour cet écart. Retourne JSON:
 {"actions": [{"description": "...", "responsable": "...", "delai_jours": 30, "priorite": "haute|moyenne|basse", "impact": 85, "probabilite": 80}]}

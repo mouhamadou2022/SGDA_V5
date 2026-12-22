@@ -166,7 +166,7 @@ Retourne uniquement un JSON :
 }`
 
   const result = await aiClient.callJSON<Record<string, string>>(
-    {
+    { tache: 'synthese_risque', agentId: 'dg',
       systemPrompt: RISK_SYSTEM_PROMPT,
       userMessage,
       temperature: 0.3,

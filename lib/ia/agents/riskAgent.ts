@@ -261,7 +261,7 @@ DONNÉES :
 ${JSON.stringify(contextData, null, 2)}`
 
     return aiClient.callJSON<AIAnalysisJSON>(
-      {
+      { tache: 'analyse_risque', agentId: 'risk',
         systemPrompt: RISK_SYSTEM_PROMPT,
         userMessage,
         temperature: 0.3,
@@ -317,7 +317,7 @@ ${JSON.stringify(contextData, null, 2)}`
     }
 
     const aiResult = await aiClient.callJSON<CompareJSON>(
-      {
+      { tache: 'analyse_risque', agentId: 'risk',
         systemPrompt: RISK_SYSTEM_PROMPT,
         userMessage: `Compare ces aérodromes et retourne JSON {"bestPractices": ["..."], "summary": "..."}:
 ${JSON.stringify(contextData, null, 2)}`,
@@ -718,7 +718,7 @@ Format attendu (génère autant d'items que d'exigences distinctes dans le texte
 }`
 
       const aiResult = await aiClient.callJSON<{ items: any[] }>(
-        {
+        { tache: 'analyse_risque', agentId: 'risk',
           systemPrompt: GENERER_ITEMS_CHECKLIST_PROMPT,
           userMessage,
           temperature: 0.15,

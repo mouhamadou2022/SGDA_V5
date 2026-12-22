@@ -924,7 +924,9 @@ function McpVue({ versionFlags }: { versionFlags: number }) {
           <p className="text-foreground font-medium">MCP — outils SGDA en lecture seule (allowlist de rôles)</p>
           <p>
             Tous les outils sont inactifs par défaut et ne peuvent jamais être ouverts au-delà de leurs rôles maximaux
-            (admin, inspector, dg_anacim ; dossiers réservés à admin/inspector). Le flag runtime MCP
+            (admin, inspector, dg_anacim ; dossiers détaillés et détail certification/homologation réservés à admin/inspector).
+            Périmètre : aérodromes, profils de risque, écarts, surveillances, planning, événements de sécurité,
+            certifications/homologations, dossiers techniques et formations. Le flag runtime MCP
             (variable <code>IA_MCP_ENABLED</code> ou surcharge Studio ci-dessus) est requis en plus de l’activation.
             État runtime : <strong>{couche?.flags.runtimeActives ? 'activé' : 'désactivé'}</strong>.
           </p>

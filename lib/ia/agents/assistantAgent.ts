@@ -509,6 +509,7 @@ export class AssistantAgent {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: request.message,
+          agentId: 'assistant',
           contexte: {
             aerodrome: aeroEffectif
               ? { code_oaci: aeroEffectif.code_oaci, nom: aeroEffectif.nom, categorie: aeroEffectif.categorie_sslia, type: aeroEffectif.type }

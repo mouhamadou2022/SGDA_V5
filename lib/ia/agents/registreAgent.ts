@@ -420,7 +420,7 @@ Réponds à cette commande de façon professionnelle et utile pour l'inspecteur.
     }
 
     const aiImpact = await aiClient.callJSON<ImpactJSON>(
-      {
+      { tache: 'registre', agentId: 'registre',
         systemPrompt: REGISTRE_SYSTEM_PROMPT,
         userMessage: `Analyse l'impact de ce document réglementaire pour les inspecteurs ANACIM et retourne JSON:
 {"impact": "majeur|modere|mineur|aucun", "description": "...", "chapitres": ["...", "..."]}

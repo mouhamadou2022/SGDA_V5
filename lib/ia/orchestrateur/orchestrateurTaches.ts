@@ -12,6 +12,8 @@ import { executerTacheIA } from '@/lib/ia/gateway'
 import { formaterContexteReglementaire, type ExtraitCite } from '@/lib/ia/rag/reglementaireRag'
 import { rechercherConnaissancesHybrides } from '@/lib/ia/knowledge/rechercheHybride'
 import { planifierOrchestrationIA } from './planificateur'
+import { definitionOutilMcp } from '@/lib/ia/mcp/catalogue'
+import { ErreurMcp, executerOutilMcp } from '@/lib/ia/mcp/executeur'
 import { skillsRuntimeActives, limitesSkillsDepuisEnv } from '@/lib/ia/skills/flag'
 import {
   chargerConfidentialiteDocuments,
@@ -24,6 +26,7 @@ import type { NiveauConfidentialite } from '@/lib/ia/gateway/types'
 import type { SkillJournalise } from '@/lib/ia/skills/types'
 import type {
   DemandeOrchestrateur,
+  OutilOrchestrateurJournalise,
   PlanOrchestrationIA,
   ResultatOrchestrationIA,
 } from './typesTaches'
@@ -33,8 +36,14 @@ export interface ContexteExecutionOrchestrateur {
   userId?: string | null
   userRole?: string | null
   aerodromeId?: string | null
+  /** Active la lecture des données SGDA via les outils MCP (lecture seule). */
+  utiliserOutils?: boolean
   /** Signal d'annulation propagé jusqu'au provider LLM. */
   signal?: AbortSignal
+  /** Callback palette pour le rendu en flux (NDJSON côté route). */
+  onToken?: (texte: string) => void
+  /** Plan transmis dès qu'il est prêt (affichage ergonomique du plan de mission). */
+  onPlan?: (plan: PlanOrchestrationIA) => void
 }
 
 const MAX_HISTORIQUE = 6
@@ -43,6 +52,7 @@ function construirePromptSysteme(
   plan: PlanOrchestrationIA,
   contexteReglementaire: string,
   blocSkills = '',
+  blocContexte = '',
 ): string {
   const agent = plan.agentPrincipal
   const associes = plan.agentsAssocies.length > 0
@@ -64,8 +74,145 @@ function construirePromptSysteme(
     '- Si une information manque, dis-le explicitement au lieu de la supposer.',
     '- Réponds en français, de façon structurée et concise.',
     blocSkills,
+    blocContexte,
     contexteReglementaire,
   ].filter(Boolean).join('\n')
+}
+
+interface AppelOutilPrevu {
+  nom: string
+  args: Record<string, unknown>
+}
+
+function siteDepuisDemande(requete: string, demande: DemandeOrchestrateur): string | undefined {
+  const nom = typeof demande.aerodromeNom === 'string' ? demande.aerodromeNom.trim() : ''
+  if (nom) return nom
+  const exclus = new Set(['OACI', 'ICAO', 'DGAC', 'AESA', 'EASA', 'RAS', 'SGS'])
+  const codes = requete.toUpperCase().match(/\b[A-Z]{4}\b/g) ?? []
+  return codes.find(code => !exclus.has(code))
+}
+
+function choisirAppelsOutils(
+  plan: PlanOrchestrationIA,
+  requete: string,
+  demande: DemandeOrchestrateur,
+): AppelOutilPrevu[] {
+  const site = siteDepuisDemande(requete, demande)
+  const limite = 8
+  const avecSite = site ? { site } : {}
+  switch (plan.intention) {
+    case 'risque':
+      return site
+        ? [{ nom: 'sgda_profil_risque', args: { site } }]
+        : [{ nom: 'sgda_lister_aerodromes', args: { limite: 10 } }]
+    case 'ecart':
+      return [{ nom: 'sgda_lister_ecarts', args: { ...avecSite, limite } }]
+    case 'surveillance':
+      return [{ nom: 'sgda_etat_surveillances', args: { ...avecSite, limite } }]
+    case 'planning':
+      return [{ nom: 'sgda_etat_planning', args: { ...avecSite, limite } }]
+    case 'certification':
+      return [{ nom: 'sgda_certifications_homologations', args: { type: 'certification', ...avecSite, limite } }]
+    case 'homologation':
+      return [{ nom: 'sgda_certifications_homologations', args: { type: 'homologation', ...avecSite, limite } }]
+    case 'evenement':
+      return [{ nom: 'sgda_lister_evenements', args: { ...avecSite, limite } }]
+    case 'dossier':
+      return [{ nom: 'sgda_lister_dossiers', args: { limite } }]
+    case 'formation':
+      return [{ nom: 'sgda_lister_formations', args: { limite } }]
+    default:
+      return []
+  }
+}
+
+function blocContexteClient(demande: DemandeOrchestrateur): string {
+  const ctx = demande.contexte && typeof demande.contexte === 'object'
+    ? demande.contexte as Record<string, unknown>
+    : {}
+  const donnees = typeof ctx.donneesApplication === 'string' ? ctx.donneesApplication.trim() : ''
+  const sources = Array.isArray(ctx.sourcesApplication)
+    ? ctx.sourcesApplication.filter((s): s is string => typeof s === 'string').slice(0, 12)
+    : []
+  const instructions = typeof ctx.instructions === 'string' ? ctx.instructions.trim().slice(0, 1000) : ''
+  const morceaux: string[] = []
+  if (instructions) morceaux.push(`Consigne de l'inspecteur : ${instructions}`)
+  if (donnees) {
+    morceaux.push(
+      `=== DONNÉES RÉELLES DE L'APPLICATION SGDA (contexte interface) ===\n${donnees.slice(0, 8000)}\n=== FIN DONNÉES APPLICATION ===`,
+    )
+  }
+  if (sources.length > 0) morceaux.push(`Sources application : ${sources.join(', ')}`)
+  return morceaux.join('\n\n')
+}
+
+async function chargerContexteOutilsMcp(
+  plan: PlanOrchestrationIA,
+  requete: string,
+  demande: DemandeOrchestrateur,
+  contexte: ContexteExecutionOrchestrateur,
+): Promise<{
+  bloc: string
+  outils: OutilOrchestrateurJournalise[]
+  avertissements: string[]
+}> {
+  const resultat = { bloc: '', outils: [] as OutilOrchestrateurJournalise[], avertissements: [] as string[] }
+  if (!contexte.admin) return resultat
+  const appels = choisirAppelsOutils(plan, requete, demande)
+  if (appels.length === 0) return resultat
+  const role = contexte.userRole ?? null
+  const donnees: Array<{ outil: string; donnees: unknown }> = []
+
+  for (const appel of appels) {
+    const definition = definitionOutilMcp(appel.nom)
+    if (!definition) continue
+    if (!role || !(definition.rolesMax as readonly string[]).includes(role)) {
+      resultat.outils.push({ nom: appel.nom, statut: 'ignore' })
+      if (plan.intention === 'dossier') {
+        resultat.avertissements.push('Les dossiers techniques détaillés ne sont pas accessibles pour ce rôle.')
+      }
+      continue
+    }
+    try {
+      const valeur = await executerOutilMcp(
+        {
+          admin: contexte.admin,
+          acteur: { userId: contexte.userId ?? null, role },
+          aerodromeId: contexte.aerodromeId ?? null,
+        },
+        appel.nom,
+        appel.args,
+      )
+      donnees.push({ outil: appel.nom, donnees: valeur })
+      resultat.outils.push({ nom: appel.nom, statut: 'succes' })
+    } catch (err) {
+      if (err instanceof ErreurMcp) {
+        if (err.code === 'ROLE_NON_AUTORISE') {
+          resultat.outils.push({ nom: appel.nom, statut: 'ignore' })
+          if (plan.intention === 'dossier') {
+            resultat.avertissements.push('Les dossiers techniques détaillés ne sont pas accessibles pour ce rôle.')
+          }
+        } else if (err.code === 'OUTIL_INACTIF' || err.code === 'MCP_FLAG_OFF' || err.code === 'MCP_DB_ABSENTE') {
+          resultat.outils.push({ nom: appel.nom, statut: 'ignore' })
+          resultat.avertissements.push(`Outil MCP « ${appel.nom} » indisponible (non activé) : réponse produite sans données live.`)
+        } else {
+          resultat.outils.push({ nom: appel.nom, statut: 'erreur' })
+          resultat.avertissements.push(`Outil MCP « ${appel.nom} » en échec : réponse produite sans ses données.`)
+        }
+      } else {
+        resultat.outils.push({ nom: appel.nom, statut: 'erreur' })
+        resultat.avertissements.push(`Outil MCP « ${appel.nom} » en échec : réponse produite sans ses données.`)
+      }
+    }
+  }
+
+  if (donnees.length > 0) {
+    const json = JSON.stringify(donnees, null, 2)
+    resultat.bloc =
+      `=== DONNÉES RÉELLES SGDA (outils MCP lecture seule) ===\n${json.slice(0, 12000)}\n=== FIN DONNÉES MCP ===\n`
+      + "RÈGLE : utilise uniquement ces données et les extraits fournis ; cite les codes, références et chiffres exacts ; n'invente aucune donnée absente."
+  }
+  return resultat
 }
 
 /**
@@ -93,6 +240,7 @@ export async function executerOrchestrationIA(
     { ...demande, requete },
     flagSkills ? { skillsActifs: skillsCharges, limites: limitesSkillsDepuisEnv() } : undefined,
   )
+  contexte.onPlan?.(plan)
   const avertissements: string[] = []
   if (skillsIndisponibles) {
     avertissements.push('Compétences AERORISQ momentanément indisponibles : réponse produite sans Skill.')
@@ -196,8 +344,20 @@ export async function executerOrchestrationIA(
     )
   }
 
+  // Données réelles : contexte fourni par l'interface + lecture MCP lecture seule.
+  const contexteClient = blocContexteClient(demande)
+  let outilsJournalises: OutilOrchestrateurJournalise[] | undefined
+  let blocOutils = ''
+  if (contexte.utiliserOutils === true && contexte.admin) {
+    const outilsContexte = await chargerContexteOutilsMcp(plan, requete, demande, contexte)
+    avertissements.push(...outilsContexte.avertissements)
+    blocOutils = outilsContexte.bloc
+    if (outilsContexte.outils.length > 0) outilsJournalises = outilsContexte.outils
+  }
+  const blocContexte = [contexteClient, blocOutils].filter(Boolean).join('\n\n')
+
   const messages: Array<{ role: string; content: string }> = [
-    { role: 'system', content: construirePromptSysteme(plan, contexteReglementaire, blocSkills) },
+    { role: 'system', content: construirePromptSysteme(plan, contexteReglementaire, blocSkills, blocContexte) },
   ]
   const historique = Array.isArray(demande.historique)
     ? demande.historique.slice(-MAX_HISTORIQUE)
@@ -222,6 +382,7 @@ export async function executerOrchestrationIA(
       aerodromeId: contexte.aerodromeId ?? demande.aerodromeId ?? null,
       agentId: plan.agentPrincipal.id,
       signal: contexte.signal,
+      ...(contexte.onToken ? { onToken: contexte.onToken } : {}),
       metadata: {
         orchestrateur: true,
         intention: plan.intention,
@@ -229,6 +390,7 @@ export async function executerOrchestrationIA(
         moteurRag,
         modeleAnalyse: plan.modeleAnalyse?.selected ?? null,
         ...(skillsJournalises ? { skills: skillsJournalises, skills_mode: 'runtime' as const } : {}),
+        ...(outilsJournalises ? { outils: outilsJournalises, outils_mode: 'mcp_lecture' as const } : {}),
       },
     },
   )
@@ -240,6 +402,7 @@ export async function executerOrchestrationIA(
     plan,
     reponse: result.content,
     sources,
+    ...(outilsJournalises ? { outils: outilsJournalises } : {}),
     fournisseur: result.provider,
     modele: result.model,
     mode: result.local ? 'local' : 'cloud',

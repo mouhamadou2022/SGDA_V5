@@ -16,6 +16,7 @@ import {
   type OptionsResolutionSkills,
 } from '@/lib/ia/skills/resolution'
 import type { CandidatSkill, NiveauComplexite } from '@/lib/ia/skills/types'
+import { outilsMcpPourIntention } from './outilsIntention'
 import type {
   DemandeOrchestrateur,
   EtapePlanOrchestrateur,
@@ -67,7 +68,14 @@ const ROUTAGE_INTENTIONS: Record<IntentionOrchestrateur, ConfigurationIntention>
     agentsAssocies: ['registre'],
     tacheGateway: 'certification',
     ragRequis: true,
-    libelle: 'Certification / homologation',
+    libelle: 'Certification',
+  },
+  homologation: {
+    agentPrincipal: 'certification',
+    agentsAssocies: ['registre'],
+    tacheGateway: 'certification',
+    ragRequis: true,
+    libelle: 'Homologation',
   },
   checklist: {
     agentPrincipal: 'checklist',
@@ -87,8 +95,15 @@ const ROUTAGE_INTENTIONS: Record<IntentionOrchestrateur, ConfigurationIntention>
     agentPrincipal: 'inspecteur',
     agentsAssocies: ['risk', 'ecart'],
     tacheGateway: 'analyse_evenement',
-    ragRequis: false,
+    ragRequis: true,
     libelle: 'Événement de sécurité',
+  },
+  dossier: {
+    agentPrincipal: 'assistant',
+    agentsAssocies: ['inspecteur', 'registre'],
+    tacheGateway: 'analyse_generique',
+    ragRequis: true,
+    libelle: 'Dossiers techniques',
   },
   formation: {
     agentPrincipal: 'registre',
@@ -96,6 +111,20 @@ const ROUTAGE_INTENTIONS: Record<IntentionOrchestrateur, ConfigurationIntention>
     tacheGateway: 'analyse_generique',
     ragRequis: false,
     libelle: 'Formation et compétences',
+  },
+  dg: {
+    agentPrincipal: 'inspecteur',
+    agentsAssocies: ['risk', 'suggestionML'],
+    tacheGateway: 'synthese_risque',
+    ragRequis: false,
+    libelle: 'Cockpit stratégique DG (lecture seule)',
+  },
+  portail: {
+    agentPrincipal: 'assistant',
+    agentsAssocies: ['registre'],
+    tacheGateway: 'chat_interne',
+    ragRequis: false,
+    libelle: 'Portail exploitant',
   },
   document: {
     agentPrincipal: 'assistant',
@@ -132,16 +161,20 @@ export function classifierIntention(requete: string): IntentionOrchestrateur {
   const q = normaliser(requete)
   if (!q.trim()) return 'general'
 
-  if (/\b(certification|homologation|agrement|decision d'homologation|lettre officielle)\b/.test(q)) return 'certification'
-  if (/\b(ecart|pac|plan d'action|action corrective|preuve|non-conformite|non conformite)\b/.test(q)) return 'ecart'
-  if (/\b(checklist|item|sa\/ns|resultat attendu|question de controle)\b/.test(q)) return 'checklist'
-  if (/\b(evenement|incident|accident|collision|incursion|anomalie)\b/.test(q)) return 'evenement'
-  if (/\b(planning|planifie|planifier|programme|programmer|programmation|calendrier|mission a programmer)\b/.test(q)) return 'planning'
-  if (/\b(formation|competence|habilite|habilitation|besoin en formation)\b/.test(q)) return 'formation'
-  if (/\b(registre|reglementation|reglementaire|ras\s*\d+|annexe\s*\d+|oaci|norme|texte)\b/.test(q)) return 'registre'
-  if (/\b(surveillance|inspection|rapport de surveillance|rapport)\b/.test(q)) return 'surveillance'
-  if (/\b(risque|score|profil|c1|c2|c3|c4|c5|maturite|sgs|prediction|tendance)\b/.test(q)) return 'risque'
-  if (/\b(document|fichier|pdf|piece jointe|kit inspecteur|kit)\b/.test(q)) return 'document'
+  if (/\b(homologation|homologations|homologuer)\b/.test(q)) return 'homologation'
+  if (/\b(certifications?|certifier|agrement|decision d'homologation|lettre officielle)\b/.test(q)) return 'certification'
+  if (/\b(ecarts?|pac|plan d'action|action corrective|preuve|non-conformite|non conformite)\b/.test(q)) return 'ecart'
+  if (/\b(checklists?|item|sa\/ns|resultat attendu|question de controle)\b/.test(q)) return 'checklist'
+  if (/\b(evenement|evenements|incident|accident|collision|incursion|anomalie)\b/.test(q)) return 'evenement'
+  if (/\b(dossier|dossiers|instruction)\b/.test(q)) return 'dossier'
+  if (/\b(formation|formations|competence|competences|habilite|habilitation|besoin en formation)\b/.test(q)) return 'formation'
+  if (/\b(plannings?|planifie|planifier|programme|programmer|programmation|calendrier|mission a programmer)\b/.test(q)) return 'planning'
+  if (/\b(registres?|reglementation|reglementaire|ras\s*\d+|annexe\s*\d+|oaci|norme|texte)\b/.test(q)) return 'registre'
+  if (/\b(surveillances?|inspection|rapport de surveillance|rapport)\b/.test(q)) return 'surveillance'
+  if (/\b(risques?|score|profil|c1|c2|c3|c4|c5|maturite|sgs|prediction|tendance)\b/.test(q)) return 'risque'
+  if (/\b(portail exploitant|espace exploitant|portail de l'exploitant|mes echeances|mes ecarts|mon aerodrome)\b/.test(q)) return 'portail'
+  if (/\b(dg|directeur general|direction generale|synthese nationale|cockpit strategique|portail dg)\b/.test(q)) return 'dg'
+  if (/\b(documents?|fichier|pdf|piece jointe|kit inspecteur|kit)\b/.test(q)) return 'document'
   return 'general'
 }
 
@@ -196,6 +229,17 @@ export function planifierOrchestrationIA(
     },
   ]
 
+  const outilsPrevus = outilsMcpPourIntention(intention)
+  if (outilsPrevus.length > 0) {
+    etapes.push({
+      id: 'outils',
+      libelle: 'Consultation des données SGDA (lecture seule)',
+      type: 'outil',
+      description: `Outils MCP candidats (soumis au flag, à l’activation et à l’allowlist de rôle) : ${outilsPrevus.join(', ')}.`,
+      outil: outilsPrevus.join(', '),
+    })
+  }
+
   if (ragRequis) {
     etapes.push({
       id: 'rag',
@@ -237,6 +281,7 @@ export function planifierOrchestrationIA(
   if (agentsAssocies.length > 0) {
     raisons.push(`Agents existants complémentaires : ${agentsAssocies.map(a => a.nom).join(', ')}.`)
   }
+  if (outilsPrevus.length > 0) raisons.push(`Données SGDA mobilisables en lecture seule : ${outilsPrevus.join(', ')}.`)
   if (ragRequis) raisons.push('Contexte réglementaire requis : recherche Knowledge Layer activée.')
   if (modeleAnalyse) {
     raisons.push(`Modèle existant sélectionné par modelOrchestrator : ${modeleAnalyse.selected} (confiance ${modeleAnalyse.confidence}).`)

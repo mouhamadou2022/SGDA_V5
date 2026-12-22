@@ -492,6 +492,7 @@ async function outilListerDossiers(
   if (categorie && !(CATEGORIES_DOSSIER as readonly string[]).includes(categorie)) {
     throw new ErreurMcp('ARGUMENTS_INVALIDES', 422, 'catégorie de dossier invalide.')
   }
+  const recherche = chaineOptionnelle(args.recherche, 120)
   const limite = lireLimite(args.limite, 15, 50)
 
   let requete = admin
@@ -504,7 +505,13 @@ async function outilListerDossiers(
   const { data, error } = await requete
   if (error) verifierErreurDbMcp(error, 'liste dossiers MCP')
 
-  const lignes = (Array.isArray(data) ? data : []) as Array<Record<string, unknown>>
+  let lignes = (Array.isArray(data) ? data : []) as Array<Record<string, unknown>>
+  if (recherche) {
+    const cible = normaliserTexte(recherche)
+    lignes = lignes.filter(l =>
+      normaliserTexte(l.reference).includes(cible)
+      || normaliserTexte(l.titre).includes(cible))
+  }
   const selection = lignes.slice(0, limite)
   return {
     total: lignes.length,
@@ -520,12 +527,463 @@ async function outilListerDossiers(
   }
 }
 
+function texteCourt(valeur: unknown, max = 600): string | null {
+  if (typeof valeur !== 'string') return null
+  const v = valeur.trim()
+  return v ? v.slice(0, max) : null
+}
+
+function resumesPhases(phasesData: unknown): Record<string, Record<string, unknown>> {
+  const out: Record<string, Record<string, unknown>> = {}
+  if (!phasesData || typeof phasesData !== 'object') return out
+  const source = phasesData as Record<string, unknown>
+  for (const cle of ['phase1', 'phase2', 'phase3', 'phase4', 'phase5']) {
+    const phase = source[cle]
+    if (!phase || typeof phase !== 'object' || Array.isArray(phase)) continue
+    const resume: Record<string, unknown> = {}
+    for (const [champ, valeur] of Object.entries(phase as Record<string, unknown>)) {
+      if (valeur === null || valeur === undefined) continue
+      if (typeof valeur === 'string' || typeof valeur === 'number' || typeof valeur === 'boolean') {
+        resume[champ] = typeof valeur === 'string' ? valeur.slice(0, 800) : valeur
+      } else if (champ === 'documents' && typeof valeur === 'object' && !Array.isArray(valeur)) {
+        resume.documents = Object.fromEntries(
+          Object.entries(valeur as Record<string, unknown>).map(([doc, statut]) => [
+            doc,
+            typeof statut === 'boolean' ? statut : (typeof statut === 'string' && statut.trim() ? 'fourni' : false),
+          ]),
+        )
+      } else if (Array.isArray(valeur)) {
+        resume[champ] = valeur.every(v => typeof v === 'string')
+          ? valeur.slice(0, 20).map(v => String(v).slice(0, 300))
+          : `${valeur.length} élément(s)`
+      }
+    }
+    out[cle] = resume
+  }
+  return out
+}
+
+async function outilDetailDossier(
+  admin: SupabaseClient,
+  args: Record<string, unknown>,
+): Promise<unknown> {
+  const cible = chaineOptionnelle(args.dossier, 160)
+  if (!cible) throw new ErreurMcp('ARGUMENTS_INVALIDES', 422, 'Paramètre requis manquant : dossier.')
+  const { data, error } = await admin
+    .from('dossiers')
+    .select('*')
+    .order('updated_at', { ascending: false })
+    .limit(500)
+  if (error) verifierErreurDbMcp(error, 'détail dossier MCP')
+
+  const lignes = (Array.isArray(data) ? data : []) as Array<Record<string, unknown>>
+  const recherche = normaliserTexte(cible)
+  const dossier = lignes.find(l => normaliserTexte(l.id) === recherche)
+    ?? lignes.find(l => normaliserTexte(l.reference) === recherche)
+    ?? lignes.find(l => normaliserTexte(l.reference).includes(recherche) || normaliserTexte(l.titre).includes(recherche))
+  if (!dossier) throw new ErreurMcp('DOSSIER_INTROUVABLE', 404, `Dossier « ${cible} » introuvable.`)
+
+  const aerodrome = typeof dossier.aerodrome_id === 'string'
+    ? (await chargerAerodromesLegers(admin)).find(a => a.id === dossier.aerodrome_id) ?? null
+    : null
+  const fichiers = Array.isArray(dossier.fichiers) ? dossier.fichiers as Array<Record<string, unknown>> : []
+  const assignments = Array.isArray(dossier.assignments) ? dossier.assignments as Array<Record<string, unknown>> : []
+  const checklist = Array.isArray(dossier.checklist_traitement)
+    ? dossier.checklist_traitement as Array<Record<string, unknown>>
+    : []
+  const analyses = dossier.analyses_ia && typeof dossier.analyses_ia === 'object'
+    ? dossier.analyses_ia as Record<string, Record<string, unknown>>
+    : {}
+  const extensions = Array.isArray(dossier.extensions) ? dossier.extensions as Array<Record<string, unknown>> : []
+  const historique = Array.isArray(dossier.historique) ? dossier.historique as Array<Record<string, unknown>> : []
+
+  return {
+    dossier: {
+      reference: dossier.reference ?? null,
+      titre: dossier.titre ?? null,
+      categorie: dossier.categorie ?? null,
+      statut: dossier.statut ?? null,
+      progression: nombreArrondi(dossier.progression),
+      service_assigne: dossier.service_assigne ?? null,
+      site: aerodrome?.code_oaci ?? null,
+      nom_site: aerodrome?.nom ?? null,
+      date_instruction: dossier.date_instruction ?? null,
+      date_limite: dossier.date_limite ?? null,
+      instructions: texteCourt(dossier.instructions, 1200),
+      preuve_traitement: texteCourt(dossier.preuve_traitement, 800),
+      fichiers: fichiers.slice(0, 30).map(f => ({
+        nom: f.nom ?? null,
+        type: f.type ?? null,
+        taille: typeof f.taille === 'number' ? f.taille : null,
+        date_upload: f.date_upload ?? null,
+        ocr_extrait: f.ocr_extracted === true,
+      })),
+      assignations: assignments.slice(0, 20).map(a => ({
+        inspecteur: a.inspecteur_nom ?? null,
+        statut: a.statut ?? null,
+        progression: nombreArrondi(a.progression),
+        date_attribution: a.date_attribution ?? null,
+      })),
+      checklist: {
+        generee_le: dossier.checklist_generee_le ?? null,
+        total: checklist.length,
+        items: checklist.slice(0, 30).map(i => ({
+          numero: i.numero ?? null,
+          reference_reglementaire: i.reference_reglementaire ?? null,
+          point_verification: i.point_verification ?? null,
+          prediction: i.prediction ?? null,
+          resultat: i.resultat ?? null,
+          confiance: nombreArrondi(i.confiance),
+        })),
+      },
+      analyses_ia: Object.entries(analyses).slice(0, 12).map(([nomFichier, analyse]) => ({
+        fichier: nomFichier,
+        score_global: nombreArrondi(analyse?.score_global),
+        confiance: nombreArrondi(analyse?.confiance),
+        references_reglementaires: Array.isArray(analyse?.references_reglementaires)
+          ? (analyse.references_reglementaires as unknown[]).slice(0, 12).map(String)
+          : [],
+        reserves: Array.isArray(analyse?.reserves) ? (analyse.reserves as unknown[]).slice(0, 8).map(String) : [],
+        recommandations: Array.isArray(analyse?.recommandations)
+          ? (analyse.recommandations as unknown[]).slice(0, 8).map(String)
+          : [],
+        analyse_le: analyse?.analyse_le ?? null,
+      })),
+      extensions: extensions.slice(-5).map(e => ({
+        date: e.date ?? null,
+        jours: e.jours ?? null,
+        motif: texteCourt(e.motif, 300),
+        statut: e.statut ?? null,
+      })),
+      historique_recent: historique.slice(-10).map(h => ({
+        date: h.date ?? null,
+        action: h.action ?? null,
+        utilisateur: h.utilisateur ?? null,
+        commentaire: texteCourt(h.commentaire, 300),
+      })),
+      created_at: dossier.created_at ?? null,
+      updated_at: dossier.updated_at ?? null,
+    },
+  }
+}
+
+const GRAVITES_EVENEMENT = ['critique', 'eleve', 'moyen', 'faible'] as const
+
+async function outilListerEvenements(
+  admin: SupabaseClient,
+  args: Record<string, unknown>,
+): Promise<unknown> {
+  const gravite = chaineOptionnelle(args.gravite, 30)?.toLowerCase() ?? null
+  if (gravite && !(GRAVITES_EVENEMENT as readonly string[]).includes(gravite)) {
+    throw new ErreurMcp('ARGUMENTS_INVALIDES', 422, 'gravite : critique, eleve, moyen ou faible attendu.')
+  }
+  const statut = chaineOptionnelle(args.statut, 40)?.toLowerCase() ?? null
+  const type = chaineOptionnelle(args.type, 80)
+  const site = chaineOptionnelle(args.site, 120)
+  let aerodromeId: string | null = null
+  if (site) {
+    const aero = await resoudreAerodrome(admin, site)
+    if (!aero) throw new ErreurMcp('SITE_INTROUVABLE', 404, `Site « ${site} » introuvable.`)
+    aerodromeId = aero.id
+  }
+  const limite = lireLimite(args.limite, 15, 50)
+
+  let requete = admin
+    .from('evenements_securite')
+    .select('id, aerodrome_id, reference, type, gravite, classification, date, heure, localisation, description, statut, created_at')
+    .order('date', { ascending: false })
+    .limit(500)
+  if (aerodromeId) requete = requete.eq('aerodrome_id', aerodromeId)
+  const { data, error } = await requete
+  if (error) verifierErreurDbMcp(error, 'liste événements MCP')
+
+  const aerodromes = await chargerAerodromesLegers(admin)
+  const codes = new Map(aerodromes.map(a => [a.id, a.code_oaci ?? '']))
+  let lignes = (Array.isArray(data) ? data : []) as Array<Record<string, unknown>>
+  if (gravite) lignes = lignes.filter(l => normaliserTexte(l.gravite) === gravite)
+  if (statut) lignes = lignes.filter(l => normaliserTexte(l.statut) === statut)
+  if (type) lignes = lignes.filter(l => normaliserTexte(l.type).includes(normaliserTexte(type)))
+  const repartition: Record<string, number> = {}
+  for (const l of lignes) {
+    const g = String(l.gravite ?? 'inconnu').toLowerCase()
+    repartition[g] = (repartition[g] ?? 0) + 1
+  }
+  return {
+    total: lignes.length,
+    limite,
+    repartition_gravite: repartition,
+    evenements: lignes.slice(0, limite).map(l => ({
+      site: codes.get(String(l.aerodrome_id ?? '')) ?? null,
+      reference: l.reference ?? null,
+      type: l.type ?? null,
+      gravite: l.gravite ?? null,
+      classification: l.classification ?? null,
+      date: l.date ?? null,
+      heure: l.heure ?? null,
+      localisation: l.localisation ?? null,
+      description: texteCourt(l.description, 300),
+      statut: l.statut ?? null,
+    })),
+  }
+}
+
+async function outilCertificationsHomologations(
+  admin: SupabaseClient,
+  args: Record<string, unknown>,
+): Promise<unknown> {
+  const type = chaineOptionnelle(args.type, 30)?.toLowerCase() ?? null
+  if (type && type !== 'certification' && type !== 'homologation') {
+    throw new ErreurMcp('ARGUMENTS_INVALIDES', 422, 'type : certification ou homologation attendu.')
+  }
+  const statut = chaineOptionnelle(args.statut, 40)?.toLowerCase() ?? null
+  const site = chaineOptionnelle(args.site, 120)
+  let aerodromeId: string | null = null
+  if (site) {
+    const aero = await resoudreAerodrome(admin, site)
+    if (!aero) throw new ErreurMcp('SITE_INTROUVABLE', 404, `Site « ${site} » introuvable.`)
+    aerodromeId = aero.id
+  }
+  const limite = lireLimite(args.limite, 20, 50)
+  const aerodromes = await chargerAerodromesLegers(admin)
+  const codes = new Map(aerodromes.map(a => [a.id, a.code_oaci ?? '']))
+
+  let certifications: Array<Record<string, unknown>> = []
+  let homologations: Array<Record<string, unknown>> = []
+  if (!type || type === 'certification') {
+    let requete = admin
+      .from('certifications')
+      .select('id, aerodrome_id, reference, phase_active, statut_global, numero_cert, date_delivrance, date_expiration, type_certification, updated_at')
+      .order('updated_at', { ascending: false })
+      .limit(500)
+    if (aerodromeId) requete = requete.eq('aerodrome_id', aerodromeId)
+    const { data, error } = await requete
+    if (error) verifierErreurDbMcp(error, 'liste certifications MCP')
+    certifications = (Array.isArray(data) ? data : []) as Array<Record<string, unknown>>
+    if (statut) certifications = certifications.filter(l => normaliserTexte(l.statut_global) === statut)
+  }
+  if (!type || type === 'homologation') {
+    let requete = admin
+      .from('homologations')
+      .select('id, aerodrome_id, reference, phase_active, statut_global, numero_decision, date_delivrance, date_expiration, type_homologation, updated_at')
+      .order('updated_at', { ascending: false })
+      .limit(500)
+    if (aerodromeId) requete = requete.eq('aerodrome_id', aerodromeId)
+    const { data, error } = await requete
+    if (error) verifierErreurDbMcp(error, 'liste homologations MCP')
+    homologations = (Array.isArray(data) ? data : []) as Array<Record<string, unknown>>
+    if (statut) homologations = homologations.filter(l => normaliserTexte(l.statut_global) === statut)
+  }
+
+  return {
+    total_certifications: certifications.length,
+    total_homologations: homologations.length,
+    limite,
+    certifications: certifications.slice(0, limite).map(l => ({
+      site: codes.get(String(l.aerodrome_id ?? '')) ?? null,
+      reference: l.reference ?? null,
+      phase_active: l.phase_active ?? null,
+      statut_global: l.statut_global ?? null,
+      numero: l.numero_cert ?? null,
+      type_certification: l.type_certification ?? null,
+      date_delivrance: l.date_delivrance ?? null,
+      date_expiration: l.date_expiration ?? null,
+      updated_at: l.updated_at ?? null,
+    })),
+    homologations: homologations.slice(0, limite).map(l => ({
+      site: codes.get(String(l.aerodrome_id ?? '')) ?? null,
+      reference: l.reference ?? null,
+      phase_active: l.phase_active ?? null,
+      statut_global: l.statut_global ?? null,
+      numero: l.numero_decision ?? null,
+      type_homologation: l.type_homologation ?? null,
+      date_delivrance: l.date_delivrance ?? null,
+      date_expiration: l.date_expiration ?? null,
+      updated_at: l.updated_at ?? null,
+    })),
+  }
+}
+
+async function outilDetailCertificationHomologation(
+  admin: SupabaseClient,
+  args: Record<string, unknown>,
+): Promise<unknown> {
+  const type = chaineOptionnelle(args.type, 30)?.toLowerCase() ?? null
+  if (type !== 'certification' && type !== 'homologation') {
+    throw new ErreurMcp('ARGUMENTS_INVALIDES', 422, 'type : certification ou homologation attendu.')
+  }
+  const cible = chaineOptionnelle(args.dossier, 160)
+  if (!cible) throw new ErreurMcp('ARGUMENTS_INVALIDES', 422, 'Paramètre requis manquant : dossier.')
+  const table = type === 'certification' ? 'certifications' : 'homologations'
+  const { data, error } = await admin
+    .from(table)
+    .select('*')
+    .order('updated_at', { ascending: false })
+    .limit(500)
+  if (error) verifierErreurDbMcp(error, `détail ${type} MCP`)
+
+  const lignes = (Array.isArray(data) ? data : []) as Array<Record<string, unknown>>
+  const recherche = normaliserTexte(cible)
+  const dossier = lignes.find(l => normaliserTexte(l.id) === recherche)
+    ?? lignes.find(l => normaliserTexte(l.reference) === recherche)
+    ?? lignes.find(l => normaliserTexte(l.reference).includes(recherche))
+  if (!dossier) throw new ErreurMcp('DOSSIER_INTROUVABLE', 404, `Dossier de ${type} « ${cible} » introuvable.`)
+
+  const aerodrome = typeof dossier.aerodrome_id === 'string'
+    ? (await chargerAerodromesLegers(admin)).find(a => a.id === dossier.aerodrome_id) ?? null
+    : null
+  const phases = resumesPhases(dossier.phases_data)
+  const documentsNonFournis: string[] = []
+  for (const phase of Object.values(phases)) {
+    const docs = phase.documents
+    if (docs && typeof docs === 'object' && !Array.isArray(docs)) {
+      for (const [doc, statut] of Object.entries(docs as Record<string, unknown>)) {
+        if (statut === false) documentsNonFournis.push(doc)
+      }
+    }
+  }
+  return {
+    dossier: {
+      type,
+      reference: dossier.reference ?? null,
+      site: aerodrome?.code_oaci ?? null,
+      nom_site: aerodrome?.nom ?? null,
+      phase_active: dossier.phase_active ?? null,
+      statut_global: dossier.statut_global ?? null,
+      numero: type === 'certification' ? (dossier.numero_cert ?? null) : (dossier.numero_decision ?? null),
+      type_dossier: type === 'certification' ? (dossier.type_certification ?? null) : (dossier.type_homologation ?? null),
+      date_delivrance: dossier.date_delivrance ?? null,
+      date_expiration: dossier.date_expiration ?? null,
+      phases,
+      documents_non_fournis: documentsNonFournis,
+      created_at: dossier.created_at ?? null,
+      updated_at: dossier.updated_at ?? null,
+    },
+  }
+}
+
+async function outilEtatPlanning(
+  admin: SupabaseClient,
+  args: Record<string, unknown>,
+): Promise<unknown> {
+  const site = chaineOptionnelle(args.site, 120)
+  let aerodromeId: string | null = null
+  if (site) {
+    const aero = await resoudreAerodrome(admin, site)
+    if (!aero) throw new ErreurMcp('SITE_INTROUVABLE', 404, `Site « ${site} » introuvable.`)
+    aerodromeId = aero.id
+  }
+  let annee: number | null = null
+  if (args.annee !== undefined && args.annee !== null) {
+    annee = Number(args.annee)
+    if (!Number.isFinite(annee) || annee < 2000 || annee > 2100) {
+      throw new ErreurMcp('ARGUMENTS_INVALIDES', 422, 'annee : année valide attendue (2000 à 2100).')
+    }
+    annee = Math.floor(annee)
+  }
+  const statut = chaineOptionnelle(args.statut, 40)?.toLowerCase() ?? null
+  const limite = lireLimite(args.limite, 15, 50)
+
+  let requete = admin
+    .from('plannings')
+    .select('id, aerodrome_id, type, statut, priorite, date_debut, date_fin, annee_cible, est_proposition, chef_id')
+    .is('deleted_at', null)
+    .order('date_debut', { ascending: false })
+    .limit(500)
+  if (aerodromeId) requete = requete.eq('aerodrome_id', aerodromeId)
+  const { data, error } = await requete
+  if (error) verifierErreurDbMcp(error, 'état planning MCP')
+
+  const aerodromes = await chargerAerodromesLegers(admin)
+  const codes = new Map(aerodromes.map(a => [a.id, a.code_oaci ?? '']))
+  let lignes = (Array.isArray(data) ? data : []) as Array<Record<string, unknown>>
+  if (statut) lignes = lignes.filter(l => normaliserTexte(l.statut) === statut)
+  if (annee !== null) {
+    lignes = lignes.filter(l => {
+      const cible = Number(l.annee_cible ?? new Date(String(l.date_debut ?? '')).getFullYear())
+      return cible === annee
+    })
+  }
+  return {
+    total: lignes.length,
+    limite,
+    plannings: lignes.slice(0, limite).map(l => ({
+      site: codes.get(String(l.aerodrome_id ?? '')) ?? null,
+      type: l.type ?? null,
+      statut: l.statut ?? null,
+      priorite: l.priorite ?? null,
+      date_debut: l.date_debut ?? null,
+      date_fin: l.date_fin ?? null,
+      annee_cible: l.annee_cible ?? null,
+      est_proposition: l.est_proposition === true,
+    })),
+  }
+}
+
+const STATUTS_FORMATION = ['planifiee', 'en_cours', 'terminee', 'annulee'] as const
+const TYPES_FORMATION = ['initiale', 'continue', 'specialisee', 'recyclage', 'certification'] as const
+
+async function outilListerFormations(
+  admin: SupabaseClient,
+  args: Record<string, unknown>,
+): Promise<unknown> {
+  const statut = chaineOptionnelle(args.statut, 30)?.toLowerCase() ?? null
+  if (statut && !(STATUTS_FORMATION as readonly string[]).includes(statut)) {
+    throw new ErreurMcp('ARGUMENTS_INVALIDES', 422, 'statut de formation invalide.')
+  }
+  const type = chaineOptionnelle(args.type, 30)?.toLowerCase() ?? null
+  if (type && !(TYPES_FORMATION as readonly string[]).includes(type)) {
+    throw new ErreurMcp('ARGUMENTS_INVALIDES', 422, 'type de formation invalide.')
+  }
+  const domaine = chaineOptionnelle(args.domaine, 60)
+  const limite = lireLimite(args.limite, 15, 50)
+
+  let requete = admin
+    .from('formations')
+    .select('id, reference, titre, type, domaines, date, duree_heures, lieu, formateur, statut, participants')
+    .order('date', { ascending: false })
+    .limit(500)
+  if (statut) requete = requete.eq('statut', statut)
+  if (type) requete = requete.eq('type', type)
+  const { data, error } = await requete
+  if (error) verifierErreurDbMcp(error, 'liste formations MCP')
+
+  let lignes = ((Array.isArray(data) ? data : []) as Array<Record<string, unknown>>)
+    .filter(l => (l as { deleted_at?: unknown }).deleted_at === null || (l as { deleted_at?: unknown }).deleted_at === undefined)
+  if (domaine) {
+    const cible = normaliserTexte(domaine)
+    lignes = lignes.filter(l => Array.isArray(l.domaines)
+      && (l.domaines as unknown[]).some(d => normaliserTexte(d).includes(cible)))
+  }
+  return {
+    total: lignes.length,
+    limite,
+    formations: lignes.slice(0, limite).map(l => ({
+      reference: l.reference ?? null,
+      titre: l.titre ?? null,
+      type: l.type ?? null,
+      domaines: Array.isArray(l.domaines) ? l.domaines : [],
+      date: l.date ?? null,
+      duree_heures: nombreArrondi(l.duree_heures),
+      lieu: l.lieu ?? null,
+      formateur: l.formateur ?? null,
+      statut: l.statut ?? null,
+      nb_participants: Array.isArray(l.participants) ? l.participants.length : null,
+    })),
+  }
+}
+
 const EXECUTEURS: Record<string, (admin: SupabaseClient, args: Record<string, unknown>) => Promise<unknown>> = {
   sgda_lister_aerodromes: outilListerAerodromes,
   sgda_profil_risque: outilProfilRisque,
   sgda_lister_ecarts: outilListerEcarts,
   sgda_etat_surveillances: outilEtatSurveillances,
   sgda_lister_dossiers: outilListerDossiers,
+  sgda_detail_dossier: outilDetailDossier,
+  sgda_lister_evenements: outilListerEvenements,
+  sgda_certifications_homologations: outilCertificationsHomologations,
+  sgda_detail_certification_homologation: outilDetailCertificationHomologation,
+  sgda_etat_planning: outilEtatPlanning,
+  sgda_lister_formations: outilListerFormations,
 }
 
 /**

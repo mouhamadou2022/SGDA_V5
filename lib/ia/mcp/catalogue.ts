@@ -84,6 +84,108 @@ export const OUTILS_MCP: DefinitionOutilMcp[] = [
       properties: {
         statut: { type: 'string', description: 'en_attente, en_cours, termine, archive (optionnel)' },
         categorie: { type: 'string', description: 'Catégorie de dossier (optionnel)' },
+        recherche: { type: 'string', description: 'Recherche par référence ou titre (optionnel)' },
+        limite: { type: 'number', description: 'Maximum de résultats (1 à 50, défaut 15)' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    nom: 'sgda_detail_dossier',
+    titre: 'Détail d’un dossier technique',
+    description: 'Retourne le détail en lecture seule d’un dossier technique (référence ou identifiant) : statut, progression, échéance, fichiers, assignations, checklist de traitement et analyses IA. Réservé à admin/inspector.',
+    ecriture: false,
+    // Même périmètre strict que la liste des dossiers : jamais dg_anacim ni exploitant.
+    rolesMax: ['admin', 'inspector'],
+    schemaEntree: {
+      type: 'object',
+      properties: {
+        dossier: { type: 'string', description: 'Référence ou identifiant du dossier' },
+      },
+      required: ['dossier'],
+      additionalProperties: false,
+    },
+  },
+  {
+    nom: 'sgda_lister_evenements',
+    titre: 'Lister les événements de sécurité',
+    description: 'Liste les événements de sécurité enregistrés (site, gravité, statut, type et limite optionnels), triés du plus récent au plus ancien.',
+    ecriture: false,
+    rolesMax: ['admin', 'inspector', 'dg_anacim'],
+    schemaEntree: {
+      type: 'object',
+      properties: {
+        site: { type: 'string', description: 'Code OACI ou nom (optionnel)' },
+        gravite: { type: 'string', description: 'critique, eleve, moyen ou faible (optionnel)' },
+        statut: { type: 'string', description: 'Statut de l’événement (optionnel)' },
+        type: { type: 'string', description: 'Type d’événement (optionnel)' },
+        limite: { type: 'number', description: 'Maximum de résultats (1 à 50, défaut 15)' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    nom: 'sgda_certifications_homologations',
+    titre: 'Certifications et homologations',
+    description: 'Liste les dossiers de certification et d’homologation avec site, phase active, statut, numéro et dates de délivrance/expiration (type, site, statut et limite optionnels).',
+    ecriture: false,
+    rolesMax: ['admin', 'inspector', 'dg_anacim'],
+    schemaEntree: {
+      type: 'object',
+      properties: {
+        type: { type: 'string', description: 'certification ou homologation (optionnel)' },
+        site: { type: 'string', description: 'Code OACI ou nom (optionnel)' },
+        statut: { type: 'string', description: 'Statut global (optionnel)' },
+        limite: { type: 'number', description: 'Maximum de résultats par type (1 à 50, défaut 20)' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    nom: 'sgda_detail_certification_homologation',
+    titre: 'Détail certification ou homologation',
+    description: 'Retourne le détail en lecture seule d’un dossier de certification ou d’homologation (référence ou identifiant) : phase active, statut, synthèse des phases, documents non fournis, conditions et décisions. Réservé à admin/inspector.',
+    ecriture: false,
+    rolesMax: ['admin', 'inspector'],
+    schemaEntree: {
+      type: 'object',
+      properties: {
+        type: { type: 'string', description: 'certification ou homologation' },
+        dossier: { type: 'string', description: 'Référence ou identifiant du dossier' },
+      },
+      required: ['type', 'dossier'],
+      additionalProperties: false,
+    },
+  },
+  {
+    nom: 'sgda_etat_planning',
+    titre: 'État du planning des surveillances',
+    description: 'Liste les plannings de surveillance (site, année, statut et limite optionnels) avec type, priorité, période et statut.',
+    ecriture: false,
+    rolesMax: ['admin', 'inspector', 'dg_anacim'],
+    schemaEntree: {
+      type: 'object',
+      properties: {
+        site: { type: 'string', description: 'Code OACI ou nom (optionnel)' },
+        annee: { type: 'number', description: 'Année cible (optionnel)' },
+        statut: { type: 'string', description: 'Statut du planning (optionnel)' },
+        limite: { type: 'number', description: 'Maximum de résultats (1 à 50, défaut 15)' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    nom: 'sgda_lister_formations',
+    titre: 'Lister les formations',
+    description: 'Liste les formations enregistrées (statut, type, domaine et limite optionnels) avec dates, durée, lieu, formateur et nombre de participants.',
+    ecriture: false,
+    rolesMax: ['admin', 'inspector', 'dg_anacim'],
+    schemaEntree: {
+      type: 'object',
+      properties: {
+        statut: { type: 'string', description: 'planifiee, en_cours, terminee ou annulee (optionnel)' },
+        type: { type: 'string', description: 'initiale, continue, specialisee, recyclage ou certification (optionnel)' },
+        domaine: { type: 'string', description: 'Domaine de formation (optionnel)' },
         limite: { type: 'number', description: 'Maximum de résultats (1 à 50, défaut 15)' },
       },
       additionalProperties: false,

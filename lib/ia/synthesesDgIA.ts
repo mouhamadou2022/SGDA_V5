@@ -27,7 +27,7 @@ Contraintes : 2 phrases maximum, phrases courtes, chiffres réels repris tels qu
 Retourne uniquement un JSON : { "texte": "..." }`
   try {
     const result = await aiClient.callJSON<Record<string, string>>(
-      {
+      { tache: 'chat_interne', agentId: 'dg',
         systemPrompt: RISK_SYSTEM_PROMPT,
         userMessage,
         temperature: 0.3,

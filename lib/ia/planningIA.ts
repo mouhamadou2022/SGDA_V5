@@ -180,7 +180,7 @@ Retourne uniquement un JSON :
 }`
 
   const result = await aiClient.callJSON<{ pourquoi?: string; details?: string; preparation?: string[] }>(
-    {
+    { tache: 'chat_interne', agentId: 'planning',
       systemPrompt: RISK_SYSTEM_PROMPT,
       userMessage,
       temperature: 0.3,

@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
 
     const userPrompt = `Analyse cet evenement de securite et suggere les champs de qualification :\n\nDescription : ${description}\nLocalisation : ${localisation || 'Non specifiee'}\nAerodrome : ${aerodrome_code || 'Non specifie'}`
 
-    const { content: raw } = await executerTacheIA('analyse_evenement', {
+    const resultat = await executerTacheIA('analyse_evenement', {
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: userPrompt },
@@ -75,10 +75,11 @@ export async function POST(req: NextRequest) {
       userRole: auth.ctx.role,
       signal: req.signal,
       aerodromeId: auth.ctx.aerodromeId,
+      agentId: 'inspecteur',
       metadata: { analyse: 'suggestion' },
     })
 
-    const parsed = JSON.parse(raw)
+    const parsed = JSON.parse(resultat.content)
     const suggestion = parsed?.suggestion || null
 
     // Normalise la gravité renvoyée par le LLM vers les 4 niveaux de risque
@@ -92,7 +93,12 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       suggestion,
-      meta: { source: 'groq_llm', modele: 'llama-3.3-70b', timestamp: new Date().toISOString() },
+      meta: {
+        source: resultat.provider || 'gateway',
+        modele: resultat.model || null,
+        mode: resultat.local ? 'local' : 'cloud',
+        timestamp: new Date().toISOString(),
+      },
     })
   } catch (err) {
     console.error('AI evenement-suggestion error:', err)

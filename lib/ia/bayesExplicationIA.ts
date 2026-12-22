@@ -147,7 +147,7 @@ Retourne uniquement un JSON :
     interpretation?: string
     actions?: string[]
   }>(
-    {
+    { tache: 'analyse_risque', agentId: 'risk',
       systemPrompt: RISK_SYSTEM_PROMPT,
       userMessage,
       temperature: 0.3,

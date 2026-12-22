@@ -25,8 +25,25 @@ jest.mock('../ia/knowledge/rechercheHybride', () => ({
   rechercherConnaissancesHybrides: jest.fn(),
 }))
 
+jest.mock('../ia/mcp/executeur', () => {
+  class ErreurMcp extends Error {
+    code: string
+    status: number
+    constructor(code: string, status: number, message: string) {
+      super(message)
+      this.name = 'ErreurMcp'
+      this.code = code
+      this.status = status
+    }
+  }
+  return { ErreurMcp, executerOutilMcp: jest.fn() }
+})
+
+import { executerOutilMcp } from '../ia/mcp/executeur'
+
 const executerTacheIAMock = executerTacheIA as unknown as jest.Mock
 const rechercherMock = rechercherConnaissancesHybrides as unknown as jest.Mock
+const executerOutilMcpMock = executerOutilMcp as unknown as jest.Mock
 
 function makeProfil(overrides: Partial<ProfilRisque> = {}): ProfilRisque {
   return {
@@ -46,6 +63,7 @@ beforeEach(() => {
   localStorage.clear()
   executerTacheIAMock.mockReset()
   rechercherMock.mockReset()
+  executerOutilMcpMock.mockReset()
 })
 
 describe('classification d’intention', () => {
@@ -58,6 +76,11 @@ describe('classification d’intention', () => {
     expect(classifierIntention('Prédiction des items de checklist')).toBe('checklist')
     expect(classifierIntention('Que dit le RAS 14 sur les pistes ?')).toBe('registre')
     expect(classifierIntention('Analyse cet incident de sécurité')).toBe('evenement')
+    expect(classifierIntention('Où en est l’homologation de GOTT ?')).toBe('homologation')
+    expect(classifierIntention('Où en est le dossier DOS-GOTT-2026-01 ?')).toBe('dossier')
+    expect(classifierIntention('Quelles formations sont planifiées ?')).toBe('formation')
+    expect(classifierIntention('Synthèse nationale pour le DG')).toBe('dg')
+    expect(classifierIntention('Aide-moi sur le portail exploitant')).toBe('portail')
     expect(classifierIntention('Bonjour, aide-moi')).toBe('general')
   })
 })
@@ -98,6 +121,29 @@ describe('planificateur d’orchestration', () => {
     const attendu = modelOrchestrator.selectModel({ profil, entityType: undefined, historicalLength: 0, hasEvents: false, hasEcarts: false })
     expect(plan.modeleAnalyse).toEqual(attendu)
     expect(plan.etapes.some(e => e.type === 'modele')).toBe(true)
+  })
+
+  test('homologation, dossier, DG et portail : agents/tâches existants, outils MCP et RAG cohérents', () => {
+    const homo = planifierOrchestrationIA({ requete: 'Où en est l’homologation de GOTT ?' })
+    expect(homo.intention).toBe('homologation')
+    expect(homo.agentPrincipal.id).toBe('certification')
+    expect(homo.tacheGateway).toBe('certification')
+    expect(homo.etapes.some(e => e.type === 'outil' && e.outil?.includes('sgda_certifications_homologations'))).toBe(true)
+
+    const dossier = planifierOrchestrationIA({ requete: 'Où en est le dossier DOS-GOTT-2026-01 ?' })
+    expect(dossier.intention).toBe('dossier')
+    expect(dossier.agentPrincipal.id).toBe('assistant')
+    expect(dossier.tacheGateway).toBe('analyse_generique')
+    expect(dossier.ragRequis).toBe(true)
+    expect(dossier.etapes.some(e => e.type === 'outil' && e.outil?.includes('sgda_lister_dossiers'))).toBe(true)
+
+    const dg = planifierOrchestrationIA({ requete: 'Synthèse nationale pour le DG' })
+    expect(dg.intention).toBe('dg')
+    expect(dg.tacheGateway).toBe('synthese_risque')
+
+    const portail = planifierOrchestrationIA({ requete: 'Aide-moi sur le portail exploitant' })
+    expect(portail.intention).toBe('portail')
+    expect(portail.tacheGateway).toBe('chat_interne')
   })
 })
 
@@ -178,6 +224,66 @@ describe('exécution de l’orchestrateur', () => {
     await expect(
       executerOrchestrationIA({ requete: 'Analyse le risque', intention: 'risque', profil: makeProfil() }),
     ).rejects.toThrow('IA désactivée globalement')
+  })
+
+  test('outils MCP lecture seule : données réelles injectées et journalisées (certification)', async () => {
+    executerTacheIAMock.mockResolvedValue({
+      content: 'Synthèse certification.',
+      provider: 'ollama',
+      model: 'mistral',
+      local: true,
+    })
+    executerOutilMcpMock.mockResolvedValue({
+      certifications: [{ site: 'GOTT', reference: 'CERT-GOTT-2026', phase_active: 3, statut_global: 'en_cours' }],
+      homologations: [],
+    })
+    const res = await executerOrchestrationIA(
+      { requete: 'Où en est la certification de GOTT ?' },
+      { admin: {} as any, userId: 'u1', userRole: 'inspector', utiliserOutils: true },
+    )
+    expect(executerOutilMcpMock).toHaveBeenCalledWith(
+      expect.objectContaining({ acteur: { userId: 'u1', role: 'inspector' } }),
+      'sgda_certifications_homologations',
+      expect.objectContaining({ type: 'certification', site: 'GOTT' }),
+    )
+    const [, requete, ctx] = executerTacheIAMock.mock.calls[0]
+    expect(requete.messages[0].content).toContain('DONNÉES RÉELLES SGDA')
+    expect(requete.messages[0].content).toContain('CERT-GOTT-2026')
+    expect(ctx.metadata.outils).toEqual([{ nom: 'sgda_certifications_homologations', statut: 'succes' }])
+    expect(res.outils).toEqual([{ nom: 'sgda_certifications_homologations', statut: 'succes' }])
+  })
+
+  test('DG : jamais de dossiers détaillés via MCP (avertissement explicite)', async () => {
+    executerTacheIAMock.mockResolvedValue({ content: 'Réponse.', provider: 'ollama', model: 'mistral', local: true })
+    const res = await executerOrchestrationIA(
+      { requete: 'Montre-moi le dossier DOS-GOTT-2026-01' },
+      { admin: {} as any, userId: 'u-dg', userRole: 'dg_anacim', utiliserOutils: true },
+    )
+    expect(executerOutilMcpMock).not.toHaveBeenCalled()
+    expect(res.intention).toBe('dossier')
+    expect(res.outils).toEqual([{ nom: 'sgda_lister_dossiers', statut: 'ignore' }])
+    expect(res.avertissements.some(a => a.includes('dossiers techniques'))).toBe(true)
+  })
+
+  test('contexte interface transmis au prompt (données application + consignes)', async () => {
+    executerTacheIAMock.mockResolvedValue({ content: 'Réponse.', provider: 'ollama', model: 'mistral', local: true })
+    await executerOrchestrationIA(
+      {
+        requete: 'Analyse les événements de GOTT',
+        intention: 'evenement',
+        contexte: {
+          donneesApplication: 'ÉVÉNEMENTS DE SÉCURITÉ (2) : Critique 1.',
+          sourcesApplication: ['Événements de sécurité SGDA (2)'],
+          instructions: 'Résume pour la réunion de direction.',
+        },
+      },
+      {},
+    )
+    const [, requete] = executerTacheIAMock.mock.calls[0]
+    const system = requete.messages[0].content as string
+    expect(system).toContain('ÉVÉNEMENTS DE SÉCURITÉ (2)')
+    expect(system).toContain('Résume pour la réunion de direction.')
+    expect(system).toContain('Sources application')
   })
 })
 

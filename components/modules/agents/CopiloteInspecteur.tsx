@@ -31,6 +31,8 @@ import {
 } from 'lucide-react'
 import { copiloteAgent, preparerContextePieces, messagePiecesIllisibles } from '@/lib/ia/agents/copiloteAgent'
 import type { CapacitesReponseCopilote, MessageCopilote, PieceJointeCopilote } from '@/lib/ia/agents/copiloteAgent'
+import { appelerOrchestrateurFlux } from '@/lib/ia/orchestrateur/client'
+import { construireContexteApplicationDepuisStore } from '@/lib/ia/capacites/contexteApplicationStore'
 import { detecterFormatOffice, extractTextFromOffice } from '@/lib/services/officeExtractor'
 import { Markdown, markdownVersTexte } from '@/components/ui/markdown'
 import { executerPilote, selectionnerOutils } from '@/lib/ia/pilote/bouclePilote'
@@ -73,15 +75,32 @@ function CapacitesMessageBloc({ capacites }: { capacites: CapacitesMessageCopilo
     capacites.mode === 'action' ? 'Mode actions' : 'Mode conseil',
     nbSources > 0 ? `${nbSources} source${nbSources > 1 ? 's' : ''}` : null,
     nbOutils > 0 ? `${nbOutils} outil${nbOutils > 1 ? 's' : ''}` : null,
+    capacites.modeExecution ? (capacites.modeExecution === 'local' ? 'moteur local' : 'moteur cloud') : null,
   ].filter(Boolean).join(' · ')
 
   return (
     <details className="rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-foreground/80">
-      <summary className="cursor-pointer select-none font-medium text-foreground/80">
+      <summary className="cursor-pointer select-none font-medium text-foreground/80 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60">
         Capacités mobilisées
         <span className="font-normal text-muted-foreground"> — {resume}</span>
       </summary>
       <div className="mt-2 space-y-2">
+        {(capacites.intention || capacites.modele || capacites.modeExecution || capacites.fournisseur) && (
+          <div className="flex flex-wrap gap-1.5" aria-label="Traçabilité de la réponse">
+            {capacites.intention && (
+              <span className="rounded-full border border-brand/30 bg-brand/5 px-2 py-0.5 text-[11px] text-foreground">
+                Intention : <span className="font-medium">{capacites.intention}</span>
+              </span>
+            )}
+            {(capacites.modele || capacites.modeExecution) && (
+              <span className="rounded-full border border-border bg-card px-2 py-0.5 text-[11px] text-foreground">
+                Moteur : <span className="font-medium">{capacites.modele || 'modèle'}</span>
+                {capacites.modeExecution ? ` · ${capacites.modeExecution === 'local' ? 'local' : 'cloud'}` : ''}
+                {capacites.fournisseur ? ` · ${capacites.fournisseur}` : ''}
+              </span>
+            )}
+          </div>
+        )}
         {capacites.plan && capacites.plan.length > 0 && (
           <div>
             <p className="font-semibold text-foreground/80">Plan de mission</p>
@@ -309,9 +328,15 @@ function BibliothequeCapacites({
 export function CopiloteInspecteur() {
   const aerodromes = useAppStore(s => s.aerodromes)
   const user = useAppStore(s => s.user)
+  const roleUtilisateur = String((user as any)?.role || '')
   // Écritures IA réservées admin/inspector : un rôle lecture seule (DG) ne
   // dispose pas du mode actions et ne peut jamais préparer d'écriture.
-  const peutActions = ['admin', 'inspector'].includes(String((user as any)?.role || ''))
+  const peutActions = ['admin', 'inspector'].includes(roleUtilisateur)
+  const badgeRole = roleUtilisateur === 'dg_anacim'
+    ? 'DG ANACIM — lecture seule'
+    : roleUtilisateur === 'admin'
+      ? 'Administrateur'
+      : 'Inspecteur'
 
   const [messages, setMessages] = useState<MessageCopilote[]>([])
   const [question, setQuestion] = useState('')
@@ -1019,9 +1044,94 @@ export function CopiloteInspecteur() {
         setMessages([...historique, { role: 'assistant', content: contenuFinal, capacites: capacitesPilote }])
         if (lectureActive) lireTexte(contenuFinal)
       } else {
-        // MODE CONSEIL : appel annulable de bout en bout, réponse en flux.
+        // MODE CONSEIL : orchestration canonique en flux (plan → données SGDA /
+        // RAG → réponse), avec repli documentaire si l'orchestrateur est indisponible.
         const controleurNormal = new AbortController()
         abortNormalRef.current = controleurNormal
+        setProgressionCopilote('Analyse de la demande…')
+        const peutOrchestrer = pieces.length === 0 && !estSalutationSimple(q)
+        if (peutOrchestrer) {
+          try {
+            const etat = useAppStore.getState()
+            const contexteApp = construireContexteApplicationDepuisStore(q, roleUtilisateur)
+            const profil = aerodromeId ? (etat.profilsRisque?.[aerodromeId] as any) : undefined
+            let planOrchestrateur: string[] | null = null
+            const resultat = await appelerOrchestrateurFlux(
+              {
+                requete: q,
+                aerodromeId: aerodromeId || undefined,
+                aerodromeNom: aerodromeNom || undefined,
+                profil,
+                historique: messages.slice(-6).map(m => ({ role: m.role, content: m.content })),
+                contexte: {
+                  ...(contexteApp.texte
+                    ? { donneesApplication: contexteApp.texte, sourcesApplication: contexteApp.sources }
+                    : {}),
+                  ...(contexte.trim() ? { instructions: contexte.trim() } : {}),
+                },
+              },
+              {
+                signal: controleurNormal.signal,
+                onPlan: (p) => {
+                  if (jetonReponse.current !== jeton) return
+                  planOrchestrateur = p.etapes.map(e => e.libelle)
+                  setPlanMission(planOrchestrateur)
+                  setProgressionCopilote('Consultation des sources et données SGDA…')
+                },
+                onProgress: (libelle) => {
+                  if (jetonReponse.current === jeton) setProgressionCopilote(libelle)
+                },
+                onToken: (fragment) => {
+                  if (jetonReponse.current !== jeton || controleurNormal.signal.aborted) return
+                  setReponseEnCours(prev => prev + fragment)
+                },
+              },
+            )
+            if (controleurNormal.signal.aborted || jetonReponse.current !== jeton) return
+            if (!resultat.reponse?.trim()) throw new Error('Réponse de l’orchestrateur vide.')
+            setReponseEnCours('')
+            setProgressionCopilote('')
+            const planFinal = planOrchestrateur || plan
+            const sourcesOrch = resultat.sources
+              .map(s => [s.reference, s.document_nom].filter(Boolean).join(' — '))
+              .filter(Boolean)
+            const sourcesNormal = [...new Set([
+              ...sourcesOrch,
+              ...(contexteApp.sources || []),
+            ])]
+            const methodes: string[] = [`Agent ${resultat.plan.agentPrincipal.nom}`]
+            if (resultat.plan.skills?.length) {
+              methodes.push(...resultat.plan.skills.map(s => `Skill ${s.nom} v${s.version}`))
+            }
+            if (resultat.plan.ragRequis) methodes.push('Référentiel réglementaire (Knowledge Layer / RAG)')
+            if (resultat.outils?.some(o => o.statut === 'succes')) {
+              methodes.push('Données SGDA en lecture seule (outils MCP)')
+            }
+            const capacitesNormal: CapacitesMessageCopilote = {
+              mode: 'copilote',
+              plan: planFinal,
+              methodes,
+              sources: sourcesNormal,
+              outils: (resultat.outils || []).filter(o => o.statut === 'succes').map(o => o.nom),
+              alertes: resultat.avertissements || [],
+              dureeMs: Date.now() - debutMission,
+              intention: resultat.intention,
+              ...(resultat.modele ? { modele: resultat.modele } : {}),
+              ...(resultat.mode ? { modeExecution: resultat.mode } : {}),
+              ...(resultat.fournisseur ? { fournisseur: resultat.fournisseur } : {}),
+            }
+            setMessages([...historique, { role: 'assistant', content: resultat.reponse, capacites: capacitesNormal }])
+            if (lectureActive) lireTexte(resultat.reponse)
+            return
+          } catch (err) {
+            if (controleurNormal.signal.aborted || (err as Error)?.name === 'AbortError') return
+            if (jetonReponse.current !== jeton) return
+            // Repli transparent sur le copilote documentaire historique.
+            setReponseEnCours('')
+            setProgressionCopilote('Préparation de la réponse…')
+          }
+        }
+        // Repli / pièces jointes / salutations : copilote documentaire historique.
         setProgressionCopilote('Préparation de la réponse…')
         let reponse: string
         const metaNormalRef: { valeur: CapacitesReponseCopilote | null } = { valeur: null }
@@ -1032,6 +1142,7 @@ export function CopiloteInspecteur() {
             historique: messages,
             aerodromeNom: aerodromeNom || undefined,
             instructions: contexte.trim() || undefined,
+            role: roleUtilisateur || undefined,
             signal: controleurNormal.signal,
             onCapacites: (meta) => { metaNormalRef.valeur = meta },
             onToken: (fragment) => {
@@ -1053,7 +1164,7 @@ export function CopiloteInspecteur() {
         const metaNormal = metaNormalRef.valeur
         const methodesNormal: string[] = ['Dialogue documentaire AERORISQ']
         if (metaNormal?.ragUtilise) methodesNormal.push('Référentiel réglementaire (Kit Inspecteur / RAG)')
-        if (metaNormal?.donneesApplication?.length) methodesNormal.push('Données réelles SGDA (aérodromes, profils, écarts)')
+        if (metaNormal?.donneesApplication?.length) methodesNormal.push('Données réelles SGDA (aérodromes, profils, écarts, événements, dossiers)')
         const sourcesNormal: string[] = [...(metaNormal?.piecesUtilisees || [])]
         if (metaNormal?.ragUtilise) sourcesNormal.push('Référentiel OACI / IATA / ANACIM')
         sourcesNormal.push(...(metaNormal?.donneesApplication || []))
@@ -1150,7 +1261,17 @@ export function CopiloteInspecteur() {
         title="Copilote Inspecteur"
         subtitle="Dialogue libre avec l'IA : posez vos questions, joignez des documents si besoin, et exportez la conversation. Aucun parcours imposé."
         icon={<MessageSquare className="w-5 h-5 text-brand" />}
+        badge={
+          <span className={`badge ${roleUtilisateur === 'dg_anacim' ? 'outline' : 'primary'}`} title="Rôle et périmètre appliqués côté serveur">
+            {badgeRole}
+          </span>
+        }
       >
+        {roleUtilisateur === 'dg_anacim' && (
+          <p className="mb-3 rounded-lg border border-info/30 bg-info/10 px-3 py-2 text-xs text-foreground" role="note">
+            Lecture seule : le copilote consulte les données nationales agrégées et les référentiels autorisés, sans aucune action d’écriture.
+          </p>
+        )}
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[minmax(190px,1fr)_minmax(300px,2fr)_auto] xl:items-end">
           <label className="block min-w-0">
             <span className="text-xs text-muted-foreground">Aérodrome concerné (optionnel)</span>
@@ -1199,14 +1320,14 @@ export function CopiloteInspecteur() {
         </div>
         {messages.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
-            <button onClick={resetAll} className="btn btn-secondary h-9 px-3 text-xs gap-1.5">
-              <Eraser className="w-3.5 h-3.5" /> Nouvelle conversation
+            <button type="button" onClick={resetAll} className="btn btn-secondary h-9 px-3 text-xs gap-1.5" aria-label="Démarrer une nouvelle conversation">
+              <Eraser className="w-3.5 h-3.5" aria-hidden="true" /> Nouvelle conversation
             </button>
-            <button onClick={() => telecharger('pdf')} disabled={exporting !== null} className="btn btn-primary h-9 px-3 text-xs gap-1.5">
-              {exporting === 'pdf' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />} PDF
+            <button type="button" onClick={() => telecharger('pdf')} disabled={exporting !== null} className="btn btn-primary h-9 px-3 text-xs gap-1.5" aria-label="Exporter la conversation en PDF">
+              {exporting === 'pdf' ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <FileDown className="w-3.5 h-3.5" aria-hidden="true" />} PDF
             </button>
-            <button onClick={() => telecharger('word')} disabled={exporting !== null} className="btn btn-secondary h-9 px-3 text-xs gap-1.5">
-              {exporting === 'word' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />} Word
+            <button type="button" onClick={() => telecharger('word')} disabled={exporting !== null} className="btn btn-secondary h-9 px-3 text-xs gap-1.5" aria-label="Exporter la conversation en Word">
+              {exporting === 'word' ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <FileText className="w-3.5 h-3.5" aria-hidden="true" />} Word
             </button>
           </div>
         )}
@@ -1284,18 +1405,19 @@ export function CopiloteInspecteur() {
                 </ol>
               </div>
             )}
-            <div className="mb-3 min-h-[18rem] max-h-[32rem] space-y-3 overflow-y-auto pr-1">
+            <div className="mb-3 min-h-[18rem] max-h-[32rem] space-y-3 overflow-y-auto pr-1" role="region" aria-label="Conversation avec AERORISQ" aria-busy={repondreLoading}>
               {messages.length === 0 && (
                 <div className="text-center py-10 text-foreground/50">
-                  <MessageSquare className="w-10 h-10 mx-auto mb-3 opacity-30" />
+                  <MessageSquare className="w-10 h-10 mx-auto mb-3 opacity-30" aria-hidden="true" />
                   <p className="text-sm font-medium text-foreground">Que puis-je faire pour vous, Inspecteur ?</p>
                   <p className="text-xs mt-1 mb-6">Demandez librement : analyse, rédaction, question réglementaire, comparaison…</p>
                   <div className="flex flex-wrap justify-center gap-2">
                     {SUGGESTIONS.map((s, i) => (
                       <button
                         key={i}
+                        type="button"
                         onClick={() => setQuestion(s)}
-                        className="px-3 py-1.5 rounded-full border border-border bg-card text-xs text-foreground/70 hover:border-brand/40 hover:text-brand transition-colors"
+                        className="px-3 py-1.5 rounded-full border border-border bg-card text-xs text-foreground/70 hover:border-brand/40 hover:text-brand transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60"
                       >
                         {s.length > 70 ? s.slice(0, 70) + '…' : s}
                       </button>
@@ -1383,7 +1505,7 @@ export function CopiloteInspecteur() {
                   <div className="bg-muted rounded-xl px-3 py-2 text-sm text-foreground/60 flex items-center gap-2">
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     {progressionCopilote || 'Réflexion en cours…'} ({secondesAttente}s)
-                    <button onClick={abandonnerReponse} className="ml-1 underline hover:text-danger" title="Interrompre l'attente">
+                    <button type="button" onClick={abandonnerReponse} className="ml-1 underline hover:text-danger" title="Interrompre l'attente" aria-label="Interrompre l’attente de la réponse">
                       Interrompre
                     </button>
                   </div>
@@ -1396,7 +1518,7 @@ export function CopiloteInspecteur() {
                     <div className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                       <Loader2 className="w-3 h-3 animate-spin" />
                       {progressionCopilote || 'Réponse en cours…'} ({secondesAttente}s)
-                      <button onClick={abandonnerReponse} className="ml-1 underline hover:text-danger" title="Interrompre la génération">
+                      <button type="button" onClick={abandonnerReponse} className="ml-1 underline hover:text-danger" title="Interrompre la génération" aria-label="Interrompre la génération de la réponse">
                         Interrompre
                       </button>
                     </div>
@@ -1420,12 +1542,14 @@ export function CopiloteInspecteur() {
                   </pre>
                   <div className="mt-2 flex gap-2">
                     <button
+                      type="button"
                       onClick={() => { confirmation.resoudre(true); setConfirmation(null) }}
                       className="btn btn-primary h-8 px-4 text-xs"
                     >
                       Approuver et exécuter
                     </button>
                     <button
+                      type="button"
                       onClick={() => { confirmation.resoudre(false); setConfirmation(null) }}
                       className="btn btn-secondary h-8 px-4 text-xs"
                     >
@@ -1446,21 +1570,27 @@ export function CopiloteInspecteur() {
                 className="flex-1 resize-none rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground"
               />
               <button
+                type="button"
                 onClick={basculerDictee}
+                aria-label={dictation ? 'Arrêter la dictée vocale' : 'Dicter la demande'}
+                aria-pressed={dictation}
                 title={voixSupportee ? 'Dicter la demande (envoi automatique)' : 'Voix non supportée par ce navigateur'}
                 className={`btn h-9 px-3 gap-1.5 text-sm ${dictation ? 'btn-danger' : 'btn-secondary'}`}
               >
-                {dictation ? <MicOff className="w-4 h-4 animate-pulse" /> : <Mic className="w-4 h-4" />}
+                {dictation ? <MicOff className="w-4 h-4 animate-pulse" aria-hidden="true" /> : <Mic className="w-4 h-4" aria-hidden="true" />}
               </button>
               <button
+                type="button"
                 onClick={basculerLecture}
+                aria-label={lectureActive ? 'Couper la lecture vocale des réponses' : 'Lire les réponses à voix haute'}
+                aria-pressed={lectureActive}
                 title={lectureActive ? 'Couper la lecture vocale des réponses' : 'Lire les réponses à voix haute'}
                 className={`btn h-9 px-3 gap-1.5 text-sm ${lectureActive ? 'btn-primary' : 'btn-secondary'}`}
               >
-                {lectureActive ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                {lectureActive ? <Volume2 className="w-4 h-4" aria-hidden="true" /> : <VolumeX className="w-4 h-4" aria-hidden="true" />}
               </button>
-              <button onClick={() => envoyer()} disabled={!canEnvoyer} className="btn btn-primary h-9 px-4 gap-1.5 text-sm">
-                {repondreLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />} Envoyer
+              <button type="button" onClick={() => envoyer()} disabled={!canEnvoyer} className="btn btn-primary h-9 px-4 gap-1.5 text-sm" aria-label="Envoyer la demande">
+                {repondreLoading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Send className="w-4 h-4" aria-hidden="true" />} Envoyer
               </button>
             </div>
             {dictation && (

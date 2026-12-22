@@ -16,10 +16,14 @@ export type IntentionOrchestrateur =
   | 'surveillance'
   | 'planning'
   | 'certification'
+  | 'homologation'
   | 'checklist'
   | 'registre'
   | 'evenement'
+  | 'dossier'
   | 'formation'
+  | 'dg'
+  | 'portail'
   | 'document'
   | 'general'
 
@@ -38,6 +42,7 @@ export interface DemandeOrchestrateur {
 
 export type TypeEtapeOrchestrateur =
   | 'contexte'
+  | 'outil'
   | 'rag'
   | 'modele'
   | 'gateway'
@@ -50,6 +55,12 @@ export interface EtapePlanOrchestrateur {
   description: string
   agentId?: string
   tacheIA?: TacheIA
+  outil?: string
+}
+
+export interface OutilOrchestrateurJournalise {
+  nom: string
+  statut: 'succes' | 'ignore' | 'erreur'
 }
 
 export interface SkillPlanifie {
@@ -89,6 +100,7 @@ export interface ResultatOrchestrationIA {
   plan: PlanOrchestrationIA
   reponse: string
   sources: ExtraitCite[]
+  outils?: OutilOrchestrateurJournalise[]
   fournisseur?: string
   modele?: string
   mode?: 'local' | 'cloud'

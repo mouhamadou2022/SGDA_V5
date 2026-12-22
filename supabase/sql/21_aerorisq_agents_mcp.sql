@@ -127,7 +127,13 @@ INSERT INTO ia_mcp_tools (nom, actif) VALUES
   ('sgda_profil_risque', false),
   ('sgda_lister_ecarts', false),
   ('sgda_etat_surveillances', false),
-  ('sgda_lister_dossiers', false)
+  ('sgda_lister_dossiers', false),
+  ('sgda_detail_dossier', false),
+  ('sgda_lister_evenements', false),
+  ('sgda_certifications_homologations', false),
+  ('sgda_detail_certification_homologation', false),
+  ('sgda_etat_planning', false),
+  ('sgda_lister_formations', false)
 ON CONFLICT (nom) DO NOTHING;
 
 -- Mise à jour automatique de updated_at.

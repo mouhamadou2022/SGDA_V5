@@ -158,7 +158,7 @@ Retourne uniquement un JSON :
     inactifs?: string
     confiance?: string
   }>(
-    {
+    { tache: 'analyse_generique', agentId: 'inspecteur',
       systemPrompt: RISK_SYSTEM_PROMPT,
       userMessage,
       temperature: 0.3,

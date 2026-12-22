@@ -567,6 +567,8 @@ class CopiloteAgent {
     aerodromeNom?: string
     domaines?: string[]
     instructions?: string
+    /** Rôle utilisateur (filtrage du contexte, ex. dossiers interdits au DG). */
+    role?: string
     /** Annulation utilisateur propagée jusqu'aux appels IA (lecture + réponse). */
     signal?: AbortSignal
     /** Streaming opt-in : fragments de la réponse finale transmis au fil de l'eau. */
@@ -621,7 +623,7 @@ class CopiloteAgent {
     const histSig = params.historique.length > 0
       ? empreinteChaine(params.historique[params.historique.length - 1]?.content || '')
       : ''
-    const contexteApplication = construireContexteApplicationDepuisStore(params.question)
+    const contexteApplication = construireContexteApplicationDepuisStore(params.question, params.role)
     const cacheKey = `${params.question}|${params.aerodromeNom || ''}|${params.instructions || ''}|${(params.domaines || []).join(',')}|${piecesSig}|${histSig}|${empreinteChaine(contexteApplication.texte || '')}`
     const cached = this.cacheReponses.get(cacheKey)
     if (cached && Date.now() - cached.timestamp < 120_000) {

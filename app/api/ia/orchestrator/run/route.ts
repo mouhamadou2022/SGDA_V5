@@ -1,9 +1,11 @@
 // app/api/ia/orchestrator/run/route.ts
-// Point d'entrée de l'AERORISQ AI Orchestrator (Lot 3).
+// Point d'entrée canonique de l'AERORISQ AI Orchestrator (Lot 3 + Phase 1).
 // Reçoit une demande, planifie le routage vers un agent existant / une tâche
-// AI Gateway existante, interroge le Knowledge Layer si nécessaire, exécute
-// via le AI Gateway souverain et retourne une aide à la décision avec
-// validation humaine obligatoire.
+// AI Gateway existante, consulte les données SGDA en lecture seule via MCP et
+// le Knowledge Layer si nécessaires, exécute via l'AI Gateway souverain et
+// retourne une aide à la décision avec validation humaine obligatoire.
+// Rôles autorisés : admin, inspector, dg_anacim (lecture seule).
+// Mode flux optionnel (stream=true) : NDJSON plan / token / done / error.
 
 import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/serverAuth'
@@ -12,10 +14,11 @@ import {
   estIntentionOrchestrateur,
   executerOrchestrationIA,
 } from '@/lib/ia/orchestrateur/indexServeur'
-import type { DemandeOrchestrateur, IntentionOrchestrateur } from '@/lib/ia/orchestrateur/typesTaches'
+import type { DemandeOrchestrateur, IntentionOrchestrateur, PlanOrchestrationIA } from '@/lib/ia/orchestrateur/typesTaches'
 import type { ProfilRisque } from '@/lib/store'
 
 export const maxDuration = 300
+export const dynamic = 'force-dynamic'
 
 interface CorpsOrchestrateur {
   requete?: string
@@ -28,11 +31,19 @@ interface CorpsOrchestrateur {
   contexte?: Record<string, unknown>
   utiliserRag?: boolean
   maxTokens?: number
+  stream?: boolean
+}
+
+function messageErreur(error: unknown): { message: string; code?: string } {
+  if (error instanceof GatewayIABloqueeError) {
+    return { message: error.message, code: error.code }
+  }
+  return { message: 'Orchestrateur IA momentanément indisponible.' }
 }
 
 export async function POST(request: Request) {
   try {
-    const auth = await requireAuth(request)
+    const auth = await requireAuth(request, ['admin', 'inspector', 'dg_anacim'])
     if (!auth.ok) return auth.response
 
     const body = await request.json().catch(() => ({})) as CorpsOrchestrateur
@@ -63,41 +74,94 @@ export async function POST(request: Request) {
           .map(m => ({ role: m.role as 'user' | 'assistant', content: m.content.slice(0, 4000) }))
       : undefined
 
+    const contexteSain = body.contexte && typeof body.contexte === 'object' && !Array.isArray(body.contexte)
+      ? {
+          ...(typeof body.contexte.donneesApplication === 'string'
+            ? { donneesApplication: body.contexte.donneesApplication.slice(0, 9000) }
+            : {}),
+          ...(Array.isArray(body.contexte.sourcesApplication)
+            ? {
+                sourcesApplication: body.contexte.sourcesApplication
+                  .filter((s): s is string => typeof s === 'string')
+                  .slice(0, 12),
+              }
+            : {}),
+          ...(typeof body.contexte.instructions === 'string'
+            ? { instructions: body.contexte.instructions.slice(0, 1000) }
+            : {}),
+        }
+      : undefined
+
     const demande: DemandeOrchestrateur = {
       requete,
       intention,
       aerodromeId: typeof body.aerodromeId === 'string' ? body.aerodromeId : undefined,
-      aerodromeNom: typeof body.aerodromeNom === 'string' ? body.aerodromeNom : undefined,
+      aerodromeNom: typeof body.aerodromeNom === 'string' ? body.aerodromeNom.slice(0, 200) : undefined,
       profil: body.profil && typeof body.profil === 'object' ? body.profil : undefined,
       domaines,
       historique,
-      contexte: body.contexte && typeof body.contexte === 'object' ? body.contexte : undefined,
+      contexte: contexteSain,
       utiliserRag: typeof body.utiliserRag === 'boolean' ? body.utiliserRag : undefined,
       maxTokens: Number.isFinite(Number(body.maxTokens))
         ? Math.max(200, Math.min(4096, Math.floor(Number(body.maxTokens))))
         : undefined,
     }
 
-    const resultat = await executerOrchestrationIA(demande, {
-      admin: auth.admin,
-      userId: auth.ctx.userId,
-      userRole: auth.ctx.role,
-      signal: request.signal,
-      aerodromeId: auth.ctx.aerodromeId,
-    })
+    const executer = (onToken?: (texte: string) => void, onPlan?: (plan: PlanOrchestrationIA) => void) =>
+      executerOrchestrationIA(demande, {
+        admin: auth.admin,
+        userId: auth.ctx.userId,
+        userRole: auth.ctx.role,
+        signal: request.signal,
+        aerodromeId: auth.ctx.aerodromeId,
+        utiliserOutils: true,
+        ...(onToken ? { onToken } : {}),
+        ...(onPlan ? { onPlan } : {}),
+      })
 
+    if (body.stream === true) {
+      const encodeur = new TextEncoder()
+      const flux = new ReadableStream<Uint8Array>({
+        start(controleur) {
+          const envoyer = (evenement: Record<string, unknown>) => {
+            try {
+              controleur.enqueue(encodeur.encode(`${JSON.stringify(evenement)}\n`))
+            } catch { /* flux fermé/annulé */ }
+          }
+          void (async () => {
+            try {
+              const resultat = await executer(
+                (delta) => { if (delta) envoyer({ type: 'token', delta }) },
+                (plan) => envoyer({ type: 'plan', plan }),
+              )
+              envoyer({ type: 'done', resultat })
+            } catch (error) {
+              const { message, code } = messageErreur(error)
+              envoyer({ type: 'error', error: message, ...(code ? { code } : {}) })
+            } finally {
+              try { controleur.close() } catch { /* déjà fermé */ }
+            }
+          })()
+        },
+      })
+      return new Response(flux, {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/x-ndjson; charset=utf-8',
+          'Cache-Control': 'no-cache, no-transform',
+          'X-Accel-Buffering': 'no',
+        },
+      })
+    }
+
+    const resultat = await executer()
     return NextResponse.json(resultat)
   } catch (error) {
-    console.error('[ia/orchestrator/run]', error)
+    const { message, code } = messageErreur(error)
     if (error instanceof GatewayIABloqueeError) {
-      return NextResponse.json(
-        { error: error.message, code: error.code },
-        { status: 503 },
-      )
+      return NextResponse.json({ error: message, code }, { status: 503 })
     }
-    return NextResponse.json(
-      { error: 'Orchestrateur IA momentanément indisponible.' },
-      { status: 503 },
-    )
+    console.error('[ia/orchestrator/run]', error instanceof Error ? error.message.slice(0, 200) : error)
+    return NextResponse.json({ error: message }, { status: 503 })
   }
 }

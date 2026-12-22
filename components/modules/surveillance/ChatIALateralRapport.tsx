@@ -97,7 +97,7 @@ export function ChatIALateralRapport({ sections, rapportType, onSectionsUpdate, 
 
     try {
       const result = await aiClient.callJSON<{ message: string; updatedSections: Partial<RapportSections> | null }>(
-        {
+        { tache: 'rapport_surveillance', agentId: 'rapport',
           systemPrompt: CHAT_SYSTEM_PROMPT(buildSectionsSummary(), rapportType),
           userMessage: `Demande: ${msg}\n\nAperçu des sections:\n${buildSectionsSummary()}\n\nRéponds UNIQUEMENT en JSON. Si tu modifies des sections, renvoie les sections modifiées dans updatedSections.`,
           temperature: 0.3,

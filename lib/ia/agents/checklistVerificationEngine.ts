@@ -256,7 +256,7 @@ export class ChecklistVerificationEngine {
       const position = lots.length > 1 ? ` (partie ${lot.index + 1}/${lots.length})` : ''
       try {
         const result = await aiClient.callJSON<{ gaps: CoverageGap[] }>(
-          {
+          { tache: 'checklist', agentId: 'checklist',
             systemPrompt: VERIFICATION_PROMPT,
             userMessage: `Texte règlementaire${position} :\n${lot.texte}\n\nItems existants :\n${itemsTexte}`,
             temperature: 0.1,

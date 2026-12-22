@@ -2,7 +2,7 @@
 // Initialise réellement l'espace AERORISQ WORKPLACE dans Supabase :
 //  - 9 Skills réels issus de lib/ia/skills/seed/*.json, actifs (version 1) ;
 //  - 4 Agents déclaratifs L2 actifs composant ces Skills + RAG + outils MCP ;
-//  - 5 outils MCP en lecture seule activés avec allowlist de rôles ;
+//  - 11 outils MCP en lecture seule activés avec allowlist de rôles ;
 //  - flags runtime Agents & MCP actifs dans app_settings.
 // Idempotent : ne remplace pas une version déjà présente. À lancer avec
 // NEXT_PUBLIC_SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY dans .env.local.
@@ -91,7 +91,7 @@ const AGENTS = [
     priorite: 30,
     skills: ['evaluation_pac', 'redaction_administrative', 'analyse_ecarts_reglementaires'],
     ragActif: true,
-    outilsMcp: ['sgda_lister_aerodromes', 'sgda_profil_risque', 'sgda_lister_ecarts'],
+    outilsMcp: ['sgda_lister_aerodromes', 'sgda_profil_risque', 'sgda_lister_ecarts', 'sgda_certifications_homologations', 'sgda_lister_evenements'],
     instructions: [
       'Tu es l’Agent PAC & guide institutionnel de l’ANACIM.',
       'À partir d’un PAC, d’une surveillance ou d’une demande libre, tu analyses les actions correctives, tu identifies les informations manquantes et tu rédiges un guide institutionnel structuré et prêt à validation humaine.',
@@ -113,7 +113,7 @@ const AGENTS = [
     priorite: 25,
     skills: ['inspection_surveillance_aerodromes', 'analyse_risques_securite', 'analyse_conformite_aga'],
     ragActif: true,
-    outilsMcp: ['sgda_lister_aerodromes', 'sgda_profil_risque', 'sgda_etat_surveillances'],
+    outilsMcp: ['sgda_lister_aerodromes', 'sgda_profil_risque', 'sgda_etat_surveillances', 'sgda_lister_evenements', 'sgda_etat_planning'],
     instructions: [
       'Tu es l’Agent Surveillance de l’ANACIM.',
       'Tu prépares et analyses les inspections et surveillances d’aérodromes : périmètre, points de contrôle prioritaires, constats, cohérence des preuves et suites à donner.',
@@ -135,7 +135,7 @@ const AGENTS = [
     priorite: 25,
     skills: ['referentiels_oaci_ras', 'analyse_documentaire', 'analyse_ecarts_reglementaires'],
     ragActif: true,
-    outilsMcp: ['sgda_lister_aerodromes', 'sgda_profil_risque', 'sgda_lister_ecarts'],
+    outilsMcp: ['sgda_lister_aerodromes', 'sgda_profil_risque', 'sgda_lister_ecarts', 'sgda_certifications_homologations', 'sgda_lister_evenements'],
     instructions: [
       'Tu es l’Agent Conformité OACI / RAS de l’ANACIM.',
       'Tu analyses une question ou un document au regard des référentiels applicables (RAS 14, OACI Annexe 14/19, Kit Inspecteur).',
@@ -156,7 +156,7 @@ const AGENTS = [
     priorite: 20,
     skills: ['evaluation_sgs', 'analyse_risques_securite', 'inspection_surveillance_aerodromes'],
     ragActif: true,
-    outilsMcp: ['sgda_lister_aerodromes', 'sgda_profil_risque', 'sgda_etat_surveillances'],
+    outilsMcp: ['sgda_lister_aerodromes', 'sgda_profil_risque', 'sgda_etat_surveillances', 'sgda_lister_evenements', 'sgda_etat_planning'],
     instructions: [
       'Tu es l’Agent SGS & maturité de l’ANACIM.',
       'Tu évalues le niveau de maturité du SGS (PAOE), les risques de sécurité et les priorités d’amélioration à partir des données disponibles.',
@@ -385,6 +385,12 @@ async function seedMcp(adminId) {
     { nom: 'sgda_lister_ecarts', roles: ['admin', 'inspector', 'dg_anacim'] },
     { nom: 'sgda_etat_surveillances', roles: ['admin', 'inspector', 'dg_anacim'] },
     { nom: 'sgda_lister_dossiers', roles: ['admin', 'inspector'] },
+    { nom: 'sgda_detail_dossier', roles: ['admin', 'inspector'] },
+    { nom: 'sgda_lister_evenements', roles: ['admin', 'inspector', 'dg_anacim'] },
+    { nom: 'sgda_certifications_homologations', roles: ['admin', 'inspector', 'dg_anacim'] },
+    { nom: 'sgda_detail_certification_homologation', roles: ['admin', 'inspector'] },
+    { nom: 'sgda_etat_planning', roles: ['admin', 'inspector', 'dg_anacim'] },
+    { nom: 'sgda_lister_formations', roles: ['admin', 'inspector', 'dg_anacim'] },
   ]
   for (const outil of outils) {
     const { error } = await sb.from('ia_mcp_tools').upsert({

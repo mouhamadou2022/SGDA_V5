@@ -249,7 +249,7 @@ Retourne uniquement un JSON :
     barrieres?: string
     recommandation?: string
   }>(
-    {
+    { tache: 'analyse_generique', agentId: 'inspecteur',
       systemPrompt: RISK_SYSTEM_PROMPT,
       userMessage,
       temperature: 0.3,

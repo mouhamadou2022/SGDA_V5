@@ -236,7 +236,7 @@ export async function analyserAerodromesPourBulletin(
   const result = await aiClient.callJSON<{
     aerodromes?: Record<string, Partial<BulletinAerodromeAnalyse>>
   }>(
-    {
+    { tache: 'analyse_risque', agentId: 'risk',
       systemPrompt: RISK_SYSTEM_PROMPT,
       userMessage,
       temperature: 0.3,

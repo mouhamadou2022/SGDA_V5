@@ -82,4 +82,33 @@ describe('contexte application SGDA', () => {
     expect(ctx.utilise).toBe(false)
     expect(ctx.texte).toBe('')
   })
+
+  test('couvre aussi les événements, dossiers et formations', () => {
+    const etendu = {
+      ...etat,
+      evenements: [
+        { id: 'ev1', aerodrome_id: 'a1', reference: 'EVT-2026-01', type: 'incursion', gravite: 'critique', statut: 'analyse', date: '2026-12-01', localisation: 'Piste' },
+      ],
+      dossiers: [
+        { id: 'd1', aerodrome_id: 'a1', reference: 'DOS-GOTT-2026-01', titre: 'Instruction certification', categorie: 'reglementaire', statut: 'en_cours', progression: 60, date_limite: '2026-12-31' },
+      ],
+      formations: [
+        { id: 'f1', reference: 'FORM-2026-01', titre: 'SSLIA', type: 'continue', domaines: ['SLI'], date: '2026-11-02', statut: 'terminee', participants: ['u1', 'u2'] },
+      ],
+    }
+    const evts = construireContexteApplication('Quels sont les événements à GOTT ?', etendu)
+    expect(evts.intention).toBe('evenement')
+    expect(evts.texte).toContain('EVT-2026-01')
+    expect(evts.sources).toEqual(expect.arrayContaining(['Événements de sécurité SGDA (1)']))
+
+    const dossiers = construireContexteApplication('Où en est le dossier DOS-GOTT-2026-01 ?', etendu)
+    expect(dossiers.intention).toBe('dossier')
+    expect(dossiers.texte).toContain('DOS-GOTT-2026-01')
+    expect(dossiers.sources).toEqual(expect.arrayContaining(['Dossiers techniques SGDA (1)']))
+
+    const formations = construireContexteApplication('Quelles formations sont planifiées ?', etendu)
+    expect(formations.intention).toBe('formation')
+    expect(formations.texte).toContain('FORM-2026-01')
+    expect(formations.sources).toEqual(expect.arrayContaining(['Formations SGDA (1)']))
+  })
 })

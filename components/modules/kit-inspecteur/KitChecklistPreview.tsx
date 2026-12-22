@@ -646,7 +646,7 @@ export default function KitChecklistPreview({
       })));
 
       const result = await aiClient.callJSON<{ message: string; updatedChecklist: any[] | null }>(
-        {
+        { tache: 'checklist', agentId: 'checklist',
           systemPrompt: CHAT_SYSTEM_PROMPT(contexte),
           userMessage: msg,
           temperature: 0.3,

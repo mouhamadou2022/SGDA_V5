@@ -211,7 +211,7 @@ Génère un JSON avec cette structure exacte:
     // directives + guide), pas un document entier — 32768 épuisait le quota
     // Groq et étouffait l'inférence locale pour rien.
     const result = await aiClient.callJSON<SGSGenerationResult>(
-      {
+      { tache: 'analyse_generique', agentId: 'inspecteur',
         systemPrompt,
         userMessage,
         temperature: 0.2,
@@ -291,7 +291,7 @@ ${aerorisqContext ? `\n${aerorisqContext}` : ''}
 Déduis les critères SA, NS, NV, NA spécifiques à cette question. Réponds en JSON.`
 
     const result = await aiClient.callJSON<SuggestedDirectives>(
-      {
+      { tache: 'analyse_generique', agentId: 'inspecteur',
         systemPrompt: SUGGEST_DIRECTIVES_PROMPT,
         userMessage,
         temperature: 0.15,
@@ -334,7 +334,7 @@ ${params.directiveSA ? `CRITÈRE SA EXISTANT (décrit l'objet attendu) :\n${para
 Rédige le point de vérification clair et actionnable. Réponds en JSON.`
 
     const result = await aiClient.callJSON<{ question?: string }>(
-      {
+      { tache: 'analyse_generique', agentId: 'inspecteur',
         systemPrompt: SUGGEST_QUESTION_PROMPT,
         userMessage,
         temperature: 0.3,
@@ -370,7 +370,7 @@ ${params.guideActuel ? `GUIDE ACTUEL :\n${params.guideActuel}` : ''}
 Rédige le guide d'évaluation étape par étape. Réponds en JSON.`
 
     const result = await aiClient.callJSON<{ guide?: string }>(
-      {
+      { tache: 'analyse_generique', agentId: 'inspecteur',
         systemPrompt: SUGGEST_GUIDE_PROMPT,
         userMessage,
         temperature: 0.3,

@@ -73,7 +73,7 @@ Le dépôt contient déjà un écosystème IA riche et hétérogène :
 |---|---|---|---|
 | Skills (L0/L1) | `lib/ia/skills/*` | Méthodes de travail versionnées, déclencheurs, méthodologie, références, règles de décision, format de restitution | Tables `ia_skills`, `ia_skill_versions`, `ia_skill_audit`; studio admin dans Paramètres ; seed 9 Skills actifs (si exécuté) |
 | Agents déclaratifs (L2) | `lib/ia/agentsL2/*` | Composition d'instructions + Skills + RAG + allowlist MCP + format de restitution, exécutés via Gateway | Tables `ia_agents`, versions, audit ; 4 agents L2 actifs (seed) |
-| Outils MCP lecture seule | `lib/ia/mcp/catalogue.ts`, `executeur.ts` | 5 outils : `sgda_lister_aerodromes`, `sgda_profil_risque`, `sgda_lister_ecarts`, `sgda_etat_surveillances`, `sgda_lister_dossiers` | Allowlist par rôle : `admin`, `inspector`, `dg_anacim` ; `sgda_lister_dossiers` exclu pour `dg_anacim` ; aucun outil en écriture |
+| Outils MCP lecture seule | `lib/ia/mcp/catalogue.ts`, `executeur.ts` | 11 outils (Phase 1) : aérodromes, profil de risque, écarts, surveillances, planning, événements de sécurité, certifications/homologations (+ détail), dossiers (+ détail/checklist), formations | Allowlist par rôle : `admin`, `inspector`, `dg_anacim` ; détail dossier et détail certification/homologation réservés à `admin`/`inspector` ; aucun outil en écriture |
 | Évaluations Skills/Agents | `lib/ia/skills/evalStore.ts`, `lib/ia/evals/*`, routes `/api/ia/admin/evaluation/*` | Jeux de cas, runs, scoring | Console admin existante |
 
 ### 2.5 Actions IA (écritures / générations)

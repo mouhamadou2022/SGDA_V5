@@ -50,6 +50,11 @@ function creerAdminMemoire() {
     ecarts: [],
     surveillances: [],
     dossiers: [],
+    evenements_securite: [],
+    certifications: [],
+    homologations: [],
+    plannings: [],
+    formations: [],
     ia_gateway_logs: [],
   }
   let sequence = 0
@@ -487,5 +492,143 @@ describe('MCP L2 — exécuteur lecture seule et audits', () => {
       'sgda_tool_inconnu',
       {},
     )).rejects.toMatchObject({ code: 'OUTIL_INCONNU', status: 404 })
+  })
+
+  test('outils étendus : événements, certification/homologation, planning et formations', async () => {
+    process.env.IA_MCP_ENABLED = 'true'
+    const { admin, tables } = creerAdminMemoire()
+    tables.aerodromes.push(
+      { id: 'aero-gott', code_oaci: 'GOTT', nom: 'Aéroport de Tambacounda', deleted_at: null },
+    )
+    tables.ia_mcp_tools.push(
+      { nom: 'sgda_lister_evenements', actif: true, roles_autorises: ['admin', 'inspector', 'dg_anacim'] },
+      { nom: 'sgda_certifications_homologations', actif: true, roles_autorises: ['admin', 'inspector', 'dg_anacim'] },
+      { nom: 'sgda_etat_planning', actif: true, roles_autorises: ['admin', 'inspector', 'dg_anacim'] },
+      { nom: 'sgda_lister_formations', actif: true, roles_autorises: ['admin', 'inspector', 'dg_anacim'] },
+    )
+    tables.evenements_securite.push(
+      { id: 'ev1', aerodrome_id: 'aero-gott', reference: 'EVT-2026-01', type: 'incursion', gravite: 'critique', date: '2026-12-01', heure: '10:00', localisation: 'Piste 06/24', description: 'Incursion constatée', statut: 'analyse' },
+      { id: 'ev2', aerodrome_id: 'aero-gott', reference: 'EVT-2026-02', type: 'fod', gravite: 'faible', date: '2026-11-15', heure: '09:00', localisation: 'Aire de trafic', description: 'FOD', statut: 'cloture' },
+    )
+    tables.certifications.push(
+      { id: 'cert1', aerodrome_id: 'aero-gott', reference: 'CERT-GOTT-2026', phase_active: 3, statut_global: 'en_cours', numero_cert: null, date_expiration: '2027-06-30', updated_at: '2026-12-10T00:00:00Z' },
+    )
+    tables.homologations.push(
+      { id: 'homo1', aerodrome_id: 'aero-gott', reference: 'HOMO-GOTT-2026', phase_active: 2, statut_global: 'en_cours', numero_decision: null, date_expiration: null, updated_at: '2026-12-09T00:00:00Z' },
+    )
+    tables.plannings.push(
+      { id: 'p1', aerodrome_id: 'aero-gott', type: 'periodique', statut: 'planifiee', priorite: 'haute', date_debut: '2027-01-15T00:00:00Z', date_fin: '2027-01-17T00:00:00Z', annee_cible: 2027, est_proposition: false, deleted_at: null },
+    )
+    tables.formations.push(
+      { id: 'f1', reference: 'FORM-2026-01', titre: 'SSLIA', type: 'continue', domaines: ['SLI'], date: '2026-11-02', duree_heures: 14, lieu: 'Dakar', formateur: 'ANACIM', participants: ['u1', 'u2'], statut: 'terminee', deleted_at: null },
+    )
+
+    const evts = await executerOutilMcp(
+      { admin, acteur: { userId: 'u1', role: 'inspector' } },
+      'sgda_lister_evenements',
+      { site: 'GOTT', gravite: 'critique' },
+    ) as { total: number; evenements: Array<Record<string, unknown>>; repartition_gravite: Record<string, number> }
+    expect(evts.total).toBe(1)
+    expect(evts.evenements[0]).toMatchObject({ site: 'GOTT', reference: 'EVT-2026-01', gravite: 'critique' })
+    expect(evts.repartition_gravite).toEqual({ critique: 1 })
+
+    const certs = await executerOutilMcp(
+      { admin, acteur: { userId: 'u1', role: 'inspector' } },
+      'sgda_certifications_homologations',
+      { site: 'GOTT' },
+    ) as { total_certifications: number; total_homologations: number; certifications: Array<Record<string, unknown>> }
+    expect(certs.total_certifications).toBe(1)
+    expect(certs.total_homologations).toBe(1)
+    expect(certs.certifications[0]).toMatchObject({ site: 'GOTT', reference: 'CERT-GOTT-2026', phase_active: 3 })
+
+    const planning = await executerOutilMcp(
+      { admin, acteur: { userId: 'u1', role: 'inspector' } },
+      'sgda_etat_planning',
+      { annee: 2027 },
+    ) as { total: number; plannings: Array<Record<string, unknown>> }
+    expect(planning.total).toBe(1)
+    expect(planning.plannings[0]).toMatchObject({ site: 'GOTT', annee_cible: 2027, est_proposition: false })
+
+    const formations = await executerOutilMcp(
+      { admin, acteur: { userId: 'u1', role: 'inspector' } },
+      'sgda_lister_formations',
+      { statut: 'terminee' },
+    ) as { total: number; formations: Array<Record<string, unknown>> }
+    expect(formations.total).toBe(1)
+    expect(formations.formations[0]).toMatchObject({ reference: 'FORM-2026-01', nb_participants: 2 })
+  })
+
+  test('détail dossier et détail certification/homologation : lecture seule et rôles stricts', async () => {
+    process.env.IA_MCP_ENABLED = 'true'
+    const { admin, tables } = creerAdminMemoire()
+    tables.aerodromes.push({ id: 'aero-gott', code_oaci: 'GOTT', nom: 'Aéroport de Tambacounda', deleted_at: null })
+    tables.ia_mcp_tools.push(
+      { nom: 'sgda_lister_dossiers', actif: true, roles_autorises: ['admin', 'inspector', 'dg_anacim'] },
+      { nom: 'sgda_detail_dossier', actif: true, roles_autorises: ['admin', 'inspector', 'dg_anacim'] },
+      { nom: 'sgda_detail_certification_homologation', actif: true, roles_autorises: ['admin', 'inspector', 'dg_anacim'] },
+    )
+    tables.dossiers.push({
+      id: 'dos-1',
+      reference: 'DOS-GOTT-2026-01',
+      titre: 'Instruction demande de certification',
+      categorie: 'reglementaire',
+      statut: 'en_cours',
+      progression: 60,
+      date_instruction: '2026-10-01',
+      date_limite: '2026-12-31',
+      instructions: 'Vérifier les documents réglementaires.',
+      aerodrome_id: 'aero-gott',
+      fichiers: [{ nom: 'demande.pdf', type: 'application/pdf', taille: 1200, date_upload: '2026-10-01', ocr_extracted: true }],
+      assignments: [{ inspecteur_nom: 'Inspecteur A', statut: 'en_cours', progression: 60, date_attribution: '2026-10-02' }],
+      checklist_traitement: [{ id: 'i1', numero: '01', reference_reglementaire: 'RAS 14', point_verification: 'Vérifier la piste', prediction: 'SA', resultat: 'SA', confiance: 88 }],
+      analyses_ia: { 'demande.pdf': { nom_fichier: 'demande.pdf', score_global: 78, confiance: 82, references_reglementaires: ['RAS 14'], reserves: [], recommandations: ['Compléter le plan'], analyse_le: '2026-10-03' } },
+      historique: [{ date: '2026-10-01', action: 'creation', utilisateur: 'Admin', commentaire: 'Création' }],
+      updated_at: '2026-12-01T00:00:00Z',
+      created_at: '2026-10-01T00:00:00Z',
+    })
+    tables.certifications.push({
+      id: 'cert1', aerodrome_id: 'aero-gott', reference: 'CERT-GOTT-2026', phase_active: 2,
+      statut_global: 'en_cours', phases_data: {
+        phase1: { statut: 'favorable', inspecteur_commentaires: 'Dossier recevable' },
+        phase2: { statut: 'en_cours', completude: 55, documents: { formulaire_demande_formelle: true, plan_manuel: false } },
+      },
+    })
+
+    // Liste avec recherche par référence.
+    const liste = await executerOutilMcp(
+      { admin, acteur: { userId: 'u1', role: 'inspector' } },
+      'sgda_lister_dossiers',
+      { recherche: 'GOTT-2026' },
+    ) as { total: number }
+    expect(liste.total).toBe(1)
+
+    const detail = await executerOutilMcp(
+      { admin, acteur: { userId: 'u1', role: 'inspector' } },
+      'sgda_detail_dossier',
+      { dossier: 'DOS-GOTT-2026-01' },
+    ) as { dossier: Record<string, any> }
+    expect(detail.dossier).toMatchObject({ reference: 'DOS-GOTT-2026-01', site: 'GOTT', progression: 60 })
+    expect(detail.dossier.checklist.items[0]).toMatchObject({ numero: '01', resultat: 'SA' })
+    expect(detail.dossier.analyses_ia[0]).toMatchObject({ fichier: 'demande.pdf', score_global: 78 })
+
+    const detailCert = await executerOutilMcp(
+      { admin, acteur: { userId: 'u1', role: 'inspector' } },
+      'sgda_detail_certification_homologation',
+      { type: 'certification', dossier: 'CERT-GOTT-2026' },
+    ) as { dossier: Record<string, any> }
+    expect(detailCert.dossier.phases.phase1).toMatchObject({ statut: 'favorable' })
+    expect(detailCert.dossier.documents_non_fournis).toEqual(['plan_manuel'])
+
+    // Le DG ne doit jamais accéder aux dossiers détaillés même si la base tente de l'ouvrir.
+    await expect(executerOutilMcp(
+      { admin, acteur: { userId: 'u-dg', role: 'dg_anacim' } },
+      'sgda_detail_dossier',
+      { dossier: 'DOS-GOTT-2026-01' },
+    )).rejects.toMatchObject({ code: 'ROLE_NON_AUTORISE', status: 403 })
+    await expect(executerOutilMcp(
+      { admin, acteur: { userId: 'u-dg', role: 'dg_anacim' } },
+      'sgda_detail_certification_homologation',
+      { type: 'certification', dossier: 'CERT-GOTT-2026' },
+    )).rejects.toMatchObject({ code: 'ROLE_NON_AUTORISE', status: 403 })
   })
 })

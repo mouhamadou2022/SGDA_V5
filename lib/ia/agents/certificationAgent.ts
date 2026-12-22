@@ -390,7 +390,7 @@ export class CertificationAgent {
 
     type ActionsIA = { actions: string[] }
     const aiActions = await aiClient.callJSON<ActionsIA>(
-      {
+      { tache: 'certification', agentId: 'certification',
         systemPrompt: CERT_SYSTEM_PROMPT,
         userMessage: `Génère 3-5 actions prioritaires concrètes pour débloquer ce processus. Retourne JSON {"actions": ["...", "..."]}:
 ${JSON.stringify(aiContext, null, 2)}`,

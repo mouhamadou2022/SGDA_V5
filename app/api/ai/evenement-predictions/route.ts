@@ -102,7 +102,7 @@ Types observes: ${[...new Set(evts.map(e => e.type))].slice(0, 8).join(', ') || 
 
     const userPrompt = `Analyse ces donnees d'evenements de securite pour l'aerodrome ${aerodrome_code || 'non specifie'} et genere les predictions pour les 3 prochains mois.\n\n${resumeStat}\n\nDetail par mois (12 derniers mois):\n${resumeMensuel.join('\n')}`
 
-    const { content: raw } = await executerTacheIA('analyse_evenement', {
+    const resultat = await executerTacheIA('analyse_evenement', {
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: userPrompt },
@@ -115,16 +115,23 @@ Types observes: ${[...new Set(evts.map(e => e.type))].slice(0, 8).join(', ') || 
       userRole: auth.ctx.role,
       signal: req.signal,
       aerodromeId: auth.ctx.aerodromeId,
+      agentId: 'inspecteur',
       metadata: { analyse: 'predictions' },
     })
 
-    const parsed = safeParseJSON<{ predictions?: any[]; noteGlobale?: string }>(raw) || { predictions: [], noteGlobale: '' }
+    const parsed = safeParseJSON<{ predictions?: any[]; noteGlobale?: string }>(resultat.content) || { predictions: [], noteGlobale: '' }
     const predictions = Array.isArray(parsed?.predictions) ? parsed.predictions : []
 
     return NextResponse.json({
       predictions,
       noteGlobale: parsed?.noteGlobale || '',
-      meta: { source: 'groq_llm', modele: 'llama-3.3-70b', timestamp: new Date().toISOString(), evenements_count: evts.length },
+      meta: {
+        source: resultat.provider || 'gateway',
+        modele: resultat.model || null,
+        mode: resultat.local ? 'local' : 'cloud',
+        timestamp: new Date().toISOString(),
+        evenements_count: evts.length,
+      },
     })
   } catch (err) {
     console.error('AI evenement-predictions error:', err)

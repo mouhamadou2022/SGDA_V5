@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
 
     const userPrompt = `Analyse cet evenement et suggere les causes et facteurs contributifs :\n\nType : ${type || 'Non specifie'}\nGravite : ${gravite || 'Non specifiee'}\nDescription : ${description}\nAnalyse preliminaire : ${analyse_preliminaire || 'Non disponible'}`
 
-    const { content: raw } = await executerTacheIA('analyse_evenement', {
+    const resultat = await executerTacheIA('analyse_evenement', {
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: userPrompt },
@@ -58,17 +58,23 @@ export async function POST(req: NextRequest) {
       userRole: auth.ctx.role,
       signal: req.signal,
       aerodromeId: auth.ctx.aerodromeId,
+      agentId: 'inspecteur',
       metadata: { analyse: 'causes' },
     })
 
-    const parsed = safeParseJSON<{ causes?: string[]; facteurs_contributifs?: any }>(raw) || { causes: [], facteurs_contributifs: null }
+    const parsed = safeParseJSON<{ causes?: string[]; facteurs_contributifs?: any }>(resultat.content) || { causes: [], facteurs_contributifs: null }
     const causes: string[] = Array.isArray(parsed?.causes) ? parsed.causes : []
     const facteurs = parsed?.facteurs_contributifs || null
 
     return NextResponse.json({
       causes,
       facteurs_contributifs: facteurs,
-      meta: { source: 'groq_llm', modele: 'llama-3.3-70b', timestamp: new Date().toISOString() },
+      meta: {
+        source: resultat.provider || 'gateway',
+        modele: resultat.model || null,
+        mode: resultat.local ? 'local' : 'cloud',
+        timestamp: new Date().toISOString(),
+      },
     })
   } catch (err) {
     console.error('AI evenement-causes error:', err)

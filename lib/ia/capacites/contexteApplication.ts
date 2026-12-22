@@ -17,11 +17,13 @@ export interface EtatApplicationDonnees {
   certifications?: any[]
   homologations?: any[]
   evenements?: any[]
+  dossiers?: any[]
+  formations?: any[]
 }
 
 export interface ContexteApplication {
   utilise: boolean
-  intention: 'risque' | 'ecarts' | 'surveillance' | 'certification' | 'site' | 'general' | 'aucune'
+  intention: 'risque' | 'ecarts' | 'surveillance' | 'certification' | 'evenement' | 'dossier' | 'formation' | 'site' | 'general' | 'aucune'
   texte: string
   sources: string[]
 }
@@ -35,7 +37,7 @@ function normaliser(texte: string): string {
     .trim()
 }
 
-const MOTS_APPLICATION = /\b(aeroports?|aerodromes?|sites?|risques?|scores?|niveaux?|profils?|c1|c2|c3|c4|c5|tendances?|predictions?|ecarts?|pacs?|plans? d action|actions? correctives?|conformites?|surveillances?|inspections?|plannings?|programmes?|certifications?|homologations?|sgs|maturites?|critiques?|eleves?|faibles?|moyens?|priorites?|classements?|situations?|donnees?|preuves?|non conformites?|comparaisons?|comparer?|compare|resumes?|resumer|syntheses?|activites?|etats?|alertes?|dossiers?|evenements?|incidents?|accidents?)\b/
+const MOTS_APPLICATION = /\b(aeroports?|aerodromes?|sites?|risques?|scores?|niveaux?|profils?|c1|c2|c3|c4|c5|tendances?|predictions?|ecarts?|pacs?|plans? d action|actions? correctives?|conformites?|surveillances?|inspections?|plannings?|programmes?|certifications?|homologations?|sgs|maturites?|critiques?|eleves?|faibles?|moyens?|priorites?|classements?|situations?|donnees?|preuves?|non conformites?|comparaisons?|comparer?|compare|resumes?|resumer|syntheses?|activites?|etats?|alertes?|dossiers?|evenements?|incidents?|accidents?|formations?|competences?|habilitations?)\b/
 
 export function estQuestionApplication(texte: string): boolean {
   return MOTS_APPLICATION.test(normaliser(texte))
@@ -121,6 +123,9 @@ export function construireContexteApplication(
   const estEcarts = /ecart|pac|action corrective|non conformite|preuve|conformite/.test(q)
   const estSurveillance = /surveillance|inspection|planning|programme|mission|controle/.test(q)
   const estCertification = /certification|homologation|agrement/.test(q)
+  const estEvenement = /evenement|incident|accident|collision|incursion|anomalie|peril animalier|fod/.test(q)
+  const estDossier = /dossier|dossiers|instruction/.test(q)
+  const estFormation = /formation|formations|competence|competences|habilitation|habilite/.test(q)
 
   const aerodromeCite = aerodromes.find(a => {
     const code = normaliser(a.code_oaci || '')
@@ -134,8 +139,11 @@ export function construireContexteApplication(
   if (estEcarts) intention = 'ecarts'
   if (estSurveillance) intention = 'surveillance'
   if (estCertification) intention = 'certification'
+  if (estEvenement) intention = 'evenement'
+  if (estDossier) intention = 'dossier'
+  if (estFormation) intention = 'formation'
   if (estRisque) intention = 'risque'
-  if (aerodromeCite && !estEcarts && !estSurveillance && !estCertification) intention = 'site'
+  if (aerodromeCite && !estEcarts && !estSurveillance && !estCertification && !estEvenement && !estDossier && !estFormation) intention = 'site'
 
   const lignes: string[] = []
   const sources: string[] = []
@@ -242,6 +250,58 @@ export function construireContexteApplication(
     }
   }
 
+  if (estEvenement || intention === 'evenement') {
+    const evenements = (etat.evenements || []).filter(e => e && !e.deleted_at
+      && (!aerodromeCite || e.aerodrome_id === aerodromeCite.id))
+    if (evenements.length > 0) {
+      sources.push(`Événements de sécurité SGDA (${evenements.length})`)
+      const parGravite = new Map<string, number>()
+      for (const e of evenements) {
+        const g = String(e.gravite || 'inconnu').toLowerCase()
+        parGravite.set(g, (parGravite.get(g) || 0) + 1)
+      }
+      lignes.push(`\nÉVÉNEMENTS DE SÉCURITÉ (${evenements.length}) : ${[...parGravite.entries()].map(([g, n]) => `${libelleNiveauRisqueEcart(g)} ${n}`).join(', ')}.`)
+      const recents = [...evenements]
+        .sort((a, b) => new Date(b.date || b.created_at || 0).getTime() - new Date(a.date || a.created_at || 0).getTime())
+        .slice(0, 8)
+      for (const e of recents) {
+        const aero = aerodromes.find(a => a.id === e.aerodrome_id)
+        lignes.push(`- ${aero?.code_oaci || '—'} | ${e.reference || 'sans réf.'} | ${e.type || '—'} | gravité ${libelleNiveauRisqueEcart(e.gravite)} | statut ${e.statut || '—'} | date ${String(e.date || '—').slice(0, 10)} | ${String(e.localisation || '—').slice(0, 120)}`)
+      }
+    }
+  }
+
+  if (estDossier || intention === 'dossier') {
+    const dossiers = (etat.dossiers || []).filter(d => d && d.statut !== 'archive'
+      && (!aerodromeCite || d.aerodrome_id === aerodromeCite.id))
+    if (dossiers.length > 0) {
+      sources.push(`Dossiers techniques SGDA (${dossiers.length})`)
+      const statuts = new Map<string, number>()
+      for (const d of dossiers) statuts.set(d.statut || '?', (statuts.get(d.statut || '?') || 0) + 1)
+      lignes.push(`\nDOSSIERS TECHNIQUES ACTIFS (${dossiers.length}) : ${[...statuts.entries()].map(([s, n]) => `${s} ${n}`).join(', ')}.`)
+      const top = [...dossiers]
+        .sort((a, b) => String(a.date_limite || '9999').localeCompare(String(b.date_limite || '9999')))
+        .slice(0, 10)
+      for (const d of top) {
+        const aero = aerodromes.find(a => a.id === d.aerodrome_id)
+        lignes.push(`- ${d.reference || 'sans réf.'} | ${String(d.titre || 'Dossier').slice(0, 120)} | ${d.categorie || '—'} | statut ${d.statut || '—'} | progression ${arrondir(d.progression) ?? 0}% | échéance ${String(d.date_limite || '—').slice(0, 10)}${aero ? ` | ${aero.code_oaci}` : ''}`)
+      }
+    }
+  }
+
+  if (estFormation || intention === 'formation') {
+    const formations = (etat.formations || []).filter(f => f && !f.deleted_at)
+    if (formations.length > 0) {
+      sources.push(`Formations SGDA (${formations.length})`)
+      const planifiees = formations.filter(f => f.statut === 'planifiee').length
+      const terminees = formations.filter(f => f.statut === 'terminee').length
+      lignes.push(`\nFORMATIONS (${formations.length}) : ${planifiees} planifiée(s), ${terminees} terminée(s).`)
+      for (const f of formations.slice(0, 8)) {
+        lignes.push(`- ${f.reference || '—'} | ${String(f.titre || '').slice(0, 100)} | ${f.type || '—'} | ${String(f.date || '—').slice(0, 10)} | statut ${f.statut || '—'} | domaines ${(f.domaines || []).join(', ') || '—'} | ${Array.isArray(f.participants) ? f.participants.length : 0} participant(s)`)
+      }
+    }
+  }
+
   // Site ciblé : toujours rappeler ses écarts ouverts récents même si la question est « risque ».
   if (aerodromeCite) {
     const ecartsSite = rangerParGravite(ecartsOuverts.filter(e => e.aerodrome_id === aerodromeCite.id)).slice(0, 8)
@@ -255,7 +315,14 @@ export function construireContexteApplication(
 
   const texte = lignes.join('\n').trim()
   return {
-    utilise: texte.length > 0 && (aerodromes.length > 0 || ecarts.length > 0 || surveillances.length > 0),
+    utilise: texte.length > 0 && (
+      aerodromes.length > 0
+      || ecarts.length > 0
+      || surveillances.length > 0
+      || (etat.evenements?.length ?? 0) > 0
+      || (etat.dossiers?.length ?? 0) > 0
+      || (etat.formations?.length ?? 0) > 0
+    ),
     intention,
     texte,
     sources,

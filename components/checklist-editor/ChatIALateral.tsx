@@ -74,7 +74,7 @@ export function ChatIALateral({ checklistJson, onChecklistUpdate, onClose }: Cha
       const contexte = contexteCompact.texte + noteContexte
 
       const result = await aiClient.callJSON<{ message: string; updatedChecklist: any[] | null }>(
-        {
+        { tache: 'checklist', agentId: 'checklist',
           systemPrompt: CHAT_SYSTEM_PROMPT(contexte),
           // Les domaines sont déjà décrits dans le contexte JSON ci-dessus :
           // inutile de les répéter (chaque caractère compte pour rester sous le
