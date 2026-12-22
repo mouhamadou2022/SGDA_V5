@@ -85,7 +85,8 @@ type PlanningFormData = z.infer<typeof planningSchema>;
 interface PlanningFormProps {
   planning?: Planning | null;
   onClose: () => void;
-  onSuccess: () => void;
+  /** Reçoit le planning créé (ou modifié) pour que la liste affiche son année. */
+  onSuccess: (planning?: Planning) => void;
   onProgressChange?: (n: number) => void;
 }
 
@@ -487,14 +488,14 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
       if (planning && plannings.some(p => p.id === planning.id)) {
         await updatePlanning(planning.id, { ...data, updated_at: now });
         notifierApresEcriture();
-        onSuccess();
+        onSuccess({ ...planning, ...data, updated_at: now } as Planning);
         return;
       }
 
       // Création optimiste : addPlanning insère immédiatement le planning dans
       // le store local ; le formulaire se ferme sans attendre le round-trip
       // Supabase (la réconciliation serveur se fait en arrière-plan).
-      const creation = addPlanning({
+      const nouveauPlanning: Planning = {
         id: crypto.randomUUID(),
         ...data,
         statut: 'planifiee' as const,
@@ -502,8 +503,12 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
         annee_cible: new Date(data.date_debut).getFullYear(),
         created_at: now,
         updated_at: now,
-      });
-      onSuccess();
+      } as Planning;
+      const creation = addPlanning(nouveauPlanning);
+      // Transmettre le planning créé : la liste Planning filtre par année et
+      // doit basculer sur l'année de la mission (ex. création en 2027 depuis
+      // décembre 2026) pour l'afficher immédiatement.
+      onSuccess(nouveauPlanning);
       setLoading('planningForm', false);
       creation
         .then(() => notifierApresEcriture())

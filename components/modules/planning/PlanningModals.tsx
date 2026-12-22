@@ -136,10 +136,11 @@ export function ModaleExecution({ executeConfirmOpen, executeTarget, setExecuteC
   );
 }
 
-export function ModaleFormulaire({ formOpen, setFormOpen, editingPlanning, setEditingPlanning, userRole }: {
+export function ModaleFormulaire({ formOpen, setFormOpen, editingPlanning, setEditingPlanning, userRole, onPlanningCree }: {
   formOpen: boolean, setFormOpen: (v: boolean) => void,
   editingPlanning: Planning | null, setEditingPlanning: (v: Planning | null) => void,
-  userRole: string
+  userRole: string,
+  onPlanningCree?: (planning?: Planning) => void,
 }) {
   return (
     <FormShell
@@ -153,7 +154,10 @@ export function ModaleFormulaire({ formOpen, setFormOpen, editingPlanning, setEd
       <PlanningForm
         planning={editingPlanning}
         onClose={() => setFormOpen(false)}
-        onSuccess={() => { setFormOpen(false); setEditingPlanning(null); }}
+        onSuccess={(planningCree) => {
+          setFormOpen(false); setEditingPlanning(null);
+          onPlanningCree?.(planningCree);
+        }}
       />
     </FormShell>
   );

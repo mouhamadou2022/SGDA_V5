@@ -222,6 +222,7 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
 
   // State
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+  const [anneeInitialisee, setAnneeInitialisee] = useState(false);
   const [selectedAerodrome, setSelectedAerodrome] = useState('all');
   const [selectedType, setSelectedType] = useState('all');
   const [selectedStatut, setSelectedStatut] = useState('all');
@@ -280,6 +281,23 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
     setMounted(true);
     nettoyerMemoDelegations();
   }, []);
+
+  // Mémoriser l'année consultée : après création d'un planning sur l'année
+  // suivante (cas fréquent en fin d'année, ex. 2027 depuis déc. 2026) ou un
+  // rechargement de page, la liste reste sur l'année où la mission a été créée.
+  useEffect(() => {
+    try {
+      const brut = window.localStorage.getItem('sgda_planning_annee')
+      const y = brut ? parseInt(brut, 10) : NaN
+      if (Number.isFinite(y) && y >= 2000 && y <= 2100) setSelectedYear(y)
+    } catch { /* stockage indisponible */ }
+    setAnneeInitialisee(true)
+  }, [])
+
+  useEffect(() => {
+    if (!anneeInitialisee) return
+    try { window.localStorage.setItem('sgda_planning_annee', String(selectedYear)) } catch { /* stockage indisponible */ }
+  }, [selectedYear, anneeInitialisee])
 
   const filteredPlannings = useMemo(() => {
     let list = planningsStore;
@@ -775,12 +793,25 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
     startTransition(() => setFormOpen(true));
   };
 
+  // Rendre un planning nouvellement créé visible dans la liste : bascule sur
+  // son année (le filtre par défaut est l'année en cours) et neutralise les
+  // filtres qui pourraient le masquer (statut, type, aérodrome, recherche).
+  const afficherPlanningCree = useCallback((planning?: { date_debut?: string }) => {
+    const annee = planning?.date_debut ? new Date(planning.date_debut).getFullYear() : NaN
+    if (Number.isFinite(annee)) setSelectedYear(annee)
+    setSelectedAerodrome('all')
+    setSelectedType('all')
+    setSelectedStatut('all')
+    setSearchTerm('')
+    setVisibilityFilter('active')
+  }, [])
+
   // Valider une suggestion IA → crée le planning
   // Suggestions AERORISQ + assistant IA : cluster extrait
   // (voir ./useIaSuggestions.ts + buildPlanningFromSuggestion dans
   // lib/planning-lancement.ts — même objet planning, mêmes feedbacks).
   const {
-    handleValiderSuggestion,
+    handleValiderSuggestion: validerSuggestionIa,
     handleAjusterSuggestion,
     handleRejeterSuggestion,
     confirmFeedback,
@@ -794,6 +825,10 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
     ecarts, profilsRisque, suggestionFeedbacks,
     iaQuestion, setIsAskingIa, setIaAnswer, selectedAerodrome,
   });
+  const handleValiderSuggestion = (suggestion: IaSuggestion) => {
+    afficherPlanningCree({ date_debut: suggestion.date_debut })
+    return validerSuggestionIa(suggestion)
+  }
 
   const handleView = (planning: Planning & { surveillanceId?: string }) => {
     const surveillanceId = planning.surveillanceId
@@ -901,6 +936,18 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
     { id: 'workload', label: 'Charge', icon: Users },
     { id: 'assignment', label: 'Assignation', icon: Briefcase },
   ];
+
+  // Années proposées : année en cours, année suivante et années réellement
+  // présentes dans les plannings (ex. mission 2027 créée depuis 2026).
+  const anneesDisponibles = useMemo(() => {
+    const annee = new Date().getFullYear()
+    const annees = new Set<number>([annee, annee + 1, selectedYear])
+    planningsStore.forEach(p => {
+      const y = p.date_debut ? new Date(p.date_debut).getFullYear() : NaN
+      if (Number.isFinite(y)) annees.add(y)
+    })
+    return Array.from(annees).filter(y => Number.isFinite(y)).sort((a, b) => a - b)
+  }, [planningsStore, selectedYear]);
 
   const hasExemptionsAnywhere = Array.from(exemptionsActivesParAerodrome.values()).some(arr => arr.length > 0);
   const hasMesuresEnRetard = aerodromesRisque.some(a => a.aDesMesuresEnRetard);
@@ -1175,8 +1222,9 @@ const tableColumns = buildPlanningTableColumns({
             className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
             style={selectStyle}
           >
-            <option value={new Date().getFullYear()}>{new Date().getFullYear()}</option>
-            <option value={new Date().getFullYear() + 1}>{new Date().getFullYear() + 1}</option>
+            {anneesDisponibles.map(y => (
+              <option key={y} value={y}>{y}</option>
+            ))}
           </select>
 
           <select
@@ -1575,7 +1623,7 @@ const tableColumns = buildPlanningTableColumns({
       )}
 
       {/* Modales */}
-      <ModaleFormulaire formOpen={!!formOpen} setFormOpen={setFormOpen} editingPlanning={editingPlanning} setEditingPlanning={setEditingPlanning} userRole={userRole} />
+      <ModaleFormulaire formOpen={!!formOpen} setFormOpen={setFormOpen} editingPlanning={editingPlanning} setEditingPlanning={setEditingPlanning} userRole={userRole} onPlanningCree={afficherPlanningCree} />
       <ModaleSuppression deleteDialogOpen={deleteDialogOpen} setDeleteDialogOpen={setDeleteDialogOpen} confirmDelete={confirmDelete} userRole={userRole} />
       <ModaleExecution
         executeConfirmOpen={executeConfirmOpen} executeTarget={executeTarget}
