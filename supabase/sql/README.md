@@ -1,6 +1,6 @@
 # Schéma SQL SGDA V5 — parties exécutables
 
-Le schéma de référence est découpé en **22 parties ordonnées**, chacune
+Le schéma de référence est découpé en **23 parties ordonnées**, chacune
 suffisamment petite pour être exécutée/sauvegardée dans le SQL Editor Supabase
 (< 30 Ko par partie ; limite de sécurité du script : 60 Ko).
 
@@ -10,7 +10,7 @@ pour les tests, l'archivage et `psql`, mais il ne faut plus l'éditer à la main
 ## Exécution dans Supabase
 
 1. Ouvrir **SQL Editor** dans Supabase.
-2. Exécuter les fichiers dans l'ordre numérique `01` → `22` (un fichier à la
+2. Exécuter les fichiers dans l'ordre numérique `01` → `23` (un fichier à la
    fois, en collant son contenu puis en cliquant sur **Run**).
 3. Chaque partie est **idempotente** (`IF NOT EXISTS`, `DROP POLICY IF EXISTS`,
    `CREATE OR REPLACE`, `ON CONFLICT`, `WHERE NOT EXISTS`) : les réexécuter ne
@@ -45,6 +45,7 @@ manquantes ou modifiées doivent être rejouées (par exemple `18_ai_gateway_et_
 | `20_aerorisq_skills_evaluation.sql` | AERORISQ Skills : jeux de tests inspecteurs, exécutions et scoring 5 critères (section 37) |
 | `21_aerorisq_agents_mcp.sql` | AERORISQ Agents (composition Skills + RAG) et MCP (outils lecture seule) (section 38) |
 | `22_aerorisq_corrections.sql` | AERORISQ — mémoire des corrections utilisateurs validées et audit (section 39) |
+| `23_aerorisq_preparation_exploitant.sql` | Auto-évaluation exploitant (réponses standard/SGS séparées) et progression de la checklist de préparation (section 40) |
 
 ## Mettre à jour le schéma
 

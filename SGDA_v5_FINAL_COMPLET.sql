@@ -5846,3 +5846,67 @@ CREATE POLICY "ia_corrections_audit_admin" ON ia_corrections_audit
 -- ============================================================
 -- FIN SECTION 39 — CORRECTIONS UTILISATEURS & APPRENTISSAGE CONTRÔLÉ
 -- ============================================================
+
+-- ============================================================
+-- SOURCE: supabase/sql/23_aerorisq_preparation_exploitant.sql
+-- ============================================================
+-- ============================================================
+-- SGDA V5 — Partie 23 : auto-évaluation exploitant (colonnes séparées)
+-- et progression de préparation des surveillances
+-- Fichier idempotent — exécuter après 22_aerorisq_corrections.sql.
+-- ============================================================
+-- SECTION 40 — AUTO-ÉVALUATION & PRÉPARATION EXPLOITANT
+--
+-- 1. self_assessments : sépare les réponses standard/SGS (OperatorSelfAssessment)
+--    de l'auto-évaluation Bow-Tie (colonne historique `reponses`) pour éviter
+--    que les deux écrans s'écrasent mutuellement.
+-- 2. preparation_exploitant : progression de l'exploitant sur la checklist de
+--    préparation envoyée par l'inspecteur (une ligne par planning et par
+--    utilisateur exploitant). Le serveur reste juge de la visibilité : chaque
+--    exploitant ne lit/écrit que sa propre ligne ; les rôles ANACIM peuvent
+--    consulter la progression en lecture seule.
+-- ============================================================
+
+ALTER TABLE self_assessments
+  ADD COLUMN IF NOT EXISTS reponses_standard jsonb NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE self_assessments
+  ADD COLUMN IF NOT EXISTS sgs_reponses jsonb NOT NULL DEFAULT '{}'::jsonb;
+
+CREATE TABLE IF NOT EXISTS preparation_exploitant (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  planning_id   uuid NOT NULL REFERENCES plannings(id) ON DELETE CASCADE,
+  aerodrome_id  uuid NOT NULL REFERENCES aerodromes(id) ON DELETE CASCADE,
+  user_id       uuid NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  items_coches  jsonb NOT NULL DEFAULT '[]'::jsonb,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  updated_at    timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (planning_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_preparation_exploitant_planning
+  ON preparation_exploitant (planning_id);
+CREATE INDEX IF NOT EXISTS idx_preparation_exploitant_aerodrome
+  ON preparation_exploitant (aerodrome_id);
+CREATE INDEX IF NOT EXISTS idx_preparation_exploitant_user
+  ON preparation_exploitant (user_id);
+
+ALTER TABLE preparation_exploitant ENABLE ROW LEVEL SECURITY;
+
+-- L'exploitant ne voit et ne modifie que sa propre progression.
+DROP POLICY IF EXISTS "preparation_exploitant_owner" ON preparation_exploitant;
+CREATE POLICY "preparation_exploitant_owner" ON preparation_exploitant
+  FOR ALL TO authenticated
+  USING (user_id = get_user_internal_id())
+  WITH CHECK (user_id = get_user_internal_id());
+
+-- Les rôles ANACIM peuvent consulter la progression (préparation ciblée).
+DROP POLICY IF EXISTS "preparation_exploitant_anacim" ON preparation_exploitant;
+CREATE POLICY "preparation_exploitant_anacim" ON preparation_exploitant
+  FOR SELECT TO authenticated
+  USING (get_user_role() IN ('admin', 'inspector', 'dg_anacim'));
+
+GRANT SELECT, INSERT, UPDATE ON preparation_exploitant TO authenticated;
+
+-- ============================================================
+-- FIN SECTION 40 — AUTO-ÉVALUATION & PRÉPARATION EXPLOITANT
+-- ============================================================

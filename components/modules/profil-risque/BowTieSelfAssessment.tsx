@@ -100,14 +100,18 @@ export default function BowTieSelfAssessment({
   // Génère les actions pour toutes les barrières faibles des domaines
   const actions = useMemo(() => {
     const result: AutoEvalAction[] = []
+    const vus = new Set<string>()
     domaines.forEach((b: BowTieModele) => {
       const toutes = [...b.barrieresPreventives, ...b.barrieresCorrectives]
       toutes.forEach((p: Barriere) => {
         if (p.efficacite >= CIBLE_DEFAUT) return
         if (sgsNonApplicable && (p.nom.toLowerCase().includes('sgs') || p.nom.toLowerCase().includes('maturité'))) return
+        const id = 'action-' + p.id
+        if (vus.has(id)) return
+        vus.add(id)
         const gain = computeGain(p.efficacite, CIBLE_DEFAUT)
         result.push({
-          id: 'action-' + p.id,
+          id,
           barriereId: p.id,
           texte: buildActionTexte(p, b.domaine, profil),
           gain,

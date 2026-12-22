@@ -53,3 +53,68 @@ export async function sauvegarderAutoEvaluation(
   );
   return { data: null, error: error?.message ?? null };
 }
+
+// ── Auto-évaluation standard + SGS (OperatorSelfAssessment) ────────────────
+// Stockée dans des colonnes dédiées (`reponses_standard`, `sgs_reponses`) pour
+// ne jamais écraser l'auto-évaluation Bow-Tie (`reponses`).
+// Migration requise : supabase/sql/23_aerorisq_preparation_exploitant.sql.
+
+export interface AutoEvaluationStandard {
+  reponses: Record<string, { itemId: string; reponse: 'SA' | 'NS' | 'NV' }>
+  sgsReponses: Record<string, string>
+}
+
+export async function chargerAutoEvaluationStandard(
+  userId: string,
+): Promise<DatastoreResult<AutoEvaluationStandard>> {
+  if (!userId) return { data: null, error: 'Utilisateur manquant' };
+  try {
+    const { data, error } = await supabase
+      .from('self_assessments')
+      .select('reponses_standard, sgs_reponses')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (error) {
+      const absente = /reponses_standard|sgs_reponses/i.test(error.message || '');
+      return { data: null, error: absente ? 'MIGRATION_23_REQUISE' : (error.message || 'Erreur') };
+    }
+    const brut = (data as { reponses_standard?: unknown; sgs_reponses?: unknown } | null);
+    const reponses = brut?.reponses_standard && typeof brut.reponses_standard === 'object'
+      ? brut.reponses_standard as AutoEvaluationStandard['reponses']
+      : {};
+    const sgsReponses = brut?.sgs_reponses && typeof brut.sgs_reponses === 'object'
+      ? brut.sgs_reponses as AutoEvaluationStandard['sgsReponses']
+      : {};
+    return { data: { reponses, sgsReponses }, error: null };
+  } catch (e) {
+    return { data: null, error: (e as Error).message || 'Erreur' };
+  }
+}
+
+export async function sauvegarderAutoEvaluationStandard(
+  userId: string,
+  aerodromeId: string,
+  reponses: AutoEvaluationStandard['reponses'],
+  sgsReponses: AutoEvaluationStandard['sgsReponses'],
+): Promise<DatastoreResult<null>> {
+  if (!userId || !aerodromeId) return { data: null, error: 'Paramètres manquants' };
+  try {
+    const { error } = await supabase.from('self_assessments').upsert(
+      {
+        user_id: userId,
+        aerodrome_id: aerodromeId,
+        reponses_standard: reponses || {},
+        sgs_reponses: sgsReponses || {},
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id' },
+    );
+    if (error) {
+      const absente = /reponses_standard|sgs_reponses/i.test(error.message || '');
+      return { data: null, error: absente ? 'MIGRATION_23_REQUISE' : (error.message || 'Erreur') };
+    }
+    return { data: null, error: null };
+  } catch (e) {
+    return { data: null, error: (e as Error).message || 'Erreur' };
+  }
+}

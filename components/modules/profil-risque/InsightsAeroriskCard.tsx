@@ -49,6 +49,7 @@ function finiteScore(v: number | undefined): v is number {
 
 export function InsightsAeroriskCard({ aerodromeId }: Props) {
   const getProfilRisqueWithAiInsights = useAppStore(s => s.getProfilRisqueWithAiInsights)
+  const scoreActuel = useAppStore(s => s.profilsRisque?.[aerodromeId]?.score_global ?? null)
   const [predictions, setPredictions] = useState<PredictionsShape | null>(null)
   const [recommendations, setRecommendations] = useState<string[]>([])
   const [confidence, setConfidence] = useState<number | null>(null)
@@ -89,7 +90,7 @@ export function InsightsAeroriskCard({ aerodromeId }: Props) {
     )
   }
 
-  const trend3m = getTrend(predictions?.score3m, confidence)
+  const trend3m = getTrend(predictions?.score3m, scoreActuel)
   const aAfficher = !!(predictions && (finiteScore(predictions.score3m) || finiteScore(predictions.score6m) || finiteScore(predictions.score12m)))
 
   return (

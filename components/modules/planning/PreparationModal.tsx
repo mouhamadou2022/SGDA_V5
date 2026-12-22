@@ -15,6 +15,7 @@ import { exporterFicheBriefing } from '@/lib/services/ficheBriefingPDF'
 import { Card } from '@/components/ui/card'
 import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge'
 import { DOMAINES_SURVEILLANCE, getDomaineLabel, SPECIALITES_INSPECTEUR } from '@/lib/domaines'
+import { filtresTemplatesParType } from '@/lib/planning-lancement'
 import { classeBgRisque, classeBadgeRisque } from '@/lib/risque'
 import { useDecisionEngine } from '@/hooks/useDecisionEngine'
 import AerorisqAnalyse from '@/components/ia/AerorisqAnalyse'
@@ -246,10 +247,51 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
       // exploitant a été créé après le chargement de l'app → refresh Supabase fusionné.
       const { chargerExploitants } = await import('@/lib/services/exploitants')
       const ops = await chargerExploitants(planning.aerodrome_id, utilisateurs)
-      const checklistUrl = `${window.location.origin}/preparation-checklist/${planning.id}`
+      const store = useAppStore.getState()
+
+      // S'assurer que la checklist préparée est bien disponible pour l'exploitant :
+      // si l'inspecteur n'a pas encore ouvert la page de préparation, on génère
+      // la hiérarchie depuis les templates du Kit (même logique que la page).
+      if (!(planning.checklist_hierarchy && planning.checklist_hierarchy.length > 0)) {
+        try {
+          const resolution = store.resoudreChecklist?.(
+            planning.portee || [],
+            filtresTemplatesParType(planning.type),
+            aerodrome ? {
+              type_entite: aerodrome.type_entite,
+              helistation: aerodrome.helistation,
+              piste_principale: aerodrome.piste_principale,
+            } : undefined,
+          )
+          if (resolution?.checklist?.length) {
+            await updatePlanning(planning.id, { checklist_hierarchy: resolution.checklist as any })
+          }
+        } catch (err) {
+          console.warn('[PreparationModal] Génération de la checklist avant envoi impossible:', err)
+        }
+      }
+
+      const checklistUrl = `${window.location.origin}/preparation-exploitant/${planning.id}`
+      const messageChecklist = `La checklist de préparation de la surveillance ${aerodrome?.code_oaci || ''} est disponible dans votre espace exploitant.`
       ops.forEach((op: Utilisateur) => {
-        addNotification({ user_id: op.id, type: 'info', title: `Checklist à préparer — ${aerodrome?.code_oaci || 'N/A'}`, message: `La checklist de surveillance est disponible. Ouvrez-la ici : ${checklistUrl}`, canal: 'in_app' })
-        addNotification({ user_id: op.id, type: 'info', title: `Checklist à préparer — ${aerodrome?.code_oaci || 'N/A'}`, message: `La checklist de surveillance est disponible. Ouvrez-la ici : ${checklistUrl}`, canal: 'email' })
+        addNotification({
+          user_id: op.id,
+          type: 'info',
+          title: `Checklist à préparer — ${aerodrome?.code_oaci || 'N/A'}`,
+          message: messageChecklist,
+          canal: 'in_app',
+          link: checklistUrl,
+          data: { module: 'operator-planning', planning_id: planning.id },
+        })
+        addNotification({
+          user_id: op.id,
+          type: 'info',
+          title: `Checklist à préparer — ${aerodrome?.code_oaci || 'N/A'}`,
+          message: messageChecklist,
+          canal: 'email',
+          link: checklistUrl,
+          data: { module: 'operator-planning', planning_id: planning.id },
+        })
       })
       addNotification({
         user_id: user?.id || '', type: 'success', title: 'Checklist envoyée',
@@ -265,7 +307,6 @@ export default function PreparationModal({ open, planning, onClose, userRole }: 
       }
 
       // Lier le planning au processus cert/homo actif
-      const store = useAppStore.getState()
       const relatedCert = store.certifications.find(c => c.aerodrome_id === planning.aerodrome_id && c.phase_active === 3)
       if (relatedCert) {
         const currentPhase3 = (relatedCert.phases_data as any)?.phase3 || {}
