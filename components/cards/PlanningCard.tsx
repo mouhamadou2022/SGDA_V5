@@ -326,11 +326,14 @@ export function PlanningCard({
             </div>
           )}
 
-          {/* Objectifs */}
+          {/* Objectifs — clamp sur un bloc sans padding pour éviter qu'une
+              ligne suivante ne déborde dans le padding et soit coupée. */}
           {planning.objectifs && (
-            <p className="text-sm text-muted-foreground mb-3 line-clamp-2 bg-brand-soft p-2 rounded">
-              {planning.objectifs}
-            </p>
+            <div className="mb-3 bg-brand-soft px-2.5 py-2 rounded" title={planning.objectifs}>
+              <p className="text-sm text-muted-foreground leading-snug line-clamp-2 break-words">
+                {planning.objectifs}
+              </p>
+            </div>
           )}
           
           {/* Dates & Aérodrome */}

@@ -1081,11 +1081,23 @@ useState<Record<string, string>>({});
     return () => clearInterval(interval);
   }, [ecarts, readOnly, isSigned, onSave]);
 
+  // Écarts rattachés au périmètre visible de l'utilisateur (un délégué ne voit
+  // que les écarts de ses domaines ; le chef voit tout). L'état complet reste
+  // dans `ecarts` pour la sauvegarde.
+  const idsPerimetre = useMemo(() => new Set(itemsNSNV.map(i => i.id)), [itemsNSNV]);
+  const ecartsAffichables = useMemo(() => {
+    if (idsPerimetre.size === 0) return [];
+    return ecarts.filter(e => {
+      const ids = e.item_ids || [];
+      return ids.length === 0 || ids.some(id => idsPerimetre.has(id));
+    });
+  }, [ecarts, idsPerimetre]);
+
   const stats = {
     total: itemsNSNV.length,
     traites: processedItemIds.length,
     restants: itemsRestantsCount,
-    ecartsCount: ecarts.length,
+    ecartsCount: ecartsAffichables.length,
   };
 
   const progression = stats.total > 0 ? Math.round((stats.traites / stats.total) * 100) : 100;
@@ -1691,8 +1703,8 @@ useState<Record<string, string>>({});
       {!readOnly && (
       <Card
         icon={<FileText className="w-4 h-4 text-brand" />}
-        title={`Écarts rédigés (${ecarts.length} fiches · ${stats.traites}/${stats.total} points de vérification couverts)`}
-        badge={stats.restants === 0 && (ecarts.length > 0 || stats.total === 0) && !readOnly ? (
+        title={`Écarts rédigés (${ecartsAffichables.length} fiches · ${stats.traites}/${stats.total} points de vérification couverts)`}
+        badge={stats.restants === 0 && (ecartsAffichables.length > 0 || stats.total === 0) && !readOnly ? (
           <button onClick={handleSigner} className="btn btn-success btn-sm gap-2">
             <Send className="w-4 h-4" />
             Signer les écarts
@@ -1700,7 +1712,7 @@ useState<Record<string, string>>({});
         ) : undefined}
       >
         <div className={isAllSGSDomain ? '' : 'max-h-[400px] overflow-y-auto'}>
-          {ecarts.length === 0 ? (
+          {ecartsAffichables.length === 0 ? (
             <div className="text-center py-8 text-gray-500">
               <AlertCircle className="h-12 w-12 mx-auto mb-2 opacity-30" />
               <p className="text-body">Aucun écart rédigé pour le moment</p>
@@ -1714,7 +1726,7 @@ useState<Record<string, string>>({});
           ) : (
             <AccordionGroup spacing="sm">
               {Object.entries(
-                ecarts.reduce<Record<string, EcartRedaction[]>>((acc, e) => {
+                ecartsAffichables.reduce<Record<string, EcartRedaction[]>>((acc, e) => {
                   const d = getEcartGroupe(e);
                   (acc[d] ??= []).push(e);
                   return acc;

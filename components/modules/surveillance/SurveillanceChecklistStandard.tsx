@@ -577,14 +577,21 @@ export function SurveillanceChecklistStandard({
   }, [mesDelegations, domaines, fichesInspecteursStd, utilisateursStd]);
 
   const perimetreSignature = useMemo(() => {
+    const domainesDelegues = mesDelegations.map(d => d.domaine).join(' + ');
     const total = perimetresDelegation.reduce((n, p) => n + p.total, 0);
-    if (total === 0) return null;
+    // Un délégué dont le domaine n'a aucun point de vérification dans la
+    // checklist transmise (ex. ELEC sans section template) a un périmètre vide
+    // mais reste signataire requis : son périmètre est considéré complet.
+    if (total === 0) {
+      if (mesDelegations.length === 0) return null;
+      return { total: 0, done: 0, progression: 100, domaine: domainesDelegues };
+    }
     const done = perimetresDelegation.reduce((n, p) => n + p.done, 0);
     return {
       total,
       done,
       progression: Math.round((done / total) * 100),
-      domaine: mesDelegations.map(d => d.domaine).join(' + '),
+      domaine: domainesDelegues,
     };
   }, [perimetresDelegation, mesDelegations]);
 
@@ -931,13 +938,12 @@ export function SurveillanceChecklistStandard({
   }, [aerodromeId]);
 
   const computeSurveillanceScore = useCallback((): number => {
-    const { sa, ns, nv, na, total } = stats;
-    if (total === 0) return 70;
-    const renseignes = sa + ns + nv + na;
-    if (renseignes === 0) return 70;
-    const tauxConformite = Math.round((sa / (sa + ns)) * 100);
-    const tauxCompletion = Math.round((renseignes / total) * 100);
-    return Math.round(tauxConformite * 0.7 + tauxCompletion * 0.3);
+    const { sa, ns, total, progression } = stats;
+    if (total === 0 || progression === 0) return 70;
+    // Garde anti-NaN : sans SA/NS évalué (ex. vue déléguée sans item évalué),
+    // la conformité vaut 0 au lieu de 0/0.
+    const tauxConformite = sa + ns > 0 ? Math.round((sa / (sa + ns)) * 100) : 0;
+    return Math.round(tauxConformite * 0.7 + progression * 0.3);
   }, [stats]);
 
   const onSignatureSave = async (signatureUrl: string) => {

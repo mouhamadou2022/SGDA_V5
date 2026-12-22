@@ -10,7 +10,7 @@ import { useAppStore, flattenHierarchyItems } from '@/lib/store';
 import { confirmDialog } from '@/lib/confirmDialog';
 import { canEditSurveillanceContent } from '@/lib/config';
 import { compterElementsSGSASuivre } from '@/lib/workflow/ecartsRequis';
-import { getDomaineCode, expandDomaines, peutRecevoirDelegation, type DomaineCode } from '@/lib/domaines';
+import { getDomaineCode, expandDomaines, peutRecevoirDelegation, DOMAINES_SURVEILLANCE, type DomaineCode } from '@/lib/domaines';
 
 // Extrait le code domaine depuis un élément de checklist_hierarchy.
 // Les id sont de la forme `kit_<surveillance>_<CODE>` ; le nom peut être le label
@@ -176,6 +176,25 @@ export default function SurveillanceDetailPage() {
       id: string; nom: string; domaine: DomaineCode;
       itemsCount: number; itemsIds: string[]; priorite: 'moyenne';
     }>();
+    // Tous les domaines de la portée sont délégables, même si le template du
+    // Kit Inspecteur ne contient pas (encore) de section pour ce domaine
+    // (ex. SGS porté par l'évaluation PAOE, ELEC/COP sans section QSC) :
+    // le chef d'équipe doit pouvoir répartir chaque domaine de la mission.
+    const ordre = DOMAINES_SURVEILLANCE.map(d => String(d.code).toUpperCase());
+    const codesPortee = [...porteeCodes].sort((a, b) => {
+      const ia = ordre.indexOf(a); const ib = ordre.indexOf(b);
+      return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib) || a.localeCompare(b);
+    });
+    for (const code of codesPortee) {
+      parCode.set(code, {
+        id: code,
+        nom: code,
+        domaine: code as DomaineCode,
+        itemsCount: 0,
+        itemsIds: [],
+        priorite: 'moyenne',
+      });
+    }
     for (const d of (surveillance?.checklist_hierarchy || [])) {
       const code = extractDomaineCode(d);
       if (!porteeCodes.has(code)) continue;

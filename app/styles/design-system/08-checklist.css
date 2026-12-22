@@ -709,6 +709,66 @@ html.dark .checklist-add-btn:hover {
   border-radius: 2px;
 }
 
+/* ── 45. LECTURE TERRAIN — COLONNES BLANCHES & TYPOGRAPHIE HARMONISÉE ──
+   L'inspecteur est sur le terrain : fond blanc stable dans toutes les
+   colonnes (pas de teinte de ligne ni de survol), une seule famille
+   typographique (Inter) et une échelle de tailles lisible et cohérente. */
+.checklist-standard-surface .checklist-items-wrap,
+.checklist-standard-surface .checklist-items-wrap table,
+.checklist-standard-surface .checklist-items-wrap thead,
+.checklist-standard-surface .checklist-items-wrap tbody,
+.checklist-standard-surface .checklist-items-wrap tr {
+  background: #ffffff;
+}
+
+.checklist-standard-surface .checklist-items-wrap thead tr {
+  border-bottom: 1px solid var(--s-line);
+}
+
+.checklist-standard-surface .checklist-items-wrap th {
+  background: #ffffff !important;
+  font-family: var(--s-font-ui) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+  letter-spacing: 0.02em;
+  color: var(--s-ink-2) !important;
+}
+
+.checklist-standard-surface .checklist-items-wrap td {
+  background: #ffffff !important;
+  font-family: var(--s-font-ui) !important;
+  font-size: 13px !important;
+  line-height: 1.5 !important;
+  color: var(--s-ink) !important;
+  vertical-align: top;
+}
+
+.checklist-standard-surface .checklist-items-wrap td :is(p, span, div, button, label, input, textarea, select):not(.checklist-etat-btn):not(svg) {
+  font-family: var(--s-font-ui) !important;
+  font-size: 13px !important;
+  line-height: 1.5;
+}
+
+.checklist-standard-surface .checklist-items-wrap td .checklist-etat-btn {
+  font-family: var(--s-font-ui) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+
+/* Lignes de proposition IA et guide d'évaluation : fond blanc, simple
+   liseré latéral discret pour repérer la ligne sans distraire. */
+.checklist-standard-surface .checklist-items-wrap tr.ai-proposed-row td,
+.checklist-standard-surface .checklist-items-wrap tr.ai-proposed-subrow td,
+.checklist-standard-surface .checklist-items-wrap tr.group\/guide td {
+  background: #ffffff !important;
+  box-shadow: none;
+}
+
+.checklist-standard-surface .checklist-items-wrap tr:hover td {
+  background: #ffffff !important;
+}
+
 .checklist-items-empty {
   margin-left: 12px;
   margin-right: 12px;

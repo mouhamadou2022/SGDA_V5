@@ -86,6 +86,25 @@ describe('priorités d’auto-évaluation — moteur déterministe', () => {
     expect(priorites.find(p => p.id === 'ns-PHY')?.titre).toContain('1 point(s) NS')
   })
 
+  test('le domaine des points NS suit la section de la checklist (pas le champ item.domaine hérité)', () => {
+    const priorites = calculerPrioritesAutoEvaluation({
+      now: Date.UTC(2026, 5, 1),
+      surveillances: [{
+        id: 's2',
+        date_debut: new Date(Date.UTC(2026, 4, 20)).toISOString(),
+        statut: 'transmise',
+        checklist_hierarchy: [{
+          id: 'dom-ops',
+          nom: 'OPS',
+          items: [{ id: 'i1', numero: 'QSC01', domaine: 'PHY', point_verification: 'Suivi', resultat: 'NS' }],
+        }],
+      }],
+      max: 10,
+    })
+    expect(priorites.map(p => p.id)).toContain('ns-OPS')
+    expect(priorites.map(p => p.id)).not.toContain('ns-PHY')
+  })
+
   test('sans signal, propose une auto-évaluation générale', () => {
     const priorites = calculerPrioritesAutoEvaluation({ ecarts: [], surveillances: [] })
     expect(priorites).toHaveLength(1)

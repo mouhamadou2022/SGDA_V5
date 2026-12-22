@@ -41,6 +41,7 @@ import { buildEcartOfficiel } from '../workflow/conversionEcarts'
 import { etapeEcartsSansObjet } from '../workflow/ecartsRequis'
 import { garantirReferenceEcartUnique } from '../surveillanceUtils'
 import { qualiteCompte, signatairesRequisRapport } from '../domaines'
+import { calculerScoreChecklist } from '../workflow/scoreChecklist'
 
 /**
  * Boucle de feedback AERORISQ d'une checklist clôturée : échantillon ML
@@ -297,10 +298,24 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
         )
         const updateData: Partial<Surveillance> = { signatures_checklist: allSigs }
 
-        // C3 = score de conformité de la checklist standard. Sur une mission
-        // dédiée suivi/PAC (sans standard), on conserve l'écriture historique.
-        if (opts.score_global != null && (kind === 'standard' || !checklistsAvant.includes('standard'))) {
-          updateData.score_global = opts.score_global
+        // C3 = score de conformité de la checklist standard (calculé sur la
+        // hiérarchie complète : un délégué ne voit que son sous-ensemble et ne
+        // doit jamais écraser le score global avec sa vue partielle).
+        if (kind === 'standard' || !checklistsAvant.includes('standard')) {
+          const stScore = get()
+          const hierarchieComplete = fresh.checklist_hierarchy?.length
+            ? fresh.checklist_hierarchy
+            : stScore.checklistHierarchy?.[surveillanceId]
+          if (Array.isArray(hierarchieComplete) && hierarchieComplete.length > 0) {
+            const statsScore = calculerScoreChecklist(
+              hierarchieComplete,
+              stScore.inspecteurs || [],
+              stScore.utilisateurs || [],
+            )
+            if (Number.isFinite(statsScore.score)) updateData.score_global = statsScore.score
+          } else if (typeof opts.score_global === 'number' && Number.isFinite(opts.score_global)) {
+            updateData.score_global = opts.score_global
+          }
         }
         if (opts.marque_sgs) updateData.sgs_evaluation_signee_le = now
 
