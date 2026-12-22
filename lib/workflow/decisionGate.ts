@@ -131,8 +131,11 @@ export function verifierConditionsDecision(params: ParametresControleDecision): 
             .join(', ')}${ecartsOuverts.length > 5 ? '…' : ''}`,
   })
 
-  // 3) Aucun écart critique/élevé encore ouvert.
-  const ecartsGravesOuverts = ecartsOuverts.filter(e =>
+  // 3) Aucun écart critique/élevé encore ouvert. Une exemption ne peut pas
+  //    couvrir un écart grave : il doit être soldé par un PAC accepté ou une
+  //    clôture (exigence de délivrance).
+  const ecartsGravesOuverts = ecartsLies.filter(e =>
+    !STATUTS_ECART_SOLDES.includes(String(e.statut) as never) &&
     NIVEAUX_RISQUE_BLOQUANTS.includes(normaliserNiveau(e.niveau_risque || e.niveau) as never),
   )
   points.push({

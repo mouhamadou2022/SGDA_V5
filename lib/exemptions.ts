@@ -31,6 +31,23 @@ export function estContrainteExemptionValide(code: unknown): code is ContrainteE
   return typeof code === 'string' && CONTRAINTES_EXEMPTION.some(c => c.value === code)
 }
 
+/** Nombre minimal de mesures d'atténuation à joindre à toute demande d'exemption. */
+export const MESURES_ATTENUATION_MIN = 2
+
+/**
+ * Les mesures d'atténuation sont obligatoires (au moins deux, avec description
+ * et responsable) : elles sont intégrées aux checklists de surveillance continue.
+ */
+export function mesuresAttenuationValides(mesures: unknown): boolean {
+  if (!Array.isArray(mesures) || mesures.length < MESURES_ATTENUATION_MIN) return false
+  return mesures.every((m: any) =>
+    !!m
+    && typeof m === 'object'
+    && String(m.description || '').trim().length > 0
+    && String(m.responsable || '').trim().length > 0
+  )
+}
+
 /** Normalise une liste de contraintes venant du store/BD (code ou libellé). */
 export function normaliserContraintesExemption(valeur: unknown): ContrainteExemption[] {
   if (!Array.isArray(valeur)) return []

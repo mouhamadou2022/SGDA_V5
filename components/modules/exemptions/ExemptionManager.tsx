@@ -10,7 +10,9 @@ import { verifierEquipeInstruction, type ExpertExterne } from '@/lib/instruction
 import { confirmDialog } from '@/lib/confirmDialog';
 import {
   CONTRAINTES_EXEMPTION,
+  MESURES_ATTENUATION_MIN,
   libelleContrainteExemption,
+  mesuresAttenuationValides,
   normaliserContraintesExemption,
 } from '@/lib/exemptions';
 import { getNombreMaxDemandesExemption } from '@/lib/parametres/reglesMetier';
@@ -282,6 +284,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
     && e.aerodrome_id === aerodromeId
     && e.surveillance_id === phaseSurveillance
     && e.statut !== 'cloture'
+    && e.statut !== 'pac_accepte'
     && !e.deleted_at
   );
   const ecartSelectionne = (ecarts || []).find((e: any) => e.id === formData.ecart_id);
@@ -393,6 +396,16 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
         type: 'warning',
         title: 'Contrainte requise',
         message: 'Sélectionnez au moins une contrainte justifiant l\'exemption (financière, topographique, environnementale, etc.).',
+        canal: 'in_app',
+      });
+      return;
+    }
+    if (!mesuresAttenuationValides(mesures)) {
+      addNotification({
+        user_id: user?.id || '',
+        type: 'warning',
+        title: 'Mesures d\'atténuation requises',
+        message: `Ajoutez au moins ${MESURES_ATTENUATION_MIN} mesures d'atténuation complètes (description et responsable) : elles seront suivies dans les checklists de surveillance continue.`,
         canal: 'in_app',
       });
       return;
@@ -649,7 +662,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
 
   return createPortal(
     <div className="modal-overlay" data-role={userRole} onClick={() => onOpenChange(false)}>
-      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-4xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-6xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
 
           {/* Header */}
@@ -1362,7 +1375,7 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                     {/* Mesures d'atténuation */}
                     <div className="border-t border-border pt-4">
                       <div className="flex items-center justify-between mb-3">
-                        <label className="filter-label">Mesures d'atténuation</label>
+                        <label className="filter-label">Mesures d'atténuation * (minimum {MESURES_ATTENUATION_MIN})</label>
                         <button
                           type="button"
                           className="btn btn-secondary btn-sm gap-1"
@@ -1372,6 +1385,9 @@ export function ExemptionManager({ open, onOpenChange, parentId, parentType, par
                           Ajouter une mesure
                         </button>
                       </div>
+                      <p className="field-description mb-2">
+                        Obligatoires : au moins {MESURES_ATTENUATION_MIN} mesures complètes. Elles seront intégrées aux checklists de surveillance continue.
+                      </p>
 
                       {showMesureForm && (
                         <div className="p-4 bg-brand-soft rounded-xl mb-3 space-y-3">

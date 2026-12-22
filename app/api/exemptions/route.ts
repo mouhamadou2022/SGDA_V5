@@ -18,7 +18,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { normaliserContraintesExemption } from '@/lib/exemptions'
+import { normaliserContraintesExemption, mesuresAttenuationValides, MESURES_ATTENUATION_MIN } from '@/lib/exemptions'
 import { normaliserReglesMetier } from '@/lib/parametres/reglesMetier'
 
 const ALLOWED_COLS = [
@@ -127,9 +127,9 @@ export async function POST(req: NextRequest) {
     if (ecartLie.aerodrome_id !== clean.aerodrome_id) {
       return NextResponse.json({ error: 'L\'écart ne dépend pas de cet aérodrome.' }, { status: 403 })
     }
-    if (ecartLie.statut === 'cloture') {
+    if (ecartLie.statut === 'cloture' || ecartLie.statut === 'pac_accepte') {
       return NextResponse.json(
-        { error: 'Écart clôturé : aucune exemption n\'est recevable pour cet écart.' },
+        { error: 'Écart déjà soldé (PAC accepté ou clôturé) : aucune exemption n\'est recevable pour cet écart.' },
         { status: 409 },
       )
     }
@@ -141,6 +141,12 @@ export async function POST(req: NextRequest) {
       )
     }
     clean.contraintes = contraintes
+    if (!mesuresAttenuationValides(clean.mesures)) {
+      return NextResponse.json(
+        { error: `Au moins ${MESURES_ATTENUATION_MIN} mesures d'atténuation complètes (description et responsable) sont obligatoires : elles seront suivies dans les checklists de surveillance continue.` },
+        { status: 400 },
+      )
+    }
 
     const estInstructeur = !!ctx.role && ROLES_INSTRUCTEURS.includes(ctx.role)
     if (!estInstructeur && (!ctx.role || !ROLES_EXPLOITANTS.includes(ctx.role))) {

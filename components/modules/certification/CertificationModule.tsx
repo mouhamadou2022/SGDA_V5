@@ -164,6 +164,9 @@ function PhaseCard({
     if (isCompleted) return <span className="badge success">Complété</span>;
     if (isActive && statut === 'accuse') return <span className="badge primary">Accusé réception</span>;
     if (isActive && statut === 'en_attente') return <span className="badge warning">En attente</span>;
+    if (isActive && phase === 5 && data?.statut_officiel) {
+      return <span className="badge success">{data.statut_officiel === 'certifie' ? 'Certifié' : data.statut_officiel === 'certifie_restrictions' ? 'Certifié avec restrictions' : 'Non certifié'}</span>;
+    }
     if (isActive && !data?.date_reception && phase > 1) return <span className="badge warning">En attente exploitant</span>;
     if (isActive) return <span className="badge primary pulse">En cours</span>;
     if (isLocked) return <span className="badge neutral">Verrouillé</span>;
@@ -1269,6 +1272,12 @@ function PhaseModal({
         const tcScore = denominator > 0 ? Math.round((saCount / denominator) * 100) : surv?.score_global ?? 0;
         const relatedEcarts = ecarts.filter(e => e.surveillance_id === phaseData.surveillance_id);
         const certExemptions = exemptions.filter(e => e.parent_id === certification?.id);
+        const pacAcceptes = relatedEcarts.filter(e => e.statut === 'pac_accepte' || e.statut === 'cloture').length;
+        const ecartsCouvertsExemption = relatedEcarts.filter(e =>
+          e.statut !== 'pac_accepte'
+          && e.statut !== 'cloture'
+          && ecartCouvertParExemptionAcceptee(e.id, certExemptions, { parentId: certification?.id }),
+        ).length;
         const allPacAccepted = relatedEcarts.length === 0 || relatedEcarts.every(e =>
           e.statut === 'pac_accepte'
           || e.statut === 'cloture'
@@ -1479,7 +1488,9 @@ function PhaseModal({
                   {allPacAccepted ? <CheckCircle2 className="w-5 h-5 text-success shrink-0" /> : <Clock className="w-5 h-5 text-warning shrink-0" />}
                   <div className="flex-1">
                     <p className="text-sm font-medium">Plans d'actions acceptés</p>
-                    <p className="text-xs text-muted-foreground">{allPacAccepted ? `${relatedEcarts.length} PAC(s) accepté(s)` : `${relatedEcarts.filter(e => e.evaluation_pac?.decision === 'accepte' || e.evaluation_pac?.decision === 'reserve' || e.statut === 'pac_accepte').length}/${relatedEcarts.length} PAC accepté(s)`}</p>
+                    <p className="text-xs text-muted-foreground">{allPacAccepted
+                      ? `${pacAcceptes} PAC accepté(s)${ecartsCouvertsExemption > 0 ? ` + ${ecartsCouvertsExemption} écart(s) couvert(s) par exemption` : ''}`
+                      : `${relatedEcarts.filter(e => e.evaluation_pac?.decision === 'accepte' || e.evaluation_pac?.decision === 'reserve' || e.statut === 'pac_accepte').length}/${relatedEcarts.length} PAC accepté(s)`}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
@@ -2203,12 +2214,23 @@ export default function CertificationModule({ userRole: userRoleProp, user: user
       }
 
       if (certification) {
+        const phase4Data = updatedPhasesData.phase4 as Record<string, any> | undefined
+        const numCertificatFinal = numCertificat || (phase4Data?.numero_certificat as string | undefined)
+        const dateDelivranceFinale = dateDelivrance || (phase4Data?.date_delivrance as string | undefined)
+        const dateExpirationFinale = (phaseData.date_expiration as string | undefined) || (phase4Data?.date_expiration as string | undefined)
         await updateCertification(certification.id, {
           phases_data: updatedPhasesData,
           phase_active: newPhaseActive,
           updated_at: now,
           ...(statutPublie
             ? { statut_global: certificationAccordee ? 'certifie' : statutPublie === 'non_certifie' ? 'en_cours' : 'certifie' }
+            : {}),
+          ...(selectedPhase.phase >= 4 && (numCertificatFinal || dateDelivranceFinale || dateExpirationFinale)
+            ? {
+                ...(numCertificatFinal ? { numero_cert: numCertificatFinal } : {}),
+                ...(dateDelivranceFinale ? { date_delivrance: dateDelivranceFinale } : {}),
+                ...(dateExpirationFinale ? { date_expiration: dateExpirationFinale } : {}),
+              }
             : {}),
         } as any);
         if (statutPublie) {

@@ -899,6 +899,12 @@ function PhaseModal({
         const tcScore = denominator > 0 ? Math.round((saCount / denominator) * 100) : surv?.score_global ?? 0;
         const relatedEcarts = ecarts.filter(e => e.surveillance_id === phaseData.surveillance_id);
         const homoExemptions = exemptions.filter(e => e.parent_id === homologation?.id);
+        const pacAcceptes = relatedEcarts.filter(e => e.statut === 'pac_accepte' || e.statut === 'cloture').length;
+        const ecartsCouvertsExemption = relatedEcarts.filter(e =>
+          e.statut !== 'pac_accepte'
+          && e.statut !== 'cloture'
+          && ecartCouvertParExemptionAcceptee(e.id, homoExemptions, { parentId: homologation?.id }),
+        ).length;
         const allPacAccepted = relatedEcarts.length === 0 || relatedEcarts.every(e =>
           e.statut === 'pac_accepte'
           || e.statut === 'cloture'
@@ -1083,7 +1089,9 @@ function PhaseModal({
                   {allPacAccepted ? <CheckCircle2 className="w-5 h-5 text-success shrink-0" /> : <Clock className="w-5 h-5 text-warning shrink-0" />}
                   <div className="flex-1">
                     <p className="text-sm font-medium">Plans d'actions acceptés</p>
-                    <p className="text-xs text-muted-foreground">{allPacAccepted ? `${relatedEcarts.length} PAC(s) accepté(s)` : `${relatedEcarts.filter(e => e.evaluation_pac?.decision === 'accepte' || e.evaluation_pac?.decision === 'reserve' || e.statut === 'pac_accepte').length}/${relatedEcarts.length} PAC accepté(s)`}</p>
+                    <p className="text-xs text-muted-foreground">{allPacAccepted
+                      ? `${pacAcceptes} PAC accepté(s)${ecartsCouvertsExemption > 0 ? ` + ${ecartsCouvertsExemption} écart(s) couvert(s) par exemption` : ''}`
+                      : `${relatedEcarts.filter(e => e.evaluation_pac?.decision === 'accepte' || e.evaluation_pac?.decision === 'reserve' || e.statut === 'pac_accepte').length}/${relatedEcarts.length} PAC accepté(s)`}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">

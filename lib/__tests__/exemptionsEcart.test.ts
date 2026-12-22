@@ -10,6 +10,8 @@ import {
   ecartCouvertParExemptionAcceptee,
   normaliserContraintesExemption,
   libelleContrainteExemption,
+  mesuresAttenuationValides,
+  MESURES_ATTENUATION_MIN,
 } from '../exemptions'
 import { verifierConditionsDecision } from '../workflow/decisionGate'
 import {
@@ -37,6 +39,20 @@ describe('modèle exemption rattachée à un écart', () => {
       .toEqual(['financiere', 'topographique'])
     expect(libelleContrainteExemption('environnementale')).toBe('Contrainte environnementale')
     expect(libelleContrainteExemption('autre')).toBe('Autre contrainte')
+  })
+
+  test('les mesures d’atténuation sont obligatoires et au moins deux', () => {
+    expect(MESURES_ATTENUATION_MIN).toBe(2)
+    expect(mesuresAttenuationValides([])).toBe(false)
+    expect(mesuresAttenuationValides([{ description: 'Une seule', responsable: 'Exploitant' }])).toBe(false)
+    expect(mesuresAttenuationValides([
+      { description: 'Mesure 1', responsable: 'Exploitant' },
+      { description: 'Mesure 2', responsable: 'Maintenance' },
+    ])).toBe(true)
+    expect(mesuresAttenuationValides([
+      { description: 'Mesure 1', responsable: 'Exploitant' },
+      { description: '', responsable: 'Maintenance' },
+    ])).toBe(false)
   })
 
   test('une demande en attente n’est ni acceptée ni active', () => {
@@ -88,13 +104,27 @@ describe('decisionGate — écart couvert par exemption acceptée', () => {
     const controle = verifierConditionsDecision({
       ...base,
       ecarts: [
-        { id: 'ecart-1', reference: 'E-1', surveillance_id: 'surv-1', statut: 'pac_attendu', niveau_risque: 'eleve' },
+        { id: 'ecart-1', reference: 'E-1', surveillance_id: 'surv-1', statut: 'pac_attendu', niveau_risque: 'moyen' },
       ],
       exemptions: [exemptionAcceptee],
     })
     expect(controle.ok).toBe(true)
     expect(controle.points.find(p => p.id === 'ecarts_soldes')?.ok).toBe(true)
     expect(controle.points.find(p => p.id === 'ecarts_soldes')?.detail).toContain('couvert')
+  })
+
+  test('une exemption ne couvre jamais un écart critique ou élevé à la délivrance', () => {
+    for (const niveau_risque of ['critique', 'eleve']) {
+      const controle = verifierConditionsDecision({
+        ...base,
+        ecarts: [
+          { id: 'ecart-1', reference: 'E-GRAVE', surveillance_id: 'surv-1', statut: 'pac_attendu', niveau_risque },
+        ],
+        exemptions: [exemptionAcceptee],
+      })
+      expect(controle.ok).toBe(false)
+      expect(controle.points.find(p => p.id === 'ecarts_graves')?.ok).toBe(false)
+    }
   })
 
   test('une exemption en attente ne couvre pas l’écart', () => {
