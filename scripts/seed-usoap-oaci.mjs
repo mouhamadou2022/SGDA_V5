@@ -610,6 +610,79 @@ async function assurerDonneesAga2024(adminId) {
   return resume
 }
 
+async function assurerRepriseEiAgaCycleCourant(adminId) {
+  const { data: edition } = await sb.from('usoap_editions')
+    .select('*').eq('domaine_code', 'AGA').eq('statut', 'active').maybeSingle()
+  const { data: cycle } = await sb.from('usoap_cycles')
+    .select('*').eq('domaine_code', 'AGA').eq('statut', 'en_cours').maybeSingle()
+  if (!edition || !cycle) {
+    console.log('= Pas de cycle/édition active : reprise EI AGA dans le cycle courant ignorée.')
+    return 0
+  }
+  const mission = dataset.history.missions.find(m => m.key === 'icvm_2024')
+  const ei = mission.ei
+  const cle = `oaci-reprise-aga-${ei.domaine_aga_apres}`
+  const { data: deja } = await sb.from('usoap_ei_snapshots')
+    .select('id')
+    .eq('cycle_id', cycle.id)
+    .contains('details', { cle_import: cle })
+    .limit(1)
+  if ((deja ?? []).length > 0) {
+    console.log(`= Reprise EI AGA déjà présente dans le cycle courant (${ei.domaine_aga_apres} %)`)
+    return 0
+  }
+  const details = {
+    cle_import: cle,
+    import_oaci: true,
+    agregat_officiel: true,
+    reprise_historique: true,
+    perimetre_audit: 'AGA',
+    domaine_code: 'AGA',
+    portee_libelle: 'Domaine AGA — dernier EI officiel OACI connu (ICVM 2024, référentiel antérieur)',
+    source_fichier: mission.perimetre?.source_fichier || 'SEN_ICVM_Final_Report_FR_Sept+2024.pdf',
+    source_libelle: mission.reference_oaci,
+    source_reference: mission.reference_oaci,
+    valeur_avant: ei.domaine_aga_avant,
+    valeur_apres: ei.domaine_aga_apres,
+    reference_mission_historique: mission.code_oaci,
+    contexte_tous_domaines: {
+      ei_global_avant: ei.global_tous_domaines_avant,
+      ei_global_apres: ei.global_tous_domaines_apres,
+      par_ec_avant: ei.par_ec_tous_domaines_avant,
+      par_ec_apres: ei.par_ec_tous_domaines_apres,
+      par_domaine_avant: ei.par_domaine_tous_domaines_avant,
+      par_domaine_apres: ei.par_domaine_tous_domaines_apres,
+      note: 'Valeurs OACI tous domaines d’audit conservées pour mémoire ; non utilisées pour l’EI AGA.',
+    },
+    note: 'Reprise du dernier EI officiel OACI connu pour le volet AGA (ICVM avril 2024, référentiel antérieur) dans le cycle courant. Aucun détail par PQ 2024 dans le rapport source ; à actualiser après les évaluations/missions sur l’édition AGA 2024.',
+  }
+  const { error } = await sb.from('usoap_ei_snapshots').insert({
+    cycle_id: cycle.id,
+    edition_id: edition.id,
+    mission_id: null,
+    type_ei: 'officiel',
+    portee: 'domaine',
+    ec_code: null,
+    ppq_only: false,
+    portee_calcul: 'mission',
+    nb_satisfaisantes: 0,
+    nb_non_satisfaisantes: 0,
+    nb_non_applicables: 0,
+    nb_non_evaluees: 0,
+    nb_applicables: 0,
+    valeur: ei.domaine_aga_apres,
+    taux_couverture: null,
+    formule_version: 'USOAP-EI-v1',
+    declencheur: 'recalcul_manuel',
+    calcule_le: mission.calcule_le,
+    calcule_par: adminId,
+    details,
+  })
+  if (error) throw new Error(`Reprise EI AGA cycle courant impossible : ${error.message}`)
+  console.log(`+ Reprise EI officiel AGA dans le cycle courant : ${ei.domaine_aga_avant} % -> ${ei.domaine_aga_apres} %`)
+  return 1
+}
+
 async function journaliserImport(adminId, resume, cycleHistoriqueId) {
   const cle = 'seed-usoap-oaci-2019-2024'
   const { data: deja } = await sb.from('usoap_audit_log').select('id').eq('action', 'import_donnees_oaci').contains('apres', { cle_import: cle }).limit(1)
@@ -650,12 +723,14 @@ async function main() {
     nbSnapshots += await assurerSnapshotsMission(adminId, cycle, edition.id, mission, missionDb)
   }
   const resumeAga = await assurerDonneesAga2024(adminId)
+  const repriseEi = await assurerRepriseEiAgaCycleCourant(adminId)
   await journaliserImport(adminId, {
     documents: docParFichier.size,
     edition_historique: edition.code_edition,
     cycle_historique: cycle.code,
     missions: dataset.history.missions.length,
     snapshots_ei: nbSnapshots,
+    reprise_ei_aga_cycle_courant: repriseEi,
     ...resumeAga,
   }, cycle.id)
 
@@ -666,6 +741,7 @@ async function main() {
     cycle_historique: cycle.code,
     missions: dataset.history.missions.length,
     snapshots_ei_crees: nbSnapshots,
+    reprise_ei_aga_cycle_courant: repriseEi,
     ...resumeAga,
   }, null, 2))
 }

@@ -110,7 +110,9 @@ export function TableauBordEspace({ cycleId, cycle, onNaviguer }: EspaceUsoapPro
                   {(ei.officiel.domaine?.details as any)?.agregat_officiel ? (
                     <div className="text-xs text-foreground/60 mt-1 space-y-0.5">
                       <div>
-                        Volet <strong>AGA</strong> du rapport OACI multi-domaines (agrégat officiel) — pas de résultat par PQ dans le rapport source.
+                        {(ei.officiel.domaine?.details as any)?.reprise_historique
+                          ? 'Reprise du dernier EI officiel OACI connu (ICVM 2024, volet AGA) dans le cycle courant — pas de résultat par PQ 2024 dans le rapport source.'
+                          : <>Volet <strong>AGA</strong> du rapport OACI multi-domaines (agrégat officiel) — pas de résultat par PQ dans le rapport source.</>}
                         {(ei.officiel.domaine?.details as any)?.source_libelle ? ` Source : ${(ei.officiel.domaine?.details as any).source_libelle}` : ''}
                       </div>
                       {(ei.officiel.domaine?.details as any)?.valeur_avant !== undefined && (
