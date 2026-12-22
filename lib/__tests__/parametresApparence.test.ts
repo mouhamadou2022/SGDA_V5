@@ -108,6 +108,9 @@ describe('Règles métier — valeurs par défaut == comportement historique', (
     expect(DEFAULT_REGLES_METIER.planning).toEqual({
       anticipationRenouvellementCertificationJours: 120,
       dureeRenouvellementCertificationJours: 5,
+      maxMissionsParAerodromeAn: 3,
+      seuilPertinenceMin: 45,
+      fenetreFusionJours: 45,
     })
   })
   test('délais écarts par défaut identiques à NIVEAUX_RISQUE_ECART', () => {

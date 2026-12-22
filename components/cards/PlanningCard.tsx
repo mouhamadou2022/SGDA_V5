@@ -29,6 +29,7 @@ import { useAppStore, Planning, Aerodrome } from '@/lib/store'
 import { estChefDePlanning, estMembreEquipePlanning } from '@/lib/planning-lancement'
 import { getDomaineLabel, expandDomaines } from '@/lib/domaines'
 import { getBadgeClassFromScore, canManageRole } from '@/lib/config'
+import { SOURCE_LABELS, PERTINENCE_LABELS } from '@/lib/planning/pertinence'
 
 function EntiteIcon({ typeEntite }: { typeEntite?: string }) {
   if (typeEntite === 'helistation') return <span className="flex-shrink-0" style={{ fontSize: '0.95rem', lineHeight: 1 }}>🚁</span>
@@ -248,7 +249,25 @@ export function PlanningCard({
                     {sb.label}
                   </span>
                   <span className={pb.cls}>{pb.label}</span>
+                  {planning.source && (
+                    <span className="badge outline text-[11px]" title={planning.source.raison}>
+                      {SOURCE_LABELS[planning.source.type] || planning.source.type}
+                    </span>
+                  )}
+                  {planning.pertinence && (
+                    <span
+                      className={`badge text-[11px] ${planning.pertinence.niveau === 'haute' ? 'danger' : planning.pertinence.niveau === 'moyenne' ? 'warning' : 'neutral'}`}
+                      title={`${PERTINENCE_LABELS[planning.pertinence.niveau]} — ${planning.pertinence.impact}`}
+                    >
+                      {planning.pertinence.score}/100
+                    </span>
+                  )}
                 </div>
+                {planning.pertinence && planning.pertinence.justifications.length > 0 && (
+                  <p className="text-[11px] text-muted-foreground mt-1 line-clamp-2" title={planning.pertinence.justifications.join(' · ')}>
+                    {planning.pertinence.justifications.slice(0, 2).join(' · ')}
+                  </p>
+                )}
               </div>
             </div>
             

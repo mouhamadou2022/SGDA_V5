@@ -232,7 +232,7 @@ export function ReglesMetierPanel({ user }: { user: AuthUser }) {
         </div>
       </Card>
 
-      <Card icon={<CalendarClock className="w-4 h-4 text-brand" aria-hidden="true" />} title="Planification — renouvellement des certifications">
+      <Card icon={<CalendarClock className="w-4 h-4 text-brand" aria-hidden="true" />} title="Planification — plan annuel, renouvellements et pertinence">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <label className="rounded-lg border border-border p-3 block">
             <span className="block text-sm font-medium text-foreground">Anticipation avant expiration (jours)</span>
@@ -247,6 +247,27 @@ export function ReglesMetierPanel({ user }: { user: AuthUser }) {
             <input type="number" min={1} max={30} step={1} value={draft.planning.dureeRenouvellementCertificationJours}
               onChange={e => modifierPlanning('dureeRenouvellementCertificationJours', nombre(e.target.value))}
               aria-label="Durée du créneau de renouvellement en jours" className="form-input w-24 text-sm py-1.5 mt-2 text-right" />
+          </label>
+          <label className="rounded-lg border border-border p-3 block">
+            <span className="block text-sm font-medium text-foreground">Plafond de missions par aérodrome et par an</span>
+            <span className="block text-xs text-foreground/70 mt-0.5">Évite la prolifération de plans : seules les missions les plus pertinentes sont proposées (3 par défaut).</span>
+            <input type="number" min={1} max={12} step={1} value={draft.planning.maxMissionsParAerodromeAn}
+              onChange={e => modifierPlanning('maxMissionsParAerodromeAn', nombre(e.target.value))}
+              aria-label="Plafond de missions par aérodrome et par an" className="form-input w-24 text-sm py-1.5 mt-2 text-right" />
+          </label>
+          <label className="rounded-lg border border-border p-3 block">
+            <span className="block text-sm font-medium text-foreground">Seuil minimal de pertinence (0-100)</span>
+            <span className="block text-xs text-foreground/70 mt-0.5">Sous ce score, aucune mission automatique n’est créée (45 par défaut) : l’aérodrome reste sous vigilance.</span>
+            <input type="number" min={0} max={100} step={1} value={draft.planning.seuilPertinenceMin}
+              onChange={e => modifierPlanning('seuilPertinenceMin', nombre(e.target.value))}
+              aria-label="Seuil minimal de pertinence" className="form-input w-24 text-sm py-1.5 mt-2 text-right" />
+          </label>
+          <label className="rounded-lg border border-border p-3 block">
+            <span className="block text-sm font-medium text-foreground">Fenêtre de fusion (jours)</span>
+            <span className="block text-xs text-foreground/70 mt-0.5">Deux propositions proches d’un même aérodrome et du même type sont regroupées en une mission multi-domaines (45 jours par défaut).</span>
+            <input type="number" min={0} max={180} step={1} value={draft.planning.fenetreFusionJours}
+              onChange={e => modifierPlanning('fenetreFusionJours', nombre(e.target.value))}
+              aria-label="Fenêtre de fusion des propositions en jours" className="form-input w-24 text-sm py-1.5 mt-2 text-right" />
           </label>
         </div>
       </Card>

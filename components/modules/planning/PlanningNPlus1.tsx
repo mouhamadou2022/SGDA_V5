@@ -10,6 +10,7 @@ import { canManageRole } from '@/lib/config'
 import { DOMAINES_SURVEILLANCE } from '@/lib/domaines'
 import { normalizePlanningType, getPlanningTypeLabel } from '@/lib/planning'
 import { proposerEquipeSuggestion } from '@/lib/planning/suggestionsAerorisq'
+import { estPlanningCloture, intervallesSeChevauchent } from '@/lib/planning/pertinence'
 import { Calendar, CheckCircle2, XCircle, X, TrendingUp, AlertTriangle, Shield, Target, Edit2, Save, Users, Brain } from 'lucide-react'
 
 interface Props { onClose?: () => void; userRole?: string }
@@ -28,11 +29,17 @@ const TYPE_ICONS: Record<string, React.ReactNode> = {
 }
 const SOURCE_CLS: Record<string, string> = {
   profil_risque: 'badge teal', carryover_ecart: 'badge danger',
-  carryover_pac: 'badge warning', certification_renouvellement: 'badge success', injection: 'badge neutral',
+  carryover_pac: 'badge warning', carryover_surveillance: 'badge danger',
+  certification_renouvellement: 'badge success', homologation_renouvellement: 'badge success',
+  suggestion_aerorisq: 'badge teal', injection: 'badge neutral',
 }
 const SOURCE_LABEL: Record<string, string> = {
-  profil_risque: 'Profil', carryover_ecart: 'Écart', carryover_pac: 'PAC', certification_renouvellement: 'Certificat',
+  profil_risque: 'Profil', carryover_ecart: 'Écart', carryover_pac: 'PAC',
+  carryover_surveillance: 'Report N', certification_renouvellement: 'Certificat',
+  homologation_renouvellement: 'Homologation', suggestion_aerorisq: 'AERORISQ', injection: 'Manuel',
 }
+const PERTINENCE_BADGE: Record<string, string> = { haute: 'badge danger', moyenne: 'badge warning', faible: 'badge neutral' }
+const SOURCE_LABELS_FALLBACK = 'Proposition'
 const MOTIFS_REFUS = ['Déjà planifié', 'Fréquence trop élevée', 'Domaines non pertinents', 'Période inadaptée', 'Doublon avec un planning existant']
 const SURVEILLANCE_TYPES = ['periodique', 'maintien', 'suivi_ecarts', 'mise_oeuvre_pac', 'audit_complet', 'certification']
 const PRIORITE_BADGE: Record<string, string> = { critique: 'badge danger', haute: 'badge warning', moyenne: 'badge teal', basse: 'badge success' }
@@ -41,6 +48,7 @@ const PRIORITE_LABEL: Record<string, string> = { critique: 'Critique', haute: '�
 export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
   const aerodromes = useAppStore(s => s.aerodromes)
   const plannings = useAppStore(s => s.plannings)
+  const surveillances = useAppStore(s => s.surveillances)
   const profilsRisque = useAppStore(s => s.profilsRisque)
   const propositionsN1 = useAppStore(s => s.propositionsN1)
   const setPropositionsN1 = useAppStore(s => s.setPropositionsN1)
@@ -93,32 +101,63 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
   }, [isNovemberOrLater, anneeN1])
 
   const planningsN1 = useMemo(() =>
-    plannings.filter(p => p.annee_cible === anneeN1 && !p.deleted_at),
+    plannings.filter(p => !p.deleted_at && !p.est_proposition && (
+      p.annee_cible === anneeN1
+      || (p.date_debut && new Date(p.date_debut).getFullYear() === anneeN1)
+    )),
     [plannings, anneeN1]
   )
 
+  // Missions de l'année N encore ouvertes (surveillance non clôturée / rapport
+  // non transmis) : elles comptent dans les conflits et le quota annuel.
+  const missionsNOuvertes = useMemo(() =>
+    plannings.filter(p => {
+      if (p.deleted_at || p.est_proposition || p.statut === 'annulee') return false
+      const anneeMission = p.date_debut ? new Date(p.date_debut).getFullYear() : p.annee_cible
+      if (!anneeMission || anneeMission >= anneeN1) return false
+      return !estPlanningCloture(p, surveillances || [])
+    }),
+    [plannings, surveillances, anneeN1]
+  )
+
+  const propositionsN1Annee = useMemo(
+    () => propositionsN1.filter(p => p.annee_cible === anneeN1 || !p.annee_cible),
+    [propositionsN1, anneeN1],
+  )
+
   const overlap = (a: Planning, b: Planning) => a.aerodrome_id === b.aerodrome_id
-    && new Date(a.date_debut).getTime() < new Date(b.date_fin).getTime()
-    && new Date(b.date_debut).getTime() < new Date(a.date_fin).getTime()
+    && intervallesSeChevauchent(a, b)
 
   const grouped = useMemo(() => {
-    const map = new Map<string, { aero: any; existants: Planning[]; propositions: Planning[]; profil?: ProfilRisque }>()
-    for (const a of aerodromes) { if (!a.deleted_at) map.set(a.id, { aero: a, existants: [], propositions: [], profil: profilsRisque[a.id] }) }
+    const map = new Map<string, { aero: any; existants: Planning[]; propositions: Planning[]; missionsN: Planning[]; profil?: ProfilRisque }>()
+    for (const a of aerodromes) {
+      if (!a.deleted_at) map.set(a.id, {
+        aero: a, existants: [], propositions: [],
+        missionsN: missionsNOuvertes.filter(p => p.aerodrome_id === a.id),
+        profil: profilsRisque[a.id],
+      })
+    }
     for (const p of planningsN1) { const g = map.get(p.aerodrome_id); if (g) g.existants.push(p) }
-    for (const p of propositionsN1) {
+    for (const p of propositionsN1Annee) {
       const g = map.get(p.aerodrome_id)
       if (g) g.propositions.push(p)
-      else { const a = aerodromes.find(x => x.id === p.aerodrome_id); if (a) map.set(p.aerodrome_id, { aero: a, existants: [], propositions: [p], profil: profilsRisque[a.id] }) }
+      else { const a = aerodromes.find(x => x.id === p.aerodrome_id); if (a) map.set(p.aerodrome_id, { aero: a, existants: [], propositions: [p], missionsN: [], profil: profilsRisque[a.id] }) }
     }
-    return Array.from(map.values()).filter(g => selectedAero === '' || g.aero.id === selectedAero)
-  }, [aerodromes, planningsN1, propositionsN1, profilsRisque, selectedAero])
+    return Array.from(map.values()).filter(g =>
+      selectedAero === ''
+        ? (g.existants.length > 0 || g.propositions.length > 0 || g.missionsN.length > 0)
+        : g.aero.id === selectedAero,
+    )
+  }, [aerodromes, planningsN1, propositionsN1Annee, missionsNOuvertes, profilsRisque, selectedAero])
 
   const stats = useMemo(() => ({
-    total: propositionsN1.length,
-    carryOver: propositionsN1.filter(p => (p as any).source?.type?.startsWith('carryover')).length,
-    certif: propositionsN1.filter(p => (p as any).source?.type === 'certification_renouvellement').length,
-    conflits: propositionsN1.filter(p => planningsN1.some(pe => pe.aerodrome_id === p.aerodrome_id && overlap(p, pe))).length,
-  }), [propositionsN1, planningsN1])
+    total: propositionsN1Annee.length,
+    carryOver: propositionsN1Annee.filter(p => p.source?.type?.startsWith('carryover')).length,
+    reportsN: propositionsN1Annee.filter(p => p.source?.type === 'carryover_surveillance').length,
+    aerorisq: propositionsN1Annee.filter(p => p.source?.type === 'suggestion_aerorisq').length,
+    certif: propositionsN1Annee.filter(p => p.source?.type === 'certification_renouvellement' || p.source?.type === 'homologation_renouvellement').length,
+    conflits: propositionsN1Annee.filter(p => [...planningsN1, ...missionsNOuvertes].some(pe => overlap(p, pe))).length,
+  }), [propositionsN1Annee, planningsN1, missionsNOuvertes])
 
   const enrichirAvecEquipe = useCallback((propositions: Planning[]): Planning[] => {
     const etat = useAppStore.getState()
@@ -280,8 +319,8 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
             <p className="text-sm text-muted-foreground">
               {!isNovemberOrLater
                 ? `Disponible dès novembre ${new Date().getFullYear()} — génération automatique via profil, écarts, PAC et certifications`
-                : propositionsN1.length > 0
-                  ? `${propositionsN1.length} propositions · ${validatedIds.size} validée(s) · ${stats.carryOver} carry-over · ${stats.certif} certif`
+                : propositionsN1Annee.length > 0
+                  ? `${propositionsN1Annee.length} propositions · ${validatedIds.size} validée(s) · ${stats.carryOver} carry-over · ${stats.certif} renouvellement(s)`
                   : 'Génération automatique en cours...'}
             </p>
           </div>
@@ -319,18 +358,28 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
           </select>
         </div>
 
-        {propositionsN1.length > 0 && (
+        {propositionsN1Annee.length > 0 && (
           <div className="flex items-center gap-3 flex-wrap text-sm text-muted-foreground bg-brand-soft/20 p-3 rounded-lg">
             <span className="font-semibold text-foreground">{stats.total} propositions</span>
             {stats.carryOver > 0 && <span className="badge danger text-xs">{stats.carryOver} carry-over</span>}
-            {stats.certif > 0 && <span className="badge success text-xs">{stats.certif} certif</span>}
-            {stats.conflits > 0 && <span className="badge warning text-xs">{stats.conflits} conflit(s)</span>}
+            {stats.reportsN > 0 && <span className="badge danger text-xs">{stats.reportsN} report(s) N</span>}
+            {stats.aerorisq > 0 && <span className="badge teal text-xs">{stats.aerorisq} AERORISQ</span>}
+            {stats.certif > 0 && <span className="badge success text-xs">{stats.certif} renouvellement(s)</span>}
+            {stats.conflits > 0 && <span className="badge warning text-xs">{stats.conflits} conflit(s) de dates</span>}
+            {stats.total === 0 && <span>Aucune mission jugée suffisamment pertinente : les aérodromes restent sous vigilance.</span>}
             {validatedIds.size > 0 && <span className="badge success text-xs">{validatedIds.size} validée(s)</span>}
           </div>
         )}
 
-        {propositionsN1.length === 0 && (
-          <div className="text-center py-12 text-muted-foreground"><Calendar className="w-12 h-12 mx-auto mb-3 opacity-30" /><p>Aucune proposition pour {anneeN1}</p><p className="text-sm mt-1">Disponible dès novembre {new Date().getFullYear()} — cliquez sur Générer</p></div>
+        {propositionsN1Annee.length === 0 && (
+          <div className="text-center py-12 text-muted-foreground">
+            <Calendar className="w-12 h-12 mx-auto mb-3 opacity-30" />
+            <p>Aucune proposition retenue pour {anneeN1}</p>
+            <p className="text-sm mt-1 max-w-lg mx-auto">
+              Le générateur n’a retenu aucune mission au-dessus du seuil de pertinence, ou toutes ont déjà été traitées.
+              Les aérodromes sans mission restent suivis via leur profil de risque, leurs écarts et leurs PAC.
+            </p>
+          </div>
         )}
 
         {grouped.map(g => (
@@ -343,12 +392,42 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
                   Score {g.profil.score_global}/100
                 </span>
               )}
+              {g.missionsN.length > 0 && (
+                <span className="badge danger text-xs" title="Missions de l'année N dont la surveillance n'est pas clôturée / rapport non transmis">
+                  {g.missionsN.length} mission(s) N ouverte(s)
+                </span>
+              )}
               <span className="text-sm text-muted-foreground ml-auto">{g.existants.length} planning(s) · {g.propositions.length} proposition(s)</span>
+              {isManager && g.propositions.some(p => !validatedIds.has(p.id!)) && (
+                <button
+                  type="button"
+                  onClick={() => setValidatedIds(prev => {
+                    const n = new Set(prev)
+                    g.propositions.forEach(p => { if (p.id) n.add(p.id) })
+                    return n
+                  })}
+                  className="btn btn-sm btn-success gap-1 text-xs"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />Valider l’aérodrome
+                </button>
+              )}
             </div>
             <div className="grid grid-cols-2 divide-x divide-border">
               <div className="p-3 space-y-2">
-                <p className="text-sm font-semibold text-muted-foreground uppercase">Planning {anneeN1} existant</p>
-                {g.existants.length === 0 ? <p className="text-sm text-muted-foreground italic">Aucun</p> : g.existants.map(p => (
+                <p className="text-sm font-semibold text-muted-foreground uppercase">Planning {anneeN1} existant &amp; missions N ouvertes</p>
+                {g.existants.length === 0 && g.missionsN.length === 0 && <p className="text-sm text-muted-foreground italic">Aucun</p>}
+                {g.missionsN.map(p => (
+                  <div key={`n-${p.id}`} className="p-2 rounded-lg bg-danger-soft/20 border border-danger/30 text-sm">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {TYPE_ICONS[normalizePlanningType(p.type)] || <Calendar className="w-4 h-4" />}
+                      <span className="font-medium">{getPlanningTypeLabel(p.type)}</span>
+                      <span className="badge danger text-xs">N — non clôturée</span>
+                      <span className="text-muted-foreground">{p.date_debut ? formatDateCourte(p.date_debut) : '?'}</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-0.5">Statut planning : {p.statut} — à reporter ou à clôturer (surveillance + rapport transmis)</p>
+                  </div>
+                ))}
+                {g.existants.map(p => (
                   <div key={p.id} className="p-2 rounded-lg bg-muted/20 text-sm">
                     <div className="flex items-center gap-2">
                       {TYPE_ICONS[normalizePlanningType(p.type)] || <Calendar className="w-4 h-4" />}
@@ -364,8 +443,8 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
                 {g.propositions.length === 0 ? <p className="text-sm text-muted-foreground italic">Aucune</p> : g.propositions.map((prop, pi) => {
                   const isValide = validatedIds.has(prop.id!)
                   const isEditing = editingId === prop.id
-                  const conflict = !isValide && g.existants.some(e => overlap(prop, e))
-                  const source = (prop as any).source
+                  const conflict = !isValide && [...g.existants, ...g.missionsN].some(e => overlap(prop, e))
+                  const source = prop.source
 
                   if (isEditing) return (
                     <div key={prop.id || `prop-${pi}`} className="p-3 rounded-lg border border-brand/50 bg-brand-soft/5 text-sm space-y-3">
@@ -418,10 +497,15 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
                       <div className="flex items-center gap-2 flex-wrap">
                         {TYPE_ICONS[normalizePlanningType(prop.type)] || <Calendar className="w-4 h-4" />}
                         <span className="font-medium">{getPlanningTypeLabel(prop.type)}</span>
-                        {source && <span className={`${SOURCE_CLS[source.type] || 'badge-outline'} text-xs`}>{SOURCE_LABEL[source.type] || ''}</span>}
+                        {source && <span className={`${SOURCE_CLS[source.type] || 'badge-outline'} text-xs`}>{SOURCE_LABEL[source.type] || SOURCE_LABELS_FALLBACK}</span>}
+                        {prop.pertinence && (
+                          <span className={`badge text-xs ${PERTINENCE_BADGE[prop.pertinence.niveau] || 'badge neutral'}`} title={prop.pertinence.impact}>
+                            Pertinence {prop.pertinence.score}/100
+                          </span>
+                        )}
                         <span className={`badge text-xs ${PRIORITE_BADGE[prop.priorite] || 'badge neutral'}`}>{PRIORITE_LABEL[prop.priorite] || prop.priorite}</span>
                         {isValide && <span className="badge success text-xs">Validée</span>}
-                        {conflict && <span className="badge warning text-xs">Conflit</span>}
+                        {conflict && <span className="badge warning text-xs">Conflit de dates</span>}
                       </div>
                       <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1.5 flex-wrap">
                         <span>{prop.date_debut ? formatDateCourte(prop.date_debut) : '?'} → {prop.date_fin ? formatDateCourte(prop.date_fin) : '?'}</span>
@@ -431,6 +515,24 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
                         )}
                       </div>
                       {source?.raison && <p className="text-xs text-muted-foreground mt-1 italic">{source.raison}</p>}
+                      {prop.pertinence && (
+                        <div className="mt-2 rounded-md border border-border/60 bg-background/70 p-2 text-xs space-y-1">
+                          <p className="font-medium text-foreground">Justification : {prop.pertinence.impact}</p>
+                          {prop.pertinence.justifications.length > 0 && (
+                            <ul className="list-disc pl-4 text-muted-foreground space-y-0.5">
+                              {prop.pertinence.justifications.slice(0, 5).map((j, idx) => <li key={idx}>{j}</li>)}
+                            </ul>
+                          )}
+                          {(source?.details?.length ?? 0) > 0 && (
+                            <p className="text-muted-foreground">
+                              Preuves : {source!.details!.slice(0, 4).join(' · ')}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                      {!(prop.equipe_ids?.length) && !prop.chef_id && (g.propositions.length > 0) && (
+                        <p className="text-xs text-warning mt-1">Équipe non proposée : aucun inspecteur habilité disponible.</p>
+                      )}
                       <div className="flex items-center gap-2 mt-2">
                         <button onClick={() => handleStartEdit(prop)} className="btn btn-sm btn-secondary gap-1 text-xs"><Edit2 className="w-3 h-3" />Ajuster</button>
                         {isValide ? (
@@ -560,6 +662,16 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
                 <button key={m} onClick={() => setRefusModal({ ...refusModal, motif: m })}
                   className={`w-full text-left p-2 rounded-lg text-sm transition-colors ${refusModal.motif === m ? 'bg-brand-soft border border-brand/30' : 'hover:bg-brand-soft/20'}`}>{m}</button>
               ))}
+              <label className="block text-xs text-muted-foreground">
+                Motif / précision (conservé pour l’audit et l’anti-régénération)
+                <input
+                  type="text"
+                  value={refusModal.motif}
+                  onChange={e => setRefusModal({ ...refusModal, motif: e.target.value })}
+                  className="form-input py-1.5 text-sm w-full mt-1"
+                  placeholder="Ex. Déjà couvert par une mission N en cours"
+                />
+              </label>
               <div className="flex justify-end gap-2 pt-2 border-t border-border">
                 <button onClick={() => setRefusModal(null)} className="btn btn-secondary btn-sm">Annuler</button>
                 <button onClick={confirmRefus} className="btn btn-danger btn-sm gap-1"><XCircle className="w-3 h-3" />Confirmer le refus</button>

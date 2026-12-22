@@ -1,6 +1,6 @@
 // lib/__tests__/sqlModulaire.test.ts
 // Garde-fou sur le découpage du schéma SQL :
-//  - 27 parties numérotées dans supabase/sql/, chacune < 60 Ko ;
+//  - 29 parties numérotées dans supabase/sql/, chacune < 60 Ko ;
 //  - l'agrégat SGDA_v5_FINAL_COMPLET.sql contient toutes les parties dans l'ordre ;
 //  - les sections critiques (AI Gateway, Knowledge Layer) sont présentes.
 
@@ -19,11 +19,11 @@ function partiesSql(): string[] {
 }
 
 describe('schéma SQL modulaire (supabase/sql)', () => {
-  test('27 parties ordonnées, non vides et sous la limite de taille', () => {
+  test('29 parties ordonnées, non vides et sous la limite de taille', () => {
     const parties = partiesSql()
-    expect(parties).toHaveLength(27)
+    expect(parties).toHaveLength(29)
     expect(parties[0]).toMatch(/^01_/)
-    expect(parties[parties.length - 1]).toMatch(/^27_/)
+    expect(parties[parties.length - 1]).toMatch(/^29_/)
     for (const fichier of parties) {
       const contenu = fs.readFileSync(path.join(DOSSIER_SQL, fichier), 'utf8')
       expect(contenu.trim().length).toBeGreaterThan(50)
@@ -52,6 +52,8 @@ describe('schéma SQL modulaire (supabase/sql)', () => {
     expect(agregat).toContain('SECTION 42 — VEILLE RÉGLEMENTAIRE DIFFUSÉE AUX EXPLOITANTS')
     expect(agregat).toContain('SECTION 43 — INTEROPÉRABILITÉ ENCADRÉE & PERFORMANCE')
     expect(agregat).toContain('Partie 27 : Exemptions rattachées aux écarts (section 44)')
+    expect(agregat).toContain('Groupes de vérification (section 45)')
+    expect(agregat).toContain('Plan annuel — traçabilité de la pertinence et clôture (section 46)')
     expect(agregat).not.toContain('\uFFFD')
   })
 

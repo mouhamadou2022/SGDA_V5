@@ -673,6 +673,7 @@ export const useAppStore = create<AppStore>()(
         exemptions: state.exemptions,
         plannings: state.plannings,
         propositionsN1: state.propositionsN1,
+        rejetsN1: state.rejetsN1,
         dossiers: state.dossiers,
         formations: state.formations,
         inspecteurs: state.inspecteurs,
@@ -739,6 +740,7 @@ export const useAppStore = create<AppStore>()(
           useAppStore.setState({
             _hydrated: true,
             plannings: planningsUniques,
+            rejetsN1: Array.isArray(state.rejetsN1) ? state.rejetsN1 : [],
             masterChecklists,
             archivedMasterChecklists,
           })

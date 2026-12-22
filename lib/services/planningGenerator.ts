@@ -1,8 +1,15 @@
 // lib/services/planningGenerator.ts
 // Générateur centralisé de planning — consolide profil + carry-over + certification
+// + carry-over des missions N non clôturées + suggestions AERORISQ.
 // Intégration des 6 modèles mathématiques : HMM, Survival, EVT, Negative Binomial, Copulas, Thompson Sampling
+//
+// Phase 1/2 du plan annuel :
+// - score de pertinence traçable par proposition ;
+// - seuil minimal et plafond par aérodrome/exercice (règles métier) ;
+// - fusion des missions proches d'un même aérodrome ;
+// - anti-doublon avec les plannings existants et les propositions refusées.
 
-import type { Planning, ProfilRisque, Ecart, Certification, Homologation } from '@/lib/store'
+import type { Planning, ProfilRisque, Ecart, Certification, Homologation, IaSuggestion } from '@/lib/store'
 import { computeFinalFrequency, suggestMissionType } from '@/lib/risque/frequency'
 import { detectAllTriggers } from '@/lib/risque/triggers'
 import { detectSurcharge, detectC1Bas } from '@/lib/risque/aggravators'
@@ -10,15 +17,28 @@ import { normalizePlanningType } from '@/lib/planning'
 import { releveChecklistPAC, releveChecklistEcarts, prochaineEcheanceActions } from '@/lib/domaines'
 import { modelCache } from '@/lib/risque/modelCache'
 import { lireReglesMetier } from '@/lib/parametres/reglesMetier'
+import {
+  calculerPertinence,
+  compterMissionsExistantes,
+  exclurePropositionsRejetees,
+  fusionnerPropositions,
+  intervallesSeChevauchent,
+  missionsACarryOver,
+  plafonnerPropositions,
+  type PertinencePlanning,
+  type PlanningSource,
+  type SignauxPertinence,
+  type SurveillanceLikePertinence,
+} from '@/lib/planning/pertinence'
 
-export interface PlanningSource {
-  type: 'profil_risque' | 'carryover_ecart' | 'carryover_pac' | 'certification_renouvellement' | 'injection'
-  raison: string
-  details?: string[]
-}
+export type { PlanningSource, PlanningSourceType, PertinencePlanning, NiveauPertinence } from '@/lib/planning/pertinence'
+export { estPlanningCloture, SOURCE_LABELS, PERTINENCE_LABELS } from '@/lib/planning/pertinence'
 
-export interface PlanningProposal extends Partial<Planning> {
+export type PlanningProposal = Omit<Partial<Planning>, 'aerodrome_id' | 'type'> & {
+  aerodrome_id: string
+  type: Planning['type']
   source: PlanningSource
+  pertinence?: PertinencePlanning
   sort_order: number
 }
 
@@ -33,15 +53,70 @@ export interface PlanningGeneratorParams {
   historiqueSurveillances?: { type: string; date: string; domaines: string[]; score?: number }[]
   statut_sgs?: string
   type_entite?: string
+  /** Plannings existants (toutes années) pour carry-over, quota et anti-doublon. */
+  planningsActifs?: Planning[]
+  /** Surveillances pour déterminer la clôture réelle d'un planning. */
+  surveillances?: SurveillanceLikePertinence[]
+  /** Suggestions AERORISQ en attente, intégrées au même arbitrage annuel. */
+  suggestionsAerorisq?: IaSuggestion[]
+  /** Propositions précédemment refusées (anti-régénération). */
+  rejetsN1?: Planning[]
 }
 
 export function genererPlanning(params: PlanningGeneratorParams): PlanningProposal[] {
-  const { aerodromeId, annee, profilRisque, ecartsActifs = [], certifications = [], historiqueSurveillances = [], statut_sgs, type_entite } = params
+  const {
+    aerodromeId, annee, profilRisque, ecartsActifs = [], certifications = [],
+    historiqueSurveillances = [], statut_sgs, type_entite,
+    homologations = [], planningsActifs = [], surveillances = [],
+    suggestionsAerorisq = [], rejetsN1 = [],
+  } = params
   const propositions: PlanningProposal[] = []
+  const regles = lireReglesMetier().planning
+  const maxMissions = regles.maxMissionsParAerodromeAn ?? 3
+  const seuilPertinence = regles.seuilPertinenceMin ?? 45
+  const fenetreFusion = regles.fenetreFusionJours ?? 45
 
   // Applicabilité SGS : non applicable si statut 'non_applicable' OU entité hélistation
   const sgsApplicable = statut_sgs !== 'non_applicable' && type_entite !== 'helistation'
   const exclureSGS = (d: string) => !(d === 'SGS' && !sgsApplicable)
+
+  const ecartsNonClotures = ecartsActifs.filter(e => e.statut !== 'cloture')
+  const nbEcartsCritiques = ecartsNonClotures.filter(e => e.niveau_risque === 'critique').length
+  const nbEcartsEleves = ecartsNonClotures.filter(e => e.niveau_risque === 'eleve').length
+  const nbDelaisDepasses = ecartsNonClotures.filter(e => {
+    const deadline = e.evaluation_pac?.deadline || e.validation_preuves?.deadline || e.delai_regularisation
+    return !!deadline && new Date(deadline).getTime() < Date.now()
+  }).length
+  const aPacEnRetard = ecartsNonClotures.some(e =>
+    releveChecklistPAC(e) && (() => {
+      const echeance = prochaineEcheanceActions(e.pac)
+      return !!echeance && new Date(echeance).getTime() < Date.now()
+    })(),
+  )
+  const signauxBase: SignauxPertinence = {
+    scoreGlobal: profilRisque?.score_global,
+    niveauRisque: profilRisque?.niveau,
+    ecartsCritiques: nbEcartsCritiques,
+    ecartsEleves: nbEcartsEleves,
+    delaisDepasses: nbDelaisDepasses,
+    aPacEnRetard,
+  }
+
+  const avecPertinence = (
+    prop: PlanningProposal,
+    signaux: SignauxPertinence = {},
+  ): PlanningProposal => ({
+    ...prop,
+    pertinence: calculerPertinence(prop.source, { ...signauxBase, ...signaux }),
+  })
+
+  // Missions déjà inscrites sur l'année cible (consomment le quota annuel).
+  const planningsExistantsN1 = planningsActifs.filter(p => {
+    if (p.deleted_at || p.est_proposition || p.statut === 'annulee') return false
+    if (p.aerodrome_id !== aerodromeId) return false
+    return p.date_debut && !Number.isNaN(new Date(p.date_debut).getTime())
+      && new Date(p.date_debut).getFullYear() === annee
+  })
 
   // ── Modèles mathématiques (calculés une fois, réutilisés) ──
   const scoresHistoriques = historiqueSurveillances.filter(h => h.score !== undefined).map(h => h.score!)
@@ -102,10 +177,60 @@ export function genererPlanning(params: PlanningGeneratorParams): PlanningPropos
     } catch { /* Modèles indisponibles */ }
   }
 
+  // ── SOURCE 0 : Carry-over des missions N non clôturées ──
+  // Une mission N est clôturée uniquement quand sa surveillance est clôturée
+  // et le rapport transmis à l'exploitant. Sinon elle est reportée sur N+1.
+  const missionsReportees = missionsACarryOver(planningsActifs, annee, surveillances)
+    .filter(p => p.aerodrome_id === aerodromeId)
+  for (const plan of missionsReportees) {
+    const liee = surveillances.find(s =>
+      (!!plan.surveillance_id && s.id === plan.surveillance_id) || (!!plan.id && s.planning_id === plan.id),
+    )
+    const sourceDate = plan.date_debut && !Number.isNaN(new Date(plan.date_debut).getTime())
+      ? new Date(plan.date_debut)
+      : new Date(annee - 1, 0, 15)
+    const debut = new Date(annee, sourceDate.getMonth(), sourceDate.getDate() || 1)
+    const finSource = plan.date_fin && !Number.isNaN(new Date(plan.date_fin).getTime())
+      ? new Date(plan.date_fin)
+      : new Date(sourceDate.getTime() + 2 * 86400000)
+    let fin = new Date(annee, finSource.getMonth(), finSource.getDate() || 3)
+    if (fin.getTime() < debut.getTime()) fin = new Date(debut.getTime() + 2 * 86400000)
+    const echeance = new Date(plan.date_fin || plan.date_debut || Date.now()).getTime()
+    const joursRetard = Number.isNaN(echeance) ? 0 : Math.max(0, Math.floor((Date.now() - echeance) / 86400000))
+    const statutSurv = liee?.statut || 'non démarrée'
+    const prop = avecPertinence({
+      aerodrome_id: aerodromeId,
+      type: normalizePlanningType(plan.type) as Planning['type'],
+      date_debut: debut.toISOString(),
+      date_fin: fin.toISOString(),
+      portee: [...(plan.portee || [])],
+      equipe_ids: [...(plan.equipe_ids || [])],
+      chef_id: plan.chef_id || '',
+      statut: 'planifiee',
+      priorite: plan.priorite || 'haute',
+      objectifs: `[REPORT ${sourceDate.getFullYear()}] Mission non clôturée reportée sur ${annee}.\n${plan.objectifs || ''}\nStatut planning : ${plan.statut} · Surveillance : ${statutSurv}`,
+      observations: `Reportée de ${sourceDate.getFullYear()} : la surveillance liée n'est pas clôturée / rapport non transmis.`,
+      est_proposition: true,
+      annee_cible: annee,
+      declencheur: 'automatique',
+      groupes: plan.groupes,
+      source: {
+        type: 'carryover_surveillance',
+        raison: `Mission ${normalizePlanningType(plan.type).replace(/_/g, ' ')} de ${sourceDate.getFullYear()} non clôturée (planning ${plan.statut}, surveillance ${statutSurv})`,
+        details: [
+          `Mission d'origine : ${plan.date_debut ? new Date(plan.date_debut).toLocaleDateString('fr-FR') : '?'} → ${plan.date_fin ? new Date(plan.date_fin).toLocaleDateString('fr-FR') : '?'}`,
+          `Domaines : ${(plan.portee || []).join(', ') || 'non précisés'}`,
+          joursRetard > 0 ? `Retard : ${joursRetard} jour(s)` : 'Mission encore ouverte',
+        ],
+      },
+      sort_order: 0,
+    }, { joursRetard })
+    propositions.push(prop)
+  }
+
   // ── SOURCE 1 : Profil de risque → maintien / périodique / audit ──
   if (profilRisque) {
-    const nbEcartsCritiques = ecartsActifs.filter(e => e.niveau_risque === 'critique').length
-    const hasPendingPac = ecartsActifs.some(e => e.pac && ['pac_attendu', 'pac_soumis'].includes(e.statut))
+    const hasPendingPac = ecartsNonClotures.some(e => e.pac && ['pac_attendu', 'pac_soumis'].includes(e.statut))
     const isCertPhase = historiqueSurveillances.some(h => normalizePlanningType(h.type) === 'certification')
 
     const riskLevel = profilRisque.niveau === 'critique' ? 'critique'
@@ -193,7 +318,7 @@ export function genererPlanning(params: PlanningGeneratorParams): PlanningPropos
 
       const objectifs = buildObjectifsProfil(missionType, domaines, profilRisque, freqLabel, '', modelOverrides.modelReason)
 
-      propositions.push({
+      propositions.push(avecPertinence({
         aerodrome_id: aerodromeId,
         type: missionType as Planning['type'],
         date_debut: debut.toISOString(),
@@ -212,7 +337,7 @@ export function genererPlanning(params: PlanningGeneratorParams): PlanningPropos
           details: [...domaines.map(d => `Domaine ${d} : C1=${profilRisque.c1} C2=${profilRisque.c2} C3=${profilRisque.c3} C5=${profilRisque.c5}`), ...signaux.raisons, ...modelOverrides.modelReason],
         },
         sort_order: priorite === 'critique' ? 0 : priorite === 'haute' ? 1 : 3,
-      })
+      }))
     }
   }
 
@@ -224,7 +349,7 @@ export function genererPlanning(params: PlanningGeneratorParams): PlanningPropos
     const debut = new Date(annee, 0, 15)
     const fin = new Date(annee, 0, 16)
     const ecartsDetails = ecartsASuivre.map(e => `Écart ${e.reference} : ${e.libelle?.substring(0, 80) || 'sans libellé'} (${e.niveau_risque}, statut: ${e.statut})`)
-    propositions.push({
+    propositions.push(avecPertinence({
       aerodrome_id: aerodromeId, type: 'suivi_ecarts', date_debut: debut.toISOString(), date_fin: fin.toISOString(),
       portee: [...new Set(ecartsASuivre.map(e => e.domaine).filter(Boolean))] as string[],
       equipe_ids: [], chef_id: '', statut: 'planifiee',
@@ -233,7 +358,10 @@ export function genererPlanning(params: PlanningGeneratorParams): PlanningPropos
       est_proposition: true, annee_cible: annee,
       source: { type: 'carryover_ecart', raison: `${ecartsASuivre.length} écart(s) nécessitent un suivi`, details: ecartsASuivre.map(e => e.reference) },
       sort_order: 1,
-    })
+    }, {
+      ecartsCritiques: ecartsASuivre.filter(e => e.niveau_risque === 'critique').length,
+      ecartsEleves: ecartsASuivre.filter(e => e.niveau_risque === 'eleve').length,
+    }))
   }
 
   // ── SOURCE 3 : Carry-over PAC → mise_oeuvre_pac ──
@@ -255,7 +383,7 @@ export function genererPlanning(params: PlanningGeneratorParams): PlanningPropos
       const actions = (e.pac?.actions || []).map(a => `  → ${a.description?.substring(0, 60)} (resp: ${a.responsable})`).join('\n')
       return `Écart ${e.reference} — PAC v${e.pac?.version || '?'} :\n${actions}`
     })
-    propositions.push({
+    propositions.push(avecPertinence({
       aerodrome_id: aerodromeId, type: 'mise_oeuvre_pac', date_debut: debut.toISOString(), date_fin: fin.toISOString(),
       portee: [...new Set(pacsASuivre.map(e => e.domaine).filter(Boolean))] as string[],
       equipe_ids: [], chef_id: '', statut: 'planifiee', priorite: 'haute',
@@ -263,7 +391,10 @@ export function genererPlanning(params: PlanningGeneratorParams): PlanningPropos
       est_proposition: true, annee_cible: annee,
       source: { type: 'carryover_pac', raison: `${pacsASuivre.length} PAC sans preuves validées`, details: pacsASuivre.map(e => e.reference) },
       sort_order: 2,
-    })
+    }, {
+      ecartsCritiques: pacsASuivre.filter(e => e.niveau_risque === 'critique').length,
+      ecartsEleves: pacsASuivre.filter(e => e.niveau_risque === 'eleve').length,
+    }))
   }
 
   // ── SOURCE 4 : Certification → renouvellement ──
@@ -277,7 +408,8 @@ export function genererPlanning(params: PlanningGeneratorParams): PlanningPropos
     const reglesPlanning = lireReglesMetier().planning
     const debut = new Date(expireDate.getTime() - reglesPlanning.anticipationRenouvellementCertificationJours * 24 * 60 * 60 * 1000)
     const fin = new Date(debut.getTime() + reglesPlanning.dureeRenouvellementCertificationJours * 24 * 60 * 60 * 1000)
-    propositions.push({
+    const joursAvantEcheance = Math.floor((expireDate.getTime() - Date.now()) / 86400000)
+    propositions.push(avecPertinence({
       aerodrome_id: aerodromeId, type: 'certification', date_debut: debut.toISOString(), date_fin: fin.toISOString(),
       portee: ['SGS', 'SLI', 'PHY', 'OLS', 'RA', 'ELEC', 'MFP', 'COP', 'OPS'].filter(exclureSGS),
       equipe_ids: [], chef_id: '', statut: 'planifiee', priorite: 'haute',
@@ -285,13 +417,103 @@ export function genererPlanning(params: PlanningGeneratorParams): PlanningPropos
       est_proposition: true, annee_cible: annee, declencheur: 'renouvellement',
       source: { type: 'certification_renouvellement', raison: `Certificat expire le ${expireDate.toLocaleDateString('fr-FR')}`, details: [`Numéro: ${cert.numero_cert || 'N/A'}`] },
       sort_order: 1,
-    })
+    }, { joursAvantEcheance }))
   }
 
-  return propositions.sort((a, b) => {
+  // ── SOURCE 5 : Homologation → renouvellement ──
+  const homosExpirant = (homologations || []).filter(h => {
+    const expiration = h.date_expiration || h.phases_data?.phase3?.date_expiration
+    const statut = h.statut_global || (h.phases_data?.phase3?.numero_decision ? 'homologue' : 'en_cours')
+    if (!expiration || (statut !== 'homologue' && statut !== 'en_cours')) return false
+    const expireAt = new Date(expiration)
+    return expireAt >= new Date(annee, 0, 1) && expireAt < new Date(annee + 1, 0, 1)
+  })
+  for (const homo of homosExpirant) {
+    const expiration = (homo.date_expiration || homo.phases_data?.phase3?.date_expiration) as string
+    const expireDate = new Date(expiration)
+    const reglesPlanning = lireReglesMetier().planning
+    const debut = new Date(expireDate.getTime() - reglesPlanning.anticipationRenouvellementCertificationJours * 24 * 60 * 60 * 1000)
+    const fin = new Date(debut.getTime() + reglesPlanning.dureeRenouvellementCertificationJours * 24 * 60 * 60 * 1000)
+    const joursAvantEcheance = Math.floor((expireDate.getTime() - Date.now()) / 86400000)
+    propositions.push(avecPertinence({
+      aerodrome_id: aerodromeId, type: 'homologation', date_debut: debut.toISOString(), date_fin: fin.toISOString(),
+      portee: ['SGS', 'SLI', 'PHY', 'OLS', 'RA', 'ELEC', 'MFP', 'COP', 'OPS'].filter(exclureSGS),
+      equipe_ids: [], chef_id: '', statut: 'planifiee', priorite: 'haute',
+      objectifs: `[RENOUVELLEMENT] Homologation ${homo.reference || ''} expire le ${expireDate.toLocaleDateString('fr-FR')}.\nVérification de renouvellement à programmer.`,
+      est_proposition: true, annee_cible: annee, declencheur: 'renouvellement',
+      source: { type: 'homologation_renouvellement', raison: `Homologation expire le ${expireDate.toLocaleDateString('fr-FR')}`, details: [`Référence: ${homo.reference || 'N/A'}`] },
+      sort_order: 1,
+    }, { joursAvantEcheance }))
+  }
+
+  // ── SOURCE 6 : Suggestions AERORISQ (même arbitrage que les autres sources) ──
+  for (const suggestion of suggestionsAerorisq) {
+    if (suggestion.aerodrome_id !== aerodromeId) continue
+    const sourceDate = new Date(suggestion.date_debut)
+    if (Number.isNaN(sourceDate.getTime()) || sourceDate.getFullYear() > annee) continue
+    const debut = sourceDate.getFullYear() === annee
+      ? sourceDate
+      : new Date(annee, sourceDate.getMonth(), sourceDate.getDate() || 1)
+    const finSource = new Date(suggestion.date_fin)
+    const fin = Number.isNaN(finSource.getTime())
+      ? new Date(debut.getTime() + 2 * 86400000)
+      : new Date(annee, finSource.getMonth(), finSource.getDate() || 3)
+    if (fin.getTime() < debut.getTime()) fin.setTime(debut.getTime() + 2 * 86400000)
+    propositions.push(avecPertinence({
+      aerodrome_id: aerodromeId,
+      type: normalizePlanningType(suggestion.type) as Planning['type'],
+      date_debut: debut.toISOString(),
+      date_fin: fin.toISOString(),
+      portee: [...(suggestion.portee || [])],
+      equipe_ids: [...(suggestion.equipe_ids || [])],
+      chef_id: suggestion.chef_id || '',
+      statut: 'planifiee',
+      priorite: suggestion.priorite || 'moyenne',
+      objectifs: suggestion.objectifs || `[AERORISQ] ${suggestion.raison || 'Suggestion de surveillance'}`,
+      observations: suggestion.raison,
+      est_proposition: true,
+      annee_cible: annee,
+      source: {
+        type: 'suggestion_aerorisq',
+        raison: suggestion.raison || 'Suggestion AERORISQ en attente',
+        details: [
+          `Source AERORISQ : ${suggestion.source}`,
+          `Confiance : ${Math.round((suggestion.confiance || 0) * 100)} %`,
+          ...(suggestion.equipe_justification ? [suggestion.equipe_justification] : []),
+        ],
+      },
+      sort_order: 3,
+    }, { confiance: suggestion.confiance }))
+  }
+
+  // ── Filtres et consolidation du plan annuel ──
+  // 1. Anti-doublon avec les missions déjà inscrites sur l'exercice cible
+  //    (même aérodrome, même type et périodes qui se chevauchent).
+  const sansDoublonExistant = propositions.filter(prop => !planningsExistantsN1.some(existant =>
+    existingMemeType(existant, prop) && intervallesSeChevauchent(existant, prop),
+  ))
+
+  // 2. Anti-régénération des propositions explicitement refusées.
+  const horsRejets = exclurePropositionsRejetees(sansDoublonExistant, rejetsN1)
+
+  // 3. Seuil de pertinence : pas de mission automatique sous le seuil.
+  const pertinentes = horsRejets.filter(p => (p.pertinence?.score ?? 0) >= seuilPertinence)
+
+  // 4. Fusion des missions proches (même aérodrome/type) pour éviter la prolifération.
+  const fusionnees = fusionnerPropositions(pertinentes, fenetreFusion)
+
+  // 5. Plafond paramétrable par aérodrome/exercice (déduit des missions déjà inscrites).
+  const existantsParAerodrome = compterMissionsExistantes(planningsActifs, annee, surveillances)
+  const plafonnees = plafonnerPropositions(fusionnees, maxMissions, existantsParAerodrome)
+
+  return plafonnees.sort((a, b) => {
     if (a.sort_order !== b.sort_order) return a.sort_order - b.sort_order
     return new Date(a.date_debut || '').getTime() - new Date(b.date_debut || '').getTime()
   })
+}
+
+function existingMemeType(a: Planning, b: PlanningProposal): boolean {
+  return normalizePlanningType(a.type) === normalizePlanningType(b.type)
 }
 
 /**

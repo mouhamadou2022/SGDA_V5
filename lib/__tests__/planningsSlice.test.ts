@@ -70,7 +70,8 @@ describe('planningsSlice', () => {
       updatePlanning: (async (id: string, data: Partial<Planning>) => { calls.push([id, data]) }) as PlanningSlice['updatePlanning'],
     } as unknown as Partial<PlanningSlice>)
     s.getState().marquerMissionTerminee('p1', 's1')
-    expect(calls).toEqual([['p1', { statut: 'realisee' }]])
+    expect(calls).toHaveLength(1)
+    expect(calls[0]).toEqual(['p1', expect.objectContaining({ statut: 'realisee', cloture_le: expect.any(String) })])
     // Annulée : aucun appel ; inconnu : aucun appel.
     s.getState().marquerMissionTerminee('p2', 's2')
     s.getState().marquerMissionTerminee('nope', 'nope')

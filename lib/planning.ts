@@ -142,17 +142,21 @@ export function findLinkedSurveillance(
 }
 
 /**
- * Un planning est « réalisé » si son statut propre est `realisee`,
- * ou si la surveillance liée est transmise/archivée (le planning n'a pas
- * encore été basculé — cas des données antérieures à la sync auto).
+ * Un planning est « réalisé » (clôturé) lorsque la surveillance liée est
+ * clôturée et que son rapport a été transmis à l'exploitant
+ * (`transmise` / `archivee`). Sans surveillance liée (données historiques
+ * ou planification hors surveillance), on retombe sur le statut `realisee`.
+ * Un planning dont la surveillance liée est encore en cours n'est jamais
+ * considéré comme exécuté, même si son statut propre a été forcé à `realisee`.
  */
 export function isPlanningRealise(
   planning: PlanningLike,
   surveillances: SurveillanceLike[] = [],
 ): boolean {
-  if (planning.statut === 'realisee') return true
+  if (planning.statut === 'annulee') return false
   const liee = findLinkedSurveillance(planning, surveillances)
-  return !!liee && SURVEILLANCE_TERMINALES.includes(liee.statut)
+  if (liee) return SURVEILLANCE_TERMINALES.includes(liee.statut)
+  return planning.statut === 'realisee'
 }
 
 /**

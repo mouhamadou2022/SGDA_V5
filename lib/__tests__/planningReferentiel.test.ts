@@ -44,6 +44,10 @@ describe('prédicats de statut', () => {
     expect(isPlanningRealise({ statut: 'realisee' }, [])).toBe(true)
     expect(isPlanningRealise(planning, [transmise])).toBe(true)
     expect(isPlanningRealise(planning, [enCours])).toBe(false)
+    // Même forcé à `realisee`, un planning dont la surveillance n'est pas
+    // transmise n'est pas exécuté (-clôture = rapport transmis à l'exploitant).
+    expect(isPlanningRealise({ ...planning, statut: 'realisee' }, [enCours])).toBe(false)
+    expect(isPlanningRealise({ ...planning, statut: 'annulee' }, [transmise])).toBe(false)
   })
   test('isPlanningTerminal : annule/realise/terminal, sinon mission engagée', () => {
     expect(isPlanningTerminal({ statut: 'annulee' }, [])).toBe(true)

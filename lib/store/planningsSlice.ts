@@ -13,6 +13,7 @@ import type { GroupeVerification } from '../certification/groupesVerification'
 import { normalizePlanningType, type PlanningStatut, type PlanningType } from '../planning'
 import { evaluerDepassementPlanning } from '../vigie'
 import { genererPlanning } from '../services/planningGenerator'
+import type { PlanningSource, PertinencePlanning } from '../planning/pertinence'
 import * as datastore from '../datastore'
 
 export interface Planning {
@@ -46,6 +47,14 @@ export interface Planning {
   delegations?: Record<string, string>
   // Groupes de vérification (chef de groupe, domaines attribués, inspecteurs)
   groupes?: GroupeVerification[]
+  // Origine et justification du plan annuel (profil, carry-over, AERORISQ…)
+  source?: PlanningSource
+  pertinence?: PertinencePlanning
+  // Date de clôture réelle : posée quand la surveillance liée est clôturée
+  // et le rapport transmis à l'exploitant (transmise/archivee).
+  cloture_le?: string
+  // Décision N+1 conservée pour l'audit (refus / report).
+  decision_n1?: { statut: 'refusee' | 'reportee'; motif?: string; le: string }
   // Fiche de briefing pré-mission générée par l'IA (Préparation / préparation-checklist)
   briefing_fiche?: FicheBriefing
   // Rappels avant surveillance
@@ -119,9 +128,14 @@ export interface PlanningSlice {
   plannings: Planning[]
   currentPlanning: Planning | null
   propositionsN1: Planning[]
+  /** Propositions N+1 refusées/reportées : conservées pour ne pas les régénérer. */
+  rejetsN1: Planning[]
   setPlannings: (plannings: Planning[]) => void
   setCurrentPlanning: (planning: Planning | null) => void
   setPropositionsN1: (proposals: Planning[]) => void
+  setRejetsN1: (rejets: Planning[]) => void
+  /** Restaure une proposition précédemment refusée (réinitialise l'anti-doublon). */
+  annulerRejetN1: (id: string) => void
   addPlanning: (planning: Planning) => Promise<Planning | undefined>
   updatePlanning: (id: string, data: Partial<Planning>) => Promise<void>
   deletePlanning: (id: string) => Promise<void>
@@ -163,6 +177,7 @@ export const createPlanningsSlice: StateCreator<AppStore, [], [], PlanningSlice>
       plannings: [],
       currentPlanning: null,
       propositionsN1: [],
+      rejetsN1: [],
       setPlannings: (plannings) => set({ plannings: Array.from(new Map(plannings.map(p => [p.id, p])).values()) }),
       setCurrentPlanning: (planning) => set({ currentPlanning: planning }),
       setPropositionsN1: (proposals) => set({
@@ -171,6 +186,11 @@ export const createPlanningsSlice: StateCreator<AppStore, [], [], PlanningSlice>
           id: p.id && /^[0-9a-f]{8}-/i.test(p.id) ? p.id : crypto.randomUUID(),
         })),
       }),
+      setRejetsN1: (rejets) => set({ rejetsN1: rejets.map(p => ({
+        ...p,
+        id: p.id && /^[0-9a-f]{8}-/i.test(p.id) ? p.id : crypto.randomUUID(),
+      })) }),
+      annulerRejetN1: (id) => set((s) => ({ rejetsN1: s.rejetsN1.filter(p => p.id !== id) })),
       addPlanning: async (planning) => {
         // Nettoyer les champs vides — assigner un chef par défaut si vide
         // Normaliser le type vers le vocabulaire canonique (lib/planning.ts).
@@ -496,8 +516,11 @@ export const createPlanningsSlice: StateCreator<AppStore, [], [], PlanningSlice>
         const homos = (state.homologations || []).filter(h => h.aerodrome_id === aerodromeId)
         const inspecteurs = (state.inspecteurs || []).filter(i => !i.deleted_at)
           .map(i => ({ id: i.id, prenom: i.prenom, nom: i.nom, competences: i.competences }))
+        const suggestionsAerorisq = (state.iaSuggestions || [])
+          .filter(s => s.aerodrome_id === aerodromeId)
 
-        // Nouveau générateur centralisé (profil + carry-over + certif)
+        // Nouveau générateur centralisé (profil + carry-over missions N + écarts/PAC
+        // + certif/homologation + suggestions AERORISQ + pertinence/fusion/plafond)
         const aerodrome = state.aerodromes.find(a => a.id === aerodromeId)
         const proposals = genererPlanning({
           aerodromeId, annee,
@@ -509,6 +532,10 @@ export const createPlanningsSlice: StateCreator<AppStore, [], [], PlanningSlice>
           historiqueSurveillances: historique,
           statut_sgs: aerodrome?.statut_sgs,
           type_entite: aerodrome?.type_entite,
+          planningsActifs: state.plannings || [],
+          surveillances: state.surveillances || [],
+          suggestionsAerorisq,
+          rejetsN1: state.rejetsN1 || [],
         })
         return proposals as unknown as Planning[]
       },
@@ -516,14 +543,32 @@ export const createPlanningsSlice: StateCreator<AppStore, [], [], PlanningSlice>
       validerPropositionN1: async (id) => {
         const prop = get().propositionsN1.find(p => p.id === id)
         if (!prop) return
-        const { sort_order, source, ...cleanProp } = prop as any
-        const planning = { ...cleanProp, id: crypto.randomUUID(), est_proposition: false, updated_at: new Date().toISOString() } as any
+        const { sort_order, ...cleanProp } = prop as any
+        const planning = {
+          ...cleanProp,
+          id: crypto.randomUUID(),
+          est_proposition: false,
+          updated_at: new Date().toISOString(),
+        } as any
         await get().addPlanning(planning)
         set((s) => ({ propositionsN1: s.propositionsN1.filter(p => p.id !== id) }))
       },
 
-      refuserPropositionN1: (id, _motif) => {
-        set((s) => ({ propositionsN1: s.propositionsN1.filter(p => p.id !== id) }))
+      refuserPropositionN1: (id, motif) => {
+        const prop = get().propositionsN1.find(p => p.id === id)
+        if (prop) {
+          const rejet: Planning = {
+            ...prop,
+            decision_n1: { statut: 'refusee', motif: motif || 'Refusée', le: new Date().toISOString() },
+            updated_at: new Date().toISOString(),
+          }
+          set((s) => ({
+            propositionsN1: s.propositionsN1.filter(p => p.id !== id),
+            rejetsN1: [...s.rejetsN1.filter(r => r.id !== id), rejet],
+          }))
+        } else {
+          set((s) => ({ propositionsN1: s.propositionsN1.filter(p => p.id !== id) }))
+        }
       },
 
       consoliderPropositionsN1: async (ids) => {
@@ -536,7 +581,7 @@ export const createPlanningsSlice: StateCreator<AppStore, [], [], PlanningSlice>
         // immédiatement la version optimiste au store, puis les écritures
         // Supabase s'exécutent concurremment (au lieu d'une boucle séquentielle).
         const resultats = await Promise.all(cibles.map(async (prop) => {
-          const { sort_order, source, ...cleanProp } = prop as any
+          const { sort_order, ...cleanProp } = prop as any
           const planning = {
             ...cleanProp,
             id: crypto.randomUUID(),
@@ -575,7 +620,12 @@ export const createPlanningsSlice: StateCreator<AppStore, [], [], PlanningSlice>
           (survLiee && p.surveillance_id === surveillance_id),
         ) ?? state.plannings.find(p => p.id === planning_id)
         if (planningLie && planningLie.statut !== 'realisee' && planningLie.statut !== 'annulee') {
-          get().updatePlanning(planningLie.id, { statut: 'realisee' }).catch(() => {})
+          // Clôture réelle : la surveillance liée est clôturée et son rapport a
+          // été transmis à l'exploitant (transmis/archivé). On horodate la clôture.
+          get().updatePlanning(planningLie.id, {
+            statut: 'realisee',
+            cloture_le: planningLie.cloture_le || new Date().toISOString(),
+          }).catch(() => {})
         }
       },
 

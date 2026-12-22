@@ -41,6 +41,7 @@ import {
   TrendingUp,
   Search,
   AlertTriangle,
+  Archive,
   Shield,
   Target,
   Filter,
@@ -79,6 +80,7 @@ import PlanningGanttView from './PlanningGanttView';
 import { WorkloadView } from './WorkloadView';
 import { SmartAssignment } from './SmartAssignment';
 import PlanningNPlus1 from './PlanningNPlus1';
+import PlanningBilanAnnuel from './PlanningBilanAnnuel';
 import PreparationModal from './PreparationModal'
 import PlanningDetailsModal from './PlanningDetailsModal'
 import { PlanningCard } from '@/components/cards/PlanningCard';
@@ -152,7 +154,7 @@ const selectStyle = {
   backgroundRepeat: 'no-repeat'
 };
 
-type ViewMode = 'list' | 'calendar' | 'gantt' | 'workload' | 'assignment' | 'table';
+type ViewMode = 'list' | 'calendar' | 'gantt' | 'workload' | 'assignment' | 'table' | 'bilan';
 
 interface PlanningModuleProps {
   userRole: string;
@@ -935,6 +937,7 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
     { id: 'gantt', label: 'Gantt', icon: LayoutGrid },
     { id: 'workload', label: 'Charge', icon: Users },
     { id: 'assignment', label: 'Assignation', icon: Briefcase },
+    { id: 'bilan', label: 'Archives', icon: Archive },
   ];
 
   // Années proposées : année en cours, année suivante et années réellement
@@ -1611,6 +1614,15 @@ const tableColumns = buildPlanningTableColumns({
 
       {viewMode === 'workload' && <WorkloadView userRole={userRole} />}
       {viewMode === 'assignment' && <SmartAssignment userRole={userRole} />}
+      {viewMode === 'bilan' && (
+        <PlanningBilanAnnuel
+          plannings={planningsStore}
+          surveillances={surveillances}
+          aerodromes={aerodromes}
+          selectedYear={selectedYear || new Date().getFullYear()}
+          onView={handleViewDetails}
+        />
+      )}
 
       {/* ── Modale Planning N+1 ── */}
       {showNPlus1Modal && createPortal(

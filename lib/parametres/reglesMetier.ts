@@ -33,6 +33,12 @@ export interface ReglesMetier {
   planning: {
     anticipationRenouvellementCertificationJours: number
     dureeRenouvellementCertificationJours: number
+    /** Plafond de missions de surveillance par aérodrome et par exercice. */
+    maxMissionsParAerodromeAn: number
+    /** Score minimal de pertinence (0-100) pour proposer une mission. */
+    seuilPertinenceMin: number
+    /** Deux propositions d'un même aérodrome à moins de X jours sont fusionnées. */
+    fenetreFusionJours: number
   }
   exemptions: {
     /** Nombre maximal de demandes d'exemption par dossier (défaut 5). */
@@ -75,6 +81,9 @@ export const DEFAULT_REGLES_METIER: ReglesMetier = {
   planning: {
     anticipationRenouvellementCertificationJours: 120,
     dureeRenouvellementCertificationJours: 5,
+    maxMissionsParAerodromeAn: 3,
+    seuilPertinenceMin: 45,
+    fenetreFusionJours: 45,
   },
   exemptions: {
     nombreMaxDemandes: 5,
@@ -140,6 +149,12 @@ export function normaliserReglesMetier(raw: unknown): ReglesMetier {
         nombre(planning.anticipationRenouvellementCertificationJours, DEFAULT_REGLES_METIER.planning.anticipationRenouvellementCertificationJours), 30, 365),
       dureeRenouvellementCertificationJours: borner(
         nombre(planning.dureeRenouvellementCertificationJours, DEFAULT_REGLES_METIER.planning.dureeRenouvellementCertificationJours), 1, 30),
+      maxMissionsParAerodromeAn: borner(
+        nombre(planning.maxMissionsParAerodromeAn, DEFAULT_REGLES_METIER.planning.maxMissionsParAerodromeAn), 1, 12),
+      seuilPertinenceMin: borner(
+        nombre(planning.seuilPertinenceMin, DEFAULT_REGLES_METIER.planning.seuilPertinenceMin), 0, 100),
+      fenetreFusionJours: borner(
+        nombre(planning.fenetreFusionJours, DEFAULT_REGLES_METIER.planning.fenetreFusionJours), 0, 180),
     },
     exemptions: {
       nombreMaxDemandes: borner(
@@ -181,7 +196,12 @@ export function validerReglesMetier(regles: ReglesMetier): string[] {
     erreurs.push('La couverture minimale IC95 doit être comprise entre 50 et 99 %.')
   }
   for (const [cle, valeur] of Object.entries(regles.planning)) {
-    if (!Number.isFinite(valeur) || valeur < 1 || valeur > 365) {
+    const max = cle === 'maxMissionsParAerodromeAn' ? 12
+      : cle === 'seuilPertinenceMin' ? 100
+      : cle === 'fenetreFusionJours' ? 180
+      : 365
+    const min = cle === 'fenetreFusionJours' || cle === 'seuilPertinenceMin' ? 0 : 1
+    if (!Number.isFinite(valeur) || valeur < min || valeur > max) {
       erreurs.push(`Paramètre de planification ${cle} invalide.`)
     }
   }

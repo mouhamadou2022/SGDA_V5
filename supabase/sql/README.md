@@ -1,6 +1,6 @@
 # Schéma SQL SGDA V5 — parties exécutables
 
-Le schéma de référence est découpé en **28 parties ordonnées**, chacune
+Le schéma de référence est découpé en **29 parties ordonnées**, chacune
 suffisamment petite pour être exécutée/sauvegardée dans le SQL Editor Supabase
 (< 30 Ko par partie ; limite de sécurité du script : 60 Ko).
 
@@ -10,7 +10,7 @@ pour les tests, l'archivage et `psql`, mais il ne faut plus l'éditer à la main
 ## Exécution dans Supabase
 
 1. Ouvrir **SQL Editor** dans Supabase.
-2. Exécuter les fichiers dans l'ordre numérique `01` → `28` (un fichier à la
+2. Exécuter les fichiers dans l'ordre numérique `01` → `29` (un fichier à la
    fois, en collant son contenu puis en cliquant sur **Run**).
 3. Chaque partie est **idempotente** (`IF NOT EXISTS`, `DROP POLICY IF EXISTS`,
    `CREATE OR REPLACE`, `ON CONFLICT`, `WHERE NOT EXISTS`) : les réexécuter ne
@@ -51,6 +51,7 @@ manquantes ou modifiées doivent être rejouées (par exemple `18_ai_gateway_et_
 | `26_aerorisq_phase3_interop_performance.sql` | Connecteurs d'interopérabilité encadrés (jetons hashés, scopes, audit) et index de performance (section 43) |
 | `27_exemptions_liees_ecarts.sql` | Exemptions rattachées aux écarts (ecart_id, contraintes) et suivi des mesures d'atténuation (section 44) |
 | `28_groupes_verification.sql` | Groupes de vérification persistés sur plannings et surveillances (section 45) |
+| `29_plan_annuel_pertinence.sql` | Plan annuel : source, pertinence, clôture réelle et décision N+1 sur plannings (section 46) |
 
 ## Mettre à jour le schéma
 
