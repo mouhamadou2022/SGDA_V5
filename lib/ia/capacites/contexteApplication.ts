@@ -234,19 +234,37 @@ export function construireContexteApplication(
   }
 
   if (estCertification || intention === 'certification') {
-    const certs = etat.certifications || []
-    const homos = etat.homologations || []
+    const veutCertification = /certification/.test(q)
+    const veutHomologation = /homologation/.test(q)
+    const certsSite = (etat.certifications || []).filter(c => !aerodromeCite || c.aerodrome_id === aerodromeCite.id)
+    const homosSite = (etat.homologations || []).filter(h => !aerodromeCite || h.aerodrome_id === aerodromeCite.id)
+    const certs = veutHomologation && !veutCertification ? [] : certsSite
+    const homos = veutCertification && !veutHomologation ? [] : homosSite
+    const siteLabel = aerodromeCite ? `${aerodromeCite.code_oaci} — ${aerodromeCite.nom}` : null
     if (certs.length > 0 || homos.length > 0) {
       sources.push(`Certifications/Homologations SGDA (${certs.length + homos.length})`)
-      lignes.push('\nCERTIFICATIONS / HOMOLOGATIONS :')
+      lignes.push(`\nCERTIFICATIONS / HOMOLOGATIONS${siteLabel ? ` — ${siteLabel}` : ''} :`)
       for (const c of certs) {
         const aero = aerodromes.find(a => a.id === c.aerodrome_id)
-        lignes.push(`- ${aero?.code_oaci || '—'} (certification) : ${c.statut_global || c.statut || '—'}${c.date_expiration ? `, expiration ${String(c.date_expiration).slice(0, 10)}` : ''}`)
+        const ref = c.reference ? `, réf. ${c.reference}` : ''
+        const phase = c.phase_active ? `, phase ${c.phase_active}` : ''
+        const numero = c.numero_cert ? `, n° ${c.numero_cert}` : ''
+        lignes.push(`- ${aero?.code_oaci || '—'} (certification${ref}) : ${c.statut_global || c.statut || '—'}${phase}${numero}${c.date_delivrance ? `, délivrée ${String(c.date_delivrance).slice(0, 10)}` : ''}${c.date_expiration ? `, expiration ${String(c.date_expiration).slice(0, 10)}` : ''}`)
       }
       for (const h of homos) {
         const aero = aerodromes.find(a => a.id === h.aerodrome_id)
-        lignes.push(`- ${aero?.code_oaci || '—'} (homologation) : ${h.statut_global || h.statut || '—'}${h.date_expiration ? `, expiration ${String(h.date_expiration).slice(0, 10)}` : ''}`)
+        const ref = h.reference ? `, réf. ${h.reference}` : ''
+        const phase = h.phase_active ? `, phase ${h.phase_active}` : ''
+        const numero = h.numero_decision ? `, n° ${h.numero_decision}` : ''
+        lignes.push(`- ${aero?.code_oaci || '—'} (homologation${ref}) : ${h.statut_global || h.statut || '—'}${phase}${numero}${h.date_delivrance ? `, délivrée ${String(h.date_delivrance).slice(0, 10)}` : ''}${h.date_expiration ? `, expiration ${String(h.date_expiration).slice(0, 10)}` : ''}`)
       }
+    } else if (siteLabel) {
+      const libelle = veutHomologation && !veutCertification
+        ? "l'homologation"
+        : veutCertification && !veutHomologation
+          ? 'la certification'
+          : "la certification ou l'homologation"
+      lignes.push(`\nCERTIFICATIONS / HOMOLOGATIONS — ${siteLabel} : aucune donnée enregistrée dans le snapshot SGDA pour ${libelle}. Ne pas attribuer les données d'un autre site à ${aerodromeCite?.code_oaci || 'ce site'}.`)
     }
   }
 

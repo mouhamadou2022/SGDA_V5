@@ -775,6 +775,8 @@ async function outilCertificationsHomologations(
   }
 
   return {
+    site_filtre: site ?? null,
+    type_filtre: type ?? null,
     total_certifications: certifications.length,
     total_homologations: homologations.length,
     limite,

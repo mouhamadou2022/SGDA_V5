@@ -45,7 +45,7 @@ Catalogue : `lib/ia/mcp/catalogue.ts` — exécuteur : `lib/ia/mcp/executeur.ts`
 - formations (planifiées/terminées, domaines, participants) ;
 - certifications/homologations et reste de l’existant.
 
-Le contexte est filtré côté client par rôle via `contexteApplicationStore.ts` et complété côté serveur par les données MCP live.
+Le contexte est filtré côté client par rôle via `contexteApplicationStore.ts` et complété côté serveur par les données MCP live. Pour les questions citant un site (ex. GOTT), le contexte certification/homologation est filtré sur ce seul site ; s’il n’existe aucune donnée pour ce site, le prompt impose de le dire explicitement sans emprunter les données d’un autre site. Le budget de réponse de l’orchestrateur est porté à 3500 tokens par défaut pour éviter les réponses tronquées.
 
 ### 1.4 Traçabilité IA normalisée
 

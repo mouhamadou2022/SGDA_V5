@@ -111,4 +111,26 @@ describe('contexte application SGDA', () => {
     expect(formations.texte).toContain('FORM-2026-01')
     expect(formations.sources).toEqual(expect.arrayContaining(['Formations SGDA (1)']))
   })
+
+  test('certification/homologation : filtre le site cité et ne mélange jamais les autres sites', () => {
+    const etatCert = {
+      ...etat,
+      certifications: [
+        { id: 'c-gobd', aerodrome_id: 'a2', reference: 'CERT-GOBD-2026', phase_active: 2, statut_global: 'en_cours', date_expiration: '2027-01-31' },
+      ],
+      homologations: [
+        { id: 'h-gogg', aerodrome_id: 'a3', reference: 'HOMO-GOGG-2026', phase_active: 3, statut_global: 'archive', date_expiration: '2026-12-31' },
+      ],
+    }
+    const gottHomo = construireContexteApplication('Où en est l’homologation de GOTT ?', etatCert)
+    expect(gottHomo.texte).toContain('GOTT')
+    expect(gottHomo.texte).toContain('aucune donnée enregistrée')
+    expect(gottHomo.texte).not.toContain('GOGG')
+    expect(gottHomo.texte).not.toContain('GOBD')
+
+    const gobdCert = construireContexteApplication('Où en est la certification de GOBD ?', etatCert)
+    expect(gobdCert.texte).toContain('CERT-GOBD-2026')
+    expect(gobdCert.texte).toContain('phase 2')
+    expect(gobdCert.texte).not.toContain('GOGG')
+  })
 })

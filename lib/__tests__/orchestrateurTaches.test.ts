@@ -285,6 +285,21 @@ describe('exécution de l’orchestrateur', () => {
     expect(system).toContain('Résume pour la réunion de direction.')
     expect(system).toContain('Sources application')
   })
+
+  test('site ciblé : règle anti-mélange inter-sites, priorité aux données MCP et budget de réponse complet', async () => {
+    executerTacheIAMock.mockResolvedValue({ content: 'Réponse complète.', provider: 'ollama', model: 'mistral', local: true })
+    executerOutilMcpMock.mockResolvedValue({ site_filtre: 'GOTT', certifications: [], homologations: [], total_certifications: 0, total_homologations: 0 })
+    await executerOrchestrationIA(
+      { requete: 'Où en est l’homologation de GOTT ?' },
+      { admin: {} as any, userId: 'u1', userRole: 'inspector', utiliserOutils: true },
+    )
+    const [, requete] = executerTacheIAMock.mock.calls[0]
+    const system = requete.messages[0].content as string
+    expect(system).toContain('Site ciblé par la question : GOTT')
+    expect(system).toContain('ignore les données des autres sites')
+    expect(system).toContain('privilégie les données MCP live')
+    expect(requete.max_tokens).toBe(3500)
+  })
 })
 
 describe('diagnostic existant : réutilisation du sélecteur de modèles', () => {

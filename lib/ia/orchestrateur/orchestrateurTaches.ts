@@ -53,6 +53,7 @@ function construirePromptSysteme(
   contexteReglementaire: string,
   blocSkills = '',
   blocContexte = '',
+  siteCible?: string,
 ): string {
   const agent = plan.agentPrincipal
   const associes = plan.agentsAssocies.length > 0
@@ -63,7 +64,7 @@ function construirePromptSysteme(
     : ''
 
   return [
-    "Tu es l'orchestrateur AERORISQ de l'ANACIM Sénégal.",
+    "Tu es AERORISQ, le copilote d'inspection de l'ANACIM Sénégal.",
     `Tu coordonnes l'agent existant « ${agent.nom} » (${agent.id}) : ${agent.description}`,
     associes,
     modele,
@@ -72,6 +73,10 @@ function construirePromptSysteme(
     '- Tu ne prétends pas exécuter une écriture : toute action doit être validée par un inspecteur humain.',
     '- Appuie chaque référence réglementaire uniquement sur les extraits fournis ci-dessous ; n’invente aucune référence.',
     '- Si une information manque, dis-le explicitement au lieu de la supposer.',
+    '- Les données SGDA fournies ci-dessous sont la source de vérité ; en cas de divergence, privilégie les données MCP live les plus récentes.',
+    siteCible
+      ? `Site ciblé par la question : ${siteCible}. Ne mobilise et n’attribue que les données de ce site ; ignore les données des autres sites. Si aucune donnée n’existe pour ce site, dis-le explicitement sans emprunter les données d’un autre site.`
+      : '',
     '- Réponds en français, de façon structurée et concise.',
     blocSkills,
     blocContexte,
@@ -355,9 +360,10 @@ export async function executerOrchestrationIA(
     if (outilsContexte.outils.length > 0) outilsJournalises = outilsContexte.outils
   }
   const blocContexte = [contexteClient, blocOutils].filter(Boolean).join('\n\n')
+  const siteCible = siteDepuisDemande(requete, demande)
 
   const messages: Array<{ role: string; content: string }> = [
-    { role: 'system', content: construirePromptSysteme(plan, contexteReglementaire, blocSkills, blocContexte) },
+    { role: 'system', content: construirePromptSysteme(plan, contexteReglementaire, blocSkills, blocContexte, siteCible) },
   ]
   const historique = Array.isArray(demande.historique)
     ? demande.historique.slice(-MAX_HISTORIQUE)
@@ -374,7 +380,7 @@ export async function executerOrchestrationIA(
     {
       messages,
       temperature: 0.2,
-      max_tokens: Math.max(200, Math.min(4096, demande.maxTokens ?? 1500)),
+      max_tokens: Math.max(200, Math.min(4096, demande.maxTokens ?? 3500)),
     },
     {
       userId: contexte.userId ?? null,
