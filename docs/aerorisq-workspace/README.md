@@ -3,6 +3,8 @@
 Contenu de ce dossier et de la maquette :
 
 - [`SPECIFICATIONS.md`](./SPECIFICATIONS.md) — vision à long terme, rôles, orchestration documentaire (PAC → guide, guide libre…), plugins/skills, sécurité, accessibilité, architecture cible et feuille de route.
+- [`ETAT-DES-LIEUX-IA-EXISTANT.md`](./ETAT-DES-LIEUX-IA-EXISTANT.md) — **Phase 0** : inventaire complet de l'existant IA, des workflows (Planning, Surveillance, Écart, Portail exploitant, Certification, Homologation, Événements, Dossiers, DG ANACIM/exploitant) et des contradictions à éviter.
+- [`ARCHITECTURE-COPILOTE-INSPECTEUR.md`](./ARCHITECTURE-COPILOTE-INSPECTEUR.md) — **Phase 0** : architecture cible du Copilote d'inspection, rôle du SLM local, plan détaillé de la Phase 1 et critères d'acceptation.
 - Maquette interactive : [`public/maquettes/aerorisq-workspace.html`](../../public/maquettes/aerorisq-workspace.html), accessible dans l'application à l'URL `/maquettes/aerorisq-workspace.html` ou directement en ouvrant le fichier.
 
 ## Ce que montre la maquette
