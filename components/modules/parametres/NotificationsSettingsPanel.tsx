@@ -75,8 +75,10 @@ export function NotificationsSettingsPanel({ user }: { user: AuthUser }) {
       <p className="flex items-start gap-2 rounded-xl border border-border bg-card px-4 py-3 text-xs text-foreground/80">
         <Info className="w-4 h-4 text-brand mt-0.5 shrink-0" aria-hidden="true" />
         <span>
-          Ces réglages s’appliquent aux envois passant par les routes de notification de l’application
-          (email via Resend, SMS via Twilio). Les notifications in-app restent toujours disponibles.
+          Ces réglages s’appliquent aux envois passant par les routes de notification de l’application.
+          Email : Resend (y compris mode test <code>onboarding@resend.dev</code>) ou Brevo (gratuit, adresse
+          expéditrice vérifiée sans domaine). Messages courts : Twilio, WhatsApp Cloud API, CallMeBot
+          (WhatsApp de test) ou Telegram Bot. Les notifications in-app restent toujours disponibles.
           Désactiver un canal coupe les envois correspondants pour tous les modules.
         </span>
       </p>

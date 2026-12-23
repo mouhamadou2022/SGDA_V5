@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/serverAuth'
 import { lireParametreServeur } from '@/lib/services/serverAppSettings'
 import { normaliserParametresNotifications, NOTIFICATION_SETTINGS_KEY } from '@/lib/preferences'
+import { choisirFournisseurMobile, normaliserNumeroWhatsApp } from '@/lib/services/notificationProviders'
 
 export async function POST(request: Request) {
   try {
@@ -19,32 +20,109 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, disabled: true, reason: 'Envoi des SMS désactivé par l’administrateur' })
     }
 
-    if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN) {
+    const fournisseur = choisirFournisseurMobile()
+    const messageCourt = `SGDA: ${String(message).slice(0, 1000)}`
+
+    if (fournisseur === 'twilio') {
       const twilioModule = await import('twilio').catch(() => null) as { default: any } | null
-      if (twilioModule) {
-        const client = twilioModule.default(
-          process.env.TWILIO_ACCOUNT_SID,
-          process.env.TWILIO_AUTH_TOKEN
-        )
-        const result = await client.messages.create({
-          body: message,
-          from: process.env.TWILIO_PHONE_NUMBER,
-          to,
-        })
-        return NextResponse.json({ data: result })
+      if (!twilioModule) {
+        return NextResponse.json({ error: 'Service Twilio indisponible' }, { status: 503 })
       }
-      return NextResponse.json({ error: 'SMS service unavailable' }, { status: 503 })
+      const client = twilioModule.default(
+        process.env.TWILIO_ACCOUNT_SID,
+        process.env.TWILIO_AUTH_TOKEN,
+      )
+      const destinataire = process.env.SMS_TEST_TO?.trim() || String(to)
+      const result = await client.messages.create({
+        body: messageCourt,
+        from: process.env.TWILIO_PHONE_NUMBER,
+        to: destinataire,
+      })
+      return NextResponse.json({ success: true, provider: 'twilio', data: result })
     }
 
-    if (process.env.SMS_PROVIDER === 'orange') {
+    if (fournisseur === 'whatsapp_cloud') {
+      // WhatsApp Cloud API (Meta) : gratuit en sandbox de test avec des numéros
+      // autorisés. En production hors fenêtre de 24 h, utiliser un template.
+      const destinataire = normaliserNumeroWhatsApp(process.env.WHATSAPP_TEST_TO || to)
+      const res = await fetch(`https://graph.facebook.com/v21.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          messaging_product: 'whatsapp',
+          recipient_type: 'individual',
+          to: destinataire,
+          type: 'text',
+          text: { preview_url: false, body: messageCourt },
+        }),
+      })
+      const body = await res.json().catch(() => ({})) as Record<string, unknown>
+      if (!res.ok) {
+        const err = (body as { error?: { message?: string } }).error
+        return NextResponse.json(
+          { success: false, provider: 'whatsapp_cloud', error: err?.message || `Erreur WhatsApp (${res.status})`, detail: body },
+          { status: 400 },
+        )
+      }
+      return NextResponse.json({ success: true, provider: 'whatsapp_cloud', data: body })
+    }
+
+    if (fournisseur === 'callmebot') {
+      // CallMeBot : WhatsApp gratuit pour un usage personnel/test. Le numéro
+      // destinataire et la clé API sont liés (CALLMEBOT_PHONE + CALLMEBOT_API_KEY).
+      const phone = (process.env.CALLMEBOT_PHONE || process.env.WHATSAPP_TEST_TO || String(to)).trim()
+      const url = new URL('https://api.callmebot.com/whatsapp.php')
+      url.searchParams.set('phone', phone)
+      url.searchParams.set('text', messageCourt)
+      url.searchParams.set('apikey', process.env.CALLMEBOT_API_KEY || '')
+      const res = await fetch(url.toString(), { method: 'GET' })
+      const body = await res.text().catch(() => '')
+      if (!res.ok) {
+        return NextResponse.json(
+          { success: false, provider: 'callmebot', error: body.slice(0, 200) || `Erreur CallMeBot (${res.status})` },
+          { status: 400 },
+        )
+      }
+      return NextResponse.json({ success: true, provider: 'callmebot', data: { response: body.slice(0, 200) } })
+    }
+
+    if (fournisseur === 'telegram') {
+      // Telegram Bot API : 100 % gratuit, idéal pour les alertes internes de test.
+      const res = await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: process.env.TELEGRAM_CHAT_ID,
+          text: messageCourt,
+          disable_web_page_preview: true,
+        }),
+      })
+      const body = await res.json().catch(() => ({})) as Record<string, unknown>
+      if (!res.ok) {
+        return NextResponse.json(
+          { success: false, provider: 'telegram', error: (body as { description?: string }).description || `Erreur Telegram (${res.status})`, detail: body },
+          { status: 400 },
+        )
+      }
+      return NextResponse.json({ success: true, provider: 'telegram', data: body })
+    }
+
+    if (fournisseur === 'orange') {
       // Orange SMS API — à implémenter selon documentation partenaire
       console.log('[SMS] Orange provider sélectionné, envoi à', to)
       return NextResponse.json({ success: true, provider: 'orange' })
     }
 
     console.log('[SMS] Aucun fournisseur configuré. Simulation d\'envoi à', to)
-    console.log('[SMS] Message:', message)
-    return NextResponse.json({ success: true, simulated: true })
+    console.log('[SMS] Message:', messageCourt)
+    return NextResponse.json({
+      success: true,
+      simulated: true,
+      reason: 'Aucun fournisseur configuré (Twilio, WhatsApp Cloud, CallMeBot ou Telegram) — message simulé.',
+    })
   } catch (error: any) {
     console.error('[SMS] Erreur:', error)
     return NextResponse.json({ error: error.message || 'Erreur serveur' }, { status: 500 })

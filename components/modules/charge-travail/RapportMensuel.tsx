@@ -51,6 +51,7 @@ export function RapportMensuel({ userRole }: RapportMensuelProps) {
   const user = useAppStore(s => s.user);
   const addNotification = useAppStore(s => s.addNotification);
   const [envoiEnCours, setEnvoiEnCours] = useState(false);
+  const [exportEnCoursId, setExportEnCoursId] = useState<string | null>(null);
   const [dernierEnvoi, setDernierEnvoi] = useState<string | null>(null);
 
   const moisNum = parseInt(mois) - 1;
@@ -140,6 +141,25 @@ export function RapportMensuel({ userRole }: RapportMensuelProps) {
 
   const handlePrint = () => window.print();
 
+  const handleExporterBilan = async (inspecteurId: string, nom: string) => {
+    setExportEnCoursId(inspecteurId);
+    setDernierEnvoi(null);
+    try {
+      const { exporterRapportMensuelInspecteurPdf } = await import('@/lib/services/rapportMensuelInspecteur');
+      await exporterRapportMensuelInspecteurPdf(
+        inspecteurId,
+        parseInt(mois),
+        anneeNum,
+        user ? `${user.prenom} ${user.nom}`.trim() : undefined,
+      );
+      setDernierEnvoi(`Bilan PDF de ${nom} téléchargé.`);
+    } catch (err) {
+      setDernierEnvoi(err instanceof Error ? err.message : 'Erreur lors de la génération du bilan PDF.');
+    } finally {
+      setExportEnCoursId(null);
+    }
+  };
+
   const handleEnvoyerRapports = async () => {
     const destinataires = donnees.filter(d => d.missions > 0 || d.ecarts > 0 || d.planifies > 0);
     if (destinataires.length === 0) {
@@ -148,7 +168,7 @@ export function RapportMensuel({ userRole }: RapportMensuelProps) {
     }
     const ok = await confirmDialog({
       title: 'Envoyer le rapport mensuel',
-      message: `Envoyer le récapitulatif de ${MOIS[moisNum]} ${anneeNum} à ${destinataires.length} inspecteur(s) ? Chacun recevra une notification in-app et un email si ses notifications email sont activées.`,
+      message: `Envoyer le bilan d’activité de ${MOIS[moisNum]} ${anneeNum} à ${destinataires.length} inspecteur(s) ? Chacun recevra une notification in-app et, si ses notifications email sont activées, un bilan PDF individuel par email.`,
       confirmLabel: 'Envoyer',
       variant: 'primary',
     });
@@ -156,27 +176,43 @@ export function RapportMensuel({ userRole }: RapportMensuelProps) {
     setEnvoiEnCours(true);
     setDernierEnvoi(null);
     try {
+      const { envoyerRapportMensuelInspecteur } = await import('@/lib/services/rapportMensuelInspecteur');
+      const redacteur = user ? `${user.prenom} ${user.nom}`.trim() : undefined;
+      let emailsOk = 0
+      const echecs: string[] = []
       for (const d of destinataires) {
+        let emailEnvoye = false
+        try {
+          const res = await envoyerRapportMensuelInspecteur(d.inspecteurId, parseInt(mois), anneeNum, redacteur)
+          emailEnvoye = res.emailEnvoye
+          if (!res.emailEnvoye && res.raison) echecs.push(res.raison)
+        } catch (err) {
+          echecs.push(err instanceof Error ? err.message : 'Erreur email')
+        }
+        if (emailEnvoye) emailsOk++
         addNotification({
           user_id: d.inspecteurId,
           type: 'info',
-          title: `Rapport mensuel — ${MOIS[moisNum]} ${anneeNum}`,
-          message: `Bonjour, voici votre bilan d’activité de ${MOIS[moisNum]} ${anneeNum} : ${d.missions} mission(s), ${d.planifies} jour(s) planifié(s), ${d.realises} jour(s) réalisé(s) (taux ${d.taux} %), ${d.ecarts} écart(s) traité(s).`,
-          canal: 'email',
+          title: `Bilan mensuel — ${MOIS[moisNum]} ${anneeNum}`,
+          message: `Bonjour, voici votre bilan d’activité de ${MOIS[moisNum]} ${anneeNum} : ${d.missions} mission(s), ${d.planifies} jour(s) planifié(s), ${d.realises} jour(s) réalisé(s) (taux ${d.taux} %), ${d.ecarts} écart(s) suivi(s).${emailEnvoye ? ' Le bilan PDF vous a été envoyé par email.' : ' Le bilan PDF est disponible dans Charge de travail > Rapport mensuel.'}`,
+          canal: 'in_app',
           data: { module: 'charge' },
         });
       }
+      const echecsUniques = [...new Set(echecs)]
       addNotification({
         user_id: user?.id || '',
         type: 'success',
         title: 'Rapports mensuels envoyés',
-        message: `${destinataires.length} inspecteur(s) notifié(s) pour ${MOIS[moisNum]} ${anneeNum}.`,
+        message: `${destinataires.length} inspecteur(s) notifié(s) pour ${MOIS[moisNum]} ${anneeNum}${emailsOk > 0 ? ` — ${emailsOk} PDF envoyé(s) par email` : ''}${echecsUniques.length > 0 ? ` — ${echecsUniques.length} email(s) non envoyé(s)` : ''}.`,
         canal: 'in_app',
         data: { module: 'charge' },
       });
-      setDernierEnvoi(`Rapport envoyé à ${destinataires.length} inspecteur(s).`);
-    } catch {
-      setDernierEnvoi('Une erreur est survenue pendant l’envoi.');
+      setDernierEnvoi(
+        `${destinataires.length} notification(s) in-app envoyée(s)${emailsOk > 0 ? `, ${emailsOk} PDF envoyé(s) par email` : ''}${echecsUniques.length > 0 ? `. Emails non envoyés : ${echecsUniques.slice(0, 3).join(' ; ')}` : '.'}`,
+      );
+    } catch (err) {
+      setDernierEnvoi(err instanceof Error ? err.message : 'Une erreur est survenue pendant l’envoi.');
     } finally {
       setEnvoiEnCours(false);
     }
@@ -285,7 +321,20 @@ export function RapportMensuel({ userRole }: RapportMensuelProps) {
             <span className={`badge ${row.taux >= 80 ? 'success' : row.taux >= 60 ? 'warning' : 'danger'}`}>{row.taux}%</span>
           )},
           { key: 'missions', header: 'Missions', headerClassName: 'text-center', render: (row) => <span className="text-foreground">{row.missions}</span> },
-          { key: 'ecarts', header: 'Écarts traités', headerClassName: 'text-center', render: (row) => <span className="text-foreground">{row.ecarts}</span> },
+          { key: 'ecarts', header: 'Écarts suivis', headerClassName: 'text-center', render: (row) => <span className="text-foreground">{row.ecarts}</span> },
+          { key: 'bilan', header: 'Bilan', headerClassName: 'text-center', render: (row) => (
+            <button
+              type="button"
+              onClick={() => { void handleExporterBilan(row.inspecteurId, row.inspecteur); }}
+              disabled={exportEnCoursId === row.inspecteurId}
+              className="btn btn-secondary btn-sm gap-1.5"
+              aria-label={`Télécharger le bilan PDF de ${row.inspecteur}`}
+              title="Télécharger le bilan PDF individuel"
+            >
+              <Download className="w-3.5 h-3.5" aria-hidden="true" />
+              {exportEnCoursId === row.inspecteurId ? '…' : 'PDF'}
+            </button>
+          )},
         ]}
         keyExtractor={(row) => row.inspecteurId}
         emptyState={{ title: 'Aucune donnée pour cette période' }}
