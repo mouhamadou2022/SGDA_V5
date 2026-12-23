@@ -191,6 +191,7 @@ describe('Lot 0 — non-régression du code source', () => {
     const publiques = new Set([
       'app/api/auth/login-code/route.ts',
       'app/api/auth/demande-acces/route.ts',
+      'app/api/auth/recovery/route.ts',
       'app/api/aerorisq/assistant/route.ts',
       'app/api/aerorisq/supervision-publique/route.ts',
     ])

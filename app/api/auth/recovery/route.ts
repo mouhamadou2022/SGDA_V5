@@ -7,13 +7,10 @@
 
 import { NextResponse } from 'next/server'
 import { getAdminClient } from '@/lib/api/serverAuth'
+import { limiterRequete } from '@/lib/api/rateLimit'
 import { executerEnvoiEmail } from '@/lib/services/emailSender'
 
 export const dynamic = 'force-dynamic'
-
-const RATE_LIMIT = new Map<string, { count: number; resetAt: number }>()
-const FENETRE_MS = 15 * 60 * 1000
-const MAX_REQUETES = 5
 
 function siteUrl(): string {
   return (process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://sgda-v5.vercel.app').replace(/\/+$/, '')
@@ -27,30 +24,16 @@ function identifiantDeConnexion(compte: {
   return (compte.email || compte.identifiant || '').trim()
 }
 
-function verifierRateLimit(cle: string): boolean {
-  const maintenant = Date.now()
-  const entree = RATE_LIMIT.get(cle)
-  if (!entree || entree.resetAt <= maintenant) {
-    RATE_LIMIT.set(cle, { count: 1, resetAt: maintenant + FENETRE_MS })
-    return true
-  }
-  if (entree.count >= MAX_REQUETES) return false
-  entree.count++
-  return true
-}
-
 export async function POST(request: Request) {
   try {
+    const limite = limiterRequete(request, 'auth-recovery', 5, 15 * 60 * 1000)
+    if (limite) return limite
+
     const body = await request.json().catch(() => ({})) as { type?: unknown; email?: unknown }
     const type = body.type === 'identifier' ? 'identifier' : body.type === 'password' ? 'password' : null
     const emailSaisi = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
     if (!type || !emailSaisi || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailSaisi)) {
       return NextResponse.json({ error: 'Type et adresse email valides requis' }, { status: 400 })
-    }
-
-    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local'
-    if (!verifierRateLimit(`${ip}|${emailSaisi}`)) {
-      return NextResponse.json({ error: 'Trop de demandes. Réessayez dans quelques minutes.' }, { status: 429 })
     }
 
     const admin = getAdminClient()
