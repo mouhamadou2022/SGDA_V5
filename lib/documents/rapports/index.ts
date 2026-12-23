@@ -11,7 +11,13 @@ export * from './theme'
 export * from './modele'
 export * from './donnees'
 export * from './depuisPaquet'
-export { chargerLogoAnacim, reinitialiserCacheLogoAnacim, type LogoAnacim } from './logo'
+export {
+  chargerLogoAnacim,
+  chargerLogoAerorisq,
+  reinitialiserCacheLogoAnacim,
+  type LogoAnacim,
+  type LogoAerorisq,
+} from './logo'
 export { construireSommaire, rendreRapportIAPdf } from './renduPdf'
 export { construireSommaireRapportWord, rendreRapportIAWord } from './renduWord'
 

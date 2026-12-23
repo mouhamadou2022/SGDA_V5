@@ -6,7 +6,7 @@
 'use client'
 
 import { lireBrandingPdf } from '@/lib/parametres/branding'
-import { chargerLogoAnacim } from './logo'
+import { chargerLogoAnacim, chargerLogoAerorisq } from './logo'
 import { WORD_CORPS, WORD_NOTE, WORD_SOUS_TITRE, WORD_TITRE } from './theme'
 import type {
   BlocRapportIA,
@@ -50,7 +50,7 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
   } = await import('docx')
 
   const branding = lireBrandingPdf()
-  const logo = await chargerLogoAnacim()
+  const [logo, logoAerorisq] = await Promise.all([chargerLogoAnacim(), chargerLogoAerorisq()])
   const meta = rapport.meta
   const dateAffichee = meta.date || new Date().toLocaleDateString('fr-FR')
   const reference = meta.reference || ''
@@ -356,8 +356,22 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
     })),
   }))
   const confidentialite = meta.confidentialite || branding.mentionConfidentialite || 'Document confidentiel — diffusion restreinte'
-  contenu.push(new Paragraph({ spacing: { before: 720 }, children: [] }))
+  contenu.push(new Paragraph({ spacing: { before: 480 }, children: [] }))
   contenu.push(centre(confidentialite, { size: 20, color: C_LIGHT, italic: true }))
+  // Co-branding discret en pied de garde : ANACIM signe, AERORISQ rédige.
+  contenu.push(new Paragraph({
+    alignment: AlignmentType.CENTER,
+    spacing: { before: 260, after: 30 },
+    children: [
+      ...(logoAerorisq ? [new ImageRun({
+        type: logoAerorisq.format === 'JPEG' ? 'jpg' : 'png',
+        data: logoAerorisq.bytes,
+        transformation: { width: 20, height: 20 },
+      }), new TextRun({ text: '  ', size: 18, color: C_DARK })] : []),
+      new TextRun({ text: 'Rédigé avec AERORISQ IA', bold: true, size: 18, color: C_DARK }),
+    ],
+  }))
+  contenu.push(centre('Intelligence des risques aéroportuaires · SGDA — ANACIM', { size: 15, color: C_GRAY, after: 80 }))
 
   // Sommaire
   contenu.push(new Paragraph({ children: [new PageBreak()] }))
@@ -438,6 +452,22 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
           new TextRun({ children: [PageNumber.CURRENT], size: 14, color: C_GRAY }),
           new TextRun({ text: ' / ', size: 14, color: C_GRAY }),
           new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 14, color: C_GRAY }),
+        ],
+      }),
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { before: 40 },
+        children: [
+          ...(logoAerorisq ? [new ImageRun({
+            type: logoAerorisq.format === 'JPEG' ? 'jpg' : 'png',
+            data: logoAerorisq.bytes,
+            transformation: { width: 12, height: 12 },
+          }), new TextRun({ text: '  ', size: 12, color: C_LIGHT })] : []),
+          new TextRun({
+            text: 'Propulsé par AERORISQ IA — Intelligence des risques aéroportuaires',
+            size: 12,
+            color: C_LIGHT,
+          }),
         ],
       }),
     ],

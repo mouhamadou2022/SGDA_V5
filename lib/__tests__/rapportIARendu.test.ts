@@ -134,10 +134,15 @@ describe('rendu des rapports IA (PDF et Word)', () => {
     expect(documentXml).toContain('w:val="28"')
     expect(documentXml).toContain('w:val="26"')
     expect(documentXml).toContain('w:val="24"')
+    expect(documentXml).toContain('Rédigé avec AERORISQ IA')
+    expect(documentXml).toContain('Intelligence des risques aéroportuaires · SGDA — ANACIM')
     expect(entetes).toContain('ANACIM')
     expect(entetes).toContain('Direction de la Navigation Aérienne et des Aérodromes')
     expect(pieds).toContain('Page')
     expect(pieds).toMatch(/PAGE|NUMPAGES/)
+    // Co-branding discret AERORISQ en pied de page (sans remplacer ANACIM).
+    expect(pieds).toContain('Propulsé par AERORISQ IA')
+    expect(pieds).toContain('Intelligence des risques aéroportuaires')
   })
 
   test('logo ANACIM : intégré au PDF et au Word (page de garde + en-tête)', async () => {
@@ -165,6 +170,15 @@ describe('rendu des rapports IA (PDF et Word)', () => {
           .map(f => zip.file(f)!.async('string')),
       )
       expect(entetes.join('\n')).toContain('drawing')
+      const docXml = await zip.file('word/document.xml')!.async('string')
+      expect(docXml).toContain('Rédigé avec AERORISQ IA')
+      const piedsXml = await Promise.all(
+        Object.keys(zip.files)
+          .filter(f => /^word\/footer\d*\.xml$/.test(f))
+          .map(f => zip.file(f)!.async('string')),
+      )
+      expect(piedsXml.join('\n')).toContain('drawing')
+      expect(piedsXml.join('\n')).toContain('Propulsé par AERORISQ IA')
     } finally {
       ;(global as any).fetch = originalFetch
       reinitialiserCacheLogoAnacim()

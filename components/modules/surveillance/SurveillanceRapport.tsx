@@ -243,6 +243,14 @@ function PageGarde({
         <p>{dgNom}</p>
         <p>Directeur général ANACIM</p>
       </div>
+
+      <div className="mt-10 pt-5 border-t border-gray-300 inline-flex items-center gap-3 text-left">
+        <img src="/logo-aerorisq-mark.svg" alt="" className="h-8 w-8 rounded-lg block" />
+        <div>
+          <p className="text-sm font-bold">Rédigé avec AERORISQ IA</p>
+          <p className="text-xs text-gray-500">Intelligence des risques aéroportuaires · SGDA — ANACIM</p>
+        </div>
+      </div>
     </div>
   );
 }
@@ -1547,7 +1555,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
         <p class="devise-sous">Un Peuple – Un But – Une Foi</p>
         <hr class="sep" />
         <p class="ministere">${pgFields.ministere || 'MINISTERE DES TRANSPORTS TERRESTRES ET AERIENS'}</p>
-        <div class="logo-placeholder"></div>
+        <img class="logo-anacim-print" src="/logo-anacim.png" alt="ANACIM" />
         <p class="anacim">AGENCE NATIONALE DE L'AVIATION CIVILE ET DE LA METEOROLOGIE</p>
         <p class="direction">${pgFields.direction || 'DIRECTION DE LA NAVIGATION AERIENNE ET DES AERODROMES'}</p>
         <hr class="sep" />
@@ -1563,6 +1571,13 @@ N'inclus PAS le titre de la section dans le contenu.`;
           <p class="mb-1"><strong>Mandataire</strong></p>
           <p>${dgName || 'Directeur général ANACIM'}</p>
           <p>Directeur général ANACIM</p>
+        </div>
+        <div class="cobrand-cover">
+          <img src="/logo-aerorisq-mark.svg" alt="" />
+          <div>
+            <strong>Rédigé avec AERORISQ IA</strong>
+            <span>Intelligence des risques aéroportuaires · SGDA — ANACIM</span>
+          </div>
         </div>
       </div>
     `;
@@ -1621,7 +1636,20 @@ N'inclus PAS le titre de la section dans le contenu.`;
   .page-garde .devise-sous { font-size: 10pt; font-style: italic; margin-bottom: 16pt; color: #48566e; }
   .page-garde .sep { border: none; border-top: 2px solid #48566e; margin: 16pt auto; width: 60%; }
   .page-garde .ministere { font-size: 10pt; font-weight: 600; margin-bottom: 12pt; }
-  .page-garde .logo-placeholder { height: 48pt; margin: 12pt 0; }
+  .page-garde .logo-anacim-print { height: 48pt; margin: 12pt auto; display: block; }
+  .cobrand-cover { display: inline-flex; align-items: center; gap: 8pt; margin-top: 28pt; padding-top: 12pt; border-top: 1px solid #cbd5e3; text-align: left; }
+  .cobrand-cover img { width: 22pt; height: 22pt; border-radius: 4pt; display: block; }
+  .cobrand-cover strong { display: block; font-family: Arial, Helvetica, sans-serif; font-size: 9pt; color: #0d1726; }
+  .cobrand-cover span { display: block; font-family: Arial, Helvetica, sans-serif; font-size: 7.5pt; color: #48566e; }
+  .cobrand-print-footer { display: none; }
+  @media print {
+    .cobrand-print-footer {
+      display: flex; position: fixed; bottom: 6mm; left: 0; right: 0;
+      align-items: center; justify-content: center; gap: 4pt;
+      font-family: Arial, Helvetica, sans-serif; font-size: 7pt; color: #6b7a90;
+    }
+    .cobrand-print-footer img { width: 10pt; height: 10pt; border-radius: 2pt; display: block; }
+  }
   .page-garde .anacim { font-size: 10pt; font-weight: 700; margin-bottom: 4pt; }
   .page-garde .direction { font-size: 10pt; margin-bottom: 12pt; }
   .page-garde .titre-rapport { font-size: 20pt; font-weight: 700; margin: 20pt 0 8pt; border: none; }
@@ -1730,6 +1758,11 @@ ${pageGardeHtml}
   <p><em>Les annexes détaillées sont disponibles dans le dossier de surveillance.</em></p>
   <h3>Écarts constatés (${ecartsList.length})</h3>
   ${ecartsTable}
+</div>
+
+<div class="cobrand-print-footer">
+  <img src="/logo-aerorisq-mark.svg" alt="" />
+  <span>Propulsé par <strong>AERORISQ IA</strong> — Intelligence des risques aéroportuaires</span>
 </div>
 
 </body>

@@ -9,7 +9,7 @@
 import { creerRapportPdf, PDF_COLORS, type RGB } from '@/lib/services/pdfRapport'
 import { textePdf } from '@/lib/pdfText'
 import { lireBrandingPdf } from '@/lib/parametres/branding'
-import { chargerLogoAnacim, type LogoAnacim } from './logo'
+import { chargerLogoAnacim, chargerLogoAerorisq, type LogoAnacim, type LogoAerorisq } from './logo'
 import {
   TAILLE_CORPS_RAPPORT,
   TAILLE_NOTE_RAPPORT,
@@ -165,6 +165,7 @@ function dessinerEntetesEtPieds(
   pdf: Awaited<ReturnType<typeof creerRapportPdf>>,
   rapport: RapportIANormalise,
   logo: LogoAnacim | null,
+  logoAerorisq: LogoAerorisq | null,
 ) {
   const doc = pdf.doc
   const total = doc.getNumberOfPages()
@@ -224,18 +225,32 @@ function dessinerEntetesEtPieds(
     doc.text(textePdf(piedGauche), pdf.margin, yPied)
     doc.text(`Page ${i} / ${totalFinal}`, pdf.pageW - pdf.margin, yPied, { align: 'right' })
     doc.setFontSize(7)
-    if (branding.piedPage) {
-      doc.text(textePdf(branding.piedPage), pdf.pageW / 2, yPied + 3.5, { align: 'center' })
-    } else {
-      doc.setTextColor(...PDF_COLORS.gray)
-      doc.text(textePdf(pied), pdf.pageW / 2, yPied + 3.5, { align: 'center' })
+    doc.setTextColor(...PDF_COLORS.gray)
+    const mentionGauche = branding.piedPage ? branding.piedPage : pied
+    // La page de garde porte déjà son co-branding AERORISQ en pied de garde :
+    // on n'ajoute la mention qu'aux pages de contenu.
+    const avecCobrand = i > 1
+    const mentionPied = avecCobrand
+      ? textePdf(`${mentionGauche} · Propulsé par AERORISQ IA`)
+      : textePdf(mentionGauche)
+    const largeurTexte = doc.getTextWidth(mentionPied)
+    const iconeTaille = avecCobrand && logoAerorisq ? 3 : 0
+    const iconeEcart = iconeTaille ? 1.6 : 0
+    const largeurTotale = iconeTaille + iconeEcart + largeurTexte
+    const departX = Math.max(pdf.margin, pdf.pageW / 2 - largeurTotale / 2)
+    if (iconeTaille && logoAerorisq) {
+      try {
+        doc.addImage(logoAerorisq.dataUrl, logoAerorisq.format, departX, yPied + 0.7, iconeTaille, iconeTaille)
+      } catch { /* emblème ignoré */ }
     }
+    doc.text(mentionPied, departX + iconeTaille + iconeEcart, yPied + 3.5)
   }
 }
 
 async function construirePasse(
   rapport: RapportIANormalise,
   logo: LogoAnacim | null,
+  logoAerorisq: LogoAerorisq | null,
   pagesToc?: Record<string, number>,
 ): Promise<{ blob: Blob; pages: Record<string, number> }> {
   const pdf = await creerRapportPdf({ margin: 24 })
@@ -255,6 +270,7 @@ async function construirePasse(
     meta: metaCouverture,
     ...(meta.confidentialite ? { confidentialite: meta.confidentialite } : {}),
     logoDataUrl: logo?.dataUrl ?? null,
+    logoAerorisqDataUrl: logoAerorisq?.dataUrl ?? null,
     titreSize: TAILLE_TITRE_RAPPORT,
     sousTitreSize: TAILLE_SOUS_TITRE_RAPPORT,
     metaSize: TAILLE_CORPS_RAPPORT,
@@ -309,17 +325,17 @@ async function construirePasse(
     rendreBlocs(pdf, annexe.blocs)
   })
 
-  dessinerEntetesEtPieds(pdf, rapport, logo)
+  dessinerEntetesEtPieds(pdf, rapport, logo, logoAerorisq)
   return { blob: pdf.blob(), pages }
 }
 
 export async function rendreRapportIAPdf(rapport: RapportIANormalise): Promise<Blob> {
-  const logo = await chargerLogoAnacim()
-  const passe1 = await construirePasse(rapport, logo)
-  const passe2 = await construirePasse(rapport, logo, passe1.pages)
+  const [logo, logoAerorisq] = await Promise.all([chargerLogoAnacim(), chargerLogoAerorisq()])
+  const passe1 = await construirePasse(rapport, logo, logoAerorisq)
+  const passe2 = await construirePasse(rapport, logo, logoAerorisq, passe1.pages)
   const stable = JSON.stringify(passe1.pages) === JSON.stringify(passe2.pages)
   if (stable) return passe2.blob
   // Rare : la taille du sommaire a décalé la pagination → une dernière passe.
-  const passe3 = await construirePasse(rapport, logo, passe2.pages)
+  const passe3 = await construirePasse(rapport, logo, logoAerorisq, passe2.pages)
   return passe3.blob
 }

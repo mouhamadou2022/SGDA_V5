@@ -14,7 +14,10 @@ export interface LogoAnacim {
   format: 'PNG' | 'JPEG'
 }
 
+export type LogoAerorisq = LogoAnacim
+
 let cache: Promise<LogoAnacim | null> | null = null
+let cacheAerorisq: Promise<LogoAerorisq | null> | null = null
 
 function detecterFormat(bytes: Uint8Array): 'PNG' | 'JPEG' {
   if (bytes.length >= 3 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e) return 'PNG'
@@ -82,7 +85,31 @@ export async function chargerLogoAnacim(): Promise<LogoAnacim | null> {
   return cache
 }
 
+/**
+ * Charge l'emblème AERORISQ (PNG carré) pour le co-branding discret des
+ * rapports (pied de garde et pied de page). Retourne null si indisponible :
+ * le rapport reste généré sans bloquer.
+ */
+export async function chargerLogoAerorisq(): Promise<LogoAerorisq | null> {
+  if (cacheAerorisq) return cacheAerorisq
+  cacheAerorisq = (async (): Promise<LogoAerorisq | null> => {
+    try {
+      if (typeof fetch !== 'function') return null
+      const reponse = await fetch('/icon-192.png')
+      if (!reponse || !reponse.ok) return null
+      const bytes = new Uint8Array(await reponse.arrayBuffer())
+      if (bytes.length === 0) return null
+      const format = detecterFormat(bytes)
+      return { dataUrl: bytesVersDataUrl(bytes, format), bytes, format }
+    } catch {
+      return null
+    }
+  })()
+  return cacheAerorisq
+}
+
 /** Utilisé par les tests pour forcer un rechargement du logo. */
 export function reinitialiserCacheLogoAnacim(): void {
   cache = null
+  cacheAerorisq = null
 }

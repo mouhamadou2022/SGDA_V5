@@ -59,6 +59,8 @@ export interface CoverPageOptions {
   confidentialite?: string
   /** Logo à afficher en page de garde (data URL). `null` = pas de logo. */
   logoDataUrl?: string | null
+  /** Emblème AERORISQ (data URL) pour le co-branding en pied de garde. */
+  logoAerorisqDataUrl?: string | null
   /** Taille du titre principal de couverture en points (défaut 20). */
   titreSize?: number
   /** Taille du sous-titre de couverture en points (défaut 13). */
@@ -588,6 +590,38 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
         pageH - 26,
         { align: 'center' },
       )
+
+      // Co-branding discret : AERORISQ reste l'IA du SGDA, ANACIM reste
+      // l'autorité institutionnelle qui signe le document.
+      const logoAerorisq = opts.logoAerorisqDataUrl
+      if (logoAerorisq) {
+        try {
+          const fmtA = logoAerorisq.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG'
+          const t1 = 'Rédigé avec AERORISQ IA'
+          const t2 = 'Intelligence des risques aéroportuaires · SGDA — ANACIM'
+          doc.setFont('helvetica', 'bold')
+          doc.setFontSize(7.5)
+          const w1 = doc.getTextWidth(t1)
+          doc.setFont('helvetica', 'normal')
+          doc.setFontSize(6.5)
+          const w2 = doc.getTextWidth(t2)
+          const iconSize = 7
+          const gap = 2.5
+          const groupW = iconSize + gap + Math.max(w1, w2)
+          const startX = Math.max(margin, pageW / 2 - groupW / 2)
+          const iconY = pageH - 18
+          doc.addImage(logoAerorisq, fmtA, startX, iconY, iconSize, iconSize)
+          const textX = startX + iconSize + gap
+          doc.setFont('helvetica', 'bold')
+          doc.setFontSize(7.5)
+          doc.setTextColor(...PDF_COLORS.dark)
+          doc.text(textePdf(t1), textX, iconY + 3.1)
+          doc.setFont('helvetica', 'normal')
+          doc.setFontSize(6.5)
+          doc.setTextColor(...PDF_COLORS.gray)
+          doc.text(textePdf(t2), textX, iconY + 6.2)
+        } catch { /* emblème illisible : le rapport reste généré */ }
+      }
     },
 
     signatureBlock(
