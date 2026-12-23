@@ -35,6 +35,7 @@ export function AlertesEspace({ cycleId, estAdmin }: EspaceUsoapProps) {
 
   const [filtreStatut, setFiltreStatut] = useState('')
   const [filtreGravite, setFiltreGravite] = useState('')
+  const [afficherToutes, setAfficherToutes] = useState(false)
 
   const [titre, setTitre] = useState('')
   const [detail, setDetail] = useState('')
@@ -71,7 +72,7 @@ export function AlertesEspace({ cycleId, estAdmin }: EspaceUsoapProps) {
     setEnvoi(true); setErreur(''); setMessage('')
     try {
       const r = await envoyerJson<any>('alertes/evaluer', 'POST', { cycle_id: cycleId })
-      setMessage(`Évaluation terminée : ${r?.nb_creees ?? 0} alerte(s) créée(s), ${r?.nb_ignorees_doublons ?? 0} doublon(s) ignoré(s).`)
+      setMessage(`Évaluation terminée : ${r?.nb_creees ?? 0} alerte(s) créée(s), ${r?.nb_resolues ?? 0} résolue(s) automatiquement, ${r?.nb_ignorees_doublons ?? 0} doublon(s) ignoré(s).`)
       await charger()
     } catch (err) {
       setErreur((err as Error).message)
@@ -153,7 +154,9 @@ export function AlertesEspace({ cycleId, estAdmin }: EspaceUsoapProps) {
       </Card>
 
       <Card title="Seuils d’alerte" variant="role">
-        <form onSubmit={enregistrerSeuils} className="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
+        <details>
+          <summary className="cursor-pointer text-sm font-medium text-brand">Configurer les seuils</summary>
+          <form onSubmit={enregistrerSeuils} className="mt-3 grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
           <Champ label="EI par EC bas (≤ %)">
             <input type="number" className={classesInput} value={seuils.ei_ec_bas ?? 60} onChange={e => setSeuils({ ...seuils, ei_ec_bas: e.target.value })} />
           </Champ>
@@ -171,11 +174,14 @@ export function AlertesEspace({ cycleId, estAdmin }: EspaceUsoapProps) {
               ? <button type="submit" className="btn btn-secondary" disabled={envoi}>Enregistrer</button>
               : <span className="text-[11px] text-warning font-medium">Seuils réservés à l’admin</span>}
           </div>
-        </form>
+          </form>
+        </details>
       </Card>
 
       <Card title="Créer une alerte manuelle" variant="role">
-        <form onSubmit={creerManuelle} className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+        <details>
+          <summary className="cursor-pointer text-sm font-medium text-brand">Ouvrir le formulaire d’alerte manuelle</summary>
+          <form onSubmit={creerManuelle} className="mt-3 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
           <Champ label="Titre *">
             <input className={classesInput} value={titre} onChange={e => setTitre(e.target.value)} required />
           </Champ>
@@ -193,10 +199,10 @@ export function AlertesEspace({ cycleId, estAdmin }: EspaceUsoapProps) {
               <option value="pac_retard">PAC en retard</option>
               <option value="pac_non_accepte">PAC non accepté</option>
               <option value="deficience_persistante">Déficience persistante</option>
-              <option value="ec_difficulte">EC en difficult?</option>
+              <option value="ec_difficulte">EC en difficulté</option>
               <option value="ppq_non_satisfaisante">PPQ non satisfaisante</option>
               <option value="preuve_efficacite_manquante">Preuve d’efficacité manquante</option>
-              <option value="evolution_ei_defavorable">?volution d?favorable de l?EI</option>
+              <option value="evolution_ei_defavorable">Évolution défavorable de l’EI</option>
             </select>
           </Champ>
           <Champ label="EC (optionnel)">
@@ -217,7 +223,8 @@ export function AlertesEspace({ cycleId, estAdmin }: EspaceUsoapProps) {
           <div className="md:col-span-4">
             <button type="submit" className="btn btn-primary" disabled={envoi || !titre.trim()}>Créer l’alerte</button>
           </div>
-        </form>
+          </form>
+        </details>
       </Card>
 
       <Card title="Alertes du cycle" variant="role" badge={<Badge variant="neutral">{alertes.length}</Badge>}>
@@ -238,8 +245,9 @@ export function AlertesEspace({ cycleId, estAdmin }: EspaceUsoapProps) {
           </select>
         </div>
         {chargement ? <Chargement /> : alertes.length === 0 ? <Vide message="Aucune alerte pour ce filtre." /> : (
+          <>
           <TableSimple colonnes={['Créée le', 'Gravité', 'Type', 'EC', 'Titre / détail', 'Statut', 'Stratégique', 'Actions']}>
-            {alertes.map((a: any) => (
+            {(afficherToutes ? alertes : alertes.slice(0, 10)).map((a: any) => (
               <tr key={a.id}>
                 <td className={classesTable.td}>{formatDateHeure(a.created_at)}</td>
                 <td className={classesTable.td}><Badge variant={a.gravite === 'critique' ? 'danger' : a.gravite === 'majeure' ? 'warning' : 'neutral'}>{a.gravite}</Badge></td>
@@ -261,6 +269,14 @@ export function AlertesEspace({ cycleId, estAdmin }: EspaceUsoapProps) {
               </tr>
             ))}
           </TableSimple>
+          {!afficherToutes && alertes.length > 10 && (
+            <div className="mt-3">
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setAfficherToutes(true)}>
+                Afficher les {alertes.length - 10} autre(s) alerte(s)
+              </button>
+            </div>
+          )}
+          </>
         )}
       </Card>
     </div>

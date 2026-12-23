@@ -59,6 +59,41 @@ export function formatDate(valeur?: string | null): string {
   return d.toLocaleDateString('fr-FR')
 }
 
+function dateUtc(valeur?: string | null): Date | null {
+  if (!valeur) return null
+  const s = String(valeur).slice(0, 10)
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  if (!m) return null
+  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])))
+}
+
+function jourMoisFr(d: Date): string {
+  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+}
+
+/**
+ * Période lisible à la française : « 11 au 21 février 2019 »,
+ * « 17 au 24 avril 2024 » ou « 28 décembre 2026 au 4 janvier 2027 ».
+ */
+export function formatPeriode(debut?: string | null, fin?: string | null): string {
+  const d = dateUtc(debut)
+  const f = dateUtc(fin || debut)
+  if (!d && !f) return '-'
+  if (!d) return f!.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+  if (!f) return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+  if (d.getUTCFullYear() === f.getUTCFullYear() && d.getUTCMonth() === f.getUTCMonth() && d.getUTCDate() === f.getUTCDate()) {
+    return `${f.getUTCDate()} ${f.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' })}`
+  }
+  if (d.getUTCFullYear() === f.getUTCFullYear() && d.getUTCMonth() === f.getUTCMonth()) {
+    return `${d.getUTCDate()} au ${f.getUTCDate()} ${f.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' })}`
+  }
+  if (d.getUTCFullYear() === f.getUTCFullYear()) {
+    return `${jourMoisFr(d)} au ${jourMoisFr(f)} ${f.getUTCFullYear()}`
+  }
+  const long = (x: Date) => x.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+  return `${long(d)} au ${long(f)}`
+}
+
 export function formatDateHeure(valeur?: string | null): string {
   if (!valeur) return '—'
   const d = new Date(String(valeur))

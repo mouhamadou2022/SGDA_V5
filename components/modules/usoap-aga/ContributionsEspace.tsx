@@ -145,13 +145,18 @@ function ContributionCard({
       levelColor={item.statut === 'refusee' ? 'danger' : item.statut === 'appliquee' ? 'success' : item.priorite === 'critique' || item.priorite === 'haute' ? 'warning' : 'primary'}
       badge={<Badge variant={badgeStatut(item.statut) as any}>{LIBELLES_STATUTS_CONTRIBUTION[item.statut as StatutContribution] || item.statut}</Badge>}
     >
-      <div className="space-y-3 text-sm">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <Badge variant={badgePriorite(item.priorite) as any}>Priorité {item.priorite}</Badge>
-          {item.echeance && <Badge variant="neutral">Échéance {formatDate(item.echeance)}</Badge>}
-          <span className="text-foreground/60">Demandeur : {item.demandeur_nom || item.demandeur_role || 'OACI / système'}</span>
-          <span className="text-foreground/60">Créée le {formatDateHeure(item.created_at)}</span>
-        </div>
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <Badge variant={badgePriorite(item.priorite) as any}>Priorité {item.priorite}</Badge>
+        {item.echeance && <Badge variant="neutral">Échéance {formatDate(item.echeance)}</Badge>}
+        <span className="text-foreground/60">Demandeur : {item.demandeur_nom || item.demandeur_role || 'OACI / système'}</span>
+        <span className="text-foreground/60">Créée le {formatDateHeure(item.created_at)}</span>
+      </div>
+      {(item.motif || propositionTexte) && (
+        <p className="text-xs text-foreground/70 mt-1.5">{texteCourt(item.motif || propositionTexte, 220)}</p>
+      )}
+      <details className="mt-2">
+        <summary className="cursor-pointer text-sm font-medium text-brand">Voir le détail, le journal et les actions</summary>
+      <div className="space-y-3 text-sm mt-3">
         {item.motif && <p className="text-foreground/85 whitespace-pre-wrap">{item.motif}</p>}
         {preuvesAttendues.length > 0 && (
           <div>
@@ -256,6 +261,7 @@ function ContributionCard({
           <button type="button" className="btn btn-secondary btn-sm" disabled={occupe || !commentaire.trim()} onClick={commenter}>Ajouter le suivi</button>
         </div>
       </div>
+      </details>
     </Card>
   )
 }
@@ -273,6 +279,7 @@ export function ContributionsEspace({ cycleId, cycle, estAdmin, utilisateurId, o
   const [filtreStatut, setFiltreStatut] = useState('')
   const [filtreType, setFiltreType] = useState('')
   const [recherche, setRecherche] = useState('')
+  const [afficherTout, setAfficherTout] = useState(false)
   const [chargement, setChargement] = useState(true)
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState('')
@@ -421,7 +428,9 @@ export function ContributionsEspace({ cycleId, cycle, estAdmin, utilisateurId, o
         subtitle="Traçabilité complète : chaque contribution et chaque Transition est horodatée avec acteur et journal d’audit"
         variant="role"
       >
-        <form onSubmit={creer} className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+        <details>
+          <summary className="cursor-pointer text-sm font-medium text-brand">Ouvrir le formulaire de contribution</summary>
+          <form onSubmit={creer} className="mt-3 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
           <Champ label="Type de demande *">
             <select className={classesInput} value={typeDemande} onChange={e => setTypeDemande(e.target.value as TypeDemandeContribution)}>
               {TYPES_DEMANDE_CONTRIBUTION.map(t => <option key={t} value={t}>{LIBELLES_TYPES_DEMANDE_CONTRIBUTION[t]}</option>)}
@@ -482,7 +491,8 @@ export function ContributionsEspace({ cycleId, cycle, estAdmin, utilisateurId, o
           <div className="md:col-span-4">
             <button type="submit" className="btn btn-primary" disabled={envoi || !titre.trim()}>{envoi ? 'Enregistrement…' : 'Créer la contribution tracée'}</button>
           </div>
-        </form>
+          </form>
+        </details>
       </Card>
 
       <Card title="Leçons apprises AERORISQ (alimentent l’assistant)" subtitle="Règles issues des corrections validées — retour d’expérience conservé et consultable par AERORISQ" variant="level" levelColor="success" badge={<Badge variant="success">{lecons.length}</Badge>}>
@@ -521,7 +531,7 @@ export function ContributionsEspace({ cycleId, cycle, estAdmin, utilisateurId, o
         </div>
         {chargement ? <Chargement /> : filtrees.length === 0 ? <Vide message="Aucune contribution ne correspond aux filtres." /> : (
           <div className="space-y-3">
-            {filtrees.map(item => (
+            {(afficherTout ? filtrees : filtrees.slice(0, 8)).map(item => (
               <ContributionCard
                 key={item.id}
                 item={item}
@@ -533,6 +543,11 @@ export function ContributionsEspace({ cycleId, cycle, estAdmin, utilisateurId, o
                 onNaviguer={onNaviguer}
               />
             ))}
+            {!afficherTout && filtrees.length > 8 && (
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setAfficherTout(true)}>
+                Afficher les {filtrees.length - 8} autre(s) contribution(s)
+              </button>
+            )}
           </div>
         )}
       </Card>

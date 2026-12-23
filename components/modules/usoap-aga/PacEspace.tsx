@@ -197,7 +197,11 @@ function CartePac({
       levelColor={pac.statut_mise_en_oeuvre === 'annule' ? 'danger' : etapes.some((e: any) => e.etape === 'deficience_resolue' && e.statut === 'atteinte') ? 'success' : statutSoumission === 'accepte' ? 'primary' : 'warning'}
       badge={<Badge variant={statutSoumission === 'accepte' ? 'success' : statutSoumission === 'rejete' || statutSoumission === 'retourne_complement' ? 'warning' : 'neutral'}>{STATUTS_SOUMISSION_PAC_LIBELLES[statutSoumission as keyof typeof STATUTS_SOUMISSION_PAC_LIBELLES] || statutSoumission}</Badge>}
     >
-      <div className="space-y-4">
+      <details className="group">
+        <summary className="cursor-pointer list-none rounded-lg border border-border bg-muted/20 px-3 py-2 text-sm font-medium text-brand hover:border-brand/40">
+          Ouvrir le PAC — {etapes.filter((e: any) => e.statut === 'atteinte').length}/6 étape(s) atteinte(s), {actions.length} action(s), {pac.preuves?.length ?? 0} preuve(s) liée(s)
+        </summary>
+        <div className="space-y-4 mt-3">
         {pac.description && <p className="text-sm text-foreground/80 whitespace-pre-wrap">{pac.description}</p>}
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
@@ -403,7 +407,8 @@ function CartePac({
             )}
           </div>
         )}
-      </div>
+        </div>
+      </details>
     </Card>
   )
 }
@@ -430,6 +435,8 @@ export function PacEspace({ cycleId, cycle, estAdmin }: EspaceUsoapProps) {
   const [pqSelection, setPqSelection] = useState<string[]>([])
   const [recherchePq, setRecherchePq] = useState('')
   const [defSelection, setDefSelection] = useState<string[]>([])
+  const [filtrePac, setFiltrePac] = useState('')
+  const [filtreEcPac, setFiltreEcPac] = useState('')
 
   const charger = useCallback(async () => {
     setChargement(true)
@@ -494,13 +501,22 @@ export function PacEspace({ cycleId, cycle, estAdmin }: EspaceUsoapProps) {
 
   if (!cycleId) return <Card variant="role"><Vide message="Aucun cycle sélectionné." /></Card>
 
+  const pacsFiltres = pacs.filter((p: any) => {
+    if (filtreEcPac && p.ec_principal !== filtreEcPac) return false
+    const q = filtrePac.toLowerCase().trim()
+    if (!q) return true
+    return `${p.reference || ''} ${p.titre || ''} ${p.ec_principal || ''}`.toLowerCase().includes(q)
+  })
+
   return (
     <div className="space-y-4">
       {erreur && <BlocErreur message={erreur} onRetry={charger} />}
       {message && <BlocSucces message={message} />}
 
       <Card title="Créer un PAC OACI" subtitle="Plan d’actions correctives multi-PQ, multi-déficiences et multi-structures" variant="role">
-        <form onSubmit={creer} className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+        <details>
+          <summary className="cursor-pointer text-sm font-medium text-brand">Déplier le formulaire de création de PAC</summary>
+          <form onSubmit={creer} className="mt-3 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
           <Champ label="Référence (auto si vide)">
             <input className={classesInput} value={reference} onChange={e => setReference(e.target.value)} placeholder="PAC-AGA-001" />
           </Champ>
@@ -568,15 +584,23 @@ export function PacEspace({ cycleId, cycle, estAdmin }: EspaceUsoapProps) {
           <div className="md:col-span-4">
             <button type="submit" className="btn btn-primary" disabled={envoi}>{envoi ? 'Création…' : 'Créer le PAC'}</button>
           </div>
-        </form>
+          </form>
+        </details>
       </Card>
 
       {chargement ? <Chargement /> : pacs.length === 0 ? (
         <Card variant="role"><Vide message="Aucun PAC enregistré pour ce cycle." /></Card>
       ) : (
         <div className="space-y-4">
-          <div className="text-sm text-foreground/60">{pacs.length} PAC dans le cycle.</div>
-          {pacs.map((p: any) => (
+          <div className="flex flex-wrap items-center gap-2">
+            <input className={classesInput} style={{ maxWidth: 280 }} placeholder="Rechercher un PAC (référence, titre…)" value={filtrePac} onChange={e => setFiltrePac(e.target.value)} aria-label="Rechercher un PAC" />
+            <select className={classesInput} style={{ maxWidth: 190 }} value={filtreEcPac} onChange={e => setFiltreEcPac(e.target.value)} aria-label="Filtrer par EC">
+              <option value="">Tous les EC</option>
+              {EC_CODES.map(ec => <option key={ec} value={ec}>{ec}</option>)}
+            </select>
+            <span className="text-sm text-foreground/60">{pacsFiltres.length} / {pacs.length} PAC affiché(s) — cliquez sur un PAC pour ouvrir son détail.</span>
+          </div>
+          {pacsFiltres.length === 0 ? <Vide message="Aucun PAC ne correspond aux filtres." /> : pacsFiltres.map((p: any) => (
             <CartePac
               key={p.id}
               pac={p}

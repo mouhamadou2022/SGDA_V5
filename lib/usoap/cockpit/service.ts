@@ -29,12 +29,69 @@ export interface CycleSituation {
   edition_libelle?: string | null
   nb_icvm_realisees?: number
   date_derniere_icvm?: string | null
+  date_debut_derniere_icvm?: string | null
   date_dernier_full_scope?: string | null
+  date_debut_dernier_full_scope?: string | null
   reference_dernier_full_scope?: string | null
   date_prochaine_mission_confirmee?: string | null
   libelle_prochaine_mission_confirmee?: string | null
   reference_prochaine_mission_confirmee?: string | null
   [cle: string]: unknown
+}
+
+/**
+ * Complète la situation d'un cycle avec l'historique des missions réalisées
+ * du même domaine (AGA), tous cycles confondus : un nouveau cycle ne contient
+ * pas encore de mission alors que le dernier Full Scope / la dernière ICVM
+ * restent des faits officiels à afficher. Les données restent dérivées de
+ * `usoap_missions` (aucune valeur codée en dur).
+ */
+export async function enrichirCycleSituation(
+  client: SupabaseClient,
+  cycle: CycleSituation | null,
+): Promise<CycleSituation | null> {
+  if (!cycle) return null
+  try {
+    const { data: missions } = await client
+      .from('usoap_missions')
+      .select('type_mission, statut, date_debut, date_fin, code_oaci, reference_oaci, titre, cycle:usoap_cycles(domaine_code)')
+      .order('date_fin', { ascending: false })
+      .limit(500)
+    const domaine = String((cycle as any).domaine_code || 'AGA')
+    const lignes = ((missions ?? []) as any[]).filter(m => {
+      const d = Array.isArray(m.cycle) ? m.cycle[0]?.domaine_code : m.cycle?.domaine_code
+      return !d || d === domaine
+    })
+    const realisees = lignes.filter(m => m.statut === 'realisee')
+    const dateRef = (m: any) => String(m.date_fin || m.date_debut || '')
+    const fullScopes = realisees
+      .filter(m => m.type_mission === 'full_scope')
+      .sort((a, b) => dateRef(b).localeCompare(dateRef(a)))
+    const icvms = realisees
+      .filter(m => m.type_mission === 'icvm')
+      .sort((a, b) => dateRef(b).localeCompare(dateRef(a)))
+    const dernierFullScope = fullScopes[0] || null
+    const derniereIcvm = icvms[0] || null
+    const aujourdHui = new Date().toISOString().slice(0, 10)
+    const prochaine = lignes
+      .filter(m => m.statut === 'confirmee_oaci' && m.date_debut && String(m.date_debut).slice(0, 10) >= aujourdHui)
+      .sort((a, b) => String(a.date_debut).localeCompare(String(b.date_debut)))[0] || null
+
+    return {
+      ...cycle,
+      nb_icvm_realisees: icvms.length,
+      date_derniere_icvm: derniereIcvm?.date_fin || derniereIcvm?.date_debut || cycle.date_derniere_icvm || null,
+      date_debut_derniere_icvm: derniereIcvm?.date_debut || cycle.date_derniere_icvm || null,
+      date_dernier_full_scope: dernierFullScope?.date_fin || dernierFullScope?.date_debut || cycle.date_dernier_full_scope || null,
+      date_debut_dernier_full_scope: dernierFullScope?.date_debut || cycle.date_dernier_full_scope || null,
+      reference_dernier_full_scope: dernierFullScope?.reference_oaci || dernierFullScope?.code_oaci || cycle.reference_dernier_full_scope || null,
+      date_prochaine_mission_confirmee: prochaine?.date_debut || cycle.date_prochaine_mission_confirmee || null,
+      libelle_prochaine_mission_confirmee: prochaine?.titre || cycle.libelle_prochaine_mission_confirmee || null,
+      reference_prochaine_mission_confirmee: prochaine?.reference_oaci || prochaine?.code_oaci || cycle.reference_prochaine_mission_confirmee || null,
+    }
+  } catch {
+    return cycle
+  }
 }
 
 export async function resoudreCycleSituation(
@@ -48,7 +105,7 @@ export async function resoudreCycleSituation(
       .eq('id', cycleId)
       .maybeSingle()
     if (error) throw new ErreurUsoap(`Lecture du cycle impossible : ${error.message}`, 500)
-    return (data as CycleSituation | null) ?? null
+    return enrichirCycleSituation(client, (data as CycleSituation | null) ?? null)
   }
   const { data: enCours, error } = await client
     .from('v_usoap_cycles_situation')
@@ -58,14 +115,14 @@ export async function resoudreCycleSituation(
     .limit(1)
     .maybeSingle()
   if (error) throw new ErreurUsoap(`Lecture du cycle en cours impossible : ${error.message}`, 500)
-  if (enCours) return enCours as CycleSituation
+  if (enCours) return enrichirCycleSituation(client, enCours as CycleSituation)
   const { data: dernier } = await client
     .from('v_usoap_cycles_situation')
     .select('*')
     .order('date_ouverture', { ascending: false })
     .limit(1)
     .maybeSingle()
-  return (dernier as CycleSituation | null) ?? null
+  return enrichirCycleSituation(client, (dernier as CycleSituation | null) ?? null)
 }
 
 export async function chargerPacsCockpit(

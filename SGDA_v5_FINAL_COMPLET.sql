@@ -8322,31 +8322,35 @@ SELECT
   (
     SELECT count(*)
     FROM usoap_missions m
-    WHERE m.cycle_id = c.id AND m.type_mission = 'icvm'
+      JOIN usoap_cycles mc ON mc.id = m.cycle_id
+    WHERE mc.domaine_code = c.domaine_code AND m.type_mission = 'icvm'
       AND m.statut = 'realisee'
   ) AS nb_icvm_realisees,
   (
     SELECT m.date_fin
     FROM usoap_missions m
-    WHERE m.cycle_id = c.id AND m.type_mission = 'icvm'
+      JOIN usoap_cycles mc ON mc.id = m.cycle_id
+    WHERE mc.domaine_code = c.domaine_code AND m.type_mission = 'icvm'
       AND m.statut = 'realisee'
-    ORDER BY m.ordre_sequence DESC
+    ORDER BY m.date_fin DESC NULLS LAST, m.date_debut DESC NULLS LAST, m.ordre_sequence DESC
     LIMIT 1
   ) AS date_derniere_icvm,
   (
     SELECT m.date_fin
     FROM usoap_missions m
-    WHERE m.cycle_id = c.id AND m.type_mission = 'full_scope'
+      JOIN usoap_cycles mc ON mc.id = m.cycle_id
+    WHERE mc.domaine_code = c.domaine_code AND m.type_mission = 'full_scope'
       AND m.statut = 'realisee'
-    ORDER BY m.ordre_sequence DESC
+    ORDER BY m.date_fin DESC NULLS LAST, m.date_debut DESC NULLS LAST, m.ordre_sequence DESC
     LIMIT 1
   ) AS date_dernier_full_scope,
   (
     SELECT m.code_oaci
     FROM usoap_missions m
-    WHERE m.cycle_id = c.id AND m.type_mission = 'full_scope'
+      JOIN usoap_cycles mc ON mc.id = m.cycle_id
+    WHERE mc.domaine_code = c.domaine_code AND m.type_mission = 'full_scope'
       AND m.statut = 'realisee'
-    ORDER BY m.ordre_sequence DESC
+    ORDER BY m.date_fin DESC NULLS LAST, m.date_debut DESC NULLS LAST, m.ordre_sequence DESC
     LIMIT 1
   ) AS reference_dernier_full_scope,
   (
@@ -8380,7 +8384,25 @@ SELECT
     LIMIT 1
   ) AS reference_prochaine_mission_confirmee,
   c.created_at,
-  c.updated_at
+  c.updated_at,
+  (
+    SELECT m.date_debut
+    FROM usoap_missions m
+      JOIN usoap_cycles mc ON mc.id = m.cycle_id
+    WHERE mc.domaine_code = c.domaine_code AND m.type_mission = 'icvm'
+      AND m.statut = 'realisee'
+    ORDER BY m.date_fin DESC NULLS LAST, m.date_debut DESC NULLS LAST, m.ordre_sequence DESC
+    LIMIT 1
+  ) AS date_debut_derniere_icvm,
+  (
+    SELECT m.date_debut
+    FROM usoap_missions m
+      JOIN usoap_cycles mc ON mc.id = m.cycle_id
+    WHERE mc.domaine_code = c.domaine_code AND m.type_mission = 'full_scope'
+      AND m.statut = 'realisee'
+    ORDER BY m.date_fin DESC NULLS LAST, m.date_debut DESC NULLS LAST, m.ordre_sequence DESC
+    LIMIT 1
+  ) AS date_debut_dernier_full_scope
 FROM usoap_cycles c
 LEFT JOIN usoap_editions e ON e.id = c.edition_id;
 

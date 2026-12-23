@@ -299,7 +299,9 @@ export function CyclesMissionsEspace({ cycleId, cycle, cycles, estAdmin, onCycle
             </tr>
           ))}
         </TableSimple>
-        <form onSubmit={creerCycle} className="mt-4 grid grid-cols-1 md:grid-cols-4 gap-3 items-end border-t border-border pt-4">
+        <details className="mt-4 border-t border-border pt-4">
+          <summary className="cursor-pointer text-sm font-medium text-brand">Créer un nouveau cycle</summary>
+          <form onSubmit={creerCycle} className="mt-3 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
           <Champ label="Code du cycle *">
             <input className={classesInput} value={codeCycle} onChange={e => setCodeCycle(e.target.value)} placeholder="USOAP-AGA-2026" required />
           </Champ>
@@ -318,7 +320,8 @@ export function CyclesMissionsEspace({ cycleId, cycle, cycles, estAdmin, onCycle
             </Champ>
             <button type="submit" className="btn btn-primary" disabled={envoi}>Créer le cycle</button>
           </div>
-        </form>
+          </form>
+        </details>
       </Card>
 
       {cycleId && (
@@ -353,7 +356,9 @@ export function CyclesMissionsEspace({ cycleId, cycle, cycles, estAdmin, onCycle
                 ))}
               </TableSimple>
             )}
-            <form onSubmit={creerMission} className="mt-4 grid grid-cols-1 md:grid-cols-4 gap-3 items-end border-t border-border pt-4">
+            <details className="mt-4 border-t border-border pt-4">
+              <summary className="cursor-pointer text-sm font-medium text-brand">Ajouter une mission officielle OACI</summary>
+              <form onSubmit={creerMission} className="mt-3 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
               <Champ label="Type *">
                 <select className={classesInput} value={typeMission} onChange={e => setTypeMission(e.target.value)}>
                   <option value="icvm">ICVM</option>
@@ -399,7 +404,8 @@ export function CyclesMissionsEspace({ cycleId, cycle, cycles, estAdmin, onCycle
               <div className="flex items-end">
                 <button type="submit" className="btn btn-primary" disabled={envoi || !titreMission.trim()}>Ajouter la mission</button>
               </div>
-            </form>
+              </form>
+            </details>
           </Card>
 
           <Card title="Résultats officiels OACI par PQ" subtitle="Seule la validation humaine d’un résultat officiel modifie l’EI officiel" variant="role">
@@ -428,7 +434,9 @@ export function CyclesMissionsEspace({ cycleId, cycle, cycles, estAdmin, onCycle
                 })}
               </TableSimple>
             )}
-            <form onSubmit={enregistrerResultat} className="mt-4 grid grid-cols-1 md:grid-cols-4 gap-3 items-end border-t border-border pt-4">
+            <details className="mt-4 border-t border-border pt-4">
+              <summary className="cursor-pointer text-sm font-medium text-brand">Saisir un résultat officiel OACI</summary>
+              <form onSubmit={enregistrerResultat} className="mt-3 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
               <Champ label="Mission *">
                 <select className={classesInput} value={missionResultat} onChange={e => setMissionResultat(e.target.value)}>
                   <option value="">— Sélectionner —</option>
@@ -460,7 +468,8 @@ export function CyclesMissionsEspace({ cycleId, cycle, cycles, estAdmin, onCycle
               <div className="flex items-end">
                 <button type="submit" className="btn btn-primary" disabled={envoi || !missionResultat || !pqResultat}>Enregistrer</button>
               </div>
-            </form>
+              </form>
+            </details>
           </Card>
 
           <Card title="Déficiences" variant="role" badge={<Badge variant="neutral">{deficiences.length}</Badge>}>
@@ -470,9 +479,9 @@ export function CyclesMissionsEspace({ cycleId, cycle, cycles, estAdmin, onCycle
                   <tr key={d.id}>
                     <td className={classesTable.td}>{pqParId.get(d.pq_id)?.numero_affiche || d.pq_id}</td>
                     <td className={classesTable.td}>{d.ec_code}</td>
-                    <td className={`${classesTable.td} max-w-[320px]`}>
-                      <div className="font-medium">{d.libelle}</div>
-                      <div className="text-xs text-foreground/60">{d.description || ''}</div>
+                    <td className={`${classesTable.td} max-w-[420px]`} title={d.libelle}>
+                      <div className="font-medium">{texteCourt(d.libelle, 180)}</div>
+                      {d.description && <div className="text-xs text-foreground/60 mt-1">{texteCourt(d.description, 160)}</div>}
                     </td>
                     <td className={classesTable.td}>{d.statut_interne}</td>
                     <td className={classesTable.td}>{d.statut_officiel}</td>
@@ -496,7 +505,9 @@ export function CyclesMissionsEspace({ cycleId, cycle, cycles, estAdmin, onCycle
                 ))}
               </TableSimple>
             )}
-            <form onSubmit={creerDeficience} className="mt-4 grid grid-cols-1 md:grid-cols-4 gap-3 items-end border-t border-border pt-4">
+            <details className="mt-4 border-t border-border pt-4">
+              <summary className="cursor-pointer text-sm font-medium text-brand">Ajouter une déficience</summary>
+              <form onSubmit={creerDeficience} className="mt-3 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
               <Champ label="PQ *">
                 <select className={classesInput} value={pqDeficience} onChange={e => setPqDeficience(e.target.value)}>
                   <option value="">— Sélectionner —</option>
@@ -531,7 +542,8 @@ export function CyclesMissionsEspace({ cycleId, cycle, cycles, estAdmin, onCycle
               <div className="flex items-end">
                 <button type="submit" className="btn btn-primary" disabled={envoi || !libelleDeficience.trim() || !pqDeficience}>Ajouter la déficience</button>
               </div>
-            </form>
+              </form>
+            </details>
           </Card>
         </>
       )}

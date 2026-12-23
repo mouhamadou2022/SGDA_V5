@@ -43,6 +43,7 @@ export function EvaluationsEiEspace({ cycleId, cycle, estAdmin, onNaviguer }: Es
   const [message, setMessage] = useState('')
 
   const [pqId, setPqId] = useState('')
+  const [recherchePq, setRecherchePq] = useState('')
   const [statutInterne, setStatutInterne] = useState('satisfaisant')
   const [justification, setJustification] = useState('')
   const [synthese, setSynthese] = useState('')
@@ -52,22 +53,18 @@ export function EvaluationsEiEspace({ cycleId, cycle, estAdmin, onNaviguer }: Es
     setChargement(true)
     setErreur('')
     try {
-      const [ev, p] = await Promise.all([
+      const [ev, p, ei, snap] = await Promise.all([
         appelApi<any>(`evaluations?cycle_id=${encodeURIComponent(cycleId)}`),
         editionId ? appelApi<any>(`referentiel/pq?edition_id=${encodeURIComponent(editionId)}`) : Promise.resolve({ items: [] }),
+        editionId ? appelApi<any>(`ei/etat?cycle_id=${encodeURIComponent(cycleId)}&edition_id=${encodeURIComponent(editionId)}`).catch(() => null) : Promise.resolve(null),
+        editionId ? appelApi<any>(`ei/snapshots?cycle_id=${encodeURIComponent(cycleId)}&limite=100`).catch(() => ({ items: [] })) : Promise.resolve({ items: [] }),
       ])
       setEvaluations(ev?.items ?? [])
       const items = p?.items ?? []
       setPq(items)
       setPqId(prev => prev || (items[0]?.pq_id ?? ''))
-      if (editionId) {
-        const [ei, snap] = await Promise.all([
-          appelApi<any>(`ei/etat?cycle_id=${encodeURIComponent(cycleId)}&edition_id=${encodeURIComponent(editionId)}`).catch(() => null),
-          appelApi<any>(`ei/snapshots?cycle_id=${encodeURIComponent(cycleId)}&limite=100`).catch(() => ({ items: [] })),
-        ])
-        setEtatEi(ei)
-        setSnapshots(snap?.items ?? [])
-      }
+      setEtatEi(ei)
+      setSnapshots(snap?.items ?? [])
     } catch (e) {
       setErreur((e as Error).message)
     } finally {
@@ -139,10 +136,17 @@ export function EvaluationsEiEspace({ cycleId, cycle, estAdmin, onNaviguer }: Es
   }
 
   if (!cycleId) return <Card variant="role"><Vide message="Aucun cycle sélectionné." /></Card>
+  if (chargement && !etatEi) return <Chargement label="Chargement des évaluations et de l’EI…" />
 
   const officiel = etatEi?.officiel
   const interne = etatEi?.interne
   const pqParId = new Map(pq.map((p: any) => [p.pq_id, p]))
+  const filtrePq = recherchePq.toLowerCase().trim()
+  const pqProposees = pq.filter((p: any) => {
+    if (p.pq_id === pqId) return true
+    if (!filtrePq) return true
+    return `${p.numero_affiche || ''} ${p.ec_code || ''} ${p.question_texte || ''}`.toLowerCase().includes(filtrePq)
+  }).slice(0, filtrePq ? 80 : 30)
 
   return (
     <div className="space-y-4">
@@ -208,10 +212,11 @@ export function EvaluationsEiEspace({ cycleId, cycle, estAdmin, onNaviguer }: Es
 
       <Card title="Soumettre une évaluation interne" subtitle="Position AERORISQ par PQ, indépendante du statut officiel OACI" variant="role">
         <form onSubmit={soumettre} className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
-          <Champ label="PQ *">
+          <Champ label="PQ *" aide={`${pqProposees.length} PQ affichée(s) sur ${pq.length} — filtrez par numéro, EC ou mot-clé.`}>
+            <input className={classesInput} placeholder="Filtrer les PQ (ex. 8.151, EC-6, piste…)" value={recherchePq} onChange={e => setRecherchePq(e.target.value)} aria-label="Filtrer les PQ" />
             <select className={classesInput} value={pqId} onChange={e => setPqId(e.target.value)}>
               <option value="">— Sélectionner —</option>
-              {pq.map((p: any) => <option key={p.pq_id} value={p.pq_id}>{p.numero_affiche} — {p.ec_code} — {texteCourt(p.question_texte, 70)}</option>)}
+              {pqProposees.map((p: any) => <option key={p.pq_id} value={p.pq_id}>{p.numero_affiche} — {p.ec_code} — {texteCourt(p.question_texte, 70)}</option>)}
             </select>
           </Champ>
           <Champ label="Statut interne proposé *">

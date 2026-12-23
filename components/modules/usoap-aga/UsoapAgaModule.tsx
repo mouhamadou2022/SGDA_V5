@@ -31,19 +31,19 @@ import { MonTravailEspace } from './MonTravailEspace'
 import { ContributionsEspace } from './ContributionsEspace'
 
 const ESPACES: Array<{ id: string; label: string; icon: React.ElementType; adminOnly?: boolean; inspectorOnly?: boolean }> = [
+  { id: 'tableau-bord', label: 'Tableau de bord', icon: LayoutDashboard },
   { id: 'supervision', label: 'Supervision AERORISQ', icon: ShieldCheck, adminOnly: true },
   { id: 'mon-travail', label: 'Mon travail USOAP', icon: ListTodo, inspectorOnly: true },
-  { id: 'contributions', label: 'Corrections, preuves & leçons', icon: MessageSquare },
-  { id: 'tableau-bord', label: 'Tableau de bord', icon: LayoutDashboard },
-  { id: 'referentiel', label: 'Référentiel PQ AGA', icon: BookOpen },
-  { id: 'evolution', label: 'Évolution du référentiel', icon: GitBranch },
-  { id: 'documents', label: 'Bibliothèque documentaire', icon: FileText },
-  { id: 'preuves', label: 'Dossiers de preuves par PQ', icon: ClipboardCheck },
-  { id: 'evaluations', label: 'Évaluations internes & EI', icon: SlidersHorizontal },
-  { id: 'cycles', label: 'Cycles, missions & résultats officiels', icon: CalendarRange },
   { id: 'pac', label: 'PAC OACI', icon: Target },
   { id: 'cockpit', label: 'Cockpit graphique PAC & historique', icon: BarChart3 },
   { id: 'alertes', label: 'Surveillance continue & alertes', icon: BellRing },
+  { id: 'evaluations', label: 'Évaluations internes & EI', icon: SlidersHorizontal },
+  { id: 'contributions', label: 'Corrections, preuves & leçons', icon: MessageSquare },
+  { id: 'preuves', label: 'Dossiers de preuves par PQ', icon: ClipboardCheck },
+  { id: 'cycles', label: 'Cycles, missions & résultats officiels', icon: CalendarRange },
+  { id: 'referentiel', label: 'Référentiel PQ AGA', icon: BookOpen },
+  { id: 'documents', label: 'Bibliothèque documentaire', icon: FileText },
+  { id: 'evolution', label: 'Évolution du référentiel', icon: GitBranch },
   { id: 'preparations', label: 'Préparations & simulateur OACI', icon: FlaskConical },
   { id: 'gouvernance', label: 'Exports, assistant & gouvernance', icon: Download },
 ]
@@ -54,7 +54,9 @@ export function UsoapAgaModule({ user }: { user?: any; userRole?: string }) {
   const utilisateurId = String(user?.id || '')
   const [cycles, setCycles] = useState<any[]>([])
   const [cycleId, setCycleId] = useState<string | null>(null)
-  const [espace, setEspace] = useState(estAdmin ? 'supervision' : 'mon-travail')
+  // Le tableau de bord est toujours la porte d'entrée du module : il synthétise
+  // l'état réel et les actions à mener avant d'ouvrir un espace spécialisé.
+  const [espace, setEspace] = useState(estAdmin ? 'tableau-bord' : 'mon-travail')
   const [chargementCycles, setChargementCycles] = useState(true)
   const [erreur, setErreur] = useState('')
 
@@ -81,7 +83,7 @@ export function UsoapAgaModule({ user }: { user?: any; userRole?: string }) {
   const cycle = useMemo(() => cycles.find((c: any) => c.id === cycleId) || null, [cycles, cycleId])
 
   const espacesVisibles = ESPACES.filter(e => (!e.adminOnly || estAdmin) && (!e.inspectorOnly || !estAdmin))
-  const espaceActif = espacesVisibles.some(e => e.id === espace) ? espace : (estAdmin ? 'supervision' : 'mon-travail')
+  const espaceActif = espacesVisibles.some(e => e.id === espace) ? espace : (estAdmin ? 'tableau-bord' : 'mon-travail')
 
   const props: EspaceUsoapProps = {
     cycleId,
@@ -150,8 +152,8 @@ export function UsoapAgaModule({ user }: { user?: any; userRole?: string }) {
 
       {erreur && <BlocErreur message={erreur} onRetry={rafraichirCycles} />}
 
-      <nav aria-label="Espaces du module USOAP AGA" className="sticky top-0 z-20 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2 rounded-xl border border-border bg-card/95 p-2 shadow-sm backdrop-blur">
-        {espacesVisibles.map((e, index) => {
+      <nav aria-label="Espaces du module USOAP AGA" className="sticky top-0 z-20 flex items-center gap-1.5 overflow-x-auto rounded-xl border border-border bg-card/95 p-1.5 shadow-sm backdrop-blur">
+        {espacesVisibles.map(e => {
           const Icone = e.icon
           const actif = espaceActif === e.id
           return (
@@ -161,14 +163,12 @@ export function UsoapAgaModule({ user }: { user?: any; userRole?: string }) {
               title={e.label}
               aria-current={actif ? 'page' : undefined}
               onClick={() => setEspace(e.id)}
-              className={`flex flex-col items-start gap-1 rounded-xl border px-3 py-2 text-left transition-colors ${classesFocus} ${
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${classesFocus} ${
                 actif ? 'border-brand bg-brand/10 text-brand' : 'border-border bg-card text-foreground hover:border-brand/40'
               }`}
             >
-              <span className="flex items-center gap-1.5 text-[11px] font-semibold text-foreground/50">
-                <Icone className="w-3.5 h-3.5" aria-hidden="true" /> {index + 1}
-              </span>
-              <span className="text-xs font-semibold leading-tight">{e.label}</span>
+              <Icone className="w-3.5 h-3.5" aria-hidden="true" />
+              {e.label}
             </button>
           )
         })}

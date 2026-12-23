@@ -8,6 +8,7 @@ import { USOAP_DOMAINE_DEFAUT, type EcCode } from '@/lib/usoap/constantes'
 import { journaliserAudit, emettreEvenement } from '@/lib/usoap/audit'
 import { recalculerEtStockerEi } from '@/lib/usoap/ei/service'
 import { evaluerAlertes } from '@/lib/usoap/alertes/service'
+import { enrichirCycleSituation } from '@/lib/usoap/cockpit/service'
 import {
   ErreurUsoap,
   type ActeurUsoap,
@@ -24,7 +25,8 @@ export async function listerCycles(client: SupabaseClient, domaine = USOAP_DOMAI
     .eq('domaine_code', domaine)
     .order('date_ouverture', { ascending: false })
   if (error) throw new ErreurUsoap(`Lecture des cycles impossible : ${error.message}`, 500)
-  return data ?? []
+  const enrichis = await Promise.all((data ?? []).map(c => enrichirCycleSituation(client, c as any)))
+  return (enrichis.filter(Boolean) as typeof data) ?? []
 }
 
 export async function obtenirCycle(client: SupabaseClient, cycleId: string): Promise<CycleUsoap> {

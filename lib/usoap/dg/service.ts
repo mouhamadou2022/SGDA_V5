@@ -28,7 +28,7 @@ export async function dgSituation(client: SupabaseClient, cycleId?: string | nul
     .maybeSingle()
   return {
     cycle,
-    situation: situation ?? null,
+    situation: situation ? { ...situation, ...cycle } : cycle,
     edition,
     missions: missions.map((m: any) => ({
       id: m.id,

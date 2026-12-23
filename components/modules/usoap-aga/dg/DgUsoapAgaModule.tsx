@@ -21,6 +21,7 @@ import {
   Chargement,
   formatDate,
   formatDateHeure,
+  formatPeriode,
   pourcentage,
   TableSimple,
   classesTable,
@@ -225,8 +226,8 @@ function SectionSituation({ data }: { data: any }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
             <div className="text-xs text-foreground/60">Dernier Full Scope</div>
-            <div className="font-semibold text-foreground">{formatDate(s.date_dernier_full_scope)}</div>
-            <div className="text-[11px] text-foreground/55">Réf. : {s.reference_dernier_full_scope || '—'}</div>
+            <div className="font-semibold text-foreground">{formatPeriode(s.date_debut_dernier_full_scope, s.date_dernier_full_scope)}</div>
+            <div className="text-[11px] text-foreground/55">Réf. : {s.reference_dernier_full_scope || '-'}</div>
           </div>
           <div>
             <div className="text-xs text-foreground/60">Dernière mission réalisée</div>
@@ -236,7 +237,9 @@ function SectionSituation({ data }: { data: any }) {
           <div>
             <div className="text-xs text-foreground/60">ICVM réalisées</div>
             <div className="font-semibold text-foreground">{s.nb_icvm_realisees ?? 0}</div>
-            <div className="text-[11px] text-foreground/55">Dernière : {formatDate(s.date_derniere_icvm)}</div>
+            <div className="text-[11px] text-foreground/55">
+              {s.date_derniere_icvm ? `Dernière : ${formatPeriode(s.date_debut_derniere_icvm, s.date_derniere_icvm)}` : 'Aucune ICVM réalisée'}
+            </div>
           </div>
           <div>
             <div className="text-xs text-foreground/60">Situation du cycle</div>
