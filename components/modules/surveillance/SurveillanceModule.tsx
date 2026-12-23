@@ -26,9 +26,36 @@ import { SurveillanceForm } from '@/components/forms/SurveillanceForm';
 import SurveillanceTransmission from './SurveillanceTransmission';
 import SurveillanceLettre from './SurveillanceLettre';
 import { getSurveillanceEquipeIds } from '@/lib/surveillanceTeam';
+import { ActivityFilter, type ActiviteVisibilite } from '@/components/ui/activity-filter';
+import { TermineActions } from '@/components/ui/termine-actions';
+import { construireEntreeExplication, enregistrerFocusRegistre } from '@/lib/registreFocus';
 
 // Types
 import { Surveillance, SurveillanceStatut, SurveillanceType } from '@/types/surveillance';
+
+const STATUTS_SURVEILLANCE_TERMINAUX = new Set(['transmise', 'archivee'])
+
+function estSurveillanceTerminee(s: Pick<Surveillance, 'statut'>): boolean {
+  return STATUTS_SURVEILLANCE_TERMINAUX.has(String(s.statut))
+}
+
+function estSurveillanceEnRetard(s: Pick<Surveillance, 'statut' | 'date_debut' | 'date_fin'>): boolean {
+  if (estSurveillanceTerminee(s)) return false
+  const reference = s.date_fin || s.date_debut
+  if (!reference) return false
+  const dateSeule = /^\d{4}-\d{2}-\d{2}$/.test(reference)
+  const echeance = dateSeule
+    ? new Date(`${reference}T23:59:59`).getTime()
+    : new Date(reference).getTime()
+  return Number.isFinite(echeance) && echeance < Date.now()
+}
+
+function correspondVisibiliteSurveillance(s: Pick<Surveillance, 'statut' | 'date_debut' | 'date_fin'>, filtre: ActiviteVisibilite): boolean {
+  if (filtre === 'actifs') return !estSurveillanceTerminee(s)
+  if (filtre === 'retards') return estSurveillanceEnRetard(s)
+  if (filtre === 'termines') return estSurveillanceTerminee(s)
+  return true
+}
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 
@@ -455,6 +482,7 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
   // États UI
   const [ongletPrincipal, setOngletPrincipal] = useState<OngletPrincipal>('actives');
   const [viewMode, setViewMode] = useState<ViewMode>('list');
+  const [visibilityFilter, setVisibilityFilter] = useState<ActiviteVisibilite>('actifs');
   const [filters, setFilters] = useState({
     aerodrome: 'all' as string,
     type: 'all' as SurveillanceType | 'all',
@@ -464,6 +492,7 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
   });
   const resetFilters = () => {
     setFilters({ aerodrome: 'all', type: 'all', statut: 'all', type_entite: 'all', recherche: '' });
+    setVisibilityFilter('actifs');
   };
 
   const handleViewDetails = (surveillance: Surveillance) => {
@@ -690,12 +719,10 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
      getProcessusActifs(certifications, homologations, surveillances, ecarts, aerodromes),
    [certifications, homologations, surveillances, ecarts, aerodromes]);
 
-    // Surveillances filtrées (actives, non archivées + recherche plein texte).
-    const filteredSurveillances = useMemo(() => {
+    // Base commune (recherche + filtres) ; le filtre de visibilité
+    // En cours / En retard / Terminées / Toutes est appliqué ensuite.
+    const surveillancesBase = useMemo(() => {
       return surveillances.filter(s => {
-         // Exclure les surveillances terminées/archivées de l'onglet actives
-         // Onglet actives : exclure les surveillances terminées/archivées
-         if (s.statut === 'transmise' || s.statut === 'archivee') return false;
         if (filters.aerodrome !== 'all' && s.aerodrome_id !== filters.aerodrome) return false;
         if (filters.statut !== 'all' && s.statut !== filters.statut) return false;
         if (filters.type !== 'all' && s.type !== filters.type) return false;
@@ -717,10 +744,30 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
       });
     }, [surveillances, filters, aerodromesMap]);
 
+    const filteredSurveillances = useMemo(
+      () => surveillancesBase.filter(s => correspondVisibiliteSurveillance(s, visibilityFilter)),
+      [surveillancesBase, visibilityFilter],
+    );
+
+    const compteursVisibilite = useMemo(() => {
+      const perimetre = [
+        ...surveillancesBase,
+        ...surveillances.filter(s => s.type === 'certification' || s.type === 'homologation'),
+      ];
+      return {
+        actifs: perimetre.filter(s => correspondVisibiliteSurveillance(s, 'actifs')).length,
+        retards: perimetre.filter(s => correspondVisibiliteSurveillance(s, 'retards')).length,
+        termines: perimetre.filter(s => correspondVisibiliteSurveillance(s, 'termines')).length,
+        tous: perimetre.length,
+      };
+    }, [surveillancesBase, surveillances]);
+
    // Surveillances certification/homologation (affichées dans l'accordéon dédié)
    const certHomologSurveillances = useMemo(() => {
-      return surveillances.filter(s => s.type === 'certification' || s.type === 'homologation')
-    }, [surveillances])
+      return surveillances
+        .filter(s => s.type === 'certification' || s.type === 'homologation')
+        .filter(s => correspondVisibiliteSurveillance(s, visibilityFilter))
+    }, [surveillances, visibilityFilter])
 
    // Groupement par aérodrome (pour onglet actives seulement)
    const surveillancesByAerodrome = useMemo(() => {
@@ -750,6 +797,44 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
       </option>
     )),
   [aerodromes, exemptionsActivesParAerodrome])
+
+  const rendreActionsTermine = (s: Surveillance, aerodrome: any) => {
+    if (visibilityFilter !== 'termines') return null
+    const sAny = s as any
+    const fichiers: Array<{ nom: string; url: string }> = []
+    if (sAny.rapport_pdf_url || sAny.rapport_fichier_url) {
+      fichiers.push({ nom: sAny.rapport_fichier_nom || 'rapport_signe.pdf', url: sAny.rapport_pdf_url || sAny.rapport_fichier_url })
+    }
+    if (sAny.checklist_pdf_url) fichiers.push({ nom: 'checklist_signee.pdf', url: sAny.checklist_pdf_url })
+    const focus = {
+      sourceType: 'surveillance' as const,
+      sourceId: s.id,
+      label: `${aerodrome?.code_oaci || ''} — ${s.type}`,
+    }
+    const entree = construireEntreeExplication({
+      type: 'surveillance',
+      sourceId: s.id,
+      reference: focus.label,
+      titre: `${s.type} — ${aerodrome?.code_oaci || ''} ${aerodrome?.nom || ''}`.trim(),
+      description: `Surveillance du ${s.date_debut || '-'} au ${s.date_fin || '-'} ; statut final ${s.statut}. ${sAny.observations || ''}`.trim(),
+      dateEntree: sAny.transmitted_at || sAny.date_fin || s.date_fin || s.date_debut,
+      aerodromeId: s.aerodrome_id,
+      fichiers,
+      timeline: [
+        { id: 'debut', etape: 'Début surveillance', date: s.date_debut || sAny.created_at || '', acteur: 'Système', acteur_role: 'automatique', details: `Type ${s.type}` },
+        ...(s.date_fin ? [{ id: 'fin', etape: 'Fin de la surveillance', date: s.date_fin, acteur: 'Système', acteur_role: 'automatique', details: `Statut ${s.statut}` }] : []),
+      ],
+    })
+    return (
+      <TermineActions
+        entry={entree}
+        onOuvrirRegistre={() => {
+          enregistrerFocusRegistre(focus)
+          setActiveModule('registres')
+        }}
+      />
+    )
+  }
 
   return (
     <div className="space-y-6 animate-fade-up" data-role={userRole} data-module="surveillance">
@@ -822,7 +907,7 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
           className={`tab py-2 px-4 ${ongletPrincipal === 'actives' ? 'active border-b-2 border-brand text-brand' : 'text-muted-foreground'}`}
         >
           <Activity className="w-4 h-4 inline mr-2" />
-          Actives
+          En cours
         </button>
         <button
           onClick={() => setActiveModule('registres')}
@@ -928,6 +1013,23 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
                   <Eye className="h-4 w-4" />
                 </button>
               </div>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
+              <span className="text-xs font-medium text-foreground/70">Afficher :</span>
+              <ActivityFilter
+                value={visibilityFilter}
+                onChange={setVisibilityFilter}
+                ariaLabel="Filtrer les surveillances par avancement"
+                options={[
+                  { id: 'actifs', label: 'En cours', count: compteursVisibilite.actifs },
+                  { id: 'retards', label: 'En retard', count: compteursVisibilite.retards },
+                  { id: 'termines', label: 'Terminées', count: compteursVisibilite.termines },
+                  { id: 'tous', label: 'Toutes', count: compteursVisibilite.tous },
+                ]}
+              />
+              <span className="text-[11px] text-foreground/55">
+                « En cours » = préparations et exécutions non clôturées ; « Terminées » = transmises ou archivées.
+              </span>
             </div>
           </Card>
 
@@ -1049,6 +1151,7 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
                       onViewLettre={() => openLettreModal(s)}
                       onViewTransmission={() => handleTransmit(s)}
                     />
+                    {rendreActionsTermine(s, aerodrome)}
                     </div>
                   ))}
                 </AccordionSection>
@@ -1070,7 +1173,7 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
                 const aerodrome = aerodromes.find(a => a.id === surveillance.aerodrome_id);
                 const hasExemptions = exemptionsActivesParAerodrome.has(surveillance.aerodrome_id);
                 return (
-                  <div key={surveillance.id} className={`${hasExemptions ? 'border-l-4 border-l-warning' : ''}`}>
+                  <div key={surveillance.id} className={`space-y-1 ${hasExemptions ? 'border-l-4 border-l-warning' : ''}`}>
                     <SurveillanceCard
                       surveillance={surveillance}
                       aerodrome={aerodrome}
@@ -1099,6 +1202,7 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
                       onViewLettre={() => openLettreModal(surveillance)}
                       onViewTransmission={() => handleTransmit(surveillance)}
                     />
+                    {rendreActionsTermine(surveillance, aerodrome)}
                   </div>
                 );
               })}

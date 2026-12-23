@@ -33,6 +33,9 @@ import { TYPES_SURVEILLANCE, getTypeSurveillanceLabel, DOMAINES_SURVEILLANCE, ge
 import { ecartAgent } from '@/lib/ia/agents/ecartAgent'
 import type { GenerateEcartResult, EvaluatePACResult } from '@/lib/ia/agents/ecartAgent'
 import { assistantAgent } from '@/lib/ia/agents/assistantAgent'
+import { ActivityFilter, type ActiviteVisibilite } from '@/components/ui/activity-filter'
+import { TermineActions } from '@/components/ui/termine-actions'
+import { construireEntreeExplication, enregistrerFocusRegistre } from '@/lib/registreFocus'
 
 interface PlansActionsModuleProps {
   user?: { role?: string; aerodrome_id?: string }
@@ -231,6 +234,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
   const [showSoumissionModal, setShowSoumissionModal] = useState(false)
   const [showValidationChefModal, setShowValidationChefModal] = useState(false)
   const [activeTab, setActiveTab] = useState('surveillances')
+  const [visibilityFilter, setVisibilityFilter] = useState<ActiviteVisibilite>('actifs')
   const [showAnalytics, setShowAnalytics] = useState(false)
 
   // États pour l'IA
@@ -546,7 +550,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
     }
   }
 
-  const filteredEcarts = ecartsAvecPriorite.filter(ecart => {
+  const ecartsBase = ecartsAvecPriorite.filter(ecart => {
     if (aerodromeId && ecart.aerodrome_id !== aerodromeId) return false
     if (debouncedSearchTerm) {
       const term = debouncedSearchTerm.toLowerCase()
@@ -578,11 +582,61 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
     return true
   })
 
-  // Trier par priorité dynamique
+  const filteredEcarts = ecartsBase.filter(ecart => {
+    if (visibilityFilter === 'actifs') return ecart.statut !== 'cloture'
+    if (visibilityFilter === 'retards') return ecart.statut === 'en_retard'
+    if (visibilityFilter === 'termines') return ecart.statut === 'cloture'
+    return true
+  })
+
+  const compteursVisibilite = {
+    actifs: ecartsBase.filter(e => e.statut !== 'cloture').length,
+    retards: ecartsBase.filter(e => e.statut === 'en_retard').length,
+    termines: ecartsBase.filter(e => e.statut === 'cloture').length,
+    tous: ecartsBase.length,
+  }
+
+  // Trier par priorité dynamique, les retards d'abord
   const sortedEcarts = [...filteredEcarts].sort((a, b) => {
+    const retardDiff = Number(b.statut === 'en_retard') - Number(a.statut === 'en_retard')
+    if (retardDiff !== 0) return retardDiff
     const order = { critique: 3, haute: 2, normale: 1, basse: 0 }
     return (order[b.prioriteDynamique] || 0) - (order[a.prioriteDynamique] || 0)
   })
+
+  const rendreActionsTermineEcart = (ecart: any) => {
+    if (visibilityFilter !== 'termines') return null
+    const aero = aerodromes.find(a => a.id === ecart.aerodrome_id)
+    const focus = {
+      sourceType: 'ecart' as const,
+      sourceId: ecart.id,
+      label: `${ecart.reference} — ${aero?.code_oaci || ''}`.trim(),
+    }
+    const fichiers: Array<{ nom: string; url: string }> = Array.isArray(ecart.pac?.fichiers) ? ecart.pac.fichiers : []
+    const entree = construireEntreeExplication({
+      type: 'ecart',
+      sourceId: ecart.id,
+      reference: ecart.reference || ecart.id,
+      titre: ecart.libelle || ecart.reference || ecart.id,
+      description: `Écart ${ecart.niveau_risque || ecart.domaine || ''} clôturé${ecart.cloture_le ? ` le ${String(ecart.cloture_le).slice(0, 10)}` : ''}. Référence réglementaire : ${ecart.ref_reglementaire || 'non renseignée'}. ${ecart.evaluation_pac?.decision ? `Décision PAC : ${ecart.evaluation_pac.decision}.` : ''}`,
+      dateEntree: ecart.cloture_le || ecart.updated_at || ecart.created_at,
+      aerodromeId: ecart.aerodrome_id,
+      fichiers,
+      timeline: [
+        { id: 'creation', etape: 'Création', date: ecart.created_at || '', acteur: 'Système', acteur_role: 'automatique', details: ecart.libelle },
+        ...(ecart.cloture_le ? [{ id: 'cloture', etape: 'Clôturé', date: ecart.cloture_le, acteur: 'Système', acteur_role: 'automatique', details: 'Écart clôturé' }] : []),
+      ],
+    })
+    return (
+      <TermineActions
+        entry={entree}
+        onOuvrirRegistre={() => {
+          enregistrerFocusRegistre(focus)
+          setActiveModule('registres')
+        }}
+      />
+    )
+  }
 
   const processusActifs = useMemo(() =>
     getProcessusActifs(certifications, homologations, surveillances, ecarts, aerodromes),
@@ -816,7 +870,13 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
             <select
               aria-label="Filtrer par statut"
               value={filters.statut}
-              onChange={(e) => setFilters({...filters, statut: e.target.value})}
+              onChange={(e) => {
+                const valeur = e.target.value
+                setFilters({ ...filters, statut: valeur })
+                if (valeur === 'cloture') setVisibilityFilter('termines')
+                else if (valeur === 'en_retard') setVisibilityFilter('retards')
+                else if (valeur !== 'tous') setVisibilityFilter('tous')
+              }}
               className={`h-10 px-3 pr-8 rounded-xl border border-border appearance-none ${focusClass}`}
               style={selectStyle}
             >
@@ -857,37 +917,51 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
           </div>
         </div>
 
-        {/* Filtres rapides enrichis */}
-        <div className="filter-chips mt-4 pt-4 border-t border-brand/10">
-          <button
-            className={`filter-chip ${filters.statut === 'en_retard' ? 'active' : ''}`}
-            onClick={() => setFilters({...filters, statut: 'en_retard'})}
-          >
-            <Clock className="w-3 h-3 mr-1" />
-            En retard ({stats.en_retard})
-          </button>
-          <button
-            className={`filter-chip ${filters.niveau === 'critique' ? 'active' : ''}`}
-            onClick={() => setFilters({...filters, niveau: 'critique'})}
-          >
-            <Flame className="w-3 h-3 mr-1" />
-            Critiques ({stats.critiques})
-          </button>
-          <button
-            className={`filter-chip ${filters.statut === 'pac_attendu' ? 'active' : ''}`}
-            onClick={() => setFilters({...filters, statut: 'pac_attendu'})}
-          >
-            <Mail className="w-3 h-3 mr-1" />
-            PAC attendus
-          </button>
-          <button
-            className="filter-chip"
-            onClick={() => setFilters({...filters, urgence: 'critique'})}
-          >
-            <AlertTriangle className="w-3 h-3 mr-1" />
-            Priorité dynamique
-          </button>
+        {/* Filtre de visibilité partagé + filtres rapides */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-brand/10 pt-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-foreground/70">Afficher :</span>
+            <ActivityFilter
+              value={visibilityFilter}
+              onChange={(valeur) => {
+                setVisibilityFilter(valeur)
+                setFilters(prev => ({ ...prev, statut: 'tous' }))
+              }}
+              options={[
+                { id: 'actifs', label: 'Actifs', count: compteursVisibilite.actifs },
+                { id: 'retards', label: 'En retard', count: compteursVisibilite.retards },
+                { id: 'termines', label: 'Terminés', count: compteursVisibilite.termines },
+                { id: 'tous', label: 'Tous', count: compteursVisibilite.tous },
+              ]}
+            />
+          </div>
+          <div className="filter-chips flex flex-wrap gap-2">
+            <button
+              className={`filter-chip ${filters.niveau === 'critique' ? 'active' : ''}`}
+              onClick={() => setFilters({...filters, niveau: 'critique'})}
+            >
+              <Flame className="w-3 h-3 mr-1" />
+              Critiques ({stats.critiques})
+            </button>
+            <button
+              className={`filter-chip ${filters.statut === 'pac_attendu' ? 'active' : ''}`}
+              onClick={() => { setVisibilityFilter('tous'); setFilters({...filters, statut: 'pac_attendu'}) }}
+            >
+              <Mail className="w-3 h-3 mr-1" />
+              PAC attendus
+            </button>
+            <button
+              className="filter-chip"
+              onClick={() => setFilters({...filters, urgence: 'critique'})}
+            >
+              <AlertTriangle className="w-3 h-3 mr-1" />
+              Priorité dynamique
+            </button>
+          </div>
         </div>
+        <p className="mt-2 text-[11px] text-muted-foreground">
+          « Actifs » inclut les retards (triés en premier) ; « Terminés » affiche les écarts clôturés avec explication IA et accès au registre.
+        </p>
       </Card>
 
       {/* Compteur de résultats après filtres */}
@@ -1029,22 +1103,24 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
                       {visibles.map((ecart: any) => {
                       const evalAutorise = peutEvaluerEcart(ecart)
                       return (
-                        <EcartCard
-                          key={ecart.id}
-                          ecart={ecart}
-                          aerodrome={aerodrome}
-                          hideDomaine={true}
-                          prioriteDynamique={ecart.prioriteDynamique}
-                          raisonPriorite={ecart.raisonPriorite}
-                          onViewDetails={() => { setSelectedEcart(ecart.id); setShowHistoriqueModal(true) }}
-                          onEvaluate={() => { setSelectedEcart(ecart.id); if (ecart.statut === 'preuves_soumises') setShowPreuvesEvaluationModal(true); else setShowEvaluationModal(true) }}
-                          onSubmitPAC={() => { setSelectedEcart(ecart.id); setShowSoumissionModal(true) }}
-                          onIaEvaluate={evalAutorise ? (pacData) => handleIaEvaluatePAC(ecart.id, pacData) : undefined}
-                          canEvaluate={evalAutorise}
-                          userRole={userRole}
-                          userId={user?.id || ''}
-                          evalDraft={evalDrafts[ecart.id] || null}
-                        />
+                        <div key={ecart.id} className="space-y-1">
+                          <EcartCard
+                            ecart={ecart}
+                            aerodrome={aerodrome}
+                            hideDomaine={true}
+                            prioriteDynamique={ecart.prioriteDynamique}
+                            raisonPriorite={ecart.raisonPriorite}
+                            onViewDetails={() => { setSelectedEcart(ecart.id); setShowHistoriqueModal(true) }}
+                            onEvaluate={() => { setSelectedEcart(ecart.id); if (ecart.statut === 'preuves_soumises') setShowPreuvesEvaluationModal(true); else setShowEvaluationModal(true) }}
+                            onSubmitPAC={() => { setSelectedEcart(ecart.id); setShowSoumissionModal(true) }}
+                            onIaEvaluate={evalAutorise ? (pacData) => handleIaEvaluatePAC(ecart.id, pacData) : undefined}
+                            canEvaluate={evalAutorise}
+                            userRole={userRole}
+                            userId={user?.id || ''}
+                            evalDraft={evalDrafts[ecart.id] || null}
+                          />
+                          {rendreActionsTermineEcart(ecart)}
+                        </div>
                       )
                     })}
                     {masques > 0 && (
@@ -1109,22 +1185,24 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
                       {groupe.items.map((ecart: any) => {
                       const evalAutorise = peutEvaluerEcart(ecart)
                       return (
-                        <EcartCard
-                          key={ecart.id}
-                          ecart={ecart}
-                          aerodrome={aerodrome}
-                          hideDomaine={true}
-                          prioriteDynamique={ecart.prioriteDynamique}
-                          raisonPriorite={ecart.raisonPriorite}
-                          onViewDetails={() => { setSelectedEcart(ecart.id); setShowHistoriqueModal(true) }}
-                          onEvaluate={() => { setSelectedEcart(ecart.id); if (ecart.statut === 'preuves_soumises') setShowPreuvesEvaluationModal(true); else setShowEvaluationModal(true) }}
-                          onSubmitPAC={() => { setSelectedEcart(ecart.id); setShowSoumissionModal(true) }}
-                          onIaEvaluate={evalAutorise ? (pacData) => handleIaEvaluatePAC(ecart.id, pacData) : undefined}
-                          canEvaluate={evalAutorise}
-                          userRole={userRole}
-                          userId={user?.id || ''}
-                          evalDraft={evalDrafts[ecart.id] || null}
-                        />
+                        <div key={ecart.id} className="space-y-1">
+                          <EcartCard
+                            ecart={ecart}
+                            aerodrome={aerodrome}
+                            hideDomaine={true}
+                            prioriteDynamique={ecart.prioriteDynamique}
+                            raisonPriorite={ecart.raisonPriorite}
+                            onViewDetails={() => { setSelectedEcart(ecart.id); setShowHistoriqueModal(true) }}
+                            onEvaluate={() => { setSelectedEcart(ecart.id); if (ecart.statut === 'preuves_soumises') setShowPreuvesEvaluationModal(true); else setShowEvaluationModal(true) }}
+                            onSubmitPAC={() => { setSelectedEcart(ecart.id); setShowSoumissionModal(true) }}
+                            onIaEvaluate={evalAutorise ? (pacData) => handleIaEvaluatePAC(ecart.id, pacData) : undefined}
+                            canEvaluate={evalAutorise}
+                            userRole={userRole}
+                            userId={user?.id || ''}
+                            evalDraft={evalDrafts[ecart.id] || null}
+                          />
+                          {rendreActionsTermineEcart(ecart)}
+                        </div>
                       )
                     })}
                     </div>
@@ -1202,23 +1280,25 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
                             const evalAutorise = peutEvaluerEcart(ecart)
                             const lieProcessus = !!ecart.surveillance_id && surveillanceIdsProcessus.has(ecart.surveillance_id)
                             return (
-                              <EcartCard
-                                key={ecart.id}
-                                ecart={ecart}
-                                aerodrome={aerodrome}
-                                prioriteDynamique={ecart.prioriteDynamique}
-                                raisonPriorite={`${lieProcessus ? 'Certif/Homologation • ' : ecart.surveillance_id ? 'Surveillance • ' : ecart.evenement_id ? 'Événement • ' : ''}${ecart.raisonPriorite || ''}`}
-                                onViewDetails={() => { setSelectedEcart(ecart.id); setShowHistoriqueModal(true) }}
-                                onEvaluate={() => { setSelectedEcart(ecart.id); if (ecart.statut === 'preuves_soumises') setShowPreuvesEvaluationModal(true); else setShowEvaluationModal(true) }}
-                                onSubmitPAC={() => { setSelectedEcart(ecart.id); setShowSoumissionModal(true) }}
-                                onIaEvaluate={evalAutorise ? (pacData) => handleIaEvaluatePAC(ecart.id, pacData) : undefined}
-                                onValidationChef={estChefDeSurveillance(ecart) ? () => { setSelectedEcart(ecart.id); setShowValidationChefModal(true) } : undefined}
-                                canEvaluate={evalAutorise}
-                                canValiderChef={estChefDeSurveillance(ecart)}
-                                userRole={userRole}
-                                userId={user?.id || ''}
-                                urgent
-                              />
+                              <div key={ecart.id} className="space-y-1">
+                                <EcartCard
+                                  ecart={ecart}
+                                  aerodrome={aerodrome}
+                                  prioriteDynamique={ecart.prioriteDynamique}
+                                  raisonPriorite={`${lieProcessus ? 'Certif/Homologation • ' : ecart.surveillance_id ? 'Surveillance • ' : ecart.evenement_id ? 'Événement • ' : ''}${ecart.raisonPriorite || ''}`}
+                                  onViewDetails={() => { setSelectedEcart(ecart.id); setShowHistoriqueModal(true) }}
+                                  onEvaluate={() => { setSelectedEcart(ecart.id); if (ecart.statut === 'preuves_soumises') setShowPreuvesEvaluationModal(true); else setShowEvaluationModal(true) }}
+                                  onSubmitPAC={() => { setSelectedEcart(ecart.id); setShowSoumissionModal(true) }}
+                                  onIaEvaluate={evalAutorise ? (pacData) => handleIaEvaluatePAC(ecart.id, pacData) : undefined}
+                                  onValidationChef={estChefDeSurveillance(ecart) ? () => { setSelectedEcart(ecart.id); setShowValidationChefModal(true) } : undefined}
+                                  canEvaluate={evalAutorise}
+                                  canValiderChef={estChefDeSurveillance(ecart)}
+                                  userRole={userRole}
+                                  userId={user?.id || ''}
+                                  urgent
+                                />
+                                {rendreActionsTermineEcart(ecart)}
+                              </div>
                             )
                           })}
                         </div>
@@ -1296,24 +1376,26 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
 {groupe.items.map((ecart: any) => {
                         const evalAutorise = peutEvaluerEcart(ecart)
                         return (
-                          <EcartCard
-                            key={ecart.id}
-                            ecart={ecart}
-                            aerodrome={aerodrome}
-                            hideDomaine={true}
-                            prioriteDynamique={ecart.prioriteDynamique}
-                            raisonPriorite={ecart.raisonPriorite}
-                            onViewDetails={() => { setSelectedEcart(ecart.id); setShowHistoriqueModal(true) }}
-                            onEvaluate={() => { setSelectedEcart(ecart.id); if (ecart.statut === 'preuves_soumises') setShowPreuvesEvaluationModal(true); else setShowEvaluationModal(true) }}
-                            onSubmitPAC={() => { setSelectedEcart(ecart.id); setShowSoumissionModal(true) }}
-                            onIaEvaluate={evalAutorise ? (pacData) => handleIaEvaluatePAC(ecart.id, pacData) : undefined}
-                            onValidationChef={estChefDeSurveillance(ecart) ? () => { setSelectedEcart(ecart.id); setShowValidationChefModal(true) } : undefined}
-                            canEvaluate={evalAutorise}
-                            canValiderChef={estChefDeSurveillance(ecart)}
-                            userRole={userRole}
-                            userId={user?.id || ''}
-                          evalDraft={evalDrafts[ecart.id] || null}
-                        />
+                          <div key={ecart.id} className="space-y-1">
+                            <EcartCard
+                              ecart={ecart}
+                              aerodrome={aerodrome}
+                              hideDomaine={true}
+                              prioriteDynamique={ecart.prioriteDynamique}
+                              raisonPriorite={ecart.raisonPriorite}
+                              onViewDetails={() => { setSelectedEcart(ecart.id); setShowHistoriqueModal(true) }}
+                              onEvaluate={() => { setSelectedEcart(ecart.id); if (ecart.statut === 'preuves_soumises') setShowPreuvesEvaluationModal(true); else setShowEvaluationModal(true) }}
+                              onSubmitPAC={() => { setSelectedEcart(ecart.id); setShowSoumissionModal(true) }}
+                              onIaEvaluate={evalAutorise ? (pacData) => handleIaEvaluatePAC(ecart.id, pacData) : undefined}
+                              onValidationChef={estChefDeSurveillance(ecart) ? () => { setSelectedEcart(ecart.id); setShowValidationChefModal(true) } : undefined}
+                              canEvaluate={evalAutorise}
+                              canValiderChef={estChefDeSurveillance(ecart)}
+                              userRole={userRole}
+                              userId={user?.id || ''}
+                              evalDraft={evalDrafts[ecart.id] || null}
+                            />
+                            {rendreActionsTermineEcart(ecart)}
+                          </div>
                       )
                     })}
                     </div>

@@ -67,9 +67,13 @@ import { nettoyerMemoDelegations } from '@/lib/delegationsCleanup';
 // via les prédicats (cause racine des KPIs « réalisés » et du retard faux).
 import {
   estPlanningEnRetard,
+  findLinkedSurveillance,
   isPlanningRealise,
   normalizePlanningType,
 } from '@/lib/planning';
+import { ActivityFilter, type ActiviteVisibilite } from '@/components/ui/activity-filter';
+import { TermineActions } from '@/components/ui/termine-actions';
+import { construireEntreeExplication, enregistrerFocusRegistre } from '@/lib/registreFocus';
 
 // Composants du module
 import { toDatetimeLocal } from './planningDates';
@@ -252,7 +256,8 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
   const [iaQuestion, setIaQuestion] = useState('');
   const [iaAnswer, setIaAnswer] = useState('');
   const [showIaSuggestionModal, setShowIaSuggestionModal] = useState(false);
-  const [visibilityFilter, setVisibilityFilter] = useState<'active' | 'all' | 'retards' | 'terminees'>('active');
+  const [visibilityFilter, setVisibilityFilter] = useState<ActiviteVisibilite>('actifs');
+  const setActiveModule = useAppStore(s => s.setActiveModule);
   const certifications = useAppStore(s => s.certifications || []);
   const homologations = useAppStore(s => s.homologations || []);
   const iaSuggestions = useAppStore(s => s.iaSuggestions || []);
@@ -301,7 +306,11 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
     try { window.localStorage.setItem('sgda_planning_annee', String(selectedYear)) } catch { /* stockage indisponible */ }
   }, [selectedYear, anneeInitialisee])
 
-  const filteredPlannings = useMemo(() => {
+  // Base commune à toutes les vues : recherche, année, aérodrome, type, statut.
+  // Le filtre de visibilité (Actifs / En retard / Terminés / Tous) est appliqué
+  // ensuite à cette base pour être identique dans Liste, Tableau, Calendrier,
+  // Gantt, exports et compteurs.
+  const planningsBase = useMemo(() => {
     let list = planningsStore;
     if (selectedYear) {
       list = list.filter(p => new Date(p.date_debut).getFullYear() === selectedYear);
@@ -333,11 +342,32 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
     return Array.from(new Map(list.map(p => [p.id, p])).values());
   }, [planningsStore, selectedYear, selectedAerodrome, selectedType, selectedStatut, searchTerm, aerodromesActifs]);
 
+  const correspondVisibilite = useCallback((p: Planning) => {
+    if (visibilityFilter === 'actifs') return p.statut !== 'annulee' && !isPlanningRealise(p, surveillances);
+    if (visibilityFilter === 'retards') return estPlanningEnRetard(p, surveillances);
+    if (visibilityFilter === 'termines') return isPlanningRealise(p, surveillances);
+    return true;
+  }, [visibilityFilter, surveillances]);
+
+  const filteredPlannings = useMemo(
+    () => planningsBase.filter(correspondVisibilite),
+    [planningsBase, correspondVisibilite],
+  );
+
+  const compteursVisibilite = useMemo(() => ({
+    actifs: planningsBase.filter(p => p.statut !== 'annulee' && !isPlanningRealise(p, surveillances)).length,
+    retards: planningsBase.filter(p => estPlanningEnRetard(p, surveillances)).length,
+    termines: planningsBase.filter(p => isPlanningRealise(p, surveillances)).length,
+    tous: planningsBase.length,
+  }), [planningsBase, surveillances]);
+
   // Plannings certification/homologation (affichés dans l'accordéon dédié)
   const certHomologPlannings = useMemo(() => {
-    const list = planningsStore.filter(p => p.type === 'certification' || p.type === 'homologation')
+    const list = planningsStore
+      .filter(p => p.type === 'certification' || p.type === 'homologation')
+      .filter(correspondVisibilite)
     return Array.from(new Map(list.map(p => [p.id, p])).values())
-  }, [planningsStore, certifications, homologations])
+  }, [planningsStore, certifications, homologations, correspondVisibilite])
 
   const aerodromesRisque = useMemo(() => {
     return aerodromesActifs.map(aero => {
@@ -805,7 +835,7 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
     setSelectedType('all')
     setSelectedStatut('all')
     setSearchTerm('')
-    setVisibilityFilter('active')
+    setVisibilityFilter('actifs')
   }, [])
 
   // Valider une suggestion IA → crée le planning
@@ -1115,8 +1145,11 @@ const tableColumns = buildPlanningTableColumns({
 
       {/* Barre d'outils */}
       <Card className="border-brand/20 bg-brand-soft/30" icon={<Filter className="w-4 h-4 text-brand" aria-hidden="true" />} title="Vues, filtres & recherche">
+        <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-           <div className="view-toggle" role="group" aria-label="Mode d’affichage du planning">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-foreground/55 mr-1">Vues</span>
+          <div className="max-w-full">
+            <div className="view-toggle flex-wrap" role="group" aria-label="Mode d’affichage du planning">
              {viewButtons.map((view) => {
                const Icon = view.icon;
                const actif = viewMode === view.id;
@@ -1136,39 +1169,31 @@ const tableColumns = buildPlanningTableColumns({
                );
               })}
             </div>
+          </div>
 
             {/* Bouton N+1 */}
-            {isManager && (
-            <div className="relative inline-flex">
-              <button
-                type="button"
-                onClick={() => setShowNPlus1Modal(true)}
-                className="btn btn-secondary gap-2"
-                title={(() => {
-                  const mois = new Date().getMonth() + 1
-                  return mois >= 11 ? 'Planning N+1 disponible' : 'Planning N+1 — disponible en novembre'
-                })()}
-              >
-                <TrendingUp className="w-4 h-4" aria-hidden="true" />
-                <span>N+1</span>
-              </button>
-              {(() => {
-                const mois = new Date().getMonth() + 1
-                const isNovOrLater = mois >= 11
-                if (!isNovOrLater) {
-                  return <span className="badge neutral absolute -top-2 -right-2 h-5 min-w-[1.25rem] px-1.5 flex items-center justify-center text-xs font-bold">Bientôt</span>
-                }
-                if (propositionsCount === 0) {
-                  return <span className="badge success absolute -top-2 -right-2 h-5 min-w-[1.25rem] px-1.5 flex items-center justify-center text-xs font-bold">Dispo.</span>
-                }
-                return (
-                  <span className={`badge ${propositionsCount > 5 ? 'danger pulse' : 'warning'} absolute -top-2 -right-2 h-5 min-w-[1.25rem] px-1 flex items-center justify-center text-xs font-bold`}>
-                    {propositionsCount > 99 ? '99+' : propositionsCount}
-                  </span>
-                )
-              })()}
-            </div>
-            )}
+            {isManager && (() => {
+              const mois = new Date().getMonth() + 1
+              const isNovOrLater = mois >= 11
+              return (
+                <button
+                  type="button"
+                  onClick={() => setShowNPlus1Modal(true)}
+                  className="btn btn-secondary gap-2"
+                  title={isNovOrLater ? 'Planning N+1 disponible' : 'Planning N+1 — disponible en novembre'}
+                >
+                  <TrendingUp className="w-4 h-4" aria-hidden="true" />
+                  <span>N+1</span>
+                  {!isNovOrLater && <span className="badge neutral text-[10px] px-1.5 py-0.5">Bientôt</span>}
+                  {isNovOrLater && propositionsCount === 0 && <span className="badge success text-[10px] px-1.5 py-0.5">Dispo.</span>}
+                  {isNovOrLater && propositionsCount > 0 && (
+                    <span className={`badge text-[10px] px-1.5 py-0.5 ${propositionsCount > 5 ? 'danger' : 'warning'}`}>
+                      {propositionsCount > 99 ? '99+' : propositionsCount}
+                    </span>
+                  )}
+                </button>
+              )
+            })()}
 
             {/* Bouton Suggestions AERORISQ — badge des suggestions en attente (admin uniquement) */}
             {isManager && (() => {
@@ -1176,12 +1201,11 @@ const tableColumns = buildPlanningTableColumns({
               const aDesNouvelles = badgeCount > 0;
 
               if (aDesNouvelles) return (
-                <div className="relative inline-flex shrink-0">
-                  <span aria-hidden="true" className="absolute inset-0 rounded-md animate-ping bg-brand/30 pointer-events-none" />
+                <div className="inline-flex shrink-0">
                   <button
                     type="button"
                     onClick={() => setShowIaSuggestionModal(true)}
-                    className="btn btn-primary gap-2 relative suggestion-attention"
+                    className="btn btn-primary gap-2 suggestion-attention"
                     aria-label={`Ouvrir les suggestions AERORISQ (${badgeCount} en attente)`}
                     title={`${badgeCount} suggestion(s) AERORISQ en attente de validation — cliquez pour les examiner`}
                   >
@@ -1206,6 +1230,8 @@ const tableColumns = buildPlanningTableColumns({
             })()}
          </div>
 
+        <div className="border-t border-border pt-3">
+          <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-foreground/55">Filtres</div>
         <div className="filter-toolbar">
           <div className="flex-1 min-w-[200px] relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -1272,27 +1298,6 @@ const tableColumns = buildPlanningTableColumns({
             ))}
           </select>
 
-          {/* ── Filtre de visibilité style view-toggle ──*/}
-          <div className="view-toggle" role="group" aria-label="Filtrer par visibilité">
-            {([
-              { id: 'active', label: 'Actives', icon: PlayCircle },
-              { id: 'all', label: 'Tout', icon: List },
-              { id: 'retards', label: 'Retards', icon: AlertTriangle },
-              { id: 'terminees', label: 'Terminées', icon: CheckCircle2 },
-            ] as const).map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={visibilityFilter === id}
-                onClick={() => setVisibilityFilter(id)}
-                className={visibilityFilter === id ? 'active' : ''}
-              >
-                <Icon className="w-4 h-4" aria-hidden="true" />
-                <span>{label}</span>
-              </button>
-            ))}
-          </div>
-
           <button type="button" onClick={resetFilters} className="action-button" aria-label="Réinitialiser les filtres" title="Réinitialiser les filtres">
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -1301,6 +1306,30 @@ const tableColumns = buildPlanningTableColumns({
           <button type="button" onClick={handleExportCSV} className="action-button" aria-label="Exporter en CSV" title="Exporter en CSV">
             <Download className="w-4 h-4" aria-hidden="true" />
           </button>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-foreground/70">Afficher :</span>
+            <ActivityFilter
+              value={visibilityFilter}
+              onChange={(valeur) => {
+                setVisibilityFilter(valeur)
+                if (valeur === 'termines' && viewMode !== 'list' && viewMode !== 'bilan') setViewMode('list')
+              }}
+              options={[
+                { id: 'actifs', label: 'Actifs', count: compteursVisibilite.actifs },
+                { id: 'retards', label: 'En retard', count: compteursVisibilite.retards },
+                { id: 'termines', label: 'Terminés', count: compteursVisibilite.termines },
+                { id: 'tous', label: 'Tous', count: compteursVisibilite.tous },
+              ]}
+            />
+          </div>
+          <p className="text-[11px] text-foreground/55">
+            Ces filtres s’appliquent à toutes les vues. La vue Archives reste le bilan annuel détaillé.
+          </p>
+        </div>
+        </div>
         </div>
 
         {/* Assistant IA */}
@@ -1504,42 +1533,67 @@ const tableColumns = buildPlanningTableColumns({
                   </Card>
                 )}
 
-                {aeroPlannings.filter((p: PlanningEnrichi) => {
-                  if (visibilityFilter === 'all') return true
-                  if (visibilityFilter === 'active') return p.statut === 'planifiee' || p.statut === 'en_cours'
-                  if (visibilityFilter === 'retards') return estPlanningEnRetard(p, surveillances)
-                  if (visibilityFilter === 'terminees') return isPlanningRealise(p, surveillances)
-                  return true
-                }).length === 0 ? (
+                {aeroPlannings.length === 0 ? (
                   <div className="text-center py-6 text-muted-foreground">
-                    <p className="text-sm">Aucun planning {visibilityFilter === 'retards' ? 'en retard' : visibilityFilter === 'terminees' ? 'termine' : ''}</p>
+                    <p className="text-sm">
+                      Aucun planning {visibilityFilter === 'retards' ? 'en retard' : visibilityFilter === 'termines' ? 'terminé' : 'pour ce filtre'}
+                    </p>
                   </div>
                 ) : (
-                  aeroPlannings.filter((p: PlanningEnrichi) => {
-                    if (visibilityFilter === 'all') return true
-                    if (visibilityFilter === 'active') return p.statut === 'planifiee' || p.statut === 'en_cours'
-                    if (visibilityFilter === 'retards') return estPlanningEnRetard(p, surveillances)
-                    if (visibilityFilter === 'terminees') return isPlanningRealise(p, surveillances)
-                  return true
-                }).map((planning: PlanningEnrichi) => (
-                  <div key={planning.id} className="space-y-1">
-                   <PlanningCard
-                     key={planning.id}
-                     planning={planning}
-                     aerodrome={aerodrome}
-                      estRetard={estPlanningEnRetard(planning, surveillances)}
-                     onPrepare={() => handlePrepare(planning)}
-                     onExecute={() => handleRequestExecute(planning)}
-                     onView={() => handleViewDetails(planning)}
-                     onEdit={() => handleEdit(planning)}
-                     onDelete={() => handleDelete(planning)}
-                     isLancee={planning.isLancee}
-                     surveillanceId={planning.surveillanceId}
-                     userRole={userRole}
-                     profilScore={planning.profilScore}
-                   />
-                 </div>
-               ))
+                  aeroPlannings.map((planning: PlanningEnrichi) => {
+                    const survLieeRef = findLinkedSurveillance(planning, surveillances)
+                    const survLiee = (survLieeRef?.id ? surveillances.find(s => s.id === survLieeRef.id) : undefined)
+                      || surveillances.find(s => s.planning_id === planning.id || s.id === planning.surveillanceId)
+                    const survLieeId = survLiee?.id || null
+                    const registreFocus = survLieeId
+                      ? { sourceType: 'surveillance' as const, sourceId: survLieeId, label: `${aerodrome.code_oaci} — ${planning.date_debut?.slice(0, 10) || ''}` }
+                      : null
+                    const entreeExplication = construireEntreeExplication({
+                      type: 'surveillance',
+                      sourceId: survLieeId || planning.id,
+                      reference: registreFocus?.label || `PLN-${planning.id.slice(0, 8)}`,
+                      titre: `Planning ${normalizePlanningType(planning.type)} — ${aerodrome.code_oaci} ${aerodrome.nom}`,
+                      description: `Mission du ${planning.date_debut || '-'} au ${planning.date_fin || '-'} ; statut ${planning.statut}${survLiee ? ` ; surveillance liée au statut ${survLiee.statut}` : ''}. Objectifs : ${planning.objectifs || 'non renseignés'}.`,
+                      dateEntree: planning.cloture_le || planning.date_fin || planning.date_debut,
+                      aerodromeId: planning.aerodrome_id,
+                      timeline: survLiee ? [{
+                        id: 'surv',
+                        etape: 'Surveillance liée',
+                        date: survLiee.date_fin || survLiee.date_debut || planning.date_fin,
+                        acteur: 'Système',
+                        acteur_role: 'automatique',
+                        details: `Statut ${survLiee.statut}`,
+                      }] : [],
+                    })
+                    return (
+                      <div key={planning.id} className="space-y-1">
+                        <PlanningCard
+                          key={planning.id}
+                          planning={planning}
+                          aerodrome={aerodrome}
+                          estRetard={estPlanningEnRetard(planning, surveillances)}
+                          onPrepare={() => handlePrepare(planning)}
+                          onExecute={() => handleRequestExecute(planning)}
+                          onView={() => handleViewDetails(planning)}
+                          onEdit={() => handleEdit(planning)}
+                          onDelete={() => handleDelete(planning)}
+                          isLancee={planning.isLancee}
+                          surveillanceId={planning.surveillanceId}
+                          userRole={userRole}
+                          profilScore={planning.profilScore}
+                        />
+                        {visibilityFilter === 'termines' && (
+                          <TermineActions
+                            entry={entreeExplication}
+                            onOuvrirRegistre={registreFocus ? () => {
+                              enregistrerFocusRegistre(registreFocus)
+                              setActiveModule('registres')
+                            } : undefined}
+                          />
+                        )}
+                      </div>
+                    )
+                  })
                )}
              </AccordionSection>
             );

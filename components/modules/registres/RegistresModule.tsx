@@ -25,6 +25,7 @@ import { Card } from '@/components/ui/card';
 import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { estReferenceTechnique, referenceSurveillanceRegistre } from '@/lib/registreUtils';
+import { consommerFocusRegistre, type RegistreFocus } from '@/lib/registreFocus';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 const selectStyle = {
@@ -943,13 +944,23 @@ function HomologationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) => 
 // ============================================================
 // SOUS-ONGLET: SURVEILLANCES
 // ============================================================
-function SurveillancesTab() {
+function SurveillancesTab({ focus }: { focus?: RegistreFocus | null } = {}) {
   const surveillances = useAppStore((s) => s.surveillances);
   const aerodromes = useAppStore((s) => s.aerodromes);
   const plannings = useAppStore((s) => s.plannings);
   const registreEntries = useAppStore((s) => s.registreEntries);
   const [selectedSurv, setSelectedSurv] = useState<any | null>(null);
   const [modalMode, setModalMode] = useState<'checklist' | 'rapport' | 'details' | null>(null);
+  const [focusTraite, setFocusTraite] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!focus || focus.sourceType !== 'surveillance' || focusTraite === focus.sourceId) return;
+    const sv = (surveillances || []).find((s: any) => s.id === focus.sourceId);
+    if (!sv) return;
+    setSelectedSurv({ ...sv, aerodrome: aerodromes.find(a => a.id === sv.aerodrome_id) });
+    setModalMode('details');
+    setFocusTraite(focus.sourceId);
+  }, [focus, focusTraite, surveillances, aerodromes]);
 
   const referenceSurveillance = (sv: any) => {
     const entry = (registreEntries || []).find(
@@ -1199,10 +1210,19 @@ function SurveillancesTab() {
 // ============================================================
 // SOUS-ONGLET: ÉCARTS & PAC
 // ============================================================
-function EcartsTab() {
+function EcartsTab({ focus }: { focus?: RegistreFocus | null } = {}) {
   const ecarts = useAppStore((s) => s.ecarts);
   const aerodromes = useAppStore((s) => s.aerodromes);
   const [selectedEcart, setSelectedEcart] = useState<any | null>(null);
+  const [focusTraite, setFocusTraite] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!focus || focus.sourceType !== 'ecart' || focusTraite === focus.sourceId) return;
+    const ecart = (ecarts || []).find((e: any) => e.id === focus.sourceId);
+    if (!ecart) return;
+    setSelectedEcart({ ...ecart, aerodrome: aerodromes.find(a => a.id === ecart.aerodrome_id) });
+    setFocusTraite(focus.sourceId);
+  }, [focus, focusTraite, ecarts, aerodromes]);
 
   const closedEcarts = useMemo(() => {
     return ecarts.filter(e => e.statut === 'cloture');
@@ -1952,6 +1972,15 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
     setPendingRegistreSource(null)
   }, [pendingRegistreSource, certifications, homologations, setPendingRegistreSource])
 
+  const [focusRegistre, setFocusRegistre] = useState<RegistreFocus | null>(null);
+  useEffect(() => {
+    const focus = consommerFocusRegistre();
+    if (focus) {
+      setFocusRegistre(focus);
+      setActiveTab('surv-ecarts');
+    }
+  }, []);
+
   const [selectedEntry, setSelectedEntry] = useState<RegistreEntry | null>(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [iaCommand, setIaCommand] = useState('');
@@ -2113,8 +2142,8 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
       case 'surv-ecarts':
         return (
           <div className="space-y-8">
-            <SurveillancesTab />
-            <EcartsTab />
+            <SurveillancesTab focus={focusRegistre} />
+            <EcartsTab focus={focusRegistre} />
           </div>
         );
       case 'evenements-formations':
