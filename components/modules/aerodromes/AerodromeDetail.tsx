@@ -1,10 +1,14 @@
 ﻿// components/modules/aerodromes/AerodromeDetail.tsx
+// Modale « Voir » d'un aérodrome — inspirée des modales de consultation des
+// phases de certification (FormShell + onglets Vue d'ensemble / Détails
+// complets / Assistant AERORISQ, synthèse, repères et actions en pied).
 'use client';
 
 import React, { useMemo, useState, useEffect } from 'react';
 import {
-  Plane, Ruler, FileText, History,
-  Eye, Edit3, X, Shield, Gauge, Brain,
+  Plane, Ruler, FileText, History, Eye,
+  Edit3, X, Shield, Gauge, Brain, Sparkles, RefreshCw,
+  QrCode, Download, LayoutDashboard,
 } from 'lucide-react';
 import {
   useAppStore,
@@ -15,6 +19,8 @@ import type { RiskAnalysisResult } from '@/lib/ia/agents/riskAgent';
 import AdminInspecteurDashboard from './AdminInspecteurDashboard';
 import { libelleNiveauEcart } from '@/lib/ecarts/niveauEcart';
 import { OngletInfo, OngletRisque, OngletTechnique, OngletCertification, OngletSurveillances, OngletDocuments, OngletHistorique, OngletAerorisq } from './AerodromeDetailTabs';
+import { FormShell, type FormTab } from '@/components/ui/FormShell';
+import { formatDateCourte } from '@/lib/utils';
 // Badges partagés (source unique — voir aerodromeBadges.tsx).
 import {
   AerodromeStatutBadge,
@@ -28,24 +34,27 @@ interface AerodromeDetailProps {
   onClose: () => void;
   onEdit: () => void;
   userRole: string;
+  open?: boolean;
+  canEdit?: boolean;
+  onExport?: () => void;
+  onQr?: () => void;
 }
-
-const ADMIN_INSPECTEUR_ROLES = ['admin', 'inspector', 'inspecteur']
-
-const isAdminOrInspector = (role: string) => ADMIN_INSPECTEUR_ROLES.includes(role)
 
 // Helpers d'affichage unifiés dans ./aerodromeBadges.tsx (source unique) :
 // getStatutBadge → AerodromeStatutBadge, getTypeBadge → AerodromeTypeBadge,
-// getTypeEntiteBadge → AerodromeTypeEntiteBadge,
-// getNiveauRisqueBadge → NiveauRisqueBadge (corrige aussi le crash sur
-// niveau inattendu : l'ancien fallback variants['modere'] était undefined),
+// getTypeEntiteBadge → AerodromeTypeEntiteBadge, getNiveauRisqueBadge →
+// NiveauRisqueBadge (corrige aussi le crash sur niveau inattendu : l'ancien
+// fallback variants['modere'] était undefined),
 // Couleurs de risque → lib/risque/couleurs.ts, getTendanceIcon → TendanceIcon,
 // SGS_LABELS/SGS_CLASSES/getSgsNiveau → SgsMaturiteBadge (échelle 0-100,
 // libellé AGENTS.md getSgsMaturiteLabel).
 
 // toDMS + MiniMap déplacés dans ./AerodromeDetailTabs.tsx (onglet Infos).
 
-export default function AerodromeDetail({ aerodrome, onClose, onEdit, userRole: userRoleProp }: AerodromeDetailProps) {
+export default function AerodromeDetail({
+  aerodrome, onClose, onEdit, userRole: userRoleProp,
+  open = true, canEdit = true, onExport, onQr,
+}: AerodromeDetailProps) {
   const user = useAppStore(s => s.user)
   const ecarts = useAppStore(s => s.ecarts)
   const surveillances = useAppStore(s => s.surveillances)
@@ -64,21 +73,37 @@ export default function AerodromeDetail({ aerodrome, onClose, onEdit, userRole: 
     setCurrentAerodrome(aerodrome)
     return () => setCurrentAerodrome(null)
   }, [aerodrome, setCurrentAerodrome])
-  
+
   const profilRisque = getProfilRisque(aerodrome.id);
-  const surveillancesAerodrome = surveillances.filter(s => s.aerodrome_id === aerodrome.id);
-  const ecartsCount = ecarts.filter(e => e.aerodrome_id === aerodrome.id && e.statut !== 'cloture').length;
+  const surveillancesAerodrome = useMemo(
+    () => (surveillances || []).filter(s => s.aerodrome_id === aerodrome.id),
+    [surveillances, aerodrome.id],
+  );
+  const ecartsCount = useMemo(
+    () => (ecarts || []).filter(e => e.aerodrome_id === aerodrome.id && e.statut !== 'cloture').length,
+    [ecarts, aerodrome.id],
+  );
   const historiqueScoresAerodrome = getHistoricalScoresForAerodrome?.(aerodrome.id) || [];
-  
+
+  const dernieresSurveillances = useMemo(() => surveillancesAerodrome
+    .filter(s => ['transmise', 'archivee', 'rapport_signe'].includes(s.statut) && s.date_fin && !Number.isNaN(new Date(s.date_fin).getTime()))
+    .sort((a, b) => new Date(b.date_fin).getTime() - new Date(a.date_fin).getTime()), [surveillancesAerodrome])
+  const derniereSurveillance = dernieresSurveillances[0] || null
+  const prochaineSurveillance = useMemo(() => surveillancesAerodrome
+    .filter(s => s.statut === 'planifiee' && s.date_debut && new Date(s.date_debut).getTime() >= Date.now())
+    .sort((a, b) => new Date(a.date_debut).getTime() - new Date(b.date_debut).getTime())[0] || null,
+    [surveillancesAerodrome])
+
   const personnelAerodrome = useMemo(() => {
-    return utilisateurs.filter(u => u.aerodrome_id === aerodrome.id && ['dg_operator', 'focal_operator', 'staff_operator'].includes(u.role))
+    return (utilisateurs || []).filter(u => u.aerodrome_id === aerodrome.id && ['dg_operator', 'focal_operator', 'staff_operator'].includes(u.role))
   }, [utilisateurs, aerodrome.id])
 
   const codesActifsAerodrome = useMemo(() => {
-    return codesAcces.filter(c => c.aerodrome_id === aerodrome.id && c.statut === 'actif')
+    return (codesAcces || []).filter(c => c.aerodrome_id === aerodrome.id && c.statut === 'actif')
   }, [codesAcces, aerodrome.id])
-  
-  const [activeTab, setActiveTab] = useState('info');
+
+  const [activeTab, setActiveTab] = useState('ensemble');
+  const [detailTab, setDetailTab] = useState('info');
   const [iaAnalysis, setIaAnalysis] = useState<RiskAnalysisResult | null>(null);
   const [isLoadingIA, setIsLoadingIA] = useState(false);
 
@@ -180,148 +205,238 @@ export default function AerodromeDetail({ aerodrome, onClose, onEdit, userRole: 
     return events.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 10);
   }, [aerodrome.id, surveillancesAerodrome, ecarts, historiqueScoresAerodrome]);
 
+  // Synthèse déterministe de la fiche (comme la « Synthèse de la phase »).
+  const synthese = useMemo(() => {
+    const morceaux: string[] = []
+    const nature = aerodrome.type_entite === 'helistation' ? 'une hélisation' : aerodrome.type_entite === 'mixte' ? 'un site mixte' : (aerodrome.type === 'international' ? 'un aérodrome international' : 'un aérodrome national')
+    morceaux.push(`${aerodrome.nom} (${aerodrome.code_oaci}) est ${nature} situé dans la région de ${aerodrome.region || '—'}.`)
+    if (profilRisque) {
+      morceaux.push(`Le profil de risque affiche un score global de ${profilRisque.score_global}% (niveau ${profilRisque.niveau}).`)
+    }
+    morceaux.push(`${ecartsCount} écart${ecartsCount > 1 ? 's' : ''} actif${ecartsCount > 1 ? 's' : ''} et ${surveillancesAerodrome.length} surveillance${surveillancesAerodrome.length > 1 ? 's' : ''}.`)
+    if (derniereSurveillance?.date_fin) {
+      morceaux.push(`Dernière surveillance le ${formatDateCourte(derniereSurveillance.date_fin)}.`)
+    }
+    if (prochaineSurveillance?.date_debut) {
+      morceaux.push(`Prochaine surveillance planifiée le ${formatDateCourte(prochaineSurveillance.date_debut)}.`)
+    }
+    const certifie = certifications?.some(c => c.aerodrome_id === aerodrome.id && c.statut_global === 'certifie')
+    const homologue = homologations?.some(h => h.aerodrome_id === aerodrome.id && h.statut_global === 'homologue')
+    if (certifie) morceaux.push('L’aérodrome est certifié.')
+    else if (homologue) morceaux.push('L’aérodrome est homologué.')
+    if (aerodrome.statut_sgs === 'non_applicable') morceaux.push('SGS non applicable.')
+    return morceaux.join(' ')
+  }, [aerodrome, profilRisque, ecartsCount, surveillancesAerodrome.length, derniereSurveillance, prochaineSurveillance, certifications, homologations])
+
+  // Complétude de la fiche (barre de progression du FormShell).
+  const completudeFiche = useMemo(() => {
+    const checks = [
+      Boolean(aerodrome.nom && aerodrome.code_oaci && aerodrome.region),
+      Boolean(aerodrome.type && aerodrome.statut),
+      Boolean(aerodrome.categorie_sslia),
+      Boolean(typeof aerodrome.lat === 'number' && typeof aerodrome.lon === 'number'),
+      Boolean(aerodrome.horaires),
+      Boolean(aerodrome.piste_principale && aerodrome.piste_principale.longueur > 0),
+      Boolean(aerodrome.aides_visuelles?.length),
+      Boolean(aerodrome.exploitant_nom),
+      Boolean(aerodrome.contacts?.length || personnelAerodrome.length),
+      Boolean(profilRisque),
+      Boolean(surveillancesAerodrome.length),
+    ]
+    const faits = checks.filter(Boolean).length
+    return Math.round((faits / checks.length) * 100)
+  }, [aerodrome, personnelAerodrome.length, profilRisque, surveillancesAerodrome.length])
+
+  const tabs: FormTab[] = [
+    { id: 'ensemble', label: "Vue d'ensemble", icon: LayoutDashboard },
+    { id: 'details', label: 'Détails complets', icon: FileText },
+    { id: 'ia', label: 'Assistant AERORISQ', icon: Brain },
+  ]
+
+  const detailTabs = [
+    { id: 'info', label: 'Infos', icon: Eye },
+    { id: 'risque', label: 'Profil Risque', icon: Gauge },
+    { id: 'technique', label: 'Technique', icon: Ruler },
+    { id: 'certification', label: 'Cert/Homo', icon: Shield },
+    { id: 'surveillances', label: 'Surveillances', icon: Eye },
+    { id: 'documents', label: 'Documents', icon: FileText },
+    { id: 'historique', label: 'Historique', icon: History },
+  ]
+
+  const sousTitre = [
+    aerodrome.type_entite === 'helistation' ? 'Hélisation' : aerodrome.type_entite === 'mixte' ? 'Site mixte' : (aerodrome.type === 'international' ? 'Aérodrome international' : 'Aérodrome national'),
+    aerodrome.region,
+  ].filter(Boolean).join(' · ')
 
   return (
-    <div className="bg-background rounded-2xl overflow-hidden shadow-2xl border border-border border-t-4 border-t-brand" data-role={userRole}>
-      {/* En-tête */}
-      <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
-        <div className="modal-title">
-          {aerodrome.type_entite === 'helistation'
-            ? <span style={{ fontSize: '1.5rem', lineHeight: 1 }}>🚁</span>
-            : aerodrome.type_entite === 'mixte'
-              ? <span style={{ fontSize: '1.2rem', lineHeight: 1 }}>✈🚁</span>
-              : <Plane className="w-5 h-5 text-brand" />
-          }
-          <div>
-            <span>{aerodrome.nom}</span>
-            <span className="modal-subtitle">{aerodrome.code_oaci}</span>
+    <FormShell
+      open={open}
+      onClose={onClose}
+      title={`${aerodrome.code_oaci} — ${aerodrome.nom}`}
+      subtitle={sousTitre}
+      icon={Plane}
+      size="5xl"
+      tabs={tabs}
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
+      dataRole={userRole}
+      progress={completudeFiche}
+      footer={
+        <div className="flex items-center justify-between gap-3 w-full flex-wrap">
+          <span className="text-xs text-foreground/55 flex items-center gap-1.5">
+            <RefreshCw className="w-3.5 h-3.5" /> Données mises à jour en direct
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {onQr && (
+              <button type="button" className="btn btn-secondary gap-2" onClick={onQr}>
+                <QrCode className="w-4 h-4" /> QR Code
+              </button>
+            )}
+            {onExport && (
+              <button type="button" className="btn btn-secondary gap-2" onClick={onExport}>
+                <Download className="w-4 h-4" /> Fiche PDF
+              </button>
+            )}
+            <button type="button" className="btn btn-secondary gap-2" onClick={onClose}>
+              <X className="w-4 h-4" /> Fermer
+            </button>
+            {canEdit && (
+              <button type="button" className="btn btn-primary gap-2" onClick={onEdit}>
+                <Edit3 className="w-4 h-4" /> Modifier
+              </button>
+            )}
           </div>
         </div>
-        <button className="modal-close" onClick={onClose} aria-label="Fermer"><X className="w-4 h-4" /></button>
-      </div>
-
-      {/* Badges */}
-      <div className="px-6 py-3 bg-background border-b border-border flex items-center gap-2 flex-wrap">
-        <AerodromeTypeBadge type={aerodrome.type} typeEntite={aerodrome.type_entite} />
-        <AerodromeTypeEntiteBadge typeEntite={aerodrome.type_entite} />
-        <AerodromeStatutBadge statut={aerodrome.statut} />
-        {profilRisque && <NiveauRisqueBadge niveau={profilRisque.niveau} score={profilRisque.score_global} />}
-        {aerodrome.statut_sgs === 'non_applicable' && (
-          <span className="badge neutral text-[11px]">SGS non applicable</span>
-        )}
-      </div>
-
-      {/* Vue unifiée Admin/Inspecteur — pas d'onglets */}
-      {isAdminOrInspector(userRole) ? (
-        <div className="modal-body bg-background px-6 py-5">
-          <AdminInspecteurDashboard
-            aerodrome={aerodrome}
-            iaAnalysis={iaAnalysis}
-            isLoadingIA={isLoadingIA}
-          />
+      }
+    >
+      <div className="space-y-4">
+        {/* Contexte de l'infrastructure + badges */}
+        <div className="flex items-start justify-between gap-3 flex-wrap">
+          <div className="min-w-0">
+            <p className="text-sm text-foreground font-medium break-words">{aerodrome.nom} ({aerodrome.code_oaci})</p>
+            <p className="text-xs text-foreground/55">
+              {sousTitre}{aerodrome.exploitant_nom ? ` · Exploitant : ${aerodrome.exploitant_nom}` : ''}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <AerodromeTypeBadge type={aerodrome.type} typeEntite={aerodrome.type_entite} />
+            <AerodromeTypeEntiteBadge typeEntite={aerodrome.type_entite} />
+            <AerodromeStatutBadge statut={aerodrome.statut} />
+            {profilRisque && <NiveauRisqueBadge niveau={profilRisque.niveau} score={profilRisque.score_global} />}
+            {aerodrome.statut_sgs === 'non_applicable' && (
+              <span className="badge neutral text-[11px]">SGS non applicable</span>
+            )}
+          </div>
         </div>
-      ) : (<>
-      {/* Onglets pour les autres rôles */}
-      <div className="tabs border-b border-border px-6 pt-4 bg-background">
-        {[
-          { id: 'info', label: 'Infos', icon: Plane },
-          { id: 'risque', label: 'Profil Risque', icon: Gauge },
-          { id: 'technique', label: 'Technique', icon: Ruler },
-          { id: 'certification', label: 'Cert/Homo', icon: Shield },
-          { id: 'surveillances', label: 'Surveillances', icon: Eye },
-          { id: 'documents', label: 'Documents', icon: FileText },
-          { id: 'historique', label: 'Historique', icon: History },
-          { id: 'aerorisq', label: 'AERORISQ', icon: Brain }
-        ].map(tab => {
-          const TabIcon = tab.icon;
-          return (
-            <button
-              key={tab.id}
-              className={`tab py-2 px-4 ${activeTab === tab.id ? 'border-b-2 border-brand text-brand font-semibold' : 'text-muted-foreground'}`}
-              onClick={() => setActiveTab(tab.id)}
-            >
-              <TabIcon className="h-4 w-4 inline mr-2" />
-              {tab.label}
-            </button>
-          );
-        })}
+
+        {/* ── VUE D'ENSEMBLE ── */}
+        {activeTab === 'ensemble' && (
+          <div className="space-y-4">
+            <div className="p-4 rounded-2xl border border-brand/20 bg-gradient-to-br from-brand-soft/10 to-transparent">
+              <p className="text-xs font-semibold uppercase tracking-wide text-foreground/55 mb-1 flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-brand" /> Synthèse de l&apos;aérodrome
+              </p>
+              <p className="text-sm text-foreground leading-relaxed">{synthese}</p>
+            </div>
+
+            <AdminInspecteurDashboard
+              aerodrome={aerodrome}
+              iaAnalysis={iaAnalysis}
+              isLoadingIA={isLoadingIA}
+            />
+          </div>
+        )}
+
+        {/* ── DÉTAILS COMPLETS ── */}
+        {activeTab === 'details' && (
+          <div className="space-y-4">
+            <div className="tabs overflow-x-auto">
+              {detailTabs.map(tab => {
+                const TabIcon = tab.icon
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    className={`tab py-2 px-4 whitespace-nowrap ${detailTab === tab.id ? 'border-b-2 border-brand text-brand font-semibold' : 'text-foreground/55'}`}
+                    onClick={() => setDetailTab(tab.id)}
+                  >
+                    <TabIcon className="h-4 w-4 inline mr-2" />
+                    {tab.label}
+                  </button>
+                )
+              })}
+            </div>
+
+            {detailTab === 'info' && (
+              <OngletInfo
+                aerodrome={aerodrome}
+                personnelAerodrome={personnelAerodrome}
+                codesActifsAerodrome={codesActifsAerodrome}
+                ecartsCount={ecartsCount}
+                nbSurveillances={surveillancesAerodrome.length}
+              />
+            )}
+
+            {detailTab === 'risque' && (
+              <OngletRisque
+                aerodrome={aerodrome}
+                profilRisque={profilRisque}
+                iaAnalysis={iaAnalysis}
+                isLoadingIA={isLoadingIA}
+              />
+            )}
+
+            {detailTab === 'technique' && (
+              <OngletTechnique aerodrome={aerodrome} />
+            )}
+
+            {detailTab === 'certification' && (
+              <OngletCertification aerodrome={aerodrome} />
+            )}
+
+            {detailTab === 'surveillances' && (
+              <OngletSurveillances
+                data={paginatedSurv}
+                total={surveillancesAerodrome.length}
+                page={survPage}
+                onPageChange={setSurvPage}
+                pageSize={TABLE_PAGE_SIZE}
+                ecarts={ecarts}
+              />
+            )}
+
+            {detailTab === 'documents' && (
+              <OngletDocuments
+                data={paginatedDocs}
+                total={realDocuments.length}
+                page={docPage}
+                onPageChange={setDocPage}
+                pageSize={TABLE_PAGE_SIZE}
+              />
+            )}
+
+            {detailTab === 'historique' && (
+              <OngletHistorique historique={realHistorique} />
+            )}
+          </div>
+        )}
+
+        {/* ── ASSISTANT AERORISQ ── */}
+        {activeTab === 'ia' && (
+          <div className="space-y-4">
+            <div className="p-4 rounded-2xl border border-brand/20 bg-gradient-to-br from-brand-soft/10 to-transparent">
+              <p className="text-xs font-semibold uppercase tracking-wide text-foreground/55 mb-1 flex items-center gap-1.5">
+                <Brain className="w-3.5 h-3.5 text-brand" /> Assistant AERORISQ — analyse de l&apos;aérodrome
+              </p>
+              <p className="text-sm text-foreground leading-relaxed">
+                Analyse IA contextualisée de {aerodrome.nom} ({aerodrome.code_oaci}) à partir des surveillances,
+                écarts, événements et du profil de risque.
+              </p>
+            </div>
+            <OngletAerorisq aerodromeId={aerodrome.id} />
+          </div>
+        )}
       </div>
-
-      <div className="modal-body bg-background">
-        {/* ==================== ONGLET INFOS ==================== */}
-{activeTab === 'info' && (
-          <OngletInfo
-            aerodrome={aerodrome}
-            personnelAerodrome={personnelAerodrome}
-            codesActifsAerodrome={codesActifsAerodrome}
-            ecartsCount={ecartsCount}
-            nbSurveillances={surveillancesAerodrome.length}
-          />
-        )}
-
-        {/* ==================== ONGLET RISQUE AVEC IA ==================== */}
-{activeTab === 'risque' && (
-          <OngletRisque
-            aerodrome={aerodrome}
-            profilRisque={profilRisque}
-            iaAnalysis={iaAnalysis}
-            isLoadingIA={isLoadingIA}
-          />
-        )}
-
-        {/* ==================== ONGLET TECHNIQUE ==================== */}
-{activeTab === 'technique' && (
-          <OngletTechnique aerodrome={aerodrome} />
-        )}
-
-        {/* ==================== ONGLET CERTIFICATION/HOMOLOGATION ==================== */}
-{activeTab === 'certification' && (
-          <OngletCertification aerodrome={aerodrome} />
-        )}
-
-        {/* ==================== ONGLET SURVEILLANCES ==================== */}
-{activeTab === 'surveillances' && (
-          <OngletSurveillances
-            data={paginatedSurv}
-            total={surveillancesAerodrome.length}
-            page={survPage}
-            onPageChange={setSurvPage}
-            pageSize={TABLE_PAGE_SIZE}
-            ecarts={ecarts}
-          />
-        )}
-
-        {/* ==================== ONGLET DOCUMENTS ==================== */}
-{activeTab === 'documents' && (
-          <OngletDocuments
-            data={paginatedDocs}
-            total={realDocuments.length}
-            page={docPage}
-            onPageChange={setDocPage}
-            pageSize={TABLE_PAGE_SIZE}
-          />
-        )}
-
-        {/* ==================== ONGLET HISTORIQUE ==================== */}
-{activeTab === 'historique' && (
-          <OngletHistorique historique={realHistorique} />
-        )}
-
-        {/* ==================== ONGLET AERORISQ ==================== */}
-{activeTab === 'aerorisq' && (
-          <OngletAerorisq aerodromeId={aerodrome.id} />
-        )}
-      </div>
-    </>)}
-      {/* Pied avec actions */}
-      <div className="modal-footer border-t border-border p-4 flex justify-end gap-2">
-        <button onClick={onClose} className="btn btn-secondary gap-2">
-          <X className="h-4 w-4" />Fermer
-        </button>
-        <button onClick={onEdit} className="btn btn-primary gap-2">
-          <Edit3 className="h-4 w-4" />Modifier
-        </button>
-      </div>
-    </div>
+    </FormShell>
   );
 }

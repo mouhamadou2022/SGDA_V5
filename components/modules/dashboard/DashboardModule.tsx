@@ -3,8 +3,10 @@
 
 import React, { useMemo, useState, useEffect } from 'react';
 import {
+  Activity,
   BarChart3,
   AlertTriangle,
+  CheckCircle2,
   Clock,
   Eye,
   GraduationCap,
@@ -14,15 +16,59 @@ import {
   Flame,
   Gauge,
   Calendar,
-  Plus,
 } from 'lucide-react';
 
 import { useAppStore } from '@/lib/store';
 import { DataTable, type Column } from '@/components/ui/DataTable';
+import { Card } from '@/components/ui/card';
 import { getLabelFromScore, getBadgeClassFromScore } from '@/lib/config'
 import { FileTraitement } from './FileTraitement';
 import { fileTraitementInspecteur, alertesTriage, avecAlertes } from '@/lib/triage';
 import { BarChart } from '@/components/ui/charts/BarChart';
+import { getPlanningTypeLabel } from '@/lib/planning';
+import { getGraviteRisqueLabel } from '@/lib/evenementUtils';
+import { libelleNiveauEcart } from '@/lib/ecarts/niveauEcart';
+
+interface ActiviteRecente {
+  id: string
+  titre: string
+  detail: string
+  date: Date
+  module: string
+  ton: 'brand' | 'danger' | 'warning' | 'success'
+  Icone: React.ComponentType<{ className?: string }>
+}
+
+const TONS_ACTIVITE: Record<ActiviteRecente['ton'], { box: string }> = {
+  brand: { box: 'bg-brand/10 text-brand' },
+  danger: { box: 'bg-danger/10 text-danger' },
+  warning: { box: 'bg-warning/10 text-warning' },
+  success: { box: 'bg-success/10 text-success' },
+}
+
+const STATUTS_SURVEILLANCE: Record<string, string> = {
+  planifiee: 'Planifiée',
+  en_cours: 'En cours',
+  checklist_signee: 'Checklist signée',
+  ecarts_signes: 'Écarts signés',
+  rapport_signe: 'Rapport signé',
+  lettre_signee: 'Lettre signée',
+  transmise: 'Transmise',
+  archivee: 'Archivée',
+}
+
+function dateRelative(date: Date): string {
+  const diff = Math.max(0, Date.now() - date.getTime())
+  const minutes = Math.floor(diff / 60000)
+  if (minutes < 1) return "À l'instant"
+  if (minutes < 60) return `Il y a ${minutes} min`
+  const heures = Math.floor(minutes / 60)
+  if (heures < 24) return `Il y a ${heures} h`
+  const jours = Math.floor(heures / 24)
+  if (jours === 1) return 'Hier'
+  if (jours < 7) return `Il y a ${jours} jours`
+  return date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })
+}
 
 interface DashboardModuleProps {
   user?: { role?: string };
@@ -181,6 +227,62 @@ export default function DashboardModule({ user: userProp }: DashboardModuleProps
       .sort((a, b) => new Date(a.date_debut).getTime() - new Date(b.date_debut).getTime())
       .slice(0, 3);
   }, [surveillances, userId]);
+
+  // Activité récente — liste compacte bornée (surveillances, écarts, événements)
+  const activitesRecentes = useMemo<ActiviteRecente[]>(() => {
+    const liste: ActiviteRecente[] = []
+    const codeAerodrome = (id?: string) => aerodromes.find(a => a.id === id)?.code_oaci || ''
+
+    for (const s of surveillances || []) {
+      const date = new Date(s.updated_at || s.date_debut || s.created_at || '')
+      if (Number.isNaN(date.getTime())) continue
+      const code = codeAerodrome(s.aerodrome_id)
+      const statut = STATUTS_SURVEILLANCE[s.statut] || s.statut || ''
+      const terminee = ['transmise', 'archivee', 'rapport_signe'].includes(s.statut)
+      liste.push({
+        id: `surv-${s.id}`,
+        titre: `Surveillance ${getPlanningTypeLabel(s.type)}${code ? ` · ${code}` : ''}`,
+        detail: statut || 'Mise à jour',
+        date,
+        module: 'surveillance',
+        ton: terminee ? 'success' : s.statut === 'en_cours' ? 'brand' : 'warning',
+        Icone: Eye,
+      })
+    }
+
+    for (const e of ecarts || []) {
+      const date = new Date(e.updated_at || e.created_at || '')
+      if (Number.isNaN(date.getTime())) continue
+      const code = codeAerodrome(e.aerodrome_id)
+      const niveau = libelleNiveauEcart(e)
+      liste.push({
+        id: `ecart-${e.id}`,
+        titre: `Écart ${e.reference || ''}${code ? ` · ${code}` : ''}`,
+        detail: `${e.libelle || 'Écart'}${niveau ? ` — ${niveau}` : ''}${e.statut === 'cloture' ? ' · clôturé' : ''}`,
+        date,
+        module: 'plans-actions',
+        ton: e.statut === 'cloture' ? 'success' : e.statut === 'en_retard' || e.niveau_risque === 'critique' ? 'danger' : 'warning',
+        Icone: e.statut === 'cloture' ? CheckCircle2 : AlertTriangle,
+      })
+    }
+
+    for (const ev of evenements || []) {
+      const date = new Date(ev.created_at || ev.date || '')
+      if (Number.isNaN(date.getTime())) continue
+      const code = codeAerodrome(ev.aerodrome_id)
+      liste.push({
+        id: `evt-${ev.id}`,
+        titre: `Événement ${ev.reference || ''}${code ? ` · ${code}` : ''}`,
+        detail: `${ev.type || 'Événement'} — gravité ${getGraviteRisqueLabel(ev.gravite || '')}`,
+        date,
+        module: 'evenements',
+        ton: ev.gravite === 'critique' || ev.gravite === 'eleve' ? 'danger' : 'warning',
+        Icone: AlertTriangle,
+      })
+    }
+
+    return liste.sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, 25)
+  }, [surveillances, ecarts, evenements, aerodromes])
 
   const [currentPage, setCurrentPage] = useState(1)
   const PAGE_SIZE = 20
@@ -357,7 +459,7 @@ export default function DashboardModule({ user: userProp }: DashboardModuleProps
                     <div key={s.id} className="flex items-center gap-2 text-xs">
                       <Eye className="w-3 h-3 text-muted-foreground shrink-0" />
                       <span>{aerodromes.find(a => a.id === s.aerodrome_id)?.code_oaci || '—'}</span>
-                      <span className="ml-auto text-muted-foreground capitalize">{s.type.replace(/_/g, ' ')}</span>
+                      <span className="ml-auto text-muted-foreground">{getPlanningTypeLabel(s.type)}</span>
                     </div>
                   ))}
                 </div>
@@ -418,15 +520,8 @@ export default function DashboardModule({ user: userProp }: DashboardModuleProps
         </div>
       )}
 
-      {/* Actions rapides */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 animate-fade-up" style={{ animationDelay: '0.27s' }}>
-        <button
-          onClick={() => setActiveModule('surveillance')}
-          className="quick-action flex items-center gap-3 p-4 text-left"
-        >
-          <div className="p-2 rounded-lg bg-brand-soft"><Plus className="h-5 w-5 text-brand" /></div>
-          <div><div className="text-sm font-medium">Nouvelle surveillance</div><div className="text-xs text-muted-foreground">Planifier une mission</div></div>
-        </button>
+      {/* Actions rapides (l'inspecteur ne crée pas de surveillance : planification réservée à l'admin) */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 animate-fade-up" style={{ animationDelay: '0.27s' }}>
         <button
           onClick={() => setActiveModule('plans-actions')}
           className="quick-action flex items-center gap-3 p-4 text-left"
@@ -497,38 +592,55 @@ export default function DashboardModule({ user: userProp }: DashboardModuleProps
         />
       )}
 
-      {/* Activité récente */}
-      <div className="card animate-fade-up" style={{ animationDelay: '0.42s' }}>
-        <div className="card-header">
-          <div className="card-title flex items-center gap-2">
-            <Clock className="h-5 w-5 text-brand" />
-            Activité récente
+      {/* Activité récente — présentation compacte, hauteur bornée (scroll interne) */}
+      <Card
+        variant="role"
+        icon={<Clock className="h-5 w-5 text-brand" />}
+        title="Activité récente"
+        headerGradient
+        badge={<span className="badge neutral">{activitesRecentes.length}</span>}
+        className="animate-fade-up"
+        style={{ animationDelay: '0.42s' }}
+        contentClassName="p-0"
+      >
+        {activitesRecentes.length === 0 ? (
+          <div className="py-10 text-center text-foreground/60">
+            <Activity className="w-10 h-10 mx-auto mb-2 opacity-30" />
+            <p className="text-sm">Aucune activité récente</p>
           </div>
-        </div>
-        <div className="card-content">
-          <div className="timeline">
-            {surveillances
-              .slice()
-              .sort((a, b) => new Date(b.date_debut).getTime() - new Date(a.date_debut).getTime())
-              .slice(0, 5).map((surv, idx) => (
-              <div key={surv.id} className="timeline-item animate-fade-up" style={{ animationDelay: `${0.45 + idx * 0.05}s` }}>
-                <div className="timeline-dot">
-                  <Eye className="h-3 w-3 text-white" />
-                </div>
-                <div className="timeline-content">
-                  <div className="timeline-date">
-                    {new Date(surv.date_debut).toLocaleDateString('fr-FR')}
-                  </div>
-                  <div className="timeline-title">{surv.type}</div>
-                  <div className="timeline-description">
-                    Surveillance {surv.statut === 'transmise' ? 'terminée' : 'en cours'} pour {aerodromes.find(a => a.id === surv.aerodrome_id)?.code_oaci}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+        ) : (
+          <ul className="max-h-[360px] overflow-y-auto divide-y divide-border/60">
+            {activitesRecentes.map((activite) => {
+              const ton = TONS_ACTIVITE[activite.ton]
+              const Icone = activite.Icone
+              return (
+                <li key={activite.id}>
+                  <button
+                    type="button"
+                    onClick={() => setActiveModule(activite.module)}
+                    className="group flex w-full items-start gap-3 px-5 py-3 text-left transition-colors hover:bg-brand-soft/40"
+                  >
+                    <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${ton.box}`}>
+                      <Icone className="h-4 w-4" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-foreground group-hover:text-brand">
+                        {activite.titre}
+                      </span>
+                      <span className="mt-0.5 line-clamp-2 break-words text-xs text-foreground/60">
+                        {activite.detail}
+                      </span>
+                    </span>
+                    <span className="shrink-0 whitespace-nowrap pt-0.5 text-[11px] font-medium text-foreground/50">
+                      {dateRelative(activite.date)}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </Card>
 
     </div>
   );

@@ -581,14 +581,18 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
         document.body
       )}
 
-      {/* ── Modale Détail (inline — type stable) ── */}
-      {showDetailDialog && selectedAerodrome && createPortal(
-        <div className="modal-overlay" data-role={currentUserRole} onClick={() => setShowDetailDialog(false)}>
-          <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-7xl max-h-[90vh] overflow-y-auto p-0" onClick={e => e.stopPropagation()}>
-            <AerodromeDetail aerodrome={selectedAerodrome} onClose={() => setShowDetailDialog(false)} onEdit={handleEdit} userRole={currentUserRole} />
-          </div>
-        </div>,
-        document.body
+      {/* ── Modale Détail — FormShell gère le portail, les onglets et l'accessibilité ── */}
+      {showDetailDialog && selectedAerodrome && (
+        <AerodromeDetail
+          open={showDetailDialog}
+          aerodrome={selectedAerodrome}
+          onClose={() => setShowDetailDialog(false)}
+          onEdit={handleEdit}
+          canEdit={isManager}
+          onExport={() => handleExportFichePDF(selectedAerodrome)}
+          onQr={() => { setShowDetailDialog(false); setShowQrDialog(true); }}
+          userRole={currentUserRole}
+        />
       )}
 
       {/* ── Modale Formulaire (inline — type stable, FormShell/AerodromeForm sont des imports) ── */}
