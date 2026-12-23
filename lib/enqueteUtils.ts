@@ -1,5 +1,6 @@
 // lib/enqueteUtils.ts
 import { Enquete, ReponseEnquete, QuestionEnquete } from './store'
+import { genererCSV } from './csv'
 
 export const enqueteUtils = {
   /**
@@ -100,26 +101,16 @@ export const enqueteUtils = {
    * Exporte les résultats d'enquête en CSV
    */
   exporterResultatsCSV(enquete: Enquete, reponses: ReponseEnquete[]): string {
-    const lignes: string[] = []
-    
-    // En-tête
     const entete = ['Aérodrome', 'Répondant', 'Date', ...enquete.questions.map(q => q.texte)]
-    lignes.push(entete.join(';'))
-
-    // Données
-    reponses.forEach(reponse => {
-      const ligne = [
-        reponse.aerodrome_id,
-        reponse.repondant_nom,
-        new Date(reponse.submitted_at).toLocaleDateString('fr-FR'),
-        ...enquete.questions.map(q => {
-          const val = reponse.reponses[q.id]
-          return Array.isArray(val) ? val.join('|') : val
-        })
-      ]
-      lignes.push(ligne.join(';'))
-    })
-
-    return lignes.join('\n')
+    const lignes = reponses.map(reponse => [
+      reponse.aerodrome_id,
+      reponse.repondant_nom,
+      new Date(reponse.submitted_at).toLocaleDateString('fr-FR'),
+      ...enquete.questions.map(q => {
+        const val = reponse.reponses[q.id]
+        return Array.isArray(val) ? val.join('|') : val
+      }),
+    ])
+    return genererCSV(entete, lignes, { separateur: ';' })
   }
 }

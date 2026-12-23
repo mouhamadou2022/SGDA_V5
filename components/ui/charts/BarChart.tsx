@@ -38,7 +38,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
       {payload.map((entry: any, index: number) => (
         <div key={index} className="flex items-center gap-2 text-xs">
           <div className="w-3 h-3 rounded-full" style={{ backgroundColor: entry.color }} />
-          <span className="text-muted-foreground">{entry.name}:</span>
+          <span className="text-foreground/70">{entry.name}:</span>
           <span className="font-semibold text-foreground">{entry.value}</span>
         </div>
       ))}
@@ -66,22 +66,26 @@ export function BarChart({ data, xKey, bars, height = 300 }: BarChartProps) {
   return (
     <ResponsiveContainer width="100%" height={height}>
       <RechartsBarChart data={data} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
         <XAxis 
           dataKey={xKey} 
-          tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} 
-          axisLine={{ stroke: 'var(--border)' }}
-          tickLine={{ stroke: 'var(--border)' }}
+          tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} 
+          axisLine={{ stroke: 'hsl(var(--border))' }}
+          tickLine={{ stroke: 'hsl(var(--border))' }}
         />
         <YAxis 
-          tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} 
-          axisLine={{ stroke: 'var(--border)' }}
-          tickLine={{ stroke: 'var(--border)' }}
+          tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} 
+          axisLine={{ stroke: 'hsl(var(--border))' }}
+          tickLine={{ stroke: 'hsl(var(--border))' }}
         />
-        <Tooltip content={<CustomTooltip />} />
+        <Tooltip
+          content={<CustomTooltip />}
+          cursor={{ fill: 'hsl(var(--muted-foreground) / 0.08)' }}
+        />
         <Legend 
-          wrapperStyle={{ fontSize: 11, color: 'var(--foreground)' }}
+          wrapperStyle={{ fontSize: 11, color: 'hsl(var(--foreground))' }}
           iconType="circle"
+          formatter={(value) => <span style={{ color: 'hsl(var(--foreground))' }}>{value}</span>}
         />
         {bars.map(b => (
           <Bar 

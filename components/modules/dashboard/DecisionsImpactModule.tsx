@@ -16,7 +16,6 @@ import {
   type ContexteDecisions,
 } from '@/lib/ia/synthesesDgIA';
 import { getSgsMaturiteLabel } from '@/lib/utils';
-import { clavierActivation } from '@/lib/a11y';
 
 /** Courbe de trajectoire : historique (trait plein) + projections 3m/6m (pointillés) + fourchette optimiste/pessimiste (zone). */
 function CourbeTrajectoire({ serie, f3, f6 }: {
@@ -244,17 +243,14 @@ export default function DecisionsImpactModule({ user: _user }: { user: any }) {
             </div>
           </div>
         </div>
-        <div role="button" tabIndex={0} onKeyDown={clavierActivation} className="kpi-card border-l-4 border-l-warning cursor-pointer hover:shadow-md transition-shadow"
-          onClick={() => setActiveModule('signatures')} title="Ouvrir les signatures">
+        <div className="kpi-card border-l-4 border-l-warning">
           <div className="flex items-center gap-3">
             <div className="kpi-icon bg-warning-soft"><PenLine className="w-5 h-5 text-warning" /></div>
             <div className="flex-1">
               <div className="kpi-label">Signatures en attente</div>
               <div className="kpi-value text-warning">{data?.signaturesAttente ?? 0}</div>
               <span className="text-xs text-muted-foreground">
-                {(data?.signaturesAttente ?? 0) > 0
-                  ? 'Dossiers à signer — cliquez pour ouvrir'
-                  : 'Aucun dossier en attente'}
+                Module Signatures en préparation
               </span>
             </div>
           </div>

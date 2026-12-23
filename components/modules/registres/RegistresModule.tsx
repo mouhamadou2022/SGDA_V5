@@ -26,6 +26,7 @@ import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { estReferenceTechnique, referenceSurveillanceRegistre } from '@/lib/registreUtils';
 import { consommerFocusRegistre, type RegistreFocus } from '@/lib/registreFocus';
+import { telechargerCSV } from '@/lib/csv';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 const selectStyle = {
@@ -2104,6 +2105,42 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
     setSelectedAerodrome('all');
   };
 
+  const handleExportCSVRegistre = () => {
+    const entrees = (registreEntries || []).filter(entry => {
+      if (!correspondAnnee(entry.date_entree, selectedYear)) return false
+      if (!correspondAerodrome(entry.aerodrome_id, selectedAerodrome)) return false
+      const aero = aerodromes?.find(a => a.id === entry.aerodrome_id)
+      return correspondRechercheRegistre(
+        searchTerm, entry.reference, entry.titre, entry.description,
+        aero?.code_oaci, aero?.nom, entry.type,
+      )
+    })
+    telechargerCSV(
+      `registre_officiel_${new Date().toISOString().slice(0, 10)}`,
+      ['Référence', 'Type', 'Titre', 'Description', 'Date entrée', 'Aérodrome', 'Statut', 'Auto-généré'],
+      entrees.map(entry => {
+        const aero = aerodromes?.find(a => a.id === entry.aerodrome_id)
+        return [
+          entry.reference,
+          ENTRY_TYPE_LABELS[entry.type]?.label || entry.type,
+          entry.titre,
+          entry.description || '',
+          entry.date_entree ? new Date(entry.date_entree).toLocaleDateString('fr-FR') : '',
+          aero ? `${aero.code_oaci || ''} ${aero.nom}`.trim() : '',
+          entry.statut,
+          entry.auto_generated ? 'Oui' : 'Non',
+        ]
+      }),
+    )
+    addNotification({
+      user_id: user?.id || '',
+      type: 'success',
+      title: 'Export réussi',
+      message: `${entrees.length} entrée(s) exportée(s) en CSV`,
+      canal: 'in_app',
+    })
+  };
+
   const pendingRegulationAlerts = useMemo(() => {
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
@@ -2495,7 +2532,13 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
             )}
 
             {/* Export CSV */}
-            <button className="action-button hover:scale-105 transition-all duration-200" aria-label="Exporter" title="Exporter">
+            <button
+              type="button"
+              onClick={handleExportCSVRegistre}
+              className="action-button hover:scale-105 transition-all duration-200"
+              aria-label="Exporter le registre en CSV"
+              title="Exporter le registre en CSV"
+            >
               <Download className="w-4 h-4" />
             </button>
           </div>

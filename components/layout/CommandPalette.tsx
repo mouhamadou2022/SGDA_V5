@@ -6,7 +6,7 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import { LayoutDashboard, Plane, ShieldCheck, CalendarDays, ClipboardList, BarChart3, FileSignature, AlertTriangle, Users, Search, Settings, Wrench, FileText, ChevronRight, Command, Sparkles, Rocket, AlertCircle, Download, Save, Printer, Moon, Maximize2, History, Loader2, Scale, GraduationCap, AlertOctagon, MessageSquare, Brain, Cpu } from 'lucide-react'
+import { LayoutDashboard, Plane, ShieldCheck, CalendarDays, ClipboardList, BarChart3, AlertTriangle, Users, Search, Settings, Wrench, FileText, ChevronRight, Command, Sparkles, Rocket, AlertCircle, Download, Save, Printer, Moon, Maximize2, History, Loader2, Scale, GraduationCap, AlertOctagon, MessageSquare, Brain, Cpu } from 'lucide-react'
 import {
   CommandDialog,
   CommandEmpty,
@@ -83,7 +83,6 @@ const NAVIGATION_COMMANDS: Command[] = [
   { id: 'planning', label: 'Planning', icon: <CalendarDays className="w-4 h-4" />, module: 'planning', keywords: ['calendrier', 'schedule'], category: 'navigation' },
   { id: 'surveillance', label: 'Surveillance', icon: <ClipboardList className="w-4 h-4" />, module: 'surveillance', keywords: ['surveillance', 'checklist'], category: 'navigation' },
   { id: 'risque', label: 'Profil de Risque', icon: <BarChart3 className="w-4 h-4" />, module: 'risque', keywords: ['risk', 'score'], category: 'navigation' },
-  { id: 'signatures', label: 'Signatures DG', icon: <FileSignature className="w-4 h-4" />, module: 'signatures', keywords: ['signer', 'sign'], badge: { label: 'DG', variant: 'primary' }, category: 'navigation' },
   { id: 'evenements', label: 'Événements', icon: <AlertTriangle className="w-4 h-4" />, module: 'evenements', keywords: ['incidents', 'accidents'], category: 'navigation' },
   { id: 'enquetes', label: 'Enquêtes', icon: <Search className="w-4 h-4" />, module: 'enquetes', keywords: ['surveys', 'questionnaires'], category: 'navigation' },
   { id: 'messagerie', label: 'Messagerie', icon: <MessageSquare className="w-4 h-4" />, module: 'messagerie', keywords: ['messages', 'chat'], category: 'navigation' },

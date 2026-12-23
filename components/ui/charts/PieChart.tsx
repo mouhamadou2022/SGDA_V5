@@ -96,8 +96,8 @@ export function PieChart({
           outerRadius={80}
           innerRadius={40}
           label={({ name, percent }) => `${name} ${((percent ?? 0) * 100).toFixed(0)}%`}
-          labelLine={{ stroke: 'var(--border)' }}
-          stroke="var(--background)"
+          labelLine={{ stroke: 'hsl(var(--border))' }}
+          stroke="hsl(var(--background))"
           strokeWidth={2}
         >
           {enrichedData.map((entry, index) => (
@@ -110,9 +110,9 @@ export function PieChart({
         </Pie>
         <Tooltip content={<CustomTooltip />} />
         <Legend 
-          wrapperStyle={{ fontSize: 11, color: 'var(--foreground)' }}
+          wrapperStyle={{ fontSize: 11, color: 'hsl(var(--foreground))' }}
           iconType="circle"
-          formatter={(value) => <span className="text-muted-foreground">{value}</span>}
+          formatter={(value) => <span className="text-foreground/75">{value}</span>}
         />
       </RechartsPieChart>
     </ResponsiveContainer>

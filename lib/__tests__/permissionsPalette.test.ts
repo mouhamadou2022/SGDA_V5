@@ -12,9 +12,10 @@ describe('modulesPourRole', () => {
     expect(modules).not.toContain('audit');
     expect(modules).not.toContain('signatures');
   });
-  test('dg_anacim : pilotage + signatures, pas les modules métier', () => {
+  test('dg_anacim : pilotage uniquement (Signatures masqué en attendant l’implémentation)', () => {
     const modules = modulesPourRole('dg_anacim');
-    expect(modules).toEqual(expect.arrayContaining(['dashboard', 'signatures']));
+    expect(modules).toEqual(expect.arrayContaining(['dashboard', 'dg-pilotage-securite']));
+    expect(modules).not.toContain('signatures');
     expect(modules).not.toContain('surveillance');
     expect(modules).not.toContain('utilisateurs');
   });
@@ -37,7 +38,7 @@ describe('moduleAutorise', () => {
     expect(moduleAutorise('inspector', 'audit')).toBe(false);
     expect(moduleAutorise('inspector', 'surveillance')).toBe(true);
     expect(moduleAutorise('dg_anacim', 'surveillance')).toBe(false);
-    expect(moduleAutorise('dg_anacim', 'signatures')).toBe(true);
+    expect(moduleAutorise('dg_anacim', 'signatures')).toBe(false);
     expect(moduleAutorise('focal_operator', 'surveillance')).toBe(false);
     expect(moduleAutorise('focal_operator', 'operator-evenements')).toBe(true);
   });

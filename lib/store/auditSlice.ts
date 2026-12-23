@@ -4,6 +4,7 @@
 import type { StateCreator } from 'zustand'
 import type { AppStore } from '../store'
 import * as datastore from '../datastore'
+import { genererCSV } from '../csv'
 
 // ─────────────────────────────────────────────────────────────
 // Types (source unique — réexportés par lib/store.ts)
@@ -63,8 +64,10 @@ export const createAuditSlice: StateCreator<AppStore, [], [], AuditSlice> = (set
   getLogsByPeriode: (debut, fin) => get().auditLogs.filter(l => l.date >= debut && l.date <= fin),
 
   exporterLogsCSV: (logs) => {
-    const header = 'Date,Utilisateur,Module,Action,Détail\n'
-    const rows = logs.map(l => `${l.date},${l.utilisateur_id},${l.module},${l.action},"${l.details || ''}"`)
-    return header + rows.join('\n')
+    return genererCSV(
+      ['Date', 'Utilisateur', 'Module', 'Action', 'Détail'],
+      logs.map(l => [l.date, l.utilisateur_nom || l.utilisateur_id, l.module, l.action, l.details || '']),
+      { separateur: ';' },
+    )
   },
 })

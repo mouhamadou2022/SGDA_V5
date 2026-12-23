@@ -6,6 +6,7 @@ import { useAppStore } from '@/lib/store'
 import { Card } from '@/components/ui/card'
 import { DataTable } from '@/components/ui/DataTable'
 import { Download, TrendingUp, Users, Calendar, Star } from 'lucide-react'
+import { telechargerCSV } from '@/lib/csv'
 import {
   BarChart,
   Bar,
@@ -80,18 +81,15 @@ export function EnqueteStats({ enqueteId, userRole = 'inspector' }: EnqueteStats
   }
 
   const handleExportCSV = () => {
-    const headers = 'Aérodrome,Répondant,Date,Score C1\n'
     const rows = reponses.map((r) => {
       const code = aerodromes.find((a) => a.id === r.aerodrome_id)?.code_oaci ?? r.aerodrome_id
-      return `${code},${r.repondant_nom},${r.submitted_at.slice(0, 10)},${r.score_c1 ?? ''}`
-    }).join('\n')
-    const blob = new Blob([headers + rows], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `stats-enquete-${enqueteId}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+      return [code, r.repondant_nom, r.submitted_at.slice(0, 10), r.score_c1 ?? '']
+    })
+    telechargerCSV(
+      `stats-enquete-${enqueteId}`,
+      ['Aérodrome', 'Répondant', 'Date', 'Score C1'],
+      rows,
+    )
   }
 
   if (reponses.length === 0) {

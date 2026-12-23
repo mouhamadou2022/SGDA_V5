@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { LayoutDashboard, Plane, ShieldCheck, Scale, CalendarDays, Eye, BookOpen, FolderOpen, GraduationCap, Briefcase, AlertTriangle, MessageSquare, Activity, PenLine, Users, FileSearch, Key, AlertCircle, Archive, FileText, MessageCircle, ListTodo, Flame, Mail, Brain, ChevronLeft, ChevronRight, Target, Settings, Globe } from 'lucide-react'
+import { LayoutDashboard, Plane, ShieldCheck, Scale, CalendarDays, Eye, BookOpen, FolderOpen, GraduationCap, Briefcase, AlertTriangle, MessageSquare, Activity, Users, FileSearch, Key, AlertCircle, Archive, FileText, MessageCircle, ListTodo, Flame, Mail, Brain, ChevronLeft, ChevronRight, Target, Settings, Globe } from 'lucide-react'
 import { Badge } from '@/components/ui/badge';
 import { useAppStore } from '@/lib/store';
 import {
@@ -149,8 +149,7 @@ export function AppNav({ userRole, activeModule, onModuleChange, collapsed = fal
     { id: 'dg-pilotage-securite', label: 'Pilotage Sécurité', icon: Flame, group: 'Pilotage', roles: ['dg_anacim'], badge: nbEcartsCritiques, badgeVariant: 'danger' },
     { id: 'dg-conformite-controle', label: 'Conformité & Contrôle', icon: CalendarDays, group: 'Pilotage', roles: ['dg_anacim'] },
     { id: 'dg-decisions-impact', label: 'Décisions & Impact', icon: Target, group: 'Pilotage', roles: ['dg_anacim'] },
-    { id: 'dg-usoap-aga', label: 'Pilotage stratégique USOAP CMA – AGA', icon: Globe, group: 'Pilotage', roles: ['dg_anacim'] },
-    { id: 'signatures', label: 'Signatures DG', icon: PenLine, group: 'Pilotage', roles: ['dg_anacim'] },
+    { id: 'dg-usoap-aga', label: 'Pilotage stratégique USOAP CMA - AGA', icon: Globe, group: 'Pilotage', roles: ['dg_anacim'] },
     // ── Modules admin exclusifs ──
     { id: 'utilisateurs', label: 'Utilisateurs', icon: Users, group: 'Administration', roles: ['admin'] },
     { id: 'audit', label: 'Journal Audit', icon: FileSearch, group: 'Administration', roles: ['admin'] },

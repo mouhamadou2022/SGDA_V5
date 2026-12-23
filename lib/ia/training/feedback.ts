@@ -5,6 +5,8 @@
 
 'use client'
 
+import { genererCSV } from '../../csv'
+
 
 // ============================================================
 // TYPES
@@ -334,7 +336,7 @@ export class FeedbackManager {
       const rows = this.feedbacks.map(f => [
         f.id, f.type, f.modelName, f.userAction, f.confidence, f.timestamp, f.userId
       ])
-      return [headers, ...rows].map(row => row.join(',')).join('\n')
+      return genererCSV(headers, rows, { separateur: ';' })
     }
     
     return JSON.stringify(this.feedbacks, null, 2)

@@ -95,7 +95,6 @@ export const PERMISSIONS = {
       'dg-conformite-controle',
       'dg-decisions-impact',
       'dg-usoap-aga',
-      'signatures',
       'agents',
       'parametres',
     ],

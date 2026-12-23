@@ -45,6 +45,7 @@ import {
   LIBELLES_DISPONIBILITE,
   type StatutDisponibiliteInspecteur,
 } from '@/lib/chargeUtils';
+import { telechargerCSV } from '@/lib/csv';
 import { lierInspecteur } from '@/lib/workflow/continuiteSuivi';
 import { AuthUser } from '@/lib/auth';
 import { confirmDialog } from '@/lib/confirmDialog';
@@ -353,14 +354,21 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
   const getInitials = (nom: string) => nom.split(' ').map(w => w[0] || '').join('').slice(0, 2).toUpperCase();
 
   const handleExport = () => {
-    const csv = charges.map(c =>
-      `${c.inspecteur_nom};${c.total_taches};${c.taches_par_statut.a_faire};${c.taches_par_statut.en_cours};${c.taches_par_statut.termine};${c.taches_par_statut.en_retard};${c.charge}%;${c.progression_globale}%`
-    ).join('\n');
-    const blob = new Blob([`Inspecteur;Total;À faire;En cours;Terminé;En retard;Charge;Progression\n${csv}`], { type: 'text/csv' });
-    const url  = URL.createObjectURL(blob);
-    const a    = document.createElement('a');
-    a.href = url; a.download = `charge_travail_${new Date().toISOString().split('T')[0]}.csv`; a.click();
-    URL.revokeObjectURL(url);
+    const rows = charges.map(c => [
+      c.inspecteur_nom,
+      c.total_taches,
+      c.taches_par_statut.a_faire,
+      c.taches_par_statut.en_cours,
+      c.taches_par_statut.termine,
+      c.taches_par_statut.en_retard,
+      `${c.charge}%`,
+      `${c.progression_globale}%`,
+    ]);
+    telechargerCSV(
+      `charge_travail_${new Date().toISOString().slice(0, 10)}`,
+      ['Inspecteur', 'Total', 'À faire', 'En cours', 'Terminé', 'En retard', 'Charge', 'Progression'],
+      rows,
+    );
   };
 
   const moduleSourceTache = (tache: Tache): string => {

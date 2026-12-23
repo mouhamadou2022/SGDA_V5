@@ -54,7 +54,6 @@ const MODULES_NAVIGATION: Record<string, string> = {
   'kit': 'kit',
   'enquetes': 'enquetes',
   'charge': 'charge',
-  'signatures': 'signatures',
 };
 
 export function AIAssistant({ hideTrigger = false }: { hideTrigger?: boolean } = {}) {

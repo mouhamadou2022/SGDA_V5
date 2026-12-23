@@ -8,6 +8,7 @@ import { createRiskGraph, RiskGraph, calculateRiskPropagation, recommendActionsF
 import { ProfilRisque } from '../store'
 import { DOMAINES_SURVEILLANCE } from '../domaines'
 import { idbStorage } from '../persistence/idbStorage'
+import { genererCSV } from '../csv'
 import { modelActive } from '../ia/benchmark/modelActive'
 
 // ============================================================
@@ -206,11 +207,14 @@ class AdvancedModelsManager {
 
   async exportTrainingHistoryCSV(): Promise<string> {
     const history = await this.loadTrainingHistory()
-    const header = 'Date,Durée (ms),Précision,Tailles dataset,Arbres,Profondeur'
-    const rows = history.map(h =>
-      `${h.date},${h.duration_ms},${(h.accuracy * 100).toFixed(1)}%,${h.dataset_size},${h.n_trees},${h.max_depth}`
+    return genererCSV(
+      ['Date', 'Durée (ms)', 'Précision', 'Taille dataset', 'Arbres', 'Profondeur'],
+      history.map(h => [
+        h.date, h.duration_ms, `${(h.accuracy * 100).toFixed(1)}%`,
+        h.dataset_size, h.n_trees, h.max_depth,
+      ]),
+      { separateur: ';' },
     )
-    return [header, ...rows].join('\n')
   }
 
   // ============================================================

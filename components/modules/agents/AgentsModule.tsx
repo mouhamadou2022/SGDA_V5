@@ -294,7 +294,6 @@ export function AgentsModule({ user }: Props) {
             ['dg-pilotage-securite', 'Pilotage Sécurité'],
             ['dg-conformite-controle', 'Conformité & Contrôle'],
             ['dg-decisions-impact', 'Décisions & Impact'],
-            ['signatures', 'Signatures DG'],
           ].map(([moduleId, label]) => (
             <button
               key={moduleId}

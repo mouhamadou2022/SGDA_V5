@@ -77,7 +77,8 @@ import { construireEntreeExplication, enregistrerFocusRegistre } from '@/lib/reg
 
 // Composants du module
 import { toDatetimeLocal } from './planningDates';
-import { buildExportCSV, delaisSuggestionIA, estChefDePlanning, estMembreEquipePlanning, peutPreparerSurveillance } from '@/lib/planning-lancement';
+import { delaisSuggestionIA, estChefDePlanning, estMembreEquipePlanning, peutPreparerSurveillance } from '@/lib/planning-lancement';
+import { telechargerCSV } from '@/lib/csv';
 import { ModaleSuppression, ModaleExecution, ModaleFormulaire, ModaleSuggestionsIA, ModaleFeedback } from './PlanningModals';
 import { PlanningCalendarView } from './PlanningCalendarView';
 import PlanningGanttView from './PlanningGanttView';
@@ -920,13 +921,7 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
       ];
     });
 
-    const csv = buildExportCSV(headers, rows);
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `plannings_${selectedYear}.csv`;
-    a.click();
+    telechargerCSV(`plannings_${selectedYear}`, headers, rows);
   };
 
   const resetFilters = () => {

@@ -6,6 +6,7 @@
 import { useState } from 'react'
 import { Download, FileSpreadsheet, FileJson, Calendar, Users, Filter } from 'lucide-react'
 import { DataTable, type Column } from '@/components/ui/DataTable'
+import { telechargerCSV } from '@/lib/csv'
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 
@@ -39,18 +40,11 @@ export function AuditExport({ entries }: Props) {
 
   const telecharger = () => {
     if (format === 'csv') {
-      const header = 'Date,Module,Action,Utilisateur,Détails'
-      const rows = filtrees.map(e =>
-        `"${e.date}","${e.module}","${e.action}","${e.utilisateur}","${e.details.replace(/"/g, '""')}"`
+      telechargerCSV(
+        `audit_anacim_sgda_${new Date().toISOString().slice(0, 10)}`,
+        ['Date', 'Module', 'Action', 'Utilisateur', 'Détails'],
+        filtrees.map(e => [e.date, e.module, e.action, e.utilisateur, e.details]),
       )
-      const content = [header, ...rows].join('\n')
-      const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `audit_anacim_sgda_${new Date().toISOString().split('T')[0]}.csv`
-      a.click()
-      URL.revokeObjectURL(url)
     } else {
       const content = JSON.stringify(filtrees, null, 2)
       const blob = new Blob([content], { type: 'application/json' })

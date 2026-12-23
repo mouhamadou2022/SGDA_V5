@@ -1,5 +1,6 @@
 // lib/auditUtils.ts
 import { AuditLog } from './store'
+import { genererCSV } from './csv'
 
 export const auditUtils = {
   /**
@@ -80,19 +81,24 @@ export const auditUtils = {
    * Exporte les logs au format CSV
    */
   exporterCSV(logs: AuditLog[]): string {
-    const headers = ['Date', 'Utilisateur', 'Rôle', 'Action', 'Module', 'Entité', 'Détails']
-    
+    const headers = [
+      'Date', 'Utilisateur', 'Rôle', 'Action', 'Module',
+      "Type d'entité", 'Entité', 'IP', 'Détails',
+    ]
+
     const rows = logs.map(log => [
-      new Date(log.date).toLocaleString('fr-FR'),
-      log.utilisateur_nom,
-      log.utilisateur_role,
+      log.date ? new Date(log.date).toLocaleString('fr-FR') : '',
+      log.utilisateur_nom || '',
+      log.utilisateur_role || '',
       this.formatAction(log.action),
       this.formatModule(log.module),
-      log.entite_nom || log.entite_id,
-      log.details ? JSON.stringify(log.details).substring(0, 100) : ''
+      log.entite_type || '',
+      log.entite_nom || log.entite_id || '',
+      log.ip || '',
+      log.details !== undefined && log.details !== null ? log.details : '',
     ])
 
-    return [headers, ...rows].map(row => row.join(';')).join('\n')
+    return genererCSV(headers, rows, { separateur: ';' })
   },
 
   /**

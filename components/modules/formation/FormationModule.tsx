@@ -10,6 +10,7 @@ import { useDebounce } from '@/hooks/useDebounce';
 import { GraduationCap, Users, Calendar, Clock, MapPin, FileText, Download, Eye, PenSquare, Trash2, Plus, Search, Filter, CheckCircle2, AlertCircle, AlertTriangle, Star, Award, BarChart3, TrendingUp, User as UserIcon, Briefcase, BookOpen, PlayCircle, RotateCcw, Upload, Mail, Phone, Activity, Sparkles, List, Grid3x3, PieChart } from 'lucide-react'
 import { CompetenceMatrix } from './CompetenceMatrix';
 import { FormationCompetenceMatrix } from './FormationCompetenceMatrix';
+import { telechargerCSV } from '@/lib/csv';
 
 import { FormationSuggestions } from './FormationSuggestions';
 import { DeleteConfirmationDialog } from '@/components/ui/DeleteConfirmationDialog';
@@ -2034,10 +2035,14 @@ export default function FormationModule({ userRole }: FormationModuleProps) {
           </div>
           <div className="flex justify-end pt-2">
             <button className="btn btn-secondary gap-2" onClick={() => {
-              const h = 'Référence;Titre;Type;Date;Durée;Lieu;Formateur;Statut;Participants\n'
-              const rows = listeFormations.map(f => `${f.reference};${f.titre};${f.type};${f.date};${f.duree_heures};${f.lieu||''};${f.formateur||''};${f.statut};${(f.participants||[]).join(',')}`).join('\n')
-              const b = new Blob(['\uFEFF' + h + rows], { type: 'text/csv;charset=utf-8' }); const u = URL.createObjectURL(b)
-              const a = document.createElement('a'); a.href = u; a.download = 'plan_formation.csv'; a.click(); URL.revokeObjectURL(u)
+              telechargerCSV(
+                'plan_formation',
+                ['Référence', 'Titre', 'Type', 'Date', 'Durée', 'Lieu', 'Formateur', 'Statut', 'Participants'],
+                listeFormations.map(f => [
+                  f.reference, f.titre, f.type, f.date, f.duree_heures,
+                  f.lieu || '', f.formateur || '', f.statut, (f.participants || []).join(', '),
+                ]),
+              )
             }}><Download className="w-4 h-4" /> Export CSV</button>
           </div>
         </div>

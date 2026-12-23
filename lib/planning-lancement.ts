@@ -6,6 +6,7 @@
 // vit dans components/modules/planning/useLancerSurveillance.ts.
 
 import { normalizePlanningType } from './planning';
+import { genererCSV } from './csv';
 import {
   releveChecklistPAC,
   peutRecevoirDelegation,
@@ -444,5 +445,5 @@ export function buildExportCSV(
   headers: string[],
   rows: (string | number | undefined | null)[][],
 ): string {
-  return [headers, ...rows].map(row => row.join(',')).join('\n')
+  return genererCSV(headers, rows, { separateur: ',', bom: false })
 }

@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Card } from '@/components/ui/card'
 import { DataTable } from '@/components/ui/DataTable'
 import { Download, FileText, FileJson, Filter } from 'lucide-react'
+import { telechargerCSV } from '@/lib/csv'
 
 interface EnqueteExportProps {
   enqueteId: string
@@ -47,12 +48,12 @@ export function EnqueteExport({ enqueteId, userRole = 'inspector' }: EnqueteExpo
     let filename: string
 
     if (format === 'CSV') {
-      const csvContent =
-        HEADERS.join(',') +
-        '\n' +
-        filteredData.map((row) => KEYS.map((k) => `"${row[k]}"`).join(',')).join('\n')
-      blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-      filename = `enquete-${enqueteId}-export.csv`
+      telechargerCSV(
+        `enquete-${enqueteId}-export`,
+        HEADERS,
+        filteredData.map(row => KEYS.map(k => row[k])),
+      )
+      return
     } else {
       const jsonContent = JSON.stringify(filteredData, null, 2)
       blob = new Blob([jsonContent], { type: 'application/json' })

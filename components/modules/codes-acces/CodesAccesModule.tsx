@@ -16,6 +16,7 @@ import { ModuleHeader } from '@/components/layout/ModuleHeader';
 import { codeAccesUtils } from '@/lib/codeAccesUtils';
 import { CodeAccesForm } from '@/components/forms/CodeAccesForm';
 import { formatDate } from '@/lib/utils';
+import { telechargerCSV } from '@/lib/csv';
 import { confirmDialog } from '@/lib/confirmDialog';
 
 const PAGE_SIZE = 20;
@@ -203,14 +204,7 @@ export default function CodesAccesModule({ userRole }: CodesAccesModuleProps) {
       code.nb_connexions,
       code.statut,
     ]);
-    const csv = [headers, ...rows].map(row => row.join(';')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `codes_acces_${new Date().toISOString().split('T')[0]}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    telechargerCSV(`codes_acces_${new Date().toISOString().slice(0, 10)}`, headers, rows);
   };
 
   const columns: Column<CodeAcces>[] = [

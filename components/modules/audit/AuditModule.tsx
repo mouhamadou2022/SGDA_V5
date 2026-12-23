@@ -35,6 +35,7 @@ import {
 import { useAppStore, type AuditLog } from '@/lib/store';
 import { ModuleHeader } from '@/components/layout/ModuleHeader';
 import { auditUtils } from '@/lib/auditUtils';
+import { telechargerCSV } from '@/lib/csv';
 import { BarChart } from '@/components/ui/charts/BarChart';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
@@ -200,13 +201,22 @@ export default function AuditModule({ userRole }: AuditModuleProps) {
   }, []);
 
   const handleExportCSV = useCallback(() => {
-    const csv = auditUtils.exporterCSV(filteredLogs as any);
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `audit_${new Date().toISOString().split('T')[0]}.csv`;
-    a.click();
+    const headers = [
+      'Date', 'Utilisateur', 'Rôle', 'Action', 'Module',
+      "Type d'entité", 'Entité', 'IP', 'Détails',
+    ];
+    const rows = filteredLogs.map(log => [
+      log.date ? new Date(log.date).toLocaleString('fr-FR') : '',
+      log.utilisateur_nom || '',
+      log.utilisateur_role || '',
+      auditUtils.formatAction(log.action),
+      auditUtils.formatModule(log.module),
+      log.entite_type || '',
+      log.entite_nom || log.entite_id || '',
+      log.ip || '',
+      log.details !== undefined && log.details !== null ? log.details : '',
+    ]);
+    telechargerCSV(`audit_${new Date().toISOString().slice(0, 10)}`, headers, rows);
 
     addNotification?.({
       user_id: '',
