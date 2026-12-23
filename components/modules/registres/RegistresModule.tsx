@@ -10,7 +10,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { FormShell } from '@/components/ui/FormShell';
 import { AccordionSection, AccordionGroup } from '@/components/ui/AccordionSection';
 import { Subsection } from '@/components/ui/Subsection';
-import { Archive, Search, Grid3x3, List, Plus, Eye, Trash2, Download, Shield, Scale, AlertTriangle, Clock, MapPin, Brain, Loader2, Send, Sparkles, GraduationCap, AlertCircle, Calendar, User, FileText, History, PenSquare, CheckCircle, XCircle, FileCheck, LayoutDashboard, TrendingUp, ClipboardList, Mail, Printer, Filter } from 'lucide-react'
+import { Archive, Search, Grid3x3, List, Plus, Eye, Trash2, Download, Shield, Scale, AlertTriangle, Clock, MapPin, Brain, Loader2, Send, Sparkles, GraduationCap, AlertCircle, Calendar, User, FileText, History, PenSquare, CheckCircle, XCircle, X, FileCheck, LayoutDashboard, TrendingUp, ClipboardList, Mail, Printer, Filter } from 'lucide-react'
 import { useAppStore, RegistreEntry, CertificationMetadata, HomologationMetadata } from '@/lib/store';
 import { nomActeur } from '@/lib/acteurs';
 import { getSurveillanceEquipeIds } from '@/lib/surveillanceTeam';
@@ -64,6 +64,34 @@ const ENTRY_TYPE_LABELS: Record<string, { label: string; badgeClass: string }> =
 
 // Badge de risque
 const getGraviteBadgeClass = (gravite: string) => getGraviteRisqueClasse(gravite);
+
+interface RegistreTabFilters {
+  searchTerm?: string
+  selectedYear?: string
+  selectedAerodrome?: string
+}
+
+function normaliserTexteRegistre(valeur: unknown): string {
+  return String(valeur ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+}
+
+/** Recherche multi-mots insensible à la casse et aux accents. */
+function correspondRechercheRegistre(recherche: string | undefined, ...valeurs: unknown[]): boolean {
+  const q = normaliserTexteRegistre(recherche)
+  if (!q) return true
+  const haystack = valeurs.map(normaliserTexteRegistre).join(' ')
+  return q.split(/\s+/).every(mot => haystack.includes(mot))
+}
+
+function correspondAnnee(date: unknown, annee: string | undefined): boolean {
+  if (!annee || annee === 'all') return true
+  return String(date ?? '').startsWith(annee)
+}
+
+function correspondAerodrome(aerodromeId: unknown, filtre: string | undefined): boolean {
+  if (!filtre || filtre === 'all') return true
+  return String(aerodromeId ?? '') === filtre
+}
 
 // ─── Helpers timeline + fichiers + PDF ──────────────────────────────────────
 
@@ -479,7 +507,7 @@ function DashboardTab() {
 // ============================================================
 // SOUS-ONGLET: CERTIFICATIONS (par année puis aérodrome)
 // ============================================================
-function CertificationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) => void; userRole?: string }) {
+function CertificationsTab({ onEdit, userRole = '', searchTerm, selectedYear, selectedAerodrome }: { onEdit?: (entry: any) => void; userRole?: string } & RegistreTabFilters) {
   const allCertifications = useAppStore((s) => s.certifications);
   const aerodromes = useAppStore((s) => s.aerodromes);
   const registreEntries = useAppStore((s) => s.registreEntries);
@@ -494,13 +522,21 @@ function CertificationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) =>
     const certRegistreEntries = registreEntries?.filter(e => e.type === 'certification') || []
     certRegistreEntries.forEach(entry => {
       const sourceCert = certMap.get(entry.source_id || '')
+      const aerodrome = aerodromes.find(a => a.id === entry.aerodrome_id)
+      if (!correspondAnnee(entry.date_entree, selectedYear)) return
+      if (!correspondAerodrome(entry.aerodrome_id, selectedAerodrome)) return
+      if (!correspondRechercheRegistre(
+        searchTerm,
+        entry.reference, entry.titre, entry.description,
+        sourceCert?.numero_cert, (sourceCert as any)?.observations,
+        aerodrome?.code_oaci, aerodrome?.nom,
+      )) return
       const year = entry.date_entree?.slice(0, 4) || new Date().getFullYear().toString()
       if (!byYear[year]) byYear[year] = []
-      const aerodrome = aerodromes.find(a => a.id === entry.aerodrome_id)
       byYear[year].push({ ...sourceCert, aerodrome, registreEntry: entry, id: entry.id })
     })
     return Object.entries(byYear).sort((a, b) => parseInt(b[0]) - parseInt(a[0]));
-  }, [allCertifications, registreEntries, aerodromes]);
+  }, [allCertifications, registreEntries, aerodromes, searchTerm, selectedYear, selectedAerodrome]);
 
   const handleDeleteCert = (entryId: string) => {
     if (!isManager) return;
@@ -634,7 +670,7 @@ function CertificationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) =>
       {groupedData.length === 0 && (
         <Card className="py-8 text-center text-muted-foreground">
           <Shield className="w-12 h-12 mx-auto mb-4 opacity-30" />
-          <p>Aucune certification enregistrée</p>
+          <p>Aucune certification enregistrée pour ces filtres</p>
         </Card>
       )}
     </AccordionGroup>
@@ -725,7 +761,7 @@ function CertificationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) =>
 // ============================================================
 // SOUS-ONGLET: HOMOLOGATIONS
 // ============================================================
-function HomologationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) => void; userRole?: string }) {
+function HomologationsTab({ onEdit, userRole = '', searchTerm, selectedYear, selectedAerodrome }: { onEdit?: (entry: any) => void; userRole?: string } & RegistreTabFilters) {
   const allHomologations = useAppStore((s) => s.homologations);
   const aerodromes = useAppStore((s) => s.aerodromes);
   const registreEntries = useAppStore((s) => s.registreEntries);
@@ -740,13 +776,21 @@ function HomologationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) => 
     const homoRegistreEntries = registreEntries?.filter(e => e.type === 'homologation') || []
     homoRegistreEntries.forEach(entry => {
       const sourceHomo = homoMap.get(entry.source_id || '')
+      const aerodrome = aerodromes.find(a => a.id === entry.aerodrome_id)
+      if (!correspondAnnee(entry.date_entree, selectedYear)) return
+      if (!correspondAerodrome(entry.aerodrome_id, selectedAerodrome)) return
+      if (!correspondRechercheRegistre(
+        searchTerm,
+        entry.reference, entry.titre, entry.description,
+        sourceHomo?.numero_decision, (sourceHomo as any)?.observations,
+        aerodrome?.code_oaci, aerodrome?.nom,
+      )) return
       const year = entry.date_entree?.slice(0, 4) || new Date().getFullYear().toString()
       if (!byYear[year]) byYear[year] = []
-      const aerodrome = aerodromes.find(a => a.id === entry.aerodrome_id)
       byYear[year].push({ ...sourceHomo, aerodrome, registreEntry: entry, id: entry.id })
     })
     return Object.entries(byYear).sort((a, b) => parseInt(b[0]) - parseInt(a[0]));
-  }, [allHomologations, registreEntries, aerodromes]);
+  }, [allHomologations, registreEntries, aerodromes, searchTerm, selectedYear, selectedAerodrome]);
 
   const handleDeleteHomo = (entryId: string) => {
     if (!isManager) return;
@@ -944,7 +988,7 @@ function HomologationsTab({ onEdit, userRole = '' }: { onEdit?: (entry: any) => 
 // ============================================================
 // SOUS-ONGLET: SURVEILLANCES
 // ============================================================
-function SurveillancesTab({ focus }: { focus?: RegistreFocus | null } = {}) {
+function SurveillancesTab({ focus, searchTerm, selectedYear, selectedAerodrome }: { focus?: RegistreFocus | null } & RegistreTabFilters = {}) {
   const surveillances = useAppStore((s) => s.surveillances);
   const aerodromes = useAppStore((s) => s.aerodromes);
   const plannings = useAppStore((s) => s.plannings);
@@ -971,8 +1015,15 @@ function SurveillancesTab({ focus }: { focus?: RegistreFocus | null } = {}) {
   };
 
   const archivedSurveillances = useMemo(() => {
-    return surveillances.filter(s => s.statut === 'transmise' || s.statut === 'archivee');
-  }, [surveillances]);
+    return (surveillances || []).filter((s: any) => {
+      if (!(s.statut === 'transmise' || s.statut === 'archivee')) return false
+      const aero = aerodromes.find(a => a.id === s.aerodrome_id)
+      const dateRef = s.date_debut || s.transmitted_at || s.created_at
+      return correspondAnnee(dateRef, selectedYear)
+        && correspondAerodrome(s.aerodrome_id, selectedAerodrome)
+        && correspondRechercheRegistre(searchTerm, s.type, s.observations, aero?.code_oaci, aero?.nom, s.id)
+    });
+  }, [surveillances, aerodromes, searchTerm, selectedYear, selectedAerodrome]);
 
   const groupedData = useMemo(() => {
     const byYear: Record<string, any[]> = {};
@@ -1210,7 +1261,7 @@ function SurveillancesTab({ focus }: { focus?: RegistreFocus | null } = {}) {
 // ============================================================
 // SOUS-ONGLET: ÉCARTS & PAC
 // ============================================================
-function EcartsTab({ focus }: { focus?: RegistreFocus | null } = {}) {
+function EcartsTab({ focus, searchTerm, selectedYear, selectedAerodrome }: { focus?: RegistreFocus | null } & RegistreTabFilters = {}) {
   const ecarts = useAppStore((s) => s.ecarts);
   const aerodromes = useAppStore((s) => s.aerodromes);
   const [selectedEcart, setSelectedEcart] = useState<any | null>(null);
@@ -1225,8 +1276,19 @@ function EcartsTab({ focus }: { focus?: RegistreFocus | null } = {}) {
   }, [focus, focusTraite, ecarts, aerodromes]);
 
   const closedEcarts = useMemo(() => {
-    return ecarts.filter(e => e.statut === 'cloture');
-  }, [ecarts]);
+    return (ecarts || []).filter((e: any) => {
+      if (e.statut !== 'cloture') return false
+      const aero = aerodromes.find(a => a.id === e.aerodrome_id)
+      const dateRef = e.cloture_le || e.updated_at || e.created_at
+      return correspondAnnee(dateRef, selectedYear)
+        && correspondAerodrome(e.aerodrome_id, selectedAerodrome)
+        && correspondRechercheRegistre(
+          searchTerm,
+          e.reference, e.libelle, e.ref_reglementaire, e.domaine,
+          e.evaluation_pac?.decision, aero?.code_oaci, aero?.nom,
+        )
+    });
+  }, [ecarts, aerodromes, searchTerm, selectedYear, selectedAerodrome]);
 
   const groupedData = useMemo(() => {
     const byYear: Record<string, any[]> = {};
@@ -1414,14 +1476,25 @@ function EcartsTab({ focus }: { focus?: RegistreFocus | null } = {}) {
 // ============================================================
 // SOUS-ONGLET: ÉVÉNEMENTS
 // ============================================================
-function EvenementsTab() {
+function EvenementsTab({ searchTerm, selectedYear, selectedAerodrome }: RegistreTabFilters = {}) {
   const evenements = useAppStore((s) => s.evenements);
   const aerodromes = useAppStore((s) => s.aerodromes);
   const [selectedEvent, setSelectedEvent] = useState<any | null>(null);
 
   const closedEvenements = useMemo(() => {
-    return evenements?.filter(e => e.statut === 'cloture') || [];
-  }, [evenements]);
+    return (evenements || []).filter((e: any) => {
+      if (e.statut !== 'cloture') return false
+      const aero = aerodromes.find(a => a.id === e.aerodrome_id)
+      const dateRef = e.date || e.created_at
+      return correspondAnnee(dateRef, selectedYear)
+        && correspondAerodrome(e.aerodrome_id, selectedAerodrome)
+        && correspondRechercheRegistre(
+          searchTerm,
+          e.reference, e.type, e.gravite, e.description,
+          e.localisation, e.actions_immediates, aero?.code_oaci, aero?.nom,
+        )
+    });
+  }, [evenements, aerodromes, searchTerm, selectedYear, selectedAerodrome]);
 
   const groupedData = useMemo(() => {
     const byYear: Record<string, any[]> = {};
@@ -1571,14 +1644,24 @@ function EvenementsTab() {
 // ============================================================
 // SOUS-ONGLET: FORMATIONS
 // ============================================================
-function FormationsTab() {
+function FormationsTab({ searchTerm, selectedYear, selectedAerodrome }: RegistreTabFilters = {}) {
   const formations = useAppStore((s) => s.formations);
   const utilisateurs = useAppStore((s) => s.utilisateurs);
   const [selectedFormation, setSelectedFormation] = useState<any | null>(null);
 
   const completedFormations = useMemo(() => {
-    return formations?.filter(f => f.statut === 'terminee') || [];
-  }, [formations]);
+    return (formations || []).filter((f: any) => {
+      if (f.statut !== 'terminee') return false
+      const dateRef = f.date || f.created_at
+      // Les formations sont rattachées aux inspecteurs, pas à un aérodrome :
+      // le filtre aérodrome ne s'y applique pas.
+      return correspondAnnee(dateRef, selectedYear)
+        && correspondRechercheRegistre(
+          searchTerm,
+          f.titre, f.type, f.formateur, f.lieu, f.objectifs, f.id,
+        )
+    });
+  }, [formations, searchTerm, selectedYear, selectedAerodrome]);
 
   const groupedData = useMemo(() => {
     const byYear: Record<string, any[]> = {};
@@ -1760,10 +1843,11 @@ function FormationsTab() {
 // ============================================================
 // SOUS-ONGLET: DOCUMENTS
 // ============================================================
-function DocumentsTab({ viewMode, searchTerm, selectedYear, onViewDetails, filterType }: {
+function DocumentsTab({ viewMode, searchTerm, selectedYear, selectedAerodrome, onViewDetails, filterType }: {
   viewMode: ViewMode;
   searchTerm: string;
   selectedYear: string;
+  selectedAerodrome?: string;
   onViewDetails: (entry: RegistreEntry) => void;
   filterType?: string;
 }) {
@@ -1785,8 +1869,12 @@ function DocumentsTab({ viewMode, searchTerm, selectedYear, onViewDetails, filte
       entries = entries.filter(e => e.date_entree.startsWith(selectedYear));
     }
 
+    if (selectedAerodrome && selectedAerodrome !== 'all') {
+      entries = entries.filter(e => e.aerodrome_id === selectedAerodrome);
+    }
+
     return entries;
-  }, [registreEntries, searchTerm, selectedYear]);
+  }, [registreEntries, searchTerm, selectedYear, selectedAerodrome]);
 
   const groupedData = useMemo(() => {
     const byYear: Record<string, any[]> = {};
@@ -1949,6 +2037,10 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
   const setPendingRegistreSource = useAppStore((s) => s.setPendingRegistreSource);
   const certifications = useAppStore((s) => s.certifications);
   const homologations = useAppStore((s) => s.homologations);
+  const toutesSurveillances = useAppStore((s) => s.surveillances);
+  const tousEcarts = useAppStore((s) => s.ecarts);
+  const tousEvenements = useAppStore((s) => s.evenements);
+  const toutesFormations = useAppStore((s) => s.formations);
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
   const [viewMode, setViewMode] = useState<ViewMode>('liste');
   const [searchTerm, setSearchTerm] = useState('');
@@ -1993,9 +2085,24 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
 
   const availableYears = useMemo(() => {
     const years = new Set<string>();
-    (registreEntries || []).forEach(entry => years.add(entry.date_entree.slice(0, 4)));
+    const ajouter = (valeur: unknown) => {
+      const annee = String(valeur || '').slice(0, 4)
+      if (/^\d{4}$/.test(annee)) years.add(annee)
+    }
+    ;(registreEntries || []).forEach(entry => ajouter(entry.date_entree))
+    ;(toutesSurveillances || []).forEach((s: any) => { ajouter(s.date_debut); ajouter(s.transmitted_at); ajouter(s.created_at) })
+    ;(tousEcarts || []).forEach((e: any) => { ajouter(e.cloture_le); ajouter(e.updated_at); ajouter(e.created_at) })
+    ;(tousEvenements || []).forEach((e: any) => { ajouter(e.date); ajouter(e.created_at) })
+    ;(toutesFormations || []).forEach((f: any) => { ajouter(f.date); ajouter(f.created_at) })
     return Array.from(years).sort((a, b) => parseInt(b) - parseInt(a));
-  }, [registreEntries]);
+  }, [registreEntries, toutesSurveillances, tousEcarts, tousEvenements, toutesFormations]);
+
+  const filtresRegistreActifs = Boolean(searchTerm.trim()) || selectedYear !== 'all' || selectedAerodrome !== 'all';
+  const reinitialiserFiltresRegistre = () => {
+    setSearchTerm('');
+    setSelectedYear('all');
+    setSelectedAerodrome('all');
+  };
 
   const pendingRegulationAlerts = useMemo(() => {
     const thirtyDaysAgo = new Date();
@@ -2132,25 +2239,31 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
             <CertificationsTab
               onEdit={(entry) => { setFormSourceData(entry); setShowFormModal(true); }}
               userRole={userRole}
+              searchTerm={searchTerm}
+              selectedYear={selectedYear}
+              selectedAerodrome={selectedAerodrome}
             />
             <HomologationsTab
               onEdit={(entry) => { setFormSourceData(entry); setShowFormModal(true); }}
               userRole={userRole}
+              searchTerm={searchTerm}
+              selectedYear={selectedYear}
+              selectedAerodrome={selectedAerodrome}
             />
           </div>
         );
       case 'surv-ecarts':
         return (
           <div className="space-y-8">
-            <SurveillancesTab focus={focusRegistre} />
-            <EcartsTab focus={focusRegistre} />
+            <SurveillancesTab focus={focusRegistre} searchTerm={searchTerm} selectedYear={selectedYear} selectedAerodrome={selectedAerodrome} />
+            <EcartsTab focus={focusRegistre} searchTerm={searchTerm} selectedYear={selectedYear} selectedAerodrome={selectedAerodrome} />
           </div>
         );
       case 'evenements-formations':
         return (
           <div className="space-y-8">
-            <EvenementsTab />
-            <FormationsTab />
+            <EvenementsTab searchTerm={searchTerm} selectedYear={selectedYear} selectedAerodrome={selectedAerodrome} />
+            <FormationsTab searchTerm={searchTerm} selectedYear={selectedYear} selectedAerodrome={selectedAerodrome} />
           </div>
         );
       case 'documents-dossiers':
@@ -2160,12 +2273,14 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
               viewMode={viewMode}
               searchTerm={searchTerm}
               selectedYear={selectedYear}
+              selectedAerodrome={selectedAerodrome}
               onViewDetails={(entry) => { setSelectedEntry(entry); setShowDetailModal(true); }}
             />
             <DocumentsTab
               viewMode={viewMode}
               searchTerm={searchTerm}
               selectedYear={selectedYear}
+              selectedAerodrome={selectedAerodrome}
               onViewDetails={(entry) => { setSelectedEntry(entry); setShowDetailModal(true); }}
               filterType="dossier"
             />
@@ -2177,7 +2292,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
   };
 
   const showFilters = activeTab !== 'dashboard';
-  const showYearFilter = activeTab !== 'dashboard' && activeTab !== 'cert-homo';
+  const showYearFilter = activeTab !== 'dashboard';
   const showAerodromeFilter = ['cert-homo', 'surv-ecarts', 'evenements-formations', 'documents-dossiers'].includes(activeTab);
 
   return (
@@ -2259,6 +2374,11 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
 
       {/* Assistant IA — explications détaillées sur les processus, la surveillance et l'archivage */}
       <Card className="border-brand/20 bg-brand-soft/30" icon={<Brain className="w-4 h-4 text-brand" aria-hidden="true" />} title="Assistant Registre — explications IA">
+        <details>
+          <summary className="cursor-pointer text-sm font-medium text-brand">
+            Ouvrir l’assistant Registre — explications IA
+          </summary>
+          <div className="mt-3">
         <p className="text-xs text-foreground/80 mb-3">
           L’IA s’appuie sur les données réelles du registre (entrées, statuts, chronologies, pièces) pour expliquer en profondeur les processus, la surveillance et l’archivage.
         </p>
@@ -2306,25 +2426,25 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
             </div>
           </div>
         )}
+          </div>
+        </details>
       </Card>
 
       {/* Barre d'outils - UNE SEULE LIGNE */}
       {showFilters && (
         <Card className="border-brand/20 bg-brand-soft/30" icon={<Filter className="w-4 h-4 text-brand" />} title="Filtres & recherche">
           <div className="flex flex-wrap items-center gap-3">
-            {/* Recherche */}
-            {activeTab === 'documents-dossiers' && (
-              <div className="flex-1 min-w-[200px] relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <input aria-label="Rechercher dans les documents..."
-                  type="text"
-                  placeholder="Rechercher dans les documents..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className={`w-full h-10 pl-9 pr-3 rounded-xl border border-border bg-background text-foreground text-sm ${focusClass}`}
-                />
-              </div>
-            )}
+            {/* Recherche globale de l'onglet courant */}
+            <div className="flex-1 min-w-[240px] relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <input aria-label="Rechercher dans le registre (référence, titre, description, aérodrome…)"
+                type="text"
+                placeholder="Rechercher (référence, titre, description, aérodrome…)"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className={`w-full h-10 pl-9 pr-3 rounded-xl border border-border bg-background text-foreground text-sm ${focusClass}`}
+              />
+            </div>
 
             {/* Filtre année */}
             {showYearFilter && (
@@ -2366,11 +2486,24 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
               </div>
             )}
 
+            {/* Réinitialiser les filtres */}
+            {filtresRegistreActifs && (
+              <button type="button" onClick={reinitialiserFiltresRegistre} className="btn btn-secondary btn-sm gap-1.5 h-10">
+                <X className="w-4 h-4" aria-hidden="true" />
+                Réinitialiser
+              </button>
+            )}
+
             {/* Export CSV */}
             <button className="action-button hover:scale-105 transition-all duration-200" aria-label="Exporter" title="Exporter">
               <Download className="w-4 h-4" />
             </button>
           </div>
+          <p role="status" aria-live="polite" className="mt-2 text-xs text-muted-foreground">
+            {filtresRegistreActifs
+              ? `Filtres actifs appliqués à cet onglet${selectedYear !== 'all' ? ` — année ${selectedYear}` : ''}${selectedAerodrome !== 'all' ? ` — aérodrome filtré` : ''}${searchTerm.trim() ? ` — recherche « ${searchTerm.trim()} »` : ''}.`
+              : 'Aucun filtre actif — toutes les années et tous les aérodromes sont affichés.'}
+          </p>
         </Card>
       )}
 
