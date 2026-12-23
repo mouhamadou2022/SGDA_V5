@@ -38,6 +38,8 @@ import { MODULE_CATALOG, libelleModule } from '@/lib/moduleCatalog'
 import { CIBLES_CONTRIBUTION, STATUTS_CONTRIBUTION, TYPES_DEMANDE_CONTRIBUTION } from '@/lib/usoap/constantes'
 import { exigerAdminUsoap, exigerProducteurUsoap } from '@/lib/usoap/roles'
 import { analyserCorpusPreuve, motsClesAnalyse, normaliserTexteAnalyse } from '@/lib/usoap/analyse/service'
+import { cleAlerte } from '@/lib/usoap/alertes/service'
+import { motsRecherche } from '@/lib/usoap/documents/service'
 import datasetOaci from '../../scripts/data/usoap-oaci-aga-reports.json'
 import datasetSgs from '../../scripts/data/usoap-sgs-pac-2024.json'
 
@@ -408,6 +410,29 @@ describe('USOAP AGA — analyse déterministe des preuves importées', () => {
     expect(r.preuves_attendues_couvertes).toEqual([])
     expect(r.preuves_attendues_manquantes.length).toBe(2)
     expect(r.signaux).toEqual(expect.arrayContaining(['faible_correspondance_pq', 'preuves_attendues_manquantes']))
+  })
+})
+
+describe('USOAP AGA — surveillance continue (alertes, recherche, jobs)', () => {
+  test('clé d’alerte stable : jamais basée sur un snapshot éphémère', () => {
+    // Deux recalculs successifs produisent la même clé pour un EC sous seuil.
+    const a = cleAlerte({ type: 'ec_difficulte', ec_code: 'EC-6', source_id: null, titre: `${'EC-6'} sous le seuil (55.0 %)` })
+    const b = cleAlerte({ type: 'ec_difficulte', ec_code: 'EC-6', source_id: null, titre: `${'EC-6'} sous le seuil (52.0 %)` })
+    expect(a).toBe('ec_difficulte:ec:EC-6')
+    expect(a).toBe(b)
+    // Une alerte liée à une entité réelle reste ancrée à son identifiant.
+    expect(cleAlerte({ type: 'pac_retard', source_id: 'pac-1', ec_code: 'EC-6' })).toBe('pac_retard:source:pac-1')
+    // Les alertes sans entité (domaine) sont distinguées par leur titre stable.
+    expect(cleAlerte({ type: 'couverture_insuffisante', titre: 'Couverture EI officiel insuffisante (10.0 %)' }))
+      .toContain('couverture_insuffisante:titre:Couverture EI officiel insuffisante')
+  })
+
+  test('recherche AERORISQ : une question naturelle devient des mots-clés interrogeables', () => {
+    const mots = motsRecherche('Quelles preuves sont attendues pour la PQ 8.151 enlèvement des aéronefs immobilisés ?')
+    expect(mots).toEqual(expect.arrayContaining(['preuves', 'attendues', '8.151', 'enlevement', 'aeronefs', 'immobilises']))
+    expect(mots).not.toContain('les')
+    expect(mots).not.toContain('pour')
+    expect(mots).not.toContain('sont')
   })
 })
 

@@ -1,11 +1,12 @@
 // app/api/cron/usoap-jobs/route.ts
-// Traitement de la file de jobs USOAP (exports, recalculs EI, alertes).
-// Protégé par CRON_SECRET comme les autres crons ; aucune donnée officielle
-// n'est inventée : les jobs exécutent les mêmes services que le module.
+// Boucle de surveillance continue USOAP CMA – AGA : alimente la file avec les
+// tâches récurrentes (contrôle quotidien des alertes, recalcul hebdomadaire de
+// rattrapage de l'EI, extraction/indexation des documents) puis traite les jobs
+// avec bail, reprise et idempotence. Protégé par CRON_SECRET comme les autres crons.
 
 import { NextResponse } from 'next/server'
 import { getAdminClient, requireCron } from '@/lib/api/serverAuth'
-import { traiterFileJobs } from '@/lib/usoap/jobs/queue'
+import { assurerJobsPeriodiques, traiterFileJobs } from '@/lib/usoap/jobs/queue'
 
 export const maxDuration = 300
 
@@ -17,8 +18,9 @@ async function executer(request: Request) {
     return NextResponse.json({ error: 'Configuration serveur manquante.' }, { status: 500 })
   }
   try {
+    const periodiques = await assurerJobsPeriodiques(admin)
     const resultat = await traiterFileJobs(admin, { limite: 10 })
-    return NextResponse.json({ ok: true, ...resultat })
+    return NextResponse.json({ ok: true, periodiques, ...resultat })
   } catch (error) {
     console.error('[cron/usoap-jobs]', error)
     return NextResponse.json(

@@ -111,6 +111,8 @@ export interface RecalculEiParams {
     | 'recalcul_manuel'
   acteur?: ActeurUsoap | null
   sourceEvenementId?: string | null
+  /** Pour les recalculs périodiques : ne pas empiler de snapshots identiques. */
+  ignorerInchanges?: boolean
 }
 
 function preparerLignesSnapshot(
@@ -224,11 +226,44 @@ export async function recalculerEtStockerEi(client: SupabaseClient, params: Reca
     }))
   }
 
-  for (let i = 0; i < lignes.length; i += 100) {
-    const { error } = await client.from('usoap_ei_snapshots').insert(lignes.slice(i, i + 100))
+  let aInserer = lignes
+  let ignores = 0
+  if (params.ignorerInchanges && lignes.length > 0) {
+    const { data: derniers } = await client
+      .from('v_usoap_ei_courant')
+      .select('*')
+      .eq('cycle_id', params.cycleId)
+      .eq('edition_id', params.editionId)
+    const cle = (r: any) => [
+      r.type_ei, r.portee, r.ec_code ?? '', r.ppq_only ? '1' : '0', r.portee_calcul,
+    ].join('|')
+    const parCle = new Map((derniers ?? []).map((r: any) => [cle(r), r]))
+    const norm = (v: unknown) => (v === null || v === undefined ? '' : String(Number(v)))
+    aInserer = lignes.filter((ligne: any) => {
+      const precedent: any = parCle.get(cle(ligne))
+      if (!precedent) return true
+      const identique = norm(precedent.valeur) === norm(ligne.valeur)
+        && norm(precedent.taux_couverture) === norm(ligne.taux_couverture)
+        && Number(precedent.nb_satisfaisantes || 0) === Number(ligne.nb_satisfaisantes || 0)
+        && Number(precedent.nb_non_satisfaisantes || 0) === Number(ligne.nb_non_satisfaisantes || 0)
+        && Number(precedent.nb_non_applicables || 0) === Number(ligne.nb_non_applicables || 0)
+        && Number(precedent.nb_non_evaluees || 0) === Number(ligne.nb_non_evaluees || 0)
+        && Number(precedent.nb_applicables || 0) === Number(ligne.nb_applicables || 0)
+      if (identique) ignores += 1
+      return !identique
+    })
+  }
+
+  for (let i = 0; i < aInserer.length; i += 100) {
+    const { error } = await client.from('usoap_ei_snapshots').insert(aInserer.slice(i, i + 100))
     if (error) throw new ErreurUsoap(`Enregistrement des snapshots EI impossible : ${error.message}`, 500)
   }
-  return { nb_snapshots: lignes.length, resultats_cumul: resultatsCumul.size, evaluations: evaluations.size }
+  return {
+    nb_snapshots: aInserer.length,
+    nb_ignores_inchanges: ignores,
+    resultats_cumul: resultatsCumul.size,
+    evaluations: evaluations.size,
+  }
 }
 
 export interface EtatEi {
@@ -371,7 +406,10 @@ export async function listerSnapshotsEi(
   if (error) throw new ErreurUsoap(`Lecture des séries EI impossible : ${error.message}`, 500)
   // Les anciens imports agrégés sans périmètre explicite (mélangeant tous les
   // domaines OACI) sont ignorés : seuls les snapshots de périmètre AGA font foi.
+  // Les snapshots sans valeur (recalculs sans donnée) ne sont pas des points
+  // de série : l'état courant est exposé séparément par calculerEtatEi.
   return ((data ?? []) as any[]).filter(r => {
+    if (r.valeur === null || r.valeur === undefined) return false
     const d = r.details || {}
     if (d.import_oaci === true && d.agregat_officiel === true) return d.perimetre_audit === 'AGA'
     return true

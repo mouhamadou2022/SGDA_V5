@@ -163,9 +163,35 @@ export async function creerAlerteManuelle(
   return data
 }
 
+/**
+ * Clé d'identité stable d'une alerte déterministe : elle ne dépend jamais d'un
+ * identifiant éphémère (snapshot recalculé) afin qu'une condition durable ne
+ * recrée pas une alerte à chaque recalcul, et qu'une condition levée puisse
+ * être résolue automatiquement.
+ */
+export function cleAlerte(params: {
+  type: string
+  source_id?: string | null
+  ec_code?: string | null
+  pq_id?: string | null
+  titre?: string | null
+}): string {
+  if (params.source_id) return `${params.type}:source:${params.source_id}`
+  if (params.ec_code) return `${params.type}:ec:${params.ec_code}`
+  if (params.pq_id) return `${params.type}:pq:${params.pq_id}`
+  return `${params.type}:titre:${params.titre ?? ''}`
+}
+
 async function alerteDejaActive(
   client: SupabaseClient,
-  params: { cycleId: string; typeAlerte: string; sourceId?: string | null; ecCode?: string | null; pqId?: string | null },
+  params: {
+    cycleId: string
+    typeAlerte: string
+    sourceId?: string | null
+    ecCode?: string | null
+    pqId?: string | null
+    titre?: string | null
+  },
 ): Promise<boolean> {
   let q = client
     .from('usoap_alertes')
@@ -177,6 +203,7 @@ async function alerteDejaActive(
   if (params.sourceId) q = q.eq('source_id', params.sourceId)
   else if (params.ecCode) q = q.eq('ec_code', params.ecCode)
   else if (params.pqId) q = q.eq('pq_id', params.pqId)
+  else if (params.titre) q = q.eq('titre', params.titre)
   const { data } = await q
   return (data ?? []).length > 0
 }
@@ -184,6 +211,7 @@ async function alerteDejaActive(
 export interface ResultatEvaluationAlertes {
   cycle_id: string
   nb_creees: number
+  nb_resolues: number
   nb_ignorees_doublons: number
   par_type: Record<string, number>
 }
@@ -206,6 +234,7 @@ export async function evaluerAlertes(
       .select('*')
       .eq('cycle_id', cycle.id)
       .eq('portee', 'domaine')
+      .not('valeur', 'is', null)
       .order('calcule_le', { ascending: false })
       .limit(200),
   ])
@@ -343,15 +372,21 @@ export async function evaluerAlertes(
         titre: `${s.ec_code} sous le seuil (${Number(s.valeur).toFixed(1)} %)`,
         detail: `EI ${officiel ? 'officiel OACI' : 'interne indicatif'} ${Number(s.valeur).toFixed(1)} % < seuil ${seuils.ei_ec_bas} %.`,
         ec_code: s.ec_code,
+        // Pas de source_id : l'id du snapshot change à chaque recalcul.
         source_type: 'ei_snapshot',
-        source_id: s.id,
+        source_id: null,
       })
     }
   }
 
   // Évolution défavorable de l'EI domaine (officiel et interne séparément).
+  const seriesDomaine = (eiSeries.data ?? []).filter(s => {
+    const d = (s as any).details || {}
+    if (d.import_oaci === true && d.agregat_officiel === true && d.perimetre_audit !== 'AGA') return false
+    return true
+  })
   for (const type of ['officiel', 'interne']) {
-    const serie = (eiSeries.data ?? [])
+    const serie = seriesDomaine
       .filter(s => s.type_ei === type && s.portee === 'domaine' && s.portee_calcul === 'cumul_cycle' && s.valeur !== null)
     const dernier = serie[0]
     const precedent = serie[1]
@@ -363,7 +398,7 @@ export async function evaluerAlertes(
         titre: `Baisse de l'EI ${type === 'officiel' ? 'officiel' : 'interne indicatif'} de ${(Number(precedent.valeur) - Number(dernier.valeur)).toFixed(1)} points`,
         detail: `Passage de ${Number(precedent.valeur).toFixed(1)} % à ${Number(dernier.valeur).toFixed(1)} %.`,
         source_type: 'ei_snapshot',
-        source_id: dernier.id,
+        source_id: null,
       })
     }
   }
@@ -372,7 +407,7 @@ export async function evaluerAlertes(
   for (const type of ['officiel', 'interne']) {
     const s = (dernieresValeurs ?? []).find(x => x.type_ei === type && x.portee === 'domaine' && x.portee_calcul === 'cumul_cycle') ||
       (dernierOfficiel.get(`${type}:domaine:`) ?? null)
-    if (s && s.taux_couverture !== null && Number(s.taux_couverture) < seuils.couverture_min) {
+    if (s && s.valeur !== null && s.valeur !== undefined && s.taux_couverture !== null && Number(s.taux_couverture) < seuils.couverture_min) {
       candidats.push({
         type: 'couverture_insuffisante',
         gravite: 'avertissement',
@@ -380,7 +415,7 @@ export async function evaluerAlertes(
         titre: `Couverture EI ${type === 'officiel' ? 'officiel' : 'interne'} insuffisante (${Number(s.taux_couverture).toFixed(1)} %)`,
         detail: `Moins de ${seuils.couverture_min} % des PQ applicables sont évaluées.`,
         source_type: 'ei_snapshot',
-        source_id: s.id,
+        source_id: null,
       })
     }
   }
@@ -409,9 +444,21 @@ export async function evaluerAlertes(
   let creees = 0
   let doublons = 0
   const parType: Record<string, number> = {}
+  const clesCandidats = new Set(candidats.map(c => cleAlerte({
+    type: c.type,
+    source_id: c.source_id ?? null,
+    ec_code: c.ec_code ?? null,
+    pq_id: c.pq_id ?? null,
+    titre: c.titre,
+  })))
   for (const c of candidats) {
     const existe = await alerteDejaActive(client, {
-      cycleId: cycle.id, typeAlerte: c.type, sourceId: c.source_id ?? null, ecCode: c.ec_code ?? null, pqId: c.pq_id ?? null,
+      cycleId: cycle.id,
+      typeAlerte: c.type,
+      sourceId: c.source_id ?? null,
+      ecCode: c.ec_code ?? null,
+      pqId: c.pq_id ?? null,
+      titre: c.titre,
     })
     if (existe) { doublons += 1; continue }
     const { error } = await client.from('usoap_alertes').insert({
@@ -434,22 +481,64 @@ export async function evaluerAlertes(
     }
   }
 
+  // Résolution automatique : une alerte système encore « nouvelle » dont la
+  // condition a disparu (PAC résolu, déficience soldée, seuil rétabli…) est
+  // clôturée. Les alertes déjà prises en main par un humain (en_revue, ignoree,
+  // resolue) ne sont jamais modifiées automatiquement.
+  let resolues = 0
+  try {
+    const { data: actives } = await client
+      .from('usoap_alertes')
+      .select('id, type_alerte, source_id, ec_code, pq_id, titre')
+      .eq('cycle_id', cycle.id)
+      .eq('origine', 'systeme')
+      .eq('statut', 'nouvelle')
+    const maintenant = new Date().toISOString()
+    for (const alerte of actives ?? []) {
+      const cle = cleAlerte({
+        type: alerte.type_alerte,
+        source_id: alerte.source_id,
+        ec_code: alerte.ec_code,
+        pq_id: alerte.pq_id,
+        titre: alerte.titre,
+      })
+      if (clesCandidats.has(cle)) continue
+      const { error } = await client
+        .from('usoap_alertes')
+        .update({
+          statut: 'resolue',
+          decision: 'Résolution automatique : condition levée',
+          traite_le: maintenant,
+        })
+        .eq('id', alerte.id)
+      if (!error) resolues += 1
+    }
+  } catch (e) {
+    console.error('[usoap/alertes] résolution automatique impossible', e)
+  }
+
   await journaliserAudit(client, {
     acteur: params.acteur ?? null,
     action: 'evaluation_alertes',
     entiteType: 'cycle',
     entiteId: cycle.id,
-    apres: { nb_creees: creees, nb_doublons: doublons, par_type: parType },
+    apres: { nb_creees: creees, nb_resolues: resolues, nb_doublons: doublons, par_type: parType },
   })
-  if (creees > 0) {
+  if (creees > 0 || resolues > 0) {
     await emettreEvenement(client, {
       cycleId: cycle.id,
       typeEvenement: 'alertes_evaluees',
       entiteType: 'cycle',
       entiteId: cycle.id,
-      payload: { nb_creees: creees, par_type: parType },
+      payload: { nb_creees: creees, nb_resolues: resolues, par_type: parType },
       acteur: params.acteur ?? null,
     })
   }
-  return { cycle_id: cycle.id, nb_creees: creees, nb_ignorees_doublons: doublons, par_type: parType }
+  return {
+    cycle_id: cycle.id,
+    nb_creees: creees,
+    nb_resolues: resolues,
+    nb_ignorees_doublons: doublons,
+    par_type: parType,
+  }
 }

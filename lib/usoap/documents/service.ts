@@ -271,6 +271,78 @@ function extraireTexteBrut(buffer: Uint8Array): { texte: string; paragraphes: Ar
   return { texte, paragraphes: paragraphes.map(p => ({ texte: p, page: 1 })) }
 }
 
+/**
+ * Charge pdfjs-dist (ESM uniquement en v6) en dehors du système de modules du
+ * bundler : sur Node 22.13+/24, `require(esm)` est natif et fonctionne aussi
+ * bien dans Next.js que dans Jest, contrairement à un import dynamique évalué
+ * dans le contexte VM du serveur de développement.
+ */
+function chargerPdfjs(): any {
+  const proc = process as any
+  if (typeof proc.getBuiltinModule === 'function') {
+    const { createRequire } = proc.getBuiltinModule('module')
+    const { join } = proc.getBuiltinModule('path')
+    const req = createRequire(join(process.cwd(), 'package.json'))
+    return req('pdfjs-dist/legacy/build/pdf.mjs')
+  }
+  // Repli pour les runtimes Node sans getBuiltinModule (>= 22.13 requis par pdfjs-dist)
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { createRequire } = require('module') as typeof import('module')
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { join } = require('path') as typeof import('path')
+  const req = createRequire(join(process.cwd(), 'package.json'))
+  return req('pdfjs-dist/legacy/build/pdf.mjs')
+}
+
+async function extrairePdfAvecPdfjs(buffer: Uint8Array): Promise<{ texte: string; paragraphes: Array<{ texte: string; page: number }> }> {
+  const pdfjs: any = chargerPdfjs()
+  const pdf = await pdfjs.getDocument({
+    data: new Uint8Array(buffer),
+    useWorkerFetch: false,
+    isEvalSupported: false,
+    useSystemFonts: true,
+    verbosity: 0,
+  }).promise
+  const paragraphes: Array<{ texte: string; page: number }> = []
+  for (let p = 1; p <= pdf.numPages; p += 1) {
+    const page = await pdf.getPage(p)
+    const contenu = await page.getTextContent()
+    const items = (contenu.items || []) as any[]
+    let courant = ''
+    for (const it of items) {
+      if (typeof it?.str !== 'string') continue
+      courant += it.str
+      if (it.hasEOL) courant += '\n'
+      else if (!it.str.endsWith(' ')) courant += ' '
+    }
+    const lignes = courant.split(/\n+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean)
+    for (const ligne of lignes) paragraphes.push({ texte: ligne, page: p })
+  }
+  const texte = paragraphes.map(p => p.texte).join('\n\n')
+  if (!texte.trim()) {
+    throw new Error('PDF sans texte extractible (scan probable) : utilisez une saisie manuelle ou une version texte.')
+  }
+  return { texte, paragraphes }
+}
+
+async function extrairePdfTexte(buffer: Uint8Array): Promise<{ texte: string; paragraphes: Array<{ texte: string; page: number }> }> {
+  let erreurPdfjs = ''
+  try {
+    return await extrairePdfAvecPdfjs(buffer)
+  } catch (e) {
+    erreurPdfjs = (e as Error).message
+  }
+  try {
+    return extrairePdfSimple(buffer)
+  } catch (e) {
+    const msg = (e as Error).message
+    if (erreurPdfjs && !msg.includes(erreurPdfjs)) {
+      throw new Error(`${msg} (pdfjs : ${erreurPdfjs})`)
+    }
+    throw e
+  }
+}
+
 function extrairePdfSimple(buffer: Uint8Array): { texte: string; paragraphes: Array<{ texte: string; page: number }> } {
   const brut = Buffer.from(buffer).toString('latin1')
   const blocs: string[] = []
@@ -360,7 +432,7 @@ export async function extraireDocument(
       resultat = extraireXlsx(buffer)
     } else if (nom.endsWith('.pdf') || mime.includes('pdf')) {
       methode = 'pdf_texte'
-      resultat = extrairePdfSimple(buffer)
+      resultat = await extrairePdfTexte(buffer)
     } else if (estTexte) {
       methode = 'saisie_manuel'
       resultat = extraireTexteBrut(buffer)
@@ -466,6 +538,21 @@ export async function extraireDocument(
   }
 }
 
+const MOTS_VIDES_RECHERCHE = new Set([
+  'les', 'des', 'une', 'que', 'qui', 'pour', 'avec', 'dans', 'sur', 'par', 'est', 'sont', 'aux', 'ses', 'son', 'sa',
+  'leur', 'leurs', 'cette', 'ces', 'cet', 'tous', 'toutes', 'tout', 'plus', 'moins', 'mais', 'ou', 'et', 'en', 'du',
+  'de', 'la', 'le', 'un', 'il', 'elle', 'ils', 'elles', 'on', 'au', 'ne', 'pas', 'se', 'ce', 'sans', 'sous', 'entre',
+  'comme', 'doit', 'doivent', 'etre', 'être', 'avoir', 'fait', 'faire', 'quel', 'quelle', 'quels', 'quelles',
+  'comment', 'quoi', 'quand', 'combien', 'a', 'à', 'y', 'd', 'l', 's', 'n',
+])
+
+/** Mots significatifs d'une question (sans accents, sans mots vides, codes conservés). */
+export function motsRecherche(requete: string): string[] {
+  const texte = String(requete || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const tokens = texte.match(/\d+\.\d+|[a-z0-9]{3,}/g) || []
+  return Array.from(new Set(tokens.filter(t => !MOTS_VIDES_RECHERCHE.has(t)))).slice(0, 8)
+}
+
 export async function rechercherChunks(
   client: SupabaseClient,
   params: { requete: string; documentId?: string | null; limite?: number },
@@ -473,23 +560,45 @@ export async function rechercherChunks(
   const requete = params.requete.trim()
   if (!requete) return []
   const limite = Math.max(1, Math.min(50, params.limite || 20))
-  let q = client
+  const mots = motsRecherche(requete)
+  const selection = 'id, document_id, version_id, chunk_id, page, section, paragraphe, texte, ordre, document:usoap_documents(titre, type_document, reference)'
+
+  // 1) Recherche plein texte : tous les mots significatifs en OR pour accepter
+  //    une question naturelle (« Quelles preuves pour la PQ 8.151 ? »).
+  if (mots.length > 0) {
+    let q = client
+      .from('usoap_document_chunks')
+      .select(selection)
+      .limit(limite)
+    if (params.documentId) q = q.eq('document_id', params.documentId)
+    const { data, error } = await q.textSearch('tsv', mots.join(' or '), { type: 'websearch', config: 'french' })
+    if (!error && data && data.length > 0) return data
+  }
+
+  // 2) Repli lexical déterministe sur les mots significatifs.
+  const termes = mots.length > 0 ? mots : [requete.replace(/[%_,()]/g, '').trim()].filter(Boolean)
+  if (termes.length > 0) {
+    let q2 = client
+      .from('usoap_document_chunks')
+      .select(selection)
+      .limit(limite)
+      .or(termes.map(m => `texte.ilike.%${m}%`).join(','))
+    if (params.documentId) q2 = q2.eq('document_id', params.documentId)
+    const { data: data2, error: err2 } = await q2
+    if (err2) throw new ErreurUsoap(`Recherche documentaire impossible : ${err2.message}`, 500)
+    if (data2 && data2.length > 0) return data2
+  }
+
+  // 3) Dernier repli : sous-chaîne exacte de la requête nettoyée.
+  let q3 = client
     .from('usoap_document_chunks')
-    .select('id, document_id, version_id, chunk_id, page, section, paragraphe, texte, ordre, document:usoap_documents(titre, type_document, reference)')
-    .limit(limite)
-  if (params.documentId) q = q.eq('document_id', params.documentId)
-  const { data, error } = await q.textSearch('tsv', requete, { type: 'websearch', config: 'french' })
-  if (!error && data && data.length > 0) return data
-  // Repli lexical déterministe si la requête full-text ne retourne rien.
-  let q2 = client
-    .from('usoap_document_chunks')
-    .select('id, document_id, version_id, chunk_id, page, section, paragraphe, texte, ordre, document:usoap_documents(titre, type_document, reference)')
+    .select(selection)
     .ilike('texte', `%${requete.replace(/[%_]/g, '')}%`)
     .limit(limite)
-  if (params.documentId) q2 = q2.eq('document_id', params.documentId)
-  const { data: data2, error: err2 } = await q2
-  if (err2) throw new ErreurUsoap(`Recherche documentaire impossible : ${err2.message}`, 500)
-  return data2 ?? []
+  if (params.documentId) q3 = q3.eq('document_id', params.documentId)
+  const { data: data3, error: err3 } = await q3
+  if (err3) throw new ErreurUsoap(`Recherche documentaire impossible : ${err3.message}`, 500)
+  return data3 ?? []
 }
 
 export async function urlSigneeDocument(

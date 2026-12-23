@@ -5,6 +5,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { journaliserAudit, emettreEvenement } from '@/lib/usoap/audit'
 import { recalculerEtStockerEi } from '@/lib/usoap/ei/service'
+import { evaluerAlertes } from '@/lib/usoap/alertes/service'
 import { STATUTS_INTERNES, type StatutInterne } from '@/lib/usoap/constantes'
 import { ErreurUsoap, type ActeurUsoap, type CycleUsoap, type EvaluationUsoap } from '@/lib/usoap/types'
 
@@ -207,6 +208,11 @@ export async function validerEvaluation(
     acteur,
     sourceEvenementId: evaluationId,
   })
+  try {
+    await evaluerAlertes(client, { cycleId: existante.cycle_id, acteur })
+  } catch (e) {
+    console.error('[usoap/evaluations] évaluation des alertes impossible', e)
+  }
   return evaluation
 }
 
@@ -240,6 +246,19 @@ export async function marquerEvaluationAReviser(
     avant: { etat_cycle_vie: existante.etat_cycle_vie },
     apres: { etat_cycle_vie: 'a_reviser', motif: params.motif },
   })
+  await emettreEvenement(client, {
+    cycleId: existante.cycle_id,
+    typeEvenement: 'evaluation_a_reviser',
+    entiteType: 'evaluation',
+    entiteId: params.evaluationId,
+    payload: { pq_id: existante.pq_id, motif: params.motif },
+    acteur: params.acteur,
+  })
+  try {
+    await evaluerAlertes(client, { cycleId: existante.cycle_id, acteur: params.acteur })
+  } catch (e) {
+    console.error('[usoap/evaluations] évaluation des alertes impossible', e)
+  }
   return data as EvaluationUsoap
 }
 

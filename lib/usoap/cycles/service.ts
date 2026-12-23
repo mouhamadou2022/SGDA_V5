@@ -7,6 +7,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { USOAP_DOMAINE_DEFAUT, type EcCode } from '@/lib/usoap/constantes'
 import { journaliserAudit, emettreEvenement } from '@/lib/usoap/audit'
 import { recalculerEtStockerEi } from '@/lib/usoap/ei/service'
+import { evaluerAlertes } from '@/lib/usoap/alertes/service'
 import {
   ErreurUsoap,
   type ActeurUsoap,
@@ -542,6 +543,11 @@ export async function validerResultatOfficiel(
     acteur,
     sourceEvenementId: resultatId,
   })
+  try {
+    await evaluerAlertes(client, { cycleId: mission.cycle_id, acteur })
+  } catch (e) {
+    console.error('[usoap/cycles] évaluation des alertes impossible', e)
+  }
   return maj as ResultatOfficielUsoap
 }
 

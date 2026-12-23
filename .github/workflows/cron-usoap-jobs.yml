@@ -1,0 +1,29 @@
+# .github/workflows/cron-usoap-jobs.yml
+# Surveillance continue USOAP CMA – AGA : contrôle quotidien des alertes,
+# recalcul hebdomadaire de rattrapage de l'EI et extraction/indexation des
+# documents en attente. Nécessite : secrets.CRON_SECRET + secrets.SITE_URL.
+
+name: USOAP CMA AGA - surveillance continue et jobs
+
+on:
+  schedule:
+    # Toutes les 6h (00:00, 06:00, 12:00, 18:00 UTC)
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+jobs:
+  usage:
+    name: Traiter les jobs USOAP et évaluer les alertes
+    runs-on: ubuntu-latest
+    steps:
+      - name: Appeler le cron USOAP
+        run: |
+          HTTP_CODE=$(curl -s --max-time 300 -o response.json -w "%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.SITE_URL }}/api/cron/usoap-jobs")
+          echo "HTTP status: $HTTP_CODE"
+          cat response.json
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            echo "Echec: reponse non 2xx, le cron a echoue."
+            exit 1
+          fi

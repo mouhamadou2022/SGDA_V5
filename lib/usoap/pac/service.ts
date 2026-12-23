@@ -8,6 +8,16 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { ETAPES_PAC } from '@/lib/usoap/constantes'
 import { journaliserAudit, emettreEvenement, journaliserPacEvenement } from '@/lib/usoap/audit'
 import { ErreurUsoap, type ActeurUsoap, type CycleUsoap, type PacUsoap } from '@/lib/usoap/types'
+import { evaluerAlertes } from '@/lib/usoap/alertes/service'
+
+/** Rejoue les règles d'alerte après un changement d'état structurant du PAC. */
+async function reevaluerAlertesPac(client: SupabaseClient, cycleId: string, acteur: ActeurUsoap) {
+  try {
+    await evaluerAlertes(client, { cycleId, acteur })
+  } catch (e) {
+    console.error('[usoap/pac] évaluation des alertes impossible', e)
+  }
+}
 
 export const ORDRE_ETAPES: Array<{ etape: string; ordre: number }> = [
   { etape: 'planifiee', ordre: 1 },
@@ -284,6 +294,7 @@ export async function modifierPac(
     avant: { titre: avant.titre, echeance_cible: avant.echeance_cible },
     apres: maj,
   })
+  if (patch.statutMiseEnOeuvreAnnule) await reevaluerAlertesPac(client, avant.cycle_id, patch.acteur)
   return data as PacUsoap
 }
 
@@ -335,6 +346,7 @@ export async function soumettrePac(
     payload: { reference: pac.reference, date_soumission: dateSoumission },
     acteur: params.acteur,
   })
+  await reevaluerAlertesPac(client, pac.cycle_id, params.acteur)
   return data as PacUsoap
 }
 
@@ -395,6 +407,7 @@ export async function decisionOaciPac(
     payload: { reference: pac.reference, decision: params.decision },
     acteur: params.acteur,
   })
+  await reevaluerAlertesPac(client, pac.cycle_id, params.acteur)
   return data as PacUsoap
 }
 
@@ -568,6 +581,7 @@ export async function transitionnerEtapePac(
     payload: { reference: pac.reference, etape: params.etape, statut: params.statut, statut_mise_en_oeuvre: statutMiseEnOeuvre },
     acteur: params.acteur,
   })
+  await reevaluerAlertesPac(client, pac.cycle_id, params.acteur)
   return { etape: data, pac: { ...pac, statut_mise_en_oeuvre: statutMiseEnOeuvre }, deficiences_resolues: deficiencesResolues }
 }
 

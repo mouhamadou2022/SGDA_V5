@@ -7,7 +7,7 @@ import path from 'path'
  */
 const nextConfig: NextConfig = {
   transpilePackages: ['leaflet'],
-  serverExternalPackages: ['resend', 'twilio'],
+  serverExternalPackages: ['resend', 'twilio', 'pdfjs-dist'],
 
   images: {
     remotePatterns: [

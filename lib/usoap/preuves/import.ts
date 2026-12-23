@@ -12,6 +12,7 @@ import { resoudreCycleSituation } from '@/lib/usoap/cockpit/service'
 import { creerDocument, extraireDocument } from '@/lib/usoap/documents/service'
 import { creerPreuve, lierPreuveAqPq, validerPreuve } from '@/lib/usoap/preuves/service'
 import { analyserPreuveImportee } from '@/lib/usoap/analyse/service'
+import { evaluerAlertes } from '@/lib/usoap/alertes/service'
 
 export interface FichierPreuveImport {
   buffer: Uint8Array
@@ -251,5 +252,10 @@ export async function importerPreuvesAdmin(
     payload: { nb_fichiers: fichiers.length, importees, validees, analysees, evaluations_proposees: evaluationsProposees.length },
     acteur: params.acteur,
   })
+  try {
+    await evaluerAlertes(client, { cycleId: cycle.id, acteur: params.acteur })
+  } catch (e) {
+    console.error('[usoap/import-preuves] évaluation des alertes impossible', e)
+  }
   return resultat
 }

@@ -128,6 +128,7 @@ export async function executerJob(client: SupabaseClient, job: any) {
           type: payload.type || 'tous',
           declencheur: 'recalcul_manuel',
           acteur,
+          ignorerInchanges: payload.ignorer_inchanges !== false,
         })
         break
       }
@@ -235,6 +236,98 @@ export async function executerJob(client: SupabaseClient, job: any) {
       .single()
     return { ok: false, job: data, erreur: message }
   }
+}
+
+function cleSemaineIso(date: Date): string {
+  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()))
+  const jour = d.getUTCDay() || 7
+  d.setUTCDate(d.getUTCDate() + 4 - jour)
+  const debutAnnee = new Date(Date.UTC(d.getUTCFullYear(), 0, 1))
+  const numeroSemaine = Math.ceil((((d.getTime() - debutAnnee.getTime()) / 86400000) + 1) / 7)
+  return `${d.getUTCFullYear()}-W${String(numeroSemaine).padStart(2, '0')}`
+}
+
+/**
+ * Alimente la file de jobs avec les tâches récurrentes de surveillance
+ * continue : contrôle quotidien des alertes, recalcul hebdomadaire de
+ * rattrapage de l'EI et extraction/indexation des documents non encore
+ * extraits. Idempotent : une clé de déduplication par période/version évite
+ * toute recréation en boucle.
+ */
+export async function assurerJobsPeriodiques(
+  client: SupabaseClient,
+  params?: { aujourdHui?: string },
+) {
+  const maintenant = new Date()
+  const aujourdHui = params?.aujourdHui || maintenant.toISOString().slice(0, 10)
+  const semaine = cleSemaineIso(maintenant)
+  const resume = {
+    cycle_id: null as string | null,
+    job_alertes: false,
+    job_recalcul_ei: false,
+    jobs_extraction: 0,
+    jobs_crees: 0,
+  }
+  const existeCle = async (cle: string) => {
+    const { data } = await client.from('usoap_jobs').select('id').eq('dedupe_key', cle).limit(1)
+    return (data ?? []).length > 0
+  }
+  const { data: cycle } = await client
+    .from('usoap_cycles')
+    .select('id, edition_id, code')
+    .eq('domaine_code', 'AGA')
+    .eq('statut', 'en_cours')
+    .order('date_ouverture', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (cycle) {
+    resume.cycle_id = cycle.id
+    const cleAlertes = `cron-alertes-${cycle.id}-${aujourdHui}`
+    if (!(await existeCle(cleAlertes))) {
+      const r = await creerJob(client, {
+        typeJob: 'controle_alertes',
+        payload: { cycle_id: cycle.id },
+        dedupeKey: cleAlertes,
+        priorite: 6,
+      })
+      if (!r.dedupe) { resume.job_alertes = true; resume.jobs_crees += 1 }
+    }
+    const cleRecalcul = `cron-recalcul-ei-${cycle.id}-${semaine}`
+    if (!(await existeCle(cleRecalcul))) {
+      const r = await creerJob(client, {
+        typeJob: 'recalcul_ei',
+        payload: { cycle_id: cycle.id, edition_id: cycle.edition_id, type: 'tous' },
+        dedupeKey: cleRecalcul,
+        priorite: 3,
+      })
+      if (!r.dedupe) { resume.job_recalcul_ei = true; resume.jobs_crees += 1 }
+    }
+  }
+
+  const { data: docs } = await client
+    .from('usoap_documents')
+    .select('id, version_courante_id')
+    .is('deleted_at', null)
+    .not('version_courante_id', 'is', null)
+    .limit(100)
+  const versionIds = (docs ?? []).map(d => d.version_courante_id).filter(Boolean)
+  const { data: extractions } = versionIds.length > 0
+    ? await client.from('usoap_document_extractions').select('version_id, statut').in('version_id', versionIds).eq('statut', 'terminee')
+    : { data: [] as any[] }
+  const versionsExtraites = new Set((extractions ?? []).map(e => e.version_id))
+  for (const doc of docs ?? []) {
+    if (!doc.version_courante_id || versionsExtraites.has(doc.version_courante_id)) continue
+    const cle = `extraction-v2-${doc.id}-${doc.version_courante_id}`
+    if (await existeCle(cle)) continue
+    const r = await creerJob(client, {
+      typeJob: 'extraire_document',
+      payload: { document_id: doc.id, version_id: doc.version_courante_id },
+      dedupeKey: cle,
+      priorite: 5,
+    })
+    if (!r.dedupe) { resume.jobs_extraction += 1; resume.jobs_crees += 1 }
+  }
+  return resume
 }
 
 export async function traiterFileJobs(

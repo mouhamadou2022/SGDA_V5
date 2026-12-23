@@ -6,7 +6,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { journaliserAudit } from '@/lib/usoap/audit'
-import { rechercherChunks } from '@/lib/usoap/documents/service'
+import { rechercherChunks, motsRecherche } from '@/lib/usoap/documents/service'
 import { ErreurUsoap, type ActeurUsoap } from '@/lib/usoap/types'
 
 function nettoyerRecherche(q: string): string {
@@ -27,39 +27,56 @@ export async function rechercherSources(
   if (!q) return { chunks: [], pq: [], lecons: [], preuves: [] }
 
   const chunks = await rechercherChunks(client, { requete: q, limite }).catch(() => [])
+  const mots = motsRecherche(q)
+  const termes = mots.length > 0 ? mots : [q]
+  const orIlike = (champs: string[]) => {
+    const clauses: string[] = []
+    for (const mot of termes.slice(0, 6)) {
+      const propre = mot.replace(/[%_,()]/g, '')
+      if (!propre) continue
+      for (const champ of champs) clauses.push(`${champ}.ilike.%${propre}%`)
+    }
+    return clauses.join(',')
+  }
 
   let preuves: any[] = []
   try {
-    const { data } = await client
+    const filtre = orIlike(['extrait_texte', 'localisation_texte'])
+    let requete = client
       .from('usoap_preuves')
       .select('id, document_id, extrait_texte, localisation_texte, nature, etat_validation, date_preuve, document:usoap_documents(titre, reference)')
       .is('deleted_at', null)
-      .or(`extrait_texte.ilike.%${q}%,localisation_texte.ilike.%${q}%`)
       .limit(limite)
+    if (filtre) requete = requete.or(filtre)
+    const { data } = await requete
     preuves = data ?? []
   } catch { preuves = [] }
 
   let lecons: any[] = []
   try {
-    const { data } = await client
+    const filtre = orIlike(['contexte', 'erreur_constatee', 'correction_appliquee', 'regle_a_appliquer', 'cible_libelle'])
+    let requete = client
       .from('usoap_lecons_apprises')
       .select('*')
-      .or(`contexte.ilike.%${q}%,erreur_constatee.ilike.%${q}%,correction_appliquee.ilike.%${q}%,regle_a_appliquer.ilike.%${q}%,cible_libelle.ilike.%${q}%`)
       .order('created_at', { ascending: false })
       .limit(limite)
+    if (filtre) requete = requete.or(filtre)
+    const { data } = await requete
     lecons = data ?? []
   } catch { lecons = [] }
 
   const { data: active } = await client.from('usoap_editions').select('id').eq('statut', 'active').maybeSingle()
   let pq: any[] = []
   if (active?.id) {
-    const { data } = await client
+    const filtre = orIlike(['numero_affiche', 'question_texte', 'directives_texte'])
+    let requete = client
       .from('usoap_pq_versions')
       .select('id, pq_id, numero_affiche, question_texte, directives_texte, ec_code, ppq, references_oaci, edition_id')
       .eq('edition_id', active.id)
       .eq('statut_ligne', 'active')
-      .or(`numero_affiche.ilike.%${q}%,question_texte.ilike.%${q}%,directives_texte.ilike.%${q}%`)
       .limit(limite)
+    if (filtre) requete = requete.or(filtre)
+    const { data } = await requete
     pq = data ?? []
   }
   return { chunks, pq, lecons, preuves }
