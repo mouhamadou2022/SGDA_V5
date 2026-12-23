@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Prototype — Co-branding AERORISQ dans les rapports</title>
+<style>
+  :root{
+    --ink:#0d1726;
+    --muted:#5b6b82;
+    --light:#8b99ad;
+    --line:#d9dfe7;
+    --gold:#b87918;
+    --gold-soft:#f2a33c;
+    --navy:#0c192b;
+    --paper:#ffffff;
+    --bg:#e8edf4;
+    --serif:"Times New Roman", Georgia, serif;
+    --sans:"Segoe UI", Inter, Arial, sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(900px 420px at 50% -120px, rgba(12,25,43,.10), transparent 70%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    padding:32px 20px 64px;
+  }
+  .topbar{
+    max-width:900px;margin:0 auto 28px;
+    display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;
+  }
+  .topbar-title{display:flex;align-items:center;gap:12px}
+  .topbar-title img{width:42px;height:42px;border-radius:11px;display:block}
+  .topbar-title h1{font-size:18px;margin:0;letter-spacing:-.01em;color:var(--navy)}
+  .topbar-title p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+  .toggle{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:12px;font-weight:600;color:var(--navy);
+    background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 14px;
+    cursor:pointer;user-select:none;
+    box-shadow:0 4px 16px rgba(13,23,38,.06);
+  }
+  .toggle input{accent-color:var(--gold);width:15px;height:15px;margin:0}
+  .legend{
+    max-width:900px;margin:0 auto 26px;
+    display:grid;grid-template-columns:repeat(3,1fr);gap:10px;
+  }
+  .legend-item{
+    background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 13px;
+    display:flex;gap:10px;align-items:flex-start;font-size:12px;line-height:1.45;color:var(--muted);
+    box-shadow:0 4px 18px rgba(13,23,38,.04);
+  }
+  .legend-item strong{display:block;color:var(--navy);font-size:12.5px;margin-bottom:1px}
+  .num{
+    flex:none;width:22px;height:22px;border-radius:50%;
+    display:inline-flex;align-items:center;justify-content:center;
+    background:var(--gold-soft);color:#1b1204;font-weight:800;font-size:11px;
+    box-shadow:0 0 0 3px rgba(242,163,60,.18);
+  }
+  .sheet-wrap{max-width:900px;margin:0 auto 42px}
+  .sheet-label{
+    display:flex;align-items:center;gap:10px;
+    font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
+    margin:0 4px 12px;
+  }
+  .sheet-label::before{content:"";width:22px;height:2px;background:var(--gold-soft);border-radius:2px}
+  .sheet{
+    position:relative;
+    background:var(--paper);
+    width:100%;
+    aspect-ratio:210 / 297;
+    max-height:1180px;
+    box-shadow:0 22px 60px rgba(13,23,38,.18), 0 2px 8px rgba(13,23,38,.10);
+    border-radius:3px;
+    overflow:hidden;
+  }
+  .sheet-inner{position:absolute;inset:0;padding:6.4% 7.4% 5.6%;display:flex;flex-direction:column}
+
+  /* ── Page de garde ─────────────────────────────────────────── */
+  .cover-top{text-align:center;color:var(--ink)}
+  .cover-top .republique{font-family:var(--serif);font-size:.95vw;font-size:clamp(9px,1.1vw,11px);letter-spacing:.22em;font-weight:700;color:var(--muted)}
+  .cover-top .anacim-logo{height:clamp(48px,7.4vw,78px);width:auto;margin:1.9% auto 1.6%;display:block;object-fit:contain}
+  .cover-top .ministere{font-family:var(--serif);font-size:clamp(9px,1.02vw,11px);letter-spacing:.08em;color:var(--muted);margin-bottom:.8%}
+  .cover-top .agence{font-family:var(--serif);font-size:clamp(10px,1.22vw,13px);font-weight:700;letter-spacing:.03em}
+  .cover-top .dnaa{font-family:var(--serif);font-size:clamp(9px,1.05vw,11.5px);font-weight:700;letter-spacing:.04em;color:var(--muted);margin-top:.7%}
+  .cover-rule{height:1px;background:var(--line);margin:3.4% 0 2.6%}
+  .cover-title{
+    text-align:center;font-family:var(--serif);font-weight:700;line-height:1.22;
+    font-size:clamp(22px,3.1vw,36px);color:var(--ink);
+    margin:7.5% 0 2%;
+  }
+  .cover-sub{text-align:center;font-family:var(--serif);font-size:clamp(11px,1.3vw,15px);color:var(--muted);font-weight:600;margin-bottom:4%}
+  .cover-meta{
+    width:76%;margin:2.5% auto 0;border-collapse:collapse;font-size:clamp(9px,1.02vw,11.5px);
+    font-family:var(--serif);
+  }
+  .cover-meta td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+  .cover-meta td:first-child{width:34%;color:var(--muted);font-weight:700}
+  .cover-meta td:last-child{color:var(--ink)}
+  .cover-confidentialite{
+    text-align:center;font-family:var(--serif);font-style:italic;font-size:clamp(8px,.95vw,10.5px);
+    color:var(--light);margin-top:4.5%;
+  }
+  .cover-cobrand{
+    margin-top:auto;padding-top:3%;
+    border-top:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;gap:12px;
+  }
+  .cover-cobrand img{width:clamp(24px,2.6vw,32px);height:clamp(24px,2.6vw,32px);border-radius:8px;display:block}
+  .cover-cobrand .txt{text-align:left;line-height:1.35}
+  .cover-cobrand .txt strong{
+    display:block;font-size:clamp(9px,.98vw,11px);color:var(--ink);letter-spacing:.02em;
+  }
+  .cover-cobrand .txt span{
+    display:block;font-size:clamp(7.5px,.82vw,9.5px);color:var(--muted);letter-spacing:.03em;
+  }
+  .cover-cobrand .badge{
+    font-size:clamp(7px,.72vw,8.5px);font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--gold);border:1px solid rgba(184,121,24,.35);background:rgba(242,163,60,.08);
+    padding:3px 7px;border-radius:999px;white-space:nowrap;
+  }
+
+  /* ── Page de contenu ───────────────────────────────────────── */
+  .report-header{font-family:var(--serif)}
+  .report-header .row1{display:flex;align-items:center;justify-content:space-between;gap:14px}
+  .report-header .left-head{display:flex;align-items:center;gap:10px;min-width:0}
+  .report-header .anacim-mini{height:clamp(22px,2.9vw,32px);width:auto;display:block;object-fit:contain}
+  .report-header .org{font-size:clamp(8.5px,.92vw,10.5px);font-weight:700;color:var(--muted);line-height:1.25}
+  .report-header .rep{font-size:clamp(7.5px,.8vw,9px);color:var(--light);text-align:right;white-space:nowrap}
+  .report-header .row2{
+    display:flex;align-items:flex-end;justify-content:space-between;gap:14px;
+    margin-top:1.2%;padding-bottom:.8%;border-bottom:1px solid var(--gold);
+  }
+  .report-header .doc-title{font-size:clamp(9.5px,1.05vw,12px);font-weight:700;color:var(--ink)}
+  .report-header .doc-ref{font-size:clamp(8px,.88vw,10px);color:var(--muted);white-space:nowrap}
+  .report-body{padding-top:4.6%;font-family:var(--serif);color:var(--ink);flex:1;overflow:hidden}
+  .report-body h2{font-size:clamp(14px,1.7vw,19px);margin:0 0 2.8%;line-height:1.25}
+  .report-body p{font-size:clamp(9px,1.02vw,11.5px);line-height:1.68;margin:0 0 3.1%;text-align:justify}
+  .report-body .callout{
+    border-left:2px solid var(--gold-soft);background:#fbf8f2;padding:2.6% 3.2%;
+    margin:1% 0 3.4%;font-size:clamp(8.5px,.95vw,10.5px);line-height:1.6;
+  }
+  .report-body table{width:100%;border-collapse:collapse;font-size:clamp(8px,.9vw,10px);margin:1.5% 0 3.5%}
+  .report-body th{
+    text-align:left;background:#f3f5f8;color:var(--muted);font-size:clamp(7.5px,.82vw,9px);
+    text-transform:uppercase;letter-spacing:.05em;padding:7px 8px;border:1px solid var(--line);
+  }
+  .report-body td{padding:8px 8px;border:1px solid var(--line);vertical-align:top;line-height:1.45}
+  .report-body .pill{
+    display:inline-block;padding:2px 7px;border-radius:999px;font-family:var(--sans);
+    font-size:clamp(7px,.72vw,8px);font-weight:700;
+  }
+  .pill.warn{background:#fdf0dc;color:#8a4b00}
+  .pill.ok{background:#e2f5ea;color:#17623e}
+
+  .report-footer{margin-top:auto;padding-top:1.6%;border-top:1px solid var(--line);font-family:var(--serif)}
+  .footer-row1{display:flex;align-items:center;justify-content:space-between;font-size:clamp(8px,.86vw,9.5px);color:var(--muted)}
+  .footer-cobrand{
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    margin-top:1.4%;padding-top:.8%;font-family:var(--sans);
+    font-size:clamp(7px,.72vw,8.5px);color:var(--light);letter-spacing:.02em;
+  }
+  .footer-cobrand img{width:clamp(12px,1.15vw,15px);height:clamp(12px,1.15vw,15px);border-radius:4px;display:block}
+  .footer-cobrand strong{color:var(--muted);font-weight:700}
+
+  /* ── Repères ──────────────────────────────────────────────── */
+  .pin{
+    position:absolute;z-index:3;width:24px;height:24px;border-radius:50%;
+    background:var(--gold-soft);color:#1b1204;font-family:var(--sans);font-weight:800;font-size:11px;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 0 0 4px rgba(242,163,60,.25),0 4px 12px rgba(13,23,38,.22);
+    transition:opacity .2s ease, transform .2s ease;
+  }
+  .hide-pins .pin{opacity:0;transform:scale(.7);pointer-events:none}
+  .pin::after{
+    content:"";position:absolute;width:6px;height:6px;border-radius:50%;background:rgba(242,163,60,.6);
+    right:-8px;top:50%;transform:translateY(-50%);
+  }
+  @media (max-width:760px){
+    body{padding:18px 10px 48px}
+    .legend{grid-template-columns:1fr}
+    .pin{width:20px;height:20px;font-size:10px}
+  }
+  @media print{
+    body{background:#fff;padding:0}
+    .topbar,.legend,.sheet-label{display:none}
+    .sheet{box-shadow:none;margin:0 auto;page-break-after:always;max-height:none}
+    .sheet-wrap{max-width:none;margin:0}
+    .pin{display:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-title">
+    <img src="/logo-aerorisq-mark.svg" alt="AERORISQ"/>
+    <div>
+      <h1>Co-branding AERORISQ dans les rapports</h1>
+      <p>Prototype visuel — avant intégration dans le générateur PDF / Word / vue rapport</p>
+    </div>
+  </div>
+  <label class="toggle">
+    <input type="checkbox" id="toggle-pins" checked/>
+    Afficher les repères
+  </label>
+</div>
+
+<div class="legend">
+  <div class="legend-item">
+    <span class="num">1</span>
+    <div><strong>Logo ANACIM inchangé</strong>Page de garde, en-tête et cachet institutionnel : le document reste un acte officiel de l’ANACIM.</div>
+  </div>
+  <div class="legend-item">
+    <span class="num">2</span>
+    <div><strong>Co-branding discret en pied de garde</strong>Emblème AERORISQ + « Rédigé avec AERORISQ IA » et la signature SGDA — ANACIM.</div>
+  </div>
+  <div class="legend-item">
+    <span class="num">3</span>
+    <div><strong>Mention en pied de page</strong>Petit emblème + « Propulsé par AERORISQ IA » centré, sans toucher à la référence ni à la pagination.</div>
+  </div>
+</div>
+
+<!-- ═════════════════ PAGE DE GARDE ═════════════════ -->
+<div class="sheet-wrap">
+  <div class="sheet-label">Aperçu 1 — Page de garde</div>
+  <div class="sheet">
+    <span class="pin" style="top:9.2%;left:4%" title="Logo ANACIM officiel inchangé">1</span>
+    <span class="pin" style="bottom:4.1%;left:7.4%" title="Co-branding AERORISQ discret">2</span>
+    <div class="sheet-inner">
+      <div class="cover-top">
+        <div class="republique">RÉPUBLIQUE DU SÉNÉGAL</div>
+        <img class="anacim-logo" src="/logo-anacim.png" alt="ANACIM"/>
+        <div class="ministere">MINISTÈRE DES TRANSPORTS TERRESTRES ET AÉRIENS</div>
+        <div class="agence">AGENCE NATIONALE DE L’AVIATION CIVILE ET DE LA MÉTÉOROLOGIE</div>
+        <div class="dnaa">DIRECTION DE LA NAVIGATION AÉRIENNE ET DES AÉRODROMES (DNAA)</div>
+      </div>
+
+      <div class="cover-rule"></div>
+
+      <div class="cover-title">RAPPORT DE SURVEILLANCE<br/>AÉRODROME DE SAINT-LOUIS</div>
+      <div class="cover-sub">Audit périodique de la sécurité — 12 au 14 juin 2026</div>
+
+      <table class="cover-meta">
+        <tr><td>Date</td><td>14 juin 2026</td></tr>
+        <tr><td>Module</td><td>Surveillance</td></tr>
+        <tr><td>Aérodrome / objet</td><td>GOSS — Saint-Louis</td></tr>
+        <tr><td>Rédacteur</td><td>Oumar Fall — Inspecteur DNAA</td></tr>
+        <tr><td>Référence</td><td>ANACIM/SGDA/2026-014</td></tr>
+      </table>
+
+      <div class="cover-confidentialite">Document confidentiel — diffusion restreinte</div>
+
+      <div class="cover-cobrand">
+        <img src="/logo-aerorisq-mark.svg" alt=""/>
+        <div class="txt">
+          <strong>Rédigé avec AERORISQ IA</strong>
+          <span>Intelligence des risques aéroportuaires · SGDA — ANACIM</span>
+        </div>
+        <span class="badge">Propulsé par AERORISQ</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═════════════════ PAGE DE CONTENU ═════════════════ -->
+<div class="sheet-wrap">
+  <div class="sheet-label">Aperçu 2 — Page de contenu</div>
+  <div class="sheet">
+    <span class="pin" style="top:6.2%;left:4%" title="En-tête ANACIM inchangé">1</span>
+    <span class="pin" style="bottom:3%;right:3%" title="Mention AERORISQ en pied de page">3</span>
+    <div class="sheet-inner">
+      <div class="report-header">
+        <div class="row1">
+          <div class="left-head">
+            <img class="anacim-mini" src="/logo-anacim.png" alt="ANACIM"/>
+            <div class="org">ANACIM — Direction de la Navigation Aérienne et des Aérodromes</div>
+          </div>
+          <div class="rep">République du Sénégal</div>
+        </div>
+        <div class="row2">
+          <div class="doc-title">1. Constats de la surveillance</div>
+          <div class="doc-ref">Réf. : ANACIM/SGDA/2026-014</div>
+        </div>
+      </div>
+
+      <div class="report-body">
+        <h2>1.1 Synthèse des Constats</h2>
+        <p>
+          La présente surveillance périodique de l’aérodrome de Saint-Louis (GOSS) s’inscrit dans le programme
+          annuel de supervision de la Direction de la Navigation Aérienne et des Aérodromes. L’évaluation a porté
+          sur l’organisation de la sécurité, l’intégrité de la piste, les aides visuelles et la coordination avec
+          les services de la circulation aérienne.
+        </p>
+        <div class="callout">
+          <strong>Analyse AERORISQ :</strong> le profil de risque de l’aérodrome est en amélioration continue.
+          Deux constats de niveau élevé nécessitent un plan d’actions correctives sous 30 jours.
+        </div>
+        <table>
+          <thead>
+            <tr><th>Réf.</th><th>Constat</th><th>Niveau</th><th>Échéance</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>ECA-2026-014</td>
+              <td>Marquage latéral de piste dégradé sur le seuil 18</td>
+              <td><span class="pill warn">ÉLEVÉ</span></td>
+              <td>15/07/2026</td>
+            </tr>
+            <tr>
+              <td>ECA-2026-015</td>
+              <td>Registre de vérification des aides visuelles incomplet</td>
+              <td><span class="pill warn">MOYEN</span></td>
+              <td>30/07/2026</td>
+            </tr>
+            <tr>
+              <td>ECA-2026-016</td>
+              <td>Plan de lutte contre l’incendie à jour et testé</td>
+              <td><span class="pill ok">CONFORME</span></td>
+              <td>—</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          Les éléments de preuve transmis par l’exploitant seront évalués dans le cadre du suivi des plans
+          d’actions correctives. Un rappel automatisé sera adressé à l’exploitant avant chaque échéance.
+        </p>
+      </div>
+
+      <div class="report-footer">
+        <div class="footer-row1">
+          <span>Réf. ANACIM/SGDA/2026-014</span>
+          <span>Document confidentiel</span>
+          <span>Page 2 / 12</span>
+        </div>
+        <div class="footer-cobrand">
+          <img src="/logo-aerorisq-mark.svg" alt=""/>
+          <span>Propulsé par <strong>AERORISQ IA</strong> — Intelligence des risques aéroportuaires</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const toggle = document.getElementById('toggle-pins');
+  toggle.addEventListener('change', () => {
+    document.body.classList.toggle('hide-pins', !toggle.checked);
+  });
+</script>
+</body>
+</html>
