@@ -7,7 +7,7 @@ import { FormShell } from '@/components/ui/FormShell'
 import { useAppStore, type Dossier, type DossierAnalyseResult } from '@/lib/store'
 import { uploadPreuveFile, uploadDossierFile } from '@/lib/dossierFileUpload'
 import { kitDocAgent } from '@/lib/ia/agents/kitDocAgent'
-import { infoStatutAssignment } from '@/lib/dossiersStatuts'
+import { infoStatutAssignment, statutEffectifDossier } from '@/lib/dossiersStatuts'
 
 const CATEGORIES_DOSSIERS = [
   { id: 'reglementaire', label: 'Réglementaire' },
@@ -21,6 +21,7 @@ const CATEGORIES_DOSSIERS = [
 function getCouleurStatut(statut: string): string {
   const couleurs: Record<string, string> = {
     'en_cours': 'badge primary',
+    'en_validation': 'badge warning',
     'en_attente': 'badge warning',
     'termine': 'badge success',
     'archive': 'badge neutral'
@@ -31,6 +32,7 @@ function getCouleurStatut(statut: string): string {
 function getLibelleStatut(statut: string): string {
   const libelles: Record<string, string> = {
     'en_cours': 'En cours',
+    'en_validation': 'En validation',
     'en_attente': 'En attente',
     'termine': 'Terminé',
     'archive': 'Archivé'
@@ -255,7 +257,7 @@ function FormulairesSection({ dossier, canManage }: FormulairesSectionProps) {
               <FileText className="w-3.5 h-3.5 text-brand shrink-0" />
               <span className="flex-1 truncate">{f.nom}</span>
               <span className="text-muted-foreground shrink-0 text-[11px]">{new Date(f.date_upload).toLocaleDateString('fr-FR')}</span>
-              <a href={f.url} download={f.nom} className="btn btn-ghost btn-xs p-0 shrink-0" title="Télécharger"><Download className="w-3 h-3" /></a>
+              <a href={f.url} download={f.nom} className="btn btn-ghost btn-xs p-0 shrink-0" title="Télécharger" aria-label={`Télécharger ${f.nom}`}><Download className="w-3 h-3" /></a>
               {canManage && (
                 <button onClick={() => retirerFormulaireDossier(dossier.id, f.id)} className="btn btn-ghost btn-xs p-0 text-danger shrink-0" aria-label="Retirer" title="Retirer"><Trash2 className="w-3 h-3" /></button>
               )}
@@ -263,28 +265,32 @@ function FormulairesSection({ dossier, canManage }: FormulairesSectionProps) {
           ))}
         </div>
       )}
-      <div className="border border-dashed border-border rounded-lg p-2">
-        <input type="file" aria-label="Ajouter des formulaires (checklist signée, avis, rapport)" multiple onChange={handleFiles} className="hidden" id={`formulaires-${dossier.id}`}
-          accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" />
-        <label htmlFor={`formulaires-${dossier.id}`} className="cursor-pointer flex items-center gap-2 text-xs text-muted-foreground">
-          <Upload className="w-4 h-4" /> Ajouter des formulaires (checklist signée, avis, rapport…)
-        </label>
-        {files.length > 0 && (
-          <div className="space-y-1 mt-2">
-            {files.map((f, i) => (
-              <div key={i} className="flex items-center justify-between bg-brand-soft rounded px-2 py-1 text-[11px]">
-                <span className="truncate flex-1">{f.name}</span>
-                <button onClick={() => setFiles(prev => prev.filter((_, j) => j !== i))} className="btn btn-ghost btn-xs text-danger p-0"><X className="w-3 h-3" /></button>
-              </div>
-            ))}
-            <button onClick={handleUpload} disabled={uploading} className="btn btn-primary btn-xs w-full gap-1">
-              {uploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
-              Associer {files.length} fichier(s)
-            </button>
-          </div>
-        )}
-        {error && <p className="text-[11px] text-danger mt-1">{error}</p>}
-      </div>
+      {canManage ? (
+        <div className="border border-dashed border-border rounded-lg p-2">
+          <input type="file" aria-label="Ajouter des formulaires (checklist signée, avis, rapport)" multiple onChange={handleFiles} className="hidden" id={`formulaires-${dossier.id}`}
+            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" />
+          <label htmlFor={`formulaires-${dossier.id}`} className="cursor-pointer flex items-center gap-2 text-xs text-muted-foreground">
+            <Upload className="w-4 h-4" /> Ajouter des formulaires (checklist signée, avis, rapport…)
+          </label>
+          {files.length > 0 && (
+            <div className="space-y-1 mt-2">
+              {files.map((f, i) => (
+                <div key={i} className="flex items-center justify-between bg-brand-soft rounded px-2 py-1 text-[11px]">
+                  <span className="truncate flex-1">{f.name}</span>
+                  <button type="button" onClick={() => setFiles(prev => prev.filter((_, j) => j !== i))} className="btn btn-ghost btn-xs text-danger p-0" aria-label={`Retirer ${f.name}`}><X className="w-3 h-3" /></button>
+                </div>
+              ))}
+              <button type="button" onClick={handleUpload} disabled={uploading} className="btn btn-primary btn-xs w-full gap-1">
+                {uploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
+                Associer {files.length} fichier(s)
+              </button>
+            </div>
+          )}
+          {error && <p className="text-[11px] text-danger mt-1" role="alert">{error}</p>}
+        </div>
+      ) : formulaires.length === 0 ? (
+        <p className="text-[11px] text-foreground/55">Aucun formulaire associé pour l&apos;instant.</p>
+      ) : null}
     </div>
   )
 }
@@ -332,7 +338,11 @@ const AssignmentCard = memo(function AssignmentCard({
 
   const isOwn = user?.id === a.inspecteur_id && userRole === 'inspector'
 
-  useEffect(() => { setLocalProgression(a.progression) }, [a.progression])
+  useEffect(() => {
+    setLocalProgression(a.progression)
+    // Réinitialise l'erreur de preuve quand le statut change (réassignation, retour…).
+    setPreuveError('')
+  }, [a.progression, a.statut])
 
   const handleAccuserReception = () => {
     accuserReceptionAssignment(dossierId, a.id, commentaireAccuse)
@@ -431,7 +441,7 @@ const AssignmentCard = memo(function AssignmentCard({
         <span className="text-xs font-medium">{localProgression}%</span>
       </div>
 
-      {isOwn && a.statut === 'attribue' && (
+      {isOwn && a.statut === 'attribue' && !isTerminated && (
         showAccuseId ? (
           <div className="space-y-1 p-2 bg-brand-soft rounded-lg">
             <p className="text-xs font-medium">Accuser réception du dossier</p>
@@ -439,23 +449,24 @@ const AssignmentCard = memo(function AssignmentCard({
               onChange={e => setCommentaireAccuse(e.target.value)}
               placeholder="Commentaire (optionnel)..." className="form-textarea text-xs" rows={2} />
             <div className="flex gap-1">
-              <button onClick={() => { setShowAccuseId(false); setCommentaireAccuse('') }} className="btn btn-ghost btn-xs">Annuler</button>
-              <button onClick={handleAccuserReception} className="btn btn-primary btn-xs">Confirmer</button>
+              <button type="button" onClick={() => { setShowAccuseId(false); setCommentaireAccuse('') }} className="btn btn-ghost btn-xs">Annuler</button>
+              <button type="button" onClick={handleAccuserReception} className="btn btn-primary btn-xs">Confirmer</button>
             </div>
           </div>
         ) : (
-          <button onClick={() => setShowAccuseId(true)} className="btn btn-primary btn-xs w-full gap-1">
+          <button type="button" onClick={() => setShowAccuseId(true)} className="btn btn-primary btn-xs w-full gap-1">
             <CheckCircle2 className="w-3 h-3" /> Accuser réception
           </button>
         )
       )}
 
-      {isOwn && a.statut !== 'termine' && a.statut !== 'valide' && !isTerminated && (
+      {isOwn && a.statut !== 'attribue' && a.statut !== 'termine' && a.statut !== 'valide' && !isTerminated && (
         <div className="space-y-1">
-          <div className="flex justify-between gap-1">
+          <div className="flex justify-between gap-1" role="group" aria-label="Progression du traitement">
             {[0, 25, 50, 75, 100].map(val => (
               <button key={val} type="button"
                 onClick={() => handleProgressionChange(val)}
+                aria-pressed={localProgression === val}
                 className={`flex-1 text-[11px] py-1 rounded font-medium transition-all ${
                   localProgression === val ? 'btn-primary shadow-md' : 'btn-secondary'
                 }`}
@@ -482,7 +493,7 @@ const AssignmentCard = memo(function AssignmentCard({
                   {preuvesFiles.map((f, i) => (
                     <div key={i} className="flex items-center justify-between bg-brand-soft rounded px-2 py-1 text-[11px]">
                       <span className="truncate flex-1">{f.name}</span>
-                      <button onClick={() => handleRemovePreuve(i)} className="btn btn-ghost btn-xs text-danger p-0">
+                      <button type="button" onClick={() => handleRemovePreuve(i)} className="btn btn-ghost btn-xs text-danger p-0" aria-label={`Retirer ${f.name}`}>
                         <X className="w-3 h-3" />
                       </button>
                     </div>
@@ -499,7 +510,7 @@ const AssignmentCard = memo(function AssignmentCard({
                     <div key={i} className="flex items-center gap-1 text-[11px]">
                       <FileText className="w-3 h-3 text-success shrink-0" />
                       <span className="flex-1 truncate">{p.nom}</span>
-                      <a href={p.url} download={p.nom} className="btn btn-ghost btn-xs p-0">
+                      <a href={p.url} download={p.nom} className="btn btn-ghost btn-xs p-0" aria-label={`Télécharger la preuve ${p.nom}`}>
                         <Download className="w-3 h-3" />
                       </a>
                     </div>
@@ -606,7 +617,7 @@ interface DetailsModalProps {
   onClose: () => void
   userRole: string
   user: { id: string; nom?: string } | null
-  utilisateurs: { id: string; role: string; prenom: string; nom: string }[]
+  utilisateurs: { id: string; role: string; prenom: string; nom: string; statut?: string }[]
   onRequestExtend: () => void
   onTraiterExtension?: (dossierId: string, extensionIndex: number, statut: 'approuve' | 'refuse') => void
   onAddFeedback: (dossierId: string, assignmentId: string, feedback: {
@@ -636,8 +647,41 @@ export default function DetailsModal({
   const [reassignDossierId, setReassignDossierId] = useState('')
   const [reassignAssignmentId, setReassignAssignmentId] = useState('')
   const [analysingFile, setAnalysingFile] = useState<string | null>(null)
+  const [newAssigneeId, setNewAssigneeId] = useState('')
+  const [assigning, setAssigning] = useState(false)
+  const [assignError, setAssignError] = useState('')
   const enregistrerAnalyseIA = useAppStore(s => s.enregistrerAnalyseIA)
   const evaluerTravailInspecteur = useAppStore(s => s.evaluerTravailInspecteur)
+  const addAssignment = useAppStore(s => s.addAssignment)
+
+  const inspecteursDisponibles = (utilisateurs || []).filter(u =>
+    u.role === 'inspector' &&
+    u.statut !== 'inactif' &&
+    !(d?.assignments || []).some(a => a.inspecteur_id === u.id),
+  )
+  const aExtensionEnAttente = Boolean(d?.extensions?.some(e => e.statut === 'en_attente'))
+
+  const handleAssigner = async () => {
+    if (!d || !newAssigneeId || assigning) return
+    const u = utilisateurs.find(x => x.id === newAssigneeId)
+    if (!u) return
+    setAssigning(true)
+    setAssignError('')
+    try {
+      await addAssignment(d.id, {
+        inspecteur_id: u.id,
+        inspecteur_nom: `${u.prenom} ${u.nom}`.trim(),
+        statut: 'attribue',
+        progression: 0,
+      })
+      setNewAssigneeId('')
+    } catch (error) {
+      console.error('[dossiers] Échec assignation:', error)
+      setAssignError("Échec de l'assignation. Réessayez.")
+    } finally {
+      setAssigning(false)
+    }
+  }
 
   const handleAnalyserFichier = async (f: { nom: string; url: string }) => {
     if (!d || analysingFile) return
@@ -703,8 +747,14 @@ export default function DetailsModal({
       icon={FolderOpen}
       size="4xl"
       dataRole={userRole}
+      progress={d?.progression ?? 0}
       footer={
-        <button className="btn btn-secondary" onClick={onClose}>Fermer</button>
+        <div className="flex items-center justify-between gap-3 w-full flex-wrap">
+          <span className="text-xs text-foreground/55">
+            {d ? `Progression du dossier : ${d.progression}%` : ''}
+          </span>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>Fermer</button>
+        </div>
       }
     >
       <div className="space-y-6">
@@ -726,7 +776,9 @@ export default function DetailsModal({
           </div>
           <div className="col-span-2">
             <p className="text-xs text-muted-foreground">Statut</p>
-            <span className={getCouleurStatut(d?.statut || '')}>{getLibelleStatut(d?.statut || '')}</span>
+            <span className={getCouleurStatut(d ? statutEffectifDossier(d) : '')}>
+              {getLibelleStatut(d ? statutEffectifDossier(d) : '')}
+            </span>
           </div>
         </div>
 
@@ -752,11 +804,11 @@ export default function DetailsModal({
                       <span className="flex-1 truncate">{f.nom}</span>
                       <span className="text-muted-foreground shrink-0">{(f.taille / 1024).toFixed(0)} Ko</span>
                       <a href={f.url} target="_blank" rel="noopener noreferrer"
-                        className="btn btn-ghost btn-xs shrink-0" title="Visualiser">
+                        className="btn btn-ghost btn-xs shrink-0" title="Visualiser" aria-label={`Visualiser ${f.nom}`}>
                         <Eye className="w-3 h-3" />
                       </a>
                       <a href={f.url} download={f.nom}
-                        className="btn btn-ghost btn-xs shrink-0" title="Télécharger">
+                        className="btn btn-ghost btn-xs shrink-0" title="Télécharger" aria-label={`Télécharger ${f.nom}`}>
                         <Download className="w-3 h-3" />
                       </a>
                     </div>
@@ -789,12 +841,56 @@ export default function DetailsModal({
           <FormulairesSection dossier={d} canManage={canManage} />
         )}
 
-        {d?.assignments && d.assignments.length > 0 && (
+        {(canManage || (d?.assignments && d.assignments.length > 0)) && d && (
           <div className="space-y-3">
             <p className="text-xs font-semibold text-brand uppercase flex items-center gap-1">
-              <User className="w-3 h-3" /> Assignations ({d.assignments.length})
+              <User className="w-3 h-3" /> Assignations ({d.assignments?.length || 0})
             </p>
-            {d.assignments.map(a => (
+
+            {canManage && d.statut !== 'termine' && d.statut !== 'archive' && (
+              <div className="p-3 rounded-xl border border-dashed border-border bg-background/40 space-y-2">
+                <label htmlFor="assign-inspector-select" className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                  <User className="w-3.5 h-3.5 text-brand" /> Assigner un inspecteur
+                </label>
+                {inspecteursDisponibles.length === 0 ? (
+                  <p className="text-xs text-foreground/55">
+                    Tous les inspecteurs actifs sont déjà assignés à ce dossier.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      id="assign-inspector-select"
+                      aria-label="Choisir l'inspecteur à assigner"
+                      value={newAssigneeId}
+                      onChange={e => setNewAssigneeId(e.target.value)}
+                      disabled={assigning}
+                      className="form-select text-sm flex-1 min-w-[200px]"
+                    >
+                      <option value="">Sélectionner un inspecteur…</option>
+                      {inspecteursDisponibles.map(u => (
+                        <option key={u.id} value={u.id}>{u.prenom} {u.nom}</option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => void handleAssigner()}
+                      disabled={!newAssigneeId || assigning}
+                      className="btn btn-primary btn-sm gap-1.5"
+                    >
+                      {assigning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <User className="w-3.5 h-3.5" />}
+                      {assigning ? 'Assignation…' : 'Assigner'}
+                    </button>
+                  </div>
+                )}
+                {assignError && <p role="alert" className="text-xs text-danger">{assignError}</p>}
+              </div>
+            )}
+
+            {(!d.assignments || d.assignments.length === 0) && !canManage && (
+              <p className="text-xs text-foreground/55">Aucun inspecteur n&apos;est encore assigné à ce dossier.</p>
+            )}
+
+            {(d.assignments || []).map(a => (
               <AssignmentCard
                 key={a.id}
                 assignment={a}
@@ -822,42 +918,64 @@ export default function DetailsModal({
           </div>
         )}
 
-        {canRequestExtend && d && d.statut !== 'termine' && d.statut !== 'archive' && (
-          <div className="pt-2">
-            <button onClick={onRequestExtend}
-              className="btn btn-primary btn-sm gap-1.5">
+        {((canRequestExtend) || (canManage && d && d.statut !== 'termine' && d.statut !== 'archive')) && d && d.statut !== 'termine' && d.statut !== 'archive' && (
+          <div className="pt-2 space-y-1.5">
+            <button
+              type="button"
+              onClick={onRequestExtend}
+              disabled={aExtensionEnAttente}
+              className="btn btn-primary btn-sm gap-1.5"
+              title={aExtensionEnAttente ? 'Une demande d’extension est déjà en attente de traitement' : undefined}
+            >
               <Clock className="w-3.5 h-3.5" />
-              Demander une extension de délai
+              {canManage ? 'Prolonger le délai' : 'Demander une extension de délai'}
             </button>
+            {aExtensionEnAttente && (
+              <p className="text-xs text-warning">
+                Une demande d&apos;extension est en attente de traitement par l&apos;administrateur.
+              </p>
+            )}
           </div>
         )}
         {d?.extensions && d.extensions.length > 0 && (
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-brand uppercase">Extensions de délai</p>
+            <p className="text-xs font-semibold text-brand uppercase flex items-center gap-1">
+              <Clock className="w-3 h-3" /> Extensions de délai ({d.extensions.length})
+            </p>
+            {d.date_limite_initiale && (
+              <p className="text-xs text-foreground/55">
+                Délai initial : {new Date(d.date_limite_initiale).toLocaleDateString('fr-FR')} · Délai actuel :{' '}
+                <strong className="text-foreground">{d.date_limite ? new Date(d.date_limite).toLocaleDateString('fr-FR') : '—'}</strong>
+              </p>
+            )}
             {d.extensions.map((ext, i) => {
               const statutLabel = ext.statut === 'approuve' ? 'Approuvée' : ext.statut === 'refuse' ? 'Refusée' : 'En attente'
               const statutClass = ext.statut === 'approuve' ? 'badge success' : ext.statut === 'refuse' ? 'badge danger' : 'badge warning'
               return (
-                <div key={i} className="flex items-center justify-between p-2 bg-warning/10 rounded-lg text-sm">
-                  <div className="flex items-center gap-2">
-                    <span>+{ext.jours} jours — {ext.motif}</span>
-                    <span className={statutClass}>{statutLabel}</span>
+                <div key={i} className="flex flex-wrap items-start justify-between gap-2 p-2.5 border border-border rounded-xl bg-background/60 text-sm">
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium text-foreground">+{ext.jours} jours</span>
+                      <span className={statutClass}>{statutLabel}</span>
+                    </div>
+                    <p className="text-xs text-foreground/65 break-words">{ext.motif}</p>
+                    <p className="text-[11px] text-foreground/45">
+                      Demandée le {new Date(ext.date).toLocaleDateString('fr-FR')}
+                      {ext.superieur_approbation && ext.statut !== 'en_attente' ? ` · ${ext.statut === 'approuve' ? 'approuvée' : 'refusée'} par ${ext.superieur_approbation}` : ''}
+                    </p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground">{new Date(ext.date).toLocaleDateString('fr-FR')}</span>
-                    {canManage && ext.statut === 'en_attente' && d && d.statut !== 'termine' && d.statut !== 'archive' && (
-                      <div className="flex gap-1">
-                        <button onClick={() => onTraiterExtension?.(d.id, i, 'approuve')}
-                          className="btn btn-success btn-xs gap-1">
-                          <CheckCircle2 className="w-3 h-3" /> Approuver
-                        </button>
-                        <button onClick={() => onTraiterExtension?.(d.id, i, 'refuse')}
-                          className="btn btn-danger btn-xs gap-1">
-                          <X className="w-3 h-3" /> Refuser
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                  {canManage && ext.statut === 'en_attente' && d && d.statut !== 'termine' && d.statut !== 'archive' && (
+                    <div className="flex gap-1 shrink-0">
+                      <button type="button" onClick={() => onTraiterExtension?.(d.id, i, 'approuve')}
+                        className="btn btn-success btn-xs gap-1">
+                        <CheckCircle2 className="w-3 h-3" /> Approuver
+                      </button>
+                      <button type="button" onClick={() => onTraiterExtension?.(d.id, i, 'refuse')}
+                        className="btn btn-danger btn-xs gap-1">
+                        <X className="w-3 h-3" /> Refuser
+                      </button>
+                    </div>
+                  )}
                 </div>
               )
             })}

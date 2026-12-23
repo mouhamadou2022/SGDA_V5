@@ -353,9 +353,13 @@ export const createDossiersSlice: StateCreator<AppStore, [], [], DossierSlice> =
     const dossier = get().dossiers.find(d => d.id === id)
     if (!dossier) return
     const estApprouve = extension.statut === 'approuve'
+    const auteur = get().user?.nom || 'Système'
+    // `ajouterJours` préserve le format date (AAAA-MM-JJ) sans dérive de fuseau.
     const newDateLimite = estApprouve
-      ? new Date(new Date(dossier.date_limite).getTime() + extension.jours * 86400000).toISOString()
+      ? ajouterJours(dossier.date_limite, extension.jours)
       : dossier.date_limite
+    const dateLimiteInitiale = dossier.date_limite_initiale
+      || (estApprouve ? dossier.date_limite : undefined)
 
     set((state) => ({
       dossiers: state.dossiers.map(d =>
@@ -363,8 +367,9 @@ export const createDossiersSlice: StateCreator<AppStore, [], [], DossierSlice> =
           ? {
               ...d,
               date_limite: newDateLimite,
+              date_limite_initiale: dateLimiteInitiale,
               extensions: [...(d.extensions || []), { ...extension, superieur_approbation: estApprouve ? (superieurNom || 'chef') : undefined, date: now }],
-              historique: [...d.historique, { date: now, action: `${estApprouve ? 'Extension' : 'Demande d\'extension'} de délai de ${extension.jours} jour(s) : ${extension.motif}`, utilisateur: state.user?.nom || 'Système' }],
+              historique: [...d.historique, { date: now, action: `${estApprouve ? 'Extension' : 'Demande d\'extension'} de délai de ${extension.jours} jour(s) : ${extension.motif}`, utilisateur: auteur }],
               updated_at: now,
             }
           : d
@@ -376,11 +381,42 @@ export const createDossiersSlice: StateCreator<AppStore, [], [], DossierSlice> =
     if (updated) {
       const result = await datastore.updateDossier(id, {
         date_limite: newDateLimite,
+        date_limite_initiale: dateLimiteInitiale,
         extensions: updated.extensions,
+        historique: updated.historique,
         updated_at: now,
       })
       if (result.error) {
         console.error('[store] Erreur persistance extension Supabase:', result.error)
+      }
+    }
+
+    // Notification aux administrateurs pour une demande à traiter,
+    // ou à l'inspecteur assigné si l'admin prolonge directement.
+    if (!estApprouve) {
+      get().utilisateurs
+        ?.filter(u => u.role === 'admin')
+        .forEach(admin => {
+          storeEvents.emit('notification:envoyer', {
+            user_id: admin.id,
+            type: 'warning',
+            title: `Demande d'extension - ${dossier.reference}`,
+            message: `${auteur} demande +${extension.jours} jour(s) pour « ${dossier.titre} » : ${extension.motif}`,
+            canal: 'in_app',
+            link: '/?module=dossiers',
+          })
+        })
+    } else {
+      const cibleId = dossier.inspecteur_id || dossier.assignments?.[0]?.inspecteur_id
+      if (cibleId) {
+        storeEvents.emit('notification:envoyer', {
+          user_id: cibleId,
+          type: 'success',
+          title: `Délai étendu - ${dossier.reference}`,
+          message: `Le délai du dossier « ${dossier.titre} » est étendu de ${extension.jours} jour(s).`,
+          canal: 'in_app',
+          link: '/?module=dossiers',
+        })
       }
     }
   },
@@ -441,6 +477,19 @@ export const createDossiersSlice: StateCreator<AppStore, [], [], DossierSlice> =
       updated_at: now,
     })
     if (result.error) console.error('[store] Erreur persistance traiterExtension:', result.error)
+
+    // L'inspecteur demandeur est informé de la décision de l'administrateur.
+    const cibleId = dossier.inspecteur_id || dossier.assignments?.[0]?.inspecteur_id
+    if (cibleId) {
+      storeEvents.emit('notification:envoyer', {
+        user_id: cibleId,
+        type: estApprouve ? 'success' : 'warning',
+        title: `Extension ${estApprouve ? 'approuvée' : 'refusée'} - ${dossier.reference}`,
+        message: `Votre demande d'extension de ${ext.jours} jour(s) pour « ${dossier.titre} » a été ${estApprouve ? 'approuvée' : 'refusée'}.`,
+        canal: 'in_app',
+        link: '/?module=dossiers',
+      })
+    }
   },
 
   updateDossier: async (id, data) => {
@@ -633,12 +682,14 @@ export const createDossiersSlice: StateCreator<AppStore, [], [], DossierSlice> =
     const nouveauStatut = dossierProgression > 0 && dossier.statut === 'en_attente'
       ? 'en_cours' as const
       : dossier.statut
-    const result = await datastore.updateDossier(dossierId, {
-      assignments: updatedAssignments,
-      progression: dossierProgression,
-      statut: nouveauStatut,
-      updated_at: now,
-    })
+    // Certaines bases portent encore l'ancien trigger qui réserve la
+    // transition de statut à l'admin : on tente avec le statut puis on
+    // retombe sur assignments/progression (statut effectif dérivé côté UI).
+    const payloadBase = { assignments: updatedAssignments, progression: dossierProgression, updated_at: now }
+    let result = await datastore.updateDossier(dossierId, { ...payloadBase, statut: nouveauStatut })
+    if (result.error && nouveauStatut !== dossier.statut) {
+      result = await datastore.updateDossier(dossierId, payloadBase)
+    }
     if (result.error) console.error('[store] Erreur persistance updateAssignment:', result.error)
     set((state) => ({
       dossiers: state.dossiers.map(d =>
@@ -677,7 +728,11 @@ export const createDossiersSlice: StateCreator<AppStore, [], [], DossierSlice> =
             inspecteur_id: newInspecteurId,
             inspecteur_nom: newInspecteurNom,
             statut: 'attribue' as const,
-            progression: a.progression,
+            // Le nouvel inspecteur reprend le dossier à zéro : il doit
+            // accuser réception, traiter et fournir ses propres preuves.
+            progression: 0 as const,
+            preuves: [],
+            accuse_reception: undefined,
             reassigne_de: {
               from_inspecteur_id: a.inspecteur_id,
               from_inspecteur_nom: a.inspecteur_nom,
@@ -812,11 +867,16 @@ export const createDossiersSlice: StateCreator<AppStore, [], [], DossierSlice> =
     // passage le dossier restait « En attente » alors que l'inspecteur avait
     // commencé (même règle que updateAssignment pour progression > 0).
     const nouveauStatut = dossier?.statut === 'en_attente' ? 'en_cours' as const : undefined
-    await datastore.updateDossier(dossierId, {
-      assignments: updatedAssignments,
-      ...(nouveauStatut ? { statut: nouveauStatut } : {}),
-      updated_at: now,
-    })
+    const payloadBase = { assignments: updatedAssignments, updated_at: now }
+    let result = nouveauStatut
+      ? await datastore.updateDossier(dossierId, { ...payloadBase, statut: nouveauStatut })
+      : await datastore.updateDossier(dossierId, payloadBase)
+    if (result.error && nouveauStatut) {
+      // Compatibilité avec l'ancien trigger SQL (statut réservé admin) :
+      // l'assignation reste persistée, le statut effectif est dérivé côté UI.
+      result = await datastore.updateDossier(dossierId, payloadBase)
+    }
+    if (result.error) console.error('[store] Erreur persistance accuserReception:', result.error)
     set((state) => ({
       dossiers: state.dossiers.map(d =>
         d.id === dossierId

@@ -1334,13 +1334,21 @@ BEGIN
      OR NEW.urgence           IS DISTINCT FROM OLD.urgence
      OR NEW.fichiers          IS DISTINCT FROM OLD.fichiers
      OR NEW.preuve_traitement IS DISTINCT FROM OLD.preuve_traitement
-     OR NEW.statut            IS DISTINCT FROM OLD.statut
      OR NEW.archived_at       IS DISTINCT FROM OLD.archived_at
      OR NEW.created_by        IS DISTINCT FROM OLD.created_by
      OR NEW.created_at        IS DISTINCT FROM OLD.created_at
      OR NEW.formulaires       IS DISTINCT FROM OLD.formulaires
   THEN
     RAISE EXCEPTION 'Seul un administrateur peut modifier les métadonnées d''un dossier';
+  END IF;
+
+  -- Le statut peut évoluer côté inspecteur uniquement vers « en_cours »
+  -- (accusé de réception / démarrage du traitement). Les autres transitions
+  -- (terminé, archivé, retour) restent réservées à l'administrateur.
+  IF NEW.statut IS DISTINCT FROM OLD.statut
+     AND NOT (NEW.statut = 'en_cours' AND OLD.statut IN ('en_attente', 'en_cours'))
+  THEN
+    RAISE EXCEPTION 'Seul un administrateur peut modifier le statut d''un dossier';
   END IF;
 
   IF COALESCE(NEW.assignments, '[]'::jsonb) IS DISTINCT FROM COALESCE(OLD.assignments, '[]'::jsonb) THEN

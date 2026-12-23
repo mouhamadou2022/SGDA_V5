@@ -14,9 +14,10 @@ import { Card } from '@/components/ui/card';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { useAppStore, type Dossier } from '@/lib/store';
 import { ModuleHeader } from '@/components/layout/ModuleHeader';
-import { dossierUtils } from '@/lib/dossierUtils';
+import { dossierUtils, ajouterJours } from '@/lib/dossierUtils';
 import { canManageRole } from '@/lib/config';
 import { prioriteDossierItem } from '@/lib/processusTri';
+import { statutEffectifDossier } from '@/lib/dossiersStatuts';
 import { FormShell } from '@/components/ui/FormShell';
 import { AccordionSection, AccordionGroup } from '@/components/ui/AccordionSection';
 import { DossierForm } from '@/components/forms/DossierForm';
@@ -55,7 +56,6 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
   const updateDossier = useAppStore(s => s.updateDossier);
   const extendreDossier = useAppStore(s => s.extendreDossier);
   const traiterExtension = useAppStore(s => s.traiterExtension);
-  const addNotification = useAppStore(s => s.addNotification);
   const deleteDossier = useAppStore(s => s.deleteDossier);
   const archiverDossierAutomatique = useAppStore(s => s.archiverDossierAutomatique);
   const addAssignment = useAppStore(s => s.addAssignment);
@@ -80,6 +80,7 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
   const [showExtendModal, setShowExtendModal] = useState(false);
   const [extMotif, setExtMotif] = useState('');
   const [extJours, setExtJours] = useState<3 | 7 | 10>(7);
+  const [isExtending, setIsExtending] = useState(false);
   const [viewMode, setViewMode] = useState<'liste' | 'grille'>('liste');
   const [mounted, setMounted] = useState(false);
 
@@ -137,7 +138,7 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
         const matchesNew = d.assignments?.some(a => a.inspecteur_id === filters.inspecteur);
         if (!matchesOld && !matchesNew) return false;
       }
-      if (filters.statut !== 'tous' && d.statut !== filters.statut) return false;
+      if (filters.statut !== 'tous' && statutEffectifDossier(d) !== filters.statut) return false;
 
       if (filters.urgence !== 'tous') {
         // Même règle que le KPI « URGENTS » et dossierUtils.estUrgent :
@@ -187,8 +188,8 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
   const stats = useMemo(() => {
     return {
       total: filteredDossiers.length,
-      enCours: filteredDossiers.filter(d => d.statut === 'en_cours').length,
-      enAttente: filteredDossiers.filter(d => d.statut === 'en_attente').length,
+      enCours: filteredDossiers.filter(d => statutEffectifDossier(d) === 'en_cours' || statutEffectifDossier(d) === 'en_validation').length,
+      enAttente: filteredDossiers.filter(d => statutEffectifDossier(d) === 'en_attente').length,
       termines: filteredDossiers.filter(d => d.statut === 'termine').length,
       urgents: filteredDossiers.filter(d => dossierUtils.estUrgent(d)).length,
     };
@@ -201,13 +202,10 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
     return <Icon className={className || "w-5 h-5 text-brand"} />;
   };
 
-  // Statut affiché : un dossier dont le travail est soumis passe en
-  // « En validation » côté admin, même si la colonne `statut` reste `en_cours`
-  // (l'enum dossier n'a pas de valeur « en_validation »).
-  const statutEffectif = (d: any): string =>
-    d.statut === 'en_cours' && (d.assignments || []).some((a: any) => a.statut === 'en_validation')
-      ? 'en_validation'
-      : d.statut;
+  // Statut affiché dérivé (voir statutEffectifDossier) : un dossier dont le
+  // travail est soumis passe en « En validation » côté admin, même si la
+  // colonne `statut` reste `en_cours` (l'enum dossier n'a pas cette valeur).
+  const statutEffectif = (d: any): string => statutEffectifDossier(d);
 
   const getCouleurStatut = (statut: string): string => {
     const couleurs: Record<string, string> = {
@@ -269,6 +267,11 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
     if (!canManage) return
     const dossier = listeDossiers.find(d => d.id === dossierId)
     if (!dossier) return
+    const enAttente = (dossier.assignments || []).filter(a => a.statut !== 'valide' && a.statut !== 'termine').length
+    const msg = enAttente > 0
+      ? `Ce dossier a ${enAttente} assignation(s) non validée(s). Le clôturer quand même et refuser les extensions en attente ?`
+      : 'Marquer ce dossier comme terminé ?'
+    if (typeof window !== 'undefined' && !window.confirm(msg)) return
     const now = new Date().toISOString()
     const auteur = user?.nom || 'Système'
 
@@ -354,31 +357,85 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
 
   const ExtendModal = () => {
     const localFocus = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
+    const estAdmin = canManageRole(userRole)
+    const dateActuelle = selectedDossier?.date_limite
+    const nouvelleDate = dateActuelle ? ajouterJours(dateActuelle, extJours) : null
     const handleExtend = async () => {
-      if (!selectedDossier || !extMotif.trim()) return
-      const estAdmin = canManageRole(userRole)
-      await extendreDossier(selectedDossier.id, { date: new Date().toISOString(), jours: extJours, motif: extMotif, statut: estAdmin ? 'approuve' : 'en_attente' }, user?.nom)
-      if (estAdmin) {
-        addNotification({ user_id: selectedDossier.inspecteur_id || selectedDossier.assignments?.[0]?.inspecteur_id || user?.id || '', type: 'success', title: 'Délai étendu', message: `Délai du dossier ${selectedDossier.reference} étendu de ${extJours} jours.`, canal: 'in_app' })
+      if (!selectedDossier || !extMotif.trim() || isExtending) return
+      setIsExtending(true)
+      try {
+        await extendreDossier(selectedDossier.id, { date: new Date().toISOString(), jours: extJours, motif: extMotif.trim(), statut: estAdmin ? 'approuve' : 'en_attente' }, user?.nom)
+        setShowExtendModal(false)
+        setExtMotif('')
+      } finally {
+        setIsExtending(false)
       }
-      setShowExtendModal(false)
-      setExtMotif('')
     }
     return (
-      <FormShell open={showExtendModal} onClose={() => setShowExtendModal(false)} title="Extension de délai" icon={Clock} size="sm"
-        footer={<div className="flex gap-2"><button className="btn btn-secondary" onClick={() => setShowExtendModal(false)}>Annuler</button><button className="btn btn-primary" onClick={handleExtend} disabled={!extMotif.trim()}>Confirmer</button></div>}>
-        <div className="space-y-4">
-          <p className="text-sm text-muted-foreground">Date limite actuelle : {selectedDossier?.date_limite ? new Date(selectedDossier.date_limite).toLocaleDateString('fr-FR') : '-'}</p>
-          <div className="form-field">
-            <label className="filter-label">Jours supplémentaires</label>
-            <div className="flex gap-2">{[3, 7, 10].map(j => (
-              <button key={j} onClick={() => setExtJours(j as 3|7|10)}
-                className={`btn btn-sm flex-1 ${extJours === j ? 'btn-primary' : 'btn-secondary'}`}>{j} jours</button>
-            ))}</div>
+      <FormShell
+        open={showExtendModal}
+        onClose={() => { if (!isExtending) setShowExtendModal(false) }}
+        title={estAdmin ? 'Prolonger le délai' : 'Demander une extension de délai'}
+        icon={Clock}
+        size="sm"
+        dataRole={userRole}
+        progress={extMotif.trim() ? 100 : 50}
+        footer={
+          <div className="flex gap-2">
+            <button type="button" className="btn btn-secondary" onClick={() => setShowExtendModal(false)} disabled={isExtending}>Annuler</button>
+            <button type="button" className="btn btn-primary" onClick={handleExtend} disabled={!extMotif.trim() || isExtending}>
+              {isExtending ? 'Enregistrement…' : estAdmin ? 'Prolonger' : 'Envoyer la demande'}
+            </button>
           </div>
+        }
+      >
+        <div className="space-y-4">
+          <div className="rounded-xl border border-border bg-background/60 p-3 space-y-1.5 text-sm">
+            <p className="text-foreground/65">
+              Date limite actuelle : <strong className="text-foreground">{dateActuelle ? new Date(dateActuelle).toLocaleDateString('fr-FR') : '—'}</strong>
+            </p>
+            {nouvelleDate && (
+              <p className="text-foreground/65">
+                {estAdmin ? 'Nouvelle date limite :' : 'Nouvelle date limite si approuvée :'}{' '}
+                <strong className="text-success">{new Date(nouvelleDate).toLocaleDateString('fr-FR')}</strong>
+              </p>
+            )}
+            {!estAdmin && (
+              <p className="text-xs text-foreground/55">
+                La demande sera soumise à validation de l&apos;administrateur avant toute modification de l&apos;échéance.
+              </p>
+            )}
+          </div>
+          <fieldset className="form-field">
+            <legend className="filter-label">Jours supplémentaires</legend>
+            <div className="flex gap-2" role="group" aria-label="Nombre de jours supplémentaires">
+              {[3, 7, 10].map(j => (
+                <button
+                  key={j}
+                  type="button"
+                  aria-pressed={extJours === j}
+                  onClick={() => setExtJours(j as 3 | 7 | 10)}
+                  className={`btn btn-sm flex-1 ${extJours === j ? 'btn-primary' : 'btn-secondary'}`}
+                >
+                  {j} jours
+                </button>
+              ))}
+            </div>
+          </fieldset>
           <div className="form-field">
-            <label className="filter-label">Motif <span className="text-danger">*</span></label>
-            <textarea aria-label="Raison de l'extension..." className={`form-textarea ${localFocus}`} rows={3} value={extMotif} onChange={e => setExtMotif(e.target.value)} placeholder="Raison de l'extension..." />
+            <label htmlFor="extension-motif" className="filter-label">
+              Motif <span className="text-danger" aria-hidden="true">*</span>
+            </label>
+            <textarea
+              id="extension-motif"
+              className={`form-textarea ${localFocus}`}
+              rows={3}
+              value={extMotif}
+              onChange={e => setExtMotif(e.target.value)}
+              placeholder="Raison de l'extension..."
+              required
+              aria-required="true"
+            />
           </div>
         </div>
       </FormShell>
@@ -507,8 +564,10 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
                 <option value="critique">Critique (&lt;3j)</option>
               </select>
 
-              <div className="view-toggle">
+              <div className="view-toggle" role="group" aria-label="Mode d'affichage des dossiers">
                 <button
+                  type="button"
+                  aria-pressed={viewMode === 'liste'}
                   className={viewMode === 'liste' ? 'active' : ''}
                   onClick={() => setViewMode('liste')}
                 >
@@ -516,6 +575,8 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
                   Liste
                 </button>
                 <button
+                  type="button"
+                  aria-pressed={viewMode === 'grille'}
                   className={viewMode === 'grille' ? 'active' : ''}
                   onClick={() => setViewMode('grille')}
                 >
