@@ -2,6 +2,7 @@
 // Point d'entree public : lib/datastore.ts (hub, re-export).
 
 import { supabase } from '../supabase';
+import { authFetch } from '@/lib/api/authFetch';
 import type { Notification } from '../store';
 import { DatastoreResult } from './_shared';
 
@@ -10,10 +11,21 @@ import { DatastoreResult } from './_shared';
 // ─────────────────────────────────────────────────────────────
 
 export async function fetchNotifications(userId: string): Promise<DatastoreResult<Notification[]>> {
+  // Purge automatique des notifications lues (fire & forget). Les alertes
+  // exigeant un accusé (R4) sont conservées tant qu'elles ne sont pas acquittées.
+  authFetch('/api/notifications/delete', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ readOnly: true }),
+  }).catch(() => {})
+
+  // Ne charge que les non-lues + les alertes exigeantes non acquittées
+  // (même si elles ont été ouvertes/lues).
   const { data, error } = await supabase
     .from('notifications')
     .select('*')
     .eq('user_id', userId)
+    .or('read_at.is.null,and(exige_accuse.eq.true,accuse_reception.is.null)')
     .order('sent_at', { ascending: false })
     .limit(100)
   return { data: data as Notification[] | null, error: error?.message ?? null }

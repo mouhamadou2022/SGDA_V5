@@ -2,10 +2,11 @@
 'use client'
 
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { Bell, CheckCheck, ExternalLink, Info, CheckCircle2, AlertTriangle, AlertCircle, Search, X } from 'lucide-react'
+import { Bell, CheckCheck, ExternalLink, Info, CheckCircle2, AlertTriangle, AlertCircle, Search, X, Trash2 } from 'lucide-react'
 import { useAppStore, type Notification } from '@/lib/store'
 import { Badge } from '@/components/ui/badge'
 import { libelleModule } from '@/lib/moduleCatalog'
+import { confirmDialog } from '@/lib/confirmDialog'
 import {
   compterNonLuesParNiveau,
   filtrerNotifications,
@@ -71,6 +72,7 @@ export function NotificationCenter() {
   const markAsRead = useAppStore(s => s.markAsRead)
   const markAsUnread = useAppStore(s => s.markAsUnread)
   const markAllAsRead = useAppStore(s => s.markAllAsRead)
+  const deleteNotifications = useAppStore(s => s.deleteNotifications)
   const accuserReceptionNotification = useAppStore(s => s.accuserReceptionNotification)
   const setActiveModule = useAppStore(s => s.setActiveModule)
 
@@ -82,6 +84,11 @@ export function NotificationCenter() {
   )
   const nonLuesInfos = useMemo(() => compterNonLuesParNiveau(mesNotifications), [mesNotifications])
   const nonLues = nonLuesInfos.total
+  // Notifications lues supprimables (on conserve les alertes R4 non acquittées).
+  const notificationsLues = useMemo(
+    () => mesNotifications.filter((n) => !!n.read_at && !(n.exige_accuse && !n.accuse_reception)),
+    [mesNotifications],
+  )
 
   const modulesDisponibles = useMemo(() => {
     const ids = new Set<string>()
@@ -156,6 +163,32 @@ export function NotificationCenter() {
     markAsUnread(g.derniere.id)
   }
 
+  const handleSupprimerGroupe = async (e: React.MouseEvent, g: GroupeNotification) => {
+    e.stopPropagation()
+    if (g.derniere.type === 'danger' && g.nonLues > 0) {
+      const ok = await confirmDialog({
+        title: 'Supprimer une alerte critique',
+        message: `Cette notification critique non lue${g.occurrences > 1 ? ` (${g.occurrences} occurrences)` : ''} sera définitivement supprimée.`,
+        confirmLabel: 'Supprimer',
+        variant: 'danger',
+      })
+      if (!ok) return
+    }
+    deleteNotifications(g.ids)
+  }
+
+  const handleSupprimerLues = async () => {
+    if (notificationsLues.length === 0) return
+    const ok = await confirmDialog({
+      title: 'Supprimer les notifications lues',
+      message: `${notificationsLues.length} notification(s) lue(s) seront définitivement supprimées. Les alertes critiques non acquittées sont conservées.`,
+      confirmLabel: 'Supprimer',
+      variant: 'warning',
+    })
+    if (!ok) return
+    deleteNotifications(notificationsLues.map((n) => n.id))
+  }
+
   const reinitialiserFiltres = () => {
     setRecherche('')
     setVisibilite('toutes')
@@ -201,16 +234,30 @@ export function NotificationCenter() {
             <h3 className="text-sm font-semibold text-brand">
               Notifications {nonLues > 0 && <span className="text-muted-foreground font-normal">({nonLues} non lue{nonLues > 1 ? 's' : ''})</span>}
             </h3>
-            {nonLues > 0 && (
-              <button
-                type="button"
-                className="text-xs text-brand hover:text-brand-hover flex items-center gap-1 transition-colors"
-                onClick={() => { markAllAsRead(); setOpen(false) }}
-              >
-                <CheckCheck className="w-3 h-3" />
-                Tout marquer lu
-              </button>
-            )}
+            <div className="flex items-center gap-2.5">
+              {notificationsLues.length > 0 && (
+                <button
+                  type="button"
+                  className="text-xs text-foreground/70 hover:text-danger flex items-center gap-1 transition-colors"
+                  onClick={() => { void handleSupprimerLues(); }}
+                  title="Supprimer les notifications lues"
+                  aria-label={`Supprimer les ${notificationsLues.length} notifications lues`}
+                >
+                  <Trash2 className="w-3 h-3" aria-hidden="true" />
+                  Lues
+                </button>
+              )}
+              {nonLues > 0 && (
+                <button
+                  type="button"
+                  className="text-xs text-brand hover:text-brand-hover flex items-center gap-1 transition-colors"
+                  onClick={() => { markAllAsRead(); setOpen(false) }}
+                >
+                  <CheckCheck className="w-3 h-3" />
+                  Tout marquer lu
+                </button>
+              )}
+            </div>
           </div>
 
           {nonLues > 0 && (
@@ -361,6 +408,15 @@ export function NotificationCenter() {
                               Marquer non lue
                             </button>
                           )}
+                          <button
+                            type="button"
+                            onClick={(e) => { void handleSupprimerGroupe(e, g); }}
+                            className="inline-flex items-center justify-center rounded p-0.5 text-foreground/50 hover:text-danger hover:bg-danger/10 transition-colors"
+                            title="Supprimer"
+                            aria-label={`Supprimer ${g.occurrences > 1 ? `les ${g.occurrences} notifications identiques` : 'la notification'}`}
+                          >
+                            <Trash2 className="w-3 h-3" aria-hidden="true" />
+                          </button>
                         </div>
                       </div>
                       {nonLue && <span className="w-2 h-2 rounded-full bg-brand shrink-0 mt-1.5" aria-hidden="true" />}

@@ -48,6 +48,8 @@ export interface NotificationSlice {
   markAsRead: (id: string) => void
   markAsUnread: (id: string) => void
   markAllAsRead: () => void
+  /** Supprime définitivement des notifications (uniquement les siennes). */
+  deleteNotifications: (ids: string[]) => void
   /** Accuse réception d'une alerte exigeante (vaut lecture + prise en compte). */
   accuserReceptionNotification: (id: string, commentaire?: string) => void
   /**
@@ -204,6 +206,24 @@ export const createNotificationsSlice: StateCreator<AppStore, [], [], Notificati
     }))
     import('@/lib/datastore').then(({ markNotificationRead }) => {
       unreadIds.forEach((id) => markNotificationRead(id).catch(() => {}))
+    }).catch(() => {})
+  },
+
+  deleteNotifications: (ids) => {
+    const uniques = [...new Set((ids || []).filter((id) => typeof id === 'string' && id.length > 0))]
+    if (uniques.length === 0) return
+    const setIds = new Set(uniques)
+    set((state) => {
+      const restantes = state.notifications.filter((n) => !setIds.has(n.id))
+      return {
+        notifications: restantes,
+        unreadCount: restantes.filter((n) => !n.read_at).length,
+      }
+    })
+    authFetch('/api/notifications/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids: uniques }),
     }).catch(() => {})
   },
 

@@ -88,6 +88,26 @@ describe('addNotification — isolation de la cloche locale', () => {
     expect(s.getState().unreadCount).toBe(1)
   })
 
+  test('deleteNotifications retire localement et appelle l’API de suppression', () => {
+    const s = isolated<NotificationSlice>(createNotificationsSlice)
+    preparer(s)
+    s.setState({
+      notifications: [
+        { id: 'n1', user_id: 'admin-1', type: 'warning', title: 'T', message: 'M', canal: 'in_app', sent_at: new Date().toISOString() },
+        { id: 'n2', user_id: 'admin-1', type: 'info', title: 'T2', message: 'M2', canal: 'in_app', sent_at: new Date().toISOString(), read_at: new Date().toISOString() },
+      ],
+      unreadCount: 1,
+    } as never)
+
+    s.getState().deleteNotifications(['n1', 'n1', 'n2'])
+    expect(s.getState().notifications).toHaveLength(0)
+    expect(s.getState().unreadCount).toBe(0)
+    expect(authFetchMock).toHaveBeenCalledWith('/api/notifications/delete', expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ ids: ['n1', 'n2'] }),
+    }))
+  })
+
   test('user_id vide = utilisateur courant, normalisé et affiché', () => {
     const s = isolated<NotificationSlice>(createNotificationsSlice)
     preparer(s)

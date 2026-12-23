@@ -1708,6 +1708,11 @@ CREATE POLICY "notifications_insert" ON notifications
     AND get_user_role() IN ('admin','inspector','dg_anacim','dg_operator','focal_operator','staff_operator')
   );
 
+-- Chaque utilisateur peut supprimer ses propres notifications.
+DROP POLICY IF EXISTS "notifications_delete" ON notifications;
+CREATE POLICY "notifications_delete" ON notifications
+  FOR DELETE USING (user_id = get_user_internal_id());
+
 -- ╔══════════════════════════════════════════════════════════╗
 -- ║  7.21 STORAGE — BUCKET DOCUMENTS                          ║
 -- ╚══════════════════════════════════════════════════════════╝
