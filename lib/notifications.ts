@@ -24,12 +24,34 @@ export interface CascadeResult {
 // de spammer la console tant que le domaine n'est pas vérifié.
 let _sandboxWarned = false
 
+function htmlEnTexteEmail(html: string): string {
+  return String(html ?? '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/p>/gi, '\n\n')
+    .replace(/<li[^>]*>/gi, '- ')
+    .replace(/<\/li>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
 async function sendEmail(notification: { to: string; subject: string; html: string }): Promise<void> {
   try {
     const res = await authFetch('/api/notifications/email', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ to: notification.to, subject: notification.subject, message: notification.html }),
+      body: JSON.stringify({
+        to: notification.to,
+        subject: notification.subject,
+        message: htmlEnTexteEmail(notification.html),
+      }),
     })
     if (!res.ok) {
       let sandbox = false

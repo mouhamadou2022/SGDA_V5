@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { requireAuth } from '@/lib/api/serverAuth';
 import { lireParametreServeur } from '@/lib/services/serverAppSettings';
 import { normaliserParametresNotifications, NOTIFICATION_SETTINGS_KEY } from '@/lib/preferences';
@@ -7,10 +8,15 @@ import {
   choisirFournisseurEmail,
   destinatairesEmailEffectifs,
 } from '@/lib/services/notificationProviders';
-
-function echapperHtml(v: string): string {
-  return v.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c));
-}
+import {
+  construireEmailHtml,
+  construireEmailTexte,
+  construireSalutationEmail,
+  extraireCorpsEmail,
+  nettoyerMessageEmail,
+  resoudreMessageModele,
+} from '@/lib/services/emailTemplate';
+import { personnaliserMessageEmail } from '@/lib/services/emailPersonalization';
 
 interface PieceJointeEmail {
   filename: string;
@@ -24,7 +30,6 @@ function normaliserPiecesJointes(raw: unknown): PieceJointeEmail[] {
       const item = (a || {}) as { filename?: unknown; content?: unknown };
       const filename = typeof item.filename === 'string' && item.filename.trim() ? item.filename.trim() : 'document.pdf';
       const contentBrut = typeof item.content === 'string' ? item.content.trim() : '';
-      // Retire un éventuel préfixe data URL (data:application/pdf;base64,...)
       const content = contentBrut.includes(',') && contentBrut.startsWith('data:')
         ? contentBrut.slice(contentBrut.indexOf(',') + 1)
         : contentBrut;
@@ -33,11 +38,51 @@ function normaliserPiecesJointes(raw: unknown): PieceJointeEmail[] {
     .filter((a) => a.content.length > 0);
 }
 
+function lienEmailSur(valeur: unknown): string | null {
+  if (typeof valeur !== 'string') return null;
+  const v = valeur.trim();
+  if (!v || !(/^https?:\/\//i.test(v) || v.startsWith('/'))) return null;
+  const base = (process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://sgda.anacim.sn').replace(/\/+$/, '');
+  return v.startsWith('/') ? `${base}${v}` : v;
+}
+
+async function chargerProfilDestinataire(
+  admin: SupabaseClient,
+  email: string,
+): Promise<{ prenom?: string; nom?: string; role?: string } | null> {
+  try {
+    const { data } = await admin
+      .from('utilisateurs')
+      .select('prenom, nom, role')
+      .eq('email', email)
+      .maybeSingle();
+    if (data) return data as { prenom?: string; nom?: string; role?: string };
+    const { data: parNotif } = await admin
+      .from('utilisateurs')
+      .select('prenom, nom, role')
+      .eq('notification_email', email)
+      .maybeSingle();
+    return (parNotif as { prenom?: string; nom?: string; role?: string } | null) || null;
+  } catch {
+    return null;
+  }
+}
+
 export async function POST(request: Request) {
   try {
     const auth = await requireAuth(request);
     if (!auth.ok) return auth.response;
-    const { to, subject, message, link, attachments } = await request.json();
+    const body = await request.json() as {
+      to?: unknown;
+      subject?: unknown;
+      message?: unknown;
+      link?: unknown;
+      attachments?: unknown;
+      template?: unknown;
+      data?: unknown;
+      context?: unknown;
+    };
+    const { to, subject, message, link, attachments, template, data, context } = body;
 
     const reglages = normaliserParametresNotifications(
       await lireParametreServeur(NOTIFICATION_SETTINGS_KEY),
@@ -60,26 +105,70 @@ export async function POST(request: Request) {
     }
 
     const prefixe = reglages.prefixeSujet.trim();
-    const sujetFinal = typeof subject === 'string'
-      ? (prefixe && !subject.startsWith(prefixe) ? `${prefixe} - ${subject}` : subject)
-      : String(subject || 'Notification SGDA');
-    const signatureHtml = reglages.signature.trim()
-      ? `<p style="margin-top:16px;color:#5f6c82;font-size:12px">${echapperHtml(reglages.signature.trim()).replace(/\n/g, '<br/>')}</p>`
-      : '';
-    const messageTexte = String(message ?? '');
-    // Lien sûr uniquement : URL http(s) ou chemin interne commençant par /.
-    const lienSur = typeof link === 'string' && (/^https?:\/\//i.test(link.trim()) || link.trim().startsWith('/'))
-      ? link.trim()
-      : null;
+    const sujetBase = typeof subject === 'string' && subject.trim() ? subject.trim() : 'Notification SGDA';
+    const sujetFinal = prefixe && !sujetBase.startsWith(prefixe) ? `${prefixe} - ${sujetBase}` : sujetBase;
 
-    const html = (lienSur
-      ? `<p style="white-space:pre-line">${echapperHtml(messageTexte)}</p><p><a href="${echapperHtml(lienSur)}" style="display:inline-block;padding:10px 20px;background:#965f10;color:#ffffff;text-decoration:none;border-radius:8px">Voir les détails</a></p>`
-      : `<p style="white-space:pre-line">${echapperHtml(messageTexte)}</p>`) + signatureHtml;
-    const text = [
-      messageTexte,
-      lienSur ? `\n${lienSur}` : '',
-      reglages.signature.trim() ? `\n${reglages.signature.trim()}` : '',
-    ].join('');
+    // Résolution du corps : ancien format { template, data } ou { message }.
+    const dataObj = data && typeof data === 'object' && !Array.isArray(data)
+      ? data as Record<string, unknown>
+      : {};
+    const messageModele = resoudreMessageModele(
+      typeof template === 'string' ? template : undefined,
+      dataObj,
+    );
+    const messageBase = nettoyerMessageEmail(
+      messageModele
+      ?? message
+      ?? (typeof dataObj.message === 'string' ? dataObj.message : '')
+      ?? '',
+    ) || `Vous avez une nouvelle notification concernant : ${sujetBase}.`;
+
+    const profil = await chargerProfilDestinataire(auth.admin, destinataires[0]);
+    const corpsBase = extraireCorpsEmail(messageBase) || messageBase;
+    const salutation = construireSalutationEmail(profil?.prenom);
+
+    // Personnalisation contextualisée par AERORISQ (best-effort, timeout court).
+    const personnalise = await personnaliserMessageEmail(
+      {
+        sujet: sujetBase,
+        message: corpsBase,
+        prenom: profil?.prenom,
+        role: profil?.role,
+        contexte: {
+          ...(typeof template === 'string' ? { modele: template } : {}),
+          ...dataObj,
+          ...(context && typeof context === 'object' && !Array.isArray(context)
+            ? context as Record<string, unknown>
+            : {}),
+        },
+      },
+      {
+        userId: auth.ctx.userId,
+        userRole: auth.ctx.role,
+        aerodromeId: auth.ctx.aerodromeId,
+        signal: request.signal,
+      },
+    );
+    const corpsFinal = personnalise.texte || corpsBase;
+    const lienSur = lienEmailSur(link) || lienEmailSur(dataObj.lien);
+    const signature = reglages.signature.trim() || null;
+
+    const html = construireEmailHtml({
+      sujet: sujetFinal,
+      salutation,
+      corps: corpsFinal,
+      lien: lienSur,
+      signaturePersonnalisee: signature,
+      nomExpediteur: reglages.nomExpediteur,
+      horodatage: new Date().toLocaleString('fr-FR'),
+    });
+    const text = construireEmailTexte({
+      salutation,
+      corps: corpsFinal,
+      lien: lienSur,
+      signaturePersonnalisee: signature,
+    });
+
     const nomExpediteur = reglages.nomExpediteur.replace(/[<>\r\n]/g, '').trim() || 'SGDA ANACIM';
     const emailExpediteur = adresseExpeditriceEmail();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailExpediteur)) {
@@ -87,11 +176,9 @@ export async function POST(request: Request) {
     }
     const piecesJointes = normaliserPiecesJointes(attachments);
 
-    console.log(`[Email] Envoi via ${fournisseur} à`, destinataires, '| Sujet:', sujetFinal);
+    console.log(`[Email] Envoi via ${fournisseur} à`, destinataires, '| Sujet:', sujetFinal, '| IA:', personnalise.source);
 
     if (fournisseur === 'brevo') {
-      // Brevo (ex-Sendinblue) : offre gratuite 300 emails/jour, simple clé API.
-      // L'expéditeur doit être une adresse vérifiée dans Brevo (aucun domaine requis).
       const payload: Record<string, unknown> = {
         sender: { name: nomExpediteur, email: emailExpediteur },
         to: destinataires.map((email) => ({ email })),
@@ -111,30 +198,33 @@ export async function POST(request: Request) {
         },
         body: JSON.stringify(payload),
       });
-      const body = await res.json().catch(() => ({})) as Record<string, unknown>;
+      const bodyRep = await res.json().catch(() => ({})) as Record<string, unknown>;
       if (!res.ok) {
-        const messageBrut = typeof body.message === 'string' ? body.message : `Erreur Brevo (${res.status})`;
-        const codeBrut = typeof body.code === 'string' ? body.code : '';
+        const messageBrut = typeof bodyRep.message === 'string' ? bodyRep.message : `Erreur Brevo (${res.status})`;
+        const codeBrut = typeof bodyRep.code === 'string' ? bodyRep.code : '';
         const aide = /not authorized|permission_denied|transactional\.email/i.test(`${messageBrut} ${codeBrut}`)
           ? ' Dans Brevo > SMTP & API > Clés API, autorisez « Emails transactionnels » (Tous) sur cette clé, ou régénérez la clé.'
           : /sender|from/i.test(messageBrut)
             ? ' Vérifiez que EMAIL_FROM correspond à une adresse expéditrice validée dans Brevo (Expéditeurs, domaine, IP).'
             : '';
-        console.error('[Email] Erreur Brevo:', body);
-        return NextResponse.json({ success: false, provider: 'brevo', error: messageBrut + aide, detail: body }, { status: 400 });
+        console.error('[Email] Erreur Brevo:', bodyRep);
+        return NextResponse.json({ success: false, provider: 'brevo', error: messageBrut + aide, detail: bodyRep }, { status: 400 });
       }
-      return NextResponse.json({ success: true, provider: 'brevo', data: body });
+      return NextResponse.json({
+        success: true,
+        provider: 'brevo',
+        personalized: personnalise.source === 'ia',
+        data: bodyRep,
+      });
     }
 
-    // Resend (mode test possible sans domaine : from=onboarding@resend.dev,
-    // destinataire = adresse du compte Resend ou EMAIL_TEST_TO).
     let ResendClient: { new(apiKey: string): { emails: { send: (payload: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }> } } } | undefined;
     try { ResendClient = (await import('resend')).Resend as never; } catch { /* not found */ }
     if (!ResendClient) {
       return NextResponse.json({ error: 'Service email indisponible' }, { status: 503 });
     }
     const resend = new ResendClient(process.env.RESEND_API_KEY || '');
-    const { data, error } = await resend.emails.send({
+    const { data: dataResend, error } = await resend.emails.send({
       from: `${nomExpediteur} <${emailExpediteur}>`,
       to: destinataires,
       subject: sujetFinal,
@@ -158,8 +248,13 @@ export async function POST(request: Request) {
           : '';
       return NextResponse.json({ success: false, provider: 'resend', error: messageErreur + aide, detail: error }, { status: 400 });
     }
-    console.log('[Email] Succès — ID:', (data as { id?: string } | null)?.id);
-    return NextResponse.json({ success: true, provider: 'resend', data });
+    console.log('[Email] Succès — ID:', (dataResend as { id?: string } | null)?.id);
+    return NextResponse.json({
+      success: true,
+      provider: 'resend',
+      personalized: personnalise.source === 'ia',
+      data: dataResend,
+    });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : String(error) }, { status: 500 });
   }

@@ -77,9 +77,10 @@ export function NotificationsSettingsPanel({ user }: { user: AuthUser }) {
         <span>
           Ces réglages s’appliquent aux envois passant par les routes de notification de l’application.
           Email : Resend (y compris mode test <code>onboarding@resend.dev</code>) ou Brevo (gratuit, adresse
-          expéditrice vérifiée sans domaine). Messages courts : Twilio, WhatsApp Cloud API, CallMeBot
-          (WhatsApp de test) ou Telegram Bot. Les notifications in-app restent toujours disponibles.
-          Désactiver un canal coupe les envois correspondants pour tous les modules.
+          expéditrice vérifiée sans domaine). Les emails sont mis en forme avec la signature institutionnelle
+          SGDA — ANACIM / Propulsé par AERORISQ et peuvent être contextualisés par l’IA (AERORISQ).
+          Messages courts : Twilio, WhatsApp Cloud API, CallMeBot ou Telegram Bot. Les notifications
+          in-app restent toujours disponibles. Désactiver un canal coupe les envois correspondants pour tous les modules.
         </span>
       </p>
 
@@ -89,7 +90,7 @@ export function NotificationsSettingsPanel({ user }: { user: AuthUser }) {
             <div>
               <p className="text-sm font-medium text-foreground" id="label-email-actif">Notifications par email</p>
               <p className="text-xs text-foreground/70 mt-0.5" id="aide-email-actif">
-                Autorise les envois via le service email configuré (Resend).
+                Autorise les envois via le service email configuré (Brevo ou Resend).
               </p>
             </div>
             <label className="form-toggle shrink-0">
@@ -152,15 +153,18 @@ export function NotificationsSettingsPanel({ user }: { user: AuthUser }) {
             </span>
           </label>
           <label className="block">
-            <span className="block text-xs font-medium text-foreground mb-1">Signature des emails (optionnelle)</span>
+            <span className="block text-xs font-medium text-foreground mb-1">Signature complémentaire (optionnelle)</span>
             <textarea
               value={draft.signature}
               maxLength={400}
               rows={3}
               onChange={e => { setDraft(d => ({ ...d, signature: e.target.value })); setStatut('idle') }}
               className="form-input w-full text-sm"
-              placeholder="Ex. : Direction de la Navigation Aérienne — ANACIM"
+              placeholder="Ex. : Direction de la Navigation Aérienne - ANACIM"
             />
+            <span className="block text-[11px] text-foreground/70 mt-1">
+              La signature institutionnelle SGDA — ANACIM · Propulsé par AERORISQ est toujours ajoutée aux emails.
+            </span>
           </label>
 
           <div className="flex flex-wrap items-center gap-2">

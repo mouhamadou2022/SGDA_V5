@@ -122,7 +122,8 @@ export const createNotificationsSlice: StateCreator<AppStore, [], [], Notificati
               to: emailTo,
               subject: `SGDA - ${notification.title || 'Notification'}`,
               message: notification.message,
-              link: notification.link
+              link: notification.link,
+              context: notification.data,
             })
           })
           .catch(() => {})
