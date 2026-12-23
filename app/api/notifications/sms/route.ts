@@ -21,7 +21,8 @@ export async function POST(request: Request) {
     }
 
     const fournisseur = choisirFournisseurMobile()
-    const messageCourt = `SGDA: ${String(message).slice(0, 1000)}`
+    const messageBrut = String(message).slice(0, 1000)
+    const messageCourt = `SGDA: ${messageBrut}`
 
     if (fournisseur === 'twilio') {
       const twilioModule = await import('twilio').catch(() => null) as { default: any } | null
@@ -59,7 +60,7 @@ export async function POST(request: Request) {
           name: templateName,
           language: { code: process.env.WHATSAPP_TEMPLATE_LANG?.trim() || 'en_US' },
           ...(process.env.WHATSAPP_TEMPLATE_PARAM === 'true'
-            ? { components: [{ type: 'body', parameters: [{ type: 'text', text: messageCourt }] }] }
+            ? { components: [{ type: 'body', parameters: [{ type: 'text', text: messageBrut }] }] }
             : {}),
         }
       } else {
