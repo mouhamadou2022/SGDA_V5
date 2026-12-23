@@ -37,16 +37,18 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://sgda.anacim.sn'),
   title: {
-    default: 'SGDA — ANACIM Sénégal',
-    template: '%s | SGDA — ANACIM',
+    default: 'AERORISQ — SGDA · ANACIM Sénégal',
+    template: '%s | AERORISQ · SGDA ANACIM',
   },
-  description: 'Système de Gestion des Aérodromes du Sénégal — Sécurité, Sûreté et Développement Durable',
+  description: 'AERORISQ — intelligence des risques aéroportuaires du SGDA, Système de Gestion des Aérodromes du Sénégal (ANACIM) — Sécurité, Sûreté et Développement Durable',
   authors: [{ name: 'ANACIM Sénégal', url: 'https://anacim.sn' }],
   keywords: [
     'aérodromes', 
     'sécurité aérienne', 
     'ANACIM', 
     'Sénégal', 
+    'AERORISQ',
+    'intelligence artificielle',
     'surveillance', 
     'aviation civile',
     'météorologie',
@@ -57,7 +59,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'SGDA ANACIM',
+    title: 'AERORISQ',
   },
   formatDetection: {
     telephone: false,
@@ -66,10 +68,10 @@ export const metadata: Metadata = {
     email: false,
   },
   openGraph: {
-    title: 'SGDA — ANACIM Sénégal',
-    description: 'Système de Gestion des Aérodromes du Sénégal',
+    title: 'AERORISQ — SGDA · ANACIM Sénégal',
+    description: 'AERORISQ — intelligence des risques aéroportuaires du Système de Gestion des Aérodromes du Sénégal',
     url: 'https://sgda.anacim.sn',
-    siteName: 'SGDA ANACIM',
+    siteName: 'AERORISQ — SGDA ANACIM',
     locale: 'fr_FR',
     type: 'website',
     images: [
@@ -77,14 +79,14 @@ export const metadata: Metadata = {
         url: '/og-image.jpg',
         width: 1200,
         height: 630,
-        alt: 'SGDA — Système de Gestion des Aérodromes',
+        alt: 'AERORISQ IA — SGDA · ANACIM Sénégal',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'SGDA — ANACIM Sénégal',
-    description: 'Système de Gestion des Aérodromes du Sénégal',
+    title: 'AERORISQ — SGDA · ANACIM Sénégal',
+    description: 'AERORISQ — intelligence des risques aéroportuaires du SGDA (ANACIM)',
     images: ['/og-image.jpg'],
   },
   robots: {
@@ -101,6 +103,7 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
+      { url: '/logo-aerorisq-mark.svg', type: 'image/svg+xml' },
       { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
       { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
     ],

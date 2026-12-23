@@ -82,7 +82,7 @@ export function AppHeader({ user, onLogout }: AppHeaderProps) {
       <div role="button" tabIndex={0} onKeyDown={clavierActivation} className="flex items-center gap-4 cursor-pointer" onClick={handleLogoClick}>
         <div className="logo flex items-center gap-2.5">
           <span className="brand-mark" aria-hidden="true">
-            <TowerControl className="h-4 w-4" />
+            <img src="/logo-aerorisq-mark.svg" alt="" className="block h-full w-full object-cover" />
           </span>
           <div className="leading-none">
             <span className="logo-brand relative z-10 block">

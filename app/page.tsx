@@ -394,14 +394,16 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
 
       <div className="relative z-10 min-h-screen flex flex-col">
 
-        {/* Logo ANACIM en haut à gauche avec animation */}
+        {/* Marque AERORISQ en haut à gauche avec animation */}
         <div className="absolute top-8 left-8 flex items-center gap-3 z-20 group animate-slide-down">
-          <div className="auth-logo-tile w-10 h-10 rounded-xl flex items-center justify-center">
-            <Plane className="w-5 h-5 text-white" />
+          <div className="auth-logo-tile w-10 h-10 rounded-xl flex items-center justify-center overflow-hidden p-0">
+            <img src="/logo-aerorisq-mark.svg" alt="" className="block h-full w-full object-cover" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-white tracking-tight">ANACIM</h1>
-            <p className="text-white/55 text-[11px] tracking-wide">Système de Gestion des Aérodromes</p>
+            <h1 className="text-xl font-bold text-white tracking-tight">
+              AERORISQ<span className="ml-1 align-middle text-[10px] font-bold uppercase tracking-widest text-[var(--s-accent)]">IA</span>
+            </h1>
+            <p className="text-white/55 text-[11px] tracking-wide">SGDA · ANACIM — Gestion des aérodromes du Sénégal</p>
           </div>
         </div>
 

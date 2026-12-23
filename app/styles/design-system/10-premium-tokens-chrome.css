@@ -463,11 +463,13 @@ body[data-role] .timer-bar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--s-r-sm);
-  background: var(--s-accent-soft);
-  border: 1px solid color-mix(in srgb, var(--s-accent) 28%, transparent);
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 9px;
+  background: transparent;
+  border: 0;
   color: var(--s-accent);
 }
 

@@ -275,8 +275,8 @@ export function TakeoffSplash({ mode = 'takeoff', onComplete }: { mode?: FlightM
         <div className="flex flex-col items-center text-center" style={{ animation: 'sgda-fadeup 0.7s ease-out both' }}>
           <div className="mb-4 rounded-2xl overflow-hidden shadow-2xl" style={{ filter: 'drop-shadow(0 0 24px rgba(242,163,60,0.38))' }}>
             <Image
-              src="/logo-anacim.png"
-              alt="ANACIM"
+              src="/icon-192.png"
+              alt="AERORISQ — SGDA ANACIM"
               width={72}
               height={72}
               priority
@@ -284,10 +284,10 @@ export function TakeoffSplash({ mode = 'takeoff', onComplete }: { mode?: FlightM
             />
           </div>
           <h1 className="text-white text-3xl font-bold tracking-tight" style={{ letterSpacing: '-0.02em' }}>
-            SGDA
+            AERORISQ<span className="ml-1.5 align-middle text-sm font-bold uppercase tracking-widest text-[var(--s-accent)]">IA</span>
           </h1>
           <p className="text-white/50 text-[11px] tracking-[0.25em] uppercase mt-1 font-medium">
-            Système de Gestion des Aérodromes
+            SGDA · ANACIM — Aérodromes du Sénégal
           </p>
           <div
             className="mt-3 px-3 py-1.5 rounded-full border text-[11px] font-semibold tracking-wider"
@@ -297,7 +297,7 @@ export function TakeoffSplash({ mode = 'takeoff', onComplete }: { mode?: FlightM
               background: 'rgba(242,163,60,0.10)',
             }}
           >
-            Propulsé par <span className="text-white font-bold">AERORISQ</span> — IA décisionnelle
+            Surveillance aéroportuaire · <span className="text-white font-bold">Intelligence des risques</span>
           </div>
         </div>
 
