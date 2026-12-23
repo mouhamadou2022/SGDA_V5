@@ -40,7 +40,7 @@ const TYPES_JOBS_UI = [
   'recalcul_ei', 'controle_alertes',
 ] as const
 
-export function GouvernanceEspace({ cycleId, cycle }: EspaceUsoapProps) {
+export function GouvernanceEspace({ cycleId, cycle, estAdmin }: EspaceUsoapProps) {
   const [exportsList, setExportsList] = useState<any[]>([])
   const [pq, setPq] = useState<any[]>([])
   const [typeExport, setTypeExport] = useState<string>('dossier_cycle')
@@ -298,10 +298,14 @@ export function GouvernanceEspace({ cycleId, cycle }: EspaceUsoapProps) {
                   <td className={classesTable.td}>{(s.sources ?? []).length}</td>
                   <td className={classesTable.td}>
                     {s.statut === 'proposee' && (
-                      <div className="flex flex-wrap gap-1">
-                        <button type="button" className="btn btn-success btn-sm" disabled={envoi} onClick={() => deciderSuggestion(s.id, 'acceptee')}>Accepter</button>
-                        <button type="button" className="btn btn-danger btn-sm" disabled={envoi} onClick={() => deciderSuggestion(s.id, 'rejetee')}>Rejeter</button>
-                      </div>
+                      estAdmin ? (
+                        <div className="flex flex-wrap gap-1">
+                          <button type="button" className="btn btn-success btn-sm" disabled={envoi} onClick={() => deciderSuggestion(s.id, 'acceptee')}>Accepter</button>
+                          <button type="button" className="btn btn-danger btn-sm" disabled={envoi} onClick={() => deciderSuggestion(s.id, 'rejetee')}>Rejeter</button>
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-warning font-medium">Décision réservée à l’admin</span>
+                      )
                     )}
                   </td>
                 </tr>
@@ -312,6 +316,7 @@ export function GouvernanceEspace({ cycleId, cycle }: EspaceUsoapProps) {
       </Card>
 
       <Card title="File de jobs USOAP" subtitle="Baux, reprise, idempotence — cron /api/cron/usoap-jobs" variant="role" badge={<Badge variant="neutral">{jobs.length}</Badge>}>
+        {estAdmin ? (
         <form onSubmit={creerJob} className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
           <Champ label="Type de job">
             <select className={classesInput} value={typeJob} onChange={e => setTypeJob(e.target.value)}>
@@ -328,6 +333,9 @@ export function GouvernanceEspace({ cycleId, cycle }: EspaceUsoapProps) {
             <button type="button" className="btn btn-secondary" disabled={envoi} onClick={traiterJobs}>Traiter la file</button>
           </div>
         </form>
+        ) : (
+          <p className="text-xs text-foreground/60">File technique en lecture seule — création, traitement et relance réservés à l’administrateur.</p>
+        )}
         <div className="mt-4">
           {jobs.length === 0 ? <Vide message="Aucun job enregistré." /> : (
             <TableSimple colonnes={['Créé le', 'Type', 'Statut', 'Progression', 'Tentatives', 'Erreur', 'Action']}>
@@ -340,7 +348,7 @@ export function GouvernanceEspace({ cycleId, cycle }: EspaceUsoapProps) {
                   <td className={classesTable.td}>{j.tentatives ?? 0}/{j.max_tentatives ?? 3}</td>
                   <td className={`${classesTable.td} max-w-[260px] text-xs`}>{j.erreur || '—'}</td>
                   <td className={classesTable.td}>
-                    {j.statut !== 'en_cours' && (
+                    {estAdmin && j.statut !== 'en_cours' && (
                       <button type="button" className="btn btn-secondary btn-sm" disabled={envoi} onClick={() => relancerJob(j.id)}>Relancer</button>
                     )}
                   </td>

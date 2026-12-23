@@ -299,6 +299,7 @@ export function CyclesMissionsEspace({ cycleId, cycle, cycles, estAdmin, onCycle
             </tr>
           ))}
         </TableSimple>
+        {estAdmin && (
         <details className="mt-4 border-t border-border pt-4">
           <summary className="cursor-pointer text-sm font-medium text-brand">Créer un nouveau cycle</summary>
           <form onSubmit={creerCycle} className="mt-3 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
@@ -322,6 +323,7 @@ export function CyclesMissionsEspace({ cycleId, cycle, cycles, estAdmin, onCycle
           </div>
           </form>
         </details>
+        )}
       </Card>
 
       {cycleId && (
@@ -356,6 +358,7 @@ export function CyclesMissionsEspace({ cycleId, cycle, cycles, estAdmin, onCycle
                 ))}
               </TableSimple>
             )}
+            {estAdmin && (
             <details className="mt-4 border-t border-border pt-4">
               <summary className="cursor-pointer text-sm font-medium text-brand">Ajouter une mission officielle OACI</summary>
               <form onSubmit={creerMission} className="mt-3 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
@@ -406,6 +409,7 @@ export function CyclesMissionsEspace({ cycleId, cycle, cycles, estAdmin, onCycle
               </div>
               </form>
             </details>
+            )}
           </Card>
 
           <Card title="Résultats officiels OACI par PQ" subtitle="Seule la validation humaine d’un résultat officiel modifie l’EI officiel" variant="role">

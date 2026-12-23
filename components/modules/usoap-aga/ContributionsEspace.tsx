@@ -519,15 +519,15 @@ export function ContributionsEspace({ cycleId, cycle, estAdmin, utilisateurId, o
         badge={<Badge variant="neutral">{filtrees.length} / {contributions.length}</Badge>}
       >
         <div className="flex flex-wrap gap-2 mb-3">
-          <select className={classesInput} style={{ maxWidth: 180 }} value={filtreStatut} onChange={e => setFiltreStatut(e.target.value)}>
+          <select className={classesInput} style={{ maxWidth: 180 }} value={filtreStatut} onChange={e => setFiltreStatut(e.target.value)} aria-label="Filtrer les contributions par statut">
             <option value="">Tous statuts</option>
             {Object.entries(LIBELLES_STATUTS_CONTRIBUTION).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
-          <select className={classesInput} style={{ maxWidth: 200 }} value={filtreType} onChange={e => setFiltreType(e.target.value)}>
+          <select className={classesInput} style={{ maxWidth: 200 }} value={filtreType} onChange={e => setFiltreType(e.target.value)} aria-label="Filtrer les contributions par type">
             <option value="">Tous types</option>
             {Object.entries(LIBELLES_TYPES_DEMANDE_CONTRIBUTION).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
-          <input className={classesInput} style={{ maxWidth: 280 }} placeholder="Rechercher (titre, cible, demandeur…)" value={recherche} onChange={e => setRecherche(e.target.value)} />
+          <input className={classesInput} style={{ maxWidth: 280 }} placeholder="Rechercher (titre, cible, demandeur…)" value={recherche} onChange={e => setRecherche(e.target.value)} aria-label="Rechercher une contribution" />
         </div>
         {chargement ? <Chargement /> : filtrees.length === 0 ? <Vide message="Aucune contribution ne correspond aux filtres." /> : (
           <div className="space-y-3">

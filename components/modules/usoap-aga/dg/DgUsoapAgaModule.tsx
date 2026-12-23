@@ -214,7 +214,9 @@ function SectionSituation({ data }: { data: any }) {
   const missions: any[] = data.missions ?? []
   const realisees = missions.filter((m: any) => m.statut === 'realisee')
   const datesMissions = realisees.map((m: any) => m.date_fin).filter(Boolean).sort()
-  const derniereMission = datesMissions.length > 0 ? datesMissions[datesMissions.length - 1] : null
+  const derniereMission = datesMissions.length > 0
+    ? datesMissions[datesMissions.length - 1]
+    : (s.date_derniere_icvm || s.date_dernier_full_scope || null)
   return (
     <div className="space-y-4">
       <Card
@@ -231,8 +233,14 @@ function SectionSituation({ data }: { data: any }) {
           </div>
           <div>
             <div className="text-xs text-foreground/60">Dernière mission réalisée</div>
-            <div className="font-semibold text-foreground">{formatDate(derniereMission)}</div>
-            <div className="text-[11px] text-foreground/55">{realisees.length} mission(s) réalisée(s)</div>
+            <div className="font-semibold text-foreground">
+              {s.date_debut_derniere_icvm
+                ? formatPeriode(s.date_debut_derniere_icvm, s.date_derniere_icvm)
+                : formatDate(derniereMission)}
+            </div>
+            <div className="text-[11px] text-foreground/55">
+              {s.nb_icvm_realisees ?? 0} ICVM réalisée(s) sur le domaine AGA
+            </div>
           </div>
           <div>
             <div className="text-xs text-foreground/60">ICVM réalisées</div>

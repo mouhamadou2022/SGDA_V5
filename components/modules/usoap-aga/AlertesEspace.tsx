@@ -146,9 +146,13 @@ export function AlertesEspace({ cycleId, estAdmin }: EspaceUsoapProps) {
 
       <Card title="Évaluation déterministe des alertes" subtitle="Règles sur les données réelles : retards, non-acceptations, déficiences persistantes, EC sous seuil, PPQ non satisfaisantes, preuves manquantes, baisse d’EI" variant="role">
         <div className="flex flex-wrap gap-2 items-end">
-          <button type="button" className="btn btn-primary" disabled={envoi} onClick={evaluer}>
-            {envoi ? 'Évaluation…' : 'Évaluer les règles maintenant'}
-          </button>
+          {estAdmin ? (
+            <button type="button" className="btn btn-primary" disabled={envoi} onClick={evaluer}>
+              {envoi ? 'Évaluation…' : 'Évaluer les règles maintenant'}
+            </button>
+          ) : (
+            <span className="text-xs text-foreground/60">Les règles sont évaluées automatiquement (cron) et par l’administrateur.</span>
+          )}
           <span className="text-xs text-foreground/60">Les alertes stratégiques alimentent l’espace DG (niveau_strategique).</span>
         </div>
       </Card>
@@ -158,16 +162,16 @@ export function AlertesEspace({ cycleId, estAdmin }: EspaceUsoapProps) {
           <summary className="cursor-pointer text-sm font-medium text-brand">Configurer les seuils</summary>
           <form onSubmit={enregistrerSeuils} className="mt-3 grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
           <Champ label="EI par EC bas (≤ %)">
-            <input type="number" className={classesInput} value={seuils.ei_ec_bas ?? 60} onChange={e => setSeuils({ ...seuils, ei_ec_bas: e.target.value })} />
+            <input type="number" className={classesInput} disabled={!estAdmin} value={seuils.ei_ec_bas ?? 60} onChange={e => setSeuils({ ...seuils, ei_ec_bas: e.target.value })} />
           </Champ>
           <Champ label="Baisse EI (points)">
-            <input type="number" step="0.1" className={classesInput} value={seuils.baisse_ei_points ?? 5} onChange={e => setSeuils({ ...seuils, baisse_ei_points: e.target.value })} />
+            <input type="number" step="0.1" className={classesInput} disabled={!estAdmin} value={seuils.baisse_ei_points ?? 5} onChange={e => setSeuils({ ...seuils, baisse_ei_points: e.target.value })} />
           </Champ>
           <Champ label="Jours de retard">
-            <input type="number" className={classesInput} value={seuils.jours_retard ?? 0} onChange={e => setSeuils({ ...seuils, jours_retard: e.target.value })} />
+            <input type="number" className={classesInput} disabled={!estAdmin} value={seuils.jours_retard ?? 0} onChange={e => setSeuils({ ...seuils, jours_retard: e.target.value })} />
           </Champ>
           <Champ label="Couverture minimale (%)">
-            <input type="number" className={classesInput} value={seuils.couverture_min ?? 50} onChange={e => setSeuils({ ...seuils, couverture_min: e.target.value })} />
+            <input type="number" className={classesInput} disabled={!estAdmin} value={seuils.couverture_min ?? 50} onChange={e => setSeuils({ ...seuils, couverture_min: e.target.value })} />
           </Champ>
           <div>
             {estAdmin
@@ -229,14 +233,14 @@ export function AlertesEspace({ cycleId, estAdmin }: EspaceUsoapProps) {
 
       <Card title="Alertes du cycle" variant="role" badge={<Badge variant="neutral">{alertes.length}</Badge>}>
         <div className="flex flex-wrap gap-2 mb-3">
-          <select className={classesInput} style={{ maxWidth: 200 }} value={filtreStatut} onChange={e => setFiltreStatut(e.target.value)}>
+          <select className={classesInput} style={{ maxWidth: 200 }} value={filtreStatut} onChange={e => setFiltreStatut(e.target.value)} aria-label="Filtrer les alertes par statut">
             <option value="">Tous statuts</option>
             <option value="nouvelle">Nouvelle</option>
             <option value="en_revue">En revue</option>
             <option value="resolue">Résolue</option>
             <option value="ignoree">Ignorée</option>
           </select>
-          <select className={classesInput} style={{ maxWidth: 200 }} value={filtreGravite} onChange={e => setFiltreGravite(e.target.value)}>
+          <select className={classesInput} style={{ maxWidth: 200 }} value={filtreGravite} onChange={e => setFiltreGravite(e.target.value)} aria-label="Filtrer les alertes par gravité">
             <option value="">Toutes gravités</option>
             <option value="info">Info</option>
             <option value="avertissement">Avertissement</option>
@@ -260,11 +264,15 @@ export function AlertesEspace({ cycleId, estAdmin }: EspaceUsoapProps) {
                 <td className={classesTable.td}><Badge variant={a.statut === 'nouvelle' ? 'danger' : a.statut === 'en_revue' ? 'warning' : a.statut === 'resolue' ? 'success' : 'neutral'}>{a.statut}</Badge></td>
                 <td className={classesTable.td}>{a.niveau_strategique ? 'Oui' : 'Non'}</td>
                 <td className={classesTable.td}>
-                  <div className="flex flex-wrap gap-1">
-                    <button type="button" className="btn btn-secondary btn-sm" disabled={envoi} onClick={() => traiter(a.id, 'en_revue')}>En revue</button>
-                    <button type="button" className="btn btn-success btn-sm" disabled={envoi} onClick={() => traiter(a.id, 'resolue')}>Résoudre</button>
-                    <button type="button" className="btn btn-ghost btn-sm" disabled={envoi} onClick={() => traiter(a.id, 'ignoree')}>Ignorer</button>
-                  </div>
+                  {estAdmin ? (
+                    <div className="flex flex-wrap gap-1">
+                      <button type="button" className="btn btn-secondary btn-sm" disabled={envoi} onClick={() => traiter(a.id, 'en_revue')}>En revue</button>
+                      <button type="button" className="btn btn-success btn-sm" disabled={envoi} onClick={() => traiter(a.id, 'resolue')}>Résoudre</button>
+                      <button type="button" className="btn btn-ghost btn-sm" disabled={envoi} onClick={() => traiter(a.id, 'ignoree')}>Ignorer</button>
+                    </div>
+                  ) : (
+                    <span className="text-[11px] text-warning font-medium">Traitement réservé à l’admin</span>
+                  )}
                 </td>
               </tr>
             ))}

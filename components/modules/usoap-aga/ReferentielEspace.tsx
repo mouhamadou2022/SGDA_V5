@@ -17,7 +17,7 @@ export function ReferentielEspace({ cycle }: EspaceUsoapProps) {
   const [ppq, setPpq] = useState<'tous' | 'oui' | 'non'>('tous')
   const [recherche, setRecherche] = useState('')
   const [resultat, setResultat] = useState<{ edition: any; items: any[] } | null>(null)
-  const [limite, setLimite] = useState(30)
+  const [limite, setLimite] = useState(10)
   const [chargement, setChargement] = useState(true)
   const [erreur, setErreur] = useState('')
 
@@ -46,7 +46,7 @@ export function ReferentielEspace({ cycle }: EspaceUsoapProps) {
       if (recherche.trim()) params.set('recherche', recherche.trim())
       const r = await appelApi<any>(`referentiel/pq?${params.toString()}`)
       setResultat(r)
-      setLimite(30)
+      setLimite(10)
     } catch (e) {
       setErreur((e as Error).message)
     } finally {
@@ -129,23 +129,30 @@ export function ReferentielEspace({ cycle }: EspaceUsoapProps) {
                   <div className="text-[11px] font-semibold uppercase tracking-wide text-foreground/55">Question de protocole</div>
                   <p className="whitespace-pre-wrap text-foreground mt-1">{p.question_texte}</p>
                 </div>
-                <div>
-                  <div className="text-[11px] font-semibold uppercase tracking-wide text-foreground/55">Directives pour l’examen des preuves</div>
-                  <p className="whitespace-pre-wrap text-foreground/90 mt-1">{p.directives_texte}</p>
-                </div>
-                {p.notes_auditeur && (
-                  <div>
-                    <div className="text-[11px] font-semibold uppercase tracking-wide text-foreground/55">Notes</div>
-                    <p className="whitespace-pre-wrap text-foreground/80 mt-1">{p.notes_auditeur}</p>
+                <details>
+                  <summary className="cursor-pointer text-sm font-medium text-brand">
+                    Directives pour l’examen des preuves{p.notes_auditeur ? ' et notes' : ''}
+                  </summary>
+                  <div className="space-y-3 mt-2">
+                    <div>
+                      <div className="text-[11px] font-semibold uppercase tracking-wide text-foreground/55">Directives pour l’examen des preuves</div>
+                      <p className="whitespace-pre-wrap text-foreground/90 mt-1">{p.directives_texte}</p>
+                    </div>
+                    {p.notes_auditeur && (
+                      <div>
+                        <div className="text-[11px] font-semibold uppercase tracking-wide text-foreground/55">Notes</div>
+                        <p className="whitespace-pre-wrap text-foreground/80 mt-1">{p.notes_auditeur}</p>
+                      </div>
+                    )}
                   </div>
-                )}
+                </details>
               </div>
             </Card>
           ))}
           {items.length > visibles.length && (
             <div className="text-center">
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setLimite(l => l + 30)}>
-                Afficher 30 PQ supplémentaires ({visibles.length}/{items.length})
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setLimite(l => l + 20)}>
+                Afficher 20 PQ supplémentaires ({visibles.length}/{items.length})
               </button>
             </div>
           )}

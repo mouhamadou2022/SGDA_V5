@@ -24,6 +24,7 @@ export function MonTravailEspace({ cycleId, onNaviguer }: EspaceUsoapProps) {
   const [data, setData] = useState<any>(null)
   const [chargement, setChargement] = useState(true)
   const [erreur, setErreur] = useState('')
+  const [afficherToutesDemandes, setAfficherToutesDemandes] = useState(false)
 
   const charger = useCallback(async () => {
     setChargement(true)
@@ -52,20 +53,25 @@ export function MonTravailEspace({ cycleId, onNaviguer }: EspaceUsoapProps) {
     <div className="space-y-4">
       <Card title={`Mon travail USOAP — cycle ${data.cycle.code || ''}`} subtitle="Vos productions AERORISQ, soumises au contrôle de l’administrateur ANACIM" variant="role">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-          {[
-            ['Évaluations en attente admin', c.evaluations_a_valider_admin],
-            ['Évaluations validées', c.evaluations_validees],
-            ['Preuves en attente admin', c.preuves_a_valider_admin],
-            ['Preuves validées', c.preuves_validees],
-            ['Mes PAC', c.pacs],
-            ['Résultats à valider admin', c.resultats_a_valider_admin],
-            ['Mes contributions ouvertes', c.contributions_ouvertes],
-            ['Demandes de preuves / corrections à traiter', c.demandes_a_traiter],
-          ].map(([libelle, valeur]) => (
-            <div key={String(libelle)} className="rounded-lg border border-border bg-muted/20 px-3 py-2">
-              <div className="text-[11px] uppercase tracking-wide text-foreground/60">{String(libelle)}</div>
+          {([
+            ['Évaluations en attente admin', c.evaluations_a_valider_admin, 'evaluations'],
+            ['Évaluations validées', c.evaluations_validees, 'evaluations'],
+            ['Preuves en attente admin', c.preuves_a_valider_admin, 'preuves'],
+            ['Preuves validées', c.preuves_validees, 'preuves'],
+            ['Mes PAC', c.pacs, 'pac'],
+            ['Résultats à valider admin', c.resultats_a_valider_admin, 'cycles'],
+            ['Mes contributions ouvertes', c.contributions_ouvertes, 'contributions'],
+            ['Demandes de preuves / corrections à traiter', c.demandes_a_traiter, 'contributions'],
+          ] as Array<[string, number | undefined, string]>).map(([libelle, valeur, cible]) => (
+            <button
+              key={libelle}
+              type="button"
+              onClick={() => onNaviguer(cible)}
+              className="text-left rounded-lg border border-border bg-muted/20 px-3 py-2 hover:border-brand/40 transition-colors"
+            >
+              <div className="text-[11px] uppercase tracking-wide text-foreground/60">{libelle}</div>
               <div className="text-xl font-bold text-foreground">{Number(valeur ?? 0)}</div>
-            </div>
+            </button>
           ))}
         </div>
         <div className="flex flex-wrap gap-2 mt-3">
@@ -79,7 +85,7 @@ export function MonTravailEspace({ cycleId, onNaviguer }: EspaceUsoapProps) {
       <Card title="Demandes de preuves / corrections à traiter" subtitle="Demandes ouvertes de l’équipe ou importées des rapports OACI" variant="role" badge={<Badge variant="warning">{demandes.length}</Badge>}>
         {demandes.length === 0 ? <Vide message="Aucune demande ouverte à traiter." /> : (
           <div className="space-y-2">
-            {demandes.slice(0, 30).map((x: any) => (
+            {(afficherToutesDemandes ? demandes : demandes.slice(0, 5)).map((x: any) => (
               <div key={x.id} className="rounded-lg border border-border p-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant={x.priorite === 'critique' || x.priorite === 'haute' ? 'danger' : 'neutral'}>{x.priorite}</Badge>
@@ -93,11 +99,21 @@ export function MonTravailEspace({ cycleId, onNaviguer }: EspaceUsoapProps) {
                     {x.proposition.preuves_attendues.map((p: string, i: number) => <li key={i}>{p}</li>)}
                   </ul>
                 )}
-                <div className="text-[11px] text-foreground/50 mt-1">
-                  Demandé par {x.demandeur_nom || x.demandeur_role || 'OACI'} • {formatDateHeure(x.created_at)}
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-[11px] text-foreground/50">
+                    Demandé par {x.demandeur_nom || x.demandeur_role || 'OACI'} • {formatDateHeure(x.created_at)}
+                  </div>
+                  <button type="button" className="btn btn-primary btn-sm" onClick={() => onNaviguer('contributions')}>
+                    Traiter la demande
+                  </button>
                 </div>
               </div>
             ))}
+            {!afficherToutesDemandes && demandes.length > 5 && (
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setAfficherToutesDemandes(true)}>
+                Afficher les {demandes.length - 5} autre(s) demande(s)
+              </button>
+            )}
           </div>
         )}
       </Card>

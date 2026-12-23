@@ -796,10 +796,12 @@ export async function POST(request: Request, contexteRoute: ParamsRoute) {
         return json(await enregistrerSeuilsAlertes(admin, body, acteur))
       }
       if (b === 'evaluer') {
+        exigerAdminUsoap(acteur)
         const body = await lireCorps(request).catch(() => ({} as Record<string, any>))
         return json(await evaluerAlertes(admin, { cycleId: chaine(body.cycle_id), acteur }))
       }
       if (b && c === 'traiter') {
+        exigerAdminUsoap(acteur)
         const body = await lireCorps(request)
         return json(await traiterAlerte(admin, b, {
           statut: String(body.statut || 'en_revue') as any,
@@ -871,6 +873,7 @@ export async function POST(request: Request, contexteRoute: ParamsRoute) {
         }))
       }
       if (b === 'suggestions' && c && d === 'decider') {
+        exigerAdminUsoap(acteur)
         const body = await lireCorps(request)
         return json(await deciderSuggestion(admin, c, {
           decision: String(body.decision || '') as any,
@@ -939,6 +942,7 @@ export async function POST(request: Request, contexteRoute: ParamsRoute) {
     }
 
     if (a === 'jobs') {
+      exigerAdminUsoap(acteur)
       if (b && c === 'relancer') return json(await relancerJob(admin, b, acteur))
       if (b === 'traiter') {
         const body = await lireCorps(request).catch(() => ({} as Record<string, any>))

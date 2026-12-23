@@ -151,6 +151,14 @@ export function TableauBordEspace({ cycleId, cycle, estAdmin, onNaviguer }: Espa
         </div>
       </Card>
 
+      {!estAdmin && (
+        <Card title="Mon travail USOAP" subtitle="Vos évaluations, preuves, PAC et demandes à traiter" variant="role">
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => onNaviguer('mon-travail')}>
+            Ouvrir mon travail
+          </button>
+        </Card>
+      )}
+
       {estAdmin && (
         <Card
           title="Ce que vous devez faire"

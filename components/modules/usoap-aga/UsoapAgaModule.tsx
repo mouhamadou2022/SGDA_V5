@@ -43,7 +43,7 @@ const ESPACES: Array<{ id: string; label: string; icon: React.ElementType; admin
   { id: 'cycles', label: 'Cycles, missions & résultats officiels', icon: CalendarRange },
   { id: 'referentiel', label: 'Référentiel PQ AGA', icon: BookOpen },
   { id: 'documents', label: 'Bibliothèque documentaire', icon: FileText },
-  { id: 'evolution', label: 'Évolution du référentiel', icon: GitBranch },
+  { id: 'evolution', label: 'Évolution du référentiel', icon: GitBranch, adminOnly: true },
   { id: 'preparations', label: 'Préparations & simulateur OACI', icon: FlaskConical },
   { id: 'gouvernance', label: 'Exports, assistant & gouvernance', icon: Download },
 ]
