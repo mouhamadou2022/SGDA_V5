@@ -39,6 +39,18 @@ describe('calculerChargeInspecteur : capacité restante', () => {
     expect(r.charge).toBeGreaterThan(0);
     expect(r.taches_par_statut.en_retard).toBe(1);
   });
+  test('disponibilité : en congé/mission/absent => capacité nulle et surcharge si tâche active', () => {
+    const enConge = chargeUtils.calculerChargeInspecteur('i1', 'N', [
+      tache({ statut: 'a_faire', temps_estime: 2 }),
+    ], 30, { statutDisponibilite: 'en_conge' });
+    expect(enConge.disponible).toBe(false);
+    expect(enConge.charge).toBe(100);
+    const libre = chargeUtils.calculerChargeInspecteur('i1', 'N', [], 30, { statutDisponibilite: 'en_mission' });
+    expect(libre.disponible).toBe(false);
+    expect(libre.charge).toBe(0);
+    const enService = chargeUtils.calculerChargeInspecteur('i1', 'N', [], 30, { statutDisponibilite: 'en_service' });
+    expect(enService.disponible).toBe(true);
+  });
 });
 
 describe('prochainCompteurRegistre : max+1 par (type, année)', () => {

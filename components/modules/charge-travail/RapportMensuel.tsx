@@ -5,9 +5,12 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from 'recharts';
 import { useAppStore } from '@/lib/store';
-import { Printer, Download, TrendingUp, TrendingDown, Calendar, Users, CheckCircle2, AlertCircle, Filter } from 'lucide-react';
+import { Printer, Download, TrendingUp, TrendingDown, Calendar, Users, CheckCircle2, AlertCircle, Filter, Send } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { DataTable } from '@/components/ui/DataTable';
+import { confirmDialog } from '@/lib/confirmDialog';
+import { LIBELLES_DISPONIBILITE, normaliserStatutDisponibilite, type StatutDisponibiliteInspecteur } from '@/lib/chargeUtils';
+import { lierInspecteur } from '@/lib/workflow/continuiteSuivi';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 const selectStyle = { backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`, backgroundPosition: 'right 0.75rem center', backgroundRepeat: 'no-repeat' };
@@ -44,6 +47,11 @@ export function RapportMensuel({ userRole }: RapportMensuelProps) {
   const aerodromes = useAppStore(s => s.aerodromes);
   const surveillances = useAppStore(s => s.surveillances);
   const ecarts = useAppStore(s => s.ecarts);
+  const fichesInspecteurs = useAppStore(s => s.inspecteurs);
+  const user = useAppStore(s => s.user);
+  const addNotification = useAppStore(s => s.addNotification);
+  const [envoiEnCours, setEnvoiEnCours] = useState(false);
+  const [dernierEnvoi, setDernierEnvoi] = useState<string | null>(null);
 
   const moisNum = parseInt(mois) - 1;
   const anneeNum = parseInt(annee);
@@ -95,8 +103,11 @@ export function RapportMensuel({ userRole }: RapportMensuelProps) {
         if (s) joursParSemaine[semaineIdx]++;
       });
 
+      const fiche = lierInspecteur(ins, fichesInspecteurs || []);
       return {
+        inspecteurId: ins.id,
         inspecteur: `${ins.prenom} ${ins.nom}`,
+        disponibilite: normaliserStatutDisponibilite(fiche?.statut),
         planifies: joursPlanifies,
         realises: joursRealises,
         taux,
@@ -105,7 +116,7 @@ export function RapportMensuel({ userRole }: RapportMensuelProps) {
       };
     });
 
-    const semainesCalc = [1, 2, 3, 4].map(s => ({
+    const semainesCalc = [1, 2, 3, 4, 5].map(s => ({
       semaine: `S${s}`,
       planifiees: planifiesParSemaine[s - 1],
       realisees: joursParSemaine[s - 1],
@@ -125,12 +136,55 @@ export function RapportMensuel({ userRole }: RapportMensuelProps) {
     };
 
     return { donnees: donneesCalc, semaines: semainesCalc, stats: statsCalc };
-  }, [plannings, utilisateurs, aerodromes, surveillances, ecarts, anneeNum, moisNum]);
+  }, [plannings, utilisateurs, aerodromes, surveillances, ecarts, fichesInspecteurs, anneeNum, moisNum]);
 
   const handlePrint = () => window.print();
+
+  const handleEnvoyerRapports = async () => {
+    const destinataires = donnees.filter(d => d.missions > 0 || d.ecarts > 0 || d.planifies > 0);
+    if (destinataires.length === 0) {
+      setDernierEnvoi('Aucun inspecteur avec activité sur la période.');
+      return;
+    }
+    const ok = await confirmDialog({
+      title: 'Envoyer le rapport mensuel',
+      message: `Envoyer le récapitulatif de ${MOIS[moisNum]} ${anneeNum} à ${destinataires.length} inspecteur(s) ? Chacun recevra une notification in-app et un email si ses notifications email sont activées.`,
+      confirmLabel: 'Envoyer',
+      variant: 'primary',
+    });
+    if (!ok) return;
+    setEnvoiEnCours(true);
+    setDernierEnvoi(null);
+    try {
+      for (const d of destinataires) {
+        addNotification({
+          user_id: d.inspecteurId,
+          type: 'info',
+          title: `Rapport mensuel — ${MOIS[moisNum]} ${anneeNum}`,
+          message: `Bonjour, voici votre bilan d’activité de ${MOIS[moisNum]} ${anneeNum} : ${d.missions} mission(s), ${d.planifies} jour(s) planifié(s), ${d.realises} jour(s) réalisé(s) (taux ${d.taux} %), ${d.ecarts} écart(s) traité(s).`,
+          canal: 'email',
+          data: { module: 'charge' },
+        });
+      }
+      addNotification({
+        user_id: user?.id || '',
+        type: 'success',
+        title: 'Rapports mensuels envoyés',
+        message: `${destinataires.length} inspecteur(s) notifié(s) pour ${MOIS[moisNum]} ${anneeNum}.`,
+        canal: 'in_app',
+        data: { module: 'charge' },
+      });
+      setDernierEnvoi(`Rapport envoyé à ${destinataires.length} inspecteur(s).`);
+    } catch {
+      setDernierEnvoi('Une erreur est survenue pendant l’envoi.');
+    } finally {
+      setEnvoiEnCours(false);
+    }
+  };
+
   const handleExportCSV = () => {
-    const headers = ['Inspecteur', 'Planifiés (j)', 'Réalisés (j)', 'Taux', 'Missions', 'Écarts traités'];
-    const rows = donnees.map(d => [d.inspecteur, d.planifies, d.realises, `${d.taux}%`, d.missions, d.ecarts]);
+    const headers = ['Inspecteur', 'Disponibilité', 'Planifiés (j)', 'Réalisés (j)', 'Taux', 'Missions', 'Écarts traités'];
+    const rows = donnees.map(d => [d.inspecteur, LIBELLES_DISPONIBILITE[d.disponibilite] || d.disponibilite, d.planifies, d.realises, `${d.taux}%`, d.missions, d.ecarts]);
     const csv = [headers, ...rows].map(row => row.join(';')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
@@ -148,11 +202,25 @@ export function RapportMensuel({ userRole }: RapportMensuelProps) {
           <h3 className="heading-3 text-brand">Rapport mensuel</h3>
           <p className="text-small text-muted">Analyse de la charge de travail par inspecteur</p>
         </div>
-        <div className="flex items-center gap-2">
-          <button onClick={handlePrint} className="action-button gap-2"><Printer className="w-4 h-4" />Imprimer</button>
-          <button onClick={handleExportCSV} className="action-button gap-2"><Download className="w-4 h-4" />Exporter CSV</button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={handlePrint} className="btn btn-secondary btn-sm gap-2"><Printer className="w-4 h-4" aria-hidden="true" />Imprimer</button>
+          <button type="button" onClick={handleExportCSV} className="btn btn-secondary btn-sm gap-2"><Download className="w-4 h-4" aria-hidden="true" />Exporter CSV</button>
+          {userRole === 'admin' && (
+            <button
+              type="button"
+              onClick={() => { void handleEnvoyerRapports(); }}
+              disabled={envoiEnCours}
+              className="btn btn-primary btn-sm gap-2"
+            >
+              <Send className="w-4 h-4" aria-hidden="true" />
+              {envoiEnCours ? 'Envoi en cours…' : 'Envoyer aux inspecteurs'}
+            </button>
+          )}
         </div>
       </div>
+      {dernierEnvoi && (
+        <p role="status" aria-live="polite" className="text-xs text-foreground/75">{dernierEnvoi}</p>
+      )}
 
       <Card className="border-brand/20 bg-brand-soft/30" icon={<Filter className="w-4 h-4 text-brand" />} title="Filtres & recherche">
         <div className="flex flex-wrap items-end gap-4">
@@ -203,6 +271,14 @@ export function RapportMensuel({ userRole }: RapportMensuelProps) {
         data={donnees}
         columns={[
           { key: 'inspecteur', header: 'Inspecteur', render: (row) => <span className="font-medium text-foreground">{row.inspecteur}</span> },
+          { key: 'disponibilite', header: 'Disponibilité', render: (row) => {
+            const statut: StatutDisponibiliteInspecteur | 'inconnu' = row.disponibilite
+            const cls = statut === 'en_service' ? 'success'
+              : statut === 'en_conge' ? 'warning'
+                : statut === 'en_mission' ? 'primary'
+                  : statut === 'absent' ? 'danger' : 'neutral'
+            return <span className={`badge ${cls}`}>{LIBELLES_DISPONIBILITE[statut]}</span>
+          }},
           { key: 'planifies', header: 'Planifiés (j)', headerClassName: 'text-center', render: (row) => <span className="text-foreground">{row.planifies}</span> },
           { key: 'realises', header: 'Réalisés (j)', headerClassName: 'text-center', render: (row) => <span className="text-foreground">{row.realises}</span> },
           { key: 'taux', header: 'Taux', headerClassName: 'text-center', render: (row) => (
@@ -211,63 +287,57 @@ export function RapportMensuel({ userRole }: RapportMensuelProps) {
           { key: 'missions', header: 'Missions', headerClassName: 'text-center', render: (row) => <span className="text-foreground">{row.missions}</span> },
           { key: 'ecarts', header: 'Écarts traités', headerClassName: 'text-center', render: (row) => <span className="text-foreground">{row.ecarts}</span> },
         ]}
-        keyExtractor={(row) => row.inspecteur}
+        keyExtractor={(row) => row.inspecteurId}
         emptyState={{ title: 'Aucune donnée pour cette période' }}
         cardProps={{ className: 'animate-fade-up', style: { animationDelay: '0.25s' } as React.CSSProperties }}
       />
 
       <div className="grid grid-cols-1 gap-6">
-        <div className="card animate-fade-up" style={{ animationDelay: '0.3s' }}>
-          <div className="card-header">
-            <h3 className="card-title flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-brand" />
-              Missions par semaine — {MOIS[moisNum]} {anneeNum}
-            </h3>
-          </div>
-          <div className="card-content">
-            <ResponsiveContainer width="100%" height={260}>
-              <BarChart data={semaines} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                <XAxis dataKey="semaine" tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} />
-                <Tooltip content={<CustomTooltip />} />
-                <Legend wrapperStyle={{ fontSize: 11, color: 'var(--foreground)' }} formatter={(value) => <span className="text-muted-foreground">{value}</span>} />
-                <Bar dataKey="planifiees" name="Planifiées" fill="var(--s-accent)" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="realisees" name="Réalisées" fill="var(--success)" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
+        <Card
+          icon={<TrendingUp className="w-4 h-4" aria-hidden="true" />}
+          title={`Missions par semaine — ${MOIS[moisNum]} ${anneeNum}`}
+          className="animate-fade-up"
+          style={{ animationDelay: '0.3s' }}
+        >
+          <ResponsiveContainer width="100%" height={260}>
+            <BarChart data={semaines} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+              <XAxis dataKey="semaine" tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} />
+              <Tooltip content={<CustomTooltip />} />
+              <Legend wrapperStyle={{ fontSize: 11, color: 'var(--foreground)' }} formatter={(value) => <span className="text-muted-foreground">{value}</span>} />
+              <Bar dataKey="planifiees" name="Planifiées" fill="var(--s-accent)" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="realisees" name="Réalisées" fill="var(--success)" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </Card>
       </div>
 
-      <div className="card animate-fade-up" style={{ animationDelay: '0.35s' }}>
-        <div className="card-header">
-          <h3 className="card-title flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 text-brand" />
-            Synthèse des performances
-          </h3>
+      <Card
+        icon={<AlertCircle className="w-4 h-4" aria-hidden="true" />}
+        title="Synthèse des performances"
+        className="animate-fade-up"
+        style={{ animationDelay: '0.35s' }}
+      >
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="p-3 rounded-xl bg-success/5 border border-success/20">
+            <div className="flex items-center gap-2 mb-2">
+              <TrendingUp className="w-4 h-4 text-success" aria-hidden="true" />
+              <span className="text-small font-semibold text-success">Meilleur taux</span>
+            </div>
+            <p className="text-2xl font-bold text-success">{stats.meilleurTaux}%</p>
+            <p className="text-xs text-muted-foreground">Taux de réalisation maximum</p>
+          </div>
+          <div className="p-3 rounded-xl bg-danger/5 border border-danger/20">
+            <div className="flex items-center gap-2 mb-2">
+              <TrendingDown className="w-4 h-4 text-danger" aria-hidden="true" />
+              <span className="text-small font-semibold text-danger">Point d'attention</span>
+            </div>
+            <p className="text-2xl font-bold text-danger">{stats.moinsBonTaux === Infinity ? 0 : stats.moinsBonTaux}%</p>
+            <p className="text-xs text-muted-foreground">Taux de réalisation minimum (à surveiller)</p>
+          </div>
         </div>
-        <div className="card-content">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-3 rounded-xl bg-success/5 border border-success/20">
-              <div className="flex items-center gap-2 mb-2">
-                <TrendingUp className="w-4 h-4 text-success" />
-                <span className="text-small font-semibold text-success">Meilleur taux</span>
-              </div>
-              <p className="text-2xl font-bold text-success">{stats.meilleurTaux}%</p>
-              <p className="text-xs text-muted">Taux de réalisation maximum</p>
-            </div>
-            <div className="p-3 rounded-xl bg-danger/5 border border-danger/20">
-              <div className="flex items-center gap-2 mb-2">
-                <TrendingDown className="w-4 h-4 text-danger" />
-                <span className="text-small font-semibold text-danger">Point d'attention</span>
-              </div>
-              <p className="text-2xl font-bold text-danger">{stats.moinsBonTaux === Infinity ? 0 : stats.moinsBonTaux}%</p>
-              <p className="text-xs text-muted">Taux de réalisation minimum (à surveiller)</p>
-            </div>
-          </div>
-          </div>
-      </div>
+      </Card>
     </div>
   );
 }

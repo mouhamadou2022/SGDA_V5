@@ -59,6 +59,23 @@ export default function ParametresModule({ user }: Props) {
   const theme = useAppStore(s => s.theme)
   const setTheme = useAppStore(s => s.setTheme)
   const userId = useAppStore(s => s.user?.id) || user?.id || ''
+  const utilisateurs = useAppStore(s => s.utilisateurs)
+  const updateUtilisateur = useAppStore(s => s.updateUtilisateur)
+  const utilisateurCourant = utilisateurs.find((u) =>
+    u.id === userId
+    || (!!user?.id && u.id === user.id)
+    || (!!userId && u.auth_id === userId)
+    || (!!user?.email && !!u.email && u.email.toLowerCase() === user.email.toLowerCase()),
+  )
+  const emailNotifsActif = utilisateurCourant?.notifications_email !== false
+  const smsNotifsActif = utilisateurCourant?.notifications_sms === true
+
+  const basculerPreferenceNotification = (
+    patch: Partial<{ notifications_email: boolean; notifications_sms: boolean }>,
+  ) => {
+    if (!utilisateurCourant) return
+    void updateUtilisateur(utilisateurCourant.id, patch).catch(() => { /* hors-ligne : état local conservé */ })
+  }
 
   const onglets: { id: OngletId; label: string; icon: React.ElementType }[] = isAdmin
     ? [
@@ -628,6 +645,55 @@ export default function ParametresModule({ user }: Props) {
                 />
                 <span className="form-toggle-slider" />
               </label>
+            </div>
+          </Card>
+
+          <Card icon={<Bell className="w-4 h-4 text-brand" aria-hidden="true" />} title="Notifications personnelles">
+            <div className="space-y-4">
+              <p className="text-xs text-foreground/70">
+                Les notifications in-app restent toujours actives. Choisissez ici les canaux externes
+                que vous souhaitez recevoir (les réglages globaux sont gérés par l’administrateur).
+              </p>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-sm font-medium text-foreground" id="label-pref-notif-email">Notifications par email</p>
+                  <p className="text-xs text-foreground/70 mt-0.5" id="aide-pref-notif-email">
+                    {utilisateurCourant?.notification_email || utilisateurCourant?.email || user?.email || 'Aucune adresse email enregistrée'}
+                  </p>
+                </div>
+                <label className="form-toggle shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={emailNotifsActif}
+                    disabled={!utilisateurCourant}
+                    onChange={e => basculerPreferenceNotification({ notifications_email: e.target.checked })}
+                    aria-labelledby="label-pref-notif-email"
+                    aria-describedby="aide-pref-notif-email"
+                  />
+                  <span className="form-toggle-slider" />
+                </label>
+              </div>
+              <div className="flex items-start justify-between gap-4 pt-3 border-t border-border">
+                <div>
+                  <p className="text-sm font-medium text-foreground" id="label-pref-notif-sms">Notifications par SMS</p>
+                  <p className="text-xs text-foreground/70 mt-0.5" id="aide-pref-notif-sms">
+                    {utilisateurCourant?.telephone
+                      ? `Numéro enregistré : ${utilisateurCourant.telephone}`
+                      : 'Aucun numéro de téléphone enregistré — demandez à un administrateur de l’ajouter.'}
+                  </p>
+                </div>
+                <label className="form-toggle shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={smsNotifsActif}
+                    disabled={!utilisateurCourant || !utilisateurCourant.telephone}
+                    onChange={e => basculerPreferenceNotification({ notifications_sms: e.target.checked })}
+                    aria-labelledby="label-pref-notif-sms"
+                    aria-describedby="aide-pref-notif-sms"
+                  />
+                  <span className="form-toggle-slider" />
+                </label>
+              </div>
             </div>
           </Card>
 

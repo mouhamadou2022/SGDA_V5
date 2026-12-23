@@ -4,6 +4,7 @@
 
 import type { StateCreator } from 'zustand'
 import type { AppStore } from '../store'
+import type { Notification } from './notificationsSlice'
 import { storeEvents } from './eventBus'
 import * as datastore from '../datastore'
 
@@ -53,7 +54,10 @@ export interface MessagerieSlice {
   conversations: Conversation[]
   messagesNonLus: number
   setMessages: (messages: Message[]) => void
-  envoyerMessage: (message: Omit<Message, 'id' | 'created_at'>) => void
+  envoyerMessage: (
+    message: Omit<Message, 'id' | 'created_at'>,
+    options?: { canalNotification?: Notification['canal']; module?: string }
+  ) => void
   marquerCommeLu: (messageId: string) => void
   supprimerMessage: (messageId: string, userId: string) => void
   archiverMessage: (messageId: string, userId: string) => void
@@ -74,7 +78,7 @@ export const createMessagerieSlice: StateCreator<AppStore, [], [], MessagerieSli
 
   setMessages: (messages) => set({ messages }),
 
-  envoyerMessage: (message) => {
+  envoyerMessage: (message, options) => {
     const newMsg = { ...message, id: crypto.randomUUID(), created_at: new Date().toISOString() } as Message
     set((state) => ({ messages: [...state.messages, newMsg] }))
     // Fire-and-forget Supabase (ne bloque PAS l'UI)
@@ -86,20 +90,20 @@ export const createMessagerieSlice: StateCreator<AppStore, [], [], MessagerieSli
       set((state) => ({
         messages: state.messages.map(m => m.id === newMsg.id ? result.data as Message : m)
       }))
-      // Si message exploitant, notifier les destinataires
-      if (message.canal === 'exploitant') {
-        const toIds = typeof message.to_id === 'string' ? [message.to_id] : message.to_id
-        for (const uid of [...toIds, ...(message.cc_id || [])]) {
-          if (uid && uid !== message.from_id) {
-            storeEvents.emit('notification:envoyer', {
-              user_id: uid,
-              type: 'info',
-              title: `Nouveau message: ${message.subject}`,
-              message: `De ${message.from_nom}: ${message.body.substring(0, 100)}`,
-              canal: 'in_app',
-              link: '/?module=messagerie',
-            })
-          }
+      // Notifier tous les destinataires (messages internes ET exploitants) :
+      // la notification porte le module cible pour une navigation en un clic.
+      const toIds = typeof message.to_id === 'string' ? [message.to_id] : message.to_id
+      const moduleCible = options?.module || (message.canal === 'exploitant' ? 'operator-messagerie' : 'messagerie')
+      for (const uid of [...toIds, ...(message.cc_id || [])]) {
+        if (uid && uid !== message.from_id) {
+          storeEvents.emit('notification:envoyer', {
+            user_id: uid,
+            type: 'info',
+            title: `Nouveau message: ${message.subject}`,
+            message: `De ${message.from_nom}: ${message.body.substring(0, 100)}`,
+            canal: options?.canalNotification ?? 'in_app',
+            data: { module: moduleCible, message_id: newMsg.id },
+          })
         }
       }
     }).catch(err => console.error('[store/envoyerMessage] Exception:', err))

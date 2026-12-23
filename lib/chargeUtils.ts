@@ -18,15 +18,41 @@ export interface Tache {
   progression: number; // 0-100
   aerodrome_id?: string;
   lien_id: string;
+  /**
+   * Identifiant de l'entité métier d'origine (surveillance, écart, événement,
+   * dossier, formation). Distinct de `id` (qui peut être suffixé par
+   * l'inspecteur) et de `lien_id` (qui porte l'inspecteur assigné).
+   */
+  source_id?: string;
   /** Dossier d'origine (tâches dossier uniquement). */
   dossier_id?: string;
   /** Assignation d'origine : le bouton « terminé » ne clôture que celle-ci. */
   assignment_id?: string;
 }
 
+export type StatutDisponibiliteInspecteur = 'en_service' | 'en_conge' | 'en_mission' | 'absent';
+
+export const LIBELLES_DISPONIBILITE: Record<string, string> = {
+  en_service: 'En service',
+  en_conge: 'En congé',
+  en_mission: 'En mission',
+  absent: 'Absent',
+  inconnu: 'Non renseigné',
+};
+
+export function normaliserStatutDisponibilite(statut: unknown): StatutDisponibiliteInspecteur | 'inconnu' {
+  return statut === 'en_service' || statut === 'en_conge' || statut === 'en_mission' || statut === 'absent'
+    ? statut
+    : 'inconnu';
+}
+
 export interface ChargeInspecteur {
   inspecteur_id: string;
   inspecteur_nom: string;
+  /** Disponibilité déclarée sur la fiche inspecteur. */
+  statut_disponibilite?: StatutDisponibiliteInspecteur | 'inconnu';
+  /** Faux si l'inspecteur est en congé, en mission ou absent. */
+  disponible?: boolean;
   total_taches: number;
   taches_par_statut: {
     a_faire: number;
@@ -87,6 +113,7 @@ export const chargeUtils = {
       progression: surveillance.progression || 0,
       aerodrome_id: surveillance.aerodrome_id,
       lien_id: surveillance.id,
+      source_id: surveillance.id,
     };
   },
 
@@ -139,6 +166,7 @@ export const chargeUtils = {
       progression,
       aerodrome_id: ecart.aerodrome_id,
       lien_id: ecart.id,
+      source_id: ecart.id,
     };
   },
 
@@ -179,6 +207,7 @@ export const chargeUtils = {
       progression,
       aerodrome_id: evenement.aerodrome_id,
       lien_id: evenement.id,
+      source_id: evenement.id,
     };
   },
 
@@ -228,6 +257,7 @@ export const chargeUtils = {
       progression,
       aerodrome_id: dossier.aerodrome_id,
       lien_id: assignment?.inspecteur_id || dossier.inspecteur_id || dossier.id,
+      source_id: dossier.id,
       dossier_id: dossier.id,
       assignment_id: assignment?.id,
     };
@@ -258,6 +288,7 @@ export const chargeUtils = {
       progression: 0,
       aerodrome_id: ecart.aerodrome_id,
       lien_id: ecart.id,
+      source_id: ecart.id,
     }
   },
 
@@ -286,6 +317,7 @@ export const chargeUtils = {
       progression: 0,
       aerodrome_id: ecart.aerodrome_id,
       lien_id: ecart.id,
+      source_id: ecart.id,
     }
   },
 
@@ -296,16 +328,23 @@ export const chargeUtils = {
     inspecteurId: string,
     inspecteurNom: string,
     taches: Tache[],
-    joursPeriode: number = 30
+    joursPeriode: number = 30,
+    options?: { statutDisponibilite?: unknown }
   ): ChargeInspecteur {
-    const tempsDisponible = this.calculerTempsDisponible(joursPeriode);
+    const statutDisponibilite = normaliserStatutDisponibilite(options?.statutDisponibilite);
+    const disponible = statutDisponibilite === 'en_service' || statutDisponibilite === 'inconnu';
+    const tempsDisponible = disponible ? this.calculerTempsDisponible(joursPeriode) : 0;
     // Capacité RESTANTE : les tâches terminées ne chargent plus personne
     // (avant : 30 missions finies = 100 % de charge pour un inspecteur libre).
     const tempsEstimeTotal = taches
       .filter(t => t.statut !== 'termine')
       .reduce((acc, t) => acc + (t.temps_estime || 0), 0);
     
-    const charge = Math.min(100, Math.round((tempsEstimeTotal / tempsDisponible) * 100));
+    // Un inspecteur en congé / en mission / absent n'a plus de capacité :
+    // toute tâche active restante est en surcharge et doit être réaffectée.
+    const charge = !disponible
+      ? (tempsEstimeTotal > 0 ? 100 : 0)
+      : Math.min(100, Math.round((tempsEstimeTotal / tempsDisponible) * 100));
 
     const tachesParStatut = {
       a_faire: taches.filter(t => t.statut === 'a_faire').length,
@@ -329,6 +368,8 @@ export const chargeUtils = {
     return {
       inspecteur_id: inspecteurId,
       inspecteur_nom: inspecteurNom,
+      statut_disponibilite: statutDisponibilite,
+      disponible,
       total_taches: taches.length,
       taches_par_statut: tachesParStatut,
       taches_par_priorite: tachesParPriorite,

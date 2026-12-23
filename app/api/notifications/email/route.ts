@@ -31,10 +31,20 @@ export async function POST(request: Request) {
     const signatureHtml = reglages.signature.trim()
       ? `<p style="margin-top:16px;color:#5f6c82;font-size:12px">${echapperHtml(reglages.signature.trim()).replace(/\n/g, '<br/>')}</p>`
       : '';
+    const messageTexte = String(message ?? '');
+    // Lien sûr uniquement : URL http(s) ou chemin interne commençant par /.
+    const lienSur = typeof link === 'string' && (/^https?:\/\//i.test(link.trim()) || link.trim().startsWith('/'))
+      ? link.trim()
+      : null;
 
-    const html = (link
-      ? `<p>${message}</p><p><a href="${link}" style="display:inline-block;padding:10px 20px;background:#965f10;color:#ffffff;text-decoration:none;border-radius:8px">Voir les détails</a></p>`
-      : `<p>${message}</p>`) + signatureHtml;
+    const html = (lienSur
+      ? `<p style="white-space:pre-line">${echapperHtml(messageTexte)}</p><p><a href="${echapperHtml(lienSur)}" style="display:inline-block;padding:10px 20px;background:#965f10;color:#ffffff;text-decoration:none;border-radius:8px">Voir les détails</a></p>`
+      : `<p style="white-space:pre-line">${echapperHtml(messageTexte)}</p>`) + signatureHtml;
+    const text = [
+      messageTexte,
+      lienSur ? `\n${lienSur}` : '',
+      reglages.signature.trim() ? `\n${reglages.signature.trim()}` : '',
+    ].join('');
 
     let ResendClient: { new(apiKey: string): { emails: { send: (payload: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }> } } } | undefined
     try { ResendClient = (await import('resend')).Resend as never } catch { /* not found */ }
@@ -49,6 +59,7 @@ export async function POST(request: Request) {
       to: Array.isArray(to) ? to : [to],
       subject: sujetFinal,
       html,
+      text,
       ...(Array.isArray(attachments) && attachments.length > 0
         ? { attachments: attachments.map((a: { filename?: string; content?: string }) => ({
             filename: a.filename || 'document.pdf',

@@ -57,6 +57,8 @@ export default function AdminDashboardModule({ user: _user }: { user: any }) {
       return;
     }
     const nomAdmin = `${user?.prenom || ''} ${user?.nom || ''}`.trim() || 'Administration SGDA';
+    // Le message interne notifie l'inspecteur (in-app + email si activé ;
+    // SMS uniquement s'il l'a explicitement demandé) et pointe vers Messagerie.
     envoyerMessage({
       canal: 'interne',
       from_id: user?.id || 'admin',
@@ -65,16 +67,12 @@ export default function AdminDashboardModule({ user: _user }: { user: any }) {
       to_id: relance.destinataireId,
       subject: relance.objet,
       body: relance.corps,
-    });
-    addNotification({
-      user_id: relance.destinataireId, type: 'warning', title: relance.objet,
-      message: `Rappel de ${nomAdmin} — voir messagerie.`,
-      canal: 'in_app',
-    });
+    }, { canalNotification: 'email_sms', module: 'messagerie' });
     addNotification({
       user_id: user?.id || '', type: 'info', title: 'Rappel envoyé',
       message: `${relance.objet} — envoyé à l'inspecteur.`,
       canal: 'in_app',
+      data: { module: 'messagerie' },
     });
   };
 

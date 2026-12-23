@@ -20,17 +20,17 @@ import {
   Search,
   Download,
   Eye,
+  ExternalLink,
   Activity,
   Flame,
   Briefcase,
   FileText,
   AlertTriangle,
   Gauge,
-  Trash2,
   X,
   Users,
   BarChart3,
-
+  GitMerge,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { DataTable, type Column } from '@/components/ui/DataTable';
@@ -38,8 +38,18 @@ import { FormShell } from '@/components/ui/FormShell';
 import { useAppStore } from '@/lib/store';
 import { AccordionSection, AccordionGroup } from '@/components/ui/AccordionSection';
 import { ModuleHeader } from '@/components/layout/ModuleHeader';
-import { chargeUtils, Tache } from '@/lib/chargeUtils';
+import {
+  chargeUtils,
+  Tache,
+  normaliserStatutDisponibilite,
+  LIBELLES_DISPONIBILITE,
+  type StatutDisponibiliteInspecteur,
+} from '@/lib/chargeUtils';
+import { lierInspecteur } from '@/lib/workflow/continuiteSuivi';
 import { AuthUser } from '@/lib/auth';
+import { confirmDialog } from '@/lib/confirmDialog';
+import { ConflictsView } from './ConflictsView';
+import { RapportMensuel } from './RapportMensuel';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 const selectStyle = {
@@ -52,13 +62,15 @@ interface ChargeTravailModuleProps {
   user: AuthUser;
 }
 
-type MainTab = 'ma_charge' | 'equipe' | 'stats';
+type MainTab = 'ma_charge' | 'equipe' | 'conflits' | 'rapport' | 'stats';
+
+type NiveauCarte = 'danger' | 'primary' | 'none' | 'success';
 
 const STATUT_SECTIONS = [
-  { key: 'en_retard', label: 'En retard', badgeClass: 'badge danger animate-pulse', borderClass: 'border-l-4 border-l-danger', bgClass: 'bg-danger-soft', iconClass: 'text-danger', Icon: Flame },
-  { key: 'en_cours',  label: 'En cours',  badgeClass: 'badge primary',              borderClass: 'border-l-4 border-l-brand', bgClass: 'bg-brand-soft', iconClass: 'text-brand', Icon: Clock },
-  { key: 'a_faire',   label: 'À faire',   badgeClass: 'badge neutral',              borderClass: 'border-l-2 border-l-border', bgClass: 'bg-muted/20', iconClass: 'text-muted-foreground', Icon: ListTodo },
-  { key: 'termine',   label: 'Terminé',   badgeClass: 'badge success',              borderClass: 'border-l-4 border-l-success', bgClass: 'bg-success-soft', iconClass: 'text-success', Icon: CheckCircle2 },
+  { key: 'en_retard', label: 'En retard', badgeClass: 'badge danger animate-pulse', levelColor: 'danger' as NiveauCarte, bgClass: 'bg-danger-soft', iconClass: 'text-danger', Icon: Flame },
+  { key: 'en_cours',  label: 'En cours',  badgeClass: 'badge primary',              levelColor: 'primary' as NiveauCarte, bgClass: 'bg-brand-soft', iconClass: 'text-brand', Icon: Clock },
+  { key: 'a_faire',   label: 'À faire',   badgeClass: 'badge neutral',              levelColor: 'none' as NiveauCarte, bgClass: 'bg-muted/20', iconClass: 'text-muted-foreground', Icon: ListTodo },
+  { key: 'termine',   label: 'Terminé',   badgeClass: 'badge success',              levelColor: 'success' as NiveauCarte, bgClass: 'bg-success-soft', iconClass: 'text-success', Icon: CheckCircle2 },
 ] as const;
 
 export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) {
@@ -72,6 +84,7 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
   const formations = useAppStore(s => s.formations)
   const aerodromes = useAppStore(s => s.aerodromes)
   const utilisateurs = useAppStore(s => s.utilisateurs);
+  const inspecteurs = useAppStore(s => s.inspecteurs);
 
   const isAdminRole = ['admin', 'dg_anacim'].includes(userRole);
 
@@ -81,6 +94,37 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
   const updateAssignment = useAppStore(s => s.updateAssignment);
   const updateFormation = useAppStore(s => s.updateFormation);
   const addNotification = useAppStore(s => s.addNotification);
+  const setActiveModule = useAppStore(s => s.setActiveModule);
+
+  // Disponibilité des inspecteurs (fiche inspecteur : en service / congé /
+  // mission / absent). Source unique : lierInspecteur (utilisateur → fiche).
+  const fichesParUtilisateur = useMemo(() => {
+    const map = new Map<string, { statut: StatutDisponibiliteInspecteur | 'inconnu'; disponible: boolean }>();
+    for (const u of utilisateurs || []) {
+      const fiche = lierInspecteur(u, inspecteurs || []);
+      const statut = normaliserStatutDisponibilite(fiche?.statut);
+      map.set(u.id, { statut, disponible: statut === 'en_service' || statut === 'inconnu' });
+    }
+    return map;
+  }, [utilisateurs, inspecteurs]);
+
+  const utilisateurConnecte = (utilisateurs || []).find(u =>
+    u.id === userId || (!!user.email && u.email?.toLowerCase() === user.email.toLowerCase()),
+  );
+  const disponibiliteConnectee = fichesParUtilisateur.get(utilisateurConnecte?.id || userId) || { statut: 'inconnu' as const, disponible: true };
+
+  const getDisponibilite = (utilisateurId: string) =>
+    fichesParUtilisateur.get(utilisateurId) || { statut: 'inconnu' as const, disponible: true };
+
+  const badgeDisponibilite = (statut: StatutDisponibiliteInspecteur | 'inconnu') => {
+    switch (statut) {
+      case 'en_service': return { label: LIBELLES_DISPONIBILITE.en_service, className: 'badge success' };
+      case 'en_conge': return { label: LIBELLES_DISPONIBILITE.en_conge, className: 'badge warning' };
+      case 'en_mission': return { label: LIBELLES_DISPONIBILITE.en_mission, className: 'badge primary' };
+      case 'absent': return { label: LIBELLES_DISPONIBILITE.absent, className: 'badge danger' };
+      default: return { label: LIBELLES_DISPONIBILITE.inconnu, className: 'badge neutral' };
+    }
+  };
 
   // Onglet principal
   const [mainTab, setMainTab] = useState<MainTab>(isAdminRole ? 'equipe' : 'ma_charge');
@@ -161,6 +205,7 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
             progression: 0,
             aerodrome_id: undefined,
             lien_id: inspId,
+            source_id: f.id,
           });
         }
       });
@@ -245,11 +290,30 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
     const inspecteursList = utilisateurs?.filter(u => u.role === 'inspector' || u.role === 'admin') || [];
     return inspecteursList.map(ins => {
       const taches = tachesParInspecteur[ins.id] || [];
-      return chargeUtils.calculerChargeInspecteur(ins.id, `${ins.prenom} ${ins.nom}`, taches, periode);
+      const dispo = fichesParUtilisateur.get(ins.id);
+      return chargeUtils.calculerChargeInspecteur(
+        ins.id,
+        `${ins.prenom} ${ins.nom}`,
+        taches,
+        periode,
+        { statutDisponibilite: dispo?.statut },
+      );
     }).filter(c => c.total_taches > 0);
-  }, [tachesParInspecteur, utilisateurs, periode]);
+  }, [tachesParInspecteur, utilisateurs, periode, fichesParUtilisateur]);
+
+  const inspecteursIndisponibles = useMemo(
+    () => charges.filter(c => c.disponible === false),
+    [charges],
+  );
 
   const statsGlobales = useMemo(() => chargeUtils.calculerStatistiquesGlobales(charges), [charges]);
+
+  // Liste complète des inspecteurs pour le filtre (indépendante des filtres
+  // appliqués, sinon le sélecteur se réduit à sa propre sélection).
+  const inspecteursOptions = useMemo(
+    () => (utilisateurs || []).filter(u => ['inspector', 'admin'].includes(u.role) && u.statut === 'actif'),
+    [utilisateurs],
+  );
 
   // ─── Helpers ────────────────────────────────────────────────────────────────
   const getPrioriteBadge = (priorite: string) => {
@@ -299,21 +363,55 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
     URL.revokeObjectURL(url);
   };
 
-  const handleMarkTermine = (tache: Tache) => {
-    const prefix = tache.id.split('-')[0];
-    switch (prefix) {
-      case 'surv': {
-        const id = tache.id.replace('surv-', '');
+  const moduleSourceTache = (tache: Tache): string => {
+    switch (tache.type) {
+      case 'surveillance': return 'surveillance';
+      case 'ecart': return 'plans-actions';
+      case 'evenement': return 'evenements';
+      case 'dossier': return 'dossiers';
+      case 'formation': return 'formation';
+      default: return 'charge';
+    }
+  };
+
+  const ouvrirSourceTache = (tache: Tache) => {
+    setActiveModule(moduleSourceTache(tache));
+  };
+
+  // Les tâches d'évaluation PAC / validation de preuves suivent le workflow
+  // métier : on ouvre le module source, on ne clôture jamais l'écart ici.
+  const estTacheWorkflow = (tache: Tache) =>
+    tache.id.startsWith('eval-pac-') || tache.id.startsWith('val-preuves-');
+
+  const handleMarkTermine = async (tache: Tache) => {
+    if (estTacheWorkflow(tache)) {
+      ouvrirSourceTache(tache);
+      return;
+    }
+    const confirme = await confirmDialog({
+      title: 'Marquer la tâche terminée',
+      message: `« ${tache.titre} » sera marquée comme terminée. Cette action met à jour le statut de l’élément d’origine (surveillance, écart, événement, dossier ou formation).`,
+      confirmLabel: 'Marquer terminé',
+      variant: 'warning',
+    });
+    if (!confirme) return;
+
+    switch (tache.type) {
+      case 'surveillance': {
+        const id = tache.source_id || tache.id.replace(/^surv-/, '');
+        if (!id) return;
         updateSurveillance(id, { statut: 'transmise', progression: 100 });
         break;
       }
       case 'ecart': {
-        const id = tache.id.replace('ecart-', '');
+        const id = tache.source_id || tache.lien_id;
+        if (!id) return;
         updateEcart(id, { statut: 'cloture', cloture_le: new Date().toISOString(), motif_cloture: 'resolu_normal' });
         break;
       }
-      case 'evt': {
-        const id = tache.id.replace('evt-', '');
+      case 'evenement': {
+        const id = tache.source_id || tache.id.replace(/^evt-/, '');
+        if (!id) return;
         updateEvenement(id, { statut: 'cloture' });
         break;
       }
@@ -347,18 +445,16 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
         });
         break;
       }
-      case 'fmt': {
-        const parts = tache.id.split('-');
-        if (parts.length >= 3) {
-          const last = parts.pop();
-          updateFormation(parts.slice(1).join('-'), { statut: 'terminee' });
-        }
+      case 'formation': {
+        const id = tache.source_id;
+        if (!id) return;
+        updateFormation(id, { statut: 'terminee' });
         break;
       }
     }
     addNotification({
       user_id: userId, type: 'success', title: 'Tâche terminée',
-      message: `${tache.titre} marquée comme terminée.`, canal: 'in_app',
+      message: `${tache.titre} marquée comme terminée.`, canal: 'in_app', data: { module: 'charge' },
     });
   };
 
@@ -426,15 +522,24 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
       <ModuleHeader
         icon={<ListTodo />}
         title="Charge de Travail"
-        description={mainTab === 'ma_charge'
-          ? `Ma charge personnelle — ${nomConnecte}`
-          : `Suivi de la charge des inspecteurs`}
+        description={
+          mainTab === 'ma_charge'
+            ? `Ma charge personnelle — ${nomConnecte} · ${LIBELLES_DISPONIBILITE[disponibiliteConnectee.statut]}`
+            : mainTab === 'equipe'
+              ? 'Suivi de la charge des inspecteurs et répartition des tâches'
+              : mainTab === 'conflits'
+                ? 'Chevauchements de missions dans le planning'
+                : mainTab === 'rapport'
+                  ? 'Récapitulatif mensuel d’activité par inspecteur'
+                  : 'Statistiques et performance de l’équipe'
+        }
         actions={
           <div className="flex items-center gap-3">
-            {/* Onglets principaux — toujours visibles, position fixe */}
-            <div className="view-toggle">
+            <div className="view-toggle flex-wrap" role="group" aria-label="Vues du module Charge de travail">
               <button
+                type="button"
                 className={mainTab === 'ma_charge' ? 'active' : ''}
+                aria-pressed={mainTab === 'ma_charge'}
                 onClick={() => setMainTab('ma_charge')}
               >
                 <User className="w-4 h-4" />
@@ -442,22 +547,47 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
               </button>
               {isAdminRole && (
                 <button
+                  type="button"
                   className={mainTab === 'equipe' ? 'active' : ''}
+                  aria-pressed={mainTab === 'equipe'}
                   onClick={() => setMainTab('equipe')}
                 >
                   <Users className="w-4 h-4" />
                   <span>Équipe</span>
                 </button>
               )}
+              {isAdminRole && (
+                <button
+                  type="button"
+                  className={mainTab === 'conflits' ? 'active' : ''}
+                  aria-pressed={mainTab === 'conflits'}
+                  onClick={() => setMainTab('conflits')}
+                >
+                  <GitMerge className="w-4 h-4" />
+                  <span>Conflits</span>
+                </button>
+              )}
+              {isAdminRole && (
+                <button
+                  type="button"
+                  className={mainTab === 'rapport' ? 'active' : ''}
+                  aria-pressed={mainTab === 'rapport'}
+                  onClick={() => setMainTab('rapport')}
+                >
+                  <FileText className="w-4 h-4" />
+                  <span>Rapport mensuel</span>
+                </button>
+              )}
               <button
+                type="button"
                 className={mainTab === 'stats' ? 'active' : ''}
+                aria-pressed={mainTab === 'stats'}
                 onClick={() => setMainTab('stats')}
               >
                 <BarChart3 className="w-4 h-4" />
                 <span>Stats</span>
               </button>
             </div>
-
           </div>
         }
       />
@@ -465,6 +595,16 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
       {/* ══════════════════════════ MA CHARGE ══════════════════════════════════ */}
       {mainTab === 'ma_charge' && (
         <>
+          {!disponibiliteConnectee.disponible && (
+            <div role="status" aria-live="polite" className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-foreground">
+              <AlertTriangle className="w-4 h-4 text-warning mt-0.5 shrink-0" aria-hidden="true" />
+              <span>
+                Disponibilité déclarée : <strong>{LIBELLES_DISPONIBILITE[disponibiliteConnectee.statut]}</strong>.
+                Votre capacité est considérée comme nulle sur la période — signalez vos tâches en cours pour réaffectation.
+              </span>
+            </div>
+          )}
+
           {/* KPIs personnels */}
           <div className="kpi-grid">
             <div className="kpi-card animate-fade-up" style={{ animationDelay: '0.05s' }}>
@@ -604,50 +744,61 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
                       const statut    = getStatutBadge(tache.statut);
                       const aerodrome = aerodromes.find(a => a.id === tache.aerodrome_id);
                       return (
-                        <div
+                        <Card
                           key={tache.id}
-                          className={`card ${section.borderClass} hover:shadow-lg transition-all duration-300 animate-fade-up`}
+                          variant="level"
+                          levelColor={section.levelColor}
+                          size="sm"
+                          className="animate-fade-up"
                           style={{ animationDelay: `${idx * 0.03}s` }}
                         >
-                          <div className="card-content p-4">
-                            <div className="flex items-start gap-3">
-                              <div className={`p-2 rounded-lg ${section.bgClass} flex-shrink-0`}>
-                                {getTypeIcon(tache.type)}
+                          <div className="flex items-start gap-3">
+                            <div className={`p-2 rounded-lg ${section.bgClass} flex-shrink-0`}>
+                              {getTypeIcon(tache.type)}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-1 flex-wrap">
+                                <span className="font-medium text-foreground">{tache.titre}</span>
+                                <span className={priorite.className}>{priorite.label}</span>
+                                <span className={statut.className}>{statut.label}</span>
                               </div>
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2 mb-1 flex-wrap">
-                                  <span className="font-medium text-foreground">{tache.titre}</span>
-                                  <span className={priorite.className}>{priorite.label}</span>
-                                  <span className={statut.className}>{statut.label}</span>
-                                </div>
-                                <p className="text-xs text-muted-foreground mb-2">{tache.description}</p>
-                                <div className="flex items-center gap-4 text-xs text-muted-foreground flex-wrap">
-                                  <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />Échéance : {tache.date_echeance ? new Date(tache.date_echeance).toLocaleDateString('fr-FR') : '-'}</span>
-                                  <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{chargeUtils.formatTemps(tache.temps_estime)}</span>
-                                  {aerodrome && <span className="code-oaci-badge">{aerodrome.code_oaci}</span>}
-                                </div>
-                                {tache.progression > 0 && (
-                                  <div className="mt-2 w-40">
-                                    <div className="flex justify-between text-xs mb-1"><span className="text-muted-foreground">Progression</span><span className="font-medium">{tache.progression}%</span></div>
-                                    <div className="progress h-1.5"><div className="progress-bar" style={{ width: `${tache.progression}%` }} /></div>
-                                  </div>
-                                )}
+                              <p className="text-xs text-muted-foreground mb-2">{tache.description}</p>
+                              <div className="flex items-center gap-4 text-xs text-muted-foreground flex-wrap">
+                                <span className="flex items-center gap-1"><Calendar className="w-3 h-3" aria-hidden="true" />Échéance : {tache.date_echeance ? new Date(tache.date_echeance).toLocaleDateString('fr-FR') : '-'}</span>
+                                <span className="flex items-center gap-1"><Clock className="w-3 h-3" aria-hidden="true" />{chargeUtils.formatTemps(tache.temps_estime)}</span>
+                                {aerodrome && <span className="code-oaci-badge">{aerodrome.code_oaci}</span>}
                               </div>
-                              <div className="flex items-center gap-1 flex-shrink-0">
-                                <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" aria-label="Voir"
-                                  onClick={() => { setSelectedInspecteur(tache.lien_id); setShowDetails(true); setDetailTab('liste'); }}>
-                                  <Eye className="w-4 h-4" />
+                              {tache.progression > 0 && (
+                                <div className="mt-2 w-40">
+                                  <div className="flex justify-between text-xs mb-1"><span className="text-muted-foreground">Progression</span><span className="font-medium">{tache.progression}%</span></div>
+                                  <div className="progress h-1.5"><div className="progress-bar" style={{ width: `${tache.progression}%` }} /></div>
+                                </div>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-1 flex-shrink-0">
+                              <button
+                                type="button"
+                                className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
+                                aria-label={`Ouvrir dans le module ${moduleSourceTache(tache)}`}
+                                title="Ouvrir dans le module source"
+                                onClick={() => ouvrirSourceTache(tache)}
+                              >
+                                <ExternalLink className="w-4 h-4" />
+                              </button>
+                              {tache.statut !== 'termine' && !estTacheWorkflow(tache) && (
+                                <button
+                                  type="button"
+                                  className="action-button hover:text-success hover:bg-success/10 transition-all duration-200"
+                                  aria-label="Marquer terminé"
+                                  title="Marquer terminé"
+                                  onClick={() => { void handleMarkTermine(tache); }}
+                                >
+                                  <CheckCircle2 className="w-4 h-4" />
                                 </button>
-                                {tache.statut !== 'termine' && (
-                                  <button className="action-button hover:text-success hover:bg-success/10 transition-all duration-200" aria-label="Marquer terminé"
-                                    onClick={() => handleMarkTermine(tache)}>
-                                    <CheckCircle2 className="w-4 h-4" />
-                                  </button>
-                                )}
-                              </div>
+                              )}
                             </div>
                           </div>
-                        </div>
+                        </Card>
                       );
                     })}
                   </AccordionSection>
@@ -766,8 +917,8 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
                 onChange={e => setFiltersEq(f => ({ ...f, inspecteur: e.target.value }))}
               >
                 <option value="tous">Tous les inspecteurs</option>
-                {charges.map(c => (
-                  <option key={c.inspecteur_id} value={c.inspecteur_id}>{c.inspecteur_nom}</option>
+                {inspecteursOptions.map(u => (
+                  <option key={u.id} value={u.id}>{u.prenom} {u.nom}</option>
                 ))}
               </select>
               {(searchEq || filtersEq.type !== 'tous' || filtersEq.priorite !== 'tous' || filtersEq.statut !== 'tous' || filtersEq.inspecteur !== 'tous') && (
@@ -782,25 +933,58 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
             </div>
           </Card>
 
+          {/* Alerte disponibilité : inspecteurs absents/congé/mission avec tâches */}
+          {inspecteursIndisponibles.length > 0 && (
+            <div role="status" aria-live="polite" className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-foreground">
+              <AlertTriangle className="w-4 h-4 text-warning mt-0.5 shrink-0" aria-hidden="true" />
+              <div>
+                <p className="font-medium">
+                  {inspecteursIndisponibles.length} inspecteur(s) indisponible(s) avec des tâches sur la période
+                </p>
+                <p className="text-xs text-foreground/75 mt-0.5">
+                  {inspecteursIndisponibles.map(c => {
+                    const b = badgeDisponibilite(getDisponibilite(c.inspecteur_id).statut);
+                    return `${c.inspecteur_nom} (${b.label})`;
+                  }).join(' · ')} — envisagez une réaffectation des tâches actives.
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Cartes inspecteurs */}
           <div className="space-y-4">
             {charges.map((charge, idx) => {
+              const dispo = getDisponibilite(charge.inspecteur_id);
+              const badgeDispo = badgeDisponibilite(dispo.statut);
+              const estIndisponible = !dispo.disponible;
               const isOverloaded = charge.charge >= 80;
               const initials = getInitials(charge.inspecteur_nom);
+              const niveauCarte: 'danger' | 'warning' | 'primary' =
+                estIndisponible
+                  ? (charge.charge >= 80 || charge.taches_par_statut.en_retard > 0 ? 'danger' : 'warning')
+                  : (charge.charge >= 80 ? 'danger' : 'primary');
               return (
-                <div
+                <Card
                   key={charge.inspecteur_id}
-                  className={`card ${isOverloaded ? 'border-l-4 border-l-danger' : 'border-l-4 border-l-brand'} hover:shadow-xl transition-all duration-300 animate-fade-up`}
+                  variant="level"
+                  levelColor={niveauCarte}
+                  className="animate-fade-up"
                   style={{ animationDelay: `${0.3 + idx * 0.05}s` }}
                 >
-                  <div className="card-content p-4">
+                  <div>
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex items-center gap-4">
                         <span className="w-12 h-12 rounded-full bg-brand !text-brand-foreground flex items-center justify-center text-xs font-bold shrink-0">{initials}</span>
                         <div>
-                          <h3 className="font-semibold text-foreground text-lg">{charge.inspecteur_nom}</h3>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className="font-semibold text-foreground text-lg">{charge.inspecteur_nom}</h3>
+                            <span className={badgeDispo.className}>{badgeDispo.label}</span>
+                          </div>
                           <div className="flex items-center gap-2 mt-1 flex-wrap">
                             <span className="badge outline">{charge.total_taches} tâches</span>
+                            {estIndisponible && (
+                              <span className="text-[11px] text-warning font-medium">Capacité 0 sur la période</span>
+                            )}
                             {charge.taches_par_statut.en_cours > 0 && (
                               <span className="badge primary">{charge.taches_par_statut.en_cours} en cours</span>
                             )}
@@ -812,7 +996,7 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
                             {charge.taches_par_statut.termine > 0 && (
                               <span className="badge success">{charge.taches_par_statut.termine} terminé(s)</span>
                             )}
-                            {isOverloaded && <span className="badge danger animate-pulse">Surcharge</span>}
+                            {charge.charge >= 80 && <span className="badge danger animate-pulse">Surcharge</span>}
                           </div>
                         </div>
                       </div>
@@ -823,7 +1007,11 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
                     </div>
                     <div className="mt-4">
                       <div className="flex justify-between text-xs text-muted-foreground mb-1">
-                        <span>Charge sur {charge.jours_disponibles} jours</span>
+                        <span>
+                          {estIndisponible
+                            ? `Capacité 0 (${badgeDispo.label.toLowerCase()}) — ${charge.jours_disponibles} jours`
+                            : `Charge sur ${charge.jours_disponibles} jours`}
+                        </span>
                         <span>{chargeUtils.formatTemps(charge.temps_total_estime)} estimées</span>
                       </div>
                       <div className="progress h-2">
@@ -838,49 +1026,60 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
                     </div>
                     <div className="flex items-center justify-end gap-2 pt-3 mt-3 border-t border-border">
                       <button
-                        className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
+                        type="button"
+                        className="btn btn-secondary btn-sm gap-1.5"
                         onClick={() => { setSelectedInspecteur(charge.inspecteur_id); setShowDetails(true); setDetailTab('liste'); }}
                       >
-                        <Eye className="w-4 h-4 mr-1" />
+                        <Eye className="w-4 h-4" aria-hidden="true" />
                         Voir les tâches
                       </button>
                     </div>
                   </div>
-                </div>
+                </Card>
               );
             })}
             {charges.length === 0 && (
-              <div className="card">
-                <div className="card-content py-16 text-center">
-                  <Users className="w-12 h-12 text-muted-foreground mx-auto mb-4 opacity-30" />
-                  <p className="text-muted-foreground">Aucune charge de travail pour la période sélectionnée</p>
-                </div>
-              </div>
+              <Card className="py-16 text-center">
+                <Users className="w-12 h-12 text-muted-foreground mx-auto mb-4 opacity-30" />
+                <p className="text-muted-foreground">Aucune charge de travail pour la période sélectionnée</p>
+              </Card>
             )}
           </div>
         </>
+      )}
+
+      {/* ══════════════════════════ CONFLITS (admin) ═══════════════════════════ */}
+      {mainTab === 'conflits' && isAdminRole && (
+        <div className="animate-fade-up">
+          <ConflictsView userRole={userRole} />
+        </div>
+      )}
+
+      {/* ══════════════════════════ RAPPORT MENSUEL (admin) ═══════════════════ */}
+      {mainTab === 'rapport' && isAdminRole && (
+        <div className="animate-fade-up">
+          <RapportMensuel userRole={userRole} />
+        </div>
       )}
 
       {/* ══════════════════════════ STATS ══════════════════════════════════════ */}
       {mainTab === 'stats' && (
         <div className="space-y-6 animate-fade-up">
           {/* Stats inspecteur connecté */}
-          <div className="card border-l-4 border-l-brand">
-            <div className="card-header">
-              <h3 className="card-title flex items-center gap-2">
-                <User className="w-4 h-4 text-brand" />
-                {nomConnecte} — Ma répartition
-              </h3>
-            </div>
-            <div className="card-content space-y-3">
+          <Card
+            variant="role"
+            icon={<User className="w-4 h-4" aria-hidden="true" />}
+            title={`${nomConnecte} — Ma répartition`}
+          >
+            <div className="space-y-3">
               {STATUT_SECTIONS.map(s => {
                 const count = tachesParStatutMC[s.key as keyof typeof tachesParStatutMC]?.length || 0;
                 return (
                   <div key={s.key}>
                     <div className="flex justify-between text-sm mb-1">
                       <div className="flex items-center gap-2">
-                        <s.Icon className={`w-3.5 h-3.5 ${s.iconClass}`} />
-                        <span className="text-muted-foreground">{s.label}</span>
+                        <s.Icon className={`w-3.5 h-3.5 ${s.iconClass}`} aria-hidden="true" />
+                        <span className="text-foreground/80">{s.label}</span>
                       </div>
                       <span className={s.badgeClass}>{count}</span>
                     </div>
@@ -891,22 +1090,19 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
                 );
               })}
             </div>
-          </div>
+          </Card>
 
           {/* Stats globales (admin seulement) */}
           {isAdminRole && charges.length > 0 && (
-            <div className="card">
-              <div className="card-header">
-                <h3 className="card-title flex items-center gap-2">
-                  <Users className="w-4 h-4 text-brand" />
-                  Charge par inspecteur
-                </h3>
-              </div>
-              <div className="card-content space-y-3">
+            <Card
+              icon={<Users className="w-4 h-4" aria-hidden="true" />}
+              title="Charge par inspecteur"
+            >
+              <div className="space-y-3">
                 {charges.map(c => (
                   <div key={c.inspecteur_id}>
                     <div className="flex justify-between text-sm mb-1">
-                      <span className="text-muted-foreground">{c.inspecteur_nom}</span>
+                      <span className="text-foreground/80">{c.inspecteur_nom}</span>
                       <span className={`font-medium ${c.charge >= 80 ? 'text-danger' : 'text-foreground'}`}>{c.charge}%</span>
                     </div>
                     <div className="progress h-2">
@@ -915,7 +1111,7 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
                   </div>
                 ))}
               </div>
-            </div>
+            </Card>
           )}
 
           {/* Performance des inspecteurs (admin seulement) */}
@@ -967,49 +1163,48 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
                         const statut    = getStatutBadge(tache.statut);
                         const aerodrome = aerodromes.find(a => a.id === tache.aerodrome_id);
                         return (
-                          <div key={tache.id} className={`card ${section.borderClass} animate-fade-up`} style={{ animationDelay: `${idx * 0.03}s` }}>
-                            <div className="card-content p-4">
-                              <div className="flex items-start gap-3">
-                                <div className={`p-2 rounded-lg ${section.bgClass} flex-shrink-0`}>{getTypeIcon(tache.type)}</div>
-                                <div className="flex-1">
-                                  <div className="flex items-center gap-2 mb-1 flex-wrap">
-                                    <span className="font-medium text-foreground">{tache.titre}</span>
-                                    <span className={priorite.className}>{priorite.label}</span>
-                                    <span className={statut.className}>{statut.label}</span>
+                          <Card
+                            key={tache.id}
+                            variant="level"
+                            levelColor={section.levelColor}
+                            size="sm"
+                            className="animate-fade-up"
+                            style={{ animationDelay: `${idx * 0.03}s` }}
+                          >
+                            <div className="flex items-start gap-3">
+                              <div className={`p-2 rounded-lg ${section.bgClass} flex-shrink-0`}>{getTypeIcon(tache.type)}</div>
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2 mb-1 flex-wrap">
+                                  <span className="font-medium text-foreground">{tache.titre}</span>
+                                  <span className={priorite.className}>{priorite.label}</span>
+                                  <span className={statut.className}>{statut.label}</span>
+                                </div>
+                                <p className="text-xs text-muted-foreground mb-2">{tache.description}</p>
+                                <div className="flex items-center gap-4 text-xs text-muted-foreground flex-wrap">
+                                  <div className="flex items-center gap-1"><Calendar className="w-3 h-3" aria-hidden="true" />Échéance : {tache.date_echeance ? new Date(tache.date_echeance).toLocaleDateString('fr-FR') : '-'}</div>
+                                  <div className="flex items-center gap-1"><Clock className="w-3 h-3" aria-hidden="true" />{chargeUtils.formatTemps(tache.temps_estime)}</div>
+                                  {aerodrome && <span className="code-oaci-badge">{aerodrome.code_oaci}</span>}
+                                </div>
+                                {tache.progression > 0 && (
+                                  <div className="mt-2 w-40">
+                                    <div className="flex justify-between text-xs mb-1"><span className="text-muted-foreground">Progression</span><span className="font-medium">{tache.progression}%</span></div>
+                                    <div className="progress h-1.5"><div className="progress-bar" style={{ width: `${tache.progression}%` }} /></div>
                                   </div>
-                                  <p className="text-xs text-muted-foreground mb-2">{tache.description}</p>
-                                    <div className="flex items-center gap-4 text-xs text-muted-foreground flex-wrap">
-                                      <div className="flex items-center gap-1"><Calendar className="w-3 h-3" />Échéance : {tache.date_echeance ? new Date(tache.date_echeance).toLocaleDateString('fr-FR') : '-'}</div>
-                                      <div className="flex items-center gap-1"><Clock className="w-3 h-3" />{chargeUtils.formatTemps(tache.temps_estime)}</div>
-                                      {aerodrome && <span className="code-oaci-badge">{aerodrome.code_oaci}</span>}
-                                    </div>
-                                  {tache.progression > 0 && (
-                                    <div className="mt-2 w-40">
-                                      <div className="flex justify-between text-xs mb-1"><span className="text-muted-foreground">Progression</span><span className="font-medium">{tache.progression}%</span></div>
-                                      <div className="progress h-1.5"><div className="progress-bar" style={{ width: `${tache.progression}%` }} /></div>
-                                    </div>
-                                  )}
-                                </div>
-                                <div className="flex items-center gap-1 flex-shrink-0">
-                                  <button className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" aria-label="Voir"
-                                    onClick={() => { setSelectedInspecteur(tache.lien_id); setShowDetails(true); setDetailTab('liste'); }}>
-                                    <Eye className="w-4 h-4" />
-                                  </button>
-                                  {tache.statut !== 'termine' && (
-                                    <button className="action-button hover:text-success hover:bg-success/10 transition-all duration-200" aria-label="Marquer terminé"
-                                      onClick={() => handleMarkTermine(tache)}>
-                                      <CheckCircle2 className="w-4 h-4" />
-                                    </button>
-                                  )}
-                                  {isAdminRole && (
-                                    <button className="action-button hover:text-danger hover:bg-danger/10 transition-all duration-200" aria-label="Supprimer">
-                                      <Trash2 className="w-4 h-4" />
-                                    </button>
-                                  )}
-                                </div>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-1 flex-shrink-0">
+                                <button
+                                  type="button"
+                                  className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
+                                  aria-label={`Ouvrir dans le module ${moduleSourceTache(tache)}`}
+                                  title="Ouvrir dans le module source"
+                                  onClick={() => { setShowDetails(false); ouvrirSourceTache(tache); }}
+                                >
+                                  <ExternalLink className="w-4 h-4" />
+                                </button>
                               </div>
                             </div>
-                          </div>
+                          </Card>
                         );
                       })}
                     </div>
@@ -1020,17 +1215,16 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
 
             {detailTab === 'stats' && selectedCharge && (
               <div className="space-y-6">
-                <div className="card">
-                  <div className="card-header"><h3 className="card-title">Répartition par statut</h3></div>
-                  <div className="card-content space-y-3">
+                <Card title="Répartition par statut">
+                  <div className="space-y-3">
                     {STATUT_SECTIONS.map(s => {
                       const count = selectedCharge.taches_par_statut[s.key as keyof typeof selectedCharge.taches_par_statut] || 0;
                       return (
                         <div key={s.key}>
                           <div className="flex justify-between text-sm mb-1">
                             <div className="flex items-center gap-2">
-                              <s.Icon className={`w-3.5 h-3.5 ${s.iconClass}`} />
-                              <span className="text-muted-foreground">{s.label}</span>
+                              <s.Icon className={`w-3.5 h-3.5 ${s.iconClass}`} aria-hidden="true" />
+                              <span className="text-foreground/80">{s.label}</span>
                             </div>
                             <span className={s.badgeClass}>{count}</span>
                           </div>
@@ -1041,18 +1235,15 @@ export default function ChargeTravailModule({ user }: ChargeTravailModuleProps) 
                       );
                     })}
                   </div>
-                </div>
-                <div className="card">
-                  <div className="card-header"><h3 className="card-title">Récapitulatif</h3></div>
-                  <div className="card-content">
-                    <dl className="grid grid-cols-2 gap-4">
-                      <div><dt className="text-xs text-muted-foreground">Total tâches</dt><dd className="text-2xl font-bold">{selectedCharge.total_taches}</dd></div>
-                      <div><dt className="text-xs text-muted-foreground">Charge</dt><dd className={`text-2xl font-bold ${selectedCharge.charge >= 80 ? 'text-danger' : ''}`}>{selectedCharge.charge}%</dd></div>
-                      <div><dt className="text-xs text-muted-foreground">Temps estimé</dt><dd className="text-xl font-semibold">{chargeUtils.formatTemps(selectedCharge.temps_total_estime)}</dd></div>
-                      <div><dt className="text-xs text-muted-foreground">Progression</dt><dd className="text-xl font-semibold text-success">{selectedCharge.progression_globale}%</dd></div>
-                    </dl>
-                  </div>
-                </div>
+                </Card>
+                <Card title="Récapitulatif">
+                  <dl className="grid grid-cols-2 gap-4">
+                    <div><dt className="text-xs text-muted-foreground">Total tâches</dt><dd className="text-2xl font-bold">{selectedCharge.total_taches}</dd></div>
+                    <div><dt className="text-xs text-muted-foreground">Charge</dt><dd className={`text-2xl font-bold ${selectedCharge.charge >= 80 ? 'text-danger' : ''}`}>{selectedCharge.charge}%</dd></div>
+                    <div><dt className="text-xs text-muted-foreground">Temps estimé</dt><dd className="text-xl font-semibold">{chargeUtils.formatTemps(selectedCharge.temps_total_estime)}</dd></div>
+                    <div><dt className="text-xs text-muted-foreground">Progression</dt><dd className="text-xl font-semibold text-success">{selectedCharge.progression_globale}%</dd></div>
+                  </dl>
+                </Card>
               </div>
             )}
           </div>

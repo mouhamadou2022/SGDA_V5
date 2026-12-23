@@ -74,30 +74,44 @@ export const createNotificationsSlice: StateCreator<AppStore, [], [], Notificati
   }),
 
   addNotification: (notification) => {
+    const currentUser = get().user
+    // Un appelant peut notifier un autre utilisateur (relance admin, workflow
+    // multi-destinataires) : la ligne est persistée côté serveur et livrée par
+    // realtime au bon destinataire, mais elle ne doit PAS apparaître dans la
+    // cloche locale de l'émetteur.
+    const cible = notification.user_id || currentUser?.id || ''
+    const estPourMoi = !currentUser || !cible || cible === currentUser.id
     const newNotification: Notification = {
       id: crypto.randomUUID(),
       sent_at: new Date().toISOString(),
-      ...notification
+      ...notification,
+      user_id: cible,
     }
-    set((state) => ({
-      notifications: [newNotification, ...state.notifications],
-      unreadCount: state.unreadCount + 1,
-    }))
-    // Persister dans Supabase (fire & forget) — on envoie l'objet complet
+    if (estPourMoi) {
+      set((state) => ({
+        notifications: [newNotification, ...state.notifications],
+        unreadCount: state.unreadCount + 1,
+      }))
+    }
+    // Persister dans Supabase (fire & forget) - on envoie l'objet complet
     // (même id que la copie locale) pour que markAsRead/accusé ciblent la
     // bonne ligne distante.
     import('@/lib/datastore').then(({ sendNotification }) => {
       sendNotification(newNotification).catch(() => {})
     }).catch(() => {})
-    const utilisateur = get().getUtilisateur(notification.user_id)
-    // Email — throttle: max 1 email/30s par utilisateur
-    if ((notification.canal === 'email' || notification.canal === 'email_sms') && utilisateur?.notifications_email !== false) {
+    const utilisateur = get().getUtilisateur?.(cible)
+    // Email - throttle: max 1 email/30s par utilisateur
+    if (
+      (notification.canal === 'email' || notification.canal === 'email_sms') &&
+      utilisateur &&
+      utilisateur.notifications_email !== false
+    ) {
       const now = Date.now()
-      const lastSent = emailThrottle.get(notification.user_id) || 0
+      const lastSent = emailThrottle.get(cible) || 0
       if (now - lastSent >= 30000) {
-        emailThrottle.set(notification.user_id, now)
-        const emailTo = utilisateur?.notification_email || utilisateur?.email
+        const emailTo = utilisateur.notification_email || utilisateur.email
         if (emailTo) {
+          emailThrottle.set(cible, now)
           authFetch('/api/notifications/email', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -112,8 +126,13 @@ export const createNotificationsSlice: StateCreator<AppStore, [], [], Notificati
         }
       }
     }
-    // SMS
-    if ((notification.canal === 'sms' || notification.canal === 'email_sms') && utilisateur?.telephone) {
+    // SMS - uniquement si l'utilisateur a explicitement activé le SMS
+    // (opt-in, coût externe) et possède un numéro.
+    if (
+      (notification.canal === 'sms' || notification.canal === 'email_sms') &&
+      utilisateur?.notifications_sms === true &&
+      utilisateur.telephone
+    ) {
       authFetch('/api/notifications/sms', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -127,8 +146,15 @@ export const createNotificationsSlice: StateCreator<AppStore, [], [], Notificati
   },
 
   envoyerNotificationMultiCanal: async (userId, notification, canaux) => {
-    const hasEmail = canaux.includes('email') || canaux.includes('email_sms')
-    const canalFinal: Notification['canal'] = hasEmail ? 'email_sms' : 'in_app'
+    // `in_app` est toujours disponible ; `canal` décrit les canaux externes
+    // réellement demandés (évite d'envoyer un SMS quand seul l'email l'est).
+    const wantsEmail = canaux.includes('email') || canaux.includes('email_sms')
+    const wantsSms = canaux.includes('sms') || canaux.includes('email_sms')
+    const canalFinal: Notification['canal'] =
+      wantsEmail && wantsSms ? 'email_sms'
+        : wantsEmail ? 'email'
+          : wantsSms ? 'sms'
+            : 'in_app'
     get().addNotification({
       user_id: userId,
       ...notification,
