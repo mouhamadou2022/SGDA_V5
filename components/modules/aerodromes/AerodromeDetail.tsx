@@ -6,19 +6,17 @@
 
 import React, { useMemo, useState, useEffect } from 'react';
 import {
-  Plane, Ruler, FileText, History, Eye,
-  Edit3, X, Shield, Gauge, Brain, Sparkles, RefreshCw,
-  QrCode, Download, LayoutDashboard,
+  Plane, FileText, Eye, Edit3, X, Shield, Gauge, Brain, Sparkles, RefreshCw,
+  QrCode, Download, LayoutDashboard, AlertTriangle, ExternalLink,
 } from 'lucide-react';
 import {
-  useAppStore,
-  Aerodrome, Certification, Homologation, ScoreHistoryPoint
+  useAppStore, Aerodrome
 } from '@/lib/store';
 import { riskAgent } from '@/lib/ia/agents/riskAgent';
 import type { RiskAnalysisResult } from '@/lib/ia/agents/riskAgent';
 import AdminInspecteurDashboard from './AdminInspecteurDashboard';
-import { libelleNiveauEcart } from '@/lib/ecarts/niveauEcart';
-import { OngletInfo, OngletRisque, OngletTechnique, OngletCertification, OngletSurveillances, OngletDocuments, OngletHistorique, OngletAerorisq } from './AerodromeDetailTabs';
+import { OngletInfo, OngletTechnique, OngletCertification } from './AerodromeDetailTabs';
+import AerodromeAssistantChat from './AerodromeAssistantChat';
 import { FormShell, type FormTab } from '@/components/ui/FormShell';
 import { formatDateCourte } from '@/lib/utils';
 // Badges partagés (source unique — voir aerodromeBadges.tsx).
@@ -62,11 +60,19 @@ export default function AerodromeDetail({
   const homologations = useAppStore(s => s.homologations)
   const getProfilRisque = useAppStore(s => s.getProfilRisque)
   const setProfilRisque = useAppStore(s => s.setProfilRisque)
-  const getHistoricalScoresForAerodrome = useAppStore(s => s.getHistoricalScoresForAerodrome);
   const utilisateurs = useAppStore(s => s.utilisateurs)
   const codesAcces = useAppStore(s => s.codesAcces)
   const setCurrentAerodrome = useAppStore(s => s.setCurrentAerodrome)
+  const setActiveModule = useAppStore(s => s.setActiveModule)
   const userRole = user?.role || userRoleProp
+  // Rôles internes ANACIM : accès aux indicateurs de risque, à l'assistant IA
+  // et aux responsables avec accès. Les exploitants voient une fiche adaptée à leur site.
+  const estInterne = ['admin', 'inspector', 'inspecteur', 'dg_anacim'].includes(userRole)
+  const peutOuvrirModules = ['admin', 'inspector', 'inspecteur'].includes(userRole)
+  const ouvrirModule = (module: string) => {
+    onClose()
+    setActiveModule(module)
+  }
 
   // Informer le store du contexte aérodrome actuel (utilisé par l'assistant IA)
   useEffect(() => {
@@ -83,7 +89,6 @@ export default function AerodromeDetail({
     () => (ecarts || []).filter(e => e.aerodrome_id === aerodrome.id && e.statut !== 'cloture').length,
     [ecarts, aerodrome.id],
   );
-  const historiqueScoresAerodrome = getHistoricalScoresForAerodrome?.(aerodrome.id) || [];
 
   const dernieresSurveillances = useMemo(() => surveillancesAerodrome
     .filter(s => ['transmise', 'archivee', 'rapport_signe'].includes(s.statut) && s.date_fin && !Number.isNaN(new Date(s.date_fin).getTime()))
@@ -103,12 +108,16 @@ export default function AerodromeDetail({
   }, [codesAcces, aerodrome.id])
 
   const [activeTab, setActiveTab] = useState('ensemble');
-  const [detailTab, setDetailTab] = useState('info');
   const [iaAnalysis, setIaAnalysis] = useState<RiskAnalysisResult | null>(null);
   const [isLoadingIA, setIsLoadingIA] = useState(false);
 
   // Charger l'analyse IA (quantitative d'abord, narrative ensuite)
   useEffect(() => {
+    if (!estInterne) {
+      setIaAnalysis(null)
+      setIsLoadingIA(false)
+      return
+    }
     let cancelled = false
     const loadIAnalysis = async () => {
       setIsLoadingIA(true);
@@ -140,11 +149,11 @@ export default function AerodromeDetail({
     };
     loadIAnalysis();
     return () => { cancelled = true; };
-  }, [aerodrome.id]);
+  }, [aerodrome.id, estInterne]);
 
   // Auto-initialisation du profil risque si absent (création hors formulaire ou erreur)
   useEffect(() => {
-    if (profilRisque) return;
+    if (!estInterne || profilRisque) return;
     (async () => {
       try {
         const { calculerProfilInitial, construireRefsFlotte } = await import('@/lib/risque/initialProfile');
@@ -158,59 +167,14 @@ export default function AerodromeDetail({
         console.error('[AerodromeDetail] Échec init profil risque:', err);
       }
     })();
-  }, [aerodrome.id, profilRisque, setProfilRisque, aerodrome]);
-
-  // Données réelles depuis le store
-  const realDocuments = useMemo(() => {
-    const docs: Array<{ id: string; titre: string; type: string; date: string; uploader: string }> = [];
-    certifications?.forEach((c: Certification) => {
-      if (c.aerodrome_id === aerodrome.id) {
-        docs.push({ id: c.id, titre: `Certificat Aérodrome ${c.reference}`, type: 'PDF', date: c.created_at, uploader: 'ANACIM' });
-      }
-    });
-    homologations?.forEach((h: Homologation) => {
-      if (h.aerodrome_id === aerodrome.id) {
-        docs.push({ id: h.id, titre: `Décision Homologation ${h.reference}`, type: 'PDF', date: h.created_at, uploader: 'ANACIM' });
-      }
-    });
-    surveillancesAerodrome.forEach(s => {
-      docs.push({ id: s.id, titre: `Rapport Surveillance ${s.type}`, type: 'PDF', date: s.created_at, uploader: s.created_by || 'ANACIM' });
-    });
-    return docs;
-  }, [aerodrome.id, certifications, homologations, surveillancesAerodrome]);
-
-  const [survPage, setSurvPage] = useState(1)
-  const [docPage, setDocPage] = useState(1)
-  const TABLE_PAGE_SIZE = 10
-  const paginatedSurv = useMemo(() => {
-    const start = (survPage - 1) * TABLE_PAGE_SIZE
-    return surveillancesAerodrome.slice(start, start + TABLE_PAGE_SIZE)
-  }, [surveillancesAerodrome, survPage])
-  const paginatedDocs = useMemo(() => {
-    const start = (docPage - 1) * TABLE_PAGE_SIZE
-    return realDocuments.slice(start, start + TABLE_PAGE_SIZE)
-  }, [realDocuments, docPage])
-
-  const realHistorique = useMemo(() => {
-    const events: Array<{ id: string; date: string; action: string; utilisateur: string; details: string }> = [];
-    surveillancesAerodrome.forEach(s => {
-      events.push({ id: s.id, date: s.created_at, action: 'Surveillance', utilisateur: s.created_by || 'Système', details: `${s.type} - ${(s as { objectifs?: string }).objectifs?.substring(0, 50) || ''}...` });
-    });
-    ecarts.filter(e => e.aerodrome_id === aerodrome.id).forEach(e => {
-      events.push({ id: e.id, date: e.created_at, action: `Écart ${libelleNiveauEcart(e)}`, utilisateur: 'Système', details: e.libelle?.substring(0, 50) || '' });
-    });
-    historiqueScoresAerodrome.forEach((h: ScoreHistoryPoint, idx: number) => {
-      events.push({ id: `hist-${idx}`, date: h.date, action: 'Mise à jour score', utilisateur: 'Système', details: `Score: ${h.score}/100` });
-    });
-    return events.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 10);
-  }, [aerodrome.id, surveillancesAerodrome, ecarts, historiqueScoresAerodrome]);
+  }, [aerodrome.id, profilRisque, setProfilRisque, aerodrome, estInterne]);
 
   // Synthèse déterministe de la fiche (comme la « Synthèse de la phase »).
   const synthese = useMemo(() => {
     const morceaux: string[] = []
     const nature = aerodrome.type_entite === 'helistation' ? 'une hélisation' : aerodrome.type_entite === 'mixte' ? 'un site mixte' : (aerodrome.type === 'international' ? 'un aérodrome international' : 'un aérodrome national')
     morceaux.push(`${aerodrome.nom} (${aerodrome.code_oaci}) est ${nature} situé dans la région de ${aerodrome.region || '—'}.`)
-    if (profilRisque) {
+    if (estInterne && profilRisque) {
       morceaux.push(`Le profil de risque affiche un score global de ${profilRisque.score_global}% (niveau ${profilRisque.niveau}).`)
     }
     morceaux.push(`${ecartsCount} écart${ecartsCount > 1 ? 's' : ''} actif${ecartsCount > 1 ? 's' : ''} et ${surveillancesAerodrome.length} surveillance${surveillancesAerodrome.length > 1 ? 's' : ''}.`)
@@ -224,9 +188,9 @@ export default function AerodromeDetail({
     const homologue = homologations?.some(h => h.aerodrome_id === aerodrome.id && h.statut_global === 'homologue')
     if (certifie) morceaux.push('L’aérodrome est certifié.')
     else if (homologue) morceaux.push('L’aérodrome est homologué.')
-    if (aerodrome.statut_sgs === 'non_applicable') morceaux.push('SGS non applicable.')
+    if (estInterne && aerodrome.statut_sgs === 'non_applicable') morceaux.push('SGS non applicable.')
     return morceaux.join(' ')
-  }, [aerodrome, profilRisque, ecartsCount, surveillancesAerodrome.length, derniereSurveillance, prochaineSurveillance, certifications, homologations])
+  }, [aerodrome, estInterne, profilRisque, ecartsCount, surveillancesAerodrome.length, derniereSurveillance, prochaineSurveillance, certifications, homologations])
 
   // Complétude de la fiche (barre de progression du FormShell).
   const completudeFiche = useMemo(() => {
@@ -240,28 +204,19 @@ export default function AerodromeDetail({
       Boolean(aerodrome.aides_visuelles?.length),
       Boolean(aerodrome.exploitant_nom),
       Boolean(aerodrome.contacts?.length || personnelAerodrome.length),
-      Boolean(profilRisque),
       Boolean(surveillancesAerodrome.length),
     ]
+    if (estInterne) checks.push(Boolean(profilRisque))
     const faits = checks.filter(Boolean).length
     return Math.round((faits / checks.length) * 100)
-  }, [aerodrome, personnelAerodrome.length, profilRisque, surveillancesAerodrome.length])
+  }, [aerodrome, estInterne, personnelAerodrome.length, profilRisque, surveillancesAerodrome.length])
 
   const tabs: FormTab[] = [
     { id: 'ensemble', label: "Vue d'ensemble", icon: LayoutDashboard },
     { id: 'details', label: 'Détails complets', icon: FileText },
-    { id: 'ia', label: 'Assistant AERORISQ', icon: Brain },
+    ...(estInterne ? [{ id: 'ia', label: 'Assistant AERORISQ', icon: Brain }] : []),
   ]
-
-  const detailTabs = [
-    { id: 'info', label: 'Infos', icon: Eye },
-    { id: 'risque', label: 'Profil Risque', icon: Gauge },
-    { id: 'technique', label: 'Technique', icon: Ruler },
-    { id: 'certification', label: 'Cert/Homo', icon: Shield },
-    { id: 'surveillances', label: 'Surveillances', icon: Eye },
-    { id: 'documents', label: 'Documents', icon: FileText },
-    { id: 'historique', label: 'Historique', icon: History },
-  ]
+  const ongletActif = tabs.some(t => t.id === activeTab) ? activeTab : 'ensemble'
 
   const sousTitre = [
     aerodrome.type_entite === 'helistation' ? 'Hélisation' : aerodrome.type_entite === 'mixte' ? 'Site mixte' : (aerodrome.type === 'international' ? 'Aérodrome international' : 'Aérodrome national'),
@@ -277,7 +232,7 @@ export default function AerodromeDetail({
       icon={Plane}
       size="5xl"
       tabs={tabs}
-      activeTab={activeTab}
+      activeTab={ongletActif}
       onTabChange={setActiveTab}
       dataRole={userRole}
       progress={completudeFiche}
@@ -322,15 +277,15 @@ export default function AerodromeDetail({
             <AerodromeTypeBadge type={aerodrome.type} typeEntite={aerodrome.type_entite} />
             <AerodromeTypeEntiteBadge typeEntite={aerodrome.type_entite} />
             <AerodromeStatutBadge statut={aerodrome.statut} />
-            {profilRisque && <NiveauRisqueBadge niveau={profilRisque.niveau} score={profilRisque.score_global} />}
-            {aerodrome.statut_sgs === 'non_applicable' && (
+            {estInterne && profilRisque && <NiveauRisqueBadge niveau={profilRisque.niveau} score={profilRisque.score_global} />}
+            {estInterne && aerodrome.statut_sgs === 'non_applicable' && (
               <span className="badge neutral text-[11px]">SGS non applicable</span>
             )}
           </div>
         </div>
 
         {/* ── VUE D'ENSEMBLE ── */}
-        {activeTab === 'ensemble' && (
+        {ongletActif === 'ensemble' && (
           <div className="space-y-4">
             <div className="p-4 rounded-2xl border border-brand/20 bg-gradient-to-br from-brand-soft/10 to-transparent">
               <p className="text-xs font-semibold uppercase tracking-wide text-foreground/55 mb-1 flex items-center gap-1.5">
@@ -343,98 +298,68 @@ export default function AerodromeDetail({
               aerodrome={aerodrome}
               iaAnalysis={iaAnalysis}
               isLoadingIA={isLoadingIA}
+              estInterne={estInterne}
             />
           </div>
         )}
 
         {/* ── DÉTAILS COMPLETS ── */}
-        {activeTab === 'details' && (
+        {ongletActif === 'details' && (
           <div className="space-y-4">
-            <div className="tabs overflow-x-auto">
-              {detailTabs.map(tab => {
-                const TabIcon = tab.icon
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    className={`tab py-2 px-4 whitespace-nowrap ${detailTab === tab.id ? 'border-b-2 border-brand text-brand font-semibold' : 'text-foreground/55'}`}
-                    onClick={() => setDetailTab(tab.id)}
-                  >
-                    <TabIcon className="h-4 w-4 inline mr-2" />
-                    {tab.label}
+            <OngletInfo
+              aerodrome={aerodrome}
+              personnelAerodrome={personnelAerodrome}
+              codesActifsAerodrome={codesActifsAerodrome}
+              afficherResponsablesInternes={estInterne}
+            />
+            <OngletTechnique aerodrome={aerodrome} />
+            <OngletCertification
+              aerodrome={aerodrome}
+              certifications={certifications || []}
+              homologations={homologations || []}
+            />
+
+            {peutOuvrirModules && (
+              <section className="rounded-2xl border border-border bg-card p-4" aria-label="Modules liés">
+                <h4 className="text-sm font-semibold text-foreground flex items-center gap-2 mb-1">
+                  <ExternalLink className="w-4 h-4 text-brand" /> Modules liés
+                </h4>
+                <p className="text-xs text-foreground/55 mb-3">
+                  Les listes détaillées (surveillances, écarts, documents, historique) restent consultables dans leurs modules dédiés.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={() => ouvrirModule('risque')} className="btn btn-secondary gap-2">
+                    <Gauge className="w-4 h-4" /> Profil de risque
                   </button>
-                )
-              })}
-            </div>
-
-            {detailTab === 'info' && (
-              <OngletInfo
-                aerodrome={aerodrome}
-                personnelAerodrome={personnelAerodrome}
-                codesActifsAerodrome={codesActifsAerodrome}
-                ecartsCount={ecartsCount}
-                nbSurveillances={surveillancesAerodrome.length}
-              />
-            )}
-
-            {detailTab === 'risque' && (
-              <OngletRisque
-                aerodrome={aerodrome}
-                profilRisque={profilRisque}
-                iaAnalysis={iaAnalysis}
-                isLoadingIA={isLoadingIA}
-              />
-            )}
-
-            {detailTab === 'technique' && (
-              <OngletTechnique aerodrome={aerodrome} />
-            )}
-
-            {detailTab === 'certification' && (
-              <OngletCertification aerodrome={aerodrome} />
-            )}
-
-            {detailTab === 'surveillances' && (
-              <OngletSurveillances
-                data={paginatedSurv}
-                total={surveillancesAerodrome.length}
-                page={survPage}
-                onPageChange={setSurvPage}
-                pageSize={TABLE_PAGE_SIZE}
-                ecarts={ecarts}
-              />
-            )}
-
-            {detailTab === 'documents' && (
-              <OngletDocuments
-                data={paginatedDocs}
-                total={realDocuments.length}
-                page={docPage}
-                onPageChange={setDocPage}
-                pageSize={TABLE_PAGE_SIZE}
-              />
-            )}
-
-            {detailTab === 'historique' && (
-              <OngletHistorique historique={realHistorique} />
+                  <button type="button" onClick={() => ouvrirModule('surveillance')} className="btn btn-secondary gap-2">
+                    <Eye className="w-4 h-4" /> Surveillances
+                  </button>
+                  <button type="button" onClick={() => ouvrirModule('plans-actions')} className="btn btn-secondary gap-2">
+                    <AlertTriangle className="w-4 h-4" /> Écarts &amp; PAC
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => ouvrirModule(aerodrome.type === 'international' ? 'certification' : 'homologation')}
+                    className="btn btn-secondary gap-2"
+                  >
+                    <Shield className="w-4 h-4" /> {aerodrome.type === 'international' ? 'Certification' : 'Homologation'}
+                  </button>
+                  <button type="button" onClick={() => ouvrirModule('registres')} className="btn btn-secondary gap-2">
+                    <FileText className="w-4 h-4" /> Registres &amp; documents
+                  </button>
+                </div>
+              </section>
             )}
           </div>
         )}
 
-        {/* ── ASSISTANT AERORISQ ── */}
-        {activeTab === 'ia' && (
-          <div className="space-y-4">
-            <div className="p-4 rounded-2xl border border-brand/20 bg-gradient-to-br from-brand-soft/10 to-transparent">
-              <p className="text-xs font-semibold uppercase tracking-wide text-foreground/55 mb-1 flex items-center gap-1.5">
-                <Brain className="w-3.5 h-3.5 text-brand" /> Assistant AERORISQ — analyse de l&apos;aérodrome
-              </p>
-              <p className="text-sm text-foreground leading-relaxed">
-                Analyse IA contextualisée de {aerodrome.nom} ({aerodrome.code_oaci}) à partir des surveillances,
-                écarts, événements et du profil de risque.
-              </p>
-            </div>
-            <OngletAerorisq aerodromeId={aerodrome.id} />
-          </div>
+        {/* ── ASSISTANT AERORISQ (questions sur l'aérodrome) ── */}
+        {estInterne && ongletActif === 'ia' && (
+          <AerodromeAssistantChat
+            aerodromeId={aerodrome.id}
+            codeOaci={aerodrome.code_oaci}
+            nom={aerodrome.nom}
+          />
         )}
       </div>
     </FormShell>
