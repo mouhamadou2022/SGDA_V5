@@ -46,6 +46,7 @@ export interface NotificationSlice {
   setNotifications: (notifications: Notification[]) => void
   addNotification: (notification: Omit<Notification, 'id' | 'sent_at'>) => void
   markAsRead: (id: string) => void
+  markAsUnread: (id: string) => void
   markAllAsRead: () => void
   /** Accuse réception d'une alerte exigeante (vaut lecture + prise en compte). */
   accuserReceptionNotification: (id: string, commentaire?: string) => void
@@ -174,6 +175,21 @@ export const createNotificationsSlice: StateCreator<AppStore, [], [], Notificati
     })
     import('@/lib/datastore').then(({ markNotificationRead }) => {
       markNotificationRead(id).catch(() => {})
+    }).catch(() => {})
+  },
+
+  markAsUnread: (id) => {
+    set((state) => {
+      const updated = state.notifications.map((n) =>
+        n.id === id ? { ...n, read_at: undefined } : n
+      )
+      return {
+        notifications: updated,
+        unreadCount: updated.filter((n) => !n.read_at).length,
+      }
+    })
+    import('@/lib/datastore').then(({ markNotificationUnread }) => {
+      markNotificationUnread(id).catch(() => {})
     }).catch(() => {})
   },
 

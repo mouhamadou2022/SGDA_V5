@@ -1,0 +1,27 @@
+# .github/workflows/cron-escalades-notifications.yml
+# Escalade horaire des alertes critiques restées sans accusé de réception.
+# Nécessite : secrets.CRON_SECRET + secrets.SITE_URL dans les secrets GitHub.
+
+name: Escalade des notifications critiques
+
+on:
+  schedule:
+    - cron: '0 * * * *' # toutes les heures
+  workflow_dispatch:
+
+jobs:
+  escalades:
+    name: Vérifier les accusés de réception
+    runs-on: ubuntu-latest
+    steps:
+      - name: Appeler l'API d'escalade
+        run: |
+          HTTP_CODE=$(curl -s --max-time 60 -o response.json -w "%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.SITE_URL }}/api/cron/escalades-notifications")
+          echo "HTTP status: $HTTP_CODE"
+          cat response.json
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            echo "Echec: reponse non 2xx, le cron a echoue."
+            exit 1
+          fi

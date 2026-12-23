@@ -9,6 +9,7 @@ import { createNotificationsSlice, type NotificationSlice } from '../store/notif
 jest.mock('../datastore', () => ({
   sendNotification: jest.fn(async () => ({ data: null, error: null })),
   markNotificationRead: jest.fn(async () => ({ data: null, error: null })),
+  markNotificationUnread: jest.fn(async () => ({ data: null, error: null })),
   accuseNotification: jest.fn(async () => ({ data: null, error: null })),
 }))
 
@@ -69,6 +70,22 @@ describe('addNotification — isolation de la cloche locale', () => {
     expect(s.getState().unreadCount).toBe(0)
     expect(sendNotification).toHaveBeenCalledTimes(1)
     expect(sendNotification.mock.calls[0][0]).toMatchObject({ user_id: 'insp-1', title: 'Relance' })
+  })
+
+  test('markAsUnread remet la notification dans les non-lues', () => {
+    const s = isolated<NotificationSlice>(createNotificationsSlice)
+    preparer(s)
+    s.setState({
+      notifications: [{
+        id: 'n1', user_id: 'admin-1', type: 'warning', title: 'T', message: 'M',
+        canal: 'in_app', sent_at: new Date().toISOString(), read_at: new Date().toISOString(),
+      }],
+      unreadCount: 0,
+    } as never)
+
+    s.getState().markAsUnread('n1')
+    expect(s.getState().notifications[0].read_at).toBeUndefined()
+    expect(s.getState().unreadCount).toBe(1)
   })
 
   test('user_id vide = utilisateur courant, normalisé et affiché', () => {

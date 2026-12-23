@@ -3,7 +3,7 @@
 // ZÉRO @/components/ui/ import
 
 import { useMemo } from 'react'
-import { Bell, ClipboardList, Plane, Calendar, Sparkles } from 'lucide-react'
+import { Bell, ClipboardList, Plane, Calendar, Sparkles, AlertTriangle } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
 
 const CITATIONS = [
@@ -66,6 +66,14 @@ export function WelcomeBanner({ user }: WelcomeBannerProps) {
   }, [ecarts, surveillances])
 
   const alertesNonLues = useMemo(() => notifications?.filter(n => !n.read_at).length || 0, [notifications])
+  const alertesCritiques = useMemo(
+    () => notifications?.filter(n => !n.read_at && n.type === 'danger').length || 0,
+    [notifications],
+  )
+  const alertesImportantes = useMemo(
+    () => notifications?.filter(n => !n.read_at && n.type === 'warning').length || 0,
+    [notifications],
+  )
 
   const getGreeting = () => {
     const hour = now.getHours()
@@ -144,6 +152,26 @@ export function WelcomeBanner({ user }: WelcomeBannerProps) {
                 )}
               </div>
             </div>
+
+            {(alertesCritiques > 0 || alertesImportantes > 0) && (
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event('sgda:open-notifications'))}
+                className="mt-3 flex w-full items-center justify-between gap-3 rounded-xl border border-white/25 bg-white/10 px-3 py-2 text-left text-sm backdrop-blur-sm transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                aria-label="Ouvrir les notifications non lues prioritaires"
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">
+                    {alertesCritiques > 0 && <><strong>{alertesCritiques}</strong> critique{alertesCritiques > 1 ? 's' : ''}</>}
+                    {alertesCritiques > 0 && alertesImportantes > 0 && ' · '}
+                    {alertesImportantes > 0 && <><strong>{alertesImportantes}</strong> importante{alertesImportantes > 1 ? 's' : ''}</>}
+                    {' '}non lue{alertesCritiques + alertesImportantes > 1 ? 's' : ''}
+                  </span>
+                </span>
+                <span className="shrink-0 text-xs font-semibold">Ouvrir →</span>
+              </button>
+            )}
 
             <div className="mt-4 pt-3 border-t border-white/20">
               <blockquote className="text-brand/80 text-sm italic flex items-start gap-2">

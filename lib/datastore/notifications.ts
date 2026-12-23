@@ -27,6 +27,14 @@ export async function markNotificationRead(id: string): Promise<DatastoreResult<
   return { data: null, error: error?.message ?? null }
 }
 
+export async function markNotificationUnread(id: string): Promise<DatastoreResult<null>> {
+  const { error } = await supabase
+    .from('notifications')
+    .update({ read_at: null })
+    .eq('id', id)
+  return { data: null, error: error?.message ?? null }
+}
+
 export async function accuseNotification(
   id: string,
   accuse: { par: string; le: string; commentaire?: string },
