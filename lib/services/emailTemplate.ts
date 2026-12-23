@@ -71,6 +71,53 @@ export function resoudreMessageModele(template: string | undefined | null, data:
       return `Un écart ${reference} a été créé à la suite de l'événement ${evenement || 'signalé'}${surAerodrome}.${libelle ? ` Objet : ${libelle}.` : ''}${niveau ? ` Niveau de risque : ${niveau}.` : ''} Un PAC sera requis après évaluation.`
     case 'ecart-pac-requis':
       return `Un écart ${reference} a été détecté${surAerodrome}.${libelle ? ` Objet : ${libelle}.` : ''}${niveau ? ` Niveau de risque : ${niveau}.` : ''} Merci de soumettre un PAC${delai ? ` avant le ${delai}` : ' dans les délais prévus'}.`
+    case 'dossier-assigne': {
+      const titre = texte(d.titre)
+      const dateLimite = texte(d.date_limite)
+      return `Un dossier vous a été attribué : ${reference}${titre ? ` — ${titre}` : ''}.${dateLimite ? ` Échéance : ${dateLimite}.` : ''} Merci d'en accuser réception puis de le traiter.`
+    }
+    case 'dossier-rappel': {
+      const titre = texte(d.titre)
+      const dateLimite = texte(d.date_limite)
+      const jours = texte(d.jours)
+      if (texte(d.retard) === 'true' || d.retard === true) {
+        return `Le dossier ${reference}${titre ? ` — ${titre}` : ''} a dépassé son échéance${dateLimite ? ` du ${dateLimite}` : ''}. Merci de le traiter ou de signaler un blocage.`
+      }
+      return `Rappel : le dossier ${reference}${titre ? ` — ${titre}` : ''} arrive à échéance${jours ? ` dans ${jours} jour(s)` : ''}${dateLimite ? ` (${dateLimite})` : ''}. Merci de planifier son traitement.`
+    }
+    case 'evenement-assigne': {
+      const type = texte(d.type)
+      const gravite = texte(d.gravite)
+      return `Un événement de sécurité vous a été assigné : ${reference || 'événement'}${type ? ` — ${type}` : ''}${gravite ? ` (gravité ${gravite})` : ''}${surAerodrome}. Merci de l'analyser et de poursuivre l'instruction.`
+    }
+    case 'surveillance-rappel': {
+      const code = texte(d.code_oaci)
+      const type = texte(d.type) || 'surveillance'
+      const date = texte(d.date_debut)
+      const jours = texte(d.jours)
+      return `Rappel : la surveillance ${type}${code ? ` de ${code}` : ''} est prévue le ${date || 'prochainement'}${jours ? ` (dans ${jours} jour(s))` : ''}. Merci de confirmer votre disponibilité et de préparer votre mission.`
+    }
+    case 'ecart-rappel': {
+      const date = texte(d.date)
+      const jours = texte(d.jours)
+      return `Rappel : l'écart ${reference}${libelle ? ` — ${libelle}` : ''} arrive à échéance${jours ? ` dans ${jours} jour(s)` : ''}${date ? ` (${date})` : ''}. Merci de préparer les actions attendues (PAC / preuves).`
+    }
+    case 'ecart-retard': {
+      const date = texte(d.date)
+      return `L'écart ${reference}${libelle ? ` — ${libelle}` : ''} a dépassé son échéance${date ? ` du ${date}` : ''}. Une action immédiate est requise.`
+    }
+    case 'echeance-inspecteur': {
+      const action = texte(d.action) || 'traiter le dossier'
+      const date = texte(d.date)
+      const jours = texte(d.jours)
+      return `Rappel : ${action} pour l'écart ${reference}${date ? ` avant le ${date}` : ''}${jours ? ` (J-${jours})` : ''}.`
+    }
+    case 'recovery-password':
+      return `Vous avez demandé à réinitialiser votre mot de passe SGDA. Cliquez sur le bouton ci-dessous pour définir un nouveau mot de passe. Ce lien est personnel, à usage unique et limité dans le temps. Si vous n'êtes pas à l'origine de cette demande, ignorez cet email.`
+    case 'recovery-identifier': {
+      const identifiant = texte(d.identifiant) || texte(d.email)
+      return `Votre identifiant de connexion SGDA est : ${identifiant || 'non renseigné'}. Utilisez-le avec votre mot de passe pour vous connecter. Si vous n'êtes pas à l'origine de cette demande, contactez l'administrateur SGDA.`
+    }
     default:
       return null
   }

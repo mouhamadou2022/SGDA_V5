@@ -11,6 +11,7 @@ import * as datastore from '../datastore'
 import { storeEvents } from './eventBus'
 import { calculerDelaisEcart } from '../flux'
 import { plansActionsUtils } from '../plansActionsUtils'
+import { envoyerEmailUtilisateur } from '../services/emailNotificationClient'
 
 // ─────────────────────────────────────────────────────────────
 // Types (source unique — réexportés par lib/store.ts)
@@ -220,14 +221,31 @@ export const createEvenementsSlice: StateCreator<AppStore, [], [], EvenementSlic
       console.error('Erreur assignation inspecteur Supabase, rollback:', error)
       set({ evenements: snapshot })
     }
-    // Notifier l'inspecteur assigné
+    // Notifier l'inspecteur assigné (in-app + email)
+    const evtAssigne = get().evenements.find(e => e.id === evenementId)
+    const aeroAssigne = get().aerodromes?.find(a => a.id === evtAssigne?.aerodrome_id)
+    const codeAero = aeroAssigne?.code_oaci || aeroAssigne?.nom || ''
     storeEvents.emit('notification:envoyer', {
       user_id: inspecteurId,
       type: 'info',
-      title: 'Nouvel événement assigné',
-      message: `Un événement vous a été assigné. Connectez-vous pour l'analyser.`,
+      title: `Nouvel événement assigné${evtAssigne?.reference ? ` - ${evtAssigne.reference}` : ''}`,
+      message: `L'événement${evtAssigne?.type ? ` ${evtAssigne.type}` : ''}${evtAssigne?.gravite ? ` (gravité ${evtAssigne.gravite})` : ''}${codeAero ? ` — ${codeAero}` : ''} vous est assigné. Connectez-vous pour l'analyser.`,
       canal: 'in_app',
       link: '/?module=evenements',
+    })
+    envoyerEmailUtilisateur({
+      user: get().getUtilisateur?.(inspecteurId),
+      subject: `SGDA - Événement assigné - ${evtAssigne?.reference || ''}`,
+      template: 'evenement-assigne',
+      data: {
+        reference: evtAssigne?.reference || '',
+        type: evtAssigne?.type || '',
+        gravite: evtAssigne?.gravite || '',
+        aerodrome: aeroAssigne ? `${aeroAssigne.code_oaci || ''} ${aeroAssigne.nom || ''}`.trim() : '',
+        lien: '/?module=evenements',
+      },
+      link: '/?module=evenements',
+      context: { evenement: 'evenement_assigne', evenement_id: evenementId, reference: evtAssigne?.reference },
     })
   },
 
@@ -253,14 +271,29 @@ export const createEvenementsSlice: StateCreator<AppStore, [], [], EvenementSlic
     const dests = [...new Set([
       patch.inspecteur_id, ...(patch.equipe_ids || []), patch.chef_id,
     ].filter(Boolean))] as string[]
+    const aeroEquipe = get().aerodromes?.find(a => a.id === evt.aerodrome_id)
     for (const userId of dests) {
       storeEvents.emit('notification:envoyer', {
         user_id: userId,
         type: 'info',
-        title: `Événement ${evt.reference} — équipe désignée`,
+        title: `Événement ${evt.reference} - équipe désignée`,
         message: `Vous faites partie de l'équipe d'instruction (désignée par ${auteurNom}).`,
         canal: 'in_app',
         link: '/?module=evenements',
+      })
+      envoyerEmailUtilisateur({
+        user: get().getUtilisateur?.(userId),
+        subject: `SGDA - Événement assigné - ${evt.reference || ''}`,
+        template: 'evenement-assigne',
+        data: {
+          reference: evt.reference || '',
+          type: evt.type || '',
+          gravite: evt.gravite || '',
+          aerodrome: aeroEquipe ? `${aeroEquipe.code_oaci || ''} ${aeroEquipe.nom || ''}`.trim() : '',
+          lien: '/?module=evenements',
+        },
+        link: '/?module=evenements',
+        context: { evenement: 'evenement_equipe', evenement_id: evenementId, reference: evt.reference, assigne_par: auteurNom },
       })
     }
   },
@@ -489,10 +522,17 @@ export const createEvenementsSlice: StateCreator<AppStore, [], [], EvenementSlic
       storeEvents.emit('notification:envoyer', {
         user_id: op.id,
         type: 'info',
-        title: `Information complémentaire requise — ${evt?.reference || ''}`,
+        title: `Information complémentaire requise - ${evt?.reference || ''}`,
         message: question,
         canal: 'in_app',
         link: '/?module=operator-evenements',
+      })
+      envoyerEmailUtilisateur({
+        user: op,
+        subject: `SGDA - Information complémentaire requise - ${evt?.reference || ''}`,
+        message: question,
+        link: '/?module=operator-evenements',
+        context: { evenement: 'demande_complement', evenement_id: evenementId, reference: evt?.reference },
       })
     })
   },
@@ -523,16 +563,24 @@ export const createEvenementsSlice: StateCreator<AppStore, [], [], EvenementSlic
       ['focal_operator', 'dg_operator', 'staff_operator'].includes(u.role) &&
       u.aerodrome_id === evt.aerodrome_id
     )
+    const messageRappel = evt.demande_complement
+      ? `Relance de l'inspecteur : ${evt.demande_complement}`
+      : `Réponse attendue de votre part concernant l'événement ${evt.reference}.`
     operateurs.forEach(op => {
       storeEvents.emit('notification:envoyer', {
         user_id: op.id,
         type: 'warning',
-        title: `Rappel — ${evt.reference || ''}`,
-        message: evt.demande_complement
-          ? `Relance de l'inspecteur : ${evt.demande_complement}`
-          : `Réponse attendue de votre part concernant l'événement ${evt.reference}.`,
+        title: `Rappel - ${evt.reference || ''}`,
+        message: messageRappel,
         canal: 'in_app',
         link: '/?module=operator-evenements',
+      })
+      envoyerEmailUtilisateur({
+        user: op,
+        subject: `SGDA - Rappel événement - ${evt.reference || ''}`,
+        message: messageRappel,
+        link: '/?module=operator-evenements',
+        context: { evenement: 'rappel_evenement_exploitant', evenement_id: evenementId, reference: evt.reference },
       })
     })
   },

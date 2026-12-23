@@ -17,6 +17,7 @@ import * as datastore from '../datastore'
 import { supabase } from '../supabase'
 import { toast } from '../toast'
 import { storeEvents } from './eventBus'
+import { envoyerEmailUtilisateur } from '../services/emailNotificationClient'
 
 // ─────────────────────────────────────────────────────────────
 // Types (source unique — réexportés par lib/store.ts)
@@ -415,6 +416,14 @@ export const createSurveillancesSlice: StateCreator<AppStore, [], [], Surveillan
                 canal: 'in_app',
                 link: `/planning`,
               })
+              envoyerEmailUtilisateur({
+                user: state.getUtilisateur?.(uid),
+                subject: `SGDA - Rappel surveillance ${label} - ${codeOaci}`,
+                template: 'surveillance-rappel',
+                data: { code_oaci: codeOaci, type: typeLabel, date_debut: dateStr, jours, lien: '/planning' },
+                link: '/planning',
+                context: { evenement: 'surveillance_rappel', code_oaci: codeOaci, jours },
+              })
             })
 
             // Notifier le chef
@@ -426,6 +435,14 @@ export const createSurveillancesSlice: StateCreator<AppStore, [], [], Surveillan
                 message: `En tant que chef d'équipe, confirmez la surveillance ${typeLabel} du ${dateStr} (J-${jours}).`,
                 canal: 'in_app',
                 link: `/planning`,
+              })
+              envoyerEmailUtilisateur({
+                user: state.getUtilisateur?.(planning.chef_id),
+                subject: `SGDA - Rappel surveillance ${label} (chef d'équipe) - ${codeOaci}`,
+                template: 'surveillance-rappel',
+                data: { code_oaci: codeOaci, type: typeLabel, date_debut: dateStr, jours, lien: '/planning' },
+                link: '/planning',
+                context: { evenement: 'surveillance_rappel_chef', code_oaci: codeOaci, jours },
               })
             }
 
@@ -443,6 +460,14 @@ export const createSurveillancesSlice: StateCreator<AppStore, [], [], Surveillan
                   message: `La surveillance ${typeLabel} aura lieu le ${dateStr}. Domaines : ${domaines || 'tous'}. Préparez vos documents et registres.`,
                   canal: 'in_app',
                   link: `/operatorDashboard`,
+                })
+                envoyerEmailUtilisateur({
+                  user: op,
+                  subject: `SGDA - Surveillance imminente - ${codeOaci}`,
+                  template: 'surveillance-rappel',
+                  data: { code_oaci: codeOaci, type: typeLabel, date_debut: dateStr, jours, lien: '/operatorDashboard' },
+                  link: '/operatorDashboard',
+                  context: { evenement: 'surveillance_imminente', code_oaci: codeOaci, jours },
                 })
               })
             }

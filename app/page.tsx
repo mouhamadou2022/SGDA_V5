@@ -10,7 +10,7 @@ import { useAppStore } from '@/lib/store'
 import { loadInitialData, sanitizeEcart } from '@/lib/datastore'
 import { fusionnerParId, fusionnerEnquetes, fusionnerUtilisateurs, fusionnerInspecteurs, rehydraterChecklists } from '@/lib/hydratation'
 import { subscribeToEcarts, subscribeToCertifications, subscribeToSurveillances, subscribeToNotifications, subscribeToMessages, subscribeToEvenements, subscribeToTable } from '@/lib/subscriptions'
-import { authService, AuthUser, detectLoginType, buildIdentifiant } from '@/lib/auth'
+import { authService, AuthUser, detectLoginType } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
 import { PERMISSIONS } from '@/lib/config'
 import { useModulesDesactives } from '@/lib/modulesSettings'
@@ -244,10 +244,11 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
   const [recoveryLoading, setRecoveryLoading] = useState(false)
   const [recoveryError, setRecoveryError] = useState('')
 
-  // Forgot identifier
-  const [forgotPrenom, setForgotPrenom] = useState('')
-  const [forgotNom, setForgotNom] = useState('')
-  const [foundIdentifier, setFoundIdentifier] = useState('')
+  // Forgot identifier (envoi de l'identifiant par email — plus de divulgation par nom)
+  const [forgotEmail, setForgotEmail] = useState('')
+  const [forgotIdentifierSent, setForgotIdentifierSent] = useState(false)
+  const [forgotIdentifierLoading, setForgotIdentifierLoading] = useState(false)
+  const [forgotIdentifierError, setForgotIdentifierError] = useState('')
 
   // Force password change
   const [pendingUser, setPendingUser] = useState<AuthUser | null>(null)
@@ -336,9 +337,19 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
     }
   }
 
-  const handleForgotIdentifier = (e: React.FormEvent) => {
+  const handleForgotIdentifier = async (e: React.FormEvent) => {
     e.preventDefault()
-    setFoundIdentifier(buildIdentifiant(forgotPrenom, forgotNom))
+    setForgotIdentifierError('')
+    setForgotIdentifierLoading(true)
+    try {
+      await authService.recoverIdentifier(forgotEmail)
+      setForgotIdentifierSent(true)
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Erreur lors de l’envoi de l’identifiant'
+      setForgotIdentifierError(message || 'Erreur lors de l’envoi de l’identifiant')
+    } finally {
+      setForgotIdentifierLoading(false)
+    }
   }
 
   const handlePasswordChange = async (e: React.FormEvent) => {
@@ -365,7 +376,15 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
   }
 
   // Helpers
-  const goToLogin = () => { setView('login'); setError(''); setRecoveryError(''); setRecoverySent(false); setFoundIdentifier(''); }
+  const goToLogin = () => {
+    setView('login')
+    setError('')
+    setRecoveryError('')
+    setRecoverySent(false)
+    setForgotIdentifierError('')
+    setForgotIdentifierSent(false)
+    setForgotIdentifierLoading(false)
+  }
   const attemptsLeft = MAX_ATTEMPTS - failedAttempts
 
   return (
@@ -701,73 +720,65 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                     </>
                   ) : view === 'forgot-identifier' ? (
                     <>
-                      {/* Vue : Identifiant oublié */}
+                      {/* Vue : Identifiant oublié — envoi sécurisé par email */}
                       <div className="px-10 py-10 space-y-6">
-                        {foundIdentifier ? (
-                          <div className="space-y-5 animate-fade-up">
-                            <div className="p-4 rounded-xl bg-success/10 border border-success/20 text-center">
-                              <CheckCircle2 className="w-8 h-8 text-success mx-auto mb-3" />
-                              <p className="text-white/60 text-xs mb-2">Votre identifiant ANACIM est :</p>
-                              <p className="text-white font-mono text-sm font-bold break-all">{foundIdentifier}</p>
+                        {forgotIdentifierSent ? (
+                          <div className="space-y-6 animate-fade-up">
+                            <div className="w-16 h-16 mx-auto rounded-full bg-success/20 flex items-center justify-center">
+                              <CheckCircle2 className="w-8 h-8 text-success" />
                             </div>
-                            <p className="text-white/60 text-xs text-center">
-                              Utilisez cet identifiant avec votre mot de passe pour vous connecter.
+                            <p className="text-white/80 text-sm text-center">
+                              Si un compte SGDA correspond à<br />
+                              <span className="text-white font-semibold">{forgotEmail}</span>,<br />
+                              l’identifiant de connexion vient d’être envoyé par email.
                             </p>
-                            <button
-                              type="button"
-                              onClick={() => { setIdentifiant(foundIdentifier); goToLogin(); }}
-                              className="relative w-full group"
-                            >
+                            <p className="text-white/55 text-xs text-center">
+                              Vérifiez votre boîte de réception et vos spams. Pour des raisons de sécurité, l’identifiant n’est pas affiché ici.
+                            </p>
+                            <button onClick={() => { goToLogin(); setForgotIdentifierSent(false); setForgotEmail(''); }} className="relative w-full group pt-2">
                               <div className="absolute -inset-0.5 bg-gradient-to-r from-brand to-warning rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300" />
                               <div className="relative flex items-center justify-center gap-3 bg-gradient-to-r from-brand to-warning rounded-xl py-3 px-6 text-brand-foreground font-semibold text-sm overflow-hidden">
-                                <LogIn className="w-4 h-4" />
-                                <span>Se connecter avec cet identifiant</span>
+                                <ArrowRight className="w-4 h-4 rotate-180" />
+                                <span>Revenir à la connexion</span>
                               </div>
-                            </button>
-                            <button type="button" onClick={() => setFoundIdentifier('')} className="w-full text-white/60 text-[11px] hover:text-white/90 transition-colors">
-                              Chercher un autre identifiant
                             </button>
                           </div>
                         ) : (
                           <form onSubmit={handleForgotIdentifier} className="space-y-6">
                             <p className="text-white/50 text-sm">
-                              Saisissez votre prénom et nom pour retrouver votre identifiant ANACIM.
+                              Saisissez l’adresse email de votre compte SGDA : votre identifiant de connexion vous sera envoyé par email.
                             </p>
                             <div className="space-y-2.5">
-                              <label className="text-white/60 text-[11px] uppercase tracking-wider font-medium">Prénom</label>
+                              <label className="text-white/60 text-[11px] uppercase tracking-wider font-medium flex items-center gap-2">
+                                <User size={12} />Adresse email ANACIM
+                              </label>
                               <div className="relative group">
-                                <input aria-label="Prénom"
-                                  type="text"
-                                  autoComplete="given-name"
-                                  value={forgotPrenom}
-                                  onChange={(e) => setForgotPrenom(e.target.value)}
+                                <input aria-label="Adresse email ANACIM"
+                                  type="email"
+                                  autoComplete="email"
+                                  value={forgotEmail}
+                                  onChange={(e) => setForgotEmail(e.target.value)}
                                   className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-5 pl-12 text-white text-base placeholder-white/35 focus:border-brand/60 focus:ring-2 focus:ring-brand/25 focus:bg-white/10 transition-all outline-none"
-                                  placeholder="Ex : Mouhamadou"
+                                  placeholder="prenom.nom@anacim.sn"
                                   required
                                 />
                                 <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40 group-focus-within:text-brand transition-colors" />
                               </div>
                             </div>
-                            <div className="space-y-2.5">
-                              <label className="text-white/60 text-[11px] uppercase tracking-wider font-medium">Nom</label>
-                              <div className="relative group">
-                                <input aria-label="Nom"
-                                  type="text"
-                                  autoComplete="family-name"
-                                  value={forgotNom}
-                                  onChange={(e) => setForgotNom(e.target.value)}
-                                  className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-5 pl-12 text-white text-base placeholder-white/35 focus:border-brand/60 focus:ring-2 focus:ring-brand/25 focus:bg-white/10 transition-all outline-none"
-                                  placeholder="Ex : Ba"
-                                  required
-                                />
-                                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40 group-focus-within:text-brand transition-colors" />
+                            {forgotIdentifierError && (
+                              <div className="p-4 rounded-xl bg-danger/10 border border-danger/20 flex items-start gap-3">
+                                <AlertCircle className="w-5 h-5 text-danger flex-shrink-0 mt-0.5" />
+                                <p className="text-danger/80 text-sm">{forgotIdentifierError}</p>
                               </div>
-                            </div>
-                            <button type="submit" className="relative w-full group">
+                            )}
+                            <button type="submit" disabled={forgotIdentifierLoading} className="relative w-full group">
                               <div className="absolute -inset-0.5 bg-gradient-to-r from-brand to-warning rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300" />
                               <div className="relative flex items-center justify-center gap-3 bg-gradient-to-r from-brand to-warning rounded-xl py-3 px-6 text-brand-foreground font-semibold text-sm overflow-hidden">
-                                <HelpCircle className="w-4 h-4" />
-                                <span>Retrouver mon identifiant</span>
+                                {forgotIdentifierLoading ? (
+                                  <><div className="w-4 h-4 border-2 border-brand-foreground/30 border-t-brand-foreground rounded-full animate-spin" /><span>Envoi...</span></>
+                                ) : (
+                                  <><HelpCircle className="w-4 h-4" /><span>Envoyer mon identifiant par email</span></>
+                                )}
                               </div>
                             </button>
                           </form>

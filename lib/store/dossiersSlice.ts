@@ -12,6 +12,7 @@ import { supabase } from '../supabase'
 import { storeEvents } from './eventBus'
 import { evaluerRappelsDossier } from '../vigie'
 import { dossierUtils, fusionnerHistorique, ajouterJours } from '../dossierUtils'
+import { envoyerEmailUtilisateur } from '../services/emailNotificationClient'
 
 // ─────────────────────────────────────────────────────────────
 // Sync périodique dossiers (démarrée à la connexion — voir authSlice).
@@ -583,9 +584,27 @@ export const createDossiersSlice: StateCreator<AppStore, [], [], DossierSlice> =
     storeEvents.emit('notification:envoyer', {
       user_id: assignment.inspecteur_id,
       type: 'info',
-      title: `Dossier assigné — ${updatedDossier?.reference || ''}`,
+      title: `Dossier assigné - ${updatedDossier?.reference || ''}`,
       message: `« ${updatedDossier?.titre || ''} » vous est attribué. Accusez réception puis traitez.`,
       canal: 'in_app',
+      link: '/?module=dossiers',
+    })
+    // Email d'assignation (Brevo + signature SGDA/AERORISQ).
+    const inspecteur = get().getUtilisateur?.(assignment.inspecteur_id)
+    envoyerEmailUtilisateur({
+      user: inspecteur,
+      subject: `SGDA - Dossier assigné - ${updatedDossier?.reference || ''}`,
+      template: 'dossier-assigne',
+      data: {
+        reference: updatedDossier?.reference || '',
+        titre: updatedDossier?.titre || '',
+        date_limite: updatedDossier?.date_limite
+          ? new Date(updatedDossier.date_limite).toLocaleDateString('fr-FR')
+          : undefined,
+        lien: '/?module=dossiers',
+      },
+      link: '/?module=dossiers',
+      context: { evenement: 'dossier_assigne', dossier_id: dossierId, reference: updatedDossier?.reference },
     })
   },
 
@@ -705,10 +724,26 @@ export const createDossiersSlice: StateCreator<AppStore, [], [], DossierSlice> =
     storeEvents.emit('notification:envoyer', {
       user_id: newInspecteurId,
       type: 'info',
-      title: `Dossier réassigné — ${dossierReassigne?.reference || ''}`,
+      title: `Dossier réassigné - ${dossierReassigne?.reference || ''}`,
       message: `« ${dossierReassigne?.titre || ''} » vous est attribué. Motif : ${motif}`,
       canal: 'in_app',
       link: '/?module=dossiers',
+    })
+    envoyerEmailUtilisateur({
+      user: get().getUtilisateur?.(newInspecteurId),
+      subject: `SGDA - Dossier réassigné - ${dossierReassigne?.reference || ''}`,
+      template: 'dossier-assigne',
+      data: {
+        reference: dossierReassigne?.reference || '',
+        titre: dossierReassigne?.titre || '',
+        date_limite: dossierReassigne?.date_limite
+          ? new Date(dossierReassigne.date_limite).toLocaleDateString('fr-FR')
+          : undefined,
+        motif,
+        lien: '/?module=dossiers',
+      },
+      link: '/?module=dossiers',
+      context: { evenement: 'dossier_reassigne', dossier_id: dossierId, motif },
     })
   },
 
@@ -958,6 +993,21 @@ export const createDossiersSlice: StateCreator<AppStore, [], [], DossierSlice> =
             user_id: a.inspecteur_id, type: 'danger', title: 'Dossier en retard',
             message: `Dossier ${dossier.reference} — ${dossier.titre} : délai dépassé`,
             canal: 'in_app',
+            link: '/?module=dossiers',
+          })
+          envoyerEmailUtilisateur({
+            user: state.getUtilisateur?.(a.inspecteur_id),
+            subject: `SGDA - Dossier en retard - ${dossier.reference}`,
+            template: 'dossier-rappel',
+            data: {
+              reference: dossier.reference,
+              titre: dossier.titre,
+              date_limite: dossier.date_limite ? new Date(dossier.date_limite).toLocaleDateString('fr-FR') : undefined,
+              retard: true,
+              lien: '/?module=dossiers',
+            },
+            link: '/?module=dossiers',
+            context: { evenement: 'dossier_retard', dossier_id: dossier.id, reference: dossier.reference },
           })
         })
         if (dossier.created_by) {
@@ -977,6 +1027,21 @@ export const createDossiersSlice: StateCreator<AppStore, [], [], DossierSlice> =
             user_id: a.inspecteur_id, type: 'warning', title: `Échéance J-${seuil}`,
             message: `Dossier ${dossier.reference} — ${dossier.titre} : échéance dans ${seuil} jours`,
             canal: 'in_app',
+            link: '/?module=dossiers',
+          })
+          envoyerEmailUtilisateur({
+            user: state.getUtilisateur?.(a.inspecteur_id),
+            subject: `SGDA - Rappel échéance J-${seuil} - ${dossier.reference}`,
+            template: 'dossier-rappel',
+            data: {
+              reference: dossier.reference,
+              titre: dossier.titre,
+              date_limite: dossier.date_limite ? new Date(dossier.date_limite).toLocaleDateString('fr-FR') : undefined,
+              jours: seuil,
+              lien: '/?module=dossiers',
+            },
+            link: '/?module=dossiers',
+            context: { evenement: 'dossier_echeance', dossier_id: dossier.id, reference: dossier.reference, jours: seuil },
           })
         })
         set((s) => ({ dossiers: s.dossiers.map(d => d.id === dossier.id ? { ...d, [key]: true } : d) }))

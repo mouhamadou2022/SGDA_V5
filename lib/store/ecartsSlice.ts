@@ -19,6 +19,7 @@ import { plansActionsUtils } from '../plansActionsUtils'
 import { evaluerRappelsEcart, evaluerDelaisInspecteur, calculerDelaiRestant } from '../ecarts-rappels'
 import { estEnRetardAccepte, qualiteCompte } from '../domaines'
 import { nettoyerLibelle } from './ecartsRedactionSlice'
+import { envoyerEmailUtilisateur } from '../services/emailNotificationClient'
 
 import type {
   Ecart,
@@ -1022,6 +1023,19 @@ export const createEcartsSlice: StateCreator<AppStore, [], [], EcartSlice> = (se
                 message: `Vous avez dépassé le délai d'évaluation du PAC pour l'écart ${ecart.reference}. Une notification a été envoyée à votre supérieur.`,
                 link: `/plans-actions/${ecart.id}`, canal: 'in_app'
               })
+              envoyerEmailUtilisateur({
+                user: state.getUtilisateur?.(ecart.inspecteur_ref_id),
+                subject: `SGDA - Évaluation PAC en retard - ${ecart.reference}`,
+                template: 'echeance-inspecteur',
+                data: {
+                  reference: ecart.reference,
+                  action: 'évaluer le PAC',
+                  date: ecart.evaluation_pac?.deadline ? new Date(ecart.evaluation_pac.deadline).toLocaleDateString('fr-FR') : undefined,
+                  lien: `/plans-actions/${ecart.id}`,
+                },
+                link: `/plans-actions/${ecart.id}`,
+                context: { evenement: 'evaluation_pac_retard', ecart_id: ecart.id, reference: ecart.reference },
+              })
             } else {
               // Garde : PAC soumis SANS évaluation démarrée (pas de deadline) —
               // rien à rappeler ni à dater (plantait en .deadline sur null).
@@ -1035,6 +1049,20 @@ export const createEcartsSlice: StateCreator<AppStore, [], [], EcartSlice> = (se
                   title: `Rappel évaluation PAC J-${joursRestantsInsp}`,
                   message: `Le PAC pour l'écart ${ecart.reference} doit être évalué avant le ${deadlineInsp.toLocaleDateString('fr-FR')}`,
                   link: `/plans-actions/${ecart.id}`, canal: 'in_app'
+                })
+                envoyerEmailUtilisateur({
+                  user: state.getUtilisateur?.(ecart.inspecteur_ref_id),
+                  subject: `SGDA - Rappel évaluation PAC J-${joursRestantsInsp} - ${ecart.reference}`,
+                  template: 'echeance-inspecteur',
+                  data: {
+                    reference: ecart.reference,
+                    action: 'évaluer le PAC',
+                    date: deadlineInsp.toLocaleDateString('fr-FR'),
+                    jours: joursRestantsInsp,
+                    lien: `/plans-actions/${ecart.id}`,
+                  },
+                  link: `/plans-actions/${ecart.id}`,
+                  context: { evenement: 'evaluation_pac_rappel', ecart_id: ecart.id, reference: ecart.reference, jours: joursRestantsInsp },
                 })
                 set((s) => ({
                   ecarts: s.ecarts.map(e => e.id === ecart.id ? { ...e, [key]: true } : e)
@@ -1066,6 +1094,19 @@ export const createEcartsSlice: StateCreator<AppStore, [], [], EcartSlice> = (se
                 message: `Vous avez dépassé le délai de validation des preuves pour l'écart ${ecart.reference}. Notification envoyée à votre supérieur.`,
                 link: `/plans-actions/${ecart.id}`, canal: 'in_app'
               })
+              envoyerEmailUtilisateur({
+                user: state.getUtilisateur?.(ecart.inspecteur_ref_id),
+                subject: `SGDA - Validation preuves en retard - ${ecart.reference}`,
+                template: 'echeance-inspecteur',
+                data: {
+                  reference: ecart.reference,
+                  action: 'valider les preuves',
+                  date: ecart.validation_preuves?.deadline ? new Date(ecart.validation_preuves.deadline).toLocaleDateString('fr-FR') : undefined,
+                  lien: `/plans-actions/${ecart.id}`,
+                },
+                link: `/plans-actions/${ecart.id}`,
+                context: { evenement: 'validation_preuves_retard', ecart_id: ecart.id, reference: ecart.reference },
+              })
             } else {
               const deadlineInsp = new Date(ecart.validation_preuves!.deadline!)
               delaisInsp.rappelsValidation.forEach((joursRestantsInsp) => {
@@ -1075,6 +1116,20 @@ export const createEcartsSlice: StateCreator<AppStore, [], [], EcartSlice> = (se
                   title: `Rappel validation preuves J-${joursRestantsInsp}`,
                   message: `Les preuves pour l'écart ${ecart.reference} doivent être validées avant le ${deadlineInsp.toLocaleDateString('fr-FR')}`,
                   link: `/plans-actions/${ecart.id}`, canal: 'in_app'
+                })
+                envoyerEmailUtilisateur({
+                  user: state.getUtilisateur?.(ecart.inspecteur_ref_id),
+                  subject: `SGDA - Rappel validation preuves J-${joursRestantsInsp} - ${ecart.reference}`,
+                  template: 'echeance-inspecteur',
+                  data: {
+                    reference: ecart.reference,
+                    action: 'valider les preuves',
+                    date: deadlineInsp.toLocaleDateString('fr-FR'),
+                    jours: joursRestantsInsp,
+                    lien: `/plans-actions/${ecart.id}`,
+                  },
+                  link: `/plans-actions/${ecart.id}`,
+                  context: { evenement: 'validation_preuves_rappel', ecart_id: ecart.id, reference: ecart.reference, jours: joursRestantsInsp },
                 })
                 set((s) => ({
                   ecarts: s.ecarts.map(e => e.id === ecart.id ? { ...e, [key]: true } : e)
@@ -1162,6 +1217,24 @@ export const createEcartsSlice: StateCreator<AppStore, [], [], EcartSlice> = (se
             }).catch(error => console.error('[Notification] Erreur:', error))
           }
         }
+        {
+          const dateEcheanceRetard = retardInsp
+            ? (ecart.statut === 'pac_soumis' ? ecart.evaluation_pac?.deadline : ecart.validation_preuves?.deadline)
+            : ecart.delai_regularisation
+          envoyerEmailUtilisateur({
+            user: utilisateur,
+            subject: `SGDA - Écart en retard - ${ecart.reference}`,
+            template: 'ecart-retard',
+            data: {
+              reference: ecart.reference,
+              libelle: ecart.libelle,
+              date: dateEcheanceRetard ? new Date(dateEcheanceRetard).toLocaleDateString('fr-FR') : undefined,
+              lien: `/plans-actions/${ecartId}`,
+            },
+            link: `/plans-actions/${ecartId}`,
+            context: { evenement: 'ecart_retard', ecart_id: ecartId, reference: ecart.reference, retard_inspecteur: retardInsp },
+          })
+        }
         if (ecart.niveau_risque === 'critique') {
           const dg = state.utilisateurs.find(u => u.role === 'dg_anacim')
           if (dg) {
@@ -1220,6 +1293,23 @@ export const createEcartsSlice: StateCreator<AppStore, [], [], EcartSlice> = (se
           message: `Le délai pour l'écart ${ecart.reference} approche`,
           link: `/plans-actions/${ecartId}`,
           canal: 'in_app'
+        })
+        const dateEcheance = (ecart.statut === 'ouvert' || ecart.statut === 'pac_attendu')
+          ? ecart.delai_pac
+          : ecart.delai_regularisation
+        envoyerEmailUtilisateur({
+          user: state.getUtilisateur?.(ecart.inspecteur_ref_id),
+          subject: `SGDA - Rappel ${typeRappel} - ${ecart.reference}`,
+          template: 'ecart-rappel',
+          data: {
+            reference: ecart.reference,
+            libelle: ecart.libelle,
+            jours: String(typeRappel).replace('J-', ''),
+            date: dateEcheance ? new Date(dateEcheance).toLocaleDateString('fr-FR') : undefined,
+            lien: `/plans-actions/${ecartId}`,
+          },
+          link: `/plans-actions/${ecartId}`,
+          context: { evenement: 'ecart_rappel', ecart_id: ecartId, reference: ecart.reference, seuil: typeRappel },
         })
       },
 

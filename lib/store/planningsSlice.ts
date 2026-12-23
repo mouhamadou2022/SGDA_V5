@@ -15,6 +15,7 @@ import { evaluerDepassementPlanning } from '../vigie'
 import { genererPlanning } from '../services/planningGenerator'
 import type { PlanningSource, PertinencePlanning } from '../planning/pertinence'
 import * as datastore from '../datastore'
+import { envoyerEmailUtilisateur } from '../services/emailNotificationClient'
 
 export interface Planning {
   id: string
@@ -677,6 +678,13 @@ export const createPlanningsSlice: StateCreator<AppStore, [], [], PlanningSlice>
               title: `⛔ Planning dépassé — ${codeOaci}`,
               message, canal: 'in_app', link: `/planning`,
             })
+            envoyerEmailUtilisateur({
+              user: state.getUtilisateur?.(uid),
+              subject: `SGDA - Planning dépassé - ${codeOaci}`,
+              message,
+              link: '/planning',
+              context: { evenement: 'planning_depasse', planning_id: planning.id, code_oaci: codeOaci, jours_retard: decision.joursRetard },
+            })
           })
 
           const exploitants = state.utilisateurs?.filter(u =>
@@ -689,6 +697,13 @@ export const createPlanningsSlice: StateCreator<AppStore, [], [], PlanningSlice>
               title: `⛔ Surveillance dépassée — ${codeOaci}`,
               message: `La surveillance ${typeLabel} dont la date de fin était le ${dateStr} n'a pas eu lieu. Contactez l'équipe ANACIM pour connaître les nouvelles dates.`,
               canal: 'in_app', link: `/operatorDashboard`,
+            })
+            envoyerEmailUtilisateur({
+              user: op,
+              subject: `SGDA - Surveillance dépassée - ${codeOaci}`,
+              message: `La surveillance ${typeLabel} dont la date de fin était le ${dateStr} n'a pas eu lieu. Contactez l'équipe ANACIM pour connaître les nouvelles dates.`,
+              link: '/operatorDashboard',
+              context: { evenement: 'surveillance_depassee', planning_id: planning.id, code_oaci: codeOaci, jours_retard: decision.joursRetard },
             })
           })
         })
