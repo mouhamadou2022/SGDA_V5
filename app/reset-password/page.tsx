@@ -6,7 +6,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Key, Eye, EyeOff, CheckCircle2, AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react'
+import { Key, Eye, EyeOff, CheckCircle2, AlertCircle, ArrowRight } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 
 type Etat = 'verification' | 'pret' | 'invalide' | 'succes'
@@ -87,12 +87,12 @@ export default function ResetPasswordPage() {
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(150,95,16,0.35),transparent_45%)]" />
       <div className="relative z-10 w-full max-w-md rounded-2xl border border-white/10 bg-white/5 p-8 backdrop-blur-xl">
         <div className="mb-6 flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand/20 text-brand">
-            {etat === 'succes' ? <CheckCircle2 className="h-5 w-5" /> : <ShieldCheck className="h-5 w-5" />}
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl">
+            <img src="/logo-aerorisq-mark.svg" alt="" className="block h-full w-full object-cover" />
           </span>
           <div>
             <h1 className="text-xl font-bold text-white">Réinitialisation du mot de passe</h1>
-            <p className="text-xs text-white/55">SGDA — ANACIM · Propulsé par AERORISQ</p>
+            <p className="text-xs text-white/55">AERORISQ IA · SGDA — ANACIM</p>
           </div>
         </div>
 

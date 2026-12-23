@@ -175,6 +175,13 @@ export function construirePromptPersonnalisationEmail(args: {
   ].join('\n')
 }
 
+function urlPubliqueEmail(baseUrl?: string | null): string {
+  const fourni = texte(baseUrl)
+  if (/^https?:\/\//i.test(fourni)) return fourni.replace(/\/+$/, '')
+  const env = typeof process !== 'undefined' ? process.env : undefined
+  return (env?.NEXT_PUBLIC_SITE_URL || env?.NEXT_PUBLIC_APP_URL || 'https://sgda-v5.vercel.app').replace(/\/+$/, '')
+}
+
 export function construireEmailHtml(args: {
   sujet: string
   salutation: string
@@ -183,11 +190,15 @@ export function construireEmailHtml(args: {
   signaturePersonnalisee?: string | null
   nomExpediteur?: string | null
   horodatage?: string
+  baseUrl?: string | null
 }): string {
   const nom = texte(args.nomExpediteur) || 'SGDA ANACIM'
   const sujet = echapperHtmlEmail(args.sujet)
   const salutation = echapperHtmlEmail(args.salutation)
   const corps = echapperHtmlEmail(args.corps).replace(/\n/g, '<br/>')
+  const base = urlPubliqueEmail(args.baseUrl)
+  const logoDark = `${base}/logo-aerorisq-dark.png`
+  const logoClair = `${base}/logo-aerorisq.png`
   const lien = typeof args.lien === 'string' && (/^https?:\/\//i.test(args.lien.trim()) || args.lien.trim().startsWith('/'))
     ? args.lien.trim()
     : null
@@ -208,14 +219,9 @@ export function construireEmailHtml(args: {
       <td align="center">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:640px;background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden">
           <tr>
-            <td style="background:#0d1726;padding:20px 24px;border-bottom:4px solid #965f10">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                <tr>
-                  <td style="color:#ffffff;font-size:20px;font-weight:800;letter-spacing:0.6px">SGDA <span style="font-weight:400;font-size:12px;color:#d1d5db">— ANACIM</span></td>
-                  <td align="right"><span style="display:inline-block;background:#965f10;color:#ffffff;font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px">Propulsé par AERORISQ</span></td>
-                </tr>
-              </table>
-              <div style="margin-top:6px;color:#cbd5e1;font-size:12px">Système de Gestion des Aérodromes · Notification officielle</div>
+            <td style="background:#0c192b;padding:20px 24px;border-bottom:4px solid #f2a33c">
+              <img src="${echapperHtmlEmail(logoDark)}" width="210" height="45" alt="AERORISQ IA — SGDA · ANACIM" style="display:block;border:0;outline:none;text-decoration:none;width:210px;height:45px"/>
+              <div style="margin-top:8px;color:#cbd5e1;font-size:12px">Système de Gestion des Aérodromes · Notification officielle</div>
             </td>
           </tr>
           <tr>
@@ -229,10 +235,13 @@ export function construireEmailHtml(args: {
           <tr>
             <td style="padding:18px 24px 22px;background:#fafafa;border-top:1px solid #e5e7eb">
               ${signaturePerso}
-              <div style="margin-top:${signaturePerso ? '16px' : '0'};font-size:13px;line-height:1.55;color:#374151">
-                <strong style="color:#0d1726">SGDA — ANACIM</strong><br/>
-                Système de Gestion des Aérodromes<br/>
-                <span style="color:#6b7280">Propulsé par <strong style="color:#965f10">AERORISQ</strong> — IA décisionnelle</span>
+              <div style="margin-top:${signaturePerso ? '16px' : '0'}">
+                <img src="${echapperHtmlEmail(logoClair)}" width="190" height="41" alt="AERORISQ IA — SGDA · ANACIM" style="display:block;border:0;outline:none;text-decoration:none;width:190px;height:41px;margin-bottom:10px"/>
+                <div style="font-size:13px;line-height:1.55;color:#374151">
+                  <strong style="color:#0d1726">SGDA — ANACIM</strong><br/>
+                  Système de Gestion des Aérodromes<br/>
+                  <span style="color:#6b7280">Propulsé par <strong style="color:#965f10">AERORISQ</strong> — IA décisionnelle</span>
+                </div>
               </div>
               <div style="margin-top:14px;padding-top:10px;border-top:1px solid #e5e7eb;color:#6b7280;font-size:11px;line-height:1.5">
                 Email envoyé par ${echapperHtmlEmail(nom)}${date ? ` le ${echapperHtmlEmail(date)}` : ''} — message automatique, merci de ne pas répondre directement.
@@ -260,6 +269,6 @@ export function construireEmailTexte(args: {
     args.corps,
     args.lien ? `\nOuvrir dans SGDA : ${args.lien}` : '',
     signaturePerso ? `\n${signaturePerso}` : '',
-    '\n— SGDA / ANACIM\nSystème de Gestion des Aérodromes\nPropulsé par AERORISQ — IA décisionnelle',
+    '\n— AERORISQ IA · SGDA / ANACIM\nSystème de Gestion des Aérodromes\nPropulsé par AERORISQ — IA décisionnelle',
   ].join('\n').replace(/\n{3,}/g, '\n\n').trim()
 }

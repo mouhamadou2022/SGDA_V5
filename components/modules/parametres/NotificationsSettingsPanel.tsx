@@ -163,7 +163,7 @@ export function NotificationsSettingsPanel({ user }: { user: AuthUser }) {
               placeholder="Ex. : Direction de la Navigation Aérienne - ANACIM"
             />
             <span className="block text-[11px] text-foreground/70 mt-1">
-              La signature institutionnelle SGDA — ANACIM · Propulsé par AERORISQ est toujours ajoutée aux emails.
+              La signature institutionnelle AERORISQ IA · SGDA — ANACIM (avec le logo AERORISQ) est toujours ajoutée aux emails.
             </span>
           </label>
 

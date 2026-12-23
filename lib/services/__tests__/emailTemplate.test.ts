@@ -67,11 +67,25 @@ describe('emailTemplate — enveloppe SGDA + AERORISQ', () => {
       nomExpediteur: 'SGDA ANACIM',
     })
     expect(html).toContain('SGDA — ANACIM')
-    expect(html).toContain('Propulsé par AERORISQ')
+    expect(html).toContain('Propulsé par')
+    expect(html).toContain('AERORISQ')
     expect(html).toContain('Direction de la Navigation Aérienne')
     expect(html).toContain('&lt;script&gt;')
     expect(html).not.toContain('<script>alert(1)</script>')
     expect(html).toContain('Écart &lt;critique&gt;')
+    // Logo AERORISQ dans l'en-tête (version sombre) et la signature (version claire)
+    expect(html).toContain('https://sgda-v5.vercel.app/logo-aerorisq-dark.png')
+    expect(html).toContain('https://sgda-v5.vercel.app/logo-aerorisq.png')
+    expect(html).toContain('alt="AERORISQ IA — SGDA · ANACIM"')
+
+    const htmlBase = construireEmailHtml({
+      sujet: 'Test',
+      salutation: 'Bonjour,',
+      corps: 'Corps.',
+      baseUrl: 'https://sgda.anacim.sn/',
+    })
+    expect(htmlBase).toContain('https://sgda.anacim.sn/logo-aerorisq-dark.png')
+    expect(htmlBase).toContain('https://sgda.anacim.sn/logo-aerorisq.png')
 
     const texte = construireEmailTexte({
       salutation: 'Bonjour Oumar,',
@@ -80,7 +94,7 @@ describe('emailTemplate — enveloppe SGDA + AERORISQ', () => {
       signaturePersonnalisee: 'Direction de la Navigation Aérienne',
     })
     expect(texte).toContain('Bonjour Oumar,')
-    expect(texte).toContain('SGDA / ANACIM')
+    expect(texte).toContain('AERORISQ IA · SGDA / ANACIM')
     expect(texte).toContain('Propulsé par AERORISQ')
   })
 

@@ -204,12 +204,14 @@ Chaque message doit être une phrase percutante sur les capacités AERORISQ. Ré
 
       {/* Logo en haut à gauche */}
       <div className="absolute top-8 left-8 flex items-center gap-3 z-20 animate-slide-down">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-warning to-warning shadow-lg shadow-warning/30 flex items-center justify-center">
-          <Plane className="w-5 h-5 text-white" />
+        <div className="w-10 h-10 rounded-xl overflow-hidden shadow-lg shadow-warning/30">
+          <img src="/logo-aerorisq-mark.svg" alt="" className="block h-full w-full object-cover" />
         </div>
         <div>
-          <h1 className="text-xl font-bold text-white tracking-tight">SGDA</h1>
-          <p className="text-white/30 text-[11px] tracking-wide">Supervision Aérienne</p>
+          <h1 className="text-xl font-bold text-white tracking-tight">
+            AERORISQ<span className="ml-1 align-middle text-[10px] font-bold uppercase tracking-widest text-warning">IA</span>
+          </h1>
+          <p className="text-white/30 text-[11px] tracking-wide">SGDA · ANACIM — Supervision Aérienne</p>
         </div>
       </div>
 

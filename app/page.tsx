@@ -886,11 +886,8 @@ function LoginForm({ onLoginSuccess }: { onLoginSuccess: (user: AuthUser) => voi
                     <p className="text-white/50 text-[11px] tracking-wide">
                       Code d'accès temporaire fourni par l'ANACIM
                     </p>
-                    <div className="mt-4 px-3 py-1.5 rounded-full border border-white/10 inline-flex items-center gap-1.5" style={{ background: 'rgba(255,255,255,0.03)' }}>
-                      <div className="w-1.5 h-1.5 rounded-full bg-brand/50" />
-                      <span className="text-white/60 text-[11px] font-semibold tracking-wider">
-                        Propulsé par <span className="text-brand font-bold">AERORISQ</span>
-                      </span>
+                    <div className="mt-4 px-3 py-2 rounded-full border border-white/10 inline-flex items-center gap-2" style={{ background: 'rgba(255,255,255,0.03)' }}>
+                      <img src="/logo-aerorisq-dark.png" alt="AERORISQ IA — SGDA · ANACIM" className="h-5 w-auto" />
                     </div>
                   </div>
                 </div>
