@@ -114,9 +114,12 @@ export async function POST(request: Request) {
       const body = await res.json().catch(() => ({})) as Record<string, unknown>;
       if (!res.ok) {
         const messageBrut = typeof body.message === 'string' ? body.message : `Erreur Brevo (${res.status})`;
-        const aide = /sender|from/i.test(messageBrut)
-          ? ' Vérifiez que EMAIL_FROM correspond à une adresse expéditrice validée dans Brevo (Senders & IP).'
-          : '';
+        const codeBrut = typeof body.code === 'string' ? body.code : '';
+        const aide = /not authorized|permission_denied|transactional\.email/i.test(`${messageBrut} ${codeBrut}`)
+          ? ' Dans Brevo > SMTP & API > Clés API, autorisez « Emails transactionnels » (Tous) sur cette clé, ou régénérez la clé.'
+          : /sender|from/i.test(messageBrut)
+            ? ' Vérifiez que EMAIL_FROM correspond à une adresse expéditrice validée dans Brevo (Expéditeurs, domaine, IP).'
+            : '';
         console.error('[Email] Erreur Brevo:', body);
         return NextResponse.json({ success: false, provider: 'brevo', error: messageBrut + aide, detail: body }, { status: 400 });
       }
