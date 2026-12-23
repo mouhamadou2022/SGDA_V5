@@ -65,7 +65,7 @@ function verifierErreurDb(error: unknown, contexte: string): never {
     throw new ErreurSkillsAdmin(
       'SKILLS_DB_ABSENTE',
       503,
-      'Tables Skills absentes : appliquez supabase/sql/19_aerorisq_skills.sql.',
+      'Tables Skills absentes : appliquez supabase/sql/06_aerorisq_exploitant.sql.',
     )
   }
   console.error(`[skills-admin] ${contexte}`, error)

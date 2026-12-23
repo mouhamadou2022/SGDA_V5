@@ -247,7 +247,7 @@ export const createSurveillancesSlice: StateCreator<AppStore, [], [], Surveillan
     // Persistance complète : l'évaluation SGS signée, le suivi des écarts,
     // la checklist PAC et le rapport font partie du dossier légal et
     // survivent au rechargement (colonnes ajoutées en base — Section 13.A
-    // de SGDA_v5_FINAL_COMPLET.sql).
+    // de supabase/sql/).
     const result = await datastore.updateSurveillance(id, patch)
     if (result.error) {
       console.error('Erreur update surveillance Supabase, rollback:', result.error)

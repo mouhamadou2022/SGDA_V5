@@ -30,8 +30,8 @@
 - `lib/risque.ts` — logique de calcul du score global et pondération.
 - `components/ui/card.tsx` — composant carte unique.
 - `lib/ia/index.ts` — logique des agents IA (ne pas inverser les conditions).
-- `supabase/sql/*.sql` — **schéma de référence modulaire** (18 parties ordonnées `01` → `18`, exécutables une par une dans Supabase SQL Editor, < 30 Ko chacune). Source de vérité DB.
-- `SGDA_v5_FINAL_COMPLET.sql` — agrégat **généré** depuis `supabase/sql/` par `npm run sql:build` (ne pas éditer à la main ; `npm run sql:check` vérifie la cohérence). Les anciens fichiers `migrations/` et `scripts/sql/` ont été archivés puis supprimés.
+- `supabase/sql/*.sql` — **schéma de référence consolidé en 8 lots ordonnés** (`01_` → `08_`, exécutables un par un dans Supabase SQL Editor, < 60 Ko chacun). Source de vérité DB. `npm run sql:check` valide la structure (8 lots, taille, encodage).
+- L'ancien agrégat racine `SGDA_v5_FINAL_COMPLET.sql` a été **supprimé** : ne pas le recréer. Les anciens fichiers `migrations/` et `scripts/sql/` ont été archivés puis supprimés.
 
 ### TypeInspection (`lib/checklistMemory.ts`)
 - Type union pour `type_inspection` : `periodique`, `inopine`, `maintien`, `certification`, `homologation`, `suivi_ecarts`, `mise_oeuvre_pac`, `programmee`, `inopinee`, `speciale`, `surveillance`, `evenement`, `audit_complet`, `urgence`, `ecart`.
@@ -57,7 +57,7 @@
    - `lib/store.ts` (store Zustand global, ~9000 lignes — le plus sensible).
    - `lib/datastore.ts` (couche Supabase/IDB).
    - Composants communs dans `components/` et `components/ui/`.
-   - Fichiers critiques listés ci-dessus (`lib/risque.ts`, `components/ui/card.tsx`, `lib/ia/index.ts`, `supabase/sql/*.sql` et l’agrégat `SGDA_v5_FINAL_COMPLET.sql`).
+   - Fichiers critiques listés ci-dessus (`lib/risque.ts`, `components/ui/card.tsx`, `lib/ia/index.ts`, `supabase/sql/*.sql`).
    Si oui → changement à forte attention régression.
 2. **Non-régression obligatoire** : après tout changement touchant du code partagé, rejouer le smoke-test des 4 workflows validés avant de considérer la tâche faite.
 3. **Smoke-test des 4 workflows** (à exécuter manuellement après modif du code partagé) :

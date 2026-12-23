@@ -55,7 +55,7 @@ function verifierErreurDbMcpAdmin(error: unknown, contexte: string): never {
     throw new ErreurMcp(
       'MCP_DB_ABSENTE',
       503,
-      'Tables MCP absentes : appliquez supabase/sql/21_aerorisq_agents_mcp.sql.',
+      'Tables MCP absentes : appliquez supabase/sql/06_aerorisq_exploitant.sql.',
     )
   }
   console.error(`[mcp-admin] ${contexte}`, error instanceof Error ? error.message.slice(0, 160) : 'erreur')

@@ -479,7 +479,7 @@ function AgentsVue({ versionFlags }: { versionFlags: number }) {
       {indisponible && (
         <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-xs text-foreground">
           Tables Agents/MCP absentes (code AGENTS_DB_ABSENTE). Appliquez
-          <code> supabase/sql/21_aerorisq_agents_mcp.sql</code> dans Supabase, puis rechargez.
+          <code> supabase/sql/06_aerorisq_exploitant.sql</code> dans Supabase, puis rechargez.
         </div>
       )}
       {erreurListe && !indisponible ? <ErreurBloc erreur={erreurListe} /> : null}

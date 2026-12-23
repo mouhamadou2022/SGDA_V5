@@ -72,7 +72,7 @@ export const dossierUtils = {
    * Calcule le délai restant en jours.
    *
    * `date_limite` est une colonne `date` (drift de schéma, voir
-   * SGDA_v5_FINAL_COMPLET.sql) : PostgREST renvoie « AAAA-MM-JJ ».
+   * supabase/sql/) : PostgREST renvoie « AAAA-MM-JJ ».
    * `new Date('2026-11-01')` vaut minuit UTC, donc la veille au soir la
    * comparaison à l'instant courant donnait déjà un jour de retard. Une date
    * seule est ici traitée en jours calendaires locaux (échéance = le jour

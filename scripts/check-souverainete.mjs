@@ -62,10 +62,13 @@ verifier('Jetons d’interop hashés SHA-256', /createHash\('sha256'\)/.test(int
 verifier('Jeton jamais stocké en clair (pas de champ jeton_hash dans le payload de création)', !/jeton_hash:\s*jeton\b/.test(lire('lib/datastore/interopConnecteurs.ts')))
 
 const fichiersSql = fs.readdirSync(path.join(racine, 'supabase/sql')).filter(f => /^\d+_.*\.sql$/.test(f))
-verifier(`Schéma SQL modulaire présent (${fichiersSql.length} parties)`, fichiersSql.length >= 26)
-const sql26 = lire('supabase/sql/26_aerorisq_phase3_interop_performance.sql')
-verifier('Tables interop + audit présentes', sql26.includes('interop_connecteurs') && sql26.includes('interop_audit'))
-verifier('Index de performance présents', /CREATE INDEX IF NOT EXISTS idx_ecarts_aerodrome_statut/.test(sql26) && /idx_surveillances_aerodrome_date/.test(sql26) && /idx_dossiers_aerodrome_statut/.test(sql26))
+verifier(`Schéma SQL consolidé présent (${fichiersSql.length} lots)`, fichiersSql.length === 8)
+const sqlTous = fichiersSql
+  .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+  .map(f => lire('supabase/sql/' + f))
+  .join('\n')
+verifier('Tables interop + audit présentes', sqlTous.includes('interop_connecteurs') && sqlTous.includes('interop_audit'))
+verifier('Index de performance présents', /CREATE INDEX IF NOT EXISTS idx_ecarts_aerodrome_statut/.test(sqlTous) && /idx_surveillances_aerodrome_date/.test(sqlTous) && /idx_dossiers_aerodrome_statut/.test(sqlTous))
 
 const pkg = JSON.parse(lire('package.json'))
 verifier('Script check:souverainete déclaré', Boolean(pkg.scripts && pkg.scripts['check:souverainete']))

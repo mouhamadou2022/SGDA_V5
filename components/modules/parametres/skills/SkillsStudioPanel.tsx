@@ -541,7 +541,7 @@ function SkillsCataloguePanel() {
 
       {indisponible && (
         <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-xs text-foreground">
-          Tables Skills absentes (code SKILLS_DB_ABSENTE). Appliquez <code>supabase/sql/19_aerorisq_skills.sql</code> dans Supabase,
+          Tables Skills absentes (code SKILLS_DB_ABSENTE). Appliquez <code>supabase/sql/06_aerorisq_exploitant.sql</code> dans Supabase,
           puis rechargez.
         </div>
       )}

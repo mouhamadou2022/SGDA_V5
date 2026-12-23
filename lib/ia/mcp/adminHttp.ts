@@ -19,7 +19,7 @@ export function repondreErreurMcp(error: unknown): NextResponse {
   if (estErreurTableMcpAbsente(error)) {
     return NextResponse.json(
       {
-        error: 'Tables MCP absentes : appliquez supabase/sql/21_aerorisq_agents_mcp.sql.',
+        error: 'Tables MCP absentes : appliquez supabase/sql/06_aerorisq_exploitant.sql.',
         code: 'MCP_DB_ABSENTE',
       },
       { status: 503 },

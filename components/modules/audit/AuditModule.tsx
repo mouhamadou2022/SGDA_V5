@@ -36,7 +36,6 @@ import { useAppStore, type AuditLog } from '@/lib/store';
 import { ModuleHeader } from '@/components/layout/ModuleHeader';
 import { auditUtils } from '@/lib/auditUtils';
 import { telechargerCSV } from '@/lib/csv';
-import { BarChart } from '@/components/ui/charts/BarChart';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 const selectStyle = {
@@ -147,20 +146,58 @@ export default function AuditModule({ userRole }: AuditModuleProps) {
     setShowDetails(false);
   }, []);
 
-  // Graphique d'activité (7 derniers jours)
+  // Graphique d'activité — 7 jours (même rendu CSS fiable que le module Registres).
+  // Ancré sur aujourd'hui ; si aucune action sur les 7 derniers jours, ancré sur
+  // la dernière activité disponible pour que les données existantes restent visibles.
   const showActivityChart = true;
   const chartData = useMemo(() => {
-    const last7Days = Array.from({ length: 7 }, (_, i) => {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      return d.toISOString().split('T')[0];
-    }).reverse();
+    const logs = listeLogs || [];
+    const parserDate = (valeur?: string) => {
+      if (!valeur) return null;
+      const d = new Date(valeur);
+      return Number.isNaN(d.getTime()) ? null : d;
+    };
+    const cleJour = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-    return last7Days.map(date => {
-      const count = listeLogs.filter(log => log.date.startsWith(date)).length;
-      return { date: date.slice(5), activités: count };
+    const compteParJour = new Map<string, number>();
+    const datesLogs: Date[] = [];
+    for (const log of logs) {
+      const d = parserDate(log.date);
+      if (!d) continue;
+      datesLogs.push(d);
+      const k = cleJour(d);
+      compteParJour.set(k, (compteParJour.get(k) || 0) + 1);
+    }
+
+    const aujourdHui = new Date();
+    const debutJour = new Date(aujourdHui.getFullYear(), aujourdHui.getMonth(), aujourdHui.getDate());
+    let ancre = debutJour;
+    const fenetreCourante = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(debutJour);
+      d.setDate(d.getDate() - (6 - i));
+      return cleJour(d);
+    });
+    const totalCourant = fenetreCourante.reduce((s, k) => s + (compteParJour.get(k) || 0), 0);
+    if (totalCourant === 0 && datesLogs.length > 0) {
+      const plusRecente = new Date(Math.max(...datesLogs.map(d => d.getTime())));
+      ancre = new Date(plusRecente.getFullYear(), plusRecente.getMonth(), plusRecente.getDate());
+    }
+
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(ancre);
+      d.setDate(d.getDate() - (6 - i));
+      const key = cleJour(d);
+      return {
+        key,
+        date: d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }),
+        libelle: d.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: 'short' }),
+        activites: compteParJour.get(key) || 0,
+      };
     });
   }, [listeLogs]);
+  const maxActivitesJour = Math.max(...chartData.map(d => d.activites), 1);
+  const totalPeriode = chartData.reduce((s, d) => s + d.activites, 0);
 
   const stats = useMemo(() => ({
     total: listeLogs.length,
@@ -495,13 +532,47 @@ export default function AuditModule({ userRole }: AuditModuleProps) {
 
       {/* Graphique d'activité */}
       {showActivityChart && chartData.length > 0 && (
-        <Card variant="role" title="Activité des 7 derniers jours" icon={<TrendingUp className="h-4 w-4" />} className="animate-fade-up" style={{ animationDelay: '0.05s' } as any}>
-          <BarChart
-            data={chartData}
-            xKey="date"
-            bars={[{ key: 'activités', name: 'Actions' }]}
-            height={200}
-          />
+        <Card
+          variant="role"
+          title="Activité des 7 derniers jours"
+          icon={<TrendingUp className="h-4 w-4" />}
+          badge={<span className="badge neutral">{totalPeriode} action{totalPeriode > 1 ? 's' : ''}</span>}
+          className="animate-fade-up"
+          style={{ animationDelay: '0.05s' } as any}
+        >
+          <div
+            role="img"
+            aria-label={`Activité du journal d'audit sur 7 jours : ${chartData.map(d => `${d.libelle} ${d.activites} action${d.activites > 1 ? 's' : ''}`).join(', ')}`}
+            className="grid grid-cols-7 gap-2 sm:gap-3 items-end"
+          >
+            {chartData.map(item => {
+              const heightPx = item.activites > 0
+                ? Math.max(12, Math.round((item.activites / maxActivitesJour) * 112))
+                : 2;
+              return (
+                <div key={item.key} className="flex min-w-0 flex-col items-center justify-end gap-1">
+                  <span className="text-xs font-semibold text-foreground tabular-nums" aria-hidden="true">
+                    {item.activites}
+                  </span>
+                  <div className="flex h-28 w-full items-end justify-center" aria-hidden="true">
+                    <div
+                      className={`w-full max-w-12 rounded-t-lg transition-all duration-300 ${
+                        item.activites > 0 ? 'bg-brand hover:bg-brand/80' : 'bg-muted'
+                      }`}
+                      style={{ height: `${heightPx}px` }}
+                      title={`${item.libelle} : ${item.activites} action${item.activites > 1 ? 's' : ''}`}
+                    />
+                  </div>
+                  <span className="w-full truncate text-center text-xs text-muted-foreground" aria-hidden="true">
+                    {item.date}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          <p className="text-xs text-muted-foreground mt-3">
+            Chaque barre représente le nombre d&apos;actions enregistrées dans le journal d&apos;audit pour la journée correspondante.
+          </p>
         </Card>
       )}
 

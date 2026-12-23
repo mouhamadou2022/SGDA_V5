@@ -57,7 +57,7 @@ export async function sauvegarderAutoEvaluation(
 // ── Auto-évaluation standard + SGS (OperatorSelfAssessment) ────────────────
 // Stockée dans des colonnes dédiées (`reponses_standard`, `sgs_reponses`) pour
 // ne jamais écraser l'auto-évaluation Bow-Tie (`reponses`).
-// Migration requise : supabase/sql/23_aerorisq_preparation_exploitant.sql.
+// Migration requise : supabase/sql/06_aerorisq_exploitant.sql.
 
 export interface AutoEvaluationStandard {
   reponses: Record<string, { itemId: string; reponse: 'SA' | 'NS' | 'NV' }>

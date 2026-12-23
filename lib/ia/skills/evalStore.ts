@@ -56,7 +56,7 @@ function verifierErreurEvalDb(error: unknown, contexte: string): never {
     throw new ErreurSkillsAdmin(
       'EVALUATION_DB_ABSENTE',
       503,
-      'Tables d’évaluation absentes : appliquez supabase/sql/20_aerorisq_skills_evaluation.sql.',
+      'Tables d’évaluation absentes : appliquez supabase/sql/06_aerorisq_exploitant.sql.',
     )
   }
   console.error(`[skills-eval] ${contexte}`, error)

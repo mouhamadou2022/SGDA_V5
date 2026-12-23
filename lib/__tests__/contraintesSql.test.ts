@@ -6,7 +6,12 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { STATUTS_ECART } from '../config';
 
-const SQL = fs.readFileSync(path.join(process.cwd(), 'SGDA_v5_FINAL_COMPLET.sql'), 'utf8');
+const DOSSIER_SQL = path.join(process.cwd(), 'supabase', 'sql');
+const SQL = fs.readdirSync(DOSSIER_SQL)
+  .filter(f => /^\d+_.*\.sql$/.test(f))
+  .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+  .map(f => fs.readFileSync(path.join(DOSSIER_SQL, f), 'utf8'))
+  .join('\n');
 
 function blocCheck(marqueur: string, taille = 2000): string {
   const i = SQL.indexOf(marqueur);

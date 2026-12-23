@@ -103,7 +103,7 @@ async function principal() {
     if (errLecture) {
       const absente = errLecture.code === '42P01' || /ia_skills.*does not exist/i.test(errLecture.message || '')
       if (absente) {
-        console.error('Table ia_skills absente : appliquez supabase/sql/19_aerorisq_skills.sql puis relancez.')
+        console.error('Table ia_skills absente : appliquez supabase/sql/06_aerorisq_exploitant.sql puis relancez.')
         process.exit(1)
       }
       console.error(`Erreur lecture ${seed.id} :`, errLecture.message)

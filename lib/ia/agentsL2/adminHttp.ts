@@ -22,7 +22,7 @@ export function repondreErreurAgents(error: unknown): NextResponse {
   if (estErreurTableAgentsAbsente(error)) {
     return NextResponse.json(
       {
-        error: 'Tables Agents absentes : appliquez supabase/sql/21_aerorisq_agents_mcp.sql.',
+        error: 'Tables Agents absentes : appliquez supabase/sql/06_aerorisq_exploitant.sql.',
         code: 'AGENTS_DB_ABSENTE',
       },
       { status: 503 },

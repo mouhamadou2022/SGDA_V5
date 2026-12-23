@@ -44,7 +44,7 @@ export async function GET(request: Request) {
     if (errPred) {
       // Table pas encore créée côté prod → message clair, pas d'échec obscur.
       return NextResponse.json({
-        error: `Lecture prediction_suivi impossible : ${errPred.message} (appliquez SGDA_v5_FINAL_COMPLET.sql §24.H)`,
+        error: `Lecture prediction_suivi impossible : ${errPred.message} (appliquez supabase/sql/05_apprentissage_persistance.sql §24.H)`,
       }, { status: 500 })
     }
     // + prédictions non vérifiées dont l'horizon 3m au moins a pu mûrir.

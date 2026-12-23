@@ -191,7 +191,7 @@ export function estPlanningEnRetard(
  * Convertit une échéance en timestamp de comparaison.
  *
  * Les colonnes `date_fin` de la base sont encore de type `date` (drift, voir
- * SGDA_v5_FINAL_COMPLET.sql 13.A.0/13.C.0) : PostgREST renvoie alors
+ * supabase/sql/ 13.A.0/13.C.0) : PostgREST renvoie alors
  * « AAAA-MM-JJ ». `new Date('2026-11-03')` vaut minuit UTC → la mission était
  * marquée en retard dès 00:00 le jour de son échéance. Une date seule est donc
  * interprétée comme une fin de journée locale ; les timestamps complets ne

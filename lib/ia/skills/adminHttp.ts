@@ -20,7 +20,7 @@ export function repondreErreurSkills(error: unknown): NextResponse {
   if (estErreurTableAbsente(error)) {
     return NextResponse.json(
       {
-        error: 'Tables Skills absentes : appliquez supabase/sql/19_aerorisq_skills.sql.',
+        error: 'Tables Skills absentes : appliquez supabase/sql/06_aerorisq_exploitant.sql.',
         code: 'SKILLS_DB_ABSENTE',
       },
       { status: 503 },

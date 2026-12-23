@@ -89,7 +89,7 @@ function verifierErreurDb(error: unknown, contexte: string): never {
     throw new ErreurCorrectionIa(
       'CORRECTIONS_DB_ABSENTE',
       503,
-      'Table des corrections IA absente : appliquez supabase/sql/22_aerorisq_corrections.sql.',
+      'Table des corrections IA absente : appliquez supabase/sql/06_aerorisq_exploitant.sql.',
     )
   }
   console.error(`[corrections-ia] ${contexte}`, error instanceof Error ? error.message.slice(0, 160) : 'erreur')

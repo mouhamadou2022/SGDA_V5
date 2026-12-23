@@ -214,10 +214,12 @@ describe('Lot 0 — non-régression du code source', () => {
   })
 
   test('RLS : les tables IA ne sont plus lisibles en anon', () => {
-    const sql = fs.readFileSync(
-      path.join(RACINE, 'SGDA_v5_FINAL_COMPLET.sql'),
-      'utf8',
-    )
+    const dossierSql = path.join(RACINE, 'supabase', 'sql')
+    const sql = fs.readdirSync(dossierSql)
+      .filter(f => /^\d+_.*\.sql$/.test(f))
+      .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+      .map(f => fs.readFileSync(path.join(dossierSql, f), 'utf8'))
+      .join('\n')
     expect(sql).not.toMatch(/CREATE POLICY "ia_lecture_publique"/)
     expect(sql).not.toMatch(/CREATE POLICY "prediction_suivi_lecture_publique"/)
     for (const table of [

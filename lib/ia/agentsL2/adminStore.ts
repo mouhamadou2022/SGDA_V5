@@ -53,7 +53,7 @@ function verifierErreurDb(error: unknown, contexte: string): never {
     throw new ErreurAgentsAdmin(
       'AGENTS_DB_ABSENTE',
       503,
-      'Tables Agents absentes : appliquez supabase/sql/21_aerorisq_agents_mcp.sql.',
+      'Tables Agents absentes : appliquez supabase/sql/06_aerorisq_exploitant.sql.',
     )
   }
   console.error(`[agents-admin] ${contexte}`, error)

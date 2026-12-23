@@ -581,7 +581,7 @@ export default function SkillsEvaluationPanel() {
       {indisponible && (
         <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-xs text-foreground">
           Tables d’évaluation absentes (code EVALUATION_DB_ABSENTE). Appliquez
-          <code> supabase/sql/20_aerorisq_skills_evaluation.sql</code> dans Supabase, puis rechargez.
+          <code> supabase/sql/06_aerorisq_exploitant.sql</code> dans Supabase, puis rechargez.
         </div>
       )}
       {erreurListe && !indisponible ? <ErreurBloc erreur={erreurListe} /> : null}
