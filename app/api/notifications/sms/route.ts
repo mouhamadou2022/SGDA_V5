@@ -43,31 +43,50 @@ export async function POST(request: Request) {
 
     if (fournisseur === 'whatsapp_cloud') {
       // WhatsApp Cloud API (Meta) : gratuit en sandbox de test avec des numéros
-      // autorisés. En production hors fenêtre de 24 h, utiliser un template.
+      // autorisés. Hors fenêtre de 24 h, configurer un template approuvé via
+      // WHATSAPP_TEMPLATE_NAME (ex. hello_world) et WHATSAPP_TEMPLATE_LANG.
+      const version = process.env.WHATSAPP_API_VERSION?.trim() || 'v23.0'
       const destinataire = normaliserNumeroWhatsApp(process.env.WHATSAPP_TEST_TO || to)
-      const res = await fetch(`https://graph.facebook.com/v21.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`, {
+      const templateName = process.env.WHATSAPP_TEMPLATE_NAME?.trim()
+      const payload: Record<string, unknown> = {
+        messaging_product: 'whatsapp',
+        recipient_type: 'individual',
+        to: destinataire,
+      }
+      if (templateName) {
+        payload.type = 'template'
+        payload.template = {
+          name: templateName,
+          language: { code: process.env.WHATSAPP_TEMPLATE_LANG?.trim() || 'en_US' },
+          ...(process.env.WHATSAPP_TEMPLATE_PARAM === 'true'
+            ? { components: [{ type: 'body', parameters: [{ type: 'text', text: messageCourt }] }] }
+            : {}),
+        }
+      } else {
+        payload.type = 'text'
+        payload.text = { preview_url: false, body: messageCourt }
+      }
+      const res = await fetch(`https://graph.facebook.com/${version}/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          messaging_product: 'whatsapp',
-          recipient_type: 'individual',
-          to: destinataire,
-          type: 'text',
-          text: { preview_url: false, body: messageCourt },
-        }),
+        body: JSON.stringify(payload),
       })
       const body = await res.json().catch(() => ({})) as Record<string, unknown>
       if (!res.ok) {
-        const err = (body as { error?: { message?: string } }).error
+        const err = (body as { error?: { message?: string; code?: number } }).error
+        const messageErreur = err?.message || `Erreur WhatsApp (${res.status})`
+        const fenetre = /24|window|re-engagement|template|131047/i.test(messageErreur)
+          ? ' Fenêtre de 24 h fermée : en test, envoie d’abord un message WhatsApp au numéro de test pour l’ouvrir, ou configure WHATSAPP_TEMPLATE_NAME (ex. hello_world).'
+          : ''
         return NextResponse.json(
-          { success: false, provider: 'whatsapp_cloud', error: err?.message || `Erreur WhatsApp (${res.status})`, detail: body },
+          { success: false, provider: 'whatsapp_cloud', error: messageErreur + fenetre, detail: body },
           { status: 400 },
         )
       }
-      return NextResponse.json({ success: true, provider: 'whatsapp_cloud', data: body })
+      return NextResponse.json({ success: true, provider: 'whatsapp_cloud', version, data: body })
     }
 
     if (fournisseur === 'callmebot') {
