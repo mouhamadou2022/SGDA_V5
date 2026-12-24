@@ -323,10 +323,10 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
         className: 'text-right',
         render: (a) => (
           <div className="flex justify-end gap-2" onClick={(e) => e.stopPropagation()}>
-            <button className="action-button" onClick={() => handleViewDetails(a)}><Eye className="w-4 h-4"/></button>
+            <button className="action-button" aria-label={`Voir la fiche de ${a.nom}`} title="Voir la fiche" onClick={() => handleViewDetails(a)}><Eye className="w-4 h-4" aria-hidden="true"/></button>
             {isManager && <>
-              <button className="action-button" onClick={() => handleDirectEdit(a)}><PenSquare className="w-4 h-4"/></button>
-              <button className="action-button danger" onClick={() => handleDelete(a)}><Trash2 className="w-4 h-4"/></button>
+              <button className="action-button" aria-label={`Modifier ${a.nom}`} title="Modifier" onClick={() => handleDirectEdit(a)}><PenSquare className="w-4 h-4" aria-hidden="true"/></button>
+              <button className="action-button danger" aria-label={`Supprimer ${a.nom}`} title="Supprimer" onClick={() => handleDelete(a)}><Trash2 className="w-4 h-4" aria-hidden="true"/></button>
             </>}
           </div>
         ),
@@ -400,7 +400,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
               <span className="text-small text-brand hover:underline cursor-pointer">Voir fiche</span>
               <div className="flex gap-1">
                 <button className="action-button" onClick={e => { e.stopPropagation(); setSelectedAerodrome(aerodrome); setShowQrDialog(true); }} aria-label="QR Code" title="QR Code"><QrCode className="w-4 h-4"/></button>
-                {isManager && <button className="action-button" onClick={e => { e.stopPropagation(); handleDirectEdit(aerodrome); }}><PenSquare className="w-4 h-4"/></button>}
+                {isManager && <button className="action-button" aria-label={`Modifier ${aerodrome.nom}`} title="Modifier" onClick={e => { e.stopPropagation(); handleDirectEdit(aerodrome); }}><PenSquare className="w-4 h-4" aria-hidden="true"/></button>}
                 <button className="action-button" onClick={e => { e.stopPropagation(); handleExportFichePDF(aerodrome); }} aria-label="Exporter la fiche PDF" title="Exporter la fiche PDF"><Download className="w-4 h-4"/></button>
               </div>
             </div>
@@ -560,7 +560,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
           <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-md rounded-2xl overflow-hidden border-t-4 border-t-brand" onClick={e => e.stopPropagation()}>
             <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
               <div className="modal-title text-danger flex items-center gap-2"><AlertTriangle className="w-5 h-5"/>Confirmer la suppression</div>
-              <button className="modal-close" onClick={() => setShowDeleteDialog(false)}><X className="w-4 h-4"/></button>
+              <button className="modal-close" aria-label="Fermer" title="Fermer" onClick={() => setShowDeleteDialog(false)}><X className="w-4 h-4"/></button>
             </div>
             <div className="modal-body p-5 space-y-4">
               <p className="text-body">Êtes-vous sûr de vouloir supprimer <span className="font-semibold text-brand">{selectedAerodrome.code_oaci}</span> ?</p>
@@ -623,7 +623,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
                 <QrCode className="w-5 h-5 text-brand" />
                 QR Code — {selectedAerodrome.code_oaci}
               </div>
-              <button className="modal-close" onClick={() => setShowQrDialog(false)}>
+              <button className="modal-close" aria-label="Fermer" title="Fermer" onClick={() => setShowQrDialog(false)}>
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -644,7 +644,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
                 <Download className="w-5 h-5 text-brand" />
                 Exporter une fiche ou rédiger un rapport IA
               </div>
-              <button className="modal-close" onClick={() => { if (!generatingIA) { setShowExportModal(false); setExportIAError(null) } }} disabled={!!generatingIA}>
+              <button className="modal-close" aria-label="Fermer" title="Fermer" onClick={() => { if (!generatingIA) { setShowExportModal(false); setExportIAError(null) } }} disabled={!!generatingIA}>
                 <X className="w-4 h-4" />
               </button>
             </div>

@@ -445,7 +445,7 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
                             <FileText className="w-4 h-4 text-brand" />
                             <span className="text-xs truncate text-foreground">{att.nom}</span>
                           </div>
-                          <button className="action-button w-7 h-7 rounded-full hover:bg-background transition-all flex items-center justify-center" onClick={() => window.open(att.url, '_blank')}>
+                          <button className="action-button w-7 h-7 rounded-full hover:bg-background transition-all flex items-center justify-center" aria-label={`Ouvrir la pièce jointe ${att.nom || ''}`.trim()} title="Ouvrir la pièce jointe" onClick={() => window.open(att.url, '_blank')}>
                             <Download className="w-4 h-4" />
                           </button>
                         </div>

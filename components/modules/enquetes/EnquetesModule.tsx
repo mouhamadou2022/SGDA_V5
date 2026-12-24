@@ -796,20 +796,20 @@ export function EnquetesModule({ user, aerodromeId }: EnquetesModuleProps) {
                     )}
                     {/* Bouton Modifier (pour les brouillons) */}
                     {estBrouillon && (
-                      <button className="action-button" onClick={() => handleEditEnquete(enquete)}>
-                        <PenSquare className="w-4 h-4" />
+                      <button className="action-button" aria-label={`Modifier l’enquête ${enquete.titre}`} title="Modifier" onClick={() => handleEditEnquete(enquete)}>
+                        <PenSquare className="w-4 h-4" aria-hidden="true" />
                       </button>
                     )}
                     {/* Bouton Voir les stats (pour les actives/terminées) */}
                     {!estBrouillon && (
-                      <button className="action-button" onClick={() => handleOpenStats(enquete)}>
-                        <BarChart3 className="w-4 h-4" />
+                      <button className="action-button" aria-label={`Voir les statistiques de l’enquête ${enquete.titre}`} title="Voir les statistiques" onClick={() => handleOpenStats(enquete)}>
+                        <BarChart3 className="w-4 h-4" aria-hidden="true" />
                       </button>
                     )}
                     {/* Bouton Exporter */}
                     {!estBrouillon && statsEnq.total_reponses > 0 && (
-                      <button className="action-button" onClick={() => handleOpenExport(enquete)}>
-                        <Send className="w-4 h-4" />
+                      <button className="action-button" aria-label={`Exporter les résultats de l’enquête ${enquete.titre}`} title="Exporter" onClick={() => handleOpenExport(enquete)}>
+                        <Send className="w-4 h-4" aria-hidden="true" />
                       </button>
                     )}
                     {/* Réponse réservée aux exploitants (portail exploitant) :

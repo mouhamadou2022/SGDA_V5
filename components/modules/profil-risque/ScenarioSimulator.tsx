@@ -297,7 +297,7 @@ export default function ScenarioSimulator({ profil, aerodromeName, userRole }: P
       <>
 
       {mode === 'valeurs' && showSuggestions && (
-        <Card heading={<div className="flex items-center justify-between w-full"><div className="flex items-center gap-2"><Brain className="w-4 h-4 text-brand" />Scénarios AERORISQ</div><button className="btn btn-ghost btn-sm p-0 w-7 h-7" onClick={() => setShowSuggestions(false)}><X className="w-4 h-4" /></button></div>}>
+        <Card heading={<div className="flex items-center justify-between w-full"><div className="flex items-center gap-2"><Brain className="w-4 h-4 text-brand" />Scénarios AERORISQ</div><button className="btn btn-ghost btn-sm p-0 w-7 h-7" aria-label="Fermer les suggestions" title="Fermer" onClick={() => setShowSuggestions(false)}><X className="w-4 h-4" aria-hidden="true" /></button></div>}>
           <div className="space-y-2">
             {suggestions.map(s => (
               <div role="button" tabIndex={0} onKeyDown={clavierActivation} key={s.id} className="p-3 rounded-xl border border-border hover:border-brand/30 cursor-pointer" onClick={() => handleApplySuggestion(s)}>
@@ -393,7 +393,7 @@ export default function ScenarioSimulator({ profil, aerodromeName, userRole }: P
       {/* Scénarios sauvegardés */}
       {listOpen && scenarios.length > 0 && (<Card variant="role" title={`Sauvegardés (${scenarios.length}/8)`}>
         <div className="space-y-2 max-h-64 overflow-y-auto">
-          {scenarios.map(s => (<div role="button" tabIndex={0} onKeyDown={clavierActivation} key={s.id} className="flex items-center justify-between gap-3 p-3 rounded-xl border border-border hover:border-brand/30 hover:bg-brand-soft cursor-pointer group" onClick={() => handleLoad(s)}><div className="flex-1"><p className="text-sm font-medium text-foreground">{s.nom}</p><div className="flex items-center gap-2 mt-1 text-xs"><span className={getNiveauColor(s.scoreSimule)}>{s.scoreSimule}/100</span><span className="text-foreground">{new Date(s.createdAt).toLocaleDateString('fr-FR')}</span></div></div><button onClick={e => { e.stopPropagation(); handleDelete(s.id) }} className="btn btn-ghost btn-sm p-0 w-8 h-8 text-foreground hover:text-danger opacity-0 group-hover:opacity-100"><Trash2 className="w-4 h-4" /></button></div>))}
+          {scenarios.map(s => (<div role="button" tabIndex={0} onKeyDown={clavierActivation} key={s.id} className="flex items-center justify-between gap-3 p-3 rounded-xl border border-border hover:border-brand/30 hover:bg-brand-soft cursor-pointer group" onClick={() => handleLoad(s)}><div className="flex-1"><p className="text-sm font-medium text-foreground">{s.nom}</p><div className="flex items-center gap-2 mt-1 text-xs"><span className={getNiveauColor(s.scoreSimule)}>{s.scoreSimule}/100</span><span className="text-foreground">{new Date(s.createdAt).toLocaleDateString('fr-FR')}</span></div></div><button aria-label={`Supprimer le scénario ${s.nom}`} title="Supprimer le scénario" onClick={e => { e.stopPropagation(); handleDelete(s.id) }} className="btn btn-ghost btn-sm p-0 w-8 h-8 text-foreground hover:text-danger opacity-0 group-hover:opacity-100"><Trash2 className="w-4 h-4" aria-hidden="true" /></button></div>))}
         </div>
       </Card>)}
 

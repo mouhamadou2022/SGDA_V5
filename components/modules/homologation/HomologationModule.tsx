@@ -810,9 +810,9 @@ function PhaseModal({
                           <span className="text-sm text-foreground truncate">{f.nom}</span>
                         </div>
                         <div className="flex items-center gap-1">
-                          <button type="button" className="action-button" onClick={() => window.open(f.url, '_blank')}><Eye className="w-4 h-4" /></button>
+                          <button type="button" className="action-button" aria-label={`Voir le fichier ${f.nom || ''}`.trim()} title="Voir le fichier" onClick={() => window.open(f.url, '_blank')}><Eye className="w-4 h-4" aria-hidden="true" /></button>
                           {peutChargerFichiers && (
-                            <button type="button" className="action-button hover:text-danger" onClick={() => removeInspectorFile(i)}><Trash2 className="w-4 h-4" /></button>
+                            <button type="button" className="action-button hover:text-danger" aria-label={`Supprimer le fichier ${f.nom || ''}`.trim()} title="Supprimer le fichier" onClick={() => removeInspectorFile(i)}><Trash2 className="w-4 h-4" aria-hidden="true" /></button>
                           )}
                         </div>
                       </div>
@@ -1468,7 +1468,7 @@ function PhaseModal({
           <div className="bg-background rounded-2xl overflow-hidden border-t-4 border-t-brand">
             <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent p-5">
               <div className="modal-title flex items-center gap-2"><ClipboardList className="w-5 h-5 text-brand" />Choisir le type de checklist</div>
-              <button className="modal-close" onClick={() => setShowTypeChoice(null)}><XCircle className="w-4 h-4" /></button>
+              <button className="modal-close" aria-label="Fermer" title="Fermer" onClick={() => setShowTypeChoice(null)}><XCircle className="w-4 h-4" /></button>
             </div>
             <div className="modal-body py-5 px-5 space-y-4">
               <p className="text-sm text-muted-foreground">Cette surveillance inclut le domaine SGS. Sélectionnez le format à consulter :</p>
