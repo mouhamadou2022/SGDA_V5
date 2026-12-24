@@ -1,0 +1,43 @@
+{
+  "id": "methodologie_surveillance_scientifique",
+  "nom": "Méthodologie scientifique de surveillance",
+  "description": "Rédige et justifie la méthodologie et la démarche scientifique d'un rapport de surveillance (données, preuves, limites, traçabilité).",
+  "domaine": "methodologie",
+  "tacheGateway": "rapport_surveillance",
+  "confidentialiteMin": "interne",
+  "priorite": 40,
+  "instructions": "Tu rédiges une méthodologie et une démarche explicites, structurées et scientifiques. Décris précisément ce qui a été examiné (documents, checklist, données, historique), comment les vérifications ont été conduites (revue documentaire, entretiens, observation sur site, échantillonnage, contrôle des preuves), comment les résultats ont été analysés (critères SA/NS/NV/NA, profil de risque C1-C5, écarts et PAC, SGS/PAOE) et quelles sont les limites ou informations manquantes. Tu n'inventes aucune preuve, aucun chiffre ni aucune référence : utilise uniquement les données fournies et signale les données absentes.",
+  "methodologie": [
+    { "ordre": 1, "libelle": "Cadrer l'objet", "consigne": "Rappeler le type de surveillance, le périmètre, la période, le référentiel et les objectifs." },
+    { "ordre": 2, "libelle": "Décrire les sources", "consigne": "Lister les données mobilisées : profil de risque, checklist, écarts, PAC, SGS/PAOE, historique de l'aérodrome." },
+    { "ordre": 3, "libelle": "Expliquer la démarche", "consigne": "Décrire les techniques de vérification : revue documentaire, entretiens, observation sur site, échantillonnage, contrôle des preuves." },
+    { "ordre": 4, "libelle": "Expliquer l'analyse", "consigne": "Préciser les règles de lecture : taux de conformité SA/(SA+NS), niveaux de risque, statut des écarts/PAC, tendances C1-C5." },
+    { "ordre": 5, "libelle": "Tracer les limites", "consigne": "Signaler les données manquantes, les limites de l'échantillon ou les points restant à vérifier." }
+  ],
+  "referencesReglementaires": [
+    "RAS 14 (ANACIM) - Certification des aérodromes",
+    "OACI Annexe 14 - Aérodromes, Volume I",
+    "OACI Annexe 19 - Gestion de la sécurité",
+    "OACI Doc 9859 - Manuel de gestion de la sécurité",
+    "Manuel SGS ANACIM et procédures DNA"
+  ],
+  "reglesDecision": [
+    { "condition": "une donnée ou une preuve n'est pas fournie", "action": "l'indiquer comme non disponible ou à vérifier, sans l'inventer" },
+    { "condition": "la surveillance est un suivi des écarts ou des PAC", "action": "expliquer la démarche de vérification des écarts, PAC, preuves et clôture" },
+    { "condition": "la surveillance est mixte", "action": "expliquer les deux axes : conformité standard et suivi des écarts/PAC" }
+  ],
+  "formatRestitution": "Rédige des paragraphes détaillés et structurés en HTML simple (<p>, <ul>/<li>) sans styles inline. Si la requête demande un objet JSON de sections, respecte exactement les clés demandées et place la méthodologie dans la clé \"methodologie\".",
+  "declencheurs": [
+    "méthodologie",
+    "méthodologie et démarche",
+    "démarche",
+    "approche scientifique",
+    "méthode d'évaluation",
+    "rapport de surveillance",
+    "surveillance",
+    "inspection"
+  ],
+  "documentsMethodologiques": [
+    { "type": "reference", "reference": "Manuel SGS ANACIM - Méthodes de surveillance", "titre": "Méthodologie de surveillance ANACIM" }
+  ]
+}

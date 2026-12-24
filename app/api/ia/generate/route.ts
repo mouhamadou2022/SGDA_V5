@@ -4,6 +4,7 @@
 
 import { NextResponse } from 'next/server'
 import { executerTacheIA } from '@/lib/ia/gateway'
+import { executerAgentActif } from '@/lib/ia/agentsL2/executeur'
 import { requireAuth } from '@/lib/api/serverAuth'
 import { ROLES_IA_ANACIM } from '@/lib/ia/roles'
 
@@ -22,9 +23,11 @@ export async function POST(request: Request) {
   const auth = await requireAuth(request, ROLES_IA_ANACIM)
   if (!auth.ok) return auth.response
   let prompt: unknown
+  let body: Record<string, unknown> = {}
   try {
-    const body = await request.json()
-    prompt = body?.prompt
+    const brut = await request.json()
+    body = brut && typeof brut === 'object' && !Array.isArray(brut) ? brut as Record<string, unknown> : {}
+    prompt = body.prompt
   } catch (parseError) {
     console.error('[/api/ia/generate] corps de requête invalide:', parseError)
     return NextResponse.json(
@@ -38,6 +41,42 @@ export async function POST(request: Request) {
       { error: 'Le champ "prompt" est requis et doit être une chaîne non vide.', code: 'MISSING_PROMPT' },
       { status: 400 }
     )
+  }
+
+  // Chemin privilégié : Agent AERORISQ actif + Skills (méthodologie scientifique,
+  // analyse des résultats/graphiques, aide à la décision). Repli direct si
+  // l'agent n'est pas actif ou si les flags runtime sont désactivés.
+  const agentId = typeof body.agentId === 'string' ? body.agentId.trim().slice(0, 80) : ''
+  if (agentId) {
+    try {
+      const resultatAgent = await executerAgentActif(
+        auth.admin,
+        { userId: auth.ctx.userId, role: auth.ctx.role },
+        {
+          agentId,
+          requete: prompt,
+          aerodromeId: typeof body.aerodromeId === 'string' ? body.aerodromeId : auth.ctx.aerodromeId,
+          maxTokens: Number.isFinite(Number(body.maxTokens))
+            ? Math.max(200, Math.min(4096, Math.floor(Number(body.maxTokens))))
+            : 4096,
+          temperature: 0.3,
+          maxRequete: 24000,
+        },
+      )
+      if (resultatAgent.reponse && resultatAgent.reponse.trim().length > 0) {
+        return NextResponse.json({
+          content: resultatAgent.reponse,
+          model: resultatAgent.modele,
+          provider: resultatAgent.fournisseur,
+          agent: resultatAgent.agent,
+          skills: resultatAgent.composition.skillsRetenus,
+          avertissements: resultatAgent.avertissements,
+          modeExecution: resultatAgent.execution,
+        })
+      }
+    } catch (agentError) {
+      console.warn('[/api/ia/generate] Agent indisponible, repli sur la génération directe :', erreurDetail(agentError).slice(0, 180))
+    }
   }
 
   try {

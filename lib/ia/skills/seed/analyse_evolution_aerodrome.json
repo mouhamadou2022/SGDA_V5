@@ -1,0 +1,38 @@
+{
+  "id": "analyse_evolution_aerodrome",
+  "nom": "Analyse de l'évolution pluri-surveillances d'un aérodrome",
+  "description": "Analyse les tendances d'un aérodrome sur plusieurs surveillances : risque, conformité, clôture des écarts et des PAC.",
+  "domaine": "analyse",
+  "tacheGateway": "rapport_surveillance",
+  "confidentialiteMin": "interne",
+  "priorite": 34,
+  "instructions": "Tu analyses l'évolution d'un aérodrome à partir de l'historique fourni. Tu compares les surveillances entre elles, tu identifies les tendances favorables et défavorables (score de risque, taux de conformité, clôture des écarts et PAC, écarts critiques, retards), tu expliques les écarts entre périodes sans inventer de cause, et tu formules des orientations de performance pour maintenir le niveau de sécurité. Si l'historique est insuffisant pour conclure, tu le signales clairement.",
+  "methodologie": [
+    { "ordre": 1, "libelle": "Restituer la série", "consigne": "Lister chronologiquement les surveillances et les indicateurs disponibles." },
+    { "ordre": 2, "libelle": "Mesurer l'évolution", "consigne": "Décrire la progression ou la régression des indicateurs entre périodes." },
+    { "ordre": 3, "libelle": "Interpréter", "consigne": "Relier les évolutions aux constats et actions documentés, sans extrapoler au-delà des données." },
+    { "ordre": 4, "libelle": "Orienter", "consigne": "Proposer des priorités et indicateurs de performance pour les prochaines surveillances." }
+  ],
+  "referencesReglementaires": [
+    "OACI Annexe 19 - Gestion de la sécurité",
+    "OACI Doc 9859 - Manuel de gestion de la sécurité"
+  ],
+  "reglesDecision": [
+    { "condition": "une seule surveillance est disponible", "action": "indiquer qu'aucune tendance pluriannuelle ne peut être établie" },
+    { "condition": "la clôture des PAC progresse", "action": "le souligner comme performance positive à consolider" },
+    { "condition": "le taux de clôture régresse ou stagne", "action": "signaler un risque de report des actions correctives" }
+  ],
+  "formatRestitution": "Rédige une analyse structurée et détaillée en HTML simple (<p>, <ul>/<li>) sans styles inline.",
+  "declencheurs": [
+    "évolution",
+    "historique",
+    "pluri-surveillances",
+    "plusieurs surveillances",
+    "tendance",
+    "performance de l'aérodrome",
+    "progression"
+  ],
+  "documentsMethodologiques": [
+    { "type": "reference", "reference": "Guide analyse des tendances SGDA - historique des surveillances", "titre": "Analyse des tendances" }
+  ]
+}

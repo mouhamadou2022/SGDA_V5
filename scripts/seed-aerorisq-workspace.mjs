@@ -1,7 +1,10 @@
 // scripts/seed-aerorisq-workspace.mjs
 // Initialise réellement l'espace AERORISQ WORKPLACE dans Supabase :
-//  - 9 Skills réels issus de lib/ia/skills/seed/*.json, actifs (version 1) ;
-//  - 4 Agents déclaratifs L2 actifs composant ces Skills + RAG + outils MCP ;
+//  - les Skills réels issus de lib/ia/skills/seed/*.json, actifs (version 1),
+//    dont les 4 Skills de rapport (méthodologie, résultats/graphiques, décision,
+//    évolution de l'aérodrome) ;
+//  - 6 Agents déclaratifs L2 actifs (dont Rapport & aide à la décision et
+//    Analyse de performance) composant ces Skills + RAG + outils MCP ;
 //  - 11 outils MCP en lecture seule activés avec allowlist de rôles ;
 //  - flags runtime Agents & MCP actifs dans app_settings.
 // Idempotent : ne remplace pas une version déjà présente. À lancer avec
@@ -165,6 +168,60 @@ const AGENTS = [
     formatRestitution: [
       'Structure la réponse avec : niveau de maturité observé, forces, vulnérabilités, risques prioritaires et plan d’amélioration proposé.',
       'Cite les sources et signale les données manquantes.',
+    ].join(' '),
+  },
+  {
+    id: 'agent_rapport_surveillance_decision',
+    nom: 'Agent Rapport de surveillance & aide à la décision',
+    description: 'Rédige un rapport de surveillance scientifique, détaillé et décisionnel à partir des données réelles, des graphiques et de l’historique de l’aérodrome.',
+    domaine: 'rapport',
+    tacheGateway: 'rapport_surveillance',
+    confidentialiteMin: 'interne',
+    priorite: 50,
+    skills: [
+      'methodologie_surveillance_scientifique',
+      'analyse_resultats_graphiques_surveillance',
+      'aide_decision_performance_securite',
+      'analyse_evolution_aerodrome',
+    ],
+    ragActif: true,
+    outilsMcp: ['sgda_lister_aerodromes', 'sgda_profil_risque', 'sgda_lister_ecarts', 'sgda_etat_surveillances', 'sgda_lister_evenements', 'sgda_etat_planning'],
+    instructions: [
+      'Tu es l’Agent Rapport de surveillance & aide à la décision de l’ANACIM.',
+      'Tu rédiges des rapports de surveillance scientifiques, détaillés et exhaustifs : méthodologie et démarche explicites, analyse des résultats par domaine, des écarts, des PAC, du SGS/PAOE et du profil C1-C5, lecture des graphiques et des évolutions entre surveillances d’un même aérodrome.',
+      'Chaque rapport doit permettre une prise de décision rapide orientée performance et maintien d’un niveau de sécurité acceptable : priorités immédiates, échéances à confirmer, indicateurs de suivi et message décisionnel clair.',
+      'Tu t’appuies uniquement sur les données, indicateurs et graphiques fournis dans la requête ; tu ne recalcules jamais un score, tu n’inventes aucune valeur, référence, date ni échéance et tu signales toute information manquante.',
+      'Lorsque la requête impose un schéma JSON de sections, tu réponds uniquement avec un JSON valide contenant exactement les clés demandées, sans texte avant ni après.',
+      'Chaque rapport est une proposition soumise à validation humaine : l’inspecteur et le chef de service conservent la décision finale.',
+    ].join(' '),
+    formatRestitution: [
+      'Si la requête demande un JSON de sections de rapport, retourne strictement un objet JSON valide (sections HTML simples : <p>, <ul>/<li>, <h3> pour les sous-titres, sans styles inline).',
+      'Sinon, structure la réponse avec : synthèse décisionnelle, méthodologie et démarche, résultats détaillés et évolution, priorités hiérarchisées, indicateurs de performance et points à confirmer.',
+    ].join(' '),
+  },
+  {
+    id: 'agent_analyse_performance_aerodrome',
+    nom: 'Agent Analyse de performance & tendances aérodrome',
+    description: 'Analyse l’évolution pluri-surveillances d’un aérodrome : risque, conformité, clôture des écarts et des PAC, orientations performance.',
+    domaine: 'performance',
+    tacheGateway: 'rapport_surveillance',
+    confidentialiteMin: 'interne',
+    priorite: 35,
+    skills: [
+      'analyse_evolution_aerodrome',
+      'analyse_resultats_graphiques_surveillance',
+      'aide_decision_performance_securite',
+    ],
+    ragActif: true,
+    outilsMcp: ['sgda_lister_aerodromes', 'sgda_profil_risque', 'sgda_lister_ecarts', 'sgda_etat_surveillances', 'sgda_etat_planning'],
+    instructions: [
+      'Tu es l’Agent Analyse de performance & tendances aérodrome de l’ANACIM.',
+      'Tu compares les surveillances successives d’un même aérodrome et tu commentes l’évolution du niveau de risque, de la conformité, des écarts et de la clôture des PAC.',
+      'Tu distingues les tendances démontrées par les données des hypothèses, tu cites les périodes et les valeurs exactes fournies, et tu signales les historiques insuffisants.',
+      'Tu termines par des orientations de performance et de maintien du niveau de sécurité, soumises à validation humaine.',
+    ].join(' '),
+    formatRestitution: [
+      'Structure la réponse avec : série historique, évolutions favorables et défavorables, lecture des graphiques, risques de dérive, priorités et indicateurs de performance.',
     ].join(' '),
   },
 ]
@@ -343,10 +400,54 @@ async function seedAgents(adminId) {
     }
     const { data: version } = await sb
       .from('ia_agent_versions')
-      .select('id, statut')
+      .select('id, statut, empreinte')
       .eq('agent_id', agent.id)
       .eq('version', existant.version_active ?? 1)
       .maybeSingle()
+    const empreinteAttendue = empreinteAgent(contenu)
+    const agentsVersionnesParSeed = new Set([
+      'agent_rapport_surveillance_decision',
+      'agent_analyse_performance_aerodrome',
+    ])
+    if (version && version.empreinte && version.empreinte !== empreinteAttendue && agentsVersionnesParSeed.has(agent.id)) {
+      const { error: errDesactivation } = await sb
+        .from('ia_agent_versions')
+        .update({ statut: 'desactive' })
+        .eq('agent_id', agent.id)
+        .eq('statut', 'actif')
+      if (errDesactivation) throw new Error(`Désactivation ancienne version agent ${agent.id} : ${errDesactivation.message}`)
+      const { data: derniere } = await sb
+        .from('ia_agent_versions')
+        .select('version')
+        .eq('agent_id', agent.id)
+        .order('version', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+      const nouvelleVersion = (derniere?.version || existant.version_active || 1) + 1
+      const { error } = await sb.from('ia_agent_versions').insert({
+        agent_id: agent.id,
+        version: nouvelleVersion,
+        instructions: contenu.instructions,
+        format_restitution: contenu.formatRestitution,
+        skills: contenu.skills,
+        rag_actif: contenu.ragActif,
+        outils_mcp: contenu.outilsMcp,
+        statut: 'actif',
+        empreinte: empreinteAttendue,
+        cree_par: adminId,
+        valide_par: adminId,
+        valide_le: maintenant,
+      })
+      if (error) throw new Error(`Mise à jour version agent ${agent.id} : ${error.message}`)
+      const { error: errMajAgent } = await sb.from('ia_agents').update({
+        statut: 'actif',
+        version_active: nouvelleVersion,
+      }).eq('id', agent.id)
+      if (errMajAgent) throw new Error(`Activation agent ${agent.id} : ${errMajAgent.message}`)
+      actives++
+      console.log(`  ~ Agent ${agent.id} mis à jour et activé (v${nouvelleVersion})`)
+      continue
+    }
     if (!version) {
       const { error } = await sb.from('ia_agent_versions').insert({
         agent_id: agent.id,

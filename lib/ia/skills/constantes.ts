@@ -36,7 +36,7 @@ export const COMPLEXITE_PAR_INTENTION: Record<IntentionOrchestrateur, NiveauComp
 
 /** Bornes de formatage du prompt (caractères). */
 export const MAX_CARACTERES_SKILL = 3500
-export const MAX_CARACTERES_TOTAL_SKILLS = 6000
+export const MAX_CARACTERES_TOTAL_SKILLS = 9000
 
 /** Bornes de contenu validées à l'écriture. */
 export const BORNES_SKILL = {

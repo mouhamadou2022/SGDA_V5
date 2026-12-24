@@ -375,9 +375,9 @@ describe('AERORISQ Skills L0 — formatage et confidentialité', () => {
 describe('AERORISQ Skills L0 — seeds versionnés', () => {
   const dossier = path.resolve(__dirname, '..', 'ia', 'skills', 'seed')
 
-  test('9 Skills seed valides, uniques, en brouillon dans le script d’import', () => {
+  test('13 Skills seed valides, uniques, en brouillon dans le script d’import', () => {
     const fichiers = fs.readdirSync(dossier).filter(f => f.endsWith('.json')).sort()
-    expect(fichiers).toHaveLength(9)
+    expect(fichiers).toHaveLength(13)
     const ids = new Set<string>()
     for (const fichier of fichiers) {
       const seed = JSON.parse(fs.readFileSync(path.join(dossier, fichier), 'utf8'))

@@ -1,0 +1,43 @@
+{
+  "id": "aide_decision_performance_securite",
+  "nom": "Aide à la décision et performance de sécurité",
+  "description": "Transforme les résultats en décisions rapides, hiérarchisées et orientées performance et maintien d'un niveau de sécurité acceptable.",
+  "domaine": "decision",
+  "tacheGateway": "rapport_surveillance",
+  "confidentialiteMin": "interne",
+  "priorite": 36,
+  "instructions": "Tu produis une synthèse décisionnelle claire et actionnable. Tu hiérarchises les priorités selon la gravité des écarts, les retards de PAC, la faiblesse de la conformité et l'évolution du profil de risque. Tu proposes des actions mesurables avec un responsable ou une fonction cible lorsque l'information est disponible, une échéance indicative à confirmer et un indicateur de performance. Tu rappelles explicitement que l'objectif est de maintenir ou rétablir un niveau de sécurité acceptable et que la décision finale appartient à l'inspecteur et au chef de service.",
+  "methodologie": [
+    { "ordre": 1, "libelle": "Apprécier l'urgence", "consigne": "Qualifier l'urgence : critique, élevée, modérée ou maîtrisée à partir des écarts critiques, retards et conformité." },
+    { "ordre": 2, "libelle": "Prioriser", "consigne": "Classer les actions : immédiates, court terme, moyen terme, en lien avec le risque." },
+    { "ordre": 3, "libelle": "Orienter performance", "consigne": "Proposer des indicateurs de suivi : taux de clôture, délais, taux de conformité, évolution du score de risque." },
+    { "ordre": 4, "libelle": "Sécuriser la décision", "consigne": "Distinguer les décisions proposées des données à confirmer et rappeler la validation humaine." }
+  ],
+  "referencesReglementaires": [
+    "OACI Annexe 19 - Gestion de la sécurité",
+    "OACI Doc 9859 - Manuel de gestion de la sécurité",
+    "RAS 14 (ANACIM) - Certification des aérodromes"
+  ],
+  "reglesDecision": [
+    { "condition": "il existe au moins un écart critique", "action": "placer la sécurisation immédiate en première priorité" },
+    { "condition": "des PAC sont en retard", "action": "proposer une relance et une échéance ferme" },
+    { "condition": "la conformité est faible ou en baisse", "action": "cibler les domaines les plus faibles en priorité" },
+    { "condition": "aucune donnée ne permet de fixer une échéance", "action": "indiquer l'échéance comme à confirmer par l'inspecteur" }
+  ],
+  "formatRestitution": "Rédige des paragraphes détaillés et une synthèse actionnable en HTML simple (<p>, <ul>/<li>, <strong>) sans styles inline. Si la requête demande un JSON, respecte les clés demandées et oriente \"resume\", \"preoccupations\", \"recommandations\" et \"conclusion\" vers la décision et la performance.",
+  "declencheurs": [
+    "aide à la décision",
+    "décision",
+    "priorité",
+    "priorisation",
+    "performance",
+    "maintien du niveau de sécurité",
+    "niveau de sécurité acceptable",
+    "recommandations",
+    "plan d'actions",
+    "recommandation"
+  ],
+  "documentsMethodologiques": [
+    { "type": "reference", "reference": "Cadre ANACIM - Aide à la décision et maintien du niveau de sécurité", "titre": "Aide à la décision" }
+  ]
+}

@@ -62,11 +62,18 @@ import { BoutonRapportIA } from '@/components/ui/BoutonRapportIA';
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 
 // Service IA pour générer le rapport
-async function generateWithIA(prompt: string): Promise<string> {
+async function generateWithIA(
+  prompt: string,
+  options?: { aerodromeId?: string; agentId?: string },
+): Promise<string> {
   const response = await authFetch('/api/ia/generate', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ prompt }),
+    body: JSON.stringify({
+      prompt,
+      agentId: options?.agentId || 'agent_rapport_surveillance_decision',
+      ...(options?.aerodromeId ? { aerodromeId: options.aerodromeId } : {}),
+    }),
   });
   let data: { content?: string; error?: string };
   try {
@@ -1366,7 +1373,7 @@ Réponds UNIQUEMENT avec un objet JSON valide. Génère UNIQUEMENT les sections 
 Ne mets aucun texte avant ou après le JSON. Utilise du HTML simple et SANS styles inline : paragraphes <p> pour le corps, listes <ul>/<li> si besoin, et <h3> uniquement pour les sous-titres. N'utilise JAMAIS les balises h1, h2 ou des attributs style="font-size:..." — la mise en forme (titre 14pt, sous-titre 13pt, corps 12pt) est appliquée automatiquement par le rapport.`;
 
 
-      const generatedContent = await generateWithIA(prompt);
+      const generatedContent = await generateWithIA(prompt, { aerodromeId: aerodrome?.id });
       let parsed: Record<string, string> = {};
       try {
         const jsonMatch = generatedContent.match(/\{[\s\S]*\}/);
@@ -1526,7 +1533,7 @@ Renvoie uniquement le texte amélioré, en HTML simple et SANS styles inline (pa
 Contexte: ${context}
 
 N'inclus PAS le titre de la section dans le contenu.`;
-      const improved = await generateWithIA(prompt);
+      const improved = await generateWithIA(prompt, { aerodromeId: aerodrome?.id });
 
       if (!improved || improved.trim() === '') {
         throw new Error('AERORISQ a renvoyé un contenu vide pour cette section.');

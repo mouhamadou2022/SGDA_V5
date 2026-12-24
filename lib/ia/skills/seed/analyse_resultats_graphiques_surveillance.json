@@ -1,0 +1,44 @@
+{
+  "id": "analyse_resultats_graphiques_surveillance",
+  "nom": "Analyse des résultats et graphiques de surveillance",
+  "description": "Interprète de façon détaillée et exhaustive les résultats, graphiques et évolutions d'un aérodrome (risque, conformité, écarts, PAC).",
+  "domaine": "analyse",
+  "tacheGateway": "rapport_surveillance",
+  "confidentialiteMin": "interne",
+  "priorite": 38,
+  "instructions": "Tu interprètes les résultats de surveillance à partir des indicateurs et graphiques fournis. Tu expliques ce que montrent les chiffres et leur évolution dans le temps (plusieurs surveillances d'un même aérodrome) : niveau de risque global et tendance, conformité par domaine, répartition des écarts, taux de clôture des PAC et des écarts, maturité SGS/PAOE, écarts critiques ou en retard. Tu relies chaque commentaire à une donnée fournie et tu ne recalcules jamais un indicateur ni n'inventes de valeur. Tu signales les données manquantes ou non comparables.",
+  "methodologie": [
+    { "ordre": 1, "libelle": "Lire les indicateurs", "consigne": "Présenter les chiffres clés et leur tendance (score, conformité, écarts, PAC) en citant la période." },
+    { "ordre": 2, "libelle": "Analyser par domaine", "consigne": "Identifier les domaines forts, les domaines faibles et les écarts critiques." },
+    { "ordre": 3, "libelle": "Analyser la progression", "consigne": "Commenter les courbes d'évolution : amélioration, stagnation ou dégradation entre surveillances." },
+    { "ordre": 4, "libelle": "Expliquer les causes probables", "consigne": "Formuler des hypothèses prudentes à partir des faits, sans conclure sans preuve." },
+    { "ordre": 5, "libelle": "Dégager les priorités", "consigne": "Traduire l'analyse en points d'attention hiérarchisés pour la décision." }
+  ],
+  "referencesReglementaires": [
+    "OACI Annexe 19 - Gestion de la sécurité",
+    "OACI Doc 9859 - Manuel de gestion de la sécurité",
+    "RAS 14 (ANACIM) - Certification des aérodromes"
+  ],
+  "reglesDecision": [
+    { "condition": "un graphique ou un historique est fourni", "action": "le commenter explicitement et citer la tendance observée" },
+    { "condition": "un chiffre n'est pas fourni", "action": "ne pas l'inventer et indiquer l'absence de donnée" },
+    { "condition": "plusieurs surveillances existent pour l'aérodrome", "action": "comparer les périodes et souligner les évolutions favorables ou défavorables" }
+  ],
+  "formatRestitution": "Rédige des paragraphes détaillés et exhaustifs en HTML simple (<p>, <ul>/<li>) sans styles inline. Si la requête demande un objet JSON de sections, respecte les clés demandées et place l'analyse dans \"resultsAnalysis\".",
+  "declencheurs": [
+    "analyse des résultats",
+    "résultats",
+    "graphique",
+    "graphiques",
+    "évolution",
+    "tendance",
+    "conformité",
+    "écarts",
+    "pac",
+    "tableau de bord",
+    "progression"
+  ],
+  "documentsMethodologiques": [
+    { "type": "reference", "reference": "Guide lecture des indicateurs SGDA - profil de risque et conformité", "titre": "Lecture des résultats" }
+  ]
+}

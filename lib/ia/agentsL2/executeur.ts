@@ -609,7 +609,16 @@ export interface ResultatExecutionAgentRuntime {
 export async function executerAgentActif(
   admin: SupabaseClient | null | undefined,
   acteur: ContexteActeurAgent,
-  demande: { agentId: string; requete: string; aerodromeId?: string | null },
+  demande: {
+    agentId: string
+    requete: string
+    aerodromeId?: string | null
+    /** Plafond de tokens de sortie (défaut 1200 ; 4096 pour les rapports longs). */
+    maxTokens?: number
+    temperature?: number
+    /** Longueur maximale de la requête (défaut 4000 ; jusqu'à 30000 pour un rapport). */
+    maxRequete?: number
+  },
 ): Promise<ResultatExecutionAgentRuntime> {
   const debut = Date.now()
   if (!admin) {
@@ -624,7 +633,8 @@ export async function executerAgentActif(
     )
   }
   const agentId = typeof demande.agentId === 'string' ? demande.agentId.trim() : ''
-  const requete = typeof demande.requete === 'string' ? demande.requete.trim().slice(0, 4000) : ''
+  const maxRequete = Math.max(2, Math.min(30000, Math.floor(Number(demande.maxRequete) || 4000)))
+  const requete = typeof demande.requete === 'string' ? demande.requete.trim().slice(0, maxRequete) : ''
   if (!agentId || requete.length < 2) {
     throw new ErreurAgentsAdmin('PARAMETRES_INVALIDS', 400, 'Identifiant d’Agent et requête requis.')
   }
@@ -684,8 +694,10 @@ export async function executerAgentActif(
           { role: 'system', content: compose.promptSysteme },
           { role: 'user', content: requete },
         ],
-        temperature: 0.2,
-        max_tokens: 1200,
+        temperature: typeof demande.temperature === 'number' && Number.isFinite(demande.temperature)
+          ? Math.max(0, Math.min(1, demande.temperature))
+          : 0.2,
+        max_tokens: Math.max(200, Math.min(4096, Math.floor(Number(demande.maxTokens) || 1200))),
       },
       {
         userId: acteur.userId,
