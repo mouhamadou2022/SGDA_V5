@@ -108,8 +108,13 @@ export default function PresencePage() {
       <div className="sticky top-0 z-10 bg-background/95 backdrop-blur border-b border-border">
         <div className="max-w-7xl mx-auto px-4 py-3">
           <div className="flex items-start gap-3">
-            <button onClick={() => router.push(`/surveillance/${surveillanceId}`)} className="btn btn-ghost p-2 shrink-0 mt-0.5">
-              <ArrowLeft className="w-5 h-5" />
+            <button
+              onClick={() => router.push(`/surveillance/${surveillanceId}`)}
+              className="btn btn-ghost p-2 shrink-0 mt-0.5"
+              aria-label="Retour à la surveillance"
+              title="Retour à la surveillance"
+            >
+              <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
             <div className="w-10 h-10 rounded-xl bg-brand flex items-center justify-center shadow-sm shrink-0">
               <Users className="w-5 h-5 text-white" />

@@ -1052,8 +1052,10 @@ component: (
               <button
                 onClick={() => router.push(`/surveillance/${surveillanceId}`)}
                 className="btn btn-ghost p-2 shrink-0"
+                aria-label="Retour à la surveillance"
+                title="Retour à la surveillance"
               >
-                <ArrowLeft className="w-5 h-5" />
+                <ArrowLeft className="w-5 h-5" aria-hidden="true" />
               </button>
               {/* Icône type */}
               <div className="w-9 h-9 rounded-xl bg-brand-soft flex items-center justify-center shrink-0">
