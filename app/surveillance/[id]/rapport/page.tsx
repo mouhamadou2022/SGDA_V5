@@ -76,7 +76,12 @@ export default function RapportPage() {
 
   const isCharged = surveillance.rapport_type === 'charge' && !!surveillance.rapport_fichier_url;
   const isRedige = surveillance.rapport_type === 'redige' || (!surveillance.rapport_type && !!surveillance.rapport_sections);
-  const canEdit = !isSigned && canEditSurveillanceContent(surveillance.chef_id, surveillance.equipe_ids || [], user?.id);
+  // L'administrateur (chefs qui assignent/valident en Option A) peut éditer le
+  // rapport d'une surveillance non signée ; les autres inspecteurs hors équipe
+  // restent en lecture seule stricte.
+  const peutEditerRapport = user?.role === 'admin'
+    || canEditSurveillanceContent(surveillance.chef_id, surveillance.equipe_ids || [], user?.id);
+  const canEdit = !isSigned && peutEditerRapport;
   const hasExistingRapport = isCharged || isRedige;
 
   const handleSave = (contenu: string) => {
@@ -290,7 +295,7 @@ export default function RapportPage() {
               surveillanceId={surveillanceId}
               onSave={handleSave}
               onSigner={handleSigner}
-              readOnly={isSigned || !canEdit}
+              readOnly={isSigned || !peutEditerRapport}
               userRole={user?.role || 'inspector'}
               rapportType="charge"
             />
@@ -300,7 +305,7 @@ export default function RapportPage() {
             surveillanceId={surveillanceId}
             onSave={handleSave}
             onSigner={handleSigner}
-            readOnly={isSigned || !canEditSurveillanceContent(surveillance.chef_id, surveillance.equipe_ids || [], user?.id)}
+            readOnly={isSigned || !peutEditerRapport}
             userRole={user?.role || 'inspector'}
             rapportType="redige"
           />

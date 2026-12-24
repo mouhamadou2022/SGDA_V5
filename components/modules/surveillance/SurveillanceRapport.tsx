@@ -262,13 +262,61 @@ function libelleCleVersion(cle: string): string {
 
 
 /** Feuille A4 visuelle (séparation des pages comme dans un traitement de texte). */
-function PageRapport({ children, cle, horsImpression = false }: { children: React.ReactNode; cle?: string; horsImpression?: boolean }) {
+function PageRapport({
+  children,
+  cle,
+  horsImpression = false,
+  titrePage,
+  reference,
+  numeroPage = null,
+  totalPages = 0,
+}: {
+  children: React.ReactNode;
+  cle?: string;
+  horsImpression?: boolean;
+  /** Titre affiché dans l'en-tête institutionnel de la page. */
+  titrePage?: string;
+  /** Référence du rapport (en-tête et pied de page). */
+  reference?: string;
+  /** Numéro de page dans le rapport imprimé (null pour la page de garde ou hors impression). */
+  numeroPage?: number | null;
+  totalPages?: number;
+}) {
+  const avecCadre = cle !== 'garde' && !horsImpression;
   return (
     <section
+      id={cle ? `page-${cle}` : undefined}
       className={`rapport-page${horsImpression ? ' rapport-page-hors-impression' : ''}`}
       data-page-cle={cle}
     >
-      {children}
+      {avecCadre && titrePage && (
+        <header className="rapport-en-tete">
+          <div className="rapport-en-tete-row1">
+            <div className="rapport-en-tete-gauche">
+              <img className="rapport-en-tete-logo" src="/logo-anacim.png" alt="ANACIM" />
+              <div className="rapport-en-tete-org">ANACIM — Direction de la Navigation Aérienne et des Aérodromes</div>
+            </div>
+            <div className="rapport-en-tete-rep">République du Sénégal</div>
+          </div>
+          <div className="rapport-en-tete-row2">
+            <div className="rapport-en-tete-ref">Réf. : {reference || '—'}</div>
+          </div>
+        </header>
+      )}
+      <div className="rapport-page-corps">{children}</div>
+      {avecCadre && numeroPage != null && (
+        <footer className="rapport-pied-page">
+          <div className="rapport-pied-row1">
+            <span>Réf. {reference || '—'}</span>
+            <span>Document confidentiel</span>
+            <span>Page {numeroPage} / {totalPages}</span>
+          </div>
+          <div className="rapport-pied-cobrand">
+            <img src="/logo-aerorisq-mark.svg" alt="" />
+            <span>Propulsé par <strong>AERORISQ IA</strong> — Intelligence des risques aéroportuaires</span>
+          </div>
+        </footer>
+      )}
     </section>
   );
 }
@@ -1877,13 +1925,17 @@ N'inclus PAS le titre de la section dans le contenu.`;
         </div>`
       : '';
 
+    const originPrint = typeof window !== 'undefined' ? window.location.origin : '';
+    const logoAnacimPrint = `${originPrint}/logo-anacim.png`;
+    const logoAerorisqPrint = `${originPrint}/logo-aerorisq-mark.svg`;
+
     const pageGardeHtml = `
       <div class="page-garde">
         <p class="devise">République du Sénégal</p>
-        <p class="devise-sous">Un Peuple – Un But – Une Foi</p>
+        <p class="devise-sous">Un Peuple — Un But — Une Foi</p>
         <hr class="sep" />
         <p class="ministere">${echapperHtml(pgFields.ministere || 'MINISTÈRE DES TRANSPORTS TERRESTRES ET AÉRIENS')}</p>
-        <img class="logo-anacim-print" src="/logo-anacim.png" alt="ANACIM" />
+        <img class="logo-anacim-print" src="${logoAnacimPrint}" alt="ANACIM" />
         <p class="anacim">AGENCE NATIONALE DE L'AVIATION CIVILE ET DE LA MÉTÉOROLOGIE</p>
         <p class="direction">${echapperHtml(pgFields.direction || 'DIRECTION DE LA NAVIGATION AÉRIENNE ET DES AÉRODROMES')}</p>
         <hr class="sep" />
@@ -1902,7 +1954,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
           <p>${echapperHtml(pgFields.fonctionMandataire || 'Directeur général ANACIM')}</p>
         </div>
         <div class="cobrand-cover">
-          <img src="/logo-aerorisq-mark.svg" alt="" />
+          <img src="${logoAerorisqPrint}" alt="" />
           <div>
             <strong>Rédigé avec AERORISQ IA</strong>
             <span>Intelligence des risques aéroportuaires · SGDA — ANACIM</span>
@@ -1943,64 +1995,141 @@ N'inclus PAS le titre de la section dans le contenu.`;
       ${sections.resultsAnalysis ? `<h3>${titre('resultsAnalysis')}</h3><div class="results-analysis">${sections.resultsAnalysis}</div>` : ''}
       ${graphiquesHtml}`;
 
-    const sommairePrint = [
-      sectionActive('resume') ? `<li>${titre('resume')}</li>` : '',
-      sectionActive('introduction') ? `<li>${titre('introduction')}</li>` : '',
-      sectionActive('methodologie') ? `<li>${titre('methodologie')}</li>` : '',
-      sectionActive('equipe') ? `<li>${titre('equipe')}</li>` : '',
-      ...(sectionActive('deroulement') ? [
-        `<li>${titre('deroulement')}</li>`,
-        `<li>${titre('preparation')}</li>`,
-        `<li>${titre('reunionOuverture')}</li>`,
-        `<li>${titre('verificationSite')}</li>`,
-        `<li>${titre('reunionCloture')}</li>`,
-      ] : []),
-      ...(sectionActive('resultats') ? [
-        `<li>${titre('resultats')}</li>`,
-        `<li>${titre('resultsIntro')}</li>`,
-        `<li>${titre('resultsAnalysis')}</li>`,
-      ] : []),
-      sectionActive('preoccupations') ? `<li>${titre('preoccupations')}</li>` : '',
-      sectionActive('nonConformites') ? `<li>${titre('nonConformites')}</li>` : '',
-      sectionActive('recommandations') ? `<li>${titre('recommandations')}</li>` : '',
-      sectionActive('conclusion') ? `<li>${titre('conclusion')}</li>` : '',
-      ...(sections._sectionsPersonnalisees || []).map(s => `<li>${echapperHtml(titreSectionEffectif(sections, `perso:${s.id}`, 'Nouvelle section'))}</li>`),
-      sectionActive('annexes') && !annexesToutesMasquees ? `<li>${titre('annexes')}</li>` : '',
-    ].filter(Boolean).join('\n    ');
+    const entetePrint = () => `
+<header class="report-header">
+  <div class="row1">
+    <div class="left-head">
+      <img class="anacim-mini" src="${logoAnacimPrint}" alt="ANACIM" />
+      <div class="org">ANACIM — Direction de la Navigation Aérienne et des Aérodromes</div>
+    </div>
+    <div class="rep">République du Sénégal</div>
+  </div>
+  <div class="row2">
+    <div class="doc-ref">Réf. : ${echapperHtml(ref)}</div>
+  </div>
+</header>`;
 
-    const blocPage = (cle: string, titreHtml: string, contenuHtml: string) => `
-<div class="page-break"></div>
-<h2>${titreHtml}</h2>
-<div class="section-content">${contenuHtml}</div>`;
+    const piedPrint = (page: number, total: number) => `
+<footer class="report-footer">
+  <div class="footer-row1">
+    <span>Réf. ${echapperHtml(ref)}</span>
+    <span>Document confidentiel</span>
+    <span>Page ${page} / ${total}</span>
+  </div>
+  <div class="footer-cobrand">
+    <img src="${logoAerorisqPrint}" alt="" />
+    <span>Propulsé par <strong>AERORISQ IA</strong> — Intelligence des risques aéroportuaires</span>
+  </div>
+</footer>`;
 
-    const sectionsPrint = [
-      blocPage('resume', titre('resume'), `${sections.resume || '<p>À compléter...</p>'}${decisionHtml}`),
-      sectionActive('introduction') ? blocPage('introduction', titre('introduction'), sections.introduction || '<p>À compléter...</p>') : '',
-      sectionActive('methodologie') ? blocPage('methodologie', titre('methodologie'), sections.methodologie || '<p>À compléter...</p>') : '',
-      sectionActive('equipe') ? blocPage('equipe', titre('equipe'), equipeTable) : '',
-      sectionActive('deroulement') ? blocPage('deroulement', titre('deroulement'), deroule || '<p>À compléter...</p>') : '',
-      sectionActive('resultats') ? blocPage('resultats', titre('resultats'), resultsHtml) : '',
-      sectionActive('preoccupations') ? blocPage('preoccupations', titre('preoccupations'), sections.preoccupations || '<p>Aucune préoccupation majeure identifiée.</p>') : '',
-      sectionActive('nonConformites') ? blocPage('nonConformites', titre('nonConformites'), `
-  <p>${ecartsList.length} écart(s) identifié(s). Synthèse ci-dessous ; la liste détaillée figure dans l'annexe 11.</p>
+    const pagesContenuPrint: Array<{ cle: string; titre: string; contenu: string }> = [];
+    if (sectionActive('resume')) {
+      pagesContenuPrint.push({ cle: 'resume', titre: titre('resume'), contenu: `${sections.resume || '<p>À compléter...</p>'}${decisionHtml}` });
+    }
+    if (sectionActive('introduction')) {
+      pagesContenuPrint.push({ cle: 'introduction', titre: titre('introduction'), contenu: sections.introduction || '<p>À compléter...</p>' });
+    }
+    if (sectionActive('methodologie')) {
+      pagesContenuPrint.push({ cle: 'methodologie', titre: titre('methodologie'), contenu: sections.methodologie || '<p>À compléter...</p>' });
+    }
+    if (sectionActive('equipe')) {
+      pagesContenuPrint.push({ cle: 'equipe', titre: titre('equipe'), contenu: equipeTable });
+    }
+    if (sectionActive('deroulement')) {
+      pagesContenuPrint.push({ cle: 'deroulement', titre: titre('deroulement'), contenu: deroule || '<p>À compléter...</p>' });
+    }
+    if (sectionActive('resultats')) {
+      pagesContenuPrint.push({ cle: 'resultats', titre: titre('resultats'), contenu: resultsHtml });
+    }
+    if (sectionActive('preoccupations')) {
+      pagesContenuPrint.push({ cle: 'preoccupations', titre: titre('preoccupations'), contenu: sections.preoccupations || '<p>Aucune préoccupation majeure identifiée.</p>' });
+    }
+    if (sectionActive('nonConformites')) {
+      pagesContenuPrint.push({
+        cle: 'nonConformites',
+        titre: titre('nonConformites'),
+        contenu: `
+  <p>${ecartsList.length} écart(s) identifié(s). Synthèse ci-dessous ; la liste détaillée figure dans l'annexe A-2.</p>
   <p><strong>Répartition par niveau / maturité :</strong> ${resumeNiveaux}</p>
-  <p><strong>Répartition par statut :</strong> ${resumeStatuts}</p>`) : '',
-      sectionActive('recommandations') ? blocPage('recommandations', titre('recommandations'), sections.recommandations || '<p>À compléter...</p>') : '',
-      sectionActive('conclusion') ? blocPage('conclusion', titre('conclusion'), sections.conclusion || '<p>À compléter...</p>') : '',
-      ...(sections._sectionsPersonnalisees || []).map(s => blocPage(
-        `perso:${s.id}`,
-        echapperHtml(titreSectionEffectif(sections, `perso:${s.id}`, 'Nouvelle section')),
-        s.contenu || '<p>À compléter...</p>',
-      )),
-    ].filter(Boolean).join('\n');
+  <p><strong>Répartition par statut :</strong> ${resumeStatuts}</p>`,
+      });
+    }
+    if (sectionActive('recommandations')) {
+      pagesContenuPrint.push({ cle: 'recommandations', titre: titre('recommandations'), contenu: sections.recommandations || '<p>À compléter...</p>' });
+    }
+    if (sectionActive('conclusion')) {
+      pagesContenuPrint.push({ cle: 'conclusion', titre: titre('conclusion'), contenu: sections.conclusion || '<p>À compléter...</p>' });
+    }
+    for (const s of sections._sectionsPersonnalisees || []) {
+      const clePage = `perso:${s.id}`;
+      pagesContenuPrint.push({
+        cle: clePage,
+        titre: echapperHtml(titreSectionEffectif(sections, clePage, 'Nouvelle section')),
+        contenu: s.contenu || '<p>À compléter...</p>',
+      });
+    }
+    if (sectionActive('annexes') && !annexesToutesMasquees) {
+      pagesContenuPrint.push({
+        cle: 'annexes',
+        titre: titre('annexes'),
+        contenu: `${!annexesMasquees.includes('A2') ? `<p><em>Les annexes détaillées sont disponibles dans le dossier de surveillance.</em></p><h3>Écarts constatés (${ecartsList.length})</h3>${ecartsTable}` : '<p><em>Annexe des écarts retirée du rapport.</em></p>'}`,
+      });
+    }
 
-    const annexesPrint = sectionActive('annexes') && !annexesToutesMasquees
-      ? blocPage(
-        'annexes',
-        titre('annexes'),
-        `${!annexesMasquees.includes('A2') ? `<p><em>Les annexes détaillées sont disponibles dans le dossier de surveillance.</em></p><h3>Écarts constatés (${ecartsList.length})</h3>${ecartsTable}` : '<p><em>Annexe des écarts retirée du rapport.</em></p>'}`,
-      )
-      : '';
+    const totalPagesPrint = 2 + pagesContenuPrint.length;
+    const numeroPagePrint = (clePage: string): number | null => {
+      const index = pagesContenuPrint.findIndex(p => p.cle === clePage);
+      return index >= 0 ? index + 3 : null;
+    };
+
+    const sommaireEntrees: Array<{ label: string; pageCle: string; level: number }> = [];
+    if (sectionActive('resume')) sommaireEntrees.push({ label: titre('resume'), pageCle: 'resume', level: 2 });
+    if (sectionActive('introduction')) sommaireEntrees.push({ label: titre('introduction'), pageCle: 'introduction', level: 2 });
+    if (sectionActive('methodologie')) sommaireEntrees.push({ label: titre('methodologie'), pageCle: 'methodologie', level: 2 });
+    if (sectionActive('equipe')) sommaireEntrees.push({ label: titre('equipe'), pageCle: 'equipe', level: 2 });
+    if (sectionActive('deroulement')) {
+      sommaireEntrees.push(
+        { label: titre('deroulement'), pageCle: 'deroulement', level: 2 },
+        { label: titre('preparation'), pageCle: 'deroulement', level: 3 },
+        { label: titre('reunionOuverture'), pageCle: 'deroulement', level: 3 },
+        { label: titre('verificationSite'), pageCle: 'deroulement', level: 3 },
+        { label: titre('reunionCloture'), pageCle: 'deroulement', level: 3 },
+      );
+    }
+    if (sectionActive('resultats')) {
+      sommaireEntrees.push(
+        { label: titre('resultats'), pageCle: 'resultats', level: 2 },
+        { label: titre('resultsIntro'), pageCle: 'resultats', level: 3 },
+        { label: titre('resultsAnalysis'), pageCle: 'resultats', level: 3 },
+      );
+    }
+    if (sectionActive('preoccupations')) sommaireEntrees.push({ label: titre('preoccupations'), pageCle: 'preoccupations', level: 2 });
+    if (sectionActive('nonConformites')) sommaireEntrees.push({ label: titre('nonConformites'), pageCle: 'nonConformites', level: 2 });
+    if (sectionActive('recommandations')) sommaireEntrees.push({ label: titre('recommandations'), pageCle: 'recommandations', level: 2 });
+    if (sectionActive('conclusion')) sommaireEntrees.push({ label: titre('conclusion'), pageCle: 'conclusion', level: 2 });
+    for (const s of sections._sectionsPersonnalisees || []) {
+      const clePage = `perso:${s.id}`;
+      sommaireEntrees.push({
+        label: echapperHtml(titreSectionEffectif(sections, clePage, 'Nouvelle section')),
+        pageCle: clePage,
+        level: 2,
+      });
+    }
+    if (sectionActive('annexes') && !annexesToutesMasquees) {
+      sommaireEntrees.push({ label: titre('annexes'), pageCle: 'annexes', level: 2 });
+    }
+    const sommairePrint = sommaireEntrees.map(entree => `
+      <li class="toc-niveau-${entree.level}">
+        <a href="#page-${entree.pageCle}"><span>${entree.label}</span><span class="toc-page">${numeroPagePrint(entree.pageCle) ?? '—'}</span></a>
+      </li>`).join('');
+
+    const sectionsPrint = pagesContenuPrint.map(p => `
+<section class="print-page" id="page-${p.cle}">
+  ${entetePrint()}
+  <h2>${p.titre}</h2>
+  <div class="section-content">${p.contenu}</div>
+  ${piedPrint(numeroPagePrint(p.cle) || 0, totalPagesPrint)}
+</section>`).join('\n');
 
     return `<!DOCTYPE html>
 <html lang="fr">
@@ -2008,7 +2137,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
 <meta charset="UTF-8">
 <title>Rapport de surveillance — ${aero?.nom} (${aero?.code_oaci})</title>
 <style>
-  @page { margin: 20mm 15mm; size: A4; }
+  @page { margin: 12mm 15mm; size: A4; }
   @media print { html, body { background: white; } }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.6; color: #0d1726; }
@@ -2022,7 +2151,22 @@ N'inclus PAS le titre de la section dans le contenu.`;
   table { width: 100%; border-collapse: collapse; margin: 12pt 0; font-size: 10pt; }
   th, td { border: 1px solid #cbd5e3; padding: 6pt 8pt; text-align: left; vertical-align: top; }
   th { background: #eef2f8; font-weight: 600; }
-  .page-break { page-break-before: always; }
+  .print-page { display: flex; flex-direction: column; min-height: 262mm; page-break-after: always; break-after: page; }
+  .print-page:last-of-type { page-break-after: auto; break-after: auto; }
+  .print-cover { min-height: 262mm; page-break-after: always; break-after: page; }
+  .report-header { flex: none; font-family: 'Times New Roman', Times, serif; margin-bottom: 14pt; }
+  .report-header .row1 { display: flex; align-items: center; justify-content: space-between; gap: 14pt; }
+  .report-header .left-head { display: flex; align-items: center; gap: 10pt; min-width: 0; }
+  .report-header .anacim-mini { height: 30px; width: auto; display: block; object-fit: contain; }
+  .report-header .org { font-size: 9.5pt; font-weight: 700; color: #48566e; line-height: 1.25; }
+  .report-header .rep { font-size: 8pt; color: #5f6c82; text-align: right; white-space: nowrap; }
+  .report-header .row2 { display: flex; align-items: flex-end; justify-content: flex-end; gap: 14pt; margin-top: 4pt; padding-bottom: 4pt; border-bottom: 1px solid #b87918; }
+  .report-header .doc-ref { font-size: 8.5pt; color: #48566e; white-space: nowrap; }
+  .report-footer { flex: none; margin-top: auto; padding-top: 7pt; border-top: 1px solid #e2e8f1; font-family: 'Times New Roman', Times, serif; }
+  .report-footer .footer-row1 { display: flex; align-items: center; justify-content: space-between; gap: 10pt; font-size: 8pt; color: #48566e; }
+  .report-footer .footer-cobrand { display: flex; align-items: center; justify-content: center; gap: 5pt; margin-top: 5pt; font-family: Arial, Helvetica, sans-serif; font-size: 7pt; color: #5f6c82; }
+  .report-footer .footer-cobrand img { width: 11pt; height: 11pt; border-radius: 2pt; display: block; }
+  .report-footer .footer-cobrand strong { color: #48566e; font-weight: 700; }
   .page-garde { text-align: center; padding-top: 60pt; }
   .page-garde .devise { font-size: 11pt; font-weight: 700; margin-bottom: 2pt; }
   .page-garde .devise-sous { font-size: 10pt; font-style: italic; margin-bottom: 16pt; color: #48566e; }
@@ -2049,10 +2193,14 @@ N'inclus PAS le titre de la section dans le contenu.`;
   .page-garde .infos { width: auto; margin: 16pt auto; border: none; }
   .page-garde .infos td { border: none; padding: 4pt 8pt; text-align: left; }
   .page-garde .mandataire { margin-top: 24pt; font-size: 10pt; }
-  .sommaire { margin: 24pt 0; }
-  .sommaire h2 { border: none; text-align: center; font-size: 14pt; margin-bottom: 16pt; }
+  .sommaire { margin: 12pt 0; }
+  .sommaire h2 { border: none; text-align: center; font-size: 16pt; margin-bottom: 16pt; }
   .sommaire ul { list-style: none; padding: 0; }
-  .sommaire li { padding: 4pt 0; font-size: 12pt; border-bottom: 1px dotted #cbd5e3; }
+  .sommaire li { padding: 3pt 0; font-size: 12pt; }
+  .sommaire li.toc-niveau-3 { padding-left: 22pt; }
+  .sommaire li a { display: flex; align-items: baseline; justify-content: space-between; gap: 12pt; color: #0d1726; text-decoration: none; }
+  .sommaire li a span:first-child { flex: 1; border-bottom: 1px dotted #cbd5e3; }
+  .sommaire li .toc-page { flex: none; font-weight: 700; min-width: 18pt; text-align: right; }
   .section-content { margin: 8pt 0; }
   ul, ol { margin: 6pt 0; padding-left: 24pt; }
   li { margin: 2pt 0; }
@@ -2080,23 +2228,22 @@ N'inclus PAS le titre de la section dans le contenu.`;
 </head>
 <body>
 
+<section class="print-page print-cover" id="page-garde">
 ${pageGardeHtml}
+</section>
 
-<div class="page-break"></div>
-<div class="sommaire">
-  <h2>SOMMAIRE</h2>
-  <ul>
-    ${sommairePrint}
-  </ul>
-</div>
+<section class="print-page" id="page-sommaire">
+  ${entetePrint()}
+  <div class="sommaire">
+    <h2>SOMMAIRE</h2>
+    <ul>
+      ${sommairePrint}
+    </ul>
+  </div>
+  ${piedPrint(2, totalPagesPrint)}
+</section>
 
 ${sectionsPrint}
-${annexesPrint}
-
-<div class="cobrand-print-footer">
-  <img src="/logo-aerorisq-mark.svg" alt="" />
-  <span>Propulsé par <strong>AERORISQ IA</strong> — Intelligence des risques aéroportuaires</span>
-</div>
 
 </body>
 </html>`;
@@ -2126,11 +2273,12 @@ ${annexesPrint}
 
   // Sommaire dérivé de l'état du document : il reflète en direct les titres
   // modifiés et les sections personnalisées ajoutées par l'inspecteur.
+  // Chaque entrée pointe vers la page (et donc le numéro de page) où elle se trouve.
   const headings = useMemo(() => {
-    const liste: { id: string; text: string; level: number }[] = [];
+    const liste: { id: string; text: string; level: number; pageCle: string }[] = [];
     const actif = (cle: CleSectionRapport) => profilRapport.sections.includes(cle);
-    const ajouter = (id: string, defaut: string, level: number) => {
-      liste.push({ id, text: titreSectionEffectif(sections, id, defaut), level });
+    const ajouter = (id: string, defaut: string, level: number, pageCle: string = id) => {
+      liste.push({ id, text: titreSectionEffectif(sections, id, defaut), level, pageCle });
     };
     if (actif('resume')) ajouter('resume', titreDefaut('resume'), 2);
     if (actif('introduction')) ajouter('introduction', titreDefaut('introduction'), 2);
@@ -2138,15 +2286,15 @@ ${annexesPrint}
     if (actif('equipe')) ajouter('equipe', titreDefaut('equipe'), 2);
     if (actif('deroulement')) {
       ajouter('deroulement', titreDefaut('deroulement'), 2);
-      ajouter('preparation', titreDefaut('preparation'), 3);
-      ajouter('reunionOuverture', titreDefaut('reunionOuverture'), 3);
-      ajouter('verificationSite', titreDefaut('verificationSite'), 3);
-      ajouter('reunionCloture', titreDefaut('reunionCloture'), 3);
+      ajouter('preparation', titreDefaut('preparation'), 3, 'deroulement');
+      ajouter('reunionOuverture', titreDefaut('reunionOuverture'), 3, 'deroulement');
+      ajouter('verificationSite', titreDefaut('verificationSite'), 3, 'deroulement');
+      ajouter('reunionCloture', titreDefaut('reunionCloture'), 3, 'deroulement');
     }
     if (actif('resultats')) {
       ajouter('resultats', titreDefaut('resultats'), 2);
-      ajouter('resultsIntro', titreDefaut('resultsIntro'), 3);
-      ajouter('resultsAnalysis', titreDefaut('resultsAnalysis'), 3);
+      ajouter('resultsIntro', titreDefaut('resultsIntro'), 3, 'resultats');
+      ajouter('resultsAnalysis', titreDefaut('resultsAnalysis'), 3, 'resultats');
     }
     if (actif('preoccupations')) ajouter('preoccupations', titreDefaut('preoccupations'), 2);
     if (actif('nonConformites')) ajouter('nonConformites', titreDefaut('nonConformites'), 2);
@@ -2158,6 +2306,7 @@ ${annexesPrint}
         id: cle,
         text: titreSectionEffectif(sections, cle, 'Nouvelle section'),
         level: 2,
+        pageCle: cle,
       });
     }
     if (actif('annexes') && (!annexesToutesMasquees || (!readOnly && !isSigned))) {
@@ -2165,6 +2314,50 @@ ${annexesPrint}
     }
     return liste;
   }, [sections, profilRapport, nbSectionsPerso, annexesToutesMasquees, readOnly, isSigned]);
+
+  // Pages imprimées dans l'ordre exact de rendu (page de garde et sommaire
+  // compris) : sert à la fois à la pagination des pieds de page et aux numéros
+  // affichés dans le sommaire.
+  const pagesImprimables = useMemo(() => {
+    const pages: string[] = ['garde', 'sommaire'];
+    const actif = (cle: CleSectionRapport) => profilRapport.sections.includes(cle);
+    if (actif('resume')) pages.push('resume');
+    if (actif('introduction')) pages.push('introduction');
+    if (actif('methodologie')) pages.push('methodologie');
+    if (actif('equipe')) pages.push('equipe');
+    if (actif('deroulement')) pages.push('deroulement');
+    if (actif('resultats')) pages.push('resultats');
+    if (actif('preoccupations')) pages.push('preoccupations');
+    if (actif('nonConformites')) pages.push('nonConformites');
+    if (actif('recommandations')) pages.push('recommandations');
+    if (actif('conclusion')) pages.push('conclusion');
+    for (const sectionPerso of sections._sectionsPersonnalisees || []) {
+      pages.push(`perso:${sectionPerso.id}`);
+    }
+    if (actif('annexes') && !annexesToutesMasquees) pages.push('annexes');
+    return pages;
+  }, [profilRapport, sections._sectionsPersonnalisees, annexesToutesMasquees]);
+  const totalPagesRapport = pagesImprimables.length;
+  const numeroPageDe = (cle: string): number | null => {
+    const index = pagesImprimables.indexOf(cle);
+    return index >= 0 ? index + 1 : null;
+  };
+  const titrePageDocument = (cle: string): string => {
+    if (cle === 'sommaire') return 'Sommaire';
+    if (cle === 'annexes') return titreSectionEffectif(sections, 'annexes', titreDefaut('annexes'));
+    if (estClePersonnalisee(cle)) return titreSectionEffectif(sections, cle, 'Nouvelle section');
+    return titreSectionEffectif(sections, cle, titreDefaut(cle));
+  };
+  const scrollVersPage = (pageCle: string) => {
+    const cible = document.getElementById(`page-${pageCle}`);
+    cible?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const cadrePage = (cle: string, titrePage?: string) => ({
+    titrePage: titrePage ?? titrePageDocument(cle),
+    reference: referenceActuelle,
+    numeroPage: numeroPageDe(cle),
+    totalPages: totalPagesRapport,
+  });
 
   const handleSign = () => setSignatureDialogOpen(true);
 
@@ -2595,21 +2788,32 @@ ${annexesPrint}
                 />
               </PageRapport>
 
-              <PageRapport cle="sommaire">
+              <PageRapport cle="sommaire" {...cadrePage('sommaire', 'Sommaire')}>
                 <div className="rapport-section">
                   <h2 className="rapport-heading">SOMMAIRE</h2>
-                  <div className="sommaire-list">
+                  <nav className="sommaire-list" aria-label="Sommaire du rapport">
                     {headings.map((h, idx) => (
-                      <div key={idx} className="sommaire-item" style={{ marginLeft: `${(h.level - 1) * 20}px` }}>
-                        {h.text}
-                      </div>
+                      <a
+                        key={`${h.id}-${idx}`}
+                        href={`#page-${h.pageCle}`}
+                        className="sommaire-item"
+                        style={{ paddingLeft: `${(h.level - 1) * 20}px` }}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          scrollVersPage(h.pageCle);
+                        }}
+                      >
+                        <span className="sommaire-texte">{h.text}</span>
+                        <span className="sommaire-pointilles" aria-hidden="true" />
+                        <span className="sommaire-page">{numeroPageDe(h.pageCle) ?? '—'}</span>
+                      </a>
                     ))}
-                  </div>
+                  </nav>
                 </div>
               </PageRapport>
 
               {sectionActive('resume') && (
-                <PageRapport cle="resume">
+                <PageRapport cle="resume" {...cadrePage('resume')}>
                   <div data-section-cle="resume">
                     <SectionEditeurRiche
                       cle="resume"
@@ -2627,7 +2831,7 @@ ${annexesPrint}
               )}
 
               {sectionActive('introduction') && (
-                <PageRapport cle="introduction">
+                <PageRapport cle="introduction" {...cadrePage('introduction')}>
                   <div data-section-cle="introduction">
                     <SectionEditeurRiche
                       cle="introduction"
@@ -2644,7 +2848,7 @@ ${annexesPrint}
               )}
 
               {sectionActive('methodologie') && (
-                <PageRapport cle="methodologie">
+                <PageRapport cle="methodologie" {...cadrePage('methodologie')}>
                   <div data-section-cle="methodologie">
                     <SectionEditeurRiche
                       cle="methodologie"
@@ -2661,7 +2865,7 @@ ${annexesPrint}
               )}
 
               {sectionActive('equipe') && (
-                <PageRapport cle="equipe">
+                <PageRapport cle="equipe" {...cadrePage('equipe')}>
                   <div className="rapport-section">
                     <TitreSectionEditable
                       valeur={titreSectionSaisie(sections, 'equipe', titreDefaut('equipe'))}
@@ -2684,7 +2888,7 @@ ${annexesPrint}
               )}
 
               {sectionActive('deroulement') && (
-                <PageRapport cle="deroulement">
+                <PageRapport cle="deroulement" {...cadrePage('deroulement')}>
                   <div className="rapport-section">
                     <TitreSectionEditable
                       valeur={titreSectionSaisie(sections, 'deroulement', titreDefaut('deroulement'))}
@@ -2744,7 +2948,7 @@ ${annexesPrint}
               )}
 
               {sectionActive('resultats') && (
-                <PageRapport cle="resultats">
+                <PageRapport cle="resultats" {...cadrePage('resultats')}>
                   <div className="rapport-section">
                     <TitreSectionEditable
                       valeur={titreSectionSaisie(sections, 'resultats', titreDefaut('resultats'))}
@@ -2781,7 +2985,7 @@ ${annexesPrint}
               )}
 
               {sectionActive('preoccupations') && (
-                <PageRapport cle="preoccupations">
+                <PageRapport cle="preoccupations" {...cadrePage('preoccupations')}>
                   <div data-section-cle="preoccupations">
                     <SectionEditeurRiche
                       cle="preoccupations"
@@ -2798,7 +3002,7 @@ ${annexesPrint}
               )}
 
               {sectionActive('nonConformites') && (
-                <PageRapport cle="nonConformites">
+                <PageRapport cle="nonConformites" {...cadrePage('nonConformites')}>
                   <div className="rapport-section">
                     <TitreSectionEditable
                       valeur={titreSectionSaisie(sections, 'nonConformites', titreDefaut('nonConformites'))}
@@ -2819,7 +3023,7 @@ ${annexesPrint}
               )}
 
               {sectionActive('recommandations') && (
-                <PageRapport cle="recommandations">
+                <PageRapport cle="recommandations" {...cadrePage('recommandations')}>
                   <div data-section-cle="recommandations">
                     <SectionEditeurRiche
                       cle="recommandations"
@@ -2836,7 +3040,7 @@ ${annexesPrint}
               )}
 
               {sectionActive('conclusion') && (
-                <PageRapport cle="conclusion">
+                <PageRapport cle="conclusion" {...cadrePage('conclusion')}>
                   <div data-section-cle="conclusion">
                     <SectionEditeurRiche
                       cle="conclusion"
@@ -2855,7 +3059,7 @@ ${annexesPrint}
               {(sections._sectionsPersonnalisees || []).map((sectionPerso) => {
                 const cle = `perso:${sectionPerso.id}`;
                 return (
-                  <PageRapport key={cle} cle={cle}>
+                  <PageRapport key={cle} cle={cle} {...cadrePage(cle, sectionPerso.titre)}>
                     <div data-section-cle={cle}>
                       <SectionEditeurRiche
                         cle={cle}
@@ -2874,7 +3078,7 @@ ${annexesPrint}
               })}
 
               {sectionActive('annexes') && (!annexesToutesMasquees || (!readOnly && !isSigned)) && (
-                <PageRapport cle="annexes" horsImpression={annexesToutesMasquees}>
+                <PageRapport cle="annexes" horsImpression={annexesToutesMasquees} {...cadrePage('annexes')}>
                   <div className="rapport-section">
                     <TitreSectionEditable
                       valeur={titreSectionSaisie(sections, 'annexes', titreDefaut('annexes'))}

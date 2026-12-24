@@ -504,6 +504,136 @@
 .rapport-a4 .rapport-content .sommaire a:hover {
   text-decoration: underline;
 }
+
+/* En-tête institutionnel, pied de page et sommaire paginé des feuilles A4. */
+.rapport-en-tete {
+  flex: none;
+  font-family: 'Times New Roman', Times, serif;
+  margin-bottom: 1.1em;
+}
+.rapport-en-tete-row1 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.rapport-en-tete-gauche {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.rapport-en-tete-logo {
+  height: 30px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+  flex: none;
+}
+.rapport-en-tete-org {
+  font-size: 9.5pt;
+  font-weight: 700;
+  color: var(--doc-ink-2);
+  line-height: 1.25;
+}
+.rapport-en-tete-rep {
+  font-size: 8pt;
+  color: var(--doc-ink-3);
+  text-align: right;
+  white-space: nowrap;
+  flex: none;
+}
+.rapport-en-tete-row2 {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 14px;
+  margin-top: 0.35em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--doc-accent);
+}
+.rapport-en-tete-ref {
+  font-size: 8.5pt;
+  color: var(--doc-ink-2);
+  white-space: nowrap;
+  flex: none;
+}
+.rapport-page-corps {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.rapport-pied-page {
+  flex: none;
+  margin-top: auto;
+  padding-top: 0.55em;
+  border-top: 1px solid var(--doc-line);
+  font-family: 'Times New Roman', Times, serif;
+}
+.rapport-pied-row1 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 8pt;
+  color: var(--doc-ink-2);
+}
+.rapport-pied-cobrand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 0.4em;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 7pt;
+  color: var(--doc-ink-3);
+}
+.rapport-pied-cobrand img {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  display: block;
+}
+.rapport-pied-cobrand strong {
+  color: var(--doc-ink-2);
+  font-weight: 700;
+}
+.rapport-a4 .rapport-content .sommaire-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+  margin-top: 0.75em;
+}
+.rapport-a4 .rapport-content .sommaire-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  color: var(--doc-ink);
+  text-decoration: none;
+  font-family: 'Times New Roman', Times, serif;
+  font-size: var(--rapport-body);
+  line-height: 1.55;
+  padding-top: 0.18em;
+  padding-bottom: 0.18em;
+}
+.rapport-a4 .rapport-content .sommaire-item:hover .sommaire-texte {
+  text-decoration: underline;
+}
+.rapport-a4 .rapport-content .sommaire-texte {
+  flex: 0 1 auto;
+}
+.rapport-a4 .rapport-content .sommaire-pointilles {
+  flex: 1 1 auto;
+  min-width: 1.2em;
+  border-bottom: 1px dotted var(--doc-line-strong);
+  transform: translateY(-0.22em);
+}
+.rapport-a4 .rapport-content .sommaire-page {
+  flex: none;
+  min-width: 1.4em;
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
 .rapport-a4 .rapport-content {
   padding: 2cm;
 }
@@ -896,6 +1026,8 @@
     max-width: none;
   }
   .rapport-a4 .rapport-content .rapport-page {
+    display: flex;
+    flex-direction: column;
     width: 210mm;
     max-width: 100%;
     min-height: 297mm;
@@ -980,9 +1112,11 @@
     gap: 0 !important;
   }
   .rapport-a4 .rapport-content .rapport-page {
+    display: flex !important;
+    flex-direction: column !important;
     width: auto !important;
     max-width: none !important;
-    min-height: 0 !important;
+    min-height: 252mm !important;
     padding: 0 !important;
     margin: 0 !important;
     border: none !important;
