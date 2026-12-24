@@ -348,8 +348,12 @@ export const createSurveillancesSlice: StateCreator<AppStore, [], [], Surveillan
       return
     }
 
-    // Le pool C3 change → risque à jour via bus.
-    storeEvents.emit('risque:recalcul-demande', { aerodrome_id: surveillance.aerodrome_id })
+    // Aucun recalcul de profil risque ici : seule une surveillance `planifiee`
+    // est supprimable (garde ci-dessus) et une surveillance planifiée n'entre
+    // pas dans le calcul C3 (qui ne retient que les surveillances terminées
+    // avec un score). Déclencher recalculerProfilRisque + modèles avancés +
+    // réécriture du store persisté (~14 Mo) figeait l'interface plusieurs
+    // secondes après la suppression.
     // Purger les délégations orphelines liées à la surveillance supprimée
     set((s) => ({ delegations: s.delegations.filter(d => d.surveillance_id !== id) }))
     const equipeIds = surveillance.equipe_ids || []

@@ -88,6 +88,8 @@ describe('surveillancesSlice', () => {
     // La restauration du planning est du ressort de l'abonné
     // (registerStoreSubscriptions) : ici on prouve l'émission.
     expect(spy).toHaveBeenCalledWith('planning:mission-annulee', { planning_id: 'p1' })
+    // Une surveillance planifiée ne contribue pas au C3 : pas de recalcul risque coûteux.
+    expect(spy).not.toHaveBeenCalledWith('risque:recalcul-demande', { aerodrome_id: 'a1' })
     spy.mockRestore()
     // Le planning reste inchangé en isolation (aucun abonné ici).
     const plannings = (s.getState() as unknown as { plannings: { statut: string }[] }).plannings
