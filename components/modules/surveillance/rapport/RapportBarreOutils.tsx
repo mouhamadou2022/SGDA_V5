@@ -4,7 +4,7 @@ import React, { useEffect, useReducer, useState } from 'react'
 import type { Editor } from '@tiptap/react'
 import {
   AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, Brain, CaseLower, CaseUpper,
-  ClipboardPaste, Clock, Copy, Download, FileSignature, FileText, Highlighter, Indent,
+  ClipboardPaste, Clock, Copy, Download, FilePen, FileSignature, FileText, Highlighter, Indent,
   Italic, Link2, List, ListOrdered, Loader2, Mic, MicOff, Outdent, Palette, Plus, Printer,
   Quote, Redo2, RefreshCw, RemoveFormatting, Replace, Save, Scissors, Search, Sparkles,
   Strikethrough, Subscript, Superscript, Table as TableIcon, Trash2, Underline, Undo2,
@@ -123,6 +123,8 @@ export interface RapportBarreOutilsProps {
   onSave: () => void
   onExportPDF: () => void
   onExportWord: () => void
+  onOuvrirOnlyOffice: () => void
+  onlyOfficeEnCours?: boolean
   onPrint: () => void
   onRegenerate: () => void
   onSigner: () => void
@@ -143,7 +145,8 @@ export interface RapportBarreOutilsProps {
 
 export function RapportBarreOutils({
   editeur, stats, lastSaved, readOnly, isSigned,
-  onSave, onExportPDF, onExportWord, onPrint, onRegenerate, onSigner,
+  onSave, onExportPDF, onExportWord, onOuvrirOnlyOffice, onlyOfficeEnCours = false,
+  onPrint, onRegenerate, onSigner,
   onToggleChat, chatOpen, onDictate, isDictating, onShowVersions,
   onAnalyse, onAmeliorerSection, isImproving, sectionActiveTitre,
   zoom, onSetZoom, recherche, onAjouterSection,
@@ -630,6 +633,18 @@ export function RapportBarreOutils({
         </button>
         <button type="button" onClick={onExportWord} className="btn btn-sm gap-1 px-2 py-1 text-[11px]">
           <FileText className="h-3.5 w-3.5" /> Word
+        </button>
+        <button
+          type="button"
+          onClick={onOuvrirOnlyOffice}
+          disabled={readOnly || isSigned || onlyOfficeEnCours}
+          title="Édition Word avancée avec ONLYOFFICE (suivi des modifications, commentaires, mise en forme complète)"
+          className="btn btn-sm gap-1 px-2 py-1 text-[11px]"
+        >
+          {onlyOfficeEnCours
+            ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            : <FilePen className="h-3.5 w-3.5" />}
+          Éditeur Word
         </button>
         <button type="button" onClick={onPrint} className="btn btn-sm gap-1 px-2 py-1 text-[11px]">
           <Printer className="h-3.5 w-3.5" /> Imprimer

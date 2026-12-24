@@ -1,0 +1,50 @@
+# ONLYOFFICE Docs - Document Server auto-hébergé pour SGDA V5
+#
+# Prérequis : Docker + Docker Compose, un secret JWT partagé avec l'application.
+# Démarrage :
+#   ONLYOFFICE_JWT_SECRET="secret-tres-long" docker compose -f docker-compose.onlyoffice.yml up -d
+# Puis renseigner dans .env.local / Vercel :
+#   ONLYOFFICE_DOCUMENT_SERVER_URL=http://localhost:8082   (ou https://onlyoffice.anacim.sn en prod)
+#   ONLYOFFICE_JWT_SECRET=<le même secret>
+#   ONLYOFFICE_APP_URL=http://host.docker.internal:3000     (dev Docker local)
+#   ONLYOFFICE_APP_URL=https://sgda.anacim.sn               (production)
+#
+# En production : placer un reverse proxy HTTPS devant ce service et ne jamais
+# exposer le Document Server sans TLS. Les données restent sur l'infrastructure ANACIM.
+
+services:
+  onlyoffice-documentserver:
+    image: onlyoffice/documentserver:latest
+    container_name: sgda-onlyoffice
+    restart: unless-stopped
+    ports:
+      - "${ONLYOFFICE_HTTP_PORT:-8082}:80"
+    environment:
+      JWT_ENABLED: "true"
+      JWT_SECRET: "${ONLYOFFICE_JWT_SECRET:?Definir ONLYOFFICE_JWT_SECRET (identique a ONLYOFFICE_JWT_SECRET de l'application)}"
+      JWT_HEADER: "Authorization"
+      JWT_IN_BODY: "true"
+      # Autorise le Document Server à télécharger les DOCX depuis l'URL privée de
+      # l'application (réseau ANACIM / Docker host.docker.internal).
+      ALLOW_PRIVATE_IP_ADDRESS: "true"
+    volumes:
+      - onlyoffice_logs:/var/log/onlyoffice
+      - onlyoffice_data:/var/www/onlyoffice/Data
+      - onlyoffice_lib:/var/lib/onlyoffice
+      - onlyoffice_db:/var/lib/postgresql
+      - onlyoffice_rabbitmq:/var/lib/rabbitmq
+      - onlyoffice_redis:/var/lib/redis
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost/healthcheck || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+
+volumes:
+  onlyoffice_logs:
+  onlyoffice_data:
+  onlyoffice_lib:
+  onlyoffice_db:
+  onlyoffice_rabbitmq:
+  onlyoffice_redis:

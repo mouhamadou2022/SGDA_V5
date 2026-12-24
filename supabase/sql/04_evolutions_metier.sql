@@ -795,3 +795,50 @@ GRANT INSERT ON demandes_acces TO authenticated, anon;
 -- ============================================================
 
 -- ╔══════════════════════════════════════════════════════════╗
+
+-- ============================================================
+-- MODE FINALISATION WORD ONLYOFFICE (edition avancee du rapport)
+-- ============================================================
+-- DOCX de travail edites dans ONLYOFFICE : une ligne par version, le fichier
+-- binaire vit dans le bucket prive `rapport-documents`. Aucune ecriture directe
+-- navigateur : les routes API serveur utilisent service_role (jamais expose).
+
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('rapport-documents', 'rapport-documents', false)
+ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS public.rapport_documents_word (
+  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  surveillance_id uuid NOT NULL REFERENCES public.surveillances(id) ON DELETE CASCADE,
+  version         integer NOT NULL,
+  storage_path    text NOT NULL,
+  nom_fichier     text NOT NULL DEFAULT 'Rapport_surveillance.docx',
+  taille_octets   bigint NOT NULL DEFAULT 0,
+  sha256          text,
+  auteur_id       text,
+  auteur_nom      text,
+  source          varchar(20) NOT NULL DEFAULT 'aerorisq',
+  statut          varchar(20) NOT NULL DEFAULT 'brouillon',
+  cle_onlyoffice  text,
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  updated_at      timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT rapport_documents_word_surv_version_unique UNIQUE (surveillance_id, version)
+);
+
+CREATE INDEX IF NOT EXISTS idx_rapport_documents_word_surv
+  ON public.rapport_documents_word (surveillance_id, version DESC);
+
+COMMENT ON TABLE public.rapport_documents_word IS 'Versions DOCX du rapport de surveillance (generees par AERORISQ ou editees dans ONLYOFFICE)';
+COMMENT ON COLUMN public.rapport_documents_word.source IS 'aerorisq = genere par AERORISQ ; onlyoffice = sauvegarde callback ONLYOFFICE';
+COMMENT ON COLUMN public.rapport_documents_word.sha256 IS 'Empreinte SHA-256 du fichier DOCX stocke (integrite et idempotence callback)';
+
+ALTER TABLE public.rapport_documents_word ENABLE ROW LEVEL SECURITY;
+
+-- Lecture seule pour les roles habilities (ecriture via service_role uniquement).
+DROP POLICY IF EXISTS rapport_documents_word_select ON public.rapport_documents_word;
+CREATE POLICY rapport_documents_word_select ON public.rapport_documents_word
+  FOR SELECT TO authenticated
+  USING (get_user_role() IN ('admin','inspector','dg_anacim'));
+
+GRANT SELECT ON public.rapport_documents_word TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.rapport_documents_word TO service_role;

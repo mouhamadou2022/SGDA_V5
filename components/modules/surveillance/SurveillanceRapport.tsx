@@ -4,7 +4,7 @@
 import { authFetch } from '@/lib/api/authFetch'
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { FileText, Download, Printer, PenLine, X, CheckCircle, AlertCircle, Sparkles, Loader2, Brain, History, Clock } from 'lucide-react'
+import { FileText, FilePen, RefreshCw, Download, Printer, PenLine, X, CheckCircle, AlertCircle, Sparkles, Loader2, Brain, History, Clock } from 'lucide-react'
 import type { Editor } from '@tiptap/react'
 import { Card } from '@/components/ui/card';
 import { useAppStore } from '@/lib/store';
@@ -24,6 +24,12 @@ import { PAOE_LABELS, type PAOELevel } from '@/types/checklist';
 import { reportAgent } from '@/lib/ia/agents/reportAgent';
 import { SectionEditeurRiche, TitreSectionEditable } from './rapport/SectionEditeurRiche';
 import { RapportBarreOutils } from './rapport/RapportBarreOutils';
+import { OnlyOfficeEditeurModal } from './rapport/OnlyOfficeEditeurModal';
+import type {
+  DocumentWordRapportPublic,
+  ReponseConfigurationOnlyOffice,
+  ReponseVersionsOnlyOffice,
+} from '@/lib/onlyoffice/types';
 import { ChatIALateralRapport } from './ChatIALateralRapport';
 import { confirmDialog } from '@/lib/confirmDialog';
 import { libelleNiveauEcart, libelleNiveauRisqueEcart, maturiteEcart } from '@/lib/ecarts/niveauEcart';
@@ -570,6 +576,12 @@ export default function SurveillanceRapport({
   const [showAnalyse, setShowAnalyse] = useState(false);
   const [analyseResult, setAnalyseResult] = useState<{ score: number; grade: string; forces: string[]; faiblesses: string[] } | null>(null);
   const [showVersionHistory, setShowVersionHistory] = useState(false);
+  const [onlyOfficeSession, setOnlyOfficeSession] = useState<ReponseConfigurationOnlyOffice | null>(null);
+  const [onlyOfficeChargement, setOnlyOfficeChargement] = useState(false);
+  const [onlyOfficeConfigure, setOnlyOfficeConfigure] = useState<boolean | null>(null);
+  const [documentsWord, setDocumentsWord] = useState<DocumentWordRapportPublic[]>([]);
+  const [documentsWordChargement, setDocumentsWordChargement] = useState(false);
+  const [documentsWordErreur, setDocumentsWordErreur] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [showPreflightDetails, setShowPreflightDetails] = useState(false);
   const recognitionRef = useRef<any>(null);
@@ -612,6 +624,33 @@ export default function SurveillanceRapport({
   const handlePageGardeChange = (field: string, value: string) => {
     setPageGardeFields(prev => ({ ...prev, [field]: value }));
   };
+
+  const chargerDocumentsWord = useCallback(async () => {
+    if (!surveillanceId) return;
+    setDocumentsWordChargement(true);
+    try {
+      const reponse = await authFetch(`/api/rapports/onlyoffice?surveillanceId=${encodeURIComponent(surveillanceId)}`);
+      const data = await reponse.json().catch(() => ({})) as Partial<ReponseVersionsOnlyOffice> & { error?: string; schemaManquant?: boolean };
+      if (!reponse.ok) {
+        throw new Error(data.error || `Erreur HTTP ${reponse.status}`);
+      }
+      setDocumentsWord(Array.isArray(data.versions) ? data.versions : []);
+      setOnlyOfficeConfigure(Boolean(data.configure));
+      setDocumentsWordErreur(
+        data.schemaManquant
+          ? "Schéma Word ONLYOFFICE absent : exécutez le lot SQL 04_evolutions_metier.sql dans Supabase."
+          : null,
+      );
+    } catch (err) {
+      setDocumentsWordErreur(err instanceof Error ? err.message : 'Impossible de charger les versions Word.');
+    } finally {
+      setDocumentsWordChargement(false);
+    }
+  }, [surveillanceId]);
+
+  useEffect(() => {
+    if (showVersionHistory) void chargerDocumentsWord();
+  }, [showVersionHistory, chargerDocumentsWord]);
 
   const sectionsRef = useRef(sections);
   sectionsRef.current = sections;
@@ -1578,25 +1617,91 @@ N'inclus PAS le titre de la section dans le contenu.`;
     return preflight;
   }, [preflightCourant, user?.id, addNotification]);
 
+  // Génère le DOCX de référence à partir du modèle documentaire unique.
+  const genererBlobRapportWord = async (): Promise<Blob> => {
+    const { batirRapportSurveillanceWord } = await import('@/lib/services/rapportSurveillancePdf');
+    return batirRapportSurveillanceWord({
+      surveillance,
+      aerodrome,
+      profil,
+      items: checklistItemsEffectifs,
+      ecarts: surveillanceEcarts(),
+      utilisateurs,
+      expertsExternes: expertsRequis,
+      sections,
+      pageGardeFields,
+      dgNom,
+      reference: referenceActuelle,
+    });
+  };
+
+  // Édition Word avancée : le DOCX courant est envoyé au serveur, stocké, puis
+  // ouvert dans ONLYOFFICE via une configuration signée.
+  const handleOuvrirOnlyOffice = async () => {
+    if (readOnly || isSigned) {
+      toast('warning', 'Le rapport est verrouillé et ne peut pas être modifié.', 'Édition Word', 4000);
+      return;
+    }
+    if (onlyOfficeChargement) return;
+    setOnlyOfficeChargement(true);
+    try {
+      const blob = await genererBlobRapportWord();
+      const nomFichier = `${sanitiserNomFichier(`Rapport_${aerodrome?.code_oaci || 'rapport'}_${referenceActuelle}`)}.docx`;
+      const formulaire = new FormData();
+      formulaire.append('surveillanceId', surveillanceId);
+      formulaire.append('nomFichier', nomFichier);
+      formulaire.append('fichier', blob, nomFichier);
+      const reponse = await authFetch('/api/rapports/onlyoffice', { method: 'POST', body: formulaire });
+      const data = await reponse.json().catch(() => ({})) as Partial<ReponseConfigurationOnlyOffice> & { error?: string; code?: string };
+      if (!reponse.ok || !data.documentServerUrl || !data.config) {
+        toast(
+          'error',
+          data.error || 'Impossible de préparer la session ONLYOFFICE.',
+          data.code === 'ONLYOFFICE_NON_CONFIGURE' ? 'ONLYOFFICE non configuré' : 'Édition Word indisponible',
+          9000,
+        );
+        return;
+      }
+      setOnlyOfficeSession(data as ReponseConfigurationOnlyOffice);
+      void chargerDocumentsWord();
+    } catch (err) {
+      toast(
+        'error',
+        err instanceof Error ? err.message : 'Erreur de préparation de l’édition Word.',
+        'ONLYOFFICE',
+        8000,
+      );
+    } finally {
+      setOnlyOfficeChargement(false);
+    }
+  };
+
+  const telechargerDocumentWord = useCallback(async (document: DocumentWordRapportPublic) => {
+    try {
+      const reponse = await authFetch(`/api/rapports/onlyoffice/telecharger?id=${encodeURIComponent(document.id)}`);
+      if (!reponse.ok) {
+        const data = await reponse.json().catch(() => ({})) as { error?: string };
+        throw new Error(data.error || `Erreur HTTP ${reponse.status}`);
+      }
+      const blob = await reponse.blob();
+      const { downloadBlob } = await import('@/lib/pdfGenerator');
+      downloadBlob(blob, document.nom_fichier || 'Rapport_surveillance.docx');
+    } catch (err) {
+      toast(
+        'error',
+        err instanceof Error ? err.message : 'Impossible de télécharger le document Word.',
+        'Téléchargement Word',
+        6000,
+      );
+    }
+  }, []);
+
   // Export Word (.docx) via le moteur partagé ANACIM
   const handleExportDOCX = async () => {
     try {
       controlerAvantGeneration();
       const reference = referenceActuelle;
-      const { batirRapportSurveillanceWord } = await import('@/lib/services/rapportSurveillancePdf');
-      const blob = await batirRapportSurveillanceWord({
-        surveillance,
-        aerodrome,
-        profil,
-        items: checklistItemsEffectifs,
-        ecarts: surveillanceEcarts(),
-        utilisateurs,
-        expertsExternes: expertsRequis,
-        sections,
-        pageGardeFields,
-        dgNom,
-        reference,
-      });
+      const blob = await genererBlobRapportWord();
       const { downloadBlob } = await import('@/lib/pdfGenerator');
       downloadBlob(blob, `${sanitiserNomFichier(`Rapport_${aerodrome?.code_oaci || 'rapport'}_${reference}`)}.docx`);
       addNotification({
@@ -2327,6 +2432,8 @@ ${(sections._sectionsPersonnalisees || []).map(s => `
         onSave={handleSave}
         onExportPDF={handleExportPDF}
         onExportWord={handleExportDOCX}
+        onOuvrirOnlyOffice={() => { void handleOuvrirOnlyOffice() }}
+        onlyOfficeEnCours={onlyOfficeChargement}
         onPrint={handlePrint}
         onRegenerate={generateFullReport}
         onSigner={handleSign}
@@ -2670,6 +2777,83 @@ ${(sections._sectionsPersonnalisees || []).map(s => `
               <button className="modal-close" onClick={() => setShowVersionHistory(false)} aria-label="Fermer"><X className="w-4 h-4" /></button>
             </div>
             <div className="modal-body flex-1 overflow-y-auto p-5">
+              <div className="mb-5 rounded-xl border border-border bg-gray-50/60 p-4">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                      <FilePen className="h-4 w-4 text-brand" />
+                      Documents Word — éditeur avancé (ONLYOFFICE)
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      Versions DOCX générées par AERORISQ puis retravaillées dans ONLYOFFICE.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => { void chargerDocumentsWord() }}
+                      disabled={documentsWordChargement}
+                      className="btn btn-secondary btn-sm gap-1 text-[11px]"
+                    >
+                      {documentsWordChargement
+                        ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        : <RefreshCw className="h-3.5 w-3.5" />}
+                      Actualiser
+                    </button>
+                    {!readOnly && !isSigned && (
+                      <button
+                        type="button"
+                        onClick={() => { void handleOuvrirOnlyOffice() }}
+                        disabled={onlyOfficeChargement}
+                        className="btn btn-primary btn-sm gap-1 text-[11px]"
+                      >
+                        {onlyOfficeChargement
+                          ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          : <FilePen className="h-3.5 w-3.5" />}
+                        Ouvrir l’éditeur Word
+                      </button>
+                    )}
+                  </div>
+                </div>
+                {documentsWordErreur && (
+                  <p className="text-xs text-danger">{documentsWordErreur}</p>
+                )}
+                {!documentsWordErreur && documentsWord.length === 0 && !documentsWordChargement && (
+                  <p className="text-xs text-muted-foreground">
+                    Aucun document Word ONLYOFFICE pour le moment.{' '}
+                    {onlyOfficeConfigure === false
+                      ? 'Configurez ONLYOFFICE_DOCUMENT_SERVER_URL et ONLYOFFICE_JWT_SECRET pour activer l’édition avancée.'
+                      : 'Cliquez sur « Ouvrir l’éditeur Word » pour créer une première version de travail.'}
+                  </p>
+                )}
+                {documentsWord.length > 0 && (
+                  <ul className="space-y-2">
+                    {documentsWord.map((document) => (
+                      <li
+                        key={document.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-white px-3 py-2"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-medium text-foreground">
+                            v{document.version} · {document.source === 'onlyoffice' ? 'Édité dans ONLYOFFICE' : 'Généré par AERORISQ'}
+                          </p>
+                          <p className="text-[11px] text-muted-foreground">
+                            {formatDateHeure(document.created_at)} · {document.auteur_nom || 'Auteur non renseigné'} · {Math.max(1, Math.round((document.taille_octets || 0) / 1024))} Ko
+                            {document.sha256 ? ` · SHA-256 ${document.sha256.slice(0, 10)}…` : ''}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => { void telechargerDocumentWord(document) }}
+                          className="btn btn-secondary btn-sm gap-1 text-[11px]"
+                        >
+                          <Download className="h-3.5 w-3.5" /> Télécharger
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
               {versionsRapport.length === 0 ? (
                 <p className="text-center text-muted-foreground">Aucune version enregistrée pour le moment. Une version est créée à chaque modification importante du rapport.</p>
               ) : (
@@ -2729,6 +2913,16 @@ ${(sections._sectionsPersonnalisees || []).map(s => `
             <div className="modal-footer"><button className="btn btn-secondary" onClick={() => setShowVersionHistory(false)}>Fermer</button></div>
           </div>
         </div>
+      )}
+
+      {onlyOfficeSession && (
+        <OnlyOfficeEditeurModal
+          session={onlyOfficeSession}
+          onClose={() => {
+            setOnlyOfficeSession(null);
+            void chargerDocumentsWord();
+          }}
+        />
       )}
 
       {showAnalyse && createPortal(
