@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { Card } from '@/components/ui/card';
 import { Save, FileText, CheckCircle, XCircle, AlertCircle, PenLine, Eye, Calendar, MapPin, Edit3, Check, X, ChevronDown, Trash2, Info, Brain, Wifi, WifiOff, ClipboardList, Shield, TrendingUp, AlertTriangle, Zap, Upload, Users } from 'lucide-react'
 import { EquipeNoms } from './EquipeNoms';
+import { ExemptionsActivesBanner } from './ExemptionsActivesBanner';
 import { FileUploader } from '@/components/ui/FileUploader';
 import { SignaturePadWithColor } from '@/components/modules/signatures/SignaturePadWithColor';
 import { useOptimizedStore } from '@/lib/performance/globalOptimizer';
@@ -1785,20 +1786,11 @@ export function SurveillanceChecklistPAC({
         </div>
 
         {/* Alertes exemptions actives */}
-        {(checklistData.exemptions_actives && checklistData.exemptions_actives.length > 0) && (
-          <div className="alert alert-warning mb-4">
-            <AlertTriangle className="alert-icon" />
-            <div className="alert-content">
-              <p className="font-medium">⚠️ Exemptions actives détectées</p>
-              <p className="text-sm mt-1">
-                Cet aérodrome bénéficie d'exemption(s) active(s) :
-                {checklistData.exemptions_actives.map(e => ` ${e.reference}`).join(', ')}
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                Les mesures d'atténuation associées ont été automatiquement ajoutées à cette checklist.
-              </p>
-            </div>
-          </div>
+        <ExemptionsActivesBanner exemptions={exemptionsActives} className="mb-4" />
+        {exemptionsActives.some(e => (e.mesures || []).length > 0) && (
+          <p className="text-xs text-foreground/80 -mt-2 mb-3">
+            Les mesures d'atténuation associées ont été automatiquement ajoutées à cette checklist.
+          </p>
         )}
 
         {/* Informations */}

@@ -16,6 +16,7 @@ import { useAppStore } from '@/lib/store';
 import { getSurveillanceEquipeIds } from '@/lib/surveillanceTeam';
 import { ChecklistStandardTable } from '@/components/modules/checklist/ChecklistStandardTable';
 import { EquipeNoms } from './EquipeNoms';
+import { ExemptionsActivesBanner } from './ExemptionsActivesBanner';
 import { veillerItemStandard } from '@/lib/ia/watchdogEvaluation';
 import { estResultatValide, estItemTermine } from '@/lib/domaines';
 import { groupesPourSurveillance, domainesGroupePourUtilisateur } from '@/lib/certification/groupesVerification';
@@ -131,7 +132,7 @@ export function SurveillanceChecklistStandard({
   modeSaisie = 'clavier',
 }: {
   surveillanceId: string;
-  surveillance: { aerodrome?: { code_oaci: string; nom: string }; type: import('@/lib/checklistMemory').TypeInspection; date_debut: string; equipe_ids: string[]; chef_id: string; statut?: string; planning_id?: string; };
+  surveillance: { aerodrome_id?: string; aerodrome?: { code_oaci: string; nom: string }; type: import('@/lib/checklistMemory').TypeInspection; date_debut: string; equipe_ids: string[]; chef_id: string; statut?: string; planning_id?: string; };
   onSave?: (checklistState: any) => void;
   onComplete?: () => void;
   readOnly?: boolean;
@@ -213,11 +214,12 @@ export function SurveillanceChecklistStandard({
   // Identifiant RÉEL (id, jamais le code OACI) : les lectures comme les
   // écritures (updateAerodrome, recalcul) exigent l'id — le code rendait
   // chaque accès silencieux (bug Saint-Louis : maturité jamais persistée).
-  const aerodrome = useAppStore(s => {
-    const parCode = surveillance.aerodrome?.code_oaci;
-    return s.aerodromes.find(a => a.id === (surveillance as { aerodrome_id?: string }).aerodrome_id) ||
-      (parCode ? s.aerodromes.find(a => a.code_oaci === parCode) : undefined);
-  });
+  const surveillanceTyped = surveillance as { aerodrome_id?: string };
+  const parCode = surveillance.aerodrome?.code_oaci;
+  const aerodrome = useAppStore(s =>
+    (surveillanceTyped.aerodrome_id ? s.aerodromes.find(a => a.id === surveillanceTyped.aerodrome_id) : undefined) ||
+    (parCode ? s.aerodromes.find(a => a.code_oaci === parCode) : undefined)
+  );
   const aerodromeId = aerodrome?.id || '';
   const profil = aerodromeId ? profilsRisque?.[aerodromeId] || null : null;
   const exemptionsActives = aerodromeId ? getExemptionsActives(aerodromeId) : [];
@@ -1112,13 +1114,7 @@ export function SurveillanceChecklistStandard({
           </div>
           {exemptionsActives.length > 0 && (
             <div className="mt-3 pt-3 border-t border-warning/30">
-              <p className="text-[11px] font-semibold text-warning uppercase tracking-wide mb-2 flex items-center gap-2"><Shield className="w-3 h-3" /> Exemptions actives ({exemptionsActives.length})</p>
-              <div className="flex flex-wrap gap-2">
-                {exemptionsActives.map(e => (
-                  <span key={e.id} className="inline-flex items-center px-2 py-0.5 rounded-full text-[12px] font-medium bg-warning-soft text-warning border border-warning/20" title={e.description}>{e.reference}</span>
-                ))}
-              </div>
-              <p className="text-[11px] text-muted-foreground mt-1">Les mesures d'atténuation seront ajoutées aux checklists de suivi.</p>
+              <ExemptionsActivesBanner exemptions={exemptionsActives} />
             </div>
           )}
       </Card>

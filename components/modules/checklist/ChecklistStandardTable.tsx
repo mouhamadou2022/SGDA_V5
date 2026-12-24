@@ -1114,7 +1114,7 @@ function ElementSection({
         </div>
         <div className="flex items-center gap-2">
           {total > 0 && (
-            <span className={`${conformiteBadgeClass(conformite)} text-[11px] font-semibold`}>
+            <span className={`${conformiteBadgeClass(conformite)} checklist-header-badge text-[11px] font-semibold`}>
               Conformité {conformite}% — {done}/{total}
             </span>
           )}
@@ -1145,18 +1145,18 @@ function ElementSection({
           {ssdList.map(ssd => (
             ((ssd.items?.length ?? 0) > 0 || canEdit) ? (
               <div key={ssd.id}>
-                <div className="px-2 py-1 bg-slate-50 border-t border-border/50 flex items-center justify-between">
+                <div className="px-2 py-1 bg-muted/50 border-t border-border/50 flex items-center justify-between">
                   {canEdit ? (
                     <InlineEdit
                       value={ssd.nom}
                       onChange={v => onMutateSd?.({ ...sd, sousSousDomaines: (sd.sousSousDomaines || []).map(s => s.id === ssd.id ? { ...s, nom: v } : s) })}
                       readOnly={!canEdit}
-                      className="text-[12px] font-semibold text-slate-500 uppercase tracking-wider"
+                      className="text-[12px] font-semibold text-foreground uppercase tracking-wider"
                       inputClassName="text-[12px] font-semibold uppercase"
                       placeholder="Nom du groupe"
                     />
                   ) : (
-                    <span className="text-[12px] font-semibold text-slate-500 uppercase tracking-wider">{ssd.nom.replace(/^[A-Z]{2,4}-\d+\s*/, '')}</span>
+                    <span className="text-[12px] font-semibold text-foreground uppercase tracking-wider">{ssd.nom.replace(/^[A-Z]{2,4}-\d+\s*/, '')}</span>
                   )}
                   {canEdit && (
                     <button type="button"
@@ -1313,12 +1313,12 @@ export function ChecklistStandardTable({
           <div key={domaine.id} className="card border-border overflow-hidden">
 
             {/* ── Domaine header ── */}
-            <div role="button" tabIndex={0} onKeyDown={clavierActivation} className="cursor-pointer bg-brand hover:bg-brand transition-colors"
+            <div role="button" tabIndex={0} onKeyDown={clavierActivation} className="checklist-domaine-header cursor-pointer bg-brand text-brand-foreground hover:bg-brand transition-colors"
               onClick={() => toggleDomaine(domaine.id)}>
               <div className="px-3 py-2.5 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <Shield className="w-5 h-5 text-brand/80" />
-                  <span className="inline-flex items-center justify-center w-7 h-7 rounded-md text-[12px] font-bold bg-white/20 text-white flex-shrink-0">
+                  <Shield className="w-5 h-5 text-brand-foreground" />
+                  <span className="inline-flex items-center justify-center w-7 h-7 rounded-md text-[12px] font-bold bg-white/20 text-brand-foreground flex-shrink-0">
                     {domaine.nom.slice(0, 3)}
                   </span>
                   <div>
@@ -1327,14 +1327,14 @@ export function ChecklistStandardTable({
                         value={domaine.nom}
                         onChange={e => mutateDomaines(ds => ds.map(d => d.id === domaine.id ? { ...d, nom: e.target.value } : d))}
                         title={getDomaineLabel(domaine.nom) === domaine.nom ? 'Code domaine' : `${getDomaineLabel(domaine.nom)} — cliquer pour changer`}
-                        className="font-semibold text-[14px] text-brand bg-white/95 border border-brand/40 rounded px-1.5 py-1 outline-none focus:ring-1 focus:ring-brand/50 cursor-pointer"
+                        className="font-semibold text-[14px] checklist-inline-input border border-brand/40 rounded px-1.5 py-1 outline-none focus:ring-1 focus:ring-brand/50 cursor-pointer"
                       >
                         {getDomaineCodeOptions(domaine.nom).map(o => (
                           <option key={o.value} value={o.value}>{o.label}</option>
                         ))}
                       </select>
                     ) : (
-                      <p className="font-semibold text-[14px] text-white">{domaine.nom}</p>
+                      <p className="font-semibold text-[14px] text-brand-foreground">{domaine.nom}</p>
                     )}
                     {canEdit ? (
                       <InlineEdit
@@ -1342,25 +1342,25 @@ export function ChecklistStandardTable({
                         onChange={v => mutateDomaines(ds => ds.map(d => d.id === domaine.id ? { ...d, description: v } : d))}
                         readOnly={!canEdit}
                         multiline
-                        className="text-[12px] text-brand/80"
-                        inputClassName="text-[12px] text-brand bg-white/95"
+                        className="text-[12px] text-brand-foreground"
+                        inputClassName="text-[12px] checklist-inline-input"
                         placeholder="Description du domaine…"
                       />
                     ) : domaine.description ? (
-                      <p className="text-[12px] text-brand/80">{domaine.description} — {total} items</p>
+                      <p className="text-[12px] text-brand-foreground">{domaine.description} — {total} items</p>
                     ) : null}
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   {total > 0 && (
-                    <span className={`${conformiteBadgeClass(conformite)} font-semibold text-[12px]`}>
+                    <span className={`${conformiteBadgeClass(conformite)} checklist-header-badge font-semibold text-[12px]`}>
                       Conformité {conformite}% — {done}/{total}
                     </span>
                   )}
                   {canEdit && (
                     <button type="button"
                       onClick={(e) => { e.stopPropagation(); setAddingSd(domaine.id); setNewSdName(''); }}
-                      className="p-1 rounded text-brand/80 hover:text-white hover:bg-white/20 transition-colors"
+                      className="p-1 rounded text-brand-foreground hover:bg-white/20 transition-colors"
                       aria-label="Ajouter un sous-domaine" title="Ajouter un sous-domaine">
                       <Plus className="w-3 h-3" />
                     </button>
@@ -1377,12 +1377,12 @@ export function ChecklistStandardTable({
                           if (ok) mutateDomaines(ds => ds.filter(d => d.id !== domaine.id));
                         });
                       }}
-                      className="p-1 rounded text-brand/80 hover:text-danger/80 hover:bg-danger/40 transition-colors"
+                      className="p-1 rounded text-brand-foreground hover:text-danger-foreground hover:bg-danger/80 transition-colors"
                       aria-label="Supprimer le domaine" title="Supprimer le domaine">
                       <Trash2 className="w-3 h-3" />
                     </button>
                   )}
-                  {isCollapsed ? <ChevronRight className="w-4 h-4 text-brand/80" /> : <ChevronDown className="w-4 h-4 text-brand/80" />}
+                  {isCollapsed ? <ChevronRight className="w-4 h-4 text-brand-foreground" /> : <ChevronDown className="w-4 h-4 text-brand-foreground" />}
                 </div>
               </div>
             </div>

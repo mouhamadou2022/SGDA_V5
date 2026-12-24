@@ -2146,7 +2146,7 @@ export function SGSEvaluationContent({
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className={`${getPAOEBadgeClass(compNiveau)} text-sm font-bold`}>{compScore}% — {getNiveauLabel(compNiveau)}</span>
+                  <span className={`${getPAOEBadgeClass(compNiveau)} sgs-header-badge text-sm font-bold`}>{compScore}% — {getNiveauLabel(compNiveau)}</span>
                   {isExpanded ? <ChevronDown className="w-4 h-4 text-white" /> : <ChevronRight className="w-4 h-4 text-white" />}
                 </div>
               </div>
@@ -2171,7 +2171,7 @@ export function SGSEvaluationContent({
              <span className="text-[13px] font-semibold text-white">{elemDef.label}</span>
            </div>
                           <div className="flex items-center gap-2">
-                            <span className={`${getPAOEBadgeClass(elemNiveau)} text-[11px] font-semibold`}>{getNiveauLabel(elemNiveau)} — {elemScore}%</span>
+                            <span className={`${getPAOEBadgeClass(elemNiveau)} sgs-header-badge text-[11px] font-semibold`}>{getNiveauLabel(elemNiveau)} — {elemScore}%</span>
                             {isElementExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
                           </div>
                         </div>

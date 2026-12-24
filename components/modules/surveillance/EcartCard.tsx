@@ -47,7 +47,9 @@ export function EcartCard({
         <span className="badge outline text-[11px]">SGS</span>
       )}
       <EcartNiveauBadge ecart={ecart} className="text-[11px]" />
-      <span className="text-[11px] text-muted-foreground">{ecart.item_ids.length} item(s)</span>
+      {(ecart.item_ids?.length ?? 0) > 0 && (
+        <span className="text-[11px] text-muted-foreground">{ecart.item_ids.length} item(s)</span>
+      )}
     </>
   );
 
@@ -153,16 +155,18 @@ export function EcartCard({
               <p className="text-xs text-muted-foreground">Libellé</p>
               <p className="text-sm whitespace-pre-wrap">{ecart.libelle}</p>
             </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Questions associées</p>
-              <div className="flex flex-wrap gap-1 mt-1">
-                {ecart.item_ids.map((itemId, idx) => (
-                  <span key={idx} className="badge outline text-[11px]" title={itemId}>
-                    {itemLabels?.[itemId] || itemId}
-                  </span>
-                ))}
+            {(ecart.item_ids?.length ?? 0) > 0 && (
+              <div>
+                <p className="text-xs text-muted-foreground">Questions associées</p>
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {(ecart.item_ids || []).map((itemId, idx) => (
+                    <span key={idx} className="badge outline text-[11px]" title={itemId}>
+                      {itemLabels?.[itemId] || itemId}
+                    </span>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
             <div className="flex items-center gap-3 text-xs text-muted-foreground pt-2">
               <span className="flex items-center gap-1">
                 <Clock className="w-3 h-3" />

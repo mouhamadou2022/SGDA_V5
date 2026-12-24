@@ -110,6 +110,37 @@ export default function SurveillanceEcartsRedaction({
   const officialEcarts = tousLesEcarts.filter(e => e.surveillance_id === surveillanceId);
   const [ecarts, setEcarts] = useState<EcartRedaction[]>(ecartsExistants || []);
 
+  // Repli lecture seule : après transmission, les brouillons `ecarts_redaction`
+  // sont purgés et seuls les écarts officiels (table `ecarts`) subsistent.
+  // On les affiche pour ne pas montrer « 0 fiche » sur une surveillance signée.
+  const ecartsOfficielsAffiches = useMemo<EcartRedaction[]>(() => {
+    if (!readOnly) return [];
+    const estSGS = ecartPrefix === 'SGS';
+    return officialEcarts
+      .filter(e => (estSGS ? e.domaine === 'SGS' : e.domaine !== 'SGS'))
+      .map(e => ({
+        id: e.id,
+        reference: e.reference,
+        ref_reglementaire: e.ref_reglementaire || '',
+        libelle: e.libelle,
+        niveau: e.niveau_risque,
+        item_ids: [],
+        created_at: e.created_at,
+        updated_at: e.updated_at,
+        cellule_risque_oaci: e.cellule_risque_oaci,
+        probabilite_risque: e.probabilite_risque,
+        gravite_risque: e.gravite_risque,
+        justification_risque_ia: e.justification_risque_ia,
+        cellule_ia_suggeree: e.cellule_ia_suggeree,
+        domaine: e.domaine,
+        surveillance_id: e.surveillance_id,
+        aerodrome_id: e.aerodrome_id,
+        created_by: e.inspecteur_ref_id,
+        updated_by: e.inspecteur_ref_id,
+      }));
+  }, [readOnly, officialEcarts, ecartPrefix]);
+  const ecartsAffiches = ecarts.length > 0 ? ecarts : ecartsOfficielsAffiches;
+
   const getNouvelleReference = useCallback((prefix: 'SDT' | 'SGS' = ecartPrefix): string => {
     const year = new Date().getFullYear();
     // Compteur global aérodrome/année/type/prefix : l'unicité de la référence
@@ -1153,9 +1184,9 @@ useState<Record<string, string>>({});
       {readOnly && (
         <Card
           icon={<FileText className="w-4 h-4 text-brand" />}
-          title={`Écarts signés (${ecarts.length} fiche${ecarts.length > 1 ? 's' : ''})`}
+          title={`Écarts signés (${ecartsAffiches.length} fiche${ecartsAffiches.length > 1 ? 's' : ''})`}
         >
-          {ecarts.length === 0 ? (
+          {ecartsAffiches.length === 0 ? (
             <div className="text-center py-8 text-gray-500">
               <AlertCircle className="h-12 w-12 mx-auto mb-2 opacity-30" />
               <p className="text-body">Aucun écart enregistré pour cette surveillance</p>
@@ -1164,7 +1195,7 @@ useState<Record<string, string>>({});
             <div className={isAllSGSDomain ? '' : 'max-h-[400px] overflow-y-auto'}>
               <AccordionGroup spacing="sm">
                 {Object.entries(
-                  ecarts.reduce<Record<string, EcartRedaction[]>>((acc, e) => {
+                  ecartsAffiches.reduce<Record<string, EcartRedaction[]>>((acc, e) => {
                     const d = getEcartGroupe(e);
                     (acc[d] ??= []).push(e);
                     return acc;
@@ -1844,7 +1875,9 @@ useState<Record<string, string>>({});
                 <div className="col-span-2">
                   <p className="text-xs text-muted-foreground">Questions associées</p>
                   <div className="flex flex-wrap gap-1 mt-1">
-                    {selectedEcartDetails.item_ids.map((itemId, idx) => {
+                    {(selectedEcartDetails.item_ids || []).length === 0 ? (
+                      <span className="text-xs text-muted-foreground">Aucune question associée</span>
+                    ) : (selectedEcartDetails.item_ids || []).map((itemId, idx) => {
                       const item = itemsNSNV.find(i => i.id === itemId);
                       return (
                         <span key={idx} className="badge outline text-xs">

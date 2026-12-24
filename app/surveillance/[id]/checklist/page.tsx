@@ -228,6 +228,7 @@ function ChecklistMixte({
           <SurveillanceChecklistStandard
             surveillanceId={surveillanceId}
             surveillance={{
+              aerodrome_id: surveillance?.aerodrome_id || '',
               aerodrome: { code_oaci: aerodrome?.code_oaci || '', nom: aerodrome?.nom || '' },
               type: surveillance.type,
               date_debut: surveillance.date_debut,
@@ -634,6 +635,7 @@ export default function ChecklistPage() {
           <SurveillanceChecklistStandard
             surveillanceId={surveillanceId}
             surveillance={{
+              aerodrome_id: surveillance?.aerodrome_id || '',
               aerodrome: { code_oaci: aerodrome?.code_oaci || '', nom: aerodrome?.nom || '' },
               type: surveillance?.type || 'programmee',
               date_debut: surveillance?.date_debut || '',

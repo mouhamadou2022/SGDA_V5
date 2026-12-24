@@ -10,6 +10,7 @@ import { useAppStore, flattenHierarchyItems } from '@/lib/store';
 import { confirmDialog } from '@/lib/confirmDialog';
 import { canEditSurveillanceContent } from '@/lib/config';
 import { compterElementsSGSASuivre } from '@/lib/workflow/ecartsRequis';
+import { estChecklistSignee, type ContexteSignaturesChecklist } from '@/lib/workflow/signaturesChecklists';
 import { getDomaineCode, expandDomaines, peutRecevoirDelegation, DOMAINES_SURVEILLANCE, type DomaineCode } from '@/lib/domaines';
 
 // Extrait le code domaine depuis un élément de checklist_hierarchy.
@@ -291,18 +292,45 @@ export default function SurveillanceDetailPage() {
   };
 
   const handleChecklistAction = () => {
+    if (!surveillance) return;
     // Maintien / audit complet : ouvrir directement le module mixte
     // (standard + suivi des écarts + PAC), sans passer par le choix SGS qui
     // mènerait à la checklist standard seule.
-    if (surveillance?.type === 'maintien' || surveillance?.type === 'audit_complet') {
+    if (surveillance.type === 'maintien' || surveillance.type === 'audit_complet') {
       navigateToChecklist('mixte');
       return;
     }
-    if (hasSGS && !isSgsOnly) {
+    const portee = surveillance.portee || [];
+    const sgsOnly = portee.length === 1 && portee[0] === 'SGS';
+    const sgsPresent = portee.includes('SGS');
+
+    // Les missions dédiées (suivi des écarts, mise en œuvre PAC) et SGS-only
+    // ont une checklist unique : ne jamais les envoyer vers le choix SGS/standard
+    // même si leur portée inclut SGS.
+    if (surveillance.type === 'suivi_ecarts') {
+      navigateToChecklist('suivi');
+      return;
+    }
+    if (surveillance.type === 'mise_oeuvre_pac') {
+      navigateToChecklist('pac');
+      return;
+    }
+    if (sgsOnly) {
+      navigateToChecklist('sgs');
+      return;
+    }
+    if (sgsPresent) {
       // Portée mixte : si une seule partie (standard ou SGS) reste à signer,
       // on redirige directement vers elle au lieu d'ouvrir le module de choix.
-      const standardSignee = surveillance?.score_global != null;
-      const sgsSignee = !!surveillance?.sgs_evaluation_signee_le;
+      const st = useAppStore.getState();
+      const ctx: ContexteSignaturesChecklist = {
+        utilisateurs: st.utilisateurs,
+        inspecteurs: st.inspecteurs,
+        ecarts: st.ecarts,
+        delegations: st.delegations,
+      };
+      const standardSignee = estChecklistSignee(surveillance, 'standard', ctx);
+      const sgsSignee = !!surveillance.sgs_evaluation_signee_le;
       if (standardSignee && !sgsSignee) {
         navigateToChecklist('sgs');
         return;
@@ -312,15 +340,9 @@ export default function SurveillanceDetailPage() {
         return;
       }
       setShowSgsChoice('checklist');
-    } else if (isSgsOnly) {
-      navigateToChecklist('sgs');
-    } else if (surveillance?.type === 'suivi_ecarts') {
-      navigateToChecklist('suivi');
-    } else if (surveillance?.type === 'mise_oeuvre_pac') {
-      navigateToChecklist('pac');
-    } else {
-      navigateToChecklist('standard');
+      return;
     }
+    navigateToChecklist('standard');
   };
 
   if (!accesExpertAutorise) {

@@ -31,6 +31,8 @@ import { useOptimizedStore } from '@/lib/performance/globalOptimizer';
 import { useAppStore } from '@/lib/store';
 import { DomaineCode, releveChecklistEcarts, PRIORITE_RISQUE, campEnSuivi, estResultatValide, estItemTermine } from '@/lib/domaines';
 import { EquipeNoms } from './EquipeNoms';
+import { ExemptionsActivesBanner } from './ExemptionsActivesBanner';
+import { estExemptionActive } from '@/lib/exemptions';
 import { veillerCoherenceChecklist, veillerQuestionsChecklist } from '@/lib/ia/watchdogEvaluation';
 import { nomActeur } from '@/lib/acteurs';
 import type { PAOELevel, EvaluationSGS, ModeSaisie } from '@/types/checklist';
@@ -707,6 +709,15 @@ export function SurveillanceChecklistSuiviEcarts({
   const fichesInspecteursSuivi = useOptimizedStore(s => s.inspecteurs);
   const utilisateursSuivi = useOptimizedStore(s => s.utilisateurs);
   const delegationsSuivi = useAppStore(s => s.delegations);
+  const exemptionsStore = useOptimizedStore(s => s.exemptions);
+  const exemptionsActives = useMemo(() => {
+    const now = new Date();
+    return (exemptionsStore || []).filter(e =>
+      e.aerodrome_id === aerodromeId &&
+      e.statut === 'active' &&
+      estExemptionActive(e, now)
+    );
+  }, [exemptionsStore, aerodromeId]);
 
   const [evaluations, setEvaluations] = useState<EcartEvaluation[]>([]);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
@@ -1000,15 +1011,19 @@ export function SurveillanceChecklistSuiviEcarts({
 
   if (!evaluations.length) {
     return (
-      <Card className="text-center text-muted-foreground">
-        <AlertCircle className="w-12 h-12 mx-auto mb-4 opacity-30" />
-        <p className="text-body">Aucun écart à suivre pour cette surveillance</p>
-      </Card>
+      <div className="space-y-4" data-role={userRole} data-module="checklist-suivi-ecarts">
+        <ExemptionsActivesBanner exemptions={exemptionsActives} />
+        <Card className="text-center text-muted-foreground">
+          <AlertCircle className="w-12 h-12 mx-auto mb-4 opacity-30" />
+          <p className="text-body">Aucun écart à suivre pour cette surveillance</p>
+        </Card>
+      </div>
     );
   }
 
   return (
     <div className="space-y-6" data-role={userRole} data-module="checklist-suivi-ecarts">
+      <ExemptionsActivesBanner exemptions={exemptionsActives} />
       <Card variant="level" levelColor="warning">
         <div className="flex items-center justify-between flex-wrap gap-4 mb-4">
           <div className="flex items-center gap-2">

@@ -580,7 +580,7 @@ html.dark .checklist-row.status-nv { background: color-mix(in srgb, var(--s-ink-
 
 .checklist-ssd-header span {
   font-weight: var(--font-weight-semibold);
-  color: var(--s-accent);
+  color: var(--s-ink);
 }
 
 /* ── 42. CHECKLIST ACTION BUTTONS ─────────────────────────── */
@@ -713,6 +713,37 @@ html.dark .checklist-add-btn:hover {
    L'inspecteur est sur le terrain : fond blanc stable dans toutes les
    colonnes (pas de teinte de ligne ni de survol), une seule famille
    typographique (Inter) et une échelle de tailles lisible et cohérente. */
+.checklist-standard-surface .checklist-header-badge {
+  background: var(--s-surface) !important;
+  border: 1px solid var(--s-line);
+  box-shadow: none;
+}
+
+/* L'en-tête de domaine est le premier enfant d'une .card : la règle globale
+   `.card > div:first-child { background: transparent !important }` effaçait
+   le fond d'accent. On rétablit le fond (et on garde le texte clair lisible). */
+.card > .checklist-domaine-header:first-child {
+  background: var(--s-accent) !important;
+  border-bottom: 1px solid var(--s-line);
+}
+
+/* Pastille d'état posée sur un en-tête à fond accent (SGS/PAOE) : fond
+   opaque pour garder un contraste AA quelle que soit la couleur d'état. */
+.sgs-header-badge {
+  background: var(--s-surface) !important;
+  border: 1px solid var(--s-line);
+  box-shadow: none;
+  border-radius: 9999px;
+  padding: 0.2rem 0.65rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.checklist-standard-surface .checklist-inline-input {
+  background: var(--s-surface) !important;
+  color: var(--s-ink) !important;
+}
+
 .checklist-standard-surface .checklist-items-wrap,
 .checklist-standard-surface .checklist-items-wrap table,
 .checklist-standard-surface .checklist-items-wrap thead,
