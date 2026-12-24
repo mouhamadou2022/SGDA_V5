@@ -57,17 +57,43 @@ export async function POST(request: Request) {
       return sum + Object.values(obs).reduce((s: number, v: any) => s + (v as number[]).reduce((a: number, b: number) => a + b, 0), 0)
     }, 0)
 
-    const { data, error } = await supabase
+    const etat = {
+      aerodrome_id,
+      bow_tie_domaine,
+      noeuds,
+      nb_observations_total: nbObs,
+      derniere_maj: new Date().toISOString(),
+    }
+    // Select/update/insert : tolère l'absence de contrainte unique historique
+    // sur (aerodrome_id, bow_tie_domaine) en production.
+    const { data: existant, error: selectionError } = await supabase
       .from('ia_bayes_network_state')
-      .upsert({
-        aerodrome_id,
-        bow_tie_domaine,
-        noeuds,
-        nb_observations_total: nbObs,
-        derniere_maj: new Date().toISOString(),
-      }, { onConflict: 'aerodrome_id,bow_tie_domaine' })
-      .select()
-      .single()
+      .select('id')
+      .eq('aerodrome_id', aerodrome_id)
+      .eq('bow_tie_domaine', bow_tie_domaine)
+      .limit(1)
+    if (selectionError) throw selectionError
+
+    let data
+    let error
+    if (existant && existant.length > 0) {
+      const res = await supabase
+        .from('ia_bayes_network_state')
+        .update(etat)
+        .eq('id', existant[0].id)
+        .select()
+        .single()
+      data = res.data
+      error = res.error
+    } else {
+      const res = await supabase
+        .from('ia_bayes_network_state')
+        .insert(etat)
+        .select()
+        .single()
+      data = res.data
+      error = res.error
+    }
 
     if (error) throw error
     return NextResponse.json({ data })

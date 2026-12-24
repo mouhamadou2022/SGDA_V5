@@ -29,6 +29,7 @@ export async function GET(request: Request) {
     const domaines = ['SGS', 'PHY', 'OLS', 'ELEC', 'MFP', 'SLI', 'RA', 'COP', 'OPS']
     let totalSaved = 0
     let totalErrors = 0
+    const erreursDetails: string[] = []
 
     for (const aerodrome of aerodromes) {
       const aerodromeId = aerodrome.id
@@ -107,20 +108,40 @@ export async function GET(request: Request) {
           // Recalculer toutes les CPT
           reseau = reseau.map(n => recomputeCPTFromObservations(n))
 
-          const { error } = await supabase
+          // Select/update/insert au lieu d'un upsert ON CONFLICT : la table
+          // historique de production peut ne pas porter la contrainte unique
+          // (aerodrome_id, bow_tie_domaine), ce qui faisait échouer les 54 sauvegardes.
+          const etat = {
+            aerodrome_id: aerodromeId,
+            bow_tie_domaine: domaine,
+            noeuds: reseau,
+            nb_observations_total: nbObs,
+            derniere_maj: new Date().toISOString(),
+          }
+          const { data: existant, error: selectionError } = await supabase
             .from('ia_bayes_network_state')
-            .upsert({
-              aerodrome_id: aerodromeId,
-              bow_tie_domaine: domaine,
-              noeuds: reseau,
-              nb_observations_total: nbObs,
-              derniere_maj: new Date().toISOString(),
-            }, { onConflict: 'aerodrome_id,bow_tie_domaine' })
-
-          if (error) throw error
+            .select('id')
+            .eq('aerodrome_id', aerodromeId)
+            .eq('bow_tie_domaine', domaine)
+            .limit(1)
+          if (selectionError) throw selectionError
+          if (existant && existant.length > 0) {
+            const { error: majError } = await supabase
+              .from('ia_bayes_network_state')
+              .update(etat)
+              .eq('id', existant[0].id)
+            if (majError) throw majError
+          } else {
+            const { error: insertionError } = await supabase
+              .from('ia_bayes_network_state')
+              .insert(etat)
+            if (insertionError) throw insertionError
+          }
           totalSaved++
         } catch (domError) {
+          const message = domError instanceof Error ? domError.message : String(domError)
           console.error(`[rebuild-bayes-cpts] Erreur ${aerodrome.code_oaci}/${domaine}:`, domError)
+          if (erreursDetails.length < 3) erreursDetails.push(`${aerodrome.code_oaci || aerodrome.id}/${domaine}: ${message}`)
           totalErrors++
         }
       }
@@ -139,6 +160,7 @@ export async function GET(request: Request) {
       domaines: domaines.length,
       saved: totalSaved,
       errors: totalErrors,
+      erreurs_details: erreursDetails,
     })
   } catch (error) {
     return NextResponse.json({ error: (error as Error).message }, { status: 500 })

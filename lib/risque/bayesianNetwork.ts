@@ -4,8 +4,9 @@
 // Inférence par élimination de variables, lissage Dirichlet sur les CPT
 // Zéro dépendance externe, 100% local
 
-'use client'
-
+// Module partagé client/serveur : les fonctions CPT pures sont appelées par le
+// cron serveur `rebuild-bayes-cpts` ; les accès navigateur (authFetch, IDB)
+// restent conditionnés à `typeof window/indexedDB`.
 import { authFetch } from '@/lib/api/authFetch'
 import type { BowTieModele, Barriere } from './types'
 

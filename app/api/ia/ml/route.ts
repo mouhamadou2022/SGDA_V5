@@ -453,6 +453,13 @@ async function handlePredict(req: PredictRequest) {
   })
 }
 
+// Garde-fou petites données : en dessous de ce seuil, le réseau neuronal
+// apprend du bruit (ex. 3 points → validation sur 1 seul jour, MAE 60).
+// 12 points quotidiens → au moins 10 en entraînement et 2 en validation.
+const MIN_RETRAIN_POINTS = 12
+const MIN_RETRAIN_TRAIN = 10
+const MIN_RETRAIN_VAL = 2
+
 async function handleRetrainAll() {
   const supabase = getAdmin()
   const nowIso = new Date().toISOString()
@@ -549,8 +556,11 @@ async function handleRetrainAll() {
         targets.push(cible)
       }
 
-      if (features.length < 2) {
-        results.push({ code_oaci: aero.code_oaci ?? aero.id, status: 'Skipped: < 2 échantillons quotidiens' })
+      if (features.length < MIN_RETRAIN_POINTS) {
+        results.push({
+          code_oaci: aero.code_oaci ?? aero.id,
+          status: `Skipped: ${features.length} échantillon(s) quotidien(s) — minimum fiable ${MIN_RETRAIN_POINTS}`,
+        })
         continue
       }
 
@@ -559,8 +569,11 @@ async function handleRetrainAll() {
       const n = features.length
       const valSize = n >= 5 ? Math.max(1, Math.min(10, Math.floor(n * 0.2))) : 1
       const trainSize = n - valSize
-      if (trainSize < 2) {
-        results.push({ code_oaci: aero.code_oaci ?? aero.id, status: 'Skipped: < 2 échantillons d\'entraînement' })
+      if (trainSize < MIN_RETRAIN_TRAIN || valSize < MIN_RETRAIN_VAL) {
+        results.push({
+          code_oaci: aero.code_oaci ?? aero.id,
+          status: `Skipped: split insuffisant (${trainSize} entraînement / ${valSize} validation)`,
+        })
         continue
       }
       const trainFeatures = features.slice(0, trainSize)
