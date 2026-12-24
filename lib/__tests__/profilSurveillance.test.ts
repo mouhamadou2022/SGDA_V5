@@ -19,13 +19,14 @@ describe('profil de rapport de surveillance', () => {
     ]))
   })
 
-  test('suivi des écarts : pas de méthodologie, déroulement ni non-conformités séparées', () => {
+  test('suivi des écarts : méthodologie conservée, sans déroulement ni non-conformités séparées', () => {
     const profil = resoudreProfilRapport({ type: 'suivi_ecarts' })
     expect(profil.code).toBe('suivi_ecarts')
-    expect(profil.sections).not.toContain('methodologie')
+    expect(profil.sections).toContain('methodologie')
     expect(profil.sections).not.toContain('deroulement')
     expect(profil.sections).not.toContain('nonConformites')
     expect(profil.sections).toContain('resultats')
+    expect(profil.titresDefaut?.methodologie).toBe('MÉTHODOLOGIE ET DÉMARCHE DU SUIVI DES ÉCARTS')
     expect(profil.titresDefaut?.resultats).toBe('RÉSULTATS DU SUIVI DES ÉCARTS')
   })
 
@@ -44,8 +45,10 @@ describe('profil de rapport de surveillance', () => {
     expect(depuisSurveillance.sections).toEqual(PROFILS_RAPPORT_SURVEILLANCE.mixte.sections)
   })
 
-  test('inspection inopinée et spéciale : sans méthodologie', () => {
-    expect(resoudreProfilRapport({ type: 'inopine' }).sections).not.toContain('methodologie')
+  test('inspection inopinée et spéciale : méthodologie adaptée toujours présente', () => {
+    const inopine = resoudreProfilRapport({ type: 'inopine' })
+    expect(inopine.sections).toContain('methodologie')
+    expect(inopine.titresDefaut?.methodologie).toContain('INSPECTION INOPINÉE')
     expect(resoudreProfilRapport({ type: 'inopinee' }).code).toBe('inopine')
     expect(resoudreProfilRapport({ type: 'speciale' }).code).toBe('speciale')
     expect(resoudreProfilRapport({ type: 'urgence' }).code).toBe('speciale')
@@ -53,10 +56,11 @@ describe('profil de rapport de surveillance', () => {
 
   test('numérotation dynamique cohérente selon les sections visibles', () => {
     const suivi = resoudreProfilRapport({ type: 'suivi_ecarts' })
-    expect(titreRacineNumerote(suivi, 'resume')).toBe('1. RÉSUMÉ EXÉCUTIF')
+    expect(titreRacineNumerote(suivi, 'resume')).toBe('1. RÉSUMÉ EXÉCUTIF DÉCISIONNEL')
     expect(titreRacineNumerote(suivi, 'introduction')).toBe('2. OBJET ET CONTEXTE DU SUIVI DES ÉCARTS')
-    expect(titreRacineNumerote(suivi, 'resultats')).toBe('4. RÉSULTATS DU SUIVI DES ÉCARTS')
-    expect(titreRacineNumerote(suivi, 'annexes')).toBe('8. ANNEXES')
-    expect(titreRacineNumerote(suivi, 'annexes', 2)).toBe('10. ANNEXES')
+    expect(titreRacineNumerote(suivi, 'methodologie')).toBe('3. MÉTHODOLOGIE ET DÉMARCHE DU SUIVI DES ÉCARTS')
+    expect(titreRacineNumerote(suivi, 'resultats')).toBe('5. RÉSULTATS DU SUIVI DES ÉCARTS')
+    expect(titreRacineNumerote(suivi, 'annexes')).toBe('9. ANNEXES')
+    expect(titreRacineNumerote(suivi, 'annexes', 2)).toBe('11. ANNEXES')
   })
 })

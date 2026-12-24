@@ -38,9 +38,9 @@ export interface DefinitionProfilRapport {
 }
 
 export const TITRES_RACINE_BASE: Record<CleSectionRapport, string> = {
-  resume: 'RÉSUMÉ EXÉCUTIF',
+  resume: 'RÉSUMÉ EXÉCUTIF DÉCISIONNEL',
   introduction: 'INTRODUCTION ET CONTEXTE',
-  methodologie: 'MÉTHODOLOGIE',
+  methodologie: 'MÉTHODOLOGIE ET DÉMARCHE',
   equipe: "ÉQUIPE D'INSPECTION",
   deroulement: "DÉROULEMENT DE L'INSPECTION",
   resultats: "RÉSULTATS DE L'INSPECTION",
@@ -57,11 +57,11 @@ const TOUTES_SECTIONS: CleSectionRapport[] = [
 ]
 
 const SECTIONS_SUIVI: CleSectionRapport[] = [
-  'resume', 'introduction', 'equipe', 'resultats', 'preoccupations', 'recommandations', 'conclusion', 'annexes',
+  'resume', 'introduction', 'methodologie', 'equipe', 'resultats', 'preoccupations', 'recommandations', 'conclusion', 'annexes',
 ]
 
 const SECTIONS_INOPINE: CleSectionRapport[] = [
-  'resume', 'introduction', 'equipe', 'deroulement', 'resultats', 'preoccupations', 'nonConformites', 'recommandations', 'conclusion', 'annexes',
+  'resume', 'introduction', 'methodologie', 'equipe', 'deroulement', 'resultats', 'preoccupations', 'nonConformites', 'recommandations', 'conclusion', 'annexes',
 ]
 
 export const PROFILS_RAPPORT_SURVEILLANCE: Record<ProfilRapportSurveillance, DefinitionProfilRapport> = {
@@ -112,6 +112,7 @@ export const PROFILS_RAPPORT_SURVEILLANCE: Record<ProfilRapportSurveillance, Def
     sections: SECTIONS_INOPINE,
     titresDefaut: {
       introduction: "OBJET ET CONTEXTE DE L'INSPECTION INOPINÉE",
+      methodologie: "MÉTHODOLOGIE ET DÉMARCHE DE L'INSPECTION INOPINÉE",
       resultats: "CONSTATS DE L'INSPECTION INOPINÉE",
       preoccupations: 'PRÉOCCUPATIONS DE SÉCURITÉ IMMÉDIATES',
     },
@@ -124,6 +125,7 @@ export const PROFILS_RAPPORT_SURVEILLANCE: Record<ProfilRapportSurveillance, Def
     sections: SECTIONS_INOPINE,
     titresDefaut: {
       introduction: 'OBJET ET CONTEXTE DE LA SURVEILLANCE SPÉCIALE',
+      methodologie: 'MÉTHODOLOGIE ET DÉMARCHE DE LA SURVEILLANCE SPÉCIALE',
       resultats: 'CONSTATS DE LA SURVEILLANCE SPÉCIALE',
     },
   },
@@ -135,6 +137,7 @@ export const PROFILS_RAPPORT_SURVEILLANCE: Record<ProfilRapportSurveillance, Def
     sections: SECTIONS_SUIVI,
     titresDefaut: {
       introduction: 'OBJET ET CONTEXTE DU SUIVI DES ÉCARTS',
+      methodologie: 'MÉTHODOLOGIE ET DÉMARCHE DU SUIVI DES ÉCARTS',
       resultats: 'RÉSULTATS DU SUIVI DES ÉCARTS',
       preoccupations: 'POINTS DE VIGILANCE DU SUIVI',
       recommandations: 'SUITES À DONNER ET ACTIONS ATTENDUES',
@@ -149,6 +152,7 @@ export const PROFILS_RAPPORT_SURVEILLANCE: Record<ProfilRapportSurveillance, Def
     sections: SECTIONS_SUIVI,
     titresDefaut: {
       introduction: 'OBJET ET CONTEXTE DE LA MISE EN ŒUVRE DES PAC',
+      methodologie: 'MÉTHODOLOGIE ET DÉMARCHE DE SUIVI DES PAC',
       resultats: 'RÉSULTATS ET AVANCEMENT DES PAC',
       preoccupations: 'POINTS DE VIGILANCE SUR LES PAC',
       recommandations: 'ACTIONS ATTENDUES ET ÉCHÉANCES',
@@ -162,7 +166,8 @@ export const PROFILS_RAPPORT_SURVEILLANCE: Record<ProfilRapportSurveillance, Def
     iaFocus: "Traite à la fois la conformité constatée (checklist standard) et le suivi des écarts/PAC. Distingue clairement les nouvelles non-conformités de l'état de traitement des écarts antérieurs.",
     sections: TOUTES_SECTIONS,
     titresDefaut: {
-      resume: 'RÉSUMÉ EXÉCUTIF — CONFORMITÉ ET SUIVI',
+      resume: 'RÉSUMÉ EXÉCUTIF DÉCISIONNEL — CONFORMITÉ ET SUIVI',
+      methodologie: "MÉTHODOLOGIE ET DÉMARCHE D'ÉVALUATION",
       resultats: 'RÉSULTATS DE CONFORMITÉ ET DU SUIVI',
       recommandations: 'RECOMMANDATIONS ET SUITES À DONNER',
     },

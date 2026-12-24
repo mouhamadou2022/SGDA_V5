@@ -213,16 +213,19 @@ describe('rapport de surveillance PDF — rendu réel', () => {
       utilisateurs: [],
       sections: {
         resume: '<p>Suivi en cours.</p>',
-        methodologie: '<p>NE_DOIT_PAS_APPARAITRE</p>',
-        deroulement: { preparation: '<p>NE_DOIT_PAS_APPARAITRE</p>' },
+        methodologie: '<p>Démarche de suivi détaillée.</p>',
+        deroulement: { preparation: '<p>DÉROULEMENT_CACHE</p>' },
         _annexesMasquees: ['A2'],
       },
       reference: 'GOTT_2026_03_SURV',
     });
     expect(suivi.sections.map(s => s.titre)).toContain('RÉSULTATS DU SUIVI DES ÉCARTS');
-    expect(suivi.sections.map(s => s.titre)).not.toContain('Méthodologie');
-    expect(JSON.stringify(suivi.sections)).not.toContain('NE_DOIT_PAS_APPARAITRE');
+    expect(suivi.sections.map(s => s.titre)).toContain('MÉTHODOLOGIE ET DÉMARCHE DU SUIVI DES ÉCARTS');
+    expect(JSON.stringify(suivi.sections)).toContain('Démarche de suivi détaillée');
+    expect(JSON.stringify(suivi.sections)).not.toContain('DÉROULEMENT_CACHE');
     expect(suivi.annexes.some(a => /Écarts constatés/i.test(a.titre))).toBe(false);
+    // Aide à la décision toujours présente dans le résumé.
+    expect(JSON.stringify(suivi.resume)).toContain('Aide à la décision');
 
     const fetchOriginal = global.fetch;
     global.fetch = jest.fn(async (url: string) => {

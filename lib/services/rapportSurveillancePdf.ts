@@ -27,6 +27,7 @@ import {
   titreRacineBase,
   type CleSectionRapport,
 } from '@/lib/documents/rapports/profilSurveillance'
+import { construireSyntheseDecision, syntheseDecisionVersTexte } from '@/lib/documents/rapports/decision'
 
 export interface RapportSurveillanceData {
   surveillance: any
@@ -131,6 +132,23 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
       { valeur: String(indicateurs.ecarts.critiques), libelle: 'Écarts critiques', ton: 'warning' as const },
     ],
   })
+  const syntheseDecision = construireSyntheseDecision({
+    scoreGlobal: indicateurs.scoreGlobal,
+    niveau: indicateurs.niveau,
+    tendance: indicateurs.tendance,
+    checklistTotal: indicateurs.checklist.total,
+    tauxConformite: indicateurs.checklist.taux,
+    ecarts,
+    domainesChecklist: indicateurs.domainesChecklist,
+    profil: profilRapport,
+  })
+  resume.push({
+    type: 'encadre',
+    titre: 'Aide à la décision — priorisation et maintien du niveau de sécurité',
+    ton: syntheseDecision.niveauUrgence === 'critique' ? 'danger'
+      : syntheseDecision.niveauUrgence === 'eleve' ? 'warning' : 'info',
+    texte: syntheseDecisionVersTexte(syntheseDecision),
+  })
 
   const out: RapportIANormalise['sections'] = []
 
@@ -144,11 +162,20 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
   if (introBlocs.length === 0) introBlocs.push({ type: 'paragraphe', texte: `La surveillance de l'aérodrome ${codeAero} s'est déroulée du ${dateDebut || '—'} au ${dateFin || '—'}.` })
   out.push({ titre: titreRacine('introduction'), blocs: introBlocs })
 
-  // Méthodologie
+  // Méthodologie et démarche (toujours présente, adaptée au type de surveillance)
   if (sectionActive('methodologie')) {
+    const methodologieDefaut = profilRapport.code === 'suivi_ecarts'
+      ? `La démarche de suivi des écarts a été conduite de manière structurée et traçable : examen des écarts issus des surveillances antérieures, vérification des plans d'actions correctives (PAC) et des preuves soumises, contrôle de la mise en œuvre des actions, appréciation de leur efficacité et de leur niveau de clôture, puis réévaluation du profil de risque et de la conformité. Les sources mobilisées comprennent la checklist, les écarts, les PAC, les preuves documentaires et le profil de risque du site, conformément au référentiel ${metadonnees.referentiel}.`
+      : profilRapport.code === 'mise_oeuvre_pac'
+        ? `La démarche a consisté à examiner l'avancement des plans d'actions correctives (PAC), vérifier les preuves de réalisation et d'efficacité fournies, apprécier le respect des échéances et identifier les actions en retard ou à ajuster. L'évaluation s'appuie sur les écarts, les PAC, les preuves et le profil de risque du site, conformément au référentiel ${metadonnees.referentiel}.`
+        : profilRapport.code === 'inopine' || profilRapport.code === 'speciale'
+          ? `L'inspection a été conduite de manière directe et factuelle : observation des conditions réelles d'exploitation, vérification ciblée des points sensibles de sécurité, entretiens avec les responsables et relevé immédiat des constats et non-conformités. La démarche privilégie la preuve factuelle et l'évaluation du risque immédiat, conformément au référentiel ${metadonnees.referentiel}.`
+          : profilRapport.code === 'mixte'
+            ? `La démarche a combiné deux axes complémentaires : l'évaluation de la conformité du site au moyen de la checklist standard (revue documentaire, entretiens, vérifications sur site et échantillonnage) et l'analyse du suivi des écarts et des plans d'actions correctives (PAC) avec appréciation des preuves et de leur efficacité. Les résultats sont confrontés au profil de risque C1-C5, conformément au référentiel ${metadonnees.referentiel}.`
+            : `La surveillance a été conduite selon une démarche scientifique structurée et traçable : préparation et revue documentaire du référentiel, réunion d'ouverture, vérifications sur site et entretiens, évaluation de la checklist selon des critères prédéfinis, analyse des écarts et du profil de risque C1-C5, restitution des constats et consolidation des preuves. Les limites éventuelles et les sources examinées sont précisées dans le rapport, conformément au référentiel ${metadonnees.referentiel}.`
     out.push({
       titre: titreRacine('methodologie'),
-      blocs: blocsSection(sections.methodologie, `La surveillance a été conduite selon une approche structurée combinant examen documentaire, entretiens, vérifications sur site et restitution, conformément au référentiel ${metadonnees.referentiel}.`),
+      blocs: blocsSection(sections.methodologie, methodologieDefaut),
     })
   }
 
@@ -273,9 +300,19 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
       })
     }
     const blocsResultsAnalysis = blocsSection(sections.resultsAnalysis)
+    const defautAnalyseResultats = [
+      `Analyse détaillée des résultats : le profil de risque du site est évalué à ${indicateurs.scoreGlobal ?? 'N/A'}/100 (niveau ${indicateurs.niveau || 'non renseigné'}, tendance ${indicateurs.libelleTendance}). Les critères C1 à C5 se lisent comme suit : ${indicateurs.criteres.map(c => `${c.code} ${c.label} = ${c.libelle}`).join(' ; ')}.`,
+      indicateurs.checklist.total > 0
+        ? `La conformité ressort à ${indicateurs.checklist.taux} % sur ${indicateurs.checklist.total} point(s) contrôlé(s) (${indicateurs.checklist.sa} SA, ${indicateurs.checklist.ns} NS, ${indicateurs.checklist.nv} NV, ${indicateurs.checklist.na} NA)${indicateurs.domainesChecklist.length > 0 ? ` ; les domaines les plus sensibles sont ${[...indicateurs.domainesChecklist].sort((a, b) => a.taux - b.taux).slice(0, 3).map(d => `${d.domaine} (${d.taux} %)`).join(', ')}` : ''}.`
+        : '',
+      `${indicateurs.ecarts.total} écart(s) sont identifiés, dont ${indicateurs.ecarts.critiques} critique(s). ${syntheseDecision.messageCentral}`,
+      `Orientation performance et maintien du niveau de sécurité : ${syntheseDecision.orientations.join(' ')}`,
+    ].filter(Boolean).join(' ')
+    resultatsBlocs.push({ type: 'sousTitre', texte: titreSection('resultsAnalysis', 'Analyse approfondie') })
     if (blocsResultsAnalysis.length > 0) {
-      resultatsBlocs.push({ type: 'sousTitre', texte: titreSection('resultsAnalysis', 'Analyse approfondie') })
       resultatsBlocs.push(...blocsResultsAnalysis)
+    } else {
+      resultatsBlocs.push({ type: 'paragraphe', texte: defautAnalyseResultats })
     }
     out.push({ titre: titreRacine('resultats'), blocs: resultatsBlocs })
   }

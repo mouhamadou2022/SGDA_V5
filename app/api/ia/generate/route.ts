@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     const messages = [
       {
         role: 'system',
-        content: `Tu es un expert en sécurité aéronautique à l'ANACIM Sénégal. Rédige en français un contenu professionnel, concis et technique au format HTML. Utilise des paragraphes, listes à puces, et mises en forme adaptées.`,
+        content: `Tu es un expert en sécurité aéronautique à l'ANACIM Sénégal. Rédige en français un contenu professionnel, précis et adapté à la demande : synthétique pour une note courte, détaillé et exhaustif lorsque la demande l'exige (notamment pour un rapport de surveillance). Utilise des paragraphes et des listes à puces au format HTML.`,
       },
       { role: 'user', content: prompt },
     ]

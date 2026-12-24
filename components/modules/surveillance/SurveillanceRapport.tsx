@@ -52,6 +52,7 @@ import {
   titreRacineNumerote,
   type CleSectionRapport,
 } from '@/lib/documents/rapports/profilSurveillance';
+import { construireSyntheseDecision, syntheseDecisionVersHtml } from '@/lib/documents/rapports/decision';
 import { BoutonRapportIA } from '@/components/ui/BoutonRapportIA';
 
 
@@ -955,6 +956,26 @@ export default function SurveillanceRapport({
   // Évaluation SGS de la surveillance (maturité PAOE pour les écarts SGS)
   const sgsEvalRapport = (surveillance as { sgs_evaluation_prepa?: any } | undefined)?.sgs_evaluation_prepa
 
+  // Synthèse décisionnelle (commune écran / impression / exports) : lecture
+  // rapide orientée performance et maintien du niveau de sécurité.
+  const indicateursDecision = useMemo(() => construireIndicateursRapportSurveillance({
+    profil,
+    items: checklistItemsEffectifs,
+    ecarts: surveillanceEcarts(),
+    evaluationSgs: sgsEvalRapport,
+  }), [profil, checklistItemsEffectifs, surveillanceEcarts, sgsEvalRapport]);
+  const syntheseDecision = useMemo(() => construireSyntheseDecision({
+    scoreGlobal: indicateursDecision.scoreGlobal,
+    niveau: indicateursDecision.niveau,
+    tendance: indicateursDecision.tendance,
+    checklistTotal: indicateursDecision.checklist.total,
+    tauxConformite: indicateursDecision.checklist.taux,
+    ecarts: surveillanceEcarts(),
+    domainesChecklist: indicateursDecision.domainesChecklist,
+    profil: profilRapport,
+  }), [indicateursDecision, surveillanceEcarts, profilRapport]);
+  const decisionHtml = useMemo(() => syntheseDecisionVersHtml(syntheseDecision), [syntheseDecision]);
+
   // Génération du tableau des écarts
   const generateEcartsTable = useCallback(() => {
     const enrichis = surveillanceEcarts().map(e => ({
@@ -1264,22 +1285,22 @@ ${sgsEval ? `Score PAOE: ${sgsEval.scoreGlobal}% (${getSgsMaturiteLabel(sgsEval.
 
       const activeSections = profilRapport.sections as readonly string[];
       const sectionKeys: Record<string, string> = {
-        resume: '"resume": "RÉSUMÉ EXÉCUTIF — Synthèse des constats clés"',
-        introduction: '"introduction": "INTRODUCTION ET CONTEXTE — Objectifs, cadre réglementaire, périmètre"',
-        methodologie: '"methodologie": "MÉTHODOLOGIE — Approche utilisée (revue documentaire, inspection sur site, entretiens, checklist)"',
+        resume: '"resume": "RÉSUMÉ EXÉCUTIF DÉCISIONNEL — Synthèse claire et actionnable pour la décision : niveau de sécurité, conformité, risques critiques, priorités immédiates et orientation performance"',
+        introduction: '"introduction": "INTRODUCTION ET CONTEXTE — Objet, cadre réglementaire, périmètre, enjeux de sécurité et attentes de performance"',
+        methodologie: '"methodologie": "MÉTHODOLOGIE ET DÉMARCHE — Expliquer précisément la démarche scientifique utilisée : documents examinés, entretiens, vérifications sur site, échantillonnage, checklist et critères d\'évaluation, méthode d\'analyse du risque C1-C5, preuves mobilisées et limites éventuelles"',
         equipe: '"equipe": "ÉQUIPE D\'INSPECTION — 1 à 2 phrases introductives présentant la composition et les rôles de l\'équipe de surveillance (chef d\'équipe et membres, répartition des responsabilités). Le tableau des membres est généré automatiquement, l\'IA rédige uniquement le paragraphe d\'introduction."',
         deroulement: [
-          '"preparation": "DÉROULEMENT - Préparation"',
-          '"reunionOuverture": "DÉROULEMENT - Réunion d\'ouverture"',
-          '"verificationSite": "DÉROULEMENT - Phase de vérification sur site"',
-          '"reunionCloture": "DÉROULEMENT - Réunion de clôture"',
+          '"preparation": "DÉROULEMENT - Préparation (documents revus, objectifs, organisation)"',
+          '"reunionOuverture": "DÉROULEMENT - Réunion d\'ouverture (participants, points abordés, attentes)"',
+          '"verificationSite": "DÉROULEMENT - Phase de vérification sur site (zones, activités, preuves observées)"',
+          '"reunionCloture": "DÉROULEMENT - Réunion de clôture (constats présentés, réponses de l\'exploitant, suites)"',
         ].join(',\n  '),
         resultats: [
-          '"preoccupations": "PRÉOCCUPATIONS DE SÉCURITÉ"',
-          '"resultsIntro": "INTRODUCTION DES RÉSULTATS"',
-          '"resultsAnalysis": "ANALYSE DES RÉSULTATS — Interprétation détaillée (par domaine, écarts, PAC, SGS/PAOE, profil C1-C5 en langage clair, tendance, priorités)"',
+          '"preoccupations": "POINTS DE VIGILANCE / PRÉOCCUPATIONS DE SÉCURITÉ — Risques immédiats et points nécessitant une décision rapide"',
+          '"resultsIntro": "INTRODUCTION DES RÉSULTATS — Périmètre, sources et méthode de lecture des résultats"',
+          '"resultsAnalysis": "ANALYSE DÉTAILLÉE ET EXHAUSTIVE DES RÉSULTATS — Interpréter chaque domaine, les écarts, les PAC, le SGS/PAOE et le profil C1-C5 en langage clair, la tendance, les causes, les conséquences, les priorités et l\'impact sur le maintien d\'un niveau de sécurité acceptable"',
         ].join(',\n  '),
-        recommandations: '"recommandations": "RECOMMANDATIONS — Actions correctives prioritaires/secondaires avec échéances"',
+        recommandations: '"recommandations": "RECOMMANDATIONS — Actions correctives hiérarchisées et mesurables (priorité, échéance, indicateur de performance attendu)"',
       };
       const jsonSchema = [
         ...(activeSections.includes('resume') ? [sectionKeys.resume] : []),
@@ -1289,13 +1310,20 @@ ${sgsEval ? `Score PAOE: ${sgsEval.scoreGlobal}% (${getSgsMaturiteLabel(sgsEval.
         ...(activeSections.includes('deroulement') ? [sectionKeys.deroulement] : []),
         ...(activeSections.includes('resultats') ? [sectionKeys.resultats] : []),
         ...(activeSections.includes('recommandations') ? [sectionKeys.recommandations] : []),
-        ...(activeSections.includes('conclusion') ? ['"conclusion": "CONCLUSION — Bilan global, conformité, perspectives"'] : []),
+        ...(activeSections.includes('conclusion') ? ['"conclusion": "CONCLUSION — Bilan décisionnel : niveau de sécurité, conformité, engagements de performance et prochaines échéances"'] : []),
       ].join(',\n  ');
 
-      const prompt = `Tu es un expert en sécurité aéronautique à l'ANACIM Sénégal. Tu rédiges un rapport de ${typeMeta.label} technique et professionnel destiné à un exploitant d'aérodrome.
+      const prompt = `Tu es un expert en sécurité aéronautique à l'ANACIM Sénégal. Tu rédiges un rapport de ${typeMeta.label} technique, scientifique, détaillé et professionnel destiné à un exploitant d'aérodrome et aux décideurs.
 
 Contexte:
 ${context}
+
+Exigences de rédaction :
+- chaque section doit être développée de façon détaillée et exhaustive, factuelle et traçable (pas de phrases génériques) ;
+- la méthodologie et la démarche doivent toujours être expliquées (ce qui a été examiné, vérifié, comment, avec quelles preuves et limites) ;
+- l'analyse des résultats doit couvrir tous les domaines, les écarts, les PAC, le SGS/PAOE, le profil C1-C5, la tendance et les priorités ;
+- le rapport doit permettre une prise de décision rapide, orientée vers la performance et le maintien d'un niveau de sécurité acceptable (priorités immédiates, échéances, indicateurs de suivi) ;
+- adapte le contenu au type de surveillance "${typeMeta.label}" et au périmètre réel de la surveillance.
 
 Réponds UNIQUEMENT avec un objet JSON valide. Génère UNIQUEMENT les sections suivantes (adaptées au type de surveillance "${typeMeta.label}") :
 {
@@ -1904,7 +1932,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
 <div class="section-content">${contenuHtml}</div>`;
 
     const sectionsPrint = [
-      blocPage('resume', titre('resume'), sections.resume || '<p>À compléter...</p>'),
+      blocPage('resume', titre('resume'), `${sections.resume || '<p>À compléter...</p>'}${decisionHtml}`),
       sectionActive('introduction') ? blocPage('introduction', titre('introduction'), sections.introduction || '<p>À compléter...</p>') : '',
       sectionActive('methodologie') ? blocPage('methodologie', titre('methodologie'), sections.methodologie || '<p>À compléter...</p>') : '',
       sectionActive('equipe') ? blocPage('equipe', titre('equipe'), equipeTable) : '',
@@ -2550,6 +2578,7 @@ ${annexesPrint}
                       onFocusEditeur={focusEditeur}
                       onDetruireEditeur={detruireEditeur}
                     />
+                    <div dangerouslySetInnerHTML={{ __html: decisionHtml }} />
                   </div>
                 </PageRapport>
               )}
