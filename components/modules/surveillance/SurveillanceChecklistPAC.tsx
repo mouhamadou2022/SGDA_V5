@@ -16,8 +16,18 @@ import { veillerCoherenceChecklist, veillerQuestionsChecklist } from '@/lib/ia/w
 import { nomActeur } from '@/lib/acteurs';
 import { EvaluationAction, computeEvaluationActionScore, EcartClosureStatus, computeEcartClosureStatus, type ModeSaisie } from '@/types/checklist';
 import { ChampObservationMixte } from '@/components/modules/checklist/ChampObservationMixte';
-import { getCellColor, classeBadgeRisqueAnimee } from '@/lib/risque';
+import { getCellColor, getOACIValue, classeBadgeRisqueAnimee, isSGSApplicable } from '@/lib/risque';
+import {
+  construireSynthesePac,
+  evaluationsPacManquantes,
+  formaterTauxPac,
+  OPTIONS_SUITE_PAC,
+  OPTIONS_NIVEAU_REEEVALUATION,
+  type EvaluationPacSuivi,
+  type ProgressionPac,
+} from '@/lib/pac/pacProgression';
 import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge';
+import { IndiceRisqueOaci } from '@/components/ui/IndiceRisqueOaci';
 import { infosNiveauEcart, maturiteEcart, evaluationSgsEcart } from '@/lib/ecarts/niveauEcart';
 import {
   estChecklistSignee,
@@ -107,7 +117,9 @@ export interface ChecklistMixteData {
   progression: number;
   isSigned: boolean;
   exemptions_actives?: { id: string; reference: string }[];
-  ecart_concerne?: { id: string; reference: string; libelle: string; niveau: string; domaine?: string; niveau_maturite?: string };
+  ecart_concerne?: { id: string; reference: string; libelle: string; niveau: string; domaine?: string; niveau_maturite?: string; cellule_oaci?: string };
+  /** Fin d'évaluation PAC par écart : suite donnée + réévaluation du risque. */
+  evaluations_pac?: Record<string, EvaluationPacSuivi>;
 }
 
 export const RESULTAT_LABELS = {
@@ -484,9 +496,7 @@ function ItemCard({
               />
             )}
             {!estSgs && item.ecart_cellule_oaci && (
-              <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${getCellColor(item.ecart_cellule_oaci)}`}>
-                {item.ecart_cellule_oaci}
-              </span>
+              <IndiceRisqueOaci cellule={item.ecart_cellule_oaci} className="text-[11px] font-bold" />
             )}
           </div>
         )
@@ -1063,6 +1073,63 @@ function EvaluationActionModal({
   );
 }
 
+// Bloc compact de progression pondérée (actions correctives ou mesures).
+function ProgressionMiseOeuvre({
+  progression,
+  libelle,
+  compact = false,
+}: {
+  progression: ProgressionPac;
+  libelle?: string;
+  compact?: boolean;
+}) {
+  const pourcent = Math.max(0, Math.min(100, progression.taux));
+  return (
+    <div className={compact ? 'space-y-1.5' : 'space-y-2'}>
+      {libelle && (
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[12px] font-semibold text-foreground">{libelle}</span>
+          <span className="text-[13px] font-bold text-brand">{formaterTauxPac(progression.taux)}</span>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="badge success text-[11px]">
+          {progression.realisees} réalisé{progression.realisees > 1 ? 's' : ''}
+        </span>
+        <span className="badge warning text-[11px]">
+          {progression.enCours} en cours
+        </span>
+        <span className="badge danger text-[11px]">
+          {progression.nonRealisees} non réalisé{progression.nonRealisees > 1 ? 's' : ''}
+        </span>
+        {progression.nonEvaluees > 0 && (
+          <span className="badge muted text-[11px]">
+            {progression.nonEvaluees} non évalué{progression.nonEvaluees > 1 ? 's' : ''}
+          </span>
+        )}
+        {!compact && (
+          <span className="text-[11px] text-muted-foreground">
+            Taux pondéré : réalisé = 1 · en cours = 0,5 · non réalisé = 0
+          </span>
+        )}
+      </div>
+      <div className="flex items-center gap-3">
+        <div className="progress h-2 flex-1">
+          <div className="progress-bar progress-fill" style={{ '--pf': pourcent } as React.CSSProperties} />
+        </div>
+        {!libelle && (
+          <span className="text-[13px] font-bold text-brand min-w-[52px] text-right">
+            {formaterTauxPac(progression.taux)}
+          </span>
+        )}
+      </div>
+      {progression.total === 0 && (
+        <p className="text-[11px] text-muted-foreground">Aucune action évaluée.</p>
+      )}
+    </div>
+  );
+}
+
 // Composant principal
 export function SurveillanceChecklistPAC({
   surveillanceId,
@@ -1208,7 +1275,7 @@ export function SurveillanceChecklistPAC({
           ecart_libelle: ec.libelle,
           ecart_niveau_risque: ec.niveau_risque,
           ecart_niveau_maturite: ec.domaine === 'SGS' ? (maturiteEcart(ec, evaluationSgsEcart(ec, surveillances as any)) || undefined) : undefined,
-          ecart_cellule_oaci: ec.cellule_risque_oaci,
+          ecart_cellule_oaci: getOACIValue(ec) || undefined,
           prediction: (() => { const d = new Date(action.date_prevue); return (!isNaN(d.getTime()) && d.getTime() < Date.now()) ? 'NS' : 'NV' })(),
           confiance: (() => { const d = new Date(action.date_prevue); return !isNaN(d.getTime()) ? 85 : 40 })(),
           justification: 'Basé sur l\'historique des vérifications précédentes',
@@ -1236,7 +1303,7 @@ export function SurveillanceChecklistPAC({
         ecart_libelle: ec.libelle,
         ecart_niveau_risque: ec.niveau_risque,
         ecart_niveau_maturite: ec.domaine === 'SGS' ? (maturiteEcart(ec, evaluationSgsEcart(ec, surveillances as any)) || undefined) : undefined,
-        ecart_cellule_oaci: ec.cellule_risque_oaci,
+        ecart_cellule_oaci: getOACIValue(ec) || undefined,
         justification: 'Preuves en attente de validation — vérification terrain requise avant clôture',
         confiance: 90,
       });
@@ -1301,7 +1368,7 @@ export function SurveillanceChecklistPAC({
       // Restaure les résultats persistés (surveillance.checklist_pac) et préserve la saisie courante.
       // Les items sont reconstruits depuis les écarts/exemptions : on les réassocie par identité stable
       // (source_id + reference) pour ne pas perdre les évaluations d'une session précédente.
-      const saved = surveillance?.checklist_pac;
+      const saved = surveillance?.checklist_pac as any;
       const savedItems = Array.isArray(saved?.items) ? (saved.items as unknown as ItemVerification[]) : [];
       const itemKey = (i: ItemVerification) => `${i.source_id}::${i.reference}`;
       const savedMap = new Map(savedItems.map(i => [itemKey(i), i]));
@@ -1346,6 +1413,7 @@ export function SurveillanceChecklistPAC({
         observations_generales: prev?.observations_generales ?? saved?.observations_generales ?? '',
         progression,
         isSigned: prev?.isSigned ?? false,
+        evaluations_pac: prev?.evaluations_pac ?? saved?.evaluations_pac ?? {},
         exemptions_actives: exemptionsActives.map(e => ({ id: e.id, reference: e.reference })),
         ecart_concerne: ecartsPACAcceptes.length > 0 ? {
           id: ecartsPACAcceptes[0].id,
@@ -1356,6 +1424,7 @@ export function SurveillanceChecklistPAC({
           niveau_maturite: ecartsPACAcceptes[0].domaine === 'SGS'
             ? (maturiteEcart(ecartsPACAcceptes[0], evaluationSgsEcart(ecartsPACAcceptes[0], surveillances as any)) || undefined)
             : undefined,
+          cellule_oaci: getOACIValue(ecartsPACAcceptes[0]) || undefined,
         } : undefined,
       } as ChecklistMixteData;
     });
@@ -1403,6 +1472,20 @@ export function SurveillanceChecklistPAC({
   }, [fichesInspecteursPAC, utilisateursPAC]);
 
   // Handlers
+  const updateEvaluationPac = useCallback((reference: string, patch: Partial<EvaluationPacSuivi>) => {
+    setChecklistData(prev => {
+      if (!prev) return prev;
+      const courant = prev.evaluations_pac?.[reference] || {};
+      return {
+        ...prev,
+        evaluations_pac: {
+          ...(prev.evaluations_pac || {}),
+          [reference]: { ...courant, ...patch },
+        },
+      };
+    });
+  }, []);
+
   const handleUpdateItem = useCallback((updatedItem: ItemVerification) => {
     setChecklistData(prev => {
       if (!prev) return prev;
@@ -1625,6 +1708,28 @@ export function SurveillanceChecklistPAC({
         });
         return;
       }
+
+      // Fin d'évaluation PAC obligatoire : suite donnée au PAC pour chaque
+      // écart, et réévaluation du risque si le SGS est applicable (C1).
+      const syntheseSign = construireSynthesePac({ checklistPac: checklistData, ecarts });
+      const sgsApplicableSign = isSGSApplicable(aerodromePAC || null);
+      const manquesSign = evaluationsPacManquantes(syntheseSign, sgsApplicableSign);
+      if (manquesSign.length > 0) {
+        const details = manquesSign.map(m => {
+          const manques: string[] = [];
+          if (m.manqueSuite) manques.push('suite donnée');
+          if (m.manqueRisque) manques.push('réévaluation du risque');
+          return `${m.reference} (${manques.join(', ')})`;
+        }).join(' ; ');
+        addNotification({
+          user_id: user?.id || '',
+          type: 'warning',
+          title: 'Évaluation PAC à compléter',
+          message: `Renseignez la suite donnée au PAC${sgsApplicableSign ? ' et la réévaluation du risque' : ''} avant de signer : ${details}`,
+          canal: 'in_app',
+        });
+        return;
+      }
     }
 
     setSignatureDialogOpen(true);
@@ -1732,6 +1837,11 @@ export function SurveillanceChecklistPAC({
   // Famille PAC : actions + vérifications de preuves (même mission terrain).
   const hasPACItems = checklistData.items.some(i => i.type === 'action_pac' || i.type === 'verification_preuve');
   const hasMesureItems = checklistData.items.some(i => i.type === 'mesure_atténuation');
+  const sgsApplicablePac = isSGSApplicable(aerodromePAC || null);
+  const synthesePac = construireSynthesePac({ checklistPac: checklistData, ecarts });
+  const progressionActionsPac = synthesePac.actions;
+  const progressionMesuresPac = synthesePac.mesures;
+  const manquesEvaluationPac = evaluationsPacManquantes(synthesePac, sgsApplicablePac);
 
   return (
     <div className="space-y-6" data-role={userRole} data-module="checklist-pac">
@@ -1820,6 +1930,9 @@ export function SurveillanceChecklistPAC({
                   }}
                   className="text-[12px]"
                 />
+                {checklistData.ecart_concerne.domaine !== 'SGS' && (
+                  <IndiceRisqueOaci cellule={checklistData.ecart_concerne.cellule_oaci} />
+                )}
               </div>
               <p className="text-sm text-foreground">{checklistData.ecart_concerne.libelle}</p>
             </div>
@@ -1854,6 +1967,23 @@ export function SurveillanceChecklistPAC({
               <div className="progress-bar progress-fill" style={{ '--pf': stats.progression } as React.CSSProperties} />
             </div>
             <span className="text-small font-medium w-12">{stats.progression}%</span>
+          </div>
+
+          {/* Progression pondérée : actions correctives (global) et mesures
+              d'atténuation calculées séparément. */}
+          <div className="border-t border-border pt-3 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="rounded-lg border border-brand/20 bg-brand-soft/30 p-3">
+              <ProgressionMiseOeuvre
+                progression={progressionActionsPac}
+                libelle="Progression des actions correctives (PAC)"
+              />
+            </div>
+            <div className="rounded-lg border border-warning/20 bg-warning-soft/30 p-3">
+              <ProgressionMiseOeuvre
+                progression={progressionMesuresPac}
+                libelle="Progression des mesures d’atténuation (calculée à part)"
+              />
+            </div>
           </div>
         </div>
       </Card>
@@ -2048,40 +2178,269 @@ export function SurveillanceChecklistPAC({
       })()}
 
       {/* Deux parties distinctes dans la même checklist : actions correctives
-          puis mesures d'atténuation, pour la lisibilité terrain. */}
+          (évaluées par écart, avec progression et suite donnée au PAC) puis
+          mesures d'atténuation (progression calculée à part). */}
       {(() => {
         const itemsActions = checklistData.items.filter(i => i.type !== 'mesure_atténuation');
         const itemsMesures = checklistData.items.filter(i => i.type === 'mesure_atténuation');
+        const lectureSeule = readOnly || effectifSigned;
+        const actionsParEcart = synthesePac.parEcart;
 
-        const rendreSection = (
-          items: ItemVerification[],
+        const rendreEnteteSection = (
           titre: string,
           sousTitre: string,
           Icone: typeof ClipboardList,
           couleur: 'primary' | 'warning',
-          resume?: React.ReactNode,
+          compteur: number,
         ) => {
-          if (items.length === 0 && !resume) return null;
-          const groupes = grouperParDomaine(items, 'SGS');
           const classesEntete = couleur === 'warning'
             ? 'bg-warning-soft/60 border-warning/20'
             : 'bg-brand-soft/60 border-brand/20';
           const classesIcone = couleur === 'warning' ? 'text-warning' : 'text-brand';
           return (
-            <section className="space-y-3">
-              <div className={`flex items-center justify-between gap-3 flex-wrap rounded-lg border px-3 py-2 ${classesEntete}`}>
-                <div className="flex items-center gap-2 min-w-0">
-                  <Icone className={`w-4 h-4 flex-shrink-0 ${classesIcone}`} aria-hidden="true" />
-                  <div className="min-w-0">
-                    <h2 className="ck-title font-semibold text-foreground">{titre}</h2>
-                    <p className="ck-subtitle text-muted-foreground">{sousTitre}</p>
-                  </div>
+            <div className={`flex items-center justify-between gap-3 flex-wrap rounded-lg border px-3 py-2 ${classesEntete}`}>
+              <div className="flex items-center gap-2 min-w-0">
+                <Icone className={`w-4 h-4 flex-shrink-0 ${classesIcone}`} aria-hidden="true" />
+                <div className="min-w-0">
+                  <h2 className="ck-title font-semibold text-foreground">{titre}</h2>
+                  <p className="ck-subtitle text-muted-foreground">{sousTitre}</p>
                 </div>
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-white text-foreground border border-border">
-                  {items.length} item(s)
-                </span>
               </div>
-              {resume}
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-white text-foreground border border-border">
+                {compteur} item(s)
+              </span>
+            </div>
+          );
+        };
+
+        // ── Actions correctives : une évaluation PAC par écart ─────────────
+        const rendreSectionActions = () => {
+          if (actionsParEcart.length === 0) return null;
+          return (
+            <section className="space-y-3">
+              {rendreEnteteSection(
+                'Évaluation des actions correctives',
+                'Vérification terrain des actions PAC et des preuves associées.',
+                ClipboardList,
+                'primary',
+                itemsActions.length,
+              )}
+              {actionsParEcart.map((groupe, groupeIdx) => {
+                const evaluation = synthesePac.evaluations[groupe.reference] || groupe.evaluation || {};
+                const manque = manquesEvaluationPac.find(m => m.reference === groupe.reference);
+                return (
+                  <Card key={groupe.reference} className="overflow-hidden"
+                    heading={<div className="flex items-center gap-2 flex-wrap">
+                      <span className="inline-flex items-center justify-center w-8 h-7 rounded-md text-[13px] font-bold bg-brand text-brand-foreground">
+                        {groupeIdx + 1}
+                      </span>
+                      <span className="code-oaci-badge text-[12px]">{groupe.reference}</span>
+                      {groupe.domaine && (
+                        <span className="badge outline text-[10px]">{groupe.domaine}</span>
+                      )}
+                      {(groupe.niveau_risque || groupe.niveau_maturite) && (
+                        <EcartNiveauBadge
+                          ecart={{
+                            domaine: groupe.domaine,
+                            niveau_risque: groupe.niveau_risque,
+                            niveau_maturite: groupe.niveau_maturite,
+                          }}
+                          className="text-[11px] font-bold"
+                        />
+                      )}
+                      {groupe.domaine !== 'SGS' && (
+                        <IndiceRisqueOaci cellule={groupe.cellule_risque_oaci} />
+                      )}
+                      <span className="ml-auto text-xs text-muted-foreground">
+                        {groupe.progression.total} point(s)
+                      </span>
+                    </div>}
+                  >
+                    <div className="space-y-4">
+                      <div className="space-y-2">
+                        <p className="text-sm font-medium text-foreground">{groupe.libelle}</p>
+                        <div className="rounded-lg border border-brand/20 bg-brand-soft/30 p-2.5">
+                          <ProgressionMiseOeuvre
+                            progression={groupe.progression}
+                            libelle="Progression de la mise en œuvre — écart"
+                            compact
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-4">
+                        {groupe.items.map((item, idx) => (
+                          <ItemCard
+                            key={item.id}
+                            item={item}
+                            index={idx}
+                            readOnly={lectureSeule}
+                            onUpdate={handleUpdateItem}
+                            onAddFile={handleAddFile}
+                            onDeleteFile={handleDeleteFile}
+                            onValidateEfficacite={handleValidateEfficacite}
+                            modeSaisie={modeSaisie}
+                          />
+                        ))}
+                      </div>
+
+                      {/* Fin d'évaluation du PAC : suite donnée + réévaluation du risque */}
+                      <div className="border-t border-border pt-3 space-y-3">
+                        <div>
+                          <p className="text-sm font-semibold text-foreground mb-1.5">
+                            Suite donnée au PAC <span className="text-danger" aria-hidden="true">*</span>
+                          </p>
+                          <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Suite donnée au PAC — ${groupe.reference}`}>
+                            {OPTIONS_SUITE_PAC.map(opt => {
+                              const actif = evaluation.suite_donnee === opt.value;
+                              return (
+                                <button
+                                  key={opt.value}
+                                  type="button"
+                                  disabled={lectureSeule}
+                                  aria-pressed={actif}
+                                  onClick={() => !lectureSeule && updateEvaluationPac(groupe.reference, { suite_donnee: opt.value })}
+                                  className={`px-2.5 py-1 rounded text-[12px] font-semibold border transition-colors disabled:cursor-default ${actif ? 'bg-brand text-brand-foreground border-brand' : 'bg-white text-foreground border-border hover:bg-brand-soft'}`}
+                                >
+                                  {opt.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {sgsApplicablePac && (
+                          <div>
+                            <p className="text-sm font-semibold text-foreground mb-1.5">
+                              Réévaluation du risque <span className="text-danger" aria-hidden="true">*</span>
+                            </p>
+                            <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Réévaluation du risque — ${groupe.reference}`}>
+                              {OPTIONS_NIVEAU_REEEVALUATION.map(opt => {
+                                const actif = evaluation.niveau_risque_reevalue === opt.value;
+                                const classesActif = opt.value === 'faible'
+                                  ? 'bg-success text-success-foreground border-success'
+                                  : opt.value === 'moyen'
+                                    ? 'bg-warning text-warning-foreground border-warning'
+                                    : 'bg-danger text-danger-foreground border-danger';
+                                return (
+                                  <button
+                                    key={opt.value}
+                                    type="button"
+                                    disabled={lectureSeule}
+                                    aria-pressed={actif}
+                                    onClick={() => !lectureSeule && updateEvaluationPac(groupe.reference, { niveau_risque_reevalue: opt.value })}
+                                    className={`px-2.5 py-1 rounded text-[12px] font-semibold border transition-colors disabled:cursor-default ${actif ? classesActif : 'bg-white text-foreground border-border hover:bg-muted/40'}`}
+                                  >
+                                    {opt.label}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <p className="text-[11px] text-muted-foreground mt-1">
+                              Obligatoire pour les aérodromes avec SGS (C1 applicable).
+                            </p>
+                          </div>
+                        )}
+
+                        {!lectureSeule && manque && (
+                          <p className="text-[11px] text-warning font-medium" role="status">
+                            À compléter avant signature :{manque.manqueSuite ? ' suite donnée au PAC' : ''}{manque.manqueSuite && manque.manqueRisque ? ' ·' : ''}{manque.manqueRisque ? ' réévaluation du risque' : ''}.
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </Card>
+                );
+              })}
+            </section>
+          );
+        };
+
+        // ── Mesures d'atténuation : section dédiée, progression séparée ─────
+        const rendreSectionMesures = () => {
+          if (itemsMesures.length === 0 && exemptionsActives.length === 0) return null;
+          const groupes = grouperParDomaine(itemsMesures, 'SGS');
+          return (
+            <section className="space-y-3">
+              {rendreEnteteSection(
+                'Évaluation des mesures d’atténuation',
+                'Mêmes critères d’évaluation que les actions correctives (réalisation, conformité, efficacité, pérennité, preuves, effets secondaires).',
+                Shield,
+                'warning',
+                itemsMesures.length,
+              )}
+
+              {exemptionsActives.length > 0 && (
+                <div className="space-y-2">
+                  <div className="rounded-lg border border-warning/30 bg-warning-soft/40 px-3 py-2">
+                    <ProgressionMiseOeuvre
+                      progression={progressionMesuresPac}
+                      libelle="Progression des mesures d’atténuation (calculée à part)"
+                      compact
+                    />
+                  </div>
+                  {exemptionsActives.map(ex => {
+                    const ecart = ex.ecart_id ? ecartParId.get(ex.ecart_id) : undefined;
+                    const echeance = ex.date_fin || ex.date_fin_prevue;
+                    const mesuresAEvaluer = (ex.mesures || []).filter(m => m.statut !== 'realisee').length;
+                    const progressionEx = synthesePac.parExemption.find(p => p.reference === ex.reference)?.progression;
+                    return (
+                      <div key={ex.id} className="rounded-lg border border-warning/30 bg-warning-soft/40 px-3 py-2 space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono font-semibold text-[12px] text-foreground">{ex.reference}</span>
+                          {(ex.domaines_concerne || []).map(d => (
+                            <span key={d} className="badge outline text-[10px]">{d}</span>
+                          ))}
+                          {echeance && (
+                            <span className="text-[11px] text-muted-foreground">échéance : {formatDateCourte(echeance)}</span>
+                          )}
+                          <span className="text-[11px] text-muted-foreground">
+                            {mesuresAEvaluer} mesure(s) à évaluer
+                          </span>
+                        </div>
+                        {ecart && (
+                          <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-foreground">
+                            <span className="font-semibold">Écart concerné :</span>
+                            <span className="font-mono text-[11px]">{ecart.reference}</span>
+                            <EcartNiveauBadge
+                              ecart={{
+                                domaine: ecart.domaine,
+                                niveau_risque: ecart.niveau_risque,
+                                niveau_maturite: ecart.domaine === 'SGS'
+                                  ? (maturiteEcart(ecart, evaluationSgsEcart(ecart, surveillances as any)) || undefined)
+                                  : undefined,
+                              }}
+                              className="text-[11px] font-bold"
+                            />
+                            {ecart.domaine !== 'SGS' && (
+                              <IndiceRisqueOaci cellule={getOACIValue(ecart)} />
+                            )}
+                            <span>— {ecart.libelle}</span>
+                          </div>
+                        )}
+                        {(ex.contraintes || []).length > 0 && (
+                          <p className="text-[11px] text-muted-foreground">
+                            Contraintes : {(ex.contraintes || []).map(c => libelleContrainteExemption(c)).join(', ')}
+                          </p>
+                        )}
+                        {progressionEx && progressionEx.total > 0 && (
+                          <ProgressionMiseOeuvre
+                            progression={progressionEx}
+                            libelle="Progression des mesures de l’exemption"
+                            compact
+                          />
+                        )}
+                        {mesuresAEvaluer === 0 && (
+                          <p className="text-[11px] text-warning font-medium">
+                            Aucune mesure d’atténuation saisie dans la fiche d’exemption.
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
               {groupes.map((groupe: DomaineItems<ItemVerification>) => (
                 <Card key={groupe.domaine} className="overflow-hidden"
                   heading={<div className="flex items-center gap-2">
@@ -2096,7 +2455,7 @@ export function SurveillanceChecklistPAC({
                         key={item.id}
                         item={item}
                         index={idx}
-                        readOnly={readOnly || effectifSigned}
+                        readOnly={lectureSeule}
                         onUpdate={handleUpdateItem}
                         onAddFile={handleAddFile}
                         onDeleteFile={handleDeleteFile}
@@ -2111,68 +2470,10 @@ export function SurveillanceChecklistPAC({
           );
         };
 
-        // Rappel résumé des exemptions actives, affiché uniquement dans la
-        // partie « Évaluation des mesures d'atténuation » (sans répéter les
-        // mesures elles-mêmes, évaluées dans le tableau ci-dessous).
-        const resumeExemptions = exemptionsActives.length > 0 ? (
-          <div className="space-y-2">
-            {exemptionsActives.map(ex => {
-              const ecart = ex.ecart_id ? ecartParId.get(ex.ecart_id) : undefined;
-              const echeance = ex.date_fin || ex.date_fin_prevue;
-              const mesuresAEvaluer = (ex.mesures || []).filter(m => m.statut !== 'realisee').length;
-              return (
-                <div key={ex.id} className="rounded-lg border border-warning/30 bg-warning-soft/40 px-3 py-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono font-semibold text-[12px] text-foreground">{ex.reference}</span>
-                    {(ex.domaines_concerne || []).map(d => (
-                      <span key={d} className="badge outline text-[10px]">{d}</span>
-                    ))}
-                    {echeance && (
-                      <span className="text-[11px] text-muted-foreground">échéance : {formatDateCourte(echeance)}</span>
-                    )}
-                    <span className="text-[11px] text-muted-foreground">
-                      {mesuresAEvaluer} mesure(s) à évaluer
-                    </span>
-                  </div>
-                  {ecart && (
-                    <p className="text-[12px] text-foreground mt-1">
-                      <span className="font-semibold">Écart concerné :</span>{' '}
-                      <span className="font-mono text-[11px]">{ecart.reference}</span> — {ecart.libelle}
-                    </p>
-                  )}
-                  {(ex.contraintes || []).length > 0 && (
-                    <p className="text-[11px] text-muted-foreground mt-0.5">
-                      Contraintes : {(ex.contraintes || []).map(c => libelleContrainteExemption(c)).join(', ')}
-                    </p>
-                  )}
-                  {mesuresAEvaluer === 0 && (
-                    <p className="text-[11px] text-warning mt-0.5 font-medium">
-                      Aucune mesure d’atténuation saisie dans la fiche d’exemption.
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        ) : null;
-
         return (
           <div className="space-y-6">
-            {rendreSection(
-              itemsActions,
-              'Évaluation des actions correctives',
-              'Vérification terrain des actions PAC et des preuves associées.',
-              ClipboardList,
-              'primary',
-            )}
-            {rendreSection(
-              itemsMesures,
-              'Évaluation des mesures d’atténuation',
-              'Mêmes critères d’évaluation que les actions correctives (réalisation, conformité, efficacité, pérennité, preuves, effets secondaires).',
-              Shield,
-              'warning',
-              resumeExemptions,
-            )}
+            {rendreSectionActions()}
+            {rendreSectionMesures()}
           </div>
         );
       })()}
@@ -2211,9 +2512,13 @@ export function SurveillanceChecklistPAC({
               <button
                 type="button"
                 onClick={handleSign}
-                disabled={!peutSignerPac}
+                disabled={!peutSignerPac || manquesEvaluationPac.length > 0}
                 aria-describedby="pac-signataire-attendu"
-                title={peutSignerPac ? 'Signer la checklist de mise en œuvre PAC' : raisonSignatureReserveePac}
+                title={!peutSignerPac
+                  ? raisonSignatureReserveePac
+                  : manquesEvaluationPac.length > 0
+                    ? 'Complétez la suite donnée au PAC et la réévaluation du risque avant de signer'
+                    : 'Signer la checklist de mise en œuvre PAC'}
                 className="btn btn-sm px-3 py-1 btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Signer la vérification
@@ -2221,6 +2526,16 @@ export function SurveillanceChecklistPAC({
               {!peutSignerPac && (
                 <p role="status" className="text-xs text-warning mt-2">
                   {raisonSignatureReserveePac}
+                </p>
+              )}
+              {manquesEvaluationPac.length > 0 && (
+                <p role="status" className="text-xs text-warning mt-2">
+                  À compléter avant signature : {manquesEvaluationPac.map(m => {
+                    const manques: string[] = [];
+                    if (m.manqueSuite) manques.push('suite donnée');
+                    if (m.manqueRisque) manques.push('réévaluation du risque');
+                    return `${m.reference} (${manques.join(', ')})`;
+                  }).join(' ; ')}
                 </p>
               )}
             </>

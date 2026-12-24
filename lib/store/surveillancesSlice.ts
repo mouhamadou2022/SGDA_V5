@@ -87,7 +87,16 @@ export interface Surveillance {
   progression?: number
   checklist_hierarchy?: DomaineChecklist[]
   checklist_suivi_ecarts?: { items: Array<Record<string, unknown>>; observations_generales?: string }  // onSaveSuivi (Suivi des écarts)
-  checklist_pac?: { items: Array<Record<string, unknown>>; observations_generales?: string }           // onSavePAC (Mise en œuvre PAC)
+  checklist_pac?: {
+    items: Array<Record<string, unknown>>;
+    observations_generales?: string;
+    evaluations_pac?: Record<string, {
+      suite_donnee?: 'cloturer' | 'maintenir_ouvert' | 'suivi_renforce';
+      niveau_risque_reevalue?: 'faible' | 'moyen' | 'eleve' | 'critique';
+      commentaire_reevaluation?: string;
+    }>;
+    [key: string]: unknown;
+  }           // onSavePAC (Mise en œuvre PAC)
   groupes?: GroupeVerification[]  // Groupes de vérification (chef de groupe, domaines, inspecteurs)
   sgs_evaluation_prepa?: any  // EvaluationSGS — transférée depuis le planning lors du lancement
   sgs_evaluation_signee_le?: string  // date ISO de signature de l'évaluation SGS (PAOE)

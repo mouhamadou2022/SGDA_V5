@@ -56,6 +56,9 @@ import { construireSyntheseDecision, syntheseDecisionVersHtml } from '@/lib/docu
 import { construireLignesEquipeInspection } from '@/lib/documents/rapports/equipeInspection';
 import { construireHistoriqueSurveillanceAerodrome } from '@/lib/documents/rapports/historiqueSurveillance';
 import { construireGraphiquesResultats, graphiquesVersHtml } from '@/lib/documents/rapports/graphiquesResultats';
+import { construireSynthesePac } from '@/lib/pac/pacProgression';
+import { construireHtmlPacRapport, construireTextePacRapport } from '@/lib/pac/pacRapport';
+import { isSGSApplicable } from '@/lib/risque';
 import { BoutonRapportIA } from '@/components/ui/BoutonRapportIA';
 
 
@@ -1021,6 +1024,16 @@ export default function SurveillanceRapport({
     return getEcartsEffectifs(surveillanceId);
   }, [getEcartsEffectifs, surveillanceId]);
 
+  // Progression de la mise en œuvre PAC (actions par écart + mesures à part).
+  const synthesePacRapport = useMemo(
+    () => construireSynthesePac({
+      checklistPac: (surveillance as any)?.checklist_pac,
+      ecarts,
+    }),
+    [surveillance, ecarts],
+  );
+  const sgsApplicableRapport = useMemo(() => isSGSApplicable(aerodrome || null), [aerodrome]);
+
   // Statistiques checklist (R2 : brouillons observateurs exclus — non vérifiés).
   const checklistStats = useMemo(() => {
     const items = checklistItemsEffectifs;
@@ -1298,10 +1311,16 @@ export default function SurveillanceRapport({
       `;
     }
 
+    const htmlPacRapport = construireHtmlPacRapport(synthesePacRapport, {
+      variante: 'editor',
+      sgsApplicable: sgsApplicableRapport,
+    });
+    if (htmlPacRapport) html += htmlPacRapport;
+
     html += graphiquesHtml;
     html += `</div></div></div>`;
     return html;
-  }, [profil, checklistItemsEffectifs, surveillanceId, checklistStats, surveillanceEcarts, surveillance, aerodrome, inspecteurs, utilisateurs, graphiquesHtml]);
+  }, [profil, checklistItemsEffectifs, surveillanceId, checklistStats, surveillanceEcarts, surveillance, aerodrome, inspecteurs, utilisateurs, graphiquesHtml, synthesePacRapport, sgsApplicableRapport]);
 
   // ─── Contexte par type de surveillance ──────────────────────────────
   // ─── PAC existants de l'aérodrome (toutes surveillances) ────────────
@@ -1361,6 +1380,11 @@ export default function SurveillanceRapport({
       }).join('\n');
       const sgsEval = surveillance?.sgs_evaluation_prepa as any;
       const portee = Array.isArray(surveillance?.portee) ? surveillance.portee.join(', ') : surveillance?.portee || 'N/A';
+      const synthesePacContexte = construireSynthesePac({
+        checklistPac: (surveillance as any)?.checklist_pac,
+        ecarts,
+      });
+      const textePacContexte = construireTextePacRapport(synthesePacContexte, isSGSApplicable(aerodrome || null));
 
       // PAC existants de l'aérodrome
       const pacAeroHistorique = aerodromeEcartsAll.length > 0
@@ -1422,6 +1446,8 @@ ${historiqueStr}
 
 SGS:
 ${sgsEval ? `Score PAOE: ${sgsEval.scoreGlobal}% (${getSgsMaturiteLabel(sgsEval.scoreGlobal)}) — ${sgsEval.composantes?.length || 0} composante(s)` : 'Non évalué / Non inclus'}
+
+${textePacContexte ? `${textePacContexte}\n` : ''}
 `;
 
       const activeSections = profilRapport.sections as readonly string[];
@@ -2046,6 +2072,15 @@ N'inclus PAS le titre de la section dans le contenu.`;
       </div>
     `;
 
+    const synthesePacPrint = construireSynthesePac({
+      checklistPac: surv?.checklist_pac,
+      ecarts: ecartsList,
+    });
+    const htmlPacPrint = construireHtmlPacRapport(synthesePacPrint, {
+      variante: 'print',
+      sgsApplicable: isSGSApplicable(aero || null),
+    });
+
     const resultsHtml = `
       ${sections.resultsIntro ? `<h3>${titre('resultsIntro')}</h3><div class="results-intro">${sections.resultsIntro}</div>` : ''}
       <h3>Profil de risque</h3>
@@ -2075,6 +2110,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
         <thead><tr><th scope="col">Domaine</th><th scope="col">SA</th><th scope="col">NS</th><th scope="col">NV</th><th scope="col">Taux</th></tr></thead>
         <tbody>${byDomaineRows || '<tr><td colspan="5">Aucun domaine évalué</td></tr>'}</tbody>
       </table>
+      ${htmlPacPrint}
       ${sections.resultsAnalysis ? `<h3>${titre('resultsAnalysis')}</h3><div class="results-analysis">${sections.resultsAnalysis}</div>` : ''}
       ${graphiquesHtml}`;
 

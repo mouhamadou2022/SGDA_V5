@@ -37,10 +37,11 @@ import { veillerCoherenceChecklist, veillerQuestionsChecklist } from '@/lib/ia/w
 import { nomActeur } from '@/lib/acteurs';
 import type { PAOELevel, EvaluationSGS, ModeSaisie } from '@/types/checklist';
 import { ChampObservationMixte } from '@/components/modules/checklist/ChampObservationMixte';
+import { IndiceRisqueOaci } from '@/components/ui/IndiceRisqueOaci';
 import { isEcartProcessusActif } from '@/lib/processus/isEcartProcessusActif';
 import { inspecteurMonitoring } from '@/lib/ia/engines/inspecteurMonitoring';
 import { veillerItemSuivi } from '@/lib/ia/watchdogEvaluation';
-import { classeBadgeRisque, classeTexteRisque, classeBordureRisque, libelleNiveauRisque } from '@/lib/risque';
+import { classeBadgeRisque, classeTexteRisque, classeBordureRisque, libelleNiveauRisque, getOACIValue } from '@/lib/risque';
 import {
   estChecklistSignee,
   resoudreSignataireChecklist,
@@ -84,6 +85,8 @@ export interface EcartEvaluation {
   libelle: string;
   domaine?: DomaineCode;
   niveau_risque: NiveauRisque;
+  /** Indice de risque OACI (ex. 1A, 2C, 3C) affiché à côté du niveau. */
+  cellule_risque_oaci?: string;
 
   /** Statut de l'écart source (badge « camp » + tri) — revalué à chaque session. */
   statut_ecart?: string;
@@ -348,6 +351,9 @@ export function EcartEvaluationCard({
             <RisqueIcon className="w-3 h-3" />
             {risqueConfig.label}
           </span>
+          {!isSGS && (
+            <IndiceRisqueOaci cellule={item.cellule_risque_oaci} />
+          )}
           {(() => {
             // Balle dans quel camp : l'exploitant doit (re)soumettre, ou
             // l'inspecteur doit évaluer — le système le sait, on l'affiche.
@@ -534,6 +540,9 @@ export function EcartEvaluationCard({
             <RisqueIcon className="w-3 h-3" />
             {risqueConfig.label}
           </span>
+          {!isSGS && (
+            <IndiceRisqueOaci cellule={item.cellule_risque_oaci} />
+          )}
           <span className="text-brand/80 text-[13px]">→</span>
           <span className="text-[12px] font-semibold text-muted-foreground whitespace-nowrap">
             {isSGS ? 'Maturité résiduelle' : 'Risque résiduel'} :
@@ -823,6 +832,7 @@ export function SurveillanceChecklistSuiviEcarts({
           statut_ecart: ec.statut,
           retard_inspecteur: (ec as { retard_inspecteur?: boolean }).retard_inspecteur,
           niveau_risque: (ec.niveau_risque || 'moyen') as NiveauRisque,
+          cellule_risque_oaci: getOACIValue(ec as any) || existing?.cellule_risque_oaci || prevSaved?.cellule_risque_oaci,
           statut_mesure: existing?.statut_mesure ?? prevSaved?.statut_mesure ?? 'aucune',
           mesure_description: existing?.mesure_description ?? prevSaved?.mesure_description,
           mesure_incidence: existing?.mesure_incidence ?? prevSaved?.mesure_incidence,

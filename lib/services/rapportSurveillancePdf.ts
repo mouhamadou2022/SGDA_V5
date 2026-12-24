@@ -34,6 +34,9 @@ import {
 } from '@/lib/documents/rapports/historiqueSurveillance'
 import { construireGraphiquesResultats } from '@/lib/documents/rapports/graphiquesResultats'
 import { construireLignesEquipeInspection } from '@/lib/documents/rapports/equipeInspection'
+import { construireSynthesePac, formaterTauxPac } from '@/lib/pac/pacProgression'
+import { construireTableauPac } from '@/lib/pac/pacRapport'
+import { isSGSApplicable } from '@/lib/risque'
 
 export interface RapportSurveillanceData {
   surveillance: any
@@ -101,6 +104,11 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
   const pageGardeFields = data.pageGardeFields || {}
   const evaluationSgs = surveillance?.sgs_evaluation_prepa ?? null
   const indicateurs = construireIndicateursRapportSurveillance({ profil, items, ecarts, evaluationSgs })
+  const synthesePac = construireSynthesePac({
+    checklistPac: (surveillance as any)?.checklist_pac,
+    ecarts,
+  })
+  const sgsApplicable = isSGSApplicable(aerodrome || null)
   const metadonnees = construireMetadonneesRapportSurveillance({
     sections: sections as never,
     pageGardeFields,
@@ -152,6 +160,8 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
     items: [
       { valeur: indicateurs.scoreGlobal != null ? `${indicateurs.scoreGlobal}/100` : '—', libelle: 'Score de risque', ton: 'primary' },
       ...(indicateurs.checklist.total > 0 ? [{ valeur: `${indicateurs.checklist.taux} %`, libelle: 'Taux de conformité', ton: 'success' as const }] : []),
+      ...(synthesePac.actions.total > 0 ? [{ valeur: formaterTauxPac(synthesePac.actions.taux), libelle: 'Progression PAC', ton: 'info' as const }] : []),
+      ...(synthesePac.mesures.total > 0 ? [{ valeur: formaterTauxPac(synthesePac.mesures.taux), libelle: 'Mesures d’atténuation', ton: 'warning' as const }] : []),
       { valeur: String(indicateurs.ecarts.total), libelle: profilRapport.code === 'suivi_ecarts' || profilRapport.code === 'mise_oeuvre_pac' ? 'Écarts suivis' : 'Écarts identifiés', ton: 'danger' as const },
       { valeur: String(indicateurs.ecarts.critiques), libelle: 'Écarts critiques', ton: 'warning' as const },
     ],
@@ -307,6 +317,40 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
         ? `${indicateurs.ecarts.total} écart(s) sont suivis, dont ${indicateurs.ecarts.critiques} critique(s). Leur répartition par niveau et par statut permet d'apprécier l'avancement du traitement et les priorités restantes.`
         : `${indicateurs.ecarts.total} écart(s) ont été identifiés lors de la surveillance, dont ${indicateurs.ecarts.critiques} critique(s). Leur répartition par niveau et par statut ci-dessous permet de cibler les priorités de traitement.`,
     })
+    if (synthesePac.present) {
+      const a = synthesePac.actions
+      const m = synthesePac.mesures
+      resultatsBlocs.push({ type: 'sousTitre', texte: 'Mise en œuvre des PAC' })
+      resultatsBlocs.push({
+        type: 'paragraphe',
+        texte: `Progression globale des actions correctives (PAC) : ${formaterTauxPac(a.taux)} (${a.realisees} réalisée(s), ${a.enCours} en cours, ${a.nonRealisees} non réalisée(s), ${a.nonEvaluees} non évaluée(s) sur ${a.total} action(s)).${m.total > 0 ? ` Les mesures d’atténuation sont calculées séparément (non incluses dans la progression globale) : ${formaterTauxPac(m.taux)} (${m.realisees} réalisée(s), ${m.enCours} en cours, ${m.nonRealisees} non réalisée(s), ${m.nonEvaluees} non évaluée(s) sur ${m.total} mesure(s)).` : ''}`,
+      })
+      if (synthesePac.parEcart.length > 0) {
+        const tableauPac = construireTableauPac(synthesePac, sgsApplicable)
+        resultatsBlocs.push({
+          type: 'tableau',
+          titre: 'Progression par écart, suite donnée et réévaluation du risque',
+          entetes: tableauPac.entetes,
+          lignes: tableauPac.lignes,
+          note: 'Taux pondéré : réalisé = 1 · en cours = 0,5 · non réalisé = 0. La réévaluation du risque est requise pour les aérodromes avec SGS (C1 applicable).',
+        })
+      }
+      if (synthesePac.parExemption.length > 0) {
+        resultatsBlocs.push({
+          type: 'tableau',
+          titre: 'Mesures d’atténuation par exemption (calcul séparé)',
+          entetes: ['Référence', 'Progression', 'Réalisées', 'En cours', 'Non réalisées', 'Non évaluées'],
+          lignes: synthesePac.parExemption.map(g => [
+            g.reference,
+            formaterTauxPac(g.progression.taux),
+            String(g.progression.realisees),
+            String(g.progression.enCours),
+            String(g.progression.nonRealisees),
+            String(g.progression.nonEvaluees),
+          ]),
+        })
+      }
+    }
     if (graphiquesResultats.length > 0) {
       resultatsBlocs.push({ type: 'sousTitre', texte: 'Graphiques explicatifs et évolution' })
       for (const graphique of graphiquesResultats) {
@@ -328,6 +372,9 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
         ? `La conformité ressort à ${indicateurs.checklist.taux} % sur ${indicateurs.checklist.total} point(s) contrôlé(s) (${indicateurs.checklist.sa} SA, ${indicateurs.checklist.ns} NS, ${indicateurs.checklist.nv} NV, ${indicateurs.checklist.na} NA)${indicateurs.domainesChecklist.length > 0 ? ` ; les domaines les plus sensibles sont ${[...indicateurs.domainesChecklist].sort((a, b) => a.taux - b.taux).slice(0, 3).map(d => `${d.domaine} (${d.taux} %)`).join(', ')}` : ''}.`
         : '',
       `${indicateurs.ecarts.total} écart(s) sont identifiés, dont ${indicateurs.ecarts.critiques} critique(s). ${syntheseDecision.messageCentral}`,
+      ...(synthesePac.present
+        ? [`Progression de la mise en œuvre des PAC : ${formaterTauxPac(synthesePac.actions.taux)} pour les actions correctives${synthesePac.mesures.total > 0 ? ` et ${formaterTauxPac(synthesePac.mesures.taux)} pour les mesures d’atténuation (calcul séparé)` : ''}.`]
+        : []),
       `Orientation performance et maintien du niveau de sécurité : ${syntheseDecision.orientations.join(' ')}`,
     ].filter(Boolean).join(' ')
     resultatsBlocs.push({ type: 'sousTitre', texte: titreSection('resultsAnalysis', 'Analyse approfondie') })

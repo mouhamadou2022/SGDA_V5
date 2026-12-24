@@ -10,6 +10,9 @@ import { construireIndicateursRapportSurveillance } from '@/lib/documents/studio
 import { engineFeedback } from '@/lib/ia/engines/engineFeedback'
 import { inspecteurMonitoring } from '@/lib/ia/engines/inspecteurMonitoring'
 import { DOMAINES_SURVEILLANCE, getDomaineLabel } from '@/lib/domaines'
+import { construireSynthesePac, formaterTauxPac } from '@/lib/pac/pacProgression'
+import { construireTableauPac } from '@/lib/pac/pacRapport'
+import { isSGSApplicable } from '@/lib/risque'
 
 export type ModuleRapportIA = 'aerodrome' | 'profil_risque' | 'ml_monitoring' | 'surveillance' | 'global'
 
@@ -932,6 +935,35 @@ function collecterSurveillance(etat: EtatDonneesRapport, demande: DemandePaquetR
       ],
     })
   }
+  const synthesePac = construireSynthesePac({
+    checklistPac: (surveillance as any)?.checklist_pac,
+    ecarts: tousEcarts,
+  })
+  if (synthesePac.present) {
+    if (synthesePac.parEcart.length > 0) {
+      const tableauPac = construireTableauPac(synthesePac, isSGSApplicable(aero || null))
+      tableaux.push({
+        titre: `Mise en œuvre des PAC — progression par écart (${formaterTauxPac(synthesePac.actions.taux)} global)`,
+        entetes: tableauPac.entetes,
+        lignes: tableauPac.lignes,
+        note: 'Taux pondéré : réalisé = 1 · en cours = 0,5 · non réalisé = 0. Mesures d’atténuation calculées séparément.',
+      })
+    }
+    if (synthesePac.parExemption.length > 0) {
+      tableaux.push({
+        titre: `Mesures d’atténuation par exemption — calcul séparé (${formaterTauxPac(synthesePac.mesures.taux)} global)`,
+        entetes: ['Référence', 'Progression', 'Réalisées', 'En cours', 'Non réalisées', 'Non évaluées'],
+        lignes: synthesePac.parExemption.map(g => [
+          g.reference,
+          formaterTauxPac(g.progression.taux),
+          String(g.progression.realisees),
+          String(g.progression.enCours),
+          String(g.progression.nonRealisees),
+          String(g.progression.nonEvaluees),
+        ]),
+      })
+    }
+  }
   const pacActions = ecartsLies.reduce((n, e) => n + (Array.isArray(e?.pac?.actions) ? e.pac.actions.length : 0), 0)
 
   const analyses: string[] = []
@@ -957,6 +989,11 @@ function collecterSurveillance(etat: EtatDonneesRapport, demande: DemandePaquetR
   if (profil) {
     analyses.push(`Le profil de risque du site affiche ${arrondir(profil.score_global) ?? '—'}/100 (niveau ${LIBELLE_NIVEAU[String(profil.niveau || '').toLowerCase()] || profil.niveau || '—'}, tendance ${profil.tendance || 'stable'}).`)
   }
+  if (synthesePac.present) {
+    const a = synthesePac.actions
+    const m = synthesePac.mesures
+    analyses.push(`Progression de la mise en œuvre des PAC : ${formaterTauxPac(a.taux)} pour les actions correctives (${a.realisees} réalisée(s), ${a.enCours} en cours, ${a.nonRealisees} non réalisée(s), ${a.nonEvaluees} non évaluée(s) sur ${a.total} action(s))${m.total > 0 ? ` ; mesures d’atténuation calculées séparément : ${formaterTauxPac(m.taux)} (${m.realisees} réalisée(s), ${m.enCours} en cours, ${m.nonRealisees} non réalisée(s), ${m.nonEvaluees} non évaluée(s) sur ${m.total} mesure(s))` : ''}.`)
+  }
 
   return {
     module: 'surveillance',
@@ -973,6 +1010,8 @@ function collecterSurveillance(etat: EtatDonneesRapport, demande: DemandePaquetR
     indicateursCles: [
       { libelle: 'Taux de conformité checklist', valeur: `${indicateurs.checklist.taux} %` },
       { libelle: 'Points vérifiés', valeur: `${indicateurs.checklist.sa + indicateurs.checklist.ns}/${indicateurs.checklist.total}` },
+      ...(synthesePac.actions.total > 0 ? [{ libelle: 'Progression PAC', valeur: formaterTauxPac(synthesePac.actions.taux) }] : []),
+      ...(synthesePac.mesures.total > 0 ? [{ libelle: 'Mesures d’atténuation', valeur: formaterTauxPac(synthesePac.mesures.taux) }] : []),
       { libelle: 'Écarts relevés', valeur: String(ecartsLies.length) },
       { libelle: 'Écarts critiques', valeur: String(ecartsLies.filter(e => String(e.niveau_risque || '').toLowerCase() === 'critique').length) },
       { libelle: 'Score de risque du site', valeur: profil ? `${arrondir(profil.score_global) ?? '—'}/100` : '—' },
@@ -982,6 +1021,9 @@ function collecterSurveillance(etat: EtatDonneesRapport, demande: DemandePaquetR
       `${typeLabel} sur ${aero ? nomAerodrome(aero) : 'un site'} du ${formatDateRapport(surveillance.date_debut)} au ${formatDateRapport(surveillance.date_fin)} ; statut ${libelleStatutSurveillance(surveillance.statut)}.`,
       `Checklist : ${indicateurs.checklist.total} point(s), ${indicateurs.checklist.sa} satisfaisant(s), ${indicateurs.checklist.ns} non satisfaisant(s), ${indicateurs.checklist.nv} non vérifié(s), ${indicateurs.checklist.na} non applicable(s) — taux de conformité ${indicateurs.checklist.taux} %.`,
       `${ecartsLies.length} écart(s) dont ${ecartsLies.filter(e => String(e.niveau_risque || '').toLowerCase() === 'critique').length} critique(s) ; ${pacActions} action(s) PAC déclarée(s).`,
+      ...(synthesePac.present
+        ? [`Progression PAC : ${formaterTauxPac(synthesePac.actions.taux)} (actions correctives)${synthesePac.mesures.total > 0 ? ` ; mesures d’atténuation ${formaterTauxPac(synthesePac.mesures.taux)} (calcul séparé)` : ''}.`]
+        : []),
       profil ? `Profil de risque du site : ${profilLecture(profil)}.` : 'Profil de risque du site non calculé.',
       equipe.length > 0 ? `${equipe.length} membre(s) d’équipe identifié(s) pour la mission.` : '',
     ].filter(Boolean),
