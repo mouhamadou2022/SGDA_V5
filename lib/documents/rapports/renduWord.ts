@@ -36,7 +36,7 @@ const TONS: Record<TonRapport, { couleur: string; fond: string }> = {
 
 export function construireSommaireRapportWord(rapport: RapportIANormalise): string[] {
   return [
-    'Résumé exécutif',
+    rapport.meta.titreResume?.trim() || 'Résumé exécutif',
     ...rapport.sections.map((s, i) => `${i + 1}. ${s.titre}`),
     ...rapport.annexes.map((a, i) => `Annexe ${String.fromCharCode(65 + i)} — ${a.titre}`),
   ]
@@ -409,18 +409,23 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
     }))
   }
   contenu.push(centre(ligne1, { bold: true, size: 24, color: C_PRIMARY, before: logo ? 120 : 720, after: 100 }))
-  contenu.push(centre('MINISTÈRE DES TRANSPORTS TERRESTRES ET AÉRIENS', { size: 18, color: C_GRAY, after: 50 }))
+  contenu.push(centre(meta.ministere || 'MINISTÈRE DES TRANSPORTS TERRESTRES ET AÉRIENS', { size: 18, color: C_GRAY, after: 50 }))
   contenu.push(centre(ligne2, { bold: true, size: 20, color: C_GRAY, after: 50 }))
-  contenu.push(centre('DIRECTION DE LA NAVIGATION AÉRIENNE ET DES AÉRODROMES (DNAA)', { size: 18, color: C_GRAY, after: 60 }))
+  contenu.push(centre(meta.direction || 'DIRECTION DE LA NAVIGATION AÉRIENNE ET DES AÉRODROMES (DNAA)', { size: 18, color: C_GRAY, after: 60 }))
   contenu.push(centre('', { rule: true, after: 640 }))
   contenu.push(centre(meta.titre, { bold: true, size: W_TITRE, color: C_PRIMARY, before: 300, after: 200 }))
   if (meta.sousTitre) contenu.push(centre(meta.sousTitre, { bold: true, size: W_SOUS_TITRE, color: C_DARK, after: 160 }))
   contenu.push(centre('', { rule: true, after: 520 }))
 
+  const mandataireAffiche = meta.mandataire
+    ? (meta.fonctionMandataire ? `${meta.mandataire} — ${meta.fonctionMandataire}` : meta.mandataire)
+    : undefined
   const metaLignes: Array<[string, string]> = [
     ['Date', dateAffichee],
+    ...(meta.referentiel ? [['Référentiel', meta.referentiel] as [string, string]] : []),
     ...(meta.module ? [['Module', meta.module] as [string, string]] : []),
     ...(meta.aerodrome ? [['Aérodrome / objet', meta.aerodrome] as [string, string]] : []),
+    ...(mandataireAffiche ? [['Mandataire', mandataireAffiche] as [string, string]] : []),
     ...(meta.redacteur ? [['Rédacteur', meta.redacteur] as [string, string]] : []),
     ...(meta.destinataire ? [['Destinataire', meta.destinataire] as [string, string]] : []),
     ...(reference ? [['Référence', reference] as [string, string]] : []),
@@ -490,7 +495,7 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
 
   // Résumé exécutif
   contenu.push(new Paragraph({ children: [new PageBreak()] }))
-  contenu.push(titre1('RÉSUMÉ EXÉCUTIF'))
+  contenu.push(titre1((meta.titreResume?.trim() || 'RÉSUMÉ EXÉCUTIF').toUpperCase()))
   contenu.push(...blocsVersDocx(rapport.resume))
 
   // Sections

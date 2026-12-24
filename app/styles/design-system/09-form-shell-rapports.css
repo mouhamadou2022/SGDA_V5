@@ -443,6 +443,52 @@
 .rapport-a4 .rapport-content .page-garde .hg-label {
   font-size: var(--rapport-hg-label);
 }
+/* Édition directe de la page de garde (style document, sans bouton Modifier) */
+.rapport-a4 .rapport-content .page-garde .champ-document {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 0.12em 0.35em;
+  text-align: center;
+  max-width: 100%;
+  outline: none;
+  box-shadow: none;
+  transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+}
+.rapport-a4 .rapport-content .page-garde .champ-document:hover {
+  border-color: var(--doc-line);
+  background: rgba(var(--s-accent-rgb), 0.035);
+}
+.rapport-a4 .rapport-content .page-garde .champ-document:focus {
+  border-color: var(--s-accent);
+  background: #ffffff;
+  box-shadow: 0 0 0 2px rgba(var(--s-accent-rgb), 0.14);
+}
+.rapport-a4 .rapport-content .page-garde input.champ-document.hg-titre {
+  display: block;
+  width: 100%;
+  font-size: var(--rapport-hg-titre);
+  font-weight: 700;
+}
+.rapport-a4 .rapport-content .page-garde input.champ-document.hg-sous-titre {
+  display: block;
+  width: 100%;
+  margin-top: 0.25em;
+  font-size: var(--rapport-hg-sous-titre);
+}
+.rapport-a4 .rapport-content .page-garde input.champ-document.hg-label {
+  font-size: var(--rapport-hg-label);
+}
+@media print {
+  .rapport-a4 .rapport-content .page-garde .champ-document {
+    border-color: transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+}
 /* Sommaire */
 .rapport-a4 .rapport-content .sommaire h1 {
   font-family: 'Times New Roman', Times, serif;
@@ -585,6 +631,69 @@
   margin-bottom: 0.5em;
   padding-bottom: 0.3em;
   border-bottom: 1px solid var(--doc-line-strong);
+}
+.rapport-titre-ligne {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  margin-bottom: 0.5em;
+  border-bottom: 1px solid var(--doc-line-strong);
+}
+.rapport-titre-ligne-sans-titre {
+  justify-content: flex-end;
+  border-bottom: 0;
+  margin-bottom: 0.25em;
+}
+.rapport-titre-champ {
+  flex: 1;
+  min-width: 0;
+  font-family: 'Times New Roman', Times, serif;
+  font-size: var(--rapport-h2);
+  font-weight: 700;
+  color: var(--doc-ink);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 0.08em 0.2em;
+  outline: none;
+  transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+}
+.rapport-titre-champ:hover {
+  border-color: var(--doc-line);
+  background: rgba(var(--s-accent-rgb), 0.035);
+}
+.rapport-titre-champ:focus {
+  border-color: var(--s-accent);
+  background: #ffffff;
+  box-shadow: 0 0 0 2px rgba(var(--s-accent-rgb), 0.14);
+}
+.rapport-section-supprimer {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  color: var(--s-danger);
+  opacity: 0.55;
+  transition: opacity 0.15s, background-color 0.15s;
+}
+.rapport-section-supprimer:hover {
+  opacity: 1;
+  background: var(--s-danger-soft);
+}
+@media print {
+  .rapport-titre-champ {
+    border-color: transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+  .rapport-section-supprimer,
+  .rapport-titre-ligne-sans-titre {
+    display: none !important;
+  }
 }
 .rapport-barre-actions .btn.btn-sm {
   padding: 4px 8px;

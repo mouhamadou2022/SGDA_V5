@@ -8,7 +8,12 @@
 
 import { infosNiveauEcart } from '@/lib/ecarts/niveauEcart'
 import { libelleStatutEcart } from '@/lib/ecarts/statutEcart'
-import { construireMetadonneesRapportSurveillance, REFERENTIEL_SURVEILLANCE_DEFAUT } from '@/lib/documents/socle'
+import {
+  construireMetadonneesRapportSurveillance,
+  lireSectionsPersonnalisees,
+  lireTitresSections,
+  REFERENTIEL_SURVEILLANCE_DEFAUT,
+} from '@/lib/documents/socle'
 import { htmlRicheVersBlocs } from '@/lib/documents/socle/texteRiche'
 import { construireIndicateursRapportSurveillance } from '@/lib/documents/studio/indicateurs'
 import {
@@ -61,6 +66,16 @@ function libelleNiveauEcart(e: any, evaluationSgs: any): string {
   return infosNiveauEcart(e, { evaluation: evaluationSgs }).label
 }
 
+/**
+ * Retire un éventuel numéro de section saisi dans le titre éditable
+ * (« 2. Introduction » -> « Introduction ») : le moteur PDF/Word ajoute
+ * lui-même la numérotation séquentielle pour éviter toute duplication.
+ */
+function sansNumeroTitre(titre: string): string {
+  const nettoye = titre.replace(/^\s*\d+(?:\.\d+)*[.)]?\s+/, '').trim()
+  return nettoye || titre
+}
+
 /** Document normalisé du rapport de surveillance (source unique PDF/Word). */
 export function construireRapportSurveillance(data: RapportSurveillanceData): RapportIANormalise {
   const { surveillance, aerodrome, profil, items, ecarts, utilisateurs, expertsExternes = [], dgNom, reference } = data
@@ -84,6 +99,9 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
   const nomAero = String(aerodrome?.nom || '')
   const dateDebut = String(surveillance?.date_debut || '')
   const dateFin = String(surveillance?.date_fin || '')
+  const titresSections = lireTitresSections(sections)
+  const titreSection = (cle: string, repli: string) => titresSections[cle]?.trim() || repli
+  const titreRacine = (cle: string, repli: string) => sansNumeroTitre(titreSection(cle, repli))
 
   const resume: BlocRapportIA[] = []
   resume.push(...blocsSection(
@@ -105,11 +123,11 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
   // 2. Introduction et contexte
   const introBlocs = blocsSection(sections.introduction, `La surveillance ${surveillance?.type || ''} de l'aérodrome ${codeAero}${nomAero ? ` (${nomAero})` : ''} s'est déroulée du ${dateDebut || '—'} au ${dateFin || '—'}. Le référentiel appliqué est : ${metadonnees.referentiel}.`)
   if (introBlocs.length === 0) introBlocs.push({ type: 'paragraphe', texte: `La surveillance de l'aérodrome ${codeAero} s'est déroulée du ${dateDebut || '—'} au ${dateFin || '—'}.` })
-  out.push({ titre: 'Introduction et contexte', blocs: introBlocs })
+  out.push({ titre: titreRacine('introduction', 'Introduction et contexte'), blocs: introBlocs })
 
   // 3. Méthodologie
   out.push({
-    titre: 'Méthodologie',
+    titre: titreRacine('methodologie', 'Méthodologie'),
     blocs: blocsSection(sections.methodologie, `La surveillance a été conduite selon une approche structurée combinant examen documentaire, entretiens, vérifications sur site et restitution, conformément au référentiel ${metadonnees.referentiel}.`),
   })
 
@@ -133,7 +151,7 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
       ]),
     ]
     out.push({
-      titre: "Équipe d'inspection",
+      titre: titreRacine('equipe', "Équipe d'inspection"),
       blocs: [
         ...blocsSection(
           sections.equipe,
@@ -150,10 +168,10 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
 
   // 5. Déroulement
   const phases: Array<[string, string]> = [
-    ['Préparation', sections.deroulement.preparation],
-    ["Réunion d'ouverture", sections.deroulement.reunionOuverture],
-    ['Vérification sur site', sections.deroulement.verificationSite],
-    ['Réunion de clôture', sections.deroulement.reunionCloture],
+    [titreSection('preparation', 'Préparation'), sections.deroulement.preparation],
+    [titreSection('reunionOuverture', "Réunion d'ouverture"), sections.deroulement.reunionOuverture],
+    [titreSection('verificationSite', 'Vérification sur site'), sections.deroulement.verificationSite],
+    [titreSection('reunionCloture', 'Réunion de clôture'), sections.deroulement.reunionCloture],
   ]
   const phasesRenseignees = phases
     .map(([titre, html]) => ({ titre, blocs: blocsSection(html) }))
@@ -166,12 +184,14 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
       blocs.push({ type: 'sousTitre', texte: titre })
       blocs.push(...blocsPhase)
     }
-    out.push({ titre: 'Déroulement de la surveillance', blocs })
+    out.push({ titre: titreRacine('deroulement', 'Déroulement de la surveillance'), blocs })
   }
 
   // 6. Résultats de l'inspection
   const resultatsBlocs: BlocRapportIA[] = []
-  resultatsBlocs.push(...blocsSection(sections.resultsIntro, `Les résultats de l'inspection portent sur le profil de risque du site, la checklist de surveillance et les écarts constatés.`))
+  const blocsResultsIntro = blocsSection(sections.resultsIntro, `Les résultats de l'inspection portent sur le profil de risque du site, la checklist de surveillance et les écarts constatés.`)
+  resultatsBlocs.push({ type: 'sousTitre', texte: titreSection('resultsIntro', 'Introduction') })
+  resultatsBlocs.push(...blocsResultsIntro)
   resultatsBlocs.push({ type: 'sousTitre', texte: 'Profil de risque' })
   resultatsBlocs.push({
     type: 'paragraphe',
@@ -219,12 +239,16 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
       items: indicateurs.ecarts.parNiveau.map(r => ({ libelle: r.label, valeur: r.count, affichage: `${r.count} (${r.pourcentage} %)` })),
     })
   }
-  resultatsBlocs.push(...blocsSection(sections.resultsAnalysis))
-  out.push({ titre: "Résultats de l'inspection", blocs: resultatsBlocs })
+  const blocsResultsAnalysis = blocsSection(sections.resultsAnalysis)
+  if (blocsResultsAnalysis.length > 0) {
+    resultatsBlocs.push({ type: 'sousTitre', texte: titreSection('resultsAnalysis', 'Analyse approfondie') })
+    resultatsBlocs.push(...blocsResultsAnalysis)
+  }
+  out.push({ titre: titreRacine('resultats', "Résultats de l'inspection"), blocs: resultatsBlocs })
 
   // 7. Préoccupations de sécurité
   out.push({
-    titre: 'Préoccupations de sécurité',
+    titre: titreRacine('preoccupations', 'Préoccupations de sécurité'),
     blocs: blocsSection(sections.preoccupations, 'Aucune préoccupation majeure de sécurité n’a été identifiée au-delà des écarts mentionnés.'),
   })
 
@@ -252,20 +276,31 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
         lignes: indicateurs.ecarts.parDomaine.map(r => [r.label, String(r.count)]),
       })
     }
-    out.push({ titre: 'Non-conformités identifiées', blocs: ncBlocs })
+    out.push({ titre: titreRacine('nonConformites', 'Non-conformités identifiées'), blocs: ncBlocs })
   }
 
   // 9. Recommandations
   out.push({
-    titre: 'Recommandations',
+    titre: titreRacine('recommandations', 'Recommandations'),
     blocs: blocsSection(sections.recommandations, `L'exploitant est invité à traiter en priorité les écarts critiques, à soumettre les plans d'actions correctives et à fournir les preuves attendues dans les délais prescrits.`),
   })
 
   // 10. Conclusion
   out.push({
-    titre: 'Conclusion',
+    titre: titreRacine('conclusion', 'Conclusion'),
     blocs: blocsSection(sections.conclusion, `Au regard des résultats de la surveillance, l'exploitant doit maintenir ses efforts de conformité et mettre en œuvre les actions correctives nécessaires.`),
   })
+
+  // Sections libres ajoutées par l'inspecteur (hors annexes générées)
+  for (const personnalisee of lireSectionsPersonnalisees(sections)) {
+    const blocs = blocsSection(personnalisee.contenu)
+    if (blocs.length > 0) {
+      out.push({
+        titre: sansNumeroTitre(personnalisee.titre.trim() || 'Section'),
+        blocs,
+      })
+    }
+  }
 
   // 11-12. Annexes / signatures
   const annexes: RapportIANormalise['annexes'] = []
@@ -317,11 +352,16 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
       titre: metadonnees.titre,
       sousTitre: metadonnees.sousTitre,
       reference: metadonnees.reference,
-      date: new Date().toLocaleDateString('fr-FR'),
+      date: metadonnees.dateInspection,
       module: 'Surveillance',
       aerodrome: metadonnees.sousTitre,
-      ...(dgNom ? { redacteur: dgNom } : {}),
       confidentialite: metadonnees.confidentialite,
+      titreResume: sansNumeroTitre(titreSection('resume', 'Résumé exécutif')),
+      referentiel: metadonnees.referentiel,
+      ...(metadonnees.ministere ? { ministere: metadonnees.ministere } : {}),
+      ...(metadonnees.direction ? { direction: metadonnees.direction } : {}),
+      ...(metadonnees.mandataire ? { mandataire: metadonnees.mandataire } : {}),
+      ...(metadonnees.fonctionMandataire ? { fonctionMandataire: metadonnees.fonctionMandataire } : {}),
     },
     resume,
     sections: out,

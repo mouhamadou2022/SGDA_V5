@@ -7,6 +7,7 @@ import path from 'path';
 import { TextEncoder, TextDecoder } from 'util';
 Object.assign(globalThis, { TextEncoder, TextDecoder });
 import PizZip from 'pizzip';
+import JSZip from 'jszip';
 import { textePdf } from '../pdfText';
 import { libelleStatutEcart, LIBELLES_STATUT_ECART } from '../ecarts/statutEcart';
 import { libelleNiveauRisqueEcart } from '../ecarts/niveauEcart';
@@ -153,6 +154,109 @@ describe('rapport de surveillance PDF — rendu réel', () => {
     expect(pdf).toContain('Mise en oeuvre');
     expect(pdf).toContain('INTRO_RESULTATS_REPERE');
     expect(pdf).toContain('ANALYSE_RESULTATS_REPERE');
+  });
+
+  it('respecte les titres, sections libres et la page de garde édités dans le document', async () => {
+    const { construireRapportSurveillance } = await import('../services/rapportSurveillancePdf');
+    const rapport = construireRapportSurveillance({
+      surveillance: { id: 's1', date_debut: '2026-02-02', date_fin: '2026-02-04', equipe_ids: [] },
+      aerodrome: { nom: 'Aéroport de Tambacounda', code_oaci: 'GOTT' },
+      profil: { score_global: 56, tendance: 'baisse', niveau: 'eleve' },
+      items: [],
+      ecarts: [],
+      utilisateurs: [],
+      sections: {
+        resume: '<p>Synthèse libre.</p>',
+        introduction: '<p>Contexte personnalisé.</p>',
+        _titresSections: {
+          resume: '1. Synthèse du contrôle',
+          introduction: '2. Contexte du site',
+          conclusion: '10. Clôture et suites',
+        },
+        _sectionsPersonnalisees: [
+          { id: 'perso1', titre: '11. Plan de sécurité', contenu: '<p>Contenu libre ajouté.</p>' },
+        ],
+      },
+      pageGardeFields: {
+        titreLigne1: 'Rapport de contrôle personnalisé',
+        ministere: 'MINISTÈRE TEST',
+        direction: 'DIRECTION TEST',
+        mandataire: 'Jean TEST',
+        fonctionMandataire: 'Directeur des essais',
+        dateInspection: 'du 01/02/2026 au 04/02/2026',
+      },
+      reference: 'GOTT_2026_02_SURV',
+    });
+
+    expect(rapport.meta.titreResume).toBe('Synthèse du contrôle');
+    expect(rapport.sections[0].titre).toBe('Contexte du site');
+    expect(rapport.sections.map(s => s.titre)).toContain('Plan de sécurité');
+    expect(rapport.sections.map(s => s.titre)).toContain('Clôture et suites');
+    expect(rapport.sections[rapport.sections.length - 1].titre).toBe('Plan de sécurité');
+    expect(rapport.meta.titre).toBe('Rapport de contrôle personnalisé');
+    expect(rapport.meta.date).toBe('du 01/02/2026 au 04/02/2026');
+    expect(rapport.meta.ministere).toBe('MINISTÈRE TEST');
+    expect(rapport.meta.direction).toBe('DIRECTION TEST');
+    expect(rapport.meta.mandataire).toBe('Jean TEST');
+    expect(rapport.meta.fonctionMandataire).toBe('Directeur des essais');
+    // Le contenu libre est bien converti en blocs exportables.
+    const perso = rapport.sections[rapport.sections.length - 1];
+    expect(JSON.stringify(perso.blocs)).toContain('Contenu libre ajouté');
+
+    const fetchOriginal = global.fetch;
+    global.fetch = jest.fn(async (url: string) => {
+      const nom = String(url).includes('icon-192') ? 'icon-192.png' : 'logo-anacim.png';
+      const buf = fs.readFileSync(path.join(process.cwd(), 'public', nom));
+      return {
+        ok: true,
+        status: 200,
+        arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength),
+      };
+    }) as unknown as typeof fetch;
+    try {
+      const { batirRapportSurveillanceWord } = await import('../services/rapportSurveillancePdf');
+      const blob = await batirRapportSurveillanceWord({
+        surveillance: { id: 's1', date_debut: '2026-02-02', date_fin: '2026-02-04', equipe_ids: [] },
+        aerodrome: { nom: 'Aéroport de Tambacounda', code_oaci: 'GOTT' },
+        profil: { score_global: 56, tendance: 'baisse', niveau: 'eleve' },
+        items: [],
+        ecarts: [],
+        utilisateurs: [],
+        sections: {
+          resume: '<p>Synthèse libre.</p>',
+          introduction: '<p>Contexte personnalisé.</p>',
+          _titresSections: { introduction: '2. Contexte du site' },
+          _sectionsPersonnalisees: [
+            { id: 'perso1', titre: '11. Plan de sécurité', contenu: '<p>Contenu libre ajouté.</p>' },
+          ],
+        },
+        pageGardeFields: {
+          ministere: 'MINISTÈRE TEST',
+          direction: 'DIRECTION TEST',
+          mandataire: 'Jean TEST',
+          fonctionMandataire: 'Directeur des essais',
+        },
+        reference: 'GOTT_2026_02_SURV',
+      });
+      const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
+        const lecteur = new FileReader();
+        lecteur.onload = () => resolve(lecteur.result as ArrayBuffer);
+        lecteur.onerror = () => reject(lecteur.error);
+        lecteur.readAsArrayBuffer(blob);
+      });
+      const zip = await JSZip.loadAsync(buffer);
+      const xml = await zip.file('word/document.xml')!.async('string');
+      expect(xml).toContain('MINISTÈRE TEST');
+      expect(xml).toContain('DIRECTION TEST');
+      expect(xml).toContain('Jean TEST');
+      expect(xml).toContain('Directeur des essais');
+      expect(xml).toContain('1. Contexte du site');
+      expect(xml).not.toContain('1. 2. Contexte du site');
+      expect(xml).toContain('7. Plan de sécurité');
+      expect(xml).toContain('Contenu libre ajouté');
+    } finally {
+      global.fetch = fetchOriginal;
+    }
   });
 });
 

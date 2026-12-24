@@ -145,4 +145,18 @@ describe('texteRiche - statistiques', () => {
     expect(stats.paragraphes).toBeGreaterThanOrEqual(3)
     expect(stats.tempsLectureMin).toBeGreaterThanOrEqual(1)
   })
+
+  test('inclut les sections personnalisées ajoutées par l’inspecteur', () => {
+    const sansPerso = statistiquesSectionsRapport({
+      resume: '<p>Résumé.</p>',
+    })
+    const avecPerso = statistiquesSectionsRapport({
+      resume: '<p>Résumé.</p>',
+      _sectionsPersonnalisees: [
+        { id: 'abc', titre: 'Plan de sécurité', contenu: '<p>Contenu ajouté par l’inspecteur.</p>' },
+      ],
+    })
+    expect(avecPerso.mots).toBeGreaterThan(sansPerso.mots)
+    expect(avecPerso.paragraphes).toBe(sansPerso.paragraphes + 1)
+  })
 })

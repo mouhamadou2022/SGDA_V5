@@ -22,7 +22,7 @@ import {
 import { getSgsMaturiteLabel, formatDateCourte, formatDateHeure } from '@/lib/utils';
 import { PAOE_LABELS, type PAOELevel } from '@/types/checklist';
 import { reportAgent } from '@/lib/ia/agents/reportAgent';
-import { SectionEditeurRiche } from './rapport/SectionEditeurRiche';
+import { SectionEditeurRiche, TitreSectionEditable } from './rapport/SectionEditeurRiche';
 import { RapportBarreOutils } from './rapport/RapportBarreOutils';
 import { ChatIALateralRapport } from './ChatIALateralRapport';
 import { confirmDialog } from '@/lib/confirmDialog';
@@ -37,6 +37,7 @@ import {
   sanitiserNomFichier,
   serialiserRapportSections,
   statistiquesSectionsRapport,
+  type SectionPersonnaliseeRapport,
 } from '@/lib/documents/socle';
 import { construireIndicateursRapportSurveillance } from '@/lib/documents/studio/indicateurs';
 import { BoutonRapportIA } from '@/components/ui/BoutonRapportIA';
@@ -135,20 +136,65 @@ interface SectionsRapport {
   conclusion: string
   resultsIntro: string
   resultsAnalysis: string
+  _titresSections?: Record<string, string>
+  _sectionsPersonnalisees?: SectionPersonnaliseeRapport[]
 }
 
-function lireContenuSection(sections: SectionsRapport, cle: CleSectionEditable): string {
+function estClePersonnalisee(cle: string): boolean {
+  return cle.startsWith('perso:')
+}
+
+function lireContenuSection(sections: SectionsRapport, cle: string): string {
+  if (estClePersonnalisee(cle)) {
+    const id = cle.slice('perso:'.length)
+    return sections._sectionsPersonnalisees?.find(s => s.id === id)?.contenu || ''
+  }
   if ((CLES_DEROULEMENT as readonly string[]).includes(cle)) {
     return sections.deroulement[cle as keyof SectionsRapport['deroulement']] || ''
   }
   return (sections[cle as keyof SectionsRapport] as string) || ''
 }
 
-function ecrireContenuSection(sections: SectionsRapport, cle: CleSectionEditable, valeur: string): SectionsRapport {
+function ecrireContenuSection(sections: SectionsRapport, cle: string, valeur: string): SectionsRapport {
+  if (estClePersonnalisee(cle)) {
+    const id = cle.slice('perso:'.length)
+    return {
+      ...sections,
+      _sectionsPersonnalisees: (sections._sectionsPersonnalisees || []).map(s =>
+        s.id === id ? { ...s, contenu: valeur } : s,
+      ),
+    }
+  }
   if ((CLES_DEROULEMENT as readonly string[]).includes(cle)) {
     return { ...sections, deroulement: { ...sections.deroulement, [cle]: valeur } }
   }
   return { ...sections, [cle]: valeur } as SectionsRapport
+}
+
+function toutesLesClesSections(sections: SectionsRapport): string[] {
+  return [
+    ...CLES_SECTIONS_EDITABLES,
+    ...(sections._sectionsPersonnalisees || []).map(s => `perso:${s.id}`),
+  ]
+}
+
+function titreSectionEffectif(sections: SectionsRapport, cle: string, defaut: string): string {
+  if (estClePersonnalisee(cle)) {
+    const id = cle.slice('perso:'.length)
+    return sections._sectionsPersonnalisees?.find(s => s.id === id)?.titre || defaut
+  }
+  return sections._titresSections?.[cle]?.trim() || defaut
+}
+
+/** Valeur brute du champ de titre (préserve espaces et saisie en cours). */
+function titreSectionSaisie(sections: SectionsRapport, cle: string, defaut: string): string {
+  if (estClePersonnalisee(cle)) {
+    const id = cle.slice('perso:'.length)
+    const section = sections._sectionsPersonnalisees?.find(s => s.id === id)
+    return section ? section.titre : defaut
+  }
+  const brut = sections._titresSections?.[cle]
+  return typeof brut === 'string' ? brut : defaut
 }
 
 interface VersionRapportStockee {
@@ -172,15 +218,26 @@ function lireVersionsRapport(json?: string | null): VersionRapportStockee[] {
   }
 }
 
+function echapperHtml(valeur: string): string {
+  return String(valeur ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
 function libelleCleVersion(cle: string): string {
   if (cle === 'pageGardeFields') return 'Page de garde'
   if (cle === 'deroulement') return 'Déroulement de l’inspection'
+  if (cle === '_sectionsPersonnalisees') return 'Sections personnalisées'
+  if (cle === '_titresSections') return 'Titres de sections'
+  if (cle.startsWith('perso:')) return 'Section personnalisée'
   return TITRES_SECTIONS_EDITABLES[cle as CleSectionEditable] || cle
 }
 
 
 
-// Composant: Page de garde
+// Composant: Page de garde — édition directe, sans bouton « Modifier »
 function PageGarde({
   aerodrome,
   surveillance,
@@ -206,69 +263,49 @@ function PageGarde({
   );
   const [dateInspection, setDateInspection] = useState(values?.dateInspection ?? `du ${formatDateCourte(surveillance?.date_debut)} au ${formatDateCourte(surveillance?.date_fin)}`);
   const [referentiel, setReferentiel] = useState(values?.referentiel ?? `${new Date().getFullYear()}_01_${aerodrome?.code_oaci || 'XXX'}_SURV`);
-  const [isEditing, setIsEditing] = useState(false);
+  const [reference, setReference] = useState(values?.reference ?? '');
+  const [mandataire, setMandataire] = useState(values?.mandataire ?? dgNom);
+  const [fonctionMandataire, setFonctionMandataire] = useState(values?.fonctionMandataire ?? 'Directeur général ANACIM');
 
   useEffect(() => {
-    if (values) {
-      if (values.ministere !== undefined) setMinistere(values.ministere);
-      if (values.direction !== undefined) setDirection(values.direction);
-      if (values.titreLigne1 !== undefined) setTitreLigne1(values.titreLigne1);
-      if (values.titreLigne2 !== undefined) setTitreLigne2(corrigerDoublePrefixeSite(values.titreLigne2));
-      if (values.dateInspection !== undefined) setDateInspection(values.dateInspection);
-      if (values.referentiel !== undefined) setReferentiel(values.referentiel);
-    }
+    if (!values) return;
+    if (values.ministere !== undefined) setMinistere(values.ministere);
+    if (values.direction !== undefined) setDirection(values.direction);
+    if (values.titreLigne1 !== undefined) setTitreLigne1(values.titreLigne1);
+    if (values.titreLigne2 !== undefined) setTitreLigne2(corrigerDoublePrefixeSite(values.titreLigne2));
+    if (values.dateInspection !== undefined) setDateInspection(values.dateInspection);
+    if (values.referentiel !== undefined) setReferentiel(values.referentiel);
+    if (values.reference !== undefined) setReference(values.reference);
+    if (values.mandataire !== undefined) setMandataire(values.mandataire);
+    if (values.fonctionMandataire !== undefined) setFonctionMandataire(values.fonctionMandataire);
   }, [values]);
 
-  const handleMinistereChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setMinistere(e.target.value);
-    onContentChange?.('ministere', e.target.value);
-  };
-
-  const handleDirectionChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setDirection(e.target.value);
-    onContentChange?.('direction', e.target.value);
-  };
-
-  const handleTitreLigne1Change = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setTitreLigne1(e.target.value);
-    onContentChange?.('titreLigne1', e.target.value);
-  };
-
-  const handleTitreLigne2Change = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setTitreLigne2(e.target.value);
-    onContentChange?.('titreLigne2', e.target.value);
-  };
-
-  const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setDateInspection(e.target.value);
-    onContentChange?.('dateInspection', e.target.value);
-  };
-
-  const handleReferentielChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setReferentiel(e.target.value);
-    onContentChange?.('referentiel', e.target.value);
+  const champ = (
+    field: string,
+    valeur: string,
+    setter: (v: string) => void,
+    ariaLabel: string,
+    className = '',
+    placeholder?: string,
+  ) => {
+    if (!editable) return <span>{valeur}</span>;
+    return (
+      <input
+        aria-label={ariaLabel}
+        type="text"
+        value={valeur}
+        placeholder={placeholder}
+        onChange={(e) => {
+          setter(e.target.value);
+          onContentChange?.(field, e.target.value);
+        }}
+        className={`champ-document ${className}`.trim()}
+      />
+    );
   };
 
   return (
-    <div className="page-garde text-center" style={{ pageBreakAfter: 'avoid' }}>
-      {editable && (
-        <div className="flex items-center justify-end mb-4">
-          {!isEditing ? (
-            <button onClick={() => setIsEditing(true)} className="btn btn-sm px-2 py-0.5 btn-primary gap-1 text-xs">
-              <PenLine className="w-3 h-3 mr-1" /> Modifier
-            </button>
-          ) : (
-            <div className="flex items-center gap-2">
-              <button onClick={() => setIsEditing(false)} className="btn btn-sm px-2 py-0.5 btn-success text-xs">
-                <CheckCircle className="w-3 h-3 mr-1" /> Valider
-              </button>
-              <button onClick={() => { setIsEditing(false); }} className="btn btn-sm px-2 py-0.5 btn-danger text-xs">
-                <X className="w-3 h-3 mr-1" /> Annuler
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+    <div className={`page-garde text-center ${editable ? 'page-garde-editable' : ''}`} style={{ pageBreakAfter: 'avoid' }}>
       <h1 className="text-2xl font-bold">République du Sénégal</h1>
       <div className="flex justify-center"><img src="/drapeau_SN.png" className="h-16 my-2" alt="Drapeau Sénégal" onError={(e) => (e.currentTarget.style.display = 'none')} /></div>
       <p className="devise">Un Peuple – Un But – Une Foi</p>
@@ -276,75 +313,39 @@ function PageGarde({
       <hr className="separator" />
 
       <div>
-        {isEditing ? (
-          <input
-            aria-label="Modifier le ministère de tutelle"
-            type="text"
-            value={ministere}
-            onChange={handleMinistereChange}
-            className="form-input font-semibold text-center w-full max-w-md mx-auto hg-label"
-          />
-        ) : (
-          <p className="text-sm font-semibold">{ministere}</p>
-        )}
+        <p className="text-sm font-semibold">
+          {champ('ministere', ministere, setMinistere, 'Modifier le ministère de tutelle', 'text-center w-full max-w-md mx-auto uppercase')}
+        </p>
         <div className="flex justify-center"><img src="/logo-anacim.png" className="h-12 my-3" alt="Logo ANACIM" onError={(e) => (e.currentTarget.style.display = 'none')} /></div>
         <p className="text-sm font-bold">AGENCE NATIONALE DE L&apos;AVIATION CIVILE ET DE LA MÉTÉOROLOGIE</p>
-        {isEditing ? (
-          <input
-            aria-label="Modifier la direction"
-            type="text"
-            value={direction}
-            onChange={handleDirectionChange}
-            className="form-input text-center w-full max-w-md mx-auto mt-1 hg-label"
-          />
-        ) : (
-          <p className="text-sm">{direction}</p>
-        )}
+        <p className="text-sm">
+          {champ('direction', direction, setDirection, 'Modifier la direction', 'text-center w-full max-w-md mx-auto mt-1 uppercase')}
+        </p>
       </div>
 
       <hr className="separator" />
 
-      {isEditing ? (
-        <input
-          aria-label="Modifier le titre du rapport (première ligne)"
-          type="text"
-          value={titreLigne1}
-          onChange={handleTitreLigne1Change}
-          className="form-input text-center w-full max-w-lg mx-auto hg-titre"
-        />
-      ) : (
-        <h2 className="sous-titre">{titreLigne1}</h2>
-      )}
-      {isEditing ? (
-        <input
-          aria-label="Modifier le sous-titre du rapport"
-          type="text"
-          value={titreLigne2}
-          onChange={handleTitreLigne2Change}
-          className="form-input text-center w-full max-w-lg mx-auto mt-2 hg-sous-titre"
-        />
-      ) : (
-        <h3 className="sous-titre">{titreLigne2}</h3>
-      )}
+      <h2 className="sous-titre">
+        {champ('titreLigne1', titreLigne1, setTitreLigne1, 'Modifier le titre du rapport (première ligne)', 'text-center w-full max-w-xl mx-auto hg-titre', 'Titre du rapport')}
+      </h2>
+      <h3 className="sous-titre">
+        {champ('titreLigne2', titreLigne2, setTitreLigne2, 'Modifier le sous-titre du rapport', 'text-center w-full max-w-xl mx-auto hg-sous-titre', 'Sous-titre / aérodrome')}
+      </h3>
 
       <hr className="separator" />
 
       <div className="infos">
-        <div className="flex items-center gap-2">
-          <strong>Date de l'inspection :</strong>
-          {isEditing ? (
-            <input aria-label="Modifier la date de l'inspection" type="text" value={dateInspection} onChange={handleDateChange} className="form-input flex-1 hg-label" />
-          ) : (
-            <span>{dateInspection}</span>
-          )}
+        <div className="flex items-center justify-center gap-2">
+          <strong>Date de l&apos;inspection :</strong>
+          {champ('dateInspection', dateInspection, setDateInspection, "Modifier la date de l'inspection", 'flex-1 hg-label', 'Date de l’inspection')}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center justify-center gap-2">
           <strong>Référentiel :</strong>
-          {isEditing ? (
-            <input aria-label="Modifier le référentiel" type="text" value={referentiel} onChange={handleReferentielChange} className="form-input flex-1 hg-label" />
-          ) : (
-            <span>{referentiel}</span>
-          )}
+          {champ('referentiel', referentiel, setReferentiel, 'Modifier le référentiel', 'flex-1 hg-label', 'Référentiel')}
+        </div>
+        <div className="flex items-center justify-center gap-2">
+          <strong>Référence :</strong>
+          {champ('reference', reference, setReference, 'Modifier la référence du rapport', 'flex-1 hg-label', 'Référence du rapport')}
         </div>
       </div>
 
@@ -352,8 +353,12 @@ function PageGarde({
 
       <div className="mt-8">
         <p className="font-semibold">Mandataire</p>
-        <p>{dgNom}</p>
-        <p>Directeur général ANACIM</p>
+        <p>
+          {champ('mandataire', mandataire, setMandataire, 'Modifier le nom du mandataire', 'text-center w-full max-w-md mx-auto hg-label', 'Nom du mandataire')}
+        </p>
+        <p>
+          {champ('fonctionMandataire', fonctionMandataire, setFonctionMandataire, 'Modifier la fonction du mandataire', 'text-center w-full max-w-md mx-auto hg-label', 'Fonction du mandataire')}
+        </p>
       </div>
 
       <div className="mt-10 pt-5 border-t border-gray-300 inline-flex items-center gap-3 text-left">
@@ -562,7 +567,6 @@ export default function SurveillanceRapport({
   // Signataires qualifiés encore attendus après une signature partielle.
   const [restantsNoms, setRestantsNoms] = useState<string[]>([]);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
-  const [headings, setHeadings] = useState<{ id: string; text: string; level: number }[]>([]);
   const [showAnalyse, setShowAnalyse] = useState(false);
   const [analyseResult, setAnalyseResult] = useState<{ score: number; grade: string; forces: string[]; faiblesses: string[] } | null>(null);
   const [showVersionHistory, setShowVersionHistory] = useState(false);
@@ -571,7 +575,7 @@ export default function SurveillanceRapport({
   const recognitionRef = useRef<any>(null);
   const [zoom, setZoom] = useState(100);
   const [editeurActif, setEditeurActif] = useState<Editor | null>(null);
-  const [sectionActiveCle, setSectionActiveCle] = useState<CleSectionEditable | null>(null);
+  const [sectionActiveCle, setSectionActiveCle] = useState<string | null>(null);
   const [rechercheRapport, setRechercheRapport] = useState('');
   const [remplacementRapport, setRemplacementRapport] = useState('');
   const dernierSnapshotRef = useRef(0);
@@ -588,6 +592,8 @@ export default function SurveillanceRapport({
     conclusion: '',
     resultsIntro: '',
     resultsAnalysis: '',
+    _titresSections: {},
+    _sectionsPersonnalisees: [],
   });
   const [pageGardeFields, setPageGardeFields] = useState<Record<string, string>>({});
 
@@ -622,7 +628,7 @@ export default function SurveillanceRapport({
     const cible = rechercheRapport.trim().toLowerCase();
     if (!cible) return 0;
     let total = 0;
-    for (const cle of CLES_SECTIONS_EDITABLES) {
+    for (const cle of toutesLesClesSections(sections)) {
       const texte = texteBrutHtml(lireContenuSection(sections, cle)).toLowerCase();
       let curseur = 0;
       while (curseur <= texte.length) {
@@ -635,13 +641,74 @@ export default function SurveillanceRapport({
     return total;
   }, [rechercheRapport, sections]);
 
-  const mettreAJourSection = useCallback((cle: CleSectionEditable, valeur: string) => {
+  const mettreAJourSection = useCallback((cle: string, valeur: string) => {
     setSections(prev => ecrireContenuSection(prev, cle, valeur));
   }, []);
 
+  const changerTitreSection = useCallback((cle: string, titre: string) => {
+    if (estClePersonnalisee(cle)) {
+      const id = cle.slice('perso:'.length);
+      setSections(prev => ({
+        ...prev,
+        _sectionsPersonnalisees: (prev._sectionsPersonnalisees || []).map(s =>
+          s.id === id ? { ...s, titre } : s,
+        ),
+      }));
+      return;
+    }
+    setSections(prev => ({
+      ...prev,
+      _titresSections: { ...(prev._titresSections || {}), [cle]: titre },
+    }));
+  }, []);
+
+  const ajouterSectionPersonnalisee = useCallback(() => {
+    const id = `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    const nouvelle: SectionPersonnaliseeRapport = {
+      id,
+      titre: 'Nouvelle section',
+      contenu: '',
+    };
+    setSections(prev => ({
+      ...prev,
+      _sectionsPersonnalisees: [...(prev._sectionsPersonnalisees || []), nouvelle],
+    }));
+    toast('success', 'Nouvelle section ajoutée en fin de rapport rédigé. Modifiez son titre et son contenu.', 'Section ajoutée', 4000);
+    setTimeout(() => {
+      const ligne = document.querySelector<HTMLElement>(`[data-section-cle="perso:${id}"]`);
+      if (ligne) {
+        ligne.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const input = ligne.querySelector<HTMLInputElement>('input.rapport-titre-champ');
+        input?.focus();
+        input?.select();
+      }
+    }, 150);
+  }, []);
+
+  const supprimerSectionPersonnalisee = useCallback(async (id: string) => {
+    const cle = `perso:${id}`;
+    const section = sectionsRef.current._sectionsPersonnalisees?.find(s => s.id === id);
+    const confirme = await confirmDialog({
+      title: 'Supprimer cette section ?',
+      message: `La section « ${section?.titre || 'Nouvelle section'} » et son contenu seront supprimés du rapport.`,
+      confirmLabel: 'Supprimer',
+      variant: 'danger',
+    });
+    if (!confirme) return;
+    setSections(prev => ({
+      ...prev,
+      _sectionsPersonnalisees: (prev._sectionsPersonnalisees || []).filter(s => s.id !== id),
+    }));
+    if (sectionActiveCle === cle) {
+      setSectionActiveCle(null);
+      setEditeurActif(null);
+    }
+    toast('success', 'Section supprimée.', 'Rapport', 3000);
+  }, [sectionActiveCle]);
+
   const focusEditeur = useCallback((editeur: Editor, cle: string) => {
     setEditeurActif(editeur);
-    setSectionActiveCle(cle as CleSectionEditable);
+    setSectionActiveCle(cle);
   }, []);
 
   const detruireEditeur = useCallback((editeur: Editor) => {
@@ -676,7 +743,7 @@ export default function SurveillanceRapport({
     const cible = rechercheRapport.trim();
     if (!cible) return;
     let suivantes = sectionsRef.current;
-    for (const cle of CLES_SECTIONS_EDITABLES) {
+    for (const cle of toutesLesClesSections(suivantes)) {
       const resultat = remplacerTexteHtml(lireContenuSection(suivantes, cle), cible, remplacementRapport, false);
       if (resultat.remplacements > 0) {
         suivantes = ecrireContenuSection(suivantes, cle, resultat.html);
@@ -692,7 +759,7 @@ export default function SurveillanceRapport({
     if (!cible) return;
     let total = 0;
     let suivantes = sectionsRef.current;
-    for (const cle of CLES_SECTIONS_EDITABLES) {
+    for (const cle of toutesLesClesSections(suivantes)) {
       const resultat = remplacerTexteHtml(lireContenuSection(suivantes, cle), cible, remplacementRapport, true);
       if (resultat.remplacements > 0) {
         suivantes = ecrireContenuSection(suivantes, cle, resultat.html);
@@ -717,8 +784,19 @@ export default function SurveillanceRapport({
     const el = reportContainerRef.current;
     if (!el) return '';
     const clone = el.cloneNode(true) as HTMLElement;
+    // Les titres et champs de la page de garde sont des <input> : on fige leur
+    // valeur dans l'instantané HTML pour que le rapport archivé reste lisible.
+    clone.querySelectorAll('input').forEach(input => {
+      const valeur = (input as HTMLInputElement).value;
+      const remplacement = document.createElement('span');
+      remplacement.textContent = valeur;
+      if (input.classList.contains('rapport-titre-champ')) {
+        remplacement.className = 'rapport-titre-champ-valeur';
+      }
+      input.replaceWith(remplacement);
+    });
     clone.querySelectorAll('[contenteditable]').forEach(n => n.removeAttribute('contenteditable'));
-    clone.querySelectorAll('button, input, textarea, select').forEach(n => n.remove());
+    clone.querySelectorAll('button, textarea, select').forEach(n => n.remove());
     return clone.innerHTML;
   };
 
@@ -1020,9 +1098,9 @@ export default function SurveillanceRapport({
 
   // ─── Génération complète du rapport avec IA ─────────────────────────
   const generateFullReport = useCallback(async () => {
-    const aDejaDuContenu = CLES_SECTIONS_EDITABLES.some(cle =>
+    const aDejaDuContenu = toutesLesClesSections(sections).some(cle =>
       texteBrutHtml(lireContenuSection(sections, cle)).trim().length > 0,
-    );
+    ) || (sections._sectionsPersonnalisees?.length || 0) > 0;
     if (aDejaDuContenu) {
       const confirme = await confirmDialog({
         title: 'Régénérer le rapport ?',
@@ -1177,6 +1255,8 @@ Ne mets aucun texte avant ou après le JSON. Utilise du HTML simple et SANS styl
         conclusion: '',
         resultsIntro: '',
         resultsAnalysis: '',
+        _titresSections: {},
+        _sectionsPersonnalisees: [],
       };
       if (Object.keys(parsed).length > 0) {
         if (parsed.resume) newSections.resume = harmoniserHtml(parsed.resume);
@@ -1322,8 +1402,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
         throw new Error('AERORISQ a renvoyé un contenu vide pour cette section.');
       }
 
-      const cleSection = sectionKey as CleSectionEditable;
-      const suivantes = ecrireContenuSection(sections, cleSection, harmoniserHtml(improved));
+      const suivantes = ecrireContenuSection(sections, sectionKey, harmoniserHtml(improved));
       appliquerSectionsAvecVersion(suivantes);
 
       addNotification({
@@ -1550,6 +1629,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
     ecartsArray: any[],
   ) => {
     const ecartsList = ecartsArray;
+    const titre = (cle: string, defaut: string) => echapperHtml(titreSectionEffectif(sections, cle, defaut));
     const itemsDoc = checklistItemsEffectifs;
     const indicateurs = construireIndicateursRapportSurveillance({
       profil,
@@ -1597,23 +1677,24 @@ N'inclus PAS le titre de la section dans le contenu.`;
         <p class="devise">République du Sénégal</p>
         <p class="devise-sous">Un Peuple – Un But – Une Foi</p>
         <hr class="sep" />
-        <p class="ministere">${pgFields.ministere || 'MINISTÈRE DES TRANSPORTS TERRESTRES ET AÉRIENS'}</p>
+        <p class="ministere">${echapperHtml(pgFields.ministere || 'MINISTÈRE DES TRANSPORTS TERRESTRES ET AÉRIENS')}</p>
         <img class="logo-anacim-print" src="/logo-anacim.png" alt="ANACIM" />
         <p class="anacim">AGENCE NATIONALE DE L'AVIATION CIVILE ET DE LA MÉTÉOROLOGIE</p>
-        <p class="direction">${pgFields.direction || 'DIRECTION DE LA NAVIGATION AÉRIENNE ET DES AÉRODROMES'}</p>
+        <p class="direction">${echapperHtml(pgFields.direction || 'DIRECTION DE LA NAVIGATION AÉRIENNE ET DES AÉRODROMES')}</p>
         <hr class="sep" />
-        <h1 class="titre-rapport">${pgFields.titreLigne1 || 'Rapport de surveillance'}</h1>
-        <h2 class="sous-titre">${pgFields.titreLigne2 ? corrigerDoublePrefixeSite(pgFields.titreLigne2) : nomAerodromeAvecCode(aero?.nom, aero?.code_oaci)}</h2>
+        <h1 class="titre-rapport">${echapperHtml(pgFields.titreLigne1 || 'Rapport de surveillance')}</h1>
+        <h2 class="sous-titre">${echapperHtml(pgFields.titreLigne2 ? corrigerDoublePrefixeSite(pgFields.titreLigne2) : nomAerodromeAvecCode(aero?.nom, aero?.code_oaci))}</h2>
         <hr class="sep" />
         <table class="infos">
-          <tr><td><strong>Date de l'inspection :</strong></td><td>${pgFields.dateInspection || `du ${surv?.date_debut ? formatDateCourte(surv.date_debut) : 'N/A'} au ${surv?.date_fin ? formatDateCourte(surv.date_fin) : 'N/A'}`}</td></tr>
-          <tr><td><strong>Référentiel :</strong></td><td>${pgFields.referentiel || ref}</td></tr>
+          <tr><td><strong>Date de l'inspection :</strong></td><td>${echapperHtml(pgFields.dateInspection || `du ${surv?.date_debut ? formatDateCourte(surv.date_debut) : 'N/A'} au ${surv?.date_fin ? formatDateCourte(surv.date_fin) : 'N/A'}`)}</td></tr>
+          <tr><td><strong>Référentiel :</strong></td><td>${echapperHtml(pgFields.referentiel || ref)}</td></tr>
+          <tr><td><strong>Référence :</strong></td><td>${echapperHtml(pgFields.reference || ref)}</td></tr>
         </table>
         <hr class="sep" />
         <div class="mandataire">
           <p class="mb-1"><strong>Mandataire</strong></p>
-          <p>${dgName || 'Directeur général ANACIM'}</p>
-          <p>Directeur général ANACIM</p>
+          <p>${echapperHtml(pgFields.mandataire || dgName || 'Directeur général ANACIM')}</p>
+          <p>${echapperHtml(pgFields.fonctionMandataire || 'Directeur général ANACIM')}</p>
         </div>
         <div class="cobrand-cover">
           <img src="/logo-aerorisq-mark.svg" alt="" />
@@ -1626,7 +1707,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
     `;
 
     const resultsHtml = `
-      ${sections.resultsIntro ? `<div class="results-intro">${sections.resultsIntro}</div>` : ''}
+      ${sections.resultsIntro ? `<h3>${titre('resultsIntro', '6.1. Introduction')}</h3><div class="results-intro">${sections.resultsIntro}</div>` : ''}
       <h3>6.1 Score de risque</h3>
       <p>Score global : <strong>${indicateurs.scoreGlobal ?? 'N/A'}/100</strong> (tendance : ${indicateurs.libelleTendance})</p>
       <table>
@@ -1654,7 +1735,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
         <thead><tr><th scope="col">Domaine</th><th scope="col">SA</th><th scope="col">NS</th><th scope="col">NV</th><th scope="col">Taux</th></tr></thead>
         <tbody>${byDomaineRows || '<tr><td colspan="5">Aucun domaine évalué</td></tr>'}</tbody>
       </table>
-      ${sections.resultsAnalysis ? `<h3>Analyse approfondie des résultats</h3><div class="results-analysis">${sections.resultsAnalysis}</div>` : ''}`;
+      ${sections.resultsAnalysis ? `<h3>${titre('resultsAnalysis', '6.2. Analyse approfondie')}</h3><div class="results-analysis">${sections.resultsAnalysis}</div>` : ''}`;
 
     return `<!DOCTYPE html>
 <html lang="fr">
@@ -1740,50 +1821,57 @@ ${pageGardeHtml}
 <div class="sommaire">
   <h2>SOMMAIRE</h2>
   <ul>
-    <li>1. Résumé exécutif</li>
-    <li>2. Introduction et contexte</li>
-    <li>3. Méthodologie</li>
-    <li>4. Équipe d'inspection</li>
-    <li>5. Déroulement de la surveillance</li>
-    <li>6. Résultats de l'inspection</li>
-    <li>7. Préoccupations de sécurité</li>
-    <li>8. Non-conformités identifiées</li>
-    <li>9. Recommandations</li>
-    <li>10. Conclusion</li>
-    <li>11. Annexes</li>
+    <li>${titre('resume', '1. RÉSUMÉ EXÉCUTIF')}</li>
+    <li>${titre('introduction', '2. INTRODUCTION ET CONTEXTE')}</li>
+    <li>${titre('methodologie', '3. MÉTHODOLOGIE')}</li>
+    <li>${titre('equipe', "4. ÉQUIPE D'INSPECTION")}</li>
+    <li>${titre('deroulement', "5. DÉROULEMENT DE L'INSPECTION")}</li>
+    <li>${titre('preparation', '5.1. Préparation')}</li>
+    <li>${titre('reunionOuverture', "5.2. Réunion d'ouverture")}</li>
+    <li>${titre('verificationSite', '5.3. Phase de vérification sur site')}</li>
+    <li>${titre('reunionCloture', '5.4. Réunion de clôture')}</li>
+    <li>${titre('resultats', "6. RÉSULTATS DE L'INSPECTION")}</li>
+    <li>${titre('resultsIntro', '6.1. Introduction')}</li>
+    <li>${titre('resultsAnalysis', '6.2. Analyse approfondie')}</li>
+    <li>${titre('preoccupations', '7. PRÉOCCUPATIONS DE SÉCURITÉ')}</li>
+    <li>${titre('nonConformites', '8. NON-CONFORMITÉS IDENTIFIÉES')}</li>
+    <li>${titre('recommandations', '9. RECOMMANDATIONS')}</li>
+    <li>${titre('conclusion', '10. CONCLUSION')}</li>
+    ${(sections._sectionsPersonnalisees || []).map(s => `<li>${echapperHtml(titreSectionEffectif(sections, `perso:${s.id}`, 'Nouvelle section'))}</li>`).join('')}
+    <li>${titre('annexes', '11. ANNEXES')}</li>
   </ul>
 </div>
 
 <div class="page-break"></div>
-<h2>1. Résumé exécutif</h2>
+<h2>${titre('resume', '1. RÉSUMÉ EXÉCUTIF')}</h2>
 <div class="section-content">${sections.resume || '<p>À compléter...</p>'}</div>
 
 <div class="page-break"></div>
-<h2>2. Introduction et contexte</h2>
+<h2>${titre('introduction', '2. INTRODUCTION ET CONTEXTE')}</h2>
 <div class="section-content">${sections.introduction || '<p>À compléter...</p>'}</div>
 
 <div class="page-break"></div>
-<h2>3. Méthodologie</h2>
+<h2>${titre('methodologie', '3. MÉTHODOLOGIE')}</h2>
 <div class="section-content">${sections.methodologie || '<p>À compléter...</p>'}</div>
 
 <div class="page-break"></div>
-<h2>4. Équipe d'inspection</h2>
+<h2>${titre('equipe', "4. ÉQUIPE D'INSPECTION")}</h2>
 <div class="section-content">${equipeTable}</div>
 
 <div class="page-break"></div>
-<h2>5. Déroulement de la surveillance</h2>
+<h2>${titre('deroulement', "5. DÉROULEMENT DE L'INSPECTION")}</h2>
 <div class="section-content">${deroule || '<p>À compléter...</p>'}</div>
 
 <div class="page-break"></div>
-<h2>6. Résultats de l'inspection</h2>
+<h2>${titre('resultats', "6. RÉSULTATS DE L'INSPECTION")}</h2>
 <div class="section-content">${resultsHtml}</div>
 
 <div class="page-break"></div>
-<h2>7. Préoccupations de sécurité</h2>
+<h2>${titre('preoccupations', '7. PRÉOCCUPATIONS DE SÉCURITÉ')}</h2>
 <div class="section-content">${sections.preoccupations || '<p>Aucune préoccupation majeure identifiée.</p>'}</div>
 
 <div class="page-break"></div>
-<h2>8. Non-conformités identifiées</h2>
+<h2>${titre('nonConformites', '8. NON-CONFORMITÉS IDENTIFIÉES')}</h2>
 <div class="section-content">
   <p>${ecartsList.length} écart(s) identifié(s). Synthèse ci-dessous ; la liste détaillée figure dans l'annexe 11.</p>
   <p><strong>Répartition par niveau / maturité :</strong> ${resumeNiveaux}</p>
@@ -1791,15 +1879,21 @@ ${pageGardeHtml}
 </div>
 
 <div class="page-break"></div>
-<h2>9. Recommandations</h2>
+<h2>${titre('recommandations', '9. RECOMMANDATIONS')}</h2>
 <div class="section-content">${sections.recommandations || '<p>À compléter...</p>'}</div>
 
 <div class="page-break"></div>
-<h2>10. Conclusion</h2>
+<h2>${titre('conclusion', '10. CONCLUSION')}</h2>
 <div class="section-content">${sections.conclusion || '<p>À compléter...</p>'}</div>
 
+${(sections._sectionsPersonnalisees || []).map(s => `
 <div class="page-break"></div>
-<h2>11. Annexes</h2>
+<h2>${echapperHtml(titreSectionEffectif(sections, `perso:${s.id}`, 'Nouvelle section'))}</h2>
+<div class="section-content">${s.contenu || '<p>À compléter...</p>'}</div>
+`).join('')}
+
+<div class="page-break"></div>
+<h2>${titre('annexes', '11. ANNEXES')}</h2>
 <div class="section-content">
   <p><em>Les annexes détaillées sont disponibles dans le dossier de surveillance.</em></p>
   <h3>Écarts constatés (${ecartsList.length})</h3>
@@ -1837,25 +1931,39 @@ ${pageGardeHtml}
     }
   }, [surveillance, surveillanceId, sections]);
 
-  // Extraire les titres pour le sommaire
-  useEffect(() => {
-    if (reportContainerRef.current) {
-      const headingElements = reportContainerRef.current.querySelectorAll('h2, h3');
-      const newHeadings: { id: string; text: string; level: number }[] = [];
-      let h1Count = 1;
-      headingElements.forEach((el, idx) => {
-        const level = parseInt(el.tagName[1]);
-        let text = el.textContent || '';
-        if (level === 2 && !text.match(/^\d+\./)) {
-          text = `${h1Count}. ${text}`;
-          h1Count++;
-        }
-        const id = `heading-${idx}`;
-        el.id = id;
-        newHeadings.push({ id, text, level });
+  // Sommaire dérivé de l'état du document : il reflète en direct les titres
+  // modifiés et les sections personnalisées ajoutées par l'inspecteur.
+  const headings = useMemo(() => {
+    const liste: { id: string; text: string; level: number }[] = [];
+    const ajouter = (id: string, defaut: string, level: number, cle = id) => {
+      liste.push({ id, text: titreSectionEffectif(sections, cle, defaut), level });
+    };
+    ajouter('resume', '1. RÉSUMÉ EXÉCUTIF', 2);
+    ajouter('introduction', '2. INTRODUCTION ET CONTEXTE', 2);
+    ajouter('methodologie', '3. MÉTHODOLOGIE', 2);
+    ajouter('equipe', "4. ÉQUIPE D'INSPECTION", 2);
+    ajouter('deroulement', "5. DÉROULEMENT DE L'INSPECTION", 2);
+    ajouter('preparation', '5.1. Préparation', 3);
+    ajouter('reunionOuverture', "5.2. Réunion d'ouverture", 3);
+    ajouter('verificationSite', '5.3. Phase de vérification sur site', 3);
+    ajouter('reunionCloture', '5.4. Réunion de clôture', 3);
+    ajouter('resultats', "6. RÉSULTATS DE L'INSPECTION", 2);
+    ajouter('resultsIntro', '6.1. Introduction', 3);
+    ajouter('resultsAnalysis', '6.2. Analyse approfondie', 3);
+    ajouter('preoccupations', '7. PRÉOCCUPATIONS DE SÉCURITÉ', 2);
+    ajouter('nonConformites', '8. NON-CONFORMITÉS IDENTIFIÉES', 2);
+    ajouter('recommandations', '9. RECOMMANDATIONS', 2);
+    ajouter('conclusion', '10. CONCLUSION', 2);
+    for (const sectionPerso of sections._sectionsPersonnalisees || []) {
+      const cle = `perso:${sectionPerso.id}`;
+      liste.push({
+        id: cle,
+        text: titreSectionEffectif(sections, cle, 'Nouvelle section'),
+        level: 2,
       });
-      setHeadings(newHeadings);
     }
+    ajouter('annexes', '11. ANNEXES', 2);
+    return liste;
   }, [sections]);
 
   const handleSign = () => setSignatureDialogOpen(true);
@@ -2052,10 +2160,10 @@ ${pageGardeHtml}
     const equipeHtml = generateEquipeHtml();
     const ecartsTableHtml = generateEcartsTable();
     const deroulementHtml = [
-      sections.deroulement.preparation && `<h3>5.1 Préparation</h3>${sections.deroulement.preparation}`,
-      sections.deroulement.reunionOuverture && `<h3>5.2 Réunion d'ouverture</h3>${sections.deroulement.reunionOuverture}`,
-      sections.deroulement.verificationSite && `<h3>5.3 Vérification sur site</h3>${sections.deroulement.verificationSite}`,
-      sections.deroulement.reunionCloture && `<h3>5.4 Réunion de clôture</h3>${sections.deroulement.reunionCloture}`,
+      sections.deroulement.preparation && `<h3>${echapperHtml(titreSectionEffectif(sections, 'preparation', '5.1. Préparation'))}</h3>${sections.deroulement.preparation}`,
+      sections.deroulement.reunionOuverture && `<h3>${echapperHtml(titreSectionEffectif(sections, 'reunionOuverture', "5.2. Réunion d'ouverture"))}</h3>${sections.deroulement.reunionOuverture}`,
+      sections.deroulement.verificationSite && `<h3>${echapperHtml(titreSectionEffectif(sections, 'verificationSite', '5.3. Phase de vérification sur site'))}</h3>${sections.deroulement.verificationSite}`,
+      sections.deroulement.reunionCloture && `<h3>${echapperHtml(titreSectionEffectif(sections, 'reunionCloture', '5.4. Réunion de clôture'))}</h3>${sections.deroulement.reunionCloture}`,
     ].filter(Boolean).join('');
 
     const fullHtml = rapportHtmlContent(pageGardeFields, aerodrome, surveillance, dgNom, reference, equipeHtml, ecartsTableHtml, deroulementHtml, surveillanceEcarts());
@@ -2113,7 +2221,7 @@ ${pageGardeHtml}
           },
         };
       } else if (typeof value === 'string' && (CLES_SECTIONS_EDITABLES as readonly string[]).includes(key)) {
-        suivantes = ecrireContenuSection(suivantes, key as CleSectionEditable, harmoniserHtml(value));
+        suivantes = ecrireContenuSection(suivantes, key, harmoniserHtml(value));
       }
     }
     appliquerSectionsAvecVersion(suivantes);
@@ -2234,12 +2342,20 @@ ${pageGardeHtml}
             return;
           }
           const cle = sectionActiveCle;
-          void improveSection(cle, lireContenuSection(sections, cle), TITRES_SECTIONS_EDITABLES[cle]);
+          const titre = estClePersonnalisee(cle)
+            ? titreSectionEffectif(sections, cle, 'Nouvelle section')
+            : titreSectionEffectif(sections, cle, TITRES_SECTIONS_EDITABLES[cle as CleSectionEditable] || 'Section');
+          void improveSection(cle, lireContenuSection(sections, cle), titre);
         }}
         isImproving={isImproving}
-        sectionActiveTitre={sectionActiveCle ? TITRES_SECTIONS_EDITABLES[sectionActiveCle] : null}
+        sectionActiveTitre={sectionActiveCle
+          ? (estClePersonnalisee(sectionActiveCle)
+            ? titreSectionEffectif(sections, sectionActiveCle, 'Nouvelle section')
+            : titreSectionEffectif(sections, sectionActiveCle, TITRES_SECTIONS_EDITABLES[sectionActiveCle as CleSectionEditable] || 'Section'))
+          : null}
         zoom={zoom}
         onSetZoom={setZoom}
+        onAjouterSection={ajouterSectionPersonnalisee}
         recherche={{
           recherche: rechercheRapport,
           remplacement: remplacementRapport,
@@ -2287,41 +2403,54 @@ ${pageGardeHtml}
               </div>
 
               <div className="page-break-before"></div>
+              <div data-section-cle="resume">
               <SectionEditeurRiche
                 cle="resume"
-                titre="1. RÉSUMÉ EXÉCUTIF"
+                titre={titreSectionSaisie(sections, 'resume', '1. RÉSUMÉ EXÉCUTIF')}
+                onTitreChange={(val) => changerTitreSection('resume', val)}
                 contenu={sections.resume}
                 onContenuChange={(val) => mettreAJourSection('resume', val)}
                 editable={!readOnly && !isSigned}
                 onFocusEditeur={focusEditeur}
                 onDetruireEditeur={detruireEditeur}
               />
+              </div>
 
               <div className="page-break-before"></div>
+              <div data-section-cle="introduction">
               <SectionEditeurRiche
                 cle="introduction"
-                titre="2. INTRODUCTION ET CONTEXTE"
+                titre={titreSectionSaisie(sections, 'introduction', '2. INTRODUCTION ET CONTEXTE')}
+                onTitreChange={(val) => changerTitreSection('introduction', val)}
                 contenu={sections.introduction}
                 onContenuChange={(val) => mettreAJourSection('introduction', val)}
                 editable={!readOnly && !isSigned}
                 onFocusEditeur={focusEditeur}
                 onDetruireEditeur={detruireEditeur}
               />
+              </div>
 
               <div className="page-break-before"></div>
+              <div data-section-cle="methodologie">
               <SectionEditeurRiche
                 cle="methodologie"
-                titre="3. MÉTHODOLOGIE"
+                titre={titreSectionSaisie(sections, 'methodologie', '3. MÉTHODOLOGIE')}
+                onTitreChange={(val) => changerTitreSection('methodologie', val)}
                 contenu={sections.methodologie}
                 onContenuChange={(val) => mettreAJourSection('methodologie', val)}
                 editable={!readOnly && !isSigned}
                 onFocusEditeur={focusEditeur}
                 onDetruireEditeur={detruireEditeur}
               />
+              </div>
 
               <div className="page-break-before"></div>
               <div className="rapport-section">
-                <h2 className="rapport-heading">4. ÉQUIPE D&apos;INSPECTION</h2>
+                <TitreSectionEditable
+                  valeur={titreSectionSaisie(sections, 'equipe', "4. ÉQUIPE D'INSPECTION")}
+                  onChange={(val) => changerTitreSection('equipe', val)}
+                  editable={!readOnly && !isSigned}
+                />
                 <SectionEditeurRiche
                   cle="equipe"
                   titre="4. ÉQUIPE D'INSPECTION"
@@ -2337,109 +2466,168 @@ ${pageGardeHtml}
 
               <div className="page-break-before"></div>
               <div className="rapport-section">
-                <h2 className="rapport-heading">5. DÉROULEMENT DE L&apos;INSPECTION</h2>
+                <TitreSectionEditable
+                  valeur={titreSectionSaisie(sections, 'deroulement', "5. DÉROULEMENT DE L'INSPECTION")}
+                  onChange={(val) => changerTitreSection('deroulement', val)}
+                  editable={!readOnly && !isSigned}
+                />
+                <div data-section-cle="preparation">
                 <SectionEditeurRiche
                   cle="preparation"
-                  titre="5.1. Préparation"
+                  titre={titreSectionSaisie(sections, 'preparation', '5.1. Préparation')}
+                  onTitreChange={(val) => changerTitreSection('preparation', val)}
                   contenu={sections.deroulement.preparation}
                   onContenuChange={(val) => mettreAJourSection('preparation', val)}
                   editable={!readOnly && !isSigned}
                   onFocusEditeur={focusEditeur}
                   onDetruireEditeur={detruireEditeur}
                 />
+                </div>
+                <div data-section-cle="reunionOuverture">
                 <SectionEditeurRiche
                   cle="reunionOuverture"
-                  titre="5.2. Réunion d'ouverture"
+                  titre={titreSectionSaisie(sections, 'reunionOuverture', "5.2. Réunion d'ouverture")}
+                  onTitreChange={(val) => changerTitreSection('reunionOuverture', val)}
                   contenu={sections.deroulement.reunionOuverture}
                   onContenuChange={(val) => mettreAJourSection('reunionOuverture', val)}
                   editable={!readOnly && !isSigned}
                   onFocusEditeur={focusEditeur}
                   onDetruireEditeur={detruireEditeur}
                 />
+                </div>
+                <div data-section-cle="verificationSite">
                 <SectionEditeurRiche
                   cle="verificationSite"
-                  titre="5.3. Phase de vérification sur site"
+                  titre={titreSectionSaisie(sections, 'verificationSite', '5.3. Phase de vérification sur site')}
+                  onTitreChange={(val) => changerTitreSection('verificationSite', val)}
                   contenu={sections.deroulement.verificationSite}
                   onContenuChange={(val) => mettreAJourSection('verificationSite', val)}
                   editable={!readOnly && !isSigned}
                   onFocusEditeur={focusEditeur}
                   onDetruireEditeur={detruireEditeur}
                 />
+                </div>
+                <div data-section-cle="reunionCloture">
                 <SectionEditeurRiche
                   cle="reunionCloture"
-                  titre="5.4. Réunion de clôture"
+                  titre={titreSectionSaisie(sections, 'reunionCloture', '5.4. Réunion de clôture')}
+                  onTitreChange={(val) => changerTitreSection('reunionCloture', val)}
                   contenu={sections.deroulement.reunionCloture}
                   onContenuChange={(val) => mettreAJourSection('reunionCloture', val)}
                   editable={!readOnly && !isSigned}
                   onFocusEditeur={focusEditeur}
                   onDetruireEditeur={detruireEditeur}
                 />
+                </div>
               </div>
 
               <div className="page-break-before"></div>
               <div className="rapport-section">
-                <h2 className="rapport-heading">6. RÉSULTATS DE L&apos;INSPECTION</h2>
+                <TitreSectionEditable
+                  valeur={titreSectionSaisie(sections, 'resultats', "6. RÉSULTATS DE L'INSPECTION")}
+                  onChange={(val) => changerTitreSection('resultats', val)}
+                  editable={!readOnly && !isSigned}
+                />
+                <div data-section-cle="resultsIntro">
                 <SectionEditeurRiche
                   cle="resultsIntro"
-                  titre="6.1. Introduction"
+                  titre={titreSectionSaisie(sections, 'resultsIntro', '6.1. Introduction')}
+                  onTitreChange={(val) => changerTitreSection('resultsIntro', val)}
                   contenu={sections.resultsIntro}
                   onContenuChange={(val) => mettreAJourSection('resultsIntro', val)}
                   editable={!readOnly && !isSigned}
                   onFocusEditeur={focusEditeur}
                   onDetruireEditeur={detruireEditeur}
                 />
+                </div>
                 <div className="rapport-results" dangerouslySetInnerHTML={{ __html: generateResultsHtml() }} />
+                <div data-section-cle="resultsAnalysis">
                 <SectionEditeurRiche
                   cle="resultsAnalysis"
-                  titre="6.2. Analyse approfondie"
+                  titre={titreSectionSaisie(sections, 'resultsAnalysis', '6.2. Analyse approfondie')}
+                  onTitreChange={(val) => changerTitreSection('resultsAnalysis', val)}
                   contenu={sections.resultsAnalysis}
                   onContenuChange={(val) => mettreAJourSection('resultsAnalysis', val)}
                   editable={!readOnly && !isSigned}
                   onFocusEditeur={focusEditeur}
                   onDetruireEditeur={detruireEditeur}
                 />
+                </div>
               </div>
 
               <div className="page-break-before"></div>
+              <div data-section-cle="preoccupations">
               <SectionEditeurRiche
                 cle="preoccupations"
-                titre="7. PRÉOCCUPATIONS DE SÉCURITÉ"
+                titre={titreSectionSaisie(sections, 'preoccupations', '7. PRÉOCCUPATIONS DE SÉCURITÉ')}
+                onTitreChange={(val) => changerTitreSection('preoccupations', val)}
                 contenu={sections.preoccupations}
                 onContenuChange={(val) => mettreAJourSection('preoccupations', val)}
                 editable={!readOnly && !isSigned}
                 onFocusEditeur={focusEditeur}
                 onDetruireEditeur={detruireEditeur}
               />
+              </div>
 
               <div className="page-break-before"></div>
               <div className="rapport-section">
-                <h2 className="rapport-heading">8. NON-CONFORMITÉS IDENTIFIÉES</h2>
+                <TitreSectionEditable
+                  valeur={titreSectionSaisie(sections, 'nonConformites', '8. NON-CONFORMITÉS IDENTIFIÉES')}
+                  onChange={(val) => changerTitreSection('nonConformites', val)}
+                  editable={!readOnly && !isSigned}
+                />
                 <p className="text-sm text-muted-foreground mt-2">
                   Voir <strong>Annexe A-2</strong> — écarts constatés pour le détail complet (référence, libellé, niveau de risque, indice OACI et signature de l&apos;inspecteur).
                 </p>
               </div>
 
               <div className="page-break-before"></div>
+              <div data-section-cle="recommandations">
               <SectionEditeurRiche
                 cle="recommandations"
-                titre="9. RECOMMANDATIONS"
+                titre={titreSectionSaisie(sections, 'recommandations', '9. RECOMMANDATIONS')}
+                onTitreChange={(val) => changerTitreSection('recommandations', val)}
                 contenu={sections.recommandations}
                 onContenuChange={(val) => mettreAJourSection('recommandations', val)}
                 editable={!readOnly && !isSigned}
                 onFocusEditeur={focusEditeur}
                 onDetruireEditeur={detruireEditeur}
               />
+              </div>
 
               <div className="page-break-before"></div>
+              <div data-section-cle="conclusion">
               <SectionEditeurRiche
                 cle="conclusion"
-                titre="10. CONCLUSION"
+                titre={titreSectionSaisie(sections, 'conclusion', '10. CONCLUSION')}
+                onTitreChange={(val) => changerTitreSection('conclusion', val)}
                 contenu={sections.conclusion}
                 onContenuChange={(val) => mettreAJourSection('conclusion', val)}
                 editable={!readOnly && !isSigned}
                 onFocusEditeur={focusEditeur}
                 onDetruireEditeur={detruireEditeur}
               />
+              </div>
+
+              {(sections._sectionsPersonnalisees || []).map((sectionPerso) => {
+                const cle = `perso:${sectionPerso.id}`;
+                return (
+                  <div key={cle} data-section-cle={cle}>
+                    <div className="page-break-before"></div>
+                    <SectionEditeurRiche
+                      cle={cle}
+                      titre={sectionPerso.titre}
+                      contenu={sectionPerso.contenu}
+                      onContenuChange={(val) => mettreAJourSection(cle, val)}
+                      onTitreChange={(val) => changerTitreSection(cle, val)}
+                      onSupprimer={() => { void supprimerSectionPersonnalisee(sectionPerso.id); }}
+                      editable={!readOnly && !isSigned}
+                      onFocusEditeur={focusEditeur}
+                      onDetruireEditeur={detruireEditeur}
+                    />
+                  </div>
+                );
+              })}
 
               <div className="page-break-before"></div>
               <div className="rapport-section">

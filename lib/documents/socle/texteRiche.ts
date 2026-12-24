@@ -5,6 +5,7 @@
 
 import {
   SECTIONS_RAPPORT_SURVEILLANCE,
+  lireSectionsPersonnalisees,
   lireValeurSection,
 } from './documentNormalise'
 import { texteBrutHtml } from './texte'
@@ -442,17 +443,22 @@ export function statistiquesSectionsRapport(sections: Record<string, unknown> | 
   let mots = 0
   let caracteres = 0
   let paragraphes = 0
-  for (const def of SECTIONS_RAPPORT_SURVEILLANCE) {
-    if (def.generee || def.annexe) continue
-    const html = lireValeurSection(sections as Record<string, any>, def.id)
-    if (!html) continue
+  const ajouterHtml = (html: string) => {
+    if (!html) return
     const texte = texteBrutHtml(html)
-    if (!texte) continue
+    if (!texte) return
     const nbMots = texte.split(/\s+/).filter(Boolean).length
     mots += nbMots
     caracteres += texte.length
     const blocs = html.match(/<(p|li|h[1-6])\b/gi)?.length || 0
     paragraphes += blocs > 0 ? blocs : (texte.split(/\n+/).filter(Boolean).length || 1)
+  }
+  for (const def of SECTIONS_RAPPORT_SURVEILLANCE) {
+    if (def.generee || def.annexe) continue
+    ajouterHtml(lireValeurSection(sections as Record<string, any>, def.id))
+  }
+  for (const section of lireSectionsPersonnalisees(sections)) {
+    ajouterHtml(section.contenu)
   }
   return {
     mots,

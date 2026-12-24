@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef } from 'react'
 import { EditorContent, useEditor, type Editor } from '@tiptap/react'
+import { Trash2 } from 'lucide-react'
 import { creerExtensionsRapport } from './extensionsRapport'
 
 export interface SectionEditeurRicheProps {
@@ -13,6 +14,52 @@ export interface SectionEditeurRicheProps {
   onDetruireEditeur?: (editeur: Editor) => void
   cle: string
   sansTitre?: boolean
+  onTitreChange?: (titre: string) => void
+  onSupprimer?: () => void
+}
+
+/** Titre de section modifiable en place, comme un style Word. */
+export function TitreSectionEditable({
+  valeur,
+  onChange,
+  editable,
+  placeholder = 'Titre de la section',
+  onSupprimer,
+  ariaLabel,
+}: {
+  valeur: string
+  onChange?: (valeur: string) => void
+  editable: boolean
+  placeholder?: string
+  onSupprimer?: () => void
+  ariaLabel?: string
+}) {
+  if (!editable || !onChange) {
+    return <h2 className="rapport-heading">{valeur}</h2>
+  }
+  return (
+    <div className="rapport-titre-ligne">
+      <input
+        type="text"
+        value={valeur}
+        onChange={(e) => onChange(e.target.value)}
+        className="rapport-titre-champ"
+        aria-label={ariaLabel || `Titre de la section ${valeur || placeholder}`}
+        placeholder={placeholder}
+      />
+      {onSupprimer && (
+        <button
+          type="button"
+          onClick={onSupprimer}
+          className="rapport-section-supprimer"
+          title="Supprimer cette section"
+          aria-label={`Supprimer la section ${valeur || placeholder}`}
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+        </button>
+      )}
+    </div>
+  )
 }
 
 function EditeurActif({
@@ -94,6 +141,8 @@ export function SectionEditeurRiche({
   onDetruireEditeur,
   cle,
   sansTitre = false,
+  onTitreChange,
+  onSupprimer,
 }: SectionEditeurRicheProps) {
   if (!editable) {
     return (
@@ -109,7 +158,27 @@ export function SectionEditeurRiche({
 
   return (
     <div className="rapport-section">
-      {!sansTitre && <h2 className="rapport-heading">{titre}</h2>}
+      {!sansTitre && (
+        <TitreSectionEditable
+          valeur={titre}
+          onChange={onTitreChange}
+          editable={editable}
+          onSupprimer={onSupprimer}
+        />
+      )}
+      {sansTitre && onSupprimer && (
+        <div className="rapport-titre-ligne rapport-titre-ligne-sans-titre">
+          <button
+            type="button"
+            onClick={onSupprimer}
+            className="rapport-section-supprimer ml-auto"
+            title="Supprimer cette section"
+            aria-label={`Supprimer la section ${titre || 'sans titre'}`}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
       <EditeurActif
         contenu={contenu}
         onContenuChange={onContenuChange}

@@ -41,7 +41,7 @@ type EntreeSommaire = { id: string; libelle: string }
 
 export function construireSommaire(rapport: RapportIANormalise): EntreeSommaire[] {
   return [
-    { id: 'resume', libelle: 'Résumé exécutif' },
+    { id: 'resume', libelle: rapport.meta.titreResume?.trim() || 'Résumé exécutif' },
     ...rapport.sections.map((s, i) => ({ id: `section-${i}`, libelle: `${i + 1}. ${s.titre}` })),
     ...rapport.annexes.map((a, i) => ({ id: `annexe-${i}`, libelle: `Annexe ${String.fromCharCode(65 + i)} — ${a.titre}` })),
   ]
@@ -272,10 +272,15 @@ async function construirePasse(
   const pdf = await creerRapportPdf({ margin: 24 })
   const meta = rapport.meta
   const dateAffichee = meta.date || new Date().toLocaleDateString('fr-FR')
+  const mandataireAffiche = meta.mandataire
+    ? (meta.fonctionMandataire ? `${meta.mandataire} — ${meta.fonctionMandataire}` : meta.mandataire)
+    : undefined
   const metaCouverture: Array<[string, string]> = [
     ['Date', dateAffichee],
+    ...(meta.referentiel ? [['Référentiel', meta.referentiel] as [string, string]] : []),
     ...(meta.module ? [['Module', meta.module] as [string, string]] : []),
     ...(meta.aerodrome ? [['Aérodrome / objet', meta.aerodrome] as [string, string]] : []),
+    ...(mandataireAffiche ? [['Mandataire', mandataireAffiche] as [string, string]] : []),
     ...(meta.redacteur ? [['Rédacteur', meta.redacteur] as [string, string]] : []),
     ...(meta.destinataire ? [['Destinataire', meta.destinataire] as [string, string]] : []),
   ]
@@ -283,6 +288,8 @@ async function construirePasse(
     titre: meta.titre,
     ...(meta.sousTitre ? { sousTitre: meta.sousTitre } : {}),
     ...(meta.reference ? { ref: meta.reference } : {}),
+    ...(meta.ministere ? { ministere: meta.ministere } : {}),
+    ...(meta.direction ? { direction: meta.direction } : {}),
     meta: metaCouverture,
     ...(meta.confidentialite ? { confidentialite: meta.confidentialite } : {}),
     logoDataUrl: logo?.dataUrl ?? null,
@@ -322,7 +329,7 @@ async function construirePasse(
   // ── RÉSUMÉ EXÉCUTIF (toujours présent) ─────────────────────────────
   pdf.addPage()
   pages.resume = pdf.page
-  pdf.sectionTitle('RÉSUMÉ EXÉCUTIF', { size: TAILLE_TITRE_RAPPORT })
+  pdf.sectionTitle((rapport.meta.titreResume?.trim() || 'RÉSUMÉ EXÉCUTIF').toUpperCase(), { size: TAILLE_TITRE_RAPPORT })
   rendreBlocs(pdf, rapport.resume)
 
   // ── SECTIONS ───────────────────────────────────────────────────────

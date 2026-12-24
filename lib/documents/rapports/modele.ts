@@ -126,6 +126,15 @@ export interface MetaRapportIA {
   redacteur?: string
   destinataire?: string
   confidentialite?: string
+  /** Titre personnalisé du résumé exécutif (éditeur riche). */
+  titreResume?: string
+  /** En-tête institutionnel de la page de garde (éditable dans le rapport). */
+  ministere?: string
+  direction?: string
+  /** Mandataire signataire de la page de garde. */
+  mandataire?: string
+  fonctionMandataire?: string
+  referentiel?: string
 }
 
 export interface RapportIANormalise {
@@ -385,6 +394,18 @@ function normaliserMeta(brut: unknown, repli: RepliMetaRapportIA = {}): MetaRapp
   if (destinataire) meta.destinataire = destinataire
   const confidentialite = choisir('confidentialite', 240)
   if (confidentialite) meta.confidentialite = confidentialite
+  const titreResume = choisir('titreResume', 200)
+  if (titreResume) meta.titreResume = titreResume
+  const ministere = choisir('ministere', 200)
+  if (ministere) meta.ministere = ministere
+  const direction = choisir('direction', 200)
+  if (direction) meta.direction = direction
+  const mandataire = choisir('mandataire', 160)
+  if (mandataire) meta.mandataire = mandataire
+  const fonctionMandataire = choisir('fonctionMandataire', 160)
+  if (fonctionMandataire) meta.fonctionMandataire = fonctionMandataire
+  const referentiel = choisir('referentiel', 300)
+  if (referentiel) meta.referentiel = referentiel
   return meta
 }
 

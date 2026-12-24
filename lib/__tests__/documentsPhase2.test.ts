@@ -84,6 +84,30 @@ describe('socle documentaire — référentiel et normalisation', () => {
     expect(lireRapportSectionsPersistees('{invalide').sections).toEqual(DEFAUT_SECTIONS_RAPPORT);
   });
 
+  it('conserve les titres personnalisés et les sections libres de l’éditeur', () => {
+    const json = serialiserRapportSections(
+      {
+        ...DEFAUT_SECTIONS_RAPPORT,
+        resume: '<p>Synthèse</p>',
+        _titresSections: { resume: '1. Synthèse du contrôle', conclusion: '10. Clôture' },
+        _sectionsPersonnalisees: [
+          { id: 'perso1', titre: 'Plan de sécurité', contenu: '<p>Mesures complémentaires.</p>' },
+        ],
+      },
+      { titreLigne1: 'Rapport personnalisé', mandataire: 'Jean TEST' },
+    );
+    const relu = lireRapportSectionsPersistees(json);
+    expect((relu.sections as any)._titresSections).toEqual({
+      resume: '1. Synthèse du contrôle',
+      conclusion: '10. Clôture',
+    });
+    expect((relu.sections as any)._sectionsPersonnalisees).toEqual([
+      { id: 'perso1', titre: 'Plan de sécurité', contenu: '<p>Mesures complémentaires.</p>' },
+    ]);
+    expect(relu.pageGardeFields).toEqual({ titreLigne1: 'Rapport personnalisé', mandataire: 'Jean TEST' });
+    expect(relu.sections.resume).toBe('<p>Synthèse</p>');
+  });
+
   it('tolère les sections partielles sans perdre les clés connues', () => {
     const norm = normaliserSectionsRapport({ deroulement: { reunionCloture: '<p>Clôture</p>' } });
     expect(norm.deroulement.reunionCloture).toBe('<p>Clôture</p>');

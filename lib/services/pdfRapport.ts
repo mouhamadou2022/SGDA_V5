@@ -83,6 +83,9 @@ export interface CoverPageOptions {
   ref?: string
   meta?: Array<[string, string]>
   confidentialite?: string
+  /** En-tête institutionnel personnalisé (ministère / direction). */
+  ministere?: string
+  direction?: string
   /** Logo à afficher en page de garde (data URL). `null` = pas de logo. */
   logoDataUrl?: string | null
   /** Emblème AERORISQ (data URL) pour le co-branding en pied de garde. */
@@ -726,8 +729,13 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
       doc.setFont('times', 'normal')
       doc.setFontSize(11)
       doc.setTextColor(...PDF_COLORS.gray)
-      const entete = [branding.ligneInstitutionnelle1, branding.ligneInstitutionnelle2].filter(Boolean)
-      entete.forEach((l, i) => doc.text(textePdf(l), pageW / 2, 62 + i * 7, { align: 'center' }))
+      const entete = [
+        branding.ligneInstitutionnelle1,
+        opts.ministere,
+        branding.ligneInstitutionnelle2,
+        opts.direction,
+      ].filter(Boolean) as string[]
+      entete.forEach((l, i) => doc.text(textePdf(l), pageW / 2, 57 + i * 5.6, { align: 'center' }))
 
       doc.setDrawColor(0xcb, 0xd5, 0xe3)
       doc.setLineWidth(0.6)

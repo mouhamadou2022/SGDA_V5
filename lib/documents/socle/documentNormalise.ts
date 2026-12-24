@@ -38,6 +38,12 @@ export interface MetadonneesDocument {
   version: string
   codeOaci: string
   confidentialite: string
+  /** En-tête institutionnel personnalisé depuis la page de garde. */
+  ministere?: string
+  direction?: string
+  /** Mandataire signataire de la page de garde. */
+  mandataire?: string
+  fonctionMandataire?: string
 }
 
 export interface DefinitionSectionDocument {
@@ -68,6 +74,41 @@ export interface DocumentNormalise {
   type: 'rapport_surveillance'
   metadonnees: MetadonneesDocument
   sections: SectionDocument[]
+}
+
+/** Section rédigée libre ajoutée par l'inspecteur (hors référentiel canonique). */
+export interface SectionPersonnaliseeRapport {
+  id: string
+  titre: string
+  contenu: string
+  generee?: boolean
+  annexe?: boolean
+}
+
+export function lireSectionsPersonnalisees(sections: unknown): SectionPersonnaliseeRapport[] {
+  const source = sections && typeof sections === 'object' ? (sections as Record<string, unknown>) : {}
+  const brut = source._sectionsPersonnalisees ?? source.sectionsPersonnalisees
+  if (!Array.isArray(brut)) return []
+  return brut
+    .map((item, index) => {
+      const o = item && typeof item === 'object' ? item as Record<string, unknown> : {}
+      const id = typeof o.id === 'string' && o.id.trim() ? o.id.trim() : `perso-${index}`
+      const titre = typeof o.titre === 'string' ? o.titre : ''
+      const contenu = typeof o.contenu === 'string' ? o.contenu : ''
+      return { id, titre, contenu }
+    })
+    .filter(s => s.titre.trim() !== '' || s.contenu.trim() !== '')
+}
+
+export function lireTitresSections(sections: unknown): Record<string, string> {
+  const source = sections && typeof sections === 'object' ? (sections as Record<string, unknown>) : {}
+  const brut = source._titresSections ?? source.titresSections
+  if (!brut || typeof brut !== 'object' || Array.isArray(brut)) return {}
+  const titres: Record<string, string> = {}
+  for (const [cle, valeur] of Object.entries(brut as Record<string, unknown>)) {
+    if (typeof valeur === 'string' && valeur.trim()) titres[cle] = valeur.trim().slice(0, 160)
+  }
+  return titres
 }
 
 /** Référentiel canonique ordonné des sections du rapport de surveillance. */
@@ -199,6 +240,10 @@ export function construireMetadonneesRapportSurveillance(
   const ref = pg.reference || reference || construireReferenceRapport(codeOaci, dateDebut)
   const dateInspection = pg.dateInspection
     || `du ${formatDateFr(dateDebut)} au ${formatDateFr(dateFin)}`
+  const ministere = (pg.ministere || '').trim() || 'MINISTÈRE DES TRANSPORTS TERRESTRES ET AÉRIENS'
+  const direction = (pg.direction || '').trim() || 'DIRECTION DE LA NAVIGATION AÉRIENNE ET DES AÉRODROMES'
+  const mandataire = (pg.mandataire || '').trim() || dgNom || 'Directeur général ANACIM'
+  const fonctionMandataire = (pg.fonctionMandataire || '').trim() || 'Directeur général ANACIM'
   return {
     titre,
     sousTitre,
@@ -207,11 +252,15 @@ export function construireMetadonneesRapportSurveillance(
     dateDebut,
     dateFin,
     referentiel: pg.referentiel || REFERENTIEL_SURVEILLANCE_DEFAUT,
-    auteur: dgNom || 'Directeur général ANACIM',
+    auteur: mandataire,
     organisme: 'ANACIM',
     version: pg.version || '1.0',
     codeOaci,
-    confidentialite: pg.confidentialite || 'Document confidentiel — diffusion restreinte',
+    confidentialite: pg.confidentialite || 'Document confidentiel - diffusion restreinte',
+    ministere,
+    direction,
+    mandataire,
+    fonctionMandataire,
   }
 }
 
