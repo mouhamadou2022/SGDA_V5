@@ -791,14 +791,14 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
       })
 
       // Bandeau supérieur et double filet encadrant la page de garde.
-      doc.setFillColor(...primary)
+      doc.setFillColor(0x1f, 0x38, 0x64)
       doc.rect(0, 0, pageW, 3.2, 'F')
-      doc.setFillColor(0xe6, 0xdc, 0xc8)
+      doc.setFillColor(0x2f, 0x5f, 0xa5)
       doc.rect(0, 3.2, pageW, 0.9, 'F')
-      doc.setDrawColor(0xae, 0xbd, 0xd1)
+      doc.setDrawColor(0xc9, 0xd8, 0xea)
       doc.setLineWidth(0.45)
       doc.rect(8, 8.5, pageW - 16, pageH - 17, 'S')
-      doc.setDrawColor(0xe2, 0xd7, 0xc2)
+      doc.setDrawColor(0xdc, 0xe6, 0xf3)
       doc.setLineWidth(0.3)
       doc.rect(10.5, 11, pageW - 21, pageH - 22, 'S')
 
@@ -891,9 +891,9 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
       }
       const cardH = Math.max(30, yDernier - cardY + 8)
 
-      doc.setFillColor(0xd7, 0xe2, 0xf2)
+      doc.setFillColor(0xd9, 0xe4, 0xf2)
       doc.roundedRect(cardX + 0.8, cardY + 0.8, cardW, cardH, 3, 3, 'F')
-      doc.setFillColor(0xe8, 0xf0, 0xfb)
+      doc.setFillColor(0xed, 0xf4, 0xfc)
       doc.roundedRect(cardX, cardY, cardW, cardH, 3, 3, 'F')
       doc.setDrawColor(0x2f, 0x5f, 0xa5)
       doc.setLineWidth(0.6)
@@ -930,9 +930,9 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
         const metaBoxY = yApresCarte
         const metaBoxH = totalMeta + 6
         if (metaBoxY + metaBoxH <= footerY - 36) {
-          doc.setFillColor(0xfb, 0xfc, 0xfe)
+          doc.setFillColor(0xff, 0xff, 0xff)
           doc.roundedRect(metaX, metaBoxY, metaW, metaBoxH, 1.5, 1.5, 'F')
-          doc.setDrawColor(0xb8, 0xc5, 0xd6)
+          doc.setDrawColor(0xc9, 0xd8, 0xea)
           doc.setLineWidth(0.35)
           doc.roundedRect(metaX, metaBoxY, metaW, metaBoxH, 1.5, 1.5, 'S')
           let my = metaBoxY + 6
@@ -980,9 +980,9 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
         const eqLignes = opts.equipe.flatMap(ligne => api.wrapped(ligne, eqFont, eqListW - eqPadX * 2))
         const eqH = Math.max(22, eqLignes.length * eqLineH + eqPadY * 2)
         const eqY = yApresCarte
-        doc.setFillColor(0xe9, 0xef, 0xf8)
+        doc.setFillColor(0xed, 0xf4, 0xfc)
         doc.rect(eqX, eqY, eqLabelW, eqH, 'F')
-        doc.setDrawColor(0x8f, 0xa8, 0xc8)
+        doc.setDrawColor(0xc9, 0xd8, 0xea)
         doc.setLineWidth(0.45)
         doc.rect(eqX, eqY, eqW, eqH, 'S')
         doc.line(eqX + eqLabelW, eqY, eqX + eqLabelW, eqY + eqH)

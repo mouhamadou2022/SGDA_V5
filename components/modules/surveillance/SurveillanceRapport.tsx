@@ -2235,9 +2235,9 @@ N'inclus PAS le titre de la section dans le contenu.`;
   th { background: #eef2f8; font-weight: 600; }
   .print-page { display: flex; flex-direction: column; min-height: 262mm; page-break-after: always; break-after: page; }
   .print-page:last-of-type { page-break-after: auto; break-after: auto; }
-  .print-cover { position: relative; min-height: 262mm; padding: 12pt 15pt 10pt; box-sizing: border-box; border: 1px solid #aebdd1; border-top: 4px solid #304b74; page-break-after: always; break-after: page; }
-  .print-cover::before { content: ''; position: absolute; inset: 5px; border: 1px solid rgba(150, 95, 16, 0.28); pointer-events: none; }
-  .report-header { flex: none; display: grid; grid-template-columns: 86px minmax(0, 1fr) auto; align-items: center; gap: 14pt; font-family: 'Times New Roman', Times, serif; margin-bottom: 12pt; padding-bottom: 6pt; border-bottom: 1.5px solid #965f10; }
+  .print-cover { position: relative; min-height: 262mm; padding: 12pt 15pt 10pt; box-sizing: border-box; border: 1px solid #c9d8ea; border-top: 4px solid #1f3864; page-break-after: always; break-after: page; }
+  .print-cover::before { content: ''; position: absolute; inset: 5px; border: 1px solid rgba(47, 95, 165, 0.22); pointer-events: none; }
+  .report-header { flex: none; display: grid; grid-template-columns: 86px minmax(0, 1fr) auto; align-items: center; gap: 14pt; font-family: 'Times New Roman', Times, serif; margin-bottom: 12pt; padding-bottom: 6pt; border-bottom: 1.5px solid #1f3864; }
   .report-header .anacim-mini { max-height: 46px; max-width: 84px; width: auto; height: auto; display: block; object-fit: contain; }
   .report-header .head-centre { min-width: 0; text-align: center; }
   .report-header .doc-title { font-size: 11pt; font-weight: 700; color: #48566e; line-height: 1.3; }
@@ -2254,39 +2254,39 @@ N'inclus PAS le titre de la section dans le contenu.`;
   .page-garde .page-garde-haut { display: flex; flex-direction: column; align-items: center; gap: 2pt; width: 100%; }
   .page-garde .page-garde-haut > p { width: 100%; align-self: stretch; }
   .page-garde .page-garde-republique { margin: 0; border: none; font-family: 'Times New Roman', Times, serif; font-size: 20pt; font-weight: 700; letter-spacing: 0.02em; color: #0d1726; }
-  .page-garde .page-garde-drapeau { height: 52pt; width: auto; max-width: 120pt; object-fit: contain; display: block; margin: 4pt auto 2pt; border: 1px solid #d7dfe9; }
+  .page-garde .page-garde-drapeau { height: 52pt; width: auto; max-width: 120pt; object-fit: contain; display: block; margin: 4pt auto 2pt; border: 1px solid #c9d8ea; }
   .page-garde .page-garde-devise { margin: 0; font-size: 11pt; font-style: italic; font-weight: 600; color: #0d1726; }
   .page-garde .page-garde-separateur { width: 100%; border-top: 1.5pt solid #1f3864; margin: 7pt 0 6pt; }
   .page-garde .page-garde-ministere { margin: 0 0 2pt; font-size: 12.5pt; font-weight: 700; color: #0d1726; text-transform: uppercase; letter-spacing: 0.02em; }
   .page-garde .page-garde-logo { height: 70px; max-width: 150px; width: auto; object-fit: contain; display: block; margin: 2pt auto; }
   .page-garde .page-garde-agence { margin: 3pt 0 0; font-size: 11pt; font-weight: 700; color: #0d1726; text-transform: uppercase; letter-spacing: 0.01em; }
   .page-garde .page-garde-direction { margin: 6pt 0 0; font-size: 11pt; font-weight: 700; color: #0d1726; text-transform: uppercase; letter-spacing: 0.01em; }
-  .page-garde .page-garde-titre-bloc { width: 100%; max-width: 168mm; margin: 4pt auto 0; padding: 14pt 18pt; text-align: center; background: linear-gradient(180deg, #f1f7ff 0%, #e2eefb 100%); border: 1px solid #bfd3ee; border-top: 3pt solid #2f5fa5; border-radius: 12pt; box-shadow: 0 4pt 10pt rgba(31, 56, 100, 0.10); }
+  .page-garde .page-garde-titre-bloc { width: 100%; max-width: 168mm; margin: 4pt auto 0; padding: 14pt 18pt; text-align: center; background: linear-gradient(180deg, #edf4fc 0%, #e1edfb 100%); border: 1px solid #c9d8ea; border-top: 3pt solid #2f5fa5; border-radius: 12pt; box-shadow: 0 4pt 10pt rgba(31, 56, 100, 0.08); }
   .page-garde .page-garde-titre { margin: 0; padding: 0; border: none; font-family: 'Times New Roman', Times, serif; font-size: 16pt; font-weight: 700; line-height: 1.3; color: #0d1726; }
   .page-garde .page-garde-ornement { margin: 7pt 0 5pt; font-size: 9pt; letter-spacing: 0.25em; color: #5b6b82; }
   .page-garde .page-garde-sous-titre { margin: 0; padding: 0; border: none; font-size: 14pt; font-style: italic; font-weight: 500; line-height: 1.3; color: #0d1726; }
-  .page-garde .page-garde-meta { width: 100%; max-width: 168mm; margin: 4pt auto 0; padding: 2pt 0; border: 1px solid #d6e0ee; border-radius: 9pt; background: #ffffff; box-shadow: 0 3pt 8pt rgba(31, 56, 100, 0.06); text-align: left; overflow: hidden; }
-  .page-garde .page-garde-meta-ligne { display: grid; grid-template-columns: 36% 1fr; align-items: center; gap: 10pt; padding: 6pt 12pt; border-bottom: 1px solid #edf1f7; }
+  .page-garde .page-garde-meta { width: 100%; max-width: 168mm; margin: 4pt auto 0; padding: 2pt 0; border: 1px solid #c9d8ea; border-radius: 9pt; background: #ffffff; box-shadow: 0 3pt 8pt rgba(31, 56, 100, 0.05); text-align: left; overflow: hidden; }
+  .page-garde .page-garde-meta-ligne { display: grid; grid-template-columns: 36% 1fr; align-items: center; gap: 10pt; padding: 6pt 12pt; border-bottom: 1px solid #e6edf6; }
   .page-garde .page-garde-meta-ligne:last-child { border-bottom: none; }
   .page-garde .page-garde-meta-label { font-size: 9pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: #5b6b82; }
   .page-garde .page-garde-meta-valeur { font-size: 11pt; font-weight: 500; color: #0d1726; }
-  .page-garde .page-garde-equipe { display: grid; grid-template-columns: 28% 72%; width: 100%; max-width: 168mm; margin: 4pt auto 0; border: 1px solid #c3d4ea; border-radius: 9pt; background: #ffffff; box-shadow: 0 3pt 8pt rgba(31, 56, 100, 0.06); overflow: hidden; text-align: left; }
-  .page-garde .page-garde-equipe-label { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 9pt 7pt; background: linear-gradient(180deg, #eff5fd 0%, #e2edfa 100%); color: #1e3a5f; font-size: 11pt; font-weight: 700; line-height: 1.3; text-align: center; border-right: 1px solid #c3d4ea; }
+  .page-garde .page-garde-equipe { display: grid; grid-template-columns: 28% 72%; width: 100%; max-width: 168mm; margin: 4pt auto 0; border: 1px solid #c9d8ea; border-radius: 9pt; background: #ffffff; box-shadow: 0 3pt 8pt rgba(31, 56, 100, 0.06); overflow: hidden; text-align: left; }
+  .page-garde .page-garde-equipe-label { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 9pt 7pt; background: linear-gradient(180deg, #edf4fc 0%, #e1edfb 100%); color: #1f3864; font-size: 11pt; font-weight: 700; line-height: 1.3; text-align: center; border-right: 1px solid #c9d8ea; }
   .page-garde .page-garde-equipe-label span { display: block; }
   .page-garde .page-garde-equipe-liste { list-style: none; margin: 0; padding: 8pt 11pt; display: flex; flex-direction: column; gap: 3pt; }
   .page-garde .page-garde-equipe-liste li { position: relative; margin: 0; padding: 0 0 0 9pt; font-size: 10pt; line-height: 1.38; color: #0d1726; text-align: left; }
   .page-garde .page-garde-equipe-liste li::before { content: ''; position: absolute; left: 0; top: 5pt; width: 4pt; height: 4pt; border-radius: 50%; background: #2f5fa5; }
-  .page-garde .page-garde-bas { width: 100%; margin-top: auto; padding-top: 10pt; display: flex; align-items: flex-end; justify-content: space-between; gap: 16pt; border-top: 1px solid #cbd5e3; text-align: left; }
+  .page-garde .page-garde-bas { width: 100%; margin-top: auto; padding-top: 10pt; display: flex; align-items: flex-end; justify-content: space-between; gap: 16pt; border-top: 1px solid #c9d8ea; text-align: left; }
   .page-garde .page-garde-mandataire { flex: 1; }
-  .page-garde .page-garde-bas-label { display: block; margin-bottom: 3pt; font-size: 10pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #5f6c82; }
+  .page-garde .page-garde-bas-label { display: block; margin-bottom: 3pt; font-size: 10pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #5b6b82; }
   .page-garde .page-garde-mandataire p { margin: 0; font-size: 11pt; text-align: left; }
   .page-garde .page-garde-mandataire-nom { font-weight: 700; color: #0d1726; }
-  .page-garde .page-garde-mandataire-fonction { margin-top: 1pt; font-size: 10pt; color: #48566e; }
-  .page-garde .page-garde-cobrand { flex: none; display: flex; align-items: center; gap: 7pt; padding: 6pt 8pt; border: 1px solid #e6dcc8; background: #fcfaf6; }
+  .page-garde .page-garde-mandataire-fonction { margin-top: 1pt; font-size: 10pt; color: #5b6b82; }
+  .page-garde .page-garde-cobrand { flex: none; display: flex; align-items: center; gap: 7pt; padding: 6pt 8pt; border: 1px solid #c9d8ea; background: #edf4fc; }
   .page-garde .page-garde-cobrand-logo { width: 30px; height: 30px; border-radius: 6px; display: block; }
   .page-garde .page-garde-cobrand-titre { margin: 0; font-size: 9pt; font-weight: 700; color: #0d1726; text-align: left; }
-  .page-garde .page-garde-cobrand-sous { margin: 1pt 0 0; font-family: Arial, Helvetica, sans-serif; font-size: 7.5pt; color: #5f6c82; text-align: left; }
-  .page-garde .page-garde-confidentialite { margin: 1pt 0 0; text-align: center; font-size: 8pt; font-style: italic; color: #5f6c82; }
+  .page-garde .page-garde-cobrand-sous { margin: 1pt 0 0; font-family: Arial, Helvetica, sans-serif; font-size: 7.5pt; color: #5b6b82; text-align: left; }
+  .page-garde .page-garde-confidentialite { margin: 1pt 0 0; text-align: center; font-size: 8pt; font-style: italic; color: #5b6b82; }
   .sommaire { margin: 12pt 0; }
   .sommaire h2 { border: none; text-align: center; font-size: 16pt; margin-bottom: 16pt; }
   .sommaire ul { list-style: none; padding: 0; }

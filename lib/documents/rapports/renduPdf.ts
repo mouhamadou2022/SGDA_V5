@@ -260,7 +260,7 @@ function dessinerEntetesEtPieds(
       doc.setFontSize(8)
       doc.text(periodeEntete, pdf.pageW - pdf.margin, 14.6, { align: 'right' })
     }
-    doc.setDrawColor(...PDF_COLORS.primary)
+    doc.setDrawColor(0x1f, 0x38, 0x64)
     doc.setLineWidth(0.4)
     doc.line(pdf.margin, 20.8, pdf.pageW - pdf.margin, 20.8)
   }

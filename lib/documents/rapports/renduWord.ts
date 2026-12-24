@@ -446,7 +446,7 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
     rows: [new TableRow({
       cantSplit: true,
       children: [new TableCell({
-        shading: { type: ShadingType.CLEAR, color: 'auto', fill: 'E8F0FB' },
+        shading: { type: ShadingType.CLEAR, color: 'auto', fill: 'EDF4FC' },
         margins: { top: 180, bottom: 190, left: 260, right: 260 },
         children: [
           centre(meta.titre, { bold: true, size: W_TITRE, color: C_DARK, after: 60 }),
@@ -505,19 +505,19 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
     contenu.push(new Table({
       width: { size: 100, type: WidthType.PERCENTAGE },
       borders: {
-        top: { style: BorderStyle.SINGLE, size: 6, color: '8FA8C8' },
-        bottom: { style: BorderStyle.SINGLE, size: 6, color: '8FA8C8' },
-        left: { style: BorderStyle.SINGLE, size: 6, color: '8FA8C8' },
-        right: { style: BorderStyle.SINGLE, size: 6, color: '8FA8C8' },
+        top: { style: BorderStyle.SINGLE, size: 6, color: 'C9D8EA' },
+        bottom: { style: BorderStyle.SINGLE, size: 6, color: 'C9D8EA' },
+        left: { style: BorderStyle.SINGLE, size: 6, color: 'C9D8EA' },
+        right: { style: BorderStyle.SINGLE, size: 6, color: 'C9D8EA' },
         insideHorizontal: { style: BorderStyle.NONE, size: 0, color: 'auto' },
-        insideVertical: { style: BorderStyle.SINGLE, size: 6, color: '8FA8C8' },
+        insideVertical: { style: BorderStyle.SINGLE, size: 6, color: 'C9D8EA' },
       },
       rows: [new TableRow({
         cantSplit: true,
         children: [
           new TableCell({
             width: { size: 30, type: WidthType.PERCENTAGE },
-            shading: { type: ShadingType.CLEAR, color: 'auto', fill: 'E9EFF8' },
+            shading: { type: ShadingType.CLEAR, color: 'auto', fill: 'EDF4FC' },
             verticalAlign: VerticalAlign.CENTER,
             margins: { top: 110, bottom: 110, left: 100, right: 100 },
             children: [
@@ -686,7 +686,7 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
       }),
       new Paragraph({
         spacing: { before: 80 },
-        border: { bottom: { color: C_PRIMARY, size: 8, style: BorderStyle.SINGLE, space: 2 } },
+        border: { bottom: { color: '1F3864', size: 8, style: BorderStyle.SINGLE, space: 2 } },
         children: [],
       }),
     ],
