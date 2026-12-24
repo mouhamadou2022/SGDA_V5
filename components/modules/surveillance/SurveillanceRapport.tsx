@@ -4,7 +4,8 @@
 import { authFetch } from '@/lib/api/authFetch'
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { FileText, Download, Printer, PenLine, X, CheckCircle, AlertCircle, Sparkles, Loader2, File, Image as ImageIcon, Table as TableIcon, Brain, History, Clock } from 'lucide-react'
+import { FileText, Download, Printer, PenLine, X, CheckCircle, AlertCircle, Sparkles, Loader2, Brain, History, Clock } from 'lucide-react'
+import type { Editor } from '@tiptap/react'
 import { Card } from '@/components/ui/card';
 import { useAppStore } from '@/lib/store';
 import { toast } from '@/lib/toast';
@@ -21,14 +22,22 @@ import {
 import { getSgsMaturiteLabel, formatDateCourte, formatDateHeure } from '@/lib/utils';
 import { PAOE_LABELS, type PAOELevel } from '@/types/checklist';
 import { reportAgent } from '@/lib/ia/agents/reportAgent';
-import RapportRibbon from './RapportRibbon';
+import { SectionEditeurRiche } from './rapport/SectionEditeurRiche';
+import { RapportBarreOutils } from './rapport/RapportBarreOutils';
 import { ChatIALateralRapport } from './ChatIALateralRapport';
-import { clavierActivation } from '@/lib/a11y';
+import { confirmDialog } from '@/lib/confirmDialog';
 import { libelleNiveauEcart, libelleNiveauRisqueEcart, maturiteEcart } from '@/lib/ecarts/niveauEcart';
 import { libelleStatutEcart } from '@/lib/ecarts/statutEcart';
 import { nomAerodromeAvecCode, corrigerDoublePrefixeSite } from '@/lib/nomAerodrome';
 import { preflightRapportSurveillance, formaterAlertesPreflight, grouperAlertesPreflight, texteBrutHtml } from '@/lib/documents/qualite/preflight';
-import { construireReferenceRapport, lireRapportSectionsPersistees, serialiserRapportSections } from '@/lib/documents/socle';
+import {
+  construireReferenceRapport,
+  lireRapportSectionsPersistees,
+  remplacerTexteHtml,
+  sanitiserNomFichier,
+  serialiserRapportSections,
+  statistiquesSectionsRapport,
+} from '@/lib/documents/socle';
 import { construireIndicateursRapportSurveillance } from '@/lib/documents/studio/indicateurs';
 import { BoutonRapportIA } from '@/components/ui/BoutonRapportIA';
 
@@ -68,6 +77,109 @@ function harmoniserHtml(html: string): string {
     .trim();
 }
 
+type CleSectionEditable =
+  | 'resume'
+  | 'introduction'
+  | 'methodologie'
+  | 'equipe'
+  | 'preparation'
+  | 'reunionOuverture'
+  | 'verificationSite'
+  | 'reunionCloture'
+  | 'resultsIntro'
+  | 'resultsAnalysis'
+  | 'preoccupations'
+  | 'recommandations'
+  | 'conclusion'
+
+const CLES_DEROULEMENT: readonly CleSectionEditable[] = [
+  'preparation', 'reunionOuverture', 'verificationSite', 'reunionCloture',
+]
+
+const CLES_SECTIONS_EDITABLES: readonly CleSectionEditable[] = [
+  'resume', 'introduction', 'methodologie', 'equipe',
+  ...CLES_DEROULEMENT,
+  'resultsIntro', 'resultsAnalysis', 'preoccupations', 'recommandations', 'conclusion',
+]
+
+const TITRES_SECTIONS_EDITABLES: Record<CleSectionEditable, string> = {
+  resume: '1. Résumé exécutif',
+  introduction: '2. Introduction et contexte',
+  methodologie: '3. Méthodologie',
+  equipe: "4. Équipe d'inspection",
+  preparation: '5.1. Préparation',
+  reunionOuverture: "5.2. Réunion d'ouverture",
+  verificationSite: '5.3. Phase de vérification sur site',
+  reunionCloture: '5.4. Réunion de clôture',
+  resultsIntro: '6.1. Introduction',
+  resultsAnalysis: '6.2. Analyse approfondie',
+  preoccupations: '7. Préoccupations de sécurité',
+  recommandations: '9. Recommandations',
+  conclusion: '10. Conclusion',
+}
+
+interface SectionsRapport {
+  [cle: string]: unknown
+  resume: string
+  introduction: string
+  methodologie: string
+  equipe: string
+  deroulement: {
+    preparation: string
+    reunionOuverture: string
+    verificationSite: string
+    reunionCloture: string
+  }
+  preoccupations: string
+  recommandations: string
+  conclusion: string
+  resultsIntro: string
+  resultsAnalysis: string
+}
+
+function lireContenuSection(sections: SectionsRapport, cle: CleSectionEditable): string {
+  if ((CLES_DEROULEMENT as readonly string[]).includes(cle)) {
+    return sections.deroulement[cle as keyof SectionsRapport['deroulement']] || ''
+  }
+  return (sections[cle as keyof SectionsRapport] as string) || ''
+}
+
+function ecrireContenuSection(sections: SectionsRapport, cle: CleSectionEditable, valeur: string): SectionsRapport {
+  if ((CLES_DEROULEMENT as readonly string[]).includes(cle)) {
+    return { ...sections, deroulement: { ...sections.deroulement, [cle]: valeur } }
+  }
+  return { ...sections, [cle]: valeur } as SectionsRapport
+}
+
+interface VersionRapportStockee {
+  version: number
+  modifie_le: string
+  modifie_par?: string
+  modifie_par_nom?: string
+  sections_modifiees?: string[]
+  diff?: Record<string, { ancien?: string; nouveau?: string }>
+  sections?: Record<string, unknown>
+  pageGardeFields?: Record<string, string>
+}
+
+function lireVersionsRapport(json?: string | null): VersionRapportStockee[] {
+  if (!json) return []
+  try {
+    const valeurs = JSON.parse(json)
+    return Array.isArray(valeurs) ? valeurs : []
+  } catch {
+    return []
+  }
+}
+
+function libelleCleVersion(cle: string): string {
+  if (cle === 'pageGardeFields') return 'Page de garde'
+  if (cle === 'deroulement') return 'Déroulement de l’inspection'
+  return TITRES_SECTIONS_EDITABLES[cle as CleSectionEditable] || cle
+}
+
+
+
 // Composant: Page de garde
 function PageGarde({
   aerodrome,
@@ -84,8 +196,8 @@ function PageGarde({
   onContentChange?: (field: string, value: string) => void;
   values?: Record<string, string>;
 }) {
-  const [ministere, setMinistere] = useState(values?.ministere ?? "MINISTERE DES TRANSPORTS TERRESTRES ET AERIENS");
-  const [direction, setDirection] = useState(values?.direction ?? "DIRECTION DE LA NAVIGATION AERIENNE ET DES AERODROMES");
+  const [ministere, setMinistere] = useState(values?.ministere ?? "MINISTÈRE DES TRANSPORTS TERRESTRES ET AÉRIENS");
+  const [direction, setDirection] = useState(values?.direction ?? "DIRECTION DE LA NAVIGATION AÉRIENNE ET DES AÉRODROMES");
   const [titreLigne1, setTitreLigne1] = useState(values?.titreLigne1 ?? "Rapport de surveillance");
   const [titreLigne2, setTitreLigne2] = useState(
     values?.titreLigne2
@@ -176,7 +288,7 @@ function PageGarde({
           <p className="text-sm font-semibold">{ministere}</p>
         )}
         <div className="flex justify-center"><img src="/logo-anacim.png" className="h-12 my-3" alt="Logo ANACIM" onError={(e) => (e.currentTarget.style.display = 'none')} /></div>
-        <p className="text-sm font-bold">AGENCE NATIONALE DE L'AVIATION CIVILE ET DE LA METEOROLOGIE</p>
+        <p className="text-sm font-bold">AGENCE NATIONALE DE L&apos;AVIATION CIVILE ET DE LA MÉTÉOROLOGIE</p>
         {isEditing ? (
           <input
             aria-label="Modifier la direction"
@@ -251,56 +363,6 @@ function PageGarde({
           <p className="text-xs text-gray-500">Intelligence des risques aéroportuaires · SGDA — ANACIM</p>
         </div>
       </div>
-    </div>
-  );
-}
-
-// Composant: Section éditable (style document, sans Card)
-function EditableSection({
-  title,
-  content,
-  onContentChange,
-  editable,
-  directEdit,
-}: {
-  title: string;
-  content: string;
-  onContentChange: (content: string) => void;
-  editable: boolean;
-  directEdit?: boolean;
-}) {
-  const editorRef = useRef<HTMLDivElement>(null);
-
-  if (!editable) {
-    return (
-      <div className="rapport-section">
-        <h2 className="rapport-heading">{title}</h2>
-        <div className="rapport-text" dangerouslySetInnerHTML={{ __html: content || '<em>Non renseigné</em>' }} />
-      </div>
-    );
-  }
-
-  // Mode directEdit : édition inline permanente, pas de boutons Modifier/AERORISQ
-  if (directEdit) {
-    return (
-      <div className="rapport-section">
-        <h2 className="rapport-heading">{title}</h2>
-        <div
-          ref={editorRef}
-          contentEditable
-          suppressContentEditableWarning
-          onInput={() => editorRef.current && onContentChange(editorRef.current.innerHTML)}
-          className="rapport-text-editable min-h-[80px]"
-          dangerouslySetInnerHTML={{ __html: content }}
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div className="rapport-section">
-      <h2 className="rapport-heading">{title}</h2>
-      <div className="rapport-text" dangerouslySetInnerHTML={{ __html: content || '<em>Non renseigné</em>' }} />
     </div>
   );
 }
@@ -446,6 +508,10 @@ export default function SurveillanceRapport({
   const profil = profilsRisque[surveillance?.aerodrome_id || ''];
   const dgAnacim = utilisateurs.find(u => u.role === 'dg_anacim');
   const dgNom = dgAnacim ? `${dgAnacim.prenom} ${dgAnacim.nom}` : 'Le Directeur Général';
+  const nomAuteur = useMemo(
+    () => [user?.prenom, user?.nom].filter(Boolean).join(' ').trim() || user?.email || 'Inspecteur',
+    [user?.prenom, user?.nom, user?.email],
+  );
 
   // Signataires requis du rapport : tous les inspecteurs qualifiés de l'équipe
   // (chef compris), observateurs exclus, + experts externes du dossier de
@@ -497,23 +563,21 @@ export default function SurveillanceRapport({
   const [restantsNoms, setRestantsNoms] = useState<string[]>([]);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [headings, setHeadings] = useState<{ id: string; text: string; level: number }[]>([]);
-  const [loadDialogOpen, setLoadDialogOpen] = useState(false);
-  const [savedReports, setSavedReports] = useState<{ id: string; date: string; preview: string; content?: string }[]>([]);
   const [showAnalyse, setShowAnalyse] = useState(false);
   const [analyseResult, setAnalyseResult] = useState<{ score: number; grade: string; forces: string[]; faiblesses: string[] } | null>(null);
   const [showVersionHistory, setShowVersionHistory] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [showPreflightDetails, setShowPreflightDetails] = useState(false);
   const recognitionRef = useRef<any>(null);
-
-  // Layout & Design state for the ribbon
-  const [pageMargins, setPageMargins] = useState('15mm');
-  const [pageOrientation, setPageOrientation] = useState<'portrait' | 'landscape'>('portrait');
-  const [pageColumns, setPageColumns] = useState(1);
-  const [currentTheme, setCurrentTheme] = useState('ANACIM Bleu');
+  const [zoom, setZoom] = useState(100);
+  const [editeurActif, setEditeurActif] = useState<Editor | null>(null);
+  const [sectionActiveCle, setSectionActiveCle] = useState<CleSectionEditable | null>(null);
+  const [rechercheRapport, setRechercheRapport] = useState('');
+  const [remplacementRapport, setRemplacementRapport] = useState('');
+  const dernierSnapshotRef = useRef(0);
 
   // Contenu du rapport
-  const [sections, setSections] = useState({
+  const [sections, setSections] = useState<SectionsRapport>({
     resume: '',
     introduction: '',
     methodologie: '',
@@ -542,6 +606,103 @@ export default function SurveillanceRapport({
   const handlePageGardeChange = (field: string, value: string) => {
     setPageGardeFields(prev => ({ ...prev, [field]: value }));
   };
+
+  const sectionsRef = useRef(sections);
+  sectionsRef.current = sections;
+  const pageGardeFieldsRef = useRef(pageGardeFields);
+  pageGardeFieldsRef.current = pageGardeFields;
+
+  const statistiques = useMemo(() => statistiquesSectionsRapport(sections), [sections]);
+  const versionsRapport = useMemo(
+    () => lireVersionsRapport(surveillance?.rapport_versions).slice().reverse(),
+    [surveillance?.rapport_versions],
+  );
+
+  const occurrencesRecherche = useMemo(() => {
+    const cible = rechercheRapport.trim().toLowerCase();
+    if (!cible) return 0;
+    let total = 0;
+    for (const cle of CLES_SECTIONS_EDITABLES) {
+      const texte = texteBrutHtml(lireContenuSection(sections, cle)).toLowerCase();
+      let curseur = 0;
+      while (curseur <= texte.length) {
+        const idx = texte.indexOf(cible, curseur);
+        if (idx === -1) break;
+        total++;
+        curseur = idx + cible.length;
+      }
+    }
+    return total;
+  }, [rechercheRapport, sections]);
+
+  const mettreAJourSection = useCallback((cle: CleSectionEditable, valeur: string) => {
+    setSections(prev => ecrireContenuSection(prev, cle, valeur));
+  }, []);
+
+  const focusEditeur = useCallback((editeur: Editor, cle: string) => {
+    setEditeurActif(editeur);
+    setSectionActiveCle(cle as CleSectionEditable);
+  }, []);
+
+  const detruireEditeur = useCallback((editeur: Editor) => {
+    setEditeurActif(prev => (prev === editeur ? null : prev));
+  }, []);
+
+  /**
+   * Applique un nouveau contenu issu d'AERORISQ ou d'une restauration :
+   * enregistre d'abord une version restaurable, puis persiste immédiatement.
+   */
+  const appliquerSectionsAvecVersion = useCallback((
+    nouvelles: SectionsRapport,
+    pg?: Record<string, string>,
+  ) => {
+    const pageGarde = pg || pageGardeFieldsRef.current;
+    useAppStore.getState().addRapportVersion?.(
+      surveillanceId,
+      nouvelles,
+      user?.id || '',
+      nomAuteur,
+      pageGarde,
+    );
+    dernierSnapshotRef.current = Date.now();
+    setSections(nouvelles);
+    setPageGardeFields(pageGarde);
+    void updateSurveillance(surveillanceId, {
+      rapport_sections: serialiserRapportSections(nouvelles, pageGarde),
+    });
+  }, [surveillanceId, updateSurveillance, user?.id, nomAuteur]);
+
+  const handleRemplacerPremier = useCallback(() => {
+    const cible = rechercheRapport.trim();
+    if (!cible) return;
+    let suivantes = sectionsRef.current;
+    for (const cle of CLES_SECTIONS_EDITABLES) {
+      const resultat = remplacerTexteHtml(lireContenuSection(suivantes, cle), cible, remplacementRapport, false);
+      if (resultat.remplacements > 0) {
+        suivantes = ecrireContenuSection(suivantes, cle, resultat.html);
+        setSections(suivantes);
+        toast('success', 'Première occurrence remplacée.', 'Recherche et remplacement', 3000);
+        return;
+      }
+    }
+  }, [rechercheRapport, remplacementRapport]);
+
+  const handleToutRemplacer = useCallback(() => {
+    const cible = rechercheRapport.trim();
+    if (!cible) return;
+    let total = 0;
+    let suivantes = sectionsRef.current;
+    for (const cle of CLES_SECTIONS_EDITABLES) {
+      const resultat = remplacerTexteHtml(lireContenuSection(suivantes, cle), cible, remplacementRapport, true);
+      if (resultat.remplacements > 0) {
+        suivantes = ecrireContenuSection(suivantes, cle, resultat.html);
+        total += resultat.remplacements;
+      }
+    }
+    if (total === 0) return;
+    setSections(suivantes);
+    toast('success', `${total} remplacement${total > 1 ? 's' : ''} effectué${total > 1 ? 's' : ''} dans le rapport.`, 'Recherche et remplacement', 4000);
+  }, [rechercheRapport, remplacementRapport]);
 
   const reportContainerRef = useRef<HTMLDivElement>(null);
 
@@ -859,6 +1020,18 @@ export default function SurveillanceRapport({
 
   // ─── Génération complète du rapport avec IA ─────────────────────────
   const generateFullReport = useCallback(async () => {
+    const aDejaDuContenu = CLES_SECTIONS_EDITABLES.some(cle =>
+      texteBrutHtml(lireContenuSection(sections, cle)).trim().length > 0,
+    );
+    if (aDejaDuContenu) {
+      const confirme = await confirmDialog({
+        title: 'Régénérer le rapport ?',
+        message: "Le contenu actuel des sections sera remplacé par une nouvelle génération AERORISQ. Une version est archivée dans l'historique pour pouvoir revenir en arrière.",
+        confirmLabel: 'Régénérer',
+        variant: 'warning',
+      });
+      if (!confirme) return;
+    }
     setIsGenerating(true);
     try {
       const ecartsList = surveillanceEcarts();
@@ -993,7 +1166,18 @@ Ne mets aucun texte avant ou après le JSON. Utilise du HTML simple et SANS styl
         if (jsonMatch) parsed = JSON.parse(jsonMatch[0]);
       } catch { /* fallback parsing */ }
 
-      const newSections = { ...sections };
+      const newSections: SectionsRapport = {
+        resume: '',
+        introduction: '',
+        methodologie: '',
+        equipe: '',
+        deroulement: { preparation: '', reunionOuverture: '', verificationSite: '', reunionCloture: '' },
+        preoccupations: '',
+        recommandations: '',
+        conclusion: '',
+        resultsIntro: '',
+        resultsAnalysis: '',
+      };
       if (Object.keys(parsed).length > 0) {
         if (parsed.resume) newSections.resume = harmoniserHtml(parsed.resume);
         if (parsed.introduction) newSections.introduction = harmoniserHtml(parsed.introduction);
@@ -1042,7 +1226,7 @@ Ne mets aucun texte avant ou après le JSON. Utilise du HTML simple et SANS styl
         }
       }
 
-      setSections(newSections);
+      appliquerSectionsAvecVersion(newSections);
       addNotification({
         user_id: user?.id || '',
         type: 'success',
@@ -1064,7 +1248,7 @@ Ne mets aucun texte avant ou après le JSON. Utilise du HTML simple et SANS styl
     } finally {
       setIsGenerating(false);
     }
-  }, [aerodrome, surveillance, profil, surveillanceEcarts, checklistStats, sections, user, addNotification]);
+  }, [aerodrome, surveillance, profil, surveillanceEcarts, checklistStats, sections, user, addNotification, appliquerSectionsAvecVersion]);
 
   // Améliorer une section avec IA
   const improveSection = useCallback(async (sectionKey: string, currentContent: string, sectionTitle: string, userInstruction?: string) => {
@@ -1138,16 +1322,9 @@ N'inclus PAS le titre de la section dans le contenu.`;
         throw new Error('AERORISQ a renvoyé un contenu vide pour cette section.');
       }
 
-      if (sectionKey === 'preparation' || sectionKey === 'reunionOuverture'
-        || sectionKey === 'verificationSite' || sectionKey === 'reunionCloture') {
-        setSections(prev => ({ ...prev, deroulement: { ...prev.deroulement, [sectionKey]: harmoniserHtml(improved) } }));
-      } else if (sectionKey === 'resultsIntro') {
-        setSections(prev => ({ ...prev, resultsIntro: harmoniserHtml(improved) }));
-      } else if (sectionKey === 'resultsAnalysis') {
-        setSections(prev => ({ ...prev, resultsAnalysis: harmoniserHtml(improved) }));
-      } else {
-        setSections(prev => ({ ...prev, [sectionKey]: harmoniserHtml(improved) }));
-      }
+      const cleSection = sectionKey as CleSectionEditable;
+      const suivantes = ecrireContenuSection(sections, cleSection, harmoniserHtml(improved));
+      appliquerSectionsAvecVersion(suivantes);
 
       addNotification({
         user_id: user?.id || '',
@@ -1172,9 +1349,11 @@ N'inclus PAS le titre de la section dans le contenu.`;
     } finally {
       setIsImproving(false);
     }
-  }, [user, addNotification, aerodrome, surveillance, profil, surveillanceEcarts, checklistStats]);
+  }, [user, addNotification, aerodrome, surveillance, profil, surveillanceEcarts, checklistStats, sections, appliquerSectionsAvecVersion]);
 
-  // Dictée vocale
+  // Dictée vocale : insère le texte final dans l'éditeur riche actif.
+  const editeurActifRef = useRef<Editor | null>(null);
+  editeurActifRef.current = editeurActif;
   useEffect(() => {
     if (typeof window !== 'undefined' && 'webkitSpeechRecognition' in window) {
       const SpeechRecognition = (window as any).webkitSpeechRecognition;
@@ -1183,14 +1362,13 @@ N'inclus PAS le titre de la section dans le contenu.`;
       recognitionRef.current.continuous = true;
       recognitionRef.current.interimResults = true;
       recognitionRef.current.onresult = (event: any) => {
-        const transcript = Array.from(event.results)
-          .map((result: any) => result[0].transcript)
-          .join(' ');
-        if (reportContainerRef.current) {
-          const selection = window.getSelection();
-          if (selection && selection.rangeCount > 0) {
-            document.execCommand('insertText', false, transcript);
-          }
+        let transcript = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) transcript += event.results[i][0].transcript;
+        }
+        const editeur = editeurActifRef.current;
+        if (transcript.trim() && editeur && !editeur.isDestroyed) {
+          editeur.chain().focus().insertContent(transcript).run();
         }
       };
       recognitionRef.current.onerror = () => setIsDictating(false);
@@ -1213,27 +1391,29 @@ N'inclus PAS le titre de la section dans le contenu.`;
       recognitionRef.current.stop();
       setIsDictating(false);
     } else {
+      if (!editeurActif || editeurActif.isDestroyed) {
+        toast('warning', 'Cliquez dans une section du rapport avant de lancer la dictée.', 'Dictée vocale', 4000);
+        return;
+      }
       recognitionRef.current.start();
       setIsDictating(true);
     }
   };
 
-  // Sauvegarde auto — toutes les 15s, persist aussi les sections
-  const pageGardeFieldsRef = useRef(pageGardeFields);
-  pageGardeFieldsRef.current = pageGardeFields;
+  // Sauvegarde auto toutes les 15 s (document figé + sections).
   useEffect(() => {
     if (readOnly || isSigned) return;
     const interval = setInterval(() => {
-      setLastSaved(new Date());
       const rapportHtml = capturerRapportHtml();
       onSave?.(rapportHtml);
-      updateSurveillance(surveillanceId, {
+      setLastSaved(new Date());
+      void updateSurveillance(surveillanceId, {
         rapport_html: rapportHtml,
-        rapport_sections: serialiserRapportSections(sections, pageGardeFieldsRef.current),
+        rapport_sections: serialiserRapportSections(sectionsRef.current, pageGardeFieldsRef.current),
       });
     }, 15000);
     return () => clearInterval(interval);
-  }, [readOnly, isSigned, onSave, surveillanceId, updateSurveillance, sections, serialiserRapportSections]);
+  }, [readOnly, isSigned, onSave, surveillanceId, updateSurveillance]);
 
   // Restaurer les sections depuis le stockage persistant au montage
   useEffect(() => {
@@ -1252,27 +1432,29 @@ N'inclus PAS le titre de la section dans le contenu.`;
     }
   }, [surveillance?.id]);
 
-  // Persister les sections à chaque modification (debounced 3s)
-  // + snapshot version si changé
-  const sectionsRef = useRef(sections);
-  sectionsRef.current = sections;
+  // Persister les sections à chaque modification (debounced 3 s) et créer
+  // périodiquement un snapshot restaurable dans l'historique (30 s max).
   useEffect(() => {
     if (readOnly || isSigned || !surveillance) return;
     const timer = setTimeout(() => {
-      const prev = surveillance.rapport_sections;
       const next = serialiserRapportSections(sectionsRef.current, pageGardeFieldsRef.current);
-      if (prev === next) return;
-      updateSurveillance(surveillanceId, { rapport_sections: next });
-      // Snapshot version (toutes les 30s max)
-      if (sectionsRef.current.resume || sectionsRef.current.introduction) {
+      if (surveillance.rapport_sections === next) return;
+      const maintenant = Date.now();
+      if (maintenant - dernierSnapshotRef.current >= 30000) {
         useAppStore.getState().addRapportVersion?.(
-          surveillanceId, sectionsRef.current,
-          user?.id || '', user?.nom || user?.email || 'Inspecteur'
+          surveillanceId,
+          sectionsRef.current,
+          user?.id || '',
+          nomAuteur,
+          pageGardeFieldsRef.current,
         );
+        dernierSnapshotRef.current = maintenant;
       }
+      setLastSaved(new Date());
+      void updateSurveillance(surveillanceId, { rapport_sections: next });
     }, 3000);
     return () => clearTimeout(timer);
-  }, [sections, pageGardeFields, readOnly, isSigned, surveillanceId, updateSurveillance, surveillance, serialiserRapportSections]);
+  }, [sections, pageGardeFields, readOnly, isSigned, surveillance, surveillanceId, updateSurveillance, user?.id, nomAuteur]);
 
   // Générer le rapport IA uniquement si :
   // - le rapport n'est pas déjà signé/transmis
@@ -1285,9 +1467,6 @@ N'inclus PAS le titre de la section dans le contenu.`;
       generateFullReport();
     }
   }, [aerodrome?.code_oaci, readOnly, isSigned, rapportType]);
-
-  // ─── Helper: convertit le HTML du rapport en texte clair pour DOCX ─────
-  const stripHtml = (html: string) => texteBrutHtml(html);
 
   // Contrôle qualité pré-génération : signale sans jamais bloquer ni modifier.
   const preflightCourant = useMemo(
@@ -1320,181 +1499,45 @@ N'inclus PAS le titre de la section dans le contenu.`;
     return preflight;
   }, [preflightCourant, user?.id, addNotification]);
 
-  // Export Word (.docx) via Docxtemplater + template ANACIM enrichi
+  // Export Word (.docx) via le moteur partagé ANACIM
   const handleExportDOCX = async () => {
     try {
       controlerAvantGeneration();
-      const { exportRapportDOCX } = await import('@/lib/services/rapportDocumentService');
-      const ecartsArray = surveillanceEcarts();
-      const itemsDoc = checklistItemsEffectifs;
-      const equipeMembres = utilisateurs.filter(u => getSurveillanceEquipeIds(surveillance, plannings).includes(u.id) && u.type_inspecteur !== 'expert_externe');
-      const equipeNoms = [
-        ...equipeMembres.map(u => `${u.prenom} ${u.nom}`),
-        ...expertsRequis.map(e => e.nom),
-      ].join(', ');
-      const saCount = itemsDoc.filter(i => i.resultat === 'SA').length;
-      const nsCount = itemsDoc.filter(i => i.resultat === 'NS').length;
-      const nvCount = itemsDoc.filter(i => i.resultat === 'NV' || !i.resultat).length;
-      const naCount = itemsDoc.filter(i => i.resultat === 'NA').length;
-      const totalItems = itemsDoc.length;
-      void nvCount; void naCount; void totalItems;
-
-      // Carte des labels de risque
-      const risqueLabels: Record<string, string> = {
-        critique: 'Critique', eleve: 'Élevé', moyen: 'Moyen', faible: 'Faible', tres_faible: 'Très faible',
-      };
-
-      // Synthèse profil de risque
-      const profilAnalyse = profil
-        ? `Score global: ${profil.score_global}/100 (${libelleNiveauRisqueEcart(profil.niveau)}). `
-          + `C1 Maturité SGS: ${profil.c1}/100. C2 Efficacité PAC: ${profil.c2}/100. `
-          + `C3 Conformité: ${profil.c3}/100. C4 Charge critique: ${profil.c4}/100. `
-          + `C5 Résilience: ${profil.c5}/100. `
-          + `Tendance: ${profil.tendance === 'hausse' ? 'en amélioration' : profil.tendance === 'baisse' ? 'en dégradation' : 'stable'}.`
-          + (profil.prediction_3m ? ` Prédiction à 3 mois: ${profil.prediction_3m}/100.` : '')
-          + (profil.prediction_6m ? ` Prédiction à 6 mois: ${profil.prediction_6m}/100.` : '')
-        : 'Données de risque non disponibles.';
-
-      // Équipe pour boucle (inspecteurs + experts externes de la phase 3)
-      const equipeMembresData = [
-        ...equipeMembres.map(u => ({
-          nom_membre: `${u.prenom || ''} ${u.nom || ''}`,
-          fonction_membre: (Array.isArray(u.specialites) ? u.specialites.join(', ') : u.specialites) || u.service || 'Inspecteur',
-          role_membre: (u.role === 'chef_equipe' || u.id === surveillance?.chef_id) ? "Chef d'équipe" : 'Inspecteur',
-        })),
-        ...expertsRequis.map(e => ({
-          nom_membre: e.nom,
-          fonction_membre: [e.specialite, e.organisme].filter(Boolean).join(' — ') || 'Expert externe',
-          role_membre: 'Expert externe',
-        })),
-      ];
-
-      // Écarts critiques pour tableau
-      const ecartsCritiquesData = ecartsArray
-        .filter(e => e.domaine !== 'SGS' && (e.niveau_risque === 'critique' || e.niveau_risque === 'eleve'))
-        .map((e, i) => ({
-          num_ecart: i + 1,
-          domaine_ecart: e.domaine || '—',
-          constat_ecart: e.libelle || '—',
-          criticite_ecart: risqueLabels[e.niveau_risque] || e.niveau_risque,
-          delai_ecart: e.delai_pac ? formatDateCourte(e.delai_pac) : '—',
-        }));
-
-      // Évolution PAC : uniquement des comptages réels des PAC de l'aérodrome
-      // (aucune valeur déduite d'un score).
-      const evolutionPacData: { date_evol: string; ouverts_evol: number; fermes_evol: number; taux_evol: string }[] = [];
-      if (aerodromePacStats.total > 0) {
-        evolutionPacData.push({
-          date_evol: `${formatDateCourte(new Date())} (global aérodrome)`,
-          ouverts_evol: aerodromePacStats.open + aerodromePacStats.inReview,
-          fermes_evol: aerodromePacStats.closed,
-          taux_evol: `${aerodromePacStats.taux}%`,
-        });
-      }
-
-      // PAC détail depuis items de checklist (groupés par domaine)
-      const pacDetailsData = itemsDoc.slice(0, 60).map(item => ({
-        ref_pac: item.reference_reglementaire || item.numero || '—',
-        etat_initial_pac: item.resultat === 'SA' ? 'Réalisé' : 'Ouvert',
-        etat_precedent_pac: '—',
-        etat_actuel_pac: item.resultat === 'SA' ? 'Fermé' : item.resultat === 'NS' ? 'En cours' : 'Non vérifié',
-        progression_pac: item.resultat === 'SA' ? '100%' : '—',
-        statut_pac: item.resultat === 'SA' ? 'Fermé' : item.resultat === 'NS' ? 'Ouvert' : 'Non évalué',
-      }));
-
-      // PAC SC détail (écarts de cette surveillance)
-      const pacScDetailsData = ecartsArray.slice(0, 34).map(e => {
-        const pct = e.pac?.actions?.length ? Math.min(Math.round(e.pac.actions.filter(a => a.livrables?.length > 0).length / e.pac.actions.length * 100), 100) : 0;
-        return {
-          ref_pac_sc: e.reference || '—',
-          taux_pac_sc: `${pct}%`,
-          etat_pac_sc: libelleStatutEcart(e.statut),
-        };
+      const reference = referenceActuelle;
+      const { batirRapportSurveillanceWord } = await import('@/lib/services/rapportSurveillancePdf');
+      const blob = await batirRapportSurveillanceWord({
+        surveillance,
+        aerodrome,
+        profil,
+        items: checklistItemsEffectifs,
+        ecarts: surveillanceEcarts(),
+        utilisateurs,
+        expertsExternes: expertsRequis,
+        sections,
+        pageGardeFields,
+        dgNom,
+        reference,
       });
-
-      await exportRapportDOCX({
-        // Métadonnées
-        aerodrome_nom: aerodrome?.nom || '',
-        aerodrome_code: aerodrome?.code_oaci || '',
-        aerodrome_type: aerodrome?.type === 'international' ? 'International' : aerodrome?.type === 'national' ? 'National' : '—',
-        aerodrome_categorie_sslia: aerodrome?.categorie_sslia || '—',
-        aerodrome_region: aerodrome?.region || '—',
-        aerodrome_exploitant: aerodrome?.exploitant_nom || '—',
-        date_debut: surveillance?.date_debut ? formatDateCourte(surveillance.date_debut) : 'N/A',
-        date_fin: surveillance?.date_fin ? formatDateCourte(surveillance.date_fin) : 'N/A',
-        type_surveillance: surveillance?.type?.replace(/_/g, ' ') || '',
-        reference: referenceActuelle,
-        chef_equipe: `${user?.prenom || ''} ${user?.nom || ''}`,
-        equipe_inspecteurs: equipeNoms,
-        niveau_risque: profil ? `${profil.score_global}/100 — ${libelleNiveauRisqueEcart(profil.niveau)}` : 'Non évalué',
-        date_signature: formatDateCourte(new Date()),
-
-        // TOC
-        toc: 'Résumé exécutif, Introduction et vue d\'ensemble, Information générale, Portée, Méthodologie, Référentiel, Déroulement, Résultats, Rencontre exploitant, Recommandations, Annexes',
-
-        // Sections
-        resume_executif: stripHtml(sections.resume) || 'À compléter...',
-        contexte: stripHtml(sections.introduction) || 'À compléter...',
-        objectifs: surveillance?.type === 'inopine'
-          ? 'Inspection inopinée visant à vérifier le maintien du niveau de sécurité sans préparation préalable de l\'exploitant.'
-          : surveillance?.type === 'certification'
-          ? 'Vérifier la conformité aux exigences de certification, valider la mise en œuvre du SGS, et évaluer la capacité de l\'exploitant à assurer la sécurité des opérations.'
-          : surveillance?.type === 'homologation'
-          ? 'Évaluer la conformité aux normes d\'homologation, l\'état des infrastructures et des équipements de navigation aérienne.'
-          : surveillance?.type === 'maintien' || surveillance?.type === 'periodique'
-          ? 'Assurer le suivi de la conformité continue, vérifier la mise en œuvre des PAC issus des inspections précédentes, et évaluer l\'évolution du profil de risque.'
-          : 'Évaluer la conformité de l\'exploitant aux exigences réglementaires applicables, vérifier la mise en œuvre des PAC, et identifier les éventuelles non-conformités.',
-        information_generale: `${aerodrome?.nom || 'Aéroport'} (${aerodrome?.code_oaci || 'N/A'}) est un aéroport de type ${aerodrome?.type || '—'} situé dans la région ${aerodrome?.region || '—'}. Catégorie SSLIA: ${aerodrome?.categorie_sslia || '—'}. Exploitant: ${aerodrome?.exploitant_nom || '—'}.`,
-        portee_inspection: (surveillance?.portee || []).join(', ') || 'Non spécifiée',
-        methodologie: stripHtml(sections.methodologie) || 'L\'inspection a été réalisée sur la base d\'entretiens, d\'examens documentaires et de vérifications sur site conformément aux procédures ANACIM.',
-        referentiel_evaluation: 'Règlement RAS 14, OACI Annexe 19 (SGS), Manuel SGS ANACIM, Procédures DNA, Normes et recommandations OACI.',
-        deroulement_preparation: stripHtml(sections.deroulement.preparation) || 'La mission a été préparée conformément au plan de surveillance approuvé.',
-        deroulement_reunion_ouverture: stripHtml(sections.deroulement.reunionOuverture) || 'La réunion d\'ouverture s\'est tenue en présence de l\'équipe d\'inspection et des responsables de l\'exploitant.',
-        deroulement_visite_site: stripHtml(sections.deroulement.verificationSite) || 'Les vérifications sur site ont porté sur l\'ensemble des domaines de la portée.',
-        deroulement_reunion_cloture: stripHtml(sections.deroulement.reunionCloture) || 'La réunion de clôture a permis de présenter les constats préliminaires.',
-        resultats_inspection: stripHtml(sections.resultsIntro) || 'Voir sections ci-dessous.',
-        profil_risque_analyse: profilAnalyse,
-        nas_analyse: `Le niveau acceptable de sécurité (NAS) est évalué à travers les indicateurs C1-C5. ${profil ? `Score C1 (Maturité SGS): ${profil.c1}/100. ` : ''}La tendance globale est ${profil?.tendance === 'hausse' ? 'positive' : profil?.tendance === 'baisse' ? 'préoccupante' : 'stable'}.`,
-        rencontre_exploitant: stripHtml(sections.preoccupations) || 'Aucune rencontre spécifique.',
-        recommandations_conclusions: stripHtml(sections.recommandations + ' ' + sections.conclusion) || 'À compléter...',
-        annexe_fiche_constatations: `Annexe au rapport de surveillance ${aerodrome?.code_oaci || ''} — ${formatDateCourte(new Date())}. Fiche récapitulative des constatations, non-conformités et références réglementaires.`,
-
-        // Équipe
-        equipe_membres: equipeMembresData,
-
-        // PAC certification initiale
-        pac_examines: totalItems,
-        pac_en_cours: nsCount,
-        pac_realises: saCount,
-        pac_non_realises: nvCount,
-
-        // Évolution
-        evolution_pac: evolutionPacData,
-
-        // PAC détail
-        nb_ecarts: ecartsArray.length,
-        pac_initialisation_details: pacDetailsData,
-
-        // PAC SC
-        pac_sc_examines: ecartsArray.length,
-        pac_sc_en_cours: ecartsArray.filter(e => e.statut !== 'cloture').length,
-        pac_sc_realises: ecartsArray.filter(e => e.statut === 'cloture').length,
-        pac_sc_non_realises: ecartsArray.filter(e => e.statut === 'ouvert' || e.statut === 'pac_attendu').length,
-
-        // Écarts critiques
-        ecarts_critiques: ecartsCritiquesData,
-
-        // PAC SC détail
-        pac_sc_details: pacScDetailsData,
+      const { downloadBlob } = await import('@/lib/pdfGenerator');
+      downloadBlob(blob, `${sanitiserNomFichier(`Rapport_${aerodrome?.code_oaci || 'rapport'}_${reference}`)}.docx`);
+      addNotification({
+        user_id: user?.id || '',
+        type: 'success',
+        title: 'Document Word généré',
+        message: 'Le rapport a été exporté au format Word (modèle ANACIM).',
+        canal: 'in_app',
       });
-
-      addNotification({ user_id: user?.id || '', type: 'success', title: 'Document Word généré', message: 'Le rapport a été exporté au format Word (modèle ANACIM enrichi).', canal: 'in_app' });
     } catch (err) {
-      addNotification({ user_id: user?.id || '', type: 'danger', title: 'Erreur', message: err instanceof Error ? err.message : 'Erreur lors de la génération du document Word', canal: 'in_app' });
+      addNotification({
+        user_id: user?.id || '',
+        type: 'danger',
+        title: 'Erreur',
+        message: err instanceof Error ? err.message : 'Erreur lors de la génération du document Word',
+        canal: 'in_app',
+      });
     }
   };
 
-  // ─── Helper: génération du HTML complet du rapport ──────────────────────────
   const rapportHtmlContent = (
     pgFields: Record<string, string>,
     aero: any,
@@ -1554,10 +1597,10 @@ N'inclus PAS le titre de la section dans le contenu.`;
         <p class="devise">République du Sénégal</p>
         <p class="devise-sous">Un Peuple – Un But – Une Foi</p>
         <hr class="sep" />
-        <p class="ministere">${pgFields.ministere || 'MINISTERE DES TRANSPORTS TERRESTRES ET AERIENS'}</p>
+        <p class="ministere">${pgFields.ministere || 'MINISTÈRE DES TRANSPORTS TERRESTRES ET AÉRIENS'}</p>
         <img class="logo-anacim-print" src="/logo-anacim.png" alt="ANACIM" />
-        <p class="anacim">AGENCE NATIONALE DE L'AVIATION CIVILE ET DE LA METEOROLOGIE</p>
-        <p class="direction">${pgFields.direction || 'DIRECTION DE LA NAVIGATION AERIENNE ET DES AERODROMES'}</p>
+        <p class="anacim">AGENCE NATIONALE DE L'AVIATION CIVILE ET DE LA MÉTÉOROLOGIE</p>
+        <p class="direction">${pgFields.direction || 'DIRECTION DE LA NAVIGATION AÉRIENNE ET DES AÉRODROMES'}</p>
         <hr class="sep" />
         <h1 class="titre-rapport">${pgFields.titreLigne1 || 'Rapport de surveillance'}</h1>
         <h2 class="sous-titre">${pgFields.titreLigne2 ? corrigerDoublePrefixeSite(pgFields.titreLigne2) : nomAerodromeAvecCode(aero?.nom, aero?.code_oaci)}</h2>
@@ -1627,6 +1670,9 @@ N'inclus PAS le titre de la section dans le contenu.`;
   h2 { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 14pt; font-weight: 600; margin: 20pt 0 10pt; color: #0d1726; border-bottom: 1px solid #cbd5e3; padding-bottom: 4pt; }
   h3 { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 12pt; font-weight: 600; margin: 16pt 0 8pt; color: #48566e; }
   p { margin: 6pt 0; text-align: justify; }
+  blockquote { border-left: 3pt solid #965f10; margin: 8pt 0; padding: 6pt 10pt; background: #f7f9fc; font-style: italic; }
+  mark { background: #fde68a; }
+  a { color: #1a63c2; text-decoration: underline; }
   table { width: 100%; border-collapse: collapse; margin: 12pt 0; font-size: 10pt; }
   th, td { border: 1px solid #cbd5e3; padding: 6pt 8pt; text-align: left; vertical-align: top; }
   th { background: #eef2f8; font-weight: 600; }
@@ -1937,18 +1983,20 @@ ${pageGardeHtml}
   const handleSave = () => {
     const rapportHtml = capturerRapportHtml();
     onSave?.(rapportHtml);
-    updateSurveillance(surveillanceId, {
+    useAppStore.getState().addRapportVersion?.(
+      surveillanceId,
+      sections,
+      user?.id || '',
+      nomAuteur,
+      pageGardeFields,
+    );
+    dernierSnapshotRef.current = Date.now();
+    void updateSurveillance(surveillanceId, {
       rapport_html: rapportHtml,
       rapport_sections: serialiserRapportSections(sections, pageGardeFields),
     });
     setLastSaved(new Date());
-    addNotification({
-      user_id: user?.id || '',
-      type: 'success',
-      title: 'Rapport sauvegardé',
-      message: 'Le rapport a été sauvegardé',
-      canal: 'in_app',
-    });
+    toast('success', 'Le rapport a été sauvegardé.', 'Rapport sauvegardé', 3000);
   };
 
   const handleExportPDF = async () => {
@@ -1979,7 +2027,7 @@ ${pageGardeHtml}
         reference,
       });
       const { downloadBlob } = await import('@/lib/pdfGenerator');
-      downloadBlob(blob, `Rapport_${aerodrome?.code_oaci || 'rapport'}.pdf`);
+      downloadBlob(blob, `${sanitiserNomFichier(`Rapport_${aerodrome?.code_oaci || 'rapport'}_${reference}`)}.pdf`);
       addNotification({
         user_id: user?.id || '',
         type: 'success',
@@ -2027,117 +2075,48 @@ ${pageGardeHtml}
     URL.revokeObjectURL(url);
   };
 
-  const handleLoadReport = () => {
-    // Source de vérité unique : surveillances.rapport_versions (store),
-    // et non localStorage qui n'est jamais alimenté.
-    interface RapportVersion {
-      version: number;
-      modifie_le: string;
-      modifie_par?: string;
-      modifie_par_nom?: string;
-      sections_modifiees?: string[];
-      diff?: Record<string, unknown>;
-      sections?: Record<string, unknown>;
+  const restaurerVersion = useCallback(async (version: VersionRapportStockee) => {
+    if (!version.sections) {
+      toast('error', "Cette version ne contient pas de snapshot restaurable.", 'Historique des versions', 5000);
+      return;
     }
-    let versions: RapportVersion[] = [];
-    try { versions = JSON.parse(surveillance?.rapport_versions || '[]'); } catch { versions = []; }
-    setSavedReports(versions.map((v, i) => ({
-      id: v.version != null ? String(v.version) : String(i),
-      date: v.modifie_le || new Date().toISOString(),
-      preview: v.sections_modifiees?.length
-        ? `Version ${v.version} — ${v.sections_modifiees.join(', ')}`
-        : `Version ${v.version}`,
-      content: v.sections ? JSON.stringify(v.sections) : undefined,
-    })));
-    setLoadDialogOpen(true);
-  };
+    const confirme = await confirmDialog({
+      title: `Restaurer la version ${version.version} ?`,
+      message: "Le contenu actuel du rapport sera remplacé par cette version. Une version de sécurité est ajoutée à l'historique avant restauration.",
+      confirmLabel: 'Restaurer',
+      variant: 'warning',
+    });
+    if (!confirme) return;
+    const contenu = JSON.stringify({
+      ...(version.sections || {}),
+      _pageGardeFields: version.pageGardeFields || {},
+    });
+    const relu = lireRapportSectionsPersistees(contenu);
+    appliquerSectionsAvecVersion(
+      relu.sections as SectionsRapport,
+      { ...pageGardeFieldsRef.current, ...relu.pageGardeFields },
+    );
+    setShowVersionHistory(false);
+    toast('success', `Version ${version.version} restaurée.`, 'Historique des versions', 4000);
+  }, [appliquerSectionsAvecVersion]);
 
-  const handleSelectReport = (report: { id: string; content?: string }) => {
-    if (report.content) {
-      try {
-        const { sections: restoredSections, pageGardeFields: restoredPg } =
-          lireRapportSectionsPersistees(report.content);
-        setSections(prev => ({
-          ...prev,
-          ...restoredSections,
-          deroulement: { ...prev.deroulement, ...restoredSections.deroulement },
-        }));
-        if (Object.keys(restoredPg).length > 0) {
-          setPageGardeFields(prev => ({ ...prev, ...restoredPg }));
-        }
-      } catch {
-        addNotification({
-          user_id: user?.id || '',
-          type: 'danger',
-          title: 'Rapport illisible',
-          message: 'La version sélectionnée ne peut pas être restaurée',
-          canal: 'in_app',
-        });
+  // Mise à jour des sections via le chat IA latéral
+  const handleChatSectionsUpdate = useCallback((updated: Partial<SectionsRapport>) => {
+    let suivantes: SectionsRapport = { ...sections };
+    for (const [key, value] of Object.entries(updated)) {
+      if (key === 'deroulement' && typeof value === 'object' && value !== null) {
+        suivantes = {
+          ...suivantes,
+          deroulement: {
+            ...suivantes.deroulement,
+            ...(value as Partial<SectionsRapport['deroulement']>),
+          },
+        };
+      } else if (typeof value === 'string' && (CLES_SECTIONS_EDITABLES as readonly string[]).includes(key)) {
+        suivantes = ecrireContenuSection(suivantes, key as CleSectionEditable, harmoniserHtml(value));
       }
     }
-    setLoadDialogOpen(false);
-    addNotification({
-      user_id: user?.id || '',
-      type: 'success',
-      title: 'Rapport chargé',
-      message: 'Le rapport a été chargé avec succès',
-      canal: 'in_app',
-    });
-  };
-
-  const navigateToHeading = (id: string) => {
-    const element = document.getElementById(id);
-    if (element) element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
-  const execCommand = (cmd: string, value?: string) => {
-    document.execCommand(cmd, false, value);
-  };
-
-  // Helper: concatenate all section text for word count / stats
-  const sectionsValues = () => {
-    const d = sections.deroulement;
-    return [sections.resume, sections.introduction, sections.methodologie, sections.equipe,
-      d.preparation, d.reunionOuverture, d.verificationSite, d.reunionCloture,
-      sections.preoccupations, sections.recommandations, sections.conclusion,
-      sections.resultsIntro, sections.resultsAnalysis,
-    ].join(' ');
-  };
-
-  // ─── Handler IA global (router vers la bonne section) ──────────────
-  const handleIACommand = useCallback((instruction: string) => {
-    const lower = instruction.toLowerCase();
-    if (lower.includes('résumé') || lower.includes('resume') || lower.includes('executif'))
-      improveSection('resume', sections.resume, 'RÉSUMÉ EXÉCUTIF', instruction);
-    else if (lower.includes('recommandation'))
-      improveSection('recommandations', sections.recommandations, 'RECOMMANDATIONS', instruction);
-    else if (lower.includes('conclusion'))
-      improveSection('conclusion', sections.conclusion, 'CONCLUSION', instruction);
-    else if (lower.includes('analyse') || lower.includes('resultat') || lower.includes('résultat'))
-      improveSection('resultsAnalysis', sections.resultsAnalysis, 'ANALYSE DES RÉSULTATS', instruction);
-    else if (lower.includes('introduction') || lower.includes('contexte'))
-      improveSection('introduction', sections.introduction, 'INTRODUCTION ET CONTEXTE', instruction);
-    else if (lower.includes('méthodo') || lower.includes('methodo'))
-      improveSection('methodologie', sections.methodologie, 'MÉTHODOLOGIE', instruction);
-    else if (lower.includes('équipe') || lower.includes('equipe') || lower.includes('inspecteur'))
-      improveSection('equipe', sections.equipe, 'ÉQUIPE D\'INSPECTION', instruction);
-    else
-      improveSection('resume', sections.resume, 'RÉSUMÉ EXÉCUTIF', instruction);
-  }, [sections, improveSection]);
-
-  // ─── Handler pour les mises à jour sections via le chat IA lateral ──
-  const handleChatSectionsUpdate = useCallback((updated: Partial<typeof sections>) => {
-    setSections(prev => {
-      const next = { ...prev };
-      for (const [key, value] of Object.entries(updated)) {
-        if (key === 'deroulement' && typeof value === 'object' && value !== null) {
-          next.deroulement = { ...prev.deroulement, ...(value as any) };
-        } else {
-          (next as any)[key] = typeof value === 'string' ? harmoniserHtml(value as string) : value;
-        }
-      }
-      return next;
-    });
+    appliquerSectionsAvecVersion(suivantes);
     addNotification({
       user_id: user?.id || '',
       type: 'success',
@@ -2146,7 +2125,7 @@ ${pageGardeHtml}
       canal: 'in_app',
     });
     toast('success', 'Les sections modifiées ont été appliquées.', 'Rapport mis à jour', 5000);
-  }, [addNotification, user]);
+  }, [addNotification, user, sections, appliquerSectionsAvecVersion]);
 
   if (isSigned) {
     return (
@@ -2231,48 +2210,45 @@ ${pageGardeHtml}
           </div>
         </div>
       )}
-      <div className="mx-4 mt-2 flex justify-end">
-        <BoutonRapportIA
-          module="surveillance"
-          surveillanceId={surveillanceId}
-          aerodromeId={aerodrome?.id}
-        />
-      </div>
-      <RapportRibbon
-        onExecCommand={execCommand}
-        onPrint={handlePrint}
-        onExportPDF={handleExportPDF}
-        onExportDOCX={handleExportDOCX}
-        onRegenerate={generateFullReport}
-        onSave={handleSave}
+      <RapportBarreOutils
+        editeur={editeurActif}
+        stats={statistiques}
+        lastSaved={lastSaved}
         readOnly={readOnly}
-        onSign={handleSign}
         isSigned={isSigned}
-        onIACommand={handleIACommand}
-        isIaGenerating={isImproving}
+        onSave={handleSave}
+        onExportPDF={handleExportPDF}
+        onExportWord={handleExportDOCX}
+        onPrint={handlePrint}
+        onRegenerate={generateFullReport}
+        onSigner={handleSign}
+        onToggleChat={() => setChatOpen(v => !v)}
+        chatOpen={chatOpen}
         onDictate={toggleDictation}
         isDictating={isDictating}
+        onShowVersions={() => setShowVersionHistory(true)}
         onAnalyse={handleAnalyse}
-        onShowVersionHistory={() => setShowVersionHistory(true)}
-        documentStats={{
-          words: sectionsValues().split(/\s+/).filter(Boolean).length,
-          chars: sectionsValues().length,
-          paragraphs: sectionsValues().split(/<\/p>/i).length - 1,
-          readingTime: `${Math.max(1, Math.round(sectionsValues().split(/\s+/).filter(Boolean).length / 200))} min`,
+        onAmeliorerSection={() => {
+          if (!sectionActiveCle) {
+            toast('warning', 'Cliquez dans une section du rapport avant de demander une amélioration.', 'AERORISQ', 4000);
+            return;
+          }
+          const cle = sectionActiveCle;
+          void improveSection(cle, lireContenuSection(sections, cle), TITRES_SECTIONS_EDITABLES[cle]);
         }}
-        layoutProps={{
-          margins: pageMargins,
-          orientation: pageOrientation,
-          onSetMargins: setPageMargins,
-          onSetOrientation: setPageOrientation,
-          onSetColumns: setPageColumns,
+        isImproving={isImproving}
+        sectionActiveTitre={sectionActiveCle ? TITRES_SECTIONS_EDITABLES[sectionActiveCle] : null}
+        zoom={zoom}
+        onSetZoom={setZoom}
+        recherche={{
+          recherche: rechercheRapport,
+          remplacement: remplacementRapport,
+          occurrences: occurrencesRecherche,
+          onRechercheChange: setRechercheRapport,
+          onRemplacementChange: setRemplacementRapport,
+          onRemplacerPremier: handleRemplacerPremier,
+          onToutRemplacer: handleToutRemplacer,
         }}
-        designProps={{
-          currentTheme,
-          onApplyTheme: (t) => setCurrentTheme(t.name),
-        }}
-        onToggleChat={() => setChatOpen(!chatOpen)}
-        chatOpen={chatOpen}
       />
 
       <div className="flex flex-1 overflow-hidden">
@@ -2286,178 +2262,198 @@ ${pageGardeHtml}
         )}
 
         <div className="flex-1 overflow-y-auto">
-          <div ref={reportContainerRef} className="rapport-a4" style={{
-            padding: pageMargins,
-            columns: pageColumns > 1 ? pageColumns : undefined,
-          }}>
+          <div ref={reportContainerRef} className="rapport-a4" style={zoom !== 100 ? { zoom: zoom / 100 } : undefined}>
             <div className="rapport-content">
-        <PageGarde
-          aerodrome={aerodrome}
-          surveillance={surveillance}
-          dgNom={dgNom}
-          editable={!readOnly && !isSigned}
-          onContentChange={handlePageGardeChange}
-          values={pageGardeFields}
-        />
+              <PageGarde
+                aerodrome={aerodrome}
+                surveillance={surveillance}
+                dgNom={dgNom}
+                editable={!readOnly && !isSigned}
+                onContentChange={handlePageGardeChange}
+                values={pageGardeFields}
+              />
 
-        <div className="page-break-before"></div>
+              <div className="page-break-before"></div>
 
-        <div className="rapport-section">
-          <h2 className="rapport-heading">SOMMAIRE</h2>
-          <div className="sommaire-list">
-            {headings.map((h, idx) => (
-              <div key={idx} className="sommaire-item" style={{ marginLeft: `${(h.level - 1) * 20}px` }}>
-                {h.text}
+              <div className="rapport-section">
+                <h2 className="rapport-heading">SOMMAIRE</h2>
+                <div className="sommaire-list">
+                  {headings.map((h, idx) => (
+                    <div key={idx} className="sommaire-item" style={{ marginLeft: `${(h.level - 1) * 20}px` }}>
+                      {h.text}
+                    </div>
+                  ))}
+                </div>
               </div>
-            ))}
+
+              <div className="page-break-before"></div>
+              <SectionEditeurRiche
+                cle="resume"
+                titre="1. RÉSUMÉ EXÉCUTIF"
+                contenu={sections.resume}
+                onContenuChange={(val) => mettreAJourSection('resume', val)}
+                editable={!readOnly && !isSigned}
+                onFocusEditeur={focusEditeur}
+                onDetruireEditeur={detruireEditeur}
+              />
+
+              <div className="page-break-before"></div>
+              <SectionEditeurRiche
+                cle="introduction"
+                titre="2. INTRODUCTION ET CONTEXTE"
+                contenu={sections.introduction}
+                onContenuChange={(val) => mettreAJourSection('introduction', val)}
+                editable={!readOnly && !isSigned}
+                onFocusEditeur={focusEditeur}
+                onDetruireEditeur={detruireEditeur}
+              />
+
+              <div className="page-break-before"></div>
+              <SectionEditeurRiche
+                cle="methodologie"
+                titre="3. MÉTHODOLOGIE"
+                contenu={sections.methodologie}
+                onContenuChange={(val) => mettreAJourSection('methodologie', val)}
+                editable={!readOnly && !isSigned}
+                onFocusEditeur={focusEditeur}
+                onDetruireEditeur={detruireEditeur}
+              />
+
+              <div className="page-break-before"></div>
+              <div className="rapport-section">
+                <h2 className="rapport-heading">4. ÉQUIPE D&apos;INSPECTION</h2>
+                <SectionEditeurRiche
+                  cle="equipe"
+                  titre="4. ÉQUIPE D'INSPECTION"
+                  sansTitre
+                  contenu={sections.equipe}
+                  onContenuChange={(val) => mettreAJourSection('equipe', val)}
+                  editable={!readOnly && !isSigned}
+                  onFocusEditeur={focusEditeur}
+                  onDetruireEditeur={detruireEditeur}
+                />
+                <div dangerouslySetInnerHTML={{ __html: generateEquipeHtml() }} />
+              </div>
+
+              <div className="page-break-before"></div>
+              <div className="rapport-section">
+                <h2 className="rapport-heading">5. DÉROULEMENT DE L&apos;INSPECTION</h2>
+                <SectionEditeurRiche
+                  cle="preparation"
+                  titre="5.1. Préparation"
+                  contenu={sections.deroulement.preparation}
+                  onContenuChange={(val) => mettreAJourSection('preparation', val)}
+                  editable={!readOnly && !isSigned}
+                  onFocusEditeur={focusEditeur}
+                  onDetruireEditeur={detruireEditeur}
+                />
+                <SectionEditeurRiche
+                  cle="reunionOuverture"
+                  titre="5.2. Réunion d'ouverture"
+                  contenu={sections.deroulement.reunionOuverture}
+                  onContenuChange={(val) => mettreAJourSection('reunionOuverture', val)}
+                  editable={!readOnly && !isSigned}
+                  onFocusEditeur={focusEditeur}
+                  onDetruireEditeur={detruireEditeur}
+                />
+                <SectionEditeurRiche
+                  cle="verificationSite"
+                  titre="5.3. Phase de vérification sur site"
+                  contenu={sections.deroulement.verificationSite}
+                  onContenuChange={(val) => mettreAJourSection('verificationSite', val)}
+                  editable={!readOnly && !isSigned}
+                  onFocusEditeur={focusEditeur}
+                  onDetruireEditeur={detruireEditeur}
+                />
+                <SectionEditeurRiche
+                  cle="reunionCloture"
+                  titre="5.4. Réunion de clôture"
+                  contenu={sections.deroulement.reunionCloture}
+                  onContenuChange={(val) => mettreAJourSection('reunionCloture', val)}
+                  editable={!readOnly && !isSigned}
+                  onFocusEditeur={focusEditeur}
+                  onDetruireEditeur={detruireEditeur}
+                />
+              </div>
+
+              <div className="page-break-before"></div>
+              <div className="rapport-section">
+                <h2 className="rapport-heading">6. RÉSULTATS DE L&apos;INSPECTION</h2>
+                <SectionEditeurRiche
+                  cle="resultsIntro"
+                  titre="6.1. Introduction"
+                  contenu={sections.resultsIntro}
+                  onContenuChange={(val) => mettreAJourSection('resultsIntro', val)}
+                  editable={!readOnly && !isSigned}
+                  onFocusEditeur={focusEditeur}
+                  onDetruireEditeur={detruireEditeur}
+                />
+                <div className="rapport-results" dangerouslySetInnerHTML={{ __html: generateResultsHtml() }} />
+                <SectionEditeurRiche
+                  cle="resultsAnalysis"
+                  titre="6.2. Analyse approfondie"
+                  contenu={sections.resultsAnalysis}
+                  onContenuChange={(val) => mettreAJourSection('resultsAnalysis', val)}
+                  editable={!readOnly && !isSigned}
+                  onFocusEditeur={focusEditeur}
+                  onDetruireEditeur={detruireEditeur}
+                />
+              </div>
+
+              <div className="page-break-before"></div>
+              <SectionEditeurRiche
+                cle="preoccupations"
+                titre="7. PRÉOCCUPATIONS DE SÉCURITÉ"
+                contenu={sections.preoccupations}
+                onContenuChange={(val) => mettreAJourSection('preoccupations', val)}
+                editable={!readOnly && !isSigned}
+                onFocusEditeur={focusEditeur}
+                onDetruireEditeur={detruireEditeur}
+              />
+
+              <div className="page-break-before"></div>
+              <div className="rapport-section">
+                <h2 className="rapport-heading">8. NON-CONFORMITÉS IDENTIFIÉES</h2>
+                <p className="text-sm text-muted-foreground mt-2">
+                  Voir <strong>Annexe A-2</strong> — écarts constatés pour le détail complet (référence, libellé, niveau de risque, indice OACI et signature de l&apos;inspecteur).
+                </p>
+              </div>
+
+              <div className="page-break-before"></div>
+              <SectionEditeurRiche
+                cle="recommandations"
+                titre="9. RECOMMANDATIONS"
+                contenu={sections.recommandations}
+                onContenuChange={(val) => mettreAJourSection('recommandations', val)}
+                editable={!readOnly && !isSigned}
+                onFocusEditeur={focusEditeur}
+                onDetruireEditeur={detruireEditeur}
+              />
+
+              <div className="page-break-before"></div>
+              <SectionEditeurRiche
+                cle="conclusion"
+                titre="10. CONCLUSION"
+                contenu={sections.conclusion}
+                onContenuChange={(val) => mettreAJourSection('conclusion', val)}
+                editable={!readOnly && !isSigned}
+                onFocusEditeur={focusEditeur}
+                onDetruireEditeur={detruireEditeur}
+              />
+
+              <div className="page-break-before"></div>
+              <div className="rapport-section">
+                <h2 className="rapport-heading">11. ANNEXES</h2>
+                <RapportAnnexes
+                  surveillanceId={surveillanceId}
+                  readOnly={readOnly || isSigned}
+                  userRole={userRole}
+                />
+              </div>
+            </div>
           </div>
         </div>
-
-        <div className="page-break-before"></div>
-        <EditableSection
-          title="1. RÉSUMÉ EXÉCUTIF"
-          content={sections.resume}
-          onContentChange={(val) => setSections(prev => ({ ...prev, resume: val }))}
-          editable={!readOnly && !isSigned}
-          directEdit={!readOnly && !isSigned}
-        />
-
-        <div className="page-break-before"></div>
-        <EditableSection
-          title="2. INTRODUCTION ET CONTEXTE"
-          content={sections.introduction}
-          onContentChange={(val) => setSections(prev => ({ ...prev, introduction: val }))}
-          editable={!readOnly && !isSigned}
-          directEdit={!readOnly && !isSigned}
-        />
-
-        <div className="page-break-before"></div>
-        <EditableSection
-          title="3. MÉTHODOLOGIE"
-          content={sections.methodologie}
-          onContentChange={(val) => setSections(prev => ({ ...prev, methodologie: val }))}
-          editable={!readOnly && !isSigned}
-          directEdit={!readOnly && !isSigned}
-        />
-
-        <div className="page-break-before"></div>
-        <div className="rapport-section">
-          <h2 className="rapport-heading">4. ÉQUIPE D'INSPECTION</h2>
-          {(!readOnly && !isSigned) ? (
-            <div
-              contentEditable
-              suppressContentEditableWarning
-              onInput={(e) => setSections(prev => ({ ...prev, equipe: e.currentTarget.innerHTML }))}
-              className="rapport-text-editable min-h-[60px] mb-4"
-              dangerouslySetInnerHTML={{ __html: sections.equipe || '<em>L\'équipe d\'inspection était composée des inspecteurs listés ci-dessous.</em>' }}
-            />
-          ) : (
-            sections.equipe && <div className="rapport-text mb-4" dangerouslySetInnerHTML={{ __html: sections.equipe }} />
-          )}
-          <div dangerouslySetInnerHTML={{ __html: generateEquipeHtml() }} />
-        </div>
-
-        <div className="page-break-before"></div>
-        <div className="rapport-section">
-          <h2 className="rapport-heading">5. DÉROULEMENT DE L'INSPECTION</h2>
-          <EditableSection
-            title="5.1. Préparation"
-            content={sections.deroulement.preparation}
-            onContentChange={(val) => setSections(prev => ({ ...prev, deroulement: { ...prev.deroulement, preparation: val } }))}
-            editable={!readOnly && !isSigned}
-            directEdit={!readOnly && !isSigned}
-          />
-          <EditableSection
-            title="5.2. Réunion d'ouverture"
-            content={sections.deroulement.reunionOuverture}
-            onContentChange={(val) => setSections(prev => ({ ...prev, deroulement: { ...prev.deroulement, reunionOuverture: val } }))}
-            editable={!readOnly && !isSigned}
-            directEdit={!readOnly && !isSigned}
-          />
-          <EditableSection
-            title="5.3. Phase de vérification sur site"
-            content={sections.deroulement.verificationSite}
-            onContentChange={(val) => setSections(prev => ({ ...prev, deroulement: { ...prev.deroulement, verificationSite: val } }))}
-            editable={!readOnly && !isSigned}
-            directEdit={!readOnly && !isSigned}
-          />
-          <EditableSection
-            title="5.4. Réunion de clôture"
-            content={sections.deroulement.reunionCloture}
-            onContentChange={(val) => setSections(prev => ({ ...prev, deroulement: { ...prev.deroulement, reunionCloture: val } }))}
-            editable={!readOnly && !isSigned}
-            directEdit={!readOnly && !isSigned}
-          />
-        </div>
-
-        <div className="page-break-before"></div>
-        <div className="rapport-section">
-          <h2 className="rapport-heading">6. RÉSULTATS DE L'INSPECTION</h2>
-          <EditableSection
-            title="6.1. Introduction"
-            content={sections.resultsIntro}
-            onContentChange={(val) => setSections(prev => ({ ...prev, resultsIntro: val }))}
-            editable={!readOnly && !isSigned}
-            directEdit={!readOnly && !isSigned}
-          />
-          <div className="rapport-results" dangerouslySetInnerHTML={{ __html: generateResultsHtml() }} />
-          <EditableSection
-            title="6.2. Analyse approfondie"
-            content={sections.resultsAnalysis}
-            onContentChange={(val) => setSections(prev => ({ ...prev, resultsAnalysis: val }))}
-            editable={!readOnly && !isSigned}
-            directEdit={!readOnly && !isSigned}
-          />
-        </div>
-
-        <div className="page-break-before"></div>
-        <EditableSection
-          title="7. PRÉOCCUPATIONS DE SÉCURITÉ"
-          content={sections.preoccupations}
-          onContentChange={(val) => setSections(prev => ({ ...prev, preoccupations: val }))}
-          editable={!readOnly && !isSigned}
-          directEdit={!readOnly && !isSigned}
-        />
-
-        <div className="page-break-before"></div>
-        <div className="rapport-section">
-          <h2 className="rapport-heading">8. NON-CONFORMITÉS IDENTIFIÉES</h2>
-          <p className="text-sm text-muted-foreground mt-2">
-            Voir <strong>Annexe A-2</strong> — Écarts constatés pour le détail complet (référence, libellé, niveau de risque, indice OACI et signature de l'inspecteur).
-          </p>
-        </div>
-
-        <div className="page-break-before"></div>
-        <EditableSection
-          title="9. RECOMMANDATIONS"
-          content={sections.recommandations}
-          onContentChange={(val) => setSections(prev => ({ ...prev, recommandations: val }))}
-          editable={!readOnly && !isSigned}
-          directEdit={!readOnly && !isSigned}
-        />
-
-        <div className="page-break-before"></div>
-        <EditableSection
-          title="10. CONCLUSION"
-          content={sections.conclusion}
-          onContentChange={(val) => setSections(prev => ({ ...prev, conclusion: val }))}
-          editable={!readOnly && !isSigned}
-          directEdit={!readOnly && !isSigned}
-        />
-
-        <div className="page-break-before"></div>
-        <div className="rapport-section">
-          <h2 className="rapport-heading">11. ANNEXES</h2>
-          <RapportAnnexes
-            surveillanceId={surveillanceId}
-            readOnly={readOnly || isSigned}
-            userRole={userRole}
-          />
-        </div>
-        </div>
-        </div>
-        </div>
-        </div>
+      </div>
 
       {!sections.resume && !isGenerating && !readOnly && !isSigned && (
         <div className="fixed bottom-4 right-4 z-50">
@@ -2479,87 +2475,70 @@ ${pageGardeHtml}
       )}
 
       {showVersionHistory && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setShowVersionHistory(false)}>
-          <div className="bg-background rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setShowVersionHistory(false)}>
+          <div className="flex max-h-[85vh] w-full max-w-3xl flex-col rounded-2xl bg-background" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
               <h2 className="modal-title flex items-center gap-2"><History className="w-4 h-4" /> Historique des versions</h2>
-              <button className="modal-close" onClick={() => setShowVersionHistory(false)}><X className="w-4 h-4" /></button>
+              <button className="modal-close" onClick={() => setShowVersionHistory(false)} aria-label="Fermer"><X className="w-4 h-4" /></button>
             </div>
-            <div className="modal-body p-5 flex-1 overflow-y-auto">
-              {(() => {
-                const versions = (() => {
-                  try { return JSON.parse(surveillance?.rapport_versions || '[]'); } catch { return []; }
-                })();
-                if (versions.length === 0) {
-                  return <p className="text-center text-muted-foreground">Aucune version sauvegardée</p>;
-                }
-                return (
-                  <div className="space-y-4">
-                    {[...versions].reverse().map((v: any) => (
-                      <div key={v.version} className="border border-border rounded-xl p-4">
-                        <div className="flex items-start justify-between mb-2">
-                          <div>
-                            <p className="font-semibold flex items-center gap-2">
-                              Version {v.version}
-                              <span className="text-xs font-normal text-muted-foreground">
-                                {formatDateHeure(v.modifie_le)}
-                              </span>
-                            </p>
-                            <p className="text-xs text-muted-foreground">par {v.modifie_par_nom}</p>
-                          </div>
-                        </div>
-                        <div className="flex flex-wrap gap-1 mb-2">
-                          {v.sections_modifiees?.map((sec: string) => (
-                            <span key={sec} className="text-[11px] px-2 py-0.5 rounded-full bg-brand-soft text-brand font-medium">{sec}</span>
-                          ))}
-                        </div>
-                        {v.diff && Object.keys(v.diff).length > 0 && (
-                          <details className="text-xs">
-                            <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Voir le détail des modifications</summary>
-                            <div className="mt-2 space-y-1 max-h-40 overflow-y-auto bg-gray-50 rounded-lg p-2">
-                              {Object.entries(v.diff).map(([key, d]: [string, any]) => (
-                                <div key={key} className="border-l-2 border-brand pl-2 py-1">
-                                  <p className="font-medium text-foreground">{key}</p>
-                                  {d.ancien && <p className="text-danger line-through">{d.ancien.substring(0, 120)}{d.ancien.length > 120 ? '…' : ''}</p>}
-                                  {d.nouveau && <p className="text-success">{d.nouveau.substring(0, 120)}{d.nouveau.length > 120 ? '…' : ''}</p>}
-                                </div>
-                              ))}
-                            </div>
-                          </details>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                );
-              })()}
-            </div>
-            <div className="modal-footer"><button className="btn btn-secondary" onClick={() => setShowVersionHistory(false)}>Fermer</button></div>
-          </div>
-        </div>
-      )}
-
-      {loadDialogOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setLoadDialogOpen(false)}>
-          <div className="bg-background rounded-2xl max-w-2xl w-full max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2 className="modal-title">Charger un rapport existant</h2>
-              <button className="modal-close" onClick={() => setLoadDialogOpen(false)}><X className="w-4 h-4" /></button>
-            </div>
-            <div className="modal-body p-5">
-              {savedReports.length === 0 ? (
-                <p className="text-center text-muted-foreground">Aucun rapport sauvegardé</p>
+            <div className="modal-body flex-1 overflow-y-auto p-5">
+              {versionsRapport.length === 0 ? (
+                <p className="text-center text-muted-foreground">Aucune version enregistrée pour le moment. Une version est créée à chaque modification importante du rapport.</p>
               ) : (
-                <div className="space-y-2">
-                  {savedReports.map(report => (
-                    <div role="button" tabIndex={0} onKeyDown={clavierActivation} key={report.id} className="flex items-center justify-between p-3 border border-border rounded-lg hover:bg-brand-soft cursor-pointer" onClick={() => handleSelectReport(report)}>
-                      <div><p className="font-medium">Rapport du {formatDateCourte(report.date)}</p><p className="text-xs text-muted-foreground">{report.preview.substring(0, 100)}...</p></div>
-                      <File className="w-4 h-4 text-muted-foreground" />
+                <div className="space-y-4">
+                  {versionsRapport.map((v) => (
+                    <div key={v.version} className="rounded-xl border border-border p-4">
+                      <div className="mb-2 flex items-start justify-between gap-3">
+                        <div>
+                          <p className="flex items-center gap-2 font-semibold">
+                            Version {v.version}
+                            <span className="text-xs font-normal text-muted-foreground">{formatDateHeure(v.modifie_le)}</span>
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {v.modifie_par_nom ? `par ${v.modifie_par_nom}` : 'Auteur non renseigné'}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => { void restaurerVersion(v) }}
+                          disabled={!v.sections}
+                          title={v.sections ? 'Restaurer cette version' : 'Snapshot indisponible pour cette ancienne version'}
+                          className="btn btn-sm btn-secondary text-[11px]"
+                        >
+                          Restaurer
+                        </button>
+                      </div>
+                      <div className="mb-2 flex flex-wrap gap-1">
+                        {v.sections_modifiees?.map((sec) => (
+                          <span key={sec} className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand">
+                            {libelleCleVersion(sec)}
+                          </span>
+                        ))}
+                      </div>
+                      {v.diff && Object.keys(v.diff).length > 0 && (
+                        <details className="text-xs">
+                          <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Voir le détail des modifications</summary>
+                          <div className="mt-2 max-h-40 space-y-1 overflow-y-auto rounded-lg bg-gray-50 p-2">
+                            {Object.entries(v.diff).map(([key, d]) => {
+                              const ancien = texteBrutHtml(d.ancien || '')
+                              const nouveau = texteBrutHtml(d.nouveau || '')
+                              return (
+                                <div key={key} className="border-l-2 border-brand py-1 pl-2">
+                                  <p className="font-medium text-foreground">{libelleCleVersion(key)}</p>
+                                  {ancien && <p className="text-danger line-through">{ancien.substring(0, 160)}{ancien.length > 160 ? '…' : ''}</p>}
+                                  {nouveau && <p className="text-success">{nouveau.substring(0, 160)}{nouveau.length > 160 ? '…' : ''}</p>}
+                                </div>
+                              )
+                            })}
+                          </div>
+                        </details>
+                      )}
                     </div>
                   ))}
                 </div>
               )}
             </div>
-            <div className="modal-footer"><button className="btn btn-secondary" onClick={() => setLoadDialogOpen(false)}>Fermer</button></div>
+            <div className="modal-footer"><button className="btn btn-secondary" onClick={() => setShowVersionHistory(false)}>Fermer</button></div>
           </div>
         </div>
       )}

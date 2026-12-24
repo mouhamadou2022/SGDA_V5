@@ -9,9 +9,11 @@
 import { infosNiveauEcart } from '@/lib/ecarts/niveauEcart'
 import { libelleStatutEcart } from '@/lib/ecarts/statutEcart'
 import { construireMetadonneesRapportSurveillance, REFERENTIEL_SURVEILLANCE_DEFAUT } from '@/lib/documents/socle'
+import { htmlRicheVersBlocs } from '@/lib/documents/socle/texteRiche'
 import { construireIndicateursRapportSurveillance } from '@/lib/documents/studio/indicateurs'
 import {
   rendreRapportPdf,
+  rendreRapportWord,
   type BlocRapportIA,
   type RapportIANormalise,
 } from '@/lib/documents/rapports'
@@ -48,38 +50,11 @@ const DEFAUT_SECTIONS = {
   resultsAnalysis: '',
 }
 
-function htmlVersTexte(valeur: unknown): string {
-  return String(valeur || '')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|li|h[1-6])>/gi, '\n')
-    .replace(/<li[^>]*>/gi, '• ')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'")
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
-}
-
-function blocsTexte(html: unknown, repli?: string): BlocRapportIA[] {
-  const texte = htmlVersTexte(html) || (repli || '').trim()
-  if (!texte) return []
-  const morceaux = texte.split(/\n+/).map(m => m.trim()).filter(Boolean)
-  const blocs: BlocRapportIA[] = []
-  for (const m of morceaux) {
-    if (/^[•\-–]\s+/.test(m)) {
-      const item = m.replace(/^[•\-–]\s+/, '').trim()
-      const dernier = blocs[blocs.length - 1]
-      if (dernier && dernier.type === 'puces') dernier.items.push(item)
-      else blocs.push({ type: 'puces', items: [item] })
-    } else {
-      blocs.push({ type: 'paragraphe', texte: m })
-    }
-  }
-  return blocs
+function blocsSection(html: unknown, repli?: string): BlocRapportIA[] {
+  const blocs = htmlRicheVersBlocs(typeof html === 'string' ? html : '')
+  if (blocs.length > 0) return blocs
+  const texte = (repli || '').trim()
+  return texte ? [{ type: 'paragraphe', texte }] : []
 }
 
 function libelleNiveauEcart(e: any, evaluationSgs: any): string {
@@ -111,11 +86,10 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
   const dateFin = String(surveillance?.date_fin || '')
 
   const resume: BlocRapportIA[] = []
-  const resumeTexte = htmlVersTexte(sections.resume)
-  resume.push({
-    type: 'paragraphe',
-    texte: resumeTexte || `Le présent rapport rend compte de la surveillance réalisée sur l'aérodrome ${codeAero}${nomAero ? ` — ${nomAero}` : ''} du ${dateDebut || '—'} au ${dateFin || '—'}. La checklist comporte ${indicateurs.checklist.total} point(s) pour un taux de conformité de ${indicateurs.checklist.taux} % et ${indicateurs.ecarts.total} écart(s) ont été identifiés.`,
-  })
+  resume.push(...blocsSection(
+    sections.resume,
+    `Le présent rapport rend compte de la surveillance réalisée sur l'aérodrome ${codeAero}${nomAero ? ` — ${nomAero}` : ''} du ${dateDebut || '—'} au ${dateFin || '—'}. La checklist comporte ${indicateurs.checklist.total} point(s) pour un taux de conformité de ${indicateurs.checklist.taux} % et ${indicateurs.ecarts.total} écart(s) ont été identifiés.`,
+  ))
   resume.push({
     type: 'kpis',
     items: [
@@ -129,14 +103,14 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
   const out: RapportIANormalise['sections'] = []
 
   // 2. Introduction et contexte
-  const introBlocs = blocsTexte(sections.introduction, `La surveillance ${surveillance?.type || ''} de l'aérodrome ${codeAero}${nomAero ? ` (${nomAero})` : ''} s'est déroulée du ${dateDebut || '—'} au ${dateFin || '—'}. Le référentiel appliqué est : ${metadonnees.referentiel}.`)
+  const introBlocs = blocsSection(sections.introduction, `La surveillance ${surveillance?.type || ''} de l'aérodrome ${codeAero}${nomAero ? ` (${nomAero})` : ''} s'est déroulée du ${dateDebut || '—'} au ${dateFin || '—'}. Le référentiel appliqué est : ${metadonnees.referentiel}.`)
   if (introBlocs.length === 0) introBlocs.push({ type: 'paragraphe', texte: `La surveillance de l'aérodrome ${codeAero} s'est déroulée du ${dateDebut || '—'} au ${dateFin || '—'}.` })
   out.push({ titre: 'Introduction et contexte', blocs: introBlocs })
 
   // 3. Méthodologie
   out.push({
     titre: 'Méthodologie',
-    blocs: blocsTexte(sections.methodologie, `La surveillance a été conduite selon une approche structurée combinant examen documentaire, entretiens, vérifications sur site et restitution, conformément au référentiel ${metadonnees.referentiel}.`),
+    blocs: blocsSection(sections.methodologie, `La surveillance a été conduite selon une approche structurée combinant examen documentaire, entretiens, vérifications sur site et restitution, conformément au référentiel ${metadonnees.referentiel}.`),
   })
 
   // 4. Équipe d'inspection
@@ -161,10 +135,10 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
     out.push({
       titre: "Équipe d'inspection",
       blocs: [
-        {
-          type: 'paragraphe',
-          texte: `L'équipe d'inspection mobilisée pour cette mission comprend ${membres.length + expertsExternes.length} membre(s), dont ${expertsExternes.length} expert(s) externe(s). Le tableau ci-dessous précise les noms, fonctions et rôles dans la mission.`,
-        },
+        ...blocsSection(
+          sections.equipe,
+          `L'équipe d'inspection mobilisée pour cette mission comprend ${membres.length + expertsExternes.length} membre(s), dont ${expertsExternes.length} expert(s) externe(s). Le tableau ci-dessous précise les noms, fonctions et rôles dans la mission.`,
+        ),
         {
           type: 'tableau',
           entetes: ['Nom', 'Fonction', 'Rôle dans la mission'],
@@ -181,21 +155,23 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
     ['Vérification sur site', sections.deroulement.verificationSite],
     ['Réunion de clôture', sections.deroulement.reunionCloture],
   ]
-  const phasesRenseignees = phases.filter(([, html]) => htmlVersTexte(html))
+  const phasesRenseignees = phases
+    .map(([titre, html]) => ({ titre, blocs: blocsSection(html) }))
+    .filter(({ blocs }) => blocs.length > 0)
   if (phasesRenseignees.length > 0) {
     const blocs: BlocRapportIA[] = [
       { type: 'paragraphe', texte: `Le déroulement de la surveillance est retracé ci-dessous à travers ses différentes phases, de la préparation à la réunion de clôture.` },
     ]
-    for (const [titre, html] of phasesRenseignees) {
+    for (const { titre, blocs: blocsPhase } of phasesRenseignees) {
       blocs.push({ type: 'sousTitre', texte: titre })
-      blocs.push(...blocsTexte(html))
+      blocs.push(...blocsPhase)
     }
     out.push({ titre: 'Déroulement de la surveillance', blocs })
   }
 
   // 6. Résultats de l'inspection
   const resultatsBlocs: BlocRapportIA[] = []
-  resultatsBlocs.push(...blocsTexte(sections.resultsIntro, `Les résultats de l'inspection portent sur le profil de risque du site, la checklist de surveillance et les écarts constatés.`))
+  resultatsBlocs.push(...blocsSection(sections.resultsIntro, `Les résultats de l'inspection portent sur le profil de risque du site, la checklist de surveillance et les écarts constatés.`))
   resultatsBlocs.push({ type: 'sousTitre', texte: 'Profil de risque' })
   resultatsBlocs.push({
     type: 'paragraphe',
@@ -243,13 +219,13 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
       items: indicateurs.ecarts.parNiveau.map(r => ({ libelle: r.label, valeur: r.count, affichage: `${r.count} (${r.pourcentage} %)` })),
     })
   }
-  resultatsBlocs.push(...blocsTexte(sections.resultsAnalysis))
+  resultatsBlocs.push(...blocsSection(sections.resultsAnalysis))
   out.push({ titre: "Résultats de l'inspection", blocs: resultatsBlocs })
 
   // 7. Préoccupations de sécurité
   out.push({
     titre: 'Préoccupations de sécurité',
-    blocs: blocsTexte(sections.preoccupations, 'Aucune préoccupation majeure de sécurité n’a été identifiée au-delà des écarts mentionnés.'),
+    blocs: blocsSection(sections.preoccupations, 'Aucune préoccupation majeure de sécurité n’a été identifiée au-delà des écarts mentionnés.'),
   })
 
   // 8. Non-conformités identifiées
@@ -282,13 +258,13 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
   // 9. Recommandations
   out.push({
     titre: 'Recommandations',
-    blocs: blocsTexte(sections.recommandations, `L'exploitant est invité à traiter en priorité les écarts critiques, à soumettre les plans d'actions correctives et à fournir les preuves attendues dans les délais prescrits.`),
+    blocs: blocsSection(sections.recommandations, `L'exploitant est invité à traiter en priorité les écarts critiques, à soumettre les plans d'actions correctives et à fournir les preuves attendues dans les délais prescrits.`),
   })
 
   // 10. Conclusion
   out.push({
     titre: 'Conclusion',
-    blocs: blocsTexte(sections.conclusion, `Au regard des résultats de la surveillance, l'exploitant doit maintenir ses efforts de conformité et mettre en œuvre les actions correctives nécessaires.`),
+    blocs: blocsSection(sections.conclusion, `Au regard des résultats de la surveillance, l'exploitant doit maintenir ses efforts de conformité et mettre en œuvre les actions correctives nécessaires.`),
   })
 
   // 11-12. Annexes / signatures
@@ -355,4 +331,8 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
 
 export async function batirRapportSurveillancePdf(data: RapportSurveillanceData): Promise<Blob> {
   return rendreRapportPdf(construireRapportSurveillance(data))
+}
+
+export async function batirRapportSurveillanceWord(data: RapportSurveillanceData): Promise<Blob> {
+  return rendreRapportWord(construireRapportSurveillance(data))
 }

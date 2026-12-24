@@ -182,7 +182,7 @@ Le dépôt contient déjà un écosystème IA riche et hétérogène :
 - `reportAgent` : analyse, génération, amélioration, versions de rapports.
 - `checklistAgent`, `checklistVerificationEngine`, `inspecteurVirtuelAgent` (SGS, directives).
 - `SimulationSurveillancePrepa`, onglet AERORISQ de préparation (`PreparationModal`), `SurveillanceEcartsRedaction` (assistantAgent).
-- Rapports PDF/Word via le moteur partagé `lib/documents/rapports` (`rapportSurveillancePdf`, `rapportDocumentService`, `rapportAnnexeService`, `PresenceSheet`, archive).
+- Rapports PDF/Word via le moteur partagé `lib/documents/rapports` (`rapportSurveillancePdf` pour PDF + Word, `rapportAnnexeService`, `PresenceSheet`, archive).
 - Action `generer_rapport_ia` module `surveillance`.
 
 **À préserver** : workflow verrouillé, signatures, archivage, transmission portail.

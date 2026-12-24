@@ -13,8 +13,34 @@ import { textePdf } from '@/lib/pdfText'
 import { ACCENT_PDF_RGB, lireBrandingPdf } from '@/lib/parametres/branding'
 import { lireApparenceCachee } from '@/lib/preferences'
 import { PALETTE_DOCUMENT, couleurScoreDocument } from '@/lib/documents/studio/theme'
+import { normaliserCouleurCss } from '@/lib/documents/socle/texteRiche'
+import type { AlignementTexte, MarqueTexte, SegmentTexte } from '@/lib/documents/rapports/modele'
 
 export type RGB = [number, number, number]
+
+function hexVersRgb(couleur: string | undefined): RGB | null {
+  const hex = normaliserCouleurCss(couleur)
+  if (!hex) return null
+  return [
+    parseInt(hex.slice(1, 3), 16),
+    parseInt(hex.slice(3, 5), 16),
+    parseInt(hex.slice(5, 7), 16),
+  ]
+}
+
+function policeSegment(marques: MarqueTexte): 'normal' | 'bold' | 'italic' | 'bolditalic' {
+  if (marques.gras && marques.italique) return 'bolditalic'
+  if (marques.gras) return 'bold'
+  if (marques.italique) return 'italic'
+  return 'normal'
+}
+
+function famillePdf(police?: string): 'times' | 'helvetica' | 'courier' {
+  const nom = (police || '').toLowerCase()
+  if (/courier|consolas|mono/.test(nom)) return 'courier'
+  if (/arial|calibri|verdana|tahoma|segoe|helvetica|sans/.test(nom)) return 'helvetica'
+  return 'times'
+}
 
 export const PDF_COLORS: Record<string, RGB> = {
   primary: [0x96, 0x5f, 0x10],
@@ -188,6 +214,182 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
           y += lineH
         }
         y += 0.8
+      }
+      y += 1.5
+      return y
+    },
+
+    /**
+     * Paragraphe riche : segments inline (gras, italique, souligné, barré,
+     * couleur, surlignage, lien) avec retour à la ligne, alignement et pagination.
+     */
+    richParagraph(
+      segments: SegmentTexte[],
+      size = 10.5,
+      opts: {
+        alignement?: AlignementTexte
+        color?: RGB
+        maxWidth?: number
+        indent?: number
+        italic?: boolean
+        interligne?: number
+        espaceAvant?: number
+        espaceApres?: number
+      } = {},
+    ) {
+      const indent = opts.indent ?? 0
+      const maxW = Math.max(20, (opts.maxWidth ?? contentW) - indent)
+      const couleurBase = opts.color ?? PDF_COLORS.dark
+      const multiplicateurLigne = opts.interligne ?? 1
+      if (opts.espaceAvant) y += opts.espaceAvant
+
+      interface JetonRiche {
+        texte: string
+        marques: MarqueTexte
+        largeur: number
+        taille: number
+        espace: boolean
+        saut: boolean
+      }
+      const jetons: JetonRiche[] = []
+      for (const seg of segments) {
+        const texte = seg.texte || ''
+        if (!texte) continue
+        const marques: MarqueTexte = { ...(seg.marques || {}) }
+        if (opts.italic && !marques.italique) marques.italique = true
+        const base = marques.taille ?? size
+        const taille = marques.indice || marques.exposant ? base * 0.68 : base
+        for (const morceau of texte.split(/(\n)/)) {
+          if (morceau === '\n') {
+            jetons.push({ texte: '\n', marques, largeur: 0, taille: size, espace: false, saut: true })
+            continue
+          }
+          if (!morceau) continue
+          for (const part of morceau.split(/(\s+)/)) {
+            if (!part) continue
+            const espace = /^\s+$/.test(part)
+            const propre = espace ? ' ' : textePdf(part)
+            if (!propre) continue
+            const famille = famillePdf(marques.police)
+            doc.setFont(famille, policeSegment(marques))
+            doc.setFontSize(taille)
+            const largeur = doc.getTextWidth(propre)
+            jetons.push({ texte: propre, marques, largeur, taille, espace, saut: false })
+          }
+        }
+      }
+
+      interface LigneRiche {
+        jetons: JetonRiche[]
+        largeur: number
+        hauteur: number
+      }
+      const lignes: LigneRiche[] = []
+      let courante: JetonRiche[] = []
+      let largeurCourante = 0
+      const pousserLigne = () => {
+        while (courante.length > 0 && courante[courante.length - 1].espace) {
+          const retire = courante.pop()!
+          largeurCourante -= retire.largeur
+        }
+        if (courante.length > 0) {
+          const tailleMax = Math.max(...courante.map(j => j.taille))
+          lignes.push({ jetons: courante, largeur: largeurCourante, hauteur: tailleMax * 0.45 * multiplicateurLigne })
+        }
+        courante = []
+        largeurCourante = 0
+      }
+      for (const j of jetons) {
+        if (j.saut) { pousserLigne(); continue }
+        if (j.espace) {
+          if (courante.length > 0) {
+            courante.push(j)
+            largeurCourante += j.largeur
+          }
+          continue
+        }
+        if (courante.length > 0 && largeurCourante + j.largeur > maxW) pousserLigne()
+        courante.push(j)
+        largeurCourante += j.largeur
+      }
+      pousserLigne()
+
+      lignes.forEach((ligne, indexLigne) => {
+        api.ensure(ligne.hauteur)
+        const dernier = indexLigne === lignes.length - 1
+        const nbEspaces = ligne.jetons.filter(j => j.espace).length
+        const extraJustifie = opts.alignement === 'justify' && !dernier && nbEspaces > 0
+          ? (maxW - ligne.largeur) / nbEspaces
+          : 0
+        let x = margin + indent
+        if (opts.alignement === 'center') x = margin + indent + (maxW - ligne.largeur) / 2
+        else if (opts.alignement === 'right') x = margin + indent + maxW - ligne.largeur
+
+        for (const j of ligne.jetons) {
+          if (j.espace) {
+            x += j.largeur + extraJustifie
+            continue
+          }
+          const couleur = j.marques.lien
+            ? PDF_COLORS.blue
+            : (hexVersRgb(j.marques.couleur) ?? couleurBase)
+          const fond = hexVersRgb(j.marques.fond)
+          const decalage = j.marques.indice ? j.taille * 0.18 : j.marques.exposant ? -j.taille * 0.32 : 0
+          const yTexte = y + decalage
+          if (fond) {
+            doc.setFillColor(...fond)
+            doc.rect(x, yTexte - j.taille * 0.34, j.largeur, j.taille * 0.48, 'F')
+          }
+          doc.setFont(famillePdf(j.marques.police), policeSegment(j.marques))
+          doc.setFontSize(j.taille)
+          doc.setTextColor(...couleur)
+          doc.text(j.texte, x, yTexte)
+          const trait = !!(j.marques.souligne || j.marques.lien)
+          if (trait || j.marques.barre) {
+            doc.setDrawColor(...couleur)
+            doc.setLineWidth(0.2)
+            if (trait) doc.line(x, yTexte + j.taille * 0.07, x + j.largeur, yTexte + j.taille * 0.07)
+            if (j.marques.barre) doc.line(x, yTexte - j.taille * 0.13, x + j.largeur, yTexte - j.taille * 0.13)
+          }
+          if (j.marques.lien) {
+            try { doc.link(x, yTexte - j.taille * 0.35, j.largeur, j.taille * 0.48, { url: j.marques.lien }) } catch { /* lien ignoré */ }
+          }
+          x += j.largeur
+        }
+        y += ligne.hauteur
+      })
+      if (lignes.length > 0 || jetons.length > 0) y += opts.espaceApres ?? 1.5
+      return y
+    },
+
+    richBulletList(
+      itemsSegments: SegmentTexte[][],
+      size = 10.5,
+      opts: { ordonnee?: boolean; niveaux?: number[] } = {},
+    ) {
+      const lineH = size * 0.45
+      const compteurs: Record<number, number> = {}
+      for (let i = 0; i < itemsSegments.length; i++) {
+        const segments = itemsSegments[i]
+        if (!segments || segments.length === 0) continue
+        const niveau = Math.max(0, opts.niveaux?.[i] ?? 0)
+        compteurs[niveau] = (compteurs[niveau] || 0) + 1
+        for (const cle of Object.keys(compteurs)) {
+          if (Number(cle) > niveau) delete compteurs[Number(cle)]
+        }
+        const indentation = 4 + niveau * 6
+        api.ensure(lineH)
+        doc.setFont('times', 'normal')
+        doc.setFontSize(size)
+        doc.setTextColor(...PDF_COLORS.dark)
+        const prefixe = opts.ordonnee ? `${compteurs[niveau]}.` : (niveau === 0 ? '•' : '–')
+        doc.text(prefixe, margin + 1 + niveau * 6, y)
+        api.richParagraph(segments, size, {
+          indent: indentation,
+          maxWidth: contentW,
+          alignement: 'left',
+          espaceApres: 0.8,
+        })
       }
       y += 1.5
       return y

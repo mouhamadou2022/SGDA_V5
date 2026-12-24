@@ -45,7 +45,13 @@ export interface ChecklistMemorySlice {
   getSuggestionsWithAi?: (aerodromeId: string, type_inspection: TypeInspection) => Promise<SuggestionDetaillee[]>;
   getLearningStats: () => { total_items: number; items_avec_historique: number; confiance_moyenne: number; taux_ecart_recurrent: number; items_problematiques: number };
   validateBatchItems: (items: { id: string; prediction: ResultatChecklist; confiance: number }[], acceptAllSA?: boolean) => BatchValidationResult;
-  addRapportVersion: (surveillanceId: string, sections: Record<string, unknown>, userId: string, userName: string) => void;
+  addRapportVersion: (
+    surveillanceId: string,
+    sections: Record<string, unknown>,
+    userId: string,
+    userName: string,
+    pageGardeFields?: Record<string, string>,
+  ) => void;
   addPlanningModification: (planningId: string, userId: string, userName: string, champ: string, ancien: string, nouveau: string) => void;
   importChecklistMemoryRecords: (items: {
     numero: string;
@@ -166,16 +172,28 @@ getSuggestionsWithAi: async (aerodromeId, type_inspection) => {
   return suggestions;
 },
 
-addRapportVersion: (surveillanceId, sections, userId, userName) => {
+addRapportVersion: (surveillanceId, sections, userId, userName, pageGardeFields) => {
   set((state) => {
     const surv = state.surveillances.find(s => s.id === surveillanceId);
     if (!surv) return state;
     const versions = surv.rapport_versions ? JSON.parse(surv.rapport_versions) : [];
-    const prevSections = surv.rapport_sections ? JSON.parse(surv.rapport_sections) : {};
+    const prev = surv.rapport_sections ? JSON.parse(surv.rapport_sections) : {};
+    const prevSections = prev && typeof prev === 'object' ? prev : {};
+    const texteDiff = (v: unknown): string => {
+      if (v == null) return '';
+      if (typeof v === 'string') return v;
+      try { return JSON.stringify(v); } catch { return String(v); }
+    };
     const diff: Record<string, { ancien: string; nouveau: string }> = {};
     for (const [key, val] of Object.entries(sections)) {
       if (JSON.stringify(prevSections[key]) !== JSON.stringify(val)) {
-        diff[key] = { ancien: String(prevSections[key] || ''), nouveau: String(val || '') };
+        diff[key] = { ancien: texteDiff(prevSections[key]), nouveau: texteDiff(val) };
+      }
+    }
+    if (pageGardeFields && Object.keys(pageGardeFields).length > 0) {
+      const prevPg = prevSections._pageGardeFields || prevSections.pageGardeFields || {};
+      if (JSON.stringify(prevPg) !== JSON.stringify(pageGardeFields)) {
+        diff.pageGardeFields = { ancien: texteDiff(prevPg), nouveau: texteDiff(pageGardeFields) };
       }
     }
     if (Object.keys(diff).length === 0) return state;
@@ -186,6 +204,9 @@ addRapportVersion: (surveillanceId, sections, userId, userName) => {
       modifie_par_nom: userName,
       sections_modifiees: Object.keys(diff),
       diff,
+      // Snapshot complet restaurable depuis l'historique des versions.
+      sections: { ...sections },
+      ...(pageGardeFields ? { pageGardeFields: { ...pageGardeFields } } : {}),
     };
     versions.push(version);
     if (versions.length > 50) versions.splice(0, versions.length - 50);

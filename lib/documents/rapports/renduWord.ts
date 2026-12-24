@@ -86,6 +86,64 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
       })],
     })
 
+  const ALIGNEMENTS_WORD: Record<string, (typeof AlignmentType)[keyof typeof AlignmentType]> = {
+    left: AlignmentType.LEFT,
+    center: AlignmentType.CENTER,
+    right: AlignmentType.RIGHT,
+    justify: AlignmentType.JUSTIFIED,
+  }
+
+  const runsRiches = (
+    segments: import('./modele').SegmentTexte[],
+    opts: { size?: number; color?: string } = {},
+  ) => {
+    const taille = opts.size ?? W_CORPS
+    const noeuds: Array<InstanceType<typeof TextRun>> = []
+    for (const seg of segments) {
+      const morceaux = seg.texte.replace(/\r\n/g, '\n').split('\n')
+      morceaux.forEach((morceau, index) => {
+        if (index > 0) noeuds.push(new TextRun({ break: 1 }))
+        if (!morceau) return
+        const m = seg.marques || {}
+        noeuds.push(new TextRun({
+          text: morceau,
+          bold: m.gras,
+          italics: m.italique,
+          underline: m.souligne || m.lien ? {} : undefined,
+          strike: m.barre,
+          subScript: m.indice,
+          superScript: m.exposant,
+          font: m.police,
+          color: m.lien ? '1A63C2' : (m.couleur ? m.couleur.replace('#', '').toUpperCase() : (opts.color ?? C_DARK)),
+          shading: m.fond ? { type: ShadingType.CLEAR, color: 'auto', fill: m.fond.replace('#', '').toUpperCase() } : undefined,
+          size: m.taille ? Math.round(m.taille * 2) : taille,
+        }))
+      })
+    }
+    return noeuds
+  }
+
+  const paragrapheRiche = (
+    segments: import('./modele').SegmentTexte[],
+    opts: {
+      alignement?: import('./modele').AlignementTexte
+      after?: number
+      size?: number
+      color?: string
+      interligne?: number
+      espaceAvant?: number
+      espaceApres?: number
+    } = {},
+  ) => new Paragraph({
+    alignment: opts.alignement ? ALIGNEMENTS_WORD[opts.alignement] : AlignmentType.JUSTIFIED,
+    spacing: {
+      after: opts.espaceApres !== undefined ? Math.round(opts.espaceApres * 20) : (opts.after ?? 120),
+      ...(opts.espaceAvant !== undefined ? { before: Math.round(opts.espaceAvant * 20) } : {}),
+      ...(opts.interligne ? { line: Math.round(opts.interligne * 240), lineRule: 'auto' as const } : {}),
+    },
+    children: runsRiches(segments, { size: opts.size, color: opts.color }),
+  })
+
   const titre1 = (texte: string) => new Paragraph({
     heading: HeadingLevel.HEADING_1,
     spacing: { before: 240, after: 160 },
@@ -192,16 +250,54 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
     const sortie: Array<InstanceType<typeof Paragraph> | InstanceType<typeof Table>> = []
     for (const bloc of blocs) {
       if (bloc.type === 'paragraphe') {
-        for (const morceau of bloc.texte.split(/\n{2,}/).map(p => p.trim()).filter(Boolean)) {
-          sortie.push(paragraphe(morceau))
+        if (bloc.segments && bloc.segments.length > 0) {
+          sortie.push(paragrapheRiche(bloc.segments, {
+            ...(bloc.alignement ? { alignement: bloc.alignement } : {}),
+            ...(bloc.interligne ? { interligne: bloc.interligne } : {}),
+            ...(bloc.espaceAvant !== undefined ? { espaceAvant: bloc.espaceAvant } : {}),
+            ...(bloc.espaceApres !== undefined ? { espaceApres: bloc.espaceApres } : {}),
+          }))
+        } else {
+          for (const morceau of bloc.texte.split(/\n{2,}/).map(p => p.trim()).filter(Boolean)) {
+            sortie.push(paragraphe(morceau))
+          }
         }
       } else if (bloc.type === 'puces') {
-        for (const item of bloc.items) {
-          sortie.push(new Paragraph({
-            bullet: { level: 0 },
-            spacing: { after: 60 },
-            children: [new TextRun({ text: item, size: W_CORPS, color: C_DARK })],
-          }))
+        if (bloc.itemsSegments && bloc.itemsSegments.length > 0) {
+          const compteurs: Record<number, number> = {}
+          bloc.itemsSegments.forEach((segments, index) => {
+            const niveau = Math.max(0, Math.min(8, bloc.niveaux?.[index] ?? 0))
+            let prefixe: InstanceType<typeof TextRun> | null = null
+            if (bloc.ordonnee) {
+              compteurs[niveau] = (compteurs[niveau] || 0) + 1
+              for (const cle of Object.keys(compteurs)) {
+                if (Number(cle) > niveau) delete compteurs[Number(cle)]
+              }
+              prefixe = new TextRun({
+                text: `${compteurs[niveau]}. `,
+                size: W_CORPS,
+                color: C_DARK,
+              })
+            }
+            sortie.push(new Paragraph({
+              ...(bloc.ordonnee
+                ? { indent: { left: 360 + niveau * 360, hanging: 240 } }
+                : { bullet: { level: niveau } }),
+              spacing: { after: 60 },
+              children: [
+                ...(prefixe ? [prefixe] : []),
+                ...runsRiches(segments),
+              ],
+            }))
+          })
+        } else {
+          for (const item of bloc.items) {
+            sortie.push(new Paragraph({
+              bullet: { level: 0 },
+              spacing: { after: 60 },
+              children: [new TextRun({ text: item, size: W_CORPS, color: C_DARK })],
+            }))
+          }
         }
       } else if (bloc.type === 'sousTitre') {
         sortie.push(titre2(bloc.texte))

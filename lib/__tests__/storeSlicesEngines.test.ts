@@ -49,7 +49,11 @@ describe('checklistMemorySlice', () => {
     s.getState().addRapportVersion('s1', { a: '1' }, 'u1', 'U')
     s.getState().addRapportVersion('s1', { a: '2' }, 'u1', 'U')
     const surv = (s.getState() as unknown as { surveillances: { rapport_versions: string }[] }).surveillances[0]
-    expect(JSON.parse(surv.rapport_versions)).toHaveLength(2)
+    const versions = JSON.parse(surv.rapport_versions)
+    expect(versions).toHaveLength(2)
+    // Chaque version embarque un snapshot complet restaurable.
+    expect(versions[0].sections).toEqual({ a: '1' })
+    expect(versions[1].sections).toEqual({ a: '2' })
     // La comparaison se fait contre rapport_sections (persisté à la sauvegarde) :
     // une fois les sections à jour, même contenu → no-op.
     s.setState({

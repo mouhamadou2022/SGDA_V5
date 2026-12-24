@@ -586,37 +586,107 @@
   padding-bottom: 0.3em;
   border-bottom: 1px solid var(--doc-line-strong);
 }
-.rapport-text {
+.rapport-barre-actions .btn.btn-sm {
+  padding: 4px 8px;
+  min-height: 26px;
+  font-size: 11px;
+  line-height: 1.1;
+  gap: 4px;
+}
+.rapport-barre-actions .btn svg {
+  width: 14px;
+  height: 14px;
+}
+.rapport-editeur-riche {
   font-family: 'Times New Roman', Times, serif;
   font-size: var(--rapport-body);
   line-height: 1.6;
   color: var(--doc-ink);
   text-align: justify;
 }
-.rapport-text p {
-  margin-bottom: 0.8em;
-}
-.rapport-text-editable {
-  font-family: 'Times New Roman', Times, serif;
-  font-size: var(--rapport-body);
-  line-height: 1.6;
-  color: var(--doc-ink);
-  text-align: justify;
-  min-height: 120px;
+.rapport-editeur-riche .ProseMirror {
+  min-height: 90px;
   padding: 0.75em;
   border: 1px solid var(--doc-line);
   border-radius: 4px;
   background: var(--doc-surface);
   outline: none;
-  transition: border-color 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
-.rapport-text-editable:focus {
+.rapport-editeur-riche .ProseMirror:focus {
   border-color: var(--s-accent);
   box-shadow: 0 0 0 2px rgba(var(--s-accent-rgb), 0.15);
 }
-.rapport-text-editable p {
-  margin-bottom: 0.8em;
+.rapport-editeur-riche p { margin: 0 0 0.8em; }
+.rapport-editeur-riche h2 {
+  font-size: 1.08em;
+  font-weight: 700;
+  margin: 0.6em 0 0.4em;
+  color: var(--doc-ink);
 }
+.rapport-editeur-riche h3 {
+  font-size: 1em;
+  font-weight: 700;
+  margin: 0.6em 0 0.3em;
+  color: var(--doc-ink);
+}
+.rapport-editeur-riche ul {
+  list-style: disc;
+  padding-left: 1.4em;
+  margin: 0.4em 0 0.8em;
+}
+.rapport-editeur-riche ol {
+  list-style: decimal;
+  padding-left: 1.4em;
+  margin: 0.4em 0 0.8em;
+}
+.rapport-editeur-riche li { margin: 0.2em 0; }
+.rapport-editeur-riche li p { margin: 0; }
+.rapport-editeur-riche blockquote {
+  border-left: 3px solid var(--s-accent);
+  background: var(--doc-surface-2);
+  padding: 0.5em 0.8em;
+  margin: 0.6em 0;
+  color: var(--doc-ink);
+}
+.rapport-editeur-riche a { color: #1a63c2; text-decoration: underline; }
+.rapport-editeur-riche mark { background-color: #fde68a; padding: 0 0.1em; }
+.rapport-editeur-riche table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.6em 0 1em;
+  table-layout: auto;
+}
+.rapport-editeur-riche th,
+.rapport-editeur-riche td {
+  border: 1px solid var(--doc-line-strong);
+  padding: 6px 8px;
+  vertical-align: top;
+  word-break: break-word;
+}
+.rapport-editeur-riche th {
+  background: var(--doc-surface-3);
+  font-weight: 700;
+  text-align: left;
+}
+.rapport-editeur-riche .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--doc-ink-3);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  font-style: italic;
+}
+.rapport-editeur-riche .ProseMirror table .selectedCell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(var(--s-accent-rgb), 0.12);
+  pointer-events: none;
+}
+.rapport-editeur-riche .ProseMirror table td,
+.rapport-editeur-riche .ProseMirror table th { position: relative; }
+.rapport-editeur-chargement { min-height: 90px; }
 .rapport-results {
   margin: 1em 0;
 }
@@ -653,10 +723,11 @@
   .rapport-heading {
     border-bottom: 1px solid var(--doc-ink-2);
   }
-  .rapport-text-editable {
+  .rapport-editeur-riche .ProseMirror {
     border: none !important;
     padding: 0 !important;
     box-shadow: none !important;
+    min-height: 0 !important;
   }
 }
 

@@ -145,6 +145,62 @@ describe('rendu des rapports IA (PDF et Word)', () => {
     expect(pieds).toContain('Intelligence des risques aéroportuaires')
   })
 
+  test('mise en forme riche (gras, couleur, liste numérotée) conservée dans le rendu', async () => {
+    const originalFetch = global.fetch
+    const bufferLogo = fs.readFileSync(path.resolve(process.cwd(), 'public/logo-anacim.png'))
+    const bufferAerorisq = fs.readFileSync(path.resolve(process.cwd(), 'public/icon-192.png'))
+    ;(global as any).fetch = jest.fn(async (url: string) => {
+      const buffer = String(url).includes('icon-192') ? bufferAerorisq : bufferLogo
+      return { ok: true, arrayBuffer: async () => buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) }
+    })
+    reinitialiserCacheLogoAnacim()
+    const riche: RapportIANormalise = {
+      ...RAPPORT,
+      resume: [{
+        type: 'paragraphe',
+        texte: 'Texte important en rouge',
+        segments: [
+          { texte: 'Texte ' },
+          { texte: 'important', marques: { gras: true, couleur: '#bd3434' } },
+          { texte: ' en ' },
+          { texte: 'rouge', marques: { couleur: '#bd3434', souligne: true } },
+          { texte: '2', marques: { indice: true, police: 'Georgia', taille: 10 } },
+        ],
+      }],
+      sections: [{
+        titre: 'Liste numérotée',
+        blocs: [{
+          type: 'puces',
+          items: ['Premier point', 'Deuxième point'],
+          itemsSegments: [
+            [{ texte: 'Premier ', marques: { gras: true } }, { texte: 'point' }],
+            [{ texte: 'Deuxième point', marques: { italique: true } }],
+          ],
+          ordonnee: true,
+          niveaux: [0, 0],
+        }],
+      }],
+      annexes: [],
+    }
+    try {
+      const pdf = await rendreRapportIAPdf(riche)
+      expect(pdf.size).toBeGreaterThan(2000)
+      const word = await rendreRapportIAWord(riche)
+      const zip = await JSZip.loadAsync(await blobVersBuffer(word))
+      const documentXml = await zip.file('word/document.xml')!.async('string')
+      expect(documentXml).toContain('important')
+      expect(documentXml).toContain('rouge')
+      expect(documentXml).toContain('<w:b/>')
+      expect(documentXml.toUpperCase()).toContain('BD3434')
+      expect(documentXml).toContain('Georgia')
+      expect(documentXml).toContain('subscript')
+      expect(documentXml).toContain('>1. </w:t>')
+    } finally {
+      ;(global as any).fetch = originalFetch
+      reinitialiserCacheLogoAnacim()
+    }
+  })
+
   test('logo ANACIM : intégré au PDF et au Word (page de garde + en-tête)', async () => {
     const originalFetch = global.fetch
     const bufferLogo = fs.readFileSync(path.resolve(process.cwd(), 'public/logo-anacim.png'))

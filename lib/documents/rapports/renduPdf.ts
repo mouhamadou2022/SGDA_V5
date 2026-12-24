@@ -57,11 +57,27 @@ function couleurEncadre(ton: 'info' | 'success' | 'warning' | 'danger'): 'blue' 
 function rendreBlocs(pdf: Awaited<ReturnType<typeof creerRapportPdf>>, blocs: BlocRapportIA[]) {
   for (const bloc of blocs) {
     if (bloc.type === 'paragraphe') {
-      for (const morceau of bloc.texte.split(/\n{2,}/).map(p => p.trim()).filter(Boolean)) {
-        pdf.paragraph(morceau, TAILLE_CORPS_RAPPORT)
+      if (bloc.segments && bloc.segments.length > 0) {
+        pdf.richParagraph(bloc.segments, TAILLE_CORPS_RAPPORT, {
+          ...(bloc.alignement ? { alignement: bloc.alignement } : {}),
+          ...(bloc.interligne ? { interligne: bloc.interligne } : {}),
+          ...(bloc.espaceAvant !== undefined ? { espaceAvant: bloc.espaceAvant } : {}),
+          ...(bloc.espaceApres !== undefined ? { espaceApres: bloc.espaceApres } : {}),
+        })
+      } else {
+        for (const morceau of bloc.texte.split(/\n{2,}/).map(p => p.trim()).filter(Boolean)) {
+          pdf.paragraph(morceau, TAILLE_CORPS_RAPPORT)
+        }
       }
     } else if (bloc.type === 'puces') {
-      pdf.bulletList(bloc.items, TAILLE_CORPS_RAPPORT)
+      if (bloc.itemsSegments && bloc.itemsSegments.length > 0) {
+        pdf.richBulletList(bloc.itemsSegments, TAILLE_CORPS_RAPPORT, {
+          ordonnee: bloc.ordonnee,
+          niveaux: bloc.niveaux,
+        })
+      } else {
+        pdf.bulletList(bloc.items, TAILLE_CORPS_RAPPORT)
+      }
     } else if (bloc.type === 'sousTitre') {
       pdf.subHeading(bloc.texte, { size: TAILLE_SOUS_TITRE_RAPPORT })
     } else if (bloc.type === 'tableau') {

@@ -5,15 +5,55 @@
 // La structure des sections, elle, est libre et adaptée au contexte par l'IA.
 
 export type TonRapport = 'primary' | 'success' | 'warning' | 'danger' | 'info'
+export type AlignementTexte = 'left' | 'center' | 'right' | 'justify'
+
+/** Mise en forme inline supportée par l'éditeur riche et les exports PDF/Word. */
+export interface MarqueTexte {
+  gras?: boolean
+  italique?: boolean
+  souligne?: boolean
+  barre?: boolean
+  /** Police (nom CSS/Word : Times New Roman, Arial, Calibri…). */
+  police?: string
+  /** Taille du texte en points. */
+  taille?: number
+  indice?: boolean
+  exposant?: boolean
+  /** Couleur de texte CSS (#rrggbb). */
+  couleur?: string
+  /** Couleur de surlignage CSS (#rrggbb). */
+  fond?: string
+  /** URL de lien ; le texte reste imprimé et cliquable dans les exports. */
+  lien?: string
+}
+
+export interface SegmentTexte {
+  texte: string
+  marques?: MarqueTexte
+}
 
 export interface BlocParagraphe {
   type: 'paragraphe'
   texte: string
+  /** Segments riches optionnels : priorité sur `texte` au rendu. */
+  segments?: SegmentTexte[]
+  alignement?: AlignementTexte
+  /** Interligne (multiplicateur, ex. 1.15 ou 1.5). */
+  interligne?: number
+  /** Espacement avant/après le paragraphe en points. */
+  espaceAvant?: number
+  espaceApres?: number
 }
 
 export interface BlocPuces {
   type: 'puces'
   items: string[]
+  /** Version riche alignée sur `items` (même longueur). */
+  itemsSegments?: SegmentTexte[][]
+  /** true = liste numérotée ; false/absent = liste à puces. */
+  ordonnee?: boolean
+  /** Niveau d'indentation par item (0 = racine). */
+  niveaux?: number[]
 }
 
 export interface BlocSousTitre {

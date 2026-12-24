@@ -12,7 +12,7 @@ import { libelleStatutEcart, LIBELLES_STATUT_ECART } from '../ecarts/statutEcart
 import { libelleNiveauRisqueEcart } from '../ecarts/niveauEcart';
 import { nomAerodromeAvecCode, nomSiteSansDoublePrefixe } from '../nomAerodrome';
 import { preflightRapportSurveillance } from '../documents/qualite/preflight';
-import { sanitiserNomFichier } from '../services/rapportDocumentService';
+import { sanitiserNomFichier } from '../documents/socle/nomFichier';
 
 describe('textePdf — ligatures et pictos', () => {
   it('translittère œ/Œ sans les supprimer', () => {
@@ -156,29 +156,30 @@ describe('rapport de surveillance PDF — rendu réel', () => {
   });
 });
 
-describe('rapport DOCX via modèle Word', () => {
-  it('accepte le modèle régénéré (TOC + champs) et tolère les champs absents', async () => {
-    const { generateRapportDOCX } = await import('../services/rapportDocumentService');
-    const fichier = path.join(process.cwd(), 'public', 'templates', 'rapport-template.docx');
-    const buf = fs.readFileSync(fichier);
-    const arrayBuffer = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;
+describe('rapport Word via le moteur partagé', () => {
+  it('génère un DOCX valide avec les sections rédigées', async () => {
+    const { batirRapportSurveillanceWord } = await import('../services/rapportSurveillancePdf');
     const fetchOriginal = global.fetch;
-    global.fetch = jest.fn(async () => ({
-      ok: true,
-      status: 200,
-      arrayBuffer: async () => arrayBuffer,
-    })) as unknown as typeof fetch;
+    global.fetch = jest.fn(async (url: string) => {
+      const nom = String(url).includes('icon-192') ? 'icon-192.png' : 'logo-anacim.png'
+      const buf = fs.readFileSync(path.join(process.cwd(), 'public', nom))
+      return {
+        ok: true,
+        status: 200,
+        arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength),
+      }
+    }) as unknown as typeof fetch;
     try {
-      const blob = await generateRapportDOCX({
-        aerodrome_nom: 'Aéroport de Tambacounda',
-        aerodrome_code: 'GOTT',
+      const blob = await batirRapportSurveillanceWord({
+        surveillance: { id: 's1', date_debut: '2026-02-02', date_fin: '2026-02-04', equipe_ids: [] },
+        aerodrome: { nom: 'Aéroport de Tambacounda', code_oaci: 'GOTT' },
+        profil: { score_global: 56, tendance: 'baisse', niveau: 'eleve', c1: 60, c2: 50, c3: 55, c4: 70, c5: 45 },
+        items: [],
+        ecarts: [],
+        utilisateurs: [],
+        sections: { resume: '<p>Résumé <strong>exécutif</strong>.</p>' },
         reference: 'GOTT_2026_02_SURV',
-        equipe_membres: [],
-        evolution_pac: [],
-        pac_initialisation_details: [],
-        ecarts_critiques: [],
-        pac_sc_details: [],
-      } as any);
+      });
       expect(blob.size).toBeGreaterThan(1000);
     } finally {
       global.fetch = fetchOriginal;
