@@ -25,6 +25,7 @@ import {
   Info,
   Shield,
   Upload,
+  BookOpen,
 } from 'lucide-react';
 import { SignaturePadWithColor } from '@/components/modules/signatures/SignaturePadWithColor';
 import { useOptimizedStore } from '@/lib/performance/globalOptimizer';
@@ -41,7 +42,10 @@ import { IndiceRisqueOaci } from '@/components/ui/IndiceRisqueOaci';
 import { isEcartProcessusActif } from '@/lib/processus/isEcartProcessusActif';
 import { inspecteurMonitoring } from '@/lib/ia/engines/inspecteurMonitoring';
 import { veillerItemSuivi } from '@/lib/ia/watchdogEvaluation';
-import { classeBadgeRisque, classeTexteRisque, classeBordureRisque, libelleNiveauRisque, getOACICoherent } from '@/lib/risque';
+import { classeBadgeRisque, classeTexteRisque, classeBordureRisque, libelleNiveauRisque, getOACICoherent, getCellColor } from '@/lib/risque';
+import { diagnostiquerItemSuivi, proposerCellulePourNiveau } from '@/lib/checklists/reglesEvaluation';
+import { GuideEvaluationModal } from './GuideEvaluationModal';
+import { AvisIAEvaluation } from './AvisIAEvaluation';
 import {
   estChecklistSignee,
   resoudreSignataireChecklist,
@@ -99,6 +103,8 @@ export interface EcartEvaluation {
 
   risque_initial: NiveauRisque;
   risque_residuel?: NiveauRisque;
+  /** Indice OACI du risque résiduel (proposé au choix du niveau, ajustable). */
+  cellule_risque_residuelle?: string;
   niveau_maturite?: PAOELevel;
   niveau_maturite_residuel?: PAOELevel;
   criticite: CriticiteEvaluation;
@@ -324,6 +330,19 @@ export function EcartEvaluationCard({
     ? getMaturiteCoherence(item.niveau_maturite, item.niveau_maturite_residuel)
     : getCoherence(item.risque_initial, item.risque_residuel);
   const aUneMesure = item.statut_mesure !== 'aucune';
+  const diagnosticSuivi = diagnostiquerItemSuivi(item);
+  const promptIAEvaluationSuivi = `Checklist Suivi des écarts. Écart : ${item.reference} — ${item.libelle}. Domaine : ${item.domaine || 'non précisé'}. Niveau initial : ${item.risque_initial} (${item.cellule_risque_oaci || '—'}). Mesure de réduction : ${item.statut_mesure}. Conclusion saisie : ${item.conclusion || 'aucune'}. Preuves : ${(item.preuves || []).map(p => p.nom).join(', ') || 'aucune'}. Observation : ${item.commentaire || 'vide'}. Critères de criticité : ${JSON.stringify(item.criticite)}. Risque résiduel saisi : ${item.risque_residuel || 'non renseigné'} (${item.cellule_risque_residuelle || '—'}). Vérifie la cohérence de l'évaluation et donne ton avis.`;
+  const choisirRisqueResiduel = (niveau: NiveauRisque) => {
+    if (readOnly) return;
+    const suivant = item.risque_residuel === niveau ? undefined : niveau;
+    let cellule = suivant ? item.cellule_risque_residuelle : undefined;
+    if (suivant) {
+      const coherent = !!cellule && /^[1-5][A-E]$/.test(cellule)
+        && getOACICoherent({ niveau_risque: suivant, cellule_risque_oaci: cellule }).coherent;
+      if (!coherent) cellule = proposerCellulePourNiveau(suivant) || undefined;
+    }
+    onUpdate({ ...item, risque_residuel: suivant, cellule_risque_residuelle: cellule });
+  };
   const statutMesureBtns = [
     { s: 'prevue' as StatutMesure, label: 'Prévue', cls: 'bg-brand-soft text-brand border-brand/20' },
     { s: 'en_cours' as StatutMesure, label: 'En cours', cls: 'bg-warning-soft text-warning border-warning/20' },
@@ -406,6 +425,18 @@ export function EcartEvaluationCard({
           </div>
         )
       })()}
+
+      {/* Règles d'évaluation (observations, preuves, critères) */}
+      {!readOnly && diagnosticSuivi.messages.length > 0 && (
+        <div className="px-3 py-1.5 space-y-0.5 bg-danger-soft/40 border-b border-danger/20">
+          {diagnosticSuivi.messages.map((msg, i) => (
+            <div key={i} className="flex items-start gap-1.5">
+              <AlertTriangle className="w-3 h-3 mt-0.5 flex-shrink-0 text-danger" />
+              <span className="text-[11px] text-foreground">{msg}</span>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Row 1: Mesure de réduction des risques */}
       <div className="bg-gray-50/70 px-3 py-1.5 border-b border-brand/20">
@@ -560,7 +591,7 @@ export function EcartEvaluationCard({
                 ))
               ) : (
                 (Object.entries(RISQUE_CONFIG) as [NiveauRisque, typeof RISQUE_CONFIG[NiveauRisque]][]).map(([niveau, config]) => (
-                  <button key={niveau} type="button" onClick={() => onUpdate({ ...item, risque_residuel: item.risque_residuel === niveau ? undefined : niveau })}
+                  <button key={niveau} type="button" onClick={() => choisirRisqueResiduel(niveau)}
                     className={`text-[11px] px-2 py-0.5 rounded font-medium border transition-all ${item.risque_residuel === niveau ? `${config.bg} ${config.color} border-current` : 'bg-white text-gray-500 border-gray-200 hover:bg-gray-50'}`}>
                     {config.label}
                   </button>
@@ -579,6 +610,30 @@ export function EcartEvaluationCard({
           )) : (item.risque_residuel && (
             <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[11px] font-medium border ${coherence.badge}`}>{coherence.label}</span>
           ))}
+          {!isSGS && item.risque_residuel && (
+            <span className="inline-flex items-center gap-1">
+              <span className="text-[11px] text-muted-foreground">Indice OACI :</span>
+              {!readOnly ? (
+                <input
+                  aria-label="Indice OACI du risque résiduel (ajustable)"
+                  type="text"
+                  maxLength={2}
+                  value={item.cellule_risque_residuelle || ''}
+                  placeholder={proposerCellulePourNiveau(item.risque_residuel) || '—'}
+                  onChange={e => {
+                    const code = e.target.value.toUpperCase().replace(/[^1-5A-E]/g, '').slice(0, 2);
+                    onUpdate({ ...item, cellule_risque_residuelle: code || undefined });
+                  }}
+                  className={`w-12 text-center text-[11px] font-bold rounded border px-1 py-0.5 ${/^[1-5][A-E]$/.test(item.cellule_risque_residuelle || '') ? getCellColor(item.cellule_risque_residuelle!) : 'bg-gray-100 text-muted-foreground border-gray-200'}`}
+                />
+              ) : (
+                <IndiceRisqueOaci
+                  cellule={item.cellule_risque_residuelle || proposerCellulePourNiveau(item.risque_residuel)}
+                  niveau={item.risque_residuel}
+                />
+              )}
+            </span>
+          )}
           <span className="text-brand/80 text-[13px]">|</span>
           <span className="text-[12px] font-semibold text-muted-foreground whitespace-nowrap">Conclusion :</span>
           <div className="checklist-etat checklist-etat-3 !gap-1">
@@ -596,6 +651,11 @@ export function EcartEvaluationCard({
         </div>
         {(isSGS ? item.niveau_maturite_residuel : item.risque_residuel) && (
           <p className="text-[11px] text-muted-foreground mt-1">{coherence.message}</p>
+        )}
+        {!readOnly && (
+          <div className="mt-2">
+            <AvisIAEvaluation prompt={promptIAEvaluationSuivi} />
+          </div>
         )}
       </div>
 
@@ -735,6 +795,7 @@ export function SurveillanceChecklistSuiviEcarts({
   const [isSigned, setIsSigned] = useState(false);
   const [signatureDialogOpen, setSignatureDialogOpen] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
   const [observationsModalOpen, setObservationsModalOpen] = useState(false);
   const [observationsGenerales, setObservationsGenerales] = useState('');
   const [suggestions, setSuggestions] = useState<{ itemId: string; itemNumero: string; justification: string; confiance: number }[]>([]);
@@ -843,6 +904,7 @@ export function SurveillanceChecklistSuiviEcarts({
           preuves: existing?.preuves ?? prevSaved?.preuves ?? [],
           risque_initial: niveauEffectif,
           risque_residuel: existing?.risque_residuel ?? prevSaved?.risque_residuel,
+          cellule_risque_residuelle: existing?.cellule_risque_residuelle ?? prevSaved?.cellule_risque_residuelle,
           niveau_maturite: existing?.niveau_maturite ?? prevSaved?.niveau_maturite ?? getNiveauMaturiteForEcartInline(ec, surveillance?.sgs_evaluation_prepa as EvaluationSGS | null | undefined),
           niveau_maturite_residuel: existing?.niveau_maturite_residuel ?? prevSaved?.niveau_maturite_residuel,
           criticite,
@@ -980,11 +1042,20 @@ export function SurveillanceChecklistSuiviEcarts({
       addNotification({ user_id: user?.id || '', type: 'warning', title: 'Évaluation incomplète', message: `${100 - stats.progression}% des écarts non conclus`, canal: 'in_app' });
       return;
     }
-    // NV sans motif : on ne signe pas sans savoir pourquoi ce n'est pas vérifié.
-    const nvSansMotif = evaluations.filter(i =>
-      (i.conclusion || '').toUpperCase() === 'NV' && !(i.commentaire || '').trim()).length;
-    if (nvSansMotif > 0) {
-      addNotification({ user_id: user?.id || '', type: 'warning', title: 'Motifs manquants', message: `${nvSansMotif} écart(s) NV sans motif — dites pourquoi chacun n'est pas vérifié avant de signer`, canal: 'in_app' });
+    // Règles d'évaluation : observation obligatoire, preuve et critères selon
+    // l'état de la mesure / la conclusion.
+    const diagnostiques = evaluations
+      .map(i => ({ ref: i.reference, d: diagnostiquerItemSuivi(i) }))
+      .filter(x => x.d.messages.length > 0);
+    if (diagnostiques.length > 0) {
+      const premier = diagnostiques[0];
+      addNotification({
+        user_id: user?.id || '',
+        type: 'warning',
+        title: 'Évaluation incomplète',
+        message: `${diagnostiques.length} écart(s) à compléter — ${premier.ref} : ${premier.d.messages.join(' ')}`,
+        canal: 'in_app',
+      });
       return;
     }
     setSignatureDialogOpen(true);
@@ -1016,6 +1087,27 @@ export function SurveillanceChecklistSuiviEcarts({
       return;
     }
     setIsSigned(true);
+
+    // Conclusion SA = écart clôturé.
+    const stApres = useAppStore.getState();
+    for (const evaluation of evaluations) {
+      if (evaluation.conclusion !== 'SA') continue;
+      const ecart = (stApres.ecarts || []).find(e => e.id === evaluation.ecart_id && e.statut !== 'cloture');
+      if (!ecart) continue;
+      const now = new Date().toISOString();
+      await stApres.updateEcart(ecart.id, {
+        statut: 'cloture',
+        cloture_le: now,
+        motif_cloture: 'resolu_normal',
+      });
+      stApres.addHistoriqueEntry(ecart.id, {
+        type: 'cloture',
+        date: now,
+        acteur: user?.id || 'system',
+        role_acteur: user?.role || 'system',
+        description: 'Écart clôturé — conclusion satisfaisante (SA) du suivi des écarts',
+      });
+    }
 
     const { recalculerProfilRisque } = useAppStore.getState();
     await recalculerProfilRisque(aerodromeId);
@@ -1076,6 +1168,14 @@ export function SurveillanceChecklistSuiviEcarts({
             </div>
             <div className="flex items-center gap-4">
               <span className="text-small">Progression: {stats.progression}%</span>
+              <button
+                type="button"
+                onClick={() => setShowGuide(true)}
+                className="btn btn-sm px-3 py-1 btn-ghost"
+                title="Guide d’évaluation du suivi des écarts : règles, preuves, observations, critères et exemples"
+              >
+                <BookOpen className="w-4 h-4" /> Guide d’évaluation
+              </button>
               {!readOnly && !effectifSigned && (
                 <button type="button" onClick={() => onSave?.({ items: evaluations, observations_generales: observationsGenerales })} className="btn btn-sm px-3 py-1 btn-secondary">
                   <Save className="w-4 h-4" /> Sauvegarder
@@ -1270,6 +1370,8 @@ export function SurveillanceChecklistSuiviEcarts({
           </div>
         </Card>
       )}
+
+      <GuideEvaluationModal open={showGuide} onClose={() => setShowGuide(false)} type="ecarts" />
 
       <GeneralObservationsModal
         isOpen={observationsModalOpen}

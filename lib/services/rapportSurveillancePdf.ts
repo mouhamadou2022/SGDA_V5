@@ -329,10 +329,10 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
         const tableauPac = construireTableauPac(synthesePac, sgsApplicable)
         resultatsBlocs.push({
           type: 'tableau',
-          titre: 'Progression par écart, suite donnée et réévaluation du risque',
+          titre: 'Progression par écart et suite donnée au PAC',
           entetes: tableauPac.entetes,
           lignes: tableauPac.lignes,
-          note: 'Taux pondéré : réalisé = 1 · en cours = 0,5 · non réalisé = 0. La réévaluation du risque est requise pour les aérodromes avec SGS (C1 applicable).',
+          note: 'Taux pondéré : réalisé = 1 · en cours = 0,5 · non réalisé = 0.',
         })
       }
       if (synthesePac.parExemption.length > 0) {

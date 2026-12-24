@@ -61,7 +61,6 @@ export function construireTableauPac(
       'Non évaluées',
       'Conclusion',
       'Suite donnée au PAC',
-      'Réévaluation du risque',
     ],
     lignes: synthese.parEcart.map(groupe => [
       groupe.reference,
@@ -73,7 +72,6 @@ export function construireTableauPac(
       String(groupe.progression.nonEvaluees),
       libelleConclusionPac(groupe, synthese),
       libelleSuiteDonneePac(groupe, synthese),
-      libelleReevaluationRisquePac(groupe, synthese, sgsApplicable),
     ]),
   }
 }
@@ -91,7 +89,7 @@ export function construireTextePacRapport(synthese: SynthesePac, sgsApplicable: 
     lignes.push(`- Détail par écart :`)
     for (const groupe of synthese.parEcart) {
       lignes.push(
-        `  • ${groupe.reference} — ${tronquer(groupe.libelle, 120)} : ${formaterTauxPac(groupe.progression.taux)} (${groupe.progression.realisees} réalisée(s), ${groupe.progression.enCours} en cours, ${groupe.progression.nonRealisees} non réalisée(s), ${groupe.progression.nonEvaluees} non évaluée(s)) ; conclusion : ${libelleConclusionPac(groupe, synthese)} ; suite donnée au PAC : ${libelleSuiteDonneePac(groupe, synthese)} ; réévaluation du risque : ${libelleReevaluationRisquePac(groupe, synthese, sgsApplicable)}.`,
+        `  • ${groupe.reference} — ${tronquer(groupe.libelle, 120)} : ${formaterTauxPac(groupe.progression.taux)} (${groupe.progression.realisees} réalisée(s), ${groupe.progression.enCours} en cours, ${groupe.progression.nonRealisees} non réalisée(s), ${groupe.progression.nonEvaluees} non évaluée(s)) ; conclusion : ${libelleConclusionPac(groupe, synthese)} ; suite donnée au PAC : ${libelleSuiteDonneePac(groupe, synthese)}.`,
       )
     }
   }

@@ -237,28 +237,26 @@ export interface ManqueEvaluationPac {
   reference: string
   manqueConclusion: boolean
   manqueSuite: boolean
-  manqueRisque: boolean
 }
 
 /**
  * Contrôle les champs obligatoires en fin de PAC :
  *  - « Conclusion » (SA/NS) toujours obligatoire ;
- *  - « Suite donnée au PAC » toujours obligatoire ;
- *  - « Réévaluation du risque » obligatoire uniquement si le SGS est applicable
- *    (aérodrome avec SGS, critère C1 applicable).
+ *  - « Suite donnée au PAC » toujours obligatoire.
+ * Le risque résiduel est porté par l'évaluation des critères (plus de bloc
+ * « Réévaluation du risque » distinct).
  */
 export function evaluationsPacManquantes(
   synthese: SynthesePac,
-  sgsApplicable: boolean,
+  _sgsApplicable?: boolean,
 ): ManqueEvaluationPac[] {
   const manques: ManqueEvaluationPac[] = []
   for (const groupe of synthese.parEcart) {
     const evaluation = synthese.evaluations[groupe.reference] || groupe.evaluation || {}
     const manqueConclusion = !evaluation.conclusion
     const manqueSuite = !evaluation.suite_donnee
-    const manqueRisque = sgsApplicable && !evaluation.niveau_risque_reevalue
-    if (manqueConclusion || manqueSuite || manqueRisque) {
-      manques.push({ reference: groupe.reference, manqueConclusion, manqueSuite, manqueRisque })
+    if (manqueConclusion || manqueSuite) {
+      manques.push({ reference: groupe.reference, manqueConclusion, manqueSuite })
     }
   }
   return manques

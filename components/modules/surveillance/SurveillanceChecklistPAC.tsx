@@ -5,7 +5,7 @@ import { formatDateCourte } from '@/lib/utils';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Card } from '@/components/ui/card';
-import { Save, FileText, CheckCircle, XCircle, AlertCircle, PenLine, Eye, Calendar, MapPin, Edit3, Check, X, ChevronDown, Trash2, Info, Brain, Wifi, WifiOff, ClipboardList, Shield, TrendingUp, AlertTriangle, Zap, Upload, Users } from 'lucide-react'
+import { Save, FileText, CheckCircle, XCircle, AlertCircle, PenLine, Eye, Calendar, MapPin, Edit3, Check, X, ChevronDown, Trash2, Info, Brain, Wifi, WifiOff, ClipboardList, Shield, TrendingUp, AlertTriangle, Zap, Upload, Users, BookOpen } from 'lucide-react'
 import { EquipeNoms } from './EquipeNoms';
 import { FileUploader } from '@/components/ui/FileUploader';
 import { SignaturePadWithColor } from '@/components/modules/signatures/SignaturePadWithColor';
@@ -16,16 +16,18 @@ import { veillerCoherenceChecklist, veillerQuestionsChecklist } from '@/lib/ia/w
 import { nomActeur } from '@/lib/acteurs';
 import { EvaluationAction, computeEvaluationActionScore, EcartClosureStatus, computeEcartClosureStatus, type ModeSaisie } from '@/types/checklist';
 import { ChampObservationMixte } from '@/components/modules/checklist/ChampObservationMixte';
-import { getCellColor, getOACICoherent, classeBadgeRisqueAnimee, isSGSApplicable } from '@/lib/risque';
+import { getCellColor, getOACICoherent, classeBadgeRisqueAnimee } from '@/lib/risque';
 import {
   construireSynthesePac,
   evaluationsPacManquantes,
   formaterTauxPac,
   OPTIONS_SUITE_PAC,
-  OPTIONS_NIVEAU_REEEVALUATION,
   type EvaluationPacSuivi,
   type ProgressionPac,
 } from '@/lib/pac/pacProgression';
+import { diagnostiquerItemPac, proposerCellulePourNiveau, proposerRisqueResiduelPac } from '@/lib/checklists/reglesEvaluation';
+import { GuideEvaluationModal } from './GuideEvaluationModal';
+import { AvisIAEvaluation } from './AvisIAEvaluation';
 import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge';
 import { IndiceRisqueOaci } from '@/components/ui/IndiceRisqueOaci';
 import { infosNiveauEcart, maturiteEcart, evaluationSgsEcart } from '@/lib/ecarts/niveauEcart';
@@ -118,7 +120,7 @@ export interface ChecklistMixteData {
   isSigned: boolean;
   exemptions_actives?: { id: string; reference: string }[];
   ecart_concerne?: { id: string; reference: string; libelle: string; niveau: string; domaine?: string; niveau_maturite?: string; cellule_oaci?: string };
-  /** Fin d'évaluation PAC par écart : suite donnée + réévaluation du risque. */
+  /** Fin d'évaluation PAC par écart : conclusion SA/NS + suite donnée au PAC. */
   evaluations_pac?: Record<string, EvaluationPacSuivi>;
 }
 
@@ -326,7 +328,7 @@ function ItemCard({
   const [observationStylus, setObservationStylus] = useState(item.observation_stylus_data || '');
   const [selectedResultat, setSelectedResultat] = useState<ResultatItem>(item.resultat || 'NV');
   const [risqueResiduel, setRisqueResiduel] = useState(item.risque_residuel || '');
-  const initialOACI = item.risque_residuel_oaci || item.ecart_cellule_oaci || '';
+  const initialOACI = item.risque_residuel_oaci || '';
   const [risqueResiduelOACI, setRisqueResiduelOACI] = useState(/^[1-5][A-E]$/.test(initialOACI) ? initialOACI : '');
   const [oaciEditing, setOaciEditing] = useState(false);
   const [efficaciteTemp, setEfficaciteTemp] = useState(item.efficacite_validee || item.efficacite_suggeree || 70);
@@ -358,6 +360,18 @@ function ItemCard({
   const isAlerte = item.alerte === true;
 
   const criteriaScore = useMemo(() => computeEvaluationActionScore(criteriaState), [criteriaState]);
+  const diagnostic = diagnostiquerItemPac({
+    ...item,
+    observation,
+    observation_stylus_data: observationStylus,
+    evaluation_action: { ...item.evaluation_action, ...criteriaState },
+  });
+  const propositionRisque = proposerRisqueResiduelPac({
+    niveauInitial: item.ecart_niveau_risque,
+    resultat: selectedResultat,
+    scoreCriteres: criteriaScore.score,
+  });
+  const promptIAEvaluation = `Checklist Mise en œuvre PAC. Action : ${item.description}. Référence : ${item.reference}. État saisi : ${libellesEtat[selectedResultat]}. Preuves : ${(item.preuves || []).map(p => p.nom).join(', ') || 'aucune'}. Observation : ${observation || 'vide'}. Critères : ${JSON.stringify(criteriaState)}. Score critères : ${criteriaScore.score} %. Risque initial : ${item.ecart_niveau_risque || 'inconnu'} (${item.ecart_cellule_oaci || '—'}). Risque résiduel saisi : ${risqueResiduel || 'non renseigné'} (${risqueResiduelOACI || '—'}). Vérifie la cohérence de l'évaluation (preuve, observation, critères, risque résiduel) et donne ton avis.`;
 
   // Auto-sauvegarde évaluation dès qu'un critère change
   useEffect(() => {
@@ -395,8 +409,28 @@ function ItemCard({
   };
 
   const handleRisqueResiduelChange = (niveau: string) => {
-    setRisqueResiduel(niveau);
-    onUpdate({ ...item, risque_residuel: niveau });
+    const suivant = risqueResiduel === niveau ? '' : niveau;
+    setRisqueResiduel(suivant);
+    const codeActuel = risqueResiduelOACI || '';
+    let prochainCode = '';
+    if (suivant) {
+      const coherent = /^[1-5][A-E]$/.test(codeActuel)
+        && getOACICoherent({ niveau_risque: suivant, cellule_risque_oaci: codeActuel }).coherent;
+      prochainCode = coherent ? codeActuel : (proposerCellulePourNiveau(suivant) || '');
+    }
+    setRisqueResiduelOACI(prochainCode);
+    onUpdate({ ...item, risque_residuel: suivant, risque_residuel_oaci: prochainCode || undefined });
+  };
+
+  const handleAppliquerRisquePropose = () => {
+    const prop = proposerRisqueResiduelPac({
+      niveauInitial: item.ecart_niveau_risque,
+      resultat: selectedResultat,
+      scoreCriteres: criteriaScore.score,
+    });
+    setRisqueResiduel(prop.niveau);
+    setRisqueResiduelOACI(prop.cellule);
+    onUpdate({ ...item, risque_residuel: prop.niveau, risque_residuel_oaci: prop.cellule });
   };
 
   const handleRisqueResiduelOACIChange = (val: string) => {
@@ -604,6 +638,11 @@ function ItemCard({
                           <AlertTriangle className="w-3 h-3" /> Preuve requise avant de passer en "{preuveWarning === 'SA' ? libellesEtat.SA : libellesEtat.NV}"
                         </p>
                       )}
+                      {diagnostic.preuveManquante && (
+                        <p className="text-[11px] text-danger flex items-center gap-1 mt-1">
+                          <AlertTriangle className="w-3 h-3 flex-shrink-0" /> Preuve obligatoire (Réalisé / En cours)
+                        </p>
+                      )}
                     </div>
                   </td>
                   <td className="p-1.5 align-top min-w-0 overflow-hidden">
@@ -613,9 +652,14 @@ function ItemCard({
                       onChange={handleObservationChange}
                       mode={modeSaisie}
                       readOnly={readOnly}
-                      placeholder="Observation terrain..."
+                      placeholder="Observation terrain (obligatoire)..."
                       transcriptionLabel={`Observation PAC ${item.reference || item.description || ''}`.trim()}
                     />
+                    {diagnostic.observationManquante && (
+                      <p className="text-[11px] text-danger flex items-center gap-1 mt-1">
+                        <AlertTriangle className="w-3 h-3 flex-shrink-0" /> Observation obligatoire
+                      </p>
+                    )}
                   </td>
                 </tr>
               </tbody>
@@ -678,6 +722,11 @@ function ItemCard({
                   })}
                 </div>
               </div>
+              {diagnostic.criteresManquants.length > 0 && (selectedResultat === 'SA' || selectedResultat === 'NV') && (
+                <p className="text-[11px] text-danger font-medium mt-1" role="alert">
+                  Critères obligatoires à évaluer (Oui/Non) pour un état {libellesEtat[selectedResultat]} : {diagnostic.criteresManquants.join(', ')}.
+                </p>
+              )}
               {/* Score + décision */}
               <div className="flex items-center gap-3 mt-1.5 p-2 bg-white rounded-lg border border-brand/20">
                 <div className="flex items-center gap-2">
@@ -739,6 +788,32 @@ function ItemCard({
                   </span>
                 )}
               </div>
+              <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-muted-foreground">
+                <span>
+                  Proposition AERORISQ : <strong className="text-foreground">{propositionRisque.niveau}</strong> ({propositionRisque.cellule}) — {propositionRisque.justification}
+                </span>
+                {!readOnly && (
+                  <button type="button" onClick={handleAppliquerRisquePropose} className="btn btn-sm px-2 py-0.5 btn-secondary text-[11px]">
+                    Appliquer
+                  </button>
+                )}
+              </div>
+              {risqueResiduel && (
+                <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                  <span className="text-[11px] text-muted-foreground">
+                    Indice OACI du risque résiduel proposé : ajustable
+                  </span>
+                  <IndiceRisqueOaci
+                    cellule={risqueResiduelOACI || proposerCellulePourNiveau(risqueResiduel)}
+                    niveau={risqueResiduel}
+                  />
+                </div>
+              )}
+              {!readOnly && (
+                <div className="mt-2">
+                  <AvisIAEvaluation prompt={promptIAEvaluation} />
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -1175,6 +1250,7 @@ export function SurveillanceChecklistPAC({
   const [isSigned, setIsSigned] = useState(false);
   const [signatureDialogOpen, setSignatureDialogOpen] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
   const [observationsModalOpen, setObservationsModalOpen] = useState(false);
   const [suggestionsPAC, setSuggestionsPAC] = useState<{ itemId: string; description: string; justification: string; confiance: number }[]>([]);
   const [suggestionsMesures, setSuggestionsMesures] = useState<{ itemId: string; description: string; justification: string; confiance: number }[]>([]);
@@ -1715,24 +1791,38 @@ export function SurveillanceChecklistPAC({
         return;
       }
 
-      // Fin d'évaluation PAC obligatoire : suite donnée au PAC pour chaque
-      // écart, et réévaluation du risque si le SGS est applicable (C1).
+      // Règles d'évaluation PAC : observation dans tous les cas, preuve + tous
+      // les critères pour Réalisé/En cours.
+      const itemsIncomplets = checklistData.items
+        .map(i => ({ ref: i.reference || i.description, d: diagnostiquerItemPac(i) }))
+        .filter(x => x.d.messages.length > 0);
+      if (itemsIncomplets.length > 0) {
+        const premier = itemsIncomplets[0];
+        addNotification({
+          user_id: user?.id || '',
+          type: 'warning',
+          title: 'Évaluation incomplète',
+          message: `${itemsIncomplets.length} item(s) à compléter — ${premier.ref} : ${premier.d.messages.join(' ')}`,
+          canal: 'in_app',
+        });
+        return;
+      }
+
+      // Fin d'évaluation PAC obligatoire : conclusion SA/NS + suite donnée au PAC.
       const syntheseSign = construireSynthesePac({ checklistPac: checklistData, ecarts });
-      const sgsApplicableSign = isSGSApplicable(aerodromePAC || null);
-      const manquesSign = evaluationsPacManquantes(syntheseSign, sgsApplicableSign);
+      const manquesSign = evaluationsPacManquantes(syntheseSign);
       if (manquesSign.length > 0) {
         const details = manquesSign.map(m => {
           const manques: string[] = [];
           if (m.manqueConclusion) manques.push('conclusion SA/NS');
           if (m.manqueSuite) manques.push('suite donnée');
-          if (m.manqueRisque) manques.push('réévaluation du risque');
           return `${m.reference} (${manques.join(', ')})`;
         }).join(' ; ');
         addNotification({
           user_id: user?.id || '',
           type: 'warning',
           title: 'Évaluation PAC à compléter',
-          message: `Renseignez la conclusion${sgsApplicableSign ? ', suite donnée au PAC et la réévaluation du risque' : ' et la suite donnée au PAC'} avant de signer : ${details}`,
+          message: `Renseignez la conclusion et la suite donnée au PAC avant de signer : ${details}`,
           canal: 'in_app',
         });
         return;
@@ -1778,6 +1868,31 @@ export function SurveillanceChecklistPAC({
       return;
     }
     setIsSigned(true);
+
+    // Conclusion SA d'un PAC = écart clôturé (même règle que le suivi des écarts).
+    if (checklistData) {
+      const syntheseApres = construireSynthesePac({ checklistPac: checklistData, ecarts });
+      const stApres = useAppStore.getState();
+      for (const groupe of syntheseApres.parEcart) {
+        const evaluationPac = syntheseApres.evaluations[groupe.reference] || groupe.evaluation || {};
+        if (evaluationPac.conclusion !== 'SA') continue;
+        const ecart = (stApres.ecarts || []).find(e => e.reference === groupe.reference && e.statut !== 'cloture');
+        if (!ecart) continue;
+        const now = new Date().toISOString();
+        await stApres.updateEcart(ecart.id, {
+          statut: 'cloture',
+          cloture_le: now,
+          motif_cloture: 'resolu_normal',
+        });
+        stApres.addHistoriqueEntry(ecart.id, {
+          type: 'cloture',
+          date: now,
+          acteur: user?.id || 'system',
+          role_acteur: user?.role || 'system',
+          description: 'Écart clôturé — conclusion PAC satisfaisante (SA)',
+        });
+      }
+    }
 
     const { recalculerProfilRisque } = useAppStore.getState();
     await recalculerProfilRisque(aerodromeId);
@@ -1844,11 +1959,10 @@ export function SurveillanceChecklistPAC({
   // Famille PAC : actions + vérifications de preuves (même mission terrain).
   const hasPACItems = checklistData.items.some(i => i.type === 'action_pac' || i.type === 'verification_preuve');
   const hasMesureItems = checklistData.items.some(i => i.type === 'mesure_atténuation');
-  const sgsApplicablePac = isSGSApplicable(aerodromePAC || null);
   const synthesePac = construireSynthesePac({ checklistPac: checklistData, ecarts });
   const progressionActionsPac = synthesePac.actions;
   const progressionMesuresPac = synthesePac.mesures;
-  const manquesEvaluationPac = evaluationsPacManquantes(synthesePac, sgsApplicablePac);
+  const manquesEvaluationPac = evaluationsPacManquantes(synthesePac);
 
   return (
     <div className="space-y-6" data-role={userRole} data-module="checklist-pac">
@@ -1938,6 +2052,14 @@ export function SurveillanceChecklistPAC({
             </div>
             <div className="flex items-center gap-4">
               <span className="text-small">Progression: {stats.progression}%</span>
+              <button
+                type="button"
+                onClick={() => setShowGuide(true)}
+                className="btn btn-sm px-3 py-1 btn-ghost"
+                title="Guide d’évaluation PAC : règles, preuves, observations, critères et exemples"
+              >
+                <BookOpen className="w-4 h-4" /> Guide d’évaluation
+              </button>
               {!readOnly && !effectifSigned && (
                 <button type="button" onClick={() => onSave?.(checklistData)} className="btn btn-sm px-3 py-1 btn-secondary">
                   <Save className="w-4 h-4" />
@@ -2268,7 +2390,7 @@ export function SurveillanceChecklistPAC({
                         ))}
                       </div>
 
-                      {/* Fin d'évaluation du PAC : conclusion, suite donnée + réévaluation du risque */}
+                      {/* Fin d'évaluation du PAC : conclusion SA/NS + suite donnée au PAC */}
                       <div className="border-t border-border pt-3 space-y-3">
                         <div>
                           <p className="text-sm font-semibold text-foreground mb-1.5">
@@ -2319,42 +2441,9 @@ export function SurveillanceChecklistPAC({
                           </div>
                         </div>
 
-                        {sgsApplicablePac && (
-                          <div>
-                            <p className="text-sm font-semibold text-foreground mb-1.5">
-                              Réévaluation du risque <span className="text-danger" aria-hidden="true">*</span>
-                            </p>
-                            <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Réévaluation du risque — ${groupe.reference}`}>
-                              {OPTIONS_NIVEAU_REEEVALUATION.map(opt => {
-                                const actif = evaluation.niveau_risque_reevalue === opt.value;
-                                const classesActif = opt.value === 'faible'
-                                  ? 'bg-success text-success-foreground border-success'
-                                  : opt.value === 'moyen'
-                                    ? 'bg-warning text-warning-foreground border-warning'
-                                    : 'bg-danger text-danger-foreground border-danger';
-                                return (
-                                  <button
-                                    key={opt.value}
-                                    type="button"
-                                    disabled={lectureSeule}
-                                    aria-pressed={actif}
-                                    onClick={() => !lectureSeule && updateEvaluationPac(groupe.reference, { niveau_risque_reevalue: opt.value })}
-                                    className={`px-2.5 py-1 rounded text-[12px] font-semibold border transition-colors disabled:cursor-default ${actif ? classesActif : 'bg-white text-foreground border-border hover:bg-muted/40'}`}
-                                  >
-                                    {opt.label}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                            <p className="text-[11px] text-muted-foreground mt-1">
-                              Obligatoire pour les aérodromes avec SGS (C1 applicable).
-                            </p>
-                          </div>
-                        )}
-
                         {!lectureSeule && manque && (
                           <p className="text-[11px] text-warning font-medium" role="status">
-                            À compléter avant signature :{manque.manqueConclusion ? ' conclusion SA/NS' : ''}{manque.manqueConclusion && (manque.manqueSuite || manque.manqueRisque) ? ' ·' : ''}{manque.manqueSuite ? ' suite donnée au PAC' : ''}{manque.manqueSuite && manque.manqueRisque ? ' ·' : ''}{manque.manqueRisque ? ' réévaluation du risque' : ''}.
+                            À compléter avant signature :{manque.manqueConclusion ? ' conclusion SA/NS' : ''}{manque.manqueConclusion && manque.manqueSuite ? ' ·' : ''}{manque.manqueSuite ? ' suite donnée au PAC' : ''}.
                           </p>
                         )}
                       </div>
@@ -2528,7 +2617,7 @@ export function SurveillanceChecklistPAC({
                 title={!peutSignerPac
                   ? raisonSignatureReserveePac
                   : manquesEvaluationPac.length > 0
-                    ? 'Complétez la suite donnée au PAC et la réévaluation du risque avant de signer'
+                    ? 'Complétez la conclusion et la suite donnée au PAC avant de signer'
                     : 'Signer la checklist de mise en œuvre PAC'}
                 className="btn btn-sm px-3 py-1 btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
               >
@@ -2545,7 +2634,6 @@ export function SurveillanceChecklistPAC({
                     const manques: string[] = [];
                     if (m.manqueConclusion) manques.push('conclusion SA/NS');
                     if (m.manqueSuite) manques.push('suite donnée');
-                    if (m.manqueRisque) manques.push('réévaluation du risque');
                     return `${m.reference} (${manques.join(', ')})`;
                   }).join(' ; ')}
                 </p>
@@ -2574,6 +2662,8 @@ export function SurveillanceChecklistPAC({
       )}
 
       {/* Modal observations générales */}
+      <GuideEvaluationModal open={showGuide} onClose={() => setShowGuide(false)} type="pac" />
+
       <GeneralObservationsModal
         isOpen={observationsModalOpen}
         onClose={() => setObservationsModalOpen(false)}
