@@ -444,6 +444,7 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
   const homologations = useAppStore(s => s.homologations)
   const updateSurveillance = useAppStore(s => s.updateSurveillance)
   const deleteSurveillance = useAppStore(s => s.deleteSurveillance)
+  const ensureSurveillanceDetails = useAppStore(s => s.ensureSurveillanceDetails)
   const verifierAvantTransmission = useAppStore(s => s.verifierAvantTransmission)
   const addNotification = useAppStore(s => s.addNotification)
   const setActiveModule = useAppStore(s => s.setActiveModule)
@@ -482,6 +483,7 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
   // États UI
   const [ongletPrincipal, setOngletPrincipal] = useState<OngletPrincipal>('actives');
   const [viewMode, setViewMode] = useState<ViewMode>('list');
+  const [suppressionEnCours, setSuppressionEnCours] = useState<string | null>(null);
   const [visibilityFilter, setVisibilityFilter] = useState<ActiviteVisibilite>('actifs');
   const [filters, setFilters] = useState({
     aerodrome: 'all' as string,
@@ -555,12 +557,18 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
       });
       return;
     }
+    if (suppressionEnCours) return;
     if (await confirmDialog({
       title: 'Supprimer la surveillance',
       message: 'Êtes-vous sûr de vouloir supprimer cette surveillance ? Cette action est irréversible.',
       confirmLabel: 'Supprimer',
     })) {
-      deleteSurveillance(id);
+      setSuppressionEnCours(id);
+      try {
+        await deleteSurveillance(id);
+      } finally {
+        setSuppressionEnCours(null);
+      }
     }
   };
 
@@ -621,13 +629,15 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
     }
   };
 
-  const handleTransmit = (surveillance: Surveillance) => {
-    const aerodrome = aerodromes.find(a => a.id === surveillance.aerodrome_id);
+  const handleTransmit = async (surveillance: Surveillance) => {
+    await ensureSurveillanceDetails(surveillance.id);
+    const fraiche = useAppStore.getState().surveillances.find(s => s.id === surveillance.id) || surveillance;
+    const aerodrome = aerodromes.find(a => a.id === fraiche.aerodrome_id);
     setTransmissionData({
       open: true,
-      surveillance,
+      surveillance: fraiche,
       aerodrome,
-      ok: surveillance.statut === 'transmise' || surveillance.statut === 'archivee',
+      ok: fraiche.statut === 'transmise' || fraiche.statut === 'archivee',
       checklistSignee: true,
       ecartsTraites: true,
       rapportSigne: true,

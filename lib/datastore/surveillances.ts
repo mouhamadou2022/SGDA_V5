@@ -22,6 +22,21 @@ export async function fetchSurveillances(): Promise<DatastoreResult<Surveillance
   return { data: data as Surveillance[], error: null }
 }
 
+export type SurveillanceDetails = Pick<Surveillance, 'id' | 'rapport_html' | 'checklist_hierarchy'>
+
+/**
+ * Détails volumineux exclus du chargement initial (`loadInitialData`) :
+ * `checklist_hierarchy` et `rapport_html`. Idempotent côté store : n'est
+ * appelé que pour combler les champs absents.
+ */
+export async function fetchSurveillancesDetails(ids?: string[]): Promise<DatastoreResult<SurveillanceDetails[]>> {
+  const base = supabase
+    .from('surveillances')
+    .select('id, rapport_html, checklist_hierarchy')
+  const { data, error } = ids && ids.length > 0 ? await base.in('id', ids) : await base
+  return { data: (data ?? null) as SurveillanceDetails[] | null, error: error?.message ?? null }
+}
+
 export async function fetchSurveillanceById(id: string): Promise<DatastoreResult<Surveillance>> {
   const [survRes, equipeRes] = await Promise.all([
     supabase.from('surveillances').select('*').eq('id', id).single(),

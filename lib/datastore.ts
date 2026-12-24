@@ -47,6 +47,8 @@ import {
   unmarshalMessage,
   unmarshalDelegation,
   unmarshalReponseEnquete,
+  SURVEILLANCE_COLONNES_LEGERES,
+  KIT_DOCUMENT_COLONNES_LEGERES,
 } from './datastore/_shared';
 
 export interface InitialData {
@@ -122,7 +124,9 @@ export async function loadInitialData(
       surveillanceEquipeRes,
     ] = await Promise.all([
       supabase.from('aerodromes').select('*').order('nom'),
-      supabase.from('surveillances').select('*').order('date_debut', { ascending: false }),
+      // Chargement allégé : `checklist_hierarchy` et `rapport_html` (~4,8 Mo)
+      // sont hydratés ensuite par `ensureSurveillanceDetails` (fond + à l'ouverture).
+      supabase.from('surveillances').select(SURVEILLANCE_COLONNES_LEGERES).order('date_debut', { ascending: false }),
       supabase.from('ecarts').select('*').order('created_at', { ascending: false }),
       // Événements : chargement initial systématique (sinon seules la mémoire
       // IDB locale et le realtime — s'il est live — les fournissent, et un autre
@@ -147,10 +151,14 @@ export async function loadInitialData(
       estScopeExpert ? vide() : supabase.from('formations').select('*').order('date', { ascending: false }),
       supabase.from('inspecteurs').select('*').is('deleted_at', null).order('nom'),
       estScopeExpert ? vide() : supabase.from('competences').select('*'),
-      // Documents techniques du Kit : nécessaires aux experts externes pendant la mission.
-      supabase.from('kit_documents').select('*').order('created_at', { ascending: false }),
+      // Documents techniques du Kit : métadonnées + extraits citables (~0,4 Mo).
+      // `contenu_complet` (~4,5 Mo) est chargé à la demande par le RAG/les agents.
+      supabase.from('kit_documents').select(KIT_DOCUMENT_COLONNES_LEGERES).order('created_at', { ascending: false }),
       estScopeExpert ? vide() : supabase.from('messages').select('*').or(`from_id.eq.${userId},to_id.eq.${userId}`).order('created_at', { ascending: false }).limit(200),
-      estScopeExpert ? vide() : supabase.from('api_keys').select('*').order('service').order('fallback_order'),
+      // Clés API : réservées à l'admin (RLS) — inutile de lancer la requête pour les autres rôles.
+      role === 'admin' && !estScopeExpert
+        ? supabase.from('api_keys').select('*').order('service').order('fallback_order')
+        : vide(),
       supabase.from('planning_equipe').select('*'),
       estScopeExpert ? vide() : supabase.from('registre_entries').select('*').order('date_entree', { ascending: false }),
       estScopeExpert ? vide() : supabase.from('amdec_analyses').select('*').order('updated_at', { ascending: false }),
@@ -169,7 +177,7 @@ export async function loadInitialData(
     // Équipe de surveillance : source de vérité = table junction. Sans cette
     // jointure, l'UI affiche « Équipe non désignée » / « 0 inspecteur(s) ».
     const surveillancesAvecEquipe = groupSurveillanceEquipeIds(
-      (surveillancesRes.data ?? []) as Surveillance[],
+      (surveillancesRes.data ?? []) as unknown as Surveillance[],
       (surveillanceEquipeRes?.data ?? []) as { surveillance_id: string; utilisateur_id: string }[],
     )
 
@@ -257,7 +265,7 @@ export async function loadInitialData(
           return normalise
         }),
         competences: [], // fusionné dans inspecteurs, plus besoin séparément
-        kitDocuments: (kitDocumentsRes.data ?? []) as KitDocument[],
+        kitDocuments: (kitDocumentsRes.data ?? []) as unknown as KitDocument[],
         messages: (messagesRes?.data ?? []).map(unmarshalMessage) as Message[],
         apiKeys: (apiKeysRes?.data ?? []) as ApiKey[],
         registreEntries: (registreEntriesRes?.data ?? []) as RegistreEntry[],

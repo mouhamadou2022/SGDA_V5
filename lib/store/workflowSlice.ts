@@ -151,8 +151,14 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
 
       // ─── Réparation des écarts manquants (surveillances déjà transmises) ──────
       reparerEcartsManquants: async (surveillanceId) => {
-        const surveillance = get().surveillances.find(s => s.id === surveillanceId)
+        let surveillance = get().surveillances.find(s => s.id === surveillanceId)
         if (!surveillance) return { repaired: 0, message: 'Surveillance introuvable' }
+        // `rapport_html` est chargé à la demande : l'hydrater avant de tenter
+        // de reconstruire les écarts depuis le rapport.
+        if (surveillance.rapport_html === undefined) {
+          await get().ensureSurveillanceDetails(surveillanceId)
+          surveillance = get().surveillances.find(s => s.id === surveillanceId) || surveillance
+        }
 
         // 1. Chercher les ecartsRedaction — store IDB en priorité, sinon Supabase
         // any[] volontaire : 3 sources hétérogènes (entités store, lignes
@@ -252,7 +258,7 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
         const surveillancesAReparer = get().surveillances.filter(s => {
           if (s.aerodrome_id !== aerodromeId) return false
           if (!['transmise', 'archivee'].includes(s.statut)) return false
-          const aUnRapport = !!(s.rapport_html || s.rapport_fichier_url || s.rapport_sig_url)
+          const aUnRapport = !!(s.rapport_html || s.rapport_fichier_url || s.rapport_sig_url || s.rapport_pdf_url || s.rapport_type === 'redige' || s.rapport_sections)
           const aDesEcartsOfficiels = get().ecarts.some(e => e.surveillance_id === s.id)
           return aUnRapport && !aDesEcartsOfficiels
         })

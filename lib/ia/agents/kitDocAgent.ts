@@ -672,21 +672,28 @@ export class KitDocAgent {
     const cached = this.analysisCache.get(cacheKey)
     if (cached) return cached
 
-    const reference_base = detecterReferenceBase(doc)
+    // Texte intégral chargé à la demande (exclu du chargement initial)
+    let docSource = doc
+    if (docSource.contenu_complet === undefined) {
+      await useAppStore.getState().ensureKitDocumentContents(docSource.id)
+      docSource = useAppStore.getState().kitDocuments.find(k => k.id === doc.id) || docSource
+    }
+
+    const reference_base = detecterReferenceBase(docSource)
 
     // Générer les extraits réglementaires pertinents via IA
-    const extraitsIA = await this.extractRegulationExtraits(doc, reference_base)
+    const extraitsIA = await this.extractRegulationExtraits(docSource, reference_base)
 
     // Détecter les conflits avec documents existants
-    const conflits = this.detecterConflits(doc)
+    const conflits = this.detecterConflits(docSource)
 
     // Déterminer l'impact
-    const impact = this.estimerImpact(doc, extraitsIA)
+    const impact = this.estimerImpact(docSource, extraitsIA)
 
     const analysis: KitDocAnalysis = {
-      document_id: doc.id,
+      document_id: docSource.id,
       reference_base,
-      type_oaci_detecte: this.detecterTypeOACI(doc),
+      type_oaci_detecte: this.detecterTypeOACI(docSource),
       extraits: extraitsIA,
       domaines_impactes: [...new Set(extraitsIA.flatMap(e => e.domaines))],
       impact,
@@ -2144,9 +2151,14 @@ Génère la fiche de briefing de cette mission et retourne le JSON demandé.`
    * jamais les persister, et l'enrichissement IA lisait un résumé vide.
    */
   async synchroniserExtraits(docId: string): Promise<boolean> {
-    const store = useAppStore.getState()
-    const doc = store.kitDocuments.find(d => d.id === docId)
+    let store = useAppStore.getState()
+    let doc = store.kitDocuments.find(d => d.id === docId)
     if (!doc) return false
+    if (doc.contenu_complet === undefined) {
+      await store.ensureKitDocumentContents(docId)
+      store = useAppStore.getState()
+      doc = store.kitDocuments.find(d => d.id === docId) || doc
+    }
     if (!besoinRegenererExtraits(doc)) return false
     const texte = doc.contenu_complet || ''
     if (texte.trim().length < 200) return false
@@ -2162,9 +2174,16 @@ Génère la fiche de briefing de cette mission et retourne le JSON demandé.`
   }
 
   async extraireTexteDocument(docId: string, force = false): Promise<void> {
-    const store = useAppStore.getState()
-    const doc = store.kitDocuments.find(d => d.id === docId)
+    let store = useAppStore.getState()
+    let doc = store.kitDocuments.find(d => d.id === docId)
     if (!doc) return
+    // Hydrater le texte déjà extrait en base avant de décider d'extraire :
+    // `undefined` signifie « non chargé », pas « document sans texte ».
+    if (doc.contenu_complet === undefined) {
+      await store.ensureKitDocumentContents(docId)
+      store = useAppStore.getState()
+      doc = store.kitDocuments.find(d => d.id === docId) || doc
+    }
     const versionChanged = doc.texte_extrait_version && doc.texte_extrait_version !== doc.version
     if (doc.contenu_complet && !force && !versionChanged) return
 
@@ -2216,10 +2235,15 @@ Génère la fiche de briefing de cette mission et retourne le JSON demandé.`
    */
   async ocrVisionIntegral(docId: string, opts?: { maxPages?: number; onEtape?: (m: string) => void }): Promise<{ pagesLues: number; nbPages: number; termine: boolean }> {
     const vide = { pagesLues: 0, nbPages: 0, termine: true }
-    const store = useAppStore.getState()
-    const premier = store.kitDocuments.find(d => d.id === docId)
+    let store = useAppStore.getState()
+    let premier = store.kitDocuments.find(d => d.id === docId)
     if (!premier?.fichier_url) return vide
     if (!/\.pdf$/i.test(premier.fichier_nom || '')) return vide
+    if (premier.contenu_complet === undefined) {
+      await store.ensureKitDocumentContents(docId)
+      store = useAppStore.getState()
+      premier = store.kitDocuments.find(d => d.id === docId) || premier
+    }
     const { rendrePagesPng, dernierePageLue } = await import('@/lib/services/pdfExtractor')
     // Plafond haut (200 pages ≈ gros RAS scanné en une passe) : la persistance
     // par tranche + la reprise sur marqueurs rendent les gros volumes sûrs.
@@ -2301,10 +2325,15 @@ Génère la fiche de briefing de cette mission et retourne le JSON demandé.`
    *             Sera supprimée après migration vers checklist_templates.
    */
   async genererItemsPourDocument(docId: string, domainesCibles?: string[], type_entite: 'aerodrome' | 'helistation' | 'mixte' | 'tous' = 'aerodrome', aerodromeId?: string): Promise<KitChecklistItemGenere[]> {
-    const store = useAppStore.getState()
-    const doc = store.kitDocuments.find(d => d.id === docId)
+    let store = useAppStore.getState()
+    let doc = store.kitDocuments.find(d => d.id === docId)
     if (!doc) return []
 
+    if (doc.contenu_complet === undefined) {
+      await store.ensureKitDocumentContents(docId)
+      store = useAppStore.getState()
+      doc = store.kitDocuments.find(d => d.id === docId) || doc
+    }
     if (!doc.contenu_complet) {
       await this.extraireTexteDocument(docId)
     }
@@ -2531,6 +2560,8 @@ Format attendu (génère autant d'items que d'exigences distinctes dans le texte
     entite_id?: string
   }): Promise<void> {
     const { portee, type_entite, type_surveillance, force, entite_id } = options
+    // La génération de checklist a besoin du texte intégral des documents.
+    await useAppStore.getState().ensureKitDocumentContents()
     const store = useAppStore.getState()
     const docs = (store.kitDocuments || []).filter(d =>
       d.etat === 'a_jour' || d.etat === 'en_revision'

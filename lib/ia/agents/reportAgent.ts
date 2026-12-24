@@ -250,8 +250,13 @@ Exécute l'instruction et retourne le contenu modifié ou ta réponse directemen
   // ============================================================
 
   async loadReport(request: IAInstruction): Promise<IAResult> {
-    const store = useAppStore.getState()
-    const surveillance = store.surveillances.find(s => s.id === request.surveillanceId)
+    let store = useAppStore.getState()
+    let surveillance = store.surveillances.find(s => s.id === request.surveillanceId)
+    if (surveillance && surveillance.rapport_html === undefined) {
+      await store.ensureSurveillanceDetails(request.surveillanceId)
+      store = useAppStore.getState()
+      surveillance = store.surveillances.find(s => s.id === request.surveillanceId)
+    }
     
     if (!surveillance?.rapport_html) {
       return {

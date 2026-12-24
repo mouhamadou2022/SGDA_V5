@@ -105,6 +105,7 @@ export default function SGSEcartsPage() {
   const addNotification = useAppStore(s => s.addNotification);
   const certifications = useAppStore(s => s.certifications);
   const homologations = useAppStore(s => s.homologations);
+  const ensureSurveillanceDetails = useAppStore(s => s.ensureSurveillanceDetails);
 
   const handleSaveEcarts = (ecarts: EcartRedaction[]) => {
     const otherEcarts = allEcartsRedaction.filter(e => e.surveillance_id !== surveillanceId);
@@ -163,6 +164,11 @@ export default function SGSEcartsPage() {
       return () => { document.body.removeAttribute('data-role'); };
     }
   }, [user?.role]);
+
+  // Hydratation ciblée des champs lourds (checklist_hierarchy, rapport_html)
+  useEffect(() => {
+    if (surveillanceId) void ensureSurveillanceDetails(surveillanceId);
+  }, [surveillanceId, ensureSurveillanceDetails]);
 
   const surveillance = surveillances.find(s => s.id === surveillanceId);
   const aerodrome    = aerodromes.find(a => a.id === surveillance?.aerodrome_id);

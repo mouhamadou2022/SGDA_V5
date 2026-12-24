@@ -1,7 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useMemo } from 'react';
 import { ModuleHeader } from '@/components/layout/ModuleHeader';
 import {
   Users,
@@ -15,19 +14,12 @@ import {
   Shield,
   TrendingUp,
   Gauge,
-  Plus,
-  PenSquare,
-  Trash2,
   Sparkles,
   Compass,
 } from 'lucide-react';
-import { useAppStore, type ApiKey } from '@/lib/store';
-import { DataTable, type Column } from '@/components/ui/DataTable';
-import { FormShell } from '@/components/ui/FormShell';
+import { useAppStore } from '@/lib/store';
 import { FileTraitement } from './FileTraitement';
 import { fileTraitementAdmin, alertesTriage, avecAlertes } from '@/lib/triage';
-
-const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
 
 export default function AdminDashboardModule({ user: _user }: { user: any }) {
   const user = useAppStore(s => s.user);
@@ -202,8 +194,7 @@ export default function AdminDashboardModule({ user: _user }: { user: any }) {
         </div>
       </div>
 
-      {/* ==================== CLÉS API ==================== */}
-      <ApiKeysManager />
+      {/* Les clés API & intégrations sont gérées dans Paramètres (onglet dédié). */}
 
       {/* Footer AERORISQ */}
       <div className="flex items-center justify-center gap-2 text-[11px] text-muted-foreground/40 pt-4">
@@ -213,124 +204,5 @@ export default function AdminDashboardModule({ user: _user }: { user: any }) {
         <span className="text-brand/40">Administrateur</span>
       </div>
     </div>
-  );
-}
-
-// ============================================================
-// COMPOSANT : GESTION DES CLÉS API
-// ============================================================
-function ApiKeysManager() {
-  const selectStyle = { backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`, backgroundPosition: 'right 0.75rem center', backgroundRepeat: 'no-repeat' };
-  const apiKeys = useAppStore(s => s.apiKeys);
-  const addApiKey = useAppStore(s => s.addApiKey);
-  const updateApiKey = useAppStore(s => s.updateApiKey);
-  const deleteApiKey = useAppStore(s => s.deleteApiKey);
-  const [showModal, setShowModal] = useState(false);
-  const [editKey, setEditKey] = useState<ApiKey | null>(null);
-  const [form, setForm] = useState({ service: 'groq', key_value: '', label: '', is_active: true });
-
-  const services = [
-    { value: 'groq', label: 'Groq (IA principale)' },
-    { value: 'openrouter', label: 'OpenRouter (IA fallback)' },
-    { value: 'resend', label: 'Resend (emails)' },
-    { value: 'twilio_account_sid', label: 'Twilio Account SID' },
-    { value: 'twilio_auth_token', label: 'Twilio Auth Token' },
-    { value: 'twilio_auth_sid', label: 'Twilio Auth SID' },
-    { value: 'twilio_phone', label: 'Twilio Phone Number' },
-  ];
-
-  const openAdd = () => { setEditKey(null); setForm({ service: 'groq', key_value: '', label: '', is_active: true }); setShowModal(true); };
-  const openEdit = (k: ApiKey) => { setEditKey(k); setForm({ service: k.service, key_value: k.key_value, label: k.label || '', is_active: k.is_active }); setShowModal(true); };
-
-  const handleSave = async () => {
-    if (!form.key_value.trim()) return;
-    if (editKey) {
-      await updateApiKey(editKey.id, { service: form.service, key_value: form.key_value, label: form.label, is_active: form.is_active });
-    } else {
-      await addApiKey({ service: form.service, key_value: form.key_value, label: form.label, is_active: form.is_active, fallback_order: apiKeys.filter(k => k.service === form.service).length });
-    }
-    setShowModal(false);
-  };
-
-  const handleDelete = async (id: string) => {
-    if (confirm('Supprimer cette clé API ?')) await deleteApiKey(id);
-  };
-
-  const getServiceLabel = (s: string) => services.find(x => x.value === s)?.label || s;
-
-  const columns: Column<ApiKey>[] = [
-    {
-      key: 'service',
-      header: 'Service',
-      render: (k) => <span className="text-xs font-medium">{getServiceLabel(k.service)}</span>,
-    },
-    {
-      key: 'key_value',
-      header: 'Clé',
-      render: (k) => <code className="text-[11px] font-mono bg-muted px-1.5 py-0.5 rounded">{k.key_value.substring(0, 12)}...</code>,
-    },
-    {
-      key: 'statut',
-      header: 'Statut',
-      render: (k) => <span className={`badge ${k.is_active ? 'success' : 'neutral'}`}>{k.is_active ? 'Actif' : 'Inactif'}</span>,
-    },
-    {
-      key: 'actions',
-      header: 'Actions',
-      className: 'text-right',
-      headerClassName: 'text-right',
-      render: (k) => (
-        <div className="flex gap-1">
-          <button className="action-button" aria-label="Modifier" title="Modifier" onClick={() => openEdit(k)}><PenSquare className="w-3.5 h-3.5" /></button>
-          <button className="action-button text-danger" aria-label="Supprimer" title="Supprimer" onClick={() => handleDelete(k.id)}><Trash2 className="w-3.5 h-3.5" /></button>
-        </div>
-      ),
-    },
-  ];
-
-  return (
-    <>
-      <DataTable
-        data={apiKeys}
-        columns={columns}
-        keyExtractor={(k) => k.id}
-        emptyState={{ icon: Key, title: 'Aucune clé API enregistrée', description: 'Les clés dans .env.local sont utilisées par défaut' }}
-        cardProps={{ title: 'Clés API', icon: <Key className="h-5 w-5 text-brand" />, badge: <button className="btn btn-primary btn-sm gap-1" onClick={openAdd}><Plus className="w-3.5 h-3.5" />Ajouter</button> }}
-      />
-      {showModal && createPortal(
-        <FormShell open={showModal} onClose={() => setShowModal(false)}
-          title={editKey ? 'Modifier la clé API' : 'Ajouter une clé API'}
-          icon={Key} size="md"
-          footer={<div className="flex gap-2"><button className="btn btn-secondary" onClick={() => setShowModal(false)}>Annuler</button><button className="btn btn-primary" onClick={handleSave}>{editKey ? 'Enregistrer' : 'Ajouter'}</button></div>}
-        >
-          <div className="space-y-4">
-            <div className="form-field">
-              <label className="filter-label">Service</label>
-              <select aria-label="Service" className={`form-select ${focusClass}`} style={selectStyle}
-                value={form.service} onChange={e => setForm({ ...form, service: e.target.value })}>
-                {services.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
-              </select>
-            </div>
-            <div className="form-field">
-              <label className="filter-label">Clé API</label>
-              <input aria-label="sk-or-... ou gsk_... ou re_..." className={`form-input ${focusClass}`} value={form.key_value}
-                onChange={e => setForm({ ...form, key_value: e.target.value })}
-                placeholder="sk-or-... ou gsk_... ou re_..." />
-            </div>
-            <div className="form-field">
-              <label className="filter-label">Libellé (optionnel)</label>
-              <input aria-label="ex: Clé principale Groq" className={`form-input ${focusClass}`} value={form.label}
-                onChange={e => setForm({ ...form, label: e.target.value })}
-                placeholder="ex: Clé principale Groq" />
-            </div>
-            <label className="form-checkbox cursor-pointer">
-              <input type="checkbox" checked={form.is_active}
-                onChange={e => setForm({ ...form, is_active: e.target.checked })} />
-              <span className="text-sm">Clé active</span>
-            </label>
-          </div>
-        </FormShell>, document.body
-      )}
-    </>
   );
 }

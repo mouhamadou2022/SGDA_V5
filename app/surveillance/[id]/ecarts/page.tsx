@@ -62,6 +62,7 @@ export default function EcartsPage() {
   const delegations = useAppStore(s => s.delegations);
   const certifications = useAppStore(s => s.certifications);
   const homologations = useAppStore(s => s.homologations);
+  const ensureSurveillanceDetails = useAppStore(s => s.ensureSurveillanceDetails);
 
   // Délégué : il ne rédige/signe QUE les écarts de ses domaines délégués.
   // Sans ce filtre il voyait les 52 items NS/NV de toute la surveillance et ne
@@ -87,6 +88,11 @@ export default function EcartsPage() {
       return () => { document.body.removeAttribute('data-role'); };
     }
   }, [user?.role]);
+
+  // Hydratation ciblée des champs lourds (checklist_hierarchy, rapport_html)
+  useEffect(() => {
+    if (surveillanceId) void ensureSurveillanceDetails(surveillanceId);
+  }, [surveillanceId, ensureSurveillanceDetails]);
 
   const surveillance = surveillances.find(s => s.id === surveillanceId);
   const aerodrome = aerodromes.find(a => a.id === surveillance?.aerodrome_id);
@@ -130,7 +136,7 @@ export default function EcartsPage() {
         resultat: item.resultat as 'NS' | 'NV',
         observation: item.observation || '',
       }));
-  }, [surveillanceId, getItemsNSNVFromHierarchy, estDelegataire, mesDomainesDelegues]);
+  }, [surveillanceId, surveillance?.checklist_hierarchy, getItemsNSNVFromHierarchy, estDelegataire, mesDomainesDelegues]);
 
   const setEcartsRedaction = useAppStore(s => s.setEcartsRedaction);
   const allEcartsRedaction = useAppStore(s => s.ecartsRedaction);
@@ -209,7 +215,7 @@ export default function EcartsPage() {
   const checklistItemsComplets = useMemo(() => {
     const raw = getChecklistItemsFromHierarchy(surveillanceId) as any[];
     return raw.filter(item => item.domaine !== 'SGS');
-  }, [surveillanceId, getChecklistItemsFromHierarchy]);
+  }, [surveillanceId, surveillance?.checklist_hierarchy, getChecklistItemsFromHierarchy]);
 
   const statsSA = useMemo(() => checklistItemsComplets.filter(i => i.resultat === 'SA').length, [checklistItemsComplets]);
   const statsNA = useMemo(() => checklistItemsComplets.filter(i => i.resultat === 'NA').length, [checklistItemsComplets]);
@@ -281,6 +287,17 @@ export default function EcartsPage() {
           <button onClick={() => router.push('/')} className="btn btn-primary">
             Retour à la liste
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (surveillance.checklist_hierarchy === undefined) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center" role="status" aria-live="polite">
+        <div className="text-center space-y-3">
+          <div className="w-10 h-10 mx-auto rounded-full border-2 border-brand border-t-transparent animate-spin" aria-hidden="true" />
+          <p className="text-sm text-muted-foreground">Chargement des écarts…</p>
         </div>
       </div>
     );

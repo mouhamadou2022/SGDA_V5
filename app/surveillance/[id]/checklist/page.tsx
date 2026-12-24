@@ -290,6 +290,7 @@ export default function ChecklistPage() {
   const checklistItems = useAppStore(s => s.checklistItems)
   const masterChecklists = useAppStore(s => s.masterChecklists)
   const plannings = useAppStore(s => s.plannings)
+  const ensureSurveillanceDetails = useAppStore(s => s.ensureSurveillanceDetails)
 
   const { determineChecklistType } = useDecisionChecklist();
 
@@ -908,6 +909,11 @@ component: (
     }
   }, [user?.role]);
 
+  // Hydratation ciblée de la hiérarchie de checklist et du rapport
+  useEffect(() => {
+    if (surveillanceId) void ensureSurveillanceDetails(surveillanceId);
+  }, [surveillanceId, ensureSurveillanceDetails]);
+
   // Calcul automatique du type UI à partir de la recommandation du profil
   useEffect(() => {
     if (!surveillance || !aerodrome) return;
@@ -1009,6 +1015,19 @@ component: (
           <button onClick={() => router.push('/')} className="btn btn-primary">
             Retour à la liste
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Hiérarchie en cours de chargement (chargement initial allégé) : attendre
+  // avant de monter la checklist pour ne pas l'initialiser sans les items.
+  if (surveillance.checklist_hierarchy === undefined) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center" role="status" aria-live="polite">
+        <div className="text-center space-y-3">
+          <div className="w-10 h-10 mx-auto rounded-full border-2 border-brand border-t-transparent animate-spin" aria-hidden="true" />
+          <p className="text-sm text-muted-foreground">Chargement de la checklist…</p>
         </div>
       </div>
     );

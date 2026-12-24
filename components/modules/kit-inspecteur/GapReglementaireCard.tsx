@@ -5,7 +5,7 @@
 
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Scale, SearchCheck } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
 import { Card } from '@/components/ui/card'
@@ -30,7 +30,14 @@ export default function GapReglementaireCard() {
   const ecarts = useAppStore(s => s.ecarts)
   const surveillances = useAppStore(s => s.surveillances)
   const aerodromes = useAppStore(s => s.aerodromes)
+  const ensureKitDocumentContents = useAppStore(s => s.ensureKitDocumentContents)
   const [aerodromeId, setAerodromeId] = useState('')
+
+  // L'analyse de couverture a besoin du texte intégral des documents ; il est
+  // exclu du chargement initial et hydraté à l'ouverture de cette carte.
+  useEffect(() => {
+    void ensureKitDocumentContents()
+  }, [ensureKitDocumentContents])
 
   const aerodrome = useMemo(
     () => aerodromes.find(a => a.id === aerodromeId) || null,

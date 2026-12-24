@@ -7,6 +7,9 @@ import {
   fusionnerEnquetes,
   fusionnerUtilisateurs,
   fusionnerInspecteurs,
+  fusionnerSurveillancesLegere,
+  allegerSurveillancePourPersistance,
+  allegerKitDocumentPourPersistance,
   rehydraterChecklists,
 } from '../hydratation'
 
@@ -85,5 +88,40 @@ describe('rehydraterChecklists', () => {
   test('sans hiérarchie → vide, avec → clés par surveillance', () => {
     expect(rehydraterChecklists(undefined)).toEqual({ hierarchyFromDb: {}, itemsFromDb: {} })
     expect(rehydraterChecklists([{ id: 's1' }] as never).hierarchyFromDb).toEqual({})
+  })
+})
+
+describe('chargement allégé (champs lourds à la demande)', () => {
+  test('fusionnerSurveillancesLegere conserve les champs lourds du cache local', () => {
+    const locales = [{ id: 's1', rapport_html: '<p>local</p>', checklist_hierarchy: [{ id: 'd1' }] }]
+    const distantes = [{ id: 's1', statut: 'en_cours', observations: 'ok' }]
+    const fusion = fusionnerSurveillancesLegere(distantes as never, locales as never) as unknown as Array<Record<string, unknown>>
+    expect(fusion[0]).toMatchObject({
+      id: 's1',
+      statut: 'en_cours',
+      rapport_html: '<p>local</p>',
+      checklist_hierarchy: [{ id: 'd1' }],
+    })
+  })
+
+  test('fusionnerSurveillancesLegere garde le distant quand il fournit le champ', () => {
+    const locales = [{ id: 's1', rapport_html: '<p>ancien</p>' }]
+    const distantes = [{ id: 's1', rapport_html: '<p>récent</p>' }]
+    const fusion = fusionnerSurveillancesLegere(distantes as never, locales as never) as unknown as Array<Record<string, unknown>>
+    expect(fusion[0].rapport_html).toBe('<p>récent</p>')
+  })
+
+  test('allègement persistance : rapport_html et contenu_complet retirés, le reste conservé', () => {
+    const surv = allegerSurveillancePourPersistance({
+      id: 's1', rapport_html: '<p>x</p>', checklist_hierarchy: [{ id: 'd1' }],
+    } as never) as unknown as Record<string, unknown>
+    expect(surv).not.toHaveProperty('rapport_html')
+    expect(surv.checklist_hierarchy).toEqual([{ id: 'd1' }])
+
+    const kit = allegerKitDocumentPourPersistance({
+      id: 'k1', contenu_complet: 'long texte', extraits: [{ reference: 'RAS 14' }],
+    } as never) as unknown as Record<string, unknown>
+    expect(kit).not.toHaveProperty('contenu_complet')
+    expect(kit.extraits).toEqual([{ reference: 'RAS 14' }])
   })
 })

@@ -19,6 +19,7 @@ export default function RapportPage() {
   const ecarts = useAppStore(s => s.ecarts)
   const updateSurveillance = useAppStore(s => s.updateSurveillance);
   const addNotification = useAppStore(s => s.addNotification);
+  const ensureSurveillanceDetails = useAppStore(s => s.ensureSurveillanceDetails);
 
   const replaceFileRef = useRef<HTMLInputElement>(null)
   const [action, setAction] = useState<'idle' | 'generating' | 'uploading'>('idle')
@@ -37,6 +38,11 @@ export default function RapportPage() {
       return () => { document.body.removeAttribute('data-role'); };
     }
   }, [user?.role]);
+
+  // Hydratation ciblée des champs lourds (rapport_html, checklist_hierarchy)
+  useEffect(() => {
+    if (surveillanceId) void ensureSurveillanceDetails(surveillanceId);
+  }, [surveillanceId, ensureSurveillanceDetails]);
 
   const surveillance = surveillances.find(s => s.id === surveillanceId);
   const aerodrome = aerodromes.find(a => a.id === surveillance?.aerodrome_id);
@@ -69,6 +75,17 @@ export default function RapportPage() {
           <button onClick={() => router.push('/')} className="btn btn-primary">
             Retour à la liste
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (surveillance.checklist_hierarchy === undefined) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center" role="status" aria-live="polite">
+        <div className="text-center space-y-3">
+          <div className="w-10 h-10 mx-auto rounded-full border-2 border-brand border-t-transparent animate-spin" aria-hidden="true" />
+          <p className="text-sm text-muted-foreground">Chargement du rapport…</p>
         </div>
       </div>
     );

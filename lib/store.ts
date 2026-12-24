@@ -390,6 +390,7 @@ export interface AppStore extends
 // uniques dans lib/store/<nom>Slice.ts (réexportées en tête de fichier).
 
 import { zustandIDBStorage } from '@/lib/persistence/zustandStorage'
+import { allegerKitDocumentPourPersistance, allegerSurveillancePourPersistance } from '@/lib/hydratation'
 
 // Helpers stripHtmlToText, normalizeEcartNiveau, extractEcartsFromRapportHtml :
 // usage exclusif du workflow — déplacés dans lib/store/workflowSlice.ts.
@@ -612,9 +613,9 @@ export const useAppStore = create<AppStore>()(
     {
       storage: zustandIDBStorage,
       name: 'sgda-storage',
-      version: 4,
+      version: 5,
       migrate: (persistedState: unknown, version: number) => {
-        if (version >= 4) return persistedState as never
+        if (version >= 5) return persistedState as never
         // Migration progressive : préserver les données existantes,
         // ne réinitialiser que ce qui est nécessaire pour la nouvelle version
         const old = (persistedState || {}) as Record<string, unknown>
@@ -631,12 +632,34 @@ export const useAppStore = create<AppStore>()(
           ? (old.evenements as Array<Record<string, unknown>>).map(e => ({ ...e, gravite: normaliserGraviteV4(e.gravite) }))
           : []
 
-        if (version === 3) {
-          return { ...old, evenements } as never
+        // v5 : allègement du snapshot persisté (champs lourds rechargés à la
+        // demande, clés API retirées du navigateur) — gain ~6,5 Mo à chaque écriture.
+        const alleger = (etat: Record<string, unknown>) => {
+          const copie: Record<string, unknown> = { ...etat, evenements }
+          if (Array.isArray(copie.surveillances)) {
+            copie.surveillances = (copie.surveillances as Array<Record<string, unknown>>).map(ligne => {
+              const l = { ...(ligne || {}) }
+              delete l.rapport_html
+              return l
+            })
+          }
+          if (Array.isArray(copie.kitDocuments)) {
+            copie.kitDocuments = (copie.kitDocuments as Array<Record<string, unknown>>).map(ligne => {
+              const l = { ...(ligne || {}) }
+              delete l.contenu_complet
+              return l
+            })
+          }
+          delete copie.apiKeys
+          return copie
         }
 
-        // Migration v1/v2 → v4 : préserver les données existantes
-        return {
+        if (version === 3 || version === 4) {
+          return alleger({ ...old, evenements }) as never
+        }
+
+        // Migration v1/v2 → v5 : préserver les données existantes
+        return alleger({
           aerodromes: Array.isArray(old.aerodromes) ? old.aerodromes : [],
           utilisateurs: Array.isArray(old.utilisateurs) ? old.utilisateurs : [],
           ecarts: Array.isArray(old.ecarts) ? old.ecarts : [],
@@ -655,13 +678,14 @@ export const useAppStore = create<AppStore>()(
           notifications: Array.isArray(old.notifications) ? old.notifications : [],
           delegations: Array.isArray(old.delegations) ? old.delegations : [],
           dossiers: Array.isArray(old.dossiers) ? old.dossiers : [],
-          evenements,
-        } as never
+        }) as never
       },
       partialize: (state) => ({
         // Données métier critiques — doivent survivre au rechargement
         aerodromes: state.aerodromes,
-        surveillances: state.surveillances,
+        // Champs lourds exclus du snapshot persisté (rechargés depuis Supabase) :
+        // - rapport_html (~2 Mo) ; checklist_hierarchy reste persistée pour le hors-ligne.
+        surveillances: (state.surveillances || []).map(allegerSurveillancePourPersistance),
         ecarts: state.ecarts,
         ecartsRedaction: state.ecartsRedaction,
         historiqueEcarts: state.historiqueEcarts,
@@ -684,7 +708,8 @@ export const useAppStore = create<AppStore>()(
         delegations: state.delegations,
         alertesSecurite: state.alertesSecurite,
         fichesPresence: state.fichesPresence,
-        kitDocuments: state.kitDocuments,
+        // contenu_complet (~4,5 Mo) exclu : chargé à la demande (RAG/agents).
+        kitDocuments: (state.kitDocuments || []).map(allegerKitDocumentPourPersistance),
         masterChecklists: state.masterChecklists,
         archivedMasterChecklists: state.archivedMasterChecklists,
         templateVersions: state.templateVersions,
@@ -694,7 +719,8 @@ export const useAppStore = create<AppStore>()(
         theme: state.theme,
         notifications: state.notifications,
         messages: state.messages,
-        apiKeys: state.apiKeys,
+        // Clés API : jamais persistées dans le navigateur (secret sensible) —
+        // rechargées depuis Supabase (RLS admin) à chaque session.
         auditLogs: state.auditLogs,
         iaSuggestions: state.iaSuggestions,
         suggestionFeedbacks: state.suggestionFeedbacks,

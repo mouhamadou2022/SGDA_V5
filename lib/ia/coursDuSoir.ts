@@ -65,6 +65,9 @@ export async function coursDuSoir(opts?: {
   }
   enCours = true
   try {
+    // Hydrater le texte intégral (exclu du chargement initial) avant de
+    // déterminer les documents réellement dépourvus de texte.
+    await useAppStore.getState().ensureKitDocumentContents()
     const dire = opts?.onEtape ?? (() => {})
     let chaud = false
     try {

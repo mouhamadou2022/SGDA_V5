@@ -10,6 +10,38 @@ export interface DatastoreResult<T> {
   error: string | null
 }
 
+// Colonnes volumineuses exclues du chargement initial (chargées à la demande
+// via `ensureSurveillanceDetails` / `ensureKitDocumentContents`) :
+// - surveillances : `checklist_hierarchy` (~2,9 Mo), `rapport_html` (~2 Mo)
+// - kit_documents : `contenu_complet` (~4,5 Mo)
+// Les listes explicites évitent de rapatrier ces champs au démarrage tout en
+// conservant 100 % des autres colonnes (y compris celles ajoutées en base).
+export const SURVEILLANCE_COLONNES_LEGERES = [
+  'id', 'aerodrome_id', 'planning_id', 'type', 'portee', 'chef_id',
+  'date_debut', 'date_fin', 'statut', 'score_global', 'progression',
+  'observations', 'justification_declenchement', 'suggestions_maintien',
+  'rapport_type', 'rapport_fichier_url', 'rapport_fichier_nom',
+  'rapport_signe_par', 'rapport_signe_le', 'rapport_sig_url',
+  'lettre_html', 'lettre_signee_url',
+  'signatures_checklist', 'signatures_ecarts', 'signatures_rapport',
+  'transmitted_at', 'created_at', 'updated_at', 'created_by', 'updated_by',
+  'deleted_at', 'deleted_by', 'equipe_ids', 'rapport_pdf_url',
+  'checklist_pdf_url', 'sgs_evaluation_prepa', 'sgs_evaluation_signee_le',
+  'sgs_ecarts_signes_le', 'checklist_suivi_ecarts', 'checklist_pac',
+  'rapport_sections', 'rapport_versions', 'groupes',
+].join(', ')
+
+export const KIT_DOCUMENT_COLONNES_LEGERES = [
+  'id', 'nom', 'type_document', 'version', 'date_revision', 'etat',
+  'domaines', 'fichier_url', 'fichier_nom', 'fichier_taille', 'mots_cles',
+  'type_document_oaci', 'resume', 'accessible_exploitant', 'telechargements',
+  'created_at', 'updated_at', 'created_by', 'format', 'reference_base',
+  'extraits', 'ia_analyse_at', 'ia_impact', 'shared_aerodrome_ids',
+  'partage_exploitant', 'texte_extrait_le', 'items_generes',
+  'items_generes_le', 'items_generes_version', 'texte_extrait_version',
+  'confidentialite',
+].join(', ')
+
 // ── Auto-réparation des écritures ────────────────────────────────────────────
 // PostgREST rejette toute écriture mentionnant une colonne absente du schéma
 // (ex : migration pas encore exécutée). On extrait le nom de la colonne fautive

@@ -65,6 +65,11 @@ export interface KitDocument {
 export interface KitSlice {
   kitDocuments: KitDocument[]
   setKitDocuments: (documents: KitDocument[]) => void
+  /**
+   * Hydrate à la demande `contenu_complet` (exclu du chargement initial) pour
+   * les documents qui en sont dépourvus dans le store. Sans argument : tous.
+   */
+  ensureKitDocumentContents: (ids?: string | string[]) => Promise<void>
   addKitDocument: (document: Omit<KitDocument, 'id' | 'created_at' | 'updated_at' | 'telechargements'> & { id?: string }) => Promise<KitDocument>
   updateKitDocument: (id: string, data: Partial<KitDocument>) => void
   deleteKitDocument: (id: string) => void
@@ -88,6 +93,33 @@ export const createKitDocumentsSlice: StateCreator<AppStore, [], [], KitSlice> =
   kitDocuments: [],
 
   setKitDocuments: (documents) => set({ kitDocuments: documents }),
+
+  ensureKitDocumentContents: async (ids) => {
+    const demandes = ids === undefined
+      ? get().kitDocuments.map(d => d.id)
+      : (Array.isArray(ids) ? ids : [ids])
+    const aCharger = new Set(
+      demandes.filter(id => {
+        const doc = get().kitDocuments.find(k => k.id === id)
+        return !!doc && doc.contenu_complet === undefined
+      }),
+    )
+    if (aCharger.size === 0) return
+    try {
+      const result = await import('../datastore').then(m => m.fetchKitDocumentsContenus([...aCharger]))
+      if (result.error || !result.data) return
+      const parId = new Map(result.data.map(d => [d.id, d.contenu_complet ?? '']))
+      set((state) => ({
+        kitDocuments: state.kitDocuments.map(doc =>
+          aCharger.has(doc.id) && doc.contenu_complet === undefined
+            ? { ...doc, contenu_complet: parId.get(doc.id) ?? '' }
+            : doc,
+        ),
+      }))
+    } catch {
+      /* silencieux : le document reste utilisable sans texte intégral */
+    }
+  },
 
   addKitDocument: async (document) => {
     const id = document.id || crypto.randomUUID();

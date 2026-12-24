@@ -70,7 +70,7 @@ Réponds UNIQUEMENT en JSON avec la structure :
 export class ChecklistVerificationEngine {
 
   async verifier(surveillanceId: string): Promise<VerificationReport | null> {
-    const store = useAppStore.getState()
+    let store = useAppStore.getState()
     const surveillance = store.surveillances.find(s => s.id === surveillanceId)
     if (!surveillance) return null
 
@@ -84,6 +84,12 @@ export class ChecklistVerificationEngine {
     // 2. Vérifier les gaps de couverture (documents non évolués)
     const gaps: CoverageGap[] = []
     const docsStables = documents.filter(d => !d.aEvolue && d.itemsCount > 0)
+    // Texte intégral chargé à la demande pour les documents à analyser
+    const idsAAnalyser = docsStables.map(d => d.docId)
+    if (idsAAnalyser.length > 0) {
+      await useAppStore.getState().ensureKitDocumentContents(idsAAnalyser)
+      store = useAppStore.getState()
+    }
     for (const doc of docsStables) {
       const docObj = store.kitDocuments.find(k => k.id === doc.docId)
       if (!docObj?.contenu_complet) continue

@@ -78,6 +78,7 @@ export default function SurveillanceDetailPage() {
   const reparerEcartsManquants = useAppStore(s => s.reparerEcartsManquants);
   const ecartsRedaction = useAppStore(s => s.ecartsRedaction);
   const addNotification = useAppStore(s => s.addNotification);
+  const ensureSurveillanceDetails = useAppStore(s => s.ensureSurveillanceDetails);
   const [stepperAction, setStepperAction] = useState<string | null>(null);
   const [showLettreModal, setShowLettreModal] = useState(false);
   const [showRapportModal, setShowRapportModal] = useState(false);
@@ -105,6 +106,11 @@ export default function SurveillanceDetailPage() {
       setShowRapportModal(true);
     }
   }, [searchParams]);
+
+  // Hydratation ciblée des champs lourds (checklist_hierarchy, rapport_html)
+  useEffect(() => {
+    if (surveillanceId) void ensureSurveillanceDetails(surveillanceId);
+  }, [surveillanceId, ensureSurveillanceDetails]);
 
   const surveillance = surveillances.find(s => s.id === surveillanceId);
   const aerodrome = aerodromes.find(a => a.id === surveillance?.aerodrome_id);
@@ -343,6 +349,18 @@ export default function SurveillanceDetailPage() {
           <button onClick={() => router.push('/')} className="btn btn-primary">
             Retour à la liste
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Hiérarchie en cours de chargement (chargement initial allégé)
+  if (surveillance.checklist_hierarchy === undefined) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center" role="status" aria-live="polite">
+        <div className="text-center space-y-3">
+          <div className="w-10 h-10 mx-auto rounded-full border-2 border-brand border-t-transparent animate-spin" aria-hidden="true" />
+          <p className="text-sm text-muted-foreground">Chargement de la surveillance…</p>
         </div>
       </div>
     );

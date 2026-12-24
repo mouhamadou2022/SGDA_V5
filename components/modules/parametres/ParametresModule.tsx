@@ -11,7 +11,7 @@ import {
   Settings, Palette, SlidersHorizontal, Sun, Moon, Monitor,
   Type, Table2, Accessibility, Save, RotateCcw, CheckCircle2,
   AlertTriangle, Info, Building2, User as UserIcon,
-  Scale, Bell, Boxes, Database, Map as MapIcon, Sparkles, Bot,
+  Scale, Bell, Boxes, Database, Map as MapIcon, Sparkles, Bot, KeyRound,
 } from 'lucide-react'
 import { RiskSettingsPanel } from './RiskSettingsPanel'
 import { NotificationsSettingsPanel } from './NotificationsSettingsPanel'
@@ -24,6 +24,7 @@ import { MessageTemplatesPanel } from './MessageTemplatesPanel'
 import { ReferentielPanel } from './ReferentielPanel'
 import SkillsStudioPanel from './skills/SkillsStudioPanel'
 import AgentsMcpStudioPanel from './agents/AgentsMcpStudioPanel'
+import ApiKeysPanel from './ApiKeysPanel'
 import type { AuthUser } from '@/lib/auth'
 import { useAppStore } from '@/lib/store'
 import { Card } from '@/components/ui/card'
@@ -45,7 +46,7 @@ interface Props { user: AuthUser }
 
 type StatutSync = 'idle' | 'enregistrement' | 'serveur' | 'local'
 
-type OngletId = 'organisation' | 'risque' | 'regles' | 'referentiel' | 'notifications' | 'modules' | 'skills' | 'agents' | 'systeme' | 'affichage'
+type OngletId = 'organisation' | 'risque' | 'regles' | 'referentiel' | 'notifications' | 'integrations' | 'modules' | 'skills' | 'agents' | 'systeme' | 'affichage'
 
 const LIBELLE_STATUT: Record<StatutSync, string> = {
   idle: '',
@@ -84,6 +85,7 @@ export default function ParametresModule({ user }: Props) {
         { id: 'regles', label: 'Règles métier', icon: SlidersHorizontal },
         { id: 'referentiel', label: 'Référentiel', icon: MapIcon },
         { id: 'notifications', label: 'Notifications', icon: Bell },
+        { id: 'integrations', label: 'Intégrations & clés API', icon: KeyRound },
         { id: 'modules', label: 'Modules', icon: Boxes },
         { id: 'skills', label: 'AERORISQ Skills', icon: Sparkles },
         { id: 'agents', label: 'AERORISQ Agents & MCP', icon: Bot },
@@ -485,6 +487,12 @@ export default function ParametresModule({ user }: Props) {
         <div role="tabpanel" id="parametres-panel-notifications" aria-labelledby="parametres-tab-notifications" className="space-y-6">
           <NotificationsSettingsPanel user={user} />
           <MessageTemplatesPanel user={user} />
+        </div>
+      )}
+
+      {isAdmin && onglet === 'integrations' && (
+        <div role="tabpanel" id="parametres-panel-integrations" aria-labelledby="parametres-tab-integrations">
+          <ApiKeysPanel />
         </div>
       )}
 

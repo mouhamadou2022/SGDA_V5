@@ -377,7 +377,7 @@ export class AssistantAgent {
             statut: s.statut,
             score: s.score_global ?? null,
             nb_ecarts: (store.ecarts || []).filter((e) => e.surveillance_id === s.id).length,
-            rapport_disponible: !!(s.rapport_html || s.rapport_type || s.rapport_fichier_url),
+            rapport_disponible: !!(s.rapport_html || s.rapport_type || s.rapport_fichier_url || s.rapport_pdf_url || s.rapport_sig_url || s.rapport_sections),
           }))
       : undefined
 

@@ -8,7 +8,7 @@
 import { dedupeHierarchyItems } from './checklistNormalize';
 import { flattenHierarchyItems } from './store/checklistSlice';
 import type {
-  Surveillance, ChecklistItem, DomaineChecklist, Utilisateur, Inspecteur,
+  Surveillance, ChecklistItem, DomaineChecklist, Utilisateur, Inspecteur, KitDocument,
 } from './store';
 
 function dateDe(e: unknown): number {
@@ -110,6 +110,44 @@ export function fusionnerInspecteurs(
       !(i.matricule && matricules.has(i.matricule))
     ),
   ]
+}
+
+/**
+ * Fusion d'une liste de surveillances allégée (sans `rapport_html` ni
+ * `checklist_hierarchy`) avec le cache local déjà hydraté : les champs lourds
+ * déjà présents localement sont conservés, les autres attendent
+ * `ensureSurveillanceDetails`.
+ */
+export function fusionnerSurveillancesLegere(
+  distantes: Surveillance[] | undefined,
+  locales: Surveillance[] | undefined,
+): Surveillance[] {
+  const parId = new Map((locales || []).map(s => [s.id, s]))
+  return (distantes || []).map(d => {
+    const locale = parId.get(d.id)
+    if (!locale) return d
+    return {
+      ...d,
+      rapport_html: d.rapport_html !== undefined ? d.rapport_html : locale.rapport_html,
+      checklist_hierarchy: d.checklist_hierarchy !== undefined ? d.checklist_hierarchy : locale.checklist_hierarchy,
+    }
+  })
+}
+
+/** Retire `rapport_html` du snapshot persisté (volumineux, rechargé à la demande). */
+export function allegerSurveillancePourPersistance(s: Surveillance): Surveillance {
+  if (!s || !('rapport_html' in s)) return s
+  const copie: Record<string, unknown> = { ...s }
+  delete copie.rapport_html
+  return copie as unknown as Surveillance
+}
+
+/** Retire `contenu_complet` du snapshot persisté (volumineux, rechargé à la demande). */
+export function allegerKitDocumentPourPersistance(doc: KitDocument): KitDocument {
+  if (!doc || !('contenu_complet' in doc)) return doc
+  const copie: Record<string, unknown> = { ...doc }
+  delete copie.contenu_complet
+  return copie as unknown as KitDocument
 }
 
 export interface ChecklistsRehydratees {

@@ -576,8 +576,13 @@ ${JSON.stringify(contextData, null, 2)}`,
     force?: boolean
   }): Promise<KitChecklistItemGenere[]> {
     const store = useAppStore.getState()
-    const doc = store.kitDocuments.find(d => d.id === params.docId)
+    let doc = store.kitDocuments.find(d => d.id === params.docId)
     if (!doc) return []
+    // Texte intégral chargé à la demande (exclu du chargement initial)
+    if (doc.contenu_complet === undefined) {
+      await store.ensureKitDocumentContents(doc.id)
+      doc = useAppStore.getState().kitDocuments.find(d => d.id === params.docId) || doc
+    }
 
     const aerodrome = params.aerodromeId
       ? store.aerodromes.find(a => a.id === params.aerodromeId) ?? null

@@ -843,7 +843,7 @@ const OUTILS: OutilPilote[] = [
         site: aero.code_oaci, type: (surv as any).type,
         date_debut: surv.date_debut, date_fin: surv.date_fin, statut: surv.statut,
         score_global: surv.score_global ?? null, portee: surv.portee || [],
-        rapport_disponible: !!(surv.rapport_html || surv.rapport_type || surv.rapport_fichier_url),
+        rapport_disponible: !!(surv.rapport_html || surv.rapport_type || surv.rapport_fichier_url || surv.rapport_pdf_url || surv.rapport_sig_url || surv.rapport_sections),
         observations: (surv.observations || '').substring(0, 500),
         ecarts_lies: lies.map(e => ({ reference: e.reference, niveau: e.niveau_risque, statut: e.statut })),
       })

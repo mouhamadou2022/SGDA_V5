@@ -115,6 +115,12 @@ export interface SurveillanceSlice {
   addSurveillance: (surveillance: Omit<Surveillance, 'id' | 'created_at' | 'updated_at'>) => Promise<Surveillance>
   updateSurveillance: (id: string, data: Partial<Surveillance>) => Promise<void>
   deleteSurveillance: (id: string) => Promise<void>
+  /**
+   * Hydrate à la demande les champs lourds exclus du chargement initial
+   * (`checklist_hierarchy`, `rapport_html`) pour une ou plusieurs surveillances.
+   * Sans argument : toutes celles qui en sont dépourvues dans le store.
+   */
+  ensureSurveillanceDetails: (ids?: string | string[]) => Promise<void>
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -128,6 +134,52 @@ export const createSurveillancesSlice: StateCreator<AppStore, [], [], Surveillan
   setSurveillances: (surveillances) => set({ surveillances }),
 
   setCurrentSurveillance: (surveillance) => set({ currentSurveillance: surveillance }),
+
+  ensureSurveillanceDetails: async (ids) => {
+    const demandes = ids === undefined
+      ? get().surveillances.map(s => s.id)
+      : (Array.isArray(ids) ? ids : [ids])
+    const aCharger = new Set(
+      demandes.filter(id => {
+        const s = get().surveillances.find(sv => sv.id === id)
+        return !!s && (s.checklist_hierarchy === undefined || s.rapport_html === undefined)
+      }),
+    )
+    if (aCharger.size === 0) return
+    try {
+      const result = await datastore.fetchSurveillancesDetails([...aCharger])
+      if (result.error || !result.data) return
+      const parId = new Map(result.data.map(d => [d.id, d]))
+      set((state) => {
+        const hydratees = state.surveillances.map(s => {
+          if (!aCharger.has(s.id)) return s
+          const d = parId.get(s.id)
+          return {
+            ...s,
+            rapport_html: d?.rapport_html ?? '',
+            checklist_hierarchy: (d?.checklist_hierarchy as DomaineChecklist[] | undefined)
+              ?? s.checklist_hierarchy
+              ?? [],
+          }
+        })
+        return { surveillances: hydratees }
+      })
+      // Alimenter le cache de travail des checklists (repli local prioritaire)
+      try {
+        const { rehydraterChecklists } = await import('../hydratation')
+        const aHydrater = [...aCharger]
+          .map(id => get().surveillances.find(s => s.id === id))
+          .filter(Boolean) as Surveillance[]
+        const { hierarchyFromDb, itemsFromDb } = rehydraterChecklists(aHydrater)
+        set((state) => ({
+          checklistHierarchy: { ...hierarchyFromDb, ...(state.checklistHierarchy || {}) },
+          checklistItems: { ...itemsFromDb, ...(state.checklistItems || {}) },
+        }))
+      } catch { /* cache checklists best-effort */ }
+    } catch {
+      /* silencieux : l'UI retombe sur les champs disponibles */
+    }
+  },
 
   addSurveillance: async (surveillanceData) => {
     const now = new Date().toISOString()

@@ -57,6 +57,20 @@ async function enregistrerVersionKitDocument(doc: KitDocument | null): Promise<v
   }
 }
 
+export type KitDocumentContenu = Pick<KitDocument, 'id' | 'contenu_complet'>
+
+/**
+ * Texte intégral des documents Kit (~4,5 Mo au total), exclu du chargement
+ * initial. Chargé à la demande (agents IA, RAG, extraction) uniquement pour
+ * les documents qui en ont besoin. Les `extraits` citables restent, eux,
+ * chargés au démarrage.
+ */
+export async function fetchKitDocumentsContenus(ids?: string[]): Promise<DatastoreResult<KitDocumentContenu[]>> {
+  const base = supabase.from('kit_documents').select('id, contenu_complet')
+  const { data, error } = ids && ids.length > 0 ? await base.in('id', ids) : await base
+  return { data: (data ?? null) as KitDocumentContenu[] | null, error: error?.message ?? null }
+}
+
 export async function createKitDocument(doc: Omit<KitDocument, 'created_at' | 'updated_at'> & { created_at?: string; updated_at?: string }): Promise<DatastoreResult<KitDocument>> {
   const now = new Date().toISOString()
   const payload = assainirPayloadKit({ ...doc, created_at: doc.created_at || now, updated_at: doc.updated_at || now })

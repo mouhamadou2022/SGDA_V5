@@ -8,7 +8,7 @@ import React, { useState, useEffect, useCallback, useRef, Suspense, lazy, Compon
 import { Plane, LogIn, User, Lock, Eye, EyeOff, AlertCircle, ShieldCheck, TrendingUp, Cloud, Wind, MapPin, Activity, ArrowRight, ChevronLeft, ChevronRight, Sparkles, Thermometer, Droplets, Gauge, Sun, Radar, Compass, Wifi, Key, HelpCircle, Phone, CheckCircle2, XCircle, RefreshCw } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
 import { loadInitialData, sanitizeEcart } from '@/lib/datastore'
-import { fusionnerParId, fusionnerEnquetes, fusionnerUtilisateurs, fusionnerInspecteurs, rehydraterChecklists } from '@/lib/hydratation'
+import { fusionnerParId, fusionnerEnquetes, fusionnerUtilisateurs, fusionnerInspecteurs, fusionnerSurveillancesLegere, rehydraterChecklists } from '@/lib/hydratation'
 import { subscribeToEcarts, subscribeToCertifications, subscribeToSurveillances, subscribeToNotifications, subscribeToMessages, subscribeToEvenements, subscribeToTable } from '@/lib/subscriptions'
 import { authService, AuthUser, detectLoginType } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
@@ -978,6 +978,28 @@ const MODULES = {
   agents: lazy(() => import('@/components/modules/agents/AgentsModule').then((m) => resolveModule(m, 'AgentsModule'))),
 } as Record<string, React.LazyExoticComponent<React.ComponentType<{ user: AuthUser; userRole?: string }>>>
 
+// Planifie un travail non critique après le rendu (ne retarde jamais l'affichage).
+function planifierApresRendu(tache: () => void, delaiMs = 300): void {
+  if (typeof window === 'undefined') return
+  const w = window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }
+  if (typeof w.requestIdleCallback === 'function') {
+    w.requestIdleCallback(tache, { timeout: Math.max(delaiMs, 1200) })
+  } else {
+    setTimeout(tache, delaiMs)
+  }
+}
+
+let templatesPlanifies = false
+function planifierChargementTemplates(): void {
+  if (templatesPlanifies) return
+  templatesPlanifies = true
+  planifierApresRendu(() => {
+    import('@/lib/services/checklistTemplateService')
+      .then(({ loadTemplatesFromSupabase }) => { loadTemplatesFromSupabase().catch(() => {}) })
+      .catch(() => {})
+  }, 500)
+}
+
 export default function Page() {
   const user = useAppStore(s => s.user)
   const setUser = useAppStore(s => s.setUser)
@@ -1004,13 +1026,9 @@ export default function Page() {
       // Initialiser l'auto-création de surveillance pour les profils critiques
       import('@/lib/services/surveillanceAutoCreator').then(m => m.initSurveillanceAutoCreator())
 
-      // Charger les templates du Kit Inspecteur depuis Supabase → masterChecklists.
-      // Garantit que la checklist SGS (PAOE) résolue dans la préparation et
-      // l'exécution correspond bien à la version à jour du kit (et non un
-      // repli périmé sur aerodrome.sgs_checklist_template).
-      import('@/lib/services/checklistTemplateService').then(({ loadTemplatesFromSupabase }) => {
-        loadTemplatesFromSupabase().catch(() => {})
-      }).catch(() => {})
+      // Les templates du Kit Inspecteur (~2 Mo) ne sont plus chargés en
+      // concurrence du chargement initial : planifiés après le premier rendu
+      // utile (masterChecklists persisté sert de cache immédiat).
 
       const zustandUser = useAppStore.getState().user
       if (zustandUser) {
@@ -1092,12 +1110,19 @@ export default function Page() {
             useAppStore.getState().checklistMemoryRecords, data.checklistMemory)
           const mergedUtilisateurs = fusionnerUtilisateurs(
             useAppStore.getState().utilisateurs, data.utilisateurs)
-          const { hierarchyFromDb, itemsFromDb } = rehydraterChecklists(data.surveillances)
+          // Données allégées au démarrage : conserver les champs lourds déjà
+          // en cache local (checklist_hierarchy persistée, rapport_html déjà
+          // chargé) en attendant l'hydratation en arrière-plan.
+          const mergedSurveillances = fusionnerSurveillancesLegere(
+            data.surveillances,
+            useAppStore.getState().surveillances,
+          )
+          const { hierarchyFromDb, itemsFromDb } = rehydraterChecklists(mergedSurveillances)
           const existingHierarchy = useAppStore.getState().checklistHierarchy || {}
           const existingItems = useAppStore.getState().checklistItems || {}
           useAppStore.setState({
              aerodromes: data.aerodromes || [],
-             surveillances: data.surveillances || [],
+             surveillances: mergedSurveillances,
              checklistHierarchy: { ...hierarchyFromDb, ...existingHierarchy },
              checklistItems: { ...itemsFromDb, ...existingItems },
              ecarts: data.ecarts || [],
@@ -1125,6 +1150,12 @@ export default function Page() {
             reponsesEnquetes: mergedReponses,
             checklistMemoryRecords: mergedMemory,
           })
+         // Hydratation non bloquante des champs lourds des surveillances
+         // (checklist_hierarchy, rapport_html) une fois l'interface affichée.
+         planifierApresRendu(() => {
+           void useAppStore.getState().ensureSurveillanceDetails()
+         }, 150)
+         planifierChargementTemplates()
          if (aeroCount === 0) {
            // Aucun aérodrome — silencieux en production
          }
