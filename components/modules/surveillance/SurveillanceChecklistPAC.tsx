@@ -7,7 +7,6 @@ import { createPortal } from 'react-dom';
 import { Card } from '@/components/ui/card';
 import { Save, FileText, CheckCircle, XCircle, AlertCircle, PenLine, Eye, Calendar, MapPin, Edit3, Check, X, ChevronDown, Trash2, Info, Brain, Wifi, WifiOff, ClipboardList, Shield, TrendingUp, AlertTriangle, Zap, Upload, Users } from 'lucide-react'
 import { EquipeNoms } from './EquipeNoms';
-import { ExemptionsActivesBanner } from './ExemptionsActivesBanner';
 import { FileUploader } from '@/components/ui/FileUploader';
 import { SignaturePadWithColor } from '@/components/modules/signatures/SignaturePadWithColor';
 import { useOptimizedStore } from '@/lib/performance/globalOptimizer';
@@ -28,7 +27,7 @@ import {
   type ContexteSignaturesChecklist,
 } from '@/lib/workflow/signaturesChecklists';
 import { isEcartProcessusActif } from '@/lib/processus/isEcartProcessusActif';
-import { estExemptionActive } from '@/lib/exemptions';
+import { estExemptionActive, libelleContrainteExemption } from '@/lib/exemptions';
 import { inspecteurMonitoring } from '@/lib/ia/engines/inspecteurMonitoring';
 import { veillerItemPACAction } from '@/lib/ia/watchdogEvaluation';
 import { clavierActivation } from '@/lib/a11y';
@@ -335,6 +334,9 @@ function ItemCard({
   const isPAC = item.type === 'action_pac';
   const isPreuve = item.type === 'verification_preuve';
   const isMesure = item.type === 'mesure_atténuation';
+  const libellesEtat = isMesure
+    ? { SA: 'Réalisé', NS: 'Non réalisé', NV: 'En cours' }
+    : { SA: 'Réalisée', NS: 'Non réalisée', NV: 'En cours' };
   // R2 — brouillon observateur : visible, à reprendre par un signataire.
   const utilisateursItem = useOptimizedStore(s => s.utilisateurs);
   const fichesItem = useOptimizedStore(s => s.inspecteurs);
@@ -518,18 +520,18 @@ function ItemCard({
 
       {isExpanded && (
         <div className="bg-gray-50/70">
-          {/* Table 4 colonnes : Action corrective | Preuve | État | Observation */}
+          {/* Table 4 colonnes : Action corrective / Mesures d'atténuation | Preuve | État | Observation */}
           <div className="border border-brand/20 rounded-lg mx-3 my-2 overflow-x-auto">
             <table className="w-full" style={{ tableLayout: 'fixed', minWidth: '720px' }}>
               <colgroup>
-                <col style={{ width: '32%' }} />
-                <col style={{ width: '12%' }} />
-                <col style={{ width: '27%' }} />
-                <col style={{ width: '29%' }} />
+                <col style={{ width: isMesure ? '40%' : '32%' }} />
+                <col style={{ width: isMesure ? '10%' : '12%' }} />
+                <col style={{ width: isMesure ? '20%' : '27%' }} />
+                <col style={{ width: isMesure ? '30%' : '29%' }} />
               </colgroup>
               <thead>
                 <tr className="bg-brand-soft border-b border-brand/20">
-                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20">Action corrective</th>
+                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20">{isMesure ? 'Mesures d’atténuation' : 'Action corrective'}</th>
                   <th scope="col" className="p-1.5 text-center text-[11px] font-bold text-foreground border-r border-brand/20">Preuve</th>
                   <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20">État</th>
                   <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground">Observation</th>
@@ -575,20 +577,20 @@ function ItemCard({
                       {!readOnly ? (
                         <div className="flex flex-wrap gap-1">
                           <button type="button" onClick={() => handleResultatChange('SA')}
-                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all whitespace-nowrap ${selectedResultat === 'SA' ? 'bg-success text-success-foreground border-success' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Réalisée</button>
+                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all whitespace-nowrap ${selectedResultat === 'SA' ? 'bg-success text-success-foreground border-success' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>{libellesEtat.SA}</button>
                           <button type="button" onClick={() => handleResultatChange('NS')}
-                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all whitespace-nowrap ${selectedResultat === 'NS' ? 'bg-danger text-danger-foreground border-danger' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Non réalisée</button>
+                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all whitespace-nowrap ${selectedResultat === 'NS' ? 'bg-danger text-danger-foreground border-danger' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>{libellesEtat.NS}</button>
                           <button type="button" onClick={() => handleResultatChange('NV')}
-                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all whitespace-nowrap ${selectedResultat === 'NV' ? 'bg-warning text-warning-foreground border-warning' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>En cours</button>
+                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all whitespace-nowrap ${selectedResultat === 'NV' ? 'bg-warning text-warning-foreground border-warning' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>{libellesEtat.NV}</button>
                         </div>
                       ) : (
                         <span className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border ${selectedResultat === 'SA' ? 'bg-success text-success-foreground border-success' : selectedResultat === 'NS' ? 'bg-danger text-danger-foreground border-danger' : 'bg-warning text-warning-foreground border-warning'}`}>
-                          {selectedResultat === 'SA' ? 'Réalisée' : selectedResultat === 'NS' ? 'Non réalisée' : 'En cours'}
+                          {libellesEtat[selectedResultat as 'SA' | 'NS' | 'NV'] ?? libellesEtat.NV}
                         </span>
                       )}
                       {preuveWarning && (
                         <p className="text-[11px] text-danger flex items-center gap-1 mt-1">
-                          <AlertTriangle className="w-3 h-3" /> Preuve requise avant de passer en "{preuveWarning === 'SA' ? 'Réalisée' : 'En cours'}"
+                          <AlertTriangle className="w-3 h-3" /> Preuve requise avant de passer en "{preuveWarning === 'SA' ? libellesEtat.SA : libellesEtat.NV}"
                         </p>
                       )}
                     </div>
@@ -1172,6 +1174,12 @@ export function SurveillanceChecklistPAC({
     );
   }, [exemptions, aerodromeId]);
 
+  // Index des écarts pour rappeler l'écart lié à chaque exemption.
+  const ecartParId = useMemo(
+    () => new Map((ecarts || []).map(e => [e.id, e])),
+    [ecarts],
+  );
+
   // Initialisation des items
   useEffect(() => {
     const items: ItemVerification[] = [];
@@ -1723,7 +1731,6 @@ export function SurveillanceChecklistPAC({
   // Famille PAC : actions + vérifications de preuves (même mission terrain).
   const hasPACItems = checklistData.items.some(i => i.type === 'action_pac' || i.type === 'verification_preuve');
   const hasMesureItems = checklistData.items.some(i => i.type === 'mesure_atténuation');
-  const exemptionsSansMesure = exemptionsActives.filter(e => (e.mesures || []).length === 0);
 
   return (
     <div className="space-y-6" data-role={userRole} data-module="checklist-pac">
@@ -1771,29 +1778,6 @@ export function SurveillanceChecklistPAC({
             )}
           </div>
         </div>
-
-        {/* Alertes exemptions actives */}
-        <ExemptionsActivesBanner exemptions={exemptionsActives} className="mb-4" />
-        {exemptionsSansMesure.length > 0 && (
-          <div className="alert alert-warning mb-4" role="status">
-            <AlertTriangle className="alert-icon w-4 h-4 flex-shrink-0" aria-hidden="true" />
-            <div className="alert-content min-w-0 flex-1">
-              <p className="font-semibold text-sm text-foreground">
-                {exemptionsSansMesure.length === 1
-                  ? '1 exemption active sans mesure d’atténuation enregistrée'
-                  : `${exemptionsSansMesure.length} exemptions actives sans mesure d’atténuation enregistrée`}
-              </p>
-              <p className="text-xs text-foreground/80 mt-0.5">
-                {exemptionsSansMesure.map(e => e.reference).join(', ')} : aucune mesure n’est renseignée dans la fiche d’exemption. Complétez les mesures d’atténuation pour qu’elles soient automatiquement ajoutées à cette checklist PAC.
-              </p>
-            </div>
-          </div>
-        )}
-        {exemptionsActives.some(e => (e.mesures || []).length > 0) && (
-          <p className="text-xs text-foreground/80 -mt-2 mb-3">
-            Les mesures d'atténuation associées ont été automatiquement ajoutées à cette checklist.
-          </p>
-        )}
 
         {/* Informations */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2074,8 +2058,9 @@ export function SurveillanceChecklistPAC({
           sousTitre: string,
           Icone: typeof ClipboardList,
           couleur: 'primary' | 'warning',
+          resume?: React.ReactNode,
         ) => {
-          if (items.length === 0) return null;
+          if (items.length === 0 && !resume) return null;
           const groupes = grouperParDomaine(items, 'SGS');
           const classesEntete = couleur === 'warning'
             ? 'bg-warning-soft/60 border-warning/20'
@@ -2095,6 +2080,7 @@ export function SurveillanceChecklistPAC({
                   {items.length} item(s)
                 </span>
               </div>
+              {resume}
               {groupes.map((groupe: DomaineItems<ItemVerification>) => (
                 <Card key={groupe.domaine} className="overflow-hidden"
                   heading={<div className="flex items-center gap-2">
@@ -2124,6 +2110,51 @@ export function SurveillanceChecklistPAC({
           );
         };
 
+        // Rappel résumé des exemptions actives, affiché uniquement dans la
+        // partie « Évaluation des mesures d'atténuation » (sans répéter les
+        // mesures elles-mêmes, évaluées dans le tableau ci-dessous).
+        const resumeExemptions = exemptionsActives.length > 0 ? (
+          <div className="space-y-2">
+            {exemptionsActives.map(ex => {
+              const ecart = ex.ecart_id ? ecartParId.get(ex.ecart_id) : undefined;
+              const echeance = ex.date_fin || ex.date_fin_prevue;
+              const mesuresAEvaluer = (ex.mesures || []).filter(m => m.statut !== 'realisee').length;
+              return (
+                <div key={ex.id} className="rounded-lg border border-warning/30 bg-warning-soft/40 px-3 py-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono font-semibold text-[12px] text-foreground">{ex.reference}</span>
+                    {(ex.domaines_concerne || []).map(d => (
+                      <span key={d} className="badge outline text-[10px]">{d}</span>
+                    ))}
+                    {echeance && (
+                      <span className="text-[11px] text-muted-foreground">échéance : {formatDateCourte(echeance)}</span>
+                    )}
+                    <span className="text-[11px] text-muted-foreground">
+                      {mesuresAEvaluer} mesure(s) à évaluer
+                    </span>
+                  </div>
+                  {ecart && (
+                    <p className="text-[12px] text-foreground mt-1">
+                      <span className="font-semibold">Écart concerné :</span>{' '}
+                      <span className="font-mono text-[11px]">{ecart.reference}</span> — {ecart.libelle}
+                    </p>
+                  )}
+                  {(ex.contraintes || []).length > 0 && (
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                      Contraintes : {(ex.contraintes || []).map(c => libelleContrainteExemption(c)).join(', ')}
+                    </p>
+                  )}
+                  {mesuresAEvaluer === 0 && (
+                    <p className="text-[11px] text-warning mt-0.5 font-medium">
+                      Aucune mesure d’atténuation saisie dans la fiche d’exemption.
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : null;
+
         return (
           <div className="space-y-6">
             {rendreSection(
@@ -2139,6 +2170,7 @@ export function SurveillanceChecklistPAC({
               'Mêmes critères d’évaluation que les actions correctives (réalisation, conformité, efficacité, pérennité, preuves, effets secondaires).',
               Shield,
               'warning',
+              resumeExemptions,
             )}
           </div>
         );
