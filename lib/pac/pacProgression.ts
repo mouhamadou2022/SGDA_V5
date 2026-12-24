@@ -45,7 +45,10 @@ export const OPTIONS_NIVEAU_REEEVALUATION: Array<{ value: NiveauReevaluationRisq
   { value: 'critique', label: LIBELLES_NIVEAU_REEEVALUATION.critique },
 ]
 
+export type ConclusionPac = 'SA' | 'NS'
+
 export interface EvaluationPacSuivi {
+  conclusion?: ConclusionPac
   suite_donnee?: SuiteDonneePac
   niveau_risque_reevalue?: NiveauReevaluationRisque
   commentaire_reevaluation?: string
@@ -141,10 +144,12 @@ function normaliserEvaluationPac(brut: any): EvaluationPacSuivi {
   const niveau = NIVEAUX_RISQUE_VALIDES.includes(brut.niveau_risque_reevalue)
     ? brut.niveau_risque_reevalue as NiveauReevaluationRisque
     : undefined
+  const conclusion = brut.conclusion === 'SA' || brut.conclusion === 'NS' ? brut.conclusion as ConclusionPac : undefined
   const commentaire = typeof brut.commentaire_reevaluation === 'string' && brut.commentaire_reevaluation.trim()
     ? brut.commentaire_reevaluation.trim()
     : undefined
   return {
+    ...(conclusion ? { conclusion } : {}),
     ...(suite ? { suite_donnee: suite } : {}),
     ...(niveau ? { niveau_risque_reevalue: niveau } : {}),
     ...(commentaire ? { commentaire_reevaluation: commentaire } : {}),
@@ -230,12 +235,14 @@ export function construireSynthesePac(entree: {
 
 export interface ManqueEvaluationPac {
   reference: string
+  manqueConclusion: boolean
   manqueSuite: boolean
   manqueRisque: boolean
 }
 
 /**
  * Contrôle les champs obligatoires en fin de PAC :
+ *  - « Conclusion » (SA/NS) toujours obligatoire ;
  *  - « Suite donnée au PAC » toujours obligatoire ;
  *  - « Réévaluation du risque » obligatoire uniquement si le SGS est applicable
  *    (aérodrome avec SGS, critère C1 applicable).
@@ -247,10 +254,11 @@ export function evaluationsPacManquantes(
   const manques: ManqueEvaluationPac[] = []
   for (const groupe of synthese.parEcart) {
     const evaluation = synthese.evaluations[groupe.reference] || groupe.evaluation || {}
+    const manqueConclusion = !evaluation.conclusion
     const manqueSuite = !evaluation.suite_donnee
     const manqueRisque = sgsApplicable && !evaluation.niveau_risque_reevalue
-    if (manqueSuite || manqueRisque) {
-      manques.push({ reference: groupe.reference, manqueSuite, manqueRisque })
+    if (manqueConclusion || manqueSuite || manqueRisque) {
+      manques.push({ reference: groupe.reference, manqueConclusion, manqueSuite, manqueRisque })
     }
   }
   return manques

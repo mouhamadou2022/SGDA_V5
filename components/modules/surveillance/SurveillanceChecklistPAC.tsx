@@ -1723,6 +1723,7 @@ export function SurveillanceChecklistPAC({
       if (manquesSign.length > 0) {
         const details = manquesSign.map(m => {
           const manques: string[] = [];
+          if (m.manqueConclusion) manques.push('conclusion SA/NS');
           if (m.manqueSuite) manques.push('suite donnée');
           if (m.manqueRisque) manques.push('réévaluation du risque');
           return `${m.reference} (${manques.join(', ')})`;
@@ -1731,7 +1732,7 @@ export function SurveillanceChecklistPAC({
           user_id: user?.id || '',
           type: 'warning',
           title: 'Évaluation PAC à compléter',
-          message: `Renseignez la suite donnée au PAC${sgsApplicableSign ? ' et la réévaluation du risque' : ''} avant de signer : ${details}`,
+          message: `Renseignez la conclusion${sgsApplicableSign ? ', suite donnée au PAC et la réévaluation du risque' : ' et la suite donnée au PAC'} avant de signer : ${details}`,
           canal: 'in_app',
         });
         return;
@@ -1921,29 +1922,6 @@ export function SurveillanceChecklistPAC({
           </div>
         </div>
 
-        {/* Info écart si présent */}
-        {checklistData.ecart_concerne && (
-          <div className="border-t border-success/20 pt-3 mt-2">
-            <p className="text-xs text-muted-foreground mb-2">Écart concerné</p>
-            <div className="p-3 bg-white rounded-lg border border-gray-200">
-              <div className="flex items-center gap-2 flex-wrap mb-2">
-                <span className="code-oaci-badge text-[12px]">{checklistData.ecart_concerne.reference}</span>
-                <EcartNiveauBadge
-                  ecart={{
-                    domaine: checklistData.ecart_concerne.domaine,
-                    niveau_risque: checklistData.ecart_concerne.niveau,
-                    niveau_maturite: checklistData.ecart_concerne.niveau_maturite,
-                  }}
-                  className="text-[12px]"
-                />
-                {checklistData.ecart_concerne.domaine !== 'SGS' && (
-                  <IndiceRisqueOaci cellule={checklistData.ecart_concerne.cellule_oaci} niveau={checklistData.ecart_concerne.niveau} />
-                )}
-              </div>
-              <p className="text-sm text-foreground">{checklistData.ecart_concerne.libelle}</p>
-            </div>
-          </div>
-        )}
       </Card>
 
       {/* Barre de progression */}
@@ -2290,8 +2268,34 @@ export function SurveillanceChecklistPAC({
                         ))}
                       </div>
 
-                      {/* Fin d'évaluation du PAC : suite donnée + réévaluation du risque */}
+                      {/* Fin d'évaluation du PAC : conclusion, suite donnée + réévaluation du risque */}
                       <div className="border-t border-border pt-3 space-y-3">
+                        <div>
+                          <p className="text-sm font-semibold text-foreground mb-1.5">
+                            Conclusion de l’évaluation PAC <span className="text-danger" aria-hidden="true">*</span>
+                          </p>
+                          <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Conclusion de l’évaluation PAC — ${groupe.reference}`}>
+                            {(['SA', 'NS'] as const).map(opt => {
+                              const actif = evaluation.conclusion === opt;
+                              const classesActif = opt === 'SA'
+                                ? 'bg-success text-success-foreground border-success'
+                                : 'bg-danger text-danger-foreground border-danger';
+                              return (
+                                <button
+                                  key={opt}
+                                  type="button"
+                                  disabled={lectureSeule}
+                                  aria-pressed={actif}
+                                  onClick={() => !lectureSeule && updateEvaluationPac(groupe.reference, { conclusion: opt })}
+                                  className={`px-3 py-1 rounded text-[12px] font-semibold border transition-colors disabled:cursor-default ${actif ? classesActif : 'bg-white text-foreground border-border hover:bg-muted/40'}`}
+                                >
+                                  {opt === 'SA' ? 'SA — Satisfaisant' : 'NS — Non satisfaisant'}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
                         <div>
                           <p className="text-sm font-semibold text-foreground mb-1.5">
                             Suite donnée au PAC <span className="text-danger" aria-hidden="true">*</span>
@@ -2350,7 +2354,7 @@ export function SurveillanceChecklistPAC({
 
                         {!lectureSeule && manque && (
                           <p className="text-[11px] text-warning font-medium" role="status">
-                            À compléter avant signature :{manque.manqueSuite ? ' suite donnée au PAC' : ''}{manque.manqueSuite && manque.manqueRisque ? ' ·' : ''}{manque.manqueRisque ? ' réévaluation du risque' : ''}.
+                            À compléter avant signature :{manque.manqueConclusion ? ' conclusion SA/NS' : ''}{manque.manqueConclusion && (manque.manqueSuite || manque.manqueRisque) ? ' ·' : ''}{manque.manqueSuite ? ' suite donnée au PAC' : ''}{manque.manqueSuite && manque.manqueRisque ? ' ·' : ''}{manque.manqueRisque ? ' réévaluation du risque' : ''}.
                           </p>
                         )}
                       </div>
@@ -2539,6 +2543,7 @@ export function SurveillanceChecklistPAC({
                 <p role="status" className="text-xs text-warning mt-2">
                   À compléter avant signature : {manquesEvaluationPac.map(m => {
                     const manques: string[] = [];
+                    if (m.manqueConclusion) manques.push('conclusion SA/NS');
                     if (m.manqueSuite) manques.push('suite donnée');
                     if (m.manqueRisque) manques.push('réévaluation du risque');
                     return `${m.reference} (${manques.join(', ')})`;

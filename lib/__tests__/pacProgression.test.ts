@@ -74,10 +74,12 @@ describe('synthese PAC — par écart, global, mesures séparées', () => {
     ],
     evaluations_pac: {
       '2026-GOBD-CERT-PHY-02': {
+        conclusion: 'SA',
         suite_donnee: 'maintenir_ouvert',
         niveau_risque_reevalue: 'moyen',
       },
       '2026-GOBD-PERIO-SDT-01': {
+        conclusion: 'NS',
         suite_donnee: 'cloturer',
       },
     },
@@ -95,6 +97,7 @@ describe('synthese PAC — par écart, global, mesures séparées', () => {
     expect(synthese.parEcart).toHaveLength(2)
     const phy = synthese.parEcart.find(g => g.reference === '2026-GOBD-CERT-PHY-02')!
     expect(phy.progression).toMatchObject({ total: 2, realisees: 1, enCours: 1, nonRealisees: 0, taux: 75 })
+    expect(phy.evaluation.conclusion).toBe('SA')
     expect(phy.evaluation.suite_donnee).toBe('maintenir_ouvert')
     expect(phy.evaluation.niveau_risque_reevalue).toBe('moyen')
     expect(phy.cellule_risque_oaci).toBe('3C')
@@ -112,7 +115,7 @@ describe('synthese PAC — par écart, global, mesures séparées', () => {
     // SGS applicable : suite + risque requis sur chaque écart
     const manquesSgs = evaluationsPacManquantes(synthese, true)
     expect(manquesSgs).toEqual([
-      { reference: '2026-GOBD-PERIO-SDT-01', manqueSuite: false, manqueRisque: true },
+      { reference: '2026-GOBD-PERIO-SDT-01', manqueConclusion: false, manqueSuite: false, manqueRisque: true },
     ])
 
     // SGS non applicable : le risque n'est plus obligatoire

@@ -91,6 +91,7 @@ export interface Surveillance {
     items: Array<Record<string, unknown>>;
     observations_generales?: string;
     evaluations_pac?: Record<string, {
+      conclusion?: 'SA' | 'NS';
       suite_donnee?: 'cloturer' | 'maintenir_ouvert' | 'suivi_renforce';
       niveau_risque_reevalue?: 'faible' | 'moyen' | 'eleve' | 'critique';
       commentaire_reevaluation?: string;
