@@ -7,6 +7,7 @@ import { Eye, Edit3, FileText, CheckCircle, Clock, Send, Calendar, Users, MapPin
 import { Surveillance, SurveillanceStatut } from '@/types/surveillance'
 import { useAppStore } from '@/lib/store'
 import { getSurveillanceEquipeIds, getSurveillanceChefId } from '@/lib/surveillanceTeam'
+import { deciderChecklistsSurveillance } from '@/lib/workflow/decisionChecklists'
 
 interface SurveillanceCardProps {
   surveillance: Surveillance
@@ -267,21 +268,21 @@ export function SurveillanceCard({
   const borderCls = borderByStatut[surveillance.statut] || 'border-l-brand'
   const progressColor = getProgressColor(surveillance.progression || 0)
 
-  // Navigation checklist avec logique SGS
-  const navigateToChecklist = (type: 'standard' | 'sgs') => {
+  // Navigation checklist : décision centralisée (mission, portée, briqués remplies)
+  const navigateToChecklist = (type: 'standard' | 'sgs' | 'suivi' | 'pac' | 'mixte') => {
     router.push(`/surveillance/${surveillance.id}/checklist?type=${type}`);
   };
 
   const handleChecklistAction = () => {
-    const portee = surveillance.portee || [];
-    const isSgsOnly = portee.length === 1 && portee[0] === 'SGS';
-
-    if (isSgsOnly) {
-      navigateToChecklist('sgs');
-    } else {
-      // SGS + autres domaines ou domaines standards → checklist standard
-      navigateToChecklist('standard');
-    }
+    const decision = deciderChecklistsSurveillance({
+      type: surveillance.type,
+      portee: surveillance.portee,
+      checklistsPersistees: {
+        suivi_ecarts: ((surveillance as unknown as Record<string, any>).checklist_suivi_ecarts?.items?.length ?? 0) > 0,
+        pac: ((surveillance as unknown as Record<string, any>).checklist_pac?.items?.length ?? 0) > 0,
+      },
+    });
+    navigateToChecklist(decision.mode);
   };
 
   // Handlers pour chaque étape du workflow

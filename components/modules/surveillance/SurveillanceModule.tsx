@@ -19,6 +19,7 @@ import { canManageRole } from '@/lib/config';
 import { AccordionSection, AccordionGroup } from '@/components/ui/AccordionSection';
 import { Subsection } from '@/components/ui/Subsection';
 import { prioriteSurveillance } from '@/lib/processusTri';
+import { deciderChecklistsSurveillance } from '@/lib/workflow/decisionChecklists';
 
 // Composants du module
 import { SurveillanceCard } from '@/components/cards/SurveillanceCard';
@@ -583,12 +584,19 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
     const isSgsOnly = portee.length === 1 && portee[0] === 'SGS';
     switch (prochaine.type) {
       case 'checklist': {
-        // Maintien / audit complet : le module mixte contient standard + suivi
-        // des écarts + PAC. Passer par la page détail (choix SGS) ferait perdre
-        // les onglets écarts/PAC.
-        const isMaintienMission = surveillance.type === 'maintien' || (surveillance.type as string) === 'audit_complet';
-        if (isMaintienMission) {
-          router.push(`/surveillance/${surveillance.id}/checklist?type=mixte`);
+        // Décision centralisée (mission, portée SGS, briques persistées).
+        const decision = deciderChecklistsSurveillance({
+          type: surveillance.type,
+          portee: surveillance.portee,
+          checklistsPersistees: {
+            suivi_ecarts: (surveillance.checklist_suivi_ecarts?.items?.length ?? 0) > 0,
+            pac: (surveillance.checklist_pac?.items?.length ?? 0) > 0,
+          },
+        });
+        // Maintien / audit complet et missions dédiées : accès direct à leur
+        // checklist (le module mixte contient les onglets suivi/PAC).
+        if (decision.mode !== 'standard') {
+          router.push(`/surveillance/${surveillance.id}/checklist?type=${decision.mode}`);
           return;
         }
         // Portée SGS mixte → la page détail propose le choix Standard/SGS
@@ -596,11 +604,7 @@ export default function SurveillanceModule({ userRole }: SurveillanceModuleProps
           router.push(`/surveillance/${surveillance.id}`);
           return;
         }
-        const type = isSgsOnly ? 'sgs'
-          : surveillance.type === 'suivi_ecarts' ? 'suivi'
-          : surveillance.type === 'mise_oeuvre_pac' ? 'pac'
-          : surveillance.type === 'maintien' ? 'mixte'
-          : 'standard';
+        const type = isSgsOnly ? 'sgs' : 'standard';
         router.push(`/surveillance/${surveillance.id}/checklist?type=${type}`);
         return;
       }

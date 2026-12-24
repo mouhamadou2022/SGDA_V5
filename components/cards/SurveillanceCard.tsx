@@ -8,6 +8,7 @@ import { Surveillance, SurveillanceStatut } from '@/types/surveillance'
 import { ChargerRedigerRapportModal } from '@/components/modules/surveillance/ChargerRedigerRapportModal'
 import { useAppStore } from '@/lib/store'
 import { SPECIALITES_INSPECTEUR } from '@/lib/domaines'
+import { deciderChecklistsSurveillance } from '@/lib/workflow/decisionChecklists'
 import { getBadgeClassFromScore, canManageRole, canEditSurveillanceContent } from '@/lib/config'
 
 const TypeEntiteBadge = ({ typeEntite }: { typeEntite?: string }) => {
@@ -347,8 +348,8 @@ export function SurveillanceCard({
     }
   }
 
-  // Navigation checklist avec logique SGS
-  const navigateToChecklist = (type: 'standard' | 'sgs') => {
+  // Navigation checklist : décision centralisée (mission, portée, briques remplies)
+  const navigateToChecklist = (type: 'standard' | 'sgs' | 'suivi' | 'pac' | 'mixte') => {
     if (onViewChecklist) {
       onViewChecklist()
     } else {
@@ -357,15 +358,15 @@ export function SurveillanceCard({
   }
 
   const handleChecklistAction = () => {
-    const portee = surveillance.portee || []
-    const isSgsOnly = portee.length === 1 && portee[0] === 'SGS'
-
-    if (isSgsOnly) {
-      navigateToChecklist('sgs')
-    } else {
-      // SGS + autres domaines ou domaines standards → checklist standard
-      navigateToChecklist('standard')
-    }
+    const decision = deciderChecklistsSurveillance({
+      type: surveillance.type,
+      portee: surveillance.portee,
+      checklistsPersistees: {
+        suivi_ecarts: ((surveillance as unknown as Record<string, any>).checklist_suivi_ecarts?.items?.length ?? 0) > 0,
+        pac: ((surveillance as unknown as Record<string, any>).checklist_pac?.items?.length ?? 0) > 0,
+      },
+    })
+    navigateToChecklist(decision.mode)
   }
 
   const handleStepClick = (stepId: string) => {

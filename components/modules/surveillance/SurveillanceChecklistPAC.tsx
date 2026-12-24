@@ -310,7 +310,7 @@ function ItemCard({
   /** Mode de saisie des observations — piloté depuis la page checklist. */
   modeSaisie?: ModeSaisie;
 }) {
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(true);
   const [observation, setObservation] = useState(item.observation || '');
   const [observationStylus, setObservationStylus] = useState(item.observation_stylus_data || '');
   const [selectedResultat, setSelectedResultat] = useState<ResultatItem>(item.resultat || 'NV');
@@ -788,7 +788,7 @@ function SuggestionsBanner({
   onIgnore: () => void;
   type: ItemType;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
   const [accepted, setAccepted] = useState<string[]>([]);
 
   if (suggestions.length === 0) return null;
@@ -1118,7 +1118,13 @@ export function SurveillanceChecklistPAC({
   const certifications = useAppStore(s => s.certifications);
   const homologations = useAppStore(s => s.homologations);
   const surveillances = useAppStore(s => s.surveillances);
+  const aerodromesPAC = useOptimizedStore(s => s.aerodromes);
   const surveillance = useMemo(() => surveillances.find(s => s.id === surveillanceId), [surveillances, surveillanceId]);
+  const aerodromePAC = useMemo(
+    () => aerodromesPAC.find(a => a.id === (surveillance?.aerodrome_id || aerodromeId)),
+    [aerodromesPAC, surveillance?.aerodrome_id, aerodromeId],
+  );
+  const aerodromeNomPAC = aerodromePAC ? `${aerodromePAC.code_oaci} — ${aerodromePAC.nom}` : 'Aérodrome';
   const fichesInspecteursPAC = useOptimizedStore(s => s.inspecteurs);
   const utilisateursPAC = useOptimizedStore(s => s.utilisateurs);
   const delegationsPAC = useAppStore(s => s.delegations);
@@ -1262,7 +1268,13 @@ export function SurveillanceChecklistPAC({
     for (const exemption of exemptionsActives) {
       for (const mesure of exemption.mesures || []) {
         if (mesure.statut !== 'realisee') {
-          const dom = (exemption.domaines_concerne || [])[0] as DomaineCode | undefined;
+          const domainesExemption = (exemption.domaines_concerne || []) as DomaineCode[];
+          const porteeSurveillance = surveillance?.portee || [];
+          // Multi-domaines : privilégier un domaine couvert par la portée de
+          // la surveillance, sinon le premier domaine de l'exemption.
+          const dom = domainesExemption.find(d =>
+            porteeSurveillance.length === 0 || porteeSurveillance.includes(d)
+          ) ?? domainesExemption[0];
           items.push({
             id: `mesure-${exemption.id}-${mesureIdx}`,
             type: 'mesure_atténuation',
@@ -1350,7 +1362,7 @@ export function SurveillanceChecklistPAC({
         ...prev,
         id: prev?.id ?? `checklist-${Date.now()}`,
         aerodrome_id: aerodromeId,
-        aerodrome_nom: 'Aérodrome',
+        aerodrome_nom: aerodromeNomPAC,
         items: merged,
         observations_generales: prev?.observations_generales ?? saved?.observations_generales ?? '',
         progression,
@@ -1369,7 +1381,7 @@ export function SurveillanceChecklistPAC({
       } as ChecklistMixteData;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ecartsPACAcceptes, exemptionsActives, aerodromeId]);
+  }, [ecartsPACAcceptes, exemptionsActives, aerodromeId, aerodromeNomPAC, surveillance?.portee]);
 
   // Générer les suggestions
   useEffect(() => {
@@ -1737,6 +1749,7 @@ export function SurveillanceChecklistPAC({
   // Famille PAC : actions + vérifications de preuves (même mission terrain).
   const hasPACItems = checklistData.items.some(i => i.type === 'action_pac' || i.type === 'verification_preuve');
   const hasMesureItems = checklistData.items.some(i => i.type === 'mesure_atténuation');
+  const exemptionsSansMesure = exemptionsActives.filter(e => (e.mesures || []).length === 0);
 
   return (
     <div className="space-y-6" data-role={userRole} data-module="checklist-pac">
@@ -1787,6 +1800,21 @@ export function SurveillanceChecklistPAC({
 
         {/* Alertes exemptions actives */}
         <ExemptionsActivesBanner exemptions={exemptionsActives} className="mb-4" />
+        {exemptionsSansMesure.length > 0 && (
+          <div className="alert alert-warning mb-4" role="status">
+            <AlertTriangle className="alert-icon w-4 h-4 flex-shrink-0" aria-hidden="true" />
+            <div className="alert-content min-w-0 flex-1">
+              <p className="font-semibold text-sm text-foreground">
+                {exemptionsSansMesure.length === 1
+                  ? '1 exemption active sans mesure d’atténuation enregistrée'
+                  : `${exemptionsSansMesure.length} exemptions actives sans mesure d’atténuation enregistrée`}
+              </p>
+              <p className="text-xs text-foreground/80 mt-0.5">
+                {exemptionsSansMesure.map(e => e.reference).join(', ')} : aucune mesure n’est renseignée dans la fiche d’exemption. Complétez les mesures d’atténuation pour qu’elles soient automatiquement ajoutées à cette checklist PAC.
+              </p>
+            </div>
+          </div>
+        )}
         {exemptionsActives.some(e => (e.mesures || []).length > 0) && (
           <p className="text-xs text-foreground/80 -mt-2 mb-3">
             Les mesures d'atténuation associées ont été automatiquement ajoutées à cette checklist.

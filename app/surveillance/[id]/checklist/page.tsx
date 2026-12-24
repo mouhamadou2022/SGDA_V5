@@ -25,6 +25,11 @@ import {
   type ChecklistSignatureKind,
   type ContexteSignaturesChecklist,
 } from '@/lib/workflow/signaturesChecklists';
+import {
+  deciderChecklistsSurveillance,
+  resoudreVueChecklist,
+  typesChecklistImposesParMission,
+} from '@/lib/workflow/decisionChecklists';
 
 type ChecklistKind = 'standard' | 'suivi' | 'pac';
 
@@ -296,17 +301,49 @@ export default function ChecklistPage() {
   const { determineChecklistType } = useDecisionChecklist();
 
   const [isOffline, setIsOffline] = useState(false);
-  const [profileDerivedType, setProfileDerivedType] = useState<'standard' | 'suivi' | 'pac' | 'mixte' | null>(null);
-  const [profileDerivedInitialTab, setProfileDerivedInitialTab] = useState<'standard' | 'suivi' | 'pac'>('standard');
-  // Checklists réellement pertinentes pour cette surveillance (recommandation
-  // du moteur) — pilote la sous-navigation du module mixte.
-  const [profileDerivedTypes, setProfileDerivedTypes] = useState<TypeChecklist[] | null>(null);
+  // Recommandation du moteur de risque (profil + écarts) pour cette
+  // surveillance. Le choix final (mission, SGS, briques persistées, reco) est
+  // délégué au moteur unique `lib/workflow/decisionChecklists`.
+  const [recommandation, setRecommandation] = useState<{
+    surveillanceId: string;
+    types: TypeChecklist[];
+  } | null>(null);
   const [modeSaisie, setModeSaisie] = useState<'clavier' | 'stylet' | 'mixte'>('clavier');
   // Score PAOE temps réel remonté par SGSEvaluationContent (0-100) — niveau de maturité N1-N5 de l'en-tête
   const [liveSGSScore, setLiveSGSScore] = useState<number | null>(null);
 
   const surveillance = surveillances.find(s => s.id === surveillanceId);
   const aerodrome = aerodromes.find(a => a.id === surveillance?.aerodrome_id);
+
+  // Décision unique des checklists pour cette surveillance : type de mission,
+  // portée SGS, briques déjà renseignées en base, recommandation du profil.
+  const recoSurveillance = recommandation?.surveillanceId === surveillanceId
+    ? recommandation.types
+    : null;
+  const decisionChecklists = React.useMemo(
+    () => deciderChecklistsSurveillance({
+      type: surveillance?.type,
+      portee: surveillance?.portee,
+      recommandation: recoSurveillance,
+      checklistsPersistees: {
+        suivi_ecarts: (surveillance?.checklist_suivi_ecarts?.items?.length ?? 0) > 0,
+        pac: (surveillance?.checklist_pac?.items?.length ?? 0) > 0,
+      },
+    }),
+    [surveillance, recoSurveillance],
+  );
+  const vueChecklist = React.useMemo(
+    () => resoudreVueChecklist(decisionChecklists, typeParam),
+    [decisionChecklists, typeParam],
+  );
+  const initialTabEffectif = React.useMemo(() => {
+    if (!decisionChecklists.types.includes('standard')) return vueChecklist.initialTab;
+    // Délégataire (hors SGS) : il vient pour SA checklist standard, pas pour
+    // l'onglet PAC dérivé du profil (souvent vide et hors de sa tâche).
+    const delegs = useAppStore.getState().getDelegationsBySurveillance(surveillanceId);
+    const estDelegataire = delegs.some(x => x.assigne_a === user?.id && x.domaine.toUpperCase() !== 'SGS');
+    return estDelegataire ? 'standard' : vueChecklist.initialTab;
+  }, [decisionChecklists.types, vueChecklist.initialTab, surveillanceId, user?.id]);
 
   // Template SGS résolu : Kit Inspecteur (source maîtresse) puis repli aérodrome
   const sgsTemplate = React.useMemo(
@@ -334,29 +371,6 @@ export default function ChecklistPage() {
     observateurReadOnly ||
     !!surveillance?.sgs_evaluation_signee_le ||
     STATUT_ORDER.indexOf(surveillance?.statut ?? '') >= 3;
-
-  const deriveUiFromDecisionChecklist = (
-    typesChecklist: TypeChecklist[]
-  ): {
-    uiType: 'standard' | 'suivi' | 'pac' | 'mixte';
-    initialTab: 'standard' | 'suivi' | 'pac';
-  } => {
-    const hasStandard = typesChecklist.includes('standard');
-    const hasSuivi = typesChecklist.includes('suivi_ecarts');
-    const hasPac = typesChecklist.includes('pac');
-
-    // priorité au mode "mixte" si on a plusieurs briques
-    // (tab initial dans l'ordre du workflow : standard > suivi > pac)
-    if ((hasStandard && (hasSuivi || hasPac)) || (hasSuivi && hasPac)) {
-      return {
-        uiType: 'mixte' as const,
-        initialTab: hasStandard ? ('standard' as const) : hasSuivi ? ('suivi' as const) : ('pac' as const),
-      };
-    }
-    if (hasSuivi) return { uiType: 'suivi' as const, initialTab: 'suivi' as const };
-    if (hasPac) return { uiType: 'pac' as const, initialTab: 'pac' as const };
-    return { uiType: 'standard' as const, initialTab: 'standard' as const };
-  };
 
   // Sauvegarde de l'évaluation SGS dans le store surveillance
   const handleSaveSGSEvaluation = React.useCallback((evaluation: EvaluationSGS) => {
@@ -471,23 +485,23 @@ export default function ChecklistPage() {
     await updateSurveillance(surveillanceId, { checklist_pac: data });
   }, [surveillanceId, updateSurveillance]);
 
-  // Déterminer le composant à afficher en fonction du paramètre type (priorité URL → profil → surveillance.type)
-  // Maintien / audit complet : le module mixte est la SEULE porte d'entrée
-  // (standard + suivi écarts + PAC). Un profil dérivé « pac » ne doit pas
-  // masquer les autres onglets.
-  const estMissionMaintien = surveillance?.type === 'maintien' || (surveillance?.type as string) === 'audit_complet';
+  // Composant affiché : décision du moteur unique + accès URL explicite.
+  // Maintien / audit complet : le module mixte est la seule porte d'entrée
+  // (standard + suivi des écarts + PAC).
   const getComponentByType = () => {
-    // 1) URL prioritaire
-    if (typeParam === 'mixte') {
+    const mode = vueChecklist.mode;
+    const typesChecklists = decisionChecklists.types;
+
+    if (mode === 'mixte') {
       return {
         component: (
           <ChecklistMixte
             surveillanceId={surveillanceId}
             aerodromeId={surveillance?.aerodrome_id || ''}
-            initialTab={profileDerivedInitialTab}
+            initialTab={initialTabEffectif}
             readOnly={checklistReadOnly}
             modeSaisie={modeSaisie}
-            types={profileDerivedTypes ?? undefined}
+            types={typesChecklists}
             onSave={handleSaveChecklist}
             onSaveSuivi={handleSaveSuivi}
             onSavePAC={handleSavePAC}
@@ -509,7 +523,7 @@ export default function ChecklistPage() {
       };
     }
 
-    if (typeParam === 'suivi') {
+    if (mode === 'suivi') {
       return {
         component: (
           <SurveillanceChecklistSuiviEcarts
@@ -521,6 +535,7 @@ export default function ChecklistPage() {
             }}
             readOnly={checklistReadOnly}
             userRole={user?.role || 'inspector'}
+            modeSaisie={modeSaisie}
           />
         ),
         title: 'Suivi des écarts',
@@ -528,7 +543,7 @@ export default function ChecklistPage() {
       };
     }
 
-    if (typeParam === 'pac') {
+    if (mode === 'pac') {
       return {
         component: (
           <SurveillanceChecklistPAC
@@ -540,6 +555,7 @@ export default function ChecklistPage() {
             }}
             readOnly={checklistReadOnly}
             userRole={user?.role || 'inspector'}
+            modeSaisie={modeSaisie}
           />
         ),
         title: 'Mise en œuvre PAC',
@@ -547,8 +563,7 @@ export default function ChecklistPage() {
       };
     }
 
-    // Cas SGS explicite (?type=sgs) → évaluation PAOE plein écran (sans checklist standard en arrière-plan)
-    if (typeParam === 'sgs') {
+    if (mode === 'sgs') {
       const sgsStatut = surveillance?.statut || '';
       const sgsStructureReadOnly = !!sgsStatut && sgsStatut !== 'planifiee';
       return {
@@ -598,290 +613,41 @@ export default function ChecklistPage() {
       };
     }
 
-    // Cas Standard explicite (?type=standard) avec détection portée SGS mixte
-    if (typeParam === 'standard') {
-      // Maintien / audit complet : la checklist standard fait partie du module
-      // mixte (standard + suivi des écarts + PAC). Un accès direct ?type=standard
-      // (stepper, retour depuis la signature SGS…) ne doit pas masquer les
-      // onglets « Suivi des écarts » et « Mise en œuvre PAC ».
-      const isMaintienMission = estMissionMaintien;
-      if (isMaintienMission) {
-        return {
-          component: (
-            <ChecklistMixte
-              surveillanceId={surveillanceId}
-              aerodromeId={surveillance?.aerodrome_id || ''}
-              initialTab="standard"
-              readOnly={checklistReadOnly}
-              modeSaisie={modeSaisie}
-              types={profileDerivedTypes ?? undefined}
-              onSave={handleSaveChecklist}
-              onSaveSuivi={handleSaveSuivi}
-              onSavePAC={handleSavePAC}
-              onComplete={() => {
-                router.push(`/surveillance/${surveillanceId}`);
-              }}
-              userRole={user?.role || 'inspector'}
-            />
-          ),
-          title: 'Checklist mixte',
-          icon: LayoutGrid,
-        };
-      }
-      const portee = surveillance?.portee || [];
-      const isMixedWithSGS = portee.includes('SGS') && !(portee.length === 1 && portee[0] === 'SGS');
-      return {
-        component: (
-          <SurveillanceChecklistStandard
-            surveillanceId={surveillanceId}
-            surveillance={{
-              aerodrome_id: surveillance?.aerodrome_id || '',
-              aerodrome: { code_oaci: aerodrome?.code_oaci || '', nom: aerodrome?.nom || '' },
-              type: surveillance?.type || 'programmee',
-              date_debut: surveillance?.date_debut || '',
-              equipe_ids: surveillance?.equipe_ids || [],
-              chef_id: surveillance?.chef_id || '',
-              planning_id: surveillance?.planning_id || '',
-            }}
-            onSave={handleSaveChecklist}
-            onComplete={() => {
-              const portee = surveillance?.portee || [];
-              const hasSGS = portee.includes('SGS') && !(portee.length === 1 && portee[0] === 'SGS');
-              if (hasSGS) {
-                const surv = useAppStore.getState().surveillances.find(s => s.id === surveillanceId);
-                if (!surv?.sgs_evaluation_signee_le) {
-                  router.push(`/surveillance/${surveillanceId}/checklist?type=sgs`);
-                  return;
-                }
-                if (surv?.['sgs_ecarts_signes_le' as keyof typeof surv]) {
-                  router.push(`/surveillance/${surveillanceId}/ecarts/sgs`);
-                  return;
-                }
-              }
-              router.push(`/surveillance/${surveillanceId}`);
-            }}
-            userRole={user?.role || 'inspector'}
-            readOnly={checklistReadOnly}
-            excludeDomaines={isMixedWithSGS ? ['SGS'] : []}
-            modeSaisie={modeSaisie}
-          />
-        ),
-        title: 'Checklist standard',
-        icon: ClipboardList,
-      };
-    }
-
-    // 2) Profil (si calculé) : profileDerivedType — ignoré pour un maintien,
-    //    qui doit toujours passer par le module mixte (branche 3).
-    if (!typeParam && profileDerivedType && !estMissionMaintien) {
-      if (profileDerivedType === 'mixte') {
-        return {
-component: (
-          <ChecklistMixte
-            surveillanceId={surveillanceId}
-            aerodromeId={surveillance?.aerodrome_id || ''}
-            initialTab={profileDerivedInitialTab}
-            onSave={handleSaveChecklist}
-            onSaveSuivi={handleSaveSuivi}
-            onSavePAC={handleSavePAC}
-            modeSaisie={modeSaisie}
-            types={profileDerivedTypes ?? undefined}
-            onComplete={() => {
-              router.push(`/surveillance/${surveillanceId}`);
-            }}
-            readOnly={checklistReadOnly}
-            userRole={user?.role || 'inspector'}
-          />
-        ),
-          title: 'Checklist mixte',
-          icon: LayoutGrid,
-        };
-      }
-      if (profileDerivedType === 'suivi') {
-        return {
-          component: (
-            <SurveillanceChecklistSuiviEcarts
-              surveillanceId={surveillanceId}
-              aerodromeId={surveillance?.aerodrome_id || ''}
-              onSave={handleSaveSuivi}
-              onComplete={() => {
-                router.push(`/surveillance/${surveillanceId}`);
-              }}
-              readOnly={checklistReadOnly}
-              userRole={user?.role || 'inspector'}
-              modeSaisie={modeSaisie}
-            />
-          ),
-          title: 'Suivi des écarts',
-          icon: AlertTriangle,
-        };
-      }
-      if (profileDerivedType === 'pac') {
-        return {
-          component: (
-            <SurveillanceChecklistPAC
-              surveillanceId={surveillanceId}
-              aerodromeId={surveillance?.aerodrome_id || ''}
-              onSave={handleSavePAC}
-              onComplete={() => {
-                router.push(`/surveillance/${surveillanceId}`);
-              }}
-              readOnly={checklistReadOnly}
-              userRole={user?.role || 'inspector'}
-              modeSaisie={modeSaisie}
-            />
-          ),
-          title: 'Mise en œuvre PAC',
-          icon: CheckCircle2,
-        };
-      }
-    }
-
-    // 3) Fallback : surveillance.type
-    if (surveillance?.type === 'suivi_ecarts') {
-      return {
-        component: (
-            <SurveillanceChecklistSuiviEcarts
-              surveillanceId={surveillanceId}
-              aerodromeId={surveillance.aerodrome_id}
-              onSave={handleSaveSuivi}
-              onComplete={() => {
-                router.push(`/surveillance/${surveillanceId}`);
-              }}
-              readOnly={checklistReadOnly}
-              userRole={user?.role || 'inspector'}
-              modeSaisie={modeSaisie}
-            />
-        ),
-        title: 'Suivi des écarts',
-        icon: AlertTriangle,
-      };
-    }
-
-    if (surveillance?.type === 'mise_oeuvre_pac') {
-      return {
-        component: (
-            <SurveillanceChecklistPAC
-              surveillanceId={surveillanceId}
-              aerodromeId={surveillance.aerodrome_id}
-              onSave={handleSavePAC}
-              onComplete={() => {
-                router.push(`/surveillance/${surveillanceId}`);
-              }}
-              readOnly={checklistReadOnly}
-              userRole={user?.role || 'inspector'}
-              modeSaisie={modeSaisie}
-            />
-        ),
-        title: 'Mise en œuvre PAC',
-        icon: CheckCircle2,
-      };
-    }
-
-    // Maintien / audit complet : même sans décision de profil calculée, le
-    // module mixte reste la seule porte d'entrée vers le suivi des écarts et
-    // la mise en œuvre PAC. Ne jamais retomber sur la checklist standard seule.
-    if (surveillance?.type === 'maintien' || (surveillance?.type as string) === 'audit_complet') {
-      return {
-        component: (
-          <ChecklistMixte
-            surveillanceId={surveillanceId}
-            aerodromeId={surveillance?.aerodrome_id || ''}
-            initialTab="standard"
-            readOnly={checklistReadOnly}
-            modeSaisie={modeSaisie}
-            onSave={handleSaveChecklist}
-            onSaveSuivi={handleSaveSuivi}
-            onSavePAC={handleSavePAC}
-            onComplete={() => {
-              router.push(`/surveillance/${surveillanceId}`);
-            }}
-            userRole={user?.role || 'inspector'}
-          />
-        ),
-        title: 'Checklist mixte',
-        icon: LayoutGrid,
-      };
-    }
-
-    // Détection portée SGS-only → évaluation PAOE plein écran
     const portee = surveillance?.portee || [];
-    const isSgsOnly = portee.length === 1 && portee[0] === 'SGS';
-    const isMixedWithSGS = portee.includes('SGS') && !isSgsOnly;
-
-    if (isSgsOnly) {
-      const sgsStatut = surveillance?.statut || '';
-      const sgsStructureReadOnly = !!sgsStatut && sgsStatut !== 'planifiee';
-      return {
-        component: (
-          <SGSEvaluationContent
-            aerodromeId={aerodrome?.id || surveillance?.aerodrome_id || ''}
-            surveillanceId={surveillanceId}
-            aerodromeNom={aerodrome?.nom}
-            surveillanceType={surveillance?.type}
-            surveillanceDate={surveillance?.date_debut}
-            equipeCount={surveillance?.equipe_ids?.length}
-            inspecteurId={user?.id || ''}
-            inspecteurNom={`${user?.prenom || ''} ${user?.nom || ''}`.trim()}
-            existingEvaluation={(surveillance?.sgs_evaluation_prepa as EvaluationSGS) ?? null}
-            onSave={handleSaveSGSEvaluation}
-            onSigner={handleSignSGSEvaluation}
-            onSaveSGSTemplate={handleSaveSGSTemplate}
-            sgsTemplate={sgsTemplate as any}
-            readOnly={sgsEvaluationReadOnly}
-            structureReadOnly={sgsStructureReadOnly || observateurReadOnly}
-            onComplete={() => {
-              router.push(`/surveillance/${surveillanceId}`);
-            }}
-            isSigned={!!surveillance?.sgs_evaluation_signee_le}
-            onScoreChange={setLiveSGSScore}
-            onBack={() => router.push(`/surveillance/${surveillanceId}`)}
-          />
-        ),
-        title: 'Évaluation SGS',
-        icon: Shield,
-      };
-    }
-
-    // Portée mixte SGS + autres domaines → checklist standard SANS les items SGS
-    // (l'évaluation SGS est accessible via le bouton dédié dans le header)
+    const isMixedWithSGS = portee.includes('SGS') && !(portee.length === 1 && portee[0] === 'SGS');
     return {
       component: (
         <SurveillanceChecklistStandard
           surveillanceId={surveillanceId}
           surveillance={{
-            aerodrome: {
-              code_oaci: aerodrome?.code_oaci || '',
-              nom: aerodrome?.nom || '',
-            },
+            aerodrome_id: surveillance?.aerodrome_id || '',
+            aerodrome: { code_oaci: aerodrome?.code_oaci || '', nom: aerodrome?.nom || '' },
             type: surveillance?.type || 'programmee',
             date_debut: surveillance?.date_debut || '',
             equipe_ids: surveillance?.equipe_ids || [],
             chef_id: surveillance?.chef_id || '',
-            statut: surveillance?.statut || '',
             planning_id: surveillance?.planning_id || '',
           }}
           onSave={handleSaveChecklist}
-          readOnly={checklistReadOnly}
-            onComplete={() => {
-              const portee = surveillance?.portee || [];
-              const hasSGS = portee.includes('SGS') && !(portee.length === 1 && portee[0] === 'SGS');
-              if (hasSGS) {
-                const surv = useAppStore.getState().surveillances.find(s => s.id === surveillanceId);
-                if (!surv?.sgs_evaluation_signee_le) {
-                  router.push(`/surveillance/${surveillanceId}/checklist?type=sgs`);
-                  return;
-                }
-                if (surv?.['sgs_ecarts_signes_le' as keyof typeof surv]) {
-                  router.push(`/surveillance/${surveillanceId}`);
-                  return;
-                }
-                router.push(`/surveillance/${surveillanceId}/ecarts/sgs`);
+          onComplete={() => {
+            const aSGS = portee.includes('SGS') && !(portee.length === 1 && portee[0] === 'SGS');
+            if (aSGS) {
+              const surv = useAppStore.getState().surveillances.find(s => s.id === surveillanceId);
+              if (!surv?.sgs_evaluation_signee_le) {
+                router.push(`/surveillance/${surveillanceId}/checklist?type=sgs`);
                 return;
               }
-              router.push(`/surveillance/${surveillanceId}`);
-            }}
+              if (surv?.['sgs_ecarts_signes_le' as keyof typeof surv]) {
+                router.push(`/surveillance/${surveillanceId}`);
+                return;
+              }
+              router.push(`/surveillance/${surveillanceId}/ecarts/sgs`);
+              return;
+            }
+            router.push(`/surveillance/${surveillanceId}`);
+          }}
           userRole={user?.role || 'inspector'}
+          readOnly={checklistReadOnly}
           excludeDomaines={isMixedWithSGS ? ['SGS'] : []}
           modeSaisie={modeSaisie}
         />
@@ -890,6 +656,7 @@ component: (
       icon: ClipboardList,
     };
   };
+
 
   useEffect(() => {
     const handleOnline = () => setIsOffline(false);
@@ -916,49 +683,31 @@ component: (
     if (surveillanceId) void ensureSurveillanceDetails(surveillanceId);
   }, [surveillanceId, ensureSurveillanceDetails]);
 
-  // Calcul automatique du type UI à partir de la recommandation du profil
+  // Recommandation du profil (moteur de risque) pour les missions génériques.
+  // Le choix final reste centralisé dans `deciderChecklistsSurveillance`.
   useEffect(() => {
     if (!surveillance || !aerodrome) return;
+    // Mission explicite ou portée SGS seule : le moteur unique tranche déjà,
+    // inutile de solliciter le profil.
+    if (typesChecklistImposesParMission(surveillance.type)) return;
+    if ((surveillance.portee || []).length === 1 && surveillance.portee?.[0] === 'SGS') return;
 
     const profil = profilsRisque?.[surveillance.aerodrome_id];
     if (!profil) return;
 
     const ecartsActifs = ecarts?.filter(e => e.aerodrome_id === surveillance.aerodrome_id && e.statut !== 'cloture') || [];
-    // typePlanning: on réutilise surveillance.type (ou un fallback)
     const typePlanning = surveillance.type || 'programmee';
+    let annule = false;
 
-    // Si déjà calculé, utiliser la décision actuelle
-    // sinon on déclenche le calcul
-    const run = async () => {
-      try {
-        // Toujours recalculer pour CETTE surveillance : `decisionChecklist` est
-        // un état global qui peut provenir d'une autre surveillance (ou d'un
-        // autre type de mission) et masquerait alors les onglets suivi/PAC.
-        const d = await determineChecklistType(profil, ecartsActifs, typePlanning);
-        if (!d?.typesChecklist?.length) return;
+    determineChecklistType(profil, ecartsActifs, typePlanning)
+      .then(d => {
+        if (annule || !d?.typesChecklist?.length) return;
+        setRecommandation({ surveillanceId, types: d.typesChecklist });
+      })
+      .catch(() => { /* fallback : décision mission par défaut */ });
 
-        // Liste brute des checklists pertinentes (indépendante de l'URL) :
-        // la sous-navigation ne doit proposer que celles-ci.
-        setProfileDerivedTypes(d.typesChecklist);
-
-        // L'URL est prioritaire pour le composant affiché : on ne recalcule
-        // le type UI / l'onglet initial que lorsqu'aucun type n'est imposé.
-        if (typeParam) return;
-
-        const mapped = deriveUiFromDecisionChecklist(d.typesChecklist);
-        setProfileDerivedType(mapped.uiType);
-        // Délégataire (hors SGS) : il vient pour SA checklist standard, pas
-        // pour l'onglet PAC dérivé du profil (souvent vide et hors de sa tâche).
-        const delegs = useAppStore.getState().getDelegationsBySurveillance(surveillanceId);
-        const estDelegataire = delegs.some(x => x.assigne_a === user?.id && x.domaine.toUpperCase() !== 'SGS');
-        setProfileDerivedInitialTab(estDelegataire ? 'standard' : mapped.initialTab);
-      } catch {
-        // fallback: rien
-      }
-    };
-
-    run();
-  }, [surveillance, aerodrome, typeParam, profilsRisque, ecarts, determineChecklistType]);
+    return () => { annule = true; };
+  }, [surveillance, aerodrome, profilsRisque, ecarts, determineChecklistType, surveillanceId]);
 
   // ── Stats temps réel depuis checklistItems — AVANT le guard ──
   // (les hooks doivent toujours être appelés dans le même ordre)
@@ -1160,8 +909,9 @@ component: (
                 SGS&nbsp;<strong className={(sgsScore100 ?? 0) >= 80 ? 'text-success' : (sgsScore100 ?? 0) >= 40 ? 'text-warning' : 'text-danger'}>{sgsNiveauLabel}</strong>
               </span>
             )}
-            {/* Séparateur + stats temps réel — masquées pour l'évaluation SGS (PAOE) */}
-            {liveStats.total > 0 && !isSgsOnlyPage && typeParam !== 'sgs' && (
+            {/* Séparateur + stats temps réel — masquées pour l'évaluation SGS (PAOE)
+                et pour les checklists suivi/PAC (leurs items ne sont pas dans checklistItems standard). */}
+            {liveStats.total > 0 && !isSgsOnlyPage && (vueChecklist.mode === 'standard' || vueChecklist.mode === 'mixte') && (
               <>
                 <span className="text-border text-xs">|</span>
                 <span className="badge muted text-xs">

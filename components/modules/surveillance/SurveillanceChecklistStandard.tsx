@@ -73,7 +73,7 @@ function SuggestionsBanner({ suggestions, onAcceptAll, onIgnore }: {
   onAcceptAll: () => void;
   onIgnore: () => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
   const [accepted, setAccepted] = useState<string[]>([]);
   if (suggestions.length === 0) return null;
   const remaining = suggestions.filter(s => !accepted.includes(s.itemId));

@@ -605,7 +605,7 @@ function SuggestionsBanner({
   onAcceptAll: () => void;
   onIgnore: () => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
   const [accepted, setAccepted] = useState<string[]>([]);
   if (suggestions.length === 0) return null;
   const remainingSuggestions = suggestions.filter(s => !accepted.includes(s.itemId));
@@ -837,7 +837,7 @@ export function SurveillanceChecklistSuiviEcarts({
           conclusion: existing?.conclusion ?? prevSaved?.conclusion,
           modified_by: existing?.modified_by ?? prevSaved?.modified_by,
           ordre: idx,
-          isExpanded: existing?.isExpanded ?? prevSaved?.isExpanded ?? false,
+          isExpanded: existing?.isExpanded ?? prevSaved?.isExpanded ?? true,
         } as EcartEvaluation;
       });
     });

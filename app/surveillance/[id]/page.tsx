@@ -11,6 +11,7 @@ import { confirmDialog } from '@/lib/confirmDialog';
 import { canEditSurveillanceContent } from '@/lib/config';
 import { compterElementsSGSASuivre } from '@/lib/workflow/ecartsRequis';
 import { estChecklistSignee, type ContexteSignaturesChecklist } from '@/lib/workflow/signaturesChecklists';
+import { deciderChecklistsSurveillance } from '@/lib/workflow/decisionChecklists';
 import { getDomaineCode, expandDomaines, peutRecevoirDelegation, DOMAINES_SURVEILLANCE, type DomaineCode } from '@/lib/domaines';
 
 // Extrait le code domaine depuis un élément de checklist_hierarchy.
@@ -293,35 +294,39 @@ export default function SurveillanceDetailPage() {
 
   const handleChecklistAction = () => {
     if (!surveillance) return;
-    // Maintien / audit complet : ouvrir directement le module mixte
-    // (standard + suivi des écarts + PAC), sans passer par le choix SGS qui
-    // mènerait à la checklist standard seule.
-    if (surveillance.type === 'maintien' || surveillance.type === 'audit_complet') {
+    // Décision centralisée (mission, portée SGS, briques déjà renseignées).
+    // Maintien / audit complet → module mixte ; missions dédiées → checklist
+    // unique ; SGS seul → évaluation PAOE ; sinon standard.
+    const decision = deciderChecklistsSurveillance({
+      type: surveillance.type,
+      portee: surveillance.portee,
+      checklistsPersistees: {
+        suivi_ecarts: (surveillance.checklist_suivi_ecarts?.items?.length ?? 0) > 0,
+        pac: (surveillance.checklist_pac?.items?.length ?? 0) > 0,
+      },
+    });
+    if (decision.mode === 'mixte') {
       navigateToChecklist('mixte');
       return;
     }
-    const portee = surveillance.portee || [];
-    const sgsOnly = portee.length === 1 && portee[0] === 'SGS';
-    const sgsPresent = portee.includes('SGS');
-
-    // Les missions dédiées (suivi des écarts, mise en œuvre PAC) et SGS-only
-    // ont une checklist unique : ne jamais les envoyer vers le choix SGS/standard
-    // même si leur portée inclut SGS.
-    if (surveillance.type === 'suivi_ecarts') {
+    if (decision.mode === 'suivi') {
       navigateToChecklist('suivi');
       return;
     }
-    if (surveillance.type === 'mise_oeuvre_pac') {
+    if (decision.mode === 'pac') {
       navigateToChecklist('pac');
       return;
     }
-    if (sgsOnly) {
+    if (decision.mode === 'sgs') {
       navigateToChecklist('sgs');
       return;
     }
+
+    // Checklist standard : sur une portée SGS mixte, proposer le choix
+    // Standard/SGS (sauf si une seule partie reste à signer).
+    const portee = surveillance.portee || [];
+    const sgsPresent = portee.includes('SGS');
     if (sgsPresent) {
-      // Portée mixte : si une seule partie (standard ou SGS) reste à signer,
-      // on redirige directement vers elle au lieu d'ouvrir le module de choix.
       const st = useAppStore.getState();
       const ctx: ContexteSignaturesChecklist = {
         utilisateurs: st.utilisateurs,

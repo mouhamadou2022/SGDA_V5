@@ -12,6 +12,7 @@ import type { Surveillance } from '../store/surveillancesSlice'
 import type { Delegation, Ecart, Inspecteur, SignatureInfo, Utilisateur } from '../store'
 import { qualiteCompte } from '../domaines'
 import { determinerInspecteurContinuiteSuivi } from './continuiteSuivi'
+import { deciderChecklistsSurveillance } from './decisionChecklists'
 
 export type ChecklistSignatureKind = 'standard' | 'suivi_ecarts' | 'pac'
 
@@ -51,17 +52,16 @@ export function signaturesChecklist(
 export function checklistsUtilisees(
   surveillance: Pick<Surveillance, 'type' | 'portee' | 'checklist_hierarchy' | 'checklist_suivi_ecarts' | 'checklist_pac'>,
 ): ChecklistSignatureKind[] {
-  const type = surveillance.type || ''
-  const portee = surveillance.portee || []
-  const isSgsOnly = portee.length === 1 && portee[0] === 'SGS'
-  const dedieSuivi = type === 'suivi_ecarts'
-  const dediePac = type === 'mise_oeuvre_pac'
-  const out: ChecklistSignatureKind[] = []
-
-  if (!dedieSuivi && !dediePac && !isSgsOnly) out.push('standard')
-  if (dedieSuivi || (surveillance.checklist_suivi_ecarts?.items?.length ?? 0) > 0) out.push('suivi_ecarts')
-  if (dediePac || (surveillance.checklist_pac?.items?.length ?? 0) > 0) out.push('pac')
-  return out
+  // Source unique : le moteur de décision des checklists (mission, portée,
+  // briques réellement renseignées). Les onglets vides restent ignorés.
+  return deciderChecklistsSurveillance({
+    type: surveillance.type,
+    portee: surveillance.portee,
+    checklistsPersistees: {
+      suivi_ecarts: (surveillance.checklist_suivi_ecarts?.items?.length ?? 0) > 0,
+      pac: (surveillance.checklist_pac?.items?.length ?? 0) > 0,
+    },
+  }).utilisees as ChecklistSignatureKind[]
 }
 
 function estQualifie(id: string | undefined | null, ctx: ContexteSignaturesChecklist): boolean {

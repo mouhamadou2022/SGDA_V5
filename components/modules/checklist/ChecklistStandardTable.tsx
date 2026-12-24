@@ -1243,10 +1243,38 @@ export function ChecklistStandardTable({
   domaines, onUpdateItem, onUpdateDomaines, modeSaisie = 'clavier', readOnly = false, structureReadOnly = false,
   onUploadPreuve, aerodromeId,
 }: ChecklistStandardTableProps) {
-  // Accordéons domaines / sous-domaines fermés par défaut : seul un id
-  // explicitement déplié par l'utilisateur est ouvert.
+  // Accordéons domaines / sous-domaines ouverts par défaut. Les ids déjà vus
+  // sont mémorisés pour ne pas ré-ouvrir un accordéon replié par l'utilisateur
+  // lors des mises à jour ultérieures de la checklist.
   const [expandedDomaines,     setExpandedDomaines]     = useState<Set<string>>(new Set());
   const [expandedSousDomaines, setExpandedSousDomaines] = useState<Set<string>>(new Set());
+  const idsAccordeonsVusRef = useRef<{ domaines: Set<string>; sousDomaines: Set<string> }>({
+    domaines: new Set(),
+    sousDomaines: new Set(),
+  });
+  useEffect(() => {
+    if (!domaines || domaines.length === 0) return;
+    const nouveauxDomaines: string[] = [];
+    const nouveauxSousDomaines: string[] = [];
+    for (const d of domaines) {
+      if (!idsAccordeonsVusRef.current.domaines.has(d.id)) {
+        idsAccordeonsVusRef.current.domaines.add(d.id);
+        nouveauxDomaines.push(d.id);
+      }
+      for (const sd of d.sousDomaines || []) {
+        if (!idsAccordeonsVusRef.current.sousDomaines.has(sd.id)) {
+          idsAccordeonsVusRef.current.sousDomaines.add(sd.id);
+          nouveauxSousDomaines.push(sd.id);
+        }
+      }
+    }
+    if (nouveauxDomaines.length > 0) {
+      setExpandedDomaines(prev => new Set([...prev, ...nouveauxDomaines]));
+    }
+    if (nouveauxSousDomaines.length > 0) {
+      setExpandedSousDomaines(prev => new Set([...prev, ...nouveauxSousDomaines]));
+    }
+  }, [domaines]);
   const [addingSd, setAddingSd] = useState<string | null>(null);
   const [newSdName, setNewSdName] = useState('');
 

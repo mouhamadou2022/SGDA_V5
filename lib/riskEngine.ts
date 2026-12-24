@@ -6,6 +6,11 @@
 import type { ProfilRisque, Ecart, SuggestionFeedback } from './store';
 import { normaliserScoreSgs } from './utils';
 import { TypeSurveillanceContinue, DomaineCode, TypeChecklist, SuggestionMaintien, genererSuggestionsMaintien, getDomainesIndividuelsCodes, getDomaineInfo, aPACAccepte, releveChecklistPAC } from './domaines';
+import {
+  normaliserTypesChecklist,
+  typesChecklistImposesParMission,
+  modeChecklistDepuisTypes,
+} from './workflow/decisionChecklists';
 import { suggestionMLAgent, type SurveillanceType, type EnsemblePrediction } from '@/lib/ia/agents/suggestionMLAgent';
 import { anomalyDetector } from '@/lib/ia/models/randomForest';
 
@@ -461,27 +466,19 @@ export function determineChecklistType(
 ): DecisionChecklist {
   const decision = determineTypeSurveillanceContinue(profil, urgents, degradations);
 
-  // Le type de mission explicite (s'il est spécifique) écrase la recommandation du profil
-  let typesChecklist: TypeChecklist[] = decision.typesChecklist;
-  if (typePlanning === 'certification' || typePlanning === 'homologation') {
-    typesChecklist = ['standard'];
-  } else if (typePlanning === 'suivi_ecarts') {
-    typesChecklist = ['suivi_ecarts'];
-  } else if (typePlanning === 'mise_oeuvre_pac') {
-    typesChecklist = ['pac'];
-  } else if (typePlanning === 'maintien' || typePlanning === 'audit_complet') {
-    typesChecklist = ['standard', 'suivi_ecarts', 'pac'];
-  }
-
-  const hasStandard = typesChecklist.includes('standard');
-  const hasSuivi = typesChecklist.includes('suivi_ecarts');
-  const hasPac = typesChecklist.includes('pac');
+  // Le type de mission explicite (s'il est spécifique) écrase la recommandation
+  // du profil. Règles centralisées dans le moteur unique de décision.
+  const typesImposes = typesChecklistImposesParMission(typePlanning);
+  const typesChecklist = normaliserTypesChecklist(
+    typesImposes ?? decision.typesChecklist
+  );
+  const { mode } = modeChecklistDepuisTypes(typesChecklist);
   const type: DecisionChecklist['type'] =
-    (hasStandard && (hasSuivi || hasPac)) || (hasSuivi && hasPac)
+    mode === 'mixte'
       ? 'mixte'
-      : hasSuivi
+      : mode === 'suivi'
         ? 'suivi_ecarts'
-        : hasPac
+        : mode === 'pac'
           ? 'pac'
           : 'standard';
 

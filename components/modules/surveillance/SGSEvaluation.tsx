@@ -1078,8 +1078,8 @@ export function SGSEvaluationModal({
 }: SGSEvaluationModalProps) {
   const [questionsByElement, setQuestionsByElement] = useState<{ [elementId: string]: SGSQuestion[] }>({});
   const [modeSaisieByElement, setModeSaisieByElement] = useState<{ [elementId: string]: ModeSaisie }>({});
-  const [expandedComposantes, setExpandedComposantes] = useState<Set<number>>(new Set());
-  const [expandedElements, setExpandedElements] = useState<Set<string>>(new Set());
+  const [expandedComposantes, setExpandedComposantes] = useState<Set<number>>(() => new Set(SGS_COMPOSANTES.map(c => c.id)));
+  const [expandedElements, setExpandedElements] = useState<Set<string>>(() => new Set(SGS_COMPOSANTES.flatMap(c => c.elements.map(e => e.id))));
   // Niveau du site pour la règle tout-SA suspect (cohérence d'ensemble).
   const niveauRisqueSiteModal = useAppStore(s => s.profilsRisque)?.[aerodromeId]?.niveau;
   const [observations, setObservations] = useState('');
@@ -1613,10 +1613,10 @@ export function SGSEvaluationContent({
   // Directives / guide modifiés par l'inspecteur dans le Kit — remontés via onDirectivesChange/onGuideChange
   const [editedDirectives, setEditedDirectives] = useState<Record<string, SGSDirectives>>({});
   const [editedGuideEtapes, setEditedGuideEtapes] = useState<Record<string, SGSGuideEtape[]>>({});
-  const [expandedComposantes, setExpandedComposantes] = useState<Set<number>>(new Set());
+  const [expandedComposantes, setExpandedComposantes] = useState<Set<number>>(() => new Set(SGS_COMPOSANTES.map(c => c.id)));
   // Niveau du site pour la règle tout-SA suspect (cohérence d'ensemble).
   const niveauRisqueSiteContent = useAppStore(s => s.profilsRisque)?.[aerodromeId]?.niveau;
-  const [expandedElements, setExpandedElements] = useState<Set<string>>(new Set());
+  const [expandedElements, setExpandedElements] = useState<Set<string>>(() => new Set(SGS_COMPOSANTES.flatMap(c => c.elements.map(e => e.id))));
   const [observations, setObservations] = useState('');
   const [elementNotes, setElementNotes] = useState<Record<string, SGSElementNotes>>({});
   const [iaGenerating, setIaGenerating] = useState<string | null>(null);
