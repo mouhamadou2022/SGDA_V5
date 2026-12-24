@@ -22,6 +22,11 @@ import {
   type BlocRapportIA,
   type RapportIANormalise,
 } from '@/lib/documents/rapports'
+import {
+  resoudreProfilDepuisSurveillance,
+  titreRacineBase,
+  type CleSectionRapport,
+} from '@/lib/documents/rapports/profilSurveillance'
 
 export interface RapportSurveillanceData {
   surveillance: any
@@ -99,37 +104,53 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
   const nomAero = String(aerodrome?.nom || '')
   const dateDebut = String(surveillance?.date_debut || '')
   const dateFin = String(surveillance?.date_fin || '')
+  const profilRapport = resoudreProfilDepuisSurveillance(surveillance, Array.isArray(items) ? items.length : 0)
+  const sectionActive = (cle: CleSectionRapport) => profilRapport.sections.includes(cle)
+  const annexesMasquees: string[] = Array.isArray((sections as any)?._annexesMasquees)
+    ? (sections as any)._annexesMasquees.filter((id: unknown): id is string => typeof id === 'string')
+    : []
+  const toutesAnnexesMasquees = ['A1', 'A2', 'A3'].every(id => annexesMasquees.includes(id))
+  const annexesAutorisees = sectionActive('annexes') && !toutesAnnexesMasquees
   const titresSections = lireTitresSections(sections)
   const titreSection = (cle: string, repli: string) => titresSections[cle]?.trim() || repli
-  const titreRacine = (cle: string, repli: string) => sansNumeroTitre(titreSection(cle, repli))
+  const titreRacine = (cle: CleSectionRapport) => sansNumeroTitre(titreSection(cle, titreRacineBase(profilRapport, cle)))
 
   const resume: BlocRapportIA[] = []
-  resume.push(...blocsSection(
-    sections.resume,
-    `Le présent rapport rend compte de la surveillance réalisée sur l'aérodrome ${codeAero}${nomAero ? ` — ${nomAero}` : ''} du ${dateDebut || '—'} au ${dateFin || '—'}. La checklist comporte ${indicateurs.checklist.total} point(s) pour un taux de conformité de ${indicateurs.checklist.taux} % et ${indicateurs.ecarts.total} écart(s) ont été identifiés.`,
-  ))
+  const resumeDefaut = profilRapport.code === 'suivi_ecarts'
+    ? `Le présent rapport rend compte du suivi des écarts de la surveillance réalisée sur l'aérodrome ${codeAero}${nomAero ? ` — ${nomAero}` : ''} du ${dateDebut || '—'} au ${dateFin || '—'}. ${indicateurs.ecarts.total} écart(s) sont suivis, dont ${indicateurs.ecarts.critiques} critique(s).`
+    : profilRapport.code === 'mise_oeuvre_pac'
+      ? `Le présent rapport rend compte de la mise en œuvre des plans d'actions correctives (PAC) de l'aérodrome ${codeAero}${nomAero ? ` — ${nomAero}` : ''} du ${dateDebut || '—'} au ${dateFin || '—'}. ${indicateurs.ecarts.total} écart(s) sont suivis, dont ${indicateurs.ecarts.critiques} critique(s).`
+      : `Le présent rapport rend compte de la surveillance réalisée sur l'aérodrome ${codeAero}${nomAero ? ` — ${nomAero}` : ''} du ${dateDebut || '—'} au ${dateFin || '—'}. La checklist comporte ${indicateurs.checklist.total} point(s) pour un taux de conformité de ${indicateurs.checklist.taux} % et ${indicateurs.ecarts.total} écart(s) ont été identifiés.`
+  resume.push(...blocsSection(sections.resume, resumeDefaut))
   resume.push({
     type: 'kpis',
     items: [
       { valeur: indicateurs.scoreGlobal != null ? `${indicateurs.scoreGlobal}/100` : '—', libelle: 'Score de risque', ton: 'primary' },
-      { valeur: `${indicateurs.checklist.taux} %`, libelle: 'Taux de conformité', ton: 'success' },
-      { valeur: String(indicateurs.ecarts.total), libelle: 'Écarts identifiés', ton: 'danger' },
-      { valeur: String(indicateurs.ecarts.critiques), libelle: 'Écarts critiques', ton: 'warning' },
+      ...(indicateurs.checklist.total > 0 ? [{ valeur: `${indicateurs.checklist.taux} %`, libelle: 'Taux de conformité', ton: 'success' as const }] : []),
+      { valeur: String(indicateurs.ecarts.total), libelle: profilRapport.code === 'suivi_ecarts' || profilRapport.code === 'mise_oeuvre_pac' ? 'Écarts suivis' : 'Écarts identifiés', ton: 'danger' as const },
+      { valeur: String(indicateurs.ecarts.critiques), libelle: 'Écarts critiques', ton: 'warning' as const },
     ],
   })
 
   const out: RapportIANormalise['sections'] = []
 
-  // 2. Introduction et contexte
-  const introBlocs = blocsSection(sections.introduction, `La surveillance ${surveillance?.type || ''} de l'aérodrome ${codeAero}${nomAero ? ` (${nomAero})` : ''} s'est déroulée du ${dateDebut || '—'} au ${dateFin || '—'}. Le référentiel appliqué est : ${metadonnees.referentiel}.`)
+  // Introduction et contexte
+  const introDefaut = profilRapport.code === 'suivi_ecarts'
+    ? `Le présent suivi des écarts porte sur l'aérodrome ${codeAero}${nomAero ? ` (${nomAero})` : ''} pour la période du ${dateDebut || '—'} au ${dateFin || '—'}. Il vise à vérifier le traitement des écarts et l'efficacité des actions correctives.`
+    : profilRapport.code === 'mise_oeuvre_pac'
+      ? `Le présent rapport porte sur la mise en œuvre des plans d'actions correctives de l'aérodrome ${codeAero}${nomAero ? ` (${nomAero})` : ''} pour la période du ${dateDebut || '—'} au ${dateFin || '—'}.`
+      : `La surveillance ${surveillance?.type || ''} de l'aérodrome ${codeAero}${nomAero ? ` (${nomAero})` : ''} s'est déroulée du ${dateDebut || '—'} au ${dateFin || '—'}. Le référentiel appliqué est : ${metadonnees.referentiel}.`
+  const introBlocs = blocsSection(sections.introduction, introDefaut)
   if (introBlocs.length === 0) introBlocs.push({ type: 'paragraphe', texte: `La surveillance de l'aérodrome ${codeAero} s'est déroulée du ${dateDebut || '—'} au ${dateFin || '—'}.` })
-  out.push({ titre: titreRacine('introduction', 'Introduction et contexte'), blocs: introBlocs })
+  out.push({ titre: titreRacine('introduction'), blocs: introBlocs })
 
-  // 3. Méthodologie
-  out.push({
-    titre: titreRacine('methodologie', 'Méthodologie'),
-    blocs: blocsSection(sections.methodologie, `La surveillance a été conduite selon une approche structurée combinant examen documentaire, entretiens, vérifications sur site et restitution, conformément au référentiel ${metadonnees.referentiel}.`),
-  })
+  // Méthodologie
+  if (sectionActive('methodologie')) {
+    out.push({
+      titre: titreRacine('methodologie'),
+      blocs: blocsSection(sections.methodologie, `La surveillance a été conduite selon une approche structurée combinant examen documentaire, entretiens, vérifications sur site et restitution, conformément au référentiel ${metadonnees.referentiel}.`),
+    })
+  }
 
   // 4. Équipe d'inspection
   const membresIds = [...new Set([
@@ -137,7 +158,7 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
     ...(Array.isArray(surveillance?.equipe_ids) ? surveillance.equipe_ids : []),
   ])]
   const membres = (utilisateurs || []).filter((u: any) => membresIds.includes(u?.id) && u?.type_inspecteur !== 'expert_externe')
-  if (membres.length > 0 || expertsExternes.length > 0) {
+  if (sectionActive('equipe') && (membres.length > 0 || expertsExternes.length > 0)) {
     const lignesEquipe: string[][] = [
       ...membres.map((u: any) => [
         `${u.prenom || ''} ${u.nom || ''}`.trim(),
@@ -151,7 +172,7 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
       ]),
     ]
     out.push({
-      titre: titreRacine('equipe', "Équipe d'inspection"),
+      titre: titreRacine('equipe'),
       blocs: [
         ...blocsSection(
           sections.equipe,
@@ -176,7 +197,7 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
   const phasesRenseignees = phases
     .map(([titre, html]) => ({ titre, blocs: blocsSection(html) }))
     .filter(({ blocs }) => blocs.length > 0)
-  if (phasesRenseignees.length > 0) {
+  if (sectionActive('deroulement') && phasesRenseignees.length > 0) {
     const blocs: BlocRapportIA[] = [
       { type: 'paragraphe', texte: `Le déroulement de la surveillance est retracé ci-dessous à travers ses différentes phases, de la préparation à la réunion de clôture.` },
     ]
@@ -184,76 +205,91 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
       blocs.push({ type: 'sousTitre', texte: titre })
       blocs.push(...blocsPhase)
     }
-    out.push({ titre: titreRacine('deroulement', 'Déroulement de la surveillance'), blocs })
+    out.push({ titre: titreRacine('deroulement'), blocs })
   }
 
-  // 6. Résultats de l'inspection
-  const resultatsBlocs: BlocRapportIA[] = []
-  const blocsResultsIntro = blocsSection(sections.resultsIntro, `Les résultats de l'inspection portent sur le profil de risque du site, la checklist de surveillance et les écarts constatés.`)
-  resultatsBlocs.push({ type: 'sousTitre', texte: titreSection('resultsIntro', 'Introduction') })
-  resultatsBlocs.push(...blocsResultsIntro)
-  resultatsBlocs.push({ type: 'sousTitre', texte: 'Profil de risque' })
-  resultatsBlocs.push({
-    type: 'paragraphe',
-    texte: `Le profil de risque du site affiche un score global de ${indicateurs.scoreGlobal ?? '—'}/100 (niveau ${indicateurs.niveau || '—'}, tendance ${indicateurs.libelleTendance || 'stable'}). Les dimensions C1 à C5 ci-dessous en détaillent les composantes.`,
-  })
-  resultatsBlocs.push({
-    type: 'tableau',
-    entetes: ['Critère', 'Valeur /100'],
-    lignes: indicateurs.criteres.map(c => [c.label, c.libelle]),
-    note: 'Source : profil de risque SGDA.',
-  })
-  resultatsBlocs.push({ type: 'sousTitre', texte: 'Répartition des points de checklist' })
-  resultatsBlocs.push({
-    type: 'paragraphe',
-    texte: `La checklist comporte ${indicateurs.checklist.total} point(s) : ${indicateurs.checklist.sa} satisfaisant(s), ${indicateurs.checklist.ns} non satisfaisant(s), ${indicateurs.checklist.nv} non vérifié(s) et ${indicateurs.checklist.na} non applicable(s), soit un taux de conformité de ${indicateurs.checklist.taux} %.`,
-  })
-  resultatsBlocs.push({
-    type: 'graphique',
-    items: [
-      { libelle: 'Satisfaisant', valeur: indicateurs.checklist.sa, ton: 'success' },
-      { libelle: 'Non satisfaisant', valeur: indicateurs.checklist.ns, ton: 'danger' },
-      { libelle: 'Non vérifié', valeur: indicateurs.checklist.nv, ton: 'warning' },
-      { libelle: 'Non applicable', valeur: indicateurs.checklist.na, ton: 'info' },
-    ],
-  })
-  if (indicateurs.domainesChecklist.length > 0) {
+  // Résultats de l'inspection / du suivi
+  if (sectionActive('resultats')) {
+    const resultatsBlocs: BlocRapportIA[] = []
+    const defautResultsIntro = profilRapport.code === 'suivi_ecarts'
+      ? `Les résultats présentent l'état de traitement des écarts : niveau de risque, statut, plans d'actions correctives et preuves soumises.`
+      : profilRapport.code === 'mise_oeuvre_pac'
+        ? `Les résultats présentent l'avancement de la mise en œuvre des plans d'actions correctives et les preuves de réalisation fournies.`
+        : profilRapport.code === 'mixte'
+          ? `Les résultats présentent à la fois la conformité constatée lors de la checklist et l'état de traitement des écarts et PAC.`
+          : `Les résultats de l'inspection portent sur le profil de risque du site, la checklist de surveillance et les écarts constatés.`
+    const blocsResultsIntro = blocsSection(sections.resultsIntro, defautResultsIntro)
+    resultatsBlocs.push({ type: 'sousTitre', texte: titreSection('resultsIntro', 'Introduction') })
+    resultatsBlocs.push(...blocsResultsIntro)
+    resultatsBlocs.push({ type: 'sousTitre', texte: 'Profil de risque' })
+    resultatsBlocs.push({
+      type: 'paragraphe',
+      texte: `Le profil de risque du site affiche un score global de ${indicateurs.scoreGlobal ?? '-'}/100 (niveau ${indicateurs.niveau || '-'}, tendance ${indicateurs.libelleTendance || 'stable'}). Les dimensions C1 à C5 ci-dessous en détaillent les composantes.`,
+    })
     resultatsBlocs.push({
       type: 'tableau',
-      titre: 'Détail par domaine',
-      entetes: ['Domaine', 'Total', 'SA', 'NS', 'NV', 'NA', 'Taux'],
-      lignes: indicateurs.domainesChecklist.map(d => [
-        d.domaine, String(d.total), String(d.sa), String(d.ns), String(d.nv), String(d.na), `${d.taux} %`,
-      ]),
+      entetes: ['Critère', 'Valeur /100'],
+      lignes: indicateurs.criteres.map(c => [c.label, c.libelle]),
+      note: 'Source : profil de risque SGDA.',
     })
-  }
-  resultatsBlocs.push({ type: 'sousTitre', texte: 'Écarts par niveau' })
-  resultatsBlocs.push({
-    type: 'paragraphe',
-    texte: `${indicateurs.ecarts.total} écart(s) ont été identifiés lors de la surveillance, dont ${indicateurs.ecarts.critiques} critique(s). Leur répartition par niveau et par statut ci-dessous permet de cibler les priorités de traitement.`,
-  })
-  if (indicateurs.ecarts.parNiveau.length > 0) {
+    if (indicateurs.checklist.total > 0) {
+      resultatsBlocs.push({ type: 'sousTitre', texte: 'Répartition des points de checklist' })
+      resultatsBlocs.push({
+        type: 'paragraphe',
+        texte: `La checklist comporte ${indicateurs.checklist.total} point(s) : ${indicateurs.checklist.sa} satisfaisant(s), ${indicateurs.checklist.ns} non satisfaisant(s), ${indicateurs.checklist.nv} non vérifié(s) et ${indicateurs.checklist.na} non applicable(s), soit un taux de conformité de ${indicateurs.checklist.taux} %.`,
+      })
+      resultatsBlocs.push({
+        type: 'graphique',
+        items: [
+          { libelle: 'Satisfaisant', valeur: indicateurs.checklist.sa, ton: 'success' },
+          { libelle: 'Non satisfaisant', valeur: indicateurs.checklist.ns, ton: 'danger' },
+          { libelle: 'Non vérifié', valeur: indicateurs.checklist.nv, ton: 'warning' },
+          { libelle: 'Non applicable', valeur: indicateurs.checklist.na, ton: 'info' },
+        ],
+      })
+      if (indicateurs.domainesChecklist.length > 0) {
+        resultatsBlocs.push({
+          type: 'tableau',
+          titre: 'Détail par domaine',
+          entetes: ['Domaine', 'Total', 'SA', 'NS', 'NV', 'NA', 'Taux'],
+          lignes: indicateurs.domainesChecklist.map(d => [
+            d.domaine, String(d.total), String(d.sa), String(d.ns), String(d.nv), String(d.na), `${d.taux} %`,
+          ]),
+        })
+      }
+    }
+    resultatsBlocs.push({ type: 'sousTitre', texte: profilRapport.code === 'suivi_ecarts' || profilRapport.code === 'mise_oeuvre_pac' || profilRapport.code === 'mixte' ? 'État des écarts et des PAC' : 'Écarts par niveau' })
     resultatsBlocs.push({
-      type: 'graphique',
-      titre: 'Écarts par niveau',
-      items: indicateurs.ecarts.parNiveau.map(r => ({ libelle: r.label, valeur: r.count, affichage: `${r.count} (${r.pourcentage} %)` })),
+      type: 'paragraphe',
+      texte: profilRapport.code === 'suivi_ecarts' || profilRapport.code === 'mise_oeuvre_pac' || profilRapport.code === 'mixte'
+        ? `${indicateurs.ecarts.total} écart(s) sont suivis, dont ${indicateurs.ecarts.critiques} critique(s). Leur répartition par niveau et par statut permet d'apprécier l'avancement du traitement et les priorités restantes.`
+        : `${indicateurs.ecarts.total} écart(s) ont été identifiés lors de la surveillance, dont ${indicateurs.ecarts.critiques} critique(s). Leur répartition par niveau et par statut ci-dessous permet de cibler les priorités de traitement.`,
+    })
+    if (indicateurs.ecarts.parNiveau.length > 0) {
+      resultatsBlocs.push({
+        type: 'graphique',
+        titre: 'Écarts par niveau',
+        items: indicateurs.ecarts.parNiveau.map(r => ({ libelle: r.label, valeur: r.count, affichage: `${r.count} (${r.pourcentage} %)` })),
+      })
+    }
+    const blocsResultsAnalysis = blocsSection(sections.resultsAnalysis)
+    if (blocsResultsAnalysis.length > 0) {
+      resultatsBlocs.push({ type: 'sousTitre', texte: titreSection('resultsAnalysis', 'Analyse approfondie') })
+      resultatsBlocs.push(...blocsResultsAnalysis)
+    }
+    out.push({ titre: titreRacine('resultats'), blocs: resultatsBlocs })
+  }
+
+  // Préoccupations de sécurité
+  if (sectionActive('preoccupations')) {
+    out.push({
+      titre: titreRacine('preoccupations'),
+      blocs: blocsSection(sections.preoccupations, 'Aucune préoccupation majeure de sécurité n’a été identifiée au-delà des écarts mentionnés.'),
     })
   }
-  const blocsResultsAnalysis = blocsSection(sections.resultsAnalysis)
-  if (blocsResultsAnalysis.length > 0) {
-    resultatsBlocs.push({ type: 'sousTitre', texte: titreSection('resultsAnalysis', 'Analyse approfondie') })
-    resultatsBlocs.push(...blocsResultsAnalysis)
-  }
-  out.push({ titre: titreRacine('resultats', "Résultats de l'inspection"), blocs: resultatsBlocs })
 
-  // 7. Préoccupations de sécurité
-  out.push({
-    titre: titreRacine('preoccupations', 'Préoccupations de sécurité'),
-    blocs: blocsSection(sections.preoccupations, 'Aucune préoccupation majeure de sécurité n’a été identifiée au-delà des écarts mentionnés.'),
-  })
-
-  // 8. Non-conformités identifiées
-  if (indicateurs.ecarts.total > 0) {
+  // Non-conformités identifiées
+  if (sectionActive('nonConformites') && indicateurs.ecarts.total > 0) {
     const ncBlocs: BlocRapportIA[] = [
       {
         type: 'paragraphe',
@@ -276,20 +312,30 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
         lignes: indicateurs.ecarts.parDomaine.map(r => [r.label, String(r.count)]),
       })
     }
-    out.push({ titre: titreRacine('nonConformites', 'Non-conformités identifiées'), blocs: ncBlocs })
+    out.push({ titre: titreRacine('nonConformites'), blocs: ncBlocs })
   }
 
-  // 9. Recommandations
-  out.push({
-    titre: titreRacine('recommandations', 'Recommandations'),
-    blocs: blocsSection(sections.recommandations, `L'exploitant est invité à traiter en priorité les écarts critiques, à soumettre les plans d'actions correctives et à fournir les preuves attendues dans les délais prescrits.`),
-  })
+  // Recommandations
+  if (sectionActive('recommandations')) {
+    const defautRecommandations = profilRapport.code === 'suivi_ecarts' || profilRapport.code === 'mise_oeuvre_pac'
+      ? `L'exploitant est invité à finaliser le traitement des écarts restant ouverts, à soumettre les preuves et plans d'actions attendus et à respecter les échéances prescrites.`
+      : `L'exploitant est invité à traiter en priorité les écarts critiques, à soumettre les plans d'actions correctives et à fournir les preuves attendues dans les délais prescrits.`
+    out.push({
+      titre: titreRacine('recommandations'),
+      blocs: blocsSection(sections.recommandations, defautRecommandations),
+    })
+  }
 
-  // 10. Conclusion
-  out.push({
-    titre: titreRacine('conclusion', 'Conclusion'),
-    blocs: blocsSection(sections.conclusion, `Au regard des résultats de la surveillance, l'exploitant doit maintenir ses efforts de conformité et mettre en œuvre les actions correctives nécessaires.`),
-  })
+  // Conclusion
+  if (sectionActive('conclusion')) {
+    const defautConclusion = profilRapport.code === 'suivi_ecarts' || profilRapport.code === 'mise_oeuvre_pac'
+      ? `Au regard de l'état de traitement des écarts et des PAC, l'exploitant doit poursuivre les actions engagées et clôturer les écarts dès que les preuves d'efficacité sont établies.`
+      : `Au regard des résultats de la surveillance, l'exploitant doit maintenir ses efforts de conformité et mettre en œuvre les actions correctives nécessaires.`
+    out.push({
+      titre: titreRacine('conclusion'),
+      blocs: blocsSection(sections.conclusion, defautConclusion),
+    })
+  }
 
   // Sections libres ajoutées par l'inspecteur (hors annexes générées)
   for (const personnalisee of lireSectionsPersonnalisees(sections)) {
@@ -302,9 +348,9 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
     }
   }
 
-  // 11-12. Annexes / signatures
+  // Annexes / signatures (respecte le profil et les annexes retirées par l'inspecteur)
   const annexes: RapportIANormalise['annexes'] = []
-  if (ecarts.length > 0) {
+  if (annexesAutorisees && ecarts.length > 0 && !annexesMasquees.includes('A2')) {
     annexes.push({
       titre: 'Écarts constatés',
       blocs: [
@@ -326,7 +372,7 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
       ],
     })
   }
-  if (membres.length > 0 || expertsExternes.length > 0) {
+  if (annexesAutorisees && (membres.length > 0 || expertsExternes.length > 0)) {
     annexes.push({
       titre: 'Signatures des inspecteurs et experts externes',
       blocs: [
@@ -356,7 +402,7 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
       module: 'Surveillance',
       aerodrome: metadonnees.sousTitre,
       confidentialite: metadonnees.confidentialite,
-      titreResume: sansNumeroTitre(titreSection('resume', 'Résumé exécutif')),
+      titreResume: sansNumeroTitre(titreSection('resume', titreRacineBase(profilRapport, 'resume'))),
       referentiel: metadonnees.referentiel,
       ...(metadonnees.ministere ? { ministere: metadonnees.ministere } : {}),
       ...(metadonnees.direction ? { direction: metadonnees.direction } : {}),

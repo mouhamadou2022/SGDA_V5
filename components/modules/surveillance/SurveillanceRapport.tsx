@@ -46,6 +46,12 @@ import {
   type SectionPersonnaliseeRapport,
 } from '@/lib/documents/socle';
 import { construireIndicateursRapportSurveillance } from '@/lib/documents/studio/indicateurs';
+import {
+  resoudreProfilDepuisSurveillance,
+  numeroSectionRacine,
+  titreRacineNumerote,
+  type CleSectionRapport,
+} from '@/lib/documents/rapports/profilSurveillance';
 import { BoutonRapportIA } from '@/components/ui/BoutonRapportIA';
 
 
@@ -144,6 +150,8 @@ interface SectionsRapport {
   resultsAnalysis: string
   _titresSections?: Record<string, string>
   _sectionsPersonnalisees?: SectionPersonnaliseeRapport[]
+  /** Annexes générées retirées du rapport par l'inspecteur (A1, A2, A3). */
+  _annexesMasquees?: string[]
 }
 
 function estClePersonnalisee(cle: string): boolean {
@@ -242,6 +250,18 @@ function libelleCleVersion(cle: string): string {
 }
 
 
+
+/** Feuille A4 visuelle (séparation des pages comme dans un traitement de texte). */
+function PageRapport({ children, cle, horsImpression = false }: { children: React.ReactNode; cle?: string; horsImpression?: boolean }) {
+  return (
+    <section
+      className={`rapport-page${horsImpression ? ' rapport-page-hors-impression' : ''}`}
+      data-page-cle={cle}
+    >
+      {children}
+    </section>
+  );
+}
 
 // Composant: Page de garde — édition directe, sans bouton « Modifier »
 function PageGarde({
@@ -606,8 +626,45 @@ export default function SurveillanceRapport({
     resultsAnalysis: '',
     _titresSections: {},
     _sectionsPersonnalisees: [],
+    _annexesMasquees: [],
   });
   const [pageGardeFields, setPageGardeFields] = useState<Record<string, string>>({});
+
+  // Profil de rapport adapté au type de surveillance et aux briques réellement
+  // utilisées (conformité, suivi des écarts, PAC, mixte…).
+  const profilRapport = useMemo(
+    () => resoudreProfilDepuisSurveillance(surveillance as Record<string, unknown> | undefined, checklistItemsEffectifs.length),
+    [surveillance, checklistItemsEffectifs.length],
+  );
+  const sectionActive = useCallback(
+    (cle: CleSectionRapport) => profilRapport.sections.includes(cle),
+    [profilRapport],
+  );
+  const annexesMasquees = useMemo(
+    () => (Array.isArray(sections._annexesMasquees) ? sections._annexesMasquees : []),
+    [sections._annexesMasquees],
+  );
+  const annexesToutesMasquees = ['A1', 'A2', 'A3'].every(id => annexesMasquees.includes(id));
+  const nbSectionsPerso = sections._sectionsPersonnalisees?.length || 0;
+  const numeroRacine = (cle: CleSectionRapport) => numeroSectionRacine(profilRapport, cle, nbSectionsPerso);
+  const titreDefaut = (cle: string): string => {
+    switch (cle) {
+      case 'preparation':
+        return `${numeroRacine('deroulement')}.1. Préparation`;
+      case 'reunionOuverture':
+        return `${numeroRacine('deroulement')}.2. Réunion d'ouverture`;
+      case 'verificationSite':
+        return `${numeroRacine('deroulement')}.3. Phase de vérification sur site`;
+      case 'reunionCloture':
+        return `${numeroRacine('deroulement')}.4. Réunion de clôture`;
+      case 'resultsIntro':
+        return `${numeroRacine('resultats')}.1. Introduction`;
+      case 'resultsAnalysis':
+        return `${numeroRacine('resultats')}.2. Analyse approfondie`;
+      default:
+        return titreRacineNumerote(profilRapport, cle as CleSectionRapport, nbSectionsPerso);
+    }
+  };
 
   // Référence stable et lisible du rapport, dérivée de la date de la
   // surveillance (et non du jour d'export). Persistée avec la page de garde.
@@ -647,6 +704,10 @@ export default function SurveillanceRapport({
       setDocumentsWordChargement(false);
     }
   }, [surveillanceId]);
+
+  useEffect(() => {
+    void chargerDocumentsWord();
+  }, [chargerDocumentsWord]);
 
   useEffect(() => {
     if (showVersionHistory) void chargerDocumentsWord();
@@ -744,6 +805,24 @@ export default function SurveillanceRapport({
     }
     toast('success', 'Section supprimée.', 'Rapport', 3000);
   }, [sectionActiveCle]);
+
+  const basculerAnnexe = useCallback((id: string, masquer: boolean) => {
+    setSections(prev => {
+      const actuelles = Array.isArray(prev._annexesMasquees) ? prev._annexesMasquees : [];
+      const suivantes = masquer
+        ? [...new Set([...actuelles, id])]
+        : actuelles.filter(x => x !== id);
+      return { ...prev, _annexesMasquees: suivantes };
+    });
+    if (masquer) {
+      toast(
+        'info',
+        `Annexe ${id.slice(0, 1)}-${id.slice(1)} retirée du rapport. Les données réelles de la surveillance ne sont pas modifiées.`,
+        'Annexes',
+        4000,
+      );
+    }
+  }, []);
 
   const focusEditeur = useCallback((editeur: Editor, cle: string) => {
     setEditeurActif(editeur);
@@ -1069,56 +1148,6 @@ export default function SurveillanceRapport({
   }, [profil, checklistItemsEffectifs, surveillanceId, checklistStats, surveillanceEcarts, surveillance, aerodrome, inspecteurs, utilisateurs]);
 
   // ─── Contexte par type de surveillance ──────────────────────────────
-  const RAPPORT_TYPE_META: Record<string, {
-    label: string; focus: string; iaFocus: string; sections: string[];
-  }> = {
-    certification: {
-      label: 'Certification initiale / renouvellement',
-      focus: 'conformité au référentiel de certification, PAC issus de la certification',
-      iaFocus: 'Accentue la vérification de conformité au référentiel de certification, l\'analyse des PAC issus du processus de certification, et les prérequis règlementaires.',
-      sections: ['resume', 'introduction', 'information_generale', 'portee', 'methodologie', 'referentiel', 'deroulement', 'resultats', 'rencontre', 'recommandations', 'annexes'],
-    },
-    homologation: {
-      label: 'Homologation',
-      focus: 'conformité aux normes d\'homologation, infrastructure et équipements',
-      iaFocus: 'Concentre-toi sur la conformité aux normes d\'homologation OACI, l\'état des infrastructures, équipements de navigation aérienne et aides visuelles.',
-      sections: ['resume', 'introduction', 'information_generale', 'portee', 'methodologie', 'referentiel', 'deroulement', 'resultats', 'rencontre', 'recommandations', 'annexes'],
-    },
-    periodique: {
-      label: 'Surveillance périodique',
-      focus: 'suivi de la conformité continue, PAC antérieurs, évolution du profil de risque',
-      iaFocus: 'Accentue le suivi de la conformité continue, l\'évolution des PAC depuis la dernière inspection, et les tendances du profil de risque C1-C5.',
-      sections: ['resume', 'introduction', 'information_generale', 'portee', 'methodologie', 'referentiel', 'deroulement', 'resultats', 'rencontre', 'recommandations', 'annexes'],
-    },
-    maintien: {
-      label: 'Maintien de la surveillance continue',
-      focus: 'maintien du niveau de sécurité, PAC en cours, tendances',
-      iaFocus: 'Analyse le maintien du niveau de sécurité, l\'état d\'avancement des PAC en cours, et les tendances du profil de risque. Mets en évidence les régressions ou améliorations.',
-      sections: ['resume', 'introduction', 'information_generale', 'portee', 'methodologie', 'referentiel', 'deroulement', 'resultats', 'rencontre', 'recommandations', 'annexes'],
-    },
-    inopine: {
-      label: 'Inspection inopinée',
-      focus: 'constats immédiats, non-conformités critiques, sécurité immédiate',
-      iaFocus: 'Priorise les constats de sécurité immédiats, les non-conformités critiques/élevées. Sois direct et factuel. Limite l\'analyse historique — concentre-toi sur l\'instant présent.',
-      sections: ['resume', 'introduction', 'portee', 'deroulement', 'resultats', 'recommandations'],
-    },
-    suivi_ecarts: {
-      label: 'Suivi des écarts',
-      focus: 'vérification de la levée des écarts, PAC soumis, clôture',
-      iaFocus: 'Analyse en détail l\'état de chaque écart, la qualité des PAC soumis, et les délais de régularisation. Vérifie l\'efficacité des actions correctives.',
-      sections: ['resume', 'introduction', 'deroulement', 'resultats', 'recommandations'],
-    },
-    mise_oeuvre_pac: {
-      label: 'Mise en œuvre des PAC',
-      focus: 'avancement des plans d\'actions correctives, preuves de réalisation',
-      iaFocus: 'Évalue l\'avancement de chaque PAC, la qualité des preuves fournies, et les délais de réalisation. Propose des ajustements si nécessaire.',
-      sections: ['resume', 'introduction', 'deroulement', 'resultats', 'recommandations'],
-    },
-  };
-
-  const getTypeMeta = (type?: string) =>
-    RAPPORT_TYPE_META[type || ''] || RAPPORT_TYPE_META.periodique;
-
   // ─── PAC existants de l'aérodrome (toutes surveillances) ────────────
   const aerodromeEcartsAll = useMemo(() => {
     if (!aerodrome) return [];
@@ -1152,7 +1181,7 @@ export default function SurveillanceRapport({
     setIsGenerating(true);
     try {
       const ecartsList = surveillanceEcarts();
-      const typeMeta = getTypeMeta(surveillance?.type);
+      const typeMeta = profilRapport;
       const items = checklistItemsEffectifs;
       const byDomaine: Record<string, { sa: number; ns: number; nv: number; total: number }> = {};
       items.forEach(item => {
@@ -1233,7 +1262,7 @@ SGS:
 ${sgsEval ? `Score PAOE: ${sgsEval.scoreGlobal}% (${getSgsMaturiteLabel(sgsEval.scoreGlobal)}) — ${sgsEval.composantes?.length || 0} composante(s)` : 'Non évalué / Non inclus'}
 `;
 
-      const activeSections = typeMeta.sections;
+      const activeSections = profilRapport.sections as readonly string[];
       const sectionKeys: Record<string, string> = {
         resume: '"resume": "RÉSUMÉ EXÉCUTIF — Synthèse des constats clés"',
         introduction: '"introduction": "INTRODUCTION ET CONTEXTE — Objectifs, cadre réglementaire, périmètre"',
@@ -1256,11 +1285,11 @@ ${sgsEval ? `Score PAOE: ${sgsEval.scoreGlobal}% (${getSgsMaturiteLabel(sgsEval.
         ...(activeSections.includes('resume') ? [sectionKeys.resume] : []),
         ...(activeSections.includes('introduction') ? [sectionKeys.introduction] : []),
         ...(activeSections.includes('methodologie') ? [sectionKeys.methodologie] : []),
-        sectionKeys.equipe,
+        ...(activeSections.includes('equipe') ? [sectionKeys.equipe] : []),
         ...(activeSections.includes('deroulement') ? [sectionKeys.deroulement] : []),
         ...(activeSections.includes('resultats') ? [sectionKeys.resultats] : []),
         ...(activeSections.includes('recommandations') ? [sectionKeys.recommandations] : []),
-        '"conclusion": "CONCLUSION — Bilan global, conformité, perspectives"',
+        ...(activeSections.includes('conclusion') ? ['"conclusion": "CONCLUSION — Bilan global, conformité, perspectives"'] : []),
       ].join(',\n  ');
 
       const prompt = `Tu es un expert en sécurité aéronautique à l'ANACIM Sénégal. Tu rédiges un rapport de ${typeMeta.label} technique et professionnel destiné à un exploitant d'aérodrome.
@@ -1296,6 +1325,7 @@ Ne mets aucun texte avant ou après le JSON. Utilise du HTML simple et SANS styl
         resultsAnalysis: '',
         _titresSections: {},
         _sectionsPersonnalisees: [],
+        _annexesMasquees: sections._annexesMasquees || [],
       };
       if (Object.keys(parsed).length > 0) {
         if (parsed.resume) newSections.resume = harmoniserHtml(parsed.resume);
@@ -1597,8 +1627,9 @@ N'inclus PAS le titre de la section dans le contenu.`;
       items: checklistItemsEffectifs,
       surveillance,
       aerodrome,
+      sectionsActives: [...profilRapport.sections],
     }),
-    [sections, profil, referenceActuelle, pageGardeFields, surveillanceEcarts, checklistItemsEffectifs, surveillance, aerodrome],
+    [sections, profil, referenceActuelle, pageGardeFields, surveillanceEcarts, checklistItemsEffectifs, surveillance, aerodrome, profilRapport],
   );
 
   const controlerAvantGeneration = useCallback(() => {
@@ -1734,7 +1765,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
     ecartsArray: any[],
   ) => {
     const ecartsList = ecartsArray;
-    const titre = (cle: string, defaut: string) => echapperHtml(titreSectionEffectif(sections, cle, defaut));
+    const titre = (cle: string, defaut?: string) => echapperHtml(titreSectionEffectif(sections, cle, defaut ?? titreDefaut(cle)));
     const itemsDoc = checklistItemsEffectifs;
     const indicateurs = construireIndicateursRapportSurveillance({
       profil,
@@ -1812,8 +1843,8 @@ N'inclus PAS le titre de la section dans le contenu.`;
     `;
 
     const resultsHtml = `
-      ${sections.resultsIntro ? `<h3>${titre('resultsIntro', '6.1. Introduction')}</h3><div class="results-intro">${sections.resultsIntro}</div>` : ''}
-      <h3>6.1 Score de risque</h3>
+      ${sections.resultsIntro ? `<h3>${titre('resultsIntro')}</h3><div class="results-intro">${sections.resultsIntro}</div>` : ''}
+      <h3>Profil de risque</h3>
       <p>Score global : <strong>${indicateurs.scoreGlobal ?? 'N/A'}/100</strong> (tendance : ${indicateurs.libelleTendance})</p>
       <table>
         <tr><th scope="col">Critère</th><th scope="col">Valeur</th></tr>
@@ -1824,7 +1855,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
         <tr><td>C5 — Résilience</td><td>${indicateurs.criteres[4]?.libelle ?? 'N/A'}</td></tr>
       </table>
       ${barresProfilHtml ? `<div class="bars"><div class="bars-title">Profil de risque (C1–C5)</div>${barresProfilHtml}</div>` : ''}
-      <h3>6.2 Taux de conformité</h3>
+      <h3>Taux de conformité</h3>
       <div class="stats-grid">
         <div><div class="num">${saCount}</div><div class="label">SA</div></div>
         <div><div class="num">${nsCount}</div><div class="label">NS</div></div>
@@ -1835,12 +1866,71 @@ N'inclus PAS le titre de la section dans le contenu.`;
       <div class="seg-legend"><span><i style="background:#0b7a54"></i>SA</span><span><i style="background:#bd3434"></i>NS</span><span><i style="background:#945c0c"></i>NV</span><span><i style="background:#48566e"></i>NA</span></div>
       <p>Taux de conformité : <strong>${tauxConformite}%</strong></p>
       ${critCount > 0 ? `<div style="background:#f8ebeb;border:1px solid #e9c2c2;border-radius:4pt;padding:8pt 12pt;margin:12pt 0"><strong style="color:#bd3434">Avertissement :</strong> ${critCount} écart(s) critique(s) nécessitent une action immédiate.</div>` : ''}
-      <h3>6.3 Détail par domaine</h3>
+      <h3>Détail par domaine</h3>
       <table>
         <thead><tr><th scope="col">Domaine</th><th scope="col">SA</th><th scope="col">NS</th><th scope="col">NV</th><th scope="col">Taux</th></tr></thead>
         <tbody>${byDomaineRows || '<tr><td colspan="5">Aucun domaine évalué</td></tr>'}</tbody>
       </table>
-      ${sections.resultsAnalysis ? `<h3>${titre('resultsAnalysis', '6.2. Analyse approfondie')}</h3><div class="results-analysis">${sections.resultsAnalysis}</div>` : ''}`;
+      ${sections.resultsAnalysis ? `<h3>${titre('resultsAnalysis')}</h3><div class="results-analysis">${sections.resultsAnalysis}</div>` : ''}`;
+
+    const sommairePrint = [
+      sectionActive('resume') ? `<li>${titre('resume')}</li>` : '',
+      sectionActive('introduction') ? `<li>${titre('introduction')}</li>` : '',
+      sectionActive('methodologie') ? `<li>${titre('methodologie')}</li>` : '',
+      sectionActive('equipe') ? `<li>${titre('equipe')}</li>` : '',
+      ...(sectionActive('deroulement') ? [
+        `<li>${titre('deroulement')}</li>`,
+        `<li>${titre('preparation')}</li>`,
+        `<li>${titre('reunionOuverture')}</li>`,
+        `<li>${titre('verificationSite')}</li>`,
+        `<li>${titre('reunionCloture')}</li>`,
+      ] : []),
+      ...(sectionActive('resultats') ? [
+        `<li>${titre('resultats')}</li>`,
+        `<li>${titre('resultsIntro')}</li>`,
+        `<li>${titre('resultsAnalysis')}</li>`,
+      ] : []),
+      sectionActive('preoccupations') ? `<li>${titre('preoccupations')}</li>` : '',
+      sectionActive('nonConformites') ? `<li>${titre('nonConformites')}</li>` : '',
+      sectionActive('recommandations') ? `<li>${titre('recommandations')}</li>` : '',
+      sectionActive('conclusion') ? `<li>${titre('conclusion')}</li>` : '',
+      ...(sections._sectionsPersonnalisees || []).map(s => `<li>${echapperHtml(titreSectionEffectif(sections, `perso:${s.id}`, 'Nouvelle section'))}</li>`),
+      sectionActive('annexes') && !annexesToutesMasquees ? `<li>${titre('annexes')}</li>` : '',
+    ].filter(Boolean).join('\n    ');
+
+    const blocPage = (cle: string, titreHtml: string, contenuHtml: string) => `
+<div class="page-break"></div>
+<h2>${titreHtml}</h2>
+<div class="section-content">${contenuHtml}</div>`;
+
+    const sectionsPrint = [
+      blocPage('resume', titre('resume'), sections.resume || '<p>À compléter...</p>'),
+      sectionActive('introduction') ? blocPage('introduction', titre('introduction'), sections.introduction || '<p>À compléter...</p>') : '',
+      sectionActive('methodologie') ? blocPage('methodologie', titre('methodologie'), sections.methodologie || '<p>À compléter...</p>') : '',
+      sectionActive('equipe') ? blocPage('equipe', titre('equipe'), equipeTable) : '',
+      sectionActive('deroulement') ? blocPage('deroulement', titre('deroulement'), deroule || '<p>À compléter...</p>') : '',
+      sectionActive('resultats') ? blocPage('resultats', titre('resultats'), resultsHtml) : '',
+      sectionActive('preoccupations') ? blocPage('preoccupations', titre('preoccupations'), sections.preoccupations || '<p>Aucune préoccupation majeure identifiée.</p>') : '',
+      sectionActive('nonConformites') ? blocPage('nonConformites', titre('nonConformites'), `
+  <p>${ecartsList.length} écart(s) identifié(s). Synthèse ci-dessous ; la liste détaillée figure dans l'annexe 11.</p>
+  <p><strong>Répartition par niveau / maturité :</strong> ${resumeNiveaux}</p>
+  <p><strong>Répartition par statut :</strong> ${resumeStatuts}</p>`) : '',
+      sectionActive('recommandations') ? blocPage('recommandations', titre('recommandations'), sections.recommandations || '<p>À compléter...</p>') : '',
+      sectionActive('conclusion') ? blocPage('conclusion', titre('conclusion'), sections.conclusion || '<p>À compléter...</p>') : '',
+      ...(sections._sectionsPersonnalisees || []).map(s => blocPage(
+        `perso:${s.id}`,
+        echapperHtml(titreSectionEffectif(sections, `perso:${s.id}`, 'Nouvelle section')),
+        s.contenu || '<p>À compléter...</p>',
+      )),
+    ].filter(Boolean).join('\n');
+
+    const annexesPrint = sectionActive('annexes') && !annexesToutesMasquees
+      ? blocPage(
+        'annexes',
+        titre('annexes'),
+        `${!annexesMasquees.includes('A2') ? `<p><em>Les annexes détaillées sont disponibles dans le dossier de surveillance.</em></p><h3>Écarts constatés (${ecartsList.length})</h3>${ecartsTable}` : '<p><em>Annexe des écarts retirée du rapport.</em></p>'}`,
+      )
+      : '';
 
     return `<!DOCTYPE html>
 <html lang="fr">
@@ -1926,84 +2016,12 @@ ${pageGardeHtml}
 <div class="sommaire">
   <h2>SOMMAIRE</h2>
   <ul>
-    <li>${titre('resume', '1. RÉSUMÉ EXÉCUTIF')}</li>
-    <li>${titre('introduction', '2. INTRODUCTION ET CONTEXTE')}</li>
-    <li>${titre('methodologie', '3. MÉTHODOLOGIE')}</li>
-    <li>${titre('equipe', "4. ÉQUIPE D'INSPECTION")}</li>
-    <li>${titre('deroulement', "5. DÉROULEMENT DE L'INSPECTION")}</li>
-    <li>${titre('preparation', '5.1. Préparation')}</li>
-    <li>${titre('reunionOuverture', "5.2. Réunion d'ouverture")}</li>
-    <li>${titre('verificationSite', '5.3. Phase de vérification sur site')}</li>
-    <li>${titre('reunionCloture', '5.4. Réunion de clôture')}</li>
-    <li>${titre('resultats', "6. RÉSULTATS DE L'INSPECTION")}</li>
-    <li>${titre('resultsIntro', '6.1. Introduction')}</li>
-    <li>${titre('resultsAnalysis', '6.2. Analyse approfondie')}</li>
-    <li>${titre('preoccupations', '7. PRÉOCCUPATIONS DE SÉCURITÉ')}</li>
-    <li>${titre('nonConformites', '8. NON-CONFORMITÉS IDENTIFIÉES')}</li>
-    <li>${titre('recommandations', '9. RECOMMANDATIONS')}</li>
-    <li>${titre('conclusion', '10. CONCLUSION')}</li>
-    ${(sections._sectionsPersonnalisees || []).map(s => `<li>${echapperHtml(titreSectionEffectif(sections, `perso:${s.id}`, 'Nouvelle section'))}</li>`).join('')}
-    <li>${titre('annexes', '11. ANNEXES')}</li>
+    ${sommairePrint}
   </ul>
 </div>
 
-<div class="page-break"></div>
-<h2>${titre('resume', '1. RÉSUMÉ EXÉCUTIF')}</h2>
-<div class="section-content">${sections.resume || '<p>À compléter...</p>'}</div>
-
-<div class="page-break"></div>
-<h2>${titre('introduction', '2. INTRODUCTION ET CONTEXTE')}</h2>
-<div class="section-content">${sections.introduction || '<p>À compléter...</p>'}</div>
-
-<div class="page-break"></div>
-<h2>${titre('methodologie', '3. MÉTHODOLOGIE')}</h2>
-<div class="section-content">${sections.methodologie || '<p>À compléter...</p>'}</div>
-
-<div class="page-break"></div>
-<h2>${titre('equipe', "4. ÉQUIPE D'INSPECTION")}</h2>
-<div class="section-content">${equipeTable}</div>
-
-<div class="page-break"></div>
-<h2>${titre('deroulement', "5. DÉROULEMENT DE L'INSPECTION")}</h2>
-<div class="section-content">${deroule || '<p>À compléter...</p>'}</div>
-
-<div class="page-break"></div>
-<h2>${titre('resultats', "6. RÉSULTATS DE L'INSPECTION")}</h2>
-<div class="section-content">${resultsHtml}</div>
-
-<div class="page-break"></div>
-<h2>${titre('preoccupations', '7. PRÉOCCUPATIONS DE SÉCURITÉ')}</h2>
-<div class="section-content">${sections.preoccupations || '<p>Aucune préoccupation majeure identifiée.</p>'}</div>
-
-<div class="page-break"></div>
-<h2>${titre('nonConformites', '8. NON-CONFORMITÉS IDENTIFIÉES')}</h2>
-<div class="section-content">
-  <p>${ecartsList.length} écart(s) identifié(s). Synthèse ci-dessous ; la liste détaillée figure dans l'annexe 11.</p>
-  <p><strong>Répartition par niveau / maturité :</strong> ${resumeNiveaux}</p>
-  <p><strong>Répartition par statut :</strong> ${resumeStatuts}</p>
-</div>
-
-<div class="page-break"></div>
-<h2>${titre('recommandations', '9. RECOMMANDATIONS')}</h2>
-<div class="section-content">${sections.recommandations || '<p>À compléter...</p>'}</div>
-
-<div class="page-break"></div>
-<h2>${titre('conclusion', '10. CONCLUSION')}</h2>
-<div class="section-content">${sections.conclusion || '<p>À compléter...</p>'}</div>
-
-${(sections._sectionsPersonnalisees || []).map(s => `
-<div class="page-break"></div>
-<h2>${echapperHtml(titreSectionEffectif(sections, `perso:${s.id}`, 'Nouvelle section'))}</h2>
-<div class="section-content">${s.contenu || '<p>À compléter...</p>'}</div>
-`).join('')}
-
-<div class="page-break"></div>
-<h2>${titre('annexes', '11. ANNEXES')}</h2>
-<div class="section-content">
-  <p><em>Les annexes détaillées sont disponibles dans le dossier de surveillance.</em></p>
-  <h3>Écarts constatés (${ecartsList.length})</h3>
-  ${ecartsTable}
-</div>
+${sectionsPrint}
+${annexesPrint}
 
 <div class="cobrand-print-footer">
   <img src="/logo-aerorisq-mark.svg" alt="" />
@@ -2040,25 +2058,30 @@ ${(sections._sectionsPersonnalisees || []).map(s => `
   // modifiés et les sections personnalisées ajoutées par l'inspecteur.
   const headings = useMemo(() => {
     const liste: { id: string; text: string; level: number }[] = [];
-    const ajouter = (id: string, defaut: string, level: number, cle = id) => {
-      liste.push({ id, text: titreSectionEffectif(sections, cle, defaut), level });
+    const actif = (cle: CleSectionRapport) => profilRapport.sections.includes(cle);
+    const ajouter = (id: string, defaut: string, level: number) => {
+      liste.push({ id, text: titreSectionEffectif(sections, id, defaut), level });
     };
-    ajouter('resume', '1. RÉSUMÉ EXÉCUTIF', 2);
-    ajouter('introduction', '2. INTRODUCTION ET CONTEXTE', 2);
-    ajouter('methodologie', '3. MÉTHODOLOGIE', 2);
-    ajouter('equipe', "4. ÉQUIPE D'INSPECTION", 2);
-    ajouter('deroulement', "5. DÉROULEMENT DE L'INSPECTION", 2);
-    ajouter('preparation', '5.1. Préparation', 3);
-    ajouter('reunionOuverture', "5.2. Réunion d'ouverture", 3);
-    ajouter('verificationSite', '5.3. Phase de vérification sur site', 3);
-    ajouter('reunionCloture', '5.4. Réunion de clôture', 3);
-    ajouter('resultats', "6. RÉSULTATS DE L'INSPECTION", 2);
-    ajouter('resultsIntro', '6.1. Introduction', 3);
-    ajouter('resultsAnalysis', '6.2. Analyse approfondie', 3);
-    ajouter('preoccupations', '7. PRÉOCCUPATIONS DE SÉCURITÉ', 2);
-    ajouter('nonConformites', '8. NON-CONFORMITÉS IDENTIFIÉES', 2);
-    ajouter('recommandations', '9. RECOMMANDATIONS', 2);
-    ajouter('conclusion', '10. CONCLUSION', 2);
+    if (actif('resume')) ajouter('resume', titreDefaut('resume'), 2);
+    if (actif('introduction')) ajouter('introduction', titreDefaut('introduction'), 2);
+    if (actif('methodologie')) ajouter('methodologie', titreDefaut('methodologie'), 2);
+    if (actif('equipe')) ajouter('equipe', titreDefaut('equipe'), 2);
+    if (actif('deroulement')) {
+      ajouter('deroulement', titreDefaut('deroulement'), 2);
+      ajouter('preparation', titreDefaut('preparation'), 3);
+      ajouter('reunionOuverture', titreDefaut('reunionOuverture'), 3);
+      ajouter('verificationSite', titreDefaut('verificationSite'), 3);
+      ajouter('reunionCloture', titreDefaut('reunionCloture'), 3);
+    }
+    if (actif('resultats')) {
+      ajouter('resultats', titreDefaut('resultats'), 2);
+      ajouter('resultsIntro', titreDefaut('resultsIntro'), 3);
+      ajouter('resultsAnalysis', titreDefaut('resultsAnalysis'), 3);
+    }
+    if (actif('preoccupations')) ajouter('preoccupations', titreDefaut('preoccupations'), 2);
+    if (actif('nonConformites')) ajouter('nonConformites', titreDefaut('nonConformites'), 2);
+    if (actif('recommandations')) ajouter('recommandations', titreDefaut('recommandations'), 2);
+    if (actif('conclusion')) ajouter('conclusion', titreDefaut('conclusion'), 2);
     for (const sectionPerso of sections._sectionsPersonnalisees || []) {
       const cle = `perso:${sectionPerso.id}`;
       liste.push({
@@ -2067,9 +2090,11 @@ ${(sections._sectionsPersonnalisees || []).map(s => `
         level: 2,
       });
     }
-    ajouter('annexes', '11. ANNEXES', 2);
+    if (actif('annexes') && (!annexesToutesMasquees || (!readOnly && !isSigned))) {
+      ajouter('annexes', titreDefaut('annexes'), 2);
+    }
     return liste;
-  }, [sections]);
+  }, [sections, profilRapport, nbSectionsPerso, annexesToutesMasquees, readOnly, isSigned]);
 
   const handleSign = () => setSignatureDialogOpen(true);
 
@@ -2264,11 +2289,11 @@ ${(sections._sectionsPersonnalisees || []).map(s => `
     const reference = referenceActuelle;
     const equipeHtml = generateEquipeHtml();
     const ecartsTableHtml = generateEcartsTable();
-    const deroulementHtml = [
-      sections.deroulement.preparation && `<h3>${echapperHtml(titreSectionEffectif(sections, 'preparation', '5.1. Préparation'))}</h3>${sections.deroulement.preparation}`,
-      sections.deroulement.reunionOuverture && `<h3>${echapperHtml(titreSectionEffectif(sections, 'reunionOuverture', "5.2. Réunion d'ouverture"))}</h3>${sections.deroulement.reunionOuverture}`,
-      sections.deroulement.verificationSite && `<h3>${echapperHtml(titreSectionEffectif(sections, 'verificationSite', '5.3. Phase de vérification sur site'))}</h3>${sections.deroulement.verificationSite}`,
-      sections.deroulement.reunionCloture && `<h3>${echapperHtml(titreSectionEffectif(sections, 'reunionCloture', '5.4. Réunion de clôture'))}</h3>${sections.deroulement.reunionCloture}`,
+    const deroulementHtml = !sectionActive('deroulement') ? '' : [
+      sections.deroulement.preparation && `<h3>${echapperHtml(titreSectionEffectif(sections, 'preparation', titreDefaut('preparation')))}</h3>${sections.deroulement.preparation}`,
+      sections.deroulement.reunionOuverture && `<h3>${echapperHtml(titreSectionEffectif(sections, 'reunionOuverture', titreDefaut('reunionOuverture')))}</h3>${sections.deroulement.reunionOuverture}`,
+      sections.deroulement.verificationSite && `<h3>${echapperHtml(titreSectionEffectif(sections, 'verificationSite', titreDefaut('verificationSite')))}</h3>${sections.deroulement.verificationSite}`,
+      sections.deroulement.reunionCloture && `<h3>${echapperHtml(titreSectionEffectif(sections, 'reunionCloture', titreDefaut('reunionCloture')))}</h3>${sections.deroulement.reunionCloture}`,
     ].filter(Boolean).join('');
 
     const fullHtml = rapportHtmlContent(pageGardeFields, aerodrome, surveillance, dgNom, reference, equipeHtml, ecartsTableHtml, deroulementHtml, surveillanceEcarts());
@@ -2434,6 +2459,7 @@ ${(sections._sectionsPersonnalisees || []).map(s => `
         onExportWord={handleExportDOCX}
         onOuvrirOnlyOffice={() => { void handleOuvrirOnlyOffice() }}
         onlyOfficeEnCours={onlyOfficeChargement}
+        onlyOfficeDisponible={onlyOfficeConfigure === true}
         onPrint={handlePrint}
         onRegenerate={generateFullReport}
         onSigner={handleSign}
@@ -2451,14 +2477,14 @@ ${(sections._sectionsPersonnalisees || []).map(s => `
           const cle = sectionActiveCle;
           const titre = estClePersonnalisee(cle)
             ? titreSectionEffectif(sections, cle, 'Nouvelle section')
-            : titreSectionEffectif(sections, cle, TITRES_SECTIONS_EDITABLES[cle as CleSectionEditable] || 'Section');
+            : titreSectionEffectif(sections, cle, titreDefaut(cle));
           void improveSection(cle, lireContenuSection(sections, cle), titre);
         }}
         isImproving={isImproving}
         sectionActiveTitre={sectionActiveCle
           ? (estClePersonnalisee(sectionActiveCle)
             ? titreSectionEffectif(sections, sectionActiveCle, 'Nouvelle section')
-            : titreSectionEffectif(sections, sectionActiveCle, TITRES_SECTIONS_EDITABLES[sectionActiveCle as CleSectionEditable] || 'Section'))
+            : titreSectionEffectif(sections, sectionActiveCle, titreDefaut(sectionActiveCle)))
           : null}
         zoom={zoom}
         onSetZoom={setZoom}
@@ -2487,264 +2513,313 @@ ${(sections._sectionsPersonnalisees || []).map(s => `
         <div className="flex-1 overflow-y-auto">
           <div ref={reportContainerRef} className="rapport-a4" style={zoom !== 100 ? { zoom: zoom / 100 } : undefined}>
             <div className="rapport-content">
-              <PageGarde
-                aerodrome={aerodrome}
-                surveillance={surveillance}
-                dgNom={dgNom}
-                editable={!readOnly && !isSigned}
-                onContentChange={handlePageGardeChange}
-                values={pageGardeFields}
-              />
+              <PageRapport cle="garde">
+                <PageGarde
+                  aerodrome={aerodrome}
+                  surveillance={surveillance}
+                  dgNom={dgNom}
+                  editable={!readOnly && !isSigned}
+                  onContentChange={handlePageGardeChange}
+                  values={pageGardeFields}
+                />
+              </PageRapport>
 
-              <div className="page-break-before"></div>
-
-              <div className="rapport-section">
-                <h2 className="rapport-heading">SOMMAIRE</h2>
-                <div className="sommaire-list">
-                  {headings.map((h, idx) => (
-                    <div key={idx} className="sommaire-item" style={{ marginLeft: `${(h.level - 1) * 20}px` }}>
-                      {h.text}
-                    </div>
-                  ))}
+              <PageRapport cle="sommaire">
+                <div className="rapport-section">
+                  <h2 className="rapport-heading">SOMMAIRE</h2>
+                  <div className="sommaire-list">
+                    {headings.map((h, idx) => (
+                      <div key={idx} className="sommaire-item" style={{ marginLeft: `${(h.level - 1) * 20}px` }}>
+                        {h.text}
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              </PageRapport>
 
-              <div className="page-break-before"></div>
-              <div data-section-cle="resume">
-              <SectionEditeurRiche
-                cle="resume"
-                titre={titreSectionSaisie(sections, 'resume', '1. RÉSUMÉ EXÉCUTIF')}
-                onTitreChange={(val) => changerTitreSection('resume', val)}
-                contenu={sections.resume}
-                onContenuChange={(val) => mettreAJourSection('resume', val)}
-                editable={!readOnly && !isSigned}
-                onFocusEditeur={focusEditeur}
-                onDetruireEditeur={detruireEditeur}
-              />
-              </div>
-
-              <div className="page-break-before"></div>
-              <div data-section-cle="introduction">
-              <SectionEditeurRiche
-                cle="introduction"
-                titre={titreSectionSaisie(sections, 'introduction', '2. INTRODUCTION ET CONTEXTE')}
-                onTitreChange={(val) => changerTitreSection('introduction', val)}
-                contenu={sections.introduction}
-                onContenuChange={(val) => mettreAJourSection('introduction', val)}
-                editable={!readOnly && !isSigned}
-                onFocusEditeur={focusEditeur}
-                onDetruireEditeur={detruireEditeur}
-              />
-              </div>
-
-              <div className="page-break-before"></div>
-              <div data-section-cle="methodologie">
-              <SectionEditeurRiche
-                cle="methodologie"
-                titre={titreSectionSaisie(sections, 'methodologie', '3. MÉTHODOLOGIE')}
-                onTitreChange={(val) => changerTitreSection('methodologie', val)}
-                contenu={sections.methodologie}
-                onContenuChange={(val) => mettreAJourSection('methodologie', val)}
-                editable={!readOnly && !isSigned}
-                onFocusEditeur={focusEditeur}
-                onDetruireEditeur={detruireEditeur}
-              />
-              </div>
-
-              <div className="page-break-before"></div>
-              <div className="rapport-section">
-                <TitreSectionEditable
-                  valeur={titreSectionSaisie(sections, 'equipe', "4. ÉQUIPE D'INSPECTION")}
-                  onChange={(val) => changerTitreSection('equipe', val)}
-                  editable={!readOnly && !isSigned}
-                />
-                <SectionEditeurRiche
-                  cle="equipe"
-                  titre="4. ÉQUIPE D'INSPECTION"
-                  sansTitre
-                  contenu={sections.equipe}
-                  onContenuChange={(val) => mettreAJourSection('equipe', val)}
-                  editable={!readOnly && !isSigned}
-                  onFocusEditeur={focusEditeur}
-                  onDetruireEditeur={detruireEditeur}
-                />
-                <div dangerouslySetInnerHTML={{ __html: generateEquipeHtml() }} />
-              </div>
-
-              <div className="page-break-before"></div>
-              <div className="rapport-section">
-                <TitreSectionEditable
-                  valeur={titreSectionSaisie(sections, 'deroulement', "5. DÉROULEMENT DE L'INSPECTION")}
-                  onChange={(val) => changerTitreSection('deroulement', val)}
-                  editable={!readOnly && !isSigned}
-                />
-                <div data-section-cle="preparation">
-                <SectionEditeurRiche
-                  cle="preparation"
-                  titre={titreSectionSaisie(sections, 'preparation', '5.1. Préparation')}
-                  onTitreChange={(val) => changerTitreSection('preparation', val)}
-                  contenu={sections.deroulement.preparation}
-                  onContenuChange={(val) => mettreAJourSection('preparation', val)}
-                  editable={!readOnly && !isSigned}
-                  onFocusEditeur={focusEditeur}
-                  onDetruireEditeur={detruireEditeur}
-                />
-                </div>
-                <div data-section-cle="reunionOuverture">
-                <SectionEditeurRiche
-                  cle="reunionOuverture"
-                  titre={titreSectionSaisie(sections, 'reunionOuverture', "5.2. Réunion d'ouverture")}
-                  onTitreChange={(val) => changerTitreSection('reunionOuverture', val)}
-                  contenu={sections.deroulement.reunionOuverture}
-                  onContenuChange={(val) => mettreAJourSection('reunionOuverture', val)}
-                  editable={!readOnly && !isSigned}
-                  onFocusEditeur={focusEditeur}
-                  onDetruireEditeur={detruireEditeur}
-                />
-                </div>
-                <div data-section-cle="verificationSite">
-                <SectionEditeurRiche
-                  cle="verificationSite"
-                  titre={titreSectionSaisie(sections, 'verificationSite', '5.3. Phase de vérification sur site')}
-                  onTitreChange={(val) => changerTitreSection('verificationSite', val)}
-                  contenu={sections.deroulement.verificationSite}
-                  onContenuChange={(val) => mettreAJourSection('verificationSite', val)}
-                  editable={!readOnly && !isSigned}
-                  onFocusEditeur={focusEditeur}
-                  onDetruireEditeur={detruireEditeur}
-                />
-                </div>
-                <div data-section-cle="reunionCloture">
-                <SectionEditeurRiche
-                  cle="reunionCloture"
-                  titre={titreSectionSaisie(sections, 'reunionCloture', '5.4. Réunion de clôture')}
-                  onTitreChange={(val) => changerTitreSection('reunionCloture', val)}
-                  contenu={sections.deroulement.reunionCloture}
-                  onContenuChange={(val) => mettreAJourSection('reunionCloture', val)}
-                  editable={!readOnly && !isSigned}
-                  onFocusEditeur={focusEditeur}
-                  onDetruireEditeur={detruireEditeur}
-                />
-                </div>
-              </div>
-
-              <div className="page-break-before"></div>
-              <div className="rapport-section">
-                <TitreSectionEditable
-                  valeur={titreSectionSaisie(sections, 'resultats', "6. RÉSULTATS DE L'INSPECTION")}
-                  onChange={(val) => changerTitreSection('resultats', val)}
-                  editable={!readOnly && !isSigned}
-                />
-                <div data-section-cle="resultsIntro">
-                <SectionEditeurRiche
-                  cle="resultsIntro"
-                  titre={titreSectionSaisie(sections, 'resultsIntro', '6.1. Introduction')}
-                  onTitreChange={(val) => changerTitreSection('resultsIntro', val)}
-                  contenu={sections.resultsIntro}
-                  onContenuChange={(val) => mettreAJourSection('resultsIntro', val)}
-                  editable={!readOnly && !isSigned}
-                  onFocusEditeur={focusEditeur}
-                  onDetruireEditeur={detruireEditeur}
-                />
-                </div>
-                <div className="rapport-results" dangerouslySetInnerHTML={{ __html: generateResultsHtml() }} />
-                <div data-section-cle="resultsAnalysis">
-                <SectionEditeurRiche
-                  cle="resultsAnalysis"
-                  titre={titreSectionSaisie(sections, 'resultsAnalysis', '6.2. Analyse approfondie')}
-                  onTitreChange={(val) => changerTitreSection('resultsAnalysis', val)}
-                  contenu={sections.resultsAnalysis}
-                  onContenuChange={(val) => mettreAJourSection('resultsAnalysis', val)}
-                  editable={!readOnly && !isSigned}
-                  onFocusEditeur={focusEditeur}
-                  onDetruireEditeur={detruireEditeur}
-                />
-                </div>
-              </div>
-
-              <div className="page-break-before"></div>
-              <div data-section-cle="preoccupations">
-              <SectionEditeurRiche
-                cle="preoccupations"
-                titre={titreSectionSaisie(sections, 'preoccupations', '7. PRÉOCCUPATIONS DE SÉCURITÉ')}
-                onTitreChange={(val) => changerTitreSection('preoccupations', val)}
-                contenu={sections.preoccupations}
-                onContenuChange={(val) => mettreAJourSection('preoccupations', val)}
-                editable={!readOnly && !isSigned}
-                onFocusEditeur={focusEditeur}
-                onDetruireEditeur={detruireEditeur}
-              />
-              </div>
-
-              <div className="page-break-before"></div>
-              <div className="rapport-section">
-                <TitreSectionEditable
-                  valeur={titreSectionSaisie(sections, 'nonConformites', '8. NON-CONFORMITÉS IDENTIFIÉES')}
-                  onChange={(val) => changerTitreSection('nonConformites', val)}
-                  editable={!readOnly && !isSigned}
-                />
-                <p className="text-sm text-muted-foreground mt-2">
-                  Voir <strong>Annexe A-2</strong> — écarts constatés pour le détail complet (référence, libellé, niveau de risque, indice OACI et signature de l&apos;inspecteur).
-                </p>
-              </div>
-
-              <div className="page-break-before"></div>
-              <div data-section-cle="recommandations">
-              <SectionEditeurRiche
-                cle="recommandations"
-                titre={titreSectionSaisie(sections, 'recommandations', '9. RECOMMANDATIONS')}
-                onTitreChange={(val) => changerTitreSection('recommandations', val)}
-                contenu={sections.recommandations}
-                onContenuChange={(val) => mettreAJourSection('recommandations', val)}
-                editable={!readOnly && !isSigned}
-                onFocusEditeur={focusEditeur}
-                onDetruireEditeur={detruireEditeur}
-              />
-              </div>
-
-              <div className="page-break-before"></div>
-              <div data-section-cle="conclusion">
-              <SectionEditeurRiche
-                cle="conclusion"
-                titre={titreSectionSaisie(sections, 'conclusion', '10. CONCLUSION')}
-                onTitreChange={(val) => changerTitreSection('conclusion', val)}
-                contenu={sections.conclusion}
-                onContenuChange={(val) => mettreAJourSection('conclusion', val)}
-                editable={!readOnly && !isSigned}
-                onFocusEditeur={focusEditeur}
-                onDetruireEditeur={detruireEditeur}
-              />
-              </div>
-
-              {(sections._sectionsPersonnalisees || []).map((sectionPerso) => {
-                const cle = `perso:${sectionPerso.id}`;
-                return (
-                  <div key={cle} data-section-cle={cle}>
-                    <div className="page-break-before"></div>
+              {sectionActive('resume') && (
+                <PageRapport cle="resume">
+                  <div data-section-cle="resume">
                     <SectionEditeurRiche
-                      cle={cle}
-                      titre={sectionPerso.titre}
-                      contenu={sectionPerso.contenu}
-                      onContenuChange={(val) => mettreAJourSection(cle, val)}
-                      onTitreChange={(val) => changerTitreSection(cle, val)}
-                      onSupprimer={() => { void supprimerSectionPersonnalisee(sectionPerso.id); }}
+                      cle="resume"
+                      titre={titreSectionSaisie(sections, 'resume', titreDefaut('resume'))}
+                      onTitreChange={(val) => changerTitreSection('resume', val)}
+                      contenu={sections.resume}
+                      onContenuChange={(val) => mettreAJourSection('resume', val)}
                       editable={!readOnly && !isSigned}
                       onFocusEditeur={focusEditeur}
                       onDetruireEditeur={detruireEditeur}
                     />
                   </div>
+                </PageRapport>
+              )}
+
+              {sectionActive('introduction') && (
+                <PageRapport cle="introduction">
+                  <div data-section-cle="introduction">
+                    <SectionEditeurRiche
+                      cle="introduction"
+                      titre={titreSectionSaisie(sections, 'introduction', titreDefaut('introduction'))}
+                      onTitreChange={(val) => changerTitreSection('introduction', val)}
+                      contenu={sections.introduction}
+                      onContenuChange={(val) => mettreAJourSection('introduction', val)}
+                      editable={!readOnly && !isSigned}
+                      onFocusEditeur={focusEditeur}
+                      onDetruireEditeur={detruireEditeur}
+                    />
+                  </div>
+                </PageRapport>
+              )}
+
+              {sectionActive('methodologie') && (
+                <PageRapport cle="methodologie">
+                  <div data-section-cle="methodologie">
+                    <SectionEditeurRiche
+                      cle="methodologie"
+                      titre={titreSectionSaisie(sections, 'methodologie', titreDefaut('methodologie'))}
+                      onTitreChange={(val) => changerTitreSection('methodologie', val)}
+                      contenu={sections.methodologie}
+                      onContenuChange={(val) => mettreAJourSection('methodologie', val)}
+                      editable={!readOnly && !isSigned}
+                      onFocusEditeur={focusEditeur}
+                      onDetruireEditeur={detruireEditeur}
+                    />
+                  </div>
+                </PageRapport>
+              )}
+
+              {sectionActive('equipe') && (
+                <PageRapport cle="equipe">
+                  <div className="rapport-section">
+                    <TitreSectionEditable
+                      valeur={titreSectionSaisie(sections, 'equipe', titreDefaut('equipe'))}
+                      onChange={(val) => changerTitreSection('equipe', val)}
+                      editable={!readOnly && !isSigned}
+                    />
+                    <SectionEditeurRiche
+                      cle="equipe"
+                      titre={titreDefaut('equipe')}
+                      sansTitre
+                      contenu={sections.equipe}
+                      onContenuChange={(val) => mettreAJourSection('equipe', val)}
+                      editable={!readOnly && !isSigned}
+                      onFocusEditeur={focusEditeur}
+                      onDetruireEditeur={detruireEditeur}
+                    />
+                    <div dangerouslySetInnerHTML={{ __html: generateEquipeHtml() }} />
+                  </div>
+                </PageRapport>
+              )}
+
+              {sectionActive('deroulement') && (
+                <PageRapport cle="deroulement">
+                  <div className="rapport-section">
+                    <TitreSectionEditable
+                      valeur={titreSectionSaisie(sections, 'deroulement', titreDefaut('deroulement'))}
+                      onChange={(val) => changerTitreSection('deroulement', val)}
+                      editable={!readOnly && !isSigned}
+                    />
+                    <div data-section-cle="preparation">
+                      <SectionEditeurRiche
+                        cle="preparation"
+                        titre={titreSectionSaisie(sections, 'preparation', titreDefaut('preparation'))}
+                        onTitreChange={(val) => changerTitreSection('preparation', val)}
+                        contenu={sections.deroulement.preparation}
+                        onContenuChange={(val) => mettreAJourSection('preparation', val)}
+                        editable={!readOnly && !isSigned}
+                        onFocusEditeur={focusEditeur}
+                        onDetruireEditeur={detruireEditeur}
+                      />
+                    </div>
+                    <div data-section-cle="reunionOuverture">
+                      <SectionEditeurRiche
+                        cle="reunionOuverture"
+                        titre={titreSectionSaisie(sections, 'reunionOuverture', titreDefaut('reunionOuverture'))}
+                        onTitreChange={(val) => changerTitreSection('reunionOuverture', val)}
+                        contenu={sections.deroulement.reunionOuverture}
+                        onContenuChange={(val) => mettreAJourSection('reunionOuverture', val)}
+                        editable={!readOnly && !isSigned}
+                        onFocusEditeur={focusEditeur}
+                        onDetruireEditeur={detruireEditeur}
+                      />
+                    </div>
+                    <div data-section-cle="verificationSite">
+                      <SectionEditeurRiche
+                        cle="verificationSite"
+                        titre={titreSectionSaisie(sections, 'verificationSite', titreDefaut('verificationSite'))}
+                        onTitreChange={(val) => changerTitreSection('verificationSite', val)}
+                        contenu={sections.deroulement.verificationSite}
+                        onContenuChange={(val) => mettreAJourSection('verificationSite', val)}
+                        editable={!readOnly && !isSigned}
+                        onFocusEditeur={focusEditeur}
+                        onDetruireEditeur={detruireEditeur}
+                      />
+                    </div>
+                    <div data-section-cle="reunionCloture">
+                      <SectionEditeurRiche
+                        cle="reunionCloture"
+                        titre={titreSectionSaisie(sections, 'reunionCloture', titreDefaut('reunionCloture'))}
+                        onTitreChange={(val) => changerTitreSection('reunionCloture', val)}
+                        contenu={sections.deroulement.reunionCloture}
+                        onContenuChange={(val) => mettreAJourSection('reunionCloture', val)}
+                        editable={!readOnly && !isSigned}
+                        onFocusEditeur={focusEditeur}
+                        onDetruireEditeur={detruireEditeur}
+                      />
+                    </div>
+                  </div>
+                </PageRapport>
+              )}
+
+              {sectionActive('resultats') && (
+                <PageRapport cle="resultats">
+                  <div className="rapport-section">
+                    <TitreSectionEditable
+                      valeur={titreSectionSaisie(sections, 'resultats', titreDefaut('resultats'))}
+                      onChange={(val) => changerTitreSection('resultats', val)}
+                      editable={!readOnly && !isSigned}
+                    />
+                    <div data-section-cle="resultsIntro">
+                      <SectionEditeurRiche
+                        cle="resultsIntro"
+                        titre={titreSectionSaisie(sections, 'resultsIntro', titreDefaut('resultsIntro'))}
+                        onTitreChange={(val) => changerTitreSection('resultsIntro', val)}
+                        contenu={sections.resultsIntro}
+                        onContenuChange={(val) => mettreAJourSection('resultsIntro', val)}
+                        editable={!readOnly && !isSigned}
+                        onFocusEditeur={focusEditeur}
+                        onDetruireEditeur={detruireEditeur}
+                      />
+                    </div>
+                    <div className="rapport-results" dangerouslySetInnerHTML={{ __html: generateResultsHtml() }} />
+                    <div data-section-cle="resultsAnalysis">
+                      <SectionEditeurRiche
+                        cle="resultsAnalysis"
+                        titre={titreSectionSaisie(sections, 'resultsAnalysis', titreDefaut('resultsAnalysis'))}
+                        onTitreChange={(val) => changerTitreSection('resultsAnalysis', val)}
+                        contenu={sections.resultsAnalysis}
+                        onContenuChange={(val) => mettreAJourSection('resultsAnalysis', val)}
+                        editable={!readOnly && !isSigned}
+                        onFocusEditeur={focusEditeur}
+                        onDetruireEditeur={detruireEditeur}
+                      />
+                    </div>
+                  </div>
+                </PageRapport>
+              )}
+
+              {sectionActive('preoccupations') && (
+                <PageRapport cle="preoccupations">
+                  <div data-section-cle="preoccupations">
+                    <SectionEditeurRiche
+                      cle="preoccupations"
+                      titre={titreSectionSaisie(sections, 'preoccupations', titreDefaut('preoccupations'))}
+                      onTitreChange={(val) => changerTitreSection('preoccupations', val)}
+                      contenu={sections.preoccupations}
+                      onContenuChange={(val) => mettreAJourSection('preoccupations', val)}
+                      editable={!readOnly && !isSigned}
+                      onFocusEditeur={focusEditeur}
+                      onDetruireEditeur={detruireEditeur}
+                    />
+                  </div>
+                </PageRapport>
+              )}
+
+              {sectionActive('nonConformites') && (
+                <PageRapport cle="nonConformites">
+                  <div className="rapport-section">
+                    <TitreSectionEditable
+                      valeur={titreSectionSaisie(sections, 'nonConformites', titreDefaut('nonConformites'))}
+                      onChange={(val) => changerTitreSection('nonConformites', val)}
+                      editable={!readOnly && !isSigned}
+                    />
+                    {annexesMasquees.includes('A2') ? (
+                      <p className="text-sm text-muted-foreground mt-2">
+                        Les écarts constatés sont suivis dans le module Écarts de la surveillance.
+                      </p>
+                    ) : (
+                      <p className="text-sm text-muted-foreground mt-2">
+                        Voir <strong>Annexe A-2</strong> — écarts constatés pour le détail complet (référence, libellé, niveau de risque, indice OACI et signature de l&apos;inspecteur).
+                      </p>
+                    )}
+                  </div>
+                </PageRapport>
+              )}
+
+              {sectionActive('recommandations') && (
+                <PageRapport cle="recommandations">
+                  <div data-section-cle="recommandations">
+                    <SectionEditeurRiche
+                      cle="recommandations"
+                      titre={titreSectionSaisie(sections, 'recommandations', titreDefaut('recommandations'))}
+                      onTitreChange={(val) => changerTitreSection('recommandations', val)}
+                      contenu={sections.recommandations}
+                      onContenuChange={(val) => mettreAJourSection('recommandations', val)}
+                      editable={!readOnly && !isSigned}
+                      onFocusEditeur={focusEditeur}
+                      onDetruireEditeur={detruireEditeur}
+                    />
+                  </div>
+                </PageRapport>
+              )}
+
+              {sectionActive('conclusion') && (
+                <PageRapport cle="conclusion">
+                  <div data-section-cle="conclusion">
+                    <SectionEditeurRiche
+                      cle="conclusion"
+                      titre={titreSectionSaisie(sections, 'conclusion', titreDefaut('conclusion'))}
+                      onTitreChange={(val) => changerTitreSection('conclusion', val)}
+                      contenu={sections.conclusion}
+                      onContenuChange={(val) => mettreAJourSection('conclusion', val)}
+                      editable={!readOnly && !isSigned}
+                      onFocusEditeur={focusEditeur}
+                      onDetruireEditeur={detruireEditeur}
+                    />
+                  </div>
+                </PageRapport>
+              )}
+
+              {(sections._sectionsPersonnalisees || []).map((sectionPerso) => {
+                const cle = `perso:${sectionPerso.id}`;
+                return (
+                  <PageRapport key={cle} cle={cle}>
+                    <div data-section-cle={cle}>
+                      <SectionEditeurRiche
+                        cle={cle}
+                        titre={sectionPerso.titre}
+                        contenu={sectionPerso.contenu}
+                        onContenuChange={(val) => mettreAJourSection(cle, val)}
+                        onTitreChange={(val) => changerTitreSection(cle, val)}
+                        onSupprimer={() => { void supprimerSectionPersonnalisee(sectionPerso.id); }}
+                        editable={!readOnly && !isSigned}
+                        onFocusEditeur={focusEditeur}
+                        onDetruireEditeur={detruireEditeur}
+                      />
+                    </div>
+                  </PageRapport>
                 );
               })}
 
-              <div className="page-break-before"></div>
-              <div className="rapport-section">
-                <h2 className="rapport-heading">11. ANNEXES</h2>
-                <RapportAnnexes
-                  surveillanceId={surveillanceId}
-                  readOnly={readOnly || isSigned}
-                  userRole={userRole}
-                />
-              </div>
+              {sectionActive('annexes') && (!annexesToutesMasquees || (!readOnly && !isSigned)) && (
+                <PageRapport cle="annexes" horsImpression={annexesToutesMasquees}>
+                  <div className="rapport-section">
+                    <TitreSectionEditable
+                      valeur={titreSectionSaisie(sections, 'annexes', titreDefaut('annexes'))}
+                      onChange={(val) => changerTitreSection('annexes', val)}
+                      editable={!readOnly && !isSigned}
+                    />
+                    <RapportAnnexes
+                      surveillanceId={surveillanceId}
+                      readOnly={readOnly || isSigned}
+                      userRole={userRole}
+                      annexesMasquees={annexesMasquees}
+                      onSupprimerAnnexe={(!readOnly && !isSigned) ? (id) => basculerAnnexe(id, true) : undefined}
+                      onRestaurerAnnexe={(!readOnly && !isSigned) ? (id) => basculerAnnexe(id, false) : undefined}
+                    />
+                  </div>
+                </PageRapport>
+              )}
             </div>
           </div>
         </div>
@@ -2800,7 +2875,7 @@ ${(sections._sectionsPersonnalisees || []).map(s => `
                         : <RefreshCw className="h-3.5 w-3.5" />}
                       Actualiser
                     </button>
-                    {!readOnly && !isSigned && (
+                    {!readOnly && !isSigned && onlyOfficeConfigure === true && (
                       <button
                         type="button"
                         onClick={() => { void handleOuvrirOnlyOffice() }}

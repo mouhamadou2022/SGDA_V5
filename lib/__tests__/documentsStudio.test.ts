@@ -203,6 +203,27 @@ describe('rapport de surveillance PDF — rendu réel', () => {
     const perso = rapport.sections[rapport.sections.length - 1];
     expect(JSON.stringify(perso.blocs)).toContain('Contenu libre ajouté');
 
+    // Rapport de suivi des écarts : structure allégée et annexe retirée respectée.
+    const suivi = construireRapportSurveillance({
+      surveillance: { id: 's2', type: 'suivi_ecarts', date_debut: '2026-03-02', date_fin: '2026-03-03', equipe_ids: [] },
+      aerodrome: { nom: 'Aéroport de Tambacounda', code_oaci: 'GOTT' },
+      profil: { score_global: 56, tendance: 'baisse', niveau: 'eleve' },
+      items: [],
+      ecarts: [{ reference: 'ECA-1', libelle: 'Écart suivi', domaine: 'PHY', niveau_risque: 'eleve', statut: 'pac_accepte' }],
+      utilisateurs: [],
+      sections: {
+        resume: '<p>Suivi en cours.</p>',
+        methodologie: '<p>NE_DOIT_PAS_APPARAITRE</p>',
+        deroulement: { preparation: '<p>NE_DOIT_PAS_APPARAITRE</p>' },
+        _annexesMasquees: ['A2'],
+      },
+      reference: 'GOTT_2026_03_SURV',
+    });
+    expect(suivi.sections.map(s => s.titre)).toContain('RÉSULTATS DU SUIVI DES ÉCARTS');
+    expect(suivi.sections.map(s => s.titre)).not.toContain('Méthodologie');
+    expect(JSON.stringify(suivi.sections)).not.toContain('NE_DOIT_PAS_APPARAITRE');
+    expect(suivi.annexes.some(a => /Écarts constatés/i.test(a.titre))).toBe(false);
+
     const fetchOriginal = global.fetch;
     global.fetch = jest.fn(async (url: string) => {
       const nom = String(url).includes('icon-192') ? 'icon-192.png' : 'logo-anacim.png';

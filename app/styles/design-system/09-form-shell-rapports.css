@@ -876,3 +876,170 @@
   display: inline-flex;
   animation: suggestion-badge-pulse 1s ease-in-out infinite;
 }
+
+/* ===== Feuilles A4 s?par?es (mode document type Word) ===== */
+@media screen {
+  .rapport-a4 {
+    max-width: none;
+    width: 100%;
+    margin: 0;
+    padding: 1.5rem 1rem 3rem;
+    background: #e9eef4;
+    box-shadow: none;
+  }
+  .rapport-a4 .rapport-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 0;
+    max-width: none;
+  }
+  .rapport-a4 .rapport-content .rapport-page {
+    width: 210mm;
+    max-width: 100%;
+    min-height: 297mm;
+    padding: 2cm;
+    background: #ffffff;
+    border: 1px solid #d7dfe9;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.14);
+    box-sizing: border-box;
+    color: var(--doc-ink);
+    text-align: left;
+    position: relative;
+  }
+  .rapport-a4 .rapport-content .rapport-page .page-garde {
+    min-height: calc(297mm - 4cm - 2px);
+    padding-top: 0;
+  }
+  .rapport-a4 .rapport-content .rapport-page > .rapport-section:last-child,
+  .rapport-a4 .rapport-content .rapport-page > div:last-child {
+    margin-bottom: 0;
+  }
+  /* ?dition naturelle : aucun cadre ni ? case ? autour des contenus modifiables */
+  .rapport-a4 .rapport-content .rapport-editeur-riche .ProseMirror {
+    min-height: 2em;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .rapport-a4 .rapport-content .rapport-editeur-riche .ProseMirror:hover {
+    background: rgba(var(--s-accent-rgb), 0.025);
+  }
+  .rapport-a4 .rapport-content .rapport-editeur-riche .ProseMirror:focus {
+    border: none;
+    box-shadow: none;
+    background: transparent;
+    outline: none;
+  }
+  .rapport-a4 .rapport-content .rapport-editeur-chargement { min-height: 2em; }
+  .rapport-a4 .rapport-content .rapport-titre-champ {
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    padding: 0.08em 0;
+    border-radius: 0;
+    cursor: text;
+  }
+  .rapport-a4 .rapport-content .rapport-titre-champ:hover,
+  .rapport-a4 .rapport-content .rapport-titre-champ:focus {
+    border: none;
+    background: rgba(var(--s-accent-rgb), 0.04);
+    box-shadow: none;
+    outline: none;
+  }
+  .rapport-a4 .rapport-content .page-garde .champ-document {
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 0.12em 0.2em;
+    cursor: text;
+  }
+  .rapport-a4 .rapport-content .page-garde .champ-document:hover,
+  .rapport-a4 .rapport-content .page-garde .champ-document:focus {
+    border: none;
+    background: rgba(var(--s-accent-rgb), 0.04);
+    box-shadow: none;
+    outline: none;
+  }
+}
+
+@media print {
+  .rapport-a4 {
+    background: transparent !important;
+    padding: 0 !important;
+    max-width: none !important;
+    width: auto !important;
+  }
+  .rapport-a4 .rapport-content {
+    display: block !important;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+  .rapport-a4 .rapport-content .rapport-page {
+    width: auto !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    page-break-after: always;
+    break-after: page;
+  }
+  .rapport-a4 .rapport-content .rapport-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+  .rapport-a4 .rapport-content .rapport-page .page-garde {
+    min-height: 0 !important;
+    padding-top: 0 !important;
+  }
+  .rapport-annexe-barre,
+  .rapport-annexes-restauration,
+  .rapport-page-hors-impression {
+    display: none !important;
+  }
+}
+
+/* Barre discr?te des annexes verrouill?es + restauration */
+.rapport-annexe-barre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0.4rem;
+  padding: 0.35rem 0.6rem;
+  border-left: 3px solid var(--doc-accent);
+  background: var(--doc-accent-soft);
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 9.5px;
+  color: var(--doc-ink-2);
+}
+.rapport-annexe-retirer {
+  border: 1px solid var(--doc-line-strong);
+  border-radius: 4px;
+  padding: 0.15rem 0.5rem;
+  background: #fff;
+  color: var(--doc-danger);
+  font-size: 9.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rapport-annexe-retirer:hover { background: var(--doc-danger-soft); }
+.rapport-annexes-restauration {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px dashed var(--doc-line-strong);
+  border-radius: 6px;
+  background: var(--doc-surface-2);
+  font-size: 11px;
+}

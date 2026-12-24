@@ -125,6 +125,7 @@ export interface RapportBarreOutilsProps {
   onExportWord: () => void
   onOuvrirOnlyOffice: () => void
   onlyOfficeEnCours?: boolean
+  onlyOfficeDisponible?: boolean
   onPrint: () => void
   onRegenerate: () => void
   onSigner: () => void
@@ -146,6 +147,7 @@ export interface RapportBarreOutilsProps {
 export function RapportBarreOutils({
   editeur, stats, lastSaved, readOnly, isSigned,
   onSave, onExportPDF, onExportWord, onOuvrirOnlyOffice, onlyOfficeEnCours = false,
+  onlyOfficeDisponible = false,
   onPrint, onRegenerate, onSigner,
   onToggleChat, chatOpen, onDictate, isDictating, onShowVersions,
   onAnalyse, onAmeliorerSection, isImproving, sectionActiveTitre,
@@ -634,18 +636,20 @@ export function RapportBarreOutils({
         <button type="button" onClick={onExportWord} className="btn btn-sm gap-1 px-2 py-1 text-[11px]">
           <FileText className="h-3.5 w-3.5" /> Word
         </button>
-        <button
-          type="button"
-          onClick={onOuvrirOnlyOffice}
-          disabled={readOnly || isSigned || onlyOfficeEnCours}
-          title="Édition Word avancée avec ONLYOFFICE (suivi des modifications, commentaires, mise en forme complète)"
-          className="btn btn-sm gap-1 px-2 py-1 text-[11px]"
-        >
-          {onlyOfficeEnCours
-            ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            : <FilePen className="h-3.5 w-3.5" />}
-          Éditeur Word
-        </button>
+        {onlyOfficeDisponible && (
+          <button
+            type="button"
+            onClick={onOuvrirOnlyOffice}
+            disabled={readOnly || isSigned || onlyOfficeEnCours}
+            title="Édition Word avancée avec ONLYOFFICE (suivi des modifications, commentaires, mise en forme complète)"
+            className="btn btn-sm gap-1 px-2 py-1 text-[11px]"
+          >
+            {onlyOfficeEnCours
+              ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              : <FilePen className="h-3.5 w-3.5" />}
+            Éditeur Word
+          </button>
+        )}
         <button type="button" onClick={onPrint} className="btn btn-sm gap-1 px-2 py-1 text-[11px]">
           <Printer className="h-3.5 w-3.5" /> Imprimer
         </button>

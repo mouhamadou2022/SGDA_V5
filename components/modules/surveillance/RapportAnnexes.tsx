@@ -800,16 +800,31 @@ interface RapportAnnexesProps {
   surveillanceId: string;
   readOnly?: boolean;
   userRole?: string;
+  /** Annexes retirées du rapport par l'inspecteur (A1, A2, A3). */
+  annexesMasquees?: string[];
+  onSupprimerAnnexe?: (id: string) => void;
+  onRestaurerAnnexe?: (id: string) => void;
 }
+
+const LIBELLES_ANNEXES: Record<string, string> = {
+  A1: 'A-1 Fiches de présence',
+  A2: 'A-2 Écarts constatés',
+  A3: 'A-3 Profil de risque',
+};
 
 export function RapportAnnexes({
   surveillanceId,
   readOnly = false,
   userRole = 'inspector',
+  annexesMasquees = [],
+  onSupprimerAnnexe,
+  onRestaurerAnnexe,
 }: RapportAnnexesProps) {
   const surveillances = useAppStore(s => s.surveillances);
   const surveillance = surveillances.find(s => s.id === surveillanceId);
   const aerodromeId = surveillance?.aerodrome_id;
+  const masquees = new Set(annexesMasquees);
+  const annexesVisibles = ['A1', 'A2', 'A3'].filter(id => !masquees.has(id) && (id !== 'A3' || Boolean(aerodromeId)));
 
   const [expandedSections, setExpandedSections] = useState<string[]>([]);
   const [expandedAll, setExpandedAll] = useState(false);
@@ -817,44 +832,98 @@ export function RapportAnnexes({
   const toggleAll = () => {
     setExpandedAll(!expandedAll);
     if (!expandedAll) {
-      setExpandedSections(['A1', 'A2', 'A3']);
+      setExpandedSections(annexesVisibles);
     } else {
       setExpandedSections([]);
     }
   };
 
+  const barreAnnexe = (id: string) => {
+    if (readOnly || !onSupprimerAnnexe) return null;
+    return (
+      <div className="rapport-annexe-barre">
+        <span>Annexe {LIBELLES_ANNEXES[id] || id} — contenu généré à partir des données réelles, non modifiable.</span>
+        <button
+          type="button"
+          onClick={() => onSupprimerAnnexe(id)}
+          className="rapport-annexe-retirer"
+          title={`Retirer l’annexe ${id.slice(0, 1)}-${id.slice(1)} du rapport (les données restent intactes)`}
+        >
+          Retirer l’annexe
+        </button>
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-4" data-role={userRole}>
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <FileText className="w-5 h-5 text-brand" />
           <h3 className="font-semibold text-foreground">Annexes du rapport</h3>
-          <span className="badge outline text-xs">A-1, A-2, A-3</span>
+          <span className="badge outline text-xs">
+            {annexesVisibles.length > 0 ? annexesVisibles.map(id => `${id.slice(0, 1)}-${id.slice(1)}`).join(', ') : 'aucune'}
+          </span>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={toggleAll} className="btn btn-secondary btn-sm gap-1">
-            {expandedAll ? 'Tout réduire' : 'Tout déployer'}
-          </button>
+          {annexesVisibles.length > 0 && (
+            <button onClick={toggleAll} className="btn btn-secondary btn-sm gap-1">
+              {expandedAll ? 'Tout réduire' : 'Tout déployer'}
+            </button>
+          )}
         </div>
       </div>
 
-      {expandedSections.includes('A1') && (
-        <AnnexePresence surveillanceId={surveillanceId} />
+      {annexesMasquees.length > 0 && onRestaurerAnnexe && !readOnly && (
+        <div className="rapport-annexes-restauration">
+          <span className="font-medium text-foreground">Annexes retirées du rapport :</span>
+          {annexesMasquees.map(id => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => onRestaurerAnnexe(id)}
+              className="btn btn-secondary btn-sm text-[11px]"
+            >
+              Rétablir {LIBELLES_ANNEXES[id] || `${id.slice(0, 1)}-${id.slice(1)}`}
+            </button>
+          ))}
+        </div>
       )}
 
-      {expandedSections.includes('A2') && (
-        <AnnexeEcarts surveillanceId={surveillanceId} />
+      {!masquees.has('A1') && expandedSections.includes('A1') && (
+        <div>
+          {barreAnnexe('A1')}
+          <AnnexePresence surveillanceId={surveillanceId} />
+        </div>
       )}
 
-      {expandedSections.includes('A3') && aerodromeId && (
-        <AnnexeProfilRisque aerodromeId={aerodromeId} readOnly={readOnly} />
+      {!masquees.has('A2') && expandedSections.includes('A2') && (
+        <div>
+          {barreAnnexe('A2')}
+          <AnnexeEcarts surveillanceId={surveillanceId} />
+        </div>
       )}
 
-      {expandedSections.length === 0 && (
+      {!masquees.has('A3') && aerodromeId && expandedSections.includes('A3') && (
+        <div>
+          {barreAnnexe('A3')}
+          <AnnexeProfilRisque aerodromeId={aerodromeId} readOnly={readOnly} />
+        </div>
+      )}
+
+      {annexesVisibles.length > 0 && expandedSections.length === 0 && (
         <Card className="text-center text-muted-foreground">
           <FileText className="w-10 h-10 mx-auto mb-2 opacity-30" />
-          <p className="text-sm">Aucune annexe sélectionnée</p>
+          <p className="text-sm">Aucune annexe déployée</p>
           <p className="text-xs mt-1">Cliquez sur "Tout déployer" pour afficher les annexes</p>
+        </Card>
+      )}
+
+      {annexesVisibles.length === 0 && (
+        <Card className="text-center text-muted-foreground">
+          <FileText className="w-10 h-10 mx-auto mb-2 opacity-30" />
+          <p className="text-sm">Toutes les annexes ont été retirées du rapport</p>
+          <p className="text-xs mt-1">Les données réelles de la surveillance restent inchangées.</p>
         </Card>
       )}
     </div>

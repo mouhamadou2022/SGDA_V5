@@ -93,6 +93,7 @@ describe('socle documentaire — référentiel et normalisation', () => {
         _sectionsPersonnalisees: [
           { id: 'perso1', titre: 'Plan de sécurité', contenu: '<p>Mesures complémentaires.</p>' },
         ],
+        _annexesMasquees: ['A2'],
       },
       { titreLigne1: 'Rapport personnalisé', mandataire: 'Jean TEST' },
     );
@@ -104,6 +105,7 @@ describe('socle documentaire — référentiel et normalisation', () => {
     expect((relu.sections as any)._sectionsPersonnalisees).toEqual([
       { id: 'perso1', titre: 'Plan de sécurité', contenu: '<p>Mesures complémentaires.</p>' },
     ]);
+    expect((relu.sections as any)._annexesMasquees).toEqual(['A2']);
     expect(relu.pageGardeFields).toEqual({ titreLigne1: 'Rapport personnalisé', mandataire: 'Jean TEST' });
     expect(relu.sections.resume).toBe('<p>Synthèse</p>');
   });

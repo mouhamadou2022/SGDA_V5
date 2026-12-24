@@ -90,6 +90,8 @@ export interface PreflightRapportSurveillanceInput {
     code_oaci?: string | null
     [cle: string]: any
   } | null
+  /** Sections racines réellement présentes dans le rapport (profil de surveillance). */
+  sectionsActives?: string[]
 }
 
 const STATUTS_TECHNIQUES_RE = /\b(pac_accepte|pac_refuse|pac_attendu|pac_soumis|preuves_soumises|preuves_evaluees|en_attente_validation_chef|en_retard|tres_faible)\b/g
@@ -240,7 +242,16 @@ export function preflightRapportSurveillance(input: PreflightRapportSurveillance
   }
 
   const sectionsBrutes = input.sections || {}
-  const docSections = sectionsRedigeesNormalisees(sectionsBrutes)
+  const actives = input.sectionsActives ? new Set(input.sectionsActives) : null
+  const sectionEstActive = (id: string): boolean => {
+    if (!actives) return true
+    if (id.startsWith('deroulement.')) return actives.has('deroulement')
+    if (id === 'resultsIntro' || id === 'resultsAnalysis') return actives.has('resultats')
+    if (id === 'non_conformites') return actives.has('nonConformites')
+    if (id === 'annexes' || id === 'signatures') return actives.has('annexes')
+    return actives.has(id)
+  }
+  const docSections = sectionsRedigeesNormalisees(sectionsBrutes).filter(s => sectionEstActive(s.id))
   const parId = new Map(docSections.map(s => [s.id, s]))
   const sectionDef = new Map(SECTIONS_RAPPORT_SURVEILLANCE.map(d => [d.id, d]))
 
