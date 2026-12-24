@@ -936,8 +936,8 @@ export default function ChecklistPage() {
         </div>
       </div>
 
-      {/* Contenu principal — pleine largeur */}
-      <div className="w-full px-2 py-4">
+      {/* Contenu principal - pleine largeur */}
+      <div className="w-full px-2 py-4 checklist-content">
         {ChecklistComponent}
       </div>
     </div>

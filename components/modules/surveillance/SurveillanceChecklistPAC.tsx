@@ -627,39 +627,9 @@ function ItemCard({
             </div>
           )}
 
-          {/* Mesure d'atténuation - efficacité (compact) */}
-          {!readOnly && !item.resultat && isMesure && (
-            <div className="mx-3 mb-2 p-2 bg-brand/5 rounded-lg border border-brand/20">
-              <div className="flex items-center gap-2 text-[11px]">
-                <TrendingUp className="w-3 h-3 text-brand" />
-                <span>Efficacité estimée : <strong>{item.efficacite_suggeree || 70}%</strong></span>
-                <SuggestionInfoButton
-                  justification={item.justification || 'Calculé sur l\'impact potentiel'}
-                  confiance={item.confiance || 70}
-                  type="mesure_atténuation"
-                />
-                {!showEfficaciteSlider ? (
-                  <button type="button" onClick={() => setShowEfficaciteSlider(true)}
-                    className="btn btn-sm px-2 py-0.5 btn-primary text-[11px]">
-                    Ajuster
-                  </button>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    <EfficaciteSlider valeur={efficaciteTemp} onChange={handleEfficaciteChange} impactC3={item.impact_c3_suggere} />
-                    <button type="button" onClick={handleValidateEfficacite}
-                      className="btn btn-sm px-2 py-0.5 btn-primary text-[11px]">
-                      <Check className="w-3 h-3" /> Valider
-                    </button>
-                    <button type="button" onClick={() => setShowEfficaciteSlider(false)}
-                      className="btn btn-sm px-2 py-0.5 btn-secondary text-[11px]">Annuler</button>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Évaluation 6 critères */}
-          {isPAC && (
+          {/* Évaluation 6 critères — mêmes critères pour les actions correctives
+              et pour les mesures d'atténuation. */}
+          {(isPAC || isMesure) && (
             <div className="mx-3 mb-2">
               <p className="text-[12px] font-semibold text-muted-foreground mb-1">Évaluation des critères</p>
               <div className="border border-brand/20 rounded-lg overflow-hidden">
@@ -1656,9 +1626,13 @@ export function SurveillanceChecklistPAC({
     // Persister la checklist avant signature (détection des checklists utilisées).
     if (checklistData) await onSave?.(checklistData);
 
-    // R2 : évaluations brouillons exclues du score.
+    // R2 : évaluations brouillons exclues du score. Les mesures d'atténuation
+    // sont évaluées avec les mêmes critères que les actions correctives.
     const stSign = useAppStore.getState();
-    const pacItems = checklistData?.items.filter(i => i.type === 'action_pac' && estResultatValide(i, stSign.inspecteurs || [], stSign.utilisateurs || [])) || [];
+    const pacItems = checklistData?.items.filter(
+      i => (i.type === 'action_pac' || i.type === 'mesure_atténuation')
+        && estResultatValide(i, stSign.inspecteurs || [], stSign.utilisateurs || [])
+    ) || [];
     const evaluees = pacItems.filter(i => i.evaluation_action && i.evaluation_action.decision !== 'non_evaluee');
     const scorePAC = evaluees.length > 0
       ? Math.round(evaluees.reduce((sum, i) => sum + i.evaluation_action!.score, 0) / evaluees.length)
@@ -2088,36 +2062,84 @@ export function SurveillanceChecklistPAC({
         )
       })()}
 
-      {/* Liste des items groupés par domaine */}
+      {/* Deux parties distinctes dans la même checklist : actions correctives
+          puis mesures d'atténuation, pour la lisibilité terrain. */}
       {(() => {
-        const itemsParDomaine = grouperParDomaine(checklistData.items, 'SGS');
+        const itemsActions = checklistData.items.filter(i => i.type !== 'mesure_atténuation');
+        const itemsMesures = checklistData.items.filter(i => i.type === 'mesure_atténuation');
+
+        const rendreSection = (
+          items: ItemVerification[],
+          titre: string,
+          sousTitre: string,
+          Icone: typeof ClipboardList,
+          couleur: 'primary' | 'warning',
+        ) => {
+          if (items.length === 0) return null;
+          const groupes = grouperParDomaine(items, 'SGS');
+          const classesEntete = couleur === 'warning'
+            ? 'bg-warning-soft/60 border-warning/20'
+            : 'bg-brand-soft/60 border-brand/20';
+          const classesIcone = couleur === 'warning' ? 'text-warning' : 'text-brand';
+          return (
+            <section className="space-y-3">
+              <div className={`flex items-center justify-between gap-3 flex-wrap rounded-lg border px-3 py-2 ${classesEntete}`}>
+                <div className="flex items-center gap-2 min-w-0">
+                  <Icone className={`w-4 h-4 flex-shrink-0 ${classesIcone}`} aria-hidden="true" />
+                  <div className="min-w-0">
+                    <h2 className="ck-title font-semibold text-foreground">{titre}</h2>
+                    <p className="ck-subtitle text-muted-foreground">{sousTitre}</p>
+                  </div>
+                </div>
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-white text-foreground border border-border">
+                  {items.length} item(s)
+                </span>
+              </div>
+              {groupes.map((groupe: DomaineItems<ItemVerification>) => (
+                <Card key={groupe.domaine} className="overflow-hidden"
+                  heading={<div className="flex items-center gap-2">
+                    <span className="inline-flex items-center justify-center w-8 h-7 rounded-md text-[13px] font-bold bg-brand text-brand-foreground">{getDomaineCode(groupe.domaine)}</span>
+                    <span className="text-sm font-medium">{getDomaineLabel(getDomaineCode(groupe.domaine))}</span>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600 border border-gray-200">{groupe.items.length} item(s)</span>
+                  </div>}
+                >
+                  <div className="space-y-4">
+                    {groupe.items.map((item, idx) => (
+                      <ItemCard
+                        key={item.id}
+                        item={item}
+                        index={idx}
+                        readOnly={readOnly || effectifSigned}
+                        onUpdate={handleUpdateItem}
+                        onAddFile={handleAddFile}
+                        onDeleteFile={handleDeleteFile}
+                        onValidateEfficacite={handleValidateEfficacite}
+                        modeSaisie={modeSaisie}
+                      />
+                    ))}
+                  </div>
+                </Card>
+              ))}
+            </section>
+          );
+        };
+
         return (
           <div className="space-y-6">
-            {itemsParDomaine.map((groupe: DomaineItems<ItemVerification>) => (
-              <Card key={groupe.domaine} className="overflow-hidden"
-                heading={<div className="flex items-center gap-2">
-                  <span className="inline-flex items-center justify-center w-8 h-7 rounded-md text-[13px] font-bold bg-brand text-brand-foreground">{getDomaineCode(groupe.domaine)}</span>
-                  <span className="text-sm font-medium">{getDomaineLabel(getDomaineCode(groupe.domaine))}</span>
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600 border border-gray-200">{groupe.items.length} item(s)</span>
-                </div>}
-              >
-                <div className="space-y-4">
-                  {groupe.items.map((item, idx) => (
-                    <ItemCard
-                      key={item.id}
-                      item={item}
-                      index={idx}
-                      readOnly={readOnly || effectifSigned}
-                      onUpdate={handleUpdateItem}
-                      onAddFile={handleAddFile}
-                      onDeleteFile={handleDeleteFile}
-                      onValidateEfficacite={handleValidateEfficacite}
-                      modeSaisie={modeSaisie}
-                    />
-                  ))}
-                </div>
-              </Card>
-            ))}
+            {rendreSection(
+              itemsActions,
+              'Évaluation des actions correctives',
+              'Vérification terrain des actions PAC et des preuves associées.',
+              ClipboardList,
+              'primary',
+            )}
+            {rendreSection(
+              itemsMesures,
+              'Évaluation des mesures d’atténuation',
+              'Mêmes critères d’évaluation que les actions correctives (réalisation, conformité, efficacité, pérennité, preuves, effets secondaires).',
+              Shield,
+              'warning',
+            )}
           </div>
         );
       })()}

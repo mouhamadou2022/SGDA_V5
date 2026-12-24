@@ -866,6 +866,90 @@ html.dark .checklist-add-btn:hover {
 }
 
 
+/* ── 50. TYPOGRAPHIE HARMONISÉE DES CHECKLISTS ───────────────
+   Une seule échelle typographique pour le contenu de toutes les
+   checklists (standard, suivi des écarts, PAC, SGS/PAOE) :
+     • titres      : 16 px
+     • sous-titres : 14 px
+     • texte       : 13 px
+     • métadonnées : 12 px
+   Les classes utilitaires Tailwind de taille sont ramenées à cette
+   échelle dans le contenu de checklist (le wrapper `.checklist-content`
+   englobe le composant de checklist rendu par la page). */
+.checklist-content {
+  --ck-font-title: 16px;
+  --ck-font-subtitle: 14px;
+  --ck-font-body: 13px;
+  --ck-font-meta: 12px;
+  font-size: var(--ck-font-body);
+  line-height: 1.5;
+  color: var(--s-ink);
+}
+
+.checklist-content :where(h1, .ck-title) {
+  font-size: var(--ck-font-title) !important;
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.checklist-content :where(h2, h3, .ck-subtitle) {
+  font-size: var(--ck-font-subtitle) !important;
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+/* Un titre explicite (.ck-title) reste au format titre même porté par un h2/h3. */
+.checklist-content .ck-title {
+  font-size: var(--ck-font-title) !important;
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+/* Échelle des utilitaires de taille dans le contenu de checklist */
+.checklist-content :where(.text-\[9px\], .text-\[10px\], .text-\[11px\], .text-\[12px\], .text-xs) {
+  font-size: var(--ck-font-meta) !important;
+  line-height: 1.4;
+}
+
+.checklist-content .text-\[13px\] {
+  font-size: var(--ck-font-body) !important;
+}
+
+.checklist-content .text-sm {
+  font-size: var(--ck-font-subtitle) !important;
+}
+
+/* Titres de cartes (style inline 15 px du composant Card) */
+.checklist-content .card [style*="font-size: 15px"] {
+  font-size: var(--ck-font-title) !important;
+}
+
+/* Tables de checklist : en-têtes en métadonnées, contenu en texte.
+   Les sélecteurs [class] garantissent la priorité sur les utilitaires
+   Tailwind de taille (text-sm, text-xs, text-[11px]…). */
+.checklist-content table th,
+.checklist-content table th[class] {
+  font-size: var(--ck-font-meta) !important;
+  line-height: 1.35;
+}
+
+.checklist-content table td,
+.checklist-content table td[class] {
+  font-size: var(--ck-font-body) !important;
+  line-height: 1.5;
+}
+
+.checklist-content table td :is(p, span, div, label, input, textarea, select)[class]:not(.checklist-etat-btn):not(svg):not(.code-oaci-badge):not(.badge),
+.checklist-content table td :is(p, span, div, label, input, textarea, select):not(.checklist-etat-btn):not(svg):not(.code-oaci-badge):not(.badge) {
+  font-size: var(--ck-font-body) !important;
+  line-height: 1.5;
+}
+
+.checklist-content table td .checklist-etat-btn[class] {
+  font-size: var(--ck-font-meta) !important;
+  font-weight: 700 !important;
+}
+
 /* ── 49b. DARK MODE — remap des bleus en dur ───────────
    Beaucoup de composants utilisent des bleus Tailwind fixes (bg-blue-50,
    text-blue-800…) illisibles sur fond sombre : fonds clairs aveuglants,
