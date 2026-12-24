@@ -210,11 +210,11 @@
   --rapport-hg-h1: 20pt;         /* République du Sénégal (page garde) */
   --rapport-hg-devise: 11pt;     /* Devise nationale */
   --rapport-hg-label: 10pt;      /* Ministère, ANACIM, direction */
-  --rapport-hg-titre: 20pt;      /* Rapport de surveillance */
+  --rapport-hg-titre: 16pt;      /* Rapport de surveillance */
   --rapport-hg-sous-titre: 14pt; /* Aérodrome / sous-titre */
   --rapport-hg-infos: 11pt;      /* Métadonnées (date, référentiel) */
-  --rapport-h2: 14pt;            /* Titre de section (Résumé exécutif…) */
-  --rapport-h3: 13pt;            /* Sous-section */
+  --rapport-h2: 16pt;            /* Titre de section (Résumé exécutif…) */
+  --rapport-h3: 14pt;            /* Sous-section */
   --rapport-body: 12pt;          /* Corps du texte */
   --rapport-label: 10pt;         /* Étiquettes, métadonnées */
   --rapport-table: 10pt;         /* Cellules de tableau */

@@ -609,6 +609,81 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
     },
 
     /**
+     * Courbe d'évolution vectorielle (scores, taux, progression).
+     * Affiche les axes, la grille, les points et les valeurs.
+     */
+    lineChart(
+      items: Array<{ label: string; value: number; affichage?: string; color?: RGB }>,
+      opts: { title?: string; max?: number; color?: RGB; showValues?: boolean; fontSize?: number } = {},
+    ) {
+      if (!items.length) return y
+      const max = Math.max(1, opts.max ?? Math.max(...items.map(i => i.value), 1))
+      const fontSize = opts.fontSize ?? 7.5
+      const couleur = opts.color || primary
+      const blockH = (opts.title ? 7 : 0) + 58
+      api.ensure(blockH + 4)
+      if (opts.title) {
+        doc.setFont('times', 'bold')
+        doc.setFontSize(9.5)
+        doc.setTextColor(...PDF_COLORS.gray)
+        doc.text(textePdf(opts.title), margin, y + 3)
+        y += 7
+      }
+      const top = y + 3
+      const bottom = top + 40
+      const left = margin + 9
+      const right = margin + contentW - 3
+      const zoneW = Math.max(20, right - left)
+      const zoneH = bottom - top
+      // Grille + graduations
+      for (let i = 0; i <= 4; i++) {
+        const f = i / 4
+        const yy = bottom - f * zoneH
+        doc.setDrawColor(0xe2, 0xe8, 0xf1)
+        doc.setLineWidth(0.25)
+        doc.line(left, yy, right, yy)
+        doc.setFont('times', 'normal')
+        doc.setFontSize(6.3)
+        doc.setTextColor(...PDF_COLORS.gray)
+        doc.text(textePdf(String(Math.round(max * f))), left - 2, yy + 1.2, { align: 'right' })
+      }
+      const points = items.map((item, i) => {
+        const x = items.length === 1 ? left + zoneW / 2 : left + (i / (items.length - 1)) * zoneW
+        const borne = Math.max(0, Math.min(max, item.value))
+        const yy = bottom - (borne / max) * zoneH
+        return { ...item, x, yy, borne }
+      })
+      // Segments de la courbe
+      doc.setDrawColor(...couleur)
+      doc.setLineWidth(0.85)
+      for (let i = 1; i < points.length; i++) {
+        doc.line(points[i - 1].x, points[i - 1].yy, points[i].x, points[i].yy)
+      }
+      // Points et valeurs
+      for (const p of points) {
+        doc.setFillColor(255, 255, 255)
+        doc.setDrawColor(...couleur)
+        doc.setLineWidth(0.7)
+        doc.circle(p.x, p.yy, 1.15, 'FD')
+        if (opts.showValues !== false) {
+          doc.setFont('times', 'bold')
+          doc.setFontSize(fontSize)
+          doc.setTextColor(...couleur)
+          const valeur = p.affichage ?? String(p.value)
+          doc.text(textePdf(valeur), p.x, Math.max(top - 1, p.yy - 2.4), { align: 'center' })
+        }
+        doc.setFont('times', 'normal')
+        doc.setFontSize(6.3)
+        doc.setTextColor(...PDF_COLORS.gray)
+        const label = textePdf(p.label)
+        const labelCourt = label.length > 13 ? `${label.slice(0, 12)}…` : label
+        doc.text(labelCourt, p.x, bottom + 4.2, { align: 'center' })
+      }
+      y = bottom + 8
+      return y
+    },
+
+    /**
      * Barre empilée proportionnelle + légende (ex. répartition SA/NS/NV/NA).
      */
     segmentedBar(

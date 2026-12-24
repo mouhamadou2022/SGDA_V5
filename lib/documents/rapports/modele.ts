@@ -79,6 +79,12 @@ export interface BlocKpis {
 export interface BlocGraphique {
   type: 'graphique'
   titre?: string
+  /** 'barres' (défaut) ou 'ligne' pour les courbes d'évolution. */
+  variante?: 'barres' | 'ligne'
+  /** Échelle maximale (ex. 100 pour des pourcentages / scores sur 100). */
+  max?: number
+  /** Couleur de la courbe (variante ligne). */
+  ton?: TonRapport
   items: Array<{ libelle: string; valeur: number; affichage?: string; ton?: TonRapport }>
   note?: string
 }
@@ -280,9 +286,14 @@ export function normaliserBloc(brut: unknown): BlocRapportIA | null {
       .filter((i): i is { libelle: string; valeur: number; affichage?: string; ton?: TonRapport } => !!i)
       .slice(0, 24)
     if (items.length === 0) return null
+    const varianteBrute = String(obj.variante ?? obj.typeGraphique ?? '').toLowerCase()
+    const variante = varianteBrute === 'ligne' || varianteBrute === 'line' || varianteBrute === 'courbe' ? 'ligne' as const : undefined
+    const maxBrut = Number(obj.max)
     return {
       type: 'graphique',
       ...(textePropre(obj.titre, 220) ? { titre: textePropre(obj.titre, 220) } : {}),
+      ...(variante ? { variante } : {}),
+      ...(Number.isFinite(maxBrut) && maxBrut > 0 ? { max: maxBrut } : {}),
       items,
       ...(textePropre(obj.note ?? obj.source, 400) ? { note: textePropre(obj.note ?? obj.source, 400) } : {}),
     }

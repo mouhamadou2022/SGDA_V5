@@ -1,7 +1,7 @@
 // lib/services/rapportSurveillancePdf.ts
 // Rapport de surveillance PDF — construit comme document normalisé et rendu par
 // le MOTEUR PARTAGÉ des rapports ANACIM (source unique : page de garde,
-// sommaire, résumé exécutif, en-tête ANACIM, logo, typographie 14/13/12 et
+// sommaire, résumé exécutif, en-tête ANACIM, logo, typographie 16/14/12 (Times New Roman) et
 // pagination, identiques au PDF Word et aux rapports IA).
 
 'use client'
@@ -28,6 +28,11 @@ import {
   type CleSectionRapport,
 } from '@/lib/documents/rapports/profilSurveillance'
 import { construireSyntheseDecision, syntheseDecisionVersTexte } from '@/lib/documents/rapports/decision'
+import {
+  construireHistoriqueSurveillanceAerodrome,
+  type HistoriqueSurveillanceAerodrome,
+} from '@/lib/documents/rapports/historiqueSurveillance'
+import { construireGraphiquesResultats } from '@/lib/documents/rapports/graphiquesResultats'
 
 export interface RapportSurveillanceData {
   surveillance: any
@@ -44,6 +49,8 @@ export interface RapportSurveillanceData {
   pageGardeFields?: Record<string, string>
   dgNom?: string
   reference: string
+  /** Historique de l'aérodrome (surveillances précédentes, profil, écarts). */
+  historique?: HistoriqueSurveillanceAerodrome
 }
 
 export const REFERENTIEL_DEFAUT = REFERENTIEL_SURVEILLANCE_DEFAUT
@@ -112,6 +119,22 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
     : []
   const toutesAnnexesMasquees = ['A1', 'A2', 'A3'].every(id => annexesMasquees.includes(id))
   const annexesAutorisees = sectionActive('annexes') && !toutesAnnexesMasquees
+  const historiqueSurveillance = data.historique || construireHistoriqueSurveillanceAerodrome({
+    aerodromeId: aerodrome?.id || surveillance?.aerodrome_id || null,
+    surveillanceCouranteId: surveillance?.id || null,
+    surveillanceCourante: surveillance || null,
+    itemsCourants: items,
+    ecartsCourants: ecarts,
+    profil,
+  })
+  const sgsEval = (surveillance as { sgs_evaluation_prepa?: any } | undefined)?.sgs_evaluation_prepa
+  const sgsComposantes = Array.isArray(sgsEval?.composantes) ? sgsEval.composantes : []
+  const graphiquesResultats = construireGraphiquesResultats({
+    indicateurs,
+    historique: historiqueSurveillance,
+    profil: profilRapport,
+    sgsComposantes,
+  })
   const titresSections = lireTitresSections(sections)
   const titreSection = (cle: string, repli: string) => titresSections[cle]?.trim() || repli
   const titreRacine = (cle: CleSectionRapport) => sansNumeroTitre(titreSection(cle, titreRacineBase(profilRapport, cle)))
@@ -265,15 +288,6 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
         type: 'paragraphe',
         texte: `La checklist comporte ${indicateurs.checklist.total} point(s) : ${indicateurs.checklist.sa} satisfaisant(s), ${indicateurs.checklist.ns} non satisfaisant(s), ${indicateurs.checklist.nv} non vérifié(s) et ${indicateurs.checklist.na} non applicable(s), soit un taux de conformité de ${indicateurs.checklist.taux} %.`,
       })
-      resultatsBlocs.push({
-        type: 'graphique',
-        items: [
-          { libelle: 'Satisfaisant', valeur: indicateurs.checklist.sa, ton: 'success' },
-          { libelle: 'Non satisfaisant', valeur: indicateurs.checklist.ns, ton: 'danger' },
-          { libelle: 'Non vérifié', valeur: indicateurs.checklist.nv, ton: 'warning' },
-          { libelle: 'Non applicable', valeur: indicateurs.checklist.na, ton: 'info' },
-        ],
-      })
       if (indicateurs.domainesChecklist.length > 0) {
         resultatsBlocs.push({
           type: 'tableau',
@@ -292,12 +306,19 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
         ? `${indicateurs.ecarts.total} écart(s) sont suivis, dont ${indicateurs.ecarts.critiques} critique(s). Leur répartition par niveau et par statut permet d'apprécier l'avancement du traitement et les priorités restantes.`
         : `${indicateurs.ecarts.total} écart(s) ont été identifiés lors de la surveillance, dont ${indicateurs.ecarts.critiques} critique(s). Leur répartition par niveau et par statut ci-dessous permet de cibler les priorités de traitement.`,
     })
-    if (indicateurs.ecarts.parNiveau.length > 0) {
-      resultatsBlocs.push({
-        type: 'graphique',
-        titre: 'Écarts par niveau',
-        items: indicateurs.ecarts.parNiveau.map(r => ({ libelle: r.label, valeur: r.count, affichage: `${r.count} (${r.pourcentage} %)` })),
-      })
+    if (graphiquesResultats.length > 0) {
+      resultatsBlocs.push({ type: 'sousTitre', texte: 'Graphiques explicatifs et évolution' })
+      for (const graphique of graphiquesResultats) {
+        resultatsBlocs.push({
+          type: 'graphique',
+          titre: graphique.titre,
+          variante: graphique.variante,
+          ...(graphique.max ? { max: graphique.max } : {}),
+          ...(graphique.ton ? { ton: graphique.ton } : {}),
+          items: graphique.items.map(item => ({ ...item })),
+          note: [graphique.description, graphique.note].filter(Boolean).join(' '),
+        })
+      }
     }
     const blocsResultsAnalysis = blocsSection(sections.resultsAnalysis)
     const defautAnalyseResultats = [

@@ -342,16 +342,16 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
         }
       } else if (bloc.type === 'graphique') {
         if (bloc.titre) sortie.push(titre2(bloc.titre))
-        const max = Math.max(1, ...bloc.items.map(i => i.valeur))
+        const max = Math.max(1, bloc.max ?? Math.max(...bloc.items.map(i => i.valeur)))
         const lignes = bloc.items.map(it => {
           const n = Math.max(0, Math.round((it.valeur / max) * 20))
           return [
             it.libelle,
             it.affichage || String(it.valeur),
-            '█'.repeat(n) || '—',
+            '█'.repeat(n) || '▏',
           ]
         })
-        sortie.push(tableau(['Libellé', 'Valeur', 'Répartition'], lignes))
+        sortie.push(tableau(['Libellé', 'Valeur', 'Progression'], lignes))
         if (bloc.note) sortie.push(paragraphe(bloc.note, { italic: true, color: C_LIGHT, size: W_NOTE, after: 160 }))
         else sortie.push(new Paragraph({ spacing: { after: 120 }, children: [] }))
       } else if (bloc.type === 'encadre') {

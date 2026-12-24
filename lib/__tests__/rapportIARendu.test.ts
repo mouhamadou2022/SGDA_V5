@@ -77,9 +77,9 @@ function blobVersBuffer(blob: Blob): Promise<ArrayBuffer> {
 describe('rendu des rapports IA (PDF et Word)', () => {
   beforeEach(() => { reinitialiserCacheLogoAnacim() })
 
-  test('typographie imposée : titres 14, sous-titres 13, corps 12', () => {
-    expect(TAILLE_TITRE_RAPPORT).toBe(14)
-    expect(TAILLE_SOUS_TITRE_RAPPORT).toBe(13)
+  test('typographie imposée : titres 16, sous-titres 14, corps 12 (Times New Roman)', () => {
+    expect(TAILLE_TITRE_RAPPORT).toBe(16)
+    expect(TAILLE_SOUS_TITRE_RAPPORT).toBe(14)
     expect(TAILLE_CORPS_RAPPORT).toBe(12)
   })
 
@@ -130,10 +130,12 @@ describe('rendu des rapports IA (PDF et Word)', () => {
     expect(documentXml).toContain('1. Situation générale')
     expect(documentXml).toContain('2. Analyse et recommandations')
     expect(documentXml).toContain('ANNEXE A')
-    // Typographie Word : titres 14 pt (28), sous-titres 13 pt (26), corps 12 pt (24).
+    // Typographie Word : titres 16 pt (32), sous-titres 14 pt (28), corps 12 pt (24).
+    expect(documentXml).toContain('w:val="32"')
     expect(documentXml).toContain('w:val="28"')
-    expect(documentXml).toContain('w:val="26"')
     expect(documentXml).toContain('w:val="24"')
+    const stylesXml = await zip.file('word/styles.xml')!.async('string')
+    expect(stylesXml).toContain('Times New Roman')
     expect(documentXml).toContain('Rédigé avec AERORISQ IA')
     expect(documentXml).toContain('Intelligence des risques aéroportuaires · SGDA — ANACIM')
     expect(entetes).toContain('ANACIM')
@@ -143,6 +145,48 @@ describe('rendu des rapports IA (PDF et Word)', () => {
     // Co-branding discret AERORISQ en pied de page (sans remplacer ANACIM).
     expect(pieds).toContain('Propulsé par AERORISQ IA')
     expect(pieds).toContain('Intelligence des risques aéroportuaires')
+  })
+
+  test('graphiques : courbe d’évolution et barres rendues en PDF et Word', async () => {
+    const rapportGraphiques: RapportIANormalise = {
+      ...RAPPORT,
+      sections: [{
+        titre: 'Résultats et évolution',
+        blocs: [
+          {
+            type: 'graphique',
+            titre: 'Évolution de la clôture des PAC',
+            variante: 'ligne',
+            max: 100,
+            ton: 'success',
+            items: [
+              { libelle: '01/03/2026', valeur: 33, affichage: '33 % (1/3)', ton: 'warning' },
+              { libelle: '01/07/2026', valeur: 67, affichage: '67 % (2/3)', ton: 'primary' },
+              { libelle: '01/11/2026', valeur: 90, affichage: '90 % (9/10)', ton: 'success' },
+            ],
+            note: 'Source : écarts et PAC.',
+          },
+          {
+            type: 'graphique',
+            titre: 'Écarts constatés par niveau',
+            variante: 'barres',
+            max: 10,
+            items: [
+              { libelle: 'Critique', valeur: 2, affichage: '2 (20 %)', ton: 'danger' },
+              { libelle: 'Élevé', valeur: 5, affichage: '5 (50 %)', ton: 'warning' },
+            ],
+          },
+        ],
+      }],
+    }
+    const pdf = await rendreRapportIAPdf(rapportGraphiques)
+    expect(pdf.size).toBeGreaterThan(2000)
+    const word = await rendreRapportIAWord(rapportGraphiques)
+    const zip = await JSZip.loadAsync(await blobVersBuffer(word))
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect(xml).toContain('Évolution de la clôture des PAC')
+    expect(xml).toContain('90 % (9/10)')
+    expect(xml).toContain('Progression')
   })
 
   test('mise en forme riche (gras, couleur, liste numérotée) conservée dans le rendu', async () => {

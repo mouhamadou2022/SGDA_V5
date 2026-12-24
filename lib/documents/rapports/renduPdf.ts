@@ -2,7 +2,7 @@
 // Rendu PDF d'un rapport IA normalisé. Garantit dans TOUS les rapports :
 // page de garde (avec logo ANACIM), sommaire paginé, résumé exécutif,
 // en-tête ANACIM et numérotation des pages.
-// Typographie : titres 14, sous-titres 13, corps 12.
+// Typographie : titres 16, sous-titres 14, corps 12 (Times New Roman).
 
 'use client'
 
@@ -112,20 +112,38 @@ function rendreBlocs(pdf: Awaited<ReturnType<typeof creerRapportPdf>>, blocs: Bl
       )
     } else if (bloc.type === 'graphique') {
       if (bloc.titre) pdf.subHeading(bloc.titre, { size: TAILLE_SOUS_TITRE_RAPPORT })
-      pdf.barChart(
-        bloc.items.map(it => ({
-          label: it.libelle,
-          value: it.valeur,
-          color: COULEUR_TON[it.ton || 'primary'],
-          ...(it.affichage ? { affichage: it.affichage } : {}),
-        })),
-        {
-          showValues: true,
-          labelWidth: 64,
-          fontSize: TAILLE_CORPS_RAPPORT,
-          valueSize: TAILLE_CORPS_RAPPORT,
-        },
-      )
+      if (bloc.variante === 'ligne') {
+        pdf.lineChart(
+          bloc.items.map(it => ({
+            label: it.libelle,
+            value: it.valeur,
+            ...(it.affichage ? { affichage: it.affichage } : {}),
+            ...(it.ton ? { color: COULEUR_TON[it.ton] } : {}),
+          })),
+          {
+            ...(bloc.max ? { max: bloc.max } : {}),
+            color: COULEUR_TON[bloc.ton || 'primary'],
+            showValues: true,
+            fontSize: TAILLE_CORPS_RAPPORT,
+          },
+        )
+      } else {
+        pdf.barChart(
+          bloc.items.map(it => ({
+            label: it.libelle,
+            value: it.valeur,
+            color: COULEUR_TON[it.ton || bloc.ton || 'primary'],
+            ...(it.affichage ? { affichage: it.affichage } : {}),
+          })),
+          {
+            showValues: true,
+            ...(bloc.max ? { max: bloc.max } : {}),
+            labelWidth: 64,
+            fontSize: TAILLE_CORPS_RAPPORT,
+            valueSize: TAILLE_CORPS_RAPPORT,
+          },
+        )
+      }
       if (bloc.note) pdf.paragraph(bloc.note, TAILLE_NOTE_RAPPORT, { color: PDF_COLORS.gray, italic: true })
     } else if (bloc.type === 'encadre') {
       pdf.infoBox(bloc.texte, {

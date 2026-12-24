@@ -82,7 +82,7 @@
 
 Tous les rapports des modules (exports métier historiques **et** rapports IA) passent désormais par ce moteur unique ; plus aucun service ne fabrique sa propre page de garde, son en-tête, sa pagination ou sa charte :
 
-- `theme.ts` : **source unique de la charte typographique** (titres 14 pt, sous-titres 13 pt, corps 12 pt, notes 10,5 pt, équivalents Word en demi-points).
+- `theme.ts` : **source unique de la charte typographique** (titres 16 pt, sous-titres 14 pt, corps 12 pt, notes 10,5 pt, équivalents Word en demi-points).
 - `modele.ts` : modèle normalisé (`meta`, `resume`, `sections`, `annexes`) + blocs (`paragraphe`, `puces`, `sousTitre`, `tableau`, `kpis`, `graphique`, `encadre`, `note`, `signatures`) + validation et contrôle qualité (`verifierExplicationsRapport`).
 - `donnees.ts` : collecte déterministe des données réelles par module (`aerodrome`, `profil_risque`, `ml_monitoring`, `surveillance`, `global`) — KPIs, tableaux, faits, **analyses**, **glossaire**, sources, limites. Aucun chiffre inventé.
 - `depuisPaquet.ts` : générateur **déterministe** (sans IA) d'un rapport normalisé à partir du paquet de données — utilisé par les exports officiels des modules.
@@ -106,7 +106,7 @@ Tous les rapports des modules (exports métier historiques **et** rapports IA) p
 - **Registres** : fiches surveillance, écart/PAC, événement, formation.
 - **Copilote** : compte-rendu de conversation PDF/Word.
 
-Tous bénéficient automatiquement de la même page de garde, du sommaire paginé, du résumé exécutif, de l'en-tête ANACIM, du logo, de la typographie 14/13/12 et de la pagination `Page i / N`.
+Tous bénéficient automatiquement de la même page de garde, du sommaire paginé, du résumé exécutif, de l'en-tête ANACIM, du logo, de la typographie 16/14/12 et de la pagination `Page i / N`.
 
 ## 7. Points à trancher avec le métier
 

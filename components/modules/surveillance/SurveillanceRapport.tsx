@@ -53,6 +53,8 @@ import {
   type CleSectionRapport,
 } from '@/lib/documents/rapports/profilSurveillance';
 import { construireSyntheseDecision, syntheseDecisionVersHtml } from '@/lib/documents/rapports/decision';
+import { construireHistoriqueSurveillanceAerodrome } from '@/lib/documents/rapports/historiqueSurveillance';
+import { construireGraphiquesResultats, graphiquesVersHtml } from '@/lib/documents/rapports/graphiquesResultats';
 import { BoutonRapportIA } from '@/components/ui/BoutonRapportIA';
 
 
@@ -79,7 +81,7 @@ async function generateWithIA(prompt: string): Promise<string> {
 }
 
 // Harmonisation typographique du HTML généré par AERORISQ :
-// impose le hiérarchie Titre 14pt / Sous-titre 13pt / Contenu 12pt partout,
+// impose la hiérarchie Titre 16pt / Sous-titre 14pt / Contenu 12pt (Times New Roman) partout,
 // en purgeant les styles inline et en ramenant h1/h2 vers h3.
 function harmoniserHtml(html: string): string {
   return (html || '')
@@ -976,6 +978,30 @@ export default function SurveillanceRapport({
   }), [indicateursDecision, surveillanceEcarts, profilRapport]);
   const decisionHtml = useMemo(() => syntheseDecisionVersHtml(syntheseDecision), [syntheseDecision]);
 
+  // Historique de l'aérodrome (autres surveillances, évolution du risque/écarts/PAC).
+  const historiqueSurveillance = useMemo(() => construireHistoriqueSurveillanceAerodrome({
+    aerodromeId: aerodrome?.id || surveillance?.aerodrome_id || null,
+    surveillanceCouranteId: surveillanceId,
+    surveillanceCourante: surveillance || null,
+    itemsCourants: checklistItemsEffectifs,
+    ecartsCourants: surveillanceEcarts(),
+    surveillances,
+    checklistItemsParSurveillance: checklistItems,
+    ecarts,
+    profil,
+  }), [aerodrome?.id, surveillance, surveillanceId, checklistItemsEffectifs, surveillanceEcarts, surveillances, checklistItems, ecarts, profil]);
+
+  // Graphiques explicatifs/évolution (mêmes définitions que PDF/Word/impression).
+  const graphiquesResultats = useMemo(() => construireGraphiquesResultats({
+    indicateurs: indicateursDecision,
+    historique: historiqueSurveillance,
+    profil: profilRapport,
+    sgsComposantes: Array.isArray((sgsEvalRapport as { composantes?: unknown[] } | null)?.composantes)
+      ? ((sgsEvalRapport as { composantes: Array<{ label?: string; score?: number; niveauGlobal?: string }> }).composantes)
+      : [],
+  }), [indicateursDecision, historiqueSurveillance, profilRapport, sgsEvalRapport]);
+  const graphiquesHtml = useMemo(() => graphiquesVersHtml(graphiquesResultats), [graphiquesResultats]);
+
   // Génération du tableau des écarts
   const generateEcartsTable = useCallback(() => {
     const enrichis = surveillanceEcarts().map(e => ({
@@ -1164,9 +1190,10 @@ export default function SurveillanceRapport({
       `;
     }
 
+    html += graphiquesHtml;
     html += `</div></div></div>`;
     return html;
-  }, [profil, checklistItemsEffectifs, surveillanceId, checklistStats, surveillanceEcarts, surveillance, aerodrome, inspecteurs, utilisateurs]);
+  }, [profil, checklistItemsEffectifs, surveillanceId, checklistStats, surveillanceEcarts, surveillance, aerodrome, inspecteurs, utilisateurs, graphiquesHtml]);
 
   // ─── Contexte par type de surveillance ──────────────────────────────
   // ─── PAC existants de l'aérodrome (toutes surveillances) ────────────
@@ -1237,6 +1264,11 @@ export default function SurveillanceRapport({
 - En retard: ${aerodromePacStats.overdue}
 - Taux de clôture global: ${aerodromePacStats.taux}%`
         : '\nAucun PAC antérieur pour cet aérodrome.';
+      const historiqueStr = historiqueSurveillance.points.length > 0
+        ? `\nHISTORIQUE DES SURVEILLANCES DE L'AÉRODROME (${historiqueSurveillance.nbSurveillances}):
+${historiqueSurveillance.points.map(p => `- ${p.libelle} (${p.typeLabel}) : conformité ${p.conformite ?? 'N/A'}% ; écarts ${p.ecartsTotal} dont ${p.ecartsClotures} clôturés, ${p.ecartsCritiques} critiques, ${p.ecartsEnRetard} en retard ; PAC ${p.pacClotures}/${p.pacTotal} clôturés (${p.tauxCloturePac ?? 'N/A'}%)`).join('\n')}
+ÉVOLUTION DU SCORE DE RISQUE: ${historiqueSurveillance.evolutionRisque.map(p => `${p.libelle}: ${p.valeur}/100`).join(' → ') || 'N/A'}`
+        : '';
 
       const typeFocus = typeMeta.iaFocus;
       const typeLabel = typeMeta.label;
@@ -1278,6 +1310,7 @@ ${domainesStr}
 DÉTAIL DES ÉCARTS:
 ${ecartsStr || 'Aucun écart'}
 ${pacAeroHistorique}
+${historiqueStr}
 
 SGS:
 ${sgsEval ? `Score PAOE: ${sgsEval.scoreGlobal}% (${getSgsMaturiteLabel(sgsEval.scoreGlobal)}) — ${sgsEval.composantes?.length || 0} composante(s)` : 'Non évalué / Non inclus'}
@@ -1425,7 +1458,7 @@ Ne mets aucun texte avant ou après le JSON. Utilise du HTML simple et SANS styl
     } finally {
       setIsGenerating(false);
     }
-  }, [aerodrome, surveillance, profil, surveillanceEcarts, checklistStats, sections, user, addNotification, appliquerSectionsAvecVersion]);
+  }, [aerodrome, surveillance, profil, surveillanceEcarts, checklistStats, sections, user, addNotification, appliquerSectionsAvecVersion, historiqueSurveillance]);
 
   // Améliorer une section avec IA
   const improveSection = useCallback(async (sectionKey: string, currentContent: string, sectionTitle: string, userInstruction?: string) => {
@@ -1475,7 +1508,7 @@ Taux conformité: ${checklistStats.taux}%${richContext}`;
 
       const isAnalysis = sectionKey === 'resultsAnalysis';
       const prompt = isAnalysis && !isRempli
-        ? `Tu es un expert en sécurité aéronautique à l'ANACIM Sénégal. Rédige l'analyse détaillée des résultats au format HTML simple et SANS styles inline (paragraphes <p>, listes <ul>/<li> si besoin, <h3> uniquement pour les sous-titres, jamais h1/h2 ni font-size inline — la mise en forme 14/13/12pt est appliquée par le rapport). Interprète les données suivantes : analyse par domaine, distribution des écarts par niveau, analyse des PAC (taux de clôture, retards), interprétation du SGS/PAOE si applicable, tendance du risque, points prioritaires. Sois pédagogique sans jargon excessif.${instructionPart}
+        ? `Tu es un expert en sécurité aéronautique à l'ANACIM Sénégal. Rédige l'analyse détaillée des résultats au format HTML simple et SANS styles inline (paragraphes <p>, listes <ul>/<li> si besoin, <h3> uniquement pour les sous-titres, jamais h1/h2 ni font-size inline — la mise en forme 16/14/12pt (Times New Roman) est appliquée par le rapport). Interprète les données suivantes de façon détaillée et exhaustive : analyse par domaine, distribution des écarts par niveau, analyse des PAC (taux de clôture, retards), interprétation du SGS/PAOE si applicable, tendance du risque, évolution historique, points prioritaires et orientations performance/maintien du niveau de sécurité. Sois pédagogique sans jargon excessif.${instructionPart}
 Contexte: ${context}
 
 N'inclus PAS le titre de la section dans le contenu.`
@@ -1488,8 +1521,8 @@ Titre de la section: ${sectionTitle}
 Texte à améliorer:
 ${currentContent}
 
-Renvoie uniquement le texte amélioré, en HTML simple et SANS styles inline (paragraphes <p>, listes <ul>/<li>, <h3> pour les sous-titres ; jamais h1/h2 ni font-size inline — la mise en forme 14/13/12pt est appliquée par le rapport), sans le titre de la section.`
-          : `Tu es un expert en sécurité aéronautique à l'ANACIM Sénégal. Rédige la section "${sectionTitle}" d'un rapport de surveillance au format HTML simple et SANS styles inline (paragraphes <p>, listes <ul>/<li> si besoin, <h3> uniquement pour les sous-titres, jamais h1/h2 ni font-size inline — la mise en forme 14/13/12pt est appliquée par le rapport). Sois professionnel, concis et technique.${instructionPart}
+Renvoie uniquement le texte amélioré, en HTML simple et SANS styles inline (paragraphes <p>, listes <ul>/<li>, <h3> pour les sous-titres ; jamais h1/h2 ni font-size inline — la mise en forme 16/14/12pt Times New Roman est appliquée par le rapport), sans le titre de la section.`
+          : `Tu es un expert en sécurité aéronautique à l'ANACIM Sénégal. Rédige la section "${sectionTitle}" d'un rapport de surveillance au format HTML simple et SANS styles inline (paragraphes <p>, listes <ul>/<li> si besoin, <h3> uniquement pour les sous-titres, jamais h1/h2 ni font-size inline — la mise en forme 16/14/12pt Times New Roman est appliquée par le rapport). Sois professionnel, précis, détaillé et technique.${instructionPart}
 Contexte: ${context}
 
 N'inclus PAS le titre de la section dans le contenu.`;
@@ -1691,6 +1724,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
       pageGardeFields,
       dgNom,
       reference: referenceActuelle,
+      historique: historiqueSurveillance,
     });
   };
 
@@ -1899,7 +1933,8 @@ N'inclus PAS le titre de la section dans le contenu.`;
         <thead><tr><th scope="col">Domaine</th><th scope="col">SA</th><th scope="col">NS</th><th scope="col">NV</th><th scope="col">Taux</th></tr></thead>
         <tbody>${byDomaineRows || '<tr><td colspan="5">Aucun domaine évalué</td></tr>'}</tbody>
       </table>
-      ${sections.resultsAnalysis ? `<h3>${titre('resultsAnalysis')}</h3><div class="results-analysis">${sections.resultsAnalysis}</div>` : ''}`;
+      ${sections.resultsAnalysis ? `<h3>${titre('resultsAnalysis')}</h3><div class="results-analysis">${sections.resultsAnalysis}</div>` : ''}
+      ${graphiquesHtml}`;
 
     const sommairePrint = [
       sectionActive('resume') ? `<li>${titre('resume')}</li>` : '',
@@ -2291,6 +2326,7 @@ ${annexesPrint}
         pageGardeFields,
         dgNom,
         reference,
+        historique: historiqueSurveillance,
       });
       const { downloadBlob } = await import('@/lib/pdfGenerator');
       downloadBlob(blob, `${sanitiserNomFichier(`Rapport_${aerodrome?.code_oaci || 'rapport'}_${reference}`)}.pdf`);

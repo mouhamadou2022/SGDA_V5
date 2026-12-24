@@ -1,10 +1,11 @@
 // lib/documents/rapports/theme.ts
-// SOURCE UNIQUE de la charte typographique des rapports ANACIM (PDF et Word) :
-// titres 14 pt, sous-titres 13 pt, corps 12 pt, notes 10,5 pt.
+// SOURCE UNIQUE de la charte typographique des rapports ANACIM (PDF, Word et écran) :
+// titres 16 pt, sous-titres 14 pt, corps 12 pt, notes 10,5 pt — police Times New Roman.
 
-export const TAILLE_TITRE_RAPPORT = 14
-export const TAILLE_SOUS_TITRE_RAPPORT = 13
+export const TAILLE_TITRE_RAPPORT = 16
+export const TAILLE_SOUS_TITRE_RAPPORT = 14
 export const TAILLE_CORPS_RAPPORT = 12
+export const POLICE_RAPPORT = 'Times New Roman'
 export const TAILLE_NOTE_RAPPORT = 10.5
 
 /** Même échelle exprimée en demi-points pour la librairie docx (Word). */
