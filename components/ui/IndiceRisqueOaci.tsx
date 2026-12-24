@@ -1,22 +1,29 @@
 // components/ui/IndiceRisqueOaci.tsx
 // Pastille de l'indice de risque OACI (ex. 1A, 2C, 3C) affichée à côté du
-// niveau de risque (faible, moyen, élevé, critique) dans les checklists.
+// niveau de risque. La couleur reprend exactement celle du badge de niveau
+// (styleNiveauRisque) pour garantir la cohérence visuelle.
 'use client';
 
-import { getCellColor } from '@/lib/risque';
+import { getRiskLevelFromCell } from '@/lib/risque/matrix';
+import { styleNiveauRisque } from '@/lib/risque/couleurs';
 
 export function IndiceRisqueOaci({
   cellule,
+  niveau,
   className = '',
 }: {
   cellule?: string | null;
+  /** Niveau de risque affiché à côté : prioritaire pour la couleur. */
+  niveau?: string | null;
   className?: string;
 }) {
   const code = String(cellule || '').trim().toUpperCase();
   if (!/^[1-5][A-E]$/.test(code)) return null;
+  const niveauCouleur = styleNiveauRisque(niveau || getRiskLevelFromCell(code));
+  const variant = niveauCouleur?.variant || 'neutral';
   return (
     <span
-      className={`inline-flex items-center justify-center rounded px-1.5 py-0.5 text-[11px] font-bold font-mono border ${getCellColor(code)} ${className}`.trim()}
+      className={`badge ${variant} font-mono text-[11px] ${className}`.trim()}
       title={`Indice de risque OACI : ${code}`}
       data-indice-oaci={code}
     >

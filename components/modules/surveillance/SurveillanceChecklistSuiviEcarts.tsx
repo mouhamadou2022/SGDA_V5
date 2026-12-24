@@ -41,7 +41,7 @@ import { IndiceRisqueOaci } from '@/components/ui/IndiceRisqueOaci';
 import { isEcartProcessusActif } from '@/lib/processus/isEcartProcessusActif';
 import { inspecteurMonitoring } from '@/lib/ia/engines/inspecteurMonitoring';
 import { veillerItemSuivi } from '@/lib/ia/watchdogEvaluation';
-import { classeBadgeRisque, classeTexteRisque, classeBordureRisque, libelleNiveauRisque, getOACIValue } from '@/lib/risque';
+import { classeBadgeRisque, classeTexteRisque, classeBordureRisque, libelleNiveauRisque, getOACICoherent } from '@/lib/risque';
 import {
   estChecklistSignee,
   resoudreSignataireChecklist,
@@ -352,16 +352,18 @@ export function EcartEvaluationCard({
             {risqueConfig.label}
           </span>
           {!isSGS && (
-            <IndiceRisqueOaci cellule={item.cellule_risque_oaci} />
+            <IndiceRisqueOaci cellule={item.cellule_risque_oaci} niveau={item.niveau_risque} />
           )}
           {(() => {
-            // Balle dans quel camp : l'exploitant doit (re)soumettre, ou
-            // l'inspecteur doit évaluer — le système le sait, on l'affiche.
             const camp = campEnSuivi({ statut: item.statut_ecart, retard_inspecteur: item.retard_inspecteur })
             const enRetard = item.statut_ecart === 'en_retard'
+            // Le badge « attente exploitant » n'est pas pertinent dans la
+            // checklist : on n'affiche que l'alerte de retard ou l'attente
+            // d'action de l'inspecteur.
+            if (!enRetard && camp !== 'inspecteur') return null
             return (
-              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${enRetard ? 'bg-danger-soft text-danger border-danger/20' : camp === 'inspecteur' ? 'bg-warning-soft text-warning border-warning/20' : 'bg-brand-soft text-brand border-brand/20'}`}>
-                {enRetard ? 'En retard — ' : ''}{camp === 'inspecteur' ? 'attente inspecteur' : 'attente exploitant'}
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${enRetard || camp === 'inspecteur' ? 'bg-danger-soft text-danger border-danger/20' : 'bg-warning-soft text-warning border-warning/20'}`}>
+                {enRetard ? 'En retard' : 'Attente inspecteur'}
               </span>
             )
           })()}
@@ -541,7 +543,7 @@ export function EcartEvaluationCard({
             {risqueConfig.label}
           </span>
           {!isSGS && (
-            <IndiceRisqueOaci cellule={item.cellule_risque_oaci} />
+            <IndiceRisqueOaci cellule={item.cellule_risque_oaci} niveau={item.risque_initial} />
           )}
           <span className="text-brand/80 text-[13px]">→</span>
           <span className="text-[12px] font-semibold text-muted-foreground whitespace-nowrap">
@@ -823,6 +825,8 @@ export function SurveillanceChecklistSuiviEcarts({
           impact_operationnel: { valeur: null },
           delai_correction: { valeur: null },
         };
+        const coherenceOaci = getOACICoherent(ec as any);
+        const niveauEffectif = (coherenceOaci.niveau || ec.niveau_risque || 'moyen') as NiveauRisque;
         return {
           id: existing?.id ?? prevSaved?.id ?? `eval-${ec.id}-${Date.now()}`,
           ecart_id: ec.id,
@@ -831,13 +835,13 @@ export function SurveillanceChecklistSuiviEcarts({
           domaine,
           statut_ecart: ec.statut,
           retard_inspecteur: (ec as { retard_inspecteur?: boolean }).retard_inspecteur,
-          niveau_risque: (ec.niveau_risque || 'moyen') as NiveauRisque,
-          cellule_risque_oaci: getOACIValue(ec as any) || existing?.cellule_risque_oaci || prevSaved?.cellule_risque_oaci,
+          niveau_risque: niveauEffectif,
+          cellule_risque_oaci: coherenceOaci.cellule || undefined,
           statut_mesure: existing?.statut_mesure ?? prevSaved?.statut_mesure ?? 'aucune',
           mesure_description: existing?.mesure_description ?? prevSaved?.mesure_description,
           mesure_incidence: existing?.mesure_incidence ?? prevSaved?.mesure_incidence,
           preuves: existing?.preuves ?? prevSaved?.preuves ?? [],
-          risque_initial: (ec.niveau_risque || 'moyen') as NiveauRisque,
+          risque_initial: niveauEffectif,
           risque_residuel: existing?.risque_residuel ?? prevSaved?.risque_residuel,
           niveau_maturite: existing?.niveau_maturite ?? prevSaved?.niveau_maturite ?? getNiveauMaturiteForEcartInline(ec, surveillance?.sgs_evaluation_prepa as EvaluationSGS | null | undefined),
           niveau_maturite_residuel: existing?.niveau_maturite_residuel ?? prevSaved?.niveau_maturite_residuel,

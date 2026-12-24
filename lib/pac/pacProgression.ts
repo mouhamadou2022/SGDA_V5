@@ -11,6 +11,8 @@
 // Les mesures d'atténuation sont calculées à part et ne sont JAMAIS incluses
 // dans la progression globale des actions correctives.
 
+import { getOACICoherent } from '@/lib/risque/coherence'
+
 export type EtatMiseOeuvrePac = 'realise' | 'en_cours' | 'non_realise' | 'non_evalue'
 
 export type SuiteDonneePac = 'cloturer' | 'maintenir_ouvert' | 'suivi_renforce'
@@ -88,14 +90,6 @@ export interface SynthesePac {
 
 const SUITES_VALIDES: SuiteDonneePac[] = ['cloturer', 'maintenir_ouvert', 'suivi_renforce']
 const NIVEAUX_RISQUE_VALIDES: NiveauReevaluationRisque[] = ['faible', 'moyen', 'eleve', 'critique']
-
-const OACI_PAR_NIVEAU_RISQUE: Record<string, string> = {
-  critique: '5A',
-  eleve: '4B',
-  moyen: '3C',
-  faible: '2D',
-  tres_faible: '1E',
-}
 
 export function estItemMesureAttenuation(item: any): boolean {
   return item?.type === 'mesure_atténuation'
@@ -192,16 +186,20 @@ export function construireSynthesePac(entree: {
   const parEcart: GroupeProgressionEcartPac[] = [...actionsParReference.entries()].map(([reference, liste]) => {
     const ecart = ecartParReference.get(reference)
     const premier = liste[0] || {}
+    const domaine = ecart?.domaine || premier.domaine
     const niveauRisque = ecart?.niveau_risque || premier.ecart_niveau_risque
+    const coherenceOaci = getOACICoherent({
+      domaine,
+      niveau_risque: niveauRisque,
+      cellule_risque_oaci: ecart?.cellule_risque_oaci || premier.ecart_cellule_oaci,
+    })
     return {
       reference,
       libelle: String(ecart?.libelle || premier.ecart_libelle || premier.description || reference),
-      domaine: ecart?.domaine || premier.domaine,
-      niveau_risque: niveauRisque,
+      domaine,
+      niveau_risque: coherenceOaci.niveau || niveauRisque,
       niveau_maturite: premier.ecart_niveau_maturite,
-      cellule_risque_oaci: ecart?.cellule_risque_oaci
-        || premier.ecart_cellule_oaci
-        || (niveauRisque ? OACI_PAR_NIVEAU_RISQUE[String(niveauRisque).toLowerCase()] : undefined),
+      cellule_risque_oaci: coherenceOaci.cellule || undefined,
       items: liste,
       progression: calculerProgressionPac(liste),
       evaluation: evaluations[reference] || {},

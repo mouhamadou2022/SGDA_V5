@@ -16,7 +16,7 @@ import { veillerCoherenceChecklist, veillerQuestionsChecklist } from '@/lib/ia/w
 import { nomActeur } from '@/lib/acteurs';
 import { EvaluationAction, computeEvaluationActionScore, EcartClosureStatus, computeEcartClosureStatus, type ModeSaisie } from '@/types/checklist';
 import { ChampObservationMixte } from '@/components/modules/checklist/ChampObservationMixte';
-import { getCellColor, getOACIValue, classeBadgeRisqueAnimee, isSGSApplicable } from '@/lib/risque';
+import { getCellColor, getOACICoherent, classeBadgeRisqueAnimee, isSGSApplicable } from '@/lib/risque';
 import {
   construireSynthesePac,
   evaluationsPacManquantes,
@@ -496,7 +496,7 @@ function ItemCard({
               />
             )}
             {!estSgs && item.ecart_cellule_oaci && (
-              <IndiceRisqueOaci cellule={item.ecart_cellule_oaci} className="text-[11px] font-bold" />
+              <IndiceRisqueOaci cellule={item.ecart_cellule_oaci} niveau={item.ecart_niveau_risque} className="text-[11px] font-bold" />
             )}
           </div>
         )
@@ -669,7 +669,7 @@ function ItemCard({
                             </div>
                           ) : (
                             <span className={`px-1.5 py-0.5 rounded text-[11px] font-bold border ${value === true ? 'bg-success text-success-foreground border-success' : value === false ? 'bg-danger text-success-foreground border-danger' : 'bg-gray-100 text-gray-500 border-gray-200'}`}>
-                              {value === true ? 'Oui' : value === false ? 'Non' : '—'}
+                              {value === true ? 'Oui' : value === false ? 'Non' : 'Non évalué'}
                             </span>
                           )}
                         </div>
@@ -1018,7 +1018,7 @@ function EvaluationActionModal({
                       )}
                       {readOnly && (
                         <span className={`px-2 py-1 rounded text-[12px] font-medium border ${value === true ? 'bg-success/10 text-success border-success' : value === false ? 'bg-danger/10 text-danger border-danger' : 'bg-gray-100 text-gray-500 border-gray-200'}`}>
-                          {value === true ? 'Oui' : value === false ? 'Non' : '—'}
+                          {value === true ? 'Oui' : value === false ? 'Non' : 'Non évalué'}
                         </span>
                       )}
                     </div>
@@ -1260,6 +1260,7 @@ export function SurveillanceChecklistPAC({
       ec.pac.actions.forEach((action: any, idx: number) => {
         if (!estEcheanceVerifiable(action.date_prevue, ec.niveau_risque)) return
 
+        const coherenceAction = getOACICoherent(ec as any);
         items.push({
           id: `pac-${Date.now()}-${itemCounter}`,
           type: 'action_pac',
@@ -1273,9 +1274,9 @@ export function SurveillanceChecklistPAC({
           statut_origine: action.status || 'planifie',
           ordre: itemCounter++,
           ecart_libelle: ec.libelle,
-          ecart_niveau_risque: ec.niveau_risque,
+          ecart_niveau_risque: coherenceAction.niveau || ec.niveau_risque,
           ecart_niveau_maturite: ec.domaine === 'SGS' ? (maturiteEcart(ec, evaluationSgsEcart(ec, surveillances as any)) || undefined) : undefined,
-          ecart_cellule_oaci: getOACIValue(ec) || undefined,
+          ecart_cellule_oaci: coherenceAction.cellule || undefined,
           prediction: (() => { const d = new Date(action.date_prevue); return (!isNaN(d.getTime()) && d.getTime() < Date.now()) ? 'NS' : 'NV' })(),
           confiance: (() => { const d = new Date(action.date_prevue); return !isNaN(d.getTime()) ? 85 : 40 })(),
           justification: 'Basé sur l\'historique des vérifications précédentes',
@@ -1289,6 +1290,7 @@ export function SurveillanceChecklistPAC({
       if (ec.statut !== 'preuves_soumises') continue
       const fichiers = ec.preuves?.fichiers || []
       const depotLe = ec.preuves?.soumis_le ? formatDateCourte(ec.preuves.soumis_le) : 'date inconnue'
+      const coherencePreuve = getOACICoherent(ec as any);
       items.push({
         id: `preuve-${Date.now()}-${itemCounter}`,
         type: 'verification_preuve',
@@ -1301,9 +1303,9 @@ export function SurveillanceChecklistPAC({
         statut_origine: 'preuves_soumises',
         ordre: itemCounter++,
         ecart_libelle: ec.libelle,
-        ecart_niveau_risque: ec.niveau_risque,
+        ecart_niveau_risque: coherencePreuve.niveau || ec.niveau_risque,
         ecart_niveau_maturite: ec.domaine === 'SGS' ? (maturiteEcart(ec, evaluationSgsEcart(ec, surveillances as any)) || undefined) : undefined,
-        ecart_cellule_oaci: getOACIValue(ec) || undefined,
+        ecart_cellule_oaci: coherencePreuve.cellule || undefined,
         justification: 'Preuves en attente de validation — vérification terrain requise avant clôture',
         confiance: 90,
       });
@@ -1415,17 +1417,21 @@ export function SurveillanceChecklistPAC({
         isSigned: prev?.isSigned ?? false,
         evaluations_pac: prev?.evaluations_pac ?? saved?.evaluations_pac ?? {},
         exemptions_actives: exemptionsActives.map(e => ({ id: e.id, reference: e.reference })),
-        ecart_concerne: ecartsPACAcceptes.length > 0 ? {
-          id: ecartsPACAcceptes[0].id,
-          reference: ecartsPACAcceptes[0].reference,
-          libelle: ecartsPACAcceptes[0].libelle,
-          niveau: ecartsPACAcceptes[0].niveau_risque,
-          domaine: ecartsPACAcceptes[0].domaine,
-          niveau_maturite: ecartsPACAcceptes[0].domaine === 'SGS'
-            ? (maturiteEcart(ecartsPACAcceptes[0], evaluationSgsEcart(ecartsPACAcceptes[0], surveillances as any)) || undefined)
-            : undefined,
-          cellule_oaci: getOACIValue(ecartsPACAcceptes[0]) || undefined,
-        } : undefined,
+        ecart_concerne: ecartsPACAcceptes.length > 0 ? (() => {
+          const ec = ecartsPACAcceptes[0];
+          const coherenceOaci = getOACICoherent(ec as any);
+          return {
+            id: ec.id,
+            reference: ec.reference,
+            libelle: ec.libelle,
+            niveau: coherenceOaci.niveau || ec.niveau_risque,
+            domaine: ec.domaine,
+            niveau_maturite: ec.domaine === 'SGS'
+              ? (maturiteEcart(ec, evaluationSgsEcart(ec, surveillances as any)) || undefined)
+              : undefined,
+            cellule_oaci: coherenceOaci.cellule || undefined,
+          };
+        })() : undefined,
       } as ChecklistMixteData;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1931,7 +1937,7 @@ export function SurveillanceChecklistPAC({
                   className="text-[12px]"
                 />
                 {checklistData.ecart_concerne.domaine !== 'SGS' && (
-                  <IndiceRisqueOaci cellule={checklistData.ecart_concerne.cellule_oaci} />
+                  <IndiceRisqueOaci cellule={checklistData.ecart_concerne.cellule_oaci} niveau={checklistData.ecart_concerne.niveau} />
                 )}
               </div>
               <p className="text-sm text-foreground">{checklistData.ecart_concerne.libelle}</p>
@@ -2249,7 +2255,7 @@ export function SurveillanceChecklistPAC({
                         />
                       )}
                       {groupe.domaine !== 'SGS' && (
-                        <IndiceRisqueOaci cellule={groupe.cellule_risque_oaci} />
+                        <IndiceRisqueOaci cellule={groupe.cellule_risque_oaci} niveau={groupe.niveau_risque} />
                       )}
                       <span className="ml-auto text-xs text-muted-foreground">
                         {groupe.progression.total} point(s)
@@ -2381,6 +2387,7 @@ export function SurveillanceChecklistPAC({
                   </div>
                   {exemptionsActives.map(ex => {
                     const ecart = ex.ecart_id ? ecartParId.get(ex.ecart_id) : undefined;
+                    const coherenceEcart = ecart ? getOACICoherent(ecart as any) : null;
                     const echeance = ex.date_fin || ex.date_fin_prevue;
                     const mesuresAEvaluer = (ex.mesures || []).filter(m => m.statut !== 'realisee').length;
                     const progressionEx = synthesePac.parExemption.find(p => p.reference === ex.reference)?.progression;
@@ -2405,7 +2412,7 @@ export function SurveillanceChecklistPAC({
                             <EcartNiveauBadge
                               ecart={{
                                 domaine: ecart.domaine,
-                                niveau_risque: ecart.niveau_risque,
+                                niveau_risque: coherenceEcart?.niveau || ecart.niveau_risque,
                                 niveau_maturite: ecart.domaine === 'SGS'
                                   ? (maturiteEcart(ecart, evaluationSgsEcart(ecart, surveillances as any)) || undefined)
                                   : undefined,
@@ -2413,7 +2420,7 @@ export function SurveillanceChecklistPAC({
                               className="text-[11px] font-bold"
                             />
                             {ecart.domaine !== 'SGS' && (
-                              <IndiceRisqueOaci cellule={getOACIValue(ecart)} />
+                              <IndiceRisqueOaci cellule={coherenceEcart?.cellule} niveau={coherenceEcart?.niveau || ecart.niveau_risque} />
                             )}
                             <span>— {ecart.libelle}</span>
                           </div>

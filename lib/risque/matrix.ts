@@ -83,7 +83,7 @@ export function getOACIValue(ecart: HasOACI): string | null {
     if (/^[1-5][A-E]$/.test(rebuilt)) return rebuilt;
   }
   // 3. Dérivation depuis le niveau de risque
-  const niveauMap: Record<string, string> = { critique: '5A', eleve: '4B', moyen: '3C', faible: '2D', tres_faible: '1E' };
+  const niveauMap: Record<string, string> = { critique: '5A', eleve: '4C', moyen: '3C', faible: '2D', tres_faible: '1E' };
   const nr = ecart.niveau_risque;
   if (nr && niveauMap[nr]) return niveauMap[nr];
   return null;

@@ -28,6 +28,7 @@ import { computeICaoMatrix, computeGlobalICaoRisk, getICaoLabels } from './risqu
 import { classeBadgeRisque } from './risque/couleurs'
 // Re-exports pour que les consommateurs de '@/lib/risque' puissent y accéder
 export { computeProbabilityLevel, computeGravityLevel, getMatrixCell, getRiskLevelFromCell, getRiskLevelFromCell5, getCellColor, getOACIValue }
+export { getOACICoherent, getOACICellForLevel, OACI_PAR_NIVEAU } from './risque/coherence'
 // Couleurs de niveau de risque : source unique (lib/risque/couleurs.ts)
 export {
   COULEURS_RISQUE,
