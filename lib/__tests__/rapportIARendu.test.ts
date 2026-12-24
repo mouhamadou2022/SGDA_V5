@@ -138,8 +138,13 @@ describe('rendu des rapports IA (PDF et Word)', () => {
     expect(stylesXml).toContain('Times New Roman')
     expect(documentXml).toContain('Rédigé avec AERORISQ IA')
     expect(documentXml).toContain('Intelligence des risques aéroportuaires · SGDA — ANACIM')
-    expect(entetes).toContain('ANACIM')
-    expect(entetes).toContain('Direction de la Navigation Aérienne et des Aérodromes')
+    // En-tête : titre de surveillance, référence et pagination « Page X sur Y ».
+    expect(entetes).toContain('RAPPORT D’ANALYSE')
+    expect(entetes).toContain('Réf. : ANACIM/DNAA/AERO/GOTT/20261221')
+    expect(entetes).toContain('Page ')
+    expect(entetes).toContain(' sur ')
+    expect(entetes).toMatch(/PAGE|NUMPAGES/)
+    expect(pieds).toContain('ANACIM')
     expect(pieds).toContain('Page')
     expect(pieds).toMatch(/PAGE|NUMPAGES/)
     // Co-branding discret AERORISQ en pied de page (sans remplacer ANACIM).

@@ -53,6 +53,7 @@ import {
   type CleSectionRapport,
 } from '@/lib/documents/rapports/profilSurveillance';
 import { construireSyntheseDecision, syntheseDecisionVersHtml } from '@/lib/documents/rapports/decision';
+import { construireLignesEquipeInspection } from '@/lib/documents/rapports/equipeInspection';
 import { construireHistoriqueSurveillanceAerodrome } from '@/lib/documents/rapports/historiqueSurveillance';
 import { construireGraphiquesResultats, graphiquesVersHtml } from '@/lib/documents/rapports/graphiquesResultats';
 import { BoutonRapportIA } from '@/components/ui/BoutonRapportIA';
@@ -266,7 +267,9 @@ function PageRapport({
   children,
   cle,
   horsImpression = false,
-  titrePage,
+  titreEntete,
+  sousTitreEntete,
+  periodeEntete,
   reference,
   numeroPage = null,
   totalPages = 0,
@@ -274,8 +277,12 @@ function PageRapport({
   children: React.ReactNode;
   cle?: string;
   horsImpression?: boolean;
-  /** Titre affiché dans l'en-tête institutionnel de la page. */
-  titrePage?: string;
+  /** Titre de la surveillance affiché dans l'en-tête institutionnel. */
+  titreEntete?: string;
+  /** Sous-titre / référence de l'en-tête. */
+  sousTitreEntete?: string;
+  /** Mois et année de la surveillance (ex. « Décembre 2026 »). */
+  periodeEntete?: string;
   /** Référence du rapport (en-tête et pied de page). */
   reference?: string;
   /** Numéro de page dans le rapport imprimé (null pour la page de garde ou hors impression). */
@@ -289,17 +296,18 @@ function PageRapport({
       className={`rapport-page${horsImpression ? ' rapport-page-hors-impression' : ''}`}
       data-page-cle={cle}
     >
-      {avecCadre && titrePage && (
+      {avecCadre && titreEntete && (
         <header className="rapport-en-tete">
-          <div className="rapport-en-tete-row1">
-            <div className="rapport-en-tete-gauche">
-              <img className="rapport-en-tete-logo" src="/logo-anacim.png" alt="ANACIM" />
-              <div className="rapport-en-tete-org">ANACIM — Direction de la Navigation Aérienne et des Aérodromes</div>
-            </div>
-            <div className="rapport-en-tete-rep">République du Sénégal</div>
+          <img className="rapport-en-tete-logo" src="/logo-anacim.png" alt="ANACIM" />
+          <div className="rapport-en-tete-centre">
+            <div className="rapport-en-tete-titre">{titreEntete}</div>
+            {sousTitreEntete && <div className="rapport-en-tete-sous-titre">{sousTitreEntete}</div>}
           </div>
-          <div className="rapport-en-tete-row2">
-            <div className="rapport-en-tete-ref">Réf. : {reference || '—'}</div>
+          <div className="rapport-en-tete-droite">
+            {numeroPage != null && (
+              <div className="rapport-en-tete-page">Page {numeroPage} sur {totalPages}</div>
+            )}
+            {periodeEntete && <div className="rapport-en-tete-periode">{periodeEntete}</div>}
           </div>
         </header>
       )}
@@ -329,6 +337,7 @@ function PageGarde({
   editable,
   onContentChange,
   values,
+  equipeLignes = [],
 }: {
   aerodrome: any;
   surveillance: any;
@@ -336,6 +345,7 @@ function PageGarde({
   editable: boolean;
   onContentChange?: (field: string, value: string) => void;
   values?: Record<string, string>;
+  equipeLignes?: string[];
 }) {
   const [ministere, setMinistere] = useState(values?.ministere ?? "MINISTÈRE DES TRANSPORTS TERRESTRES ET AÉRIENS");
   const [direction, setDirection] = useState(values?.direction ?? "DIRECTION DE LA NAVIGATION AÉRIENNE ET DES AÉRODROMES");
@@ -372,7 +382,8 @@ function PageGarde({
     className = '',
     placeholder?: string,
   ) => {
-    if (!editable) return <span>{valeur}</span>;
+    const classesChamp = Array.from(new Set(['champ-document', ...className.split(/\s+/).filter(Boolean)])).join(' ');
+    if (!editable) return <span className={classesChamp || undefined}>{valeur}</span>;
     return (
       <input
         aria-label={ariaLabel}
@@ -383,75 +394,104 @@ function PageGarde({
           setter(e.target.value);
           onContentChange?.(field, e.target.value);
         }}
-        className={`champ-document ${className}`.trim()}
+        className={classesChamp}
       />
     );
   };
 
   return (
-    <div className={`page-garde text-center ${editable ? 'page-garde-editable' : ''}`} style={{ pageBreakAfter: 'avoid' }}>
-      <h1 className="text-2xl font-bold">République du Sénégal</h1>
-      <div className="flex justify-center"><img src="/drapeau_SN.png" className="h-16 my-2" alt="Drapeau Sénégal" onError={(e) => (e.currentTarget.style.display = 'none')} /></div>
-      <p className="devise">Un Peuple – Un But – Une Foi</p>
-
-      <hr className="separator" />
-
-      <div>
-        <p className="text-sm font-semibold">
-          {champ('ministere', ministere, setMinistere, 'Modifier le ministère de tutelle', 'text-center w-full max-w-md mx-auto uppercase')}
+    <div className={`page-garde ${editable ? 'page-garde-editable' : ''}`} style={{ pageBreakAfter: 'avoid' }}>
+      <header className="page-garde-haut">
+        <h1 className="page-garde-republique">République du Sénégal</h1>
+        <img
+          src="/drapeau_SN.png"
+          className="page-garde-drapeau"
+          alt="Drapeau du Sénégal"
+          onError={(e) => (e.currentTarget.style.display = 'none')}
+        />
+        <p className="page-garde-devise">Un Peuple – Un But – Une Foi</p>
+        <div className="page-garde-separateur" aria-hidden="true" />
+        <p className="page-garde-ministere">
+          {champ('ministere', ministere, setMinistere, 'Modifier le ministère de tutelle', 'champ-document page-garde-champ page-garde-champ-ministere', 'Ministère de tutelle')}
         </p>
-        <div className="flex justify-center"><img src="/logo-anacim.png" className="h-12 my-3" alt="Logo ANACIM" onError={(e) => (e.currentTarget.style.display = 'none')} /></div>
-        <p className="text-sm font-bold">AGENCE NATIONALE DE L&apos;AVIATION CIVILE ET DE LA MÉTÉOROLOGIE</p>
-        <p className="text-sm">
-          {champ('direction', direction, setDirection, 'Modifier la direction', 'text-center w-full max-w-md mx-auto mt-1 uppercase')}
+        <img
+          src="/logo-anacim.png"
+          className="page-garde-logo"
+          alt="Logo ANACIM"
+          onError={(e) => (e.currentTarget.style.display = 'none')}
+        />
+        <p className="page-garde-agence">AGENCE NATIONALE DE L&apos;AVIATION CIVILE ET DE LA MÉTÉOROLOGIE</p>
+        <p className="page-garde-direction">
+          {champ('direction', direction, setDirection, 'Modifier la direction', 'champ-document page-garde-champ page-garde-champ-direction', 'Direction')}
         </p>
+        <div className="page-garde-separateur" aria-hidden="true" />
+      </header>
+
+      <div className="page-garde-titre-bloc">
+        <h2 className="page-garde-titre">
+          {champ('titreLigne1', titreLigne1, setTitreLigne1, 'Modifier le titre du rapport (première ligne)', 'champ-document page-garde-champ hg-titre', 'Titre du rapport')}
+        </h2>
+        <p className="page-garde-ornement" aria-hidden="true">************</p>
+        <h3 className="page-garde-sous-titre">
+          {champ('titreLigne2', titreLigne2, setTitreLigne2, 'Modifier le sous-titre du rapport', 'champ-document page-garde-champ hg-sous-titre', 'Sous-titre / aérodrome')}
+        </h3>
       </div>
 
-      <hr className="separator" />
-
-      <h2 className="sous-titre">
-        {champ('titreLigne1', titreLigne1, setTitreLigne1, 'Modifier le titre du rapport (première ligne)', 'text-center w-full max-w-xl mx-auto hg-titre', 'Titre du rapport')}
-      </h2>
-      <h3 className="sous-titre">
-        {champ('titreLigne2', titreLigne2, setTitreLigne2, 'Modifier le sous-titre du rapport', 'text-center w-full max-w-xl mx-auto hg-sous-titre', 'Sous-titre / aérodrome')}
-      </h3>
-
-      <hr className="separator" />
-
-      <div className="infos">
-        <div className="flex items-center justify-center gap-2">
-          <strong>Date de l&apos;inspection :</strong>
-          {champ('dateInspection', dateInspection, setDateInspection, "Modifier la date de l'inspection", 'flex-1 hg-label', 'Date de l’inspection')}
+      <div className="page-garde-meta">
+        <div className="page-garde-meta-ligne">
+          <span className="page-garde-meta-label">Date de l&apos;inspection</span>
+          <span className="page-garde-meta-valeur">
+            {champ('dateInspection', dateInspection, setDateInspection, "Modifier la date de l'inspection", 'champ-document page-garde-champ-meta hg-label', 'Date de l\'inspection')}
+          </span>
         </div>
-        <div className="flex items-center justify-center gap-2">
-          <strong>Référentiel :</strong>
-          {champ('referentiel', referentiel, setReferentiel, 'Modifier le référentiel', 'flex-1 hg-label', 'Référentiel')}
+        <div className="page-garde-meta-ligne">
+          <span className="page-garde-meta-label">Référentiel</span>
+          <span className="page-garde-meta-valeur">
+            {champ('referentiel', referentiel, setReferentiel, 'Modifier le référentiel', 'champ-document page-garde-champ-meta hg-label', 'Référentiel')}
+          </span>
         </div>
-        <div className="flex items-center justify-center gap-2">
-          <strong>Référence :</strong>
-          {champ('reference', reference, setReference, 'Modifier la référence du rapport', 'flex-1 hg-label', 'Référence du rapport')}
+        <div className="page-garde-meta-ligne">
+          <span className="page-garde-meta-label">Référence</span>
+          <span className="page-garde-meta-valeur">
+            {champ('reference', reference, setReference, 'Modifier la référence du rapport', 'champ-document page-garde-champ-meta hg-label', 'Référence du rapport')}
+          </span>
         </div>
       </div>
 
-      <hr className="my-6 border-gray-300" />
+      {equipeLignes.length > 0 && (
+        <div className="page-garde-equipe" role="group" aria-label="Équipe d'inspection">
+          <div className="page-garde-equipe-label">
+            <span>Équipe</span>
+            <span>d&apos;inspection</span>
+          </div>
+          <ul className="page-garde-equipe-liste">
+            {equipeLignes.map((ligne, index) => (
+              <li key={`${ligne}-${index}`}>{ligne}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
-      <div className="mt-8">
-        <p className="font-semibold">Mandataire</p>
-        <p>
-          {champ('mandataire', mandataire, setMandataire, 'Modifier le nom du mandataire', 'text-center w-full max-w-md mx-auto hg-label', 'Nom du mandataire')}
-        </p>
-        <p>
-          {champ('fonctionMandataire', fonctionMandataire, setFonctionMandataire, 'Modifier la fonction du mandataire', 'text-center w-full max-w-md mx-auto hg-label', 'Fonction du mandataire')}
-        </p>
-      </div>
-
-      <div className="mt-10 pt-5 border-t border-gray-300 inline-flex items-center gap-3 text-left">
-        <img src="/logo-aerorisq-mark.svg" alt="" className="h-8 w-8 rounded-lg block" />
-        <div>
-          <p className="text-sm font-bold">Rédigé avec AERORISQ IA</p>
-          <p className="text-xs text-gray-500">Intelligence des risques aéroportuaires · SGDA — ANACIM</p>
+      <div className="page-garde-bas">
+        <div className="page-garde-mandataire">
+          <span className="page-garde-bas-label">Mandataire</span>
+          <p className="page-garde-mandataire-nom">
+            {champ('mandataire', mandataire, setMandataire, 'Modifier le nom du mandataire', 'champ-document page-garde-champ-meta hg-label', 'Nom du mandataire')}
+          </p>
+          <p className="page-garde-mandataire-fonction">
+            {champ('fonctionMandataire', fonctionMandataire, setFonctionMandataire, 'Modifier la fonction du mandataire', 'champ-document page-garde-champ-meta hg-label', 'Fonction du mandataire')}
+          </p>
+        </div>
+        <div className="page-garde-cobrand">
+          <img src="/logo-aerorisq-mark.svg" alt="" className="page-garde-cobrand-logo" />
+          <div>
+            <p className="page-garde-cobrand-titre">Rédigé avec AERORISQ IA</p>
+            <p className="page-garde-cobrand-sous">Intelligence des risques aéroportuaires · SGDA — ANACIM</p>
+          </div>
         </div>
       </div>
+
+      <p className="page-garde-confidentialite">Document confidentiel — diffusion restreinte</p>
     </div>
   );
 }
@@ -1009,6 +1049,19 @@ export default function SurveillanceRapport({
     }));
     return generateEquipeTableHtml([...membres, ...expertsMembres], chefId);
   }, [surveillance, utilisateurs, plannings, expertsRequis]);
+
+  // Liste « Équipe d'inspection » de la page de garde (même source réelle que
+  // le tableau de la section Équipe, formatée comme un bloc officiel).
+  const lignesEquipePageGarde = useMemo(
+    () => construireLignesEquipeInspection({
+      surveillance,
+      utilisateurs,
+      inspecteurs,
+      plannings,
+      expertsExternes: expertsRequis,
+    }),
+    [surveillance, utilisateurs, inspecteurs, plannings, expertsRequis],
+  );
 
   // Évaluation SGS de la surveillance (maturité PAOE pour les écarts SGS)
   const sgsEvalRapport = (surveillance as { sgs_evaluation_prepa?: any } | undefined)?.sgs_evaluation_prepa
@@ -1928,38 +1981,68 @@ N'inclus PAS le titre de la section dans le contenu.`;
     const originPrint = typeof window !== 'undefined' ? window.location.origin : '';
     const logoAnacimPrint = `${originPrint}/logo-anacim.png`;
     const logoAerorisqPrint = `${originPrint}/logo-aerorisq-mark.svg`;
+    const drapeauPrint = `${originPrint}/drapeau_SN.png`;
+    const dateReperePrint = surv?.date_fin || surv?.date_debut;
+    const dateReperePrintValide = dateReperePrint ? new Date(dateReperePrint) : null;
+    const anneePrint = dateReperePrintValide && !Number.isNaN(dateReperePrintValide.getTime())
+      ? dateReperePrintValide.getFullYear()
+      : new Date().getFullYear();
+    const periodePrintBrute = dateReperePrintValide && !Number.isNaN(dateReperePrintValide.getTime())
+      ? dateReperePrintValide.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
+      : '';
+    const periodePrint = periodePrintBrute ? periodePrintBrute.charAt(0).toUpperCase() + periodePrintBrute.slice(1) : '';
+    const titreSurveillancePrint = [
+      pgFields.titreLigne1 || 'Rapport de surveillance',
+      pgFields.titreLigne2 ? corrigerDoublePrefixeSite(pgFields.titreLigne2) : nomAerodromeAvecCode(aero?.nom, aero?.code_oaci),
+      String(anneePrint),
+    ].filter(Boolean).join(' — ');
+    const sousTitreSurveillancePrint = `Réf. : ${ref}${profilRapport.label ? ` · ${profilRapport.label}` : ''}`;
 
     const pageGardeHtml = `
       <div class="page-garde">
-        <p class="devise">République du Sénégal</p>
-        <p class="devise-sous">Un Peuple — Un But — Une Foi</p>
-        <hr class="sep" />
-        <p class="ministere">${echapperHtml(pgFields.ministere || 'MINISTÈRE DES TRANSPORTS TERRESTRES ET AÉRIENS')}</p>
-        <img class="logo-anacim-print" src="${logoAnacimPrint}" alt="ANACIM" />
-        <p class="anacim">AGENCE NATIONALE DE L'AVIATION CIVILE ET DE LA MÉTÉOROLOGIE</p>
-        <p class="direction">${echapperHtml(pgFields.direction || 'DIRECTION DE LA NAVIGATION AÉRIENNE ET DES AÉRODROMES')}</p>
-        <hr class="sep" />
-        <h1 class="titre-rapport">${echapperHtml(pgFields.titreLigne1 || 'Rapport de surveillance')}</h1>
-        <h2 class="sous-titre">${echapperHtml(pgFields.titreLigne2 ? corrigerDoublePrefixeSite(pgFields.titreLigne2) : nomAerodromeAvecCode(aero?.nom, aero?.code_oaci))}</h2>
-        <hr class="sep" />
-        <table class="infos">
-          <tr><td><strong>Date de l'inspection :</strong></td><td>${echapperHtml(pgFields.dateInspection || `du ${surv?.date_debut ? formatDateCourte(surv.date_debut) : 'N/A'} au ${surv?.date_fin ? formatDateCourte(surv.date_fin) : 'N/A'}`)}</td></tr>
-          <tr><td><strong>Référentiel :</strong></td><td>${echapperHtml(pgFields.referentiel || ref)}</td></tr>
-          <tr><td><strong>Référence :</strong></td><td>${echapperHtml(pgFields.reference || ref)}</td></tr>
-        </table>
-        <hr class="sep" />
-        <div class="mandataire">
-          <p class="mb-1"><strong>Mandataire</strong></p>
-          <p>${echapperHtml(pgFields.mandataire || dgName || 'Directeur général ANACIM')}</p>
-          <p>${echapperHtml(pgFields.fonctionMandataire || 'Directeur général ANACIM')}</p>
+        <header class="page-garde-haut">
+          <h1 class="page-garde-republique">République du Sénégal</h1>
+          <img class="page-garde-drapeau" src="${drapeauPrint}" alt="Drapeau du Sénégal" />
+          <p class="page-garde-devise">Un Peuple – Un But – Une Foi</p>
+          <div class="page-garde-separateur"></div>
+          <p class="page-garde-ministere">${echapperHtml(pgFields.ministere || 'MINISTÈRE DES TRANSPORTS TERRESTRES ET AÉRIENS')}</p>
+          <img class="page-garde-logo" src="${logoAnacimPrint}" alt="ANACIM" />
+          <p class="page-garde-agence">AGENCE NATIONALE DE L'AVIATION CIVILE ET DE LA MÉTÉOROLOGIE</p>
+          <p class="page-garde-direction">${echapperHtml(pgFields.direction || 'DIRECTION DE LA NAVIGATION AÉRIENNE ET DES AÉRODROMES')}</p>
+          <div class="page-garde-separateur"></div>
+        </header>
+        <div class="page-garde-titre-bloc">
+          <h2 class="page-garde-titre">${echapperHtml(pgFields.titreLigne1 || 'Rapport de surveillance')}</h2>
+          <p class="page-garde-ornement">************</p>
+          <h3 class="page-garde-sous-titre">${echapperHtml(pgFields.titreLigne2 ? corrigerDoublePrefixeSite(pgFields.titreLigne2) : nomAerodromeAvecCode(aero?.nom, aero?.code_oaci))}</h3>
         </div>
-        <div class="cobrand-cover">
-          <img src="${logoAerorisqPrint}" alt="" />
-          <div>
-            <strong>Rédigé avec AERORISQ IA</strong>
-            <span>Intelligence des risques aéroportuaires · SGDA — ANACIM</span>
+        <div class="page-garde-meta">
+          <div class="page-garde-meta-ligne"><span class="page-garde-meta-label">Date de l'inspection</span><span class="page-garde-meta-valeur">${echapperHtml(pgFields.dateInspection || `du ${surv?.date_debut ? formatDateCourte(surv.date_debut) : 'N/A'} au ${surv?.date_fin ? formatDateCourte(surv.date_fin) : 'N/A'}`)}</span></div>
+          <div class="page-garde-meta-ligne"><span class="page-garde-meta-label">Référentiel</span><span class="page-garde-meta-valeur">${echapperHtml(pgFields.referentiel || ref)}</span></div>
+          <div class="page-garde-meta-ligne"><span class="page-garde-meta-label">Référence</span><span class="page-garde-meta-valeur">${echapperHtml(pgFields.reference || ref)}</span></div>
+        </div>
+        ${lignesEquipePageGarde.length > 0 ? `
+        <div class="page-garde-equipe">
+          <div class="page-garde-equipe-label"><span>Équipe</span><span>d'inspection</span></div>
+          <ul class="page-garde-equipe-liste">
+            ${lignesEquipePageGarde.map(ligne => `<li>${echapperHtml(ligne)}</li>`).join('')}
+          </ul>
+        </div>` : ''}
+        <div class="page-garde-bas">
+          <div class="page-garde-mandataire">
+            <span class="page-garde-bas-label">Mandataire</span>
+            <p class="page-garde-mandataire-nom">${echapperHtml(pgFields.mandataire || dgName || 'Directeur général ANACIM')}</p>
+            <p class="page-garde-mandataire-fonction">${echapperHtml(pgFields.fonctionMandataire || 'Directeur général ANACIM')}</p>
+          </div>
+          <div class="page-garde-cobrand">
+            <img class="page-garde-cobrand-logo" src="${logoAerorisqPrint}" alt="" />
+            <div>
+              <p class="page-garde-cobrand-titre">Rédigé avec AERORISQ IA</p>
+              <p class="page-garde-cobrand-sous">Intelligence des risques aéroportuaires · SGDA — ANACIM</p>
+            </div>
           </div>
         </div>
+        <p class="page-garde-confidentialite">Document confidentiel — diffusion restreinte</p>
       </div>
     `;
 
@@ -1995,17 +2078,16 @@ N'inclus PAS le titre de la section dans le contenu.`;
       ${sections.resultsAnalysis ? `<h3>${titre('resultsAnalysis')}</h3><div class="results-analysis">${sections.resultsAnalysis}</div>` : ''}
       ${graphiquesHtml}`;
 
-    const entetePrint = () => `
+    const entetePrint = (page: number, total: number) => `
 <header class="report-header">
-  <div class="row1">
-    <div class="left-head">
-      <img class="anacim-mini" src="${logoAnacimPrint}" alt="ANACIM" />
-      <div class="org">ANACIM — Direction de la Navigation Aérienne et des Aérodromes</div>
-    </div>
-    <div class="rep">République du Sénégal</div>
+  <img class="anacim-mini" src="${logoAnacimPrint}" alt="ANACIM" />
+  <div class="head-centre">
+    <div class="doc-title">${echapperHtml(titreSurveillancePrint)}</div>
+    <div class="doc-sub">${echapperHtml(sousTitreSurveillancePrint)}</div>
   </div>
-  <div class="row2">
-    <div class="doc-ref">Réf. : ${echapperHtml(ref)}</div>
+  <div class="head-droite">
+    <div class="head-page">Page ${page} sur ${total}</div>
+    ${periodePrint ? `<div class="head-periode">${echapperHtml(periodePrint)}</div>` : ''}
   </div>
 </header>`;
 
@@ -2125,7 +2207,7 @@ N'inclus PAS le titre de la section dans le contenu.`;
 
     const sectionsPrint = pagesContenuPrint.map(p => `
 <section class="print-page" id="page-${p.cle}">
-  ${entetePrint()}
+  ${entetePrint(numeroPagePrint(p.cle) ?? 0, totalPagesPrint)}
   <h2>${p.titre}</h2>
   <div class="section-content">${p.contenu}</div>
   ${piedPrint(numeroPagePrint(p.cle) || 0, totalPagesPrint)}
@@ -2153,46 +2235,58 @@ N'inclus PAS le titre de la section dans le contenu.`;
   th { background: #eef2f8; font-weight: 600; }
   .print-page { display: flex; flex-direction: column; min-height: 262mm; page-break-after: always; break-after: page; }
   .print-page:last-of-type { page-break-after: auto; break-after: auto; }
-  .print-cover { min-height: 262mm; page-break-after: always; break-after: page; }
-  .report-header { flex: none; font-family: 'Times New Roman', Times, serif; margin-bottom: 14pt; }
-  .report-header .row1 { display: flex; align-items: center; justify-content: space-between; gap: 14pt; }
-  .report-header .left-head { display: flex; align-items: center; gap: 10pt; min-width: 0; }
-  .report-header .anacim-mini { height: 30px; width: auto; display: block; object-fit: contain; }
-  .report-header .org { font-size: 9.5pt; font-weight: 700; color: #48566e; line-height: 1.25; }
-  .report-header .rep { font-size: 8pt; color: #5f6c82; text-align: right; white-space: nowrap; }
-  .report-header .row2 { display: flex; align-items: flex-end; justify-content: flex-end; gap: 14pt; margin-top: 4pt; padding-bottom: 4pt; border-bottom: 1px solid #b87918; }
-  .report-header .doc-ref { font-size: 8.5pt; color: #48566e; white-space: nowrap; }
+  .print-cover { position: relative; min-height: 262mm; padding: 12pt 15pt 10pt; box-sizing: border-box; border: 1px solid #aebdd1; border-top: 4px solid #304b74; page-break-after: always; break-after: page; }
+  .print-cover::before { content: ''; position: absolute; inset: 5px; border: 1px solid rgba(150, 95, 16, 0.28); pointer-events: none; }
+  .report-header { flex: none; display: grid; grid-template-columns: 86px minmax(0, 1fr) auto; align-items: center; gap: 14pt; font-family: 'Times New Roman', Times, serif; margin-bottom: 12pt; padding-bottom: 6pt; border-bottom: 1.5px solid #965f10; }
+  .report-header .anacim-mini { max-height: 46px; max-width: 84px; width: auto; height: auto; display: block; object-fit: contain; }
+  .report-header .head-centre { min-width: 0; text-align: center; }
+  .report-header .doc-title { font-size: 11pt; font-weight: 700; color: #48566e; line-height: 1.3; }
+  .report-header .doc-sub { margin-top: 2pt; font-size: 8.5pt; font-style: italic; color: #5f6c82; line-height: 1.35; }
+  .report-header .head-droite { text-align: right; white-space: nowrap; }
+  .report-header .head-page { font-size: 9.5pt; font-weight: 700; color: #48566e; }
+  .report-header .head-periode { margin-top: 2pt; font-size: 8.5pt; color: #5f6c82; }
   .report-footer { flex: none; margin-top: auto; padding-top: 7pt; border-top: 1px solid #e2e8f1; font-family: 'Times New Roman', Times, serif; }
   .report-footer .footer-row1 { display: flex; align-items: center; justify-content: space-between; gap: 10pt; font-size: 8pt; color: #48566e; }
   .report-footer .footer-cobrand { display: flex; align-items: center; justify-content: center; gap: 5pt; margin-top: 5pt; font-family: Arial, Helvetica, sans-serif; font-size: 7pt; color: #5f6c82; }
   .report-footer .footer-cobrand img { width: 11pt; height: 11pt; border-radius: 2pt; display: block; }
   .report-footer .footer-cobrand strong { color: #48566e; font-weight: 700; }
-  .page-garde { text-align: center; padding-top: 60pt; }
-  .page-garde .devise { font-size: 11pt; font-weight: 700; margin-bottom: 2pt; }
-  .page-garde .devise-sous { font-size: 10pt; font-style: italic; margin-bottom: 16pt; color: #48566e; }
-  .page-garde .sep { border: none; border-top: 2px solid #48566e; margin: 16pt auto; width: 60%; }
-  .page-garde .ministere { font-size: 10pt; font-weight: 600; margin-bottom: 12pt; }
-  .page-garde .logo-anacim-print { height: 48pt; margin: 12pt auto; display: block; }
-  .cobrand-cover { display: inline-flex; align-items: center; gap: 8pt; margin-top: 28pt; padding-top: 12pt; border-top: 1px solid #cbd5e3; text-align: left; }
-  .cobrand-cover img { width: 22pt; height: 22pt; border-radius: 4pt; display: block; }
-  .cobrand-cover strong { display: block; font-family: Arial, Helvetica, sans-serif; font-size: 9pt; color: #0d1726; }
-  .cobrand-cover span { display: block; font-family: Arial, Helvetica, sans-serif; font-size: 7.5pt; color: #48566e; }
-  .cobrand-print-footer { display: none; }
-  @media print {
-    .cobrand-print-footer {
-      display: flex; position: fixed; bottom: 6mm; left: 0; right: 0;
-      align-items: center; justify-content: center; gap: 4pt;
-      font-family: Arial, Helvetica, sans-serif; font-size: 7pt; color: #6b7a90;
-    }
-    .cobrand-print-footer img { width: 10pt; height: 10pt; border-radius: 2pt; display: block; }
-  }
-  .page-garde .anacim { font-size: 10pt; font-weight: 700; margin-bottom: 4pt; }
-  .page-garde .direction { font-size: 10pt; margin-bottom: 12pt; }
-  .page-garde .titre-rapport { font-size: 20pt; font-weight: 700; margin: 20pt 0 8pt; border: none; }
-  .page-garde .sous-titre { font-size: 14pt; font-weight: 500; margin-bottom: 12pt; border: none; color: #48566e; }
-  .page-garde .infos { width: auto; margin: 16pt auto; border: none; }
-  .page-garde .infos td { border: none; padding: 4pt 8pt; text-align: left; }
-  .page-garde .mandataire { margin-top: 24pt; font-size: 10pt; }
+  .print-cover .page-garde { flex: 1; display: flex; flex-direction: column; align-items: stretch; gap: 8pt; text-align: center; padding-top: 4pt; font-family: 'Times New Roman', Times, serif; color: #0d1726; }
+  .page-garde .page-garde-haut { display: flex; flex-direction: column; align-items: center; gap: 2pt; width: 100%; }
+  .page-garde .page-garde-haut > p { width: 100%; align-self: stretch; }
+  .page-garde .page-garde-republique { margin: 0; border: none; font-family: 'Times New Roman', Times, serif; font-size: 20pt; font-weight: 700; letter-spacing: 0.02em; color: #0d1726; }
+  .page-garde .page-garde-drapeau { height: 52pt; width: auto; max-width: 120pt; object-fit: contain; display: block; margin: 4pt auto 2pt; border: 1px solid #d7dfe9; }
+  .page-garde .page-garde-devise { margin: 0; font-size: 11pt; font-style: italic; font-weight: 600; color: #0d1726; }
+  .page-garde .page-garde-separateur { width: 100%; border-top: 1.5pt solid #1f3864; margin: 7pt 0 6pt; }
+  .page-garde .page-garde-ministere { margin: 0 0 2pt; font-size: 12.5pt; font-weight: 700; color: #0d1726; text-transform: uppercase; letter-spacing: 0.02em; }
+  .page-garde .page-garde-logo { height: 70px; max-width: 150px; width: auto; object-fit: contain; display: block; margin: 2pt auto; }
+  .page-garde .page-garde-agence { margin: 3pt 0 0; font-size: 11pt; font-weight: 700; color: #0d1726; text-transform: uppercase; letter-spacing: 0.01em; }
+  .page-garde .page-garde-direction { margin: 6pt 0 0; font-size: 11pt; font-weight: 700; color: #0d1726; text-transform: uppercase; letter-spacing: 0.01em; }
+  .page-garde .page-garde-titre-bloc { width: 100%; max-width: 168mm; margin: 4pt auto 0; padding: 14pt 18pt; text-align: center; background: linear-gradient(180deg, #f1f7ff 0%, #e2eefb 100%); border: 1px solid #bfd3ee; border-top: 3pt solid #2f5fa5; border-radius: 12pt; box-shadow: 0 4pt 10pt rgba(31, 56, 100, 0.10); }
+  .page-garde .page-garde-titre { margin: 0; padding: 0; border: none; font-family: 'Times New Roman', Times, serif; font-size: 16pt; font-weight: 700; line-height: 1.3; color: #0d1726; }
+  .page-garde .page-garde-ornement { margin: 7pt 0 5pt; font-size: 9pt; letter-spacing: 0.25em; color: #5b6b82; }
+  .page-garde .page-garde-sous-titre { margin: 0; padding: 0; border: none; font-size: 14pt; font-style: italic; font-weight: 500; line-height: 1.3; color: #0d1726; }
+  .page-garde .page-garde-meta { width: 100%; max-width: 168mm; margin: 4pt auto 0; padding: 2pt 0; border: 1px solid #d6e0ee; border-radius: 9pt; background: #ffffff; box-shadow: 0 3pt 8pt rgba(31, 56, 100, 0.06); text-align: left; overflow: hidden; }
+  .page-garde .page-garde-meta-ligne { display: grid; grid-template-columns: 36% 1fr; align-items: center; gap: 10pt; padding: 6pt 12pt; border-bottom: 1px solid #edf1f7; }
+  .page-garde .page-garde-meta-ligne:last-child { border-bottom: none; }
+  .page-garde .page-garde-meta-label { font-size: 9pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: #5b6b82; }
+  .page-garde .page-garde-meta-valeur { font-size: 11pt; font-weight: 500; color: #0d1726; }
+  .page-garde .page-garde-equipe { display: grid; grid-template-columns: 28% 72%; width: 100%; max-width: 168mm; margin: 4pt auto 0; border: 1px solid #c3d4ea; border-radius: 9pt; background: #ffffff; box-shadow: 0 3pt 8pt rgba(31, 56, 100, 0.06); overflow: hidden; text-align: left; }
+  .page-garde .page-garde-equipe-label { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 9pt 7pt; background: linear-gradient(180deg, #eff5fd 0%, #e2edfa 100%); color: #1e3a5f; font-size: 11pt; font-weight: 700; line-height: 1.3; text-align: center; border-right: 1px solid #c3d4ea; }
+  .page-garde .page-garde-equipe-label span { display: block; }
+  .page-garde .page-garde-equipe-liste { list-style: none; margin: 0; padding: 8pt 11pt; display: flex; flex-direction: column; gap: 3pt; }
+  .page-garde .page-garde-equipe-liste li { position: relative; margin: 0; padding: 0 0 0 9pt; font-size: 10pt; line-height: 1.38; color: #0d1726; text-align: left; }
+  .page-garde .page-garde-equipe-liste li::before { content: ''; position: absolute; left: 0; top: 5pt; width: 4pt; height: 4pt; border-radius: 50%; background: #2f5fa5; }
+  .page-garde .page-garde-bas { width: 100%; margin-top: auto; padding-top: 10pt; display: flex; align-items: flex-end; justify-content: space-between; gap: 16pt; border-top: 1px solid #cbd5e3; text-align: left; }
+  .page-garde .page-garde-mandataire { flex: 1; }
+  .page-garde .page-garde-bas-label { display: block; margin-bottom: 3pt; font-size: 10pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #5f6c82; }
+  .page-garde .page-garde-mandataire p { margin: 0; font-size: 11pt; text-align: left; }
+  .page-garde .page-garde-mandataire-nom { font-weight: 700; color: #0d1726; }
+  .page-garde .page-garde-mandataire-fonction { margin-top: 1pt; font-size: 10pt; color: #48566e; }
+  .page-garde .page-garde-cobrand { flex: none; display: flex; align-items: center; gap: 7pt; padding: 6pt 8pt; border: 1px solid #e6dcc8; background: #fcfaf6; }
+  .page-garde .page-garde-cobrand-logo { width: 30px; height: 30px; border-radius: 6px; display: block; }
+  .page-garde .page-garde-cobrand-titre { margin: 0; font-size: 9pt; font-weight: 700; color: #0d1726; text-align: left; }
+  .page-garde .page-garde-cobrand-sous { margin: 1pt 0 0; font-family: Arial, Helvetica, sans-serif; font-size: 7.5pt; color: #5f6c82; text-align: left; }
+  .page-garde .page-garde-confidentialite { margin: 1pt 0 0; text-align: center; font-size: 8pt; font-style: italic; color: #5f6c82; }
   .sommaire { margin: 12pt 0; }
   .sommaire h2 { border: none; text-align: center; font-size: 16pt; margin-bottom: 16pt; }
   .sommaire ul { list-style: none; padding: 0; }
@@ -2233,7 +2327,7 @@ ${pageGardeHtml}
 </section>
 
 <section class="print-page" id="page-sommaire">
-  ${entetePrint()}
+  ${entetePrint(2, totalPagesPrint)}
   <div class="sommaire">
     <h2>SOMMAIRE</h2>
     <ul>
@@ -2342,18 +2436,35 @@ ${sectionsPrint}
     const index = pagesImprimables.indexOf(cle);
     return index >= 0 ? index + 1 : null;
   };
-  const titrePageDocument = (cle: string): string => {
-    if (cle === 'sommaire') return 'Sommaire';
-    if (cle === 'annexes') return titreSectionEffectif(sections, 'annexes', titreDefaut('annexes'));
-    if (estClePersonnalisee(cle)) return titreSectionEffectif(sections, cle, 'Nouvelle section');
-    return titreSectionEffectif(sections, cle, titreDefaut(cle));
-  };
   const scrollVersPage = (pageCle: string) => {
     const cible = document.getElementById(`page-${pageCle}`);
     cible?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
-  const cadrePage = (cle: string, titrePage?: string) => ({
-    titrePage: titrePage ?? titrePageDocument(cle),
+  const dateReferenceEntete = surveillance?.date_fin || surveillance?.date_debut;
+  const periodeEnteteSurveillance = useMemo(() => {
+    if (!dateReferenceEntete) return '';
+    const d = new Date(dateReferenceEntete);
+    if (Number.isNaN(d.getTime())) return '';
+    const valeur = d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+    return valeur ? valeur.charAt(0).toUpperCase() + valeur.slice(1) : '';
+  }, [dateReferenceEntete]);
+  const anneeEnteteSurveillance = useMemo(() => {
+    if (!dateReferenceEntete) return new Date().getFullYear();
+    const d = new Date(dateReferenceEntete);
+    return Number.isNaN(d.getTime()) ? new Date().getFullYear() : d.getFullYear();
+  }, [dateReferenceEntete]);
+  const titreEnteteSurveillance = useMemo(() => {
+    const ligne1 = (pageGardeFields.titreLigne1 || 'Rapport de surveillance').trim();
+    const ligne2 = pageGardeFields.titreLigne2
+      ? corrigerDoublePrefixeSite(pageGardeFields.titreLigne2)
+      : nomAerodromeAvecCode(aerodrome?.nom, aerodrome?.code_oaci);
+    return [ligne1, ligne2, String(anneeEnteteSurveillance)].filter(Boolean).join(' — ');
+  }, [pageGardeFields.titreLigne1, pageGardeFields.titreLigne2, aerodrome?.nom, aerodrome?.code_oaci, anneeEnteteSurveillance]);
+  const sousTitreEnteteSurveillance = `${profilRapport.label} · Réf. : ${referenceActuelle}`;
+  const cadrePage = (cle: string) => ({
+    titreEntete: titreEnteteSurveillance,
+    sousTitreEntete: sousTitreEnteteSurveillance,
+    periodeEntete: periodeEnteteSurveillance,
     reference: referenceActuelle,
     numeroPage: numeroPageDe(cle),
     totalPages: totalPagesRapport,
@@ -2785,10 +2896,11 @@ ${sectionsPrint}
                   editable={!readOnly && !isSigned}
                   onContentChange={handlePageGardeChange}
                   values={pageGardeFields}
+                  equipeLignes={lignesEquipePageGarde}
                 />
               </PageRapport>
 
-              <PageRapport cle="sommaire" {...cadrePage('sommaire', 'Sommaire')}>
+              <PageRapport cle="sommaire" {...cadrePage('sommaire')}>
                 <div className="rapport-section">
                   <h2 className="rapport-heading">SOMMAIRE</h2>
                   <nav className="sommaire-list" aria-label="Sommaire du rapport">
@@ -3059,7 +3171,7 @@ ${sectionsPrint}
               {(sections._sectionsPersonnalisees || []).map((sectionPerso) => {
                 const cle = `perso:${sectionPerso.id}`;
                 return (
-                  <PageRapport key={cle} cle={cle} {...cadrePage(cle, sectionPerso.titre)}>
+                  <PageRapport key={cle} cle={cle} {...cadrePage(cle)}>
                     <div data-section-cle={cle}>
                       <SectionEditeurRiche
                         cle={cle}

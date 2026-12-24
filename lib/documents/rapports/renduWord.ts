@@ -6,7 +6,7 @@
 'use client'
 
 import { lireBrandingPdf } from '@/lib/parametres/branding'
-import { chargerLogoAnacim, chargerLogoAerorisq } from './logo'
+import { chargerLogoAnacim, chargerLogoAerorisq, chargerDrapeauSenegal } from './logo'
 import { WORD_CORPS, WORD_NOTE, WORD_SOUS_TITRE, WORD_TITRE } from './theme'
 import type {
   BlocRapportIA,
@@ -46,11 +46,11 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
   const {
     Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, Header, Footer,
     PageNumber, PageBreak, BorderStyle, WidthType, Table, TableRow, TableCell,
-    VerticalAlign, ShadingType, ImageRun,
+    VerticalAlign, ShadingType, ImageRun, TableOfContents,
   } = await import('docx')
 
   const branding = lireBrandingPdf()
-  const [logo, logoAerorisq] = await Promise.all([chargerLogoAnacim(), chargerLogoAerorisq()])
+  const [logo, logoAerorisq, drapeau] = await Promise.all([chargerLogoAnacim(), chargerLogoAerorisq(), chargerDrapeauSenegal()])
   const meta = rapport.meta
   const dateAffichee = meta.date || new Date().toLocaleDateString('fr-FR')
   const reference = meta.reference || ''
@@ -394,28 +394,70 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
   // ── Contenu ────────────────────────────────────────────────────────
   const contenu: Array<InstanceType<typeof Paragraph> | InstanceType<typeof Table>> = []
 
-  // Page de garde
+  // Page de garde — hiérarchie institutionnelle (République, drapeau, devise,
+  // ministère, logo ANACIM, agence, direction, puis carte titre bleue).
   const ligne1 = branding.ligneInstitutionnelle1 || 'RÉPUBLIQUE DU SÉNÉGAL'
   const ligne2 = branding.ligneInstitutionnelle2 || "AGENCE NATIONALE DE L'AVIATION CIVILE ET DE LA MÉTÉOROLOGIE"
-  if (logo) {
+  const filetNavy = (apres = 140) => new Paragraph({
+    spacing: { after: apres },
+    border: { bottom: { color: '1F3864', size: 12, style: BorderStyle.SINGLE, space: 1 } },
+    children: [],
+  })
+  contenu.push(centre(ligne1, { bold: true, size: 28, color: C_DARK, before: 80, after: 90 }))
+  if (drapeau) {
     contenu.push(new Paragraph({
       alignment: AlignmentType.CENTER,
-      spacing: { before: 240, after: 140 },
+      spacing: { after: 60 },
       children: [new ImageRun({
-        type: logo.format === 'JPEG' ? 'jpg' : 'png',
-        data: logo.bytes,
-        transformation: { width: 112, height: 78 },
+        type: drapeau.format === 'JPEG' ? 'jpg' : 'png',
+        data: drapeau.bytes,
+        transformation: { width: 104, height: 69 },
       })],
     }))
   }
-  contenu.push(centre(ligne1, { bold: true, size: 24, color: C_PRIMARY, before: logo ? 120 : 720, after: 100 }))
-  contenu.push(centre(meta.ministere || 'MINISTÈRE DES TRANSPORTS TERRESTRES ET AÉRIENS', { size: 18, color: C_GRAY, after: 50 }))
-  contenu.push(centre(ligne2, { bold: true, size: 20, color: C_GRAY, after: 50 }))
-  contenu.push(centre(meta.direction || 'DIRECTION DE LA NAVIGATION AÉRIENNE ET DES AÉRODROMES (DNAA)', { size: 18, color: C_GRAY, after: 60 }))
-  contenu.push(centre('', { rule: true, after: 640 }))
-  contenu.push(centre(meta.titre, { bold: true, size: W_TITRE, color: C_PRIMARY, before: 300, after: 200 }))
-  if (meta.sousTitre) contenu.push(centre(meta.sousTitre, { bold: true, size: W_SOUS_TITRE, color: C_DARK, after: 160 }))
-  contenu.push(centre('', { rule: true, after: 520 }))
+  contenu.push(centre('Un Peuple – Un But – Une Foi', { bold: true, size: 21, color: C_DARK, after: 100 }))
+  contenu.push(filetNavy(130))
+  contenu.push(centre(meta.ministere || 'MINISTÈRE DES TRANSPORTS TERRESTRES ET AÉRIENS', { bold: true, size: 25, color: C_DARK, after: 100 }))
+  if (logo) {
+    contenu.push(new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 80 },
+      children: [new ImageRun({
+        type: logo.format === 'JPEG' ? 'jpg' : 'png',
+        data: logo.bytes,
+        transformation: { width: 122, height: 86 },
+      })],
+    }))
+  }
+  contenu.push(centre(ligne2, { bold: true, size: 20, color: C_DARK, after: 50 }))
+  contenu.push(centre(meta.direction || 'DIRECTION DE LA NAVIGATION AÉRIENNE ET DES AÉRODROMES', { bold: true, size: 20, color: C_DARK, after: 100 }))
+  contenu.push(filetNavy(150))
+
+  const carteTitle = new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    borders: {
+      top: { style: BorderStyle.SINGLE, size: 10, color: '2F5FA5' },
+      bottom: { style: BorderStyle.SINGLE, size: 10, color: '2F5FA5' },
+      left: { style: BorderStyle.SINGLE, size: 10, color: '2F5FA5' },
+      right: { style: BorderStyle.SINGLE, size: 10, color: '2F5FA5' },
+      insideHorizontal: { style: BorderStyle.NONE, size: 0, color: 'auto' },
+      insideVertical: { style: BorderStyle.NONE, size: 0, color: 'auto' },
+    },
+    rows: [new TableRow({
+      cantSplit: true,
+      children: [new TableCell({
+        shading: { type: ShadingType.CLEAR, color: 'auto', fill: 'E8F0FB' },
+        margins: { top: 180, bottom: 190, left: 260, right: 260 },
+        children: [
+          centre(meta.titre, { bold: true, size: W_TITRE, color: C_DARK, after: 60 }),
+          centre('************', { size: 16, color: C_DARK, after: 50 }),
+          ...(meta.sousTitre ? [centre(meta.sousTitre, { bold: false, italic: true, size: W_SOUS_TITRE, color: C_DARK, after: 10 })] : []),
+        ],
+      })],
+    })],
+  })
+  contenu.push(carteTitle)
+  contenu.push(new Paragraph({ spacing: { before: 140, after: 0 }, children: [] }))
 
   const mandataireAffiche = meta.mandataire
     ? (meta.fonctionMandataire ? `${meta.mandataire} — ${meta.fonctionMandataire}` : meta.mandataire)
@@ -433,36 +475,76 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
   contenu.push(new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     borders: {
-      top: { style: BorderStyle.NONE, size: 0, color: 'auto' },
-      bottom: { style: BorderStyle.NONE, size: 0, color: 'auto' },
-      left: { style: BorderStyle.NONE, size: 0, color: 'auto' },
-      right: { style: BorderStyle.NONE, size: 0, color: 'auto' },
+      top: { style: BorderStyle.SINGLE, size: 4, color: C_RULE },
+      bottom: { style: BorderStyle.SINGLE, size: 4, color: C_RULE },
+      left: { style: BorderStyle.SINGLE, size: 4, color: C_RULE },
+      right: { style: BorderStyle.SINGLE, size: 4, color: C_RULE },
       insideHorizontal: { style: BorderStyle.SINGLE, size: 2, color: C_RULE },
       insideVertical: { style: BorderStyle.NONE, size: 0, color: 'auto' },
     },
-    rows: metaLignes.map(([k, v]) => new TableRow({
+    rows: metaLignes.map(([k, v], index) => new TableRow({
       cantSplit: true,
       children: [
         new TableCell({
           width: { size: 34, type: WidthType.PERCENTAGE },
-          margins: { top: 80, bottom: 80, left: 80, right: 80 },
+          shading: { type: ShadingType.CLEAR, color: 'auto', fill: 'F7F9FC' },
+          margins: { top: 90, bottom: 90, left: 110, right: 90 },
           children: [new Paragraph({ children: [new TextRun({ text: `${k} :`, bold: true, size: W_CORPS, color: C_GRAY })] })],
         }),
         new TableCell({
           width: { size: 66, type: WidthType.PERCENTAGE },
-          margins: { top: 80, bottom: 80, left: 80, right: 80 },
+          shading: { type: ShadingType.CLEAR, color: 'auto', fill: index % 2 === 0 ? 'FFFFFF' : 'FBFCFE' },
+          margins: { top: 90, bottom: 90, left: 110, right: 90 },
           children: [new Paragraph({ children: [new TextRun({ text: v, size: W_CORPS, color: C_DARK })] })],
         }),
       ],
     })),
   }))
+  if (meta.equipeInspection && meta.equipeInspection.length > 0) {
+    contenu.push(new Paragraph({ spacing: { before: 180, after: 0 }, children: [] }))
+    contenu.push(new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      borders: {
+        top: { style: BorderStyle.SINGLE, size: 6, color: '8FA8C8' },
+        bottom: { style: BorderStyle.SINGLE, size: 6, color: '8FA8C8' },
+        left: { style: BorderStyle.SINGLE, size: 6, color: '8FA8C8' },
+        right: { style: BorderStyle.SINGLE, size: 6, color: '8FA8C8' },
+        insideHorizontal: { style: BorderStyle.NONE, size: 0, color: 'auto' },
+        insideVertical: { style: BorderStyle.SINGLE, size: 6, color: '8FA8C8' },
+      },
+      rows: [new TableRow({
+        cantSplit: true,
+        children: [
+          new TableCell({
+            width: { size: 30, type: WidthType.PERCENTAGE },
+            shading: { type: ShadingType.CLEAR, color: 'auto', fill: 'E9EFF8' },
+            verticalAlign: VerticalAlign.CENTER,
+            margins: { top: 110, bottom: 110, left: 100, right: 100 },
+            children: [
+              centre('Équipe', { bold: true, size: 22, color: '1F3864', after: 10 }),
+              centre("d'inspection", { bold: true, size: 22, color: '1F3864' }),
+            ],
+          }),
+          new TableCell({
+            width: { size: 70, type: WidthType.PERCENTAGE },
+            verticalAlign: VerticalAlign.CENTER,
+            margins: { top: 100, bottom: 100, left: 140, right: 120 },
+            children: meta.equipeInspection.map(ligne => new Paragraph({
+              spacing: { after: 30 },
+              children: [new TextRun({ text: ligne, size: W_NOTE, color: C_DARK })],
+            })),
+          }),
+        ],
+      })],
+    }))
+  }
   const confidentialite = meta.confidentialite || branding.mentionConfidentialite || 'Document confidentiel — diffusion restreinte'
-  contenu.push(new Paragraph({ spacing: { before: 480 }, children: [] }))
+  contenu.push(new Paragraph({ spacing: { before: 260 }, children: [] }))
   contenu.push(centre(confidentialite, { size: 20, color: C_LIGHT, italic: true }))
   // Co-branding discret en pied de garde : ANACIM signe, AERORISQ rédige.
   contenu.push(new Paragraph({
     alignment: AlignmentType.CENTER,
-    spacing: { before: 260, after: 30 },
+    spacing: { before: 170, after: 30 },
     children: [
       ...(logoAerorisq ? [new ImageRun({
         type: logoAerorisq.format === 'JPEG' ? 'jpg' : 'png',
@@ -474,19 +556,31 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
   }))
   contenu.push(centre('Intelligence des risques aéroportuaires · SGDA — ANACIM', { size: 15, color: C_GRAY, after: 80 }))
 
-  // Sommaire
+  // Sommaire : champ TOC Word (entrées en cache paginées, mis à jour à l'ouverture).
   contenu.push(new Paragraph({ children: [new PageBreak()] }))
   contenu.push(titre1('SOMMAIRE'))
-  for (const entree of construireSommaireRapportWord(rapport)) {
-    contenu.push(new Paragraph({
-      spacing: { after: 100 },
-      children: [new TextRun({ text: entree, size: W_CORPS, color: C_DARK })],
-    }))
-  }
+  const entreesSommaireWord = [
+    { title: meta.titreResume?.trim() || 'Résumé exécutif', level: 1, page: 3 },
+    ...rapport.sections.map((s, index) => ({
+      title: `${index + 1}. ${s.titre}`,
+      level: 1,
+      page: 4 + index,
+    })),
+    ...rapport.annexes.map((a, index) => ({
+      title: `Annexe ${String.fromCharCode(65 + index)} — ${a.titre}`,
+      level: 1,
+      page: 4 + rapport.sections.length + index,
+    })),
+  ]
+  contenu.push(new TableOfContents('Sommaire', {
+    hyperlink: true,
+    headingStyleRange: '1-3',
+    cachedEntries: entreesSommaireWord,
+  }))
   contenu.push(new Paragraph({
-    spacing: { before: 200 },
+    spacing: { before: 160 },
     children: [new TextRun({
-      text: 'Les numéros de page figurent en pied de page.',
+      text: 'Numéros de page : champ sommaire mis à jour automatiquement dans Word (F9) et paginé en pied de page.',
       italics: true,
       size: W_NOTE,
       color: C_LIGHT,
@@ -512,33 +606,88 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
     contenu.push(...blocsVersDocx(annexe.blocs))
   })
 
+  const borduresNulles = {
+    top: { style: BorderStyle.NONE, size: 0, color: 'auto' },
+    bottom: { style: BorderStyle.NONE, size: 0, color: 'auto' },
+    left: { style: BorderStyle.NONE, size: 0, color: 'auto' },
+    right: { style: BorderStyle.NONE, size: 0, color: 'auto' },
+  }
+  const titreEnteteWord = [
+    meta.titre,
+    meta.sousTitre || '',
+    meta.annee || '',
+  ].filter(Boolean).join(' — ')
+  const sousTitreEnteteWord = [reference ? `Réf. : ${reference}` : '', meta.periode || ''].filter(Boolean).join(' · ')
   const enTete = new Header({
     children: [
-      new Paragraph({
-        spacing: { after: 40 },
-        border: { bottom: { color: C_PRIMARY, size: 6, style: BorderStyle.SINGLE, space: 2 } },
-        children: [
-          ...(logo ? [
-            new ImageRun({
-              type: logo.format === 'JPEG' ? 'jpg' : 'png',
-              data: logo.bytes,
-              transformation: { width: 34, height: 24 },
+      new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        borders: {
+          ...borduresNulles,
+          insideHorizontal: { style: BorderStyle.NONE, size: 0, color: 'auto' },
+          insideVertical: { style: BorderStyle.NONE, size: 0, color: 'auto' },
+        },
+        rows: [new TableRow({
+          children: [
+            new TableCell({
+              width: { size: 14, type: WidthType.PERCENTAGE },
+              borders: borduresNulles,
+              verticalAlign: VerticalAlign.CENTER,
+              margins: { top: 0, bottom: 0, left: 0, right: 80 },
+              children: logo ? [new Paragraph({
+                children: [new ImageRun({
+                  type: logo.format === 'JPEG' ? 'jpg' : 'png',
+                  data: logo.bytes,
+                  transformation: { width: 44, height: 30 },
+                })],
+              })] : [new Paragraph({ children: [] })],
             }),
-            new TextRun({ text: '   ', size: 15, color: C_GRAY }),
-          ] : []),
-          new TextRun({
-            text: `${branding.nomOrganisme || 'ANACIM'} — Direction de la Navigation Aérienne et des Aérodromes`,
-            bold: true,
-            size: 15,
-            color: C_GRAY,
-          }),
-        ],
+            new TableCell({
+              width: { size: 66, type: WidthType.PERCENTAGE },
+              borders: borduresNulles,
+              verticalAlign: VerticalAlign.CENTER,
+              margins: { top: 0, bottom: 0, left: 40, right: 40 },
+              children: [
+                new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  spacing: { after: 20 },
+                  children: [new TextRun({ text: titreEnteteWord, bold: true, size: 19, color: C_GRAY })],
+                }),
+                ...(sousTitreEnteteWord ? [new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  children: [new TextRun({ text: sousTitreEnteteWord, italics: true, size: 15, color: C_LIGHT })],
+                })] : []),
+              ],
+            }),
+            new TableCell({
+              width: { size: 20, type: WidthType.PERCENTAGE },
+              borders: borduresNulles,
+              verticalAlign: VerticalAlign.CENTER,
+              margins: { top: 0, bottom: 0, left: 40, right: 0 },
+              children: [
+                new Paragraph({
+                  alignment: AlignmentType.RIGHT,
+                  spacing: { after: 20 },
+                  children: [
+                    new TextRun({ text: 'Page ', bold: true, size: 17, color: C_GRAY }),
+                    new TextRun({ children: [PageNumber.CURRENT], bold: true, size: 17, color: C_GRAY }),
+                    new TextRun({ text: ' sur ', bold: true, size: 17, color: C_GRAY }),
+                    new TextRun({ children: [PageNumber.TOTAL_PAGES], bold: true, size: 17, color: C_GRAY }),
+                  ],
+                }),
+                ...(meta.periode ? [new Paragraph({
+                  alignment: AlignmentType.RIGHT,
+                  children: [new TextRun({ text: meta.periode, size: 15, color: C_LIGHT })],
+                })] : []),
+              ],
+            }),
+          ],
+        })],
       }),
       new Paragraph({
-        children: [
-          new TextRun({ text: meta.titre.slice(0, 110), size: 13, color: C_LIGHT }),
-          ...(reference ? [new TextRun({ text: `   |   Réf. : ${reference}`, size: 13, color: C_LIGHT })] : []),
-        ],
+        spacing: { before: 80 },
+        border: { bottom: { color: C_PRIMARY, size: 8, style: BorderStyle.SINGLE, space: 2 } },
+        children: [],
       }),
     ],
   })

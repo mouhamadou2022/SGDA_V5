@@ -33,6 +33,7 @@ import {
   type HistoriqueSurveillanceAerodrome,
 } from '@/lib/documents/rapports/historiqueSurveillance'
 import { construireGraphiquesResultats } from '@/lib/documents/rapports/graphiquesResultats'
+import { construireLignesEquipeInspection } from '@/lib/documents/rapports/equipeInspection'
 
 export interface RapportSurveillanceData {
   surveillance: any
@@ -451,12 +452,40 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
     })
   }
 
+  const dateRepereSurveillance = metadonnees.dateFin || metadonnees.dateDebut
+  const dateRepereValide = dateRepereSurveillance && !Number.isNaN(new Date(dateRepereSurveillance).getTime())
+    ? new Date(dateRepereSurveillance)
+    : null
+  const periodeBrute = dateRepereValide
+    ? dateRepereValide.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
+    : ''
+  const periodeSurveillance = periodeBrute
+    ? periodeBrute.charAt(0).toUpperCase() + periodeBrute.slice(1)
+    : ''
+  const anneeSurveillance = String(dateRepereValide ? dateRepereValide.getFullYear() : new Date().getFullYear())
+  const lignesEquipeInspection = construireLignesEquipeInspection({
+    surveillance: {
+      ...(surveillance || {}),
+      equipe_ids: membresIds,
+      chef_id: surveillance?.chef_id || '',
+    },
+    utilisateurs,
+    expertsExternes: expertsExternes.map(e => ({
+      nom: e.nom,
+      specialite: e.specialite,
+      organisme: e.organisme,
+    })),
+  })
+
   return {
     meta: {
       titre: metadonnees.titre,
       sousTitre: metadonnees.sousTitre,
       reference: metadonnees.reference,
       date: metadonnees.dateInspection,
+      periode: periodeSurveillance,
+      annee: anneeSurveillance,
+      ...(lignesEquipeInspection.length > 0 ? { equipeInspection: lignesEquipeInspection } : {}),
       module: 'Surveillance',
       aerodrome: metadonnees.sousTitre,
       confidentialite: metadonnees.confidentialite,

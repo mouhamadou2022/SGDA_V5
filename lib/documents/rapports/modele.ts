@@ -141,6 +141,12 @@ export interface MetaRapportIA {
   mandataire?: string
   fonctionMandataire?: string
   referentiel?: string
+  /** Mois et année de la surveillance (ex. « Décembre 2026 ») pour les en-têtes. */
+  periode?: string
+  /** Année de la surveillance (ex. « 2026 ») pour le titre d'en-tête. */
+  annee?: string
+  /** Lignes de l'équipe d'inspection affichées sur la page de garde (PDF/Word). */
+  equipeInspection?: string[]
 }
 
 export interface RapportIANormalise {

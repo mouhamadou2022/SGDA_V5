@@ -96,6 +96,12 @@ export interface CoverPageOptions {
   sousTitreSize?: number
   /** Taille des métadonnées de couverture en points (défaut 10.5). */
   metaSize?: number
+  /** Surtitre affiché dans la carte titre de la page de garde. */
+  surtitre?: string
+  /** Lignes de l'équipe d'inspection affichées sur la page de garde. */
+  equipe?: string[]
+  /** Drapeau du Sénégal (data URL) pour la hiérarchie institutionnelle. */
+  drapeauDataUrl?: string | null
 }
 
 export interface ParagraphOptions {
@@ -783,79 +789,216 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
         author: textePdf(branding.nomOrganisme || 'ANACIM'),
         creator: 'AERORISQ — ANACIM',
       })
+
+      // Bandeau supérieur et double filet encadrant la page de garde.
+      doc.setFillColor(...primary)
+      doc.rect(0, 0, pageW, 3.2, 'F')
+      doc.setFillColor(0xe6, 0xdc, 0xc8)
+      doc.rect(0, 3.2, pageW, 0.9, 'F')
+      doc.setDrawColor(0xae, 0xbd, 0xd1)
+      doc.setLineWidth(0.45)
+      doc.rect(8, 8.5, pageW - 16, pageH - 17, 'S')
+      doc.setDrawColor(0xe2, 0xd7, 0xc2)
+      doc.setLineWidth(0.3)
+      doc.rect(10.5, 11, pageW - 21, pageH - 22, 'S')
+
+      const centreX = pageW / 2
+
+      // 1. République du Sénégal
+      doc.setFont('times', 'bold')
+      doc.setFontSize(13)
+      doc.setTextColor(...PDF_COLORS.dark)
+      doc.text(textePdf(branding.ligneInstitutionnelle1 || 'République du Sénégal'), centreX, 27, { align: 'center' })
+
+      // 2. Drapeau national
+      const drapeau = opts.drapeauDataUrl
+      if (drapeau) {
+        try {
+          const fmtD = drapeau.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG'
+          doc.addImage(drapeau, fmtD, centreX - 10.5, 31, 21, 14)
+        } catch { /* drapeau illisible : poursuite sans image */ }
+      }
+
+      // 3. Devise
+      doc.setFont('times', 'italic')
+      doc.setFontSize(10.5)
+      doc.setTextColor(...PDF_COLORS.dark)
+      doc.text(textePdf('Un Peuple – Un But – Une Foi'), centreX, 49.5, { align: 'center' })
+
+      // Filet bleu marine
+      doc.setDrawColor(0x1f, 0x38, 0x64)
+      doc.setLineWidth(0.6)
+      doc.line(20, 54, pageW - 20, 54)
+
+      // 4. Ministère
+      doc.setFont('times', 'bold')
+      doc.setFontSize(11.5)
+      doc.setTextColor(...PDF_COLORS.dark)
+      doc.text(textePdf(opts.ministere || 'MINISTÈRE DES TRANSPORTS TERRESTRES ET AÉRIENS'), centreX, 62, { align: 'center' })
+
+      // 5. Logo ANACIM
       const logo = opts.logoDataUrl !== undefined ? opts.logoDataUrl : branding.logoDataUrl
       if (logo) {
         try {
           const fmt = logo.startsWith('data:image/png') ? 'PNG' : 'JPEG'
-          let w = 22
-          let h = 22
+          let w = 26
+          let h = 20
           try {
             const props = (doc as any).getImageProperties?.(logo)
             if (props?.width && props?.height) {
               const ratio = props.width / props.height
-              const maxW = 32
-              const maxH = 22
+              const maxW = 36
+              const maxH = 20
               if (ratio >= 1) { w = maxW; h = maxW / ratio } else { h = maxH; w = maxH * ratio }
             }
-          } catch { /* dimensions indisponibles : carré par défaut */ }
-          doc.addImage(logo, fmt, pageW / 2 - w / 2, 30, w, h)
-        } catch { /* logo illisible : on garde l'en-tête texte */ }
+          } catch { /* dimensions indisponibles : valeurs par défaut */ }
+          doc.addImage(logo, fmt, centreX - w / 2, 66, w, h)
+        } catch { /* logo illisible */ }
       }
-      doc.setFont('times', 'normal')
-      doc.setFontSize(11)
-      doc.setTextColor(...PDF_COLORS.gray)
-      const entete = [
-        branding.ligneInstitutionnelle1,
-        opts.ministere,
-        branding.ligneInstitutionnelle2,
-        opts.direction,
-      ].filter(Boolean) as string[]
-      entete.forEach((l, i) => doc.text(textePdf(l), pageW / 2, 57 + i * 5.6, { align: 'center' }))
 
-      doc.setDrawColor(0xcb, 0xd5, 0xe3)
+      // 6. Agence et direction
+      doc.setFont('times', 'bold')
+      doc.setFontSize(9.8)
+      doc.setTextColor(...PDF_COLORS.dark)
+      doc.text(textePdf(branding.ligneInstitutionnelle2 || 'AGENCE NATIONALE DE L’AVIATION CIVILE ET DE LA MÉTÉOROLOGIE'), centreX, 91.5, { align: 'center' })
+      doc.text(textePdf(opts.direction || 'DIRECTION DE LA NAVIGATION AÉRIENNE ET DES AÉRODROMES'), centreX, 98.5, { align: 'center' })
+
+      // Second filet bleu marine
+      doc.setDrawColor(0x1f, 0x38, 0x64)
       doc.setLineWidth(0.6)
-      doc.line(pageW / 2 - 45, 82, pageW / 2 + 45, 82)
+      doc.line(20, 104, pageW - 20, 104)
 
+      // 7. Carte titre bleu clair arrondie (titre + ornement + sous-titre)
       const titreSize = opts.titreSize ?? 20
       const sousTitreSize = opts.sousTitreSize ?? 13
       const metaSize = opts.metaSize ?? 10.5
       const titreLineH = titreSize * 0.5
+      const sousLigneH = sousTitreSize * 0.48
+      const cardX = 18
+      const cardW = pageW - 36
+      const cardY = 110
+      const titleLines = api.wrapped(opts.titre, titreSize, cardW - 24, true)
+      const subLines = opts.sousTitre ? api.wrapped(opts.sousTitre, sousTitreSize, cardW - 24) : []
+      const yTitreBaseline = cardY + 9 + titreSize * 0.35
+      let yDernier = yTitreBaseline + Math.max(0, titleLines.length - 1) * titreLineH
+      const yOrnement = yDernier + 5.2
+      let ySousBaseline = yOrnement
+      if (subLines.length > 0) {
+        ySousBaseline = yOrnement + 5.4
+        yDernier = ySousBaseline + (subLines.length - 1) * sousLigneH
+      } else {
+        yDernier = yOrnement
+      }
+      const cardH = Math.max(30, yDernier - cardY + 8)
+
+      doc.setFillColor(0xd7, 0xe2, 0xf2)
+      doc.roundedRect(cardX + 0.8, cardY + 0.8, cardW, cardH, 3, 3, 'F')
+      doc.setFillColor(0xe8, 0xf0, 0xfb)
+      doc.roundedRect(cardX, cardY, cardW, cardH, 3, 3, 'F')
+      doc.setDrawColor(0x2f, 0x5f, 0xa5)
+      doc.setLineWidth(0.6)
+      doc.roundedRect(cardX, cardY, cardW, cardH, 3, 3, 'S')
+
       doc.setFont('times', 'bold')
       doc.setFontSize(titreSize)
-      doc.setTextColor(...primary)
-      const titleLines = api.wrapped(opts.titre, titreSize, pageW - 60, true)
-      titleLines.forEach((l, i) => doc.text(l, pageW / 2, 98 + i * titreLineH, { align: 'center' }))
-      let bottom = 98 + titleLines.length * titreLineH
+      doc.setTextColor(...PDF_COLORS.dark)
+      titleLines.forEach((l, i) => doc.text(l, centreX, yTitreBaseline + i * titreLineH, { align: 'center' }))
 
-      if (opts.sousTitre) {
-        const sousLigneH = sousTitreSize * 0.48
-        doc.setFont('times', 'normal')
+      doc.setFont('times', 'normal')
+      doc.setFontSize(9)
+      doc.setTextColor(...PDF_COLORS.dark)
+      doc.text('************', centreX, yOrnement, { align: 'center' })
+
+      if (subLines.length > 0) {
+        doc.setFont('times', 'italic')
         doc.setFontSize(sousTitreSize)
-        doc.setTextColor(...PDF_COLORS.gray)
-        const subLines = api.wrapped(opts.sousTitre, sousTitreSize, pageW - 60)
-        subLines.forEach((l, i) => doc.text(l, pageW / 2, bottom + 8 + i * sousLigneH, { align: 'center' }))
-        bottom += 8 + subLines.length * sousLigneH
+        doc.setTextColor(...PDF_COLORS.dark)
+        subLines.forEach((l, i) => doc.text(l, centreX, ySousBaseline + i * sousLigneH, { align: 'center' }))
       }
 
-      doc.setDrawColor(0xcb, 0xd5, 0xe3)
-      doc.setLineWidth(0.6)
-      doc.line(pageW / 2 - 45, bottom + 14, pageW / 2 + 45, bottom + 14)
-
+      // 8. Informations clés (encadré)
+      let yApresCarte = cardY + cardH + 9
       if (opts.meta && opts.meta.length > 0) {
-        const metaLineH = metaSize * 0.52
-        let my = bottom + 30
-        doc.setFontSize(metaSize)
-        for (const [k, v] of opts.meta) {
-          if (my > footerY - 20) { doc.addPage(); page++; my = margin + 10 }
-          doc.setFont('times', 'bold')
-          doc.setTextColor(...PDF_COLORS.gray)
-          doc.text(`${textePdf(k)} :`, pageW / 2 - 42, my, { align: 'right' })
-          doc.setFont('times', 'normal')
-          doc.setTextColor(...PDF_COLORS.dark)
-          const vLines = api.wrapped(v, metaSize, pageW / 2 - 38)
-          vLines.forEach((l, i) => doc.text(l, pageW / 2 - 36, my + i * metaLineH, { align: 'left' }))
-          my += Math.max(1, vLines.length) * metaLineH + 3
+        const metaLineH = metaSize * 0.42
+        const metaX = 26
+        const metaW = pageW - 52
+        const labelW = 37
+        const valueX = metaX + 7 + labelW + 4
+        const valueW = metaW - (valueX - metaX) - 7
+        const lignesMeta = opts.meta.map(([, v]) => api.wrapped(v, metaSize, valueW))
+        const totalMeta = lignesMeta.reduce((acc, lignes) => acc + Math.max(1, lignes.length) * metaLineH + 2.2, 0)
+        const metaBoxY = yApresCarte
+        const metaBoxH = totalMeta + 6
+        if (metaBoxY + metaBoxH <= footerY - 36) {
+          doc.setFillColor(0xfb, 0xfc, 0xfe)
+          doc.roundedRect(metaX, metaBoxY, metaW, metaBoxH, 1.5, 1.5, 'F')
+          doc.setDrawColor(0xb8, 0xc5, 0xd6)
+          doc.setLineWidth(0.35)
+          doc.roundedRect(metaX, metaBoxY, metaW, metaBoxH, 1.5, 1.5, 'S')
+          let my = metaBoxY + 6
+          opts.meta.forEach(([k], index) => {
+            const lignes = lignesMeta[index]
+            doc.setFont('times', 'bold')
+            doc.setFontSize(metaSize)
+            doc.setTextColor(...PDF_COLORS.gray)
+            doc.text(`${textePdf(k)} :`, metaX + 7, my)
+            doc.setFont('times', 'normal')
+            doc.setTextColor(...PDF_COLORS.dark)
+            lignes.forEach((l, i) => doc.text(l, valueX, my + i * metaLineH))
+            my += Math.max(1, lignes.length) * metaLineH + 2.2
+          })
+          yApresCarte = metaBoxY + metaBoxH + 6
+        } else {
+          const metaLineH2 = metaSize * 0.48
+          let my = metaBoxY
+          doc.setFontSize(metaSize)
+          for (const [k, v] of opts.meta) {
+            if (my > footerY - 20) { doc.addPage(); page++; my = margin + 10 }
+            doc.setFont('times', 'bold')
+            doc.setTextColor(...PDF_COLORS.gray)
+            doc.text(`${textePdf(k)} :`, pageW / 2 - 42, my, { align: 'right' })
+            doc.setFont('times', 'normal')
+            doc.setTextColor(...PDF_COLORS.dark)
+            const vLines = api.wrapped(v, metaSize, pageW / 2 - 38)
+            vLines.forEach((l, i) => doc.text(l, pageW / 2 - 36, my + i * metaLineH2, { align: 'left' }))
+            my += Math.max(1, vLines.length) * metaLineH2 + 2.5
+          }
+          yApresCarte = my + 4
         }
+      }
+
+      // 9. Tableau « Équipe d'inspection » (cadre bleu, colonne libellé bleu clair).
+      if (opts.equipe && opts.equipe.length > 0) {
+        const eqX = 26
+        const eqW = pageW - 52
+        const eqLabelW = 40
+        const eqListW = eqW - eqLabelW
+        const eqFont = 9.3
+        const eqLineH = opts.equipe.length > 5 ? 4.1 : 4.5
+        const eqPadY = opts.equipe.length > 5 ? 3.5 : 4.5
+        const eqPadX = 6
+        const eqLignes = opts.equipe.flatMap(ligne => api.wrapped(ligne, eqFont, eqListW - eqPadX * 2))
+        const eqH = Math.max(22, eqLignes.length * eqLineH + eqPadY * 2)
+        const eqY = yApresCarte
+        doc.setFillColor(0xe9, 0xef, 0xf8)
+        doc.rect(eqX, eqY, eqLabelW, eqH, 'F')
+        doc.setDrawColor(0x8f, 0xa8, 0xc8)
+        doc.setLineWidth(0.45)
+        doc.rect(eqX, eqY, eqW, eqH, 'S')
+        doc.line(eqX + eqLabelW, eqY, eqX + eqLabelW, eqY + eqH)
+        doc.setFont('times', 'bold')
+        doc.setFontSize(10.5)
+        doc.setTextColor(0x1f, 0x38, 0x64)
+        doc.text('Équipe', eqX + eqLabelW / 2, eqY + eqH / 2 - 1.4, { align: 'center' })
+        doc.text("d'inspection", eqX + eqLabelW / 2, eqY + eqH / 2 + 3.4, { align: 'center' })
+        doc.setFont('times', 'normal')
+        doc.setFontSize(eqFont)
+        doc.setTextColor(...PDF_COLORS.dark)
+        let ly = eqY + eqPadY + 2.9
+        eqLignes.forEach(ligne => {
+          doc.text(ligne, eqX + eqLabelW + eqPadX, ly)
+          ly += eqLineH
+        })
       }
 
       if (opts.ref) {
@@ -864,15 +1007,16 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
         doc.setTextColor(...PDF_COLORS.gray)
         const refLines = api.wrapped(`Référence : ${opts.ref}`, 8.5, pageW - 60)
         refLines.forEach((l, i) => {
-          doc.text(l, pageW / 2, pageH - 36 - (refLines.length - 1 - i) * 4.5, { align: 'center' })
+          doc.text(l, centreX, pageH - 33 - (refLines.length - 1 - i) * 4.5, { align: 'center' })
         })
       }
-      doc.setFontSize(9)
+      doc.setFont('times', 'italic')
+      doc.setFontSize(8.5)
       doc.setTextColor(...PDF_COLORS.gray)
       doc.text(
         textePdf(opts.confidentialite || lireBrandingPdf().mentionConfidentialite || 'Document confidentiel — diffusion restreinte'),
-        pageW / 2,
-        pageH - 26,
+        centreX,
+        pageH - 24.5,
         { align: 'center' },
       )
 
@@ -893,8 +1037,8 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
           const iconSize = 7
           const gap = 2.5
           const groupW = iconSize + gap + Math.max(w1, w2)
-          const startX = Math.max(margin, pageW / 2 - groupW / 2)
-          const iconY = pageH - 18
+          const startX = Math.max(margin, centreX - groupW / 2)
+          const iconY = pageH - 17.5
           doc.addImage(logoAerorisq, fmtA, startX, iconY, iconSize, iconSize)
           const textX = startX + iconSize + gap
           doc.setFont('helvetica', 'bold')
@@ -905,7 +1049,7 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
           doc.setFontSize(6.5)
           doc.setTextColor(...PDF_COLORS.gray)
           doc.text(textePdf(t2), textX, iconY + 6.2)
-        } catch { /* emblème illisible : le rapport reste généré */ }
+        } catch { /* emblème illisible */ }
       }
     },
 

@@ -18,6 +18,7 @@ export type LogoAerorisq = LogoAnacim
 
 let cache: Promise<LogoAnacim | null> | null = null
 let cacheAerorisq: Promise<LogoAerorisq | null> | null = null
+let cacheDrapeau: Promise<LogoAnacim | null> | null = null
 
 function detecterFormat(bytes: Uint8Array): 'PNG' | 'JPEG' {
   if (bytes.length >= 3 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e) return 'PNG'
@@ -108,8 +109,28 @@ export async function chargerLogoAerorisq(): Promise<LogoAerorisq | null> {
   return cacheAerorisq
 }
 
+/** Drapeau du Sénégal pour la page de garde institutionnelle (PDF/Word). */
+export async function chargerDrapeauSenegal(): Promise<LogoAnacim | null> {
+  if (cacheDrapeau) return cacheDrapeau
+  cacheDrapeau = (async (): Promise<LogoAnacim | null> => {
+    try {
+      if (typeof fetch !== 'function') return null
+      const reponse = await fetch('/drapeau_SN.png')
+      if (!reponse || !reponse.ok) return null
+      const bytes = new Uint8Array(await reponse.arrayBuffer())
+      if (bytes.length === 0) return null
+      const format = detecterFormat(bytes)
+      return { dataUrl: bytesVersDataUrl(bytes, format), bytes, format }
+    } catch {
+      return null
+    }
+  })()
+  return cacheDrapeau
+}
+
 /** Utilisé par les tests pour forcer un rechargement du logo. */
 export function reinitialiserCacheLogoAnacim(): void {
   cache = null
   cacheAerorisq = null
+  cacheDrapeau = null
 }

@@ -508,55 +508,55 @@
 /* En-tête institutionnel, pied de page et sommaire paginé des feuilles A4. */
 .rapport-en-tete {
   flex: none;
-  font-family: 'Times New Roman', Times, serif;
-  margin-bottom: 1.1em;
-}
-.rapport-en-tete-row1 {
-  display: flex;
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 14px;
-}
-.rapport-en-tete-gauche {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
+  font-family: 'Times New Roman', Times, serif;
+  margin-bottom: 1em;
+  padding-bottom: 0.6em;
+  border-bottom: 1.5px solid var(--doc-accent);
 }
 .rapport-en-tete-logo {
-  height: 30px;
+  max-height: 46px;
+  max-width: 84px;
   width: auto;
+  height: auto;
   display: block;
   object-fit: contain;
-  flex: none;
+  justify-self: start;
 }
-.rapport-en-tete-org {
+.rapport-en-tete-centre {
+  min-width: 0;
+  text-align: center;
+}
+.rapport-en-tete-titre {
+  font-size: 11pt;
+  font-weight: 700;
+  color: var(--doc-ink-2);
+  line-height: 1.3;
+}
+.rapport-en-tete-sous-titre {
+  margin-top: 0.2em;
+  font-size: 8.5pt;
+  font-style: italic;
+  color: var(--doc-ink-3);
+  line-height: 1.35;
+}
+.rapport-en-tete-droite {
+  text-align: right;
+  white-space: nowrap;
+  justify-self: end;
+}
+.rapport-en-tete-page {
   font-size: 9.5pt;
   font-weight: 700;
   color: var(--doc-ink-2);
-  line-height: 1.25;
 }
-.rapport-en-tete-rep {
-  font-size: 8pt;
-  color: var(--doc-ink-3);
-  text-align: right;
-  white-space: nowrap;
-  flex: none;
-}
-.rapport-en-tete-row2 {
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-end;
-  gap: 14px;
-  margin-top: 0.35em;
-  padding-bottom: 0.3em;
-  border-bottom: 1px solid var(--doc-accent);
-}
-.rapport-en-tete-ref {
+.rapport-en-tete-periode {
+  margin-top: 0.25em;
   font-size: 8.5pt;
-  color: var(--doc-ink-2);
-  white-space: nowrap;
-  flex: none;
+  color: var(--doc-ink-3);
 }
 .rapport-page-corps {
   flex: 1 1 auto;
@@ -1042,7 +1042,7 @@
   }
   .rapport-a4 .rapport-content .rapport-page .page-garde {
     min-height: calc(297mm - 4cm - 2px);
-    padding-top: 0;
+    padding: 1.05rem 1.35rem 0.85rem;
   }
   .rapport-a4 .rapport-content .rapport-page > .rapport-section:last-child,
   .rapport-a4 .rapport-content .rapport-page > div:last-child {
@@ -1131,7 +1131,7 @@
   }
   .rapport-a4 .rapport-content .rapport-page .page-garde {
     min-height: 0 !important;
-    padding-top: 0 !important;
+    padding: 1rem 1.35rem 0.85rem !important;
   }
   .rapport-annexe-barre,
   .rapport-annexes-restauration,
@@ -1176,4 +1176,370 @@
   border-radius: 6px;
   background: var(--doc-surface-2);
   font-size: 11px;
+}
+
+/* ===== Page de garde institutionnelle — design éditorial ANACIM ===== */
+.rapport-a4 .rapport-content .rapport-page-corps {
+  display: flex;
+  flex-direction: column;
+}
+.rapport-a4 .rapport-content .page-garde {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0.7rem;
+  min-height: calc(297mm - 4cm - 2px);
+  padding: 0.85rem 1.3rem 0.75rem;
+  box-sizing: border-box;
+  text-align: center;
+  color: var(--doc-ink);
+  font-family: 'Times New Roman', Times, serif;
+  line-height: 1.45;
+  background: linear-gradient(180deg, #ffffff 0%, #fdfcf9 100%);
+  border: 1px solid #aebdd1;
+  border-top: 4px solid #304b74;
+}
+.rapport-a4 .rapport-content .page-garde::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgba(150, 95, 16, 0.28);
+  pointer-events: none;
+}
+.rapport-a4 .rapport-content .page-garde-haut {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  width: 100%;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-haut > p {
+  width: 100%;
+  align-self: stretch;
+}
+.rapport-a4 .rapport-content .page-garde h1.page-garde-republique {
+  margin: 0;
+  font-size: var(--rapport-hg-h1);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  color: var(--doc-ink);
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-drapeau {
+  display: block;
+  height: 44px;
+  width: auto;
+  max-width: 100px;
+  object-fit: contain;
+  margin: 0.12rem auto 0.05rem;
+  border: 1px solid #d7dfe9;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-devise {
+  margin: 0.05rem 0 0;
+  font-size: var(--rapport-hg-devise);
+  font-style: italic;
+  font-weight: 600;
+  color: var(--doc-ink);
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-separateur {
+  width: 100%;
+  height: 0;
+  margin: 0.42rem 0 0.38rem;
+  border-top: 1.5px solid #1f3864;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-filet {
+  display: none;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-ministere {
+  margin: 0;
+  font-size: 12.5pt;
+  font-weight: 700;
+  color: var(--doc-ink);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-logo {
+  height: 56px;
+  max-width: 128px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+  margin: 0.15rem auto 0.08rem;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-agence {
+  margin: 0;
+  font-size: 11pt;
+  font-weight: 700;
+  color: var(--doc-ink);
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-direction {
+  margin: 0.35rem 0 0;
+  font-size: 11pt;
+  font-weight: 700;
+  color: var(--doc-ink);
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-champ {
+  border: none;
+  background: transparent;
+  padding: 0.05em 0.2em;
+  text-align: inherit;
+  width: auto;
+  max-width: 100%;
+  font-family: inherit;
+  color: inherit;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-champ:hover,
+.rapport-a4 .rapport-content .page-garde .page-garde-champ:focus {
+  border: none;
+  background: rgba(var(--s-accent-rgb), 0.05);
+  box-shadow: none;
+  outline: none;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-institution-texte .page-garde-champ {
+  display: block;
+  width: 100%;
+  text-align: center;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-haut .page-garde-champ {
+  display: block;
+  width: 100%;
+  text-align: center;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-titre-bloc {
+  width: 100%;
+  max-width: 168mm;
+  margin: 0.15rem auto 0;
+  padding: 0.95rem 1.25rem 1rem;
+  text-align: center;
+  background: linear-gradient(180deg, #f1f7ff 0%, #e2eefb 100%);
+  border: 1px solid #bfd3ee;
+  border-top: 3px solid #2f5fa5;
+  border-radius: 14px;
+  box-shadow: 0 8px 20px rgba(31, 56, 100, 0.10);
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-titre {
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-size: var(--rapport-hg-titre);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--doc-ink);
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-titre .page-garde-champ {
+  display: block;
+  width: 100%;
+  text-align: center;
+  font-size: var(--rapport-hg-titre);
+  font-weight: 700;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-ornement {
+  margin: 0.45rem 0 0.35rem;
+  font-size: 9pt;
+  letter-spacing: 0.25em;
+  color: #5b6b82;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-sous-titre {
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-size: var(--rapport-hg-sous-titre);
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--doc-ink);
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-sous-titre .page-garde-champ {
+  display: block;
+  width: 100%;
+  text-align: center;
+  font-size: var(--rapport-hg-sous-titre);
+  font-style: italic;
+  font-weight: 500;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-meta {
+  width: 100%;
+  max-width: 168mm;
+  margin: 0.15rem auto 0;
+  padding: 0.2rem 0;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid #d6e0ee;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(31, 56, 100, 0.07);
+  overflow: hidden;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-meta-ligne {
+  display: grid;
+  grid-template-columns: 36% 1fr;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 2rem;
+  padding: 0.34rem 0.9rem;
+  border-bottom: 1px solid #edf1f7;
+  text-align: left;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-equipe {
+  display: grid;
+  grid-template-columns: 28% 72%;
+  width: 100%;
+  max-width: 168mm;
+  margin: 0.15rem auto 0;
+  background: #ffffff;
+  border: 1px solid #c3d4ea;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(31, 56, 100, 0.07);
+  overflow: hidden;
+  text-align: left;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-equipe-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.7rem 0.5rem;
+  background: linear-gradient(180deg, #eff5fd 0%, #e2edfa 100%);
+  border-right: 1px solid #c3d4ea;
+  color: #1e3a5f;
+  font-size: 11pt;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-equipe-label span {
+  display: block;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-equipe-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0.65rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.24rem;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-equipe-liste li {
+  position: relative;
+  margin: 0;
+  padding: 0 0 0 0.8rem;
+  font-size: 10.2pt;
+  line-height: 1.38;
+  color: var(--doc-ink);
+  text-align: left;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-equipe-liste li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #2f5fa5;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-meta-ligne:last-child {
+  border-bottom: none;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-meta-label {
+  font-size: 9pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #5b6b82;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-meta-valeur {
+  min-width: 0;
+  font-size: 11pt;
+  font-weight: 500;
+  color: var(--doc-ink);
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-champ-meta {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-size: 11pt;
+  font-weight: 500;
+  color: var(--doc-ink);
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-bas {
+  width: 100%;
+  margin-top: auto;
+  padding-top: 0.85rem;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem;
+  border-top: 1px solid var(--doc-line-strong);
+  text-align: left;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-mandataire {
+  min-width: 0;
+  flex: 1;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-bas-label {
+  display: block;
+  margin-bottom: 0.2rem;
+  font-size: var(--rapport-hg-label);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--doc-ink-3);
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-mandataire p {
+  margin: 0;
+  font-size: var(--rapport-hg-infos);
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-mandataire-fonction {
+  margin-top: 0.1rem;
+  font-size: var(--rapport-hg-label);
+  color: var(--doc-ink-2);
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-mandataire-nom .page-garde-champ-meta {
+  font-weight: 700;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-mandataire-fonction .page-garde-champ-meta {
+  font-size: inherit;
+  color: inherit;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-cobrand {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid #e6dcc8;
+  background: #fcfaf6;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-cobrand-logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  display: block;
+  flex: none;
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-cobrand-titre {
+  margin: 0;
+  font-size: 9pt;
+  font-weight: 700;
+  color: var(--doc-ink);
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-cobrand-sous {
+  margin: 0.1rem 0 0;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 7.5pt;
+  color: var(--doc-ink-3);
+}
+.rapport-a4 .rapport-content .page-garde .page-garde-confidentialite {
+  margin: 0.1rem 0 0;
+  text-align: center;
+  font-size: 8pt;
+  font-style: italic;
+  color: var(--doc-ink-3);
 }

@@ -9,7 +9,7 @@
 import { creerRapportPdf, PDF_COLORS, type RGB } from '@/lib/services/pdfRapport'
 import { textePdf } from '@/lib/pdfText'
 import { lireBrandingPdf } from '@/lib/parametres/branding'
-import { chargerLogoAnacim, chargerLogoAerorisq, type LogoAnacim, type LogoAerorisq } from './logo'
+import { chargerLogoAnacim, chargerLogoAerorisq, chargerDrapeauSenegal, type LogoAnacim, type LogoAerorisq } from './logo'
 import {
   TAILLE_CORPS_RAPPORT,
   TAILLE_NOTE_RAPPORT,
@@ -204,9 +204,16 @@ function dessinerEntetesEtPieds(
   const doc = pdf.doc
   const total = doc.getNumberOfPages()
   const branding = lireBrandingPdf()
-  const titreCourt = textePdf(rapport.meta.titre)
-  const reference = rapport.meta.reference ? textePdf(rapport.meta.reference) : ''
-  const pied = rapport.meta.confidentialite || branding.mentionConfidentialite || 'Document confidentiel'
+  const meta = rapport.meta
+  const reference = meta.reference ? textePdf(meta.reference) : ''
+  const pied = meta.confidentialite || branding.mentionConfidentialite || 'Document confidentiel'
+  const titreEntete = [
+    textePdf(meta.titre),
+    meta.sousTitre ? textePdf(meta.sousTitre) : '',
+    meta.annee ? textePdf(meta.annee) : '',
+  ].filter(Boolean).join(' — ')
+  const sousTitreEntete = reference ? `Réf. : ${reference}` : ''
+  const periodeEntete = meta.periode ? textePdf(meta.periode) : ''
   let ratioLogo = 1.4286
   if (logo) {
     try {
@@ -214,37 +221,48 @@ function dessinerEntetesEtPieds(
       if (props?.width && props?.height) ratioLogo = props.width / props.height
     } catch { /* ratio par défaut */ }
   }
-  const hLogo = 8
-  const wLogo = hLogo * ratioLogo
-  const decalageEntete = logo ? wLogo + 2.5 : 0
+  const hLogo = 9.5
+  const wLogo = Math.min(22, hLogo * ratioLogo)
 
   for (let i = 2; i <= total; i++) {
     doc.setPage(i)
+    // En-tête institutionnel : logo ANACIM à gauche, titre de surveillance au
+    // centre (avec référence), page et période à droite, filet de séparation.
     if (logo) {
       try {
-        doc.addImage(logo.dataUrl, logo.format, pdf.margin, 6.8, wLogo, hLogo)
+        doc.addImage(logo.dataUrl, logo.format, pdf.margin, 8.2, wLogo, hLogo)
       } catch { /* logo ignoré */ }
     }
-    // En-tête ANACIM sur chaque page de contenu (la page de garde porte l'en-tête institutionnel complet).
-    doc.setFont('times', 'bold')
-    doc.setFontSize(8.5)
-    doc.setTextColor(...PDF_COLORS.gray)
-    doc.text(
-      textePdf(`${branding.nomOrganisme || 'ANACIM'} — Direction de la Navigation Aérienne et des Aérodromes`),
-      pdf.margin + decalageEntete,
-      10.5,
+    const centreX = pdf.pageW / 2
+    const largeurCentre = Math.max(
+      70,
+      pdf.contentW - (logo ? wLogo + 4 : 0) - 42,
     )
-    doc.setFont('times', 'normal')
-    doc.setFontSize(7.5)
-    doc.text(textePdf(branding.ligneInstitutionnelle1 || 'République du Sénégal'), pdf.pageW - pdf.margin, 10.5, { align: 'right' })
+    doc.setFont('times', 'bold')
+    doc.setFontSize(9.5)
     doc.setTextColor(...PDF_COLORS.gray)
-    const placeTitre = pdf.contentW - decalageEntete - (reference ? 58 : 4)
-    const lignesTitre = (doc.splitTextToSize(titreCourt, Math.max(40, placeTitre)) as string[])
-    doc.text(lignesTitre[0] || titreCourt.slice(0, 72), pdf.margin + decalageEntete, 14.5)
-    if (reference) doc.text(`Réf. : ${reference}`, pdf.pageW - pdf.margin, 14.5, { align: 'right' })
+    const lignesTitre = (doc.splitTextToSize(titreEntete, largeurCentre) as string[]).slice(0, 2)
+    let yEntete = 10.2
+    lignesTitre.forEach((ligne, idx) => doc.text(ligne, centreX, yEntete + idx * 4.1, { align: 'center' }))
+    yEntete += Math.max(1, lignesTitre.length) * 4.1
+    if (sousTitreEntete) {
+      doc.setFont('times', 'italic')
+      doc.setFontSize(7.5)
+      doc.setTextColor(...PDF_COLORS.gray)
+      doc.text(sousTitreEntete, centreX, yEntete + 0.2, { align: 'center' })
+    }
+    doc.setFont('times', 'bold')
+    doc.setFontSize(9)
+    doc.setTextColor(...PDF_COLORS.gray)
+    doc.text(`Page ${i} sur ${total}`, pdf.pageW - pdf.margin, 10.5, { align: 'right' })
+    if (periodeEntete) {
+      doc.setFont('times', 'normal')
+      doc.setFontSize(8)
+      doc.text(periodeEntete, pdf.pageW - pdf.margin, 14.6, { align: 'right' })
+    }
     doc.setDrawColor(...PDF_COLORS.primary)
-    doc.setLineWidth(0.35)
-    doc.line(pdf.margin, 16.8, pdf.pageW - pdf.margin, 16.8)
+    doc.setLineWidth(0.4)
+    doc.line(pdf.margin, 20.8, pdf.pageW - pdf.margin, 20.8)
   }
   const totalFinal = doc.getNumberOfPages()
   const piedGauche = reference
@@ -285,6 +303,7 @@ async function construirePasse(
   rapport: RapportIANormalise,
   logo: LogoAnacim | null,
   logoAerorisq: LogoAerorisq | null,
+  drapeau: LogoAnacim | null,
   pagesToc?: Record<string, number>,
 ): Promise<{ blob: Blob; pages: Record<string, number> }> {
   const pdf = await creerRapportPdf({ margin: 24 })
@@ -310,6 +329,9 @@ async function construirePasse(
     ...(meta.direction ? { direction: meta.direction } : {}),
     meta: metaCouverture,
     ...(meta.confidentialite ? { confidentialite: meta.confidentialite } : {}),
+    surtitre: meta.module === 'Surveillance' ? 'RAPPORT INSTITUTIONNEL DE SURVEILLANCE' : 'RAPPORT INSTITUTIONNEL ANACIM',
+    ...(meta.equipeInspection && meta.equipeInspection.length > 0 ? { equipe: meta.equipeInspection } : {}),
+    drapeauDataUrl: drapeau?.dataUrl ?? null,
     logoDataUrl: logo?.dataUrl ?? null,
     logoAerorisqDataUrl: logoAerorisq?.dataUrl ?? null,
     titreSize: TAILLE_TITRE_RAPPORT,
@@ -371,12 +393,16 @@ async function construirePasse(
 }
 
 export async function rendreRapportIAPdf(rapport: RapportIANormalise): Promise<Blob> {
-  const [logo, logoAerorisq] = await Promise.all([chargerLogoAnacim(), chargerLogoAerorisq()])
-  const passe1 = await construirePasse(rapport, logo, logoAerorisq)
-  const passe2 = await construirePasse(rapport, logo, logoAerorisq, passe1.pages)
+  const [logo, logoAerorisq, drapeau] = await Promise.all([
+    chargerLogoAnacim(),
+    chargerLogoAerorisq(),
+    chargerDrapeauSenegal(),
+  ])
+  const passe1 = await construirePasse(rapport, logo, logoAerorisq, drapeau)
+  const passe2 = await construirePasse(rapport, logo, logoAerorisq, drapeau, passe1.pages)
   const stable = JSON.stringify(passe1.pages) === JSON.stringify(passe2.pages)
   if (stable) return passe2.blob
   // Rare : la taille du sommaire a décalé la pagination → une dernière passe.
-  const passe3 = await construirePasse(rapport, logo, logoAerorisq, passe2.pages)
+  const passe3 = await construirePasse(rapport, logo, logoAerorisq, drapeau, passe2.pages)
   return passe3.blob
 }

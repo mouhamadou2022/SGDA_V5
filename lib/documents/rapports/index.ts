@@ -14,6 +14,7 @@ export * from './depuisPaquet'
 export {
   chargerLogoAnacim,
   chargerLogoAerorisq,
+  chargerDrapeauSenegal,
   reinitialiserCacheLogoAnacim,
   type LogoAnacim,
   type LogoAerorisq,
