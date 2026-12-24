@@ -522,12 +522,13 @@ function ItemCard({
         <div className="bg-gray-50/70">
           {/* Table 4 colonnes : Action corrective / Mesures d'atténuation | Preuve | État | Observation */}
           <div className="border border-brand/20 rounded-lg mx-3 my-2 overflow-x-auto">
-            <table className="w-full" style={{ tableLayout: 'fixed', minWidth: '720px' }}>
+            <table className="w-full" style={{ tableLayout: 'auto', minWidth: '720px' }}>
               <colgroup>
-                <col style={{ width: isMesure ? '40%' : '32%' }} />
-                <col style={{ width: isMesure ? '10%' : '12%' }} />
-                <col style={{ width: isMesure ? '20%' : '27%' }} />
-                <col style={{ width: isMesure ? '30%' : '29%' }} />
+                <col style={{ width: 'auto' }} />
+                <col style={{ width: '16%' }} />
+                {/* Colonne État : largeur adaptée à son contenu (fit-content). */}
+                <col style={{ width: '1%' }} />
+                <col style={{ width: '29%' }} />
               </colgroup>
               <thead>
                 <tr className="bg-brand-soft border-b border-brand/20">
@@ -584,7 +585,7 @@ function ItemCard({
                             className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all whitespace-nowrap ${selectedResultat === 'NV' ? 'bg-warning text-warning-foreground border-warning' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>{libellesEtat.NV}</button>
                         </div>
                       ) : (
-                        <span className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border ${selectedResultat === 'SA' ? 'bg-success text-success-foreground border-success' : selectedResultat === 'NS' ? 'bg-danger text-danger-foreground border-danger' : 'bg-warning text-warning-foreground border-warning'}`}>
+                        <span className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border whitespace-nowrap ${selectedResultat === 'SA' ? 'bg-success text-success-foreground border-success' : selectedResultat === 'NS' ? 'bg-danger text-danger-foreground border-danger' : 'bg-warning text-warning-foreground border-warning'}`}>
                           {libellesEtat[selectedResultat as 'SA' | 'NS' | 'NV'] ?? libellesEtat.NV}
                         </span>
                       )}
