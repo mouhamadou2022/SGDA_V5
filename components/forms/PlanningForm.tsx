@@ -362,7 +362,9 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
       observations: planning.observations || '',
     } : {
       aerodrome_id: '',
-      type: 'programmee',
+      // Valeur réellement présente dans TYPES_SURVEILLANCE (sinon le select
+      // s'affiche vide à l'ouverture du formulaire).
+      type: 'periodique',
       date_debut: '',
       date_fin: '',
       portee: [],
