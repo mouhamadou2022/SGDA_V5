@@ -1,4 +1,5 @@
 import {
+  analyserImpactMesuresSurRisque,
   diagnostiquerItemPac,
   diagnostiquerItemSuivi,
   proposerCellulePourNiveau,
@@ -57,6 +58,35 @@ describe('règles PAC', () => {
   test('indice OACI proposé cohérent avec le niveau', () => {
     expect(proposerCellulePourNiveau('faible')).toBe('2D')
     expect(proposerCellulePourNiveau('critique')).toBe('5A')
+  })
+
+  test('chaque mesure d’atténuation exige sa propre conclusion SA/NS', () => {
+    const base = {
+      type: 'mesure_atténuation',
+      resultat: 'SA',
+      observation: 'Mesure vérifiée',
+      preuves: [{ id: 'p1', nom: 'photo.jpg' }],
+      evaluation_action: criteresPacComplets,
+    }
+    const sansConclusion = diagnostiquerItemPac(base)
+    expect(sansConclusion.conclusionManquante).toBe(true)
+    expect(sansConclusion.messages.join(' ')).toContain('Conclusion SA/NS')
+
+    const avecConclusion = diagnostiquerItemPac({ ...base, conclusion: 'SA' })
+    expect(avecConclusion.conclusionManquante).toBe(false)
+    expect(avecConclusion.messages).toEqual([])
+  })
+
+  test('AERORISQ analyse l’impact des mesures sur le risque de l’écart', () => {
+    expect(analyserImpactMesuresSurRisque({
+      mesures: [{ resultat: 'SA', conclusion: 'SA' }, { resultat: 'SA', conclusion: 'SA' }],
+    }).verdict).toBe('reduction')
+    expect(analyserImpactMesuresSurRisque({
+      mesures: [{ resultat: 'SA', conclusion: 'SA' }, { resultat: 'NV', conclusion: 'SA' }],
+    }).verdict).toBe('reduction_partielle')
+    expect(analyserImpactMesuresSurRisque({
+      mesures: [{ resultat: 'NS', conclusion: 'NS' }],
+    }).verdict).toBe('aggravation')
   })
 })
 

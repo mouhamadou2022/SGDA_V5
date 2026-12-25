@@ -80,6 +80,7 @@ export interface GroupeProgressionMesures {
   reference: string
   items: any[]
   progression: ProgressionPac
+  conclusions: { sa: number; ns: number; nonRenseignees: number }
   evaluation: EvaluationPacSuivi
 }
 
@@ -220,12 +221,25 @@ export function construireSynthesePac(entree: {
     if (!mesuresParReference.has(reference)) mesuresParReference.set(reference, [])
     mesuresParReference.get(reference)!.push(item)
   }
-  const parExemption: GroupeProgressionMesures[] = [...mesuresParReference.entries()].map(([reference, liste]) => ({
-    reference,
-    items: liste,
-    progression: calculerProgressionPac(liste),
-    evaluation: evaluationsMesures[reference] || {},
-  }))
+  const parExemption: GroupeProgressionMesures[] = [...mesuresParReference.entries()].map(([reference, liste]) => {
+    const conclusions = {
+      sa: liste.filter((i: any) => i?.conclusion === 'SA').length,
+      ns: liste.filter((i: any) => i?.conclusion === 'NS').length,
+      nonRenseignees: liste.filter((i: any) => i?.conclusion !== 'SA' && i?.conclusion !== 'NS').length,
+    }
+    const evaluationDepuisItems: EvaluationPacSuivi = conclusions.ns > 0
+      ? { conclusion: 'NS' }
+      : conclusions.sa === liste.length && liste.length > 0
+        ? { conclusion: 'SA' }
+        : {}
+    return {
+      reference,
+      items: liste,
+      progression: calculerProgressionPac(liste),
+      conclusions,
+      evaluation: evaluationsMesures[reference] || evaluationDepuisItems,
+    }
+  })
 
   return {
     present: items.length > 0 || Object.keys(evaluations).length > 0 || Object.keys(evaluationsMesures).length > 0,

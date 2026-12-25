@@ -25,7 +25,7 @@ import {
   type EvaluationPacSuivi,
   type ProgressionPac,
 } from '@/lib/pac/pacProgression';
-import { diagnostiquerItemPac, proposerCellulePourNiveau, proposerRisqueResiduelPac } from '@/lib/checklists/reglesEvaluation';
+import { diagnostiquerItemPac, proposerCellulePourNiveau, proposerRisqueResiduelPac, analyserImpactMesuresSurRisque } from '@/lib/checklists/reglesEvaluation';
 import { GuideEvaluationModal } from './GuideEvaluationModal';
 import { AvisIAEvaluation } from './AvisIAEvaluation';
 import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge';
@@ -108,6 +108,9 @@ export interface ItemVerification {
 
   // Évaluation 6 critères terrain (PAC uniquement)
   evaluation_action?: EvaluationAction;
+
+  /** Conclusion manuelle SA/NS d'une mesure d'atténuation. */
+  conclusion?: 'SA' | 'NS';
 }
 
 export interface ChecklistMixteData {
@@ -373,7 +376,7 @@ function ItemCard({
     resultat: selectedResultat,
     scoreCriteres: criteriaScore.score,
   });
-  const promptIAEvaluation = `Checklist Mise en œuvre PAC. Action : ${item.description}. Référence : ${item.reference}. État saisi : ${libellesEtat[selectedResultat]}. Preuves : ${(item.preuves || []).map(p => p.nom).join(', ') || 'aucune'}. Observation : ${observation || 'vide'}. Critères : ${JSON.stringify(criteriaState)}. Score critères : ${criteriaScore.score} %. Risque initial : ${item.ecart_niveau_risque || 'inconnu'} (${item.ecart_cellule_oaci || '—'}). Risque résiduel saisi : ${risqueResiduel || 'non renseigné'} (${risqueResiduelOACI || '—'}). Vérifie la cohérence de l'évaluation (preuve, observation, critères, risque résiduel) et donne ton avis.`;
+  const promptIAEvaluation = `Checklist Mise en œuvre PAC. ${isMesure ? 'Mesure d’atténuation' : 'Action corrective'} : ${item.description}. Référence : ${item.reference}. État saisi : ${libellesEtat[selectedResultat]}. Preuves : ${(item.preuves || []).map(p => p.nom).join(', ') || 'aucune'}. Observation : ${observation || 'vide'}. Critères : ${JSON.stringify(criteriaState)}. Score critères : ${criteriaScore.score} %. ${isMesure ? 'Conclusion de la mesure : ' + (item.conclusion || 'non renseignée') + '. Vérifie si la mise en œuvre de cette mesure contribue à réduire ou aggraver le risque de l’écart.' : `Risque initial : ${item.ecart_niveau_risque || 'inconnu'} (${item.ecart_cellule_oaci || '—'}). Risque résiduel saisi : ${risqueResiduel || 'non renseigné'} (${risqueResiduelOACI || '—'}).`} Vérifie la cohérence de l'évaluation et donne ton avis.`;
 
   // Auto-sauvegarde évaluation dès qu'un critère change
   useEffect(() => {
@@ -753,64 +756,102 @@ function ItemCard({
                   </div>
                 )}
               </div>
-              {/* Risque résiduel */}
-              <div className="flex items-center gap-2 mt-1.5">
-                <span className="text-[11px] font-semibold text-muted-foreground">Risque résiduel :</span>
-                <div className="flex gap-1">
-                  {['faible', 'moyen', 'eleve', 'critique'].map(niveau => (
-                    <button key={niveau} type="button"
-                      onClick={() => !readOnly && handleRisqueResiduelChange(risqueResiduel === niveau ? '' : niveau)}
-                      className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all ${risqueResiduel === niveau
-                        ? classeBadgeRisqueAnimee(niveau)
-                        : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>
-                      {niveau === 'eleve' ? 'Élevé' : niveau.charAt(0).toUpperCase() + niveau.slice(1)}
-                    </button>
-                  ))}
-                </div>
-                {risqueResiduel && (
-                  oaciEditing ? (
-                    <input aria-label="Saisir le code OACI du risque résiduel" type="text" value={risqueResiduelOACI} onChange={e => handleRisqueResiduelOACIChange(e.target.value)}
-                      onBlur={() => setOaciEditing(false)} autoFocus maxLength={2} disabled={readOnly}
-                      className="w-14 text-center text-[11px] font-bold border border-brand/20 rounded bg-white px-1 py-0.5" />
-                  ) : (
-                    <button type="button" onClick={() => !readOnly && setOaciEditing(true)}
-                      className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border min-w-[2.5rem] ${!/^[1-5][A-E]$/.test(risqueResiduelOACI) ? 'bg-gray-100 text-gray-400 border-gray-200' : getCellColor(risqueResiduelOACI)}`}>
-                      {/^[1-5][A-E]$/.test(risqueResiduelOACI) ? risqueResiduelOACI : '—'}
-                    </button>
-                  )
-                )}
-                {coherenceOk === false && (
-                  <span className="inline-flex items-center gap-1 text-[11px] text-danger" title="Incohérent avec l'évaluation">
-                    <AlertTriangle className="w-3 h-3" /> Incohérent
+              {/* Risque résiduel : pour les actions correctives (l'écart),
+                  pas pour les mesures d'atténuation dont l'impact est analysé par AERORISQ. */}
+              {!isMesure && (
+                <>
+                  <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                    <span className="text-[11px] font-semibold text-muted-foreground">Risque résiduel :</span>
+                    <div className="flex gap-1">
+                      {['faible', 'moyen', 'eleve', 'critique'].map(niveau => (
+                        <button key={niveau} type="button"
+                          onClick={() => !readOnly && handleRisqueResiduelChange(risqueResiduel === niveau ? '' : niveau)}
+                          className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all ${risqueResiduel === niveau
+                            ? classeBadgeRisqueAnimee(niveau)
+                            : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>
+                          {niveau === 'eleve' ? 'Élevé' : niveau.charAt(0).toUpperCase() + niveau.slice(1)}
+                        </button>
+                      ))}
+                    </div>
+                    {risqueResiduel && (
+                      oaciEditing ? (
+                        <input aria-label="Saisir le code OACI du risque résiduel" type="text" value={risqueResiduelOACI} onChange={e => handleRisqueResiduelOACIChange(e.target.value)}
+                          onBlur={() => setOaciEditing(false)} autoFocus maxLength={2} disabled={readOnly}
+                          className="w-14 text-center text-[11px] font-bold border border-brand/20 rounded bg-white px-1 py-0.5" />
+                      ) : (
+                        <button type="button" onClick={() => !readOnly && setOaciEditing(true)}
+                          className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border min-w-[2.5rem] ${!/^[1-5][A-E]$/.test(risqueResiduelOACI) ? 'bg-gray-100 text-gray-400 border-gray-200' : getCellColor(risqueResiduelOACI)}`}>
+                          {/^[1-5][A-E]$/.test(risqueResiduelOACI) ? risqueResiduelOACI : '—'}
+                        </button>
+                      )
+                    )}
+                    {coherenceOk === false && (
+                      <span className="inline-flex items-center gap-1 text-[11px] text-danger" title="Incohérent avec l'évaluation">
+                        <AlertTriangle className="w-3 h-3" /> Incohérent
+                      </span>
+                    )}
+                    {coherenceOk === true && risqueResiduel && (
+                      <span className="inline-flex items-center gap-1 text-[11px] text-success">
+                        <Check className="w-3 h-3" /> Cohérent
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-muted-foreground">
+                    <span>
+                      Proposition AERORISQ : <strong className="text-foreground">{propositionRisque.niveau}</strong> ({propositionRisque.cellule}) — {propositionRisque.justification}
+                    </span>
+                    {!readOnly && (
+                      <button type="button" onClick={handleAppliquerRisquePropose} className="btn btn-sm px-2 py-0.5 btn-secondary text-[11px]">
+                        Appliquer
+                      </button>
+                    )}
+                  </div>
+                  {risqueResiduel && (
+                    <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                      <span className="text-[11px] text-muted-foreground">
+                        Indice OACI du risque résiduel proposé : ajustable
+                      </span>
+                      <IndiceRisqueOaci
+                        cellule={risqueResiduelOACI || proposerCellulePourNiveau(risqueResiduel)}
+                        niveau={risqueResiduel}
+                      />
+                    </div>
+                  )}
+                </>
+              )}
+
+              {isMesure && (
+                <div className="flex flex-wrap items-center gap-2 mt-2 p-2 bg-white rounded-lg border border-brand/20">
+                  <span className="text-[12px] font-semibold text-foreground">
+                    Conclusion de la mesure <span className="text-danger" aria-hidden="true">*</span>
                   </span>
-                )}
-                {coherenceOk === true && risqueResiduel && (
-                  <span className="inline-flex items-center gap-1 text-[11px] text-success">
-                    <Check className="w-3 h-3" /> Cohérent
-                  </span>
-                )}
-              </div>
-              <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-muted-foreground">
-                <span>
-                  Proposition AERORISQ : <strong className="text-foreground">{propositionRisque.niveau}</strong> ({propositionRisque.cellule}) — {propositionRisque.justification}
-                </span>
-                {!readOnly && (
-                  <button type="button" onClick={handleAppliquerRisquePropose} className="btn btn-sm px-2 py-0.5 btn-secondary text-[11px]">
-                    Appliquer
-                  </button>
-                )}
-              </div>
-              {risqueResiduel && (
-                <div className="flex flex-wrap items-center gap-2 mt-1.5">
-                  <span className="text-[11px] text-muted-foreground">
-                    Indice OACI du risque résiduel proposé : ajustable
-                  </span>
-                  <IndiceRisqueOaci
-                    cellule={risqueResiduelOACI || proposerCellulePourNiveau(risqueResiduel)}
-                    niveau={risqueResiduel}
-                  />
+                  {(['SA', 'NS'] as const).map(opt => {
+                    const actif = item.conclusion === opt;
+                    const classesActif = opt === 'SA'
+                      ? 'bg-success text-success-foreground border-success'
+                      : 'bg-danger text-danger-foreground border-danger';
+                    return (
+                      <button
+                        key={opt}
+                        type="button"
+                        disabled={readOnly}
+                        aria-pressed={actif}
+                        onClick={() => !readOnly && onUpdate({ ...item, conclusion: opt })}
+                        className={`px-3 py-1 rounded text-[12px] font-semibold border transition-colors disabled:cursor-default ${actif ? classesActif : 'bg-white text-foreground border-border hover:bg-muted/40'}`}
+                      >
+                        {opt === 'SA' ? 'SA — Satisfaisant' : 'NS — Non satisfaisant'}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
+
+              {diagnostic.conclusionManquante && (
+                <p className="text-[11px] text-danger font-medium mt-1" role="alert">
+                  Conclusion SA/NS obligatoire pour cette mesure d’atténuation.
+                </p>
+              )}
+
               {!readOnly && (
                 <div className="mt-2">
                   <AvisIAEvaluation prompt={promptIAEvaluation} />
@@ -1475,6 +1516,7 @@ export function SurveillanceChecklistPAC({
           justification: prevItem.justification ?? i.justification,
           prefill: prevItem.prefill ?? i.prefill,
           alerte: prevItem.alerte ?? i.alerte,
+          conclusion: prevItem.conclusion ?? i.conclusion,
         };
       });
 
@@ -1565,20 +1607,6 @@ export function SurveillanceChecklistPAC({
         ...prev,
         evaluations_pac: {
           ...(prev.evaluations_pac || {}),
-          [reference]: { ...courant, ...patch },
-        },
-      };
-    });
-  }, []);
-
-  const updateEvaluationMesure = useCallback((reference: string, patch: Partial<EvaluationPacSuivi>) => {
-    setChecklistData(prev => {
-      if (!prev) return prev;
-      const courant = prev.evaluations_mesures?.[reference] || {};
-      return {
-        ...prev,
-        evaluations_mesures: {
-          ...(prev.evaluations_mesures || {}),
           [reference]: { ...courant, ...patch },
         },
       };
@@ -1828,17 +1856,6 @@ export function SurveillanceChecklistPAC({
       // Fin d'évaluation PAC obligatoire : conclusion SA/NS + suite donnée au PAC.
       const syntheseSign = construireSynthesePac({ checklistPac: checklistData, ecarts });
       const manquesSign = evaluationsPacManquantes(syntheseSign);
-      const manquesMesuresSign = syntheseSign.parExemption.filter(g => g.progression.total > 0 && !g.evaluation?.conclusion);
-      if (manquesMesuresSign.length > 0) {
-        addNotification({
-          user_id: user?.id || '',
-          type: 'warning',
-          title: 'Évaluation des mesures à compléter',
-          message: `Renseignez la conclusion SA/NS des mesures d’atténuation avant de signer : ${manquesMesuresSign.map(g => g.reference).join(', ')}`,
-          canal: 'in_app',
-        });
-        return;
-      }
       if (manquesSign.length > 0) {
         const details = manquesSign.map(m => {
           const manques: string[] = [];
@@ -1991,7 +2008,6 @@ export function SurveillanceChecklistPAC({
   const progressionActionsPac = synthesePac.actions;
   const progressionMesuresPac = synthesePac.mesures;
   const manquesEvaluationPac = evaluationsPacManquantes(synthesePac);
-  const manquesEvaluationMesures = synthesePac.parExemption.filter(g => g.progression.total > 0 && !g.evaluation?.conclusion);
 
   return (
     <div className="space-y-6" data-role={userRole} data-module="checklist-pac">
@@ -2513,9 +2529,10 @@ export function SurveillanceChecklistPAC({
                     const echeance = ex.date_fin || ex.date_fin_prevue;
                     const mesuresAEvaluer = (ex.mesures || []).filter(m => m.statut !== 'realisee').length;
                     const progressionEx = synthesePac.parExemption.find(p => p.reference === ex.reference)?.progression;
-                    const evaluationMesure = synthesePac.evaluationsMesures[ex.reference]
-                      || synthesePac.parExemption.find(p => p.reference === ex.reference)?.evaluation
-                      || {};
+                    const impactMesures = analyserImpactMesuresSurRisque({
+                      niveauInitial: coherenceEcart?.niveau || ecart?.niveau_risque,
+                      mesures: itemsMesures.filter(m => m.reference === ex.reference),
+                    });
                     return (
                       <div key={ex.id} className="rounded-lg border border-warning/30 bg-warning-soft/40 px-3 py-2 space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
@@ -2562,31 +2579,9 @@ export function SurveillanceChecklistPAC({
                               libelle="Progression des mesures de l’exemption"
                               compact
                             />
-                            <div>
-                              <p className="text-[12px] font-semibold text-foreground mb-1">
-                                Conclusion de l’évaluation des mesures <span className="text-danger" aria-hidden="true">*</span>
-                              </p>
-                              <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Conclusion des mesures d’atténuation — ${ex.reference}`}>
-                                {(['SA', 'NS'] as const).map(opt => {
-                                  const actif = evaluationMesure.conclusion === opt;
-                                  const classesActif = opt === 'SA'
-                                    ? 'bg-success text-success-foreground border-success'
-                                    : 'bg-danger text-danger-foreground border-danger';
-                                  return (
-                                    <button
-                                      key={opt}
-                                      type="button"
-                                      disabled={lectureSeule}
-                                      aria-pressed={actif}
-                                      onClick={() => !lectureSeule && updateEvaluationMesure(ex.reference, { conclusion: opt })}
-                                      className={`px-3 py-1 rounded text-[12px] font-semibold border transition-colors disabled:cursor-default ${actif ? classesActif : 'bg-white text-foreground border-border hover:bg-muted/40'}`}
-                                    >
-                                      {opt === 'SA' ? 'SA — Satisfaisant' : 'NS — Non satisfaisant'}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            </div>
+                            <p className="text-[11px] text-muted-foreground border-t border-warning/20 pt-1">
+                              <span className="font-semibold text-foreground">AERORISQ — Impact des mesures sur le risque de l’écart :</span> {impactMesures.message}
+                            </p>
                           </>
                         )}
                         {mesuresAEvaluer === 0 && (
@@ -2671,12 +2666,12 @@ export function SurveillanceChecklistPAC({
               <button
                 type="button"
                 onClick={handleSign}
-                disabled={!peutSignerPac || manquesEvaluationPac.length > 0 || manquesEvaluationMesures.length > 0}
+                disabled={!peutSignerPac || manquesEvaluationPac.length > 0}
                 aria-describedby="pac-signataire-attendu"
                 title={!peutSignerPac
                   ? raisonSignatureReserveePac
-                  : (manquesEvaluationPac.length > 0 || manquesEvaluationMesures.length > 0)
-                    ? 'Complétez les conclusions et suites données (et conclusions mesures) avant de signer'
+                  : manquesEvaluationPac.length > 0
+                    ? 'Complétez la conclusion et la suite donnée au PAC avant de signer'
                     : 'Signer la checklist de mise en œuvre PAC'}
                 className="btn btn-sm px-3 py-1 btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
               >
@@ -2695,11 +2690,6 @@ export function SurveillanceChecklistPAC({
                     if (m.manqueSuite) manques.push('suite donnée');
                     return `${m.reference} (${manques.join(', ')})`;
                   }).join(' ; ')}
-                </p>
-              )}
-              {manquesEvaluationMesures.length > 0 && (
-                <p role="status" className="text-xs text-warning mt-2">
-                  Conclusion des mesures d’atténuation à compléter : {manquesEvaluationMesures.map(g => g.reference).join(', ')}
                 </p>
               )}
             </>

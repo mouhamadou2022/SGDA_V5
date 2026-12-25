@@ -339,7 +339,7 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
         resultatsBlocs.push({
           type: 'tableau',
           titre: 'Mesures d’atténuation par exemption (calcul séparé)',
-          entetes: ['Référence', 'Progression', 'Réalisées', 'En cours', 'Non réalisées', 'Non évaluées', 'Conclusion'],
+          entetes: ['Référence', 'Progression', 'Réalisées', 'En cours', 'Non réalisées', 'Non évaluées', 'Conclusions des mesures'],
           lignes: synthesePac.parExemption.map(g => [
             g.reference,
             formaterTauxPac(g.progression.taux),
@@ -347,7 +347,7 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
             String(g.progression.enCours),
             String(g.progression.nonRealisees),
             String(g.progression.nonEvaluees),
-            g.evaluation?.conclusion || 'Non renseignée',
+            `${g.conclusions.sa} SA / ${g.conclusions.ns} NS${g.conclusions.nonRenseignees > 0 ? ` / ${g.conclusions.nonRenseignees} sans conclusion` : ''}`,
           ]),
         })
       }

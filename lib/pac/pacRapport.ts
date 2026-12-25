@@ -96,9 +96,9 @@ export function construireTextePacRapport(synthese: SynthesePac, sgsApplicable: 
   if (synthese.parExemption.length > 0) {
     lignes.push(`- Mesures d'atténuation par exemption :`)
     for (const groupe of synthese.parExemption) {
-      const conclusion = groupe.evaluation?.conclusion ? ` ; conclusion : ${groupe.evaluation.conclusion}` : ''
+      const conclusions = `${groupe.conclusions.sa} SA / ${groupe.conclusions.ns} NS${groupe.conclusions.nonRenseignees > 0 ? ` / ${groupe.conclusions.nonRenseignees} sans conclusion` : ''}`
       lignes.push(
-        `  • ${groupe.reference} : ${formaterTauxPac(groupe.progression.taux)} (${groupe.progression.realisees} réalisée(s), ${groupe.progression.enCours} en cours, ${groupe.progression.nonRealisees} non réalisée(s), ${groupe.progression.nonEvaluees} non évaluée(s))${conclusion}.`,
+        `  • ${groupe.reference} : ${formaterTauxPac(groupe.progression.taux)} (${groupe.progression.realisees} réalisée(s), ${groupe.progression.enCours} en cours, ${groupe.progression.nonRealisees} non réalisée(s), ${groupe.progression.nonEvaluees} non évaluée(s)) ; conclusions des mesures : ${conclusions}.`,
       )
     }
   }
@@ -162,7 +162,7 @@ export function construireHtmlPacRapport(
       <h3>Mise en œuvre des PAC</h3>
       ${blocsProgression}
       ${tableauHtml}
-      ${synthese.parExemption.length > 0 ? `<p style="font-size:10pt;">Détail des mesures d’atténuation par exemption : ${synthese.parExemption.map(g => `${echapper(g.reference)} (${formaterTauxPac(g.progression.taux)}${g.evaluation?.conclusion ? `, conclusion ${echapper(g.evaluation.conclusion)}` : ''})`).join(' ; ')}.</p>` : ''}
+      ${synthese.parExemption.length > 0 ? `<p style="font-size:10pt;">Détail des mesures d’atténuation par exemption : ${synthese.parExemption.map(g => `${echapper(g.reference)} (${formaterTauxPac(g.progression.taux)}, ${g.conclusions.sa} SA / ${g.conclusions.ns} NS)`).join(' ; ')}.</p>` : ''}
     `
   }
 
@@ -174,7 +174,7 @@ export function construireHtmlPacRapport(
       <div class="card-content space-y-3">
         ${blocsProgression}
         ${tableauHtml}
-        ${synthese.parExemption.length > 0 ? `<p class="text-xs text-muted-foreground">Détail des mesures d’atténuation par exemption : ${synthese.parExemption.map(g => `${echapper(g.reference)} (${formaterTauxPac(g.progression.taux)}${g.evaluation?.conclusion ? `, conclusion ${echapper(g.evaluation.conclusion)}` : ''})`).join(' ; ')}.</p>` : ''}
+        ${synthese.parExemption.length > 0 ? `<p class="text-xs text-muted-foreground">Détail des mesures d’atténuation par exemption : ${synthese.parExemption.map(g => `${echapper(g.reference)} (${formaterTauxPac(g.progression.taux)}, ${g.conclusions.sa} SA / ${g.conclusions.ns} NS)`).join(' ; ')}.</p>` : ''}
       </div>
     </div>`
 }

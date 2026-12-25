@@ -29,6 +29,7 @@ export const CRITERES_CRITICITE_SUIVI: Array<{ key: string; label: string }> = [
 export interface DiagnosticRegles {
   observationManquante: boolean
   preuveManquante: boolean
+  conclusionManquante: boolean
   criteresManquants: string[]
   messages: string[]
 }
@@ -47,10 +48,17 @@ export function diagnostiquerItemPac(item: any): DiagnosticRegles {
   const diagnostic: DiagnosticRegles = {
     observationManquante: false,
     preuveManquante: false,
+    conclusionManquante: false,
     criteresManquants: [],
     messages: [],
   }
   if (!resultat) return diagnostic
+
+  // Mesure d'atténuation : conclusion SA/NS obligatoire pour chaque mesure.
+  if (item?.type === 'mesure_atténuation' && item?.conclusion !== 'SA' && item?.conclusion !== 'NS') {
+    diagnostic.conclusionManquante = true
+    diagnostic.messages.push('Conclusion SA/NS obligatoire pour cette mesure d’atténuation.')
+  }
 
   // Observation obligatoire dans tous les cas (SA, NS, NV).
   if (!aObservation(item)) {
@@ -80,6 +88,7 @@ export function diagnostiquerItemSuivi(item: any): DiagnosticRegles {
   const diagnostic: DiagnosticRegles = {
     observationManquante: false,
     preuveManquante: false,
+    conclusionManquante: false,
     criteresManquants: [],
     messages: [],
   }
@@ -165,4 +174,52 @@ export function proposerRisqueResiduelPac(entree: {
     : `Proposition basée sur ${etatLabel} : le risque initial est maintenu.`
 
   return { niveau, cellule, justification }
+}
+
+export type VerdictImpactMesures = 'reduction' | 'reduction_partielle' | 'aggravation' | 'indetermine'
+
+export interface ImpactMesuresRisque {
+  verdict: VerdictImpactMesures
+  message: string
+}
+
+/**
+ * AERORISQ — Impact de la mise en œuvre des mesures d'atténuation sur le
+ * risque de l'écart (réduction / aggravation). Les mesures ne portent pas
+ * elles-mêmes de risque résiduel : c'est l'écart qui est réévalué.
+ */
+export function analyserImpactMesuresSurRisque(entree: {
+  niveauInitial?: string | null
+  mesures: Array<{ resultat?: string | null; conclusion?: string | null }>
+}): ImpactMesuresRisque {
+  const mesures = entree.mesures || []
+  if (mesures.length === 0) {
+    return { verdict: 'indetermine', message: 'Aucune mesure d’atténuation à évaluer pour cet écart.' }
+  }
+  const conclusionNS = mesures.filter(m => m.conclusion === 'NS' || String(m.resultat || '').toUpperCase() === 'NS').length
+  const conclusionSA = mesures.filter(m => m.conclusion === 'SA' || String(m.resultat || '').toUpperCase() === 'SA').length
+  const enCours = mesures.filter(m => String(m.resultat || '').toUpperCase() === 'NV').length
+
+  if (conclusionNS > 0) {
+    return {
+      verdict: 'aggravation',
+      message: `${conclusionNS} mesure(s) non satisfaisante(s) : le risque de l’écart n’est pas réduit, une aggravation reste possible.`,
+    }
+  }
+  if (conclusionSA === mesures.length && enCours === 0) {
+    return {
+      verdict: 'reduction',
+      message: `Les ${mesures.length} mesure(s) sont satisfaisantes : la mise en œuvre contribue à réduire le risque de l’écart.`,
+    }
+  }
+  if (conclusionSA > 0 && enCours > 0) {
+    return {
+      verdict: 'reduction_partielle',
+      message: `${conclusionSA} mesure(s) satisfaisante(s) et ${enCours} en cours : réduction partielle du risque, à confirmer.`,
+    }
+  }
+  return {
+    verdict: 'indetermine',
+    message: 'Impact sur le risque non déterminé : concluez les mesures d’atténuation (SA/NS).',
+  }
 }
