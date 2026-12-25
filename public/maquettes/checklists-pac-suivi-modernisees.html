@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SGDA · Maquette — Checklists PAC & Suivi modernisées</title>
+  <style>
+    :root {
+      --bg: #f2f5f9;
+      --surface: #ffffff;
+      --surface-2: #f7f9fc;
+      --surface-3: #eef2f8;
+      --line: #e2e8f1;
+      --line-strong: #cbd5e3;
+      --ink: #0d1726;
+      --ink-2: #48566e;
+      --ink-3: #5f6c82;
+      --accent: #965f10;
+      --accent-strong: #7d4e0b;
+      --accent-soft: rgba(150, 95, 16, 0.10);
+      --ok: #0b7a54;
+      --ok-soft: rgba(11, 122, 84, 0.10);
+      --warn: #945c0c;
+      --warn-soft: rgba(148, 92, 12, 0.10);
+      --danger: #bd3434;
+      --danger-soft: rgba(189, 52, 52, 0.10);
+      --eleve: #c2410c;
+      --eleve-soft: rgba(194, 65, 12, 0.10);
+      --r-sm: 8px;
+      --r-md: 12px;
+      --r-lg: 16px;
+      --shadow-1: 0 1px 2px rgba(13, 23, 38, 0.05);
+      --shadow-2: 0 1px 2px rgba(13, 23, 38, 0.05), 0 8px 24px rgba(13, 23, 38, 0.06);
+      --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+      --t-fast: 140ms var(--ease);
+      --t: 200ms var(--ease);
+      --font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font);
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--ink);
+      background:
+        radial-gradient(1100px 520px at 12% -8%, rgba(10, 72, 140, 0.07), transparent 62%),
+        radial-gradient(900px 480px at 105% 4%, rgba(201, 138, 27, 0.06), transparent 58%),
+        var(--bg);
+    }
+    [hidden] { display: none !important; }
+    button, textarea { font: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+    .icon { width: 16px; height: 16px; flex-shrink: 0; stroke-width: 1.8; }
+
+    /* ── Top bar ─────────────────────────────────────────────── */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 9px 22px;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-mark {
+      display: grid; place-items: center;
+      width: 34px; height: 34px; border-radius: 10px;
+      background: var(--accent);
+      color: #fff; font-weight: 800; font-size: 15px;
+      box-shadow: 0 6px 16px -8px rgba(150, 95, 16, 0.75);
+    }
+    .brand-copy { display: flex; flex-direction: column; line-height: 1.15; }
+    .brand-copy strong { font-size: 14px; letter-spacing: 0.01em; }
+    .brand-copy span { font-size: 10px; color: var(--ink-3); letter-spacing: 0.06em; text-transform: uppercase; }
+    .crumbs { display: flex; align-items: center; gap: 8px; color: var(--ink-3); font-size: 12px; margin-left: 4px; }
+    .crumbs .current { color: var(--ink); font-weight: 600; }
+    .crumbs .icon { width: 12px; height: 12px; opacity: 0.55; }
+    .top-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+    .role-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--surface-2);
+      color: var(--ink-2); font-size: 11px; font-weight: 500;
+    }
+    .avatar {
+      display: grid; place-items: center;
+      width: 30px; height: 30px; border-radius: 50%;
+      background: var(--accent-soft); color: var(--accent-strong);
+      font-size: 11px; font-weight: 700;
+    }
+
+    /* ── Page ────────────────────────────────────────────────── */
+    .page { max-width: 1180px; margin: 0 auto; padding: 22px 24px 64px; }
+    .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+    .eyebrow { margin: 0 0 4px; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-strong); }
+    .page-head h1 { margin: 0; font-size: 22px; line-height: 1.2; letter-spacing: -0.02em; }
+    .page-head .sub { margin: 5px 0 0; color: var(--ink-3); font-size: 12px; }
+    .page-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      height: 34px; padding: 0 13px;
+      border-radius: 9px; border: 1px solid var(--line);
+      background: var(--surface); color: var(--ink);
+      font-size: 12px; font-weight: 600;
+      box-shadow: 0 1px 2px rgba(13, 23, 38, 0.04);
+      transition: background var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast), transform var(--t-fast);
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--surface-2); border-color: var(--line-strong); }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 6px 14px -8px rgba(150, 95, 16, 0.7); }
+    .btn-primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
+    .btn-ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--ink-2); }
+    .btn-ghost:hover { background: var(--accent-soft); color: var(--accent-strong); border-color: transparent; }
+    .btn-sm { height: 30px; padding: 0 10px; font-size: 11.5px; }
+    .btn-xs { height: 25px; padding: 0 8px; font-size: 11px; border-radius: 7px; }
+
+    /* ── Tabs ────────────────────────────────────────────────── */
+    .tabs {
+      display: inline-flex; gap: 4px; padding: 4px;
+      background: var(--surface-3); border: 1px solid var(--line);
+      border-radius: 12px; margin-bottom: 14px;
+    }
+    .tab {
+      display: inline-flex; align-items: center; gap: 7px;
+      height: 32px; padding: 0 13px; border: 0; border-radius: 9px;
+      background: transparent; color: var(--ink-2);
+      font-size: 12px; font-weight: 600;
+      transition: background var(--t-fast), color var(--t-fast), box-shadow var(--t-fast);
+    }
+    .tab:hover { color: var(--ink); }
+    .tab[aria-selected="true"] {
+      background: var(--surface); color: var(--accent-strong);
+      box-shadow: 0 1px 2px rgba(13, 23, 38, 0.08), 0 4px 12px -8px rgba(13, 23, 38, 0.3);
+    }
+    .tab .count {
+      display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px;
+      border-radius: 999px; background: var(--surface-3); color: var(--ink-2);
+      font-size: 10px; font-weight: 700;
+    }
+    .tab[aria-selected="true"] .count { background: var(--accent-soft); color: var(--accent-strong); }
+
+    /* ── Sticky stats dock ───────────────────────────────────── */
+    .stats-dock { position: sticky; top: 62px; z-index: 30; margin-bottom: 12px; }
+    .stats-card {
+      padding: 10px 13px;
+      border: 1px solid var(--line); border-radius: var(--r-md);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-2);
+      transition: box-shadow var(--t);
+    }
+    .stats-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .stats-left, .stats-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .stat-total { font-size: 12px; font-weight: 600; margin-right: 2px; }
+    .stat-total strong { font-variant-numeric: tabular-nums; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 8px; border-radius: 999px;
+      background: var(--surface-3); color: var(--ink-2);
+      font-size: 10.5px; font-weight: 600; white-space: nowrap;
+    }
+    .pill.success { background: var(--ok-soft); color: var(--ok); }
+    .pill.warning { background: var(--warn-soft); color: var(--warn); }
+    .pill.danger { background: var(--danger-soft); color: var(--danger); }
+    .pill.accent { background: var(--accent-soft); color: var(--accent-strong); }
+
+    .save-state { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ink-3); margin-right: 2px; transition: color var(--t-fast); }
+    .save-state .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+    .save-state.saving { color: var(--accent-strong); }
+    .save-state.saving .dot { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); animation: pulse 1s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: 0.45; } }
+
+    .bars-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; margin-top: 9px; }
+    .bar-item { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .bar-label { font-size: 10.5px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+    .bar { flex: 1; height: 6px; border-radius: 999px; background: var(--surface-3); overflow: hidden; min-width: 60px; }
+    .bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width 320ms var(--ease); }
+    .bar-item strong { font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .bar-detail { font-size: 10px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ── AERORISQ banner ─────────────────────────────────────── */
+    .aerorisq-banner {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px 13px; margin-bottom: 12px;
+      border: 1px solid var(--line); border-left: 3px solid var(--accent);
+      border-radius: var(--r-md); background: var(--surface);
+      box-shadow: var(--shadow-1);
+    }
+    .aerorisq-banner .banner-icon {
+      display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px;
+      background: var(--accent-soft); color: var(--accent-strong); flex-shrink: 0;
+    }
+    .aerorisq-banner .banner-body { flex: 1; min-width: 0; }
+    .aerorisq-banner .banner-title { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 12px; font-weight: 700; }
+    .aerorisq-banner p { margin: 3px 0 0; font-size: 11px; color: var(--ink-2); }
+    .aerorisq-banner p .ref { font-family: var(--mono); font-size: 10.5px; }
+    .link-btn { border: 0; background: transparent; color: var(--accent-strong); font-size: 11px; font-weight: 600; padding: 4px 6px; border-radius: 6px; white-space: nowrap; }
+    .link-btn:hover { background: var(--accent-soft); }
+
+    /* ── Group cards ─────────────────────────────────────────── */
+    .group-card {
+      border: 1px solid var(--line); border-left: 3px solid var(--accent);
+      border-radius: var(--r-lg); background: var(--surface);
+      box-shadow: var(--shadow-1); margin-bottom: 12px; overflow: hidden;
+      transition: box-shadow var(--t), border-color var(--t);
+    }
+    .group-card:hover { box-shadow: var(--shadow-2); }
+    .group-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      width: 100%; padding: 11px 14px;
+      border: 0; background: linear-gradient(90deg, rgba(150, 95, 16, 0.045), rgba(255, 255, 255, 0));
+      text-align: left; color: var(--ink);
+    }
+    .group-head:hover { background: linear-gradient(90deg, rgba(150, 95, 16, 0.075), rgba(255, 255, 255, 0)); }
+    .group-id { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+    .ref-pill { font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 6px; background: var(--surface-3); color: var(--ink); }
+    .group-sub { font-size: 11px; color: var(--ink-3); }
+    .group-progress { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .mini-bar { width: 74px; height: 5px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+    .mini-bar > span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+    .group-progress strong { font-size: 11px; font-variant-numeric: tabular-nums; min-width: 34px; text-align: right; }
+    .chevron { transition: transform var(--t); color: var(--ink-3); }
+    [aria-expanded="true"] > .chevron, [aria-expanded="true"] .chevron { transform: rotate(180deg); }
+
+    .group-body { border-top: 1px solid var(--line); padding: 10px; display: grid; gap: 8px; background: var(--surface-2); }
+    .group-card.group-collapsed .group-body { display: none; }
+
+    /* ── Item card + accordion ──────────────────────────────── */
+    .item-card {
+      border: 1px solid var(--line); border-radius: var(--r-md);
+      background: var(--surface); overflow: hidden;
+      transition: border-color var(--t-fast), box-shadow var(--t-fast);
+    }
+    .item-card:hover { border-color: var(--line-strong); }
+    .item-card.open { box-shadow: 0 1px 2px rgba(13, 23, 38, 0.04), 0 8px 20px -16px rgba(13, 23, 38, 0.4); }
+    .item-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      width: 100%; padding: 9px 12px; border: 0; background: transparent;
+      text-align: left; color: var(--ink);
+      transition: background var(--t-fast);
+    }
+    .item-head:hover { background: var(--surface-2); }
+    .item-head-left, .item-head-right { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; min-width: 0; }
+    .domaine-badge {
+      display: inline-grid; place-items: center; min-width: 30px; height: 22px; padding: 0 5px;
+      border-radius: 6px; background: var(--accent); color: #fff; font-size: 10px; font-weight: 800; letter-spacing: 0.02em;
+    }
+    .domaine-label { font-size: 11.5px; font-weight: 600; color: var(--ink); }
+    .oaci-badge {
+      display: inline-grid; place-items: center; min-width: 28px; height: 21px; padding: 0 5px;
+      border-radius: 5px; border: 1px solid var(--line); background: var(--surface-2);
+      font-family: var(--mono); font-size: 10.5px; font-weight: 700; color: var(--ink-2);
+    }
+    .result-badge {
+      display: inline-flex; align-items: center; height: 20px; padding: 0 7px;
+      border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: 0.02em;
+      border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2);
+    }
+    .result-badge.sa { background: var(--ok-soft); color: var(--ok); border-color: rgba(11, 122, 84, 0.25); }
+    .result-badge.ns { background: var(--danger-soft); color: var(--danger); border-color: rgba(189, 52, 52, 0.25); }
+    .result-badge.nv { background: var(--warn-soft); color: var(--warn); border-color: rgba(148, 92, 12, 0.25); }
+    .item-kind { font-size: 10.5px; color: var(--ink-3); }
+    .score-pill {
+      display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 999px;
+      font-size: 10px; font-weight: 700; border: 1px solid transparent;
+    }
+    .score-pill.success { background: var(--ok-soft); color: var(--ok); border-color: rgba(11, 122, 84, 0.22); }
+    .score-pill.warning { background: var(--warn-soft); color: var(--warn); border-color: rgba(148, 92, 12, 0.22); }
+    .score-pill.neutral { background: var(--surface-3); color: var(--ink-2); border-color: var(--line); }
+
+    .collapse { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 220ms var(--ease); }
+    .item-card.open > .collapse { grid-template-rows: 1fr; }
+    .collapse-inner { overflow: hidden; }
+    .item-content {
+      padding: 10px 12px 11px;
+      border-top: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(247, 249, 252, 0.55), rgba(255, 255, 255, 0.7));
+    }
+
+    /* ── Source strip ────────────────────────────────────────── */
+    .source-strip {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding: 7px 10px; margin-bottom: 9px;
+      border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2);
+      font-size: 11px; color: var(--ink);
+    }
+    .source-strip .ecart-text { font-weight: 500; }
+    .risk-badge {
+      display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 999px;
+      font-size: 10px; font-weight: 700; border: 1px solid transparent; white-space: nowrap;
+    }
+    .risk-badge.faible { background: var(--ok-soft); color: var(--ok); border-color: rgba(11, 122, 84, 0.22); }
+    .risk-badge.moyen { background: var(--warn-soft); color: var(--warn); border-color: rgba(148, 92, 12, 0.22); }
+    .risk-badge.eleve { background: var(--eleve-soft); color: var(--eleve); border-color: rgba(194, 65, 12, 0.22); }
+    .risk-badge.critique { background: var(--danger-soft); color: var(--danger); border-color: rgba(189, 52, 52, 0.22); }
+
+    /* ── Tables ──────────────────────────────────────────────── */
+    .table-scroll {
+      border: 1px solid var(--line); border-radius: var(--r-md); overflow-x: auto;
+      background: var(--surface); box-shadow: inset 0 1px 0 rgba(13, 23, 38, 0.02);
+      scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
+    }
+    .table-scroll::-webkit-scrollbar { height: 8px; }
+    .table-scroll::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 999px; border: 2px solid var(--surface); }
+    .check-table { width: 100%; border-collapse: collapse; table-layout: auto; }
+    .check-table.pac { min-width: 760px; }
+    .check-table.suivi { min-width: 720px; table-layout: fixed; }
+    .check-table th {
+      padding: 7px 9px; text-align: left;
+      background: var(--surface-2); border-bottom: 1px solid var(--line); border-right: 1px solid var(--line);
+      font-size: 10px; font-weight: 800; letter-spacing: 0.035em; text-transform: uppercase; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .check-table th:last-child, .check-table td:last-child { border-right: 0; }
+    .check-table th.center { text-align: center; }
+    .check-table td { padding: 8px 9px; vertical-align: top; border-right: 1px solid var(--line); font-size: 11.5px; }
+    .check-table tbody tr { transition: background var(--t-fast); }
+    .check-table tbody tr:hover { background: rgba(247, 249, 252, 0.7); }
+    .action-title { display: block; font-size: 11.5px; font-weight: 600; color: var(--ink); line-height: 1.4; }
+    .meta-line { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 10.5px; color: var(--ink-3); }
+    .meta-line .late { color: var(--eleve); font-weight: 600; }
+    .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .tag { padding: 2px 6px; border-radius: 5px; background: var(--surface-3); color: var(--ink-2); font-size: 9.5px; font-weight: 500; }
+
+    .preuve-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      width: 100%; padding: 6px; border: 1px dashed var(--line-strong); border-radius: 8px;
+      background: var(--surface-2); color: var(--ink-3);
+      transition: border-color var(--t-fast), background var(--t-fast), color var(--t-fast);
+    }
+    .preuve-btn:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
+    .preuve-btn .count {
+      display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
+      background: var(--accent-soft); color: var(--accent-strong); font-size: 10px; font-weight: 800;
+    }
+    .preuve-btn .file-name { font-size: 9.5px; max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--accent-strong); }
+    .preuve-btn .plus { font-size: 9.5px; color: var(--ink-3); }
+
+    /* ── Segmented buttons ──────────────────────────────────── */
+    .toggle-group { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+    .toggle-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      min-height: 24px; padding: 2px 8px;
+      border: 1px solid var(--line); border-radius: 7px;
+      background: var(--surface-2); color: var(--ink-2);
+      font-size: 10.5px; font-weight: 700; white-space: nowrap;
+      transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast), box-shadow var(--t-fast), transform var(--t-fast);
+    }
+    .toggle-btn:hover { background: var(--surface-3); border-color: var(--line-strong); }
+    .toggle-btn:active { transform: translateY(1px); }
+    .toggle-btn[aria-pressed="true"] { box-shadow: 0 0 0 1px currentColor inset; }
+    .toggle-btn.tone-success[aria-pressed="true"] { background: var(--ok-soft); color: var(--ok); border-color: rgba(11, 122, 84, 0.35); }
+    .toggle-btn.tone-danger[aria-pressed="true"] { background: var(--danger-soft); color: var(--danger); border-color: rgba(189, 52, 52, 0.35); }
+    .toggle-btn.tone-warning[aria-pressed="true"] { background: var(--warn-soft); color: var(--warn); border-color: rgba(148, 92, 12, 0.35); }
+    .toggle-btn.tone-neutral[aria-pressed="true"] { background: var(--surface-3); color: var(--ink); border-color: var(--line-strong); box-shadow: none; }
+    .toggle-btn.tone-accent[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-strong); border-color: rgba(150, 95, 16, 0.35); }
+    .segmented { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+
+    /* ── Textareas ──────────────────────────────────────────── */
+    .auto-ta {
+      display: block; width: 100%; min-height: 34px; padding: 6px 8px;
+      border: 1px solid var(--line); border-radius: 8px;
+      background: var(--surface); color: var(--ink);
+      font-size: 11.5px; line-height: 1.5; resize: none; overflow: hidden;
+      transition: border-color var(--t-fast), box-shadow var(--t-fast), background var(--t-fast);
+    }
+    .auto-ta:hover { border-color: var(--line-strong); }
+    .auto-ta:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); background: #fff; }
+    .auto-ta::placeholder { color: var(--ink-3); opacity: 0.7; }
+
+    /* ── Criteria ───────────────────────────────────────────── */
+    .section-block { margin-top: 9px; }
+    .section-label { font-size: 10.5px; font-weight: 700; color: var(--ink-2); margin-bottom: 5px; letter-spacing: 0.01em; }
+    .criteria-grid { display: grid; gap: 0; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--surface); }
+    .criteria-grid.six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .criteria-grid.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .criterion {
+      padding: 7px 6px; border-right: 1px solid var(--line);
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+    }
+    .criterion:last-child { border-right: 0; }
+    .criterion-label { font-size: 10px; font-weight: 700; color: var(--ink); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .criteria-grid.five .criterion { align-items: stretch; gap: 6px; }
+    .criteria-grid.five .critic-head { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+    .criteria-grid.five .criterion-label { text-align: left; white-space: normal; overflow: visible; line-height: 1.25; text-overflow: clip; }
+    .criteria-grid.five .auto-ta { font-size: 10.5px; padding: 5px 6px; }
+
+    .score-row {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      margin-top: 8px; padding: 8px 10px;
+      border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+      font-size: 11px; color: var(--ink-2);
+    }
+    .score-row strong { color: var(--ink); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .score-row .sep { height: 14px; width: 1px; background: var(--line); }
+    .score-row .push { margin-left: auto; display: flex; align-items: center; gap: 7px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 999px;
+      font-size: 10px; font-weight: 700; border: 1px solid transparent; white-space: nowrap;
+    }
+    .badge.success { background: var(--ok-soft); color: var(--ok); border-color: rgba(11, 122, 84, 0.24); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(189, 52, 52, 0.24); }
+    .badge.warning { background: var(--warn-soft); color: var(--warn); border-color: rgba(148, 92, 12, 0.24); }
+    .badge.neutral { background: var(--surface-3); color: var(--ink-2); border-color: var(--line); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent-strong); border-color: rgba(150, 95, 16, 0.24); }
+
+    /* ── Residual risk ──────────────────────────────────────── */
+    .panel-soft {
+      margin-top: 9px; padding: 9px 10px;
+      border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface);
+    }
+    .residual-line { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .residual-line .label { font-size: 11px; font-weight: 700; color: var(--ink-2); }
+    .chips { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+    .coherence { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 600; color: var(--ok); margin-left: 2px; }
+    .proposal-line { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 7px; font-size: 10.5px; color: var(--ink-2); }
+    .proposal-line strong { color: var(--ink); }
+    .proposal-line .hint { color: var(--ink-3); }
+    .oaci-mini { display: inline-grid; place-items: center; min-width: 27px; height: 20px; padding: 0 5px; border-radius: 5px; background: var(--warn-soft); color: var(--warn); font-family: var(--mono); font-size: 10px; font-weight: 700; border: 1px solid rgba(148, 92, 12, 0.25); }
+
+    /* ── PAC conclusion ─────────────────────────────────────── */
+    .pac-end {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      margin-top: 9px; padding: 9px 10px;
+      border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface);
+    }
+    .end-block { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .end-block .label { font-size: 11px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+    .end-block em { color: var(--ink-3); font-style: normal; }
+
+    .item-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 9px; }
+    .ai-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      border: 0; background: transparent; color: var(--accent-strong);
+      padding: 5px 7px; border-radius: 7px; font-size: 11px; font-weight: 600;
+      transition: background var(--t-fast);
+    }
+    .ai-btn:hover { background: var(--accent-soft); }
+    .ai-btn .icon { width: 14px; height: 14px; }
+    .save-hint { font-size: 10px; color: var(--ink-3); }
+
+    /* ── Suivi specifics ────────────────────────────────────── */
+    .suivi-subblock { padding: 9px 12px; border-bottom: 1px solid var(--line); background: var(--surface); }
+    .suivi-subblock:last-of-type { border-bottom: 0; }
+    .suivi-subblock.tinted { background: linear-gradient(180deg, rgba(247, 249, 252, 0.75), rgba(255, 255, 255, 0.85)); }
+    .measure-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .measure-line .label { font-size: 11px; font-weight: 700; color: var(--ink-2); }
+    .suivi-card-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 9px 12px; background: linear-gradient(90deg, rgba(150, 95, 16, 0.04), rgba(255, 255, 255, 0));
+    }
+    .suivi-card-head .left, .suivi-card-head .right { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .suivi-title { padding: 8px 12px; font-size: 12.5px; font-weight: 500; color: var(--ink); border-bottom: 1px solid var(--line); background: var(--surface); }
+    .suivi-risk-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .suivi-risk-row .label { font-size: 11px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+    .suivi-risk-row .arrow { color: var(--accent); font-weight: 700; }
+    .suivi-risk-row .sep { height: 14px; width: 1px; background: var(--line); }
+    .oaci-input {
+      width: 36px; height: 24px; padding: 0 4px; text-align: center;
+      border: 1px solid var(--line); border-radius: 6px; background: var(--warn-soft);
+      font-family: var(--mono); font-size: 10.5px; font-weight: 700; color: var(--warn);
+    }
+    .coherence-msg { margin: 5px 0 0; font-size: 10.5px; color: var(--ink-3); }
+
+    .measure-table th { font-size: 9.5px; padding: 6px 8px; white-space: normal; }
+    .measure-table td { padding: 7px 8px; font-size: 11px; }
+    .statut-stack { display: flex; flex-direction: column; gap: 4px; }
+    .statut-btn {
+      text-align: left; width: 100%; border: 1px solid var(--line); border-radius: 7px;
+      background: var(--surface-2); color: var(--ink-2); padding: 3px 7px;
+      font-size: 10px; font-weight: 600; transition: all var(--t-fast);
+    }
+    .statut-btn:hover { background: var(--surface-3); }
+    .statut-btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-strong); border-color: rgba(150, 95, 16, 0.35); }
+
+    /* ── Footer note maquette ───────────────────────────────── */
+    .mock-note {
+      max-width: 1180px; margin: 0 auto 26px; padding: 0 24px;
+      font-size: 10.5px; color: var(--ink-3);
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .mock-note .chip { padding: 2px 7px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-weight: 600; color: var(--ink-2); }
+
+    @media (max-width: 900px) {
+      .crumbs { display: none; }
+      .bars-row { grid-template-columns: 1fr; }
+      .criteria-grid.six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .criteria-grid.six .criterion:nth-child(3) { border-right: 0; }
+      .criteria-grid.five { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .criteria-grid.five .criterion:nth-child(2n) { border-right: 0; }
+      .pac-end { grid-template-columns: 1fr; }
+      .stats-dock { top: 58px; }
+    }
+    @media (max-width: 560px) {
+      .page { padding: 16px 14px 50px; }
+      .topbar { padding: 8px 14px; }
+      .role-pill { display: none; }
+      .criteria-grid.six { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .bar-detail { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Inline icon sprite -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></symbol>
+    <symbol id="i-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V8a3 3 0 0 0-3-3Z"/><path d="M9 9H7a2 2 0 0 0 0 4h2"/><path d="M15 9h2a2 2 0 0 1 0 4h-2"/><path d="M9 15H7a2 2 0 0 0 0 4h2"/><path d="M15 15h2a2 2 0 0 1 0 4h-2"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">A</div>
+      <div class="brand-copy"><strong>AERORISQ</strong><span>SGDA · ANACIM</span></div>
+    </div>
+    <nav class="crumbs" aria-label="Fil d’Ariane">
+      <span>Surveillances</span>
+      <svg class="icon"><use href="#i-chevron"/></svg>
+      <span>GOTT</span>
+      <svg class="icon"><use href="#i-chevron"/></svg>
+      <span class="current">Checklist</span>
+    </nav>
+    <div class="top-right">
+      <span class="role-pill">Inspecteur · test.chef</span>
+      <div class="avatar" title="test.chef@anacim.sn">TC</div>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Surveillance GOTT · Maintien · 20 décembre 2026</p>
+        <h1>Checklist de surveillance</h1>
+        <p class="sub">Même structure, mêmes colonnes, mêmes règles — finitions et ergonomie modernisées.</p>
+      </div>
+      <div class="page-actions">
+        <button type="button" class="btn"><svg class="icon"><use href="#i-file"/></svg>Observations générales</button>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Checklists de la surveillance">
+      <button type="button" class="tab" role="tab" id="tab-pac" aria-selected="true" aria-controls="panel-pac">
+        <svg class="icon"><use href="#i-check"/></svg> Mise en œuvre PAC <span class="count">7</span>
+      </button>
+      <button type="button" class="tab" role="tab" id="tab-suivi" aria-selected="false" aria-controls="panel-suivi">
+        <svg class="icon"><use href="#i-alert"/></svg> Suivi des écarts <span class="count">4</span>
+      </button>
+    </div>
+
+    <!-- ══════════════ PANEL PAC ══════════════ -->
+    <section id="panel-pac" role="tabpanel" aria-labelledby="tab-pac">
+      <div class="stats-dock">
+        <div class="stats-card">
+          <div class="stats-top">
+            <div class="stats-left">
+              <span class="stat-total">Total <strong>7</strong></span>
+              <span class="pill success">SA : 3</span>
+              <span class="pill danger">NS : 1</span>
+              <span class="pill warning">À vérifier : 3</span>
+            </div>
+            <div class="stats-right">
+              <span class="save-state" data-save><span class="dot"></span><span class="save-text">Sauvegardé à 14:32</span></span>
+              <button type="button" class="btn btn-sm btn-ghost"><svg class="icon"><use href="#i-book"/></svg>Guide d’évaluation</button>
+              <button type="button" class="btn btn-sm btn-primary"><svg class="icon"><use href="#i-save"/></svg>Sauvegarder</button>
+            </div>
+          </div>
+          <div class="bars-row">
+            <div class="bar-item">
+              <span class="bar-label">Actions correctives (PAC)</span>
+              <div class="bar" role="progressbar" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100" aria-label="Progression des actions correctives"><span style="width:60%"></span></div>
+              <strong>60 %</strong>
+              <span class="bar-detail">3 réal. · 0 en cours · 2 non réal.</span>
+            </div>
+            <div class="bar-item">
+              <span class="bar-label">Mesures d’atténuation</span>
+              <div class="bar" role="progressbar" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100" aria-label="Progression des mesures d’atténuation"><span style="width:50%"></span></div>
+              <strong>50 %</strong>
+              <span class="bar-detail">1 réal. · 0 en cours · 1 non réal.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="aerorisq-banner">
+        <span class="banner-icon"><svg class="icon"><use href="#i-brain"/></svg></span>
+        <div class="banner-body">
+          <div class="banner-title">Contrôles AERORISQ <span class="pill warning">1 item à vérifier</span></div>
+          <p><span class="ref">EC-2026-018</span> — Preuve et 6 critères obligatoires pour un état Réalisé ou En cours.</p>
+        </div>
+        <button type="button" class="link-btn">Voir l’item</button>
+      </div>
+
+      <!-- Groupe écart 1 -->
+      <article class="group-card">
+        <button type="button" class="group-head" aria-expanded="true" data-group-toggle>
+          <span class="group-id">
+            <span class="ref-pill">EC-2026-012</span>
+            <span class="group-sub">2 action(s) corrective(s)</span>
+          </span>
+          <span class="group-progress">
+            <span class="mini-bar"><span style="width:50%"></span></span>
+            <strong>50 %</strong>
+            <svg class="icon chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+          </span>
+        </button>
+        <div class="group-body">
+
+          <!-- Action 1 ouverte -->
+          <article class="item-card open">
+            <button type="button" class="item-head" aria-expanded="true" data-item-toggle>
+              <span class="item-head-left">
+                <span class="domaine-badge">PHY</span>
+                <span class="domaine-label">Physique</span>
+                <span class="oaci-badge" title="Indice OACI de l’écart">4C</span>
+                <span class="result-badge sa">SA</span>
+              </span>
+              <span class="item-head-right">
+                <span class="item-kind">Action 1</span>
+                <span class="score-pill success">100 %</span>
+                <svg class="icon chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+              </span>
+            </button>
+            <div class="collapse">
+              <div class="collapse-inner">
+                <div class="item-content">
+                  <div class="source-strip">
+                    <span class="ecart-text">Écart : <strong>Piste présentant des dégradations de revêtement en zone 2</strong></span>
+                    <span class="risk-badge eleve">Élevé</span>
+                    <span class="oaci-badge">4C</span>
+                  </div>
+
+                  <div class="table-scroll">
+                    <table class="check-table pac">
+                      <colgroup>
+                        <col style="width:auto">
+                        <col style="width:15%">
+                        <col style="width:1%">
+                        <col style="width:30%">
+                      </colgroup>
+                      <thead>
+                        <tr>
+                          <th>Action corrective</th>
+                          <th class="center">Preuve</th>
+                          <th>État</th>
+                          <th>Observation</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>
+                            <span class="action-title">Réfection du revêtement de la zone 2 et contrôle de planéité</span>
+                            <div class="meta-line"><span>Responsable : Exploitant</span><span class="late">Échéance : 15/12/2026</span></div>
+                            <div class="tags"><span class="tag">Rapport de travaux</span><span class="tag">PV de réception</span></div>
+                          </td>
+                          <td style="text-align:center">
+                            <button type="button" class="preuve-btn">
+                              <svg class="icon"><use href="#i-file"/></svg>
+                              <span class="count">2</span>
+                              <span class="file-name">Rapport_SACT.pdf</span>
+                              <span class="plus">+1 autre</span>
+                            </button>
+                          </td>
+                          <td>
+                            <div class="toggle-group" data-single="true" role="group" aria-label="État de l’action">
+                              <button type="button" class="toggle-btn tone-success" aria-pressed="true">SA</button>
+                              <button type="button" class="toggle-btn tone-danger" aria-pressed="false">NS</button>
+                              <button type="button" class="toggle-btn tone-warning" aria-pressed="false">NV</button>
+                            </div>
+                          </td>
+                          <td>
+                            <textarea class="auto-ta" rows="2" aria-label="Observation terrain">Constat terrain : travaux réceptionnés le 12/12, planéité contrôlée sur 3 points. Aucune dégradation résiduelle visible.</textarea>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div class="section-block">
+                    <div class="section-label">Évaluation des critères</div>
+                    <div class="criteria-grid six">
+                      <div class="criterion"><span class="criterion-label">Réalisation</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div>
+                      <div class="criterion"><span class="criterion-label">Conformité</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div>
+                      <div class="criterion"><span class="criterion-label">Efficacité</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div>
+                      <div class="criterion"><span class="criterion-label">Pérennité</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div>
+                      <div class="criterion"><span class="criterion-label">Preuves</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div>
+                      <div class="criterion"><span class="criterion-label">Effets second.</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div>
+                    </div>
+                    <div class="score-row">
+                      <span>Score <strong>100 %</strong></span>
+                      <span class="badge success">Validée</span>
+                      <span class="sep"></span>
+                      <span>Conclusion <span class="badge success">SA</span></span>
+                      <span class="badge success">100 %</span>
+                    </div>
+                  </div>
+
+                  <div class="panel-soft">
+                    <div class="residual-line">
+                      <span class="label">Risque résiduel :</span>
+                      <div class="chips toggle-group" data-single="true" role="group" aria-label="Risque résiduel">
+                        <button type="button" class="toggle-btn tone-success" aria-pressed="false">Faible</button>
+                        <button type="button" class="toggle-btn tone-warning" aria-pressed="true">Moyen</button>
+                        <button type="button" class="toggle-btn tone-danger" aria-pressed="false">Élevé</button>
+                        <button type="button" class="toggle-btn tone-danger" aria-pressed="false">Critique</button>
+                      </div>
+                      <span class="coherence"><svg class="icon" style="width:13px;height:13px"><use href="#i-check"/></svg> Cohérent</span>
+                    </div>
+                    <div class="proposal-line">
+                      <span>Proposition AERORISQ : <strong>Moyen</strong></span>
+                      <span class="oaci-mini" title="Indice OACI proposé">3C</span>
+                      <span>— action réalisée et score critères de 100 %.</span>
+                      <button type="button" class="btn btn-xs">Appliquer</button>
+                      <span class="hint">· Indice OACI ajustable</span>
+                    </div>
+                  </div>
+
+                  <div class="pac-end">
+                    <div class="end-block">
+                      <span class="label">Conclusion du PAC <em>*</em></span>
+                      <div class="toggle-group" data-single="true">
+                        <button type="button" class="toggle-btn tone-success" aria-pressed="true">SA — Satisfaisant</button>
+                        <button type="button" class="toggle-btn tone-danger" aria-pressed="false">NS — Non satisfaisant</button>
+                      </div>
+                    </div>
+                    <div class="end-block">
+                      <span class="label">Suite donnée au PAC <em>*</em></span>
+                      <div class="toggle-group" data-single="true">
+                        <button type="button" class="toggle-btn tone-accent" aria-pressed="true">Clôturer</button>
+                        <button type="button" class="toggle-btn tone-neutral" aria-pressed="false">Maintenir ouvert</button>
+                        <button type="button" class="toggle-btn tone-neutral" aria-pressed="false">Suivi renforcé</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="item-footer">
+                    <button type="button" class="ai-btn"><svg class="icon"><use href="#i-sparkles"/></svg>Demander à l’IA d’évaluer</button>
+                    <span class="save-hint">Saisie enregistrée automatiquement</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Action 2 repliée -->
+          <article class="item-card">
+            <button type="button" class="item-head" aria-expanded="false" data-item-toggle>
+              <span class="item-head-left">
+                <span class="domaine-badge">PHY</span>
+                <span class="domaine-label">Physique</span>
+                <span class="oaci-badge">4C</span>
+                <span class="result-badge nv">NV</span>
+              </span>
+              <span class="item-head-right">
+                <span class="item-kind">Action 2</span>
+                <span class="score-pill warning">50 %</span>
+                <svg class="icon chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+              </span>
+            </button>
+            <div class="collapse"><div class="collapse-inner"><div class="item-content"><span class="save-hint">Contenu de l’action replié — mêmes blocs que l’action 1.</span></div></div></div>
+          </article>
+
+        </div>
+      </article>
+
+      <!-- Groupe écart 2 replié -->
+      <article class="group-card group-collapsed">
+        <button type="button" class="group-head" aria-expanded="false" data-group-toggle>
+          <span class="group-id">
+            <span class="ref-pill">EC-2026-018</span>
+            <span class="group-sub">1 action(s) corrective(s)</span>
+          </span>
+          <span class="group-progress">
+            <span class="mini-bar"><span style="width:0%"></span></span>
+            <strong>0 %</strong>
+            <svg class="icon chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+          </span>
+        </button>
+        <div class="group-body">
+          <article class="item-card">
+            <button type="button" class="item-head" aria-expanded="false" data-item-toggle>
+              <span class="item-head-left">
+                <span class="domaine-badge">SLI</span>
+                <span class="domaine-label">Balises</span>
+                <span class="oaci-badge">3C</span>
+                <span class="result-badge nv">NV</span>
+              </span>
+              <span class="item-head-right">
+                <span class="item-kind">Action 1</span>
+                <span class="score-pill neutral">—</span>
+                <svg class="icon chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+              </span>
+            </button>
+            <div class="collapse"><div class="collapse-inner"><div class="item-content"><span class="save-hint">Contenu de l’action replié.</span></div></div></div>
+          </article>
+        </div>
+      </article>
+    </section>
+
+    <!-- ══════════════ PANEL SUIVI ══════════════ -->
+    <section id="panel-suivi" role="tabpanel" aria-labelledby="tab-suivi" hidden>
+      <div class="stats-dock">
+        <div class="stats-card">
+          <div class="stats-top">
+            <div class="stats-left">
+              <span class="stat-total">Écarts <strong>4</strong></span>
+              <span class="pill success">SA : 1</span>
+              <span class="pill danger">NS : 1</span>
+              <span class="pill warning">À vérifier : 2</span>
+            </div>
+            <div class="stats-right">
+              <span class="save-state" data-save><span class="dot"></span><span class="save-text">Sauvegardé à 14:32</span></span>
+              <button type="button" class="btn btn-sm btn-ghost"><svg class="icon"><use href="#i-book"/></svg>Guide d’évaluation</button>
+              <button type="button" class="btn btn-sm btn-primary"><svg class="icon"><use href="#i-save"/></svg>Sauvegarder</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="aerorisq-banner">
+        <span class="banner-icon"><svg class="icon"><use href="#i-brain"/></svg></span>
+        <div class="banner-body">
+          <div class="banner-title">Contrôles AERORISQ <span class="pill warning">1 écart à vérifier</span></div>
+          <p><span class="ref">EC-2026-005</span> — Risque résiduel « Moyen » avec conclusion NS : justifiez l’évolution ou ajustez le niveau.</p>
+        </div>
+        <button type="button" class="link-btn">Voir l’écart</button>
+      </div>
+
+      <!-- Écart ouvert -->
+      <article class="group-card">
+        <div class="suivi-card-head">
+          <div class="left">
+            <span class="domaine-badge">OPS</span>
+            <span class="domaine-label">Opérations</span>
+            <span class="ref-pill">EC-2026-005</span>
+            <span class="risk-badge eleve">Élevé</span>
+            <span class="oaci-badge">4C</span>
+            <span class="pill danger">En retard</span>
+          </div>
+          <div class="right">
+            <span class="result-badge ns">NS</span>
+          </div>
+        </div>
+        <div class="suivi-title">Absence de procédure formalisée pour la vérification quotidienne de l’aire de trafic</div>
+
+        <div class="suivi-subblock tinted">
+          <div class="measure-line">
+            <span class="label">Mesure de réduction des risques :</span>
+            <div class="toggle-group" data-single="true" role="group" aria-label="Mesure de réduction des risques">
+              <button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button>
+              <button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="check-table suivi measure-table">
+              <colgroup>
+                <col style="width:15%">
+                <col style="width:30%">
+                <col style="width:20%">
+                <col style="width:15%">
+                <col style="width:20%">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>Mesure prévue ou mise en œuvre</th>
+                  <th>Description</th>
+                  <th>Incidence sur l’écart</th>
+                  <th>Preuves</th>
+                  <th>Observations</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <div class="statut-stack toggle-group" data-single="true" style="display:flex;flex-direction:column" role="group" aria-label="Statut de la mesure">
+                      <button type="button" class="statut-btn" aria-pressed="false">Prévue</button>
+                      <button type="button" class="statut-btn" aria-pressed="true">En cours</button>
+                      <button type="button" class="statut-btn" aria-pressed="false">Réalisée</button>
+                    </div>
+                  </td>
+                  <td><textarea class="auto-ta" rows="2" aria-label="Description de la mesure">Rédaction et diffusion d’une check-list quotidienne de vérification de l’aire de trafic.</textarea></td>
+                  <td><textarea class="auto-ta" rows="2" aria-label="Incidence de la mesure">Réduction attendue de la probabilité d’occurrence d’un FOD non détecté.</textarea></td>
+                  <td style="text-align:center">
+                    <button type="button" class="preuve-btn">
+                      <svg class="icon"><use href="#i-file"/></svg>
+                      <span class="count">1</span>
+                      <span class="file-name">Checklist_J1.pdf</span>
+                    </button>
+                  </td>
+                  <td><textarea class="auto-ta" rows="2" aria-label="Observations terrain">Check-list diffusée le 10/12 ; mise en œuvre effective constatée sur 2 jours.</textarea></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="suivi-subblock">
+          <div class="section-label">Évolution de la criticité</div>
+          <div class="criteria-grid five">
+            <div class="criterion">
+              <div class="critic-head"><span class="criterion-label">Défenses existantes</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div>
+            </div>
+            <div class="criterion">
+              <div class="critic-head"><span class="criterion-label">Facteurs aggravants</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="false">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="true">Non</button></div></div>
+            </div>
+            <div class="criterion">
+              <div class="critic-head"><span class="criterion-label">Récurrence</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div>
+              <textarea class="auto-ta" rows="2" aria-label="Justification de la récurrence">Antécédent clôturé même site et domaine (2025).</textarea>
+            </div>
+            <div class="criterion">
+              <div class="critic-head"><span class="criterion-label">Impact opérationnel</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div>
+            </div>
+            <div class="criterion">
+              <div class="critic-head"><span class="criterion-label">Délai correction</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="false">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="true">Non</button></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="suivi-subblock tinted">
+          <div class="suivi-risk-row">
+            <span class="label">Risque initial :</span>
+            <span class="risk-badge eleve">Élevé</span>
+            <span class="oaci-badge">4C</span>
+            <span class="arrow">→</span>
+            <span class="label">Risque résiduel :</span>
+            <div class="chips toggle-group" data-single="true" role="group" aria-label="Risque résiduel">
+              <button type="button" class="toggle-btn tone-success" aria-pressed="false">Faible</button>
+              <button type="button" class="toggle-btn tone-warning" aria-pressed="true">Moyen</button>
+              <button type="button" class="toggle-btn tone-danger" aria-pressed="false">Élevé</button>
+              <button type="button" class="toggle-btn tone-danger" aria-pressed="false">Critique</button>
+            </div>
+            <span class="badge success">Amélioration ✓</span>
+            <span class="label" style="font-weight:600;color:var(--ink-3)">Indice OACI :</span>
+            <input class="oaci-input" value="3C" aria-label="Indice OACI du risque résiduel" />
+            <span class="sep"></span>
+            <span class="label">Conclusion :</span>
+            <div class="toggle-group" data-single="true" role="group" aria-label="Conclusion de l’écart">
+              <button type="button" class="toggle-btn tone-success" aria-pressed="false">SA</button>
+              <button type="button" class="toggle-btn tone-danger" aria-pressed="true">NS</button>
+              <button type="button" class="toggle-btn tone-warning" aria-pressed="false">NV</button>
+            </div>
+          </div>
+          <p class="coherence-msg">Risque passé de Élevé à Moyen — réduction partielle, à confirmer par la prochaine vérification.</p>
+          <div class="item-footer">
+            <button type="button" class="ai-btn"><svg class="icon"><use href="#i-sparkles"/></svg>Demander à l’IA d’évaluer</button>
+            <span class="save-hint">Saisie enregistrée automatiquement</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Écart replié -->
+      <article class="group-card">
+        <div class="suivi-card-head">
+          <div class="left">
+            <span class="domaine-badge">SLI</span>
+            <span class="domaine-label">Balises</span>
+            <span class="ref-pill">EC-2026-009</span>
+            <span class="risk-badge moyen">Moyen</span>
+            <span class="oaci-badge">3C</span>
+          </div>
+          <div class="right">
+            <span class="result-badge sa">SA</span>
+          </div>
+        </div>
+        <div class="suivi-title">Signalisation lumineuse de la piste secondaire — contrôle de l’alimentation de secours</div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="mock-note">
+    <span class="chip">Maquette UI</span>
+    <span>Mêmes sections, mêmes colonnes et mêmes règles métier — modernisation limitée aux finitions : hiérarchie, micro-interactions, focus clavier, sauvegarde discrète et confort de lecture.</span>
+  </footer>
+
+  <script>
+    // ── Textareas auto-extensibles ─────────────────────────────
+    const resizeTa = (el) => {
+      el.style.height = 'auto';
+      el.style.height = (el.scrollHeight + (el.offsetHeight - el.clientHeight) + 1) + 'px';
+    };
+    const resizeVisible = () => {
+      document.querySelectorAll('[role="tabpanel"]:not([hidden]) textarea.auto-ta').forEach(resizeTa);
+    };
+    document.querySelectorAll('textarea.auto-ta').forEach((ta) => {
+      resizeTa(ta);
+      ta.addEventListener('input', () => { resizeTa(ta); markSaving(); });
+    });
+
+    // ── Onglets PAC / Suivi ────────────────────────────────────
+    const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+    const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+        panels.forEach((p) => { p.hidden = p.id !== tab.getAttribute('aria-controls'); });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        requestAnimationFrame(resizeVisible);
+      });
+    });
+
+    // ── Accordéons items et groupes ───────────────────────────
+    document.querySelectorAll('[data-item-toggle]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const card = btn.closest('.item-card');
+        if (!card) return;
+        const open = !card.classList.contains('open');
+        card.classList.toggle('open', open);
+        btn.setAttribute('aria-expanded', String(open));
+        if (open) requestAnimationFrame(resizeVisible);
+      });
+    });
+    document.querySelectorAll('[data-group-toggle]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const card = btn.closest('.group-card');
+        if (!card) return;
+        const collapsed = !card.classList.contains('group-collapsed');
+        card.classList.toggle('group-collapsed', collapsed);
+        btn.setAttribute('aria-expanded', String(!collapsed));
+      });
+    });
+
+    // ── Boutons segmentés (Oui/Non, SA/NS/NV, risque...) ──────
+    document.querySelectorAll('.toggle-group').forEach((group) => {
+      const single = group.getAttribute('data-single') !== 'false';
+      group.querySelectorAll('.toggle-btn, .statut-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const pressed = btn.getAttribute('aria-pressed') === 'true';
+          if (single) {
+            group.querySelectorAll('.toggle-btn, .statut-btn').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+            if (!pressed) btn.setAttribute('aria-pressed', 'true');
+          } else {
+            btn.setAttribute('aria-pressed', String(!pressed));
+          }
+          markSaving();
+        });
+      });
+    });
+
+    // ── Indicateur de sauvegarde discret ───────────────────────
+    let saveTimer = null;
+    const formatTime = () => new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    function markSaving() {
+      document.querySelectorAll('[data-save]').forEach((el) => {
+        el.classList.add('saving');
+        const txt = el.querySelector('.save-text');
+        if (txt) txt.textContent = 'Sauvegarde…';
+      });
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        document.querySelectorAll('[data-save]').forEach((el) => {
+          el.classList.remove('saving');
+          const txt = el.querySelector('.save-text');
+          if (txt) txt.textContent = 'Sauvegardé à ' + formatTime();
+        });
+      }, 700);
+    }
+  </script>
+</body>
+</html>
