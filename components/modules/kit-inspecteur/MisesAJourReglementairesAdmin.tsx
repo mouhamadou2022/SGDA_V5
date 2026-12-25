@@ -221,7 +221,8 @@ export default function MisesAJourReglementairesAdmin({ userRole }: Props) {
               <FileText className="w-3.5 h-3.5" aria-hidden="true" /> {exportEnCours === 'word' ? 'Génération…' : 'Preuve USOAP — Word'}
             </button>
             <span className="text-[11px] text-muted-foreground">
-              Export PDF/Word signé (moteur ANACIM), classé EC 2 / EC 5 — importable dans USOAP CMA → Preuves pour rattachement aux PQ.
+              Export PDF/Word signé (moteur ANACIM), classé EC 2 / EC 5. Chaque amendement dépose aussi automatiquement
+              une preuve PDF en brouillon dans USOAP CMA → Preuves (rattachement aux PQ et validation par l’administrateur).
             </span>
           </div>
           {erreur && (

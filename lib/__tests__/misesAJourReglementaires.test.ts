@@ -15,6 +15,10 @@ import {
 } from '../reglementaire/misesAJour'
 import { construireRapportPreuveEC2, nomFichierPreuveEC2 } from '../reglementaire/preuveEC2'
 import { classerElementCritiqueDocument, normaliserElementCritiqueUsoap } from '../reglementaire/elementsCritiques'
+import {
+  construireMetaPreuveUsoap,
+  construirePayloadPreuveUsoap,
+} from '../reglementaire/collectePreuveUsoap'
 
 const update = (patch: Partial<MiseAJourReglementaire> = {}): MiseAJourReglementaire => ({
   id: 'u1',
@@ -220,5 +224,62 @@ describe('journal des amendements documentaires (preuve EC 2)', () => {
   test('nom de fichier de preuve daté (PDF / Word)', () => {
     expect(nomFichierPreuveEC2('pdf', new Date(2026, 5, 15))).toBe('preuve-usoap-mises-a-jour-anacim-20260615.pdf')
     expect(nomFichierPreuveEC2('docx', new Date(2026, 5, 15))).toBe('preuve-usoap-mises-a-jour-anacim-20260615.docx')
+  })
+
+  test('construit la collecte automatique USOAP : document EC 2/R1 et preuve brouillon', () => {
+    const meta = construireMetaPreuveUsoap({
+      documentId: 'doc-ras',
+      nomDocument: 'RAS 14 Volume I',
+      typeDocument: 'reglementation',
+      versionPrecedente: 'v1.0',
+      versionNouvelle: 'v1.1',
+      motif: 'Intégration amendement OACI 14',
+      datePreuve: '2026-06-15',
+      numeroAmendement: '14',
+      referenceAmendement: 'Décision ANACIM',
+      miseAJourId: 'maj-1',
+      fichierNom: 'ras14-v1.1.pdf',
+      auteurNom: 'Awa Ndiaye',
+    })
+    expect(meta.elementCritique).toBe('EC-2')
+    expect(meta.rubrique).toEqual({ code: 'R1', libelle: 'Cadre légal et réglementaire' })
+    expect(meta.titreDocument).toContain('Preuve USOAP CMA — RAS 14 Volume I (v1.0 → v1.1)')
+    expect(meta.referenceDocument).toBe('KIT-EC-2-doc-ras')
+    expect(meta.extraitTexte).toContain('EC-2')
+    expect(meta.extraitTexte).toContain('Intégration amendement OACI 14')
+    expect(meta.localisationJsonb).toMatchObject({
+      source: 'kit_inspecteur',
+      element_critique: 'EC-2',
+      rubrique_suggeree: 'R1',
+      document_kit_id: 'doc-ras',
+      mise_a_jour_id: 'maj-1',
+    })
+    const payload = construirePayloadPreuveUsoap(meta, 'usoap-doc-1', 'version-1')
+    expect(payload).toMatchObject({
+      document_id: 'usoap-doc-1',
+      version_id: 'version-1',
+      date_preuve: '2026-06-15',
+      nature: 'documentaire',
+      pertinence: 'directe',
+      source_creation: 'import',
+    })
+    expect(String(payload.extrait_texte)).toContain('Awa Ndiaye')
+  })
+
+  test('classe la collecte automatique d’un guide en EC 5 / R2', () => {
+    const meta = construireMetaPreuveUsoap({
+      documentId: 'doc-guide',
+      nomDocument: 'Guide SGS',
+      typeDocument: 'guide',
+      typeDocumentOaci: 'Guides',
+      versionPrecedente: 'v2.0',
+      versionNouvelle: 'v2.1',
+      motif: 'Mise à jour des procédures',
+      datePreuve: '2026-06-15',
+    })
+    expect(meta.elementCritique).toBe('EC-5')
+    expect(meta.rubrique).toEqual({ code: 'R2', libelle: 'Politiques, manuels et procédures' })
+    expect(meta.referenceDocument).toBe('KIT-EC-5-doc-guide')
+    expect(meta.extraitTexte).toContain('Guides, procédures et processus')
   })
 })

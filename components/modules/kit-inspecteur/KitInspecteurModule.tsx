@@ -76,8 +76,13 @@ import {
   type JournalAmendement,
   type OrigineAmendement,
 } from '@/lib/reglementaire/misesAJour';
-import { creerRegulatoryUpdate } from '@/lib/datastore/regulatoryUpdates';
+import {
+  creerRegulatoryUpdate,
+  listerRegulatoryUpdates,
+  listerSuivisRegulatoryUpdates,
+} from '@/lib/datastore/regulatoryUpdates';
 import { classerElementCritiqueDocument } from '@/lib/reglementaire/elementsCritiques';
+import { collecterPreuveUsoapDepuisAmendement } from '@/lib/services/collectePreuveUsoap';
 
 interface KitInspecteurModuleProps {
   userRole: string;
@@ -1243,6 +1248,72 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
             canal: 'in_app',
             data: { module: 'operator-documentations', update_id: resJournal.data?.id },
           }))
+        }
+
+        // Collecte automatique de la preuve candidate dans USOAP CMA (brouillon,
+        // à rattacher aux PQ et à valider par l'administrateur). Un échec de
+        // collecte ne remet pas en cause l'amendement ni le journal.
+        try {
+          const [resUpdates, resSuivis] = await Promise.all([
+            listerRegulatoryUpdates({ includeArchives: true }),
+            listerSuivisRegulatoryUpdates(),
+          ])
+          if (resUpdates.error || !resUpdates.data) {
+            throw new Error(resUpdates.error || 'Journal des mises à jour indisponible')
+          }
+          const docsStore = useAppStore.getState().kitDocuments || []
+          const collecte = await collecterPreuveUsoapDepuisAmendement({
+            source: {
+              misesAJour: resUpdates.data,
+              documents: docsStore.map(d => ({
+                id: d.id,
+                nom: d.nom,
+                version: d.version,
+                type_document: d.type_document,
+                type_document_oaci: d.type_document_oaci || null,
+                reference_base: d.reference_base || null,
+                fichier_nom: d.fichier_nom,
+                fichier_url: d.fichier_url,
+                domaines: d.domaines,
+              })),
+              suivis: resSuivis.data || [],
+              aerodromes: aerodromes.map(a => ({ id: a.id, code_oaci: a.code_oaci, nom: a.nom })),
+              utilisateurs: utilisateurs.map(u => ({ id: u.id, nom: u.nom, prenom: u.prenom, email: u.email })),
+            },
+            amendement: {
+              documentId: selectedDocument.id,
+              nomDocument: formData.nom,
+              typeDocument: formData.type_document,
+              typeDocumentOaci: formData.type_document_oaci || null,
+              referenceBase: selectedDocument.reference_base || null,
+              versionPrecedente: selectedDocument.version || null,
+              versionNouvelle: formData.version,
+              motif: formData.motif_amendement.trim(),
+              datePreuve: new Date().toISOString().slice(0, 10),
+              numeroAmendement: formData.numero_amendement.trim() || null,
+              referenceAmendement: formData.reference_amendement.trim() || null,
+              miseAJourId: resJournal.data?.id || null,
+              fichierNom: formData.fichier?.name || selectedDocument.fichier_nom || null,
+              auteurNom: auteurNom || null,
+            },
+          })
+          addNotification?.({
+            user_id: user?.id || '',
+            type: 'success',
+            title: 'Preuve collectée dans USOAP CMA',
+            message: `Preuve ${collecte.elementCritique} créée en brouillon (rubrique ${collecte.rubriqueSuggeree}) — à rattacher aux PQ et valider dans USOAP CMA → Preuves.`,
+            canal: 'in_app',
+            data: { module: 'usoap-aga', preuve_id: collecte.preuveId, document_id: collecte.documentId },
+          })
+        } catch (errCollecte) {
+          const detail = errCollecte instanceof Error ? errCollecte.message : 'Erreur inconnue'
+          addNotification?.({
+            user_id: user?.id || '',
+            type: 'warning',
+            title: 'Collecte USOAP CMA non effectuée',
+            message: `Le document et le journal sont enregistrés, mais la preuve n’a pas pu être déposée dans USOAP CMA (${detail}).`,
+            canal: 'in_app',
+          })
         }
       }
 
