@@ -1,8 +1,11 @@
 ﻿// components/modules/certification/CertificationModule.tsx
 'use client';
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useState, useMemo, useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import {
+  createPortal } from 'react-dom';
 import { FormShell } from '@/components/ui/FormShell';
 import {
   Shield,
@@ -24,7 +27,6 @@ import {
   User,
   Users,
   Paperclip,
-  Brain,
   Loader2,
   Upload,
   BarChart3,
@@ -32,7 +34,7 @@ import {
   Search,
   ChevronRight,
   Archive,
-} from 'lucide-react';
+} from 'lucide-react'
 
 import { useOptimizedStore, useGlobalTransition } from '@/lib/performance/globalOptimizer';
 import { useAppStore, Aerodrome, Certification, CertificationPhaseData, Planning } from '@/lib/store';
@@ -2548,7 +2550,7 @@ export default function CertificationModule({ userRole: userRoleProp, user: user
                     className="action-button text-brand"
                     title="Analyser avec IA"
                   >
-                    {isIaAnalyzing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Brain className="w-4 h-4" />}
+                    {isIaAnalyzing ? <Loader2 className="w-4 h-4 animate-spin" /> : <AerorisqMark className="w-4 h-4" />}
                   </button>
                 </>
               }

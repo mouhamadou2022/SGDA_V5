@@ -1,8 +1,10 @@
 // components/modules/dossiers/DetailsModal.tsx
 'use client'
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useState, memo, useEffect } from 'react'
-import { FolderOpen, User, Send, Clock, FileText, Download, CheckCircle2, Upload, X, Eye, Brain, ListChecks, Loader2, Trash2, ShieldCheck, RotateCcw } from 'lucide-react'
+import { FolderOpen, User, Send, Clock, FileText, Download, CheckCircle2, Upload, X, Eye, ListChecks, Loader2, Trash2, ShieldCheck, RotateCcw } from 'lucide-react'
 import { FormShell } from '@/components/ui/FormShell'
 import { useAppStore, type Dossier, type DossierAnalyseResult } from '@/lib/store'
 import { uploadPreuveFile, uploadDossierFile } from '@/lib/dossierFileUpload'
@@ -52,7 +54,7 @@ function AnalyseResultPanel({ analyse }: { analyse: DossierAnalyseResult }) {
     <div className="space-y-2 p-2 bg-brand-soft/40 rounded-lg border border-border">
       <div className="flex items-center justify-between">
         <p className="text-xs font-semibold text-brand flex items-center gap-1">
-          <Brain className="w-3.5 h-3.5" /> Avis IA — {analyse.nom_fichier}
+          <AerorisqMark className="w-3.5 h-3.5" /> Avis IA — {analyse.nom_fichier}
         </p>
         <div className="flex items-center gap-2">
           <span className={`${getCouleurScore(analyse.score_global)} text-xs`}>{analyse.score_global}/100</span>
@@ -157,7 +159,7 @@ function ChecklistTraitementSection({ dossier, canProcess }: ChecklistTraitement
           disabled={loading}
           className="btn btn-primary btn-xs gap-1"
         >
-          {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Brain className="w-3 h-3" />}
+          {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <AerorisqMark className="w-3 h-3" />}
           {items.length > 0 ? 'Régénérer' : 'Générer par IA'}
         </button>
         )}
@@ -837,7 +839,7 @@ export default function DetailsModal({
                     >
                       {analysingFile === f.nom
                         ? <Loader2 className="w-3 h-3 animate-spin" />
-                        : <Brain className="w-3 h-3 text-brand" />}
+                        : <AerorisqMark className="w-3 h-3 text-brand" />}
                       {analysingFile === f.nom ? 'Analyse en cours...' : 'Analyser par IA'}
                     </button>
                     )}

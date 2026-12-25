@@ -4,10 +4,19 @@
 
 'use client'
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useState, useRef, useEffect } from 'react'
 import {
-  X, ChevronDown, Check, FileText, Upload,
-  Brain, Calendar, RefreshCw, Tag, Briefcase,
+  X,
+  ChevronDown,
+  Check,
+  FileText,
+  Upload,
+  Calendar,
+  RefreshCw,
+  Tag,
+  Briefcase,
 } from 'lucide-react'
 import { FormShell, FormProgressContext } from '@/components/ui/FormShell'
 import { Card } from '@/components/ui/card'
@@ -146,7 +155,7 @@ export function KitDocForm({
 
           <div className="form-field">
             <label className="filter-label">
-              <Brain className="w-3 h-3 inline mr-1" />
+              <AerorisqMark className="w-3 h-3 inline mr-1" />
               Type OACI / Référence
             </label>
             <select aria-label="Type OACI / Référence"

@@ -10,17 +10,43 @@
 //   ?type=mixte     → onglets Standard / PAC / Suivi dans la même page
 'use client';
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { createPortal } from 'react-dom';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { useAppStore } from '@/lib/store';
-import type { Ecart, FicheBriefing } from '@/lib/store';
 import {
-  ArrowLeft, Save, Wifi, WifiOff, ClipboardList, Brain, Sparkles,
-  AlertTriangle, Shield, CheckCircle2, AlertCircle, ChevronDown,
-  Activity, LayoutGrid, FileText, Eye, Trash2, Upload, X, Check, Loader2,
-  Users, Target, Download, Lock,
-} from 'lucide-react';
+  createPortal } from 'react-dom';
+import { useParams,
+  useRouter,
+  useSearchParams } from 'next/navigation';
+import { useAppStore } from '@/lib/store';
+import type { Ecart,
+  FicheBriefing } from '@/lib/store';
+import {
+  ArrowLeft,
+  Save,
+  Wifi,
+  WifiOff,
+  ClipboardList,
+  Sparkles,
+  AlertTriangle,
+  Shield,
+  CheckCircle2,
+  AlertCircle,
+  ChevronDown,
+  Activity,
+  LayoutGrid,
+  FileText,
+  Eye,
+  Trash2,
+  Upload,
+  X,
+  Check,
+  Loader2,
+  Users,
+  Target,
+  Download,
+  Lock,
+} from 'lucide-react'
 import { kitDocAgent } from '@/lib/ia/agents/kitDocAgent';
 import { filtresTemplatesParType, peutPreparerSurveillance } from '@/lib/planning-lancement';
 import { accesExpertPlanningAutorise } from '@/lib/certification/perimetreExpertTemporaire';
@@ -479,7 +505,7 @@ function PACChecklistItem({ item, onUpdate }: { item: PACItem; onUpdate: (item: 
           {!item.resultat && item.prediction && item.confiance && (
             <div className="mx-3 mb-2 p-2 bg-brand/5 rounded-lg border border-brand/20">
               <div className="flex items-center gap-2 text-xs">
-                <Brain className="w-3 h-3 text-brand" />
+                <AerorisqMark className="w-3 h-3 text-brand" />
                 <span className="font-medium text-brand">
                   Prédiction : {item.prediction === 'SA' ? 'Satisfaisant (SA)' : 'Non satisfaisant (NS)'}
                 </span>
@@ -697,7 +723,7 @@ function StandardContent({
           <div className="card-content p-4">
             <div className="flex items-center justify-between flex-wrap gap-3">
               <div className="flex items-center gap-3">
-                <Brain className="w-6 h-6 text-brand" />
+                <AerorisqMark className="w-6 h-6 text-brand" />
                 <div>
                   <p className="font-semibold text-sm">Évaluation de la maturité SGS</p>
                   <p className="text-xs text-muted-foreground">
@@ -844,7 +870,12 @@ export default function PreparationChecklistPage() {
     const resolution = resoudreChecklist(
       planning.portee || [],
       filtresTemplatesParType(planning.type),
-      { type_entite: aerodrome.type_entite, helistation: aerodrome.helistation, piste_principale: aerodrome.piste_principale },
+      {
+        type_entite: aerodrome.type_entite,
+        helistation: aerodrome.helistation,
+        piste_principale: aerodrome.piste_principale,
+        statut_certification: planning.type === 'homologation' ? 'homologue' : aerodrome.statut_certification,
+      },
     );
     if (!resolution || !resolution.id.includes('HELI_')) return true;
     const attendus = collectItemIds(resolution.checklist);
@@ -991,7 +1022,12 @@ export default function PreparationChecklistPage() {
           const resolution = resoudreChecklist(
             planning.portee || [],
             filtresTemplatesParType(planning.type),
-            aerodrome ? { type_entite: aerodrome.type_entite, helistation: aerodrome.helistation, piste_principale: aerodrome.piste_principale } : undefined,
+            aerodrome ? {
+              type_entite: aerodrome.type_entite,
+              helistation: aerodrome.helistation,
+              piste_principale: aerodrome.piste_principale,
+              statut_certification: planning.type === 'homologation' ? 'homologue' : aerodrome.statut_certification,
+            } : (planning.type === 'homologation' ? { statut_certification: 'homologue' } : undefined),
           )
           const master = resolution
           if (master) {
@@ -1168,7 +1204,12 @@ export default function PreparationChecklistPage() {
       const resolution = resoudreChecklist(
         planning.portee || [],
         filtresTemplatesParType(planning.type),
-        aerodrome ? { type_entite: aerodrome.type_entite, helistation: aerodrome.helistation, piste_principale: aerodrome.piste_principale } : undefined,
+        aerodrome ? {
+          type_entite: aerodrome.type_entite,
+          helistation: aerodrome.helistation,
+          piste_principale: aerodrome.piste_principale,
+          statut_certification: planning.type === 'homologation' ? 'homologue' : aerodrome.statut_certification,
+        } : (planning.type === 'homologation' ? { statut_certification: 'homologue' } : undefined),
       );
       if (annule || !resolution) return;
       setDomainesManquants(resolution.manquants);
@@ -1441,7 +1482,7 @@ export default function PreparationChecklistPage() {
     pac: <Shield className="w-4 h-4 text-white" />,
     suivi: <AlertTriangle className="w-4 h-4 text-white" />,
     mixte: <LayoutGrid className="w-4 h-4 text-white" />,
-    sgs: <Brain className="w-4 h-4 text-white" />,
+    sgs: <AerorisqMark className="w-4 h-4 text-white" />,
   };
 
   // Onglet actif à afficher
@@ -1513,7 +1554,7 @@ export default function PreparationChecklistPage() {
                     onClick={() => setShowAiAssistant(!showAiAssistant)}
                     className={`btn btn-sm gap-1.5 ${showAiAssistant ? 'btn-primary' : 'btn-secondary'}`}
                   >
-                    <Brain className="w-3.5 h-3.5" /> IA
+                    <AerorisqMark className="w-3.5 h-3.5" /> IA
                   </button>
                   <button onClick={handleSave} className="btn btn-sm btn-primary gap-1.5" disabled={isSaving}>
                     <Save className="w-3.5 h-3.5" /> Sauvegarder
@@ -1616,7 +1657,7 @@ export default function PreparationChecklistPage() {
             <div className="card-content p-3">
               <div className="flex items-start gap-3">
                 <div className="rounded-full bg-brand-soft dark:bg-brand/50 p-1.5 flex-shrink-0">
-                  <Brain className="w-4 h-4 text-brand" />
+                  <AerorisqMark className="w-4 h-4 text-brand" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-brand dark:text-brand/80 flex items-center gap-1.5">
@@ -1628,7 +1669,7 @@ export default function PreparationChecklistPage() {
                 </div>
                 <button onClick={handleBatchPredict} disabled={iaBatchLoading}
                   className="btn btn-sm btn-secondary gap-1.5 shrink-0">
-                  {iaBatchLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Brain className="w-3 h-3" />}
+                  {iaBatchLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <AerorisqMark className="w-3 h-3" />}
                   Enrichir
                 </button>
               </div>
@@ -1863,7 +1904,7 @@ export default function PreparationChecklistPage() {
                       className="btn btn-sm btn-secondary gap-1.5"
                       disabled={briefingLoading}
                     >
-                      <Brain className="w-3 h-3" /> Régénérer
+                      <AerorisqMark className="w-3 h-3" /> Régénérer
                     </button>
                   </div>
                 </>

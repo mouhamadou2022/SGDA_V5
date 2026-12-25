@@ -5,6 +5,8 @@
 
 'use client'
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import { useMemo, useState, useEffect, useCallback } from 'react'
 import { Card } from '@/components/ui/card'
 import {
@@ -17,7 +19,7 @@ import {
   type ModeleAnalyseInput,
 } from '@/lib/ia/modelSelector'
 import { traduireRecommandationEnClair, type RecommandationClaire } from '@/lib/ia/modelSelectorIA'
-import { GitBranch, ListTree, Settings2, Sparkles, CheckCircle2, Loader2, Activity, Timer, AlertTriangle, Share2, Target, Brain, Network } from 'lucide-react'
+import { GitBranch, ListTree, Settings2, Sparkles, CheckCircle2, Loader2, Activity, Timer, AlertTriangle, Share2, Target, Network } from 'lucide-react'
 
 const ICONES: Record<ModeleAnalyse, React.ElementType> = {
   bowtie: GitBranch,
@@ -28,7 +30,7 @@ const ICONES: Record<ModeleAnalyse, React.ElementType> = {
   evt: AlertTriangle,
   copula: Share2,
   thompson: Target,
-  bayes: Brain,
+  bayes: AerorisqMark,
   rf: Network,
 }
 

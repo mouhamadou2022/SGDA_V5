@@ -1,11 +1,17 @@
 'use client'
 
-import { useEffect } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
+import {
+  useEffect } from 'react'
+import { useParams,
+  useRouter } from 'next/navigation'
 import { useAppStore } from '@/lib/store'
 import KitChecklistPreview from '@/components/modules/kit-inspecteur/KitChecklistPreview'
 import { ModuleSkeleton } from '@/components/ui/skeleton'
-import { ArrowLeft, Brain, FileText } from 'lucide-react'
+import { ArrowLeft,
+  FileText,
+} from 'lucide-react'
 
 export default function KitChecklistPreviewPage() {
   const params = useParams()
@@ -61,7 +67,7 @@ export default function KitChecklistPreviewPage() {
               </button>
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand to-brand flex items-center justify-center">
-                  <Brain className="w-5 h-5 text-white" />
+                  <AerorisqMark className="w-5 h-5 text-white" />
                 </div>
                 <div>
                   <h1 className="text-xl font-bold text-foreground">

@@ -1,16 +1,41 @@
 'use client';
-import { formatDateCourte } from '@/lib/utils';
 
-import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
+import {
+  formatDateCourte } from '@/lib/utils';
+
+import React,
+  { useState,
+  useMemo,
+  useCallback,
+  useRef,
+  useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { StylusCanvas } from '@/components/modules/checklist/StylusCanvas';
 import { AutoResizeTextarea } from '@/components/ui/AutoResizeTextarea';
 import { SignaturePadWithColor } from '@/components/modules/signatures/SignaturePadWithColor';
 import {
-  Shield, ChevronDown, ChevronRight, CheckCircle, Info, FileText,
-  Save, X, TrendingUp, Brain, Upload, Eye, PenLine,
-  Plus, Trash2, Keyboard, Type, Loader2, Sparkles, ArrowLeft, CheckCircle2,
-} from 'lucide-react';
+  Shield,
+  ChevronDown,
+  ChevronRight,
+  CheckCircle,
+  Info,
+  FileText,
+  Save,
+  X,
+  TrendingUp,
+  Upload,
+  Eye,
+  PenLine,
+  Plus,
+  Trash2,
+  Keyboard,
+  Type,
+  Loader2,
+  Sparkles,
+  ArrowLeft,
+  CheckCircle2,
+} from 'lucide-react'
 import { Card } from '@/components/ui/card';
 import { useAppStore } from '@/lib/store';
 import { EquipeNoms } from './EquipeNoms';
@@ -557,7 +582,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                             )}
                             {q.prefilled && !q.generatedByIA && (
                               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] font-medium bg-brand-soft text-brand border border-brand/20">
-                                <Brain className="w-2.5 h-2.5" />
+                                <AerorisqMark className="w-2.5 h-2.5" />
                                 Suggéré
                               </span>
                             )}
@@ -1424,7 +1449,7 @@ export function SGSEvaluationModal({
         <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
           <div className="modal-header bg-gradient-to-r from-brand/10 to-transparent sticky top-0 z-10">
             <div className="modal-title">
-              <Brain className="w-5 h-5 text-brand" />
+              <AerorisqMark className="w-5 h-5 text-brand" />
               Évaluation de la maturité SGS — Modèle PAOE (RAS 19 et RAS 14)
             </div>
             <button aria-label="Fermer" className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>

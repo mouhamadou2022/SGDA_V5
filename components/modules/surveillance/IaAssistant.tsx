@@ -2,8 +2,13 @@
 // Extrait de SurveillanceEcartsRedaction (comportement identique).
 'use client';
 
-import { useState } from 'react';
-import { Brain, Loader2, Send } from 'lucide-react';
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
+import {
+  useState } from 'react';
+import { Loader2,
+  Send,
+} from 'lucide-react'
 import { focusClass } from './ecartsRedactionUtils';
 
 // ─────────────────────────────────────────────────────────────
@@ -28,13 +33,13 @@ export function IaAssistant({ onQuestion, isAsking }: { onQuestion: (question: s
         className="action-button text-brand"
         aria-label="Assistant AERORISQ" title="Assistant AERORISQ"
       >
-        <Brain className="w-4 h-4" />
+        <AerorisqMark className="w-4 h-4" />
       </button>
 
       {show && (
         <div className="absolute right-0 top-full mt-2 w-80 bg-background border border-border rounded-xl shadow-lg z-50 p-3">
           <div className="flex items-center gap-2 mb-2">
-            <Brain className="w-4 h-4 text-brand" />
+            <AerorisqMark className="w-4 h-4 text-brand" />
             <span className="text-sm font-semibold">Assistant AERORISQ</span>
           </div>
           <div className="flex gap-2">

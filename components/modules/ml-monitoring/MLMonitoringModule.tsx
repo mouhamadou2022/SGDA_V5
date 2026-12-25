@@ -8,20 +8,40 @@
 
 'use client'
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useState, useMemo, useEffect, useCallback } from 'react'
-import { useAppStore } from '@/lib/store'
+import {
+  useAppStore } from '@/lib/store'
 import type { MLRiskCorrelationData } from '@/lib/store/advancedModelsSlice'
 import type { AuthUser } from '@/lib/auth'
-import type { RecalibrationAlertRecord, ProfilRisque, Ecart, Surveillance, AmdecAnalyse, ArbreFTA, EvenementSecurite } from '@/lib/store'
-import type { ModelTrainingConfig, TrainingHistoryEntry, TrainingStats } from '@/lib/store/models'
+import type { RecalibrationAlertRecord,
+  ProfilRisque,
+  Ecart,
+  Surveillance,
+  AmdecAnalyse,
+  ArbreFTA,
+  EvenementSecurite } from '@/lib/store'
+import type { ModelTrainingConfig,
+  TrainingHistoryEntry,
+  TrainingStats } from '@/lib/store/models'
 import { Card } from '@/components/ui/card'
 import { ModuleHeader } from '@/components/layout/ModuleHeader'
-import { HelpModal, type HelpSection } from '@/components/ui/HelpModal'
-import { getABStats, clearABHistory } from '@/lib/ab_testing'
-import { engineFeedback, type EngineLearningStats } from '@/lib/ia/engines/engineFeedback'
-import { inspecteurMonitoring, type CapaciteInspecteur, CAPACITES_INSPECTEUR, type InspecteurMonitoringStats } from '@/lib/ia/engines/inspecteurMonitoring'
+import { HelpModal,
+  type HelpSection } from '@/components/ui/HelpModal'
+import { getABStats,
+  clearABHistory } from '@/lib/ab_testing'
+import { engineFeedback,
+  type EngineLearningStats } from '@/lib/ia/engines/engineFeedback'
+import { inspecteurMonitoring,
+  type CapaciteInspecteur,
+  CAPACITES_INSPECTEUR,
+  type InspecteurMonitoringStats } from '@/lib/ia/engines/inspecteurMonitoring'
 import { statsCacheOutils } from '@/lib/ia/pilote/bouclePilote'
-import { makeProvenance, classifyProvenance, provenanceBadgeClass, isLearned } from '@/lib/ia/models/provenance'
+import { makeProvenance,
+  classifyProvenance,
+  provenanceBadgeClass,
+  isLearned } from '@/lib/ia/models/provenance'
 import { EnClairNote } from './EnClairNote'
 import { GlossaireML } from './GlossaireML'
 import { confirmDialog } from '@/lib/confirmDialog'
@@ -29,23 +49,49 @@ import { CompteurPoidsAprentissage } from './CompteurPoidsAprentissage'
 import { recommanderModeleAnalyse } from '@/lib/ia/modelSelector'
 import ApprentissageCard from './ApprentissageCard'
 import type { ModeleBenchmarkId } from '@/lib/ia/benchmark'
-import { minBenchmarkDatasetSize, MIN_TRAIN_SAMPLES } from '@/lib/ia/benchmark'
+import { minBenchmarkDatasetSize,
+  MIN_TRAIN_SAMPLES } from '@/lib/ia/benchmark'
 
 // Le benchmark fait un holdout 75/25 : le dataset affiché doit laisser
 // MIN_TRAIN_SAMPLES à l'entraînement (10 échantillons → 7 en train → échec RF).
 const MIN_BENCHMARK = minBenchmarkDatasetSize()
 const MIN_RF_TRAIN = MIN_TRAIN_SAMPLES
-import { MODELE_LABELS, DEFAULT_BENCHMARK_CONFIG, MODEL_HYPERPARAMS, configEstPersonnalisee } from '@/lib/ia/benchmark'
+import { MODELE_LABELS,
+  DEFAULT_BENCHMARK_CONFIG,
+  MODEL_HYPERPARAMS,
+  configEstPersonnalisee } from '@/lib/ia/benchmark'
 import type { BenchmarkConfig } from '@/lib/ia/benchmark'
 import {
-  XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, CartesianGrid,
-} from 'recharts'
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  CartesianGrid,
+  } from 'recharts'
 import { BoutonRapportIA } from '@/components/ui/BoutonRapportIA'
 import {
-  Brain, Target, TrendingUp, AlertTriangle, CheckCircle2, RefreshCw,
-  Database, Download, Upload, RotateCcw,
-  BookOpen, FlaskConical, Network, Users, Cpu,
-  Play, Trophy, Settings, SlidersHorizontal, FileText, Info,
+  Target,
+  TrendingUp,
+  AlertTriangle,
+  CheckCircle2,
+  RefreshCw,
+  Database,
+  Download,
+  Upload,
+  RotateCcw,
+  BookOpen,
+  FlaskConical,
+  Network,
+  Users,
+  Cpu,
+  Play,
+  Trophy,
+  Settings,
+  SlidersHorizontal,
+  FileText,
+  Info,
 } from 'lucide-react'
 
 interface Props { user: AuthUser }
@@ -223,7 +269,7 @@ export default function MLMonitoringModule({ user }: Props) {
   return (
     <div className="space-y-6 animate-fade-in" data-module="ml-monitoring" data-role={user?.role}>
       <ModuleHeader
-        icon={<Brain className="h-8 w-8 text-brand" />}
+        icon={<AerorisqMark className="h-8 w-8 text-brand" />}
         title="Monitoring ML"
         description={isAdmin
           ? 'Supervision, entraînement et calibration des modèles d’intelligence artificielle'
@@ -947,7 +993,7 @@ function AerorisqCard({ isAdmin, pacStats, detailedStats, stats, currentModel, m
   aerodromeId?: string
 }) {
   return (
-    <Card icon={<Brain className="h-4 w-4 text-brand" />} title="4. AERORISQ — simulation, entraînement & expérimentation">
+    <Card icon={<AerorisqMark className="h-4 w-4 text-brand" />} title="4. AERORISQ — simulation, entraînement & expérimentation">
       <EnClairNote module="ml-card-4" aerodromeId={aerodromeId} aQuoiCaSert="Gère le moteur de décision global : calibration du modèle, tests A/B (formules vs réseaux de neurones), apprentissage PAC et configuration de l'auto-entraînement." commentLire="La précision globale et les taux de faux positifs/négatifs reflètent la qualité du modèle courant. Le test A/B montre quel moteur gagne le plus souvent : Neural Net ou Formules. « Recalibrer » ré-entraîne le modèle sur vos retours." />
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Entraînement / modèle courant */}

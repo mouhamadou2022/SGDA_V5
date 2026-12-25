@@ -6,8 +6,10 @@
 
 'use client'
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useEffect, useState } from 'react'
-import { Brain } from 'lucide-react'
+
 import { Card } from '@/components/ui/card'
 import { EnClairNote } from './EnClairNote'
 import {
@@ -39,7 +41,7 @@ export function ApprentissageCard({ aerodromeId }: { aerodromeId?: string }) {
   const aerorisqLocal = (statut?.modelesLocaux || []).some(m => m.startsWith('aerorisq'))
 
   return (
-    <Card icon={<Brain className="h-4 w-4 text-brand" aria-hidden="true" />} title="5. Apprentissage AERORISQ — données réelles">
+    <Card icon={<AerorisqMark className="h-4 w-4 text-brand" aria-hidden="true" />} title="5. Apprentissage AERORISQ — données réelles">
       <EnClairNote
         module="ml-card-5"
         aerodromeId={aerodromeId}

@@ -1,12 +1,18 @@
 'use client'
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import {
+  useParams,
+  useRouter } from 'next/navigation'
 import { useAppStore } from '@/lib/store'
 import { confirmDialog } from '@/lib/confirmDialog'
 import { ChecklistTableEditor } from '@/components/checklist-editor/ChecklistTableEditor'
 import { ChatIALateral } from '@/components/checklist-editor/ChatIALateral'
-import { fusionnerDomainesIA, domainesTouchesIA, domaineEstTouche } from '@/lib/checklistMerge'
+import { fusionnerDomainesIA,
+  domainesTouchesIA,
+  domaineEstTouche } from '@/lib/checklistMerge'
 import { normaliserQuestionsEtReferences } from '@/lib/checklistNumerotation'
 import { regrouperHierarchieParDomaine } from '@/lib/checklistRegroupement'
 import { resumerDomainesChecklist } from '@/lib/checklistTemplatesOrganisation'
@@ -16,7 +22,22 @@ import { inspecteurVirtuel } from '@/lib/ia/agents/inspecteurVirtuelAgent'
 import type { DomaineChecklist } from '@/types/checklist'
 import { SGS_COMPOSANTES_STRUCTURE } from '@/types/checklist'
 
-import { ArrowLeft, Save, CheckCircle2, RefreshCw, Search, FileText, AlertTriangle, XCircle, Brain, Sparkles, Loader2, FileDown, FileSpreadsheet, Shield, Undo2, Redo2 } from 'lucide-react'
+import { ArrowLeft,
+  Save,
+  CheckCircle2,
+  RefreshCw,
+  Search,
+  FileText,
+  AlertTriangle,
+  XCircle,
+  Sparkles,
+  Loader2,
+  FileDown,
+  FileSpreadsheet,
+  Shield,
+  Undo2,
+  Redo2,
+} from 'lucide-react'
 
 const VALID_TEMPLATE_TYPES = ['IT', 'SOP', 'QSC', 'SGS', 'VALIDATION_SITE', 'HMG', 'COP', 'AUT'] as const
 
@@ -664,7 +685,7 @@ export default function KitChecklistEditorPage() {
           {isSgs && (
             <button onClick={() => setSgsChatOpen(open => !open)}
               className={`btn btn-sm gap-1.5 ${sgsChatOpen ? 'btn-primary' : 'btn-secondary'}`} title="Modifier ou améliorer la checklist SGS avec l'assistant IA">
-              <Brain className="w-3 h-3" /> {sgsChatOpen ? 'Fermer Chat IA' : 'Chat IA'}
+              <AerorisqMark className="w-3 h-3" /> {sgsChatOpen ? 'Fermer Chat IA' : 'Chat IA'}
             </button>
           )}
           <button onClick={handleRegenerate}

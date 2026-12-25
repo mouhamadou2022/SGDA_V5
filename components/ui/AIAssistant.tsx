@@ -1,8 +1,23 @@
 // components/ui/AIAssistant.tsx
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
-import { Brain, X, Send, Loader2, Minimize2, Maximize2, Trash2, RefreshCw, Mic, MicOff, Zap } from 'lucide-react';
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
+import {
+  useState,
+  useEffect,
+  useRef } from 'react';
+import { X,
+  Send,
+  Loader2,
+  Minimize2,
+  Maximize2,
+  Trash2,
+  RefreshCw,
+  Mic,
+  MicOff,
+  Zap,
+} from 'lucide-react'
 import { assistantAgent } from '@/lib/ia/agents/assistantAgent';
 import type { ActionSuggestion, SourceReference } from '@/lib/ia/agents/assistantAgent';
 import { Markdown } from '@/components/ui/markdown';
@@ -475,7 +490,7 @@ export function AIAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
         style={{ left: position.x, top: position.y }}
         onMouseDown={handleMouseDown}
       >
-        <Brain className="w-5 h-5 text-white" />
+        <AerorisqMark className="w-5 h-5 text-white" />
       </button>
     );
   }
@@ -491,7 +506,7 @@ export function AIAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
         onMouseDown={handlePanelMouseDown}
       >
         <div className="flex items-center gap-2">
-          <Brain className="w-5 h-5 text-brand" />
+          <AerorisqMark className="w-5 h-5 text-brand" />
           <span className="font-semibold text-sm">Assistant AERORISQ</span>
           <span className="text-[11px] text-muted-foreground">Ctrl+J</span>
         </div>
@@ -542,7 +557,7 @@ export function AIAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
           <div className="p-4 min-h-[300px] max-h-[400px] overflow-y-auto space-y-3">
             {conversation.length === 0 ? (
               <div className="text-center text-muted-foreground">
-                <Brain className="w-10 h-10 mx-auto mb-2 opacity-30" />
+                <AerorisqMark className="w-10 h-10 mx-auto mb-2 opacity-30" />
                 <p className="text-sm">Posez-moi une question sur l'application</p>
                 <p className="text-xs mt-1">Ex: "Détaille l'écart ECA-2026-042" ou "Rapport de surveillance pour GOOY"</p>
               </div>

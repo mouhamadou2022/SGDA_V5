@@ -1,7 +1,9 @@
 'use client';
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useState, useMemo } from 'react';
-import { Brain, ChevronDown, ChevronRight, AlertTriangle, TrendingUp } from 'lucide-react';
+import { ChevronDown, ChevronRight, AlertTriangle, TrendingUp } from 'lucide-react'
 import { Card } from '@/components/ui/card';
 import { useAppStore } from '@/lib/store';
 import { getSGSMemoryStats, getSGSProblematicElements } from '@/lib/sgsMemory';
@@ -33,7 +35,7 @@ export function SGSLearningPanel({ aerodromeId }: Props) {
         className="w-full flex items-center justify-between p-3 hover:bg-black/5 transition-colors"
       >
         <div className="flex items-center gap-2">
-          <Brain className="w-4 h-4 text-brand" />
+          <AerorisqMark className="w-4 h-4 text-brand" />
           <span className="text-sm font-semibold">Apprentissage SGS</span>
           <span className="badge bg-brand-soft text-brand border-brand/20 text-[11px]">
             {stats.total_corrections} correction{stats.total_corrections > 1 ? 's' : ''}

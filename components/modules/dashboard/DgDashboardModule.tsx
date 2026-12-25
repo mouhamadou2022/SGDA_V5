@@ -1,7 +1,9 @@
 'use client';
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useMemo, useEffect, useState } from 'react';
-import { Gauge, Flame, Clock, CheckCircle2, Eye, TrendingUp, TrendingDown, Minus, Activity, Globe, Shield, AlertTriangle, Brain } from 'lucide-react'
+import { Gauge, Flame, Clock, CheckCircle2, Eye, TrendingUp, TrendingDown, Minus, Activity, Globe, Shield, AlertTriangle } from 'lucide-react'
 import { useAppStore } from '@/lib/store';
 import { ModuleHeader } from '@/components/layout/ModuleHeader';
 import { Card } from '@/components/ui/card';
@@ -193,7 +195,7 @@ export default function DgDashboardModule({ user: _user }: { user: any }) {
           <p className="text-sm text-foreground">{synthese.resume}</p>
           {!synthese.fallbackIA && (
             <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1">
-              <Brain className="w-3 h-3" /> Synthèse rédigée par l'IA
+              <AerorisqMark className="w-3 h-3" /> Synthèse rédigée par l'IA
             </p>
           )}
         </div>
@@ -378,7 +380,7 @@ export default function DgDashboardModule({ user: _user }: { user: any }) {
               </div>
 
               <div className="p-2 bg-brand/5 border border-brand/20 rounded-lg flex items-center gap-2">
-                <Brain className="w-4 h-4 text-brand flex-shrink-0" />
+                <AerorisqMark className="w-4 h-4 text-brand flex-shrink-0" />
                 <div className="flex-1">
                   {prediction ? (
                     <p className="text-xs text-muted-foreground">
@@ -417,7 +419,7 @@ export default function DgDashboardModule({ user: _user }: { user: any }) {
           {stats?.regions && stats.regions.length > 0 ? (
             <div className="space-y-3">
               <div className="p-2 bg-brand/5 border border-brand/20 rounded-lg flex items-center gap-2">
-                <Brain className="w-4 h-4 text-brand flex-shrink-0" />
+                <AerorisqMark className="w-4 h-4 text-brand flex-shrink-0" />
                 <p className="text-xs text-foreground">{synthese.regions}</p>
               </div>
               <div className="space-y-1">

@@ -6,11 +6,48 @@
 
 'use client';
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useState, useEffect, useMemo } from 'react';
-import { FormShell } from '@/components/ui/FormShell';
-import { AccordionSection, AccordionGroup } from '@/components/ui/AccordionSection';
+import {
+  FormShell } from '@/components/ui/FormShell';
+import { AccordionSection,
+  AccordionGroup } from '@/components/ui/AccordionSection';
 import { Subsection } from '@/components/ui/Subsection';
-import { Archive, Search, Grid3x3, List, Plus, Eye, Trash2, Download, Shield, Scale, AlertTriangle, Clock, MapPin, Brain, Loader2, Send, Sparkles, GraduationCap, AlertCircle, Calendar, User, FileText, History, PenSquare, CheckCircle, XCircle, X, FileCheck, LayoutDashboard, TrendingUp, ClipboardList, Mail, Printer, Filter } from 'lucide-react'
+import { Archive,
+  Search,
+  Grid3x3,
+  List,
+  Plus,
+  Eye,
+  Trash2,
+  Download,
+  Shield,
+  Scale,
+  AlertTriangle,
+  Clock,
+  MapPin,
+  Loader2,
+  Send,
+  Sparkles,
+  GraduationCap,
+  AlertCircle,
+  Calendar,
+  User,
+  FileText,
+  History,
+  PenSquare,
+  CheckCircle,
+  XCircle,
+  X,
+  FileCheck,
+  LayoutDashboard,
+  TrendingUp,
+  ClipboardList,
+  Mail,
+  Printer,
+  Filter,
+} from 'lucide-react'
 import { useAppStore, RegistreEntry, CertificationMetadata, HomologationMetadata } from '@/lib/store';
 import { nomActeur } from '@/lib/acteurs';
 import { getSurveillanceEquipeIds } from '@/lib/surveillanceTeam';
@@ -263,7 +300,7 @@ function EntryIAExplanation({ entry }: { entry: RegistreEntry }) {
     <section className="rounded-xl border border-brand/25 bg-brand-soft/30 p-3 space-y-2" aria-label="Explication IA de l'entrée">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <p className="text-xs font-semibold uppercase tracking-wide text-brand flex items-center gap-1.5">
-          <Brain className="w-3.5 h-3.5" aria-hidden="true" /> Explication IA
+          <AerorisqMark className="w-3.5 h-3.5" aria-hidden="true" /> Explication IA
         </p>
         <button
           type="button"
@@ -2351,7 +2388,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Brain className="w-5 h-5 text-brand" />
+              <AerorisqMark className="w-5 h-5 text-brand" />
               <h3 className="font-semibold text-foreground">Intelligence réglementaire</h3>
               <span className="badge danger animate-pulse">Nouveau</span>
             </div>
@@ -2410,7 +2447,7 @@ export default function RegistreModule({ userRole: userRoleProp, user: userProp 
       )}
 
       {/* Assistant IA — explications détaillées sur les processus, la surveillance et l'archivage */}
-      <Card className="border-brand/20 bg-brand-soft/30" icon={<Brain className="w-4 h-4 text-brand" aria-hidden="true" />} title="Assistant Registre — explications IA">
+      <Card className="border-brand/20 bg-brand-soft/30" icon={<AerorisqMark className="w-4 h-4 text-brand" aria-hidden="true" />} title="Assistant Registre — explications IA">
         <details>
           <summary className="cursor-pointer text-sm font-medium text-brand">
             Ouvrir l’assistant Registre — explications IA

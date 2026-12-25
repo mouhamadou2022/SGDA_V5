@@ -1,8 +1,17 @@
 'use client'
 
-import { useState, useMemo, useEffect } from 'react'
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
+import {
+  useState,
+  useMemo,
+  useEffect } from 'react'
 import { Card } from '@/components/ui/card'
-import { Brain, CheckCircle2, AlertTriangle, RefreshCw, Trash2 } from 'lucide-react'
+import { CheckCircle2,
+  AlertTriangle,
+  RefreshCw,
+  Trash2,
+} from 'lucide-react'
 import {
   computeModelPerformance,
   isCorrectionNeeded,
@@ -120,7 +129,7 @@ export function CalibrationPanel({ aerodromeId, onClose }: Props) {
   }
 
   return (
-    <Card variant="role" title="Calibration des modèles" icon={<Brain className="w-4 h-4" />}>
+    <Card variant="role" title="Calibration des modèles" icon={<AerorisqMark className="w-4 h-4" />}>
       <div className="space-y-4">
         {feedbacks.length === 0 ? (
           <div className="text-center py-6">

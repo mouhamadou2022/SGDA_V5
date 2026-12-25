@@ -1,8 +1,32 @@
 'use client';
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { createPortal } from 'react-dom';
-import { FileText, CheckCircle, XCircle, MinusCircle, AlertCircle, PenLine, Trash2, Plus, Eye, Edit3, Check, X, ChevronDown, ChevronRight, Copy, Info, Brain, Sparkles, AlertTriangle, Type, Upload, MessageSquare } from 'lucide-react'
+import {
+  createPortal } from 'react-dom';
+import { FileText,
+  CheckCircle,
+  XCircle,
+  MinusCircle,
+  AlertCircle,
+  PenLine,
+  Trash2,
+  Plus,
+  Eye,
+  Edit3,
+  Check,
+  X,
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  Info,
+  Sparkles,
+  AlertTriangle,
+  Type,
+  Upload,
+  MessageSquare,
+} from 'lucide-react'
 import { FileUploader } from '@/components/ui/FileUploader';
 import SignaturePad from 'signature_pad';
 import { SimpleTooltip as Tooltip } from '@/components/ui/tooltip';
@@ -140,7 +164,7 @@ export function SuggestionInfoButton({ justification, confiance, historique }: {
       </button>
       {showPopup && (
         <div className="absolute bottom-full left-0 mb-2 z-50 w-80 bg-background border border-border rounded-lg shadow-lg p-3">
-          <div className="flex items-center gap-2 mb-2"><Brain className="w-4 h-4 text-brand" /><span className="text-xs font-semibold">Pourquoi cette suggestion ?</span></div>
+          <div className="flex items-center gap-2 mb-2"><AerorisqMark className="w-4 h-4 text-brand" /><span className="text-xs font-semibold">Pourquoi cette suggestion ?</span></div>
           <p className="text-xs text-brand mb-2">{justification}</p>
           <div className="flex items-center justify-between text-xs text-brand pt-1 border-t border-brand/20">
             <span>Confiance: {confiance}%</span>

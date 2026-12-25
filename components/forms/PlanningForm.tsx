@@ -8,9 +8,17 @@
 // 0 style inline, 0 fetch direct
 
 'use client';
-import { formatDateCourte } from '@/lib/utils';
 
-import React, { useState, useMemo, useEffect, useRef, memo } from 'react';
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
+import {
+  formatDateCourte } from '@/lib/utils';
+
+import React,
+  { useState,
+  useMemo,
+  useEffect,
+  useRef,
+  memo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -28,11 +36,10 @@ import {
   Clock,
   UserCheck,
   Sparkles,
-  Brain,
   CheckCircle2,
   ChevronDown,
   Check,
-} from 'lucide-react';
+} from 'lucide-react'
 import { useAppStore, type Planning, type ProfilRisque, type CompetenceDeclarative, normaliserDomaineCompetence, declarativeNiveauVersNombre } from '@/lib/store';
 import { TYPES_SURVEILLANCE, DOMAINES_SURVEILLANCE, expandDomaines, SPECIALITES_INSPECTEUR } from '@/lib/domaines';
 import { isSGSApplicable, classeFondRisque, libelleNiveauRisque, mapScoreToRiskLevel } from '@/lib/risque'
@@ -673,7 +680,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
       {/* Bouton Suggestion IA & Profil - Apparaît quand aérodrome sélectionné */}
        {watchAerodrome && aerodrome && (
         <div className="alert alert-info mb-6">
-          <Brain className="alert-icon" />
+          <AerorisqMark className="alert-icon" />
           <div className="alert-content flex-1">
              <div className="alert-title">Profil de risque: {aerodrome.nom} ({aerodrome.code_oaci})</div>
              <div className="alert-description flex items-center gap-4 flex-wrap">
@@ -738,7 +745,7 @@ export default memo(function PlanningForm({ planning, onClose, onSuccess, onProg
               className="btn btn-primary gap-2 opacity-50 cursor-not-allowed shrink-0"
               title="Chargement du profil de risque..."
             >
-              <Brain className="w-4 h-4" />
+              <AerorisqMark className="w-4 h-4" />
               Suggestion IA
             </button>
           )}

@@ -7,21 +7,50 @@
 // ✅ Assistant IA pour aide contextuelle
 // AJOUT: Onglet Archive pour les écarts clôturés
 'use client'
-import { formatDateCourte } from '@/lib/utils';
 
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
+import {
+  formatDateCourte } from '@/lib/utils';
+
+import { useState,
+  useEffect,
+  useMemo,
+  useCallback } from 'react'
 import { createPortal } from 'react-dom'
-import { useOptimizedStore, useGlobalDebounce, useGlobalTransition } from '@/lib/performance/globalOptimizer'
+import { useOptimizedStore,
+  useGlobalDebounce,
+  useGlobalTransition } from '@/lib/performance/globalOptimizer'
 import { useAppStore } from '@/lib/store'
 import { Card } from '@/components/ui/card'
 import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge'
 import { Markdown } from '@/components/ui/markdown'
 import { getProcessusActifs } from '@/lib/processus'
 import { ModuleHeader } from '@/components/layout/ModuleHeader'
-import { AccordionSection, AccordionGroup } from '@/components/ui/AccordionSection'
+import { AccordionSection,
+  AccordionGroup } from '@/components/ui/AccordionSection'
 import { Role } from '@/lib/config'
 import { canEditSurveillanceContent } from '@/lib/config'
-import { ClipboardList, AlertTriangle, CheckCircle2, Clock, Search, Filter, Download, Eye, FileText, TrendingUp, Flame, Send, Mail, Shield, Target, Brain, Archive, Loader2, Sparkles, X, RefreshCw } from 'lucide-react'
+import { ClipboardList,
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  Search,
+  Filter,
+  Download,
+  Eye,
+  FileText,
+  TrendingUp,
+  Flame,
+  Send,
+  Mail,
+  Shield,
+  Target,
+  Archive,
+  Loader2,
+  Sparkles,
+  X,
+  RefreshCw,
+} from 'lucide-react'
 import { EcartCard } from '@/components/cards/EcartCard'
 import { EvaluationPACModal } from './EvaluationPACModal'
 import { EvaluationPreuvesModal } from './EvaluationPreuvesModal'
@@ -719,7 +748,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
             onClick={() => setShowAnalytics(!showAnalytics)}
             className="btn btn-sm px-3 py-1 btn-secondary gap-2"
           >
-            <Brain className="w-4 h-4" />
+            <AerorisqMark className="w-4 h-4" />
             {showAnalytics ? 'Masquer analyses' : 'Afficher analyses avancées'}
           </button>
         </div>}
@@ -728,7 +757,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
       {/* Assistant IA - Zone de chat rapide */}
       <Card className="border-brand/20 bg-brand-soft/30">
           <div className="flex items-center gap-2 mb-2">
-            <Brain className="w-4 h-4 text-brand" />
+            <AerorisqMark className="w-4 h-4 text-brand" />
             <span className="text-sm font-medium">Assistant AERORISQ - Posez une question</span>
           </div>
           <div className="flex gap-2">
@@ -753,7 +782,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
             <div className="mt-3 p-3 bg-white rounded-lg border border-gray-200">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1">
-                  <Brain className="w-3 h-3" /> Réponse
+                  <AerorisqMark className="w-3 h-3" /> Réponse
                 </div>
                 <div className="flex items-center gap-1">
                   <button onClick={() => { setIaAnswer(''); setIaQuestion(''); }}
@@ -1083,7 +1112,7 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
                       className="action-button text-brand"
                       title="AERORISQ - Générer les écarts"
                     >
-                      {isIaGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Brain className="w-4 h-4" />}
+                      {isIaGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <AerorisqMark className="w-4 h-4" />}
                     </button>
                     ) : undefined
                   }

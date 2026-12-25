@@ -3,8 +3,21 @@
 
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
-import { Brain, Shield, AlertTriangle, Target, ChevronDown, ChevronRight, FileText, Bell, Zap } from 'lucide-react'
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
+import {
+  useState,
+  useEffect,
+  useRef } from 'react'
+import { Shield,
+  AlertTriangle,
+  Target,
+  ChevronDown,
+  ChevronRight,
+  FileText,
+  Bell,
+  Zap,
+} from 'lucide-react'
 import { useDecisionEngine } from '@/hooks/useDecisionEngine'
 import { useAppStore } from '@/lib/store'
 import { decisionEngine } from '@/lib/ia/decisionEngine'
@@ -126,7 +139,7 @@ export default function AerorisqAnalyse({ aerodromeId, compact = false }: Aerori
         <div className="flex items-center gap-2">
           {alerteActive
             ? <AlertTriangle className="w-4 h-4 text-danger" />
-            : <Brain className="w-4 h-4 text-brand" />}
+            : <AerorisqMark className="w-4 h-4 text-brand" />}
           <span className="text-sm font-semibold text-foreground">
             AERORISQ
             {alerteActive && <span className="ml-2 text-[11px] text-danger">Alerte active</span>}

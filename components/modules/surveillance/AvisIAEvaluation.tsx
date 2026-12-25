@@ -4,8 +4,10 @@
 // à la place de l’inspecteur.
 'use client';
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useState } from 'react';
-import { Brain, Loader2, AlertTriangle } from 'lucide-react';
+import { Loader2, AlertTriangle } from 'lucide-react'
 import { authFetch } from '@/lib/api/authFetch';
 
 export function AvisIAEvaluation({
@@ -52,7 +54,7 @@ export function AvisIAEvaluation({
         disabled={disabled || chargement}
         className="inline-flex items-center gap-1.5 btn btn-sm px-2.5 py-1 btn-secondary text-[11px] disabled:opacity-50"
       >
-        {chargement ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Brain className="w-3.5 h-3.5 text-brand" />}
+        {chargement ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <AerorisqMark className="w-3.5 h-3.5 text-brand" />}
         {chargement ? 'Analyse AERORISQ...' : 'Demander à l’IA d’évaluer'}
       </button>
       {erreur && (

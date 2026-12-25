@@ -1,8 +1,21 @@
 'use client'
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useState, useEffect } from 'react'
-import { useAppStore } from '@/lib/store'
-import { Plane, TowerControl, ArrowRight, Sparkles, Brain, Loader2, Compass, ShieldCheck, Activity, TrendingUp, MapPin } from 'lucide-react'
+import {
+  useAppStore } from '@/lib/store'
+import { Plane,
+  TowerControl,
+  ArrowRight,
+  Sparkles,
+  Loader2,
+  Compass,
+  ShieldCheck,
+  Activity,
+  TrendingUp,
+  MapPin,
+} from 'lucide-react'
 import type { AuthUser } from '@/lib/auth'
 import { useAerorisqText } from '@/lib/ia/client/aerorisqText'
 import { clavierActivation } from '@/lib/a11y';
@@ -242,7 +255,7 @@ Chaque message doit être une phrase percutante sur les capacités AERORISQ. Ré
                 ) : welcomeMessage ? (
                   <div className="mt-6 max-w-xl mx-auto rounded-xl p-5 backdrop-blur-sm border border-warning/10" style={{ background: 'rgba(245,158,11,0.04)' }}>
                     <div className="flex items-start gap-3">
-                      <Brain className="w-5 h-5 text-warning mt-0.5 shrink-0" />
+                      <AerorisqMark className="w-5 h-5 text-warning mt-0.5 shrink-0" />
                       <p className="text-sm text-white/70 leading-relaxed italic">
                         &ldquo;{String(welcomeMessage).replace(/\*\*/g, '')}&rdquo;
                       </p>

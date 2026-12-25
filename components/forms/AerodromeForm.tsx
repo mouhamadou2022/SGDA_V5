@@ -1,19 +1,63 @@
 // components/forms/AerodromeForm.tsx
 'use client';
 
-import { authFetch } from '@/lib/api/authFetch'
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
+import {
+  authFetch } from '@/lib/api/authFetch'
+import React,
+  { useState,
+  useEffect,
+  useMemo,
+  useRef,
+  useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { useForm, useFieldArray, useWatch } from 'react-hook-form';
+import { useForm,
+  useFieldArray,
+  useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
-  Plane, MapPin, Ruler, Save, X, AlertCircle, Globe, Phone,
-  Mail, User, Plus, Compass, ArrowUp, Gauge, Search as SearchIcon,
-  Loader2, Sparkles, HelpCircle, Target, Building2, Flag,
-  ChevronRight, ChevronLeft, Check, CheckCircle2, Brain, Info, Clock,
-  Radio, Fuel, Zap, CalendarDays, Navigation, Waves, Weight, Flame, Shield, Hash, Undo2, Pencil,
-} from 'lucide-react';
+  Plane,
+  MapPin,
+  Ruler,
+  Save,
+  X,
+  AlertCircle,
+  Globe,
+  Phone,
+  Mail,
+  User,
+  Plus,
+  Compass,
+  ArrowUp,
+  Gauge,
+  Search as SearchIcon,
+  Loader2,
+  Sparkles,
+  HelpCircle,
+  Target,
+  Building2,
+  Flag,
+  ChevronRight,
+  ChevronLeft,
+  Check,
+  CheckCircle2,
+  Info,
+  Clock,
+  Radio,
+  Fuel,
+  Zap,
+  CalendarDays,
+  Navigation,
+  Waves,
+  Weight,
+  Flame,
+  Shield,
+  Hash,
+  Undo2,
+  Pencil,
+} from 'lucide-react'
 import dynamic from 'next/dynamic';
 import { useAppStore, Aerodrome, type TypeEntiteAerodrome } from '@/lib/store';
 import { lireRegions } from '@/lib/parametres/referentiel';
@@ -1182,13 +1226,13 @@ function AiSuggestionPanel({ suggestion, isLoading, llmError, diagnosticEchec, a
 }) {
   if (isLoading) return (
     <div className="flex flex-col items-center justify-center py-20 gap-5 text-center">
-      <div className="relative"><Brain className="w-14 h-14 text-brand"/><Loader2 className="w-5 h-5 text-brand animate-spin absolute -bottom-1 -right-1"/></div>
+      <div className="relative"><AerorisqMark className="w-14 h-14 text-brand"/><Loader2 className="w-5 h-5 text-brand animate-spin absolute -bottom-1 -right-1"/></div>
       <p className="font-semibold text-foreground text-lg">Analyse AERORISQ en cours…</p>
     </div>
   );
   if (llmError) return (
     <div className="flex flex-col items-center justify-center py-20 gap-4 text-center text-muted-foreground">
-      <Brain className="w-14 h-14 opacity-20"/>
+      <AerorisqMark className="w-14 h-14 opacity-20"/>
       <div><p className="font-medium text-foreground">Enrichissement AERORISQ indisponible</p><p className="text-sm mt-1">{llmError}</p></div>
       <div className="flex gap-2">
         {onRetry && <button onClick={onRetry} className="btn btn-primary mt-2 gap-2"><Sparkles className="w-4 h-4"/>Réessayer</button>}
@@ -1249,7 +1293,7 @@ function AiSuggestionPanel({ suggestion, isLoading, llmError, diagnosticEchec, a
 
       {!hasAnyField ? (
         <div className="flex flex-col items-center justify-center py-12 gap-3 text-center text-muted-foreground">
-          <Brain className="w-10 h-10 opacity-20"/>
+          <AerorisqMark className="w-10 h-10 opacity-20"/>
           <p className="text-sm">AERORISQ n'a pas trouvé de données pour cet aérodrome.</p>
           <p className="text-xs">Vous pouvez remplir le formulaire manuellement ou réessayer avec un nom plus précis.</p>
         </div>

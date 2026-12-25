@@ -9,20 +9,33 @@
 // 0 style inline, 0 fetch direct
 
 'use client';
-import { formatDateCourte } from '@/lib/utils';
 
-import { useState, useMemo, useEffect, useCallback, startTransition } from 'react';
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
+import {
+  formatDateCourte } from '@/lib/utils';
+
+import { useState,
+  useMemo,
+  useEffect,
+  useCallback,
+  startTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { createPortal } from 'react-dom';
 import { useOptimizedStore } from '@/lib/performance/globalOptimizer';
-import { useAppStore, Planning, Aerodrome, Ecart, Exemption, MesureAtténuation, IaSuggestion } from '@/lib/store'
+import { useAppStore,
+  Planning,
+  Aerodrome,
+  Ecart,
+  Exemption,
+  MesureAtténuation,
+  IaSuggestion } from '@/lib/store'
 import {
   aUneActiviteEnCours,
   dedoublonnerSuggestionsIa,
   estSuggestionEncorePertinente,
   proposerEquipeSuggestion,
   prochaineFenetreLibre,
-} from '@/lib/planning/suggestionsAerorisq'
+  } from '@/lib/planning/suggestionsAerorisq'
 import {
   CalendarDays,
   Calendar,
@@ -47,11 +60,10 @@ import {
   Filter,
   PlayCircle,
   MapPin,
-  Brain,
   Loader2,
   Send,
   RefreshCw,
-} from 'lucide-react';
+} from 'lucide-react'
 
 import { AccordionSection, AccordionGroup } from '@/components/ui/AccordionSection';
 
@@ -1204,7 +1216,7 @@ const tableColumns = buildPlanningTableColumns({
                     aria-label={`Ouvrir les suggestions AERORISQ (${badgeCount} en attente)`}
                     title={`${badgeCount} suggestion(s) AERORISQ en attente de validation — cliquez pour les examiner`}
                   >
-                    <Brain className="w-4 h-4" aria-hidden="true" />
+                    <AerorisqMark className="w-4 h-4" aria-hidden="true" />
                     <span>Suggestions AERORISQ</span>
                     <span className="badge text-xs danger suggestion-badge">{badgeCount}</span>
                   </button>
@@ -1218,7 +1230,7 @@ const tableColumns = buildPlanningTableColumns({
                   className="btn btn-secondary gap-2 opacity-60 cursor-not-allowed"
                   title="Aucune suggestion en attente"
                 >
-                  <Brain className="w-4 h-4" aria-hidden="true" />
+                  <AerorisqMark className="w-4 h-4" aria-hidden="true" />
                   <span>Suggestions AERORISQ</span>
                 </button>
               );
@@ -1354,7 +1366,7 @@ const tableColumns = buildPlanningTableColumns({
             <div className="mt-2 p-3 bg-brand-soft/50 rounded-lg border border-brand/20">
               <div className="flex items-start justify-between gap-2 mb-1">
                 <span className="flex items-center gap-1 text-xs font-medium text-brand">
-                  <Brain className="w-3 h-3" aria-hidden="true" /> Réponse AERORISQ
+                  <AerorisqMark className="w-3 h-3" aria-hidden="true" /> Réponse AERORISQ
                 </span>
                 <div className="flex items-center gap-1">
                   <button type="button" onClick={() => { setIaAnswer(''); setIaQuestion(''); }}

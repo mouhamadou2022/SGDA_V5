@@ -2,21 +2,34 @@
 // Modale de préparation de surveillance avec 4 onglets
 // + envoi checklist aux exploitants (in-app + email)
 'use client'
-import { formatDateCourte } from '@/lib/utils';
 
-import React, { useState, useMemo, useEffect } from 'react'
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
+import {
+  formatDateCourte } from '@/lib/utils';
+
+import React,
+  { useState,
+  useMemo,
+  useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
-import { useAppStore, Planning, Ecart, Utilisateur, FicheBriefing } from '@/lib/store'
+import { useAppStore,
+  Planning,
+  Ecart,
+  Utilisateur,
+  FicheBriefing } from '@/lib/store'
 import { toast } from '@/lib/toast'
 import { kitDocAgent } from '@/lib/ia/agents/kitDocAgent'
 import { exporterFicheBriefing } from '@/lib/services/ficheBriefingPDF'
 
 import { Card } from '@/components/ui/card'
 import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge'
-import { DOMAINES_SURVEILLANCE, getDomaineLabel, SPECIALITES_INSPECTEUR } from '@/lib/domaines'
+import { DOMAINES_SURVEILLANCE,
+  getDomaineLabel,
+  SPECIALITES_INSPECTEUR } from '@/lib/domaines'
 import { filtresTemplatesParType } from '@/lib/planning-lancement'
-import { classeBgRisque, classeBadgeRisque } from '@/lib/risque'
+import { classeBgRisque,
+  classeBadgeRisque } from '@/lib/risque'
 import { useDecisionEngine } from '@/hooks/useDecisionEngine'
 import AerorisqAnalyse from '@/components/ia/AerorisqAnalyse'
 import SimulationSurveillancePrepa from './SimulationSurveillancePrepa'
@@ -30,12 +43,31 @@ import {
   membresInternesDesGroupes,
   groupesPourPlanning,
   type GroupeVerification,
-} from '@/lib/certification/groupesVerification'
+  } from '@/lib/certification/groupesVerification'
 import { synchroniserGroupesVersDossierLie } from '@/lib/groupesVerificationSync'
 import {
-  Calendar, CheckCircle2, ClipboardList, Clock, FileText, History, LayoutGrid,
-  MapPin, PlayCircle, Send, Shield, Target, TrendingDown, TrendingUp, Users,
-  UserCheck, X, AlertCircle, AlertTriangle, Save, Brain, ChevronRight, Loader2,
+  Calendar,
+  CheckCircle2,
+  ClipboardList,
+  Clock,
+  FileText,
+  History,
+  LayoutGrid,
+  MapPin,
+  PlayCircle,
+  Send,
+  Shield,
+  Target,
+  TrendingDown,
+  TrendingUp,
+  Users,
+  UserCheck,
+  X,
+  AlertCircle,
+  AlertTriangle,
+  Save,
+  ChevronRight,
+  Loader2,
   Download,
 } from 'lucide-react'
 
@@ -328,7 +360,8 @@ export default function PreparationModal({ open, planning, onClose, userRole, re
               type_entite: aerodrome.type_entite,
               helistation: aerodrome.helistation,
               piste_principale: aerodrome.piste_principale,
-            } : undefined,
+              statut_certification: planning.type === 'homologation' ? 'homologue' : aerodrome.statut_certification,
+            } : (planning.type === 'homologation' ? { statut_certification: 'homologue' } : undefined),
           )
           if (resolution?.checklist?.length) {
             await updatePlanning(planning.id, { checklist_hierarchy: resolution.checklist as any })
@@ -525,7 +558,7 @@ export default function PreparationModal({ open, planning, onClose, userRole, re
               <div className="tabs">
                 <button onClick={() => setActiveTab('profil')} className={`tab ${activeTab === 'profil' ? 'active' : ''}`}><TrendingUp className="w-4 h-4 inline mr-2" />Profil de risque</button>
                 <button onClick={() => setActiveTab('historique')} className={`tab ${activeTab === 'historique' ? 'active' : ''}`}><History className="w-4 h-4 inline mr-2" />Historique</button>
-                <button onClick={() => setActiveTab('aerorisq')} className={`tab ${activeTab === 'aerorisq' ? 'active' : ''}`}><Brain className="w-4 h-4 inline mr-2" />AERORISQ</button>
+                <button onClick={() => setActiveTab('aerorisq')} className={`tab ${activeTab === 'aerorisq' ? 'active' : ''}`}><AerorisqMark className="w-4 h-4 inline mr-2" />AERORISQ</button>
                 <button onClick={() => setActiveTab('simulation')} className={`tab ${activeTab === 'simulation' ? 'active' : ''}`}><ClipboardList className="w-4 h-4 inline mr-2" />Simulation</button>
                 <button onClick={() => setActiveTab('checklist')} className={`tab ${activeTab === 'checklist' ? 'active' : ''}`}><ClipboardList className="w-4 h-4 inline mr-2" />Checklist</button>
                 <button onClick={() => setActiveTab('delegation')} className={`tab ${activeTab === 'delegation' ? 'active' : ''}`}><UserCheck className="w-4 h-4 inline mr-2" />Délégation</button>
@@ -867,7 +900,7 @@ export default function PreparationModal({ open, planning, onClose, userRole, re
                   )}
                   <div className="flex justify-end">
                     {!isSgsPortee && !readOnly && (
-                      <button className="btn btn-secondary btn-sm gap-1" onClick={handlePrefillChecklist}><Brain className="w-3 h-3" />Pré-remplir avec l'historique</button>
+                      <button className="btn btn-secondary btn-sm gap-1" onClick={handlePrefillChecklist}><AerorisqMark className="w-3 h-3" />Pré-remplir avec l'historique</button>
                     )}
                   </div>
                 </div>

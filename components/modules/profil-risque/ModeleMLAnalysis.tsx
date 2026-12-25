@@ -1,8 +1,22 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
+import {
+  useState,
+  useEffect } from 'react'
 import { Card } from '@/components/ui/card'
-import { Activity, AlertTriangle, Brain, Network, Share2, Target, Timer, ArrowRight, CircleDot, Loader2, Sparkles } from 'lucide-react'
+import { Activity,
+  AlertTriangle,
+  Network,
+  Share2,
+  Target,
+  Timer,
+  ArrowRight,
+  CircleDot,
+  Loader2,
+  Sparkles,
+} from 'lucide-react'
 import type { ProfilRisque, Ecart, EvenementSecurite } from '@/lib/store'
 import type { RandomForestModelStored } from '@/lib/store/models'
 import type { ModeleAnalyse } from '@/lib/ia/modelSelector'
@@ -325,7 +339,7 @@ function BayesAnalyseCard({ profil, ecarts, evenements }: { profil: ProfilRisque
       variant="level"
       levelColor={bayesian_black_swan || hausse ? 'danger' : 'success'}
       heading="Analyse bayésienne — de l'indice au risque"
-      icon={<Brain className="w-5 h-5" />}
+      icon={<AerorisqMark className="w-5 h-5" />}
       badge={
         enCours ? (
           <span className="inline-flex items-center gap-2 text-xs text-brand">
@@ -367,7 +381,7 @@ function BayesAnalyseCard({ profil, ecarts, evenements }: { profil: ProfilRisque
           <ArrowRight className="w-5 h-5 text-foreground/40 hidden sm:block" />
           <div className="text-center">
             <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-foreground/70">
-              <Brain className="w-3.5 h-3.5 text-danger" /> A posteriori
+              <AerorisqMark className="w-3.5 h-3.5 text-danger" /> A posteriori
             </div>
             <p className={`text-2xl font-bold mt-1 ${hausse || bayesian_black_swan ? 'text-danger' : 'text-success'}`}>{post}%</p>
             <p className="text-[11px] text-foreground/60 mt-0.5">Probabilité révisée</p>

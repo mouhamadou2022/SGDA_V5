@@ -2,12 +2,13 @@ import type { DomaineChecklist, ChecklistItem } from '@/lib/store'
 import type { SGSQuestion, SGSDirectives, SGSGuideEtape } from '@/types/checklist'
 import { retirerDiacritiques } from '@/lib/domaines'
 import { normaliserQuestionsEtReferences } from '@/lib/checklistNumerotation'
+import { contexteDepuisTemplate, devinerDomaineItem } from '@/lib/checklistDomainMapping'
 
 export type ChecklistParseType = 'IT' | 'SOP' | 'QSC' | 'SGS' | 'VALIDATION_SITE' | 'HMG' | 'COP' | 'AUT'
 
 function detectTemplateType(filename: string, text: string): { type: ChecklistParseType; code: string } {
   const upper = retirerDiacritiques(text.toUpperCase())
-  const fn = filename.toUpperCase()
+  const fn = retirerDiacritiques(filename.toUpperCase())
 
   // SGS doit être vérifié avant QSC : un fichier SGS peut contenir le mot
   // "continue"/"continues" dans son texte d'introduction (ex. "évaluations
@@ -22,26 +23,37 @@ function detectTemplateType(filename: string, text: string): { type: ChecklistPa
     return { type: 'QSC', code: 'QSC_CONTINUE' }
   }
   if (fn.includes('SOP') || upper.includes('PROCEDURES D\'EXPLOITATION NORMALISEES')) {
-    const sub = fn.includes('COMPETENCE') || fn.includes('FORMATION') ? 'COMPETENCE'
-      : fn.includes('SGS') ? 'SGS'
+    // SOP4 (compétence/formation) et SOP5 (compétence organisationnelle)
+    // constituent la checklist COP dédiée.
+    if ((fn.includes('COMPETENCE') || fn.includes('FORMATION')) && !fn.includes('PROCEDURE')) {
+      return { type: 'COP', code: 'COP_CHKLIST_GENERAL' }
+    }
+    const sub = fn.includes('SGS') ? 'SGS'
       : fn.includes('PROCEDURE') || fn.includes('EXPLOITATION') ? 'PROCEDURES'
       : 'GENERAL'
     return { type: 'SOP', code: `SOP_CHKLIST_${sub}` }
   }
-  // COP (Contrôle des Opérations en Piste) — avant IT
+  // COP (Compétence organisationnelle et personnels) — avant IT
   if (fn.includes('COP') && !fn.includes('COPY') && !fn.includes('SCOP')) {
     return { type: 'COP', code: 'COP_CHKLIST_GENERAL' }
   }
   if (fn.includes('IT_') || upper.includes('INSPECTION TECHNIQUE') || upper.includes('LISTE DE VERIFICATIONS AERODROMES')) {
     const sub = fn.includes('OBSTACLE') ? 'LIMITATION_OBSTACLES'
-      : fn.includes('SLI') || fn.includes('SSLIA') || fn.includes('SAUVETAGE') ? 'SLI'
-      : fn.includes('RA') || fn.includes('RÉSEAU') || fn.includes('RESEAU') ? 'RESEAUX_ELECTRIQUES'
-      : fn.includes('PHYSIQUE') || fn.includes('CARACTÉRISTIQUE') ? 'CARACTERISTIQUES_PHYSIQUES'
+      : fn.includes('SLI') || fn.includes('SSLIA') || fn.includes('SAUVETAGE') || fn.includes('INCENDIE') ? 'SLI'
+      : fn.includes('RESEAU') || fn.includes('ELECTRI') ? 'RESEAUX_ELECTRIQUES'
+      : (/(^|[\s_])RA([\s_.)]|$)/.test(fn) || fn.includes('ANIMALIER')) ? 'RA'
+      : fn.includes('PHYSIQUE') || fn.includes('CARACTERISTIQUE') ? 'CARACTERISTIQUES_PHYSIQUES'
       : 'GENERAL'
     return { type: 'IT', code: `IT_CHKLIST_${sub}` }
   }
   // Homologation (Aérodrome / Hélistation) — avant VS qui matche aussi "HOMOLOGATION"
   if (fn.includes('HMG') || fn.includes('HOMOLOGATION') || upper.includes('HOMOLOGATION')) {
+    if (fn.includes('HELI') || fn.includes('HELIPLATEFORME') || upper.includes('HELIPLATEFORME') || upper.includes('HELISTATION')) {
+      return { type: 'HMG', code: 'HMG_CHKLIST_HELI_PLATEFORME' }
+    }
+    if (fn.includes('HMG AD') || fn.includes('HMG AERO') || fn.includes('AERODROME')) {
+      return { type: 'HMG', code: 'HMG_CHKLIST_AERO' }
+    }
     return { type: 'HMG', code: 'HMG_CHKLIST_GENERAL' }
   }
   if (fn.includes('VS_') || fn.includes('VALIDATION') || upper.includes('VALIDATION DE SITE') || upper.includes('CONSTRUCTION') || (upper.includes('HOMOLOGATION') && (upper.includes('SITE') || upper.includes('TERRAIN')))) {
@@ -287,15 +299,32 @@ export async function parseChecklistWord(
   }
 
   const sectionMap = new Map<string, DomaineChecklist>()
+  // Les familles IT/HMG/SOP/COP ont un mapping domaine/chapitre propre
+  // (les numéros IT1/IT2 changent de sens entre HMG AD et héliplateforme).
+  const contexteMapping = (['IT', 'HMG', 'SOP', 'COP'] as ChecklistParseType[]).includes(type)
+    ? contexteDepuisTemplate({
+        code,
+        type,
+        typeEntite: type === 'HMG' && /heli/i.test(retirerDiacritiques(file.name)) ? 'helistation' : 'aerodrome',
+        nomFichier: file.name,
+      })
+    : null
   // Garantir des IDs uniques dans TOUT le template : un numItem répété
   // (ex. IT6 dans deux sections) produirait des clés React dupliquées.
   const usedIds = new Set<string>()
   for (const raw of rawItems) {
-    const domaineCode = guessDomaineFromSection(raw.sectionNum, type)
-    if (!sectionMap.has(raw.sectionNum)) {
+    const domaineCode = contexteMapping
+      ? devinerDomaineItem({
+          numero: raw.numItem,
+          point_verification: raw.question,
+          reference_reglementaire: raw.ref,
+        }, contexteMapping)
+      : guessDomaineFromSection(raw.sectionNum, type)
+    const cleSection = contexteMapping ? `${raw.sectionNum}::${domaineCode}` : raw.sectionNum
+    if (!sectionMap.has(cleSection)) {
       const domaineNom = raw.sectionLabel || `Section ${raw.sectionNum}`
-      sectionMap.set(raw.sectionNum, {
-        id: `${code}_SEC${raw.sectionNum}`,
+      sectionMap.set(cleSection, {
+        id: contexteMapping ? `${code}_SEC${raw.sectionNum}_${domaineCode}` : `${code}_SEC${raw.sectionNum}`,
         nom: domaineCode,
         description: domaineNom,
         items: [],
@@ -305,7 +334,7 @@ export async function parseChecklistWord(
         ordre: sectionMap.size,
       })
     }
-    const domaine = sectionMap.get(raw.sectionNum)!
+    const domaine = sectionMap.get(cleSection)!
     const idx = (domaine.items?.length ?? 0) + 1
     const baseId = `${code}_${raw.numItem || raw.ref || idx}`
     let itemId = baseId
@@ -342,7 +371,7 @@ export async function parseChecklistWord(
   // Les numéros d'items restés en tête de question (« 11 la pente … ») sont
   // retirés de la question et intégrés à la référence (« IT1.2.11 »).
   const domaines = normaliserQuestionsEtReferences(Array.from(sectionMap.values())).domaines
-  const portee = [...new Set(rawItems.map(r => guessDomaineFromSection(r.sectionNum, type)))]
+  const portee = [...new Set(Array.from(sectionMap.values()).map(d => d.nom))]
 
   const versionMatch = file.name.match(/(\w+\s+\d{4})/)
   const version = versionMatch ? versionMatch[1] : ''

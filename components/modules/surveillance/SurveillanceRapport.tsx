@@ -1,10 +1,31 @@
 // components/modules/surveillance/SurveillanceRapport.tsx
 'use client';
 
-import { authFetch } from '@/lib/api/authFetch'
-import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
+import {
+  authFetch } from '@/lib/api/authFetch'
+import React,
+  { useState,
+  useEffect,
+  useCallback,
+  useRef,
+  useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { FileText, FilePen, RefreshCw, Download, Printer, PenLine, X, CheckCircle, AlertCircle, Sparkles, Loader2, Brain, History, Clock } from 'lucide-react'
+import { FileText,
+  FilePen,
+  RefreshCw,
+  Download,
+  Printer,
+  PenLine,
+  X,
+  CheckCircle,
+  AlertCircle,
+  Sparkles,
+  Loader2,
+  History,
+  Clock,
+} from 'lucide-react'
 import type { Editor } from '@tiptap/react'
 import { Card } from '@/components/ui/card';
 import { useAppStore } from '@/lib/store';
@@ -3437,7 +3458,7 @@ ${sectionsPrint}
           <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-md" onClick={e => e.stopPropagation()}>
             <div className="border-t-4 border-t-brand rounded-2xl overflow-hidden">
               <div className="modal-header bg-gradient-to-r from-brand-soft to-transparent">
-                <div className="modal-title flex items-center gap-2"><Brain className="w-4 h-4 text-brand" /> Analyse qualité</div>
+                <div className="modal-title flex items-center gap-2"><AerorisqMark className="w-4 h-4 text-brand" /> Analyse qualité</div>
                 <button className="modal-close" onClick={() => setShowAnalyse(false)}><X className="w-4 h-4" /></button>
               </div>
               <div className="modal-body p-4">

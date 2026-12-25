@@ -1,10 +1,18 @@
 // components/modules/surveillance/SurveillanceEcartsRedaction.tsx
 'use client';
-import { authFetch } from '@/lib/api/authFetch'
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
+import {
+  authFetch } from '@/lib/api/authFetch'
 import { formatDateCourte } from '@/lib/utils';
 import { confirmDialog } from '@/lib/confirmDialog';
 
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React,
+  { useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlertCircle,
@@ -20,12 +28,11 @@ import {
   Send,
   FolderTree,
   Sparkles,
-  Brain,
   Loader2,
   Zap,
   Search,
   ChevronsUpDown,
-} from 'lucide-react';
+} from 'lucide-react'
 import { SignaturePadWithColor } from '@/components/modules/signatures/SignaturePadWithColor';
 import DetectionCombinaisonsProactive, { ProactiveItem } from './DetectionCombinaisonsProactive';
 import { Card } from '@/components/ui/card';
@@ -1232,7 +1239,7 @@ useState<Record<string, string>>({});
       {/* Réponse assistant IA */}
       {iaAnswer && (
         <div className="alert alert-info animate-fade-in">
-          <Brain className="alert-icon w-4 h-4" />
+          <AerorisqMark className="alert-icon w-4 h-4" />
           <div className="alert-content flex-1">
             <div className="alert-title">🤖 Réponse de l'assistant</div>
             <div className="alert-description"><Markdown texte={iaAnswer} className="text-sm" /></div>

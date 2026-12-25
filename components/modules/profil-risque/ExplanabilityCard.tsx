@@ -10,7 +10,8 @@ import { useMemo, useState, useEffect } from 'react'
 import { useAppStore } from '@/lib/store'
 import type { ProfilRisque, Ecart, EvenementSecurite } from '@/lib/store'
 import { Card } from '@/components/ui/card'
-import { Lightbulb, BarChart3, BrainCircuit, AlertTriangle, Loader2, Sparkles } from 'lucide-react'
+import { Lightbulb, BarChart3, AlertTriangle, Loader2, Sparkles } from 'lucide-react'
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import { computeFeatureContributions, computeBayesianExplainability, getC5Color, getC5Label } from '@/lib/risque/explanability'
 import type { NiveauC5 } from '@/lib/risque/naiveBayesC5'
 import { expliquerScoreEnClair, type ExplicabiliteExplication } from '@/lib/ia/explicabiliteIA'
@@ -38,7 +39,7 @@ function BayesianSection({ profil }: { profil: ProfilRisque }) {
   return (
     <div className="pt-2 border-t border-border space-y-2.5">
       <div className="flex items-center gap-2">
-        <BrainCircuit className="w-3.5 h-3.5 text-foreground shrink-0" />
+        <AerorisqMark className="w-3.5 h-3.5 text-foreground shrink-0" />
         <span className="text-[11px] text-foreground uppercase tracking-wide font-semibold">Inférence bayésienne</span>
       </div>
 

@@ -4,8 +4,10 @@
 
 'use client'
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import { useState, useMemo, useCallback, type KeyboardEvent } from 'react'
-import { Activity, TrendingUp, Shield, Brain, CheckCircle2, BarChart3, BookOpen, MapPin, ArrowLeft, AlertTriangle, Gauge, Info } from 'lucide-react'
+import { Activity, TrendingUp, Shield, CheckCircle2, BarChart3, BookOpen, MapPin, ArrowLeft, AlertTriangle, Gauge, Info } from 'lucide-react'
 import { useAppStore, useHistoricalScores, ProfilRisque } from '@/lib/store'
 import { useOptimizedStore } from '@/lib/performance/globalOptimizer'
 import { getBadgeClassFromScore } from '@/lib/config'
@@ -41,7 +43,7 @@ const ONGLETS: { id: OngletId; label: string; icon: React.ElementType }[] = [
 
 const HELP_SECTIONS: HelpSection[] = [
   { id: 'overview', title: 'Profil de Risque', icon: Activity, content: 'Vue d\'ensemble des profils de risque par aérodrome. Score global, C1-C5, tendance, prédictions, recommandations.' },
-  { id: 'models', title: 'Modèles AERORISQ', icon: Brain, content: 'HMM, Survival, EVT, Negative Binomial, Copulas, Thompson Sampling — intégrés dans le pipeline de calcul du profil.' },
+  { id: 'models', title: 'Modèles AERORISQ', icon: AerorisqMark, content: 'HMM, Survival, EVT, Negative Binomial, Copulas, Thompson Sampling — intégrés dans le pipeline de calcul du profil.' },
 ]
 
 function getScoreColor(score: number): string {

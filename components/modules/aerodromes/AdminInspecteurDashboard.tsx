@@ -4,9 +4,14 @@
 // l'onglet « Détails complets » — aucune duplication de blocs.
 'use client'
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useMemo } from 'react'
 import {
-  AlertOctagon, AlertTriangle, Brain, Clock, Gauge,
+  AlertOctagon,
+  AlertTriangle,
+  Clock,
+  Gauge,
 } from 'lucide-react'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
@@ -191,7 +196,7 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
       {estInterne && (
         <Bloc
           titre="Lecture AERORISQ"
-          icone={<Brain className="w-4 h-4 text-brand" />}
+          icone={<AerorisqMark className="w-4 h-4 text-brand" />}
           action={isLoadingIA ? <span className="badge primary animate-pulse">Analyse…</span> : undefined}
         >
           {narrative ? (

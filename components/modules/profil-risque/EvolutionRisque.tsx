@@ -1,5 +1,7 @@
 'use client'
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 // components/modules/profil-risque/EvolutionRisque.tsx
 // Carte « Évolution du risque (modèle bayésien) » — vue exploitant.
 // 3 blocs 100% data-driven à partir des données persistées du profil :
@@ -8,14 +10,23 @@
 //   3. Impact des mesures engagées (simulation C4 via calculateC4FromEcarts)
 // Encart « En langage clair » via IA avec fallback déterministe chiffré.
 
-import { useState, useEffect } from 'react'
+import {
+  useState,
+  useEffect } from 'react'
 import { ProfilRisque } from '@/lib/store'
-import { calculateGlobalScore, calculateC4FromEcarts } from '@/lib/risque'
+import { calculateGlobalScore,
+  calculateC4FromEcarts } from '@/lib/risque'
 import { pctBayes } from '@/lib/risque/bayesian'
 import { Card } from '@/components/ui/card'
-import { expliquerEvolutionRisque, fallbackEvolutionRisque } from '@/lib/ia/exploitantIA'
+import { expliquerEvolutionRisque,
+  fallbackEvolutionRisque } from '@/lib/ia/exploitantIA'
 import { LangageClairFeedback } from '@/components/modules/profil-risque/LangageClairFeedback'
-import { Brain, Sparkles, Loader2, CheckCircle2, AlertTriangle, TrendingUp } from 'lucide-react'
+import { Sparkles,
+  Loader2,
+  CheckCircle2,
+  AlertTriangle,
+  TrendingUp,
+} from 'lucide-react'
 import type { Ecart } from '@/lib/store'
 import JumeauNumeriqueCard from './JumeauNumeriqueCard'
 
@@ -140,7 +151,7 @@ export default function EvolutionRisque({ profil, aerodromeCode, aerodromeName, 
         {post != null && (
           <div className="pt-3 border-t border-border">
             <p className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1">
-              <Brain className="w-3.5 h-3.5 text-brand shrink-0" /> Probabilité de défaillance (mise à jour bayésienne)
+              <AerorisqMark className="w-3.5 h-3.5 text-brand shrink-0" /> Probabilité de défaillance (mise à jour bayésienne)
             </p>
             <div className="flex items-center gap-3 text-xs text-foreground">
               {prior != null && <span>Avant : <span className="font-semibold">{prior}%</span></span>}

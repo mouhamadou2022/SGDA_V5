@@ -1,8 +1,10 @@
 // components/modules/surveillance/PresenceSheet.tsx
 'use client';
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useState, useEffect, useCallback } from 'react';
-import { Users, UserPlus, Trash2, CheckCircle2, Download, Printer, Signature, Brain, Loader2 } from 'lucide-react'
+import { Users, UserPlus, Trash2, CheckCircle2, Download, Printer, Signature, Loader2 } from 'lucide-react'
 import { Card } from '@/components/ui/card';
 import { confirmDialog } from '@/lib/confirmDialog';
 import { createPortal } from 'react-dom';
@@ -258,7 +260,7 @@ export function PresenceSheet({
         </div>
         <div className="flex items-center gap-2">
           <button onClick={getIaSuggestion} disabled={isIaLoading} className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" title="Suggestion AERORISQ">
-            {isIaLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Brain className="w-4 h-4" />}
+            {isIaLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <AerorisqMark className="w-4 h-4" />}
           </button>
           {!readOnly && <button onClick={handleAddRow} className="btn btn-secondary btn-sm gap-2"><UserPlus className="w-4 h-4" /> Ajouter</button>}
           <button onClick={handleExportPDF} className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200" aria-label="Exporter PDF" title="Exporter PDF"><Download className="w-4 h-4" /></button>
@@ -268,7 +270,7 @@ export function PresenceSheet({
 
       {iaSuggestion && (
         <div className="bg-info/10 border border-info/30 rounded-lg p-3 flex items-start gap-2">
-          <Brain className="w-4 h-4 text-info mt-0.5 shrink-0" />
+          <AerorisqMark className="w-4 h-4 text-info mt-0.5 shrink-0" />
           <p className="text-xs text-foreground">{iaSuggestion}</p>
         </div>
       )}

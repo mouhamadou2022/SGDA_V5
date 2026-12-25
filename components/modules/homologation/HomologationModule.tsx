@@ -1,10 +1,39 @@
 ﻿// components/modules/homologation/HomologationModule.tsx
 'use client';
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useState, useMemo, useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import {
+  createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
-import { Scale, ShieldCheck, AlertCircle, ClipboardList, Eye, PenSquare, Trash2, Lock, CheckCircle2, Clock, FileText, Calendar, Users, MapPin, Download, Upload, XCircle, Search, User, Paperclip, AlertTriangle, Shield, Brain, Loader2, BarChart3, Filter, ChevronRight } from 'lucide-react'
+import { Scale,
+  ShieldCheck,
+  AlertCircle,
+  ClipboardList,
+  Eye,
+  PenSquare,
+  Trash2,
+  Lock,
+  CheckCircle2,
+  Clock,
+  FileText,
+  Calendar,
+  Users,
+  MapPin,
+  Download,
+  Upload,
+  XCircle,
+  Search,
+  User,
+  Paperclip,
+  AlertTriangle,
+  Shield,
+  Loader2,
+  BarChart3,
+  Filter,
+  ChevronRight,
+} from 'lucide-react'
 
 import { useAppStore, Homologation, Aerodrome, Planning } from '@/lib/store';
 import { confirmDialog } from '@/lib/confirmDialog';
@@ -2063,7 +2092,7 @@ export default function HomologationModule({ userRole: userRoleProp, user: userP
                     title="Analyser avec IA"
                     aria-label="Analyser l'homologation avec l'IA"
                   >
-                    {isIaAnalyzing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Brain className="w-4 h-4" />}
+                    {isIaAnalyzing ? <Loader2 className="w-4 h-4 animate-spin" /> : <AerorisqMark className="w-4 h-4" />}
                   </button>
                 </>
               }

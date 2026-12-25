@@ -3,9 +3,15 @@
 // sur l'aérodrome consulté (contexte transmis via aerodromeId).
 'use client'
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useEffect, useRef, useState } from 'react'
 import {
-  Brain, Loader2, Send, Sparkles, Trash2, User,
+  Loader2,
+  Send,
+  Sparkles,
+  Trash2,
+  User,
 } from 'lucide-react'
 import { assistantAgent } from '@/lib/ia/agents/assistantAgent'
 import type { SourceReference } from '@/lib/ia/agents/assistantAgent'
@@ -98,7 +104,7 @@ export default function AerodromeAssistantChat({ aerodromeId, codeOaci, nom }: P
     <div className="space-y-4 animate-fade-in">
       <div className="p-4 rounded-2xl border border-brand/20 bg-gradient-to-br from-brand-soft/10 to-transparent">
         <p className="text-xs font-semibold uppercase tracking-wide text-foreground/55 mb-1 flex items-center gap-1.5">
-          <Brain className="w-3.5 h-3.5 text-brand" /> Assistant AERORISQ — questions sur l&apos;aérodrome
+          <AerorisqMark className="w-3.5 h-3.5 text-brand" /> Assistant AERORISQ — questions sur l&apos;aérodrome
         </p>
         <p className="text-sm text-foreground leading-relaxed">
           Posez vos questions sur <span className="font-semibold">{codeOaci} — {nom}</span> :
@@ -132,7 +138,7 @@ export default function AerodromeAssistantChat({ aerodromeId, codeOaci, nom }: P
         >
           {messages.length === 0 && !chargement ? (
             <div className="h-[180px] flex flex-col items-center justify-center text-center text-foreground/55">
-              <Brain className="w-9 h-9 mb-2 opacity-30" />
+              <AerorisqMark className="w-9 h-9 mb-2 opacity-30" />
               <p className="text-sm">Posez une question sur {codeOaci}</p>
               <p className="text-xs mt-1 max-w-sm">Ex. : « Quels sont les écarts critiques ouverts ? »</p>
             </div>
@@ -141,7 +147,7 @@ export default function AerodromeAssistantChat({ aerodromeId, codeOaci, nom }: P
               <div key={message.id} className={`flex gap-2.5 ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 {message.role === 'assistant' && (
                   <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
-                    <Brain className="w-3.5 h-3.5" />
+                    <AerorisqMark className="w-3.5 h-3.5" />
                   </span>
                 )}
                 <div className={`max-w-[85%] rounded-xl px-3 py-2.5 text-sm ${
@@ -178,7 +184,7 @@ export default function AerodromeAssistantChat({ aerodromeId, codeOaci, nom }: P
           {chargement && (
             <div className="flex items-start gap-2.5">
               <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
-                <Brain className="w-3.5 h-3.5" />
+                <AerorisqMark className="w-3.5 h-3.5" />
               </span>
               <div className="flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-2.5 text-xs text-foreground/65">
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />

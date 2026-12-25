@@ -1,7 +1,9 @@
 'use client';
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useMemo, useState, useEffect } from 'react';
-import { Flame, AlertTriangle, AlertCircle, CheckCircle2, Clock, Activity, TrendingUp, TrendingDown, Eye, Shield, Building2, Globe, Brain } from 'lucide-react'
+import { Flame, AlertTriangle, AlertCircle, CheckCircle2, Clock, Activity, TrendingUp, TrendingDown, Eye, Shield, Building2, Globe } from 'lucide-react'
 import { useAppStore } from '@/lib/store';
 import { ModuleHeader } from '@/components/layout/ModuleHeader';
 import { Card } from '@/components/ui/card';
@@ -199,7 +201,7 @@ export default function PilotageSecuriteModule({ user: _user }: { user: any }) {
           <p className="text-sm text-foreground">{synthese.texte}</p>
           {!synthese.fallbackIA && (
             <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1">
-              <Brain className="w-3 h-3" /> Synthèse rédigée par l'IA
+              <AerorisqMark className="w-3 h-3" /> Synthèse rédigée par l'IA
             </p>
           )}
         </div>

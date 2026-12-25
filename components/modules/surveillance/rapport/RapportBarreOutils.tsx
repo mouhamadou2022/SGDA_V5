@@ -1,14 +1,57 @@
 'use client'
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useEffect, useReducer, useState } from 'react'
 import type { Editor } from '@tiptap/react'
 import {
-  AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, Brain, CaseLower, CaseUpper,
-  ClipboardPaste, Clock, Copy, Download, FilePen, FileSignature, FileText, Highlighter, Indent,
-  Italic, Link2, List, ListOrdered, Loader2, Mic, MicOff, Outdent, Palette, Plus, Printer,
-  Quote, Redo2, RefreshCw, RemoveFormatting, Replace, Save, Scissors, Search, Sparkles,
-  Strikethrough, Subscript, Superscript, Table as TableIcon, Trash2, Underline, Undo2,
-  Unlink, X, ZoomIn, ZoomOut,
+  AlignCenter,
+  AlignJustify,
+  AlignLeft,
+  AlignRight,
+  Bold,
+  CaseLower,
+  CaseUpper,
+  ClipboardPaste,
+  Clock,
+  Copy,
+  Download,
+  FilePen,
+  FileSignature,
+  FileText,
+  Highlighter,
+  Indent,
+  Italic,
+  Link2,
+  List,
+  ListOrdered,
+  Loader2,
+  Mic,
+  MicOff,
+  Outdent,
+  Palette,
+  Plus,
+  Printer,
+  Quote,
+  Redo2,
+  RefreshCw,
+  RemoveFormatting,
+  Replace,
+  Save,
+  Scissors,
+  Search,
+  Sparkles,
+  Strikethrough,
+  Subscript,
+  Superscript,
+  Table as TableIcon,
+  Trash2,
+  Underline,
+  Undo2,
+  Unlink,
+  X,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react'
 import type { StatistiquesRedaction } from '@/lib/documents/socle/texteRiche'
 
@@ -869,7 +912,7 @@ export function RapportBarreOutils({
                 Améliorer la section
               </BoutonOutil>
               <BoutonOutil large titre="Ouvrir l’assistant AERORISQ" actif={chatOpen} disabled={readOnly || isSigned} onClick={onToggleChat}>
-                <Brain className="h-3.5 w-3.5" /> Assistant AERORISQ
+                <AerorisqMark className="h-3.5 w-3.5" /> Assistant AERORISQ
               </BoutonOutil>
               <BoutonOutil large titre="Régénérer le rapport avec AERORISQ" disabled={readOnly || isSigned} onClick={onRegenerate}>
                 <RefreshCw className="h-3.5 w-3.5" /> Régénérer

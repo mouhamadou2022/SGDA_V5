@@ -1,9 +1,18 @@
 'use client'
 
-import { useState, useCallback, useEffect } from 'react'
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
+import {
+  useState,
+  useCallback,
+  useEffect } from 'react'
 import { useAppStore } from '@/lib/store'
 import { Card } from '@/components/ui/card'
-import { ThumbsUp, AlertTriangle, ThumbsDown, CheckCircle2, Brain } from 'lucide-react'
+import { ThumbsUp,
+  AlertTriangle,
+  ThumbsDown,
+  CheckCircle2,
+} from 'lucide-react'
 import { isCorrectionNeeded, computeModelPerformance } from '@/lib/risque/calibration'
 import type { FeedbackInspecteur } from '@/lib/risque/types'
 import { fetchFeedbackRisque, saveFeedbackRisque } from '@/lib/datastore/feedbackRisque'
@@ -157,7 +166,7 @@ export function FeedbackSection({ aerodromeId, userRole, predictedScore = 50 }: 
             </div>
             {calibrationNote && (
               <div className="flex items-start gap-2 p-3 rounded-lg bg-warning/10 border border-warning/30">
-                <Brain className="w-4 h-4 text-warning mt-0.5 shrink-0" />
+                <AerorisqMark className="w-4 h-4 text-warning mt-0.5 shrink-0" />
                 <div>
                   <p className="text-xs font-semibold text-foreground">Calibration suggérée</p>
                   <p className="text-xs text-foreground mt-0.5">{calibrationNote}</p>

@@ -3,9 +3,34 @@
 // MODALE : superposition centrée haute, design modulaire, séparation colonnes, couleurs hiérarchiques
 'use client';
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useMemo, useState, useEffect, useRef, useCallback } from 'react';
-import { createPortal } from 'react-dom';
-import { FileText, Brain, Sparkles, MapPin, Target, AlertTriangle, CheckCircle2, XCircle, MinusCircle, AlertCircle, Calendar, ChevronDown, ChevronRight, X, Info, Send, Bot, User, ArrowLeft, Plus, Save, Trash2, PlusCircle } from 'lucide-react'
+import {
+  createPortal } from 'react-dom';
+import { FileText,
+  Sparkles,
+  MapPin,
+  Target,
+  AlertTriangle,
+  CheckCircle2,
+  XCircle,
+  MinusCircle,
+  AlertCircle,
+  Calendar,
+  ChevronDown,
+  ChevronRight,
+  X,
+  Info,
+  Send,
+  Bot,
+  User,
+  ArrowLeft,
+  Plus,
+  Save,
+  Trash2,
+  PlusCircle,
+} from 'lucide-react'
 import { aiClient } from '@/lib/ia/aiClient';
 import { Markdown } from '@/components/ui/markdown';
 import type { KitDocument } from '@/lib/store';
@@ -959,7 +984,7 @@ export default function KitChecklistPreview({
         <div className="fixed inset-y-0 right-0 z-50 w-96 bg-white border-l border-border shadow-2xl flex flex-col">
           <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-gradient-to-r from-brand-soft to-brand-soft">
             <div className="flex items-center gap-2">
-              <Brain className="w-4 h-4 text-brand" />
+              <AerorisqMark className="w-4 h-4 text-brand" />
               <span className="text-sm font-semibold text-foreground">Assistant IA</span>
             </div>
             <button onClick={() => setChatOpen(false)} className="btn btn-sm btn-secondary gap-1.5">
@@ -1067,7 +1092,7 @@ export default function KitChecklistPreview({
           <div className="form-shell-header">
             <div className="form-shell-title">
               <span className="form-shell-icon-wrap" style={{ background: 'var(--s-accent-gradient)' }}>
-                <Brain className="w-5 h-5 text-white" />
+                <AerorisqMark className="w-5 h-5 text-white" />
               </span>
               <div>
                 <span className="form-shell-title-text">
@@ -1334,7 +1359,7 @@ export default function KitChecklistPreview({
               {/* En-tête chat */}
               <div className="flex items-center justify-between px-3 py-2.5 border-b border-border bg-gradient-to-r from-brand-soft to-brand-soft dark:from-brand/30 dark:to-brand/30">
                 <div className="flex items-center gap-2">
-                  <Brain className="w-4 h-4 text-brand" />
+                  <AerorisqMark className="w-4 h-4 text-brand" />
                   <span className="text-sm font-semibold text-foreground">Assistant IA</span>
                 </div>
                 <button onClick={() => setChatOpen(false)} className="action-button p-1">

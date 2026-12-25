@@ -1,8 +1,11 @@
 // components/modules/surveillance/SurveillanceChecklistSuiviEcarts.tsx
 'use client';
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import {
+  createPortal } from 'react-dom';
 import { Card } from '@/components/ui/card';
 import {
   Save,
@@ -18,13 +21,12 @@ import {
   X,
   ChevronDown,
   AlertTriangle,
-  Brain,
   Zap,
   Info,
   Shield,
   Upload,
   BookOpen,
-} from 'lucide-react';
+} from 'lucide-react'
 import { SignaturePadWithColor } from '@/components/modules/signatures/SignaturePadWithColor';
 import { useOptimizedStore } from '@/lib/performance/globalOptimizer';
 import { useAppStore } from '@/lib/store';
@@ -223,7 +225,7 @@ function SuggestionInfoButton({ justification, confiance }: { justification: str
       {showPopup && (
         <div className="absolute bottom-full left-0 mb-2 z-50 w-72 bg-background border border-border rounded-lg shadow-lg p-3">
           <div className="flex items-center gap-2 mb-2">
-            <Brain className="w-4 h-4 text-brand" />
+            <AerorisqMark className="w-4 h-4 text-brand" />
             <span className="text-xs font-semibold">Pourquoi cette suggestion ?</span>
           </div>
           <p className="text-xs text-muted-foreground mb-2">{justification}</p>
@@ -734,7 +736,7 @@ function SuggestionsBanner({
     <Card variant="role" className="bg-muted/20 mb-4">
       <button className="w-full flex items-center justify-between p-4" onClick={() => setExpanded(!expanded)}>
         <div className="flex items-center gap-2">
-          <Brain className="w-5 h-5 text-brand" />
+          <AerorisqMark className="w-5 h-5 text-brand" />
           <span className="font-semibold text-sm">Suggestions intelligentes ({remainingSuggestions.length})</span>
           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium badge neutral">Basées sur historique</span>
         </div>
@@ -1261,7 +1263,7 @@ export function SurveillanceChecklistSuiviEcarts({
       {!readOnly && !effectifSigned && (
         <Card size="sm" className="border-l-4 border-l-brand/50">
           <div className="flex items-start gap-2">
-            <Brain className="w-4 h-4 mt-0.5 flex-shrink-0 text-muted-foreground" />
+            <AerorisqMark className="w-4 h-4 mt-0.5 flex-shrink-0 text-muted-foreground" />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <p className="text-sm font-semibold">Contrôles AERORISQ</p>

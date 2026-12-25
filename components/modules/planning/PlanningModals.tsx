@@ -4,13 +4,24 @@
 // (les callbacks viennent du parent).
 
 'use client';
-import { formatDateCourte } from '@/lib/utils';
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
+import {
+  formatDateCourte } from '@/lib/utils';
 
 import { createPortal } from 'react-dom';
 import {
-  CalendarDays, AlertCircle, X, PlayCircle, Info, Brain,
-  CheckCircle2, Edit2, Users, Shield, XCircle,
-} from 'lucide-react';
+  CalendarDays,
+  AlertCircle,
+  X,
+  PlayCircle,
+  Info,
+  CheckCircle2,
+  Edit2,
+  Users,
+  Shield,
+  XCircle,
+} from 'lucide-react'
 import type { Planning, Aerodrome, Utilisateur, ProfilRisque, IaSuggestion } from '@/lib/store';
 import { FormShell } from '@/components/ui/FormShell';
 import PlanningForm from '@/components/forms/PlanningForm';
@@ -182,7 +193,7 @@ export function ModaleSuggestionsIA({ open, onClose, suggestions, aerodromesActi
           <div className="modal-header border-b border-border bg-brand-soft">
             <div className="flex items-center gap-3 flex-1">
               <div className="w-10 h-10 rounded-xl bg-brand flex items-center justify-center !text-brand-foreground">
-                <Brain className="w-5 h-5" />
+                <AerorisqMark className="w-5 h-5" />
               </div>
               <div>
                 <h2 className="text-lg font-bold text-foreground">Suggestions AERORISQ</h2>
@@ -315,7 +326,7 @@ export function ModaleFeedback({ open, onClose, value, onChangeValue, reason, on
       <div role="dialog" aria-modal="true" aria-label="Fenêtre de dialogue" className="modal-content max-w-md rounded-2xl overflow-hidden border-t-4 border-t-brand" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header border-b border-border bg-gradient-to-r from-brand/10 to-transparent">
           <div className="modal-title flex items-center gap-2">
-            <Brain className="w-5 h-5 text-brand" />
+            <AerorisqMark className="w-5 h-5 text-brand" />
             Feedback sur la suggestion
           </div>
           <button type="button" aria-label="Fermer" onClick={onClose} className="modal-close"><X className="w-4 h-4" aria-hidden="true" /></button>

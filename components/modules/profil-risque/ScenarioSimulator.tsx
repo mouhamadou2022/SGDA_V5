@@ -3,9 +3,26 @@
 
 'use client'
 
-import { useState, useMemo } from 'react'
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
+import {
+  useState,
+  useMemo } from 'react'
 import { createPortal } from 'react-dom'
-import { FlaskConical, RotateCcw, Save, Trash2, ChevronDown, ChevronUp, Sparkles, TrendingUp, TrendingDown, Brain, Lightbulb, ArrowRight, X, Minus } from 'lucide-react'
+import { FlaskConical,
+  RotateCcw,
+  Save,
+  Trash2,
+  ChevronDown,
+  ChevronUp,
+  Sparkles,
+  TrendingUp,
+  TrendingDown,
+  Lightbulb,
+  ArrowRight,
+  X,
+  Minus,
+} from 'lucide-react'
 import { useAppStore, ProfilRisque } from '@/lib/store'
 import { Card } from '@/components/ui/card'
 import { calculateGlobalScore } from '@/lib/risque'
@@ -297,7 +314,7 @@ export default function ScenarioSimulator({ profil, aerodromeName, userRole }: P
       <>
 
       {mode === 'valeurs' && showSuggestions && (
-        <Card heading={<div className="flex items-center justify-between w-full"><div className="flex items-center gap-2"><Brain className="w-4 h-4 text-brand" />Scénarios AERORISQ</div><button className="btn btn-ghost btn-sm p-0 w-7 h-7" aria-label="Fermer les suggestions" title="Fermer" onClick={() => setShowSuggestions(false)}><X className="w-4 h-4" aria-hidden="true" /></button></div>}>
+        <Card heading={<div className="flex items-center justify-between w-full"><div className="flex items-center gap-2"><AerorisqMark className="w-4 h-4 text-brand" />Scénarios AERORISQ</div><button className="btn btn-ghost btn-sm p-0 w-7 h-7" aria-label="Fermer les suggestions" title="Fermer" onClick={() => setShowSuggestions(false)}><X className="w-4 h-4" aria-hidden="true" /></button></div>}>
           <div className="space-y-2">
             {suggestions.map(s => (
               <div role="button" tabIndex={0} onKeyDown={clavierActivation} key={s.id} className="p-3 rounded-xl border border-border hover:border-brand/30 cursor-pointer" onClick={() => handleApplySuggestion(s)}>

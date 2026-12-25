@@ -1,7 +1,9 @@
 'use client'
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useState, useMemo } from 'react'
-import { Brain, CheckCircle2, XCircle, AlertTriangle, Target, BarChart3, ThumbsUp, ThumbsDown, Minus, Eye, FileText, Download } from 'lucide-react'
+import { CheckCircle2, XCircle, AlertTriangle, Target, BarChart3, ThumbsUp, ThumbsDown, Minus, Eye, FileText, Download } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { decisionTracker, type DecisionRecord, type EffectivenessRating } from '@/lib/ia/decisionTracker'
 import { useDecisionEngine } from '@/hooks/useDecisionEngine'
@@ -95,7 +97,7 @@ export default function AerorisqDashboard({ aerodromeId }: Props) {
       </Card>
 
       {/* Décisions récentes */}
-      <Card icon={<Brain className="h-4 w-4 text-brand" />} title="Décisions AERORISQ">
+      <Card icon={<AerorisqMark className="h-4 w-4 text-brand" />} title="Décisions AERORISQ">
         {/* Filtres */}
         <div className="flex gap-2 mb-3 flex-wrap">
           {(['all', 'recommendation', 'certificat', 'declencheur', 'type_suggestion'] as const).map(f => (
@@ -127,7 +129,7 @@ export default function AerorisqDashboard({ aerodromeId }: Props) {
                       {d.type === 'recommendation' && <Eye className="h-3.5 w-3.5 text-brand" />}
                       {d.type === 'certificat' && <Target className="h-3.5 w-3.5 text-brand" />}
                       {d.type === 'declencheur' && <AlertTriangle className="h-3.5 w-3.5 text-warning" />}
-                      {d.type === 'type_suggestion' && <Brain className="h-3.5 w-3.5 text-brand" />}
+                      {d.type === 'type_suggestion' && <AerorisqMark className="h-3.5 w-3.5 text-brand" />}
                       <span className="text-xs font-semibold text-foreground">
                         {d.type === 'recommendation' ? d.recommendation?.action
                           : d.type === 'certificat' ? `Certificat: ${d.certificatAction}`
@@ -188,7 +190,7 @@ export default function AerorisqDashboard({ aerodromeId }: Props) {
           <div className="space-y-1.5 max-h-48 overflow-y-auto">
             {ajustements.slice(-15).reverse().map((h, i) => (
               <div key={i} className="flex items-start gap-2 p-2 rounded bg-brand-soft/50 text-xs">
-                <Brain className="h-3 w-3 text-brand mt-0.5" />
+                <AerorisqMark className="h-3 w-3 text-brand mt-0.5" />
                 <div>
                   <p className="text-foreground font-medium">{h.parametre}: {h.ancienneValeur} → {h.nouvelleValeur}</p>
                   <p className="text-muted-foreground">{h.raison} — {formatDate(h.date)}</p>

@@ -119,12 +119,12 @@ describe('buildPlanningFromSuggestion', () => {
 })
 
 describe('filtresTemplatesParType', () => {
-  test('COP en certification, HMG en homologation, QSC sinon', () => {
+  test('COP en certification, HMG+QSC partagé en homologation, QSC+HMG en surveillance continue', () => {
     expect(filtresTemplatesParType('certification')).toEqual(['IT', 'SOP', 'SGS', 'COP'])
-    expect(filtresTemplatesParType('homologation')).toEqual(['HMG', 'IT', 'SOP', 'SGS'])
-    expect(filtresTemplatesParType('maintien')).toEqual(['QSC', 'SGS'])
-    expect(filtresTemplatesParType('periodique')).toEqual(['QSC'])
-    expect(filtresTemplatesParType('inconnu')).toEqual(['QSC'])
+    expect(filtresTemplatesParType('homologation')).toEqual(['HMG', 'QSC', 'IT', 'SOP', 'SGS'])
+    expect(filtresTemplatesParType('maintien')).toEqual(['QSC', 'HMG', 'SGS'])
+    expect(filtresTemplatesParType('periodique')).toEqual(['QSC', 'HMG'])
+    expect(filtresTemplatesParType('inconnu')).toEqual(['QSC', 'HMG'])
   })
 })
 

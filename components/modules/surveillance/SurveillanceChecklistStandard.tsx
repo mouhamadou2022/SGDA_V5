@@ -1,14 +1,30 @@
 'use client';
-import { formatDateCourte } from '@/lib/utils';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
+import {
+  formatDateCourte } from '@/lib/utils';
+
+import React,
+  { useState,
+  useEffect,
+  useCallback,
+  useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Save, PenLine,
-  Target, Brain, Sparkles, Shield,
-  Zap, Check, ChevronDown, X,
-  FileDown, FileSpreadsheet, AlertTriangle, CheckCircle2,
-} from 'lucide-react';
+  Save,
+  PenLine,
+  Target,
+  Sparkles,
+  Shield,
+  Zap,
+  Check,
+  ChevronDown,
+  X,
+  FileDown,
+  FileSpreadsheet,
+  AlertTriangle,
+  CheckCircle2,
+} from 'lucide-react'
 import { Card } from '@/components/ui/card';
 import { SignaturePadWithColor } from '@/components/modules/signatures/SignaturePadWithColor';
 import { useOptimizedStore } from '@/lib/performance/globalOptimizer';
@@ -77,7 +93,7 @@ function SuggestionsBanner({ suggestions, onAcceptAll, onIgnore }: {
     <Card variant="level" levelColor="primary" className="bg-brand/5 mb-4">
       <button className="w-full flex items-center justify-between" onClick={() => setExpanded(!expanded)}>
         <div className="flex items-center gap-2">
-          <Brain className="w-5 h-5 text-brand" />
+          <AerorisqMark className="w-5 h-5 text-brand" />
           <span className="font-semibold text-sm">Suggestions du système ({remaining.length})</span>
           <span className="badge muted text-[11px]">Intelligentes</span>
         </div>
@@ -424,7 +440,12 @@ export function SurveillanceChecklistStandard({
         // Familles centralisées (COP ∈ certification, HMG ∈ homologation).
         // Strict puis assemblage par domaine (données réelles uniquement).
         const templateTypes = filtresTemplatesParType(surv?.type || 'periodique')
-        const master = store.resoudreChecklist(portee, templateTypes, aerodromeStore ? { type_entite: aerodromeStore.type_entite, helistation: aerodromeStore.helistation, piste_principale: aerodromeStore.piste_principale } : undefined);
+        const master = store.resoudreChecklist(portee, templateTypes, aerodromeStore ? {
+          type_entite: aerodromeStore.type_entite,
+          helistation: aerodromeStore.helistation,
+          piste_principale: aerodromeStore.piste_principale,
+          statut_certification: surv?.type === 'homologation' ? 'homologue' : aerodromeStore.statut_certification,
+        } : (surv?.type === 'homologation' ? { statut_certification: 'homologue' } : undefined));
         if (master) {
           if (master.manquants.length > 0) {
             console.warn(
@@ -1163,7 +1184,7 @@ export function SurveillanceChecklistStandard({
         <Card variant="role">
             <div className="flex items-center justify-between flex-wrap gap-3">
               <div className="flex items-center gap-3">
-                <Brain className="w-6 h-6 text-brand" />
+                <AerorisqMark className="w-6 h-6 text-brand" />
                 <div>
                   <p className="font-semibold text-sm">Évaluation de la maturité SGS</p>
                   <p className="text-xs text-muted-foreground">
@@ -1242,7 +1263,7 @@ export function SurveillanceChecklistStandard({
       {iaPrefilledCount > 0 && (
         <Card variant="level" className="border-l-brand bg-muted/30">
             <div className="flex items-start gap-3">
-              <div className="rounded-full bg-brand-soft p-1.5 flex-shrink-0"><Brain className="w-4 h-4 text-brand" /></div>
+              <div className="rounded-full bg-brand-soft p-1.5 flex-shrink-0"><AerorisqMark className="w-4 h-4 text-brand" /></div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-foreground flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5" /> Pré-remplissage AERORISQ actif — Kit Inspecteur</p>
                 <p className="text-[12px] text-muted-foreground mt-0.5">{iaPrefilledCount} item{iaPrefilledCount > 1 ? 's' : ''} pré-rempli{iaPrefilledCount > 1 ? 's' : ''} à partir des documents réglementaires analysés. Vous restez maître de chaque évaluation — acceptez, corrigez ou ignorez les propositions.</p>

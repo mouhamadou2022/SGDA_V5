@@ -1,8 +1,10 @@
 // components/layout/ModuleHeader.tsx
 'use client'
 
-import { ReactNode } from 'react'
-import { Brain } from 'lucide-react'
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
+import {
+  ReactNode } from 'react'
 import { useAppStore } from '@/lib/store'
 
 const AI_ROLES = ['admin', 'inspector', 'dg_anacim']
@@ -43,7 +45,7 @@ export function ModuleHeader({ icon, title, description, actions }: ModuleHeader
             className="btn btn-secondary h-7 px-2.5 text-xs gap-1.5"
             title="Assistant AERORISQ (Ctrl+J)"
           >
-            <Brain className="w-3.5 h-3.5 text-brand" />
+            <AerorisqMark className="w-3.5 h-3.5 text-brand" />
             Assistant AERORISQ
           </button>
         )}

@@ -3,12 +3,21 @@
 
 'use client'
 
-import { ProfilRisque } from '@/lib/store'
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
+import {
+  ProfilRisque } from '@/lib/store'
 import { getSgsMaturiteLabel } from '@/lib/utils'
-import { classeBadgeRisque, mapScoreToRiskLevel } from '@/lib/risque'
+import { classeBadgeRisque,
+  mapScoreToRiskLevel } from '@/lib/risque'
 import { Card } from '@/components/ui/card'
 import { clavierActivation } from '@/lib/a11y'
-import { TrendingUp, TrendingDown, Minus, Activity, Eye, Brain } from 'lucide-react'
+import { TrendingUp,
+  TrendingDown,
+  Minus,
+  Activity,
+  Eye,
+} from 'lucide-react'
 
 interface Props {
   profil: ProfilRisque
@@ -170,7 +179,7 @@ export function RiskCard({ profil, aerodromeCode, aerodromeName, nbEcartsCritiqu
         <div className="flex gap-1">
           {profil.hmm_state && (
             <span className={`text-xs flex items-center gap-1 ${profil.hmm_state.currentStateName === 'critique' ? 'text-danger' : profil.hmm_state.currentStateName === 'dégradation' ? 'text-warning' : 'text-success'}`}>
-              <Brain className="w-3 h-3" />{profil.hmm_state.currentStateName}
+              <AerorisqMark className="w-3 h-3" />{profil.hmm_state.currentStateName}
             </span>
           )}
           {onView && (

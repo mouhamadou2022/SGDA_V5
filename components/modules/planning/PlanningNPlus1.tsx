@@ -1,17 +1,40 @@
 ﻿// components/modules/planning/PlanningNPlus1.tsx
 // N+1 : génération + revue individuelle avec réajustements + consolidation style AerodromeDetail
 'use client'
-import { formatDateCourte } from '@/lib/utils';
 
-import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react'
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
+import {
+  formatDateCourte } from '@/lib/utils';
+
+import React,
+  { useState,
+  useMemo,
+  useEffect,
+  useRef,
+  useCallback } from 'react'
 import { createPortal } from 'react-dom'
-import { useAppStore, Planning, ProfilRisque } from '@/lib/store'
+import { useAppStore,
+  Planning,
+  ProfilRisque } from '@/lib/store'
 import { canManageRole } from '@/lib/config'
 import { DOMAINES_SURVEILLANCE } from '@/lib/domaines'
-import { normalizePlanningType, getPlanningTypeLabel } from '@/lib/planning'
+import { normalizePlanningType,
+  getPlanningTypeLabel } from '@/lib/planning'
 import { proposerEquipeSuggestion } from '@/lib/planning/suggestionsAerorisq'
-import { estPlanningCloture, intervallesSeChevauchent } from '@/lib/planning/pertinence'
-import { Calendar, CheckCircle2, XCircle, X, TrendingUp, AlertTriangle, Shield, Target, Edit2, Save, Users, Brain } from 'lucide-react'
+import { estPlanningCloture,
+  intervallesSeChevauchent } from '@/lib/planning/pertinence'
+import { Calendar,
+  CheckCircle2,
+  XCircle,
+  X,
+  TrendingUp,
+  AlertTriangle,
+  Shield,
+  Target,
+  Edit2,
+  Save,
+  Users,
+} from 'lucide-react'
 
 interface Props { onClose?: () => void; userRole?: string }
 
@@ -618,7 +641,7 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
                             </div>
                           </div>
                           <div className="flex items-start gap-2">
-                            <Brain className="w-4 h-4 text-brand mt-0.5 shrink-0" />
+                            <AerorisqMark className="w-4 h-4 text-brand mt-0.5 shrink-0" />
                             <div>
                               <p className="text-xs text-muted-foreground">Observations</p>
                               <p className="text-sm font-medium">{((prop as any).observations || source?.raison || '—').slice(0, 80)}</p>

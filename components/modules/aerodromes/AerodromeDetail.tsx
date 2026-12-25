@@ -4,9 +4,11 @@
 // complets / Assistant AERORISQ, synthèse, repères et actions en pied).
 'use client';
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useMemo, useState, useEffect } from 'react';
 import {
-  Plane, FileText, Eye, Edit3, X, Shield, Gauge, Brain, Sparkles, RefreshCw,
+  Plane, FileText, Eye, Edit3, X, Shield, Gauge, Sparkles, RefreshCw,
   QrCode, Download, LayoutDashboard, AlertTriangle, ExternalLink,
 } from 'lucide-react';
 import {
@@ -214,7 +216,7 @@ export default function AerodromeDetail({
   const tabs: FormTab[] = [
     { id: 'ensemble', label: "Vue d'ensemble", icon: LayoutDashboard },
     { id: 'details', label: 'Détails complets', icon: FileText },
-    ...(estInterne ? [{ id: 'ia', label: 'Assistant AERORISQ', icon: Brain }] : []),
+    ...(estInterne ? [{ id: 'ia', label: 'Assistant AERORISQ', icon: AerorisqMark }] : []),
   ]
   const ongletActif = tabs.some(t => t.id === activeTab) ? activeTab : 'ensemble'
 

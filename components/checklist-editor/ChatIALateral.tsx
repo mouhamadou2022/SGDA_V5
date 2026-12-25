@@ -1,7 +1,9 @@
 'use client'
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useState, useEffect, useRef, useCallback } from 'react'
-import { Bot, User, Send, X, Brain, Sparkles, Loader2, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Bot, User, Send, X, Sparkles, Loader2, ChevronLeft, ChevronRight } from 'lucide-react'
 import { aiClient } from '@/lib/ia/aiClient'
 import { construireContexteChecklist } from '@/lib/ia/checklistContext'
 import { Markdown } from '@/components/ui/markdown'
@@ -114,7 +116,7 @@ export function ChatIALateral({ checklistJson, onChecklistUpdate, onClose }: Cha
         <ChevronRight className="w-4 h-4" />
       </button>
       <div className="flex-1 flex items-center justify-center">
-        <Brain className="w-4 h-4 text-brand" />
+        <AerorisqMark className="w-4 h-4 text-brand" />
       </div>
       <button type="button" onClick={() => setCollapsed(false)}
         className="p-1.5 rounded text-brand hover:bg-brand-soft transition-colors"
@@ -134,7 +136,7 @@ export function ChatIALateral({ checklistJson, onChecklistUpdate, onClose }: Cha
       {/* Header */}
       <div className="checklist-chat-header flex items-center justify-between px-3 py-2.5 border-b">
         <div className="flex items-center gap-2">
-          <Brain className="w-4 h-4 text-brand-foreground" />
+          <AerorisqMark className="w-4 h-4 text-brand-foreground" />
           <span className="text-sm font-semibold text-brand-foreground">Assistant AERORISQ</span>
           <Sparkles className="w-3 h-3 text-brand-foreground" />
         </div>

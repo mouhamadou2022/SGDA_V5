@@ -1,7 +1,9 @@
 'use client'
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useState, useEffect } from 'react'
-import { TowerControl, Sparkles, ArrowRight, Globe, Radar, ShieldCheck, BarChart3, Bot, Brain, Lightbulb, Target, Eye } from 'lucide-react'
+import { TowerControl, Sparkles, ArrowRight, Globe, Radar, ShieldCheck, BarChart3, Bot, Lightbulb, Target, Eye } from 'lucide-react'
 import { useAerorisqText } from '@/lib/ia/client/aerorisqText'
 
 interface Props {
@@ -166,7 +168,7 @@ Réponds UNIQUEMENT avec le format demandé, en français.`
               <div className="absolute top-0 right-0 w-40 h-40 bg-brand/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
               <div className="flex items-start gap-5 relative">
                 <div className="w-14 h-14 rounded-2xl bg-brand/15 flex items-center justify-center shrink-0 ring-2 ring-brand/20">
-                  <Brain className="w-7 h-7 text-brand" />
+                  <AerorisqMark className="w-7 h-7 text-brand" />
                 </div>
                 <div className="flex-1">
                   <h3 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2">
@@ -184,7 +186,7 @@ Réponds UNIQUEMENT avec le format demandé, en français.`
                       Analyse d&apos;écarts
                     </div>
                     <div className="flex items-center gap-1.5 text-sm text-foreground/60">
-                      <Brain className="w-3.5 h-3.5 text-brand" />
+                      <AerorisqMark className="w-3.5 h-3.5 text-brand" />
                       Recalibrage C1-C5
                     </div>
                   </div>

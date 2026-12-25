@@ -1,12 +1,14 @@
 'use client'
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 // components/ui/termine-actions.tsx
 // Actions disponibles sur un élément terminé : explication IA détaillée à la
 // demande (sourcée sur les données réelles, jamais automatique) et ouverture
 // de la fiche correspondante dans le Registre officiel.
 
 import React, { useId, useState } from 'react'
-import { Brain, ExternalLink, Loader2, Sparkles } from 'lucide-react'
+import { ExternalLink, Loader2, Sparkles } from 'lucide-react'
 import type { RegistreEntry } from '@/lib/store'
 import { registreAgent } from '@/lib/ia/agents/registreAgent'
 import { Markdown } from '@/components/ui/markdown'
@@ -68,7 +70,7 @@ export function TermineActions({
         >
           {chargement
             ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-            : texte ? <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> : <Brain className="h-3.5 w-3.5" aria-hidden="true" />}
+            : texte ? <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> : <AerorisqMark className="h-3.5 w-3.5" aria-hidden="true" />}
           {chargement ? 'Analyse en cours…' : texte ? (ouvert ? 'Masquer l’explication' : 'Afficher l’explication') : 'Expliquer avec AERORISQ'}
         </button>
         {onOuvrirRegistre && (

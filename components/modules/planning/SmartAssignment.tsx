@@ -7,13 +7,27 @@
 
 'use client';
 
-import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
-import { useAppStore, type Planning, type Utilisateur, type Formation, type Exemption, type ProfilRisque } from '@/lib/store';
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
+import {
+  useState,
+  useMemo,
+  useCallback,
+  useRef,
+  useEffect } from 'react';
+import { useAppStore,
+  type Planning,
+  type Utilisateur,
+  type Formation,
+  type Exemption,
+  type ProfilRisque } from '@/lib/store';
 import { formatDate } from '@/lib/utils';
 import { canManageRole } from '@/lib/config';
 import { computeCompetenceScore } from '@/lib/competences';
-import { getDomainesFromSpecialites, verifierCompositionEquipe } from '@/lib/domaines'
-import { resolvePorteeDomaines, normalizePlanningType } from '@/lib/planning';
+import { getDomainesFromSpecialites,
+  verifierCompositionEquipe } from '@/lib/domaines'
+import { resolvePorteeDomaines,
+  normalizePlanningType } from '@/lib/planning';
 import { assistantAgent } from '@/lib/ia/agents/assistantAgent';
 import { determinerInspecteurContinuiteSuivi } from '@/lib/planning/suggestionsAerorisq';
 import {
@@ -26,9 +40,8 @@ import {
   Shield,
   Target,
   AlertTriangle,
-  Brain,
   Loader2,
-} from 'lucide-react';
+} from 'lucide-react'
 import { Card } from '@/components/ui/card';
 
 interface InspecteurSuggeré {
@@ -674,7 +687,7 @@ export function SmartAssignment({ userRole = '' }: SmartAssignmentProps) {
                           aria-label="Demander une suggestion IA pour ce planning"
                           title="Suggestion IA"
                         >
-                          {isIaLoading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Brain className="w-4 h-4" aria-hidden="true" />}
+                          {isIaLoading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <AerorisqMark className="w-4 h-4" aria-hidden="true" />}
                         </button>
                       )}
                       {isAssigned ? (
@@ -752,7 +765,7 @@ export function SmartAssignment({ userRole = '' }: SmartAssignmentProps) {
                     {/* Suggestion IA */}
                     {iaSuggestion && (
                       <div className="alert alert-info mb-3 p-2 text-sm animate-fade-up">
-                        <Brain className="alert-icon" />
+                        <AerorisqMark className="alert-icon" />
                         <div className="alert-content">
                           <p className="text-small font-medium">💡 Suggestion IA</p>
                           <p className="text-xs">{iaSuggestion}</p>

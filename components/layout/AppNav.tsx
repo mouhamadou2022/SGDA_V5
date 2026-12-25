@@ -1,8 +1,10 @@
 // components/layout/AppNav.tsx
 'use client';
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useState, useEffect, useMemo } from 'react';
-import { LayoutDashboard, Plane, ShieldCheck, Scale, CalendarDays, Eye, BookOpen, FolderOpen, GraduationCap, Briefcase, AlertTriangle, MessageSquare, Activity, Users, FileSearch, Key, AlertCircle, Archive, FileText, MessageCircle, ListTodo, Flame, Mail, Brain, ChevronLeft, ChevronRight, Target, Settings, Globe } from 'lucide-react'
+import { LayoutDashboard, Plane, ShieldCheck, Scale, CalendarDays, Eye, BookOpen, FolderOpen, GraduationCap, Briefcase, AlertTriangle, MessageSquare, Activity, Users, FileSearch, Key, AlertCircle, Archive, FileText, MessageCircle, ListTodo, Flame, Mail, ChevronLeft, ChevronRight, Target, Settings, Globe } from 'lucide-react'
 import { Badge } from '@/components/ui/badge';
 import { useAppStore } from '@/lib/store'
 import { estMessageLuPar, estMessageSupprimePour } from '@/lib/messagerieLecture';
@@ -159,7 +161,7 @@ export function AppNav({ userRole, activeModule, onModuleChange, collapsed = fal
     { id: 'codes', label: "Codes d'Accès", icon: Key, group: 'Administration', roles: ['admin'] },
     { id: 'parametres', label: 'Paramètres', icon: Settings, group: 'Administration', roles: ['admin', 'inspector', 'dg_anacim', 'dg_operator', 'focal_operator', 'staff_operator', 'guest'] },
     { id: 'ml-monitoring', label: 'ML Monitoring', icon: Activity, group: 'Analyse', roles: ['admin', 'inspector'] },
-    { id: 'agents', label: 'AERORISQ WORKPLACE', icon: Brain, group: 'Analyse', roles: ['admin', 'inspector', 'dg_anacim', 'guest'] },
+    { id: 'agents', label: 'AERORISQ WORKPLACE', icon: AerorisqMark, group: 'Analyse', roles: ['admin', 'inspector', 'dg_anacim', 'guest'] },
     // ── Portail exploitant ──
     { id: 'operator-situation-securite', label: 'Situation Sécurité', icon: Flame, group: 'Portail exploitant', roles: ['dg_operator'], badge: nbEcartsCritiques, badgeVariant: 'danger' },
     { id: 'operator-conformite-echeances', label: 'Conformité & Échéances', icon: CalendarDays, group: 'Portail exploitant', roles: ['dg_operator'] },

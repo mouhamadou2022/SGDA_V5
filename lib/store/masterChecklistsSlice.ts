@@ -15,6 +15,8 @@ export interface EntityContextChecklist {
   type_entite?: string | null
   helistation?: HelistationData
   piste_principale?: unknown
+  /** Statut de l'aérodrome : oriente le choix QSC_CERT vs QSC_HMG (même checklist en homologation et surveillance continue). */
+  statut_certification?: string | null
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -105,9 +107,34 @@ export const createMasterChecklistsSlice: StateCreator<AppStore, [], [], MasterC
     if (!portee || portee.length === 0) return null
     const porteeSansSGS = portee.filter(p => p.toUpperCase() !== 'SGS')
     if (porteeSansSGS.length === 0) return null
-    const entries = typeFilters && typeFilters.length > 0
+    const entriesBrutes = typeFilters && typeFilters.length > 0
       ? Object.entries(mcs).filter(([id]) => typeFilters.some(t => id.startsWith(t + '_')))
       : Object.entries(mcs)
+
+    // Priorité aux familles demandées (ex. HMG avant QSC pour une
+    // homologation), puis au régime de l'aérodrome (certifié / homologué)
+    // quand deux checklists QSC couvrent la même portée.
+    const statutEntite = String(entityContext?.statut_certification || '').toLowerCase()
+    const rangFamille = (id: string) => {
+      if (statutEntite === 'homologue' && id.startsWith('HMG_')) return -1
+      if (statutEntite === 'certifie' && id.startsWith('HMG_')) return 99
+      if (!typeFilters || typeFilters.length === 0) return 0
+      const idx = typeFilters.findIndex(t => id.startsWith(t + '_'))
+      return idx === -1 ? 999 : idx
+    }
+    const rangRegime = (id: string) => {
+      if (statutEntite === 'homologue') {
+        return /(?:^|_)HMG(?:_|$)/i.test(id) || /HOMOLOG/i.test(id) ? 0 : 1
+      }
+      if (statutEntite === 'certifie') {
+        return /(?:^|_)CERT(?:_|$)/i.test(id) || /CERTIF/i.test(id) ? 0 : 1
+      }
+      return 0
+    }
+    const entries = entriesBrutes
+      .map((entry, idx) => ({ entry, idx, famille: rangFamille(entry[0]), regime: rangRegime(entry[0]) }))
+      .sort((a, b) => a.famille - b.famille || a.regime - b.regime || a.idx - b.idx)
+      .map(x => x.entry)
 
     // Contexte entité : `type_entite` peut être absent en base (colonne ajoutée
     // sans backfill) ou incohérent. On l'infère alors depuis les données

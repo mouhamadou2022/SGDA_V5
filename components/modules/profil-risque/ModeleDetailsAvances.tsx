@@ -1,10 +1,12 @@
 'use client'
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 // Détails avancés des modèles (accordéon de la carte « Statut des modèles »).
 // Affiche les métriques réellement persistées au profil pour CHAQUE modèle
 // présent — 100% data-driven, aucun chiffre inventé.
 
-import { Brain } from 'lucide-react'
+
 import type { ProfilRisque } from '@/lib/store'
 
 const LABELS_ACTION: Record<string, string> = {
@@ -217,7 +219,7 @@ export function ModeleDetailsAvances({ profil }: { profil: ProfilRisque }) {
   return (
     <details className="text-sm pt-2 border-t border-border">
       <summary className="cursor-pointer font-medium text-foreground text-xs flex items-center gap-1.5">
-        <Brain className="w-3 h-3 text-brand" />
+        <AerorisqMark className="w-3 h-3 text-brand" />
         Détails avancés des modèles
       </summary>
       <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">{blocs}</div>

@@ -5,16 +5,29 @@
 
 'use client'
 
-import { authFetch } from '@/lib/api/authFetch'
-import { useState, useEffect, useMemo, useCallback } from 'react'
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
+import {
+  authFetch } from '@/lib/api/authFetch'
+import { useState,
+  useEffect,
+  useMemo,
+  useCallback } from 'react'
 import { ProfilRisque } from '@/lib/store'
 import { useAppStore } from '@/lib/store'
 import { Card } from '@/components/ui/card'
 import type { ActionConcrete } from '@/lib/risque/recommendations'
 import {
-  CheckCircle2, RefreshCw, Download, Brain,
-  Clock, Target, ListChecks, Circle, CheckCircle,
-  BarChart3, AlertCircle,
+  CheckCircle2,
+  RefreshCw,
+  Download,
+  Clock,
+  Target,
+  ListChecks,
+  Circle,
+  CheckCircle,
+  BarChart3,
+  AlertCircle,
 } from 'lucide-react'
 import { FeedbackSection } from './FeedbackSection'
 import { CalibrationPanel } from './CalibrationPanel'
@@ -323,11 +336,11 @@ export function ActionsTab({
 
       {/* Thompson Sampling — replié par défaut pour l'inspecteur (unique à cet onglet) */}
       {tsMetrics && (
-        <CollapseSection userRole={userRole} title="AERORISQ — Thompson Sampling (expert)" icon={<Brain className="w-4 h-4 text-brand" />}>
-          <Card variant="role" title="AERORISQ — Thompson Sampling" icon={<Brain className="w-4 h-4" />}>
+        <CollapseSection userRole={userRole} title="AERORISQ — Thompson Sampling (expert)" icon={<AerorisqMark className="w-4 h-4 text-brand" />}>
+          <Card variant="role" title="AERORISQ — Thompson Sampling" icon={<AerorisqMark className="w-4 h-4" />}>
             <div className="flex items-start gap-4">
               <div className="w-12 h-12 rounded-xl bg-brand-soft flex items-center justify-center flex-shrink-0">
-                <Brain className="w-6 h-6 text-brand" />
+                <AerorisqMark className="w-6 h-6 text-brand" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -363,7 +376,7 @@ export function ActionsTab({
         </button>
         {userRole === 'admin' && (
           <button type="button" className="btn btn-outline gap-2" onClick={() => setCalibrationOpen(v => !v)}>
-            <Brain className="w-4 h-4" aria-hidden="true" />
+            <AerorisqMark className="w-4 h-4" aria-hidden="true" />
             Calibration des modèles
           </button>
         )}

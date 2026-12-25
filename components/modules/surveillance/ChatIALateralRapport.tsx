@@ -1,7 +1,9 @@
 'use client'
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useState, useEffect, useRef, useCallback } from 'react'
-import { Bot, User, Send, X, Brain, Sparkles, Loader2, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Bot, User, Send, X, Sparkles, Loader2, ChevronLeft, ChevronRight } from 'lucide-react'
 import { aiClient } from '@/lib/ia/aiClient'
 import { Markdown } from '@/components/ui/markdown'
 
@@ -142,7 +144,7 @@ export function ChatIALateralRapport({ sections, rapportType, onSectionsUpdate, 
         <ChevronRight className="w-4 h-4" />
       </button>
       <div className="flex-1 flex items-center justify-center">
-        <Brain className="w-4 h-4 text-brand" />
+        <AerorisqMark className="w-4 h-4 text-brand" />
       </div>
       <button type="button" onClick={() => setCollapsed(false)}
         className="p-1.5 rounded text-brand hover:bg-brand-soft transition-colors"
@@ -162,7 +164,7 @@ export function ChatIALateralRapport({ sections, rapportType, onSectionsUpdate, 
       {/* Header */}
       <div className="flex items-center justify-between px-3 py-2.5 border-b border-brand/20 bg-brand-soft">
         <div className="flex items-center gap-2">
-          <Brain className="w-4 h-4 text-brand" />
+          <AerorisqMark className="w-4 h-4 text-brand" />
           <span className="text-sm font-semibold text-brand">Assistant AERORISQ</span>
           <Sparkles className="w-3 h-3 text-brand" />
         </div>

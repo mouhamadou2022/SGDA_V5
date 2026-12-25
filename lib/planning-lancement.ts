@@ -349,9 +349,14 @@ export function exigencesEquipe(
  */
 export function filtresTemplatesParType(type: string): string[] {
   if (type === 'certification') return ['IT', 'SOP', 'SGS', 'COP']
-  if (type === 'homologation') return ['HMG', 'IT', 'SOP', 'SGS']
-  if (type === 'maintien') return ['QSC', 'SGS']
-  return ['QSC']
+  // Homologation : la checklist HMG est prioritaire, avec repli sur la
+  // checklist de surveillance continue partagée (QSC_HMG) si elle est le
+  // seul document disponible.
+  if (type === 'homologation') return ['HMG', 'QSC', 'IT', 'SOP', 'SGS']
+  // Surveillance continue : la même checklist que l'homologation (HMG_QSC…)
+  // est réutilisée, QSC restant prioritaire pour les aérodromes certifiés.
+  if (type === 'maintien') return ['QSC', 'HMG', 'SGS']
+  return ['QSC', 'HMG']
 }
 
 export interface SuggestionPlanifiable {

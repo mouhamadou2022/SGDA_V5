@@ -77,7 +77,7 @@ export const AGENT_REGISTRY: AgentDefinition[] = [
     nom: 'Recommandation ML',
     description: 'Prédiction du type et du timing des surveillances, modèle auto-apprenant.',
     capacite: 'general',
-    icone: 'Brain',
+    icone: 'AerorisqMark',
   },
 ]
 

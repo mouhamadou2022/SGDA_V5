@@ -1,8 +1,10 @@
 // components/cards/EcartCard.tsx
 'use client'
 
-import { useState } from 'react'
-import { Brain } from 'lucide-react';
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
+import {
+  useState } from 'react'
 import { AlertTriangle, AlertOctagon, AlertCircle, Flame, Info, Calendar, Clock, Eye, FileText, CheckCircle2, PenSquare, Send, History, Download, ChevronDown, Bell } from 'lucide-react'
 import { plansActionsUtils } from '@/lib/plansActionsUtils'
 import type { DomaineCode } from '@/lib/domaines'
@@ -322,7 +324,7 @@ export function EcartCard({
                     className="action-button hover:text-brand hover:bg-brand/10 transition-all duration-200"
                     aria-label="Évaluer avec AERORISQ" title="Évaluer avec AERORISQ"
                   >
-                    <Brain className="w-4 h-4" />
+                    <AerorisqMark className="w-4 h-4" />
                   </button>
                 )}
                 {onRappel && (

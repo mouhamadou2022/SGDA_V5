@@ -10,13 +10,17 @@
 
 'use client';
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { createPortal } from 'react-dom';
+import {
+  createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { FormShell } from '@/components/ui/FormShell';
 import { confirmDialog } from '@/lib/confirmDialog';
 import MisesAJourReglementairesAdmin from './MisesAJourReglementairesAdmin';
-import { AccordionSection, AccordionGroup } from '@/components/ui/AccordionSection';
+import { AccordionSection,
+  AccordionGroup } from '@/components/ui/AccordionSection';
 import {
   Briefcase,
   FileText,
@@ -35,7 +39,6 @@ import {
   Edit3,
   Grid3x3,
   List,
-  Brain,
   Sparkles,
   AlertTriangle,
   X,
@@ -51,7 +54,7 @@ import {
   ChevronRight,
   History,
   Send,
-} from 'lucide-react';
+} from 'lucide-react'
 import { Card } from '@/components/ui/card';
 import { SGS_COMPOSANTES_STRUCTURE } from '@/types/checklist';
 import { DataTable, type Column } from '@/components/ui/DataTable';
@@ -3116,7 +3119,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                             <div className="flex flex-wrap gap-2 items-center">
                               <button onClick={runDiffIA} disabled={diffIALoading}
                                 className="btn btn-secondary gap-1.5">
-                                {diffIALoading ? <RefreshCw className="w-3 h-3 animate-spin" /> : <Brain className="w-3.5 h-3.5" />}
+                                {diffIALoading ? <RefreshCw className="w-3 h-3 animate-spin" /> : <AerorisqMark className="w-3.5 h-3.5" />}
                                 Comparaison détaillée IA
                               </button>
                               <div className="flex items-center gap-1.5">

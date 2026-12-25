@@ -5,10 +5,26 @@
 
 'use client'
 
-import { useState, useEffect } from 'react'
-import { ProfilRisque, ScoreHistoryPoint, EvenementSecurite, useAppStore, type Ecart } from '@/lib/store'
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
+import {
+  useState,
+  useEffect } from 'react'
+import { ProfilRisque,
+  ScoreHistoryPoint,
+  EvenementSecurite,
+  useAppStore,
+  type Ecart } from '@/lib/store'
 import { Card } from '@/components/ui/card'
-import { AlertTriangle, Brain, Target, Shield, Clock, ArrowRight, CheckCircle2, Sparkles, Loader2 } from 'lucide-react'
+import { AlertTriangle,
+  Target,
+  Shield,
+  Clock,
+  ArrowRight,
+  CheckCircle2,
+  Sparkles,
+  Loader2,
+} from 'lucide-react'
 import ScenarioSimulator from './ScenarioSimulator'
 import JumeauNumeriqueCard from './JumeauNumeriqueCard'
 import { CollapseSection } from './CollapseSection'
@@ -218,7 +234,7 @@ export default function AnticipationTab({ profil, evenements, aerodromeCode, use
 
         {/* Signalements contextuels */}
         {evenements && evenements.length > 0 && (
-          <Card variant="role" title="Signalements par type d'incident" icon={<Brain className="w-4 h-4" />} size="sm">
+          <Card variant="role" title="Signalements par type d'incident" icon={<AerorisqMark className="w-4 h-4" />} size="sm">
             <div className="space-y-2">
               {(() => {
                 const eventTypes = new Map<string, number>()

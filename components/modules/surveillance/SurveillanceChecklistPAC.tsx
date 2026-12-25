@@ -1,12 +1,40 @@
 // components/modules/surveillance/SurveillanceChecklistPAC.tsx
 'use client';
-import { formatDateCourte } from '@/lib/utils';
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
+import {
+  formatDateCourte } from '@/lib/utils';
 import { uploadPreuveFile } from '@/lib/preuves';
 
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React,
+  { useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Card } from '@/components/ui/card';
-import { Save, FileText, CheckCircle, XCircle, AlertCircle, PenLine, Eye, Edit3, Check, X, ChevronDown, Trash2, Info, Brain, ClipboardList, Shield, TrendingUp, AlertTriangle, Zap, Upload, BookOpen } from 'lucide-react'
+import { Save,
+  FileText,
+  CheckCircle,
+  XCircle,
+  AlertCircle,
+  PenLine,
+  Eye,
+  Edit3,
+  Check,
+  X,
+  ChevronDown,
+  Trash2,
+  Info,
+  ClipboardList,
+  Shield,
+  TrendingUp,
+  AlertTriangle,
+  Zap,
+  Upload,
+  BookOpen,
+} from 'lucide-react'
 import { EquipeNoms } from './EquipeNoms';
 import { FileUploader } from '@/components/ui/FileUploader';
 import { SignaturePadWithColor } from '@/components/modules/signatures/SignaturePadWithColor';
@@ -187,7 +215,7 @@ function SuggestionInfoButton({ justification, confiance, type }: { justificatio
       {showPopup && (
         <div className="absolute bottom-full left-0 mb-2 z-50 w-72 bg-background border border-border rounded-lg shadow-lg p-3">
           <div className="flex items-center gap-2 mb-2">
-            <Brain className="w-4 h-4 text-brand" />
+            <AerorisqMark className="w-4 h-4 text-brand" />
             <span className="text-xs font-semibold">{title}</span>
           </div>
           <p className="text-xs text-muted-foreground mb-2">{justification}</p>
@@ -691,7 +719,7 @@ function ItemCard({
           {!readOnly && !item.resultat && isPAC && item.prediction && (
             <div className="mx-3 mb-2 p-2 bg-muted/30 rounded-lg border border-border">
               <div className="flex items-center gap-2 text-[11px]">
-                <Brain className="w-3 h-3 text-brand" />
+                <AerorisqMark className="w-3 h-3 text-brand" />
                 <span className="font-medium text-brand">
                   Prédiction : {item.prediction === 'SA' ? 'Satisfaisant (SA)' : 'Non satisfaisant (NS)'}
                 </span>
@@ -911,7 +939,7 @@ function SuggestionsBanner({
         onClick={() => setExpanded(!expanded)}
       >
         <div className="flex items-center gap-2">
-          <Brain className="w-5 h-5 text-brand" />
+          <AerorisqMark className="w-5 h-5 text-brand" />
           <span className="font-semibold text-sm">{title} ({remainingSuggestions.length})</span>
           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium badge neutral">Basées sur historique</span>
         </div>
@@ -2116,7 +2144,7 @@ export function SurveillanceChecklistPAC({
       {!readOnly && !effectifSigned && (
         <Card size="sm" className="border-l-4 border-l-brand/50">
           <div className="flex items-start gap-2">
-            <Brain className="w-4 h-4 mt-0.5 flex-shrink-0 text-muted-foreground" />
+            <AerorisqMark className="w-4 h-4 mt-0.5 flex-shrink-0 text-muted-foreground" />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <p className="text-sm font-semibold">Contrôles AERORISQ</p>

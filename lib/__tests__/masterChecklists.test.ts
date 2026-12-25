@@ -123,6 +123,52 @@ describe('résolution selon le type d\'entité (aérodrome / hélistation)', () 
   })
 })
 
+describe('checklist partagée homologation / surveillance continue', () => {
+  function storePartage() {
+    const s = makeStore()
+    s.getState().setMasterChecklist('QSC_QSC_CERT', [domaine('PHY', ['a1']), domaine('OPS', ['a2'])] as never)
+    s.getState().setMasterChecklist('QSC_QSC_HMG', [domaine('PHY', ['h1']), domaine('OPS', ['h2'])] as never)
+    return s
+  }
+
+  test('aérodrome certifié -> QSC_CERT ; aérodrome homologué -> QSC_HMG', () => {
+    const s = storePartage()
+    const cert = s.getState().resoudreChecklist(['PHY', 'OPS'], ['QSC', 'HMG'], {
+      type_entite: 'aerodrome', statut_certification: 'certifie',
+    })
+    const hmg = s.getState().resoudreChecklist(['PHY', 'OPS'], ['QSC', 'HMG'], {
+      type_entite: 'aerodrome', statut_certification: 'homologue',
+    })
+    expect(cert?.id).toBe('QSC_QSC_CERT')
+    expect(hmg?.id).toBe('QSC_QSC_HMG')
+  })
+
+  test('homologation et surveillance continue homologuée retiennent la même checklist QSC_HMG', () => {
+    const s = storePartage()
+    const homo = s.getState().resoudreChecklist(['PHY', 'OPS'], ['HMG', 'QSC', 'IT', 'SOP', 'SGS'], {
+      type_entite: 'aerodrome', statut_certification: 'homologue',
+    })
+    const surv = s.getState().resoudreChecklist(['PHY', 'OPS'], ['QSC', 'HMG', 'SGS'], {
+      type_entite: 'aerodrome', statut_certification: 'homologue',
+    })
+    expect(homo?.id).toBe('QSC_QSC_HMG')
+    expect(surv?.id).toBe('QSC_QSC_HMG')
+  })
+
+  test('un template HMG_ est prioritaire pour un aérodrome homologué', () => {
+    const s = storePartage()
+    s.getState().setMasterChecklist('HMG_HMG_CHKLIST_AERO', [domaine('PHY', ['x1']), domaine('OPS', ['x2'])] as never)
+    const homo = s.getState().resoudreChecklist(['PHY', 'OPS'], ['HMG', 'QSC'], {
+      type_entite: 'aerodrome', statut_certification: 'homologue',
+    })
+    const surv = s.getState().resoudreChecklist(['PHY', 'OPS'], ['QSC', 'HMG'], {
+      type_entite: 'aerodrome', statut_certification: 'homologue',
+    })
+    expect(homo?.id).toBe('HMG_HMG_CHKLIST_AERO')
+    expect(surv?.id).toBe('HMG_HMG_CHKLIST_AERO')
+  })
+})
+
 describe('normalisation des templates du Kit Inspecteur', () => {
   test('setMasterChecklist rend les ids d’items uniques sans en supprimer', () => {
     const s = makeStore()

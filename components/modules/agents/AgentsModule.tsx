@@ -10,8 +10,11 @@
 
 'use client'
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 import React, { useState, useEffect, useCallback } from 'react'
-import { Card } from '@/components/ui/card'
+import {
+  Card } from '@/components/ui/card'
 import { ModuleHeader } from '@/components/layout/ModuleHeader'
 import { useAppStore } from '@/lib/store'
 import {
@@ -23,7 +26,6 @@ import {
   BookOpen,
   BadgeCheck,
   ClipboardCheck,
-  Brain,
   Sparkles,
   Play,
   RotateCcw,
@@ -64,11 +66,11 @@ const AGENT_ICONS: Record<string, React.ElementType> = {
   certification: BadgeCheck,
   checklist: ClipboardCheck,
   inspecteur: ShieldCheck,
-  suggestionML: Brain,
+  suggestionML: AerorisqMark,
 }
 
 function AgentIcon({ id, className }: { id: string; className?: string }) {
-  const Icon = AGENT_ICONS[id] ?? Brain
+  const Icon = AGENT_ICONS[id] ?? AerorisqMark
   return <Icon className={className ?? 'w-5 h-5'} />
 }
 
@@ -720,7 +722,7 @@ function StatsTab({
             variant="role"
             title="Maturité par agent"
             subtitle="La maturité reflète le nombre d'exécutions et les retours d'apprentissage."
-            icon={<Brain className="w-5 h-5 text-brand" />}
+            icon={<AerorisqMark className="w-5 h-5 text-brand" />}
           >
             <div className="space-y-3">
               {stats.parAgent.map((a) => (

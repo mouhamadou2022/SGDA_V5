@@ -1,5 +1,7 @@
 'use client'
 
+
+import { AerorisqMark } from '@/components/ui/AerorisqMark'
 // components/modules/certification/PhaseDetailsModal.tsx
 // Modale « Voir » d'une phase de certification : consultation complète,
 // compréhensive et progressive, alimentée en direct par le store (surveillance,
@@ -9,9 +11,26 @@
 
 import React, { useEffect, useMemo, useState } from 'react'
 import {
-  Shield, Eye, CheckCircle2, AlertCircle, AlertTriangle, Clock, Calendar,
-  Users, FileText, Download, Brain, Loader2, Sparkles, FolderOpen,
-  BarChart3, ListChecks, KeyRound, RefreshCw, PenSquare, Lock, ExternalLink,
+  Shield,
+  Eye,
+  CheckCircle2,
+  AlertCircle,
+  AlertTriangle,
+  Clock,
+  Calendar,
+  Users,
+  FileText,
+  Download,
+  Loader2,
+  Sparkles,
+  FolderOpen,
+  BarChart3,
+  ListChecks,
+  KeyRound,
+  RefreshCw,
+  PenSquare,
+  Lock,
+  ExternalLink,
 } from 'lucide-react'
 import { FormShell } from '@/components/ui/FormShell'
 import { useAppStore, type Aerodrome, type Certification } from '@/lib/store'
@@ -855,7 +874,7 @@ export function PhaseDetailsModal({
           <div className="space-y-4">
             <div className="p-4 rounded-2xl border border-brand/20 bg-gradient-to-br from-brand-soft/10 to-transparent">
               <p className="text-sm font-semibold text-foreground flex items-center gap-2 mb-1">
-                <Brain className="w-4 h-4 text-brand" /> Assistant AERORISQ — analyse de la phase {phase}
+                <AerorisqMark className="w-4 h-4 text-brand" /> Assistant AERORISQ — analyse de la phase {phase}
               </p>
               <p className="text-xs text-muted-foreground mb-3">
                 Synthèse compréhensive de l’état de la phase et des prochaines actions. L’IA est sollicitée à la demande ; le plan d’action ci-dessous reste disponible même hors connexion.
@@ -874,7 +893,7 @@ export function PhaseDetailsModal({
             )}
 
             {iaTexte && (
-              <Bloc titre="Analyse générée par AERORISQ" icone={<Brain className="w-4 h-4 text-brand" />}>
+              <Bloc titre="Analyse générée par AERORISQ" icone={<AerorisqMark className="w-4 h-4 text-brand" />}>
                 <div className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">{iaTexte}</div>
               </Bloc>
             )}
