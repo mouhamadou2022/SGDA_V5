@@ -951,10 +951,12 @@ export default function SurveillanceRapport({
       pageGarde,
     );
     dernierSnapshotRef.current = Date.now();
+    const rapportVersions = useAppStore.getState().surveillances.find(s => s.id === surveillanceId)?.rapport_versions;
     setSections(nouvelles);
     setPageGardeFields(pageGarde);
     void updateSurveillance(surveillanceId, {
       rapport_sections: serialiserRapportSections(nouvelles, pageGarde),
+      ...(rapportVersions ? { rapport_versions: rapportVersions } : {}),
     });
   }, [surveillanceId, updateSurveillance, user?.id, nomAuteur]);
 
@@ -1793,8 +1795,12 @@ N'inclus PAS le titre de la section dans le contenu.`;
         );
         dernierSnapshotRef.current = maintenant;
       }
+      const rapportVersions = useAppStore.getState().surveillances.find(s => s.id === surveillanceId)?.rapport_versions;
       setLastSaved(new Date());
-      void updateSurveillance(surveillanceId, { rapport_sections: next });
+      void updateSurveillance(surveillanceId, {
+        rapport_sections: next,
+        ...(rapportVersions ? { rapport_versions: rapportVersions } : {}),
+      });
     }, 3000);
     return () => clearTimeout(timer);
   }, [sections, pageGardeFields, readOnly, isSigned, surveillance, surveillanceId, updateSurveillance, user?.id, nomAuteur]);
@@ -2639,9 +2645,11 @@ ${sectionsPrint}
       pageGardeFields,
     );
     dernierSnapshotRef.current = Date.now();
+    const rapportVersions = useAppStore.getState().surveillances.find(s => s.id === surveillanceId)?.rapport_versions;
     void updateSurveillance(surveillanceId, {
       rapport_html: rapportHtml,
       rapport_sections: serialiserRapportSections(sections, pageGardeFields),
+      ...(rapportVersions ? { rapport_versions: rapportVersions } : {}),
     });
     setLastSaved(new Date());
     toast('success', 'Le rapport a été sauvegardé.', 'Rapport sauvegardé', 3000);
