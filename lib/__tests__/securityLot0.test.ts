@@ -197,7 +197,10 @@ describe('Lot 0 — non-régression du code source', () => {
     ])
     // authentifierConnecteur : authentification par jeton Bearer hashé des
     // connecteurs d'interopérabilité encadrée (scopes + expiration + audit).
-    const protections = /requireAuth|requireSession|requireCron|CRON_SECRET|auth\.getUser|authentifierConnecteur/
+    // verifierJwt : routes ONLYOFFICE (désactivé par défaut) dont le Document
+    // Server n'a pas de session Supabase ; elles exigent un JWT signé court
+    // (secret serveur, expiration) et répondent 503 tant que non configurées.
+    const protections = /requireAuth|requireSession|requireCron|CRON_SECRET|auth\.getUser|authentifierConnecteur|verifierJwt/
     const nonProtegees: string[] = []
     const publiquesNonLimitees: string[] = []
     for (const f of routesApi) {
