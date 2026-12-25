@@ -33,6 +33,7 @@ import { classeBadgeRisque } from '@/lib/risque';
 import { construireRecitEcart } from '@/lib/ia/recitEcart';
 import type { HistoriqueEcart } from '@/lib/store/ecartsTypes';
 import { nomActeur, labelRoleActeur } from '@/lib/acteurs';
+import { DemanderAvisModal } from '@/components/ui/DemanderAvisModal';
 
 interface HistoriqueEcartModalProps {
   isOpen: boolean;
@@ -116,6 +117,7 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
   const [resumeIA, setResumeIA] = useState<string | null>(null);
   const [resumeIALoading, setResumeIALoading] = useState(false);
   const [resumeIAErreur, setResumeIAErreur] = useState(false);
+  const [showDemanderAvis, setShowDemanderAvis] = useState(false);
 
   if (!ecart || !isOpen) return null;
 
@@ -317,9 +319,20 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
             <History className="w-5 h-5 text-brand" />
             Historique complet - {ecart.reference}
           </div>
-          <button aria-label="Fermer" className="modal-close" onClick={onClose}>
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              className="btn btn-sm btn-secondary gap-1.5"
+              onClick={() => setShowDemanderAvis(true)}
+              title="Demander l'avis d'un collègue ANACIM ou d'un exploitant sur un point précis"
+            >
+              <Send className="w-3.5 h-3.5" />
+              Demander un avis
+            </button>
+            <button aria-label="Fermer" className="modal-close" onClick={onClose}>
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
@@ -721,6 +734,24 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
   );
 
   if (typeof document === 'undefined') return null;
+  if (showDemanderAvis) {
+    return (
+      <DemanderAvisModal
+        open
+        onClose={() => setShowDemanderAvis(false)}
+        contexte={{
+          type: 'ecart',
+          id: ecart.id,
+          reference: ecart.reference,
+          titre: ecart.libelle,
+          aerodromeId: ecart.aerodrome_id,
+          extrait: [ecart.ref_reglementaire, ecart.pac?.observations].filter(Boolean).join(' — ') || undefined,
+        }}
+        userRole={userRole}
+      />
+    );
+  }
+
   return createPortal(content, document.body);
 }
 

@@ -71,6 +71,7 @@ import { KitDocForm } from '@/components/forms';
 import GapReglementaireCard from './GapReglementaireCard';
 import { TYPES_DOCUMENTS, DOMAINES, ETATS_DOCUMENT } from '@/lib/kitOptions';
 import { clavierActivation } from '@/lib/a11y';
+import { DemanderAvisModal } from '@/components/ui/DemanderAvisModal';
 import {
   construirePartieJournal,
   type JournalAmendement,
@@ -170,7 +171,24 @@ function DetailModal({ showDetails, selectedDocument, setShowDetails, handleDown
   formatTaille: (taille: number) => string;
   userRole: string;
 }) {
+  const [showDemanderAvis, setShowDemanderAvis] = useState(false);
   if (!showDetails || !selectedDocument) return null;
+  if (showDemanderAvis) {
+    return (
+      <DemanderAvisModal
+        open
+        onClose={() => setShowDemanderAvis(false)}
+        contexte={{
+          type: 'document',
+          id: selectedDocument.id,
+          reference: selectedDocument.reference_base || selectedDocument.version || selectedDocument.nom,
+          titre: selectedDocument.nom,
+          extrait: [selectedDocument.resume, selectedDocument.domaines?.length ? `Domaines : ${selectedDocument.domaines.join(', ')}` : ''].filter(Boolean).join(' — ') || undefined,
+        }}
+        userRole={userRole}
+      />
+    );
+  }
   return (
     <FormShell
       open={showDetails}
@@ -183,6 +201,10 @@ function DetailModal({ showDetails, selectedDocument, setShowDetails, handleDown
         <>
           <button className="btn btn-secondary" onClick={() => setShowDetails(false)}>
             Fermer
+          </button>
+          <button className="btn btn-secondary gap-2" onClick={() => setShowDemanderAvis(true)}>
+            <Send className="w-4 h-4" />
+            Demander un avis
           </button>
           <button className="btn btn-primary gap-2" onClick={() => handleDownload(selectedDocument)}>
             <Download className="w-4 h-4" />

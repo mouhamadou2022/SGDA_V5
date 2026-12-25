@@ -28,6 +28,8 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
   const messages = useAppStore((s) => s.messages);
   const utilisateurs = useAppStore((s) => s.utilisateurs);
   const dossiers = useAppStore((s) => s.dossiers);
+  const ecarts = useAppStore((s) => s.ecarts);
+  const kitDocuments = useAppStore((s) => s.kitDocuments);
   const envoyerMessage = useAppStore((s) => s.envoyerMessage);
   const marquerCommeLu = useAppStore((s) => s.marquerCommeLu);
   const supprimerMessage = useAppStore((s) => s.supprimerMessage);
@@ -190,12 +192,28 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
         titre: dossier?.titre || 'Dossier',
       }
     }
+    if (parsed.type === 'ecart') {
+      const ecart = ecarts?.find((e) => e.id === parsed.id)
+      return {
+        type: parsed.type,
+        reference: ecart?.reference || parsed.id,
+        titre: ecart?.libelle || 'Écart',
+      }
+    }
+    if (parsed.type === 'document') {
+      const doc = kitDocuments?.find((d) => d.id === parsed.id)
+      return {
+        type: parsed.type,
+        reference: doc?.reference_base || doc?.version || parsed.id,
+        titre: doc?.nom || 'Document du Kit',
+      }
+    }
     return {
       type: parsed.type,
       reference: parsed.id,
       titre: LIBELLES_CONTEXTE_MESSAGE[parsed.type] || 'Élément',
     }
-  }, [selectedMessage, dossiers])
+  }, [selectedMessage, dossiers, ecarts, kitDocuments])
 
   const DeleteConfirmModal = () => (
     <FormShell
@@ -456,6 +474,24 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
                         onClick={() => useAppStore.getState().setActiveModule('dossiers')}
                       >
                         Ouvrir les dossiers
+                      </button>
+                    )}
+                    {contexteSelectionne.type === 'ecart' && (
+                      <button
+                        type="button"
+                        className="btn btn-xs btn-secondary"
+                        onClick={() => useAppStore.getState().setActiveModule('plans-actions')}
+                      >
+                        Ouvrir les écarts &amp; PAC
+                      </button>
+                    )}
+                    {contexteSelectionne.type === 'document' && (
+                      <button
+                        type="button"
+                        className="btn btn-xs btn-secondary"
+                        onClick={() => useAppStore.getState().setActiveModule('kit')}
+                      >
+                        Ouvrir le Kit Inspecteur
                       </button>
                     )}
                   </div>
