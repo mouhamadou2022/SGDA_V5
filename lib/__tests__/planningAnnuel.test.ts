@@ -129,6 +129,68 @@ describe('pertinence et plan annuel', () => {
     expect(props[0].pertinence?.score).toBe(90)
   })
 
+  test('crédit SGS : un SGS mature et stable allège la fréquence et la portée du plan annuel', () => {
+    const elements = [
+      ['1', '1.1'], ['1', '1.2'], ['1', '1.3'], ['1', '1.4'], ['1', '1.5'],
+      ['2', '2.1'], ['2', '2.2'],
+      ['3', '3.1'], ['3', '3.2'], ['3', '3.3'],
+      ['4', '4.1'], ['4', '4.2'],
+      ['5', '5.1'], ['5', '5.2'],
+    ]
+    const composantes: any = {}
+    for (const [compId, elemId] of elements) {
+      if (!composantes[compId]) composantes[compId] = { score: 85, niveauGlobal: 'operationnel', elements: [] }
+      composantes[compId].elements.push({
+        elementId: elemId, niveau: 'operationnel',
+        questions: [{ questionId: `${elemId}.1`, niveau: 'operationnel' }],
+      })
+    }
+    const maturite = { composantes, scoreGlobal: 85, evalueLe: '2026-01-01', evaluePar: 'Test' }
+    const profil = {
+      score_global: 65, niveau: 'moyen', c1: 85, c2: 50, c3: 50, c4: 50, c5: 50,
+      tendance: 'stable', infrastructure: { type: 'national' },
+    } as never
+    const sans = genererPlanning({ aerodromeId: 'a1', annee: 2027, profilRisque: profil, statut_sgs: 'complet', type_entite: 'aerodrome' })
+      .filter(p => p.source.type === 'profil_risque')
+    const avec = genererPlanning({
+      aerodromeId: 'a1', annee: 2027, profilRisque: profil, statut_sgs: 'complet', type_entite: 'aerodrome',
+      maturite_sgs_detaillee: maturite as never,
+    }).filter(p => p.source.type === 'profil_risque')
+    expect(sans.length).toBeGreaterThan(avec.length)
+    expect(avec[0]?.objectifs).toContain('[SGS]')
+    expect(avec[0]?.portee?.length || 0).toBeLessThanOrEqual(sans[0]?.portee?.length || 0)
+    expect(avec[0]?.source.type === 'profil_risque' ? avec[0].source.details?.some(d => d.includes('crédit')) : false).toBe(true)
+  })
+
+  test('crédit SGS suspendu en présence d\'un écart critique', () => {
+    const elements = [
+      ['1', '1.1'], ['2', '2.1'], ['3', '3.1'], ['4', '4.1'], ['5', '5.1'], ['5', '5.2'],
+    ]
+    const composantes: any = {}
+    for (const [compId, elemId] of elements) {
+      if (!composantes[compId]) composantes[compId] = { score: 90, niveauGlobal: 'operationnel', elements: [] }
+      composantes[compId].elements.push({
+        elementId: elemId, niveau: 'efficace',
+        questions: [{ questionId: `${elemId}.1`, niveau: 'efficace' }],
+      })
+    }
+    const maturite = { composantes, scoreGlobal: 95, evalueLe: '2026-01-01', evaluePar: 'Test' }
+    const ecartCritique = {
+      id: 'ec1', aerodrome_id: 'a1', domaine: 'OPS', reference: 'E1', ref_reglementaire: '', libelle: 'Écart critique',
+      niveau_risque: 'critique', statut: 'ouvert', delai_pac: '2027-01-01', delai_regularisation: '2027-12-31', inspecteur_ref_id: '',
+    }
+    const props = genererPlanning({
+      aerodromeId: 'a1', annee: 2027, profilRisque: {
+        score_global: 65, niveau: 'moyen', c1: 95, c2: 50, c3: 50, c4: 50, c5: 50,
+        tendance: 'stable', infrastructure: { type: 'national' },
+      } as never,
+      statut_sgs: 'complet', type_entite: 'aerodrome',
+      maturite_sgs_detaillee: maturite as never,
+      ecartsActifs: [ecartCritique as never],
+    }).filter(p => p.source.type === 'profil_risque')
+    expect(props.some(p => p.objectifs?.includes('crédit SGS'))).toBe(false)
+  })
+
   test('les suggestions AERORISQ sont intégrées comme source du plan annuel', () => {
     const props: PlanningProposal[] = genererPlanning({
       aerodromeId: 'a1', annee: 2027,

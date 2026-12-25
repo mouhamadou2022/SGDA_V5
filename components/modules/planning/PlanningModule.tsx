@@ -108,6 +108,8 @@ import {
   computeFinalFrequency,
   isSGSApplicable,
 } from '@/lib/risque';
+import { calculerCiblageSgs } from '@/lib/sgs/ciblage';
+import { useSeuilsSgs } from '@/lib/sgs/useSeuilsSgs';
 import { riskEngine, getEcartTriggers, type EcartTrigger } from '@/lib/riskEngine';
 import { synthetiserModeles } from '@/lib/risque/modelSynthesis';
 import { Card } from '@/components/ui/card';
@@ -130,6 +132,7 @@ interface AerodromeRisque extends Aerodrome {
     typesChecklist: string[];
   };
   frequenceSuggestion: { frequence: number; label: string; justification: string };
+  creditSgs: number;
   nbEcartsCritiques: number;
   aDesExemptions: boolean;
   aDesMesuresEnRetard: boolean;
@@ -191,6 +194,7 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
   const user               = useOptimizedStore(s => s.user);
   const inspecteurs        = useOptimizedStore(s => s.inspecteurs);
   const addNotification    = useAppStore(s => s.addNotification);
+  const seuilsSgs = useSeuilsSgs();
 
   // Source de vérité : seuls les rôles gestionnaires (admin) peuvent planifier,
   // modifier, supprimer ou lancer les suggestions IA / N+1.
@@ -443,10 +447,29 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
         typesChecklist: decision.typesChecklist,
       };
 
+      // Crédit SGS conditionnel : un SGS mature et stable allège la fréquence
+      // de surveillance ; il est suspendu si écart critique / élément faible.
+      const ciblageSgsAero = calculerCiblageSgs((aero as any).maturite_sgs_detaille || null, {
+        sgsApplicable: isSGSApplicable(aero),
+        typeAerodrome: aero.type_entite,
+        seuils: seuilsSgs,
+        signauxCritiques: { ecartsCritiques: nbEcartsCritiques },
+      })
+      const freqBase = computeFinalFrequency(profil.score_global, [profil.score_global < 50 ? 0.8 : 1])
+      const freqAjustee = ciblageSgsAero.creditSgs > 0
+        ? Math.max(1, Math.floor(freqBase * ciblageSgsAero.facteurIntensiteAutresDomaines))
+        : freqBase
+      const noteCreditSgs = ciblageSgsAero.creditSgs > 0
+        ? ` SGS mature : crédit ${Math.round(ciblageSgsAero.creditSgs * 100)} % — surveillance allégée.`
+        : ''
       const freqSuggestion = {
-        frequence: computeFinalFrequency(profil.score_global, [profil.score_global < 50 ? 0.8 : 1]),
-        label: decision.priorite === 'critique' ? 'Immédiate' : decision.priorite === 'haute' ? 'Renforcée' : profil.score_global >= 70 ? 'Réduite' : 'Normale',
-        justification: decision.raison,
+        frequence: freqAjustee,
+        label: decision.priorite === 'critique'
+          ? 'Immédiate'
+          : ciblageSgsAero.creditSgs > 0
+            ? 'Allégée (crédit SGS)'
+            : decision.priorite === 'haute' ? 'Renforcée' : profil.score_global >= 70 ? 'Réduite' : 'Normale',
+        justification: decision.raison + noteCreditSgs,
       };
 
       // Domaines critiques (score < seuil) avec structure AGA
@@ -494,6 +517,7 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
         profilTendance: profil.tendance,
         decisionSurveillance,
         frequenceSuggestion: freqSuggestion,
+        creditSgs: ciblageSgsAero.creditSgs,
         nbEcartsCritiques: nbEcartsCritiques || 0,
         aDesExemptions: exemptions.length > 0,
         aDesMesuresEnRetard: !!aDesMesuresEnRetard,
@@ -506,7 +530,7 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
         suggestionsMaintien,
       };
     }).filter(a => a !== null && (a.niveauAlerte !== null || a.ecartTriggers.length > 0)) as AerodromeRisque[];
-  }, [aerodromesActifs, profilsRisque, ecartsCritiquesParAerodrome, exemptionsActivesParAerodrome, ecarts, suggestionFeedbacks, surveillances, evenements]);
+  }, [aerodromesActifs, profilsRisque, ecartsCritiquesParAerodrome, exemptionsActivesParAerodrome, ecarts, suggestionFeedbacks, surveillances, evenements, seuilsSgs]);
 
   // Pont : aerodromesRisque → iaSuggestions — alimente le bouton "Suggestions AERORISQ"
   useEffect(() => {
@@ -571,11 +595,11 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
         equipe_ids: equipe.equipe_ids,
         chef_id: equipe.chef_id,
         priorite,
-        objectifs: `Surveillance ${aero.decisionSurveillance.type} — ${aero.decisionSurveillance.raison}`,
         raison: aero.decisionSurveillance.raison,
         confiance: Math.max(1, Math.min(100, Math.round(
           ((aero.niveauAlerte === 'critique' || prioriteDecision === 'critique' ? 85 : 70) * 0.6 + (aero.syntheseConfiance || 0) * 0.4)
         ))),
+        objectifs: `Surveillance ${aero.decisionSurveillance.type} — ${aero.decisionSurveillance.raison}${(aero.creditSgs || 0) > 0 ? ` SGS mature : crédit ${Math.round((aero.creditSgs || 0) * 100)} % — surveillance allégée.` : ''}`,
         source: (aero.decisionSurveillance?.raison || '').includes('Événement')
           ? 'evenement'
           : aero.niveauAlerte === 'critique' ? 'risque_critique' : 'sgs_faible',

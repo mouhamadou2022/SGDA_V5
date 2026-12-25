@@ -10,6 +10,8 @@
 // - anti-doublon avec les plannings existants et les propositions refusées.
 
 import type { Planning, ProfilRisque, Ecart, Certification, Homologation, IaSuggestion } from '@/lib/store'
+import type { MaturiteSGSDetaillee } from '@/types/checklist'
+import { calculerCiblageSgs, type SeuilsSgs } from '@/lib/sgs/ciblage'
 import { computeFinalFrequency, suggestMissionType } from '@/lib/risque/frequency'
 import { detectAllTriggers } from '@/lib/risque/triggers'
 import { detectSurcharge, detectC1Bas } from '@/lib/risque/aggravators'
@@ -62,6 +64,12 @@ export interface PlanningGeneratorParams {
   suggestionsAerorisq?: IaSuggestion[]
   /** Propositions précédemment refusées (anti-régénération). */
   rejetsN1?: Planning[]
+  /** Maturité SGS détaillée (éléments -> composantes -> global) pour le crédit SGS. */
+  maturite_sgs_detaillee?: MaturiteSGSDetaillee | null
+  /** Historique des scores SGS globaux (volatilité pour les seuils dynamiques). */
+  historiqueScoresSgs?: number[]
+  /** Surcharges de seuils SGS (ia_thresholds). */
+  seuilsSgs?: Partial<SeuilsSgs> | null
 }
 
 export function genererPlanning(params: PlanningGeneratorParams): PlanningProposal[] {
@@ -70,6 +78,7 @@ export function genererPlanning(params: PlanningGeneratorParams): PlanningPropos
     historiqueSurveillances = [], statut_sgs, type_entite,
     homologations = [], planningsActifs = [], surveillances = [],
     suggestionsAerorisq = [], rejetsN1 = [],
+    maturite_sgs_detaillee, historiqueScoresSgs, seuilsSgs,
   } = params
   const propositions: PlanningProposal[] = []
   const regles = lireReglesMetier().planning
@@ -87,6 +96,17 @@ export function genererPlanning(params: PlanningGeneratorParams): PlanningPropos
   const impactChecklists = extraireImpactChecklists(surveillances, { aerodromeId, ecarts: ecartsActifs })
   const niveauEcart = (e: Ecart): string => niveauEffectifEcart(e, impactChecklists) || e.niveau_risque
   const nbEcartsCritiques = ecartsNonClotures.filter(e => niveauEcart(e) === 'critique').length
+  // Crédit SGS conditionnel : un SGS mature et stable allège la pression de
+  // surveillance ; un écart critique, une baisse ou un élément faible le suspend.
+  const ciblageSgs = calculerCiblageSgs(maturite_sgs_detaillee, {
+    sgsApplicable,
+    typeAerodrome: type_entite,
+    historiqueScores: historiqueScoresSgs,
+    seuils: seuilsSgs,
+    signauxCritiques: { ecartsCritiques: nbEcartsCritiques },
+  })
+  const creditSgs = ciblageSgs.creditSgs
+  const facteurSgs = ciblageSgs.facteurIntensiteAutresDomaines
   const nbEcartsEleves = ecartsNonClotures.filter(e => niveauEcart(e) === 'eleve').length
   const nbDelaisDepasses = ecartsNonClotures.filter(e => {
     const deadline = e.evaluation_pac?.deadline || e.validation_preuves?.deadline || e.delai_regularisation
@@ -284,6 +304,13 @@ export function genererPlanning(params: PlanningGeneratorParams): PlanningPropos
       frequence = Math.min(12, Math.round(frequence * modelOverrides.nb.overdispersion))
     }
 
+    // Crédit SGS : si le SGS est mature et stable, on allège la fréquence de
+    // surveillance (jamais sous 1 mission/an, jamais en cas de signal critique).
+    const frequenceAvantCredit = frequence
+    if (creditSgs > 0) {
+      frequence = Math.max(1, Math.floor(frequence * facteurSgs))
+    }
+
     // Domaines — Copulas override (élargir si dépendance de queue)
     let domainesPrioritaires: string[]
     if (modelOverrides.copula && modelOverrides.copula.tailDependence > 0.3) {
@@ -319,13 +346,20 @@ export function genererPlanning(params: PlanningGeneratorParams): PlanningPropos
 
     const intervalle = Math.floor(12 / Math.max(frequence, 1))
 
+    // Crédit SGS : on réduit aussi le nombre de domaines par mission
+    // (allègement de la portée des autres domaines), borné pour garder un socle.
+    const reductionDomaines = creditSgs > 0 ? Math.min(2, Math.max(1, Math.round(creditSgs * 6))) : 0
+
     for (let i = 0; i < frequence; i++) {
       const mois = (startMonth + i * intervalle) % 12
       const debut = new Date(annee, mois, 1)
       const fin = new Date(annee, mois, 3)
-      const domaines = domainesPrioritaires.slice(0, Math.min(3 + i, 9))
+      const domaines = domainesPrioritaires.slice(0, Math.max(2, Math.min(3 + i - reductionDomaines, 9)))
 
-      const objectifs = buildObjectifsProfil(missionType, domaines, profilRisque, freqLabel, '', modelOverrides.modelReason)
+      const noteSgs = creditSgs > 0
+        ? `\n[SGS] Maturité ${ciblageSgs.scoreGlobal ?? '—'}/100 (${ciblageSgs.niveauGlobal || 'mature'}) — crédit SGS ${Math.round(creditSgs * 100)} % : fréquence ${frequenceAvantCredit}→${frequence}/an et portée allégée.`
+        : ''
+      const objectifs = buildObjectifsProfil(missionType, domaines, profilRisque, freqLabel, '', modelOverrides.modelReason) + noteSgs
 
       propositions.push(avecPertinence({
         aerodrome_id: aerodromeId,
@@ -342,8 +376,15 @@ export function genererPlanning(params: PlanningGeneratorParams): PlanningPropos
         annee_cible: annee,
         source: {
           type: 'profil_risque',
-          raison: `Fréquence ${freqLabel || `${frequence}/an`} — Score ${profilRisque.score_global}/100 (${profilRisque.niveau})${modelOverrides.modelReason.length > 0 ? ' + Modèles ML' : ''}`,
-          details: [...domaines.map(d => `Domaine ${d} : C1=${profilRisque.c1} C2=${profilRisque.c2} C3=${profilRisque.c3} C5=${profilRisque.c5}`), ...signaux.raisons, ...modelOverrides.modelReason],
+          raison: `Fréquence ${freqLabel || `${frequence}/an`} - Score ${profilRisque.score_global}/100 (${profilRisque.niveau})${creditSgs > 0 ? ` - crédit SGS ${Math.round(creditSgs * 100)} %` : ''}${modelOverrides.modelReason.length > 0 ? ' + Modèles ML' : ''}`,
+          details: [
+            ...domaines.map(d => `Domaine ${d} : C1=${profilRisque.c1} C2=${profilRisque.c2} C3=${profilRisque.c3} C5=${profilRisque.c5}`),
+            ...(creditSgs > 0
+              ? [`SGS mature : crédit ${Math.round(creditSgs * 100)} % (facteur ${facteurSgs})`, ...ciblageSgs.justifications]
+              : ciblageSgs.justifications),
+            ...signaux.raisons,
+            ...modelOverrides.modelReason,
+          ],
         },
         sort_order: priorite === 'critique' ? 0 : priorite === 'haute' ? 1 : 3,
       }))

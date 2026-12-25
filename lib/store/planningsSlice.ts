@@ -533,6 +533,7 @@ export const createPlanningsSlice: StateCreator<AppStore, [], [], PlanningSlice>
           historiqueSurveillances: historique,
           statut_sgs: aerodrome?.statut_sgs,
           type_entite: aerodrome?.type_entite,
+          maturite_sgs_detaillee: (aerodrome?.maturite_sgs_detaille as any) || null,
           planningsActifs: state.plannings || [],
           surveillances: state.surveillances || [],
           suggestionsAerorisq,
