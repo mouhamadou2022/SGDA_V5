@@ -119,10 +119,13 @@ export function marshalMessage(msg: Partial<Message>): Record<string, unknown> {
   if (msg.to_id !== undefined) {
     out.to_id = typeof msg.to_id === 'string' ? msg.to_id : msg.to_id[0]
   }
-  if (msg.cc_id !== undefined) out.cc_id = JSON.stringify(msg.cc_id)
-  if (msg.read_by !== undefined) out.read_by = JSON.stringify(msg.read_by)
-  if (msg.archived_by !== undefined) out.archived_by = JSON.stringify(msg.archived_by)
-  if (msg.attachments !== undefined) out.attachments = JSON.stringify(msg.attachments)
+  // Colonnes JSONB / tableau UUID : PostgREST attend la valeur native (et non
+  // une chaîne JSON), sinon les tableaux uuid[] échouent et les opérateurs RLS
+  // (cc_id::jsonb ? ...) ne voient pas les éléments.
+  if (msg.cc_id !== undefined) out.cc_id = msg.cc_id
+  if (msg.read_by !== undefined) out.read_by = msg.read_by
+  if (msg.archived_by !== undefined) out.archived_by = msg.archived_by
+  if (msg.attachments !== undefined) out.attachments = msg.attachments
   if (msg.canal !== undefined) out.canal = msg.canal
   if (msg.from_id !== undefined) out.from_id = msg.from_id
   if (msg.from_nom !== undefined) out.from_nom = msg.from_nom
