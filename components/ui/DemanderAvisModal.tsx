@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Building2, Mail, MessageSquare, Paperclip, Send, Users, X } from 'lucide-react'
 import { FormShell } from '@/components/ui/FormShell'
+import { AutoResizeTextarea } from '@/components/ui/AutoResizeTextarea'
 import { useAppStore } from '@/lib/store'
 import { uploadFile } from '@/lib/datastore'
 import { messagerieUtils } from '@/lib/messagerieUtils'
@@ -231,16 +232,29 @@ export function DemanderAvisModal({ open, onClose, contexte, userRole, onEnvoye 
           </div>
           <div className="form-field">
             <label className="filter-label flex items-center gap-1"><Mail className="w-3 h-3" /> Notification</label>
-            <label className="flex items-center gap-2 h-10 text-xs cursor-pointer">
-              <input type="checkbox" checked={emailAussi} onChange={e => setEmailAussi(e.target.checked)} />
-              Envoyer aussi par email
+            <label className="flex items-center gap-2.5 min-h-10 px-3 py-2 rounded-lg border border-border bg-muted/30 text-xs text-foreground cursor-pointer transition-colors hover:border-brand/50">
+              <input
+                type="checkbox"
+                checked={emailAussi}
+                onChange={e => setEmailAussi(e.target.checked)}
+                className="shrink-0 rounded border border-border"
+                style={{ accentColor: 'var(--s-accent)', width: 16, height: 16, padding: 0, flex: '0 0 16px' }}
+              />
+              <span className="leading-tight">Envoyer aussi par email</span>
             </label>
           </div>
         </div>
 
         <div className="form-field">
           <label className="filter-label">Objet</label>
-          <input aria-label="Objet de la demande" type="text" value={objet} readOnly className="form-input w-full bg-muted/20" />
+          {/* Champ adapté au texte : l'objet complet reste visible (pas de troncature) */}
+          <AutoResizeTextarea
+            aria-label="Objet de la demande"
+            value={objet}
+            readOnly
+            rows={2}
+            className="form-textarea w-full bg-muted/20 text-foreground cursor-default"
+          />
         </div>
 
         <div className="form-field">
