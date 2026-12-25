@@ -13,7 +13,8 @@ import {
   type MiseAJourReglementaire,
   type SuiviMiseAJourReglementaire,
 } from '../reglementaire/misesAJour'
-import { construirePreuveEC2HTML, nomFichierPreuveEC2 } from '../reglementaire/preuveEC2'
+import { construireRapportPreuveEC2, nomFichierPreuveEC2 } from '../reglementaire/preuveEC2'
+import { classerElementCritiqueDocument, normaliserElementCritiqueUsoap } from '../reglementaire/elementsCritiques'
 
 const update = (patch: Partial<MiseAJourReglementaire> = {}): MiseAJourReglementaire => ({
   id: 'u1',
@@ -126,41 +127,98 @@ describe('journal des amendements documentaires (preuve EC 2)', () => {
     expect(partiesAmendeesAffichees(maj)).toHaveLength(1)
   })
 
-  test('génère une preuve EC 2 HTML échappée avec le document complet et la diffusion', () => {
-    const journal = construirePartieJournal({
+  test('classe les RAS en EC 2 et les guides/procédures/processus en EC 5', () => {
+    expect(classerElementCritiqueDocument({ type_document: 'reglementation', nom: 'RAS 14' })).toBe('EC-2')
+    expect(classerElementCritiqueDocument({ type_document: 'procedure', type_document_oaci: 'RAS-14', nom: 'RAS 14 Vol I' })).toBe('EC-2')
+    expect(classerElementCritiqueDocument({ type_document: 'guide', nom: 'Guide SGS' })).toBe('EC-5')
+    expect(classerElementCritiqueDocument({ type_document: 'procedure', nom: 'Procédure de certification' })).toBe('EC-5')
+    expect(classerElementCritiqueDocument({ type_document: 'autre', nom: 'Processus ANACIM' })).toBe('EC-5')
+    expect(normaliserElementCritiqueUsoap('EC2')).toBe('EC-2')
+    expect(normaliserElementCritiqueUsoap('ec-5')).toBe('EC-5')
+    expect(normaliserElementCritiqueUsoap('EC-6')).toBeNull()
+  })
+
+  test('construit un rapport normalisé (moteur PDF/Word partagé) avec signature, EC 2 / EC 5 et document complet', () => {
+    const journalRas = construirePartieJournal({
       marqueur: 'journal_amendement_v1',
       motif: 'Mise à jour <sécurité>',
       origine: 'interne',
+      element_critique: 'EC-2',
       numero_amendement: '3',
       auteur_nom: 'Awa Ndiaye',
       date_entree_vigueur: '2026-07-01',
       ccefod: true,
     })
-    const maj = update({
+    const journalGuide = construirePartieJournal({
+      marqueur: 'journal_amendement_v1',
+      motif: 'Nouvelle version du guide SGS',
+      origine: 'interne',
+      element_critique: 'EC-5',
+    })
+    const majRas = update({
       id: 'u-ec2',
       titre: 'Amendement — RAS 14',
       version_precedente: 'v1.0',
       version_nouvelle: 'v1.1',
-      parties_amendees: [journal],
+      parties_amendees: [journalRas],
       shared_aerodrome_ids: ['aero-1'],
     })
-    const html = construirePreuveEC2HTML({
-      misesAJour: [maj],
-      documents: [{ id: 'doc-1', nom: 'RAS 14', fichier_nom: 'ras14-v1.1.pdf' }],
+    const majGuide = update({
+      id: 'u-ec5',
+      document_id: 'doc-2',
+      titre: 'Amendement — Guide SGS',
+      version_precedente: 'v2.0',
+      version_nouvelle: 'v2.1',
+      parties_amendees: [journalGuide],
+      shared_aerodrome_ids: [],
+    })
+    const rapport = construireRapportPreuveEC2({
+      misesAJour: [majRas, majGuide],
+      documents: [
+        { id: 'doc-1', nom: 'RAS 14', type_document: 'reglementation', fichier_nom: 'ras14-v1.1.pdf' },
+        { id: 'doc-2', nom: 'Guide SGS', type_document: 'guide', fichier_nom: 'guide-sgs-v2.1.pdf' },
+      ],
       suivis: [{ update_id: 'u-ec2', aerodrome_id: 'aero-1', statut: 'lu', formation_statut: 'non_requise' }],
       aerodromes: [{ id: 'aero-1', code_oaci: 'GOBD', nom: 'AIBD' }],
       utilisateurs: [{ id: 'u1', nom: 'Ndiaye', prenom: 'Awa' }],
       genereeLe: new Date('2026-06-15T10:00:00Z'),
     })
-    expect(html).toContain('Preuve de mise à jour documentaire (EC 2 OACI)')
-    expect(html).toContain('Mise à jour &lt;sécurité&gt;')
-    expect(html).toContain('ras14-v1.1.pdf')
-    expect(html).toContain('GOBD — AIBD')
-    expect(html).toContain('Proposition interne ANACIM')
-    expect(html).not.toContain('Parties amendées (historique)')
+    expect(rapport.meta.titre).toContain('USOAP CMA')
+    expect(rapport.meta.reference).toBe('USOAP-20260615')
+    expect(rapport.meta.mandataire).toBe('Directeur général ANACIM')
+    expect(rapport.sections).toHaveLength(2)
+    expect(rapport.sections[0].titre).toContain('[EC-2] RAS 14')
+    expect(rapport.sections[1].titre).toContain('[EC-5] Guide SGS')
+
+    const tableauRas = rapport.sections[0].blocs[0] as { type: string; lignes: string[][] }
+    expect(tableauRas.type).toBe('tableau')
+    const contenuRas = JSON.stringify(tableauRas.lignes)
+    expect(contenuRas).toContain('EC-2')
+    expect(contenuRas).toContain('Règlements aéronautiques du Sénégal (RAS)')
+    expect(contenuRas).toContain('R1 — Cadre légal et réglementaire')
+    expect(contenuRas).toContain('<sécurité>')
+    expect(contenuRas).toContain('ras14-v1.1.pdf')
+    expect(contenuRas).toContain('GOBD — AIBD')
+    expect(contenuRas).toContain('Proposition interne ANACIM')
+    expect(contenuRas).not.toContain('Parties amendées (historique)')
+
+    const tableauGuide = rapport.sections[1].blocs[0] as { type: string; lignes: string[][] }
+    const contenuGuide = JSON.stringify(tableauGuide.lignes)
+    expect(contenuGuide).toContain('EC-5')
+    expect(contenuGuide).toContain('Guides, procédures et processus')
+    expect(contenuGuide).toContain('R2 — Politiques, manuels et procédures')
+    expect(contenuGuide).toContain('guide-sgs-v2.1.pdf')
+
+    const signatures = rapport.annexes[0].blocs[0] as { type: string; items: Array<{ nom: string; fonction?: string }> }
+    expect(signatures.type).toBe('signatures')
+    expect(signatures.items).toEqual(expect.arrayContaining([
+      expect.objectContaining({ nom: 'Awa Ndiaye' }),
+      expect.objectContaining({ nom: 'Directeur général ANACIM' }),
+    ]))
   })
 
-  test('nom de fichier de preuve daté', () => {
-    expect(nomFichierPreuveEC2(new Date(2026, 5, 15))).toBe('preuve-ec2-mises-a-jour-anacim-20260615.html')
+  test('nom de fichier de preuve daté (PDF / Word)', () => {
+    expect(nomFichierPreuveEC2('pdf', new Date(2026, 5, 15))).toBe('preuve-usoap-mises-a-jour-anacim-20260615.pdf')
+    expect(nomFichierPreuveEC2('docx', new Date(2026, 5, 15))).toBe('preuve-usoap-mises-a-jour-anacim-20260615.docx')
   })
 })

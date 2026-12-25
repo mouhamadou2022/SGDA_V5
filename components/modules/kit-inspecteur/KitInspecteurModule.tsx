@@ -77,6 +77,7 @@ import {
   type OrigineAmendement,
 } from '@/lib/reglementaire/misesAJour';
 import { creerRegulatoryUpdate } from '@/lib/datastore/regulatoryUpdates';
+import { classerElementCritiqueDocument } from '@/lib/reglementaire/elementsCritiques';
 
 interface KitInspecteurModuleProps {
   userRole: string;
@@ -1177,6 +1178,12 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
           marqueur: 'journal_amendement_v1',
           motif: formData.motif_amendement.trim(),
           origine: formData.origine_amendement,
+          element_critique: classerElementCritiqueDocument({
+            type_document: formData.type_document,
+            type_document_oaci: formData.type_document_oaci,
+            nom: formData.nom,
+            reference_base: selectedDocument.reference_base,
+          }),
           numero_amendement: formData.numero_amendement.trim() || undefined,
           reference: formData.reference_amendement.trim() || undefined,
           date_entree_vigueur: formData.date_entree_vigueur || undefined,

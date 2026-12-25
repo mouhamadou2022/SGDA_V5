@@ -1,6 +1,6 @@
 # AERORISQ — Mises à jour documentaires et formations exploitant
 
-> **Statut** : Lot 2.3 livré (22/12/2026), refondu en journal documentaire / preuve EC 2 OACI.
+> **Statut** : Lot 2.3 livré (22/12/2026), refondu en journal documentaire / preuve USOAP CMA (EC 2 / EC 5).
 > **Principe** : quand l’ANACIM remplace un document (ex. un RAS par une nouvelle version), le document complet mis à jour est publié, le journal trace le processus CARAS et l’exploitant reçoit la mise à jour avec l’échéance, la formation éventuelle et un suivi de traitement.
 
 ## 1. Côté ANACIM (admin / inspecteur)
@@ -12,11 +12,12 @@ Dans **Kit Inspecteur → onglet « Documents »** :
 4. optionnels : impact (`majeur` / `modere` / `mineur`), échéance de mise en conformité, diffusion aux exploitants (tous ou aérodromes ciblés), formation requise (titre, description, durée).
 5. à la validation : le document est remplacé (ancien état conservé dans `kit_document_versions`), l’entrée du **journal des mises à jour** est créée automatiquement, le document complet est publié et les exploitants ciblés sont notifiés.
 
-Dans l’onglet **Mises à jour réglementaires** (journal / preuve **EC 2 OACI**) :
+Dans l’onglet **Mises à jour réglementaires** (journal / preuve **USOAP CMA**) :
 - aucune double saisie : le journal est alimenté par les amendements ;
 - chaque entrée affiche : document, version précédente → nouvelle, motif, origine CARAS, n°/référence, dates, auteur, impact, échéance, formation, diffusion et suivi exploitants ;
 - le **document complet** est consultable/téléchargeable (les nouvelles entrées ne contiennent plus de « parties amendées ») ;
-- bouton **Exporter la preuve EC 2** : document HTML imprimable reprenant l’historique des amendements, versions publiées et diffusion exploitants ;
+- boutons **Preuve USOAP — PDF** et **Preuve USOAP — Word** : export via le moteur partagé des rapports ANACIM (`lib/documents/rapports`, avec page de garde, charte et bloc Signatures) reprenant l’historique des amendements, versions publiées et diffusion exploitants ;
+- classement pour la collecte de preuves **USOAP CMA** (`lib/reglementaire/elementsCritiques.ts`) : **EC 2** pour les RAS / documents réglementaires, **EC 5** pour les guides, procédures, processus et autres documents techniques (rubriques de preuve suggérées R1 et R2) ;
 - les anciennes entrées avec parties amendées restent affichées (compatibilité).
 
 Stockage sans migration DB : `kit_documents` + `kit_document_versions` pour les versions, `regulatory_updates` pour le journal ; les métadonnées structurées CARAS sont portées par l’entrée technique `__journal__` dans `parties_amendees` (helpers `lib/reglementaire/misesAJour.ts`, preuve `lib/reglementaire/preuveEC2.ts`).

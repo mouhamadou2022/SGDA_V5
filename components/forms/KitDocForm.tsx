@@ -16,6 +16,10 @@ import {
   TYPES_DOCUMENTS, TYPES_OACI, FORMATS_FICHIER, ETATS_DOCUMENT, DOMAINES,
 } from '@/lib/kitOptions'
 import type { KitDocument, TypeDocumentOACI, FormatDocument } from '@/lib/store'
+import {
+  classerElementCritiqueDocument,
+  LIBELLES_ELEMENT_CRITIQUE_USOAP,
+} from '@/lib/reglementaire/elementsCritiques'
 
 export interface KitDocFormProps {
   showForm: boolean
@@ -62,6 +66,11 @@ export function KitDocForm({
   }, [])
 
   if (!showForm) return null;
+  const elementCritique = classerElementCritiqueDocument({
+    type_document: formData.type_document,
+    type_document_oaci: formData.type_document_oaci,
+    nom: formData.nom,
+  });
   return (
     <FormShell
       open={showForm}
@@ -90,7 +99,10 @@ export function KitDocForm({
             <p className="text-muted-foreground">
               Le nouveau fichier et la nouvelle version remplacent le document en vigueur (l’ancien état reste dans l’historique).
               L’entrée du <strong>journal des mises à jour</strong> est créée automatiquement avec le motif obligatoire,
-              pour servir de preuve documentaire <strong>EC 2 OACI</strong>.
+              pour la collecte de preuves <strong>USOAP CMA</strong>.
+            </p>
+            <p className="text-muted-foreground">
+              Critère USOAP CMA calculé : <span className="font-medium text-foreground">{LIBELLES_ELEMENT_CRITIQUE_USOAP[elementCritique]}</span>
             </p>
             {selectedDocument && (
               <p className="text-muted-foreground">

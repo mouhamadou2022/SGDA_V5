@@ -3,6 +3,8 @@
 // parties amendées, échéance, formation requise et suivi par aérodrome.
 // Helpers purs et testables — aucune IA.
 
+import type { ElementCritiqueUsoap } from './elementsCritiques'
+
 export type ImpactReglementaire = 'majeur' | 'modere' | 'mineur'
 export type TypeAmendement = 'ajout' | 'modification' | 'suppression'
 export type StatutSuiviReglementaire = 'a_traiter' | 'lu' | 'amendements_appliques'
@@ -28,7 +30,7 @@ export const LIBELLES_ORIGINE_AMENDEMENT: Record<OrigineAmendement, string> = {
 }
 
 /**
- * Métadonnées de journal d'un amendement documentaire (preuve EC 2 OACI).
+ * Métadonnées de journal d'un amendement documentaire (preuve USOAP CMA).
  * Stockées dans l'entrée `__journal__` de `regulatory_updates.parties_amendees`
  * pour rester compatibles avec le schéma existant (aucune migration DB).
  */
@@ -36,6 +38,8 @@ export interface JournalAmendement {
   marqueur: 'journal_amendement_v1'
   motif: string
   origine: OrigineAmendement
+  /** Rattachement USOAP CMA : EC 2 pour les RAS, EC 5 pour guides/procédures/processus. */
+  element_critique?: ElementCritiqueUsoap
   numero_amendement?: string
   reference?: string
   date_entree_vigueur?: string

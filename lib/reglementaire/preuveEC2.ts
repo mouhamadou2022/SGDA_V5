@@ -1,8 +1,14 @@
 // lib/reglementaire/preuveEC2.ts
-// Génère une preuve documentaire imprimable/exportable des mises à jour
-// documentaires du Kit Inspecteur (référence EC 2 OACI / procédure CARAS).
+// Construit la preuve documentaire des mises à jour du Kit Inspecteur (EC 2
+// OACI / procédure CARAS) sous forme de rapport normalisé, rendu par le MOTEUR
+// PARTAGÉ DES RAPPORTS ANACIM (PDF et Word, avec bloc Signatures).
 // Fonction pure : aucune dépendance React ni accès réseau.
 
+import type {
+  BlocRapportIA,
+  RapportIANormalise,
+  SectionRapportIA,
+} from '../documents/rapports/modele'
 import {
   extraireJournal,
   LIBELLES_ORIGINE_AMENDEMENT,
@@ -11,12 +17,20 @@ import {
   type OrigineAmendement,
   type SuiviMiseAJourReglementaire,
 } from './misesAJour'
+import {
+  classerElementCritiqueDocument,
+  LIBELLES_ELEMENT_CRITIQUE_USOAP,
+  RUBRIQUE_PREUVE_PAR_EC,
+  type ElementCritiqueUsoap,
+} from './elementsCritiques'
 
 export interface DocumentPreuve {
   id: string
   nom?: string
   version?: string
   type_document?: string
+  type_document_oaci?: string | null
+  reference_base?: string | null
   fichier_nom?: string
   fichier_url?: string
   domaines?: string[]
@@ -45,19 +59,10 @@ export interface SourcePreuveEC2 {
   genereeLe?: Date
 }
 
-function esc(v: unknown): string {
-  return String(v ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
-
 function dateLisible(v?: string | null): string {
   if (!v) return '—'
   const d = new Date(v)
-  if (!Number.isFinite(d.getTime())) return esc(v)
+  if (!Number.isFinite(d.getTime())) return String(v)
   return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
@@ -73,18 +78,46 @@ function nomAerodrome(a: AerodromePreuve | undefined): string {
 }
 
 /**
- * Construit le document HTML de preuve EC 2 OACI à partir des mises à jour
- * documentaires (y compris les entrées legacy avec parties amendées).
+ * Construit le rapport normalisé de preuve documentaire USOAP CMA (EC 2 / EC 5).
+ * Le rendu final
+ * (page de garde, en-tête ANACIM, pagination, signatures) est délégué au
+ * moteur partagé `rendreRapportPdf` / `rendreRapportWord`.
  */
-export function construirePreuveEC2HTML(source: SourcePreuveEC2): string {
+export function construireRapportPreuveEC2(source: SourcePreuveEC2): RapportIANormalise {
   const genereeLe = source.genereeLe || new Date()
   const docs = new Map(source.documents.map(d => [d.id, d]))
   const users = new Map(source.utilisateurs.map(u => [u.id, u]))
   const aeros = new Map(source.aerodromes.map(a => [a.id, a]))
+  const updates = source.misesAJour || []
 
-  const lignes = source.misesAJour.map(u => {
+  const elementCritiqueDe = (u: MiseAJourReglementaire, doc: DocumentPreuve | undefined, journal: ReturnType<typeof extraireJournal>): ElementCritiqueUsoap => {
+    if (journal?.element_critique) return journal.element_critique
+    return classerElementCritiqueDocument({
+      type_document: doc?.type_document || journal?.document_type,
+      type_document_oaci: doc?.type_document_oaci,
+      nom: doc?.nom || journal?.document_nom,
+      reference_base: doc?.reference_base,
+    })
+  }
+
+  let nbEc2 = 0
+  let nbEc5 = 0
+  const lignesSynthese: string[] = [
+    'Procédure de référence : élaboration, approbation et amendement des RAS et documents associés (CARAS, 5e édition, 18/01/2019).',
+    'Classement USOAP CMA : EC 2 pour les règlements aéronautiques du Sénégal (RAS) et EC 5 pour les guides, procédures et processus.',
+    'Chaque entrée retrace le remplacement du document complet : versions, motif, origine, références, dates, auteur, diffusion et suivi exploitants.',
+    'Les anciennes entrées avec parties amendées sont conservées pour la continuité de l’historique.',
+  ]
+
+  const sections: SectionRapportIA[] = []
+  for (let i = 0; i < updates.length; i++) {
+    const u = updates[i]
     const doc = docs.get(u.document_id)
     const journal = extraireJournal(u)
+    const ec = elementCritiqueDe(u, doc, journal)
+    if (ec === 'EC-2') nbEc2 += 1
+    else nbEc5 += 1
+    const rubrique = RUBRIQUE_PREUVE_PAR_EC[ec]
     const parties = partiesAmendeesAffichees(u)
     const suivisU = source.suivis.filter(s => s.update_id === u.id)
     const appliques = suivisU.filter(s => s.statut === 'amendements_appliques').length
@@ -103,77 +136,134 @@ export function construirePreuveEC2HTML(source: SourcePreuveEC2): string {
       journal?.numero_amendement ? `N° ${journal.numero_amendement}` : '',
       journal?.reference ? `Réf. ${journal.reference}` : '',
     ].filter(Boolean).join(' — ') || '—'
+    const documentComplet = [
+      doc?.fichier_nom || journal?.fichier_nom || '—',
+      doc?.fichier_url ? `Lien : ${doc.fichier_url}` : '',
+    ].filter(Boolean).join(' — ')
 
-    return `
-      <article class="entree">
-        <header>
-          <h2>${esc(doc?.nom || journal?.document_nom || u.titre)}</h2>
-          <span class="badge statut-${esc(u.statut)}">${esc(u.statut === 'archive' ? 'Archivée' : 'Publiée')}</span>
-        </header>
-        <table>
-          <tbody>
-            <tr><th>Document source</th><td>${esc(doc?.nom || journal?.document_nom || 'Document supprimé')}</td></tr>
-            <tr><th>Version</th><td>${esc(u.version_precedente || '—')} → ${esc(u.version_nouvelle || '—')}</td></tr>
-            <tr><th>Type d’opération</th><td>${journal ? 'Amendement / remplacement du document complet' : 'Mise à jour réglementaire (format historique)'}</td></tr>
-            <tr><th>Origine (CARAS)</th><td>${esc(origine)}</td></tr>
-            <tr><th>N° / référence</th><td>${esc(refAmendement)}</td></tr>
-            <tr><th>Motif de l’amendement</th><td class="pre-wrap">${esc(motif)}</td></tr>
-            <tr><th>Impact</th><td>${esc(u.impact)}</td></tr>
-            <tr><th>Date de publication</th><td>${esc(dateLisible(u.date_publication))}</td></tr>
-            <tr><th>Entrée en vigueur</th><td>${esc(dateLisible(journal?.date_entree_vigueur))}</td></tr>
-            <tr><th>Date d’application</th><td>${esc(dateLisible(journal?.date_application))}</td></tr>
-            <tr><th>Échéance de mise en conformité</th><td>${esc(u.echeance ? dateLisible(u.echeance) : '—')}</td></tr>
-            <tr><th>CCEFOD / différences significatives</th><td class="pre-wrap">${esc(
-              [journal?.ccefod ? 'Fichier CCEFOD renseigné' : '', journal?.differences_significatives || '']
-                .filter(Boolean).join(' — ') || '—',
-            )}</td></tr>
-            <tr><th>Auteur</th><td>${esc(auteur)}</td></tr>
-            <tr><th>Document complet publié</th><td>${esc(doc?.fichier_nom || journal?.fichier_nom || '—')}${doc?.fichier_url ? ` — <a href="${esc(doc.fichier_url)}">lien</a>` : ''}</td></tr>
-            <tr><th>Diffusion exploitants</th><td>${esc(diffusion)}</td></tr>
-            <tr><th>Suivi exploitants</th><td>${suivisU.length} suivi(s) — ${lus} lu(s), ${appliques} appliqué(s)${u.formation_requise ? ` — formation : ${esc(u.formation_titre || 'requise')}` : ''}</td></tr>
-            ${!journal && parties.length > 0
-              ? `<tr><th>Parties amendées (historique)</th><td class="pre-wrap">${esc(parties.map(p => `${p.reference ? `${p.reference} — ` : ''}${p.titre || ''} (${p.type}) : ${p.contenu}`).join('\n'))}</td></tr>`
-              : ''}
-          </tbody>
-        </table>
-      </article>`
-  }).join('\n')
+    const lignes: string[][] = [
+      ['Document source', doc?.nom || journal?.document_nom || 'Document supprimé'],
+      ['Critère USOAP CMA (EC)', `${ec} — ${LIBELLES_ELEMENT_CRITIQUE_USOAP[ec]}`],
+      ['Rubrique de preuve suggérée', `${rubrique.code} — ${rubrique.libelle}`],
+      ['Version', `${u.version_precedente || '—'} → ${u.version_nouvelle || '—'}`],
+      ['Type d’opération', journal ? 'Amendement / remplacement du document complet' : 'Mise à jour réglementaire (format historique)'],
+      ['Origine (CARAS)', origine],
+      ['N° / référence', refAmendement],
+      ['Motif de l’amendement', motif],
+      ['Impact', u.impact],
+      ['Date de publication', dateLisible(u.date_publication)],
+      ['Entrée en vigueur', dateLisible(journal?.date_entree_vigueur)],
+      ['Date d’application', dateLisible(journal?.date_application)],
+      ['Échéance de mise en conformité', u.echeance ? dateLisible(u.echeance) : '—'],
+      ['CCEFOD / différences significatives', [
+        journal?.ccefod ? 'Fichier CCEFOD renseigné' : '',
+        journal?.differences_significatives || '',
+      ].filter(Boolean).join(' — ') || '—'],
+      ['Auteur', auteur],
+      ['Document complet publié', documentComplet],
+      ['Diffusion exploitants', diffusion],
+      ['Suivi exploitants', `${suivisU.length} suivi(s) — ${lus} lu(s), ${appliques} appliqué(s)${u.formation_requise ? ` — formation : ${u.formation_titre || 'requise'}` : ''}`],
+    ]
+    if (!journal && parties.length > 0) {
+      lignes.push([
+        'Parties amendées (historique)',
+        parties.map(p => `${p.reference ? `${p.reference} — ` : ''}${p.titre || ''} (${p.type}) : ${p.contenu}`).join('\n'),
+      ])
+    }
 
-  return `<!doctype html>
-<html lang="fr">
-<head>
-<meta charset="utf-8" />
-<title>Preuve EC 2 OACI — Mises à jour documentaires ANACIM</title>
-<style>
-  body { font-family: Arial, Helvetica, sans-serif; color: #111; margin: 2rem; line-height: 1.45; }
-  h1 { font-size: 1.35rem; margin: 0 0 .25rem; }
-  .meta { font-size: .85rem; color: #444; margin-bottom: 1.5rem; }
-  .entree { border: 1px solid #ccc; border-radius: 6px; padding: 1rem; margin-bottom: 1rem; page-break-inside: avoid; }
-  .entree header { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: .5rem; }
-  .entree h2 { font-size: 1rem; margin: 0; }
-  .badge { font-size: .75rem; border: 1px solid #888; border-radius: 999px; padding: .1rem .5rem; }
-  table { width: 100%; border-collapse: collapse; font-size: .82rem; }
-  th { text-align: left; width: 32%; color: #444; font-weight: 600; padding: .25rem .5rem .25rem 0; vertical-align: top; }
-  td { padding: .25rem 0; vertical-align: top; }
-  tr + tr th, tr + tr td { border-top: 1px solid #eee; }
-  .pre-wrap { white-space: pre-wrap; }
-  @media print { body { margin: 1cm; } }
-</style>
-</head>
-<body>
-  <h1>ANACIM — Preuve de mise à jour documentaire (EC 2 OACI)</h1>
-  <p class="meta">
-    Référence procédure CARAS 5<sup>e</sup> édition (18/01/2019) — historique des amendements, versions publiées et diffusion exploitants.<br />
-    Généré le ${esc(dateLisible(genereeLe.toISOString()))} — ${source.misesAJour.length} mise(s) à jour documentaire(s).
-  </p>
-  ${lignes || '<p>Aucune mise à jour documentaire enregistrée.</p>'}
-</body>
-</html>`
+    const blocs: BlocRapportIA[] = [
+      {
+        type: 'tableau',
+        entetes: ['Élément de traçabilité', 'Valeur'],
+        lignes,
+        largeurs: [30, 70],
+      },
+    ]
+    sections.push({
+      titre: `${i + 1}. [${ec}] ${doc?.nom || journal?.document_nom || u.titre}`,
+      blocs,
+    })
+  }
+
+  if (sections.length === 0) {
+    sections.push({
+      titre: 'Historique des mises à jour documentaires',
+      blocs: [{
+        type: 'paragraphe',
+        texte: 'Aucune mise à jour documentaire n’est enregistrée dans le journal du Kit Inspecteur.',
+      }],
+    })
+  }
+
+  const nbPublies = updates.filter(u => u.statut === 'publie').length
+  const nbDocuments = new Set(updates.map(u => u.document_id)).size
+  const nbAppliques = source.suivis.filter(s => s.statut === 'amendements_appliques').length
+
+  // Signataires : auteur le plus récent du journal (si connu) + autorité ANACIM.
+  const auteurPrincipal = (() => {
+    for (const u of updates) {
+      const journal = extraireJournal(u)
+      if (journal?.auteur_nom) return journal.auteur_nom
+      const auteur = users.get(String(u.created_by || ''))
+      const nom = nomUtilisateur(auteur)
+      if (nom !== '—') return nom
+    }
+    return ''
+  })()
+  const signatures: Array<{ nom: string; fonction?: string }> = [
+    ...(auteurPrincipal ? [{ nom: auteurPrincipal, fonction: 'Inspecteur / Gestionnaire du Kit Inspecteur — ANACIM' }] : []),
+    { nom: 'Directeur général ANACIM', fonction: 'Autorité de l’aviation civile — ANACIM' },
+  ]
+
+  const dateCompacte = `${genereeLe.getFullYear()}${String(genereeLe.getMonth() + 1).padStart(2, '0')}${String(genereeLe.getDate()).padStart(2, '0')}`
+
+  return {
+    meta: {
+      titre: 'PREUVE DOCUMENTAIRE USOAP CMA — MISE À JOUR DU KIT INSPECTEUR',
+      sousTitre: 'Journal des amendements classés EC 2 (RAS) et EC 5 (guides, procédures, processus)',
+      reference: `USOAP-${dateCompacte}`,
+      date: genereeLe.toLocaleDateString('fr-FR'),
+      module: 'Kit Inspecteur',
+      mandataire: 'Directeur général ANACIM',
+      fonctionMandataire: 'Directeur général — ANACIM',
+      confidentialite: 'Document de preuve — ANACIM',
+    },
+    resume: [
+      {
+        type: 'paragraphe',
+        texte: `Cette preuve documentaire recense ${updates.length} mise(s) à jour documentaire(s) du Kit Inspecteur (${nbPublies} publiée(s), ${nbDocuments} document(s) concerné(s)), avec leur traçabilité complète au titre de la procédure CARAS. Elle est classée pour la collecte de preuves USOAP CMA : ${nbEc2} entrée(s) EC 2 (RAS) et ${nbEc5} entrée(s) EC 5 (guides, procédures, processus).`,
+      },
+      {
+        type: 'kpis',
+        items: [
+          { valeur: String(updates.length), libelle: 'Mises à jour', ton: 'primary' },
+          { valeur: String(nbEc2), libelle: 'EC 2 — RAS', ton: 'info' },
+          { valeur: String(nbEc5), libelle: 'EC 5 — Guides / procédures', ton: 'info' },
+          { valeur: String(nbDocuments), libelle: 'Documents amendés', ton: 'success' },
+          { valeur: String(nbAppliques), libelle: 'Amendements appliqués', ton: 'success' },
+        ],
+      },
+      {
+        type: 'puces',
+        items: lignesSynthese,
+      },
+    ],
+    sections,
+    annexes: [
+      {
+        titre: 'Signatures',
+        blocs: [{ type: 'signatures', items: signatures }],
+      },
+    ],
+  }
 }
 
-export function nomFichierPreuveEC2(genereeLe = new Date()): string {
+export function nomFichierPreuveEC2(
+  extension: 'pdf' | 'docx' = 'pdf',
+  genereeLe = new Date(),
+): string {
   const y = genereeLe.getFullYear()
   const m = String(genereeLe.getMonth() + 1).padStart(2, '0')
   const d = String(genereeLe.getDate()).padStart(2, '0')
-  return `preuve-ec2-mises-a-jour-anacim-${y}${m}${d}.html`
+  return `preuve-usoap-mises-a-jour-anacim-${y}${m}${d}.${extension}`
 }

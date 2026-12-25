@@ -3,8 +3,9 @@
 // components/modules/kit-inspecteur/MisesAJourReglementairesAdmin.tsx
 // Journal / preuve documentaire des mises à jour du Kit Inspecteur.
 // Alimenté automatiquement par l'action « Amender / Nouvelle version »
-// de l'onglet Documents (aucune double saisie). Sert de preuve EC 2 OACI :
-// traçabilité du processus CARAS, versions, diffusion et suivi exploitants.
+// de l'onglet Documents (aucune double saisie). Sert de preuve USOAP CMA :
+// traçabilité du processus CARAS, versions, diffusion et suivi exploitants,
+// classée EC 2 (RAS) / EC 5 (guides, procédures, processus).
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
@@ -23,10 +24,15 @@ import {
   type OrigineAmendement,
   type SuiviMiseAJourReglementaire,
 } from '@/lib/reglementaire/misesAJour'
+import type { SourcePreuveEC2 } from '@/lib/reglementaire/preuveEC2'
 import {
-  construirePreuveEC2HTML,
-  nomFichierPreuveEC2,
-} from '@/lib/reglementaire/preuveEC2'
+  classerElementCritiqueDocument,
+  LIBELLES_COURTS_ELEMENT_CRITIQUE_USOAP,
+} from '@/lib/reglementaire/elementsCritiques'
+import {
+  exporterPreuveEC2Pdf,
+  exporterPreuveEC2Word,
+} from '@/lib/services/exportPreuveEC2'
 import {
   listerRegulatoryUpdates,
   listerSuivisRegulatoryUpdates,
@@ -55,6 +61,7 @@ export default function MisesAJourReglementairesAdmin({ userRole }: Props) {
   const [erreur, setErreur] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [enCours, setEnCours] = useState(false)
+  const [exportEnCours, setExportEnCours] = useState<'pdf' | 'word' | null>(null)
 
   const peutGerer = ['admin', 'inspector'].includes(userRole)
 
@@ -121,46 +128,50 @@ export default function MisesAJourReglementairesAdmin({ userRole }: Props) {
     }
   }
 
-  const exporterPreuveEC2 = () => {
+  const sourcePreuve = (): SourcePreuveEC2 => ({
+    misesAJour: updates,
+    documents: kitDocuments.map(d => ({
+      id: d.id,
+      nom: d.nom,
+      version: d.version,
+      type_document: d.type_document,
+      type_document_oaci: d.type_document_oaci || null,
+      reference_base: d.reference_base || null,
+      fichier_nom: d.fichier_nom,
+      fichier_url: d.fichier_url,
+      domaines: d.domaines,
+    })),
+    suivis,
+    aerodromes: aerodromes.map(a => ({ id: a.id, code_oaci: a.code_oaci, nom: a.nom })),
+    utilisateurs: utilisateurs.map(u => ({
+      id: u.id,
+      nom: u.nom,
+      prenom: u.prenom,
+      email: u.email,
+    })),
+  })
+
+  const exporterPreuveEC2 = async (format: 'pdf' | 'word') => {
+    if (exportEnCours) return
+    setExportEnCours(format)
+    setErreur(null)
+    setMessage(null)
     try {
-      const html = construirePreuveEC2HTML({
-        misesAJour: updates,
-        documents: kitDocuments.map(d => ({
-          id: d.id,
-          nom: d.nom,
-          version: d.version,
-          type_document: d.type_document,
-          fichier_nom: d.fichier_nom,
-          fichier_url: d.fichier_url,
-          domaines: d.domaines,
-        })),
-        suivis,
-        aerodromes: aerodromes.map(a => ({ id: a.id, code_oaci: a.code_oaci, nom: a.nom })),
-        utilisateurs: utilisateurs.map(u => ({
-          id: u.id,
-          nom: u.nom,
-          prenom: u.prenom,
-          email: u.email,
-        })),
-      })
-      const blob = new Blob([html], { type: 'text/html;charset=utf-8' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = nomFichierPreuveEC2()
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      setTimeout(() => URL.revokeObjectURL(url), 1000)
+      const fichier = format === 'pdf'
+        ? await exporterPreuveEC2Pdf(sourcePreuve())
+        : await exporterPreuveEC2Word(sourcePreuve())
+      setMessage(`Preuve USOAP CMA exportée : ${fichier}`)
       addNotification({
         user_id: '',
         type: 'success',
-        title: 'Preuve EC 2 exportée',
-        message: 'Le journal des mises à jour documentaires a été téléchargé.',
+        title: 'Preuve USOAP CMA exportée',
+        message: `Le journal des mises à jour documentaires (classées EC 2 / EC 5) a été téléchargé au format ${format === 'pdf' ? 'PDF' : 'Word'}.`,
         canal: 'in_app',
       })
     } catch (e) {
       setErreur((e as Error).message || 'Export de la preuve impossible')
+    } finally {
+      setExportEnCours(null)
     }
   }
 
@@ -195,15 +206,23 @@ export default function MisesAJourReglementairesAdmin({ userRole }: Props) {
           <p className="text-xs text-muted-foreground">
             Journal alimenté automatiquement depuis <strong>Documents → Amender / Nouvelle version</strong>.
             Chaque entrée trace le remplacement du document complet (motif, origine CARAS, versions, dates, auteur),
-            la diffusion aux exploitants et leur suivi — preuve documentaire <strong>EC 2 OACI</strong>.
+            la diffusion aux exploitants et leur suivi. Les entrées sont classées pour la collecte de preuves
+            <strong> USOAP CMA</strong> : <strong>EC 2</strong> pour les RAS et <strong>EC 5</strong> pour les guides,
+            procédures et processus.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className="btn btn-sm btn-secondary gap-1.5" onClick={() => void charger()} disabled={chargement}>
               <RefreshCw className={`w-3.5 h-3.5 ${chargement ? 'animate-spin' : ''}`} aria-hidden="true" /> Actualiser
             </button>
-            <button type="button" className="btn btn-sm btn-primary gap-1.5" onClick={exporterPreuveEC2} disabled={updates.length === 0}>
-              <Download className="w-3.5 h-3.5" aria-hidden="true" /> Exporter la preuve EC 2
+            <button type="button" className="btn btn-sm btn-primary gap-1.5" onClick={() => void exporterPreuveEC2('pdf')} disabled={updates.length === 0 || exportEnCours !== null}>
+              <Download className="w-3.5 h-3.5" aria-hidden="true" /> {exportEnCours === 'pdf' ? 'Génération…' : 'Preuve USOAP — PDF'}
             </button>
+            <button type="button" className="btn btn-sm btn-secondary gap-1.5" onClick={() => void exporterPreuveEC2('word')} disabled={updates.length === 0 || exportEnCours !== null}>
+              <FileText className="w-3.5 h-3.5" aria-hidden="true" /> {exportEnCours === 'word' ? 'Génération…' : 'Preuve USOAP — Word'}
+            </button>
+            <span className="text-[11px] text-muted-foreground">
+              Export PDF/Word signé (moteur ANACIM), classé EC 2 / EC 5 — importable dans USOAP CMA → Preuves pour rattachement aux PQ.
+            </span>
           </div>
           {erreur && (
             <p role="alert" className="rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-foreground">{erreur}</p>
@@ -259,6 +278,12 @@ export default function MisesAJourReglementairesAdmin({ userRole }: Props) {
               journal?.numero_amendement ? `N° ${journal.numero_amendement}` : '',
               journal?.reference ? `Réf. ${journal.reference}` : '',
             ].filter(Boolean).join(' — ')
+            const elementCritique = journal?.element_critique || classerElementCritiqueDocument({
+              type_document: doc?.type_document || journal?.document_type,
+              type_document_oaci: doc?.type_document_oaci,
+              nom: doc?.nom || journal?.document_nom,
+              reference_base: doc?.reference_base,
+            })
             return (
               <article key={u.id} className={`rounded-xl border p-3 space-y-2 ${u.statut === 'archive' ? 'border-border bg-muted/10 opacity-75' : 'border-border'}`}>
                 <div className="flex items-start justify-between gap-2 flex-wrap">
@@ -269,6 +294,9 @@ export default function MisesAJourReglementairesAdmin({ userRole }: Props) {
                           <History className="w-3 h-3" aria-hidden="true" /> Amendement documentaire
                         </span>
                       )}
+                      <span className="badge outline text-[11px]" title={LIBELLES_COURTS_ELEMENT_CRITIQUE_USOAP[elementCritique]}>
+                        {LIBELLES_COURTS_ELEMENT_CRITIQUE_USOAP[elementCritique]}
+                      </span>
                       <span className={`badge ${badgeImpact(u.impact)} text-[11px]`}>{u.impact === 'majeur' ? 'Impact majeur' : u.impact === 'modere' ? 'Impact modéré' : 'Impact mineur'}</span>
                       {u.statut === 'archive' && <span className="badge neutral text-[11px]">Archivée</span>}
                       <p className="text-sm font-semibold text-foreground">{u.titre}</p>
