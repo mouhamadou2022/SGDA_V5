@@ -50,11 +50,11 @@ function getPAOEColor(level: PAOELevel): string {
 
 function getNiveauLabel(niveau: PAOELevel): string {
   switch (niveau) {
-    case 'efficace': return 'Efficace (E)';
-    case 'operationnel': return 'Opérationnel (O)';
-    case 'approprie': return 'Approprié (A)';
-    case 'present': return 'Présent (P)';
-    case 'absent': return 'Absent';
+    case 'efficace': return 'N5';
+    case 'operationnel': return 'N4';
+    case 'approprie': return 'N3';
+    case 'present': return 'N2';
+    case 'absent': return 'N1';
   }
 }
 

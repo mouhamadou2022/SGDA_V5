@@ -54,6 +54,15 @@ export const LIBELLES_MATURITE_ECART: Record<PAOELevel, string> = {
   efficace: 'Efficace',
 }
 
+/** Niveau de maturité SGS court (N1..N5) affiché dans les checklists. */
+export const NIVEAUX_MATURITE_N: Record<PAOELevel, string> = {
+  absent: 'N1',
+  present: 'N2',
+  approprie: 'N3',
+  operationnel: 'N4',
+  efficace: 'N5',
+}
+
 /** Classes .badge alignées sur l'évaluation PAOE (SGSEvaluation). */
 export const CLASSES_BADGE_MATURITE: Record<PAOELevel, string> = {
   absent: 'badge danger',
@@ -176,7 +185,7 @@ export function infosNiveauEcart(
       level: niveau,
       label: LIBELLES_MATURITE_ECART[niveau],
       badgeClass: CLASSES_BADGE_MATURITE[niveau],
-      titre: `Maturité SGS : ${LIBELLES_MATURITE_ECART[niveau]}`,
+      titre: `Maturité SGS : ${NIVEAUX_MATURITE_N[niveau]} — ${LIBELLES_MATURITE_ECART[niveau]}`,
     }
   }
   const brut = niveauRisqueEcart(ecart)

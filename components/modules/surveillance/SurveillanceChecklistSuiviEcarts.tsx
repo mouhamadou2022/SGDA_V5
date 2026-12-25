@@ -134,11 +134,11 @@ const RISQUE_CONFIG = {
 };
 
 const MATURITE_CONFIG: Record<PAOELevel, { label: string; color: string; badge: string; gradient: string; border: string; icon: React.ComponentType<{ className?: string }>; bg: string }> = {
-  absent: { label: 'Absent', color: 'text-danger', badge: 'badge danger', gradient: 'from-danger/10 to-transparent', border: 'border-l-danger', icon: AlertTriangle, bg: 'bg-danger/5' },
-  present: { label: 'Présent', color: 'text-warning', badge: 'badge warning', gradient: 'from-warning/10 to-transparent', border: 'border-l-warning', icon: AlertTriangle, bg: 'bg-warning/5' },
-  approprie: { label: 'Approprié', color: 'text-warning', badge: 'bg-warning-soft text-warning', gradient: 'from-warning/10 to-transparent', border: 'border-l-warning', icon: Shield, bg: 'bg-warning-soft/50' },
-  operationnel: { label: 'Opérationnel', color: 'text-success', badge: 'badge success', gradient: 'from-success/10 to-transparent', border: 'border-l-success', icon: Shield, bg: 'bg-success/5' },
-  efficace: { label: 'Efficace', color: 'text-success', badge: 'bg-success-soft text-success', gradient: 'from-success/10 to-transparent', border: 'border-l-success', icon: Shield, bg: 'bg-success-soft/50' },
+  absent: { label: 'N1', color: 'text-danger', badge: 'badge danger', gradient: 'from-danger/10 to-transparent', border: 'border-l-danger', icon: AlertTriangle, bg: 'bg-danger/5' },
+  present: { label: 'N2', color: 'text-warning', badge: 'badge warning', gradient: 'from-warning/10 to-transparent', border: 'border-l-warning', icon: AlertTriangle, bg: 'bg-warning/5' },
+  approprie: { label: 'N3', color: 'text-warning', badge: 'bg-warning-soft text-warning', gradient: 'from-warning/10 to-transparent', border: 'border-l-warning', icon: Shield, bg: 'bg-warning-soft/50' },
+  operationnel: { label: 'N4', color: 'text-success', badge: 'badge success', gradient: 'from-success/10 to-transparent', border: 'border-l-success', icon: Shield, bg: 'bg-success/5' },
+  efficace: { label: 'N5', color: 'text-success', badge: 'bg-success-soft text-success', gradient: 'from-success/10 to-transparent', border: 'border-l-success', icon: Shield, bg: 'bg-success-soft/50' },
 };
 
 function getCoherence(initial: NiveauRisque, residuel?: NiveauRisque): { badge: string; label: string; message: string; requireJustification: boolean } {
@@ -1110,7 +1110,7 @@ export function SurveillanceChecklistSuiviEcarts({
   }
 
   return (
-    <div className="space-y-6" data-role={userRole} data-module="checklist-suivi-ecarts">
+    <div className="space-y-4 px-4 md:px-6" data-role={userRole} data-module="checklist-suivi-ecarts">
       <ExemptionsActivesBanner exemptions={exemptionsActives} />
       <Card>
         <div className="flex items-center justify-between flex-wrap gap-4 mb-4">
@@ -1137,7 +1137,8 @@ export function SurveillanceChecklistSuiviEcarts({
         </div>
       </Card>
 
-      <Card size="sm" className="sticky top-[92px] z-20 shadow-sm">
+      <div className="sticky top-[92px] z-20">
+      <Card size="sm" className="shadow-sm">
         <div className="space-y-2">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-3 flex-wrap">
@@ -1173,6 +1174,7 @@ export function SurveillanceChecklistSuiviEcarts({
           </div>
         </div>
       </Card>
+      </div>
 
       {/* Bandeau unique des contrôles AERORISQ (règles métier + watchdog) */}
       {!readOnly && !effectifSigned && (

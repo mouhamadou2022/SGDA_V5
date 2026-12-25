@@ -4,9 +4,11 @@ import React from 'react'
 import { useAppStore } from '@/lib/store'
 import {
   infosNiveauEcart,
+  NIVEAUX_MATURITE_N,
   type EcartNiveauLike,
   type SurveillanceSgsLike,
 } from '@/lib/ecarts/niveauEcart'
+import type { PAOELevel } from '@/types/checklist'
 
 interface Props {
   ecart: EcartNiveauLike
@@ -27,13 +29,16 @@ export function EcartNiveauBadge({ ecart, surveillances, className = '', title }
   const infos = infosNiveauEcart(ecart, {
     surveillances: surveillances ?? (surveillancesStore as unknown as SurveillanceSgsLike[]),
   })
+  const label = infos.kind === 'maturite'
+    ? (NIVEAUX_MATURITE_N[infos.level as PAOELevel] || infos.label)
+    : infos.label
   return (
     <span
       className={`${infos.badgeClass} ${className}`.trim()}
       title={title ?? infos.titre}
       data-niveau-ecart={infos.kind}
     >
-      {infos.label}
+      {label}
     </span>
   )
 }

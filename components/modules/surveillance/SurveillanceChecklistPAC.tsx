@@ -479,9 +479,15 @@ function ItemCard({
         onClick={() => setIsExpanded(!isExpanded)}
       >
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center justify-center w-7 h-6 rounded-md text-[11px] font-bold bg-brand text-brand-foreground">{getDomaineCode(item.domaine || 'SGS')}</span>
-          <span className="text-[12px] font-medium text-foreground">{getDomaineLabel(getDomaineCode(item.domaine || 'SGS'))}</span>
-          <span className="code-oaci-badge text-[12px]">{item.reference}</span>
+          {!isMesure ? (
+            <>
+              <span className="inline-flex items-center justify-center w-7 h-6 rounded-md text-[11px] font-bold bg-brand text-brand-foreground">{getDomaineCode(item.domaine || 'SGS')}</span>
+              <span className="text-[12px] font-medium text-foreground">{getDomaineLabel(getDomaineCode(item.domaine || 'SGS'))}</span>
+              <span className="code-oaci-badge text-[12px]">{item.reference}</span>
+            </>
+          ) : (
+            <span className="text-[12px] font-medium text-foreground">Mesure d’atténuation</span>
+          )}
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium badge neutral">
             {currentResultat}
           </span>
@@ -1972,7 +1978,7 @@ export function SurveillanceChecklistPAC({
   }).filter(a => a.messages.length > 0);
 
   return (
-    <div className="space-y-6" data-role={userRole} data-module="checklist-pac">
+    <div className="space-y-4 px-4 md:px-6" data-role={userRole} data-module="checklist-pac">
 
       {/* En-tête */}
       <Card>
@@ -2046,7 +2052,8 @@ export function SurveillanceChecklistPAC({
       </Card>
 
       {/* Bandeau compact collant : statistiques + progression PAC et mesures */}
-      <Card size="sm" className="sticky top-[92px] z-20 shadow-sm">
+      <div className="sticky top-[92px] z-20">
+      <Card size="sm" className="shadow-sm">
         <div className="space-y-2">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-3 flex-wrap">
@@ -2097,6 +2104,7 @@ export function SurveillanceChecklistPAC({
           </div>
         </div>
       </Card>
+      </div>
 
       {/* Bandeau unique des contrôles AERORISQ (règles métier + watchdog) */}
       {!readOnly && !effectifSigned && (
@@ -2341,39 +2349,20 @@ export function SurveillanceChecklistPAC({
                 const manque = manquesEvaluationPac.find(m => m.reference === groupe.reference);
                 return (
                   <Card key={groupe.reference} className="overflow-hidden"
-                    heading={<div className="flex items-center gap-2 flex-wrap">
+                    heading={<div className="flex items-center gap-2">
                       <span className="inline-flex items-center justify-center w-8 h-7 rounded-md text-[13px] font-bold bg-brand text-brand-foreground">
                         {groupeIdx + 1}
                       </span>
-                      <span className="code-oaci-badge text-[12px]">{groupe.reference}</span>
-                      {groupe.domaine && (
-                        <span className="badge outline text-[10px]">{groupe.domaine}</span>
-                      )}
-                      {(groupe.niveau_risque || groupe.niveau_maturite) && (
-                        <EcartNiveauBadge
-                          ecart={{
-                            domaine: groupe.domaine,
-                            niveau_risque: groupe.niveau_risque,
-                            niveau_maturite: groupe.niveau_maturite,
-                          }}
-                          className="text-[11px] font-bold"
-                        />
-                      )}
-                      {groupe.domaine !== 'SGS' && (
-                        <IndiceRisqueOaci cellule={groupe.cellule_risque_oaci} niveau={groupe.niveau_risque} />
-                      )}
-                      <span className="ml-auto text-xs text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         {groupe.progression.total} point(s)
                       </span>
-                    </div>}
-                  >
+                    </div>}                  >
                     <div className="space-y-4">
                       <div className="space-y-2">
-                        <p className="text-sm font-medium text-foreground">{groupe.libelle}</p>
                         <div className="rounded-lg border border-border bg-muted/20 p-2.5">
                           <ProgressionMiseOeuvre
                             progression={groupe.progression}
-                            libelle="Progression de la mise en œuvre — écart"
+                            libelle="Progression de l’écart"
                             compact
                           />
                         </div>
