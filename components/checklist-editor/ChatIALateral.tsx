@@ -107,7 +107,7 @@ export function ChatIALateral({ checklistJson, onChecklistUpdate, onClose }: Cha
   ]
 
   return collapsed ? (
-    <div className="w-9 h-full shrink-0 border-r border-brand/20 bg-brand-soft flex flex-col items-center py-2 gap-2">
+    <div className="checklist-document-paper checklist-chat-sidebar checklist-chat-collapsed w-9 h-full shrink-0 border-r flex flex-col items-center py-2 gap-2">
       <button type="button" onClick={() => setCollapsed(false)}
         className="p-1.5 rounded text-brand hover:bg-brand-soft transition-colors"
         aria-label="Déplier le chat AERORISQ" title="Déplier le chat AERORISQ">
@@ -130,23 +130,23 @@ export function ChatIALateral({ checklistJson, onChecklistUpdate, onClose }: Cha
       )}
     </div>
   ) : (
-    <div className="w-80 h-full shrink-0 border-r border-brand/20 dark:border-slate-700 flex flex-col bg-white dark:bg-slate-900">
+    <div className="checklist-document-paper checklist-chat-sidebar w-80 h-full shrink-0 border-r flex flex-col">
       {/* Header */}
-      <div className="flex items-center justify-between px-3 py-2.5 border-b border-brand/20 bg-brand-soft">
+      <div className="checklist-chat-header flex items-center justify-between px-3 py-2.5 border-b">
         <div className="flex items-center gap-2">
-          <Brain className="w-4 h-4 text-brand" />
-          <span className="text-sm font-semibold text-brand">Assistant AERORISQ</span>
-          <Sparkles className="w-3 h-3 text-brand" />
+          <Brain className="w-4 h-4 text-brand-foreground" />
+          <span className="text-sm font-semibold text-brand-foreground">Assistant AERORISQ</span>
+          <Sparkles className="w-3 h-3 text-brand-foreground" />
         </div>
         <div className="flex items-center gap-0.5">
           <button type="button" onClick={() => setCollapsed(true)}
-            className="p-1 rounded text-brand hover:text-brand hover:bg-brand-soft transition-colors"
+            className="p-1 rounded text-brand-foreground hover:bg-white/15 transition-colors"
             aria-label="Replier le chat AERORISQ" title="Replier le chat AERORISQ">
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
           {onClose && (
             <button type="button" onClick={onClose}
-              className="p-1 rounded text-brand hover:text-danger hover:bg-danger-soft transition-colors"
+              className="p-1 rounded text-brand-foreground hover:bg-danger transition-colors"
               aria-label="Fermer le chat" title="Fermer le chat">
               <X className="w-3.5 h-3.5" />
             </button>
@@ -155,7 +155,7 @@ export function ChatIALateral({ checklistJson, onChecklistUpdate, onClose }: Cha
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-3">
+      <div className="checklist-chat-body flex-1 overflow-y-auto p-3 space-y-3">
         {messages.length === 0 && (
           <div className="text-center py-6">
             <Bot className="w-8 h-8 mx-auto mb-2 text-brand/80" />
@@ -165,7 +165,7 @@ export function ChatIALateral({ checklistJson, onChecklistUpdate, onClose }: Cha
             <div className="space-y-1.5">
               {examples.map((ex, i) => (
                 <button key={i} onClick={() => { setInput(ex); inputRef.current?.focus() }}
-                  className="block w-full text-left text-[11px] px-2.5 py-1.5 rounded-lg bg-brand-soft hover:bg-brand-soft text-brand hover:text-brand transition-colors">
+                  className="block w-full text-left text-[11px] px-2.5 py-1.5 rounded-lg border border-border bg-brand-soft hover:bg-brand-soft text-brand hover:text-brand transition-colors">
                   {ex}
                 </button>
               ))}
@@ -211,7 +211,7 @@ export function ChatIALateral({ checklistJson, onChecklistUpdate, onClose }: Cha
       </div>
 
       {/* Input */}
-      <div className="border-t border-brand/20 p-2.5">
+      <div className="checklist-chat-input border-t p-2.5">
         <div className="flex gap-2">
           <input aria-label="Ajouter, modifier, supprimer..."
             ref={inputRef}

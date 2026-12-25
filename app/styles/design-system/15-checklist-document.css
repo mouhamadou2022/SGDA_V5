@@ -411,3 +411,25 @@ html.dark .checklist-document-paper {
 .checklist-document-paper .btn-ghost {
   color: var(--ck-ink);
 }
+
+/* ── Assistant AERORISQ (panneau latéral) : même palette que la checklist ── */
+.checklist-document-paper.checklist-chat-sidebar {
+  background-color: var(--ck-paper) !important;
+  color: var(--ck-ink) !important;
+  border-right-color: var(--ck-line) !important;
+}
+.checklist-document-paper.checklist-chat-sidebar.checklist-chat-collapsed {
+  background-color: var(--ck-paper-2) !important;
+}
+.checklist-document-paper .checklist-chat-header {
+  background: var(--ck-header-bg) !important;
+  color: var(--ck-header-ink) !important;
+  border-bottom-color: var(--ck-line) !important;
+}
+.checklist-document-paper .checklist-chat-body {
+  background-color: var(--ck-paper);
+}
+.checklist-document-paper .checklist-chat-input {
+  background-color: var(--ck-paper-2) !important;
+  border-top-color: var(--ck-line) !important;
+}
