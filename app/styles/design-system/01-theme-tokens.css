@@ -60,8 +60,11 @@
   --risk-critique:                #ef4444;
   --risk-critique-clair:          #f87171;
 
-  --color-eleve:                  var(--risk-eleve);
+  --color-faible:                 var(--risk-faible);
   --color-moyen:                  var(--risk-moyen);
+  --color-moyen-ink:              var(--risk-moyen-ink);
+  --color-eleve:                  var(--risk-eleve);
+  --color-critique:               var(--risk-critique);
 
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
