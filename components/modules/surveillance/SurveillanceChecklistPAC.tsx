@@ -5,7 +5,7 @@ import { formatDateCourte } from '@/lib/utils';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Card } from '@/components/ui/card';
-import { Save, FileText, CheckCircle, XCircle, AlertCircle, PenLine, Eye, Calendar, MapPin, Edit3, Check, X, ChevronDown, Trash2, Info, Brain, Wifi, WifiOff, ClipboardList, Shield, TrendingUp, AlertTriangle, Zap, Upload, Users, BookOpen } from 'lucide-react'
+import { Save, FileText, CheckCircle, XCircle, AlertCircle, PenLine, Eye, Edit3, Check, X, ChevronDown, Trash2, Info, Brain, ClipboardList, Shield, TrendingUp, AlertTriangle, Zap, Upload, BookOpen } from 'lucide-react'
 import { EquipeNoms } from './EquipeNoms';
 import { FileUploader } from '@/components/ui/FileUploader';
 import { SignaturePadWithColor } from '@/components/modules/signatures/SignaturePadWithColor';
@@ -29,6 +29,7 @@ import {
 import { diagnostiquerItemPac, proposerCellulePourNiveau, proposerRisqueResiduelPac, analyserImpactMesuresSurRisque } from '@/lib/checklists/reglesEvaluation';
 import { GuideEvaluationModal } from './GuideEvaluationModal';
 import { AvisIAEvaluation } from './AvisIAEvaluation';
+import { ChecklistSurveillanceHeader } from './ChecklistSurveillanceHeader';
 import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge';
 import { IndiceRisqueOaci } from '@/components/ui/IndiceRisqueOaci';
 import { infosNiveauEcart, maturiteEcart, evaluationSgsEcart } from '@/lib/ecarts/niveauEcart';
@@ -1276,6 +1277,7 @@ export function SurveillanceChecklistPAC({
   const [isOffline, setIsOffline] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
   const [observationsModalOpen, setObservationsModalOpen] = useState(false);
+  const [groupesReplies, setGroupesReplies] = useState<Record<string, boolean>>({});
   const [suggestionsPAC, setSuggestionsPAC] = useState<{ itemId: string; description: string; justification: string; confiance: number }[]>([]);
   const [suggestionsMesures, setSuggestionsMesures] = useState<{ itemId: string; description: string; justification: string; confiance: number }[]>([]);
 
@@ -2008,133 +2010,82 @@ export function SurveillanceChecklistPAC({
     };
   }).filter(a => a.messages.length > 0);
 
+  const sousTitrePac = hasPACItems && hasMesureItems
+    ? 'Vérification des actions PAC et mesures d’atténuation'
+    : hasPACItems
+      ? 'Vérification terrain des actions correctives'
+      : 'Suivi des mesures d’atténuation des exemptions';
+
   return (
     <div className="space-y-4 px-4 md:px-6" data-role={userRole} data-module="checklist-pac">
 
-      {/* En-tête */}
-      <Card>
-        <div className="flex items-center justify-between flex-wrap gap-4 mb-4">
-          <div className="flex items-center gap-2">
-            <div className="p-2 bg-muted/40 rounded-lg">
-              <ClipboardList className="w-5 h-5 text-muted-foreground" />
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">
-                {hasPACItems && hasMesureItems
-                  ? 'VÉRIFICATION MIXTE'
-                  : hasPACItems
-                    ? 'MISE EN ŒUVRE PAC'
-                    : 'MESURES D\'ATTÉNUATION'}
-              </p>
-              <p className="font-bold text-small">
-                {hasPACItems && hasMesureItems
-                  ? 'Vérification des actions PAC et mesures d\'atténuation'
-                  : hasPACItems
-                    ? 'Vérification terrain des actions correctives'
-                    : 'Suivi des mesures d\'atténuation des exemptions'}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {isOffline ? (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground border border-border">
-                <WifiOff className="w-3 h-3" />
-                Hors ligne
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[12px] font-medium bg-muted text-muted-foreground border border-border">
-                <Wifi className="w-3 h-3" />
-                En ligne
-              </span>
-            )}
-            {lastSaved && (
-              <span className="text-xs text-muted-foreground">
-                Sauvegardé à {lastSaved.toLocaleTimeString()}
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* Informations */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="flex items-center gap-2">
-            <MapPin className="w-5 h-5 text-muted-foreground" />
-            <div>
-              <p className="text-xs text-muted-foreground">Aérodrome</p>
-              <p className="font-medium">{checklistData.aerodrome_nom}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Calendar className="w-5 h-5 text-muted-foreground" />
-            <div>
-              <p className="text-xs text-muted-foreground">Date de vérification</p>
-              <p className="font-medium">{new Date().toLocaleDateString('fr-FR')}</p>
-            </div>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 mt-3">
-          <Users className="w-5 h-5 text-muted-foreground" />
-          <div>
-            <p className="text-xs text-muted-foreground">Équipe</p>
-            <EquipeNoms surveillanceId={surveillanceId} />
-          </div>
-        </div>
-
-      </Card>
+      {/* En-tête moderne de surveillance */}
+      <ChecklistSurveillanceHeader
+        sousTitre={sousTitrePac}
+        aerodromeNom={checklistData.aerodrome_nom || aerodromeNomPAC}
+        dateVerification={new Date().toLocaleDateString('fr-FR')}
+        dateSurveillance={surveillance?.date_debut}
+        typeSurveillance={surveillance?.type}
+        codeSurveillance={aerodromePAC?.code_oaci}
+        equipe={<EquipeNoms surveillanceId={surveillanceId} />}
+        onEditObservations={!readOnly && !effectifSigned ? () => setObservationsModalOpen(true) : undefined}
+      />
 
       {/* Bandeau compact collant : statistiques + progression PAC et mesures */}
-      <div className="sticky top-[92px] z-20">
-      <Card size="sm" className="shadow-sm">
-        <div className="space-y-2">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <div className="flex items-center gap-3 flex-wrap">
-              <span className="text-small font-medium">Total: {stats.total}</span>
-              <div className="flex items-center gap-2">
-                <span className="badge neutral text-[11px]">SA: {stats.sa}</span>
-                <span className="badge neutral text-[11px]">NS: {stats.ns}</span>
-                <span className="badge neutral text-[11px]">À vérifier: {stats.nv}</span>
+      <div className="sticky top-[92px] z-30">
+        <Card size="sm" className="shadow-sm" contentClassName="ck-stats-body">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="ck-stat-total">Total <strong>{stats.total}</strong></span>
+                <span className="ck-stat-pill success">SA : {stats.sa}</span>
+                <span className="ck-stat-pill danger">NS : {stats.ns}</span>
+                <span className="ck-stat-pill warning">À vérifier : {stats.nv}</span>
               </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setShowGuide(true)}
-                className="btn btn-sm px-3 py-1 btn-ghost"
-                title="Guide d’évaluation PAC : règles, preuves, observations, critères et exemples"
-              >
-                <BookOpen className="w-4 h-4" /> Guide d’évaluation
-              </button>
-              {!readOnly && !effectifSigned && (
-                <button type="button" onClick={() => onSave?.(checklistData)} className="btn btn-sm px-3 py-1 btn-secondary">
-                  <Save className="w-4 h-4" /> Sauvegarder
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className={`ck-save-state ${isOffline ? 'offline' : ''}`}>
+                  <span className="dot" aria-hidden="true" />
+                  {isOffline ? 'Hors ligne' : lastSaved ? `Sauvegardé à ${lastSaved.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : 'Enregistrement automatique'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowGuide(true)}
+                  className="btn btn-sm px-2.5 py-1 btn-ghost"
+                  title="Guide d’évaluation PAC : règles, preuves, observations, critères et exemples"
+                >
+                  <BookOpen className="w-4 h-4" /> Guide d’évaluation
                 </button>
-              )}
+                {!readOnly && !effectifSigned && (
+                  <button type="button" onClick={() => onSave?.(checklistData)} className="btn btn-sm px-3 py-1 btn-primary">
+                    <Save className="w-4 h-4" /> Sauvegarder
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="ck-stats-bars">
+              <div className="ck-progress-line" title={`${progressionActionsPac.realisees} réalisé · ${progressionActionsPac.enCours} en cours · ${progressionActionsPac.nonRealisees} non réalisé`}>
+                <span className="ck-progress-label">Actions correctives (PAC)</span>
+                <div className="progress h-1.5 flex-1">
+                  <div className="progress-bar progress-fill" style={{ '--pf': progressionActionsPac.taux } as React.CSSProperties} />
+                </div>
+                <strong>{formaterTauxPac(progressionActionsPac.taux)}</strong>
+                <span className="ck-progress-detail">
+                  {progressionActionsPac.realisees} réal. · {progressionActionsPac.enCours} en cours · {progressionActionsPac.nonRealisees} non réal.
+                </span>
+              </div>
+              <div className="ck-progress-line" title={`${progressionMesuresPac.realisees} réalisé · ${progressionMesuresPac.enCours} en cours · ${progressionMesuresPac.nonRealisees} non réalisé`}>
+                <span className="ck-progress-label">Mesures d’atténuation</span>
+                <div className="progress h-1.5 flex-1">
+                  <div className="progress-bar progress-fill" style={{ '--pf': progressionMesuresPac.taux } as React.CSSProperties} />
+                </div>
+                <strong>{formaterTauxPac(progressionMesuresPac.taux)}</strong>
+                <span className="ck-progress-detail">
+                  {progressionMesuresPac.realisees} réal. · {progressionMesuresPac.enCours} en cours · {progressionMesuresPac.nonRealisees} non réal.
+                </span>
+              </div>
             </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="text-[11px] font-semibold whitespace-nowrap">Actions correctives (PAC)</span>
-              <div className="progress h-1.5 flex-1">
-                <div className="progress-bar progress-fill" style={{ '--pf': progressionActionsPac.taux } as React.CSSProperties} />
-              </div>
-              <span className="text-[12px] font-bold whitespace-nowrap">{formaterTauxPac(progressionActionsPac.taux)}</span>
-              <span className="text-[11px] text-muted-foreground whitespace-nowrap">
-                ({progressionActionsPac.realisees} réalisé · {progressionActionsPac.enCours} en cours · {progressionActionsPac.nonRealisees} non réalisé)
-              </span>
-            </div>
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="text-[11px] font-semibold whitespace-nowrap">Mesures d’atténuation</span>
-              <div className="progress h-1.5 flex-1">
-                <div className="progress-bar progress-fill" style={{ '--pf': progressionMesuresPac.taux } as React.CSSProperties} />
-              </div>
-              <span className="text-[12px] font-bold whitespace-nowrap">{formaterTauxPac(progressionMesuresPac.taux)}</span>
-              <span className="text-[11px] text-muted-foreground whitespace-nowrap">
-                ({progressionMesuresPac.realisees} réalisé · {progressionMesuresPac.enCours} en cours · {progressionMesuresPac.nonRealisees} non réalisé)
-              </span>
-            </div>
-          </div>
-        </div>
-      </Card>
+        </Card>
       </div>
 
       {/* Bandeau unique des contrôles AERORISQ (règles métier + watchdog) */}
@@ -2375,104 +2326,112 @@ export function SurveillanceChecklistPAC({
                 'primary',
                 itemsActions.length,
               )}
-              {actionsParEcart.map((groupe, groupeIdx) => {
+              {actionsParEcart.map((groupe) => {
                 const evaluation = synthesePac.evaluations[groupe.reference] || groupe.evaluation || {};
                 const manque = manquesEvaluationPac.find(m => m.reference === groupe.reference);
+                const replie = !!groupesReplies[groupe.reference];
+                const tauxGroupe = Math.max(0, Math.min(100, groupe.progression.taux));
                 return (
-                  <Card key={groupe.reference} className="overflow-hidden"
-                    heading={<div className="flex items-center gap-2">
-                      <span className="inline-flex items-center justify-center w-8 h-7 rounded-md text-[13px] font-bold bg-brand text-brand-foreground">
-                        {groupeIdx + 1}
+                  <Card key={groupe.reference} className="overflow-hidden" contentClassName="p-0">
+                    <button
+                      type="button"
+                      aria-expanded={!replie}
+                      aria-controls={`pac-groupe-${groupe.reference}`}
+                      onClick={() => setGroupesReplies(prev => ({ ...prev, [groupe.reference]: !prev[groupe.reference] }))}
+                      className="ck-group-head w-full flex items-center justify-between gap-3 px-3.5 py-3 text-left"
+                    >
+                      <span className="flex items-center gap-2 flex-wrap min-w-0">
+                        <span className="ck-ref-pill">{groupe.reference}</span>
+                        <span className="text-[12px] text-muted-foreground">{groupe.progression.total} point(s)</span>
                       </span>
-                      <span className="text-xs text-muted-foreground">
-                        {groupe.progression.total} point(s)
+                      <span className="flex items-center gap-2.5 flex-shrink-0">
+                        <span className="ck-mini-progress" aria-hidden="true">
+                          <span style={{ width: `${tauxGroupe}%` }} />
+                        </span>
+                        <strong className="text-[12px] font-bold tabular-nums min-w-[38px] text-right">{formaterTauxPac(groupe.progression.taux)}</strong>
+                        <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${replie ? '' : 'rotate-180'}`} />
                       </span>
-                    </div>}                  >
-                    <div className="space-y-4">
-                      <div className="space-y-2">
-                        <div className="rounded-lg border border-border bg-muted/20 p-2.5">
-                          <ProgressionMiseOeuvre
-                            progression={groupe.progression}
-                            libelle="Progression de l’écart"
-                            compact
-                          />
+                    </button>
+
+                    {!replie && (
+                      <div id={`pac-groupe-${groupe.reference}`} className="px-3 md:px-4 py-3.5 space-y-4 border-t border-border bg-muted/10">
+                        <div className="space-y-4">
+                          {groupe.items.map((item, idx) => (
+                            <ItemCard
+                              key={item.id}
+                              item={item}
+                              index={idx}
+                              readOnly={lectureSeule}
+                              onUpdate={handleUpdateItem}
+                              onAddFile={handleAddFile}
+                              onDeleteFile={handleDeleteFile}
+                              onValidateEfficacite={handleValidateEfficacite}
+                              modeSaisie={modeSaisie}
+                            />
+                          ))}
                         </div>
-                      </div>
 
-                      <div className="space-y-4">
-                        {groupe.items.map((item, idx) => (
-                          <ItemCard
-                            key={item.id}
-                            item={item}
-                            index={idx}
-                            readOnly={lectureSeule}
-                            onUpdate={handleUpdateItem}
-                            onAddFile={handleAddFile}
-                            onDeleteFile={handleDeleteFile}
-                            onValidateEfficacite={handleValidateEfficacite}
-                            modeSaisie={modeSaisie}
-                          />
-                        ))}
-                      </div>
+                        {/* Fin d'évaluation du PAC : conclusion SA/NS + suite donnée au PAC */}
+                        <div className="border-t border-border pt-3 space-y-3">
+                          <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+                            <div>
+                              <p className="text-sm font-semibold text-foreground mb-1.5">
+                                Conclusion du PAC <span aria-hidden="true" className="text-muted-foreground">*</span>
+                              </p>
+                              <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Conclusion de l’évaluation PAC — ${groupe.reference}`}>
+                                {(['SA', 'NS'] as const).map(opt => {
+                                  const actif = evaluation.conclusion === opt;
+                                  const classesActif = opt === 'SA'
+                                    ? 'bg-success-soft text-success border-success/40'
+                                    : 'bg-danger-soft text-danger border-danger/40';
+                                  return (
+                                    <button
+                                      key={opt}
+                                      type="button"
+                                      disabled={lectureSeule}
+                                      aria-pressed={actif}
+                                      onClick={() => !lectureSeule && updateEvaluationPac(groupe.reference, { conclusion: opt })}
+                                      className={`px-3 py-1 rounded text-[12px] font-semibold border transition-colors disabled:cursor-default ${actif ? classesActif : 'bg-white text-foreground border-border hover:bg-muted/40'}`}
+                                    >
+                                      {opt === 'SA' ? 'SA — Satisfaisant' : 'NS — Non satisfaisant'}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
 
-                      {/* Fin d'évaluation du PAC : conclusion SA/NS + suite donnée au PAC */}
-                      <div className="border-t border-border pt-3 space-y-3">
-                        <div>
-                          <p className="text-sm font-semibold text-foreground mb-1.5">
-                            Conclusion de l’évaluation PAC <span aria-hidden="true" className="text-muted-foreground">*</span>
-                          </p>
-                          <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Conclusion de l’évaluation PAC — ${groupe.reference}`}>
-                            {(['SA', 'NS'] as const).map(opt => {
-                              const actif = evaluation.conclusion === opt;
-                              const classesActif = opt === 'SA'
-                                ? 'bg-success-soft text-success border-success/40'
-                                : 'bg-danger-soft text-danger border-danger/40';
-                              return (
-                                <button
-                                  key={opt}
-                                  type="button"
-                                  disabled={lectureSeule}
-                                  aria-pressed={actif}
-                                  onClick={() => !lectureSeule && updateEvaluationPac(groupe.reference, { conclusion: opt })}
-                                  className={`px-3 py-1 rounded text-[12px] font-semibold border transition-colors disabled:cursor-default ${actif ? classesActif : 'bg-white text-foreground border-border hover:bg-muted/40'}`}
-                                >
-                                  {opt === 'SA' ? 'SA — Satisfaisant' : 'NS — Non satisfaisant'}
-                                </button>
-                              );
-                            })}
+                            <div>
+                              <p className="text-sm font-semibold text-foreground mb-1.5">
+                                Suite donnée au PAC <span aria-hidden="true" className="text-muted-foreground">*</span>
+                              </p>
+                              <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Suite donnée au PAC — ${groupe.reference}`}>
+                                {OPTIONS_SUITE_PAC.map(opt => {
+                                  const actif = evaluation.suite_donnee === opt.value;
+                                  return (
+                                    <button
+                                      key={opt.value}
+                                      type="button"
+                                      disabled={lectureSeule}
+                                      aria-pressed={actif}
+                                      onClick={() => !lectureSeule && updateEvaluationPac(groupe.reference, { suite_donnee: opt.value })}
+                                      className={`px-2.5 py-1 rounded text-[12px] font-semibold border transition-colors disabled:cursor-default ${actif ? 'bg-brand-soft text-brand border-brand/40' : 'bg-white text-foreground border-border hover:bg-muted/40'}`}
+                                    >
+                                      {opt.label}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
                           </div>
-                        </div>
 
-                        <div>
-                          <p className="text-sm font-semibold text-foreground mb-1.5">
-                            Suite donnée au PAC <span aria-hidden="true" className="text-muted-foreground">*</span>
-                          </p>
-                          <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Suite donnée au PAC — ${groupe.reference}`}>
-                            {OPTIONS_SUITE_PAC.map(opt => {
-                              const actif = evaluation.suite_donnee === opt.value;
-                              return (
-                                <button
-                                  key={opt.value}
-                                  type="button"
-                                  disabled={lectureSeule}
-                                  aria-pressed={actif}
-                                  onClick={() => !lectureSeule && updateEvaluationPac(groupe.reference, { suite_donnee: opt.value })}
-                                  className={`px-2.5 py-1 rounded text-[12px] font-semibold border transition-colors disabled:cursor-default ${actif ? 'bg-brand-soft text-brand border-brand/40' : 'bg-white text-foreground border-border hover:bg-muted/40'}`}
-                                >
-                                  {opt.label}
-                                </button>
-                              );
-                            })}
-                          </div>
+                          {!lectureSeule && manque && (
+                            <p className="text-[11px] text-warning font-medium" role="status">
+                              À compléter avant signature :{manque.manqueConclusion ? ' conclusion SA/NS' : ''}{manque.manqueConclusion && manque.manqueSuite ? ' ·' : ''}{manque.manqueSuite ? ' suite donnée au PAC' : ''}.
+                            </p>
+                          )}
                         </div>
-
-                        {!lectureSeule && manque && (
-                          <p className="text-[11px] text-warning font-medium" role="status">
-                            À compléter avant signature :{manque.manqueConclusion ? ' conclusion SA/NS' : ''}{manque.manqueConclusion && manque.manqueSuite ? ' ·' : ''}{manque.manqueSuite ? ' suite donnée au PAC' : ''}.
-                          </p>
-                        )}
                       </div>
-                    </div>
+                    )}
                   </Card>
                 );
               })}

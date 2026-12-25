@@ -1108,3 +1108,205 @@ html.dark .divide-blue-200 > :not([hidden]) ~ :not([hidden]) { border-color: col
 [data-module="checklist-pac"] .card > div[role="button"]:first-child {
   border-bottom: 1px solid var(--s-line);
 }
+
+/* En-tête de surveillance partagé (PAC + Suivi). */
+[data-module="checklist-pac"] .ck-surveillance-header,
+[data-module="checklist-suivi-ecarts"] .ck-surveillance-header {
+  padding: 0 !important;
+}
+[data-module="checklist-pac"] .ck-surveillance-header > div:first-child,
+[data-module="checklist-suivi-ecarts"] .ck-surveillance-header > div:first-child {
+  padding: 16px 20px !important;
+  border-bottom: 0 !important;
+}
+[data-module="checklist-pac"] .sticky > .card > div:first-child,
+[data-module="checklist-suivi-ecarts"] .sticky > .card > div:first-child {
+  border-bottom: 0 !important;
+}
+[data-module="checklist-pac"] .ck-surveillance-header .ck-eyebrow,
+[data-module="checklist-suivi-ecarts"] .ck-surveillance-header .ck-eyebrow {
+  margin: 0 0 4px;
+  font-size: 10px !important;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--s-accent-strong);
+}
+[data-module="checklist-pac"] .ck-surveillance-header .ck-title,
+[data-module="checklist-suivi-ecarts"] .ck-surveillance-header .ck-title {
+  margin: 0;
+  font-size: 19px !important;
+  line-height: 1.2 !important;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--s-ink);
+}
+[data-module="checklist-pac"] .ck-surveillance-header .ck-subtitle,
+[data-module="checklist-suivi-ecarts"] .ck-surveillance-header .ck-subtitle {
+  margin: 4px 0 0;
+  font-size: 12px !important;
+  color: var(--s-ink-3);
+}
+.ck-surveillance-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.ck-meta-tile {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+  padding: 10px 11px;
+  border: 1px solid var(--s-line);
+  border-radius: var(--s-r-md);
+  background: var(--s-surface-2);
+}
+.ck-meta-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: var(--s-accent-soft);
+  color: var(--s-accent-strong);
+}
+.ck-meta-icon svg { width: 14px; height: 14px; }
+.ck-meta-label {
+  display: block;
+  font-size: 10px !important;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--s-ink-3);
+  line-height: 1.3;
+}
+.ck-meta-value {
+  margin: 2px 0 0;
+  font-size: 12.5px !important;
+  font-weight: 600;
+  color: var(--s-ink);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.ck-meta-equipe { display: flex; flex-wrap: wrap; gap: 4px; font-weight: 500; }
+
+/* Bandeau de statistiques temps réel partagé. */
+[data-module="checklist-pac"] .ck-stats-body,
+[data-module="checklist-suivi-ecarts"] .ck-stats-body {
+  padding: 10px 14px !important;
+}
+.ck-stat-total {
+  font-size: 12px !important;
+  font-weight: 600;
+  color: var(--s-ink);
+  white-space: nowrap;
+}
+.ck-stat-total strong { font-variant-numeric: tabular-nums; }
+.ck-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 10.5px !important;
+  font-weight: 700;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.ck-stat-pill.success { background: var(--s-ok-soft); color: var(--s-ok); border-color: color-mix(in srgb, var(--s-ok) 22%, transparent); }
+.ck-stat-pill.danger { background: var(--s-danger-soft); color: var(--s-danger); border-color: color-mix(in srgb, var(--s-danger) 22%, transparent); }
+.ck-stat-pill.warning { background: var(--s-warn-soft); color: var(--s-warn); border-color: color-mix(in srgb, var(--s-warn) 22%, transparent); }
+.ck-save-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px !important;
+  color: var(--s-ink-3);
+  white-space: nowrap;
+}
+.ck-save-state .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--s-ok);
+  box-shadow: 0 0 0 3px var(--s-ok-soft);
+}
+.ck-save-state.offline .dot {
+  background: var(--s-warn);
+  box-shadow: 0 0 0 3px var(--s-warn-soft);
+}
+.ck-stats-bars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 18px;
+}
+.ck-progress-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ck-progress-label {
+  font-size: 10.5px !important;
+  font-weight: 700;
+  color: var(--s-ink-2);
+  white-space: nowrap;
+}
+.ck-progress-line strong {
+  font-size: 11px !important;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--s-ink);
+}
+.ck-progress-detail {
+  font-size: 10px !important;
+  color: var(--s-ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* En-tête de groupe d'écart (PAC) façon maquette. */
+.ck-group-head {
+  border: 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--s-accent) 5%, transparent), transparent 70%);
+  color: var(--s-ink);
+  transition: background var(--s-t-fast);
+}
+.ck-group-head:hover {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--s-accent) 9%, transparent), transparent 75%);
+}
+.ck-ref-pill {
+  font-family: var(--s-font-num);
+  font-size: 11px !important;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--s-surface-3);
+  color: var(--s-ink);
+  border: 1px solid var(--s-line);
+}
+.ck-mini-progress {
+  display: block;
+  width: 74px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--s-surface-3);
+  overflow: hidden;
+}
+.ck-mini-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--s-accent);
+  transition: width 320ms var(--s-ease);
+}
+
+@media (max-width: 900px) {
+  .ck-surveillance-meta { grid-template-columns: 1fr; }
+  .ck-stats-bars { grid-template-columns: 1fr; }
+}

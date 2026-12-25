@@ -19,8 +19,6 @@ import {
   ChevronDown,
   AlertTriangle,
   Brain,
-  Wifi,
-  WifiOff,
   Zap,
   Info,
   Shield,
@@ -47,6 +45,7 @@ import { classeBadgeRisque, classeTexteRisque, classeBordureRisque, libelleNivea
 import { diagnostiquerItemSuivi, proposerCellulePourNiveau } from '@/lib/checklists/reglesEvaluation';
 import { GuideEvaluationModal } from './GuideEvaluationModal';
 import { AvisIAEvaluation } from './AvisIAEvaluation';
+import { ChecklistSurveillanceHeader } from './ChecklistSurveillanceHeader';
 import {
   estChecklistSignee,
   resoudreSignataireChecklist,
@@ -809,10 +808,16 @@ export function SurveillanceChecklistSuiviEcarts({
   const addNotification = useAppStore(s => s.addNotification);
   const updateSurveillance = useAppStore(s => s.updateSurveillance);
   const ecarts = useOptimizedStore(s => s.ecarts);
+  const aerodromesSuivi = useOptimizedStore(s => s.aerodromes);
   const surveillances = useAppStore(s => s.surveillances);
   const certifications = useAppStore(s => s.certifications);
   const homologations = useAppStore(s => s.homologations);
   const surveillance = useMemo(() => surveillances.find(s => s.id === surveillanceId), [surveillances, surveillanceId]);
+  const aerodromeSuivi = useMemo(
+    () => (aerodromesSuivi || []).find(a => a.id === (surveillance?.aerodrome_id || aerodromeId)),
+    [aerodromesSuivi, surveillance?.aerodrome_id, aerodromeId],
+  );
+  const aerodromeNomSuivi = aerodromeSuivi ? `${aerodromeSuivi.code_oaci} — ${aerodromeSuivi.nom}` : 'Aérodrome';
   const fichesInspecteursSuivi = useOptimizedStore(s => s.inspecteurs);
   const utilisateursSuivi = useOptimizedStore(s => s.utilisateurs);
   const delegationsSuivi = useAppStore(s => s.delegations);
@@ -1185,68 +1190,57 @@ export function SurveillanceChecklistSuiviEcarts({
   return (
     <div className="space-y-4 px-4 md:px-6" data-role={userRole} data-module="checklist-suivi-ecarts">
       <ExemptionsActivesBanner exemptions={exemptionsActives} />
-      <Card>
-        <div className="flex items-center justify-between flex-wrap gap-4 mb-4">
-          <div className="flex items-center gap-2">
-            <div className="p-2 bg-muted/40 rounded-lg">
-              <AlertTriangle className="w-5 h-5 text-muted-foreground" />
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">SUIVI DES ÉCARTS</p>
-              <p className="font-bold text-small">Vérification terrain des écarts non résolus</p>
-              <div className="mt-1.5">
-                <EquipeNoms surveillanceId={surveillanceId} />
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {isOffline ? (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground border border-border"><WifiOff className="w-3 h-3" /> Hors ligne</span>
-            ) : (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[12px] font-medium bg-muted text-muted-foreground border border-border"><Wifi className="w-3 h-3" /> En ligne</span>
-            )}
-            {lastSaved && <span className="text-xs text-muted-foreground">Sauvegardé à {lastSaved.toLocaleTimeString()}</span>}
-          </div>
-        </div>
-      </Card>
+      <ChecklistSurveillanceHeader
+        sousTitre="Vérification terrain des écarts non résolus"
+        aerodromeNom={aerodromeNomSuivi}
+        dateVerification={new Date().toLocaleDateString('fr-FR')}
+        dateSurveillance={surveillance?.date_debut}
+        typeSurveillance={surveillance?.type}
+        codeSurveillance={aerodromeSuivi?.code_oaci}
+        equipe={<EquipeNoms surveillanceId={surveillanceId} />}
+        onEditObservations={!readOnly && !effectifSigned ? () => setObservationsModalOpen(true) : undefined}
+      />
 
-      <div className="sticky top-[92px] z-20">
-      <Card size="sm" className="shadow-sm">
-        <div className="space-y-2">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <div className="flex items-center gap-3 flex-wrap">
-              <span className="text-small font-medium">Écarts: {stats.total}</span>
-              <div className="flex items-center gap-2">
-                <span className="badge neutral text-[11px]">SA: {stats.sa}</span>
-                <span className="badge neutral text-[11px]">NS: {stats.ns}</span>
-                <span className="badge neutral text-[11px]">NV: {stats.nv}</span>
+      <div className="sticky top-[92px] z-30">
+        <Card size="sm" className="shadow-sm" contentClassName="ck-stats-body">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="ck-stat-total">Écarts <strong>{stats.total}</strong></span>
+                <span className="ck-stat-pill success">SA : {stats.sa}</span>
+                <span className="ck-stat-pill danger">NS : {stats.ns}</span>
+                <span className="ck-stat-pill warning">À vérifier : {stats.nv}</span>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className={`ck-save-state ${isOffline ? 'offline' : ''}`}>
+                  <span className="dot" aria-hidden="true" />
+                  {isOffline ? 'Hors ligne' : lastSaved ? `Sauvegardé à ${lastSaved.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : 'Enregistrement automatique'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowGuide(true)}
+                  className="btn btn-sm px-2.5 py-1 btn-ghost"
+                  title="Guide d’évaluation du suivi des écarts : règles, preuves, observations, critères et exemples"
+                >
+                  <BookOpen className="w-4 h-4" /> Guide d’évaluation
+                </button>
+                {!readOnly && !effectifSigned && (
+                  <button type="button" onClick={() => onSave?.({ items: evaluations, observations_generales: observationsGenerales })} className="btn btn-sm px-3 py-1 btn-primary">
+                    <Save className="w-4 h-4" /> Sauvegarder
+                  </button>
+                )}
               </div>
             </div>
-            <div className="flex items-center gap-4">
-              <span className="text-small">Progression: {stats.progression}%</span>
-              <button
-                type="button"
-                onClick={() => setShowGuide(true)}
-                className="btn btn-sm px-3 py-1 btn-ghost"
-                title="Guide d’évaluation du suivi des écarts : règles, preuves, observations, critères et exemples"
-              >
-                <BookOpen className="w-4 h-4" /> Guide d’évaluation
-              </button>
-              {!readOnly && !effectifSigned && (
-                <button type="button" onClick={() => onSave?.({ items: evaluations, observations_generales: observationsGenerales })} className="btn btn-sm px-3 py-1 btn-secondary">
-                  <Save className="w-4 h-4" /> Sauvegarder
-                </button>
-              )}
+            <div className="ck-progress-line" title={`${stats.total - stats.nv} / ${stats.total} écart(s) conclu(s)`}>
+              <span className="ck-progress-label">Progression</span>
+              <div className="progress h-1.5 flex-1">
+                <div className="progress-bar progress-fill" style={{ '--pf': stats.progression } as React.CSSProperties} />
+              </div>
+              <strong>{stats.progression}%</strong>
+              <span className="ck-progress-detail">{stats.total - stats.nv} / {stats.total} écart(s) conclu(s)</span>
             </div>
           </div>
-          <div className="flex items-center gap-3">
-            <div className="progress h-2 flex-1">
-              <div className="progress-bar progress-fill" style={{ '--pf': stats.progression } as React.CSSProperties} />
-            </div>
-            <span className="text-small font-medium w-12">{stats.progression}%</span>
-          </div>
-        </div>
-      </Card>
+        </Card>
       </div>
 
       {/* Bandeau unique des contrôles AERORISQ (règles métier + watchdog) */}
