@@ -83,6 +83,24 @@ describe('checklistsUtilisees', () => {
     expect(checklistsUtilisees(s as never)).toEqual(['standard'])
   })
 
+  test('les écarts actifs imposent les checklists PAC / Suivi dans la signature', () => {
+    const s = surveillance({
+      type: 'periodique',
+      checklist_suivi_ecarts: { items: [] },
+      checklist_pac: { items: [] },
+    })
+    expect(checklistsUtilisees(s as never, [
+      { aerodrome_id: 'a1', statut: 'pac_attendu' },
+    ] as never)).toEqual(['standard', 'suivi_ecarts'])
+    expect(checklistsUtilisees(s as never, [
+      { aerodrome_id: 'a1', statut: 'pac_accepte', pac: { actions: [{ date_prevue: '2027-01-10' }] } },
+    ] as never)).toEqual(['standard', 'pac'])
+    // Écart d'un autre aérodrome : ne pollue pas la surveillance.
+    expect(checklistsUtilisees(s as never, [
+      { aerodrome_id: 'a2', statut: 'pac_attendu' },
+    ] as never)).toEqual(['standard'])
+  })
+
   test('mission dédiée suivi_ecarts → suivi uniquement', () => {
     const s = surveillance({
       type: 'suivi_ecarts',

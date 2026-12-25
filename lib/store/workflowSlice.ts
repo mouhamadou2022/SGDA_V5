@@ -291,7 +291,7 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
         const now = new Date().toISOString()
         const kind: ChecklistSignatureKind | 'sgs' =
           opts.checklist || (opts.marque_sgs ? 'sgs' : 'standard')
-        const checklistsAvant = checklistsUtilisees(fresh)
+        const checklistsAvant = checklistsUtilisees(fresh, get().ecarts)
 
         // Toutes les signatures de checklists vivent dans `signatures_checklist`,
         // discriminées par `checklist` (absent = standard pour les anciennes
@@ -698,7 +698,7 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
               ecarts: stCheck.ecarts || [],
               delegations: stCheck.delegations || [],
             }
-            const manquante = checklistsUtilisees(surveillance)
+            const manquante = checklistsUtilisees(surveillance, ctxCheck.ecarts)
               .find(k => !estChecklistSignee(surveillance, k, ctxCheck))
             if (manquante) {
               return {

@@ -79,6 +79,64 @@ describe('moteur unique — décision par type de mission', () => {
   })
 })
 
+describe('moteur unique — checklists PAC et Écarts imposées par les écarts actifs', () => {
+  const ecartPacAttendu = { aerodrome_id: 'a1', statut: 'pac_attendu' }
+  const ecartPacAccepte = {
+    aerodrome_id: 'a1',
+    statut: 'pac_accepte',
+    pac: { actions: [{ date_prevue: '2027-01-10' }] },
+  }
+
+  test('mission périodique avec écart sans PAC accepté → Suivi des écarts présent et requis', () => {
+    const d = deciderChecklistsSurveillance({
+      type: 'periodique',
+      portee: ['OPS'],
+      ecartsActifs: [ecartPacAttendu],
+    })
+    expect(d.types).toEqual(['standard', 'suivi_ecarts'])
+    expect(d.utilisees).toEqual(['standard', 'suivi_ecarts'])
+    expect(d.mode).toBe('mixte')
+  })
+
+  test('mission périodique avec PAC accepté → Mise en œuvre PAC présente et requise', () => {
+    const d = deciderChecklistsSurveillance({
+      type: 'periodique',
+      portee: ['OPS'],
+      ecartsActifs: [ecartPacAccepte],
+    })
+    expect(d.types).toEqual(['standard', 'pac'])
+    expect(d.utilisees).toEqual(['standard', 'pac'])
+    expect(d.mode).toBe('mixte')
+  })
+
+  test('les deux types d’écarts → les deux checklists présentes, même sans recommandation', () => {
+    const d = deciderChecklistsSurveillance({
+      type: 'periodique',
+      portee: ['OPS'],
+      ecartsActifs: [ecartPacAttendu, ecartPacAccepte],
+    })
+    expect(d.types).toEqual(['standard', 'suivi_ecarts', 'pac'])
+    expect(d.utilisees).toEqual(['standard', 'suivi_ecarts', 'pac'])
+  })
+
+  test('écart clôturé ou SGS seul n’ajoute pas de brique', () => {
+    const sgs = deciderChecklistsSurveillance({
+      type: 'periodique',
+      portee: ['SGS'],
+      ecartsActifs: [ecartPacAttendu, ecartPacAccepte],
+    })
+    expect(sgs.types).toEqual([])
+    expect(sgs.mode).toBe('sgs')
+
+    const clos = deciderChecklistsSurveillance({
+      type: 'periodique',
+      portee: ['OPS'],
+      ecartsActifs: [{ ...ecartPacAttendu, statut: 'cloture' }],
+    })
+    expect(clos.types).toEqual(['standard'])
+  })
+})
+
 describe('moteur unique — helpers et vue', () => {
   test('overrides mission', () => {
     expect(typesChecklistImposesParMission('certification')).toEqual(['standard'])

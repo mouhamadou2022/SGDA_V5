@@ -300,6 +300,9 @@ export default function SurveillanceDetailPage() {
     const decision = deciderChecklistsSurveillance({
       type: surveillance.type,
       portee: surveillance.portee,
+      ecartsActifs: ecarts.filter(
+        e => e.aerodrome_id === surveillance.aerodrome_id && e.statut !== 'cloture',
+      ),
       checklistsPersistees: {
         suivi_ecarts: (surveillance.checklist_suivi_ecarts?.items?.length ?? 0) > 0,
         pac: (surveillance.checklist_pac?.items?.length ?? 0) > 0,

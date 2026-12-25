@@ -24,7 +24,7 @@ setDecisionChecklist: (decision) => set({ decisionChecklist: decision }),
 determineChecklistType: async (profil, ecarts, typePlanning) => {
   const urgents = riskEngine.detectUrgentEcards(ecarts, profil);
   const degradations = riskEngine.detectDomainDegradations(profil);
-  const decision = riskEngine.determineChecklistType(profil, urgents, degradations, typePlanning);
+  const decision = riskEngine.determineChecklistType(profil, urgents, degradations, typePlanning, ecarts);
   set({ decisionChecklist: decision });
   return decision;
 },

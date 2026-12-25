@@ -5,7 +5,7 @@
 
 import type { ProfilRisque, Ecart, SuggestionFeedback } from './store';
 import { normaliserScoreSgs } from './utils';
-import { TypeSurveillanceContinue, DomaineCode, TypeChecklist, SuggestionMaintien, genererSuggestionsMaintien, getDomainesIndividuelsCodes, getDomaineInfo, aPACAccepte, releveChecklistPAC } from './domaines';
+import { TypeSurveillanceContinue, DomaineCode, TypeChecklist, SuggestionMaintien, genererSuggestionsMaintien, getDomainesIndividuelsCodes, getDomaineInfo, aPACAccepte, releveChecklistPAC, releveChecklistEcarts } from './domaines';
 import {
   normaliserTypesChecklist,
   typesChecklistImposesParMission,
@@ -288,10 +288,16 @@ export function determineTypeSurveillanceContinue(
   }
 
   const ajusterChecklists = (types: TypeChecklist[]): TypeChecklist[] => {
-    if (isHelistation && types.includes('standard') && types.length === 1) {
-      return types
+    // Règle métier verrouillée : les écarts actifs imposent leurs checklists
+    // dédiées (Suivi des écarts sans PAC accepté ; PAC accepté / preuves).
+    const briquesContexte: TypeChecklist[] = []
+    if ((ecartsActifs || []).some(e => releveChecklistEcarts(e))) briquesContexte.push('suivi_ecarts')
+    if ((ecartsActifs || []).some(e => releveChecklistPAC(e))) briquesContexte.push('pac')
+    const resultat = normaliserTypesChecklist([...types, ...briquesContexte])
+    if (isHelistation && resultat.length === 1 && resultat[0] === 'standard') {
+      return resultat
     }
-    return types
+    return resultat
   }
 
   // Cas 1 : Score critique → maintien complet
@@ -462,9 +468,10 @@ export function determineChecklistType(
   profil: ProfilRisque,
   urgents: EcartUrgent[],
   degradations: DomainDegradation[],
-  typePlanning: string
+  typePlanning: string,
+  ecartsActifs?: Ecart[]
 ): DecisionChecklist {
-  const decision = determineTypeSurveillanceContinue(profil, urgents, degradations);
+  const decision = determineTypeSurveillanceContinue(profil, urgents, degradations, ecartsActifs);
 
   // Le type de mission explicite (s'il est spécifique) écrase la recommandation
   // du profil. Règles centralisées dans le moteur unique de décision.

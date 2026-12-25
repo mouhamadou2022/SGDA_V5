@@ -145,7 +145,7 @@ function ChecklistMixte({
       ecarts: st.ecarts,
       delegations: st.delegations,
     };
-    const checklists = checklistsUtilisees(fresh);
+    const checklists = checklistsUtilisees(fresh, st.ecarts);
     const restantes = checklists.filter(k => !estChecklistSignee(fresh, k, ctx));
     const statutAvance = ['checklist_signee', 'ecarts_signes', 'rapport_signe', 'lettre_signee', 'transmise', 'archivee']
       .includes(fresh.statut);
@@ -316,7 +316,14 @@ export default function ChecklistPage() {
   const aerodrome = aerodromes.find(a => a.id === surveillance?.aerodrome_id);
 
   // Décision unique des checklists pour cette surveillance : type de mission,
-  // portée SGS, briques déjà renseignées en base, recommandation du profil.
+  // portée SGS, briques déjà renseignées en base, écarts actifs (PAC / Suivi)
+  // et recommandation du profil.
+  const ecartsActifsSurveillance = React.useMemo(
+    () => (ecarts || []).filter(
+      e => e.aerodrome_id === surveillance?.aerodrome_id && e.statut !== 'cloture',
+    ),
+    [ecarts, surveillance?.aerodrome_id],
+  );
   const recoSurveillance = recommandation?.surveillanceId === surveillanceId
     ? recommandation.types
     : null;
@@ -325,12 +332,13 @@ export default function ChecklistPage() {
       type: surveillance?.type,
       portee: surveillance?.portee,
       recommandation: recoSurveillance,
+      ecartsActifs: ecartsActifsSurveillance,
       checklistsPersistees: {
         suivi_ecarts: (surveillance?.checklist_suivi_ecarts?.items?.length ?? 0) > 0,
         pac: (surveillance?.checklist_pac?.items?.length ?? 0) > 0,
       },
     }),
-    [surveillance, recoSurveillance],
+    [surveillance, recoSurveillance, ecartsActifsSurveillance],
   );
   const vueChecklist = React.useMemo(
     () => resoudreVueChecklist(decisionChecklists, typeParam),

@@ -50,13 +50,19 @@ export function signaturesChecklist(
 
 /** Checklists réellement utilisées par la surveillance (les onglets vides sont ignorés). */
 export function checklistsUtilisees(
-  surveillance: Pick<Surveillance, 'type' | 'portee' | 'checklist_hierarchy' | 'checklist_suivi_ecarts' | 'checklist_pac'>,
+  surveillance: Pick<Surveillance, 'aerodrome_id' | 'type' | 'portee' | 'checklist_hierarchy' | 'checklist_suivi_ecarts' | 'checklist_pac'>,
+  ecarts?: readonly Ecart[] | null,
 ): ChecklistSignatureKind[] {
   // Source unique : le moteur de décision des checklists (mission, portée,
-  // briques réellement renseignées). Les onglets vides restent ignorés.
+  // briques réellement renseignées, écarts actifs relevant PAC / Suivi).
+  // Les onglets vides sans écart rattaché restent ignorés.
+  const ecartsActifs = (ecarts || []).filter(
+    e => e.aerodrome_id === surveillance.aerodrome_id && e.statut !== 'cloture',
+  )
   return deciderChecklistsSurveillance({
     type: surveillance.type,
     portee: surveillance.portee,
+    ecartsActifs,
     checklistsPersistees: {
       suivi_ecarts: (surveillance.checklist_suivi_ecarts?.items?.length ?? 0) > 0,
       pac: (surveillance.checklist_pac?.items?.length ?? 0) > 0,
@@ -205,5 +211,5 @@ export function estToutesChecklistsSignees(
   surveillance: Pick<Surveillance, 'id' | 'aerodrome_id' | 'chef_id' | 'equipe_ids' | 'type' | 'portee' | 'checklist_hierarchy' | 'checklist_suivi_ecarts' | 'checklist_pac' | 'signatures_checklist'>,
   ctx: ContexteSignaturesChecklist,
 ): boolean {
-  return checklistsUtilisees(surveillance).every(k => estChecklistSignee(surveillance, k, ctx))
+  return checklistsUtilisees(surveillance, ctx.ecarts).every(k => estChecklistSignee(surveillance, k, ctx))
 }

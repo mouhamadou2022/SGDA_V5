@@ -13,11 +13,19 @@
 //  4. Certification / homologation → checklist standard.
 //  5. Autre mission → checklist standard (socle) + briques recommandées par le
 //     moteur de risque (profil + écarts), sans jamais masquer une brique déjà
-//     renseignée en base.
+//     renseignée en base. Les écarts actifs imposent aussi leurs briques :
+//     Suivi des écarts (écart sans PAC accepté) et Mise en œuvre PAC (PAC
+//     accepté / preuves à évaluer) via releveChecklistEcarts / releveChecklistPAC.
 //  6. Pour la signature, seules les briques réellement utilisées comptent :
-//     standard (socle) + missions dédiées + briques non vides en base.
+//     standard (socle) + missions dédiées + briques issues des écarts actifs
+//     + briques non vides en base.
 
-import type { TypeChecklist } from '../domaines'
+import {
+  releveChecklistEcarts,
+  releveChecklistPAC,
+  type EcartAvecPac,
+  type TypeChecklist,
+} from '../domaines'
 
 export type ModeChecklistSurveillance = 'standard' | 'suivi' | 'pac' | 'mixte' | 'sgs'
 export type OngletChecklist = 'standard' | 'suivi' | 'pac'
@@ -34,6 +42,12 @@ export interface EntreeDecisionChecklists {
   recommandation?: readonly TypeChecklist[] | null
   /** Briques déjà renseignées en base : ne jamais masquer un travail existant. */
   checklistsPersistees?: Partial<Record<TypeChecklist, boolean>> | null
+  /**
+   * Écarts actifs de l'aérodrome : le moteur en déduit les checklists PAC
+   * (PAC accepté à évaluer) et Suivi des écarts (écart sans PAC accepté)
+   * qui doivent être présentes pour garantir une évaluation complète.
+   */
+  ecartsActifs?: readonly EcartAvecPac[] | null
 }
 
 export interface DecisionChecklists {
@@ -133,12 +147,24 @@ export function deciderChecklistsSurveillance(entree: EntreeDecisionChecklists):
     source = reco.length > 0 ? 'recommandation' : 'defaut'
   }
 
+  // Règle métier verrouillée (lib/domaines.ts) : les écarts actifs sans PAC
+  // accepté relèvent de la checklist Suivi des écarts ; ceux avec PAC accepté
+  // (ou preuves à évaluer) relèvent de la checklist Mise en œuvre PAC.
+  // Ces briques sont présentes même si le profil ne les a pas recommandées.
+  const ecartsActifs = entree.ecartsActifs || []
+  const briquesReleve: TypeChecklist[] = []
+  if (ecartsActifs.some(releveChecklistEcarts)) briquesReleve.push('suivi_ecarts')
+  if (ecartsActifs.some(releveChecklistPAC)) briquesReleve.push('pac')
+
   const persisteesListe = ORDRE_CHECKLISTS.filter(t => !!persistees[t])
-  const types = normaliserTypesChecklist([...base, ...persisteesListe])
+  const types = normaliserTypesChecklist([...base, ...briquesReleve, ...persisteesListe])
 
   // Signature : standard toujours requis (socle), briques dédiées déjà
-  // traitées plus haut, autres briques requises seulement si non vides.
-  const utilisees = types.filter(t => t === 'standard' || !!persistees[t])
+  // traitées plus haut, briques issues des écarts actifs (elles portent des
+  // items dérivés des écarts) et briques déjà non vides en base.
+  const utilisees = types.filter(
+    t => t === 'standard' || briquesReleve.includes(t) || !!persistees[t],
+  )
 
   const info = modeChecklistDepuisTypes(types)
   return {
