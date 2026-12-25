@@ -976,3 +976,135 @@ html.dark .hover\:text-blue-700:hover { color: var(--s-info); }
 html.dark .from-blue-50 { --tw-gradient-from: var(--s-info-soft); }
 html.dark .to-blue-100 { --tw-gradient-to: color-mix(in srgb, var(--s-info) 5%, transparent); }
 html.dark .divide-blue-200 > :not([hidden]) ~ :not([hidden]) { border-color: color-mix(in srgb, var(--s-info) 30%, transparent); }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   50. FINITIONS VISUELLES — CHECKLISTS PAC & SUIVI DES ÉCARTS
+   Modernisation par finitions uniquement : hiérarchie visuelle, échelle
+   typographique, états d'interaction. Structure, colonnes et règles métier
+   inchangées.
+   ════════════════════════════════════════════════════════════════════════════ */
+
+/* Indice de risque résiduel : lecture immédiate de la progression (4A → 3C). */
+.ck-index-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--s-line);
+  background: var(--s-surface-2);
+  font-family: var(--s-font-num);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.ck-index-progress .initial { color: var(--s-ink-3); }
+.ck-index-progress .arrow { color: var(--s-accent); font-family: var(--s-font-ui); font-size: 12px; line-height: 1; }
+.ck-index-progress .residual { color: var(--s-ok); }
+.ck-index-progress.pending .residual { color: var(--s-ink-2); }
+.checklist-content .ck-index-progress { font-size: 11px !important; }
+
+/* Grilles de critères : libellé + Oui/Non sur une même ligne. */
+.ck-criteria-grid .ck-criterion-cell,
+.criteria-grid .ck-criterion-cell { min-width: 0; }
+.ck-criterion-row { min-width: 0; }
+.ck-criterion-label { min-width: 0; overflow-wrap: anywhere; }
+.checklist-content .ck-criterion-row .ck-criterion-label {
+  font-size: 11px !important;
+  line-height: 1.25 !important;
+  font-weight: 700;
+  color: var(--s-ink) !important;
+}
+.checklist-content .ck-criterion-toggle {
+  font-size: 10.5px !important;
+  line-height: 1.2 !important;
+  padding: 2px 6px !important;
+  border-radius: 6px;
+  transition: background var(--s-t-fast), border-color var(--s-t-fast), color var(--s-t-fast), box-shadow var(--s-t-fast);
+}
+.checklist-content .ck-section-label {
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--s-ink);
+}
+
+/* Cartes : coins doux, ombre feutrée, transition discrète. */
+[data-module="checklist-pac"] .card,
+[data-module="checklist-suivi-ecarts"] .card {
+  border-radius: var(--s-r-lg);
+  box-shadow: var(--s-shadow-1);
+}
+[data-module="checklist-pac"] .card:hover,
+[data-module="checklist-suivi-ecarts"] .card:hover {
+  box-shadow: var(--s-shadow-2);
+}
+
+/* Bandeau de statistiques collant : surface translucide, lecture nette. */
+[data-module="checklist-pac"] .sticky > .card,
+[data-module="checklist-suivi-ecarts"] .sticky > .card {
+  background: color-mix(in srgb, var(--s-surface) 94%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--s-shadow-2);
+  border-radius: var(--s-r-lg);
+}
+
+/* Tableaux : en-têtes plus lisibles, lignes aérées, fond de ligne stable. */
+[data-module="checklist-pac"] table,
+[data-module="checklist-suivi-ecarts"] table { border-collapse: collapse; }
+.checklist-content [data-module="checklist-pac"] table th,
+.checklist-content [data-module="checklist-suivi-ecarts"] table th {
+  background: var(--s-surface-2) !important;
+  color: var(--s-ink-2) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+  line-height: 1.35 !important;
+  border-bottom: 1px solid var(--s-line);
+}
+.checklist-content [data-module="checklist-pac"] table td,
+.checklist-content [data-module="checklist-suivi-ecarts"] table td {
+  color: var(--s-ink);
+  vertical-align: top;
+}
+[data-module="checklist-pac"] table tbody tr,
+[data-module="checklist-suivi-ecarts"] table tbody tr {
+  transition: background var(--s-t-fast);
+}
+[data-module="checklist-pac"] table tbody tr:hover,
+[data-module="checklist-suivi-ecarts"] table tbody tr:hover {
+  background: color-mix(in srgb, var(--s-accent) 3%, var(--s-surface));
+}
+
+/* Champs de saisie : bord doux, focus homogène, confort clavier/stylet. */
+[data-module="checklist-pac"] .form-textarea,
+[data-module="checklist-suivi-ecarts"] .form-textarea,
+[data-module="checklist-pac"] .form-input,
+[data-module="checklist-suivi-ecarts"] .form-input {
+  border-radius: 8px;
+  transition: border-color var(--s-t-fast), box-shadow var(--s-t-fast), background-color var(--s-t-fast);
+}
+[data-module="checklist-pac"] .form-textarea:hover,
+[data-module="checklist-suivi-ecarts"] .form-textarea:hover,
+[data-module="checklist-pac"] .form-input:hover,
+[data-module="checklist-suivi-ecarts"] .form-input:hover {
+  border-color: var(--s-line-strong);
+}
+
+/* Boutons d'état et segments : micro-interactions sobres. */
+[data-module="checklist-pac"] button,
+[data-module="checklist-suivi-ecarts"] button { transition: background var(--s-t-fast), border-color var(--s-t-fast), color var(--s-t-fast), box-shadow var(--s-t-fast); }
+[data-module="checklist-pac"] button:focus-visible,
+[data-module="checklist-suivi-ecarts"] button:focus-visible {
+  outline: 2px solid var(--s-accent);
+  outline-offset: 2px;
+}
+
+/* En-têtes d'accordéon : séparation légère et hiérarchie de lecture. */
+[data-module="checklist-pac"] .card > div[role="button"]:first-child {
+  border-bottom: 1px solid var(--s-line);
+}

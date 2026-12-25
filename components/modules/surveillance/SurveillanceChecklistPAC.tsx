@@ -349,6 +349,7 @@ function ItemCard({
     preuves: item.evaluation_action?.preuves ?? null,
     effetsSecondaires: item.evaluation_action?.effetsSecondaires ?? null,
     observation: item.evaluation_action?.observation || '',
+    observation_stylus_data: item.evaluation_action?.observation_stylus_data || '',
   });
 
   const isPAC = item.type === 'action_pac';
@@ -377,7 +378,16 @@ function ItemCard({
     resultat: selectedResultat,
     scoreCriteres: criteriaScore.score,
   });
-  const promptIAEvaluation = `Checklist Mise en œuvre PAC. ${isMesure ? 'Mesure d’atténuation' : 'Action corrective'} : ${item.description}. Référence : ${item.reference}. État saisi : ${libellesEtat[selectedResultat]}. Preuves : ${(item.preuves || []).map(p => p.nom).join(', ') || 'aucune'}. Observation : ${observation || 'vide'}. Critères : ${JSON.stringify(criteriaState)}. Score critères : ${criteriaScore.score} %. ${isMesure ? 'Conclusion de la mesure : ' + (item.conclusion || 'non renseignée') + '. Vérifie si la mise en œuvre de cette mesure contribue à réduire ou aggraver le risque de l’écart.' : `Risque initial : ${item.ecart_niveau_risque || 'inconnu'} (${item.ecart_cellule_oaci || '—'}). Risque résiduel saisi : ${risqueResiduel || 'non renseigné'} (${risqueResiduelOACI || '—'}).`} Vérifie la cohérence de l'évaluation et donne ton avis.`;
+  const criteriaPourPrompt = {
+    realisation: criteriaState.realisation,
+    conformitePAC: criteriaState.conformitePAC,
+    efficacite: criteriaState.efficacite,
+    perennite: criteriaState.perennite,
+    preuves: criteriaState.preuves,
+    effetsSecondaires: criteriaState.effetsSecondaires,
+    observation: criteriaState.observation || '',
+  };
+  const promptIAEvaluation = `Checklist Mise en œuvre PAC. ${isMesure ? 'Mesure d’atténuation' : 'Action corrective'} : ${item.description}. Référence : ${item.reference}. État saisi : ${libellesEtat[selectedResultat]}. Preuves : ${(item.preuves || []).map(p => p.nom).join(', ') || 'aucune'}. Observation : ${observation || 'vide'}. Critères : ${JSON.stringify(criteriaPourPrompt)}. Score critères : ${criteriaScore.score} %. ${isMesure ? 'Conclusion de la mesure : ' + (item.conclusion || 'non renseignée') + '. Vérifie si la mise en œuvre de cette mesure contribue à réduire ou aggraver le risque de l’écart.' : `Risque initial : ${item.ecart_niveau_risque || 'inconnu'} (${item.ecart_cellule_oaci || '—'}). Risque résiduel saisi : ${risqueResiduel || 'non renseigné'} (${risqueResiduelOACI || '—'}).`} Vérifie la cohérence de l'évaluation et donne ton avis.`;
 
   // Auto-sauvegarde évaluation dès qu'un critère change
   useEffect(() => {
@@ -386,6 +396,17 @@ function ItemCard({
 
   const handleCriteriaToggle = (key: keyof Omit<EvaluationAction, 'score' | 'decision'>, value: boolean) => {
     setCriteriaState(prev => ({ ...prev, [key]: prev[key] === value ? null : value }));
+  };
+
+  const handleCriteriaObservationChange = (observation: string, stylusData?: string) => {
+    const next = {
+      ...criteriaState,
+      observation,
+      observation_stylus_data: stylusData || undefined,
+    };
+    const score = computeEvaluationActionScore(next);
+    setCriteriaState(next);
+    onUpdate({ ...item, evaluation_action: { ...next, ...score } });
   };
 
   const getEcheanceClass = () => {
@@ -407,7 +428,7 @@ function ItemCard({
     setSelectedResultat(resultat);
     if (resultat === 'NS') {
       const reset = { conformitePAC: null as boolean | null, efficacite: null as boolean | null, perennite: null as boolean | null, preuves: null as boolean | null, effetsSecondaires: null as boolean | null };
-      setCriteriaState(prev => ({ ...prev, realisation: false, ...reset, observation: '' }));
+      setCriteriaState(prev => ({ ...prev, realisation: false, ...reset, observation: '', observation_stylus_data: undefined }));
     } else if (resultat === 'SA') {
       setCriteriaState(prev => ({ ...prev, realisation: true }));
     }
@@ -469,40 +490,49 @@ function ItemCard({
   };
 
   const currentResultat = item.resultat || 'NV';
-  const resultatConfig = RESULTAT_LABELS[currentResultat];
-  const ResultatIcon = resultatConfig.icon;
+  const coherenceRisqueInitial = getOACICoherent({
+    domaine: item.domaine,
+    niveau_risque: item.ecart_niveau_risque,
+    cellule_risque_oaci: item.ecart_cellule_oaci,
+  });
+  const indiceInitial = coherenceRisqueInitial.cellule || item.ecart_cellule_oaci || '—';
+  const indiceResiduel = risqueResiduel
+    ? (/^[1-5][A-E]$/.test(risqueResiduelOACI)
+        ? risqueResiduelOACI
+        : proposerCellulePourNiveau(risqueResiduel) || '—')
+    : '—';
+  const afficherEvolutionIndice = isPAC && (!!coherenceRisqueInitial.cellule || !!item.ecart_cellule_oaci);
 
   return (
     <div id={`pac-item-${item.id}`} className={`card border-border mb-3 overflow-hidden ${isAlerte ? 'border-l-4 border-l-danger' : 'border-l-4 border-l-brand'}`}>
       {/* En-tête */}
       <div role="button" tabIndex={0} onKeyDown={clavierActivation}
-        className="flex items-center justify-between px-3 py-2 bg-muted/20 cursor-pointer hover:bg-muted/40 transition-colors"
+        className="flex items-center justify-between gap-3 px-3 py-2 bg-gradient-to-r from-muted/25 to-transparent cursor-pointer hover:bg-muted/40 transition-colors"
         onClick={() => setIsExpanded(!isExpanded)}
       >
-        <div className="flex items-center gap-2">
-          {!isMesure ? (
-            <>
-              <span className="inline-flex items-center justify-center w-7 h-6 rounded-md text-[11px] font-bold bg-brand text-brand-foreground">{getDomaineCode(item.domaine || 'SGS')}</span>
-              <span className="text-[12px] font-medium text-foreground">{getDomaineLabel(getDomaineCode(item.domaine || 'SGS'))}</span>
-              <span className="code-oaci-badge text-[12px]">{item.reference}</span>
-            </>
-          ) : (
-            <span className="text-[12px] font-medium text-foreground">Mesure d’atténuation</span>
-          )}
+        <div className="flex items-center gap-2 flex-wrap min-w-0">
+          <span className="inline-flex items-center justify-center min-w-[2rem] h-6 px-1.5 rounded-md text-[11px] font-bold bg-brand text-brand-foreground">{getDomaineCode(item.domaine || 'SGS')}</span>
+          <span className="text-[12px] font-medium text-foreground">
+            {isMesure ? 'Mesure d’atténuation' : getDomaineLabel(getDomaineCode(item.domaine || 'SGS'))}
+          </span>
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium badge neutral">
             {currentResultat}
           </span>
+          {afficherEvolutionIndice && (
+            <span
+              className={`ck-index-progress ${risqueResiduel ? '' : 'pending'}`}
+              title={`Indice de risque OACI : ${indiceInitial} → ${indiceResiduel} (risque résiduel)`}
+            >
+              <span className="initial">{indiceInitial}</span>
+              <span className="arrow" aria-hidden="true">→</span>
+              <span className="residual">{indiceResiduel}</span>
+            </span>
+          )}
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[12px] text-muted-foreground">{isPAC ? `Action ${index + 1}` : isPreuve ? `Preuve ${index + 1}` : `Mesure ${index + 1}`}</span>
+        <div className="flex items-center gap-2 flex-shrink-0">
           {estBrouillon && (
             <span className="text-[11px] font-semibold text-warning" title={`Brouillon de ${nomActeur(item.modified_by, [...utilisateursItem, ...fichesItem])} — à reprendre par un titulaire ou principal`}>
               Brouillon
-            </span>
-          )}
-          {isPAC && item.evaluation_action && item.evaluation_action.decision !== 'non_evaluee' && (
-            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${item.evaluation_action.decision === 'validee' ? 'bg-success/20 text-success border-success' : item.evaluation_action.decision === 'partielle' ? 'bg-warning/20 text-warning border-warning' : 'bg-danger/20 text-danger border-danger'}`}>
-              {item.evaluation_action.score}%
             </span>
           )}
           <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
@@ -655,9 +685,9 @@ function ItemCard({
               et pour les mesures d'atténuation. */}
           {(isPAC || isMesure) && (
             <div className="mx-3 mb-2">
-              <p className="text-[12px] font-semibold text-muted-foreground mb-1">Évaluation des critères</p>
-              <div className="border border-border rounded-lg overflow-hidden">
-                <div className="grid grid-cols-6">
+              <p className="ck-section-label text-[12px] font-semibold text-foreground mb-1.5">Évaluation des critères</p>
+              <div className="border border-border rounded-xl overflow-hidden bg-card">
+                <div className="ck-criteria-grid grid grid-cols-6">
                   {([
                     { key: 'realisation' as const, label: 'Réalisation', question: 'L\'action a-t-elle été physiquement mise en œuvre ?' },
                     { key: 'conformitePAC' as const, label: 'Conformité', question: 'Correspond-elle au PAC ?' },
@@ -668,18 +698,18 @@ function ItemCard({
                   ] as const).map(({ key, label, question }) => {
                     const value = criteriaState[key];
                     return (
-                      <div key={key} className="p-1.5 border-r border-border last:border-r-0 border-b border-border">
-                        <div className="flex flex-col items-center gap-0.5">
-                          <span className="text-[11px] font-bold text-foreground text-center truncate w-full" title={question}>{label}</span>
+                      <div key={key} className="ck-criterion-cell p-1.5 border-r border-border last:border-r-0 border-b border-border">
+                        <div className="ck-criterion-row flex items-center justify-between gap-1.5">
+                          <span className="ck-criterion-label text-[11px] font-bold text-foreground leading-tight" title={question}>{label}</span>
                           {!readOnly ? (
-                            <div className="flex gap-0.5">
-                              <button type="button" onClick={() => handleCriteriaToggle(key, true)}
-                                className={`px-1.5 py-0.5 rounded text-[11px] font-bold border transition-all ${value === true ? 'bg-success-soft text-success border-success/40' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Oui</button>
-                              <button type="button" onClick={() => handleCriteriaToggle(key, false)}
-                                className={`px-1.5 py-0.5 rounded text-[11px] font-bold border transition-all ${value === false ? 'bg-danger-soft text-danger border-danger/40' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Non</button>
+                            <div className="flex gap-0.5 flex-shrink-0">
+                              <button type="button" onClick={() => handleCriteriaToggle(key, true)} aria-pressed={value === true}
+                                className={`ck-criterion-toggle px-1.5 py-0.5 rounded text-[11px] font-bold border transition-all ${value === true ? 'bg-success-soft text-success border-success/40' : 'bg-muted/50 text-muted-foreground border-border hover:bg-muted'}`}>Oui</button>
+                              <button type="button" onClick={() => handleCriteriaToggle(key, false)} aria-pressed={value === false}
+                                className={`ck-criterion-toggle px-1.5 py-0.5 rounded text-[11px] font-bold border transition-all ${value === false ? 'bg-danger-soft text-danger border-danger/40' : 'bg-muted/50 text-muted-foreground border-border hover:bg-muted'}`}>Non</button>
                             </div>
                           ) : (
-                            <span className={`px-1.5 py-0.5 rounded text-[11px] font-bold border ${value === true ? 'bg-success-soft text-success border-success/40' : value === false ? 'bg-danger-soft text-danger border-danger/40' : 'bg-gray-100 text-gray-500 border-gray-200'}`}>
+                            <span className={`ck-criterion-toggle px-1.5 py-0.5 rounded text-[11px] font-bold border flex-shrink-0 ${value === true ? 'bg-success-soft text-success border-success/40' : value === false ? 'bg-danger-soft text-danger border-danger/40' : 'bg-muted/50 text-muted-foreground border-border'}`}>
                               {value === true ? 'Oui' : value === false ? 'Non' : 'Non évalué'}
                             </span>
                           )}
@@ -689,29 +719,27 @@ function ItemCard({
                   })}
                 </div>
               </div>
-              {/* Score + décision */}              {/* Score + décision */}
-              <div className="flex items-center gap-3 mt-1.5 p-2 bg-white rounded-lg border border-border">
+              <div className="mt-1.5">
+                <ChampObservationMixte
+                  texte={criteriaState.observation || ''}
+                  stylusData={criteriaState.observation_stylus_data || undefined}
+                  onChange={handleCriteriaObservationChange}
+                  mode={modeSaisie}
+                  readOnly={readOnly}
+                  placeholder="Commentaire sur l’évaluation des critères (optionnel)..."
+                  rows={1}
+                  transcriptionLabel={`Critères PAC ${item.reference || item.description || ''}`.trim()}
+                  textClassName="form-textarea w-full text-[12px]"
+                  stylusHeight={44}
+                />
+              </div>
+              <div className="flex items-center gap-3 mt-1.5 p-2 bg-white rounded-xl border border-border">
                 <div className="flex items-center gap-2">
                   <span className="text-[11px] font-semibold text-muted-foreground">Score :</span>
                   <span className={`text-[13px] font-bold ${criteriaScore.decision === 'validee' ? 'text-success' : criteriaScore.decision === 'partielle' ? 'text-warning' : criteriaScore.decision === 'non_validee' ? 'text-danger' : 'text-gray-400'}`}>
                     {criteriaScore.score}%
                   </span>
                 </div>
-                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${criteriaScore.decision === 'validee' ? 'bg-success/20 text-success border-success' : criteriaScore.decision === 'partielle' ? 'bg-warning/20 text-warning border-warning' : criteriaScore.decision === 'non_validee' ? 'bg-danger/20 text-danger border-danger' : 'bg-gray-100 text-gray-500 border-gray-200'}`}>
-                  {criteriaScore.decision === 'validee' ? 'Validée' : criteriaScore.decision === 'partielle' ? 'Partielle' : criteriaScore.decision === 'non_validee' ? 'Non validée' : 'Non évaluée'}
-                </span>
-                {/* Conclusion */}
-                {criteriaScore.decision !== 'non_evaluee' && (
-                  <div className="flex items-center gap-2 ml-auto">
-                    <span className="text-[11px] font-semibold text-muted-foreground">Conclusion :</span>
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${criteriaScore.score >= 75 ? 'bg-success-soft text-success border-success/40' : 'bg-danger-soft text-danger border-danger/40'}`}>
-                      {criteriaScore.score >= 75 ? 'SA' : 'NS'}
-                    </span>
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${criteriaScore.score >= 75 ? 'bg-success/20 text-success border-success' : criteriaScore.score >= 25 ? 'bg-warning/20 text-warning border-warning' : 'bg-danger/20 text-danger border-danger'}`}>
-                      {criteriaScore.score >= 75 ? '100%' : criteriaScore.score >= 25 ? '75%' : criteriaScore.score > 0 ? '25%' : '0%'}
-                    </span>
-                  </div>
-                )}
               </div>
               {/* Risque résiduel : pour les actions correctives (l'écart),
                   pas pour les mesures d'atténuation dont l'impact est analysé par AERORISQ. */}
@@ -995,6 +1023,7 @@ function EvaluationActionModal({
         preuves: item.evaluation_action.preuves,
         effetsSecondaires: item.evaluation_action.effetsSecondaires,
         observation: item.evaluation_action.observation || '',
+        observation_stylus_data: item.evaluation_action.observation_stylus_data || '',
       });
     } else {
       setCriteria({
@@ -1005,6 +1034,7 @@ function EvaluationActionModal({
         preuves: null,
         effetsSecondaires: null,
         observation: '',
+        observation_stylus_data: '',
       });
     }
   }, [item]);

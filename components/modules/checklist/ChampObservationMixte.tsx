@@ -28,6 +28,8 @@ interface ChampObservationMixteProps {
   rows?: number;
   transcriptionLabel: string;
   textClassName?: string;
+  /** Hauteur du cadre manuscrit (compact dans les tableaux denses). */
+  stylusHeight?: number;
 }
 
 type TranscriptionState =
@@ -46,6 +48,7 @@ export function ChampObservationMixte({
   rows = 2,
   transcriptionLabel,
   textClassName = 'form-textarea w-full text-[13px]',
+  stylusHeight = 60,
 }: ChampObservationMixteProps) {
   const [transcription, setTranscription] = useState<TranscriptionState>({ phase: 'idle' });
 
@@ -97,7 +100,7 @@ export function ChampObservationMixte({
 
   return (
     <div className="space-y-1.5">
-      {showClavier && (
+      {(showClavier || (readOnly && !!texte)) && (
         <AutoResizeTextarea aria-label={placeholder}
           value={texte}
           onChange={e => handleTexte(e.target.value)}
@@ -108,7 +111,7 @@ export function ChampObservationMixte({
         />
       )}
       {showStylet && !readOnly && (
-        <StylusCanvas value={stylusData || ''} onChange={handleStylus} height={60} />
+        <StylusCanvas value={stylusData || ''} onChange={handleStylus} height={stylusHeight} />
       )}
       {showStylet && readOnly && stylusData && (
         // Lecture seule : l'image manuscrite reste visible.

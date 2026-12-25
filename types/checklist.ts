@@ -95,6 +95,8 @@ export interface EvaluationAction {
   preuves: boolean | null;
   effetsSecondaires: boolean | null;
   observation?: string;
+  /** Note manuscrite de l'observation des critères (saisie stylet/mixte). */
+  observation_stylus_data?: string;
   score: number;
   decision: 'validee' | 'partielle' | 'non_validee' | 'non_evaluee';
 }

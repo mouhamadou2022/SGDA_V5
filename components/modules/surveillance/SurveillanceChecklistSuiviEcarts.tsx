@@ -73,6 +73,8 @@ export interface Preuve {
 export interface CritereCriticite {
   valeur: boolean | null;
   justification?: string;
+  /** Note manuscrite du commentaire (saisie stylet/mixte). */
+  justification_stylus_data?: string;
 }
 
 export interface CriticiteEvaluation {
@@ -99,7 +101,9 @@ export interface EcartEvaluation {
 
   statut_mesure: StatutMesure;
   mesure_description?: string;
+  mesure_description_stylus_data?: string;
   mesure_incidence?: string;
+  mesure_incidence_stylus_data?: string;
   preuves: Preuve[];
 
   risque_initial: NiveauRisque;
@@ -332,7 +336,13 @@ export function EcartEvaluationCard({
     : getCoherence(item.risque_initial, item.risque_residuel);
   const aUneMesure = item.statut_mesure !== 'aucune';
   const diagnosticSuivi = diagnostiquerItemSuivi(item);
-  const promptIAEvaluationSuivi = `Checklist Suivi des écarts. Écart : ${item.reference} — ${item.libelle}. Domaine : ${item.domaine || 'non précisé'}. Niveau initial : ${item.risque_initial} (${item.cellule_risque_oaci || '—'}). Mesure de réduction : ${item.statut_mesure}. Conclusion saisie : ${item.conclusion || 'aucune'}. Preuves : ${(item.preuves || []).map(p => p.nom).join(', ') || 'aucune'}. Observation : ${item.commentaire || 'vide'}. Critères de criticité : ${JSON.stringify(item.criticite)}. Risque résiduel saisi : ${item.risque_residuel || 'non renseigné'} (${item.cellule_risque_residuelle || '—'}). Vérifie la cohérence de l'évaluation et donne ton avis.`;
+  const criticitePourPrompt = Object.fromEntries(
+    Object.entries(item.criticite || {}).map(([cle, valeur]) => [
+      cle,
+      { valeur: valeur?.valeur, justification: valeur?.justification },
+    ]),
+  );
+  const promptIAEvaluationSuivi = `Checklist Suivi des écarts. Écart : ${item.reference} — ${item.libelle}. Domaine : ${item.domaine || 'non précisé'}. Niveau initial : ${item.risque_initial} (${item.cellule_risque_oaci || '—'}). Mesure de réduction : ${item.statut_mesure}. Conclusion saisie : ${item.conclusion || 'aucune'}. Preuves : ${(item.preuves || []).map(p => p.nom).join(', ') || 'aucune'}. Observation : ${item.commentaire || 'vide'}. Critères de criticité : ${JSON.stringify(criticitePourPrompt)}. Risque résiduel saisi : ${item.risque_residuel || 'non renseigné'} (${item.cellule_risque_residuelle || '—'}). Vérifie la cohérence de l'évaluation et donne ton avis.`;
   const choisirRisqueResiduel = (niveau: NiveauRisque) => {
     if (readOnly) return;
     const suivant = item.risque_residuel === niveau ? undefined : niveau;
@@ -352,51 +362,87 @@ export function EcartEvaluationCard({
 
   const handleCritereToggle = (critereKey: keyof CriticiteEvaluation, value: boolean) => {
     const current = item.criticite[critereKey];
-    const updated = current.valeur === value ? { valeur: null, justification: undefined } : { valeur: value };
+    const updated = current.valeur === value
+      ? { valeur: null, justification: undefined, justification_stylus_data: undefined }
+      : { valeur: value, justification: current.justification, justification_stylus_data: current.justification_stylus_data };
     onUpdate({ ...item, criticite: { ...item.criticite, [critereKey]: updated } });
   };
 
-  const handleCritereJustification = (critereKey: keyof CriticiteEvaluation, justification: string) => {
-    onUpdate({ ...item, criticite: { ...item.criticite, [critereKey]: { ...item.criticite[critereKey], justification } } });
+  const handleCritereJustification = (critereKey: keyof CriticiteEvaluation, justification: string, stylusData?: string) => {
+    onUpdate({
+      ...item,
+      criticite: {
+        ...item.criticite,
+        [critereKey]: {
+          ...item.criticite[critereKey],
+          justification,
+          justification_stylus_data: stylusData || undefined,
+        },
+      },
+    });
   };
+
+  const coherenceIndiceInitial = getOACICoherent({
+    domaine: item.domaine,
+    niveau_risque: item.risque_initial,
+    cellule_risque_oaci: item.cellule_risque_oaci,
+  });
+  const indiceInitial = isSGS
+    ? (item.niveau_maturite ? MATURITE_CONFIG[item.niveau_maturite]?.label || '—' : '—')
+    : (coherenceIndiceInitial.cellule || item.cellule_risque_oaci || '—');
+  const indiceResiduel = isSGS
+    ? (item.niveau_maturite_residuel ? MATURITE_CONFIG[item.niveau_maturite_residuel]?.label || '—' : '—')
+    : (item.risque_residuel
+        ? (/^[1-5][A-E]$/.test(item.cellule_risque_residuelle || '')
+            ? item.cellule_risque_residuelle
+            : proposerCellulePourNiveau(item.risque_residuel) || '—')
+        : '—');
+  const aEvolutionIndice = item.risque_residuel || item.niveau_maturite_residuel;
 
   return (
     <div id={`suivi-item-${item.id}`} className={`card border-border mb-3 overflow-hidden ${risqueConfig.border} border-l-4`}>
       {/* Header */}
-      <div className="flex items-center justify-between px-3 py-2 bg-muted/20">
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center justify-center w-7 h-6 rounded-md text-[11px] font-bold bg-brand text-brand-foreground">{item.domaine || 'SGS'}</span>
+      <div className="flex items-center justify-between gap-3 px-3 py-2 bg-gradient-to-r from-muted/25 to-transparent">
+        <div className="flex items-center gap-2 flex-wrap min-w-0">
+          <span className="inline-flex items-center justify-center min-w-[2rem] h-6 px-1.5 rounded-md text-[11px] font-bold bg-brand text-brand-foreground">{item.domaine || 'SGS'}</span>
           <span className="code-oaci-badge text-[12px]">{item.reference}</span>
           <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${risqueConfig.badge}`}>
             <RisqueIcon className="w-3 h-3" />
             {risqueConfig.label}
           </span>
-          {!isSGS && (
-            <IndiceRisqueOaci cellule={item.cellule_risque_oaci} niveau={item.niveau_risque} />
-          )}
+          <span
+            className={`ck-index-progress ${aEvolutionIndice ? '' : 'pending'}`}
+            title={isSGS
+              ? `Maturité : ${indiceInitial} → ${indiceResiduel}`
+              : `Indice de risque OACI : ${indiceInitial} → ${indiceResiduel} (risque résiduel)`}
+          >
+            <span className="initial">{indiceInitial}</span>
+            <span className="arrow" aria-hidden="true">→</span>
+            <span className="residual">{indiceResiduel}</span>
+          </span>
           {(() => {
             const camp = campEnSuivi({ statut: item.statut_ecart, retard_inspecteur: item.retard_inspecteur })
-            const enRetard = item.statut_ecart === 'en_retard'
-            // Le badge « attente exploitant » n'est pas pertinent dans la
-            // checklist : on n'affiche que l'alerte de retard ou l'attente
-            // d'action de l'inspecteur.
-            if (!enRetard && camp !== 'inspecteur') return null
+            // La mention « En retard » n'est pas pertinente dans la checklist :
+            // on n'affiche que l'attente d'action de l'inspecteur.
+            if (camp !== 'inspecteur') return null
             return (
-              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${enRetard || camp === 'inspecteur' ? 'bg-danger-soft text-danger border-danger/20' : 'bg-warning-soft text-warning border-warning/20'}`}>
-                {enRetard ? 'En retard' : 'Attente inspecteur'}
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border bg-danger-soft text-danger border-danger/20">
+                Attente inspecteur
               </span>
             )
           })()}
         </div>
-        <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-medium ${item.conclusion ? 'bg-muted text-foreground border border-border' : 'bg-gray-100 text-gray-500'}`}>
-          {item.conclusion ? RESULTAT_LABELS[item.conclusion].short : 'NV'}
-        </span>
-        {estBrouillon && (
-          <span className="inline-flex items-center px-2 py-1 rounded-full text-[11px] font-semibold bg-warning-soft text-warning"
-            title={`Brouillon de ${nomActeur(item.modified_by, [...utilisateursCard, ...fichesCard])} — à reprendre par un titulaire ou principal`}>
-            Brouillon
+        <div className="flex items-center gap-2 flex-shrink-0">
+          {estBrouillon && (
+            <span className="inline-flex items-center px-2 py-1 rounded-full text-[11px] font-semibold bg-warning-soft text-warning"
+              title={`Brouillon de ${nomActeur(item.modified_by, [...utilisateursCard, ...fichesCard])} — à reprendre par un titulaire ou principal`}>
+              Brouillon
+            </span>
+          )}
+          <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-medium ${item.conclusion ? 'bg-muted text-foreground border border-border' : 'bg-gray-100 text-gray-500'}`}>
+            {item.conclusion ? RESULTAT_LABELS[item.conclusion].short : 'NV'}
           </span>
-        )}
+        </div>
       </div>
 
       {/* Libellé */}
@@ -407,12 +453,12 @@ export function EcartEvaluationCard({
       {/* Row 1: Mesure de réduction des risques */}
       <div className="bg-muted/20 px-3 py-1.5 border-b border-border">
         <div className="flex items-center gap-3">
-          <span className="text-[12px] font-semibold text-muted-foreground whitespace-nowrap">Mesure de réduction des risques :</span>
+          <span className="ck-section-label text-[12px] font-semibold text-foreground whitespace-nowrap">Mesure de réduction des risques :</span>
           {!readOnly ? (
             <div className="flex gap-1">
               <button type="button" onClick={() => onUpdate({ ...item, statut_mesure: 'prevue' })}
                 className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded text-[11px] font-bold border transition-all ${aUneMesure ? 'bg-success-soft text-success border-success/40' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Oui</button>
-              <button type="button" onClick={() => { onUpdate({ ...item, statut_mesure: 'aucune', risque_residuel: undefined, mesure_description: undefined, mesure_incidence: undefined, preuves: [], commentaire: undefined }); }}
+              <button type="button" onClick={() => { onUpdate({ ...item, statut_mesure: 'aucune', risque_residuel: undefined, mesure_description: undefined, mesure_description_stylus_data: undefined, mesure_incidence: undefined, mesure_incidence_stylus_data: undefined, preuves: [], commentaire: undefined, commentaire_stylus_data: undefined }); }}
                 className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded text-[11px] font-bold border transition-all ${!aUneMesure ? 'bg-gray-400 text-white border-gray-400' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Non</button>
             </div>
           ) : (
@@ -446,14 +492,32 @@ export function EcartEvaluationCard({
                     </div>
                   </td>
                   <td className="p-1 border-r border-border align-top">
-                    <AutoResizeTextarea aria-label="Décrivez la mesure..." value={item.mesure_description || ''} onChange={e => onUpdate({ ...item, mesure_description: e.target.value })}
-                      placeholder="Décrivez la mesure..." rows={2} disabled={readOnly}
-                      className="form-textarea w-full text-[13px]" />
+                    <ChampObservationMixte
+                      texte={item.mesure_description || ''}
+                      stylusData={item.mesure_description_stylus_data}
+                      onChange={(mesure_description, mesure_description_stylus_data) => onUpdate({ ...item, mesure_description, mesure_description_stylus_data })}
+                      mode={modeSaisie}
+                      readOnly={readOnly}
+                      placeholder="Décrivez la mesure..."
+                      transcriptionLabel={`Mesure ${item.reference || ''}`.trim()}
+                      rows={2}
+                      textClassName="form-textarea w-full text-[13px]"
+                      stylusHeight={48}
+                    />
                   </td>
                   <td className="p-1 border-r border-border align-top">
-                    <AutoResizeTextarea aria-label="Impact de la mesure..." value={item.mesure_incidence || ''} onChange={e => onUpdate({ ...item, mesure_incidence: e.target.value })}
-                      placeholder="Impact de la mesure..." rows={2} disabled={readOnly}
-                      className="form-textarea w-full text-[13px]" />
+                    <ChampObservationMixte
+                      texte={item.mesure_incidence || ''}
+                      stylusData={item.mesure_incidence_stylus_data}
+                      onChange={(mesure_incidence, mesure_incidence_stylus_data) => onUpdate({ ...item, mesure_incidence, mesure_incidence_stylus_data })}
+                      mode={modeSaisie}
+                      readOnly={readOnly}
+                      placeholder="Impact de la mesure..."
+                      transcriptionLabel={`Incidence ${item.reference || ''}`.trim()}
+                      rows={2}
+                      textClassName="form-textarea w-full text-[13px]"
+                      stylusHeight={48}
+                    />
                   </td>
                   <td className="p-1.5 text-center border-r border-border w-32 min-w-[7rem] max-w-[9rem] align-middle">
                     <button type="button" onClick={() => setPreuveOpen(true)}
@@ -492,35 +556,41 @@ export function EcartEvaluationCard({
 
       {/* Row 2: Évolution de la criticité */}
       <div className="bg-muted/20 px-3 py-1.5 border-b border-border">
-        <p className="text-[12px] font-semibold text-muted-foreground mb-1.5">Évolution de la criticité</p>
+        <p className="ck-section-label text-[12px] font-semibold text-foreground mb-1.5">Évolution de la criticité</p>
         <div className="border border-border rounded-lg overflow-hidden">
           <div className="grid grid-cols-5">
             {CRITERES_CRITICITE.map(({ key, label, question }) => {
               const critere = item.criticite[key] || { valeur: null };
               return (
-                <div key={key} className="p-1.5 border-r border-border last:border-r-0 border-b border-border">
-                  <div className="flex items-center justify-between gap-1 mb-1">
-                    <span className="text-[11px] font-bold text-foreground truncate" title={question}>{label}</span>
+                <div key={key} className="ck-criterion-cell p-1.5 border-r border-border last:border-r-0 border-b border-border">
+                  <div className="ck-criterion-row flex items-center justify-between gap-1.5 mb-1">
+                    <span className="ck-criterion-label text-[11px] font-bold text-foreground leading-tight" title={question}>{label}</span>
                     {!readOnly ? (
                       <div className="flex gap-0.5 flex-shrink-0">
-                        <button type="button" onClick={() => handleCritereToggle(key, true)}
-                          className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[11px] font-bold border transition-all ${critere.valeur === true ? 'bg-success-soft text-success border-success/40' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Oui</button>
-                        <button type="button" onClick={() => handleCritereToggle(key, false)}
-                          className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[11px] font-bold border transition-all ${critere.valeur === false ? 'bg-danger-soft text-danger border-danger/40' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Non</button>
+                        <button type="button" onClick={() => handleCritereToggle(key, true)} aria-pressed={critere.valeur === true}
+                          className={`ck-criterion-toggle inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[11px] font-bold border transition-all ${critere.valeur === true ? 'bg-success-soft text-success border-success/40' : 'bg-muted/50 text-muted-foreground border-border hover:bg-muted'}`}>Oui</button>
+                        <button type="button" onClick={() => handleCritereToggle(key, false)} aria-pressed={critere.valeur === false}
+                          className={`ck-criterion-toggle inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[11px] font-bold border transition-all ${critere.valeur === false ? 'bg-danger-soft text-danger border-danger/40' : 'bg-muted/50 text-muted-foreground border-border hover:bg-muted'}`}>Non</button>
                       </div>
                     ) : (
-                      <span className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[11px] font-bold border ${critere.valeur === true ? 'bg-success-soft text-success border-success/40' : critere.valeur === false ? 'bg-danger-soft text-danger border-danger/40' : 'bg-gray-100 text-gray-500 border-gray-200'}`}>
+                      <span className={`ck-criterion-toggle inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[11px] font-bold border flex-shrink-0 ${critere.valeur === true ? 'bg-success-soft text-success border-success/40' : critere.valeur === false ? 'bg-danger-soft text-danger border-danger/40' : 'bg-muted/50 text-muted-foreground border-border'}`}>
                         {critere.valeur === true ? 'Oui' : critere.valeur === false ? 'Non' : '—'}
                       </span>
                     )}
                   </div>
                   {critere.valeur === true && (
-                    <AutoResizeTextarea aria-label="Justification..." value={critere.justification || ''} onChange={e => handleCritereJustification(key, e.target.value)}
-                      placeholder="Justification..." rows={2} disabled={readOnly}
-                      className="form-textarea w-full text-[11px]" />
-                  )}
-                  {readOnly && critere.valeur === true && critere.justification && (
-                    <p className="text-[11px] text-muted-foreground">{critere.justification}</p>
+                    <ChampObservationMixte
+                      texte={critere.justification || ''}
+                      stylusData={critere.justification_stylus_data}
+                      onChange={(justification, justification_stylus_data) => handleCritereJustification(key, justification, justification_stylus_data)}
+                      mode={modeSaisie}
+                      readOnly={readOnly}
+                      placeholder="Commentaire..."
+                      transcriptionLabel={`Criticité ${item.reference || ''} — ${label}`.trim()}
+                      rows={2}
+                      textClassName="form-textarea w-full text-[11px]"
+                      stylusHeight={44}
+                    />
                   )}
                 </div>
               );
@@ -866,7 +936,9 @@ export function SurveillanceChecklistSuiviEcarts({
           cellule_risque_oaci: coherenceOaci.cellule || undefined,
           statut_mesure: existing?.statut_mesure ?? prevSaved?.statut_mesure ?? 'aucune',
           mesure_description: existing?.mesure_description ?? prevSaved?.mesure_description,
+          mesure_description_stylus_data: existing?.mesure_description_stylus_data ?? prevSaved?.mesure_description_stylus_data,
           mesure_incidence: existing?.mesure_incidence ?? prevSaved?.mesure_incidence,
+          mesure_incidence_stylus_data: existing?.mesure_incidence_stylus_data ?? prevSaved?.mesure_incidence_stylus_data,
           preuves: existing?.preuves ?? prevSaved?.preuves ?? [],
           risque_initial: niveauEffectif,
           risque_residuel: existing?.risque_residuel ?? prevSaved?.risque_residuel,
