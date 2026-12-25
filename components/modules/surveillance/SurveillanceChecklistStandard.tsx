@@ -4,9 +4,9 @@ import { formatDateCourte } from '@/lib/utils';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Save, PenLine, Calendar, Users, MapPin,
+  Save, PenLine,
   Target, Brain, Sparkles, Shield,
-  Zap, Check, ChevronDown, Eye, X,
+  Zap, Check, ChevronDown, X,
   FileDown, FileSpreadsheet, AlertTriangle, CheckCircle2,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -48,13 +48,6 @@ function getProgressBarColor(taux: number): string {
   if (taux >= 60) return 'bg-brand';
   if (taux >= 40) return 'bg-warning';
   return 'bg-danger';
-}
-
-function getConformiteBadgeColor(taux: number): string {
-  if (taux >= 80) return 'bg-success-soft text-success border-success/20 dark:bg-success/40 dark:text-success/80 dark:border-success/35';
-  if (taux >= 60) return 'bg-brand-soft text-brand border-brand/20 dark:bg-brand/40 dark:text-brand/80 dark:border-brand/35';
-  if (taux >= 40) return 'bg-warning-soft text-warning border-warning/20 dark:bg-warning/40 dark:text-warning/80 dark:border-warning/35';
-  return 'bg-danger-soft text-danger border-danger/20 dark:bg-danger/40 dark:text-danger/80 dark:border-danger/35';
 }
 
 

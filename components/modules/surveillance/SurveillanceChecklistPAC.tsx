@@ -390,24 +390,28 @@ function ItemCard({
   };
   const promptIAEvaluation = `Checklist Mise en œuvre PAC. ${isMesure ? 'Mesure d’atténuation' : 'Action corrective'} : ${item.description}. Référence : ${item.reference}. État saisi : ${libellesEtat[selectedResultat]}. Preuves : ${(item.preuves || []).map(p => p.nom).join(', ') || 'aucune'}. Observation : ${observation || 'vide'}. Critères : ${JSON.stringify(criteriaPourPrompt)}. Score critères : ${criteriaScore.score} %. ${isMesure ? 'Conclusion de la mesure : ' + (item.conclusion || 'non renseignée') + '. Vérifie si la mise en œuvre de cette mesure contribue à réduire ou aggraver le risque de l’écart.' : `Risque initial : ${item.ecart_niveau_risque || 'inconnu'} (${item.ecart_cellule_oaci || '—'}). Risque résiduel saisi : ${risqueResiduel || 'non renseigné'} (${risqueResiduelOACI || '—'}).`} Vérifie la cohérence de l'évaluation et donne ton avis.`;
 
-  // Auto-sauvegarde évaluation dès qu'un critère change
-  useEffect(() => {
-    onUpdate({ ...item, evaluation_action: { ...criteriaState, ...criteriaScore } });
-  }, [criteriaScore.score]);
+  // Persistance immédiate de l'évaluation (y compris un critère « Non » qui ne
+  // change pas le score, ou le commentaire manuscrit).
+  const persistCriteriaState = (
+    next: Omit<EvaluationAction, 'score' | 'decision'>,
+    extra?: Partial<ItemVerification>,
+  ) => {
+    const score = computeEvaluationActionScore(next);
+    setCriteriaState(next);
+    onUpdate({ ...item, ...extra, evaluation_action: { ...next, ...score } });
+  };
 
   const handleCriteriaToggle = (key: keyof Omit<EvaluationAction, 'score' | 'decision'>, value: boolean) => {
-    setCriteriaState(prev => ({ ...prev, [key]: prev[key] === value ? null : value }));
+    const next = { ...criteriaState, [key]: criteriaState[key] === value ? null : value };
+    persistCriteriaState(next);
   };
 
   const handleCriteriaObservationChange = (observation: string, stylusData?: string) => {
-    const next = {
+    persistCriteriaState({
       ...criteriaState,
       observation,
       observation_stylus_data: stylusData || undefined,
-    };
-    const score = computeEvaluationActionScore(next);
-    setCriteriaState(next);
-    onUpdate({ ...item, evaluation_action: { ...next, ...score } });
+    });
   };
 
   const getEcheanceClass = () => {
@@ -429,9 +433,15 @@ function ItemCard({
     setSelectedResultat(resultat);
     if (resultat === 'NS') {
       const reset = { conformitePAC: null as boolean | null, efficacite: null as boolean | null, perennite: null as boolean | null, preuves: null as boolean | null, effetsSecondaires: null as boolean | null };
-      setCriteriaState(prev => ({ ...prev, realisation: false, ...reset, observation: '', observation_stylus_data: undefined }));
-    } else if (resultat === 'SA') {
-      setCriteriaState(prev => ({ ...prev, realisation: true }));
+      persistCriteriaState(
+        { ...criteriaState, realisation: false, ...reset, observation: '', observation_stylus_data: undefined },
+        { resultat },
+      );
+      return;
+    }
+    if (resultat === 'SA') {
+      persistCriteriaState({ ...criteriaState, realisation: true }, { resultat });
+      return;
     }
     onUpdate({ ...item, resultat });
   };

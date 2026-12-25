@@ -8,8 +8,8 @@ import { AutoResizeTextarea } from '@/components/ui/AutoResizeTextarea';
 import { SignaturePadWithColor } from '@/components/modules/signatures/SignaturePadWithColor';
 import {
   Shield, ChevronDown, ChevronRight, CheckCircle, Info, FileText,
-  Save, X, TrendingUp, Brain, Upload, Eye, PenLine, Calendar, MapPin, Users,
-  Plus, Trash2, Keyboard, Type, Loader2, Sparkles, ArrowLeft, Activity, CheckCircle2,
+  Save, X, TrendingUp, Brain, Upload, Eye, PenLine,
+  Plus, Trash2, Keyboard, Type, Loader2, Sparkles, ArrowLeft, CheckCircle2,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { useAppStore } from '@/lib/store';
@@ -39,16 +39,6 @@ import { clavierActivation } from '@/lib/a11y';
 type ModeSaisie = 'clavier' | 'stylet' | 'mixte';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all";
-
-function getPAOEColor(level: PAOELevel): string {
-  switch (level) {
-    case 'efficace': return 'bg-success/20 text-success-800 border-success';
-    case 'operationnel': return 'bg-brand/20 text-brand border-brand';
-    case 'approprie': return 'bg-warning/20 text-warning-800 border-warning';
-    case 'present': return 'bg-gray-200 text-gray-700 border-gray-300';
-    case 'absent': return 'bg-danger/20 text-danger-800 border-danger';
-  }
-}
 
 function getNiveauLabel(niveau: PAOELevel): string {
   switch (niveau) {
