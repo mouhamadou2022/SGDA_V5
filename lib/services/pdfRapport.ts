@@ -63,6 +63,8 @@ export const PDF_COLORS: Record<string, RGB> = {
 export interface PdfRapportOptions {
   orientation?: 'portrait' | 'landscape'
   margin?: number
+  /** Marge supérieure du contenu (pour laisser la place à un en-tête). */
+  marginTop?: number
 }
 
 export interface TableOptions {
@@ -127,10 +129,12 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
   const pageW = landscape ? 297 : 210
   const pageH = landscape ? 210 : 297
   const margin = options.margin ?? 18
+  const marginTop = options.marginTop ?? margin
   const contentW = pageW - margin * 2
-  const footerY = pageH - 10
+  // Réserve plus d'espace en pied de page (référence + mention + co-branding).
+  const footerY = pageH - 16
   let page = 1
-  let y = margin
+  let y = marginTop
 
   const api = {
     get doc() { return doc },
@@ -145,14 +149,14 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
     addPage() {
       doc.addPage()
       page++
-      y = margin
+      y = marginTop
     },
 
     ensure(needed: number) {
       if (y + needed > footerY - 5) {
         doc.addPage()
         page++
-        y = margin
+        y = marginTop
       }
     },
 
@@ -583,7 +587,7 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
         if (y + rowH > footerY - 5) {
           doc.addPage()
           page++
-          y = margin
+          y = marginTop
         }
         const max = item.max ?? maxGlobal
         const ratio = max > 0 ? Math.max(0, Math.min(1, item.value / max)) : 0
@@ -953,7 +957,7 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
           let my = metaBoxY
           doc.setFontSize(metaSize)
           for (const [k, v] of opts.meta) {
-            if (my > footerY - 20) { doc.addPage(); page++; my = margin + 10 }
+            if (my > footerY - 20) { doc.addPage(); page++; my = marginTop + 10 }
             doc.setFont('times', 'bold')
             doc.setTextColor(...PDF_COLORS.gray)
             doc.text(`${textePdf(k)} :`, pageW / 2 - 42, my, { align: 'right' })
@@ -1007,7 +1011,7 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
         doc.setTextColor(...PDF_COLORS.gray)
         const refLines = api.wrapped(`Référence : ${opts.ref}`, 8.5, pageW - 60)
         refLines.forEach((l, i) => {
-          doc.text(l, centreX, pageH - 33 - (refLines.length - 1 - i) * 4.5, { align: 'center' })
+          doc.text(l, centreX, pageH - 42 - (refLines.length - 1 - i) * 4.5, { align: 'center' })
         })
       }
       doc.setFont('times', 'italic')
@@ -1016,7 +1020,7 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
       doc.text(
         textePdf(opts.confidentialite || lireBrandingPdf().mentionConfidentialite || 'Document confidentiel — diffusion restreinte'),
         centreX,
-        pageH - 24.5,
+        pageH - 34,
         { align: 'center' },
       )
 
@@ -1038,7 +1042,7 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
           const gap = 2.5
           const groupW = iconSize + gap + Math.max(w1, w2)
           const startX = Math.max(margin, centreX - groupW / 2)
-          const iconY = pageH - 17.5
+          const iconY = pageH - 27
           doc.addImage(logoAerorisq, fmtA, startX, iconY, iconSize, iconSize)
           const textX = startX + iconSize + gap
           doc.setFont('helvetica', 'bold')

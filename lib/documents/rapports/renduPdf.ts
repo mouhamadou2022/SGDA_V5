@@ -262,40 +262,40 @@ function dessinerEntetesEtPieds(
     }
     doc.setDrawColor(0x1f, 0x38, 0x64)
     doc.setLineWidth(0.4)
-    doc.line(pdf.margin, 20.8, pdf.pageW - pdf.margin, 20.8)
+    doc.line(pdf.margin, 22.5, pdf.pageW - pdf.margin, 22.5)
   }
   const totalFinal = doc.getNumberOfPages()
   const piedGauche = reference
     ? (/^ANACIM\b/i.test(reference) ? `Réf. ${reference}` : `ANACIM — ${reference}`)
     : 'ANACIM — Document institutionnel'
-  for (let i = 1; i <= totalFinal; i++) {
+  const mentionGauche = branding.piedPage ? branding.piedPage : pied
+  // La page de garde possède déjà son pied institutionnel complet dans
+  // coverPage (référence, confidentialité, co-branding) : le pied courant
+  // n'est dessiné que sur les pages de contenu pour éviter doublons et
+  // chevauchements avec le cadre de la page de garde.
+  for (let i = 2; i <= totalFinal; i++) {
     doc.setPage(i)
-    const yPied = pdf.pageH - 10
+    const yLigne1 = pdf.pageH - 14
+    const yLigne2 = pdf.pageH - 7.5
     doc.setFont('times', 'normal')
     doc.setFontSize(8)
     doc.setTextColor(...PDF_COLORS.gray)
-    doc.text(textePdf(piedGauche), pdf.margin, yPied)
-    doc.text(`Page ${i} / ${totalFinal}`, pdf.pageW - pdf.margin, yPied, { align: 'right' })
+    doc.text(textePdf(piedGauche), pdf.margin, yLigne1)
+    doc.text(`Page ${i} / ${totalFinal}`, pdf.pageW - pdf.margin, yLigne1, { align: 'right' })
     doc.setFontSize(7)
     doc.setTextColor(...PDF_COLORS.gray)
-    const mentionGauche = branding.piedPage ? branding.piedPage : pied
-    // La page de garde porte déjà son co-branding AERORISQ en pied de garde :
-    // on n'ajoute la mention qu'aux pages de contenu.
-    const avecCobrand = i > 1
-    const mentionPied = avecCobrand
-      ? textePdf(`${mentionGauche} · Propulsé par AERORISQ IA`)
-      : textePdf(mentionGauche)
+    const mentionPied = textePdf(`${mentionGauche} · Propulsé par AERORISQ IA`)
     const largeurTexte = doc.getTextWidth(mentionPied)
-    const iconeTaille = avecCobrand && logoAerorisq ? 3 : 0
+    const iconeTaille = logoAerorisq ? 3 : 0
     const iconeEcart = iconeTaille ? 1.6 : 0
     const largeurTotale = iconeTaille + iconeEcart + largeurTexte
     const departX = Math.max(pdf.margin, pdf.pageW / 2 - largeurTotale / 2)
     if (iconeTaille && logoAerorisq) {
       try {
-        doc.addImage(logoAerorisq.dataUrl, logoAerorisq.format, departX, yPied + 0.7, iconeTaille, iconeTaille)
+        doc.addImage(logoAerorisq.dataUrl, logoAerorisq.format, departX, yLigne2 - 2.8, iconeTaille, iconeTaille)
       } catch { /* emblème ignoré */ }
     }
-    doc.text(mentionPied, departX + iconeTaille + iconeEcart, yPied + 3.5)
+    doc.text(mentionPied, departX + iconeTaille + iconeEcart, yLigne2)
   }
 }
 
@@ -306,7 +306,8 @@ async function construirePasse(
   drapeau: LogoAnacim | null,
   pagesToc?: Record<string, number>,
 ): Promise<{ blob: Blob; pages: Record<string, number> }> {
-  const pdf = await creerRapportPdf({ margin: 24 })
+  // Marge supérieure dédiée pour que le contenu ne touche jamais l'en-tête.
+  const pdf = await creerRapportPdf({ margin: 24, marginTop: 31 })
   const meta = rapport.meta
   const dateAffichee = meta.date || new Date().toLocaleDateString('fr-FR')
   const mandataireAffiche = meta.mandataire

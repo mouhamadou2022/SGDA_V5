@@ -739,14 +739,16 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
     sections: [{
       properties: {
         titlePage: true,
-        page: { margin: { top: 1150, bottom: 1000, left: 950, right: 950 } },
+        page: { margin: { top: 1500, bottom: 1050, left: 950, right: 950 } },
       },
       headers: {
         first: new Header({ children: [] }),
         default: enTete,
       },
       footers: {
-        first: piedDePage,
+        // Page de garde : son co-branding est déjà dans le corps (pas de pied
+        // de page courant) pour éviter le chevauchement avec la référence.
+        first: new Footer({ children: [] }),
         default: piedDePage,
       },
       children: contenu,
