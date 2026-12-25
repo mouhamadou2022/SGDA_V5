@@ -48,6 +48,7 @@ import {
   unmarshalDelegation,
   unmarshalReponseEnquete,
   SURVEILLANCE_COLONNES_LEGERES,
+  SURVEILLANCE_COLONNES_LEGERES_SANS_CONFORMITE,
   KIT_DOCUMENT_COLONNES_LEGERES,
 } from './datastore/_shared';
 
@@ -91,6 +92,19 @@ export async function loadInitialData(
   try {
     const estScopeExpert = options?.acces_temporaire?.type === 'expert_externe'
     const vide = () => Promise.resolve({ data: [] as any[], error: null as null })
+    // `conformite_domaines` peut ne pas encore exister si le lot SQL 04 n'a
+    // pas été exécuté : repli automatique sur la liste de colonnes sans elle.
+    const chargerSurveillances = async () => {
+      const res = await supabase.from('surveillances')
+        .select(SURVEILLANCE_COLONNES_LEGERES)
+        .order('date_debut', { ascending: false })
+      if (res.error && String(res.error.message || '').includes('conformite_domaines')) {
+        return supabase.from('surveillances')
+          .select(SURVEILLANCE_COLONNES_LEGERES_SANS_CONFORMITE)
+          .order('date_debut', { ascending: false })
+      }
+      return res
+    }
     const [
       aerodromesRes,
       surveillancesRes,
@@ -126,7 +140,7 @@ export async function loadInitialData(
       supabase.from('aerodromes').select('*').order('nom'),
       // Chargement allégé : `checklist_hierarchy` et `rapport_html` (~4,8 Mo)
       // sont hydratés ensuite par `ensureSurveillanceDetails` (fond + à l'ouverture).
-      supabase.from('surveillances').select(SURVEILLANCE_COLONNES_LEGERES).order('date_debut', { ascending: false }),
+      chargerSurveillances(),
       supabase.from('ecarts').select('*').order('created_at', { ascending: false }),
       // Événements : chargement initial systématique (sinon seules la mémoire
       // IDB locale et le realtime — s'il est live — les fournissent, et un autre

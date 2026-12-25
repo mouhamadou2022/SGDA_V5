@@ -13,6 +13,7 @@ import type { TypeSurveillanceContinue, TypeChecklist } from '../domaines'
 import type { SignatureInfo } from '../store'
 import type { DomaineChecklist } from './checklistSlice'
 import type { GroupeVerification } from '../certification/groupesVerification'
+import type { ConformiteDomaine } from '../workflow/conformiteContinue'
 import * as datastore from '../datastore'
 import { supabase } from '../supabase'
 import { toast } from '../toast'
@@ -52,6 +53,8 @@ export interface Surveillance {
    * conscient du type de checklist ou stocker un score par onglet.
    */
   score_global?: number
+  /** Résumé de conformité par domaine calculé à la signature standard. */
+  conformite_domaines?: Record<string, ConformiteDomaine> | null
   observations?: string
   justification_declenchement?: string
   suggestions_maintien?: {

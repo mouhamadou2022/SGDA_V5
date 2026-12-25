@@ -17,7 +17,7 @@ export interface DatastoreResult<T> {
 // - kit_documents : `contenu_complet` (~4,5 Mo)
 // Les listes explicites évitent de rapatrier ces champs au démarrage tout en
 // conservant 100 % des autres colonnes (y compris celles ajoutées en base).
-export const SURVEILLANCE_COLONNES_LEGERES = [
+const SURVEILLANCE_COLONNES_BASE = [
   'id', 'aerodrome_id', 'planning_id', 'type', 'portee', 'chef_id',
   'date_debut', 'date_fin', 'statut', 'score_global', 'progression',
   'observations', 'justification_declenchement', 'suggestions_maintien',
@@ -30,7 +30,12 @@ export const SURVEILLANCE_COLONNES_LEGERES = [
   'checklist_pdf_url', 'sgs_evaluation_prepa', 'sgs_evaluation_signee_le',
   'sgs_ecarts_signes_le', 'checklist_suivi_ecarts', 'checklist_pac',
   'rapport_sections', 'rapport_versions', 'groupes',
-].join(', ')
+]
+// `conformite_domaines` est ajoutée par le lot SQL 04 ; le select de secours
+// sans cette colonne évite de casser le chargement si la migration n'est pas
+// encore exécutée sur l'environnement.
+export const SURVEILLANCE_COLONNES_LEGERES = [...SURVEILLANCE_COLONNES_BASE, 'conformite_domaines'].join(', ')
+export const SURVEILLANCE_COLONNES_LEGERES_SANS_CONFORMITE = SURVEILLANCE_COLONNES_BASE.join(', ')
 
 export const KIT_DOCUMENT_COLONNES_LEGERES = [
   'id', 'nom', 'type_document', 'version', 'date_revision', 'etat',

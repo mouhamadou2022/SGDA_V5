@@ -42,6 +42,19 @@ export interface Aerodrome {
     scoreGlobal: number;
     evalueLe: string;
     evaluePar: string;
+    historique?: Array<{
+      date: string;
+      source: string;
+      scoreGlobal: number;
+      scoreEvaluation?: number;
+      couverture: number;
+      elementsEvalues?: string[];
+      evaluePar?: string;
+      surveillanceId?: string;
+    }>;
+    confiance?: number;
+    couvertureDerniereEvaluation?: number;
+    sourceDerniereEvaluation?: string;
   }
   statut_sgs?: 'complet' | 'simplifie' | 'non_applicable'
   statut: 'brouillon' | 'actif' | 'suspendu' | 'ferme'

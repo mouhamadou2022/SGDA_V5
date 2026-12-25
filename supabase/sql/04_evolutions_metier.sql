@@ -842,3 +842,15 @@ CREATE POLICY rapport_documents_word_select ON public.rapport_documents_word
 
 GRANT SELECT ON public.rapport_documents_word TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.rapport_documents_word TO service_role;
+
+-- ============================================================
+-- CONFORMITE CONTINUE PAR DOMAINE (surveillances)
+-- ============================================================
+-- Résumé de conformité par domaine calculé à la signature de la checklist
+-- standard : { CODE: { total, termines, sa, ns, nv, na, progression, taux, score } }.
+-- Utilisé par le moteur C3 (conformité glissante par domaine) et le profil.
+ALTER TABLE public.surveillances
+  ADD COLUMN IF NOT EXISTS conformite_domaines jsonb;
+
+COMMENT ON COLUMN public.surveillances.conformite_domaines IS
+  'Conformité par domaine calculée à la signature standard (SA/NS/NV/NA, progression, score 0-100)';

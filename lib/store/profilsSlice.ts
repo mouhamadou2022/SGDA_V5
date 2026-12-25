@@ -199,6 +199,8 @@ export interface ProfilRisque {
   bowtie_metrics?: import('../risque/types').BowTieModele[]
   // Chaîne qualitative — diagnostic combiné AMDEC + BowTie + FTA + Bayésien
   qualitative_metrics?: import('../risque/qualitativeChain').DiagnosticQualitatif
+  // CONFORMITÉ CONTINUE (C3 glissant + détail par domaine, calculé au vol)
+  conformiteContinue?: import('../workflow/conformiteContinue').ResultatConformiteGlissante
   // SNAPSHOT INFRASTRUCTURE (au moment du calcul)
   // Permet aux décisions (type surveillance, filtrage checklist) de refléter
   // les caractéristiques réelles de l'entité sans re-calculer le score numérique.
@@ -327,6 +329,7 @@ export const createProfilsSlice: StateCreator<AppStore, [], [], ProfilRisqueSlic
         const c5 = moteur.c5
         const scoreGlobal = moteur.scoreGlobal
         const niveau = moteur.niveau
+        const conformiteContinue = moteur.conformiteContinue
 
         // Traçabilité côté exemptions (enrichissement store uniquement,
         // sans effet sur le score déjà calculé par le moteur).
@@ -485,6 +488,7 @@ export const createProfilsSlice: StateCreator<AppStore, [], [], ProfilRisqueSlic
           ...risqueUtils.computeQualityScore(ecartsAerodrome),
           bowtie_metrics: bowtieMetrics?.length ? bowtieMetrics : undefined,
           qualitative_metrics: qualitativeMetrics,
+          conformiteContinue,
           ensemble_confidence: ensembleConfidence,
           infrastructure: aerodrome ? {
             type_entite: aerodrome.type_entite,

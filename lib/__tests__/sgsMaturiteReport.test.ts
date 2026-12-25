@@ -51,6 +51,10 @@ describe('signerChecklistSurveillance — report maturité SGS', () => {
     expect(majAero).toHaveLength(1)
     expect(majAero[0].id).toBe('aero-1')
     expect(majAero[0].data).toMatchObject({ maturite_sgs: 60 })
+    const detail = (majAero[0].data as any).maturite_sgs_detaille
+    expect(detail.scoreGlobal).toBe(60)
+    expect(detail.historique).toHaveLength(1)
+    expect(detail.historique[0].scoreGlobal).toBe(60)
   })
 
   test('rattrapage : signature déjà posée, maturité divergente → réparée', async () => {

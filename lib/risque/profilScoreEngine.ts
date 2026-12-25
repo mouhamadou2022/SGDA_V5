@@ -6,7 +6,6 @@
 import {
   calculateC1,
   calculateC2FromEcarts,
-  calculateC3,
   calculateC3WithExemptions,
   calculateC4FromEcarts,
   calculateC5,
@@ -17,6 +16,7 @@ import { computeInfrastructureComplexite, applyComplexiteC3, type Infrastructure
 import { normaliserScoreSgs } from '@/lib/utils'
 import { getNiveauFromScore } from '@/lib/config'
 import { extraireImpactChecklists, niveauEffectifEcart } from './impactChecklists'
+import { calculerConformiteGlissante, type ResultatConformiteGlissante } from '../workflow/conformiteContinue'
 // Type canonique unique (lib/risque/types.ts). Le niveau d'un profil utilise
 // le sous-ensemble 4 niveaux ; 'tres_faible' est réservé aux cellules de la
 // matrice 5×5 et à la fréquence de base.
@@ -79,6 +79,8 @@ export interface ComputeProfilScoreOutput {
     evaluations: number
     ecartsRisqueAjuste: number
   }
+  /** Conformité glissante (C3 + détail par domaine). */
+  conformiteContinue?: ResultatConformiteGlissante
 }
 
 const saniC = (v: number, fb: number) => (Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : fb)
@@ -120,11 +122,12 @@ export function computeProfilScore(input: ComputeProfilScoreInput): ComputeProfi
   // l'historique mesuré (un aérodrome complexe reste plus risqué même avec de
   // bons scores de surveillance). Repli neutre si la donnée est absente.
   const complexiteInfra = computeInfrastructureComplexite(aerodrome?.infrastructure_complexite)
+  // Conformité continue : C3 glissant (5 dernières, récente poids 2) et détail
+  // par domaine quand les résumés de signature sont disponibles (repli sur
+  // l'historique `checklist_hierarchy` ou sur `score_global`).
+  const conformiteContinue = calculerConformiteGlissante(surveillancesAvecScore as any)
   const c3Brut = surveillancesAvecScore.length > 0
-    ? calculateC3(surveillancesAvecScore.map((s: any) => ({
-        score: s.score_global as number,
-        date: s.date_debut as string,
-      })))
+    ? conformiteContinue.scoreGlobal
     : aerodrome
       // Socle SANS historique mesuré (poids 0.25+0.25+0.15+0.15+0.10 = 0.90 :
       // on divise par 0.9 pour préserver EXACTEMENT les proportions voulues).
@@ -191,6 +194,7 @@ export function computeProfilScore(input: ComputeProfilScoreInput): ComputeProfi
       evaluations: impactChecklists.evaluations.length,
       ecartsRisqueAjuste,
     },
+    conformiteContinue,
   }
 }
 

@@ -42,6 +42,9 @@ import { etapeEcartsSansObjet } from '../workflow/ecartsRequis'
 import { garantirReferenceEcartUnique } from '../surveillanceUtils'
 import { qualiteCompte } from '../domaines'
 import { calculerScoreChecklist } from '../workflow/scoreChecklist'
+import { calculerConformiteDomaines } from '../workflow/conformiteContinue'
+import { construireMaturiteContinue } from '../sgs/maturiteContinue'
+import { codeSgsPourMission } from '../sgs/ciblage'
 import { signatairesRequisRapportEtendus } from '../certification/expertsExternes'
 
 /**
@@ -320,6 +323,14 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
               stScore.utilisateurs || [],
             )
             if (Number.isFinite(statsScore.score)) updateData.score_global = statsScore.score
+            const conformite = calculerConformiteDomaines(
+              hierarchieComplete,
+              stScore.inspecteurs || [],
+              stScore.utilisateurs || [],
+            )
+            if (Object.keys(conformite.domaines).length > 0) {
+              updateData.conformite_domaines = conformite.domaines
+            }
           } else if (typeof opts.score_global === 'number' && Number.isFinite(opts.score_global)) {
             updateData.score_global = opts.score_global
           }
@@ -520,29 +531,24 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
         // d'où profil, module aérodrome et portail suivent automatiquement.
         // Sans ceci, N1→N3 restait invisible partout (bug Saint-Louis).
         if (opts.marque_sgs) {
-          const prepa = get().surveillances.find(s => s.id === surveillanceId)?.sgs_evaluation_prepa as EvaluationSGS | null | undefined
+          const survSgs = get().surveillances.find(s => s.id === surveillanceId)
+          const prepa = survSgs?.sgs_evaluation_prepa as EvaluationSGS | null | undefined
           if (prepa && typeof prepa.scoreGlobal === 'number') {
             const aeroId = fresh.aerodrome_id
+            const aero = (get().aerodromes || []).find(a => a.id === aeroId)
+            const maturite = construireMaturiteContinue(
+              (aero?.maturite_sgs_detaille as never) || null,
+              prepa,
+              {
+                date: prepa.date || now,
+                evaluePar: opts.signataire_nom || prepa.inspecteurNom || '',
+                surveillanceId,
+                source: codeSgsPourMission(survSgs?.type),
+              },
+            )
             await get().updateAerodrome(aeroId, {
-              maturite_sgs: prepa.scoreGlobal,
-              maturite_sgs_detaille: {
-                composantes: Object.fromEntries(
-                  (prepa.composantes || []).map(c => [c.id, {
-                    score: c.score,
-                    niveauGlobal: c.niveauGlobal,
-                    elements: (c.elements || []).map(e => ({
-                      elementId: e.elementId,
-                      niveau: e.niveauGlobal,
-                      questions: (e.questions || []).map(q => ({
-                        questionId: q.id, niveau: q.niveau, justification: q.justification,
-                      })),
-                    })),
-                  }])
-                ),
-                scoreGlobal: prepa.scoreGlobal,
-                evalueLe: prepa.date || now,
-                evaluePar: opts.signataire_nom || '',
-              } as never,
+              maturite_sgs: maturite.scoreGlobal,
+              maturite_sgs_detaille: maturite as never,
             })
           }
         }
@@ -585,31 +591,25 @@ export const createWorkflowSlice: StateCreator<AppStore, [], [], WorkflowSlice> 
         for (const s of dernieres.values()) {
           const prepa = s.sgs_evaluation_prepa as EvaluationSGS | null | undefined
           if (!prepa || typeof prepa.scoreGlobal !== 'number') continue
-          const aero = get().aerodromes.find(a => a.id === s.aerodrome_id)
+          const aero = (get().aerodromes || []).find(a => a.id === s.aerodrome_id)
           if (!aero) continue
-          const attendu = normaliserScoreSgs(prepa.scoreGlobal, 50)
+          const maturite = construireMaturiteContinue(
+            (aero.maturite_sgs_detaille as never) || null,
+            prepa,
+            {
+              date: prepa.date || s.sgs_evaluation_signee_le || now,
+              evaluePar: prepa.inspecteurNom || '',
+              surveillanceId: s.id,
+              source: codeSgsPourMission(s.type),
+            },
+          )
+          // Comparaison sur le score lissé (idempotent même après lissage).
+          const attendu = normaliserScoreSgs(maturite.scoreGlobal, 50)
           const actuel = normaliserScoreSgs(aero.maturite_sgs, 50)
           if (attendu === actuel) continue
           await get().updateAerodrome(aero.id, {
-            maturite_sgs: prepa.scoreGlobal,
-            maturite_sgs_detaille: {
-              composantes: Object.fromEntries(
-                (prepa.composantes || []).map(c => [c.id, {
-                  score: c.score,
-                  niveauGlobal: c.niveauGlobal,
-                  elements: (c.elements || []).map(e => ({
-                    elementId: e.elementId,
-                    niveau: e.niveauGlobal,
-                    questions: (e.questions || []).map(q => ({
-                      questionId: q.id, niveau: q.niveau, justification: q.justification,
-                    })),
-                  })),
-                }])
-              ),
-              scoreGlobal: prepa.scoreGlobal,
-              evalueLe: prepa.date || now,
-              evaluePar: prepa.inspecteurNom || '',
-            } as never,
+            maturite_sgs: maturite.scoreGlobal,
+            maturite_sgs_detaille: maturite as never,
           })
           repares++
         }

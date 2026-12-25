@@ -344,6 +344,27 @@ export interface EvaluationSGS {
   elementNotes?: Record<string, SGSElementNotes>; // notes inspecteur par élément
 }
 
+export type SourceMaturiteSgs =
+  | 'SGS_PAOE'
+  | 'SGS_CONTINUE'
+  | 'surveillance_sgs'
+  | 'auto_evaluation'
+  | 'inconnue';
+
+export interface SnapshotMaturiteSgs {
+  date: string;
+  source: SourceMaturiteSgs | string;
+  /** Score fusionné (éléments évalués + éléments précédents conservés). */
+  scoreGlobal: number;
+  /** Score brut de l'évaluation du jour, avant fusion/lissage. */
+  scoreEvaluation?: number;
+  /** Part des 14 éléments PAOE effectivement évalués dans cette évaluation (0-1). */
+  couverture: number;
+  elementsEvalues?: string[];
+  evaluePar?: string;
+  surveillanceId?: string;
+}
+
 export interface MaturiteSGSDetaillee {
   composantes: {
     [K in 1 | 2 | 3 | 4 | 5]?: {
@@ -355,6 +376,12 @@ export interface MaturiteSGSDetaillee {
   scoreGlobal: number;
   evalueLe: string;
   evaluePar: string;
+  /** Historique des évaluations (série lissée, plafonnée à 12 snapshots). */
+  historique?: SnapshotMaturiteSgs[];
+  /** Confiance 0-100 (couverture, fraîcheur, profondeur d'historique). */
+  confiance?: number;
+  couvertureDerniereEvaluation?: number;
+  sourceDerniereEvaluation?: SourceMaturiteSgs | string;
 }
 
 export function buildEvaluationFromMaturiteDetaillee(
