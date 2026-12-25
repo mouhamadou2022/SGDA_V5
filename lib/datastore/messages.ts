@@ -37,6 +37,29 @@ export async function createMessage(payload: Omit<Message, 'id' | 'created_at'>)
     // Utiliser l'ID fourni par le payload (même que l'optimistic update)
     if (!marshalled.id) marshalled.id = crypto.randomUUID()
     if (!marshalled.created_at) marshalled.created_at = now
+    // messages.conversation_id est une clé étrangère vers conversations(id) :
+    // pour un fil (contextuel ou non), créer/mettre à jour la conversation
+    // avant l'insertion du message, sinon viol de FK.
+    if (typeof marshalled.conversation_id === 'string' && marshalled.conversation_id) {
+      const convId = marshalled.conversation_id
+      const toIds = typeof payload.to_id === 'string' ? [payload.to_id] : (payload.to_id || [])
+      const participants = Array.from(new Set(
+        [payload.from_id, ...toIds, ...(payload.cc_id || [])].filter((id): id is string => typeof id === 'string' && !!id),
+      ))
+      const { error: convError } = await supabase
+        .from('conversations')
+        .upsert({
+          id: convId,
+          participants,
+          dernier_message: (payload.body || '').replace(/\s+/g, ' ').slice(0, 240),
+          canal: payload.canal || 'interne',
+          aerodrome_id: payload.aerodrome_id || null,
+          updated_at: now,
+        }, { onConflict: 'id' })
+      if (convError) {
+        console.warn('[datastore/createMessage] Conversation upsert:', convError.message)
+      }
+    }
     const { data, error } = await supabase
       .from('messages')
       .insert(marshalled)

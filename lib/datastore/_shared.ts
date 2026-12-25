@@ -4,6 +4,7 @@
 
 import type { Message, Delegation, ReponseEnquete, Ecart, Planning, Inspecteur } from '../store';
 import { getOACIValue } from '../risque/matrix';
+import { conversationIdContexteVersDb, conversationIdDbVersContexte } from '../messagerieDemandeAvis';
 
 export interface DatastoreResult<T> {
   data: T | null
@@ -131,7 +132,10 @@ export function marshalMessage(msg: Partial<Message>): Record<string, unknown> {
   if (msg.body !== undefined) out.body = msg.body
   if (msg.read_at !== undefined) out.read_at = msg.read_at
   if (msg.replied_to !== undefined) out.replied_to = msg.replied_to
-  if (msg.conversation_id !== undefined) out.conversation_id = msg.conversation_id
+  if (msg.conversation_id !== undefined) {
+    const convDb = conversationIdContexteVersDb(msg.conversation_id)
+    if (convDb) out.conversation_id = convDb
+  }
   if (msg.id !== undefined) out.id = msg.id
   if (msg.created_at !== undefined) out.created_at = msg.created_at
   return out
@@ -145,8 +149,12 @@ export function unmarshalMessage(data: Record<string, unknown>): Message {
     return val
   }
   // Assertion contenue : la forme ligne DB est validée champ par champ ci-dessus.
+  const conversationId = conversationIdDbVersContexte(
+    typeof data.conversation_id === 'string' ? data.conversation_id : null,
+  )
   return {
     ...data,
+    ...(conversationId ? { conversation_id: conversationId } : {}),
     to_id: parseJSON(data.to_id),
     cc_id: data.cc_id ? parseJSON(data.cc_id) : undefined,
     read_by: data.read_by ? parseJSON(data.read_by) : undefined,

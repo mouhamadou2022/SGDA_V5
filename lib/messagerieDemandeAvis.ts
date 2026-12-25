@@ -101,6 +101,60 @@ export function parserContexteConversation(
   return { type: m[1] as TypeContexteMessage, id: m[2] }
 }
 
+// ─────────────────────────────────────────────────────────────
+// Encodage DB : la colonne messages.conversation_id est de type uuid.
+// Un fil contextuel `ctx-<type>-<uuid>` est donc encodé en UUID valide en
+// remplaçant le nibble de version (position 14) par un marqueur de type
+// (8..c, hors versions UUID standard 1..7), puis décodé à la lecture en
+// restaurant la version 4 d'origine. Aucune migration DB requise.
+// ─────────────────────────────────────────────────────────────
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+const TYPE_VERS_NIBBLE: Record<TypeContexteMessage, string> = {
+  dossier: '8',
+  ecart: '9',
+  surveillance: 'a',
+  document: 'b',
+  autre: 'c',
+}
+
+const NIBBLE_VERS_TYPE: Record<string, TypeContexteMessage> = {
+  '8': 'dossier',
+  '9': 'ecart',
+  a: 'surveillance',
+  b: 'document',
+  c: 'autre',
+}
+
+/**
+ * Convertit un conversation_id applicatif (`ctx-...` ou UUID normal) en UUID
+ * acceptable par la colonne `messages.conversation_id`. Retourne `undefined`
+ * si le contexte n'a pas d'identifiant exploitable (id non UUID).
+ */
+export function conversationIdContexteVersDb(conversationId?: string | null): string | undefined {
+  if (!conversationId) return conversationId ?? undefined
+  const ctx = parserContexteConversation(conversationId)
+  if (!ctx) return UUID_RE.test(conversationId) ? conversationId : undefined
+  if (!UUID_RE.test(ctx.id)) return undefined
+  const marqueur = TYPE_VERS_NIBBLE[ctx.type]
+  if (!marqueur) return undefined
+  return `${ctx.id.slice(0, 14)}${marqueur}${ctx.id.slice(15)}`
+}
+
+/**
+ * Inversion de `conversationIdContexteVersDb` à la lecture d'un message.
+ * Un UUID normal (sans marqueur de type) est retourné tel quel.
+ */
+export function conversationIdDbVersContexte(valeur?: string | null): string | undefined {
+  if (!valeur) return valeur ?? undefined
+  if (!UUID_RE.test(valeur)) return valeur
+  const type = NIBBLE_VERS_TYPE[valeur.charAt(14).toLowerCase()]
+  if (!type) return valeur
+  const id = `${valeur.slice(0, 14)}4${valeur.slice(15)}`
+  return construireConversationIdContexte(type, id)
+}
+
 export function prefixePriorite(priorite: PrioriteDemandeAvis): string {
   if (priorite === 'urgente') return '[URGENT] '
   if (priorite === 'haute') return '[Priorité haute] '

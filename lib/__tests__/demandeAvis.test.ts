@@ -2,6 +2,8 @@
 // Helpers de la demande d'avis contextualisée (fil, objet, corps).
 
 import {
+  conversationIdContexteVersDb,
+  conversationIdDbVersContexte,
   construireConversationIdContexte,
   construireCorpsDemandeAvis,
   construireObjetDemandeAvis,
@@ -46,5 +48,22 @@ describe('demande d’avis contextualisée', () => {
   test('gère les autres types de contexte', () => {
     expect(construireObjetDemandeAvis({ type: 'ecart', reference: 'EC-014', titre: 'Balisage' })).toBe('Avis — Écart EC-014 : Balisage')
     expect(construireConversationIdContexte('ecart', 'e-1')).toBe('ctx-ecart-e-1')
+  })
+
+  test('encode un fil contextuel en UUID valide pour la colonne DB et le décode', () => {
+    const uuid = 'f59f9086-4fbb-4198-a091-b1b729dd8fd1'
+    const ctxId = construireConversationIdContexte('ecart', uuid)
+    const dbValue = conversationIdContexteVersDb(ctxId)
+    expect(dbValue).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
+    expect(conversationIdDbVersContexte(dbValue)).toBe(ctxId)
+    // Types distincts → UUID distincts, roundtrip conservé.
+    for (const type of ['dossier', 'ecart', 'surveillance', 'document', 'autre'] as const) {
+      const id = construireConversationIdContexte(type, uuid)
+      expect(conversationIdDbVersContexte(conversationIdContexteVersDb(id))).toBe(id)
+    }
+    // UUID normal conservé tel quel ; contexte à id non UUID ignoré en DB.
+    expect(conversationIdContexteVersDb(uuid)).toBe(uuid)
+    expect(conversationIdDbVersContexte(uuid)).toBe(uuid)
+    expect(conversationIdContexteVersDb('ctx-dossier-d-123')).toBeUndefined()
   })
 })
