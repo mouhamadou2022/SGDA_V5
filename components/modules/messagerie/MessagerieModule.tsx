@@ -1,21 +1,25 @@
 // components/modules/messagerie/MessagerieModule.tsx
 'use client'
 
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useCallback } from 'react'
 import { Card } from '@/components/ui/card'
 import { FormShell } from '@/components/ui/FormShell'
 import { useAppStore, type Message } from '@/lib/store'
 import { ModuleHeader } from '@/components/layout/ModuleHeader'
 import { formatDate } from '@/lib/utils'
-import { Mail, Send, Inbox, FileText, Paperclip, Download, Trash2, Archive, Star, Search, Users, Building, Clock, Reply, Plus, Filter } from 'lucide-react'
+import {
+  Mail, Send, Inbox, FileText, Paperclip, Download, Trash2, Archive, Star,
+  Search, Users, Building, Clock, Plus, Filter, MessageSquare,
+} from 'lucide-react'
 import { ComposeMessage } from './ComposeMessage'
 import type { AuthUser } from '@/lib/auth'
 import { subscribeToMessages } from '@/lib/datastore'
-import { clavierActivation } from '@/lib/a11y';
+import { clavierActivation } from '@/lib/a11y'
 import {
   LIBELLES_CONTEXTE_MESSAGE,
   parserContexteConversation,
-} from '@/lib/messagerieDemandeAvis';
+  type TypeContexteMessage,
+} from '@/lib/messagerieDemandeAvis'
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
@@ -24,18 +28,59 @@ const selectStyle = {
   backgroundRepeat: 'no-repeat'
 }
 
+interface ContexteThread {
+  type: TypeContexteMessage
+  label: string
+  reference: string
+  titre: string
+  module?: string
+  actionLabel?: string
+}
+
+interface MessageThread {
+  key: string
+  id: string
+  canal: Message['canal']
+  messages: Message[]
+  lastMessage: Message
+  subject: string
+  contexte: ContexteThread | null
+  unreadCount: number
+  hasAttachment: boolean
+  inInbox: boolean
+  inSent: boolean
+  archived: boolean
+}
+
+function estDestinataireMessage(msg: Message, userId: string): boolean {
+  return Array.isArray(msg.to_id) ? msg.to_id.includes(userId) : msg.to_id === userId
+}
+
+function estEnCopieMessage(msg: Message, userId: string): boolean {
+  return Array.isArray(msg.cc_id) && msg.cc_id.includes(userId)
+}
+
+function estArchiveMessage(msg: Message, userId: string): boolean {
+  return Array.isArray(msg.archived_by) && msg.archived_by.includes(userId)
+}
+
+function nomUtilisateurComplet(u: { prenom?: string | null; nom?: string | null; email?: string | null } | undefined): string {
+  if (!u) return ''
+  return [u.prenom, u.nom].filter(Boolean).join(' ').trim() || u.email || ''
+}
+
 export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
-  const messages = useAppStore((s) => s.messages);
-  const utilisateurs = useAppStore((s) => s.utilisateurs);
-  const dossiers = useAppStore((s) => s.dossiers);
-  const ecarts = useAppStore((s) => s.ecarts);
-  const kitDocuments = useAppStore((s) => s.kitDocuments);
-  const envoyerMessage = useAppStore((s) => s.envoyerMessage);
-  const marquerCommeLu = useAppStore((s) => s.marquerCommeLu);
-  const supprimerMessage = useAppStore((s) => s.supprimerMessage);
-  const archiverMessage = useAppStore((s) => s.archiverMessage);
-  const marquerCommeNonLu = useAppStore((s) => s.marquerCommeNonLu);
-  const storeUser = useAppStore((s) => s.user);
+  const messages = useAppStore((s) => s.messages)
+  const utilisateurs = useAppStore((s) => s.utilisateurs)
+  const dossiers = useAppStore((s) => s.dossiers)
+  const ecarts = useAppStore((s) => s.ecarts)
+  const kitDocuments = useAppStore((s) => s.kitDocuments)
+  const envoyerMessage = useAppStore((s) => s.envoyerMessage)
+  const marquerCommeLu = useAppStore((s) => s.marquerCommeLu)
+  const supprimerMessage = useAppStore((s) => s.supprimerMessage)
+  const archiverMessage = useAppStore((s) => s.archiverMessage)
+  const marquerCommeNonLu = useAppStore((s) => s.marquerCommeNonLu)
+  const storeUser = useAppStore((s) => s.user)
   const user = userProp || storeUser
   const userId = user?.id || ''
   const userRole = user?.role || 'inspector'
@@ -57,163 +102,220 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
       : 'interne'
   )
   const [view, setView] = useState<'inbox' | 'sent' | 'archived'>('inbox')
-  const [selectedMessage, setSelectedMessage] = useState<Message | null>(null)
+  const [typeFilter, setTypeFilter] = useState<'tous' | 'avis' | 'generaux'>('tous')
+  const [selectedThreadKey, setSelectedThreadKey] = useState<string | null>(null)
   const [showCompose, setShowCompose] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [replyContent, setReplyContent] = useState('')
-  const [showReply, setShowReply] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
-  const [messageToDelete, setMessageToDelete] = useState<string | null>(null)
+  const [threadToDelete, setThreadToDelete] = useState<MessageThread | null>(null)
 
   const isOperator = userRole === 'dg_operator' || userRole === 'focal_operator' || userRole === 'staff_operator'
 
-  const filteredMessages = useMemo(() => {
-    return messages.filter(msg => {
-      const estExpediteur = msg.from_id === userId
-      const estDestinataire = Array.isArray(msg.to_id) ? msg.to_id.includes(userId) : msg.to_id === userId
-      const msgExt = msg as Message & { cc_id?: string[]; archived_by?: string[] }
-      const estEnCC = msgExt.cc_id && Array.isArray(msgExt.cc_id) && msgExt.cc_id.includes(userId)
-      const estArchive = msgExt.archived_by?.includes(userId) || false
-
-      if (view === 'inbox' && !estDestinataire && !estEnCC) return false
-      if (view === 'sent' && !estExpediteur) return false
-      if (view === 'archived' && !estArchive) return false
-      if (msg.canal !== canal) return false
-
-      if (searchTerm) {
-        const term = searchTerm.toLowerCase()
-        const matches = msg.subject?.toLowerCase().includes(term) ||
-          msg.body.toLowerCase().includes(term) ||
-          msg.from_nom.toLowerCase().includes(term)
-        if (!matches) return false
-      }
-
-      return true
-    })
-  }, [messages, userId, view, canal, searchTerm])
-
-  const nonLusCount = useMemo(() => {
-    return messages.filter(msg => {
-      const estDestinataire = Array.isArray(msg.to_id) ? msg.to_id.includes(userId) : msg.to_id === userId
-      const estNonLu = !msg.read_at && (!msg.read_by?.includes(userId))
-      return estDestinataire && estNonLu && msg.canal === canal && !(msg as Message & { archived_by?: string[] }).archived_by?.includes(userId)
-    }).length
-  }, [messages, userId, canal])
-
-  const nonLusInterneCount = useMemo(() => {
-    return messages.filter(msg => {
-      const estDestinataire = Array.isArray(msg.to_id) ? msg.to_id.includes(userId) : msg.to_id === userId
-      const estNonLu = !msg.read_at && (!msg.read_by?.includes(userId))
-      return estDestinataire && estNonLu && msg.canal === 'interne' && !(msg as Message & { archived_by?: string[] }).archived_by?.includes(userId)
-    }).length
-  }, [messages, userId])
-
-  const nonLusExploitantCount = useMemo(() => {
-    return messages.filter(msg => {
-      const estDestinataire = Array.isArray(msg.to_id) ? msg.to_id.includes(userId) : msg.to_id === userId
-      const estNonLu = !msg.read_at && (!msg.read_by?.includes(userId))
-      return estDestinataire && estNonLu && msg.canal === 'exploitant' && !(msg as Message & { archived_by?: string[] }).archived_by?.includes(userId)
-    }).length
-  }, [messages, userId])
-
-  const sentCount = useMemo(() => {
-    return messages.filter(msg => msg.from_id === userId && msg.canal === canal).length
-  }, [messages, userId, canal])
-
-  const archivedCount = useMemo(() => {
-    return messages.filter(msg => (msg as Message & { archived_by?: string[] }).archived_by?.includes(userId) && msg.canal === canal).length
-  }, [messages, userId, canal])
-
-  const getInitials = (nom: string, prenom: string) => `${prenom?.[0] || ''}${nom?.[0] || ''}`.toUpperCase()
-
-  const getDestinataireNom = (msg: Message) => {
-    if (view === 'sent') {
-      if (Array.isArray(msg.to_id)) {
-        return msg.to_id.map((id: string) => {
-          const u = utilisateurs.find(u => u.id === id)
-          return u ? `${u.prenom} ${u.nom}` : id
-        }).join(', ')
-      }
-      const dest = utilisateurs.find(u => u.id === msg.to_id)
-      return dest ? `${dest.prenom} ${dest.nom}` : msg.to_id
-    }
-    return msg.from_nom
-  }
-
-  const handleSendReply = () => {
-    if (!selectedMessage || !replyContent.trim()) return
-    envoyerMessage({
-      canal: selectedMessage.canal,
-      from_id: userId,
-      from_nom: user?.nom || '',
-      from_role: userRole,
-      to_id: selectedMessage.from_id,
-      subject: selectedMessage.subject.startsWith('Re:') ? selectedMessage.subject : `Re: ${selectedMessage.subject}`,
-      body: replyContent,
-      conversation_id: selectedMessage.conversation_id || selectedMessage.id,
-    } as Omit<Message, 'id' | 'created_at'>)
-    setReplyContent('')
-    setShowReply(false)
-  }
-
-  const handleDeleteMessage = () => {
-    if (messageToDelete) {
-      supprimerMessage(messageToDelete, userId)
-      if (selectedMessage?.id === messageToDelete) setSelectedMessage(null)
-      setShowDeleteConfirm(false)
-      setMessageToDelete(null)
-    }
-  }
-
-  const handleArchiveMessage = (msgId: string) => {
-    archiverMessage(msgId, userId)
-    if (selectedMessage?.id === msgId) setSelectedMessage(null)
-  }
-
-  const handleMarkAsUnread = (msgId: string) => marquerCommeNonLu(msgId, userId)
-
-  const handleMessageClick = (msg: Message) => {
-    setSelectedMessage(msg)
-    setShowReply(false)
-    const estDestinataire = Array.isArray(msg.to_id) ? msg.to_id.includes(userId) : msg.to_id === userId
-    const estNonLu = !msg.read_at && (!msg.read_by?.includes(userId))
-    if (estDestinataire && estNonLu) marquerCommeLu(msg.id)
-  }
-
-  const contexteSelectionne = useMemo(() => {
-    if (!selectedMessage) return null
-    const parsed = parserContexteConversation(selectedMessage.conversation_id)
+  const resoudreContexte = useCallback((conversationId?: string | null): ContexteThread | null => {
+    const parsed = parserContexteConversation(conversationId)
     if (!parsed) return null
+    const label = LIBELLES_CONTEXTE_MESSAGE[parsed.type] || 'Élément'
     if (parsed.type === 'dossier') {
       const dossier = dossiers?.find((d) => d.id === parsed.id)
       return {
         type: parsed.type,
+        label,
         reference: dossier?.reference || parsed.id,
         titre: dossier?.titre || 'Dossier',
+        module: 'dossiers',
+        actionLabel: 'Ouvrir le dossier',
       }
     }
     if (parsed.type === 'ecart') {
       const ecart = ecarts?.find((e) => e.id === parsed.id)
       return {
         type: parsed.type,
+        label,
         reference: ecart?.reference || parsed.id,
         titre: ecart?.libelle || 'Écart',
+        module: 'plans-actions',
+        actionLabel: 'Ouvrir les écarts & PAC',
       }
     }
     if (parsed.type === 'document') {
       const doc = kitDocuments?.find((d) => d.id === parsed.id)
       return {
         type: parsed.type,
+        label,
         reference: doc?.reference_base || doc?.version || parsed.id,
         titre: doc?.nom || 'Document du Kit',
+        module: 'kit',
+        actionLabel: 'Ouvrir le Kit Inspecteur',
       }
     }
-    return {
-      type: parsed.type,
-      reference: parsed.id,
-      titre: LIBELLES_CONTEXTE_MESSAGE[parsed.type] || 'Élément',
+    return { type: parsed.type, label, reference: parsed.id, titre: label }
+  }, [dossiers, ecarts, kitDocuments])
+
+  const nomUtilisateur = useCallback((id?: string | null): string => {
+    if (!id) return ''
+    const u = utilisateurs?.find((x) => x.id === id)
+    return nomUtilisateurComplet(u) || id
+  }, [utilisateurs])
+
+  const nomDestinataires = useCallback((msg: Message): string => {
+    const ids = Array.isArray(msg.to_id) ? msg.to_id : [msg.to_id]
+    return ids.map((id) => nomUtilisateur(id)).filter(Boolean).join(', ') || '—'
+  }, [nomUtilisateur])
+
+  const threads = useMemo<MessageThread[]>(() => {
+    const map = new Map<string, Message[]>()
+    for (const msg of messages || []) {
+      const conversationId = msg.conversation_id || msg.id
+      const key = `${msg.canal}:${conversationId}`
+      const liste = map.get(key)
+      if (liste) liste.push(msg)
+      else map.set(key, [msg])
     }
-  }, [selectedMessage, dossiers, ecarts, kitDocuments])
+
+    const resultat: MessageThread[] = []
+    for (const [key, liste] of map.entries()) {
+      const sorted = [...liste].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+      const last = sorted[sorted.length - 1]
+      if (!last) continue
+      const conversationId = last.conversation_id || last.id
+      const sujetBase = (sorted.find((m) => m.subject && !/^re:\s*/i.test(m.subject))?.subject
+        || last.subject
+        || '(Sans objet)').replace(/^re:\s*/i, '')
+      const unreadCount = sorted.filter((m) =>
+        estDestinataireMessage(m, userId) && !m.read_at && !(m.read_by || []).includes(userId),
+      ).length
+      const recus = sorted.some((m) => estDestinataireMessage(m, userId) || estEnCopieMessage(m, userId))
+      const envoyes = sorted.some((m) => m.from_id === userId)
+      const archived = sorted.every((m) => estArchiveMessage(m, userId))
+      resultat.push({
+        key,
+        id: conversationId,
+        canal: last.canal,
+        messages: sorted,
+        lastMessage: last,
+        subject: sujetBase,
+        contexte: resoudreContexte(conversationId),
+        unreadCount,
+        hasAttachment: sorted.some((m) => (m.attachments?.length || 0) > 0),
+        inInbox: recus && !archived,
+        inSent: envoyes && !archived,
+        archived,
+      })
+    }
+    return resultat.sort((a, b) => new Date(b.lastMessage.created_at).getTime() - new Date(a.lastMessage.created_at).getTime())
+  }, [messages, userId, resoudreContexte])
+
+  const filteredThreads = useMemo(() => {
+    return threads.filter((thread) => {
+      if (thread.canal !== canal) return false
+      if (view === 'inbox' && !thread.inInbox) return false
+      if (view === 'sent' && !thread.inSent) return false
+      if (view === 'archived' && !thread.archived) return false
+      if (typeFilter === 'avis' && !thread.contexte) return false
+      if (typeFilter === 'generaux' && thread.contexte) return false
+
+      if (searchTerm) {
+        const term = searchTerm.toLowerCase()
+        const haystack = [
+          thread.subject,
+          thread.contexte?.reference || '',
+          thread.contexte?.titre || '',
+          ...thread.messages.map((m) => `${m.from_nom} ${m.body}`),
+        ].join(' ').toLowerCase()
+        if (!haystack.includes(term)) return false
+      }
+      return true
+    })
+  }, [threads, canal, view, typeFilter, searchTerm])
+
+  const selectedThread = useMemo(
+    () => (selectedThreadKey ? threads.find((t) => t.key === selectedThreadKey) || null : null),
+    [threads, selectedThreadKey],
+  )
+
+  const nonLusCount = useMemo(() => {
+    return threads
+      .filter((t) => t.canal === canal && !t.archived)
+      .reduce((acc, t) => acc + t.unreadCount, 0)
+  }, [threads, canal])
+
+  const nonLusInterneCount = useMemo(() => {
+    return threads
+      .filter((t) => t.canal === 'interne')
+      .reduce((acc, t) => acc + t.unreadCount, 0)
+  }, [threads])
+
+  const nonLusExploitantCount = useMemo(() => {
+    return threads
+      .filter((t) => t.canal === 'exploitant')
+      .reduce((acc, t) => acc + t.unreadCount, 0)
+  }, [threads])
+
+  const sentCount = useMemo(() => {
+    return threads.filter((t) => t.canal === canal && t.inSent).length
+  }, [threads, canal])
+
+  const archivedCount = useMemo(() => {
+    return threads.filter((t) => t.canal === canal && t.archived).length
+  }, [threads, canal])
+
+  const getInitials = (nomComplet: string) => {
+    const parts = (nomComplet || '').trim().split(/\s+/)
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+    return `${parts[1]?.[0] || ''}${parts[0]?.[0] || ''}`.toUpperCase()
+  }
+
+  const handleThreadClick = (thread: MessageThread) => {
+    setSelectedThreadKey(thread.key)
+    for (const msg of thread.messages) {
+      const recu = estDestinataireMessage(msg, userId)
+      const nonLu = !msg.read_at && !(msg.read_by || []).includes(userId)
+      if (recu && nonLu) marquerCommeLu(msg.id)
+    }
+  }
+
+  const handleSendReply = () => {
+    if (!selectedThread || !replyContent.trim()) return
+    const dernierAutre = [...selectedThread.messages].reverse().find((m) => m.from_id !== userId)
+    const cible = dernierAutre || selectedThread.lastMessage
+    const destinataireId = cible.from_id !== userId
+      ? cible.from_id
+      : (Array.isArray(cible.to_id) ? cible.to_id[0] : cible.to_id)
+    if (!destinataireId) return
+    envoyerMessage({
+      canal: selectedThread.canal,
+      from_id: userId,
+      from_nom: nomUtilisateurComplet(user) || user?.nom || 'ANACIM',
+      from_role: userRole,
+      to_id: destinataireId,
+      ...(selectedThread.lastMessage.aerodrome_id ? { aerodrome_id: selectedThread.lastMessage.aerodrome_id } : {}),
+      subject: /^re:\s*/i.test(selectedThread.subject) ? selectedThread.subject : `Re: ${selectedThread.subject}`,
+      body: replyContent,
+      conversation_id: selectedThread.id,
+    } as Omit<Message, 'id' | 'created_at'>)
+    setReplyContent('')
+  }
+
+  const handleDeleteThread = () => {
+    if (!threadToDelete) return
+    for (const msg of threadToDelete.messages) supprimerMessage(msg.id, userId)
+    if (selectedThreadKey === threadToDelete.key) setSelectedThreadKey(null)
+    setShowDeleteConfirm(false)
+    setThreadToDelete(null)
+  }
+
+  const handleArchiveThread = (thread: MessageThread) => {
+    for (const msg of thread.messages) archiverMessage(msg.id, userId)
+    if (selectedThreadKey === thread.key) setSelectedThreadKey(null)
+  }
+
+  const handleMarkThreadUnread = (thread: MessageThread) => {
+    const cible = [...thread.messages].reverse().find((m) =>
+      estDestinataireMessage(m, userId) || estEnCopieMessage(m, userId),
+    )
+    if (cible) marquerCommeNonLu(cible.id, userId)
+  }
 
   const DeleteConfirmModal = () => (
     <FormShell
@@ -226,14 +328,18 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
       footer={
         <>
           <button className="btn btn-secondary" onClick={() => setShowDeleteConfirm(false)}>Annuler</button>
-          <button className="btn btn-danger" onClick={handleDeleteMessage}>Supprimer</button>
+          <button className="btn btn-danger" onClick={handleDeleteThread}>Supprimer</button>
         </>
       }
     >
-      <p className="text-foreground">Êtes-vous sûr de vouloir supprimer ce message ?</p>
+      <p className="text-foreground">Êtes-vous sûr de vouloir supprimer cette conversation et tous ses messages ?</p>
       <p className="text-small text-muted-foreground mt-2">Cette action est irréversible.</p>
     </FormShell>
-  );
+  )
+
+  const dernierCorrespondant = selectedThread
+    ? ([...selectedThread.messages].reverse().find((m) => m.from_id !== userId) || selectedThread.lastMessage)
+    : null
 
   return (
     <div className="space-y-6 animate-fade-up" data-role={userRole} data-module="messagerie">
@@ -242,17 +348,17 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
       <ModuleHeader
         icon={<Mail />}
         title="Messagerie"
-        description="Communication interne et avec les exploitants"
+        description="Communication interne, exploitants et demandes d’avis contextuelles"
         actions={<button onClick={() => setShowCompose(true)} className="btn btn-primary gap-2">
           <Plus className="w-4 h-4" /> Nouveau message
         </button>}
       />
 
-      {/* Barre d'outils - Style view-toggle comme PlanningModule */}
+      {/* Barre d'outils */}
       <Card className="border-brand/20 bg-brand-soft/30" icon={<Filter className="w-4 h-4 text-brand" />} title="Filtres & recherche">
         <div className="flex flex-wrap items-center gap-3">
 
-          {/* Groupe CANAL - Style view-toggle avec icône + texte */}
+          {/* Canal */}
           <div className="view-toggle">
             <button
               onClick={() => !isOperator && setCanal('interne')}
@@ -263,7 +369,7 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
               <Users className="w-4 h-4" />
               <span>Interne</span>
               {nonLusInterneCount > 0 && (
-                <span className="inline-flex items-center ml-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-danger-soft text-danger border border-danger/20 animate-pulse">
+                <span className="inline-flex items-center ml-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-danger-soft text-danger border border-danger/20">
                   {nonLusInterneCount}
                 </span>
               )}
@@ -276,24 +382,24 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
               <Building className="w-4 h-4" />
               <span>Exploitant</span>
               {nonLusExploitantCount > 0 && (
-                <span className="inline-flex items-center ml-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-danger-soft text-danger border border-danger/20 animate-pulse">
+                <span className="inline-flex items-center ml-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-danger-soft text-danger border border-danger/20">
                   {nonLusExploitantCount}
                 </span>
               )}
             </button>
           </div>
 
-          {/* Groupe VUES - Style view-toggle avec icône + texte - AVEC BADGE PULSE */}
+          {/* Vues */}
           <div className="view-toggle">
             <button
               className={view === 'inbox' ? 'active' : ''}
               onClick={() => setView('inbox')}
-              title="Messages reçus"
+              title="Conversations reçues"
             >
               <Inbox className="w-4 h-4" />
               <span>Réception</span>
               {nonLusCount > 0 && (
-                <span className="inline-flex items-center ml-2 px-2 py-0.5 rounded-full text-xs font-medium bg-danger-soft text-danger border border-danger/20 animate-pulse">
+                <span className="inline-flex items-center ml-2 px-2 py-0.5 rounded-full text-xs font-medium bg-danger-soft text-danger border border-danger/20">
                   {nonLusCount}
                 </span>
               )}
@@ -301,12 +407,12 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
             <button
               className={view === 'sent' ? 'active' : ''}
               onClick={() => setView('sent')}
-              title="Messages envoyés"
+              title="Conversations envoyées"
             >
               <Send className="w-4 h-4" />
               <span>Envoyés</span>
               {sentCount > 0 && (
-                <span className="inline-flex items-center ml-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-gray-100 text-gray-700 border border-gray-200">
+                <span className="inline-flex items-center ml-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-muted text-muted-foreground border border-border">
                   {sentCount}
                 </span>
               )}
@@ -314,24 +420,37 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
             <button
               className={view === 'archived' ? 'active' : ''}
               onClick={() => setView('archived')}
-              title="Messages archivés"
+              title="Conversations archivées"
             >
               <Archive className="w-4 h-4" />
               <span>Archivés</span>
               {archivedCount > 0 && (
-                <span className="inline-flex items-center ml-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-gray-100 text-gray-700 border border-gray-200">
+                <span className="inline-flex items-center ml-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-muted text-muted-foreground border border-border">
                   {archivedCount}
                 </span>
               )}
             </button>
           </div>
 
+          {/* Type */}
+          <select
+            aria-label="Filtrer les conversations par type"
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value as 'tous' | 'avis' | 'generaux')}
+            className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
+            style={selectStyle}
+          >
+            <option value="tous">Tous types</option>
+            <option value="avis">Demandes d’avis</option>
+            <option value="generaux">Messages généraux</option>
+          </select>
+
           {/* Recherche */}
           <div className="flex-1 min-w-[200px] relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input aria-label="Rechercher un message..."
+            <input aria-label="Rechercher une conversation..."
               type="text"
-              placeholder="Rechercher un message..."
+              placeholder="Rechercher un objet, un contexte, un expéditeur..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className={`w-full h-10 pl-9 pr-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground ${focusClass}`}
@@ -340,232 +459,230 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
         </div>
       </Card>
 
-      {/* Grille des messages */}
+      {/* Grille conversations */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-        {/* Liste des messages */}
+        {/* Liste des conversations */}
         <div className="card col-span-1 overflow-hidden animate-fade-in border-border shadow-md">
           <div className="card-header bg-gradient-to-r from-brand/5 to-transparent border-b border-border py-3 px-4">
-            <div className="card-title text-sm font-semibold text-foreground">
-              {view === 'inbox' && '📥 Messages reçus'}
-              {view === 'sent' && '📤 Messages envoyés'}
-              {view === 'archived' && '📦 Messages archivés'}
+            <div className="card-title text-sm font-semibold text-foreground flex items-center justify-between gap-2">
+              <span>
+                {view === 'inbox' && '📥 Conversations reçues'}
+                {view === 'sent' && '📤 Conversations envoyées'}
+                {view === 'archived' && '📦 Conversations archivées'}
+              </span>
+              <span className="badge outline text-[11px]">{filteredThreads.length}</span>
             </div>
           </div>
-          <div className="card-content p-0 max-h-[500px] overflow-y-auto">
-            {filteredMessages.length === 0 ? (
+          <div className="card-content p-0 max-h-[560px] overflow-y-auto">
+            {filteredThreads.length === 0 ? (
               <div className="p-10 text-center text-muted-foreground animate-fade-in">
                 <Mail className="w-14 h-14 mx-auto mb-3 opacity-30" />
-                <p className="text-sm font-medium">Aucun message trouvé</p>
+                <p className="text-sm font-medium">Aucune conversation trouvée</p>
                 <p className="text-xs mt-1">Modifiez vos critères de recherche</p>
               </div>
             ) : (
               <div className="divide-y divide-border">
-                {filteredMessages
-                  .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-                  .map((msg, idx) => {
-                    const estNonLu = view === 'inbox' && !msg.read_at &&
-                      (Array.isArray(msg.to_id) ? !msg.read_by?.includes(userId) : msg.to_id === userId && !msg.read_at)
-                    const msgAny = msg as any; const estEnCC = msgAny.cc_id && Array.isArray(msgAny.cc_id) && msgAny.cc_id.includes(userId)
-                    const contexteMsg = parserContexteConversation(msg.conversation_id)
-
-                    return (
-                      <div role="button" tabIndex={0} onKeyDown={clavierActivation}
-                        key={msg.id}
-                        className={`p-4 cursor-pointer hover:bg-brand-soft transition-all duration-200 ${
-                          estNonLu ? 'bg-brand-soft' : ''
-                        } ${selectedMessage?.id === msg.id ? 'border-l-4 border-l-brand bg-brand-soft/30' : ''}`}
-                        onClick={() => handleMessageClick(msg)}
-                        style={{ animationDelay: `${idx * 30}ms` }}
-                      >
-                        <div className="flex items-start gap-3">
-                          <div className="w-10 h-10 rounded-full bg-brand-soft flex items-center justify-center flex-shrink-0 shadow-md">
-                            <span className="text-brand font-semibold text-sm">
-                              {getInitials(msg.from_nom.split(' ')[1] || '', msg.from_nom.split(' ')[0] || '')}
+                {filteredThreads.map((thread, idx) => {
+                  const dernier = thread.lastMessage
+                  const estMoi = dernier.from_id === userId
+                  const nomAffiche = estMoi ? `À: ${nomDestinataires(dernier)}` : dernier.from_nom
+                  const estSelectionne = selectedThreadKey === thread.key
+                  const urgent = /\[URGENT\]/i.test(thread.subject) || thread.messages.some((m) => /\[URGENT\]/i.test(m.subject))
+                  return (
+                    <div role="button" tabIndex={0} onKeyDown={clavierActivation}
+                      key={thread.key}
+                      className={`p-4 cursor-pointer hover:bg-brand-soft transition-all duration-200 ${
+                        thread.unreadCount > 0 ? 'bg-brand-soft/60' : ''
+                      } ${estSelectionne ? 'border-l-4 border-l-brand bg-brand-soft/30' : ''}`}
+                      onClick={() => handleThreadClick(thread)}
+                      style={{ animationDelay: `${idx * 25}ms` }}
+                    >
+                      <div className="flex items-start gap-3">
+                        <div className="w-10 h-10 rounded-full bg-brand-soft flex items-center justify-center flex-shrink-0 shadow-sm">
+                          <span className="text-brand font-semibold text-sm">{getInitials(nomAffiche.replace(/^À:\s*/, ''))}</span>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between flex-wrap gap-1 mb-0.5">
+                            <span className="font-semibold text-foreground text-sm truncate">{nomAffiche}</span>
+                            <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
+                              {formatDate(dernier.created_at, 'relative')}
                             </span>
                           </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between flex-wrap gap-1 mb-0.5">
-                              <span className="font-semibold text-foreground text-sm truncate">
-                                {view === 'sent' ? 'À: ' + getDestinataireNom(msg) : msg.from_nom}
+                          <p className="text-sm font-medium text-foreground truncate mb-0.5">{thread.subject}</p>
+                          <p className="text-xs text-muted-foreground truncate line-clamp-2">{dernier.body}</p>
+                          <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                            {thread.unreadCount > 0 && (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-danger-soft text-danger border border-danger/20">
+                                {thread.unreadCount} non lu{thread.unreadCount > 1 ? 's' : ''}
                               </span>
-                              <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
-                                {formatDate(msg.created_at, 'relative')}
+                            )}
+                            {thread.contexte && (
+                              <span className="badge primary text-[11px] px-2 py-0.5 inline-flex items-center gap-1">
+                                <MessageSquare className="w-3 h-3" />
+                                {thread.contexte.label}
                               </span>
-                            </div>
-                            <p className="text-sm font-medium text-foreground truncate mb-0.5">{msg.subject}</p>
-                            <p className="text-xs text-muted-foreground truncate line-clamp-2">{msg.body}</p>
-                            <div className="flex items-center gap-2 mt-2">
-                              {estNonLu && (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-danger-soft text-danger border border-danger/20 animate-pulse">
-                                  Nouveau
-                                </span>
-                              )}
-                              {estEnCC && <span className="badge outline text-[11px] px-2 py-0.5">CC</span>}
-                              {contexteMsg && (
-                                <span className="badge primary text-[11px] px-2 py-0.5">
-                                  {LIBELLES_CONTEXTE_MESSAGE[contexteMsg.type]}
-                                </span>
-                              )}
-                              {msg.attachments && msg.attachments.length > 0 && (
-                                <span className="badge outline text-[11px] px-2 py-0.5">
-                                  <Paperclip className="w-3 h-3 inline mr-0.5" />
-                                  {msg.attachments.length}
-                                </span>
-                              )}
-                            </div>
+                            )}
+                            {urgent && <span className="badge danger text-[11px] px-2 py-0.5">Urgent</span>}
+                            {thread.messages.length > 1 && (
+                              <span className="badge outline text-[11px] px-2 py-0.5">
+                                {thread.messages.length} messages
+                              </span>
+                            )}
+                            {thread.hasAttachment && (
+                              <span className="badge outline text-[11px] px-2 py-0.5">
+                                <Paperclip className="w-3 h-3 inline mr-0.5" />
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>
-                    )
-                  })}
+                    </div>
+                  )
+                })}
               </div>
             )}
           </div>
         </div>
 
-        {/* Détail du message */}
+        {/* Détail du fil */}
         <div className="card col-span-2 animate-fade-in border-border shadow-md" style={{ animationDelay: '100ms' }}>
-          {selectedMessage ? (
+          {selectedThread ? (
             <>
-              <div className="card-header bg-gradient-to-r from-brand/5 to-transparent border-b border-border flex items-center justify-between flex-wrap gap-3 py-4 px-5">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full bg-brand-soft flex items-center justify-center shadow-md">
-                    <span className="text-brand font-semibold text-base">
-                      {getInitials(selectedMessage.from_nom.split(' ')[1] || '', selectedMessage.from_nom.split(' ')[0] || '')}
-                    </span>
+              <div className="card-header bg-gradient-to-r from-brand/5 to-transparent border-b border-border flex items-start justify-between flex-wrap gap-3 py-4 px-5">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="card-title text-base font-bold text-foreground">{selectedThread.subject}</h3>
+                    {/\[URGENT\]/i.test(selectedThread.subject) && <span className="badge danger text-[11px]">Urgent</span>}
+                    {selectedThread.contexte && (
+                      <span className="badge primary text-[11px]">{selectedThread.contexte.label}</span>
+                    )}
                   </div>
-                  <div>
-                    <div className="card-title text-lg font-bold text-foreground">{selectedMessage.from_nom}</div>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {formatDate(selectedMessage.created_at, 'long')}
-                    </p>
-                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Dernier message : {formatDate(selectedThread.lastMessage.created_at, 'long')}
+                    {dernierCorrespondant && dernierCorrespondant.from_id !== userId
+                      ? ` · De ${dernierCorrespondant.from_nom}`
+                      : ` · À ${nomDestinataires(selectedThread.lastMessage)}`}
+                  </p>
                 </div>
                 <div className="flex gap-2">
-                  <button className="action-button w-8 h-8 rounded-full hover:bg-brand-soft transition-all flex items-center justify-center" onClick={() => setShowReply(!showReply)} aria-label="Répondre" title="Répondre">
-                    <Reply className="w-4 h-4" />
-                  </button>
-                  <button className="action-button w-8 h-8 rounded-full hover:bg-brand-soft transition-all flex items-center justify-center" onClick={() => handleArchiveMessage(selectedMessage.id)} aria-label="Archiver" title="Archiver">
+                  <button className="action-button w-8 h-8 rounded-full hover:bg-brand-soft transition-all flex items-center justify-center" onClick={() => handleArchiveThread(selectedThread)} aria-label="Archiver la conversation" title="Archiver la conversation">
                     <Archive className="w-4 h-4" />
                   </button>
-                  <button className="action-button w-8 h-8 rounded-full hover:bg-brand-soft transition-all flex items-center justify-center" onClick={() => handleMarkAsUnread(selectedMessage.id)} aria-label="Marquer comme non lu" title="Marquer comme non lu">
+                  <button className="action-button w-8 h-8 rounded-full hover:bg-brand-soft transition-all flex items-center justify-center" onClick={() => handleMarkThreadUnread(selectedThread)} aria-label="Marquer comme non lu" title="Marquer comme non lu">
                     <Star className="w-4 h-4" />
                   </button>
                   <button className="action-button w-8 h-8 rounded-full hover:bg-danger-soft transition-all flex items-center justify-center" onClick={() => {
-                    setMessageToDelete(selectedMessage.id)
+                    setThreadToDelete(selectedThread)
                     setShowDeleteConfirm(true)
-                  }} aria-label="Supprimer" title="Supprimer">
+                  }} aria-label="Supprimer la conversation" title="Supprimer la conversation">
                     <Trash2 className="w-4 h-4 text-danger" />
                   </button>
                 </div>
               </div>
               <div className="card-content p-5 space-y-4">
-                {contexteSelectionne && (
+                {selectedThread.contexte && (
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-brand/20 bg-brand-soft/30 p-3 text-xs">
                     <span className="text-foreground">
-                      <span className="font-semibold text-brand">{LIBELLES_CONTEXTE_MESSAGE[contexteSelectionne.type]} :</span>{' '}
-                      <span className="font-mono">{contexteSelectionne.reference}</span> — {contexteSelectionne.titre}
+                      <span className="font-semibold text-brand">{selectedThread.contexte.label} :</span>{' '}
+                      <span className="font-mono">{selectedThread.contexte.reference}</span> — {selectedThread.contexte.titre}
                     </span>
-                    {contexteSelectionne.type === 'dossier' && (
+                    {selectedThread.contexte.module && (
                       <button
                         type="button"
                         className="btn btn-xs btn-secondary"
-                        onClick={() => useAppStore.getState().setActiveModule('dossiers')}
+                        onClick={() => useAppStore.getState().setActiveModule(selectedThread.contexte!.module!)}
                       >
-                        Ouvrir les dossiers
+                        {selectedThread.contexte.actionLabel || 'Ouvrir'}
                       </button>
                     )}
-                    {contexteSelectionne.type === 'ecart' && (
-                      <button
-                        type="button"
-                        className="btn btn-xs btn-secondary"
-                        onClick={() => useAppStore.getState().setActiveModule('plans-actions')}
-                      >
-                        Ouvrir les écarts &amp; PAC
-                      </button>
-                    )}
-                    {contexteSelectionne.type === 'document' && (
-                      <button
-                        type="button"
-                        className="btn btn-xs btn-secondary"
-                        onClick={() => useAppStore.getState().setActiveModule('kit')}
-                      >
-                        Ouvrir le Kit Inspecteur
-                      </button>
-                    )}
-                  </div>
-                )}
-                <div>
-                  <h3 className="heading-3 text-foreground mb-2">{selectedMessage.subject}</h3>
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <Clock className="w-3 h-3" />
-                    {new Date(selectedMessage.created_at).toLocaleString('fr-FR')}
-                  </div>
-                  {(selectedMessage as any).cc_id && (selectedMessage as any).cc_id.length > 0 && (
-                    <div className="mt-3 p-3 bg-brand-soft rounded-lg text-xs">
-                      <span className="font-semibold text-brand">CC:</span> {(selectedMessage as any).cc_id.map((id: string) => {
-                        const u = utilisateurs.find(u => u.id === id)
-                        return u ? `${u.prenom} ${u.nom}` : id
-                      }).join(', ')}
-                    </div>
-                  )}
-                </div>
-                <div className="bg-brand-soft/30 rounded-lg p-4 max-h-[300px] overflow-y-auto">
-                  <div className="prose prose-sm max-w-none text-foreground whitespace-pre-wrap leading-relaxed">
-                    {selectedMessage.body}
-                  </div>
-                </div>
-                {selectedMessage.attachments && selectedMessage.attachments.length > 0 && (
-                  <div className="border-t border-border pt-4">
-                    <h4 className="text-sm font-semibold text-brand flex items-center gap-2 mb-2">
-                      <Paperclip className="w-4 h-4" />
-                      Pièces jointes ({selectedMessage.attachments.length})
-                    </h4>
-                    <div className="grid grid-cols-2 gap-2">
-                      {(selectedMessage.attachments || []).map((att: NonNullable<Message['attachments']>[number], i: number) => (
-                        <div key={i} className="flex items-center justify-between p-2 bg-brand-soft rounded-lg transition-all">
-                          <div className="flex items-center gap-2">
-                            <FileText className="w-4 h-4 text-brand" />
-                            <span className="text-xs truncate text-foreground">{att.nom}</span>
-                          </div>
-                          <button className="action-button w-7 h-7 rounded-full hover:bg-background transition-all flex items-center justify-center" aria-label={`Ouvrir la pièce jointe ${att.nom || ''}`.trim()} title="Ouvrir la pièce jointe" onClick={() => window.open(att.url, '_blank')}>
-                            <Download className="w-4 h-4" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
                   </div>
                 )}
 
-                {/* Zone de réponse */}
-                {showReply && (
-                  <div className="border-t border-border pt-4 mt-2 animate-fade-in">
-                    <label className="text-brand text-xs uppercase font-semibold mb-2 block">
-                      ✏️ Votre réponse
-                    </label>
-                    <textarea aria-label="Écrivez votre réponse..."
-                      value={replyContent}
-                      onChange={(e) => setReplyContent(e.target.value)}
-                      placeholder="Écrivez votre réponse..."
-                      className={`form-textarea w-full min-h-[100px] bg-gradient-to-r from-background to-brand/5 border-border text-foreground py-3 px-4 rounded-lg ${focusClass} text-sm`}
-                    />
-                    <div className="flex justify-end gap-2 mt-3">
-                      <button className="btn btn-secondary px-4 py-1.5 text-sm" onClick={() => setShowReply(false)}>Annuler</button>
-                      <button onClick={handleSendReply} disabled={!replyContent.trim()} className="btn btn-primary gap-2 px-4 py-1.5 text-sm">
-                        <Send className="w-4 h-4" />
-                        Envoyer
-                      </button>
-                    </div>
+                {/* Fil des messages */}
+                <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+                  {selectedThread.messages.map((msg) => {
+                    const estMoi = msg.from_id === userId
+                    const enCopie = estEnCopieMessage(msg, userId)
+                    return (
+                      <div
+                        key={msg.id}
+                        className={`rounded-xl border p-3 ${estMoi ? 'ml-6 sm:ml-10 border-brand/20 bg-brand-soft/20' : 'mr-6 sm:mr-10 border-border bg-background'}`}
+                      >
+                        <div className="flex items-start justify-between gap-2 flex-wrap mb-1.5">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div className="w-7 h-7 rounded-full bg-brand-soft flex items-center justify-center shrink-0">
+                              <span className="text-brand font-semibold text-[11px]">{getInitials(msg.from_nom || '?')}</span>
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-foreground truncate">
+                                {msg.from_nom}
+                                {estMoi && <span className="ml-1.5 badge outline text-[10px]">Vous</span>}
+                                {enCopie && !estMoi && <span className="ml-1.5 badge outline text-[10px]">CC</span>}
+                              </p>
+                              <p className="text-[11px] text-muted-foreground">
+                                {estMoi ? `À: ${nomDestinataires(msg)}` : `De: ${msg.from_nom}`}
+                              </p>
+                            </div>
+                          </div>
+                          <span className="text-[11px] text-muted-foreground flex items-center gap-1 shrink-0">
+                            <Clock className="w-3 h-3" />
+                            {new Date(msg.created_at).toLocaleString('fr-FR')}
+                          </span>
+                        </div>
+                        <div className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">
+                          {msg.body}
+                        </div>
+                        {msg.attachments && msg.attachments.length > 0 && (
+                          <div className="mt-2 pt-2 border-t border-border/60">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                              {msg.attachments.map((att, i) => (
+                                <div key={i} className="flex items-center justify-between p-2 bg-brand-soft/40 rounded-lg">
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <FileText className="w-3.5 h-3.5 text-brand shrink-0" />
+                                    <span className="text-xs truncate text-foreground">{att.nom}</span>
+                                  </div>
+                                  <button className="action-button w-7 h-7 rounded-full hover:bg-background transition-all flex items-center justify-center shrink-0" aria-label={`Ouvrir la pièce jointe ${att.nom || ''}`.trim()} title="Ouvrir la pièce jointe" onClick={() => window.open(att.url, '_blank')}>
+                                    <Download className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+
+                {/* Réponse intégrée au fil */}
+                <div className="border-t border-border pt-4">
+                  <label className="text-xs uppercase font-semibold text-brand mb-2 block">
+                    Répondre{dernierCorrespondant && dernierCorrespondant.from_id !== userId ? ` à ${dernierCorrespondant.from_nom}` : ''}
+                  </label>
+                  <textarea aria-label="Écrivez votre réponse..."
+                    value={replyContent}
+                    onChange={(e) => setReplyContent(e.target.value)}
+                    placeholder="Écrivez votre réponse..."
+                    className={`form-textarea w-full min-h-[90px] bg-background border-border text-foreground py-3 px-4 rounded-lg ${focusClass} text-sm`}
+                  />
+                  <div className="flex items-center justify-between gap-2 mt-3 flex-wrap">
+                    <span className="text-[11px] text-muted-foreground">
+                      La réponse reste dans ce fil{selectedThread.contexte ? ' contextuel' : ''} et notifie le destinataire.
+                    </span>
+                    <button onClick={handleSendReply} disabled={!replyContent.trim()} className="btn btn-primary gap-2 px-4 py-1.5 text-sm">
+                      <Send className="w-4 h-4" />
+                      Envoyer
+                    </button>
                   </div>
-                )}
+                </div>
               </div>
             </>
           ) : (
             <div className="flex flex-col items-center justify-center py-16 text-muted-foreground animate-fade-in">
               <Mail className="w-20 h-20 mb-4 opacity-20" />
-              <p className="text-lg font-medium text-foreground/60">Sélectionnez un message</p>
-              <p className="text-sm mt-1">Choisissez un message dans la liste pour afficher son contenu</p>
+              <p className="text-lg font-medium text-foreground/60">Sélectionnez une conversation</p>
+              <p className="text-sm mt-1">Choisissez une conversation dans la liste pour afficher son fil et répondre</p>
             </div>
           )}
         </div>
