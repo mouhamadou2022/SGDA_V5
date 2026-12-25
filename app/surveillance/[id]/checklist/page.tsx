@@ -500,6 +500,30 @@ export default function ChecklistPage() {
     const mode = vueChecklist.mode;
     const typesChecklists = decisionChecklists.types;
 
+    if (mode === 'aucune') {
+      return {
+        component: (
+          <div className="card p-8 text-center space-y-3">
+            <ClipboardList className="w-10 h-10 mx-auto text-muted-foreground" aria-hidden="true" />
+            <h2 className="text-lg font-semibold text-foreground">Aucune checklist à réaliser</h2>
+            <p className="text-sm text-muted-foreground max-w-xl mx-auto">
+              Il n’y a actuellement aucun écart ouvert ni aucune action corrective (PAC) active à suivre pour cette surveillance.
+              Les checklists « Suivi des écarts » et « Mise en œuvre PAC » ne sont pas activées.
+            </p>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => router.push(`/surveillance/${surveillanceId}`)}
+            >
+              Retour à la surveillance
+            </button>
+          </div>
+        ),
+        title: 'Checklist sans objet',
+        icon: ClipboardList,
+      };
+    }
+
     if (mode === 'mixte') {
       return {
         component: (

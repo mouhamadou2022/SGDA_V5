@@ -290,7 +290,7 @@ export default function SurveillanceDetailPage() {
   };
 
   // Navigation checklist avec logique SGS
-  const navigateToChecklist = (type: 'standard' | 'sgs' | 'suivi' | 'pac' | 'mixte') => {
+  const navigateToChecklist = (type: 'standard' | 'sgs' | 'suivi' | 'pac' | 'mixte' | 'aucune') => {
     router.push(`/surveillance/${surveillanceId}/checklist?type=${type}`);
   };
 
@@ -320,6 +320,10 @@ export default function SurveillanceDetailPage() {
     }
     if (decision.mode === 'pac') {
       navigateToChecklist('pac');
+      return;
+    }
+    if (decision.mode === 'aucune') {
+      navigateToChecklist('aucune');
       return;
     }
     if (decision.mode === 'sgs') {

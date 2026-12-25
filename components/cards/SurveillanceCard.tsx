@@ -349,7 +349,7 @@ export function SurveillanceCard({
   }
 
   // Navigation checklist : décision centralisée (mission, portée, briques remplies)
-  const navigateToChecklist = (type: 'standard' | 'sgs' | 'suivi' | 'pac' | 'mixte') => {
+  const navigateToChecklist = (type: 'standard' | 'sgs' | 'suivi' | 'pac' | 'mixte' | 'aucune') => {
     if (onViewChecklist) {
       onViewChecklist()
     } else {
@@ -358,9 +358,13 @@ export function SurveillanceCard({
   }
 
   const handleChecklistAction = () => {
+    const ecartsActifs = useAppStore.getState().ecarts.filter(
+      e => e.aerodrome_id === surveillance.aerodrome_id && e.statut !== 'cloture',
+    )
     const decision = deciderChecklistsSurveillance({
       type: surveillance.type,
       portee: surveillance.portee,
+      ecartsActifs,
       checklistsPersistees: {
         suivi_ecarts: ((surveillance as unknown as Record<string, any>).checklist_suivi_ecarts?.items?.length ?? 0) > 0,
         pac: ((surveillance as unknown as Record<string, any>).checklist_pac?.items?.length ?? 0) > 0,
