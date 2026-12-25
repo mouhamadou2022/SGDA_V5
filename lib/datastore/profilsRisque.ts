@@ -9,9 +9,20 @@ import { DatastoreResult } from './_shared';
 // PROFILS RISQUE
 // ─────────────────────────────────────────────────────────────
 
+function mapperProfilRow(row: Record<string, unknown>): ProfilRisque {
+  const brut = row as unknown as ProfilRisque & { conformite_continue?: unknown }
+  return {
+    ...brut,
+    conformiteContinue: brut.conformiteContinue ?? (brut.conformite_continue as ProfilRisque['conformiteContinue']),
+  }
+}
+
 export async function fetchProfilsRisque(): Promise<DatastoreResult<ProfilRisque[]>> {
   const { data, error } = await supabase.from('profils_risque').select('*')
-  return { data: data as ProfilRisque[] | null, error: error?.message ?? null }
+  return {
+    data: data ? (data as Record<string, unknown>[]).map(mapperProfilRow) : null,
+    error: error?.message ?? null,
+  }
 }
 
 export async function upsertProfilRisque(profil: ProfilRisque): Promise<DatastoreResult<ProfilRisque>> {
@@ -33,6 +44,10 @@ export async function upsertProfilRisque(profil: ProfilRisque): Promise<Datastor
   const payload: Record<string, unknown> = {}
   for (const col of allowedCols) {
     if (profil[col as keyof ProfilRisque] !== undefined) payload[col] = profil[col as keyof ProfilRisque]
+  }
+  // Champ camelCase côté app → colonne snake_case en base.
+  if (profil.conformiteContinue !== undefined) {
+    payload.conformite_continue = profil.conformiteContinue
   }
   const { data, error } = await supabase
     .from('profils_risque')

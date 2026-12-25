@@ -234,6 +234,7 @@ export async function GET(request: Request) {
           tendance,
           computed_at: now,
           historical_scores: historyAvecJour,
+          conformite_continue: moteur.conformiteContinue,
           incident_prediction_3m: incidentPred.probability3m,
           incident_prediction_6m: incidentPred.probability6m,
           incident_prediction_12m: incidentPred.probability12m,

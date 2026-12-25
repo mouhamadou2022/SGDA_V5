@@ -136,4 +136,22 @@ describe('calculerConformiteGlissante', () => {
     expect(r.conformiteContinue?.scoreGlobal).toBe(80)
     expect(r.conformiteContinue?.domaines.OPS?.score).toBe(86)
   })
+
+  test('un écart critique non soldé plafonne C3 à 59', () => {
+    const r = computeProfilScore({
+      aerodrome: { type: 'national', maturite_sgs: 60 },
+      ecarts: [{
+        id: 'ec-crit', aerodrome_id: 'a1', domaine: 'OPS', reference: 'E1',
+        libelle: 'Écart critique', niveau_risque: 'critique', statut: 'ouvert',
+        delai_pac: '2027-01-01', delai_regularisation: '2027-12-31', inspecteur_ref_id: '',
+      }],
+      evenements: [],
+      surveillances: [{
+        date_debut: '2026-06-01', statut: 'checklist_signee', score_global: 85,
+        conformite_domaines: { OPS: domaine({ code: 'OPS', score: 86, taux: 80 }) },
+      }],
+    })
+    expect(r.c3).toBeLessThanOrEqual(59)
+    expect(r.c3PlafonneCritique).toBe(true)
+  })
 })

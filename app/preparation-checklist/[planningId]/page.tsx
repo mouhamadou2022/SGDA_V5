@@ -721,12 +721,16 @@ function StandardContent({
     }),
     [aerodrome, sgsApplicable, seuilsSgs],
   );
-  const sgsTemplate = useMemo(
-    () => buildSGSTemplateFromMaster(masterChecklists, aerodrome?.sgs_checklist_template as any, {
-      codePreferer: codeSgsPourMission(planningType),
-    }),
-    [masterChecklists, aerodrome?.sgs_checklist_template, planningType],
-  );
+  const sgsTemplate = useMemo(() => {
+    const code = codeSgsPourMission(planningType)
+    const elementsCibles = code === 'SGS_CONTINUE' && ciblageSgs.sgsApplicable
+      ? ciblageSgs.elementsCibles
+      : null
+    return buildSGSTemplateFromMaster(masterChecklists, aerodrome?.sgs_checklist_template as any, {
+      codePreferer: code,
+      elementsCibles,
+    })
+  }, [masterChecklists, aerodrome?.sgs_checklist_template, planningType, ciblageSgs]);
 
   const hasSGSDomain = (planning?.portee || []).some(p => p.toUpperCase() === 'SGS') && sgsApplicable;
 
@@ -914,12 +918,16 @@ export default function PreparationChecklistPage() {
     }),
     [aerodrome, sgsApplicable, seuilsSgs],
   );
-  const sgsTemplate = useMemo(
-    () => buildSGSTemplateFromMaster(masterChecklists, aerodrome?.sgs_checklist_template as any, {
-      codePreferer: codeSgsPourMission(planning?.type),
-    }),
-    [masterChecklists, aerodrome?.sgs_checklist_template, planning?.type],
-  );
+  const sgsTemplate = useMemo(() => {
+    const code = codeSgsPourMission(planning?.type)
+    const elementsCibles = code === 'SGS_CONTINUE' && ciblageSgs.sgsApplicable
+      ? ciblageSgs.elementsCibles
+      : null
+    return buildSGSTemplateFromMaster(masterChecklists, aerodrome?.sgs_checklist_template as any, {
+      codePreferer: code,
+      elementsCibles,
+    })
+  }, [masterChecklists, aerodrome?.sgs_checklist_template, planning?.type, ciblageSgs]);
 
   // ── États ──────────────────────────────────────────────────
   const [standardDomaines, setStandardDomaines] = useState<DomaineChecklist[]>([]);

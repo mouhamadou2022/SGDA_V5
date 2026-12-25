@@ -70,6 +70,8 @@ export interface PlanningGeneratorParams {
   historiqueScoresSgs?: number[]
   /** Surcharges de seuils SGS (ia_thresholds). */
   seuilsSgs?: Partial<SeuilsSgs> | null
+  /** Nombre d'événements critiques récents (suspend le crédit SGS). */
+  evenementsCritiquesRecents?: number
 }
 
 export function genererPlanning(params: PlanningGeneratorParams): PlanningProposal[] {
@@ -79,6 +81,7 @@ export function genererPlanning(params: PlanningGeneratorParams): PlanningPropos
     homologations = [], planningsActifs = [], surveillances = [],
     suggestionsAerorisq = [], rejetsN1 = [],
     maturite_sgs_detaillee, historiqueScoresSgs, seuilsSgs,
+    evenementsCritiquesRecents = 0,
   } = params
   const propositions: PlanningProposal[] = []
   const regles = lireReglesMetier().planning
@@ -105,6 +108,7 @@ export function genererPlanning(params: PlanningGeneratorParams): PlanningPropos
     seuils: seuilsSgs,
     signauxCritiques: {
       ecartsCritiques: nbEcartsCritiques,
+      evenementsCritiquesRecents,
       degradationBrutale: profilRisque?.niveau === 'critique'
         || (typeof profilRisque?.score_global === 'number' && profilRisque.score_global < 30),
     },

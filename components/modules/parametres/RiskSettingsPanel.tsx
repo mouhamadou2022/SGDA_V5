@@ -14,6 +14,8 @@ import { confirmDialog } from '@/lib/confirmDialog'
 import { fetchThresholds, upsertThreshold, fetchAppSetting, saveAppSetting } from '@/lib/datastore'
 import { weightController } from '@/lib/ia/weightController'
 import { thresholdController } from '@/lib/ia/thresholdController'
+import { BORNES_SEUILS_SGS, CLES_THRESHOLDS_SGS, type SeuilsSgs } from '@/lib/sgs/ciblage'
+import { calibrerSeuilsSgs } from '@/lib/sgs/calibrationSeuils'
 import {
   CRITERES_POIDS,
   DEFAULT_RISK_PARAMETERS,
@@ -41,6 +43,16 @@ const LIBELLE_STATUT: Record<StatutSync, string> = {
   local: 'Serveur momentanément indisponible : paramètres appliqués sur ce poste.',
 }
 
+const SGS_SEUILS_UI: Array<{ cle: keyof SeuilsSgs; label: string; aide: string }> = [
+  { cle: 'seuilElementFaible', label: 'Seuil élément faible', aide: 'Score sous lequel un élément PAOE est ciblé.' },
+  { cle: 'seuilComposanteFaible', label: 'Seuil composante faible', aide: 'Score sous lequel une composante est faible.' },
+  { cle: 'seuilBaisseElement', label: 'Baisse élément', aide: 'Delta (points) déclenchant un ciblage.' },
+  { cle: 'seuilBaisseComposante', label: 'Baisse composante', aide: 'Delta (points) déclenchant un renforcement.' },
+  { cle: 'seuilCreditGlobal', label: 'Seuil crédit global', aide: 'Maturité minimale pour accorder un crédit SGS.' },
+  { cle: 'seuilCouvertureMin', label: 'Couverture minimale', aide: 'Part minimale d’éléments évalués (0-1).' },
+  { cle: 'creditMax', label: 'Crédit SGS maximal', aide: 'Allègement maximal des autres domaines (0-0,5).' },
+]
+
 function resumeChangement(entry: RiskParameterHistoryEntry): string {
   const morceaux: string[] = []
   for (const c of CRITERES_POIDS) {
@@ -55,6 +67,11 @@ function resumeChangement(entry: RiskParameterHistoryEntry): string {
   for (const code of ['C1', 'C2', 'C3', 'C4', 'C5'] as const) {
     if (t1.cSeuils[code] !== t2.cSeuils[code]) morceaux.push(`seuil ${code} ${t1.cSeuils[code]}→${t2.cSeuils[code]}`)
   }
+  for (const s of SGS_SEUILS_UI) {
+    const a1 = entry.avant.sgs?.[s.cle]
+    const a2 = entry.apres.sgs?.[s.cle]
+    if (a1 !== a2) morceaux.push(`${s.label} ${a1}→${a2}`)
+  }
   return morceaux.length > 0 ? morceaux.join(' · ') : 'Aucune valeur modifiée'
 }
 
@@ -66,6 +83,7 @@ export function RiskSettingsPanel({ user }: { user: AuthUser }) {
   const [raison, setRaison] = useState('')
   const [errors, setErrors] = useState<string[]>([])
   const [statut, setStatut] = useState<StatutSync>('idle')
+  const [messageCalibrageSgs, setMessageCalibrageSgs] = useState('')
 
   useEffect(() => {
     let actif = true
@@ -104,6 +122,27 @@ export function RiskSettingsPanel({ user }: { user: AuthUser }) {
     setStatut('idle')
   }
 
+  const modifierSeuilSgs = (key: keyof SeuilsSgs, valeur: number) => {
+    setDraft(d => ({ ...d, sgs: { ...d.sgs, [key]: valeur } }))
+    setStatut('idle')
+    setMessageCalibrageSgs('')
+  }
+
+  const calibrerSgsDepuisHistorique = () => {
+    const aerodromes = useAppStore.getState().aerodromes || []
+    const res = calibrerSeuilsSgs(
+      aerodromes.map(a => a.maturite_sgs_detaille as never),
+      draft.sgs,
+    )
+    setDraft(d => ({ ...d, sgs: res.seuils }))
+    setStatut('idle')
+    setMessageCalibrageSgs(
+      res.ajustements.length > 0
+        ? `${res.ajustements.join(' ')} (${res.stats.creditsAccordes} crédit(s) analysé(s), ${res.stats.fauxCredits} faux crédit(s)).`
+        : 'Aucun ajustement proposé.',
+    )
+  }
+
   const appliquerParametres = useCallback(async (
     cible: RiskParameters,
     raisonBrute: string,
@@ -130,6 +169,8 @@ export function RiskSettingsPanel({ user }: { user: AuthUser }) {
         upsertThreshold(`cSeuils.${code}`, apres.thresholds.cSeuils[code], 'riskProfile', raisonFinale)),
       upsertThreshold('scoreAlerteImmediate', apres.thresholds.scoreAlerteImmediate, 'recommendation', raisonFinale),
       upsertThreshold('scoreAlerteCorrectif', apres.thresholds.scoreAlerteCorrectif, 'recommendation', raisonFinale),
+      ...Object.entries(CLES_THRESHOLDS_SGS).map(([cle, parametre]) =>
+        upsertThreshold(parametre, apres.sgs[cle as keyof SeuilsSgs], 'recommendation', raisonFinale)),
     ])
     const erreurDb = upserts.find(r => r.error)?.error ?? null
 
@@ -168,8 +209,8 @@ export function RiskSettingsPanel({ user }: { user: AuthUser }) {
       module: 'parametres',
       entite_type: 'parametres_risque',
       entite_id: RISK_PARAMETERS_SETTING_KEY,
-      entite_nom: 'Poids C1-C5 et seuils',
-      details: { raison: raisonFinale, resume: resumeChangement(entree), poids: apres.weights, seuils: apres.thresholds },
+      entite_nom: 'Poids C1-C5, seuils et seuils SGS',
+      details: { raison: raisonFinale, resume: resumeChangement(entree), poids: apres.weights, seuils: apres.thresholds, seuilsSgs: apres.sgs },
     })
   }, [saved, history, user, addAuditLog])
 
@@ -183,9 +224,11 @@ export function RiskSettingsPanel({ user }: { user: AuthUser }) {
         scoreAlerteImmediate: DEFAULT_RISK_PARAMETERS.thresholds.scoreAlerteImmediate,
         scoreAlerteCorrectif: DEFAULT_RISK_PARAMETERS.thresholds.scoreAlerteCorrectif,
       },
+      sgs: { ...DEFAULT_RISK_PARAMETERS.sgs },
     })
     setErrors([])
     setStatut('idle')
+    setMessageCalibrageSgs('')
   }
 
   const restaurer = async (entry: RiskParameterHistoryEntry) => {
@@ -301,6 +344,49 @@ export function RiskSettingsPanel({ user }: { user: AuthUser }) {
                 className="form-input w-24 text-sm py-1.5 mt-2 text-right"
               />
             </label>
+          </div>
+        </div>
+      </Card>
+
+      <Card icon={<SlidersHorizontal className="w-4 h-4 text-brand" aria-hidden="true" />} title="Seuils SGS (crédit conditionnel)">
+        <div className="space-y-4">
+          <p className="text-xs text-foreground/70">
+            Ces seuils pilotent le ciblage PAOE et le crédit SGS accordé aux autres domaines. Les seuils de niveau
+            PAOE (Absent → Efficace) restent fixes ; seuls les déclencheurs sont bornés et surchargeables ici.
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+            {SGS_SEUILS_UI.map(s => {
+              const [min, max] = BORNES_SEUILS_SGS[s.cle]
+              const pas = s.cle === 'creditMax' || s.cle === 'seuilCouvertureMin' ? 0.01 : 1
+              return (
+                <label key={s.cle} className="rounded-xl border border-border p-3 block">
+                  <span className="block text-sm font-medium text-foreground">{s.label}</span>
+                  <span className="block text-xs text-foreground/70 mt-0.5">{s.aide}</span>
+                  <span className="mt-2 flex items-center gap-2">
+                    <input
+                      type="number"
+                      min={min}
+                      max={max}
+                      step={pas}
+                      value={draft.sgs[s.cle]}
+                      onChange={e => modifierSeuilSgs(s.cle, e.target.value === '' ? 0 : Number(e.target.value))}
+                      aria-label={s.label}
+                      className="form-input w-28 text-sm py-1.5 text-right"
+                    />
+                    <span className="text-xs text-foreground/70">[{min} – {max}]</span>
+                  </span>
+                </label>
+              )
+            })}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={calibrerSgsDepuisHistorique} className="btn btn-secondary btn-sm gap-1.5">
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+              Proposer un calibrage depuis l’historique SGS
+            </button>
+            {messageCalibrageSgs && (
+              <p className="text-[11px] text-foreground/80" role="status" aria-live="polite">{messageCalibrageSgs}</p>
+            )}
           </div>
         </div>
       </Card>

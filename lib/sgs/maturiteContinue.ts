@@ -19,6 +19,7 @@ import {
   computeSGSElementScore,
   getPAOENiveauFromScore,
   type EvaluationSGS,
+  type MaturiteDeclareeSgs,
   type MaturiteSGSDetaillee,
   type PAOELevel,
   type SGSQuestion,
@@ -26,13 +27,14 @@ import {
   type SourceMaturiteSgs,
 } from '@/types/checklist'
 
-export type { SnapshotMaturiteSgs, SourceMaturiteSgs }
+export type { MaturiteDeclareeSgs, SnapshotMaturiteSgs, SourceMaturiteSgs }
 
 export interface MaturiteSgsDetailleeEtendue extends MaturiteSGSDetaillee {
   historique?: SnapshotMaturiteSgs[]
   confiance?: number
   couvertureDerniereEvaluation?: number
   sourceDerniereEvaluation?: SourceMaturiteSgs | string
+  declaree?: MaturiteDeclareeSgs
 }
 
 interface QuestionDetail {
@@ -366,6 +368,25 @@ export function construireMaturiteContinue(
   }
   resultat.confiance = calculerConfiance(resultat, historique, options.referenceDate ?? dateSnapshot)
   return resultat
+}
+
+/**
+ * Attache une maturité déclarée par l'exploitant à la fiche sans modifier la
+ * maturité officielle (constatée) ni le crédit SGS. Elle reste consultable
+ * pour comparaison / validation ultérieure par l'inspecteur.
+ */
+export function attacherMaturiteDeclaree(
+  actuelle: MaturiteSGSDetaillee | null | undefined,
+  declaree: MaturiteDeclareeSgs,
+): MaturiteSgsDetailleeEtendue {
+  const score = Math.max(0, Math.min(100, Math.round(Number(declaree.scoreGlobal) || 0)))
+  const base: MaturiteSgsDetailleeEtendue = actuelle
+    ? { ...(actuelle as MaturiteSgsDetailleeEtendue) }
+    : { composantes: {}, scoreGlobal: 0, evalueLe: declaree.date, evaluePar: '' }
+  return {
+    ...base,
+    declaree: { ...declaree, scoreGlobal: score, source: 'auto_evaluation' },
+  }
 }
 
 /** Expose le score PAOE d'un niveau (utile aux tests/consommateurs). */

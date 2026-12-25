@@ -139,7 +139,25 @@ export default function AdminInspecteurDashboard({ aerodrome, iaAnalysis, isLoad
               {aerodrome.statut_sgs === 'non_applicable' ? (
                 <span className="badge neutral">Non applicable</span>
               ) : (
-                <SgsMaturiteBadge score={aerodrome.maturite_sgs} />
+                <>
+                  <SgsMaturiteBadge score={aerodrome.maturite_sgs} />
+                  {aerodrome.maturite_sgs_detaille && (
+                    <span className="block text-[11px] text-foreground/70 mt-0.5">
+                      Lissée {aerodrome.maturite_sgs_detaille.scoreGlobal}%
+                      {typeof aerodrome.maturite_sgs_detaille.confiance === 'number'
+                        ? ` · confiance ${aerodrome.maturite_sgs_detaille.confiance}%`
+                        : ''}
+                      {aerodrome.maturite_sgs_detaille.historique?.length
+                        ? ` · ${aerodrome.maturite_sgs_detaille.historique.length} éval.`
+                        : ''}
+                    </span>
+                  )}
+                  {aerodrome.maturite_sgs_detaille?.declaree && (
+                    <span className="block text-[11px] text-warning mt-0.5">
+                      Déclarée exploitant : {Math.round(aerodrome.maturite_sgs_detaille.declaree.scoreGlobal)} %
+                    </span>
+                  )}
+                </>
               )}
             </Champ>
           )}

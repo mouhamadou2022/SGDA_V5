@@ -50,7 +50,7 @@ export const SEUILS_SGS_DEFAUT: SeuilsSgs = {
   creditMax: 0.35,
 }
 
-const BORNES_SEUILS: Record<keyof SeuilsSgs, [number, number]> = {
+export const BORNES_SEUILS_SGS: Record<keyof SeuilsSgs, [number, number]> = {
   seuilElementFaible: [55, 80],
   seuilComposanteFaible: [55, 80],
   seuilBaisseElement: [5, 25],
@@ -58,6 +58,17 @@ const BORNES_SEUILS: Record<keyof SeuilsSgs, [number, number]> = {
   seuilCreditGlobal: [70, 90],
   seuilCouvertureMin: [0.5, 1],
   creditMax: [0, 0.5],
+}
+
+/** Clés `ia_thresholds` associées aux seuils SGS. */
+export const CLES_THRESHOLDS_SGS: Record<keyof SeuilsSgs, string> = {
+  seuilElementFaible: 'sgs_seuil_element_faible',
+  seuilComposanteFaible: 'sgs_seuil_composante_faible',
+  seuilBaisseElement: 'sgs_seuil_baisse_element',
+  seuilBaisseComposante: 'sgs_seuil_baisse_composante',
+  seuilCreditGlobal: 'sgs_seuil_credit_global',
+  seuilCouvertureMin: 'sgs_seuil_couverture_min',
+  creditMax: 'sgs_credit_max',
 }
 
 function borner(valeur: number, min: number, max: number): number {
@@ -70,7 +81,7 @@ export function qualifierSeuilsSgs(partiel?: Partial<SeuilsSgs> | null): SeuilsS
   for (const cle of Object.keys(SEUILS_SGS_DEFAUT) as Array<keyof SeuilsSgs>) {
     const brut = partiel[cle]
     if (brut == null || !Number.isFinite(Number(brut))) continue
-    const [min, max] = BORNES_SEUILS[cle]
+    const [min, max] = BORNES_SEUILS_SGS[cle]
     resultat[cle] = cle === 'creditMax' || cle === 'seuilCouvertureMin'
       ? borner(Number(brut), min, max)
       : Math.round(borner(Number(brut), min, max))
@@ -80,22 +91,18 @@ export function qualifierSeuilsSgs(partiel?: Partial<SeuilsSgs> | null): SeuilsS
 
 /** Extrait les surcharges `sgs_*` depuis les lignes ia_thresholds. */
 export function extraireSeuilsSgs(
-  rows: Array<{ parametre: string; valeur: number }> | null | undefined,
+  rows: Array<{ parametre: string; valeur: number | string }> | null | undefined,
 ): SeuilsSgs {
-  const map: Record<string, keyof SeuilsSgs> = {
-    sgs_seuil_element_faible: 'seuilElementFaible',
-    sgs_seuil_composante_faible: 'seuilComposanteFaible',
-    sgs_seuil_baisse_element: 'seuilBaisseElement',
-    sgs_seuil_baisse_composante: 'seuilBaisseComposante',
-    sgs_seuil_credit_global: 'seuilCreditGlobal',
-    sgs_seuil_couverture_min: 'seuilCouvertureMin',
-    sgs_credit_max: 'creditMax',
+  const map: Record<string, keyof SeuilsSgs> = {}
+  for (const cle of Object.keys(CLES_THRESHOLDS_SGS) as Array<keyof SeuilsSgs>) {
+    map[CLES_THRESHOLDS_SGS[cle]] = cle
   }
   const partiel: Partial<SeuilsSgs> = {}
   for (const r of rows || []) {
     const cle = map[String(r?.parametre || '').trim()]
-    if (cle && typeof r.valeur === 'number' && Number.isFinite(r.valeur)) {
-      partiel[cle] = r.valeur
+    const valeur = Number(r?.valeur)
+    if (cle && Number.isFinite(valeur)) {
+      partiel[cle] = valeur
     }
   }
   return qualifierSeuilsSgs(partiel)
@@ -105,6 +112,35 @@ export interface SignauxCritiquesSgs {
   ecartsCritiques?: number
   evenementsCritiquesRecents?: number
   degradationBrutale?: boolean
+}
+
+/**
+ * Compte les événements critiques récents non clôturés d'un aérodrome :
+ * un tel signal suspend immédiatement le crédit SGS (même si la maturité
+ * stockée est encore mature).
+ */
+export function compterEvenementsCritiquesRecents(
+  evenements: Array<{
+    aerodrome_id?: string | null
+    gravite?: string | null
+    statut?: string | null
+    date?: string | null
+    created_at?: string | null
+  }> | null | undefined,
+  aerodromeId: string,
+  jours = 90,
+  now: number = Date.now(),
+): number {
+  const seuil = now - Math.max(1, jours) * 86400000
+  return (evenements || []).filter((e) => {
+    if (!e || e.aerodrome_id !== aerodromeId) return false
+    if (String(e.gravite || '').toLowerCase() !== 'critique') return false
+    const statut = String(e.statut || '').toLowerCase()
+    if (statut === 'cloture' || statut === 'refuse') return false
+    const brut = e.date || e.created_at
+    const t = brut ? new Date(brut).getTime() : NaN
+    return Number.isFinite(t) && t >= seuil
+  }).length
 }
 
 export interface OptionsCiblageSgs {

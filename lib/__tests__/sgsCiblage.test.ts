@@ -8,6 +8,7 @@ import {
   calculerCiblageSgs,
   calculerSeuilsSgsDynamiques,
   codeSgsPourMission,
+  compterEvenementsCritiquesRecents,
   extraireSeuilsSgs,
   filtrerTemplateSGSParElements,
   qualifierSeuilsSgs,
@@ -152,5 +153,17 @@ describe('allègement de portée par le crédit SGS', () => {
   test('socle conservé : jamais moins de 2 domaines non-SGS', () => {
     expect(allegerPorteeAutresDomaines(['SLI', 'PHY'], 0.35)).toEqual(['SLI', 'PHY'])
     expect(allegerPorteeAutresDomaines(['SGS', 'SLI', 'PHY'], 0.35)).toEqual(['SGS', 'SLI', 'PHY'])
+  })
+
+  test('événements critiques récents : seuls les non clôturés des 90 derniers jours comptent', () => {
+    const now = new Date('2026-06-01T00:00:00.000Z').getTime()
+    const evenements = [
+      { aerodrome_id: 'a1', gravite: 'critique', statut: 'ouvert', date: '2026-05-01T00:00:00.000Z' },
+      { aerodrome_id: 'a1', gravite: 'critique', statut: 'cloture', date: '2026-05-01T00:00:00.000Z' },
+      { aerodrome_id: 'a1', gravite: 'critique', statut: 'ouvert', date: '2025-01-01T00:00:00.000Z' },
+      { aerodrome_id: 'a2', gravite: 'critique', statut: 'ouvert', date: '2026-05-01T00:00:00.000Z' },
+      { aerodrome_id: 'a1', gravite: 'eleve', statut: 'ouvert', date: '2026-05-01T00:00:00.000Z' },
+    ]
+    expect(compterEvenementsCritiquesRecents(evenements, 'a1', 90, now)).toBe(1)
   })
 })

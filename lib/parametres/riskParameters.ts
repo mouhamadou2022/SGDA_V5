@@ -4,6 +4,13 @@
 // et sur AGENTS.md (C1:20, C2:25, C3:20, C4:20, C5:15).
 
 import { DEFAULT_WEIGHTS, qualifierPoids, type WeightMap } from '../ia/weightController'
+import {
+  BORNES_SEUILS_SGS,
+  SEUILS_SGS_DEFAUT,
+  extraireSeuilsSgs,
+  qualifierSeuilsSgs,
+  type SeuilsSgs,
+} from '../sgs/ciblage'
 
 export interface RiskWeights {
   c1: number
@@ -23,6 +30,8 @@ export interface RiskThresholds {
 export interface RiskParameters {
   weights: RiskWeights
   thresholds: RiskThresholds
+  /** Seuils dynamiques du crédit SGS (lecture/écriture ia_thresholds sgs_*). */
+  sgs: SeuilsSgs
 }
 
 export interface RiskParameterHistoryEntry {
@@ -60,6 +69,7 @@ export const DEFAULT_RISK_PARAMETERS: RiskParameters = {
     scoreAlerteImmediate: DEFAULT_RISK_THRESHOLDS.scoreAlerteImmediate,
     scoreAlerteCorrectif: DEFAULT_RISK_THRESHOLDS.scoreAlerteCorrectif,
   },
+  sgs: { ...SEUILS_SGS_DEFAUT },
 }
 
 export const CRITERES_POIDS: readonly { key: keyof RiskWeights; code: string; label: string; description: string }[] = [
@@ -102,6 +112,7 @@ export function normaliserParametresRisque(raw: unknown): RiskParameters {
     C5: borner(nombre(cs.C5, DEFAULT_RISK_THRESHOLDS.cSeuils.C5), 10, 95),
   }
 
+  const sgsBrut = r.sgs && typeof r.sgs === 'object' ? r.sgs as Partial<SeuilsSgs> : {}
   return {
     weights: {
       c1: Number(poids.c1) || DEFAULT_RISK_PARAMETERS.weights.c1,
@@ -115,6 +126,7 @@ export function normaliserParametresRisque(raw: unknown): RiskParameters {
       scoreAlerteImmediate: borner(nombre(t.scoreAlerteImmediate, DEFAULT_RISK_THRESHOLDS.scoreAlerteImmediate), 0, 100),
       scoreAlerteCorrectif: borner(nombre(t.scoreAlerteCorrectif, DEFAULT_RISK_THRESHOLDS.scoreAlerteCorrectif), 0, 100),
     },
+    sgs: qualifierSeuilsSgs(sgsBrut),
   }
 }
 
@@ -142,6 +154,16 @@ export function validerParametresRisque(params: RiskParameters): string[] {
   }
   if (Number.isFinite(scoreAlerteImmediate) && Number.isFinite(scoreAlerteCorrectif) && scoreAlerteImmediate >= scoreAlerteCorrectif) {
     erreurs.push('Le score d’alerte immédiate doit être strictement inférieur au score d’alerte correctif.')
+  }
+  if (params.sgs && typeof params.sgs === 'object') {
+    for (const cle of Object.keys(SEUILS_SGS_DEFAUT) as Array<keyof SeuilsSgs>) {
+      const brut = params.sgs[cle]
+      const v = nombre(brut, NaN)
+      const [min, max] = BORNES_SEUILS_SGS[cle]
+      if (!Number.isFinite(v) || v < min || v > max) {
+        erreurs.push(`Le seuil SGS ${cle} doit être compris entre ${min} et ${max}.`)
+      }
+    }
   }
   return erreurs
 }
@@ -173,6 +195,7 @@ export function extraireParametresDepuisThresholds(
     C4: find('cSeuils.C4') ?? DEFAULT_RISK_THRESHOLDS.cSeuils.C4,
     C5: find('cSeuils.C5') ?? DEFAULT_RISK_THRESHOLDS.cSeuils.C5,
   }
+  const sgsRows = lignes.filter(r => typeof r.parametre === 'string' && r.parametre.startsWith('sgs_'))
   return normaliserParametresRisque({
     weights: partiels,
     thresholds: {
@@ -180,6 +203,7 @@ export function extraireParametresDepuisThresholds(
       scoreAlerteImmediate: find('scoreAlerteImmediate') ?? DEFAULT_RISK_THRESHOLDS.scoreAlerteImmediate,
       scoreAlerteCorrectif: find('scoreAlerteCorrectif') ?? DEFAULT_RISK_THRESHOLDS.scoreAlerteCorrectif,
     },
+    sgs: extraireSeuilsSgs(sgsRows),
   })
 }
 

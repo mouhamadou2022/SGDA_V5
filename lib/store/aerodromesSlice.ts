@@ -55,6 +55,13 @@ export interface Aerodrome {
     confiance?: number;
     couvertureDerniereEvaluation?: number;
     sourceDerniereEvaluation?: string;
+    declaree?: {
+      scoreGlobal: number;
+      date: string;
+      campagneId?: string;
+      titre?: string;
+      source: 'auto_evaluation';
+    };
   }
   statut_sgs?: 'complet' | 'simplifie' | 'non_applicable'
   statut: 'brouillon' | 'actif' | 'suspendu' | 'ferme'

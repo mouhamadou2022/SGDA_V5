@@ -854,3 +854,10 @@ ALTER TABLE public.surveillances
 
 COMMENT ON COLUMN public.surveillances.conformite_domaines IS
   'Conformité par domaine calculée à la signature standard (SA/NS/NV/NA, progression, score 0-100)';
+
+-- Conformité glissante persistée sur le profil (C3 + détail par domaine).
+ALTER TABLE public.profils_risque
+  ADD COLUMN IF NOT EXISTS conformite_continue jsonb;
+
+COMMENT ON COLUMN public.profils_risque.conformite_continue IS
+  'Conformité glissante : score C3 pondéré (5 dernières) et détail par domaine';

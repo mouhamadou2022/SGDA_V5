@@ -368,12 +368,19 @@ export default function ChecklistPage() {
     }),
     [aerodrome, seuilsSgs],
   );
-  const sgsTemplate = React.useMemo(
-    () => buildSGSTemplateFromMaster(masterChecklists, aerodrome?.sgs_checklist_template as any, {
-      codePreferer: codeSgsPourMission(surveillance?.type),
-    }),
-    [masterChecklists, aerodrome?.sgs_checklist_template, surveillance?.type],
-  );
+  const sgsTemplate = React.useMemo(() => {
+    const code = codeSgsPourMission(surveillance?.type)
+    // Surveillance continue : PAOE ciblé sur les éléments à vérifier. La
+    // fusion partielle de la maturité continue conserve les éléments non
+    // testés, donc filtrer ici ne fausse plus le score global.
+    const elementsCibles = code === 'SGS_CONTINUE' && ciblageSgs.sgsApplicable
+      ? ciblageSgs.elementsCibles
+      : null
+    return buildSGSTemplateFromMaster(masterChecklists, aerodrome?.sgs_checklist_template as any, {
+      codePreferer: code,
+      elementsCibles,
+    })
+  }, [masterChecklists, aerodrome?.sgs_checklist_template, surveillance?.type, ciblageSgs]);
 
   const STATUT_ORDER = ['planifiee', 'en_cours', 'checklist_signee', 'ecarts_signes', 'rapport_signe', 'lettre_signee', 'transmise', 'archivee'];
   // Lecture seule : statut avancé OU utilisateur hors équipe désignée (admin inclus)

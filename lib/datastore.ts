@@ -226,7 +226,13 @@ export async function loadInitialData(
 
     // Créer une fonction interne pour calculer les profils manquants
     const aerodromes = (aerodromesRes.data ?? []) as Aerodrome[];
-    const profilsExistants = (profilsRes.data ?? []) as ProfilRisque[];
+    const profilsExistants = ((profilsRes.data ?? []) as Array<Record<string, unknown>>).map((row) => {
+      const brut = row as unknown as ProfilRisque & { conformite_continue?: unknown }
+      return {
+        ...brut,
+        conformiteContinue: brut.conformiteContinue ?? (brut.conformite_continue as ProfilRisque['conformiteContinue']),
+      }
+    }) as ProfilRisque[];
     const profilsMap = new Map(profilsExistants.map(p => [p.aerodrome_id, p]));
     const nouveauxProfils: ProfilRisque[] = [];
 

@@ -108,7 +108,7 @@ import {
   computeFinalFrequency,
   isSGSApplicable,
 } from '@/lib/risque';
-import { allegerPorteeAutresDomaines, calculerCiblageSgs } from '@/lib/sgs/ciblage';
+import { allegerPorteeAutresDomaines, calculerCiblageSgs, compterEvenementsCritiquesRecents } from '@/lib/sgs/ciblage';
 import { useSeuilsSgs } from '@/lib/sgs/useSeuilsSgs';
 import { riskEngine, getEcartTriggers, type EcartTrigger } from '@/lib/riskEngine';
 import { synthetiserModeles } from '@/lib/risque/modelSynthesis';
@@ -456,6 +456,7 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
         seuils: seuilsSgs,
         signauxCritiques: {
           ecartsCritiques: nbEcartsCritiques,
+          evenementsCritiquesRecents: compterEvenementsCritiquesRecents(evenements as any, aero.id),
           degradationBrutale: niveauAlerte === 'critique' || profil.score_global < 30,
         },
       })

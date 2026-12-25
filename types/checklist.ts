@@ -365,6 +365,14 @@ export interface SnapshotMaturiteSgs {
   surveillanceId?: string;
 }
 
+export interface MaturiteDeclareeSgs {
+  scoreGlobal: number;
+  date: string;
+  campagneId?: string;
+  titre?: string;
+  source: 'auto_evaluation';
+}
+
 export interface MaturiteSGSDetaillee {
   composantes: {
     [K in 1 | 2 | 3 | 4 | 5]?: {
@@ -382,6 +390,8 @@ export interface MaturiteSGSDetaillee {
   confiance?: number;
   couvertureDerniereEvaluation?: number;
   sourceDerniereEvaluation?: SourceMaturiteSgs | string;
+  /** Maturité déclarée par l'exploitant (auto-évaluation transmise), séparée du constaté. */
+  declaree?: MaturiteDeclareeSgs;
 }
 
 export function buildEvaluationFromMaturiteDetaillee(
@@ -513,9 +523,15 @@ export function buildEvaluationSGS(
     };
   });
 
-  const scoreGlobal = computeMaturiteSGS(
-    composantes.map(c => ({ id: c.id, elements: c.elements.map(e => ({ questions: e.questions })), poids: c.poids }))
-  );
+  // Seules les composantes réellement évaluées (au moins un élément avec des
+  // questions) entrent dans le score : en SGS_CONTINUE ciblé, les composantes
+  // non testées ne doivent pas être comptées comme « absent » (0).
+  const composantesEvaluees = composantes.filter(c => c.elements.length > 0);
+  const scoreGlobal = composantesEvaluees.length > 0
+    ? computeMaturiteSGS(
+        composantesEvaluees.map(c => ({ id: c.id, elements: c.elements.map(e => ({ questions: e.questions })), poids: c.poids }))
+      )
+    : 0;
 
   return {
     aerodromeId,

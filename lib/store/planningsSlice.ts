@@ -13,7 +13,7 @@ import type { GroupeVerification } from '../certification/groupesVerification'
 import { normalizePlanningType, type PlanningStatut, type PlanningType } from '../planning'
 import { evaluerDepassementPlanning } from '../vigie'
 import { genererPlanning } from '../services/planningGenerator'
-import type { SeuilsSgs } from '../sgs/ciblage'
+import { compterEvenementsCritiquesRecents, type SeuilsSgs } from '../sgs/ciblage'
 import type { PlanningSource, PertinencePlanning } from '../planning/pertinence'
 import * as datastore from '../datastore'
 import { envoyerEmailUtilisateur } from '../services/emailNotificationClient'
@@ -536,6 +536,12 @@ export const createPlanningsSlice: StateCreator<AppStore, [], [], PlanningSlice>
         // Nouveau générateur centralisé (profil + carry-over missions N + écarts/PAC
         // + certif/homologation + suggestions AERORISQ + pertinence/fusion/plafond)
         const aerodrome = state.aerodromes.find(a => a.id === aerodromeId)
+        const evenementsCritiquesRecents = compterEvenementsCritiquesRecents(
+          (state.evenements || []).map((e: any) => ({
+            aerodrome_id: e.aerodrome_id, gravite: e.gravite, statut: e.statut, date: e.date, created_at: e.created_at,
+          })),
+          aerodromeId,
+        )
         const proposals = genererPlanning({
           aerodromeId, annee,
           profilRisque: profil,
@@ -549,6 +555,7 @@ export const createPlanningsSlice: StateCreator<AppStore, [], [], PlanningSlice>
           maturite_sgs_detaillee: (aerodrome?.maturite_sgs_detaille as any) || null,
           historiqueScoresSgs,
           seuilsSgs: options?.seuilsSgs ?? null,
+          evenementsCritiquesRecents,
           planningsActifs: state.plannings || [],
           surveillances: state.surveillances || [],
           suggestionsAerorisq,

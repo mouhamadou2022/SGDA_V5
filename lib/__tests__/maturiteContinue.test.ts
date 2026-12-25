@@ -8,6 +8,7 @@ import {
   type SGSQuestion,
 } from '@/types/checklist'
 import {
+  attacherMaturiteDeclaree,
   construireMaturiteContinue,
   lisserMaturiteSgs,
   type SnapshotMaturiteSgs,
@@ -143,5 +144,23 @@ describe('maturité SGS continue', () => {
     expect(r.historique?.length).toBe(2)
     expect(r.scoreGlobal).toBeGreaterThan(25)
     expect(r.scoreGlobal).toBeLessThan(80)
+  })
+
+  test('maturité déclarée exploitant : attachée sans modifier la maturité officielle', () => {
+    const officielle = construireMaturiteContinue(null, evalFull('operationnel', 's1'), {
+      date: '2026-01-10T00:00:00.000Z',
+      surveillanceId: 's1',
+      source: 'SGS_PAOE',
+    })
+    const avecDeclaree = attacherMaturiteDeclaree(officielle, {
+      scoreGlobal: 92,
+      date: '2026-02-01T00:00:00.000Z',
+      campagneId: 'camp-1',
+      titre: 'Auto-évaluation',
+      source: 'auto_evaluation',
+    })
+    expect(avecDeclaree.scoreGlobal).toBe(officielle.scoreGlobal)
+    expect(avecDeclaree.declaree?.scoreGlobal).toBe(92)
+    expect(avecDeclaree.historique).toEqual(officielle.historique)
   })
 })

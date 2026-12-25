@@ -81,7 +81,12 @@ export interface ComputeProfilScoreOutput {
   }
   /** Conformité glissante (C3 + détail par domaine). */
   conformiteContinue?: ResultatConformiteGlissante
+  /** Vrai si C3 a été plafonné en raison d'un écart critique non soldé. */
+  c3PlafonneCritique?: boolean
 }
+
+/** Un écart critique non soldé plafonne la conformité technique. */
+export const C3_PLAFOND_ECART_CRITIQUE = 59
 
 const saniC = (v: number, fb: number) => (Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : fb)
 
@@ -176,6 +181,17 @@ export function computeProfilScore(input: ComputeProfilScoreInput): ComputeProfi
     c3Final = malusAmdec
     c3Ajuste = true
   }
+  // Plafond C3 en présence d'au moins un écart critique non soldé (risque
+  // résiduel issu des checklists Suivi/PAC pris en compte).
+  const nbEcartsCritiquesActifs = ecarts.filter((e: any) =>
+    e?.statut !== 'cloture' && niveauEffectifEcart(e, impactChecklists) === 'critique',
+  ).length
+  let c3PlafonneCritique = false
+  if (nbEcartsCritiquesActifs > 0 && c3Final > C3_PLAFOND_ECART_CRITIQUE) {
+    c3Final = C3_PLAFOND_ECART_CRITIQUE
+    c3Ajuste = true
+    c3PlafonneCritique = true
+  }
 
   const scoreGlobal = saniC(
     calculateGlobalScore({ c1, c2, c3: c3Final, c4, c5 }, weights, sgsNonApplicable),
@@ -195,6 +211,7 @@ export function computeProfilScore(input: ComputeProfilScoreInput): ComputeProfi
       ecartsRisqueAjuste,
     },
     conformiteContinue,
+    c3PlafonneCritique,
   }
 }
 

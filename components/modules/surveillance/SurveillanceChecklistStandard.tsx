@@ -248,12 +248,18 @@ export function SurveillanceChecklistStandard({
     }),
     [aerodrome, sgsApplicable, seuilsSgs],
   );
-  const sgsTemplate = useMemo(
-    () => buildSGSTemplateFromMaster(masterChecklists, aerodrome?.sgs_checklist_template as any, {
-      codePreferer: codeSgsPourMission(surveillance.type),
-    }),
-    [masterChecklists, aerodrome?.sgs_checklist_template, surveillance.type],
-  );
+  const sgsTemplate = useMemo(() => {
+    const code = codeSgsPourMission(surveillance.type)
+    // En surveillance continue, le template est ciblé sur les éléments à
+    // vérifier (SGS mature = échantillon allégé ; faible = éléments ciblés).
+    const elementsCibles = code === 'SGS_CONTINUE' && ciblageSgs.sgsApplicable
+      ? ciblageSgs.elementsCibles
+      : null
+    return buildSGSTemplateFromMaster(masterChecklists, aerodrome?.sgs_checklist_template as any, {
+      codePreferer: code,
+      elementsCibles,
+    })
+  }, [masterChecklists, aerodrome?.sgs_checklist_template, surveillance.type, ciblageSgs]);
   const previousSGSMaturite = aerodrome?.maturite_sgs_detaille || null;
 
   const previousEvaluation = useMemo(() => {

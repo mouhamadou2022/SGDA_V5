@@ -104,6 +104,19 @@ export function DiagnosticTab({ profil, surveillances, ecarts, evenementsCount, 
   const ftaAnalyses = useAppStore((s) => s.ftaAnalyses)
   const rfModelInfo = useAppStore((s) => s.rfModelInfo)
   const predictRisk = useAppStore((s) => s.predictRisk)
+  const aerodromeProfil = useAppStore((s) => s.aerodromes.find(a => a.id === profil.aerodrome_id))
+  const maturiteDetail = aerodromeProfil?.maturite_sgs_detaille
+  const historiqueSgs = useMemo(
+    () => [...(maturiteDetail?.historique || [])].slice(-4).reverse(),
+    [maturiteDetail],
+  )
+  const conformiteContinue = profil.conformiteContinue
+  const domainesConformite = useMemo(
+    () => Object.values(conformiteContinue?.domaines || {})
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 6),
+    [conformiteContinue],
+  )
 
   // Input de recommandation construit depuis les données réelles du store
   const inputModele = useMemo<ModeleAnalyseInput>(() => ({
@@ -349,8 +362,73 @@ export function DiagnosticTab({ profil, surveillances, ecarts, evenementsCount, 
                   </span>
                 </div>
                 {isMaturite && !exempt && (
-                  <div className="mb-2">
+                  <div className="mb-2 space-y-2">
                     <span className="text-sm font-semibold text-brand">{getSgsMaturiteLabel(score)}</span>
+                    {maturiteDetail && (
+                      <div className="rounded-lg border border-border bg-muted/10 p-2.5 space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                          <span className="badge outline">Maturité lissée {maturiteDetail.scoreGlobal}%</span>
+                          {typeof maturiteDetail.confiance === 'number' && (
+                            <span className={`badge text-[11px] ${maturiteDetail.confiance >= 70 ? 'success' : maturiteDetail.confiance >= 40 ? 'warning' : 'danger'}`}>
+                              Confiance {maturiteDetail.confiance}%
+                            </span>
+                          )}
+                          {typeof maturiteDetail.couvertureDerniereEvaluation === 'number' && (
+                            <span className="badge neutral text-[11px]">
+                              Couverture dernière évaluation {Math.round(maturiteDetail.couvertureDerniereEvaluation * 100)}%
+                            </span>
+                          )}
+                        </div>
+                        {historiqueSgs.length > 0 && (
+                          <ul className="space-y-0.5 text-[11px] text-foreground/80">
+                            {historiqueSgs.map((snap, i) => (
+                              <li key={`${snap.date}-${i}`} className="flex flex-wrap items-center gap-x-2">
+                                <span className="font-medium text-foreground">{new Date(snap.date).toLocaleDateString('fr-FR')}</span>
+                                <span className="badge outline text-[10px]">{String(snap.source || 'inconnue').replace(/_/g, ' ')}</span>
+                                <span>{Math.round(snap.scoreGlobal)}%</span>
+                                <span className="text-foreground/60">
+                                  couverture {Math.round((snap.couverture ?? 0) * 100)}%
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        {maturiteDetail.declaree && (
+                          <p className="text-[11px] text-foreground/80 border-t border-border/60 pt-1.5">
+                            Maturité déclarée exploitant : <strong className="text-foreground">{Math.round(maturiteDetail.declaree.scoreGlobal)}%</strong>
+                            {' '}le {new Date(maturiteDetail.declaree.date).toLocaleDateString('fr-FR')}
+                            {Math.abs(maturiteDetail.declaree.scoreGlobal - maturiteDetail.scoreGlobal) >= 10
+                              ? ' — écart ≥ 10 pts avec la maturité constatée'
+                              : ''}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+                {c.key === 'c3' && !exempt && conformiteContinue && conformiteContinue.nbSurveillances > 0 && (
+                  <div className="mb-2 rounded-lg border border-border bg-muted/10 p-2.5 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <span className="badge outline">
+                        Conformité glissante {conformiteContinue.scoreGlobal}% sur {conformiteContinue.nbSurveillances} surveillance(s)
+                      </span>
+                      {conformiteContinue.utiliseDomaines && (
+                        <span className="badge teal text-[11px]">Détail par domaine</span>
+                      )}
+                    </div>
+                    {domainesConformite.length > 0 && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+                        {domainesConformite.map(d => (
+                          <div key={d.code} className="rounded-md border border-border/70 bg-background/60 px-2 py-1.5 text-[11px] flex items-center justify-between gap-2">
+                            <span className="font-semibold text-foreground">{d.code}</span>
+                            <span className="text-foreground">{d.score}% <span className="text-foreground/60">(taux {d.taux}%)</span></span>
+                            <span className={`${d.tendance === 'hausse' ? 'text-success' : d.tendance === 'baisse' ? 'text-danger' : 'text-foreground/60'}`}>
+                              {d.tendance === 'hausse' ? '↗' : d.tendance === 'baisse' ? '↘' : '→'}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
                 <div className="w-full bg-muted rounded-full h-2 mb-2">
