@@ -70,7 +70,7 @@ export function GuideEvaluationModal({
                     (Clôturer / Maintenir ouvert / Suivi renforcé). Une conclusion <strong>SA</strong> clôture l’écart lors de la signature.
                   </p>
                 </div>
-                <div className="rounded-lg border border-brand/20 bg-brand-soft/40 p-3">
+                <div className="rounded-lg border border-border bg-muted/30 p-3">
                   <p className="font-semibold text-xs mb-1">Exemple</p>
                   <p className="text-xs">
                     PAC de 4 actions : 2 réalisées, 1 en cours, 1 non réalisée = <strong>62,5 %</strong>
@@ -107,7 +107,7 @@ export function GuideEvaluationModal({
                     La conclusion SA/NS/NV est obligatoire pour signer. Une conclusion <strong>SA</strong> clôture l’écart lors de la signature.
                   </p>
                 </div>
-                <div className="rounded-lg border border-warning/20 bg-warning-soft/40 p-3">
+                <div className="rounded-lg border border-border bg-muted/30 p-3">
                   <p className="font-semibold text-xs mb-1">Exemple</p>
                   <p className="text-xs">
                     Un écart Critique (4B) dont la mesure est réalisée avec preuves et critères satisfaisants peut être proposé en risque résiduel Faible (2D) avec conclusion SA : l’écart sera clôturé après signature.

@@ -61,8 +61,8 @@ export function AvisIAEvaluation({
         </p>
       )}
       {avis && (
-        <div className="rounded-lg border border-brand/20 bg-brand-soft/40 px-2.5 py-2 text-[11px] text-foreground whitespace-pre-wrap">
-          <span className="font-semibold text-brand">Avis AERORISQ : </span>{avis}
+        <div className="rounded-lg border border-border bg-muted/30 px-2.5 py-2 text-[11px] text-foreground whitespace-pre-wrap">
+          <span className="font-semibold text-foreground">Avis AERORISQ : </span>{avis}
         </div>
       )}
     </div>

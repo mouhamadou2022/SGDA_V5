@@ -344,7 +344,7 @@ export function EcartEvaluationCard({
     onUpdate({ ...item, risque_residuel: suivant, cellule_risque_residuelle: cellule });
   };
   const statutMesureBtns = [
-    { s: 'prevue' as StatutMesure, label: 'Prévue', cls: 'bg-brand-soft text-brand border-brand/20' },
+    { s: 'prevue' as StatutMesure, label: 'Prévue', cls: 'bg-brand-soft text-brand border-border' },
     { s: 'en_cours' as StatutMesure, label: 'En cours', cls: 'bg-warning-soft text-warning border-warning/20' },
     { s: 'realisee' as StatutMesure, label: 'Réalisée', cls: 'bg-success-soft text-success border-success/20' },
   ];
@@ -362,7 +362,7 @@ export function EcartEvaluationCard({
   return (
     <div id={`suivi-item-${item.id}`} className={`card border-border mb-3 overflow-hidden ${risqueConfig.border} border-l-4`}>
       {/* Header */}
-      <div className={`flex items-center justify-between px-3 py-2 bg-gradient-to-r ${risqueConfig.gradient}`}>
+      <div className="flex items-center justify-between px-3 py-2 bg-muted/20">
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center justify-center w-7 h-6 rounded-md text-[11px] font-bold bg-brand text-brand-foreground">{item.domaine || 'SGS'}</span>
           <span className="code-oaci-badge text-[12px]">{item.reference}</span>
@@ -387,7 +387,7 @@ export function EcartEvaluationCard({
             )
           })()}
         </div>
-        <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-medium ${item.conclusion ? RESULTAT_LABELS[item.conclusion].color : 'bg-gray-100 text-gray-500'}`}>
+        <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-medium ${item.conclusion ? 'bg-muted text-foreground border border-border' : 'bg-gray-100 text-gray-500'}`}>
           {item.conclusion ? RESULTAT_LABELS[item.conclusion].short : 'NV'}
         </span>
         {estBrouillon && (
@@ -399,77 +399,42 @@ export function EcartEvaluationCard({
       </div>
 
       {/* Libellé */}
-      <div className="px-3 py-1.5 text-[13px] text-foreground border-b border-brand/20">
+      <div className="px-3 py-1.5 text-[13px] text-foreground border-b border-border">
         {item.libelle}
       </div>
 
-      {/* Second regard AERORISQ sur la saisie */}
-      {(() => {
-        const alertes = veillerItemSuivi({
-          conclusion: item.conclusion,
-          commentaire: item.commentaire,
-          preuves: item.preuves,
-          statut_mesure: item.statut_mesure,
-          risque_initial: item.risque_initial,
-          risque_residuel: item.risque_residuel,
-        })
-        if (alertes.length === 0 || readOnly) return null
-        return (
-          <div className="px-3 py-1.5 space-y-1 bg-warning-soft/50 border-b border-brand/20">
-            {alertes.map((a, i) => (
-              <div key={i} className="flex items-start gap-1.5">
-                <AlertTriangle className={`w-3 h-3 mt-0.5 flex-shrink-0 ${a.niveau === 'danger' ? 'text-danger' : 'text-warning'}`} />
-                <span className="text-[11px] text-foreground"><strong>{a.titre}.</strong> {a.detail}</span>
-              </div>
-            ))}
-          </div>
-        )
-      })()}
-
-      {/* Règles d'évaluation (observations, preuves, critères) */}
-      {!readOnly && diagnosticSuivi.messages.length > 0 && (
-        <div className="px-3 py-1.5 space-y-0.5 bg-danger-soft/40 border-b border-danger/20">
-          {diagnosticSuivi.messages.map((msg, i) => (
-            <div key={i} className="flex items-start gap-1.5">
-              <AlertTriangle className="w-3 h-3 mt-0.5 flex-shrink-0 text-danger" />
-              <span className="text-[11px] text-foreground">{msg}</span>
-            </div>
-          ))}
-        </div>
-      )}
-
       {/* Row 1: Mesure de réduction des risques */}
-      <div className="bg-gray-50/70 px-3 py-1.5 border-b border-brand/20">
+      <div className="bg-muted/20 px-3 py-1.5 border-b border-border">
         <div className="flex items-center gap-3">
           <span className="text-[12px] font-semibold text-muted-foreground whitespace-nowrap">Mesure de réduction des risques :</span>
           {!readOnly ? (
             <div className="flex gap-1">
               <button type="button" onClick={() => onUpdate({ ...item, statut_mesure: 'prevue' })}
-                className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded text-[11px] font-bold border transition-all ${aUneMesure ? 'bg-success text-success-foreground border-success' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Oui</button>
+                className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded text-[11px] font-bold border transition-all ${aUneMesure ? 'bg-success-soft text-success border-success/40' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Oui</button>
               <button type="button" onClick={() => { onUpdate({ ...item, statut_mesure: 'aucune', risque_residuel: undefined, mesure_description: undefined, mesure_incidence: undefined, preuves: [], commentaire: undefined }); }}
                 className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded text-[11px] font-bold border transition-all ${!aUneMesure ? 'bg-gray-400 text-white border-gray-400' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Non</button>
             </div>
           ) : (
-            <span className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded text-[11px] font-bold border ${aUneMesure ? 'bg-success text-success-foreground border-success' : 'bg-gray-400 text-success-foreground border-gray-400'}`}>
+            <span className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded text-[11px] font-bold border ${aUneMesure ? 'bg-success-soft text-success border-success/40' : 'bg-muted text-muted-foreground border-border'}`}>
               {aUneMesure ? 'Oui' : 'Non'}
             </span>
           )}
         </div>
         {aUneMesure && (
-          <div className="mt-2 border border-brand/20 rounded-lg overflow-hidden">
+          <div className="mt-2 border border-border rounded-lg overflow-hidden">
             <table className="w-full" style={{ tableLayout: 'fixed' }}>
               <thead>
-                <tr className="bg-brand-soft border-b border-brand/20">
-                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[15%]">Mesure prévue ou mise en œuvre</th>
-                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[30%]">Description</th>
-                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[20%]">Incidence sur l'écart</th>
-                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20 w-[15%]">Preuves</th>
+                <tr className="bg-muted/30 border-b border-border">
+                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-border w-[15%]">Mesure prévue ou mise en œuvre</th>
+                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-border w-[30%]">Description</th>
+                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-border w-[20%]">Incidence sur l'écart</th>
+                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-border w-[15%]">Preuves</th>
                   <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground w-[20%]">Observations</th>
                 </tr>
               </thead>
               <tbody>
-                <tr className="border-b border-brand/20">
-                  <td className="p-1 border-r border-brand/20 align-top">
+                <tr className="border-b border-border">
+                  <td className="p-1 border-r border-border align-top">
                     <div className="flex flex-col gap-1">
                       {statutMesureBtns.map(({ s, label, cls }) => (
                         <button key={s} type="button" onClick={() => onUpdate({ ...item, statut_mesure: s })} disabled={readOnly}
@@ -479,17 +444,17 @@ export function EcartEvaluationCard({
                       ))}
                     </div>
                   </td>
-                  <td className="p-1 border-r border-brand/20 align-top">
+                  <td className="p-1 border-r border-border align-top">
                     <textarea aria-label="Décrivez la mesure..." value={item.mesure_description || ''} onChange={e => onUpdate({ ...item, mesure_description: e.target.value })}
                       placeholder="Décrivez la mesure..." rows={2} disabled={readOnly}
                       className="form-textarea w-full text-[13px] resize-none" />
                   </td>
-                  <td className="p-1 border-r border-brand/20 align-top">
+                  <td className="p-1 border-r border-border align-top">
                     <textarea aria-label="Impact de la mesure..." value={item.mesure_incidence || ''} onChange={e => onUpdate({ ...item, mesure_incidence: e.target.value })}
                       placeholder="Impact de la mesure..." rows={2} disabled={readOnly}
                       className="form-textarea w-full text-[13px] resize-none" />
                   </td>
-                  <td className="p-1.5 text-center border-r border-brand/20 w-32 min-w-[7rem] max-w-[9rem] align-middle">
+                  <td className="p-1.5 text-center border-r border-border w-32 min-w-[7rem] max-w-[9rem] align-middle">
                     <button type="button" onClick={() => setPreuveOpen(true)}
                       className="inline-flex flex-col items-center gap-0.5 px-2 py-1 rounded text-muted-foreground hover:text-brand hover:bg-brand/5 w-full justify-center">
                       <FileText className="w-3.5 h-3.5" />
@@ -525,25 +490,25 @@ export function EcartEvaluationCard({
       </div>
 
       {/* Row 2: Évolution de la criticité */}
-      <div className="bg-brand-soft/60 px-3 py-1.5 border-b border-brand/20">
+      <div className="bg-muted/20 px-3 py-1.5 border-b border-border">
         <p className="text-[12px] font-semibold text-muted-foreground mb-1.5">Évolution de la criticité</p>
-        <div className="border border-brand/20 rounded-lg overflow-hidden">
+        <div className="border border-border rounded-lg overflow-hidden">
           <div className="grid grid-cols-5">
             {CRITERES_CRITICITE.map(({ key, label, question }) => {
               const critere = item.criticite[key] || { valeur: null };
               return (
-                <div key={key} className="p-1.5 border-r border-brand/20 last:border-r-0 border-b border-brand/20">
+                <div key={key} className="p-1.5 border-r border-border last:border-r-0 border-b border-border">
                   <div className="flex items-center justify-between gap-1 mb-1">
                     <span className="text-[11px] font-bold text-foreground truncate" title={question}>{label}</span>
                     {!readOnly ? (
                       <div className="flex gap-0.5 flex-shrink-0">
                         <button type="button" onClick={() => handleCritereToggle(key, true)}
-                          className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[11px] font-bold border transition-all ${critere.valeur === true ? 'bg-success text-success-foreground border-success' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Oui</button>
+                          className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[11px] font-bold border transition-all ${critere.valeur === true ? 'bg-success-soft text-success border-success/40' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Oui</button>
                         <button type="button" onClick={() => handleCritereToggle(key, false)}
-                          className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[11px] font-bold border transition-all ${critere.valeur === false ? 'bg-danger text-danger-foreground border-danger' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Non</button>
+                          className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[11px] font-bold border transition-all ${critere.valeur === false ? 'bg-danger-soft text-danger border-danger/40' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Non</button>
                       </div>
                     ) : (
-                      <span className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[11px] font-bold border ${critere.valeur === true ? 'bg-success text-success-foreground border-success' : critere.valeur === false ? 'bg-danger text-success-foreground border-danger' : 'bg-gray-100 text-gray-500 border-gray-200'}`}>
+                      <span className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[11px] font-bold border ${critere.valeur === true ? 'bg-success-soft text-success border-success/40' : critere.valeur === false ? 'bg-danger-soft text-danger border-danger/40' : 'bg-gray-100 text-gray-500 border-gray-200'}`}>
                         {critere.valeur === true ? 'Oui' : critere.valeur === false ? 'Non' : '—'}
                       </span>
                     )}
@@ -682,12 +647,12 @@ function SuggestionsBanner({
   const remainingSuggestions = suggestions.filter(s => !accepted.includes(s.itemId));
   if (remainingSuggestions.length === 0) return null;
   return (
-    <Card variant="role" className="bg-brand/5 mb-4">
+    <Card variant="role" className="bg-muted/20 mb-4">
       <button className="w-full flex items-center justify-between p-4" onClick={() => setExpanded(!expanded)}>
         <div className="flex items-center gap-2">
           <Brain className="w-5 h-5 text-brand" />
           <span className="font-semibold text-sm">Suggestions intelligentes ({remainingSuggestions.length})</span>
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-brand-soft text-brand border border-brand/20">Basées sur historique</span>
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium badge neutral">Basées sur historique</span>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={(e) => { e.stopPropagation(); onAcceptAll(); }} className="btn btn-sm px-3 py-1 btn-primary"><Zap className="w-3 h-3" /> Accepter tout</button>
@@ -1023,6 +988,23 @@ export function SurveillanceChecklistSuiviEcarts({
       };
     }), [evaluations, fichesInspecteursSuivi, utilisateursSuivi]);
 
+  const alertesControlesAerorisq = evaluations.map(item => {
+    const d = diagnostiquerItemSuivi(item);
+    const watchdog = veillerItemSuivi({
+      conclusion: item.conclusion,
+      commentaire: item.commentaire,
+      preuves: item.preuves,
+      statut_mesure: item.statut_mesure,
+      risque_initial: item.risque_initial,
+      risque_residuel: item.risque_residuel,
+    });
+    return {
+      id: item.id,
+      ref: item.reference,
+      messages: [...d.messages, ...watchdog.map(a => `${a.titre} : ${a.detail}`)],
+    };
+  }).filter(a => a.messages.length > 0);
+
   const allerAItem = useCallback((id: string) => {
     document.getElementById(`suivi-item-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, []);
@@ -1130,11 +1112,11 @@ export function SurveillanceChecklistSuiviEcarts({
   return (
     <div className="space-y-6" data-role={userRole} data-module="checklist-suivi-ecarts">
       <ExemptionsActivesBanner exemptions={exemptionsActives} />
-      <Card variant="level" levelColor="warning">
+      <Card>
         <div className="flex items-center justify-between flex-wrap gap-4 mb-4">
           <div className="flex items-center gap-2">
-            <div className="p-2 bg-warning-soft rounded-lg">
-              <AlertTriangle className="w-5 h-5 text-warning" />
+            <div className="p-2 bg-muted/40 rounded-lg">
+              <AlertTriangle className="w-5 h-5 text-muted-foreground" />
             </div>
             <div>
               <p className="text-xs text-muted-foreground">SUIVI DES ÉCARTS</p>
@@ -1146,24 +1128,24 @@ export function SurveillanceChecklistSuiviEcarts({
           </div>
           <div className="flex items-center gap-2">
             {isOffline ? (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-warning-soft text-warning border border-warning/20"><WifiOff className="w-3 h-3" /> Hors ligne</span>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground border border-border"><WifiOff className="w-3 h-3" /> Hors ligne</span>
             ) : (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[12px] font-medium bg-success-soft text-success border border-success/20"><Wifi className="w-3 h-3" /> En ligne</span>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[12px] font-medium bg-muted text-muted-foreground border border-border"><Wifi className="w-3 h-3" /> En ligne</span>
             )}
             {lastSaved && <span className="text-xs text-muted-foreground">Sauvegardé à {lastSaved.toLocaleTimeString()}</span>}
           </div>
         </div>
       </Card>
 
-      <Card>
-        <div className="space-y-3">
+      <Card size="sm" className="sticky top-[92px] z-20 shadow-sm">
+        <div className="space-y-2">
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <div className="flex items-center gap-4 flex-wrap">
+            <div className="flex items-center gap-3 flex-wrap">
               <span className="text-small font-medium">Écarts: {stats.total}</span>
               <div className="flex items-center gap-2">
-                <span className="badge success text-[12px]">SA: {stats.sa}</span>
-                <span className="badge danger text-[12px]">NS: {stats.ns}</span>
-                <span className="badge warning text-[12px]">NV: {stats.nv}</span>
+                <span className="badge neutral text-[11px]">SA: {stats.sa}</span>
+                <span className="badge neutral text-[11px]">NS: {stats.ns}</span>
+                <span className="badge neutral text-[11px]">NV: {stats.nv}</span>
               </div>
             </div>
             <div className="flex items-center gap-4">
@@ -1192,10 +1174,38 @@ export function SurveillanceChecklistSuiviEcarts({
         </div>
       </Card>
 
+      {/* Bandeau unique des contrôles AERORISQ (règles métier + watchdog) */}
+      {!readOnly && !effectifSigned && (
+        <Card size="sm" className="border-l-4 border-l-brand/50">
+          <div className="flex items-start gap-2">
+            <Brain className="w-4 h-4 mt-0.5 flex-shrink-0 text-muted-foreground" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <p className="text-sm font-semibold">Contrôles AERORISQ</p>
+                {alertesControlesAerorisq.length > 0 ? (
+                  <span className="badge neutral text-[11px]">{alertesControlesAerorisq.length} écart(s) à vérifier</span>
+                ) : (
+                  <span className="text-[11px] text-muted-foreground">Aucune anomalie détectée</span>
+                )}
+              </div>
+              {alertesControlesAerorisq.length > 0 && (
+                <ul className="mt-1.5 space-y-0.5 max-h-40 overflow-y-auto">
+                  {alertesControlesAerorisq.map(a => (
+                    <li key={a.id} className="text-[11px] text-foreground">
+                      <span className="font-mono font-medium">{a.ref}</span> — {a.messages.join(' ')}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </Card>
+      )}
+
       {/* Traités / restants : saut direct à l'écart (pattern checklist standard) */}
       {restants.length > 0 && (
         <Card className="overflow-hidden">
-          <details className="rounded-lg border border-warning/30 bg-warning/5 p-2">
+          <details className="rounded-lg border border-border bg-muted/20 p-2">
             <summary className="text-xs font-semibold cursor-pointer">
               ⚠ Restants à conclure ({restants.length}) — cliquer pour aller à l’écart
             </summary>
@@ -1265,29 +1275,6 @@ export function SurveillanceChecklistSuiviEcarts({
         );
       })()}
 
-      {/* Second regard AERORISQ : synthèse des points à revoir */}
-      {(() => {
-        const avecProblemes = evaluations.filter(item => veillerItemSuivi({
-          conclusion: item.conclusion,
-          commentaire: item.commentaire,
-          preuves: item.preuves,
-          statut_mesure: item.statut_mesure,
-          risque_initial: item.risque_initial,
-          risque_residuel: item.risque_residuel,
-        }).length > 0)
-        if (avecProblemes.length === 0) return null
-        return (
-          <div className="rounded-xl border border-warning/30 bg-warning/5 p-2.5">
-            <p className="text-xs font-semibold">
-              Second regard AERORISQ : {avecProblemes.length} item(s) à revoir —{' '}
-              {avecProblemes.slice(0, 8).map(i => i.reference).join(', ')}
-              {avecProblemes.length > 8 ? ` (+${avecProblemes.length - 8})` : ''}
-            </p>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Détails sous chaque carte concernée.</p>
-          </div>
-        )
-      })()}
-
       {/* Suggestions */}
       <SuggestionsBanner
         suggestions={suggestions}
@@ -1326,8 +1313,8 @@ export function SurveillanceChecklistSuiviEcarts({
 
       {/* Signature */}
       {!readOnly && !effectifSigned && (
-        <Card className={`border-2 border-dashed text-center ${stats.progression === 100 ? 'border-success bg-success/10' : 'border-border bg-muted/20'}`}>
-          <PenLine className={`h-12 w-12 mx-auto mb-3 ${stats.progression === 100 ? 'text-success' : 'text-muted-foreground'}`} />
+        <Card className="border-2 border-dashed border-border bg-muted/20 text-center">
+          <PenLine className="h-12 w-12 mx-auto mb-3 text-muted-foreground" />
           <h3 className="text-lg font-medium mb-1">Signature des inspecteurs</h3>
           <p id="suivi-signataire-attendu" className="text-xs text-foreground mb-3">
             Signataire attendu : <strong>{attenduSuivi?.libelle || 'inspecteur qualifié'}</strong>
@@ -1358,9 +1345,9 @@ export function SurveillanceChecklistSuiviEcarts({
       )}
 
       {effectifSigned && (
-        <Card className="border-2 border-success/40 bg-success/5 text-center" role="status">
+        <Card className="border border-border bg-muted/20 text-center" role="status">
           <div className="flex flex-col items-center gap-1 py-2">
-            <CheckCircle className="h-8 w-8 text-success" />
+            <CheckCircle className="h-8 w-8 text-muted-foreground" />
             <p className="text-sm font-semibold text-foreground">Suivi des écarts signé</p>
             <p className="text-xs text-muted-foreground">
               {signatureSuivi

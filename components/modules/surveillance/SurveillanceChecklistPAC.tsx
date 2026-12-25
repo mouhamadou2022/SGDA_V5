@@ -475,14 +475,14 @@ function ItemCard({
     <div id={`pac-item-${item.id}`} className={`card border-border mb-3 overflow-hidden ${isAlerte ? 'border-l-4 border-l-danger' : 'border-l-4 border-l-brand'}`}>
       {/* En-tête */}
       <div role="button" tabIndex={0} onKeyDown={clavierActivation}
-        className="flex items-center justify-between px-3 py-2 bg-gradient-to-r from-brand/5 to-transparent cursor-pointer hover:bg-brand-soft transition-colors"
+        className="flex items-center justify-between px-3 py-2 bg-muted/20 cursor-pointer hover:bg-muted/40 transition-colors"
         onClick={() => setIsExpanded(!isExpanded)}
       >
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center justify-center w-7 h-6 rounded-md text-[11px] font-bold bg-brand text-brand-foreground">{getDomaineCode(item.domaine || 'SGS')}</span>
           <span className="text-[12px] font-medium text-foreground">{getDomaineLabel(getDomaineCode(item.domaine || 'SGS'))}</span>
           <span className="code-oaci-badge text-[12px]">{item.reference}</span>
-          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${currentResultat === 'SA' ? 'badge success' : currentResultat === 'NS' ? 'badge danger' : 'badge warning'}`}>
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium badge neutral">
             {currentResultat}
           </span>
         </div>
@@ -510,17 +510,8 @@ function ItemCard({
           niveau_maturite: item.ecart_niveau_maturite,
         })
         const estSgs = infosEcart.kind === 'maturite'
-        const fond = estSgs
-          ? 'from-brand-soft to-brand-soft border-brand/20'
-          : item.ecart_niveau_risque === 'critique' ? 'from-danger-soft to-danger-soft border-danger/20'
-          : item.ecart_niveau_risque === 'eleve' ? 'from-warning-soft to-warning-soft border-warning/20'
-          : item.ecart_niveau_risque === 'moyen' ? 'from-brand-soft to-brand-soft border-brand/20'
-          : 'from-success-soft to-success-soft border-success/20'
-        const texte = estSgs ? 'text-brand'
-          : item.ecart_niveau_risque === 'critique' ? 'text-danger'
-          : item.ecart_niveau_risque === 'eleve' ? 'text-warning'
-          : item.ecart_niveau_risque === 'moyen' ? 'text-brand'
-          : 'text-success'
+        const fond = 'from-muted/30 to-muted/30 border-border'
+        const texte = 'text-foreground'
         return (
           <div className={`px-3 py-1.5 bg-gradient-to-r ${fond} border-b flex items-center gap-3 flex-wrap`}>
             <span className={`text-[12px] font-medium ${texte}`}>Écart : {item.ecart_libelle}</span>
@@ -541,36 +532,10 @@ function ItemCard({
         )
       })()}
 
-      {/* Second regard AERORISQ sur la saisie (état local + item) */}
-      {(() => {
-        if (readOnly) return null
-        const alertes = veillerItemPACAction({
-          resultat: selectedResultat,
-          observation,
-          observation_stylus_data: observationStylus || undefined,
-          preuves: item.preuves || [],
-          efficacite: item.efficacite_validee ?? efficaciteTemp ?? null,
-          datePrevue: item.date_prevue || null,
-          niveauEcart: item.ecart_niveau_risque,
-          risqueResiduel: risqueResiduel || null,
-        })
-        if (alertes.length === 0) return null
-        return (
-          <div className="px-3 py-1.5 space-y-1 bg-warning-soft/50 border-b border-border">
-            {alertes.map((a, i) => (
-              <div key={i} className="flex items-start gap-1.5">
-                <AlertTriangle className={`w-3 h-3 mt-0.5 flex-shrink-0 ${a.niveau === 'danger' ? 'text-danger' : 'text-warning'}`} />
-                <span className="text-[11px] text-foreground"><strong>{a.titre}.</strong> {a.detail}</span>
-              </div>
-            ))}
-          </div>
-        )
-      })()}
-
       {isExpanded && (
         <div className="bg-gray-50/70">
           {/* Table 4 colonnes : Action corrective / Mesures d'atténuation | Preuve | État | Observation */}
-          <div className="border border-brand/20 rounded-lg mx-3 my-2 overflow-x-auto">
+          <div className="border border-border rounded-lg mx-3 my-2 overflow-x-auto">
             <table className="w-full" style={{ tableLayout: 'auto', minWidth: '720px' }}>
               <colgroup>
                 <col style={{ width: 'auto' }} />
@@ -580,16 +545,16 @@ function ItemCard({
                 <col style={{ width: '29%' }} />
               </colgroup>
               <thead>
-                <tr className="bg-brand-soft border-b border-brand/20">
-                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20">{isMesure ? 'Mesures d’atténuation' : 'Action corrective'}</th>
-                  <th scope="col" className="p-1.5 text-center text-[11px] font-bold text-foreground border-r border-brand/20">Preuve</th>
-                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-brand/20">État</th>
+                <tr className="bg-muted/30 border-b border-border">
+                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-border">{isMesure ? 'Mesures d’atténuation' : 'Action corrective'}</th>
+                  <th scope="col" className="p-1.5 text-center text-[11px] font-bold text-foreground border-r border-border">Preuve</th>
+                  <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground border-r border-border">État</th>
                   <th scope="col" className="p-1.5 text-left text-[11px] font-bold text-foreground">Observation</th>
                 </tr>
               </thead>
               <tbody>
-                <tr className="border-b border-brand/20">
-                  <td className="p-1.5 border-r border-brand/20 align-top min-w-0">
+                <tr className="border-b border-border">
+                  <td className="p-1.5 border-r border-border align-top min-w-0">
                     <div className="flex flex-col gap-1">
                       <span className="text-[12px] text-foreground font-medium">{item.description}</span>
                       <div className="flex flex-col gap-0.5 text-[11px] text-muted-foreground">
@@ -605,7 +570,7 @@ function ItemCard({
                       )}
                     </div>
                   </td>
-                  <td className="p-1.5 text-center border-r border-brand/20 align-middle">
+                  <td className="p-1.5 text-center border-r border-border align-middle">
                     <button type="button" onClick={() => setPreuveOpen(true)}
                       className="inline-flex flex-col items-center gap-0.5 px-2 py-1 rounded text-muted-foreground hover:text-brand hover:bg-brand/5 w-full justify-center">
                       <FileText className="w-3.5 h-3.5" />
@@ -622,30 +587,25 @@ function ItemCard({
                       )}
                     </button>
                   </td>
-                  <td className="p-1.5 border-r border-brand/20 align-top min-w-0">
+                  <td className="p-1.5 border-r border-border align-top min-w-0">
                     <div className="flex flex-col gap-1">
                       {!readOnly ? (
                         <div className="flex flex-wrap gap-1">
                           <button type="button" onClick={() => handleResultatChange('SA')}
-                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all whitespace-nowrap ${selectedResultat === 'SA' ? 'bg-success text-success-foreground border-success' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>{libellesEtat.SA}</button>
+                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all whitespace-nowrap ${selectedResultat === 'SA' ? 'bg-success-soft text-success border-success/40' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>{libellesEtat.SA}</button>
                           <button type="button" onClick={() => handleResultatChange('NS')}
-                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all whitespace-nowrap ${selectedResultat === 'NS' ? 'bg-danger text-danger-foreground border-danger' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>{libellesEtat.NS}</button>
+                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all whitespace-nowrap ${selectedResultat === 'NS' ? 'bg-danger-soft text-danger border-danger/40' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>{libellesEtat.NS}</button>
                           <button type="button" onClick={() => handleResultatChange('NV')}
-                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all whitespace-nowrap ${selectedResultat === 'NV' ? 'bg-warning text-warning-foreground border-warning' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>{libellesEtat.NV}</button>
+                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border transition-all whitespace-nowrap ${selectedResultat === 'NV' ? 'bg-warning-soft text-warning border-warning/40' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>{libellesEtat.NV}</button>
                         </div>
                       ) : (
-                        <span className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border whitespace-nowrap ${selectedResultat === 'SA' ? 'bg-success text-success-foreground border-success' : selectedResultat === 'NS' ? 'bg-danger text-danger-foreground border-danger' : 'bg-warning text-warning-foreground border-warning'}`}>
+                        <span className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-bold border whitespace-nowrap ${selectedResultat === 'SA' ? 'bg-success-soft text-success border-success/40' : selectedResultat === 'NS' ? 'bg-danger-soft text-danger border-danger/40' : 'bg-warning-soft text-warning border-warning/40'}`}>
                           {libellesEtat[selectedResultat as 'SA' | 'NS' | 'NV'] ?? libellesEtat.NV}
                         </span>
                       )}
                       {preuveWarning && (
                         <p className="text-[11px] text-danger flex items-center gap-1 mt-1">
                           <AlertTriangle className="w-3 h-3" /> Preuve requise avant de passer en "{preuveWarning === 'SA' ? libellesEtat.SA : libellesEtat.NV}"
-                        </p>
-                      )}
-                      {diagnostic.preuveManquante && (
-                        <p className="text-[11px] text-danger flex items-center gap-1 mt-1">
-                          <AlertTriangle className="w-3 h-3 flex-shrink-0" /> Preuve obligatoire (Réalisé / En cours)
                         </p>
                       )}
                     </div>
@@ -660,11 +620,6 @@ function ItemCard({
                       placeholder="Observation terrain (obligatoire)..."
                       transcriptionLabel={`Observation PAC ${item.reference || item.description || ''}`.trim()}
                     />
-                    {diagnostic.observationManquante && (
-                      <p className="text-[11px] text-danger flex items-center gap-1 mt-1">
-                        <AlertTriangle className="w-3 h-3 flex-shrink-0" /> Observation obligatoire
-                      </p>
-                    )}
                   </td>
                 </tr>
               </tbody>
@@ -673,7 +628,7 @@ function ItemCard({
 
           {/* Prédiction système (compact) */}
           {!readOnly && !item.resultat && isPAC && item.prediction && (
-            <div className="mx-3 mb-2 p-2 bg-brand/5 rounded-lg border border-brand/20">
+            <div className="mx-3 mb-2 p-2 bg-muted/30 rounded-lg border border-border">
               <div className="flex items-center gap-2 text-[11px]">
                 <Brain className="w-3 h-3 text-brand" />
                 <span className="font-medium text-brand">
@@ -694,7 +649,7 @@ function ItemCard({
           {(isPAC || isMesure) && (
             <div className="mx-3 mb-2">
               <p className="text-[12px] font-semibold text-muted-foreground mb-1">Évaluation des critères</p>
-              <div className="border border-brand/20 rounded-lg overflow-hidden">
+              <div className="border border-border rounded-lg overflow-hidden">
                 <div className="grid grid-cols-6">
                   {([
                     { key: 'realisation' as const, label: 'Réalisation', question: 'L\'action a-t-elle été physiquement mise en œuvre ?' },
@@ -706,18 +661,18 @@ function ItemCard({
                   ] as const).map(({ key, label, question }) => {
                     const value = criteriaState[key];
                     return (
-                      <div key={key} className="p-1.5 border-r border-brand/20 last:border-r-0 border-b border-brand/20">
+                      <div key={key} className="p-1.5 border-r border-border last:border-r-0 border-b border-border">
                         <div className="flex flex-col items-center gap-0.5">
                           <span className="text-[11px] font-bold text-foreground text-center truncate w-full" title={question}>{label}</span>
                           {!readOnly ? (
                             <div className="flex gap-0.5">
                               <button type="button" onClick={() => handleCriteriaToggle(key, true)}
-                                className={`px-1.5 py-0.5 rounded text-[11px] font-bold border transition-all ${value === true ? 'bg-success text-success-foreground border-success' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Oui</button>
+                                className={`px-1.5 py-0.5 rounded text-[11px] font-bold border transition-all ${value === true ? 'bg-success-soft text-success border-success/40' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Oui</button>
                               <button type="button" onClick={() => handleCriteriaToggle(key, false)}
-                                className={`px-1.5 py-0.5 rounded text-[11px] font-bold border transition-all ${value === false ? 'bg-danger text-danger-foreground border-danger' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Non</button>
+                                className={`px-1.5 py-0.5 rounded text-[11px] font-bold border transition-all ${value === false ? 'bg-danger-soft text-danger border-danger/40' : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'}`}>Non</button>
                             </div>
                           ) : (
-                            <span className={`px-1.5 py-0.5 rounded text-[11px] font-bold border ${value === true ? 'bg-success text-success-foreground border-success' : value === false ? 'bg-danger text-success-foreground border-danger' : 'bg-gray-100 text-gray-500 border-gray-200'}`}>
+                            <span className={`px-1.5 py-0.5 rounded text-[11px] font-bold border ${value === true ? 'bg-success-soft text-success border-success/40' : value === false ? 'bg-danger-soft text-danger border-danger/40' : 'bg-gray-100 text-gray-500 border-gray-200'}`}>
                               {value === true ? 'Oui' : value === false ? 'Non' : 'Non évalué'}
                             </span>
                           )}
@@ -727,13 +682,8 @@ function ItemCard({
                   })}
                 </div>
               </div>
-              {diagnostic.criteresManquants.length > 0 && (selectedResultat === 'SA' || selectedResultat === 'NV') && (
-                <p className="text-[11px] text-danger font-medium mt-1" role="alert">
-                  Critères obligatoires à évaluer (Oui/Non) pour un état {libellesEtat[selectedResultat]} : {diagnostic.criteresManquants.join(', ')}.
-                </p>
-              )}
-              {/* Score + décision */}
-              <div className="flex items-center gap-3 mt-1.5 p-2 bg-white rounded-lg border border-brand/20">
+              {/* Score + décision */}              {/* Score + décision */}
+              <div className="flex items-center gap-3 mt-1.5 p-2 bg-white rounded-lg border border-border">
                 <div className="flex items-center gap-2">
                   <span className="text-[11px] font-semibold text-muted-foreground">Score :</span>
                   <span className={`text-[13px] font-bold ${criteriaScore.decision === 'validee' ? 'text-success' : criteriaScore.decision === 'partielle' ? 'text-warning' : criteriaScore.decision === 'non_validee' ? 'text-danger' : 'text-gray-400'}`}>
@@ -747,7 +697,7 @@ function ItemCard({
                 {criteriaScore.decision !== 'non_evaluee' && (
                   <div className="flex items-center gap-2 ml-auto">
                     <span className="text-[11px] font-semibold text-muted-foreground">Conclusion :</span>
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${criteriaScore.score >= 75 ? 'bg-success text-success-foreground border-success' : 'bg-danger text-success-foreground border-danger'}`}>
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${criteriaScore.score >= 75 ? 'bg-success-soft text-success border-success/40' : 'bg-danger-soft text-danger border-danger/40'}`}>
                       {criteriaScore.score >= 75 ? 'SA' : 'NS'}
                     </span>
                     <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${criteriaScore.score >= 75 ? 'bg-success/20 text-success border-success' : criteriaScore.score >= 25 ? 'bg-warning/20 text-warning border-warning' : 'bg-danger/20 text-danger border-danger'}`}>
@@ -821,15 +771,15 @@ function ItemCard({
               )}
 
               {isMesure && (
-                <div className="flex flex-wrap items-center gap-2 mt-2 p-2 bg-white rounded-lg border border-brand/20">
+                <div className="flex flex-wrap items-center gap-2 mt-2 p-2 bg-white rounded-lg border border-border">
                   <span className="text-[12px] font-semibold text-foreground">
-                    Conclusion de la mesure <span className="text-danger" aria-hidden="true">*</span>
+                    Conclusion de la mesure <span aria-hidden="true" className="text-muted-foreground">*</span>
                   </span>
                   {(['SA', 'NS'] as const).map(opt => {
                     const actif = item.conclusion === opt;
                     const classesActif = opt === 'SA'
-                      ? 'bg-success text-success-foreground border-success'
-                      : 'bg-danger text-danger-foreground border-danger';
+                      ? 'bg-success-soft text-success border-success/40'
+                      : 'bg-danger-soft text-danger border-danger/40';
                     return (
                       <button
                         key={opt}
@@ -844,12 +794,6 @@ function ItemCard({
                     );
                   })}
                 </div>
-              )}
-
-              {diagnostic.conclusionManquante && (
-                <p className="text-[11px] text-danger font-medium mt-1" role="alert">
-                  Conclusion SA/NS obligatoire pour cette mesure d’atténuation.
-                </p>
               )}
 
               {!readOnly && (
@@ -901,7 +845,7 @@ function SuggestionsBanner({
   const title = type === 'action_pac' ? 'Prédictions intelligentes' : 'Suggestions d\'efficacité';
 
   return (
-    <Card variant="role" className="bg-brand/5 mb-4">
+    <Card variant="role" className="bg-muted/20 mb-4">
       <button
         className="w-full flex items-center justify-between p-4"
         onClick={() => setExpanded(!expanded)}
@@ -909,7 +853,7 @@ function SuggestionsBanner({
         <div className="flex items-center gap-2">
           <Brain className="w-5 h-5 text-brand" />
           <span className="font-semibold text-sm">{title} ({remainingSuggestions.length})</span>
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-brand-soft text-brand border border-brand/20">Basées sur historique</span>
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium badge neutral">Basées sur historique</span>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -1121,14 +1065,14 @@ function EvaluationActionModal({
                           <button
                             type="button"
                             onClick={() => updateCriterion(key, true)}
-                            className={`px-3 py-1 rounded text-[12px] font-medium border transition-all ${value === true ? 'bg-success text-success-foreground border-success' : 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-success/10'}`}
+                            className={`px-3 py-1 rounded text-[12px] font-medium border transition-all ${value === true ? 'bg-success-soft text-success border-success/40' : 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-success/10'}`}
                           >
                             ✅ Oui
                           </button>
                           <button
                             type="button"
                             onClick={() => updateCriterion(key, false)}
-                            className={`px-3 py-1 rounded text-[12px] font-medium border transition-all ${value === false ? 'bg-danger text-danger-foreground border-danger' : 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-danger/10'}`}
+                            className={`px-3 py-1 rounded text-[12px] font-medium border transition-all ${value === false ? 'bg-danger-soft text-danger border-danger/40' : 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-danger/10'}`}
                           >
                             ❌ Non
                           </button>
@@ -1207,17 +1151,17 @@ function ProgressionMiseOeuvre({
       {libelle && (
         <div className="flex items-center justify-between gap-2">
           <span className="text-[12px] font-semibold text-foreground">{libelle}</span>
-          <span className="text-[13px] font-bold text-brand">{formaterTauxPac(progression.taux)}</span>
+          <span className="text-[13px] font-bold text-foreground">{formaterTauxPac(progression.taux)}</span>
         </div>
       )}
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="badge success text-[11px]">
+        <span className="badge neutral text-[11px]">
           {progression.realisees} réalisé{progression.realisees > 1 ? 's' : ''}
         </span>
-        <span className="badge warning text-[11px]">
+        <span className="badge neutral text-[11px]">
           {progression.enCours} en cours
         </span>
-        <span className="badge danger text-[11px]">
+        <span className="badge neutral text-[11px]">
           {progression.nonRealisees} non réalisé{progression.nonRealisees > 1 ? 's' : ''}
         </span>
         {progression.nonEvaluees > 0 && (
@@ -1236,7 +1180,7 @@ function ProgressionMiseOeuvre({
           <div className="progress-bar progress-fill" style={{ '--pf': pourcent } as React.CSSProperties} />
         </div>
         {!libelle && (
-          <span className="text-[13px] font-bold text-brand min-w-[52px] text-right">
+          <span className="text-[13px] font-bold text-foreground min-w-[52px] text-right">
             {formaterTauxPac(progression.taux)}
           </span>
         )}
@@ -2008,16 +1952,34 @@ export function SurveillanceChecklistPAC({
   const progressionActionsPac = synthesePac.actions;
   const progressionMesuresPac = synthesePac.mesures;
   const manquesEvaluationPac = evaluationsPacManquantes(synthesePac);
+  const alertesControlesAerorisq = checklistData.items.map(item => {
+    const d = diagnostiquerItemPac(item);
+    const watchdog = veillerItemPACAction({
+      resultat: item.resultat,
+      observation: item.observation,
+      observation_stylus_data: item.observation_stylus_data,
+      preuves: item.preuves || [],
+      efficacite: item.efficacite_validee ?? null,
+      datePrevue: item.date_prevue || null,
+      niveauEcart: item.ecart_niveau_risque,
+      risqueResiduel: item.risque_residuel || null,
+    });
+    return {
+      id: item.id,
+      ref: item.reference || item.description.slice(0, 30),
+      messages: [...d.messages, ...watchdog.map(a => `${a.titre} : ${a.detail}`)],
+    };
+  }).filter(a => a.messages.length > 0);
 
   return (
     <div className="space-y-6" data-role={userRole} data-module="checklist-pac">
 
       {/* En-tête */}
-      <Card variant="level" levelColor="success">
+      <Card>
         <div className="flex items-center justify-between flex-wrap gap-4 mb-4">
           <div className="flex items-center gap-2">
-            <div className="p-2 bg-success-soft rounded-lg">
-              <ClipboardList className="w-5 h-5 text-success" />
+            <div className="p-2 bg-muted/40 rounded-lg">
+              <ClipboardList className="w-5 h-5 text-muted-foreground" />
             </div>
             <div>
               <p className="text-xs text-muted-foreground">
@@ -2038,12 +2000,12 @@ export function SurveillanceChecklistPAC({
           </div>
           <div className="flex items-center gap-2">
             {isOffline ? (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-warning-soft text-warning border border-warning/20">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground border border-border">
                 <WifiOff className="w-3 h-3" />
                 Hors ligne
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[12px] font-medium bg-success-soft text-success border border-success/20">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[12px] font-medium bg-muted text-muted-foreground border border-border">
                 <Wifi className="w-3 h-3" />
                 En ligne
               </span>
@@ -2059,14 +2021,14 @@ export function SurveillanceChecklistPAC({
         {/* Informations */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="flex items-center gap-2">
-            <MapPin className="w-5 h-5 text-success" />
+            <MapPin className="w-5 h-5 text-muted-foreground" />
             <div>
               <p className="text-xs text-muted-foreground">Aérodrome</p>
               <p className="font-medium">{checklistData.aerodrome_nom}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Calendar className="w-5 h-5 text-success" />
+            <Calendar className="w-5 h-5 text-muted-foreground" />
             <div>
               <p className="text-xs text-muted-foreground">Date de vérification</p>
               <p className="font-medium">{new Date().toLocaleDateString('fr-FR')}</p>
@@ -2074,7 +2036,7 @@ export function SurveillanceChecklistPAC({
           </div>
         </div>
         <div className="flex items-center gap-2 mt-3">
-          <Users className="w-5 h-5 text-success" />
+          <Users className="w-5 h-5 text-muted-foreground" />
           <div>
             <p className="text-xs text-muted-foreground">Équipe</p>
             <EquipeNoms surveillanceId={surveillanceId} />
@@ -2083,20 +2045,19 @@ export function SurveillanceChecklistPAC({
 
       </Card>
 
-      {/* Barre de progression */}
-      <Card>
-        <div className="space-y-3">
+      {/* Bandeau compact collant : statistiques + progression PAC et mesures */}
+      <Card size="sm" className="sticky top-[92px] z-20 shadow-sm">
+        <div className="space-y-2">
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <div className="flex items-center gap-4 flex-wrap">
+            <div className="flex items-center gap-3 flex-wrap">
               <span className="text-small font-medium">Total: {stats.total}</span>
               <div className="flex items-center gap-2">
-                <span className="badge success text-[12px]">SA: {stats.sa}</span>
-                <span className="badge danger text-[12px]">NS: {stats.ns}</span>
-                <span className="badge warning text-[12px]">À vérifier: {stats.nv}</span>
+                <span className="badge neutral text-[11px]">SA: {stats.sa}</span>
+                <span className="badge neutral text-[11px]">NS: {stats.ns}</span>
+                <span className="badge neutral text-[11px]">À vérifier: {stats.nv}</span>
               </div>
             </div>
-            <div className="flex items-center gap-4">
-              <span className="text-small">Progression: {stats.progression}%</span>
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setShowGuide(true)}
@@ -2107,37 +2068,63 @@ export function SurveillanceChecklistPAC({
               </button>
               {!readOnly && !effectifSigned && (
                 <button type="button" onClick={() => onSave?.(checklistData)} className="btn btn-sm px-3 py-1 btn-secondary">
-                  <Save className="w-4 h-4" />
-                  Sauvegarder
+                  <Save className="w-4 h-4" /> Sauvegarder
                 </button>
               )}
             </div>
           </div>
-          <div className="flex items-center gap-3">
-            <div className="progress h-2 flex-1">
-              <div className="progress-bar progress-fill" style={{ '--pf': stats.progression } as React.CSSProperties} />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[11px] font-semibold whitespace-nowrap">Actions correctives (PAC)</span>
+              <div className="progress h-1.5 flex-1">
+                <div className="progress-bar progress-fill" style={{ '--pf': progressionActionsPac.taux } as React.CSSProperties} />
+              </div>
+              <span className="text-[12px] font-bold whitespace-nowrap">{formaterTauxPac(progressionActionsPac.taux)}</span>
+              <span className="text-[11px] text-muted-foreground whitespace-nowrap">
+                ({progressionActionsPac.realisees} réalisé · {progressionActionsPac.enCours} en cours · {progressionActionsPac.nonRealisees} non réalisé)
+              </span>
             </div>
-            <span className="text-small font-medium w-12">{stats.progression}%</span>
-          </div>
-
-          {/* Progression pondérée : actions correctives (global) et mesures
-              d'atténuation calculées séparément. */}
-          <div className="border-t border-border pt-3 grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="rounded-lg border border-brand/20 bg-brand-soft/30 p-3">
-              <ProgressionMiseOeuvre
-                progression={progressionActionsPac}
-                libelle="Progression des actions correctives (PAC)"
-              />
-            </div>
-            <div className="rounded-lg border border-warning/20 bg-warning-soft/30 p-3">
-              <ProgressionMiseOeuvre
-                progression={progressionMesuresPac}
-                libelle="Progression des mesures d’atténuation (calculée à part)"
-              />
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[11px] font-semibold whitespace-nowrap">Mesures d’atténuation</span>
+              <div className="progress h-1.5 flex-1">
+                <div className="progress-bar progress-fill" style={{ '--pf': progressionMesuresPac.taux } as React.CSSProperties} />
+              </div>
+              <span className="text-[12px] font-bold whitespace-nowrap">{formaterTauxPac(progressionMesuresPac.taux)}</span>
+              <span className="text-[11px] text-muted-foreground whitespace-nowrap">
+                ({progressionMesuresPac.realisees} réalisé · {progressionMesuresPac.enCours} en cours · {progressionMesuresPac.nonRealisees} non réalisé)
+              </span>
             </div>
           </div>
         </div>
       </Card>
+
+      {/* Bandeau unique des contrôles AERORISQ (règles métier + watchdog) */}
+      {!readOnly && !effectifSigned && (
+        <Card size="sm" className="border-l-4 border-l-brand/50">
+          <div className="flex items-start gap-2">
+            <Brain className="w-4 h-4 mt-0.5 flex-shrink-0 text-muted-foreground" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <p className="text-sm font-semibold">Contrôles AERORISQ</p>
+                {alertesControlesAerorisq.length > 0 ? (
+                  <span className="badge neutral text-[11px]">{alertesControlesAerorisq.length} item(s) à vérifier</span>
+                ) : (
+                  <span className="text-[11px] text-muted-foreground">Aucune anomalie détectée</span>
+                )}
+              </div>
+              {alertesControlesAerorisq.length > 0 && (
+                <ul className="mt-1.5 space-y-0.5 max-h-40 overflow-y-auto">
+                  {alertesControlesAerorisq.map(a => (
+                    <li key={a.id} className="text-[11px] text-foreground">
+                      <span className="font-mono font-medium">{a.ref}</span> — {a.messages.join(' ')}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </Card>
+      )}
 
       {/* Traités / restants : saut direct à l'item (pattern checklist standard) */}
       {restants.length > 0 && (
@@ -2214,13 +2201,13 @@ export function SurveillanceChecklistPAC({
 
       {/* Statut de clôture de l'écart */}
       {ecartClosureStatus && ecartClosureStatus.totalActions > 0 && (
-        <Card className={`border-2 ${ecartClosureStatus.decision === 'cloturable' ? 'border-success bg-success/5' : ecartClosureStatus.decision === 'non_cloturable' ? 'border-danger bg-danger/5' : ecartClosureStatus.decision === 'conditionnelle' ? 'border-warning bg-warning/5' : 'border-gray-300 bg-gray-50'}`}>
+        <Card className="border border-border bg-card">
           <div className="flex items-center justify-between flex-wrap gap-3 mb-3">
             <div className="flex items-center gap-2">
-              <Shield className={`w-5 h-5 ${ecartClosureStatus.decision === 'cloturable' ? 'text-success' : ecartClosureStatus.decision === 'non_cloturable' ? 'text-danger' : ecartClosureStatus.decision === 'conditionnelle' ? 'text-warning' : 'text-gray-400'}`} />
+              <Shield className="w-5 h-5 text-muted-foreground" />
               <h3 className="font-semibold text-sm">Statut de clôture de l'écart</h3>
             </div>
-            <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-sm font-semibold border ${ecartClosureStatus.decision === 'cloturable' ? 'bg-success text-success-foreground border-success' : ecartClosureStatus.decision === 'non_cloturable' ? 'bg-danger text-danger-foreground border-danger' : ecartClosureStatus.decision === 'conditionnelle' ? 'bg-warning text-warning-foreground border-warning' : 'bg-gray-200 text-gray-700 border-gray-300'}`}>
+            <span className="inline-flex items-center px-3 py-1.5 rounded-full text-sm font-semibold border border-border bg-muted/30 text-foreground">
               {ecartClosureStatus.decision === 'cloturable' ? '✅ ÉCART CLÔTURABLE' : ecartClosureStatus.decision === 'non_cloturable' ? '🔴 NON CLÔTURABLE' : ecartClosureStatus.decision === 'conditionnelle' ? '🟠 CLÔTURE CONDITIONNELLE' : '⚪ EN ATTENTE'}
             </span>
           </div>
@@ -2230,17 +2217,17 @@ export function SurveillanceChecklistPAC({
               <p className="text-xs text-muted-foreground">Total actions</p>
               <p className="text-xl font-bold">{ecartClosureStatus.totalActions}</p>
             </div>
-            <div className="text-center p-2 bg-success/10 rounded-lg border border-success/20">
+            <div className="text-center p-2 bg-muted/20 rounded-lg border border-border">
               <p className="text-xs text-muted-foreground">Validées</p>
-              <p className="text-xl font-bold text-success">{ecartClosureStatus.actionsValidees}</p>
+              <p className="text-xl font-bold text-foreground">{ecartClosureStatus.actionsValidees}</p>
             </div>
-            <div className="text-center p-2 bg-warning/10 rounded-lg border border-warning/20">
+            <div className="text-center p-2 bg-muted/20 rounded-lg border border-border">
               <p className="text-xs text-muted-foreground">Partielles</p>
-              <p className="text-xl font-bold text-warning">{ecartClosureStatus.actionsPartielles}</p>
+              <p className="text-xl font-bold text-foreground">{ecartClosureStatus.actionsPartielles}</p>
             </div>
-            <div className="text-center p-2 bg-danger/10 rounded-lg border border-danger/20">
+            <div className="text-center p-2 bg-muted/20 rounded-lg border border-border">
               <p className="text-xs text-muted-foreground">Non validées</p>
-              <p className="text-xl font-bold text-danger">{ecartClosureStatus.actionsNonValidees}</p>
+              <p className="text-xl font-bold text-foreground">{ecartClosureStatus.actionsNonValidees}</p>
             </div>
             <div className="text-center p-2 bg-gray-100 rounded-lg border">
               <p className="text-xs text-muted-foreground">Non évaluées</p>
@@ -2269,7 +2256,7 @@ export function SurveillanceChecklistPAC({
                   />
                 </div>
               )}
-              <p className={`text-sm font-medium ${ecartClosureStatus.decision === 'non_cloturable' ? 'text-danger' : ecartClosureStatus.decision === 'conditionnelle' ? 'text-warning' : 'text-muted-foreground'}`}>
+              <p className="text-sm font-medium text-muted-foreground">
                 {ecartClosureStatus.message}
               </p>
             </div>
@@ -2303,31 +2290,6 @@ export function SurveillanceChecklistPAC({
         />
       )}
 
-      {/* Second regard AERORISQ : synthèse des points à revoir */}
-      {(() => {
-        if (!checklistData || readOnly) return null
-        const concernes = checklistData.items.filter(item => veillerItemPACAction({
-          resultat: item.resultat,
-          observation: item.observation,
-          preuves: item.preuves || [],
-          efficacite: item.efficacite_validee ?? null,
-          datePrevue: item.date_prevue || null,
-          niveauEcart: (item as any).ecart_niveau_risque,
-          risqueResiduel: item.risque_residuel || null,
-        }).length > 0)
-        if (concernes.length === 0) return null
-        return (
-          <div className="rounded-xl border border-warning/30 bg-warning/5 p-2.5 mb-4">
-            <p className="text-xs font-semibold">
-              Second regard AERORISQ : {concernes.length} item(s) à revoir —{' '}
-              {concernes.slice(0, 8).map(i => i.reference).join(', ')}
-              {concernes.length > 8 ? ` (+${concernes.length - 8})` : ''}
-            </p>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Détails sous chaque carte concernée.</p>
-          </div>
-        )
-      })()}
-
       {/* Deux parties distinctes dans la même checklist : actions correctives
           (évaluées par écart, avec progression et suite donnée au PAC) puis
           mesures d'atténuation (progression calculée à part). */}
@@ -2344,10 +2306,8 @@ export function SurveillanceChecklistPAC({
           couleur: 'primary' | 'warning',
           compteur: number,
         ) => {
-          const classesEntete = couleur === 'warning'
-            ? 'bg-warning-soft/60 border-warning/20'
-            : 'bg-brand-soft/60 border-brand/20';
-          const classesIcone = couleur === 'warning' ? 'text-warning' : 'text-brand';
+          const classesEntete = 'bg-muted/30 border-border';
+          const classesIcone = 'text-muted-foreground';
           return (
             <div className={`flex items-center justify-between gap-3 flex-wrap rounded-lg border px-3 py-2 ${classesEntete}`}>
               <div className="flex items-center gap-2 min-w-0">
@@ -2410,7 +2370,7 @@ export function SurveillanceChecklistPAC({
                     <div className="space-y-4">
                       <div className="space-y-2">
                         <p className="text-sm font-medium text-foreground">{groupe.libelle}</p>
-                        <div className="rounded-lg border border-brand/20 bg-brand-soft/30 p-2.5">
+                        <div className="rounded-lg border border-border bg-muted/20 p-2.5">
                           <ProgressionMiseOeuvre
                             progression={groupe.progression}
                             libelle="Progression de la mise en œuvre — écart"
@@ -2439,14 +2399,14 @@ export function SurveillanceChecklistPAC({
                       <div className="border-t border-border pt-3 space-y-3">
                         <div>
                           <p className="text-sm font-semibold text-foreground mb-1.5">
-                            Conclusion de l’évaluation PAC <span className="text-danger" aria-hidden="true">*</span>
+                            Conclusion de l’évaluation PAC <span aria-hidden="true" className="text-muted-foreground">*</span>
                           </p>
                           <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Conclusion de l’évaluation PAC — ${groupe.reference}`}>
                             {(['SA', 'NS'] as const).map(opt => {
                               const actif = evaluation.conclusion === opt;
                               const classesActif = opt === 'SA'
-                                ? 'bg-success text-success-foreground border-success'
-                                : 'bg-danger text-danger-foreground border-danger';
+                                ? 'bg-success-soft text-success border-success/40'
+                                : 'bg-danger-soft text-danger border-danger/40';
                               return (
                                 <button
                                   key={opt}
@@ -2465,7 +2425,7 @@ export function SurveillanceChecklistPAC({
 
                         <div>
                           <p className="text-sm font-semibold text-foreground mb-1.5">
-                            Suite donnée au PAC <span className="text-danger" aria-hidden="true">*</span>
+                            Suite donnée au PAC <span aria-hidden="true" className="text-muted-foreground">*</span>
                           </p>
                           <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Suite donnée au PAC — ${groupe.reference}`}>
                             {OPTIONS_SUITE_PAC.map(opt => {
@@ -2477,7 +2437,7 @@ export function SurveillanceChecklistPAC({
                                   disabled={lectureSeule}
                                   aria-pressed={actif}
                                   onClick={() => !lectureSeule && updateEvaluationPac(groupe.reference, { suite_donnee: opt.value })}
-                                  className={`px-2.5 py-1 rounded text-[12px] font-semibold border transition-colors disabled:cursor-default ${actif ? 'bg-brand text-brand-foreground border-brand' : 'bg-white text-foreground border-border hover:bg-brand-soft'}`}
+                                  className={`px-2.5 py-1 rounded text-[12px] font-semibold border transition-colors disabled:cursor-default ${actif ? 'bg-brand-soft text-brand border-brand/40' : 'bg-white text-foreground border-border hover:bg-muted/40'}`}
                                 >
                                   {opt.label}
                                 </button>
@@ -2516,7 +2476,7 @@ export function SurveillanceChecklistPAC({
 
               {exemptionsActives.length > 0 && (
                 <div className="space-y-2">
-                  <div className="rounded-lg border border-warning/30 bg-warning-soft/40 px-3 py-2">
+                  <div className="rounded-lg border border-border bg-card px-3 py-2">
                     <ProgressionMiseOeuvre
                       progression={progressionMesuresPac}
                       libelle="Progression des mesures d’atténuation (calculée à part)"
@@ -2534,7 +2494,7 @@ export function SurveillanceChecklistPAC({
                       mesures: itemsMesures.filter(m => m.reference === ex.reference),
                     });
                     return (
-                      <div key={ex.id} className="rounded-lg border border-warning/30 bg-warning-soft/40 px-3 py-2 space-y-1.5">
+                      <div key={ex.id} className="rounded-lg border border-border bg-card px-3 py-2 space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-mono font-semibold text-[12px] text-foreground">{ex.reference}</span>
                           {(ex.domaines_concerne || []).map(d => (
@@ -2579,7 +2539,7 @@ export function SurveillanceChecklistPAC({
                               libelle="Progression des mesures de l’exemption"
                               compact
                             />
-                            <p className="text-[11px] text-muted-foreground border-t border-warning/20 pt-1">
+                            <p className="text-[11px] text-muted-foreground border-t border-border pt-1">
                               <span className="font-semibold text-foreground">AERORISQ — Impact des mesures sur le risque de l’écart :</span> {impactMesures.message}
                             </p>
                           </>
@@ -2654,8 +2614,8 @@ export function SurveillanceChecklistPAC({
 
       {/* Signature */}
       {!readOnly && !effectifSigned && (
-        <Card className={`border-2 border-dashed text-center ${stats.progression === 100 ? 'border-success bg-success/10' : 'border-border bg-muted/20'}`}>
-          <PenLine className={`h-12 w-12 mx-auto mb-3 ${stats.progression === 100 ? 'text-success' : 'text-muted-foreground'}`} />
+        <Card className="border-2 border-dashed border-border bg-muted/20 text-center">
+          <PenLine className="h-12 w-12 mx-auto mb-3 text-muted-foreground" />
           <h3 className="text-lg font-medium mb-1">Signature des inspecteurs</h3>
           <p id="pac-signataire-attendu" className="text-xs text-foreground mb-3">
             Signataire attendu : <strong>{attenduPac?.libelle || 'inspecteur qualifié'}</strong>
@@ -2702,9 +2662,9 @@ export function SurveillanceChecklistPAC({
       )}
 
       {effectifSigned && (
-        <Card className="border-2 border-success/40 bg-success/5 text-center" role="status">
+        <Card className="border border-border bg-muted/20 text-center" role="status">
           <div className="flex flex-col items-center gap-1 py-2">
-            <CheckCircle className="h-8 w-8 text-success" />
+            <CheckCircle className="h-8 w-8 text-muted-foreground" />
             <p className="text-sm font-semibold text-foreground">Mise en œuvre PAC signée</p>
             <p className="text-xs text-muted-foreground">
               {signaturePac

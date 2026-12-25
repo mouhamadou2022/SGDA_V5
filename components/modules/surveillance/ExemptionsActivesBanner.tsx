@@ -18,9 +18,9 @@ export function ExemptionsActivesBanner({
   if (!exemptions || exemptions.length === 0) return null;
 
   return (
-    <div className={`alert alert-warning ${className}`} role="status">
-      <Shield className="alert-icon w-4 h-4 flex-shrink-0" aria-hidden="true" />
-      <div className="alert-content min-w-0 flex-1">
+    <div className={`rounded-xl border border-border bg-card p-3 flex gap-2 ${className}`} role="status">
+      <Shield className="w-4 h-4 mt-0.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
+      <div className="min-w-0 flex-1">
         <p className="font-semibold text-sm text-foreground">
           Exemptions actives ({exemptions.length})
         </p>
@@ -29,7 +29,7 @@ export function ExemptionsActivesBanner({
             const mesures = e.mesures || [];
             const echeance = e.date_fin || e.date_fin_prevue;
             return (
-              <li key={e.id} className="border-l-2 border-warning/40 pl-3">
+              <li key={e.id} className="border-l-2 border-border pl-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono font-semibold text-sm text-foreground">{e.reference}</span>
                   {(e.domaines_concerne || []).map(d => (
@@ -50,7 +50,7 @@ export function ExemptionsActivesBanner({
                     <ul className="mt-0.5 space-y-0.5">
                       {mesures.map(m => (
                         <li key={m.id} className="text-xs text-foreground flex flex-wrap items-center gap-1.5">
-                          <span className="w-1.5 h-1.5 rounded-full bg-warning flex-shrink-0" aria-hidden="true" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/50 flex-shrink-0" aria-hidden="true" />
                           <span>{m.description}</span>
                           {m.responsable && <span className="text-foreground/70">— {m.responsable}</span>}
                           {m.date_fin_prevue && (
