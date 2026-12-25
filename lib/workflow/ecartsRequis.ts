@@ -53,6 +53,20 @@ export function compterElementsSGSASuivre(sgsEvaluation: unknown): number {
   return total
 }
 
+/**
+ * La partie SGS (PAOE + écarts SGS) est réellement engagée : l'évaluation a
+ * produit des éléments à suivre ou des écarts SGS ont déjà été signés.
+ * Une simple présence de « SGS » dans la portée, sans évaluation PAOE, ne doit
+ * pas rediriger l'utilisateur vers le module d'écarts SGS (impasse).
+ */
+export function partieSgsEngagee(
+  surveillance: { sgs_evaluation_prepa?: unknown; sgs_ecarts_signes_le?: string | null } | null | undefined,
+): boolean {
+  if (!surveillance) return false
+  if (surveillance.sgs_ecarts_signes_le) return true
+  return compterElementsSGSASuivre(surveillance.sgs_evaluation_prepa) > 0
+}
+
 export interface ContexteEtapeEcarts {
   /** Nombre d'items de checklist NS/NV (standard, hors SGS). */
   itemsNSNV: number

@@ -6,6 +6,7 @@
 import {
   compterElementsSGSASuivre,
   etapeEcartsSansObjet,
+  partieSgsEngagee,
   surveillanceSansEcarts,
 } from '../workflow/ecartsRequis'
 
@@ -43,6 +44,29 @@ describe('compterElementsSGSASuivre', () => {
 
   test('un élément non évalué (0 question) ne crée pas d’écart fantôme', () => {
     expect(compterElementsSGSASuivre(evaluation(element('absent', 0)))).toBe(0)
+  })
+})
+
+describe('partieSgsEngagee', () => {
+  test('sans évaluation PAOE ni écarts SGS signés → partie SGS inactive', () => {
+    expect(partieSgsEngagee(null)).toBe(false)
+    expect(partieSgsEngagee({})).toBe(false)
+    expect(partieSgsEngagee({ sgs_evaluation_prepa: null, sgs_ecarts_signes_le: null })).toBe(false)
+  })
+
+  test('évaluation PAOE avec éléments à suivre → partie SGS active', () => {
+    expect(partieSgsEngagee({ sgs_evaluation_prepa: evaluation(element('present')) })).toBe(true)
+  })
+
+  test('évaluation PAOE sans élément à suivre → partie SGS inactive', () => {
+    expect(partieSgsEngagee({ sgs_evaluation_prepa: evaluation(element('efficace')) })).toBe(false)
+  })
+
+  test('écarts SGS signés → partie SGS active', () => {
+    expect(partieSgsEngagee({
+      sgs_evaluation_prepa: null,
+      sgs_ecarts_signes_le: '2026-11-16T10:00:00.000Z',
+    })).toBe(true)
   })
 })
 

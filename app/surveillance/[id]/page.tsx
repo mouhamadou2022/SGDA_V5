@@ -9,7 +9,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useAppStore, flattenHierarchyItems } from '@/lib/store';
 import { confirmDialog } from '@/lib/confirmDialog';
 import { canEditSurveillanceContent } from '@/lib/config';
-import { compterElementsSGSASuivre } from '@/lib/workflow/ecartsRequis';
+import { compterElementsSGSASuivre, partieSgsEngagee } from '@/lib/workflow/ecartsRequis';
 import { estChecklistSignee, type ContexteSignaturesChecklist } from '@/lib/workflow/signaturesChecklists';
 import { ecartsStandardSignes } from '@/lib/workflow/signaturesEcarts';
 import { deciderChecklistsSurveillance } from '@/lib/workflow/decisionChecklists';
@@ -408,7 +408,11 @@ export default function SurveillanceDetailPage() {
   // Ouvre les écarts d'une portée mixte en redirigeant vers la partie restante
   // (ou vers le module de choix si les deux parties restent à traiter / à consulter).
   const openEcarts = () => {
-    if (hasSGS && !isSgsOnly) {
+    // La partie SGS n'est « active » que si une évaluation PAOE a produit des
+    // éléments à suivre (ou si les écarts SGS ont déjà été signés). Sinon une
+    // portée incluant SGS sans évaluation PAOE ne doit pas bloquer l'accès aux
+    // écarts standard par une redirection vers /ecarts/sgs.
+    if (hasSGS && !isSgsOnly && partieSgsEngagee(surveillance)) {
       // Signature standard complète exigée (tous les délégués qualifiés + chef) :
       // une signature partielle ne doit pas rediriger vers les écarts SGS.
       const standardSignee = ecartsStandardSignes(surveillance, {
