@@ -64,6 +64,8 @@ import { getCellColor, isSGSApplicable, classeBadgeRisqueAnimee } from '@/lib/ri
 import { EcartNiveauBadge } from '@/components/ui/EcartNiveauBadge';
 import { libelleNiveauEcart } from '@/lib/ecarts/niveauEcart';
 import { buildSGSTemplateFromMaster } from '@/lib/services/checklistParser';
+import { calculerCiblageSgs, codeSgsPourMission } from '@/lib/sgs/ciblage';
+import { useSeuilsSgs } from '@/lib/sgs/useSeuilsSgs';
 import { ChatIALateral } from '@/components/checklist-editor/ChatIALateral';
 import { ModuleSkeleton } from '@/components/ui/skeleton';
 import { fusionnerDomainesIA } from '@/lib/checklistMerge';
@@ -706,14 +708,27 @@ function StandardContent({
 }) {
   const [sgsOpen, setSgsOpen] = useState(autoOpenSGS);
   const aerodrome = useAppStore(s => s.aerodromes.find(a => a.id === aerodromeId));
+  const planning = useAppStore(s => s.plannings.find(p => p.id === planningId));
   const masterChecklists = useAppStore(s => s.masterChecklists);
 
+  const sgsApplicable = isSGSApplicable(aerodrome);
+  const seuilsSgs = useSeuilsSgs();
+  const ciblageSgs = useMemo(
+    () => calculerCiblageSgs(aerodrome?.maturite_sgs_detaille as any, {
+      sgsApplicable,
+      typeAerodrome: aerodrome?.type_entite,
+      seuils: seuilsSgs,
+    }),
+    [aerodrome, sgsApplicable, seuilsSgs],
+  );
   const sgsTemplate = useMemo(
-    () => buildSGSTemplateFromMaster(masterChecklists, aerodrome?.sgs_checklist_template as any),
-    [masterChecklists, aerodrome?.sgs_checklist_template],
+    () => buildSGSTemplateFromMaster(masterChecklists, aerodrome?.sgs_checklist_template as any, {
+      codePreferer: codeSgsPourMission(planningType),
+    }),
+    [masterChecklists, aerodrome?.sgs_checklist_template, planningType],
   );
 
-  const hasSGSDomain = domaines.some(d => d.nom?.toUpperCase().includes('SGS')) && isSGSApplicable(aerodrome);
+  const hasSGSDomain = (planning?.portee || []).some(p => p.toUpperCase() === 'SGS') && sgsApplicable;
 
   return (
     <>
@@ -886,12 +901,25 @@ export default function PreparationChecklistPage() {
     return false;
   }, [aerodrome, planning, resoudreChecklist]);
 
-  // Template SGS résolu : Kit Inspecteur (source maîtresse) puis repli aérodrome
-  const sgsTemplate = useMemo(
-    () => buildSGSTemplateFromMaster(masterChecklists, aerodrome?.sgs_checklist_template as any),
-    [masterChecklists, aerodrome?.sgs_checklist_template],
-  );
+  // Template SGS résolu : Kit Inspecteur (source maîtresse) puis repli aérodrome.
+  // Certification/homologation -> SGS_PAOE complet ; surveillance continue ->
+  // SGS_CONTINUE ciblé sur les éléments SGS à faible maturité.
   const sgsApplicable = isSGSApplicable(aerodrome);
+  const seuilsSgs = useSeuilsSgs();
+  const ciblageSgs = useMemo(
+    () => calculerCiblageSgs(aerodrome?.maturite_sgs_detaille as any, {
+      sgsApplicable,
+      typeAerodrome: aerodrome?.type_entite,
+      seuils: seuilsSgs,
+    }),
+    [aerodrome, sgsApplicable, seuilsSgs],
+  );
+  const sgsTemplate = useMemo(
+    () => buildSGSTemplateFromMaster(masterChecklists, aerodrome?.sgs_checklist_template as any, {
+      codePreferer: codeSgsPourMission(planning?.type),
+    }),
+    [masterChecklists, aerodrome?.sgs_checklist_template, planning?.type],
+  );
 
   // ── États ──────────────────────────────────────────────────
   const [standardDomaines, setStandardDomaines] = useState<DomaineChecklist[]>([]);

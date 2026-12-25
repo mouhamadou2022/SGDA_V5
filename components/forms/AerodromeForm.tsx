@@ -2447,15 +2447,19 @@ useEffect(() => {
               </div>
             )}
             <div className="grid grid-cols-2 gap-5">
-              <div className="form-field"><Label icon={Gauge} required>Maturité SGS</Label>
-                <select aria-label="Maturité SGS" className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle}
+              <div className="form-field"><Label icon={Gauge} required={watchStatutSgs !== 'non_applicable'}>Maturité SGS</Label>
+                <select aria-label="Maturité SGS" disabled={watchStatutSgs === 'non_applicable'} className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed ${focusClass}`} style={selectStyle}
                   aria-invalid={form.formState.errors.maturite_sgs ? true : undefined}
                   aria-describedby={form.formState.errors.maturite_sgs ? 'aerodrome-maturite-sgs-error' : undefined}
                   {...form.register('maturite_sgs',{valueAsNumber:true})}>
                   <option value="">Sélectionner</option>
                   {MATURITE_SGS.map(n=><option key={n.value} value={n.value}>{n.label}</option>)}
                 </select>
-                <p className="field-description mt-1">{MATURITE_SGS.find(n=>n.value===watchMaturite)?.description}</p>
+                <p className="field-description mt-1">
+                  {watchStatutSgs === 'non_applicable'
+                    ? 'Non applicable : aucune maturité SGS à renseigner ni évaluation PAOE à planifier.'
+                    : MATURITE_SGS.find(n=>n.value===watchMaturite)?.description}
+                </p>
                 {aiSuggestion?.maturite_sgs_suggered?.value && !aerodrome && (
                   <div className="mt-2 p-2 bg-brand-soft/20 rounded-lg text-xs flex items-center justify-between border-l-4 border-l-brand">
                     <span className="flex items-center gap-1.5">
@@ -2476,9 +2480,9 @@ Suggestion AERORISQ: <strong>N{aiSuggestion.maturite_sgs_suggered.value}</strong
                   <option value="non_applicable">Non applicable (piste isolée, pas de personnel)</option>
                 </select>
                 <p className="field-description mt-1">
-                  {watchStatutSgs==='complet'&&'SGS standard OACI - évaluation PAOE complète'}
-                  {watchStatutSgs==='simplifie'&&'SGS allégé - évaluation réduite'}
-                  {watchStatutSgs==='non_applicable'&&'Pas d\'évaluation SGS requise (infrastructure sans personnel)'}
+                  {watchStatutSgs==='complet'&&'SGS standard OACI — évaluation PAOE complète et surveillance continue SGS ciblée'}
+                  {watchStatutSgs==='simplifie'&&'SGS allégé — évaluation réduite adaptée à la taille du site'}
+                  {watchStatutSgs==='non_applicable'&&'Pas d\'évaluation SGS requise (infrastructure sans personnel) : surveillance simplifiée par les autres domaines.'}
                 </p></div>
               <div className="form-field"><Label icon={Plane} required>État</Label>
                 <select aria-label="État" className={`form-select w-full bg-background border-border text-foreground py-3 px-4 rounded-xl ${focusClass}`} style={selectStyle} {...form.register('statut')}>
@@ -2490,6 +2494,18 @@ Suggestion AERORISQ: <strong>N{aiSuggestion.maturite_sgs_suggered.value}</strong
                   {watchStatut==='suspendu'&&'Exploitation suspendue'}{watchStatut==='ferme'&&'Fermé définitivement'}
                 </p></div>
             </div>
+
+            {watchStatutSgs !== 'non_applicable' && (
+              <div className="alert alert-info border-l-4 border-l-brand">
+                <AerorisqMark className="alert-icon" />
+                <div className="alert-content">
+                  <div className="alert-title">SGS multi-exploitants — composante 5 « Gestion des interfaces »</div>
+                  <div className="alert-description">
+                    Lorsque plusieurs exploitants ou services disposent chacun de leur SGS, la coordination est évaluée aux éléments <strong>5.1 Documentation des interfaces</strong> et <strong>5.2 Coordinations</strong> : gestion des risques d’interface, partage des données et renseignements de sécurité, promotion de la sécurité et revue des changements.
+                  </div>
+                </div>
+              </div>
+            )}
 
             {(watchType === 'international' || watchType === 'national') && (
               <div className="pt-4 border-t border-border space-y-4">

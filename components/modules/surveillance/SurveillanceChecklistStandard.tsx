@@ -54,6 +54,9 @@ import { recordTextModification, type TextModification } from '@/lib/checklistMe
 import { uploadPreuveFile } from '@/lib/preuves';
 import { estChecklistSignee } from '@/lib/workflow/signaturesChecklists';
 import { buildSGSTemplateFromMaster } from '@/lib/services/checklistParser';
+import { calculerCiblageSgs, codeSgsPourMission } from '@/lib/sgs/ciblage';
+import { useSeuilsSgs } from '@/lib/sgs/useSeuilsSgs';
+import { isSGSApplicable } from '@/lib/risque';
 import { inspecteurMonitoring } from '@/lib/ia/engines/inspecteurMonitoring';
 import { canEditSurveillanceContent } from '@/lib/config';
 import { construireChecklistMaintien, trouverInspectionPrecedente, type PointAttentionMaintien } from '@/lib/surveillance/maintienChecklist';
@@ -235,9 +238,21 @@ export function SurveillanceChecklistStandard({
   const profil = aerodromeId ? profilsRisque?.[aerodromeId] || null : null;
   const exemptionsActives = aerodromeId ? getExemptionsActives(aerodromeId) : [];
   const masterChecklists = useAppStore(s => s.masterChecklists);
+  const sgsApplicable = isSGSApplicable(aerodrome);
+  const seuilsSgs = useSeuilsSgs();
+  const ciblageSgs = useMemo(
+    () => calculerCiblageSgs(aerodrome?.maturite_sgs_detaille as any, {
+      sgsApplicable,
+      typeAerodrome: aerodrome?.type_entite,
+      seuils: seuilsSgs,
+    }),
+    [aerodrome, sgsApplicable, seuilsSgs],
+  );
   const sgsTemplate = useMemo(
-    () => buildSGSTemplateFromMaster(masterChecklists, aerodrome?.sgs_checklist_template as any),
-    [masterChecklists, aerodrome?.sgs_checklist_template],
+    () => buildSGSTemplateFromMaster(masterChecklists, aerodrome?.sgs_checklist_template as any, {
+      codePreferer: codeSgsPourMission(surveillance.type),
+    }),
+    [masterChecklists, aerodrome?.sgs_checklist_template, surveillance.type],
   );
   const previousSGSMaturite = aerodrome?.maturite_sgs_detaille || null;
 
@@ -1179,8 +1194,8 @@ export function SurveillanceChecklistStandard({
         </Card>
       </div>
 
-      {/* Bouton Évaluation SGS */}
-      {domaines.some(d => d.nom === 'SGS') && !actualReadOnly && (
+      {/* Bouton Évaluation SGS (PAOE) — visible dès que le SGS est applicable à la surveillance */}
+      {(surveillanceStoreStandard?.portee || []).some(p => p.toUpperCase() === 'SGS') && sgsApplicable && !actualReadOnly && (
         <Card variant="role">
             <div className="flex items-center justify-between flex-wrap gap-3">
               <div className="flex items-center gap-3">
@@ -1192,7 +1207,9 @@ export function SurveillanceChecklistStandard({
                       ? `Évaluation enregistrée: ${sgsEvaluation.scoreGlobal}%`
                       : previousEvaluation
                         ? `Évaluation précédente: ${previousEvaluation.scoreGlobal}% — Pré-remplie avec suggestions`
-                        : 'Évaluez les 5 composantes du SGS avec le modèle PAOE (OACI Annexe 19)'}
+                        : ciblageSgs.sgsApplicable
+                          ? `PAOE ciblé : ${ciblageSgs.elementsCibles.length} élément(s) — priorité ${ciblageSgs.niveauPriorite}`
+                          : 'Évaluez les 5 composantes du SGS avec le modèle PAOE (OACI Annexe 19)'}
                   </p>
                   {previousEvaluation && riskTrend !== 'stable' && (
                     <p className={`text-[11px] font-medium mt-0.5 ${riskTrend === 'improving' ? 'text-success' : 'text-danger'}`}>

@@ -3,6 +3,7 @@ import type { SGSQuestion, SGSDirectives, SGSGuideEtape } from '@/types/checklis
 import { retirerDiacritiques } from '@/lib/domaines'
 import { normaliserQuestionsEtReferences } from '@/lib/checklistNumerotation'
 import { contexteDepuisTemplate, devinerDomaineItem } from '@/lib/checklistDomainMapping'
+import { filtrerTemplateSGSParElements } from '@/lib/sgs/ciblage'
 
 export type ChecklistParseType = 'IT' | 'SOP' | 'QSC' | 'SGS' | 'VALIDATION_SITE' | 'HMG' | 'COP' | 'AUT'
 
@@ -860,28 +861,47 @@ function countSGSQuestions(template: Record<string, { questions: SGSQuestion[] }
 export function buildSGSTemplateFromMaster(
   masterChecklists: Record<string, DomaineChecklist[]>,
   fallback?: Record<string, unknown> | null,
+  options?: {
+    /** Template à privilégier (ex. SGS_CONTINUE en surveillance continue, SGS_PAOE en certification). */
+    codePreferer?: string
+    /** Éléments PAOE ciblés (X.Y) : le template est filtré sur ces éléments. */
+    elementsCibles?: string[] | null
+  },
 ): Record<string, { questions: SGSQuestion[]; directives: SGSDirectives; guideEtapes: SGSGuideEtape[]; titre?: string }> | undefined {
   const sgsIds = Object.keys(masterChecklists).filter(id => id.toUpperCase().startsWith('SGS_'))
   if (sgsIds.length > 0) {
-    // Choisir la version SGS la plus complète (le plus de questions), comme le kit
-    // inspecteur qui ouvre le template exact. L'ordre d'insertion de
-    // loadTemplatesFromSupabase étant `created_at DESC`, la dernière clé peut
-    // être une ancienne version incomplète.
-    let bestId = sgsIds[0]
+    let bestId = ''
     let bestCount = -1
-    for (const id of sgsIds) {
-      if (!Array.isArray(masterChecklists[id])) continue
-      const candidate = buildSGSTemplateFromImport(masterChecklists[id], id.replace(/^SGS_/i, ''))
-      const count = countSGSQuestions(candidate)
-      if (count > bestCount) {
-        bestCount = count
-        bestId = id
+    const prefere = options?.codePreferer
+      ? sgsIds.find(id => id.toUpperCase() === `SGS_${options.codePreferer!.toUpperCase()}` || id.toUpperCase().endsWith(`_${options.codePreferer!.toUpperCase()}`))
+      : undefined
+
+    if (prefere) {
+      bestId = prefere
+    } else {
+      // Choisir la version SGS la plus complète (le plus de questions), comme le kit
+      // inspecteur qui ouvre le template exact. L'ordre d'insertion de
+      // loadTemplatesFromSupabase étant `created_at DESC`, la dernière clé peut
+      // être une ancienne version incomplète.
+      bestId = sgsIds[0]
+      for (const id of sgsIds) {
+        if (!Array.isArray(masterChecklists[id])) continue
+        const candidate = buildSGSTemplateFromImport(masterChecklists[id], id.replace(/^SGS_/i, ''))
+        const count = countSGSQuestions(candidate)
+        if (count > bestCount) {
+          bestCount = count
+          bestId = id
+        }
       }
     }
     const hierarchie = masterChecklists[bestId]
     if (!Array.isArray(hierarchie)) return undefined
     const code = bestId.replace(/^SGS_/i, '')
-    return buildSGSTemplateFromImport(hierarchie, code)
+    const template = buildSGSTemplateFromImport(hierarchie, code)
+    return filtrerTemplateSGSParElements(template, options?.elementsCibles)
   }
-  return fallback as Record<string, { questions: SGSQuestion[]; directives: SGSDirectives; guideEtapes: SGSGuideEtape[]; titre?: string }> | undefined
+  return filtrerTemplateSGSParElements(
+    fallback as Record<string, { questions: SGSQuestion[]; directives: SGSDirectives; guideEtapes: SGSGuideEtape[]; titre?: string }> | undefined,
+    options?.elementsCibles,
+  )
 }

@@ -150,7 +150,18 @@ export function classerTemplateParUsage(info: InfosTemplatePourClassement): Grou
 
   const placements = new Set<GroupeChecklistTemplate>()
 
-  if (type === 'SGS' || type === 'IT' || type === 'SOP' || type === 'COP') {
+  if (type === 'SGS') {
+    // SGS_CONTINUE est la checklist de surveillance continue SGS (maturité
+    // PAOE ciblée) ; SGS_PAOE reste le référentiel complet de certification.
+    if (categorie === 'surveillance_continue' || /CONTINUE/i.test(`${info.code || ''} ${info.key || ''}`)) {
+      placements.add('surveillance_aerodrome_certifie')
+      placements.add('surveillance_aerodrome_homologue')
+      return [...placements]
+    }
+    placements.add('certification')
+    return [...placements]
+  }
+  if (type === 'IT' || type === 'SOP' || type === 'COP') {
     placements.add('certification')
     return [...placements]
   }

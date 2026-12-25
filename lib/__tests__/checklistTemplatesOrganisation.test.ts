@@ -107,6 +107,13 @@ describe('classerTemplateParUsage', () => {
     }
   })
 
+  test('SGS_CONTINUE est classé en surveillance continue (certifié + homologué)', () => {
+    expect(classerTemplateParUsage({
+      key: 'SGS_SGS_CONTINUE', type: 'SGS', code: 'SGS_CONTINUE',
+      categorie: 'surveillance_continue', nom: 'SGS — Surveillance continue',
+    })).toEqual(['surveillance_aerodrome_certifie', 'surveillance_aerodrome_homologue'])
+  })
+
   test('QSC hélistation et validation de site sont bien classés', () => {
     expect(classerTemplateParUsage({
       key: 'QSC_QSC_HELI_SURFACE', type: 'QSC', type_entite_cible: 'helistation',

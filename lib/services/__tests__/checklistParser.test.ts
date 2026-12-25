@@ -1,4 +1,4 @@
-import { parseChecklistWord } from '../checklistParser'
+import { buildSGSTemplateFromMaster, parseChecklistWord } from '../checklistParser'
 
 async function createDocxBlob(paragraphs: string[]): Promise<{ buffer: ArrayBuffer; name: string }> {
   const { zipSync, strToU8 } = await import('fflate')
@@ -95,7 +95,26 @@ describe('checklistParser', () => {
     expect(result.hierarchie[0].items![1].numero).toMatch(/QSC1\.2/)
   })
 
-  it('génère des ids uniques quand un numéro d’item est réutilisé dans une autre section', async () => {
+  it('préfère SGS_CONTINUE en surveillance continue et filtre sur les éléments ciblés', async () => {
+    const item = (numero: string) => ({
+      id: `SGS_${numero.replace(/\./g, '_')}`, numero, point_verification: `Question ${numero}`,
+      reference_reglementaire: 'RAS 19', domaine: 'SGS', categorie: 'SGS',
+    })
+    const master = {
+      SGS_SGS_PAOE: [{ id: 'paoe', nom: 'SGS', description: '', items: [item('1.1.1'), item('5.1.1'), item('5.2.1')] }],
+      SGS_SGS_CONTINUE: [{ id: 'cont', nom: 'SGS', description: '', items: [item('1.1.1'), item('5.1.1'), item('5.2.1'), item('5.2.2')] }],
+    }
+    const template = buildSGSTemplateFromMaster(master as never, null, {
+      codePreferer: 'SGS_CONTINUE',
+      elementsCibles: ['5.1', '5.2'],
+    })
+    expect(Object.keys(template || {})).toEqual(['5.1', '5.2'])
+    expect(template?.['5.2']?.questions.map(q => q.ref)).toEqual(['5.2.1', '5.2.2'])
+    const complet = buildSGSTemplateFromMaster(master as never, null, { codePreferer: 'SGS_PAOE' })
+    expect(Object.keys(complet || {})).toEqual(['1.1', '5.1', '5.2'])
+  })
+
+  it('génère des ids uniques quand un numéro d\'item est réutilisé dans une autre section', async () => {
     const content = [
       'HMG — Homologation',
       'Version 2025',

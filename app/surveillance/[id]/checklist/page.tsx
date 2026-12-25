@@ -14,6 +14,9 @@ import type { TypeChecklist } from '@/lib/domaines';
 import { qualiteCompte, estItemTermine } from '@/lib/domaines';
 import { ArrowLeft, Wifi, WifiOff, ClipboardList, AlertTriangle, CheckCircle2, LayoutGrid, FileText, Shield, Users, Keyboard, PenLine, Type } from 'lucide-react';
 import { buildSGSTemplateFromMaster } from '@/lib/services/checklistParser';
+import { calculerCiblageSgs, codeSgsPourMission } from '@/lib/sgs/ciblage';
+import { useSeuilsSgs } from '@/lib/sgs/useSeuilsSgs';
+import { isSGSApplicable } from '@/lib/risque';
 import { canEditSurveillanceContent } from '@/lib/config';
 import { accesExpertSurveillanceAutorise } from '@/lib/certification/perimetreExpertTemporaire';
 import { getSgsMaturiteLabel } from '@/lib/utils';
@@ -353,10 +356,23 @@ export default function ChecklistPage() {
     return estDelegataire ? 'standard' : vueChecklist.initialTab;
   }, [decisionChecklists.types, vueChecklist.initialTab, surveillanceId, user?.id]);
 
-  // Template SGS résolu : Kit Inspecteur (source maîtresse) puis repli aérodrome
+  // Template SGS résolu : Kit Inspecteur (source maîtresse) puis repli aérodrome.
+  // En surveillance continue, on utilise SGS_CONTINUE (13 items historiques +
+  // indicateurs PAOE ciblés) et on filtre sur les éléments à faible maturité.
+  const seuilsSgs = useSeuilsSgs();
+  const ciblageSgs = React.useMemo(
+    () => calculerCiblageSgs(aerodrome?.maturite_sgs_detaille as any, {
+      sgsApplicable: isSGSApplicable(aerodrome),
+      typeAerodrome: aerodrome?.type_entite,
+      seuils: seuilsSgs,
+    }),
+    [aerodrome, seuilsSgs],
+  );
   const sgsTemplate = React.useMemo(
-    () => buildSGSTemplateFromMaster(masterChecklists, aerodrome?.sgs_checklist_template as any),
-    [masterChecklists, aerodrome?.sgs_checklist_template],
+    () => buildSGSTemplateFromMaster(masterChecklists, aerodrome?.sgs_checklist_template as any, {
+      codePreferer: codeSgsPourMission(surveillance?.type),
+    }),
+    [masterChecklists, aerodrome?.sgs_checklist_template, surveillance?.type],
   );
 
   const STATUT_ORDER = ['planifiee', 'en_cours', 'checklist_signee', 'ecarts_signes', 'rapport_signe', 'lettre_signee', 'transmise', 'archivee'];
