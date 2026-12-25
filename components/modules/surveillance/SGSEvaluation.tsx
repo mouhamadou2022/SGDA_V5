@@ -2098,7 +2098,7 @@ export function SGSEvaluationContent({
           const { score: compScore, niveauGlobal: compNiveau } = computeSGSComposanteScore(elements);
 
           return (
-            <div key={compDef.id} className="mb-3 border border-border rounded-lg overflow-hidden">
+            <div key={compDef.id} className="checklist-document-paper mb-3 border border-border rounded-lg overflow-hidden">
               {/* Composante header — fond bleu sombre, police blanche */}
               <div role="button" tabIndex={0} onKeyDown={clavierActivation}
                 className="cursor-pointer bg-brand text-brand-foreground px-4 py-3 flex items-center justify-between"

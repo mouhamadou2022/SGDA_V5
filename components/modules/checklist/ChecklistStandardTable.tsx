@@ -1331,7 +1331,7 @@ export function ChecklistStandardTable({
   }
 
   return (
-    <div className="space-y-3 checklist-standard-surface">
+    <div className="space-y-3 checklist-standard-surface checklist-document-paper">
       {domaines.map(domaine => {
         const isCollapsed = !expandedDomaines.has(domaine.id);
         const allItems    = getAllItemsFlat(domaine);
