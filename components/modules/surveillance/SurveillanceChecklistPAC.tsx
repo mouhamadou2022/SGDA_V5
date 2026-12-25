@@ -122,6 +122,8 @@ export interface ChecklistMixteData {
   ecart_concerne?: { id: string; reference: string; libelle: string; niveau: string; domaine?: string; niveau_maturite?: string; cellule_oaci?: string };
   /** Fin d'évaluation PAC par écart : conclusion SA/NS + suite donnée au PAC. */
   evaluations_pac?: Record<string, EvaluationPacSuivi>;
+  /** Conclusion de l'évaluation des mesures d'atténuation par exemption. */
+  evaluations_mesures?: Record<string, EvaluationPacSuivi>;
 }
 
 export const RESULTAT_LABELS = {
@@ -1492,6 +1494,7 @@ export function SurveillanceChecklistPAC({
         progression,
         isSigned: prev?.isSigned ?? false,
         evaluations_pac: prev?.evaluations_pac ?? saved?.evaluations_pac ?? {},
+        evaluations_mesures: prev?.evaluations_mesures ?? saved?.evaluations_mesures ?? {},
         exemptions_actives: exemptionsActives.map(e => ({ id: e.id, reference: e.reference })),
         ecart_concerne: ecartsPACAcceptes.length > 0 ? (() => {
           const ec = ecartsPACAcceptes[0];
@@ -1562,6 +1565,20 @@ export function SurveillanceChecklistPAC({
         ...prev,
         evaluations_pac: {
           ...(prev.evaluations_pac || {}),
+          [reference]: { ...courant, ...patch },
+        },
+      };
+    });
+  }, []);
+
+  const updateEvaluationMesure = useCallback((reference: string, patch: Partial<EvaluationPacSuivi>) => {
+    setChecklistData(prev => {
+      if (!prev) return prev;
+      const courant = prev.evaluations_mesures?.[reference] || {};
+      return {
+        ...prev,
+        evaluations_mesures: {
+          ...(prev.evaluations_mesures || {}),
           [reference]: { ...courant, ...patch },
         },
       };
@@ -1811,6 +1828,17 @@ export function SurveillanceChecklistPAC({
       // Fin d'évaluation PAC obligatoire : conclusion SA/NS + suite donnée au PAC.
       const syntheseSign = construireSynthesePac({ checklistPac: checklistData, ecarts });
       const manquesSign = evaluationsPacManquantes(syntheseSign);
+      const manquesMesuresSign = syntheseSign.parExemption.filter(g => g.progression.total > 0 && !g.evaluation?.conclusion);
+      if (manquesMesuresSign.length > 0) {
+        addNotification({
+          user_id: user?.id || '',
+          type: 'warning',
+          title: 'Évaluation des mesures à compléter',
+          message: `Renseignez la conclusion SA/NS des mesures d’atténuation avant de signer : ${manquesMesuresSign.map(g => g.reference).join(', ')}`,
+          canal: 'in_app',
+        });
+        return;
+      }
       if (manquesSign.length > 0) {
         const details = manquesSign.map(m => {
           const manques: string[] = [];
@@ -1963,6 +1991,7 @@ export function SurveillanceChecklistPAC({
   const progressionActionsPac = synthesePac.actions;
   const progressionMesuresPac = synthesePac.mesures;
   const manquesEvaluationPac = evaluationsPacManquantes(synthesePac);
+  const manquesEvaluationMesures = synthesePac.parExemption.filter(g => g.progression.total > 0 && !g.evaluation?.conclusion);
 
   return (
     <div className="space-y-6" data-role={userRole} data-module="checklist-pac">
@@ -2484,6 +2513,9 @@ export function SurveillanceChecklistPAC({
                     const echeance = ex.date_fin || ex.date_fin_prevue;
                     const mesuresAEvaluer = (ex.mesures || []).filter(m => m.statut !== 'realisee').length;
                     const progressionEx = synthesePac.parExemption.find(p => p.reference === ex.reference)?.progression;
+                    const evaluationMesure = synthesePac.evaluationsMesures[ex.reference]
+                      || synthesePac.parExemption.find(p => p.reference === ex.reference)?.evaluation
+                      || {};
                     return (
                       <div key={ex.id} className="rounded-lg border border-warning/30 bg-warning-soft/40 px-3 py-2 space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
@@ -2524,11 +2556,38 @@ export function SurveillanceChecklistPAC({
                           </p>
                         )}
                         {progressionEx && progressionEx.total > 0 && (
-                          <ProgressionMiseOeuvre
-                            progression={progressionEx}
-                            libelle="Progression des mesures de l’exemption"
-                            compact
-                          />
+                          <>
+                            <ProgressionMiseOeuvre
+                              progression={progressionEx}
+                              libelle="Progression des mesures de l’exemption"
+                              compact
+                            />
+                            <div>
+                              <p className="text-[12px] font-semibold text-foreground mb-1">
+                                Conclusion de l’évaluation des mesures <span className="text-danger" aria-hidden="true">*</span>
+                              </p>
+                              <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Conclusion des mesures d’atténuation — ${ex.reference}`}>
+                                {(['SA', 'NS'] as const).map(opt => {
+                                  const actif = evaluationMesure.conclusion === opt;
+                                  const classesActif = opt === 'SA'
+                                    ? 'bg-success text-success-foreground border-success'
+                                    : 'bg-danger text-danger-foreground border-danger';
+                                  return (
+                                    <button
+                                      key={opt}
+                                      type="button"
+                                      disabled={lectureSeule}
+                                      aria-pressed={actif}
+                                      onClick={() => !lectureSeule && updateEvaluationMesure(ex.reference, { conclusion: opt })}
+                                      className={`px-3 py-1 rounded text-[12px] font-semibold border transition-colors disabled:cursor-default ${actif ? classesActif : 'bg-white text-foreground border-border hover:bg-muted/40'}`}
+                                    >
+                                      {opt === 'SA' ? 'SA — Satisfaisant' : 'NS — Non satisfaisant'}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          </>
                         )}
                         {mesuresAEvaluer === 0 && (
                           <p className="text-[11px] text-warning font-medium">
@@ -2612,12 +2671,12 @@ export function SurveillanceChecklistPAC({
               <button
                 type="button"
                 onClick={handleSign}
-                disabled={!peutSignerPac || manquesEvaluationPac.length > 0}
+                disabled={!peutSignerPac || manquesEvaluationPac.length > 0 || manquesEvaluationMesures.length > 0}
                 aria-describedby="pac-signataire-attendu"
                 title={!peutSignerPac
                   ? raisonSignatureReserveePac
-                  : manquesEvaluationPac.length > 0
-                    ? 'Complétez la conclusion et la suite donnée au PAC avant de signer'
+                  : (manquesEvaluationPac.length > 0 || manquesEvaluationMesures.length > 0)
+                    ? 'Complétez les conclusions et suites données (et conclusions mesures) avant de signer'
                     : 'Signer la checklist de mise en œuvre PAC'}
                 className="btn btn-sm px-3 py-1 btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
               >
@@ -2636,6 +2695,11 @@ export function SurveillanceChecklistPAC({
                     if (m.manqueSuite) manques.push('suite donnée');
                     return `${m.reference} (${manques.join(', ')})`;
                   }).join(' ; ')}
+                </p>
+              )}
+              {manquesEvaluationMesures.length > 0 && (
+                <p role="status" className="text-xs text-warning mt-2">
+                  Conclusion des mesures d’atténuation à compléter : {manquesEvaluationMesures.map(g => g.reference).join(', ')}
                 </p>
               )}
             </>

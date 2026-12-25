@@ -952,7 +952,7 @@ function collecterSurveillance(etat: EtatDonneesRapport, demande: DemandePaquetR
     if (synthesePac.parExemption.length > 0) {
       tableaux.push({
         titre: `Mesures d’atténuation par exemption — calcul séparé (${formaterTauxPac(synthesePac.mesures.taux)} global)`,
-        entetes: ['Référence', 'Progression', 'Réalisées', 'En cours', 'Non réalisées', 'Non évaluées'],
+        entetes: ['Référence', 'Progression', 'Réalisées', 'En cours', 'Non réalisées', 'Non évaluées', 'Conclusion'],
         lignes: synthesePac.parExemption.map(g => [
           g.reference,
           formaterTauxPac(g.progression.taux),
@@ -960,6 +960,7 @@ function collecterSurveillance(etat: EtatDonneesRapport, demande: DemandePaquetR
           String(g.progression.enCours),
           String(g.progression.nonRealisees),
           String(g.progression.nonEvaluees),
+          g.evaluation?.conclusion || 'Non renseignée',
         ]),
       })
     }

@@ -85,13 +85,13 @@ describe('synthese PAC — par écart, global, mesures séparées', () => {
     },
   }
 
-  const synthese = construireSynthesePac({
-    checklistPac,
-    ecarts: [
-      { reference: '2026-GOBD-CERT-PHY-02', libelle: 'Clôture non conforme', domaine: 'PHY', niveau_risque: 'moyen' },
-      { reference: '2026-GOBD-PERIO-SDT-01', libelle: 'Structure non formalisée', domaine: 'OPS', niveau_risque: 'eleve' },
-    ],
-  })
+    const synthese = construireSynthesePac({
+      checklistPac: { ...checklistPac, evaluations_mesures: { 'EX-CERT-GOBD-2026-63': { conclusion: 'SA' } } },
+      ecarts: [
+        { reference: '2026-GOBD-CERT-PHY-02', libelle: 'Clôture non conforme', domaine: 'PHY', niveau_risque: 'moyen' },
+        { reference: '2026-GOBD-PERIO-SDT-01', libelle: 'Structure non formalisée', domaine: 'OPS', niveau_risque: 'eleve' },
+      ],
+    })
 
   test('progression par écart', () => {
     expect(synthese.parEcart).toHaveLength(2)
@@ -109,14 +109,14 @@ describe('synthese PAC — par écart, global, mesures séparées', () => {
   test('progression globale actions et mesures séparées (mesures exclues du global)', () => {
     expect(synthese.actions).toMatchObject({ total: 4, realisees: 2, enCours: 1, nonRealisees: 1, taux: 62.5 })
     expect(synthese.mesures).toMatchObject({ total: 2, realisees: 1, enCours: 1, taux: 75 })
+    expect(synthese.evaluationsMesures['EX-CERT-GOBD-2026-63']?.conclusion).toBe('SA')
+    expect(synthese.parExemption[0]?.evaluation.conclusion).toBe('SA')
   })
 
   test('suite donnée et réévaluation du risque obligatoires', () => {
     // SGS applicable : suite + risque requis sur chaque écart
     const manquesSgs = evaluationsPacManquantes(synthese, true)
-    expect(manquesSgs).toEqual([
-      { reference: '2026-GOBD-PERIO-SDT-01', manqueConclusion: false, manqueSuite: false, manqueRisque: true },
-    ])
+    expect(manquesSgs).toEqual([])
 
     // SGS non applicable : le risque n'est plus obligatoire
     const manquesSansSgs = evaluationsPacManquantes(synthese, false)

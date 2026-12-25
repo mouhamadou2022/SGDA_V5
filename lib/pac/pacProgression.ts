@@ -80,6 +80,7 @@ export interface GroupeProgressionMesures {
   reference: string
   items: any[]
   progression: ProgressionPac
+  evaluation: EvaluationPacSuivi
 }
 
 export interface SynthesePac {
@@ -89,6 +90,7 @@ export interface SynthesePac {
   parEcart: GroupeProgressionEcartPac[]
   parExemption: GroupeProgressionMesures[]
   evaluations: Record<string, EvaluationPacSuivi>
+  evaluationsMesures: Record<string, EvaluationPacSuivi>
 }
 
 const SUITES_VALIDES: SuiteDonneePac[] = ['cloturer', 'maintenir_ouvert', 'suivi_renforce']
@@ -175,6 +177,7 @@ export function construireSynthesePac(entree: {
   const actionsItems = items.filter(item => !estItemMesureAttenuation(item))
   const mesuresItems = items.filter(estItemMesureAttenuation)
   const evaluations = normaliserEvaluationsPac(checklistPac.evaluations_pac)
+  const evaluationsMesures = normaliserEvaluationsPac(checklistPac.evaluations_mesures)
 
   const ecartParReference = new Map<string, any>()
   for (const ec of entree.ecarts || []) {
@@ -221,15 +224,17 @@ export function construireSynthesePac(entree: {
     reference,
     items: liste,
     progression: calculerProgressionPac(liste),
+    evaluation: evaluationsMesures[reference] || {},
   }))
 
   return {
-    present: items.length > 0 || Object.keys(evaluations).length > 0,
+    present: items.length > 0 || Object.keys(evaluations).length > 0 || Object.keys(evaluationsMesures).length > 0,
     actions: calculerProgressionPac(actionsItems),
     mesures: calculerProgressionPac(mesuresItems),
     parEcart,
     parExemption,
     evaluations,
+    evaluationsMesures,
   }
 }
 

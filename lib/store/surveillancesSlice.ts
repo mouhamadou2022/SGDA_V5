@@ -96,6 +96,10 @@ export interface Surveillance {
       niveau_risque_reevalue?: 'faible' | 'moyen' | 'eleve' | 'critique';
       commentaire_reevaluation?: string;
     }>;
+    evaluations_mesures?: Record<string, {
+      conclusion?: 'SA' | 'NS';
+      [key: string]: unknown;
+    }>;
     [key: string]: unknown;
   }           // onSavePAC (Mise en œuvre PAC)
   groupes?: GroupeVerification[]  // Groupes de vérification (chef de groupe, domaines, inspecteurs)
