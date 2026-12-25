@@ -71,6 +71,12 @@ import { KitDocForm } from '@/components/forms';
 import GapReglementaireCard from './GapReglementaireCard';
 import { TYPES_DOCUMENTS, DOMAINES, ETATS_DOCUMENT } from '@/lib/kitOptions';
 import { clavierActivation } from '@/lib/a11y';
+import {
+  construirePartieJournal,
+  type JournalAmendement,
+  type OrigineAmendement,
+} from '@/lib/reglementaire/misesAJour';
+import { creerRegulatoryUpdate } from '@/lib/datastore/regulatoryUpdates';
 
 interface KitInspecteurModuleProps {
   userRole: string;
@@ -104,6 +110,17 @@ const selectStyle = {
 
 // Cache mémoire pour les URLs blob (non persisté dans Zustand)
 const documentBlobUrls = new Map<string, string>()
+
+/** Suggère la version suivante (v1.0 → v1.1, 2024 → 2025, sinon suffixe -rev). */
+function suggererVersionSuivante(version?: string): string {
+  const v = (version || '').trim()
+  if (!v) return 'v1.0'
+  const m = v.match(/^(.*?)(\d+)(?:\.(\d+))?$/)
+  if (!m) return `${v}-rev`
+  const [, prefix, major, minor] = m
+  if (minor !== undefined) return `${prefix}${major}.${Number(minor) + 1}`
+  return `${prefix}${Number(major) + 1}`
+}
 
 // Constantes de formulaire hissées hors du composant
 const DOMAINES_DISPONIBLES = [
@@ -328,6 +345,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
   const archiveMasterChecklist = useAppStore(s => s.archiveMasterChecklist);
   const unarchiveMasterChecklist = useAppStore(s => s.unarchiveMasterChecklist);
   const aerodromes = useAppStore(s => s.aerodromes);
+  const utilisateurs = useAppStore(s => s.utilisateurs || []);
   const updateAerodrome = useAppStore(s => s.updateAerodrome);
   const surveillances = useAppStore(s => s.surveillances);
 
@@ -387,6 +405,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
     accessible: 'tous'
   });
   const [showForm, setShowForm] = useState(false);
+  const [isAmending, setIsAmending] = useState(false);
   const [selectedDocument, setSelectedDocument] = useState<KitDocument | null>(null);
   const [showDetails, setShowDetails] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
@@ -917,6 +936,23 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
     mots_cles: [] as string[],
     resume: '',
     accessible_exploitant: false,
+    // Champs d'amendement (procédure CARAS / journal EC 2)
+    motif_amendement: '',
+    origine_amendement: 'oaci_amendement' as OrigineAmendement,
+    numero_amendement: '',
+    reference_amendement: '',
+    date_entree_vigueur: '',
+    date_application: '',
+    ccefod: false,
+    differences_significatives: '',
+    impact: 'modere' as 'majeur' | 'modere' | 'mineur',
+    echeance: '',
+    formation_requise: false,
+    formation_titre: '',
+    formation_description: '',
+    formation_duree_heures: '',
+    tous_aerodromes: true,
+    aerodrome_ids: [] as string[],
   });
 
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
@@ -1025,6 +1061,20 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
     if (!formData.nom.trim()) errors.nom = "Le nom du document est requis";
     if (!formData.version.trim()) errors.version = "La version est requise";
     if (!formData.fichier && !selectedDocument) errors.fichier = "Le fichier est requis";
+    if (isAmending) {
+      if (!selectedDocument) errors.fichier = "Document à amender introuvable";
+      if (!formData.fichier) errors.fichier = "Le nouveau fichier est requis pour amender le document";
+      if (selectedDocument && formData.version.trim() === String(selectedDocument.version || '').trim()) {
+        errors.version = "La nouvelle version doit différer de la version précédente";
+      }
+      if (!formData.motif_amendement.trim()) errors.motif_amendement = "Le motif d'amendement est requis";
+      if (!formData.tous_aerodromes && formData.aerodrome_ids.length === 0) {
+        errors.aerodrome_ids = "Sélectionnez au moins un aérodrome cible";
+      }
+      if (formData.formation_requise && formData.formation_titre.trim().length < 3) {
+        errors.formation_titre = "Le titre de la formation requise est requis";
+      }
+    }
     if (formData.domaines.length === 0) errors.domaines = "Au moins un domaine est requis";
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
@@ -1073,6 +1123,10 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
       }
       setErreurUpload(null);
 
+      const ciblesAmendement = formData.accessible_exploitant
+        ? (formData.tous_aerodromes ? [] : formData.aerodrome_ids)
+        : [];
+
       const documentData = {
         nom: formData.nom,
         type_document: formData.type_document,
@@ -1088,6 +1142,11 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
         mots_cles: formData.mots_cles,
         resume: formData.resume,
         accessible_exploitant: formData.accessible_exploitant,
+        ...(isAmending ? {
+          shared_aerodrome_ids: formData.accessible_exploitant
+            ? (formData.tous_aerodromes ? [] : formData.aerodrome_ids)
+            : (selectedDocument?.shared_aerodrome_ids || []),
+        } : {}),
         updated_at: new Date().toISOString(),
       };
 
@@ -1111,17 +1170,99 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
         documentBlobUrls.set(savedDoc.id, fichierUrl)
       }
 
+      // Amendement : le journal / preuve EC 2 est alimenté automatiquement.
+      if (isAmending && selectedDocument && savedDoc) {
+        const auteurNom = user ? `${user.prenom || ''} ${user.nom || ''}`.trim() : ''
+        const meta: JournalAmendement = {
+          marqueur: 'journal_amendement_v1',
+          motif: formData.motif_amendement.trim(),
+          origine: formData.origine_amendement,
+          numero_amendement: formData.numero_amendement.trim() || undefined,
+          reference: formData.reference_amendement.trim() || undefined,
+          date_entree_vigueur: formData.date_entree_vigueur || undefined,
+          date_application: formData.date_application || undefined,
+          ccefod: formData.ccefod,
+          differences_significatives: formData.differences_significatives.trim() || undefined,
+          document_nom: formData.nom,
+          document_type: formData.type_document,
+          fichier_nom: formData.fichier?.name || selectedDocument.fichier_nom,
+          auteur_nom: auteurNom || undefined,
+        }
+        const resJournal = await creerRegulatoryUpdate({
+          document_id: selectedDocument.id,
+          titre: `Amendement — ${formData.nom}`,
+          version_precedente: selectedDocument.version || null,
+          version_nouvelle: formData.version,
+          impact: formData.impact,
+          resume: formData.motif_amendement.trim(),
+          parties_amendees: [construirePartieJournal(meta)],
+          echeance: formData.echeance ? new Date(`${formData.echeance}T23:59:00`).toISOString() : null,
+          shared_aerodrome_ids: ciblesAmendement,
+          formation_requise: formData.formation_requise,
+          formation_titre: formData.formation_requise ? formData.formation_titre.trim() : null,
+          formation_description: formData.formation_requise ? formData.formation_description.trim() : null,
+          formation_duree_heures: formData.formation_requise && formData.formation_duree_heures
+            ? Math.max(1, Math.round(Number(formData.formation_duree_heures)))
+            : null,
+          created_by: user?.id || null,
+        })
+        if (resJournal.error) {
+          const detail = resJournal.error === 'TABLE_ABSENTE'
+            ? 'Migration SQL 25 requise pour le journal des mises à jour.'
+            : resJournal.error
+          const message = `Le document a été remplacé, mais l'entrée du journal n'a pas pu être créée (${detail}).`
+          setErreurUpload(message)
+          addNotification?.({
+            user_id: user?.id || '',
+            type: 'danger',
+            title: 'Journal non créé',
+            message,
+            canal: 'in_app',
+          })
+          return
+        }
+
+        // Notifier les rôles exploitants concernés (in-app).
+        if (formData.accessible_exploitant) {
+          const aeroCibles = new Set(ciblesAmendement.length > 0 ? ciblesAmendement : aerodromes.map(a => a.id))
+          const destinataires = utilisateurs.filter(u =>
+            aeroCibles.has(u.aerodrome_id || '') && ['focal_operator', 'dg_operator', 'staff_operator'].includes(u.role),
+          )
+          destinataires.forEach(u => addNotification?.({
+            user_id: u.id,
+            type: formData.impact === 'majeur' ? 'warning' : 'info',
+            title: `Mise à jour documentaire — ${formData.nom}`,
+            message: `Le document a été amendé (${selectedDocument.version || '—'} → ${formData.version}). Motif : ${formData.motif_amendement.trim()}${formData.formation_requise ? ' — formation requise' : ''}. Le document complet mis à jour est disponible dans vos références.`,
+            canal: 'in_app',
+            data: { module: 'operator-documentations', update_id: resJournal.data?.id },
+          }))
+        }
+      }
+
       setShowForm(false);
       resetForm();
 
       if (savedDoc) {
-        addNotification?.({
-          user_id: user?.id || '',
-          type: 'success',
-          title: 'Document ajouté',
-          message: `Document "${savedDoc?.nom}" ajouté au Kit Inspecteur.`,
-          canal: 'in_app',
-        });
+        if (isAmending) {
+          addNotification?.({
+            user_id: user?.id || '',
+            type: 'success',
+            title: 'Document amendé',
+            message: `"${savedDoc.nom}" remplacé (${formData.version}). Entrée ajoutée au journal des mises à jour.`,
+            canal: 'in_app',
+          });
+          setSousTab('mises_a_jour');
+        } else {
+          addNotification?.({
+            user_id: user?.id || '',
+            type: 'success',
+            title: selectedDocument ? 'Document modifié' : 'Document ajouté',
+            message: selectedDocument
+              ? `Document "${savedDoc?.nom}" modifié dans le Kit Inspecteur.`
+              : `Document "${savedDoc?.nom}" ajouté au Kit Inspecteur.`,
+            canal: 'in_app',
+          });
+        }
       }
     } catch (error) {
       console.error('Erreur lors de la sauvegarde:', error);
@@ -1144,13 +1285,33 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
       mots_cles: [],
       resume: '',
       accessible_exploitant: false,
+      motif_amendement: '',
+      origine_amendement: 'oaci_amendement',
+      numero_amendement: '',
+      reference_amendement: '',
+      date_entree_vigueur: '',
+      date_application: '',
+      ccefod: false,
+      differences_significatives: '',
+      impact: 'modere',
+      echeance: '',
+      formation_requise: false,
+      formation_titre: '',
+      formation_description: '',
+      formation_duree_heures: '',
+      tous_aerodromes: true,
+      aerodrome_ids: [],
     });
     setSelectedDocument(null);
+    setIsAmending(false);
     setFormErrors({});
+    setErreurUpload(null);
   };
 
   const handleEdit = (doc: any) => {
     if (!isManager) return;
+    setIsAmending(false);
+    setErreurUpload(null);
     setSelectedDocument(doc);
     setFormData({
       nom: doc.nom,
@@ -1165,7 +1326,64 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
       mots_cles: doc.mots_cles,
       resume: doc.resume || '',
       accessible_exploitant: doc.accessible_exploitant,
+      motif_amendement: '',
+      origine_amendement: 'oaci_amendement',
+      numero_amendement: '',
+      reference_amendement: '',
+      date_entree_vigueur: '',
+      date_application: '',
+      ccefod: false,
+      differences_significatives: '',
+      impact: 'modere',
+      echeance: '',
+      formation_requise: false,
+      formation_titre: '',
+      formation_description: '',
+      formation_duree_heures: '',
+      tous_aerodromes: true,
+      aerodrome_ids: [],
     });
+    setFormErrors({});
+    setShowForm(true);
+  };
+
+  const handleAmend = (doc: any) => {
+    if (!isManager) return;
+    setIsAmending(true);
+    setErreurUpload(null);
+    setSelectedDocument(doc);
+    const ciblesExistantes = Array.isArray(doc.shared_aerodrome_ids) ? doc.shared_aerodrome_ids : []
+    setFormData({
+      nom: doc.nom,
+      type_document: doc.type_document,
+      type_document_oaci: doc.type_document_oaci || '',
+      format: doc.format || 'PDF',
+      version: suggererVersionSuivante(doc.version),
+      date_revision: new Date().toISOString().split('T')[0],
+      etat: doc.etat || 'a_jour',
+      domaines: doc.domaines || [],
+      fichier: null,
+      mots_cles: doc.mots_cles || [],
+      resume: doc.resume || '',
+      accessible_exploitant: !!doc.accessible_exploitant,
+      motif_amendement: '',
+      origine_amendement: 'oaci_amendement',
+      numero_amendement: '',
+      reference_amendement: '',
+      date_entree_vigueur: new Date().toISOString().split('T')[0],
+      date_application: '',
+      ccefod: false,
+      differences_significatives: '',
+      impact: 'modere',
+      echeance: '',
+      formation_requise: false,
+      formation_titre: '',
+      formation_description: '',
+      formation_duree_heures: '',
+      tous_aerodromes: ciblesExistantes.length === 0,
+      aerodrome_ids: ciblesExistantes,
+    });
+    setFormErrors({});
     setShowForm(true);
   };
 
@@ -1272,7 +1490,10 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
           <button className="action-button" onClick={() => { setSelectedDocument(doc); setShowDetails(true); }}>
             <Eye className="w-4 h-4" />
           </button>
-          {isManager && <button className="action-button" onClick={() => handleEdit(doc)} aria-label="Modifier" title="Modifier">
+          {isManager && <button className="action-button" onClick={() => handleAmend(doc)} aria-label="Amender — nouvelle version" title="Amender / Nouvelle version (remplace le document et alimente le journal)">
+            <History className="w-4 h-4" />
+          </button>}
+          {isManager && <button className="action-button" onClick={() => handleEdit(doc)} aria-label="Modifier les métadonnées" title="Modifier les métadonnées">
             <Edit3 className="w-4 h-4" />
           </button>}
           {isManager && <button className="action-button" onClick={() => handleDelete(doc.id)} aria-label="Supprimer" title="Supprimer">
@@ -1976,7 +2197,10 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                       <button className="action-button h-7 w-7 p-0" onClick={() => { setSelectedDocument(doc); setShowDetails(true); }} title="Voir détails">
                         <Eye className="w-3 h-3" />
                       </button>
-                      {isManager && <button className="action-button h-7 w-7 p-0" onClick={() => handleEdit(doc)} title="Modifier">
+                      {isManager && <button className="action-button h-7 w-7 p-0" onClick={() => handleAmend(doc)} title="Amender / Nouvelle version">
+                        <History className="w-3 h-3" />
+                      </button>}
+                      {isManager && <button className="action-button h-7 w-7 p-0" onClick={() => handleEdit(doc)} title="Modifier les métadonnées">
                         <Edit3 className="w-3 h-3" />
                       </button>}
                       {isManager && <button className="action-button h-7 w-7 p-0" onClick={() => handleDelete(doc.id)} title="Supprimer">
@@ -2738,7 +2962,9 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
         handleSubmit={handleSubmit} formData={formData} setFormData={setFormData}
         formErrors={formErrors} erreurUpload={erreurUpload}
         onEffacerErreurUpload={() => setErreurUpload(null)}
-        userRole={userRole} focusClass={focusClass} selectStyle={selectStyle} />
+        userRole={userRole} focusClass={focusClass} selectStyle={selectStyle}
+        mode={isAmending ? 'amendement' : selectedDocument ? 'edition' : 'creation'}
+        aerodromes={aerodromes.map(a => ({ id: a.id, code_oaci: a.code_oaci, nom: a.nom }))} />
       <DetailModal showDetails={showDetails} selectedDocument={selectedDocument}
         setShowDetails={setShowDetails} handleDownload={handleDownload}
         getTypeIcon={getTypeIcon} getEtatBadge={getEtatBadge} formatTaille={formatTaille}

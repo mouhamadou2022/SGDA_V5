@@ -8,11 +8,95 @@ export type TypeAmendement = 'ajout' | 'modification' | 'suppression'
 export type StatutSuiviReglementaire = 'a_traiter' | 'lu' | 'amendements_appliques'
 export type StatutFormationReglementaire = 'non_requise' | 'a_planifier' | 'planifiee' | 'realisee'
 
+/**
+ * Origine d'un amendement au sens de la procédure CARAS (5e édition, 2019) :
+ * avenant/proposition OACI, proposition interne ANACIM ou industrie.
+ */
+export type OrigineAmendement =
+  | 'oaci_amendement'
+  | 'oaci_proposition'
+  | 'interne'
+  | 'industrie'
+  | 'autre'
+
+export const LIBELLES_ORIGINE_AMENDEMENT: Record<OrigineAmendement, string> = {
+  oaci_amendement: 'Amendement OACI adopté',
+  oaci_proposition: 'Proposition d’amendement OACI',
+  interne: 'Proposition interne ANACIM',
+  industrie: 'Proposition de l’industrie',
+  autre: 'Autre source',
+}
+
+/**
+ * Métadonnées de journal d'un amendement documentaire (preuve EC 2 OACI).
+ * Stockées dans l'entrée `__journal__` de `regulatory_updates.parties_amendees`
+ * pour rester compatibles avec le schéma existant (aucune migration DB).
+ */
+export interface JournalAmendement {
+  marqueur: 'journal_amendement_v1'
+  motif: string
+  origine: OrigineAmendement
+  numero_amendement?: string
+  reference?: string
+  date_entree_vigueur?: string
+  date_application?: string
+  ccefod?: boolean
+  differences_significatives?: string
+  document_nom?: string
+  document_type?: string
+  fichier_nom?: string
+  auteur_nom?: string
+}
+
 export interface PartieAmendee {
   reference?: string
   titre?: string
   type: TypeAmendement
   contenu: string
+  /** Présent uniquement sur l'entrée technique de journal (marqueur `__journal__`). */
+  journal?: JournalAmendement
+}
+
+export const REFERENCE_JOURNAL_AMENDEMENT = '__journal__'
+
+export function construirePartieJournal(meta: JournalAmendement): PartieAmendee {
+  return {
+    reference: REFERENCE_JOURNAL_AMENDEMENT,
+    titre: 'Journal de mise à jour',
+    type: 'modification',
+    contenu: meta.motif,
+    journal: meta,
+  }
+}
+
+export function estEntreeJournal(p: unknown): boolean {
+  if (!p || typeof p !== 'object') return false
+  const partie = p as Partial<PartieAmendee>
+  return partie.reference === REFERENCE_JOURNAL_AMENDEMENT
+    || partie.journal?.marqueur === 'journal_amendement_v1'
+}
+
+export function extraireJournal(update: Pick<MiseAJourReglementaire, 'parties_amendees'>): JournalAmendement | null {
+  const items = Array.isArray(update.parties_amendees) ? update.parties_amendees : []
+  for (const p of items) {
+    if (estEntreeJournal(p) && p.journal && p.journal.marqueur === 'journal_amendement_v1') {
+      return p.journal
+    }
+  }
+  return null
+}
+
+export function partiesAmendeesAffichees(
+  update: Pick<MiseAJourReglementaire, 'parties_amendees'>,
+): PartieAmendee[] {
+  const items = Array.isArray(update.parties_amendees) ? update.parties_amendees : []
+  return items.filter(p => !estEntreeJournal(p))
+}
+
+export function estAmendementDocumentaire(
+  update: Pick<MiseAJourReglementaire, 'parties_amendees'>,
+): boolean {
+  return extraireJournal(update) !== null
 }
 
 export interface MiseAJourReglementaire {

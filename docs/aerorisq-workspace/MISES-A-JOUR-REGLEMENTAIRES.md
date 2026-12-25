@@ -1,27 +1,33 @@
-# AERORISQ — Mises à jour réglementaires et formations exploitant
+# AERORISQ — Mises à jour documentaires et formations exploitant
 
-> **Statut** : Lot 2.3 livré (22/12/2026).
-> **Principe** : quand l’ANACIM remplace un document (ex. un RAS par une nouvelle version), l’exploitant reçoit la mise à jour avec les parties amendées, l’échéance, la formation éventuelle et un suivi de traitement.
+> **Statut** : Lot 2.3 livré (22/12/2026), refondu en journal documentaire / preuve EC 2 OACI.
+> **Principe** : quand l’ANACIM remplace un document (ex. un RAS par une nouvelle version), le document complet mis à jour est publié, le journal trace le processus CARAS et l’exploitant reçoit la mise à jour avec l’échéance, la formation éventuelle et un suivi de traitement.
 
 ## 1. Côté ANACIM (admin / inspecteur)
 
-Dans **Kit Inspecteur → onglet « Mises à jour réglementaires »** :
-1. mettre à jour le document concerné dans l’onglet **Documents** (nouveau fichier / nouvelle version) ;
-2. publier une mise à jour :
-   - document du Kit concerné, titre, version précédente → nouvelle version, impact (`majeur` / `modere` / `mineur`) ;
-   - résumé, échéance de mise en conformité ;
-   - **parties amendées** (format par bloc : `Référence | Titre | ajout|modification|suppression` puis contenu ; blocs séparés par `---`) ;
-   - diffusion : tous les exploitants du document ou aérodromes ciblés ;
-   - **formation requise** éventuelle (titre, description, durée).
-3. à la publication : le document est rendu accessible aux exploitants ciblés et les rôles exploitants concernés reçoivent une notification.
-4. suivi agrégé visible côté admin : nombre d’aérodromes ayant appliqué les amendements et réalisé la formation.
+Dans **Kit Inspecteur → onglet « Documents »** :
+1. sur un document, cliquer sur **Amender / Nouvelle version** (tous types de documents) ;
+2. renseigner obligatoirement : nouveau fichier (document complet), nouvelle version, **motif d’amendement** ;
+3. renseigner utilement (procédure CARAS 5e éd., 18/01/2019) : origine (`Amendement OACI adopté`, `Proposition d’amendement OACI`, `Proposition interne ANACIM`, `Proposition de l’industrie`, `Autre source`), n° d’amendement, référence/note, dates d’entrée en vigueur et d’application, CCEFOD / différences significatives ;
+4. optionnels : impact (`majeur` / `modere` / `mineur`), échéance de mise en conformité, diffusion aux exploitants (tous ou aérodromes ciblés), formation requise (titre, description, durée).
+5. à la validation : le document est remplacé (ancien état conservé dans `kit_document_versions`), l’entrée du **journal des mises à jour** est créée automatiquement, le document complet est publié et les exploitants ciblés sont notifiés.
+
+Dans l’onglet **Mises à jour réglementaires** (journal / preuve **EC 2 OACI**) :
+- aucune double saisie : le journal est alimenté par les amendements ;
+- chaque entrée affiche : document, version précédente → nouvelle, motif, origine CARAS, n°/référence, dates, auteur, impact, échéance, formation, diffusion et suivi exploitants ;
+- le **document complet** est consultable/téléchargeable (les nouvelles entrées ne contiennent plus de « parties amendées ») ;
+- bouton **Exporter la preuve EC 2** : document HTML imprimable reprenant l’historique des amendements, versions publiées et diffusion exploitants ;
+- les anciennes entrées avec parties amendées restent affichées (compatibilité).
+
+Stockage sans migration DB : `kit_documents` + `kit_document_versions` pour les versions, `regulatory_updates` pour le journal ; les métadonnées structurées CARAS sont portées par l’entrée technique `__journal__` dans `parties_amendees` (helpers `lib/reglementaire/misesAJour.ts`, preuve `lib/reglementaire/preuveEC2.ts`).
 
 ## 2. Côté exploitant
 
 Dans **Kit Références** (point focal, personnel, DG exploitant) un bloc **Mises à jour réglementaires** apparaît :
 - impact, document, version, échéance ;
-- **parties amendées** dépliables (ajout / modification / suppression, référence, titre, contenu) ;
-- accès au document complet ;
+- motif et métadonnées CARAS (origine, n° d’amendement, référence, entrée en vigueur) ;
+- **document complet mis à jour** téléchargeable (bouton principal) ;
+- **parties amendées** dépliables uniquement pour les entrées historiques qui en contiennent ;
 - **formation requise** : description, durée, dates prévue/réalisée ;
 - suivi : `À traiter` → `Lu` → `Amendements appliqués`.
 
@@ -35,7 +41,7 @@ Le **DG exploitant** et le **personnel exploitant** restent en lecture seule. L�
 ## 3. Base de données
 
 Migration : `supabase/sql/25_aerorisq_mises_a_jour_reglementaires.sql`
-- `regulatory_updates` : mises à jour (document, versions, impact, parties amendées, échéance, formation, aérodromes ciblés) ;
+- `regulatory_updates` : mises à jour (document, versions, impact, parties amendées/journal, échéance, formation, aérodromes ciblés) ;
 - `regulatory_update_suivi` : suivi par aérodrome (lecture, amendements appliqués, formation planifiée/réalisée).
 
 RLS :
@@ -44,4 +50,4 @@ RLS :
 
 ## 4. Tests
 
-`lib/__tests__/misesAJourReglementaires.test.ts` : parsing des parties amendées, filtrage par document/aérodrome, synthèse de suivi, échéances.
+`lib/__tests__/misesAJourReglementaires.test.ts` : parsing des parties amendées (legacy), filtrage par document/aérodrome, synthèse de suivi, échéances, journal d’amendement et preuve EC 2 HTML.
