@@ -27,11 +27,12 @@ import type { PAOELevel } from '@/types/checklist'
 import { useAppStore } from '@/lib/store'
 import {
   type EcartLike,
+  type EvaluationPacLike,
   type ItemNSNVLike,
   type SuiviEcartLike,
   type ActionEvolution,
   type DoublonPotentiel,
-  actionsCoherentesSuivi,
+  actionsCoherentesChecklists,
   ancienneteJours,
   estClos,
   grouperParDomaine,
@@ -40,12 +41,13 @@ import {
   libelleDomaine,
   libelleNiveau,
   niveauEffectif,
-  propositionDepuisSuivi,
-  trouverEvaluationSuivi,
+  propositionDepuisChecklists,
+  resultatChecklistPourEcart,
   rangDomaine,
   rangNiveau,
   texteEcart,
 } from '@/lib/ecarts/analyseEcarts'
+import { LIBELLES_SUITE_PAC } from '@/lib/pac/pacProgression'
 import {
   AlertTriangle,
   ArrowDown,
@@ -76,6 +78,8 @@ interface Props {
   ecarts: EcartLike[]
   itemsNSNV: ItemNSNVLike[]
   suivi: SuiviEcartLike[]
+  /** Évaluations de la checklist PAC, indexées par référence d'écart. */
+  evaluationsPac?: Record<string, EvaluationPacLike>
   ecartActions: Record<string, EcartActionState>
   doublons?: DoublonPotentiel[]
   onAction: (ecartId: string, action: string) => void
@@ -83,6 +87,7 @@ interface Props {
   onFusionnerVers: (ecartId: string, itemId: string) => void
   onRediger: () => void
   onVoirDetail?: (ecartId: string) => void
+  onOuvrirChecklist?: (type: 'suivi' | 'pac') => void
 }
 
 const ACTIONS: {
@@ -156,6 +161,7 @@ export default function EcartsEnCoursPanel({
   ecarts,
   itemsNSNV,
   suivi,
+  evaluationsPac = {},
   ecartActions,
   doublons = [],
   onAction,
@@ -163,6 +169,7 @@ export default function EcartsEnCoursPanel({
   onFusionnerVers,
   onRediger,
   onVoirDetail,
+  onOuvrirChecklist,
 }: Props) {
   const [recherche, setRecherche] = useState('')
   const [domaineFiltre, setDomaineFiltre] = useState<string>('tous')
@@ -201,9 +208,9 @@ export default function EcartsEnCoursPanel({
       enCours: enCours.length,
       critiques: enCours.filter(e => rangNiveau(niveauEffectif(e)) >= 3).length,
       enRetard: enCours.filter(e => joursRetard(e, maintenant) > 0).length,
-      propositions: enCours.filter(e => propositionDepuisSuivi(e, suivi)).length,
+      propositions: enCours.filter(e => propositionDepuisChecklists(e, suivi, evaluationsPac)).length,
     }
-  }, [ecarts, suivi, maintenant])
+  }, [ecarts, suivi, evaluationsPac, maintenant])
 
   const filtresActifs =
     recherche.trim() !== '' || domaineFiltre !== 'tous' || niveauFiltre !== 'tous' || statutFiltre !== 'en_cours'
@@ -249,7 +256,7 @@ export default function EcartsEnCoursPanel({
           <p className="text-lg font-bold text-warning leading-tight">{stats.enRetard}</p>
         </div>
         <div className="card border-l-4 border-l-success px-3 py-2">
-          <p className="text-xs text-muted-foreground">Propositions du suivi</p>
+          <p className="text-xs text-muted-foreground">Propositions checklists (PAC / suivi)</p>
           <p className="text-lg font-bold text-success leading-tight">{stats.propositions}</p>
         </div>
       </div>
@@ -383,6 +390,7 @@ export default function EcartsEnCoursPanel({
                     ecart={ecart}
                     itemsNSNV={itemsNSNV}
                     suivi={suivi}
+                    evaluationsPac={evaluationsPac}
                     surveillances={surveillances}
                     actionState={ecartActions[ecart.id]}
                     doublon={doublons.find(d => d.ecartId === ecart.id)}
@@ -391,6 +399,7 @@ export default function EcartsEnCoursPanel({
                     onNouveauNiveau={onNouveauNiveau}
                     onFusionnerVers={onFusionnerVers}
                     onVoirDetail={onVoirDetail}
+                    onOuvrirChecklist={onOuvrirChecklist}
                   />
                 ))}
               </div>
@@ -410,6 +419,7 @@ interface RowProps {
   ecart: EcartLike
   itemsNSNV: ItemNSNVLike[]
   suivi: SuiviEcartLike[]
+  evaluationsPac?: Record<string, EvaluationPacLike>
   surveillances?: readonly SurveillanceSgsLike[] | null
   actionState?: EcartActionState
   doublon?: DoublonPotentiel
@@ -418,12 +428,14 @@ interface RowProps {
   onNouveauNiveau: (ecartId: string, niveau: string) => void
   onFusionnerVers: (ecartId: string, itemId: string) => void
   onVoirDetail?: (ecartId: string) => void
+  onOuvrirChecklist?: (type: 'suivi' | 'pac') => void
 }
 
 function EcartRow({
   ecart,
   itemsNSNV,
   suivi,
+  evaluationsPac,
   surveillances,
   actionState,
   doublon,
@@ -432,6 +444,7 @@ function EcartRow({
   onNouveauNiveau,
   onFusionnerVers,
   onVoirDetail,
+  onOuvrirChecklist,
 }: RowProps) {
   const niveau = niveauEffectif(ecart)
   const infosNiveau = infosNiveauEcart(ecart, { surveillances })
@@ -442,19 +455,24 @@ function EcartRow({
   const statut = statutBadge(ecart.statut, ecart.motif_cloture)
   const anciennete = ancienneteJours(ecart, maintenant)
   const retard = joursRetard(ecart, maintenant)
-  const proposition = propositionDepuisSuivi(ecart, suivi)
-  const evaluationSuivi = trouverEvaluationSuivi(ecart, suivi)
-  const conclusionSuivi = evaluationSuivi?.conclusion
+  const resultatChecklist = resultatChecklistPourEcart(ecart, suivi, evaluationsPac)
+  const proposition = propositionDepuisChecklists(ecart, suivi, evaluationsPac)
+  const conclusionSuivi = resultatChecklist?.source === 'suivi_ecarts'
+    ? resultatChecklist.conclusion
+    : undefined
   const actionsProposees = (() => {
-    const autorisees = actionsCoherentesSuivi(conclusionSuivi)
-    return autorisees ? ACTIONS.filter(opt => autorisees.includes(opt.value)) : ACTIONS
+    const autorisees = actionsCoherentesChecklists(ecart, suivi, evaluationsPac)
+    if (autorisees) return ACTIONS.filter(opt => autorisees.includes(opt.value))
+    // Aucun résultat de checklist PAC/ECART lié : seule la fusion vers un
+    // constat NS/NV (résultat de la checklist standard/SGS en cours) est liée.
+    return ACTIONS.filter(opt => opt.value === 'fusionné')
   })()
   const libelle = texteEcart(ecart.libelle) || 'Libellé non renseigné'
   const actionCourante = actionState?.action
   // Suite affichée : choix explicite de l'inspecteur, sinon proposition issue
-  // du suivi des écarts (pour matérialiser la cohérence avant validation).
+  // des checklists PAC / Suivi des écarts (pour matérialiser la cohérence).
   const actionAffichee = actionCourante
-    ?? (conclusionSuivi && proposition?.source === 'suivi' ? proposition.action : undefined)
+    ?? (resultatChecklist && proposition ? proposition.action : undefined)
   const clos = estClos(ecart)
   const observationsPac = ecart && (ecart as { pac?: { observations?: string } }).pac?.observations
 
@@ -580,13 +598,81 @@ function EcartRow({
               </div>
             )}
             {conclusionSuivi === 'SA' && (
-              <div className="rounded-md border border-success/30 bg-success/10 px-2.5 py-1.5 text-[11px] text-foreground">
-                Suivi des écarts : conclusion <strong>SA</strong> → suite cohérente : <strong>amélioré</strong> ou <strong>résolu</strong>.
+              <div className="rounded-md border border-success/30 bg-success/10 px-2.5 py-1.5 text-[11px] text-foreground flex flex-wrap items-center gap-2">
+                <span>
+                  Suivi des écarts : conclusion <strong>SA</strong> → suite cohérente : <strong>amélioré</strong> ou <strong>résolu</strong>.
+                </span>
+                {onOuvrirChecklist && (
+                  <button
+                    type="button"
+                    onClick={() => onOuvrirChecklist('suivi')}
+                    className="ml-auto font-semibold underline underline-offset-2"
+                  >
+                    Voir le suivi des écarts
+                  </button>
+                )}
               </div>
             )}
             {conclusionSuivi === 'NS' && (
-              <div className="rounded-md border border-warning/30 bg-warning/10 px-2.5 py-1.5 text-[11px] text-foreground">
-                Suivi des écarts : conclusion <strong>NS</strong> → suite cohérente : <strong>inchangé</strong> ou <strong>aggravé</strong>.
+              <div className="rounded-md border border-warning/30 bg-warning/10 px-2.5 py-1.5 text-[11px] text-foreground flex flex-wrap items-center gap-2">
+                <span>
+                  Suivi des écarts : conclusion <strong>NS</strong> → suite cohérente : <strong>inchangé</strong> ou <strong>aggravé</strong>.
+                </span>
+                {onOuvrirChecklist && (
+                  <button
+                    type="button"
+                    onClick={() => onOuvrirChecklist('suivi')}
+                    className="ml-auto font-semibold underline underline-offset-2"
+                  >
+                    Voir le suivi des écarts
+                  </button>
+                )}
+              </div>
+            )}
+            {resultatChecklist?.source === 'pac' && (
+              <div className="rounded-md border border-brand/30 bg-brand-soft/60 px-2.5 py-1.5 text-[11px] text-foreground flex flex-wrap items-center gap-2">
+                <span>
+                  Checklist PAC : conclusion <strong>{resultatChecklist.conclusion || '—'}</strong>
+                  {resultatChecklist.suiteDonnee && (
+                    <> · suite donnée au PAC : <strong>{LIBELLES_SUITE_PAC[resultatChecklist.suiteDonnee]}</strong></>
+                  )}
+                  {proposition && <> → suite cohérente : <strong>{proposition.action}</strong></>}.
+                </span>
+                {onOuvrirChecklist && (
+                  <button
+                    type="button"
+                    onClick={() => onOuvrirChecklist('pac')}
+                    className="ml-auto font-semibold underline underline-offset-2"
+                  >
+                    Voir la checklist PAC
+                  </button>
+                )}
+              </div>
+            )}
+            {!resultatChecklist && (
+              <div className="rounded-md border border-warning/30 bg-warning/10 px-2.5 py-1.5 text-[11px] text-foreground flex flex-wrap items-center gap-2">
+                <span>
+                  Aucun résultat de checklist <strong>PAC</strong> ou <strong>Suivi des écarts</strong> lié à cet écart.
+                  Renseignez la checklist avant de statuer ; seule la fusion vers un constat NS/NV reste possible.
+                </span>
+                {onOuvrirChecklist && (
+                  <span className="ml-auto flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onOuvrirChecklist('pac')}
+                      className="font-semibold underline underline-offset-2"
+                    >
+                      Checklist PAC
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOuvrirChecklist('suivi')}
+                      className="font-semibold underline underline-offset-2"
+                    >
+                      Suivi des écarts
+                    </button>
+                  </span>
+                )}
               </div>
             )}
             {actionsProposees.length > 0 && (

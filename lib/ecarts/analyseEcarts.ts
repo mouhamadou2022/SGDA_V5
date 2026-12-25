@@ -59,6 +59,21 @@ export interface SuiviEcartLike {
   commentaire?: string
 }
 
+/** Évaluation persistée dans `checklist_pac.evaluations_pac` (clé = référence écart). */
+export interface EvaluationPacLike {
+  conclusion?: 'SA' | 'NS'
+  suite_donnee?: 'cloturer' | 'maintenir_ouvert' | 'suivi_renforce'
+  niveau_risque_reevalue?: string
+}
+
+/** Résultat de checklist PAC ou Suivi des écarts rattaché à un écart antérieur. */
+export interface ResultatChecklistEcart {
+  source: 'suivi_ecarts' | 'pac'
+  conclusion?: 'SA' | 'NS' | 'NV'
+  suiteDonnee?: 'cloturer' | 'maintenir_ouvert' | 'suivi_renforce'
+  evaluation: SuiviEcartLike | EvaluationPacLike
+}
+
 export const ORDRE_NIVEAUX = ['critique', 'eleve', 'moyen', 'faible', 'tres_faible'] as const
 
 const LABELS_NIVEAU: Record<string, string> = {
@@ -469,4 +484,170 @@ export function propositionDepuisSuivi(
     }
   }
   return null
+}
+
+// ─────────────────────────────────────────────────────────────
+// Source checklist PAC (Mise en œuvre PAC) & cohérence globale
+// ─────────────────────────────────────────────────────────────
+
+/** Évaluation de la checklist PAC correspondant à un écart (par référence). */
+export function trouverEvaluationPac(
+  ecart: EcartLike,
+  evaluationsPac: Record<string, EvaluationPacLike> | null | undefined,
+): EvaluationPacLike | undefined {
+  if (!evaluationsPac || !ecart.reference) return undefined
+  const evaluation = evaluationsPac[ecart.reference]
+  return evaluation && typeof evaluation === 'object' ? evaluation : undefined
+}
+
+/**
+ * Proposition d'évolution déduite du résultat de la checklist PAC :
+ *   - conclusion SA + suite « clôturer » → résolu ;
+ *   - conclusion SA + suite « maintenir ouvert » → amélioré ;
+ *   - conclusion NS + suite « suivi renforcé » → aggravé ;
+ *   - conclusion NS + suite « maintenir ouvert » → inchangé.
+ * Aucune décision inventée tant que la conclusion et la suite PAC ne sont pas renseignées.
+ */
+export function propositionDepuisPac(
+  ecart: EcartLike,
+  evaluationsPac: Record<string, EvaluationPacLike> | null | undefined,
+): PropositionEvolution | null {
+  const evaluation = trouverEvaluationPac(ecart, evaluationsPac)
+  if (!evaluation) return null
+  const { conclusion, suite_donnee } = evaluation
+  if (conclusion === 'NS') {
+    if (suite_donnee === 'suivi_renforce') {
+      return { action: 'aggravé', motif: 'Checklist PAC : conclusion NS, suivi renforcé', source: 'pac' }
+    }
+    return { action: 'inchangé', motif: 'Checklist PAC : conclusion NS, écart maintenu ouvert', source: 'pac' }
+  }
+  if (conclusion === 'SA') {
+    if (suite_donnee === 'cloturer') {
+      return { action: 'résolu', motif: 'Checklist PAC : conclusion SA, clôture', source: 'pac' }
+    }
+    return { action: 'amélioré', motif: 'Checklist PAC : conclusion SA, mesure maintenue ouverte', source: 'pac' }
+  }
+  // Conclusion absente : la suite donnée au PAC reste exploitable.
+  if (suite_donnee === 'cloturer') {
+    return { action: 'résolu', motif: 'Checklist PAC : clôture décidée', source: 'pac' }
+  }
+  if (suite_donnee === 'suivi_renforce') {
+    return { action: 'aggravé', motif: 'Checklist PAC : suivi renforcé', source: 'pac' }
+  }
+  if (suite_donnee === 'maintenir_ouvert') {
+    return { action: 'inchangé', motif: 'Checklist PAC : écart maintenu ouvert', source: 'pac' }
+  }
+  return null
+}
+
+/**
+ * Résultat de checklist (Suivi des écarts prioritaire, puis PAC) rattaché à un
+ * écart antérieur. Sert de source unique pour les « Suite donnée » de la
+ * réconciliation : aucune décision n'est affichée sans résultat lié.
+ */
+export function resultatChecklistPourEcart(
+  ecart: EcartLike,
+  suivi: SuiviEcartLike[],
+  evaluationsPac?: Record<string, EvaluationPacLike> | null,
+): ResultatChecklistEcart | null {
+  const evaluationSuivi = trouverEvaluationSuivi(ecart, suivi)
+  if (evaluationSuivi?.conclusion) {
+    return {
+      source: 'suivi_ecarts',
+      conclusion: evaluationSuivi.conclusion,
+      evaluation: evaluationSuivi,
+    }
+  }
+  const evaluationPac = trouverEvaluationPac(ecart, evaluationsPac)
+  if (evaluationPac?.conclusion || evaluationPac?.suite_donnee) {
+    return {
+      source: 'pac',
+      conclusion: evaluationPac.conclusion,
+      suiteDonnee: evaluationPac.suite_donnee,
+      evaluation: evaluationPac,
+    }
+  }
+  return null
+}
+
+/**
+ * Proposition combinée : checklist Suivi des écarts (ECART) d'abord, puis
+ * checklist PAC. Le repli historique « statut preuves évaluées » de
+ * `propositionDepuisSuivi` n'est pas une évaluation de checklist : il n'est
+ * donc pas remonté ici (la réconciliation exige une source de checklist liée).
+ */
+export function propositionDepuisChecklists(
+  ecart: EcartLike,
+  suivi: SuiviEcartLike[],
+  evaluationsPac?: Record<string, EvaluationPacLike> | null,
+): PropositionEvolution | null {
+  const suivie = propositionDepuisSuivi(ecart, suivi)
+  if (suivie?.source === 'suivi') return suivie
+  return propositionDepuisPac(ecart, evaluationsPac)
+}
+
+/**
+ * Suites données cohérentes avec le résultat de la checklist PAC ou ECART :
+ *   - ECART : filtre historique SA → amélioré/résolu, NS → inchangé/aggravé, NV → aucune ;
+ *   - PAC : filtre selon conclusion SA/NS et suite donnée au PAC ;
+ *   - aucun résultat lié → null (l'appelant doit guider vers la checklist).
+ */
+export function actionsCoherentesChecklists(
+  ecart: EcartLike,
+  suivi: SuiviEcartLike[],
+  evaluationsPac?: Record<string, EvaluationPacLike> | null,
+): ActionEvolution[] | null {
+  const resultat = resultatChecklistPourEcart(ecart, suivi, evaluationsPac)
+  if (!resultat) return null
+  if (resultat.source === 'suivi_ecarts') {
+    return actionsCoherentesSuivi(resultat.conclusion as SuiviEcartLike['conclusion'])
+  }
+  const { conclusion, suiteDonnee } = resultat
+  if (conclusion === 'SA') {
+    if (suiteDonnee === 'cloturer') return ['résolu']
+    if (suiteDonnee === 'maintenir_ouvert') return ['amélioré']
+    if (suiteDonnee === 'suivi_renforce') return ['amélioré']
+    return ['amélioré', 'résolu']
+  }
+  if (conclusion === 'NS') {
+    if (suiteDonnee === 'suivi_renforce') return ['aggravé']
+    if (suiteDonnee === 'maintenir_ouvert') return ['inchangé']
+    return ['inchangé', 'aggravé']
+  }
+  if (suiteDonnee === 'cloturer') return ['résolu']
+  if (suiteDonnee === 'suivi_renforce') return ['aggravé']
+  if (suiteDonnee === 'maintenir_ouvert') return ['inchangé', 'amélioré']
+  return []
+}
+
+/**
+ * Décision initiale pré-remplie à partir des checklists (ECART puis PAC).
+ * Retourne null dès que la cible de niveau/maturité n'est pas exploitable :
+ * l'inspecteur précise alors explicitement le nouveau niveau.
+ */
+export function decisionInitialeDepuisChecklists(
+  ecart: EcartLike,
+  suivi: SuiviEcartLike[],
+  evaluationsPac?: Record<string, EvaluationPacLike> | null,
+): DecisionSuivi | null {
+  const decisionSuivi = decisionInitialeDepuisSuivi(ecart, suivi)
+  if (decisionSuivi) return decisionSuivi
+  const evaluationSuivi = trouverEvaluationSuivi(ecart, suivi)
+  if (evaluationSuivi?.conclusion === 'NV') return null
+  const proposition = propositionDepuisPac(ecart, evaluationsPac)
+  if (!proposition) return null
+  if (proposition.action === 'inchangé' || proposition.action === 'résolu') {
+    return { action: proposition.action }
+  }
+  if (proposition.action !== 'amélioré' && proposition.action !== 'aggravé') return null
+  // PAC : le niveau cible n'est repris que s'il est explicitement réévalué
+  // (et jamais pour un écart SGS, qui se lit en maturité PAOE).
+  if (estEcartSgs(ecart)) return null
+  const cible = trouverEvaluationPac(ecart, evaluationsPac)?.niveau_risque_reevalue
+  if (!cible || cible === ecart.niveau_risque) return null
+  const avant = rangNiveau(ecart.niveau_risque)
+  const apres = rangNiveau(cible)
+  if (proposition.action === 'aggravé' && apres <= avant) return null
+  if (proposition.action === 'amélioré' && apres >= avant) return null
+  return { action: proposition.action, nouveauNiveau: cible }
 }

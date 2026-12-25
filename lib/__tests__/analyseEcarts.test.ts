@@ -3,10 +3,12 @@
 // proposition d'évolution issue du suivi des écarts.
 
 import {
+  actionsCoherentesChecklists,
   actionsCoherentesSuivi,
   ancienneteJours,
   cleCriticite,
   comparerEcarts,
+  decisionInitialeDepuisChecklists,
   decisionInitialeDepuisSuivi,
   detecterDoublons,
   estClos,
@@ -15,10 +17,13 @@ import {
   joursRetard,
   libelleDomaine,
   niveauEffectif,
+  propositionDepuisChecklists,
+  propositionDepuisPac,
   propositionDepuisSuivi,
   rangDomaine,
   rangNiveau,
   recouvrementTextes,
+  resultatChecklistPourEcart,
   similariteTextes,
   texteEcart,
   type EcartLike,
@@ -364,5 +369,53 @@ describe('libelleDomaine', () => {
   test('repli lisible pour un domaine absent', () => {
     expect(libelleDomaine(undefined)).toBe('Sans domaine')
     expect(libelleDomaine('XYZ')).toBe('XYZ')
+  })
+})
+
+describe('cohérence réconciliation avec la checklist PAC', () => {
+  const e = ecart({ id: 'E-PAC', reference: '2026-GOGG-OPS-01', niveau_risque: 'moyen' })
+
+  test('conclusion SA + clôture → résolu', () => {
+    const pac = { [e.reference!]: { conclusion: 'SA' as const, suite_donnee: 'cloturer' as const } }
+    expect(propositionDepuisPac(e, pac)?.action).toBe('résolu')
+    expect(actionsCoherentesChecklists(e, [], pac)).toEqual(['résolu'])
+    expect(decisionInitialeDepuisChecklists(e, [], pac)).toEqual({ action: 'résolu' })
+    expect(resultatChecklistPourEcart(e, [], pac)?.source).toBe('pac')
+  })
+
+  test('conclusion SA + maintenir ouvert → amélioré uniquement', () => {
+    const pac = { [e.reference!]: { conclusion: 'SA' as const, suite_donnee: 'maintenir_ouvert' as const } }
+    expect(propositionDepuisPac(e, pac)?.action).toBe('amélioré')
+    expect(actionsCoherentesChecklists(e, [], pac)).toEqual(['amélioré'])
+  })
+
+  test('conclusion NS + suivi renforcé → aggravé uniquement', () => {
+    const pac = { [e.reference!]: { conclusion: 'NS' as const, suite_donnee: 'suivi_renforce' as const } }
+    expect(propositionDepuisPac(e, pac)?.action).toBe('aggravé')
+    expect(actionsCoherentesChecklists(e, [], pac)).toEqual(['aggravé'])
+  })
+
+  test('conclusion NS + maintenir ouvert → inchangé uniquement', () => {
+    const pac = { [e.reference!]: { conclusion: 'NS' as const, suite_donnee: 'maintenir_ouvert' as const } }
+    expect(actionsCoherentesChecklists(e, [], pac)).toEqual(['inchangé'])
+  })
+
+  test('aucun résultat de checklist → aucune suite libre', () => {
+    expect(resultatChecklistPourEcart(e, [], {})).toBeNull()
+    expect(actionsCoherentesChecklists(e, [], {})).toBeNull()
+    expect(propositionDepuisChecklists(e, [], {})).toBeNull()
+  })
+
+  test('la checklist Suivi des écarts reste prioritaire sur le PAC', () => {
+    const pac = { [e.reference!]: { conclusion: 'NS' as const, suite_donnee: 'suivi_renforce' as const } }
+    const suivi = [{ ecart_id: 'E-PAC', conclusion: 'SA' as const, statut_mesure: 'realisee' as const }]
+    expect(propositionDepuisChecklists(e, suivi, pac)?.source).toBe('suivi')
+    expect(actionsCoherentesChecklists(e, suivi, pac)).toEqual(['amélioré', 'résolu'])
+  })
+
+  test('SGS : le niveau cible PAC n’écrase jamais la maturité', () => {
+    const sgs = ecart({ id: 'S-PAC', domaine: 'SGS', niveau_risque: 'moyen', niveau_maturite: 'present' })
+    const pac = { [sgs.reference!]: { conclusion: 'NS' as const, suite_donnee: 'suivi_renforce' as const, niveau_risque_reevalue: 'critique' } }
+    expect(decisionInitialeDepuisChecklists(sgs, [], pac)).toBeNull()
   })
 })

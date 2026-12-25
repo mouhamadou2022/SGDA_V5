@@ -10,10 +10,13 @@ import { ArrowLeft, AlertTriangle, CheckCircle2, MinusCircle, FileText, MapPin, 
 import { registreUtils } from '@/lib/registreUtils';
 import EcartsEnCoursPanel from './EcartsEnCoursPanel'
 import {
-  decisionInitialeDepuisSuivi,
+  actionsCoherentesChecklists,
+  decisionInitialeDepuisChecklists,
   detecterDoublons,
   niveauEffectif,
   rangNiveau,
+  resultatChecklistPourEcart,
+  type EvaluationPacLike,
   type SuiviEcartLike,
 } from '@/lib/ecarts/analyseEcarts'
 import {
@@ -113,6 +116,13 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
     return Array.isArray(items) ? items : [];
   }, [surveillance?.checklist_suivi_ecarts]);
 
+  // Évaluations de la checklist « Mise en œuvre PAC » (conclusion SA/NS +
+  // suite donnée au PAC), seconde source de vérité des suites de réconciliation.
+  const evaluationsPac = useMemo<Record<string, EvaluationPacLike>>(() => {
+    const brut = (surveillance?.checklist_pac as { evaluations_pac?: Record<string, EvaluationPacLike> } | undefined)?.evaluations_pac;
+    return brut && typeof brut === 'object' ? brut : {};
+  }, [surveillance?.checklist_pac]);
+
   // Recoupements probables entre les constats NS/NV en cours et les écarts antérieurs.
   const doublons = useMemo(
     () => detecterDoublons(aerodromeEcarts, itemsNSNV),
@@ -146,20 +156,20 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
   const [validated, setValidated] = useState(false);
   const [showSynthesis, setShowSynthesis] = useState(false);
 
-  // Cohérence : la suite donnée à un écart existant est initialisée depuis la
-  // conclusion de la checklist « suivi des écarts » (SA → amélioré/résolu,
-  // NS → inchangé/aggravé). Un changement de niveau n'est pré-rempli que si le
-  // risque résiduel du suivi donne une cible cohérente ; sinon l'inspecteur
-  // précise le niveau lui-même (voir EcartsEnCoursPanel).
+  // Cohérence : la suite donnée à un écart existant est initialisée depuis les
+  // résultats des checklists « Suivi des écarts » (ECART) ou « Mise en œuvre
+  // PAC » (SA → amélioré/résolu, NS → inchangé/aggravé, suite PAC → cohérente).
+  // Un changement de niveau n'est pré-rempli que si le risque résiduel donne une
+  // cible cohérente ; sinon l'inspecteur précise le niveau lui-même.
   useEffect(() => {
-    if (suiviEcarts.length === 0) return;
+    if (suiviEcarts.length === 0 && Object.keys(evaluationsPac).length === 0) return;
     setEcartActions(prev => {
       let changed = false;
       const next = { ...prev };
       for (const ecart of aerodromeEcarts) {
         if (ecart.statut === 'cloture') continue;
         if (next[ecart.id]) continue;
-        const decision = decisionInitialeDepuisSuivi(ecart, suiviEcarts);
+        const decision = decisionInitialeDepuisChecklists(ecart, suiviEcarts, evaluationsPac);
         if (!decision) continue;
         next[ecart.id] = {
           ecartId: ecart.id,
@@ -170,7 +180,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
       }
       return changed ? next : prev;
     });
-  }, [aerodromeEcarts, suiviEcarts]);
+  }, [aerodromeEcarts, suiviEcarts, evaluationsPac]);
 
   // Ergonomie de la liste des constats NS/NV (surveillances à plusieurs dizaines d'items)
   const [rechercheItem, setRechercheItem] = useState('');
@@ -266,9 +276,15 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
   };
 
   const setEcartFusionVers = (ecartId: string, itemId: string) => {
+    // Fusionner un écart antérieur vers un constat NS/NV implique de convertir
+    // ce constat en nouvel écart : c'est la cible de la fusion (fusionne_vers_id).
+    if (itemId) {
+      setNouveauxEcarts(prev => prev.includes(itemId) ? prev : [...prev, itemId]);
+      setIgnoresNSNV(prev => prev.filter(id => id !== itemId));
+    }
     setEcartActions(prev => ({
       ...prev,
-      [ecartId]: { ...prev[ecartId], ecartId, action: 'fusionné', fusionneVersId: itemId },
+      [ecartId]: { ...prev[ecartId], ecartId, action: 'fusionné', fusionneVersId: itemId || undefined },
     }));
   };
 
@@ -309,6 +325,45 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
       });
       return;
     }
+    // Une fusion sans point de vérification cible serait un no-op silencieux :
+    // on exige la cible comme pour un changement de niveau.
+    const fusionSansCible = Object.entries(ecartActions).find(([, a]) =>
+      a.action === 'fusionné' && !a.fusionneVersId
+    );
+    if (fusionSansCible) {
+      const e = ecarts.find(x => x.id === fusionSansCible[0]);
+      addNotification({
+        user_id: user?.id || '', type: 'warning' as const,
+        title: 'Point de vérification requis',
+        message: `Choisissez le point de vérification NS/NV vers lequel fusionner l'écart ${e?.reference || fusionSansCible[0]} avant de valider la réconciliation.`,
+        canal: 'in_app' as const,
+      });
+      return;
+    }
+    // Règle de cohérence : toute suite donnée (hors fusion, liée à un constat
+    // NS/NV de la surveillance en cours) doit provenir d'un résultat de
+    // checklist PAC ou Suivi des écarts et rester cohérente avec lui.
+    const actionInvalide = Object.entries(ecartActions).find(([ecartId, actionData]) => {
+      if (actionData.action === 'fusionné') return false;
+      const ecart = ecarts.find(e => e.id === ecartId);
+      if (!ecart) return false;
+      const autorisees = actionsCoherentesChecklists(ecart, suiviEcarts, evaluationsPac);
+      return !autorisees || !(autorisees as string[]).includes(actionData.action);
+    });
+    if (actionInvalide) {
+      const e = ecarts.find(x => x.id === actionInvalide[0]);
+      const resultat = e ? resultatChecklistPourEcart(e, suiviEcarts, evaluationsPac) : null;
+      const autorisees = e ? actionsCoherentesChecklists(e, suiviEcarts, evaluationsPac) : null;
+      addNotification({
+        user_id: user?.id || '', type: 'warning' as const,
+        title: resultat ? 'Suite donnée incohérente' : 'Suite donnée non liée à une checklist',
+        message: resultat
+          ? `La suite « ${actionInvalide[1].action} » n'est pas cohérente avec le résultat de la checklist ${resultat.source === 'pac' ? 'PAC' : 'Suivi des écarts'} pour l'écart ${e?.reference || actionInvalide[0]}. Suites cohérentes : ${autorisees?.join(', ') || 'aucune'}.`
+          : `Aucun résultat de checklist PAC ou Suivi des écarts n'est lié à l'écart ${e?.reference || actionInvalide[0]}. Renseignez la checklist avant de statuer (ou fusionnez-le vers un constat NS/NV).`,
+        canal: 'in_app' as const,
+      });
+      return;
+    }
 
     const now = new Date().toISOString();
     const acteur = user?.id || 'system';
@@ -320,6 +375,19 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
     let compteurAmeliores = 0;
     let compteurNouveaux = 0;
     let compteurInchanges = 0;
+
+    // Traçabilité : chaque suite donnée porte la référence du résultat de
+    // checklist (PAC ou Suivi des écarts) qui l'a motivée.
+    const sourceInfo = (ecart: Parameters<typeof resultatChecklistPourEcart>[0]) => {
+      const resultat = resultatChecklistPourEcart(ecart, suiviEcarts, evaluationsPac);
+      if (!resultat) return {};
+      return {
+        source_checklist: resultat.source === 'pac' ? 'checklist_pac' : 'checklist_suivi_ecarts',
+        reference_ecart: ecart.reference,
+        conclusion_checklist: resultat.conclusion || null,
+        ...(resultat.suiteDonnee ? { suite_donnee_pac: resultat.suiteDonnee } : {}),
+      };
+    };
 
     try {
       // ── Traiter les actions sauf fusion ──
@@ -336,6 +404,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
               acteur,
               role_acteur: roleActeur,
               description: 'Écart maintenu inchangé après le suivi des écarts',
+              details: sourceInfo(ecart),
             });
             compteurInchanges++;
             break;
@@ -353,6 +422,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
               acteur,
               role_acteur: roleActeur,
               description: 'Écart résolu lors de la réconciliation',
+              details: sourceInfo(ecart),
             });
             compteurResolus++;
             break;
@@ -370,6 +440,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
               acteur,
               role_acteur: roleActeur,
               description: 'Écart déclaré obsolète lors de la réconciliation',
+              details: sourceInfo(ecart),
             });
             compteurObsoletes++;
             break;
@@ -392,7 +463,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
                   acteur,
                   role_acteur: roleActeur,
                   description: `Maturité SGS dégradée → ${label}`,
-                  details: { maturite_precedente: maturitePrecedente, nouvelle_maturite: actionData.nouveauNiveau },
+                  details: { maturite_precedente: maturitePrecedente, nouvelle_maturite: actionData.nouveauNiveau, ...sourceInfo(ecart) },
                 });
               } else {
                 await updateEcart(ecartId, {
@@ -405,7 +476,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
                   acteur,
                   role_acteur: roleActeur,
                   description: `Niveau de risque aggravé → ${label}`,
-                  details: { niveau_precedent: ecart.niveau_risque, nouveau_niveau: actionData.nouveauNiveau },
+                  details: { niveau_precedent: ecart.niveau_risque, nouveau_niveau: actionData.nouveauNiveau, ...sourceInfo(ecart) },
                 });
               }
               compteurAggraves++;
@@ -430,7 +501,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
                   acteur,
                   role_acteur: roleActeur,
                   description: `Maturité SGS améliorée → ${label}`,
-                  details: { maturite_precedente: maturitePrecedente, nouvelle_maturite: actionData.nouveauNiveau },
+                  details: { maturite_precedente: maturitePrecedente, nouvelle_maturite: actionData.nouveauNiveau, ...sourceInfo(ecart) },
                 });
               } else {
                 await updateEcart(ecartId, {
@@ -443,7 +514,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
                   acteur,
                   role_acteur: roleActeur,
                   description: `Niveau de risque amélioré → ${label}`,
-                  details: { niveau_precedent: ecart.niveau_risque, nouveau_niveau: actionData.nouveauNiveau },
+                  details: { niveau_precedent: ecart.niveau_risque, nouveau_niveau: actionData.nouveauNiveau, ...sourceInfo(ecart) },
                 });
               }
               compteurAmeliores++;
@@ -453,11 +524,19 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
       }
 
       // ── Créer les nouveaux écarts (fusion + simples) ──
+      // Tout constat ciblé par une fusion est converti en nouvel écart : l'écart
+      // antérieur est ensuite clôturé « fusionné » vers cet écart (et non vers
+      // l'identifiant du point de vérification, qui n'est pas un UUID d'écart).
+      const itemsCiblesFusion = Object.values(ecartActions)
+        .filter(a => a.action === 'fusionné' && a.fusionneVersId)
+        .map(a => a.fusionneVersId as string);
+      const itemsACreer = [...new Set([...nouveauxEcarts, ...itemsCiblesFusion])];
       const fusionIdMap: Record<string, string> = {};
-      for (const itemId of nouveauxEcarts) {
+      const refsItemsCrees: Record<string, string> = {};
+      for (const itemId of itemsACreer) {
         const item = itemsNSNV.find(i => i.id === itemId);
         if (!item) continue;
-        const newRef = `REC-${surveillanceId.slice(0, 6)}-${Date.now().toString(36).toUpperCase()}`;
+        const newRef = `REC-${surveillanceId.slice(0, 6)}-${Date.now().toString(36).toUpperCase()}-${Object.keys(refsItemsCrees).length + 1}`;
         const newId = crypto.randomUUID();
         const fusionDepuisId = Object.entries(ecartActions)
           .filter(([, a]) => a.action === 'fusionné' && a.fusionneVersId === itemId)
@@ -478,7 +557,8 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
           created_at: now,
           updated_at: now,
         } as any);
-        if (fusionDepuisId) fusionIdMap[itemId] = newId;
+        fusionIdMap[itemId] = newId;
+        refsItemsCrees[itemId] = newRef;
         compteurNouveaux++;
       }
 
@@ -487,11 +567,9 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
         if (actionData.action !== 'fusionné') continue;
         const targetId = actionData.fusionneVersId;
         if (!targetId) continue;
-        const item = itemsNSNV.find(i => i.id === targetId);
-        const ref = item
-          ? `REC-${surveillanceId.slice(0, 6)}-${Date.now().toString(36).toUpperCase()}`
-          : 'Nouvel écart issu des NS/NV';
-        const fusionneVersId = fusionIdMap[targetId] || targetId;
+        const fusionneVersId = fusionIdMap[targetId];
+        if (!fusionneVersId) continue;
+        const ref = refsItemsCrees[targetId] || 'Nouvel écart issu des NS/NV';
         await updateEcart(ecartId, {
           statut: 'cloture',
           cloture_le: now,
@@ -505,7 +583,12 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
           acteur,
           role_acteur: roleActeur,
           description: `Écart fusionné → ${ref}`,
-          details: { fusionne_vers_id: fusionneVersId, fusion_ne_ref: ref },
+          details: {
+            fusionne_vers_id: fusionneVersId,
+            fusion_ne_ref: ref,
+            source_checklist: 'constat_ns_nv',
+            item_cible_id: targetId,
+          },
         });
         compteurFusionnes++;
       }
@@ -557,7 +640,7 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
           updatePlanning(previousSurveillance.planning_id, { statut: 'realisee' } as any);
         }
 
-        archiveMessage = `. Surveillance ${previousSurveillance.type.replace(/_/g, ' ')} archivée`;
+        archiveMessage = `Surveillance ${previousSurveillance.type.replace(/_/g, ' ')} archivée`;
       }
 
       if (compteurTransferes > 0) {
@@ -577,10 +660,15 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
       if (compteurInchanges > 0) parties.push(`${compteurInchanges} inchangé(s)`);
       if (compteurNouveaux > 0) parties.push(`${compteurNouveaux} nouveau(x) écart(s)`);
 
+      const messageReconciliation = [
+        parties.join(', '),
+        archiveMessage,
+        'Les exploitants sont notifiés',
+      ].filter(Boolean).join('. ');
       addNotification({
         user_id: user?.id || '', type: 'success' as const,
         title: 'Réconciliation appliquée',
-        message: parties.join(', ') + '.' + archiveMessage + ' Les exploitants sont notifiés.',
+        message: `${messageReconciliation}.`,
         canal: 'in_app' as const,
       });
 
@@ -700,12 +788,14 @@ export default function SurveillanceReconciliation({ surveillanceId, onBack }: R
           ecarts={aerodromeEcarts}
           itemsNSNV={itemsNSNV}
           suivi={suiviEcarts}
+          evaluationsPac={evaluationsPac}
           ecartActions={ecartActions}
           doublons={doublons}
           onAction={setEcartAction}
           onNouveauNiveau={setEcartNouveauNiveau}
           onFusionnerVers={setEcartFusionVers}
           onRediger={() => router.push(`/surveillance/${surveillanceId}/ecarts`)}
+          onOuvrirChecklist={(type) => router.push(`/surveillance/${surveillanceId}/checklist?type=${type}`)}
         />
 
         {/* Section 2 — Résultats des checklists */}
