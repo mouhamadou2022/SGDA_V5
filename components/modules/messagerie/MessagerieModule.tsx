@@ -20,6 +20,17 @@ import {
   parserContexteConversation,
   type TypeContexteMessage,
 } from '@/lib/messagerieDemandeAvis'
+import {
+  estMessageArchivePour,
+  estMessageNonLuPour,
+  estMessageSupprimePour,
+} from '@/lib/messagerieLecture'
+import { calculerIndicateursMessagerie } from '@/lib/messagerieIndicateurs'
+import {
+  construireCorpsEmailDepuisFil,
+  construireMailtoOutlook,
+  emailUtilisateur,
+} from '@/lib/messagerieOutlook'
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
@@ -30,6 +41,7 @@ const selectStyle = {
 
 interface ContexteThread {
   type: TypeContexteMessage
+  id: string
   label: string
   reference: string
   titre: string
@@ -50,6 +62,8 @@ interface MessageThread {
   inInbox: boolean
   inSent: boolean
   archived: boolean
+  enAttenteReponse: boolean
+  joursAttente: number
 }
 
 function estDestinataireMessage(msg: Message, userId: string): boolean {
@@ -58,10 +72,6 @@ function estDestinataireMessage(msg: Message, userId: string): boolean {
 
 function estEnCopieMessage(msg: Message, userId: string): boolean {
   return Array.isArray(msg.cc_id) && msg.cc_id.includes(userId)
-}
-
-function estArchiveMessage(msg: Message, userId: string): boolean {
-  return Array.isArray(msg.archived_by) && msg.archived_by.includes(userId)
 }
 
 function nomUtilisateurComplet(u: { prenom?: string | null; nom?: string | null; email?: string | null } | undefined): string {
@@ -109,6 +119,7 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
   const [replyContent, setReplyContent] = useState('')
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [threadToDelete, setThreadToDelete] = useState<MessageThread | null>(null)
+  const [maintenant] = useState<number>(() => Date.now())
 
   const isOperator = userRole === 'dg_operator' || userRole === 'focal_operator' || userRole === 'staff_operator'
 
@@ -120,6 +131,7 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
       const dossier = dossiers?.find((d) => d.id === parsed.id)
       return {
         type: parsed.type,
+        id: parsed.id,
         label,
         reference: dossier?.reference || parsed.id,
         titre: dossier?.titre || 'Dossier',
@@ -131,6 +143,7 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
       const ecart = ecarts?.find((e) => e.id === parsed.id)
       return {
         type: parsed.type,
+        id: parsed.id,
         label,
         reference: ecart?.reference || parsed.id,
         titre: ecart?.libelle || 'Écart',
@@ -142,6 +155,7 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
       const doc = kitDocuments?.find((d) => d.id === parsed.id)
       return {
         type: parsed.type,
+        id: parsed.id,
         label,
         reference: doc?.reference_base || doc?.version || parsed.id,
         titre: doc?.nom || 'Document du Kit',
@@ -149,7 +163,7 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
         actionLabel: 'Ouvrir le Kit Inspecteur',
       }
     }
-    return { type: parsed.type, label, reference: parsed.id, titre: label }
+    return { type: parsed.type, id: parsed.id, label, reference: parsed.id, titre: label }
   }, [dossiers, ecarts, kitDocuments])
 
   const nomUtilisateur = useCallback((id?: string | null): string => {
@@ -166,6 +180,7 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
   const threads = useMemo<MessageThread[]>(() => {
     const map = new Map<string, Message[]>()
     for (const msg of messages || []) {
+      if (estMessageSupprimePour(msg, userId)) continue
       const conversationId = msg.conversation_id || msg.id
       const key = `${msg.canal}:${conversationId}`
       const liste = map.get(key)
@@ -183,11 +198,15 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
         || last.subject
         || '(Sans objet)').replace(/^re:\s*/i, '')
       const unreadCount = sorted.filter((m) =>
-        estDestinataireMessage(m, userId) && !m.read_at && !(m.read_by || []).includes(userId),
+        estDestinataireMessage(m, userId) && estMessageNonLuPour(m, userId),
       ).length
       const recus = sorted.some((m) => estDestinataireMessage(m, userId) || estEnCopieMessage(m, userId))
       const envoyes = sorted.some((m) => m.from_id === userId)
-      const archived = sorted.every((m) => estArchiveMessage(m, userId))
+      const archived = sorted.every((m) => estMessageArchivePour(m, userId))
+      const enAttenteReponse = last.from_id === userId
+      const joursAttente = enAttenteReponse
+        ? Math.max(0, Math.floor((maintenant - new Date(last.created_at).getTime()) / 86400000))
+        : 0
       resultat.push({
         key,
         id: conversationId,
@@ -201,10 +220,12 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
         inInbox: recus && !archived,
         inSent: envoyes && !archived,
         archived,
+        enAttenteReponse,
+        joursAttente,
       })
     }
     return resultat.sort((a, b) => new Date(b.lastMessage.created_at).getTime() - new Date(a.lastMessage.created_at).getTime())
-  }, [messages, userId, resoudreContexte])
+  }, [messages, userId, resoudreContexte, maintenant])
 
   const filteredThreads = useMemo(() => {
     return threads.filter((thread) => {
@@ -232,6 +253,11 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
   const selectedThread = useMemo(
     () => (selectedThreadKey ? threads.find((t) => t.key === selectedThreadKey) || null : null),
     [threads, selectedThreadKey],
+  )
+
+  const indicateurs = useMemo(
+    () => calculerIndicateursMessagerie(messages || [], userId),
+    [messages, userId],
   )
 
   const nonLusCount = useMemo(() => {
@@ -270,8 +296,7 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
     setSelectedThreadKey(thread.key)
     for (const msg of thread.messages) {
       const recu = estDestinataireMessage(msg, userId)
-      const nonLu = !msg.read_at && !(msg.read_by || []).includes(userId)
-      if (recu && nonLu) marquerCommeLu(msg.id)
+      if (recu && estMessageNonLuPour(msg, userId)) marquerCommeLu(msg.id, userId)
     }
   }
 
@@ -317,6 +342,23 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
     if (cible) marquerCommeNonLu(cible.id, userId)
   }
 
+  const handleRelancer = (thread: MessageThread) => {
+    const dernier = thread.lastMessage
+    const destinataireId = Array.isArray(dernier.to_id) ? dernier.to_id[0] : dernier.to_id
+    if (!destinataireId) return
+    envoyerMessage({
+      canal: thread.canal,
+      from_id: userId,
+      from_nom: nomUtilisateurComplet(user) || user?.nom || 'ANACIM',
+      from_role: userRole,
+      to_id: destinataireId,
+      ...(dernier.aerodrome_id ? { aerodrome_id: dernier.aerodrome_id } : {}),
+      subject: `Relance — ${thread.subject}`,
+      body: `Bonjour,\n\nJe reviens vers vous concernant « ${thread.subject} » : ma demande du ${new Date(dernier.created_at).toLocaleDateString('fr-FR')} est toujours en attente de votre retour.\n\nMerci d’avance.`,
+      conversation_id: thread.id,
+    } as Omit<Message, 'id' | 'created_at'>, { canalNotification: 'email' })
+  }
+
   const DeleteConfirmModal = () => (
     <FormShell
       open={showDeleteConfirm}
@@ -332,14 +374,42 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
         </>
       }
     >
-      <p className="text-foreground">Êtes-vous sûr de vouloir supprimer cette conversation et tous ses messages ?</p>
-      <p className="text-small text-muted-foreground mt-2">Cette action est irréversible.</p>
+      <p className="text-foreground">Masquer cette conversation pour vous ?</p>
+      <p className="text-small text-muted-foreground mt-2">
+        Les messages restent conservés pour les autres participants ; ils disparaissent de votre messagerie.
+      </p>
     </FormShell>
   )
 
   const dernierCorrespondant = selectedThread
     ? ([...selectedThread.messages].reverse().find((m) => m.from_id !== userId) || selectedThread.lastMessage)
     : null
+
+  const handleOuvrirOutlook = (thread: MessageThread) => {
+    const dernier = thread.lastMessage
+    const cible = thread.enAttenteReponse
+      ? dernier
+      : ([...thread.messages].reverse().find((m) => m.from_id !== userId) || dernier)
+    const destinataireId = cible.from_id !== userId
+      ? cible.from_id
+      : (Array.isArray(cible.to_id) ? cible.to_id[0] : cible.to_id)
+    const compte = utilisateurs?.find((u) => u.id === destinataireId)
+    const email = emailUtilisateur(compte)
+    const sujet = /^re:\s*/i.test(thread.subject) ? thread.subject : `Re: ${thread.subject}`
+    const corps = construireCorpsEmailDepuisFil({
+      sujet: thread.subject,
+      contexte: thread.contexte
+        ? { label: thread.contexte.label, reference: thread.contexte.reference, titre: thread.contexte.titre }
+        : null,
+      dernierMessage: {
+        auteur: cible.from_nom || '—',
+        date: new Date(cible.created_at).toLocaleString('fr-FR'),
+        corps: cible.body,
+      },
+    })
+    const url = construireMailtoOutlook({ to: email, subject: sujet, body: corps })
+    if (typeof window !== 'undefined') window.location.href = url
+  }
 
   return (
     <div className="space-y-6 animate-fade-up" data-role={userRole} data-module="messagerie">
@@ -459,6 +529,49 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
         </div>
       </Card>
 
+      {/* Indicateurs des demandes d'avis */}
+      <div className="kpi-grid">
+        <div className="kpi-card">
+          <div className="kpi-icon bg-brand-soft">
+            <MessageSquare className="w-5 h-5 text-brand" />
+          </div>
+          <div className="kpi-label">Demandes d’avis</div>
+          <div className="kpi-value">{indicateurs.demandesAvis}</div>
+        </div>
+        <div className="kpi-card">
+          <div className="kpi-icon bg-warning-soft">
+            <Clock className="w-5 h-5 text-warning" />
+          </div>
+          <div className="kpi-label">En attente</div>
+          <div className="kpi-value">{indicateurs.enAttente}</div>
+          {indicateurs.enSouffrance > 0 && (
+            <p className="text-[11px] text-danger mt-0.5">{indicateurs.enSouffrance} en souffrance</p>
+          )}
+        </div>
+        <div className="kpi-card">
+          <div className="kpi-icon bg-success-soft">
+            <Send className="w-5 h-5 text-success" />
+          </div>
+          <div className="kpi-label">Taux de réponse</div>
+          <div className="kpi-value">
+            {indicateurs.tauxReponse !== null ? `${indicateurs.tauxReponse} %` : '—'}
+          </div>
+        </div>
+        <div className="kpi-card">
+          <div className="kpi-icon bg-info-soft">
+            <Clock className="w-5 h-5 text-info" />
+          </div>
+          <div className="kpi-label">Délai moyen</div>
+          <div className="kpi-value">
+            {indicateurs.delaiMoyenHeures !== null
+              ? (indicateurs.delaiMoyenHeures >= 48
+                  ? `${Math.round(indicateurs.delaiMoyenHeures / 24)} j`
+                  : `${indicateurs.delaiMoyenHeures} h`)
+              : '—'}
+          </div>
+        </div>
+      </div>
+
       {/* Grille conversations */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
@@ -524,6 +637,11 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
                               </span>
                             )}
                             {urgent && <span className="badge danger text-[11px] px-2 py-0.5">Urgent</span>}
+                            {thread.enAttenteReponse && thread.contexte && (
+                              <span className="badge warning text-[11px] px-2 py-0.5">
+                                En attente {thread.joursAttente} j
+                              </span>
+                            )}
                             {thread.messages.length > 1 && (
                               <span className="badge outline text-[11px] px-2 py-0.5">
                                 {thread.messages.length} messages
@@ -557,6 +675,11 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
                     {selectedThread.contexte && (
                       <span className="badge primary text-[11px]">{selectedThread.contexte.label}</span>
                     )}
+                    {selectedThread.enAttenteReponse && (
+                      <span className="badge warning text-[11px]">
+                        En attente de réponse{selectedThread.joursAttente > 0 ? ` · ${selectedThread.joursAttente} j` : ''}
+                      </span>
+                    )}
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">
                     Dernier message : {formatDate(selectedThread.lastMessage.created_at, 'long')}
@@ -565,7 +688,27 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
                       : ` · À ${nomDestinataires(selectedThread.lastMessage)}`}
                   </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex items-center gap-2">
+                  {selectedThread.enAttenteReponse && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-secondary gap-1.5"
+                      onClick={() => handleRelancer(selectedThread)}
+                      title="Relancer le destinataire"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      Relancer
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-secondary gap-1.5"
+                    onClick={() => handleOuvrirOutlook(selectedThread)}
+                    title="Préparer un email dans Outlook"
+                  >
+                    <Mail className="w-3.5 h-3.5" />
+                    Outlook
+                  </button>
                   <button className="action-button w-8 h-8 rounded-full hover:bg-brand-soft transition-all flex items-center justify-center" onClick={() => handleArchiveThread(selectedThread)} aria-label="Archiver la conversation" title="Archiver la conversation">
                     <Archive className="w-4 h-4" />
                   </button>
@@ -587,11 +730,18 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
                       <span className="font-semibold text-brand">{selectedThread.contexte.label} :</span>{' '}
                       <span className="font-mono">{selectedThread.contexte.reference}</span> — {selectedThread.contexte.titre}
                     </span>
-                    {selectedThread.contexte.module && (
+                    {selectedThread.contexte.module && selectedThread.contexte.type !== 'autre' && (
                       <button
                         type="button"
                         className="btn btn-xs btn-secondary"
-                        onClick={() => useAppStore.getState().setActiveModule(selectedThread.contexte!.module!)}
+                        onClick={() => {
+                          const ctx = selectedThread.contexte!
+                          useAppStore.getState().ouvrirCible({
+                            module: ctx.module!,
+                            type: ctx.type as 'dossier' | 'ecart' | 'document',
+                            id: ctx.id,
+                          })
+                        }}
                       >
                         {selectedThread.contexte.actionLabel || 'Ouvrir'}
                       </button>

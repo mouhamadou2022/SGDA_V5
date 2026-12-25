@@ -6,6 +6,9 @@
 // Pertinence par role : l'admin assigne, l'inspecteur execute, l'exploitant
 // agit sur son aérodrome, le DG lit. Aucune action proposee hors role.
 
+import { LIBELLES_CONTEXTE_MESSAGE, parserContexteConversation } from './messagerieDemandeAvis'
+import { estMessageLuPar, estMessageSupprimePour } from './messagerieLecture'
+
 export type TriageNiveau = 'danger' | 'warning' | 'info';
 export type TriageFamille = 'evenement' | 'ecart' | 'preuve' | 'surveillance' | 'message' | 'alerte' | 'autoeval';
 
@@ -99,10 +102,14 @@ export interface EntreeTriSurveillance {
 
 export interface EntreeTriMessage {
   id: string;
+  conversation_id?: string;
   to_id?: string | string[];
   cc_id?: string[];
   read_at?: string | null;
+  read_by?: string[] | null;
+  archived_by?: string[] | null;
   subject?: string;
+  body?: string;
   from_nom?: string;
   created_at?: string;
 }
@@ -187,6 +194,34 @@ function destinataire(m: EntreeTriMessage, userId: string): boolean {
   const to = m.to_id;
   const vise = to === userId || (Array.isArray(to) && to.includes(userId));
   return vise || (m.cc_id || []).includes(userId);
+}
+
+function messageAtraiterTriage(m: EntreeTriMessage, userId: string): boolean {
+  if (!destinataire(m, userId)) return false
+  if (estMessageSupprimePour(m, userId)) return false
+  return !estMessageLuPar(m, userId)
+}
+
+function entreeTriageMessage(m: EntreeTriMessage, moduleCible: string): TriageItem {
+  const ctx = parserContexteConversation(m.conversation_id)
+  const urgent = /\[URGENT\]/i.test(m.subject || '')
+  const labelContexte = ctx ? LIBELLES_CONTEXTE_MESSAGE[ctx.type] : ''
+  const extrait = (m.body || '').replace(/\s+/g, ' ').trim().slice(0, 180)
+  const detailParts = [
+    m.from_nom ? `De ${m.from_nom}` : '',
+    ctx ? `Demande d'avis contextualisée (${labelContexte})` : '',
+    extrait,
+  ].filter(Boolean)
+  return {
+    id: `message:${m.id}`,
+    famille: 'message',
+    titre: m.subject || 'Message',
+    detail: detailParts.join(' — '),
+    niveau: urgent ? 'warning' : 'info',
+    enRetard: false,
+    module: moduleCible,
+    action: ctx ? 'Répondre' : 'Lire',
+  }
 }
 
 /** Tri : en retard d'abord, echeance proche, niveau, puis recent. Pur et teste. */
@@ -432,14 +467,8 @@ export function fileTraitementAdmin(
   }
 
   for (const m of entrees.messages || []) {
-    if (m.read_at || !destinataire(m, userId)) continue;
-    items.push({
-      id: `message:${m.id}`, famille: 'message',
-      titre: m.subject || 'Message',
-      detail: m.from_nom ? `De ${m.from_nom}` : '',
-      niveau: 'info', enRetard: false,
-      module: 'messagerie', action: 'Lire',
-    });
+    if (!messageAtraiterTriage(m, userId)) continue;
+    items.push(entreeTriageMessage(m, 'messagerie'));
     c.messages++;
   }
 
@@ -517,14 +546,8 @@ export function fileTraitementInspecteur(
   }
 
   for (const m of entrees.messages || []) {
-    if (m.read_at || !destinataire(m, userId)) continue;
-    items.push({
-      id: `message:${m.id}`, famille: 'message',
-      titre: m.subject || 'Message',
-      detail: m.from_nom ? `De ${m.from_nom}` : '',
-      niveau: 'info', enRetard: false,
-      module: 'messagerie', action: 'Lire',
-    });
+    if (!messageAtraiterTriage(m, userId)) continue;
+    items.push(entreeTriageMessage(m, 'messagerie'));
     c.messages++;
   }
 
@@ -578,14 +601,8 @@ export function fileTraitementExploitant(
   }
 
   for (const m of entrees.messages || []) {
-    if (m.read_at || !destinataire(m, userId)) continue;
-    items.push({
-      id: `message:${m.id}`, famille: 'message',
-      titre: m.subject || 'Message',
-      detail: m.from_nom ? `De ${m.from_nom}` : '',
-      niveau: 'info', enRetard: false,
-      module: 'operator-messagerie', action: 'Lire',
-    });
+    if (!messageAtraiterTriage(m, userId)) continue;
+    items.push(entreeTriageMessage(m, 'operator-messagerie'));
     c.messages++;
   }
 

@@ -9,9 +9,19 @@ import type { AppStore } from '../store'
 // Interface publique du slice
 // ─────────────────────────────────────────────────────────────
 
+export interface NavigationCible {
+  module: string
+  type: 'dossier' | 'ecart' | 'document'
+  id: string
+  nonce: number
+}
+
 export interface UISlice {
   activeModule: string
   setActiveModule: (module: string) => void
+  navigationCible: NavigationCible | null
+  ouvrirCible: (cible: Omit<NavigationCible, 'nonce'>) => void
+  consommerCible: () => void
   activeDepartement: 'DNSA' | 'DNA'
   setActiveDepartement: (dep: 'DNSA' | 'DNA') => void
   activeSurveillanceId: string | null
@@ -49,6 +59,14 @@ export const createUISlice: StateCreator<AppStore, [], [], UISlice> = (set) => (
     }
     set({ activeModule: module })
   },
+  navigationCible: null,
+  ouvrirCible: (cible) => {
+    if (typeof window !== 'undefined') {
+      try { localStorage.setItem('sgda-last-module', cible.module) } catch { /* ignore */ }
+    }
+    set({ activeModule: cible.module, navigationCible: { ...cible, nonce: Date.now() } })
+  },
+  consommerCible: () => set({ navigationCible: null }),
   activeDepartement: typeof window !== 'undefined' ? (() => { try { return (localStorage.getItem('sgda-departement') as 'DNSA' | 'DNA') || 'DNSA' } catch { return 'DNSA' } })() : 'DNSA',
   setActiveDepartement: (dep) => {
     if (typeof window !== 'undefined') {

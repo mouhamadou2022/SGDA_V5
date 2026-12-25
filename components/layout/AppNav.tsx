@@ -4,7 +4,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { LayoutDashboard, Plane, ShieldCheck, Scale, CalendarDays, Eye, BookOpen, FolderOpen, GraduationCap, Briefcase, AlertTriangle, MessageSquare, Activity, Users, FileSearch, Key, AlertCircle, Archive, FileText, MessageCircle, ListTodo, Flame, Mail, Brain, ChevronLeft, ChevronRight, Target, Settings, Globe } from 'lucide-react'
 import { Badge } from '@/components/ui/badge';
-import { useAppStore } from '@/lib/store';
+import { useAppStore } from '@/lib/store'
+import { estMessageLuPar, estMessageSupprimePour } from '@/lib/messagerieLecture';
 import {
   Tooltip,
   TooltipContent,
@@ -48,7 +49,9 @@ export function AppNav({ userRole, activeModule, onModuleChange, collapsed = fal
     const toId = m.to_id
     const isRecipient = toId === userId || (Array.isArray(toId) && toId.includes(userId))
     const isCC = m.cc_id?.includes(userId)
-    return (isRecipient || isCC) && !m.read_at
+    return (isRecipient || isCC)
+      && !estMessageLuPar(m, userId)
+      && !estMessageSupprimePour(m, userId)
   }).length, [messages, userId]);
   const [scrolled, setScrolled] = useState(false);
   const [showLeftArrow, setShowLeftArrow] = useState(false);

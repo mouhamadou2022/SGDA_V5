@@ -180,6 +180,8 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
   const aerodromeId = aerodromeIdProp ?? userProp?.aerodrome_id ?? user?.aerodrome_id
   const addNotification = useAppStore(s => s.addNotification)
   const setActiveModule = useAppStore(s => s.setActiveModule)
+  const navigationCible = useAppStore(s => s.navigationCible)
+  const consommerCible = useAppStore(s => s.consommerCible)
   const checklistItems = useOptimizedStore(s => s.checklistItems)
 
   // Saut direct vers l'évaluation d'un PAC (même cible que le bouton Évaluer des cartes).
@@ -236,6 +238,16 @@ export function PlansActionsModule({ user: userProp, userRole: userRoleProp, aer
   const [activeTab, setActiveTab] = useState('surveillances')
   const [visibilityFilter, setVisibilityFilter] = useState<ActiviteVisibilite>('actifs')
   const [showAnalytics, setShowAnalytics] = useState(false)
+
+  // Lien profond depuis la messagerie contextuelle (demande d'avis).
+  useEffect(() => {
+    if (!navigationCible || navigationCible.type !== 'ecart') return
+    const ecart = ecarts.find(e => e.id === navigationCible.id)
+    if (!ecart) return
+    setSelectedEcart(ecart.id)
+    setShowHistoriqueModal(true)
+    consommerCible()
+  }, [navigationCible, ecarts, consommerCible])
 
   // États pour l'IA
   const [isIaGenerating, setIsIaGenerating] = useState(false)

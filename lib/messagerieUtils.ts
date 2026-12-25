@@ -1,5 +1,6 @@
 // lib/messagerieUtils.ts
 import { Message } from './store'
+import { estMessageLuPar, estMessageSupprimePour } from './messagerieLecture'
 
 export const messagerieUtils = {
   /**
@@ -32,17 +33,11 @@ export const messagerieUtils = {
    */
   getMessagesNonLus(messages: Message[], userId: string): number {
     return messages.filter(msg => {
-      const estDestinataire = Array.isArray(msg.to_id) 
+      if (estMessageSupprimePour(msg, userId)) return false
+      const estDestinataire = Array.isArray(msg.to_id)
         ? msg.to_id.includes(userId)
         : msg.to_id === userId
-      
-      const estNonLu = !msg.read_at && (
-        Array.isArray(msg.to_id)
-          ? !msg.read_by?.includes(userId)
-          : true
-      )
-
-      return estDestinataire && estNonLu
+      return estDestinataire && !estMessageLuPar(msg, userId)
     }).length
   },
 

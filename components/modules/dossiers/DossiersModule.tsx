@@ -62,6 +62,8 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
   const updateAssignment = useAppStore(s => s.updateAssignment);
   const reassignAssignment = useAppStore(s => s.reassignAssignment);
   const addAssignmentFeedback = useAppStore(s => s.addAssignmentFeedback);
+  const navigationCible = useAppStore(s => s.navigationCible);
+  const consommerCible = useAppStore(s => s.consommerCible);
 
   // États
   const [searchTerm, setSearchTerm] = useState('');
@@ -83,6 +85,16 @@ export default function DossiersModule({ userRole: _userRole, aerodromeId }: Dos
   const [isExtending, setIsExtending] = useState(false);
   const [viewMode, setViewMode] = useState<'liste' | 'grille'>('liste');
   const [mounted, setMounted] = useState(false);
+
+  // Lien profond depuis la messagerie contextuelle (demande d'avis).
+  useEffect(() => {
+    if (!navigationCible || navigationCible.type !== 'dossier') return;
+    const dossier = (dossiers || []).find(d => d.id === navigationCible.id);
+    if (!dossier) return;
+    setSelectedDossierId(dossier.id);
+    setShowDetails(true);
+    consommerCible();
+  }, [navigationCible, dossiers, consommerCible]);
 
   const [currentPage, setCurrentPage] = useState<Record<string, number>>({})
   const PAGE_SIZE = 20

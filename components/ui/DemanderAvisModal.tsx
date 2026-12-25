@@ -17,6 +17,7 @@ import {
   construireCorpsDemandeAvis,
   construireObjetDemandeAvis,
   LIBELLES_CONTEXTE_MESSAGE,
+  modelesDemandeAvis,
   PRIORITES_DEMANDE_AVIS,
   type ContexteDemandeAvis,
   type PrioriteDemandeAvis,
@@ -240,6 +241,24 @@ export function DemanderAvisModal({ open, onClose, contexte, userRole, onEnvoye 
         <div className="form-field">
           <label className="filter-label">Objet</label>
           <input aria-label="Objet de la demande" type="text" value={objet} readOnly className="form-input w-full bg-muted/20" />
+        </div>
+
+        <div className="form-field">
+          <label className="filter-label">Modèle de demande (optionnel)</label>
+          <select
+            aria-label="Modèle de demande d'avis"
+            value=""
+            onChange={e => {
+              const modele = modelesDemandeAvis(contexte.type).find(m => m.id === e.target.value)
+              if (modele) setPoint(modele.texte)
+            }}
+            className={`form-select w-full ${focusClass}`}
+          >
+            <option value="">— Choisir un modèle —</option>
+            {modelesDemandeAvis(contexte.type).map(m => (
+              <option key={m.id} value={m.id}>{m.label}</option>
+            ))}
+          </select>
         </div>
 
         <div className="form-field">

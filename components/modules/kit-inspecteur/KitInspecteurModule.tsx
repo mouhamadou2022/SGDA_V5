@@ -376,6 +376,8 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
   const utilisateurs = useAppStore(s => s.utilisateurs || []);
   const updateAerodrome = useAppStore(s => s.updateAerodrome);
   const surveillances = useAppStore(s => s.surveillances);
+  const navigationCible = useAppStore(s => s.navigationCible);
+  const consommerCible = useAppStore(s => s.consommerCible);
 
   // Templates persistés en Supabase (versions, dates, utilisateurs) pour l'accordéon
   const [supaTemplates, setSupaTemplates] = useState<ChecklistTemplate[]>([]);
@@ -439,6 +441,17 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
   const [showShareModal, setShowShareModal] = useState(false);
   const [viewMode, setViewMode] = useState<'liste' | 'grille'>('liste');
   const [sousTab, setSousTab] = useState<'documents' | 'templates' | 'mises_a_jour'>('documents');
+
+  // Lien profond depuis la messagerie contextuelle (demande d'avis).
+  useEffect(() => {
+    if (!navigationCible || navigationCible.type !== 'document') return;
+    const doc = (kitDocuments || []).find(d => d.id === navigationCible.id);
+    if (!doc) return;
+    setSousTab('documents');
+    setSelectedDocument(doc);
+    setShowDetails(true);
+    consommerCible();
+  }, [navigationCible, kitDocuments, consommerCible]);
 
   // Filtres templates
   const [templateSearch, setTemplateSearch] = useState('');
