@@ -12,6 +12,10 @@ import { ComposeMessage } from './ComposeMessage'
 import type { AuthUser } from '@/lib/auth'
 import { subscribeToMessages } from '@/lib/datastore'
 import { clavierActivation } from '@/lib/a11y';
+import {
+  LIBELLES_CONTEXTE_MESSAGE,
+  parserContexteConversation,
+} from '@/lib/messagerieDemandeAvis';
 
 const focusClass = "focus:outline-none focus:shadow-[0_0_0_2px_var(--s-accent)] focus:border-transparent transition-all"
 const selectStyle = {
@@ -23,6 +27,7 @@ const selectStyle = {
 export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
   const messages = useAppStore((s) => s.messages);
   const utilisateurs = useAppStore((s) => s.utilisateurs);
+  const dossiers = useAppStore((s) => s.dossiers);
   const envoyerMessage = useAppStore((s) => s.envoyerMessage);
   const marquerCommeLu = useAppStore((s) => s.marquerCommeLu);
   const supprimerMessage = useAppStore((s) => s.supprimerMessage);
@@ -141,8 +146,9 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
       from_nom: user?.nom || '',
       from_role: userRole,
       to_id: selectedMessage.from_id,
-      subject: `Re: ${selectedMessage.subject}`,
+      subject: selectedMessage.subject.startsWith('Re:') ? selectedMessage.subject : `Re: ${selectedMessage.subject}`,
       body: replyContent,
+      conversation_id: selectedMessage.conversation_id || selectedMessage.id,
     } as Omit<Message, 'id' | 'created_at'>)
     setReplyContent('')
     setShowReply(false)
@@ -171,6 +177,25 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
     const estNonLu = !msg.read_at && (!msg.read_by?.includes(userId))
     if (estDestinataire && estNonLu) marquerCommeLu(msg.id)
   }
+
+  const contexteSelectionne = useMemo(() => {
+    if (!selectedMessage) return null
+    const parsed = parserContexteConversation(selectedMessage.conversation_id)
+    if (!parsed) return null
+    if (parsed.type === 'dossier') {
+      const dossier = dossiers?.find((d) => d.id === parsed.id)
+      return {
+        type: parsed.type,
+        reference: dossier?.reference || parsed.id,
+        titre: dossier?.titre || 'Dossier',
+      }
+    }
+    return {
+      type: parsed.type,
+      reference: parsed.id,
+      titre: LIBELLES_CONTEXTE_MESSAGE[parsed.type] || 'Élément',
+    }
+  }, [selectedMessage, dossiers])
 
   const DeleteConfirmModal = () => (
     <FormShell
@@ -324,6 +349,7 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
                     const estNonLu = view === 'inbox' && !msg.read_at &&
                       (Array.isArray(msg.to_id) ? !msg.read_by?.includes(userId) : msg.to_id === userId && !msg.read_at)
                     const msgAny = msg as any; const estEnCC = msgAny.cc_id && Array.isArray(msgAny.cc_id) && msgAny.cc_id.includes(userId)
+                    const contexteMsg = parserContexteConversation(msg.conversation_id)
 
                     return (
                       <div role="button" tabIndex={0} onKeyDown={clavierActivation}
@@ -358,6 +384,11 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
                                 </span>
                               )}
                               {estEnCC && <span className="badge outline text-[11px] px-2 py-0.5">CC</span>}
+                              {contexteMsg && (
+                                <span className="badge primary text-[11px] px-2 py-0.5">
+                                  {LIBELLES_CONTEXTE_MESSAGE[contexteMsg.type]}
+                                </span>
+                              )}
                               {msg.attachments && msg.attachments.length > 0 && (
                                 <span className="badge outline text-[11px] px-2 py-0.5">
                                   <Paperclip className="w-3 h-3 inline mr-0.5" />
@@ -412,6 +443,23 @@ export function MessagerieModule({ user: userProp }: { user: AuthUser }) {
                 </div>
               </div>
               <div className="card-content p-5 space-y-4">
+                {contexteSelectionne && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-brand/20 bg-brand-soft/30 p-3 text-xs">
+                    <span className="text-foreground">
+                      <span className="font-semibold text-brand">{LIBELLES_CONTEXTE_MESSAGE[contexteSelectionne.type]} :</span>{' '}
+                      <span className="font-mono">{contexteSelectionne.reference}</span> — {contexteSelectionne.titre}
+                    </span>
+                    {contexteSelectionne.type === 'dossier' && (
+                      <button
+                        type="button"
+                        className="btn btn-xs btn-secondary"
+                        onClick={() => useAppStore.getState().setActiveModule('dossiers')}
+                      >
+                        Ouvrir les dossiers
+                      </button>
+                    )}
+                  </div>
+                )}
                 <div>
                   <h3 className="heading-3 text-foreground mb-2">{selectedMessage.subject}</h3>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">

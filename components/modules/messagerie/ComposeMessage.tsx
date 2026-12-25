@@ -5,6 +5,7 @@ import { useState, useMemo } from 'react'
 import { FormShell } from '@/components/ui/FormShell'
 import { useAppStore } from '@/lib/store'
 import { messagerieUtils } from '@/lib/messagerieUtils'
+import { uploadFile } from '@/lib/datastore'
 import { Paperclip, X, FileText, Send, Mail, MessageSquare, Users } from 'lucide-react'
 
 interface ComposeMessageProps {
@@ -110,8 +111,14 @@ export function ComposeMessage({
       const destinataire = utilisateurs.find(u => u.id === formData.to)
       if (!destinataire) return
 
-      const attachments = formData.attachments.map(file => ({
-        nom: file.name, url: URL.createObjectURL(file), taille: file.size, type: file.type
+      const conversationId = `conv-${crypto.randomUUID()}`
+      const attachments = await Promise.all(formData.attachments.map(async file => {
+        const path = `messages/${conversationId}/${crypto.randomUUID()}_${file.name}`
+        const upload = await uploadFile('documents', path, file)
+        if (upload.error || !upload.data?.url) {
+          throw new Error(`Pièce jointe « ${file.name} » non enregistrée (${upload.error || 'URL manquante'}).`)
+        }
+        return { nom: file.name, url: upload.data.url, taille: file.size, type: file.type }
       }))
 
       envoyerMessage({
@@ -124,6 +131,7 @@ export function ComposeMessage({
         subject: formData.subject,
         body: formData.body,
         attachments: attachments.length > 0 ? attachments : undefined,
+        conversation_id: conversationId,
         created_at: new Date().toISOString()
       } as any)
 
@@ -131,10 +139,10 @@ export function ComposeMessage({
       setErrors({})
       onOpenChange(false)
       onSuccess?.()
-      setIsSubmitting(false)
     } catch (error) {
       console.error("Erreur lors de l'envoi:", error)
-      alert('Une erreur est survenue lors de l\'envoi du message')
+      setErrors({ submit: (error as Error).message || "Erreur lors de l'envoi du message." })
+    } finally {
       setIsSubmitting(false)
     }
   }
@@ -174,6 +182,11 @@ export function ComposeMessage({
       }
     >
       <div className="space-y-4">
+        {errors.submit && (
+          <p role="alert" className="rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-foreground">
+            {errors.submit}
+          </p>
+        )}
         {/* Destinataire principal */}
         <div className="form-field">
           <label className="text-brand text-xs uppercase font-semibold flex items-center gap-1">

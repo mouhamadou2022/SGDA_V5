@@ -8,6 +8,7 @@ import { useAppStore, type Dossier, type DossierAnalyseResult } from '@/lib/stor
 import { uploadPreuveFile, uploadDossierFile } from '@/lib/dossierFileUpload'
 import { kitDocAgent } from '@/lib/ia/agents/kitDocAgent'
 import { infoStatutAssignment, statutEffectifDossier } from '@/lib/dossiersStatuts'
+import { DemanderAvisModal } from '@/components/ui/DemanderAvisModal'
 
 const CATEGORIES_DOSSIERS = [
   { id: 'reglementaire', label: 'Réglementaire' },
@@ -650,6 +651,7 @@ export default function DetailsModal({
   const [newAssigneeId, setNewAssigneeId] = useState('')
   const [assigning, setAssigning] = useState(false)
   const [assignError, setAssignError] = useState('')
+  const [showDemanderAvis, setShowDemanderAvis] = useState(false)
   const enregistrerAnalyseIA = useAppStore(s => s.enregistrerAnalyseIA)
   const evaluerTravailInspecteur = useAppStore(s => s.evaluerTravailInspecteur)
   const addAssignment = useAppStore(s => s.addAssignment)
@@ -786,6 +788,20 @@ export default function DetailsModal({
           <div>
             <p className="text-xs font-semibold text-brand uppercase mb-1">Instructions</p>
             <p className="text-sm bg-brand-soft/30 p-3 rounded-lg">{d.instructions}</p>
+          </div>
+        )}
+
+        {d && (
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm gap-1.5"
+              onClick={() => setShowDemanderAvis(true)}
+              title="Demander l'avis d'un collègue ANACIM ou d'un exploitant sur un point précis"
+            >
+              <Send className="w-3.5 h-3.5" />
+              Demander un avis
+            </button>
           </div>
         )}
 
@@ -982,6 +998,22 @@ export default function DetailsModal({
           </div>
         )}
       </div>
+
+      {d && (
+        <DemanderAvisModal
+          open={showDemanderAvis}
+          onClose={() => setShowDemanderAvis(false)}
+          contexte={{
+            type: 'dossier',
+            id: d.id,
+            reference: d.reference,
+            titre: d.titre,
+            aerodromeId: d.aerodrome_id,
+            extrait: d.instructions || undefined,
+          }}
+          userRole={userRole}
+        />
+      )}
     </FormShell>
   )
 }
