@@ -23,6 +23,7 @@ import { normalizePlanningType,
 import { proposerEquipeSuggestion } from '@/lib/planning/suggestionsAerorisq'
 import { estPlanningCloture,
   intervallesSeChevauchent } from '@/lib/planning/pertinence'
+import { useSeuilsSgs } from '@/lib/sgs/useSeuilsSgs'
 import { Calendar,
   CheckCircle2,
   XCircle,
@@ -81,6 +82,7 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
   const user = useAppStore(s => s.user)
   const addNotification = useAppStore(s => s.addNotification)
   const isManager = canManageRole(userRole || user?.role || '')
+  const seuilsSgs = useSeuilsSgs()
 
   const anneeN1 = new Date().getFullYear() + 1
   const moisActuel = new Date().getMonth() + 1 // 1-12
@@ -224,7 +226,7 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
       for (const a of aerodromes) {
         if (a.deleted_at) continue
         if (selectedAero !== '' && a.id !== selectedAero) continue
-        const props = genererPlanningN1(a.id, anneeN1)
+        const props = genererPlanningN1(a.id, anneeN1, { seuilsSgs })
         if (props?.length) toutes.push(...props)
       }
       // Proposer une équipe (chef + membres) dès la génération N+1, comme
@@ -233,7 +235,7 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
       const enrichies = enrichirAvecEquipe(toutes)
       setPropositionsN1(enrichies.map(p => ({ ...p, type: normalizePlanningType(p.type) as Planning['type'] })))
     } catch (e) { console.error('[N+1] Erreur:', e) } finally { setGenerating(false) }
-  }, [aerodromes, selectedAero, anneeN1, genererPlanningN1, setPropositionsN1, generating, enrichirAvecEquipe])
+  }, [aerodromes, selectedAero, anneeN1, genererPlanningN1, setPropositionsN1, generating, enrichirAvecEquipe, seuilsSgs])
 
   // Réf stable pour l'auto-génération (évite la dépendance circulaire d'effet)
   const handleGenererRef = useRef(handleGenerer)
@@ -468,6 +470,11 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
                   const isEditing = editingId === prop.id
                   const conflict = !isValide && [...g.existants, ...g.missionsN].some(e => overlap(prop, e))
                   const source = prop.source
+                  const creditSgsProp = (() => {
+                    const texte = [prop.objectifs, source?.raison, ...(source?.details || [])].join(' ')
+                    const m = texte.match(/crédit\s+SGS\s+(\d+)\s*%/i)
+                    return m ? Number(m[1]) : 0
+                  })()
 
                   if (isEditing) return (
                     <div key={prop.id || `prop-${pi}`} className="p-3 rounded-lg border border-brand/50 bg-brand-soft/5 text-sm space-y-3">
@@ -524,6 +531,11 @@ export default function PlanningNPlus1({ onClose, userRole = '' }: Props) {
                         {prop.pertinence && (
                           <span className={`badge text-xs ${PERTINENCE_BADGE[prop.pertinence.niveau] || 'badge neutral'}`} title={prop.pertinence.impact}>
                             Pertinence {prop.pertinence.score}/100
+                          </span>
+                        )}
+                        {creditSgsProp > 0 && (
+                          <span className="badge teal text-xs" title="SGS mature et stable : crédit conditionnel, portée allégée des autres domaines">
+                            Crédit SGS {creditSgsProp} %
                           </span>
                         )}
                         <span className={`badge text-xs ${PRIORITE_BADGE[prop.priorite] || 'badge neutral'}`}>{PRIORITE_LABEL[prop.priorite] || prop.priorite}</span>

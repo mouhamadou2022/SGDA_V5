@@ -495,3 +495,26 @@ export function filtrerTemplateSGSParElements<T extends Record<string, unknown>>
   }
   return (Object.keys(filtre).length > 0 ? filtre : template) as T
 }
+
+/**
+ * Allège la portée des « autres domaines » lorsqu'un crédit SGS est accordé.
+ * Le SGS n'est jamais retiré ; on retire 1 à 2 domaines (les moins
+ * prioritaires, en fin de liste) sans descendre sous un socle de 2 domaines.
+ */
+export function allegerPorteeAutresDomaines(
+  portee: string[] | undefined | null,
+  creditSgs: number,
+): string[] {
+  const resultat = [...(portee || [])]
+  if (!(creditSgs > 0) || resultat.length <= 2) return resultat
+  const reduction = Math.min(2, Math.max(1, Math.round(creditSgs * 6)))
+  let aRetirer = reduction
+  for (let i = resultat.length - 1; i >= 0 && aRetirer > 0; i--) {
+    if (resultat[i] === 'SGS') continue
+    const nbAutres = resultat.filter(d => d !== 'SGS').length
+    if (nbAutres <= 2) break
+    resultat.splice(i, 1)
+    aRetirer--
+  }
+  return resultat
+}

@@ -13,6 +13,7 @@ import type { GroupeVerification } from '../certification/groupesVerification'
 import { normalizePlanningType, type PlanningStatut, type PlanningType } from '../planning'
 import { evaluerDepassementPlanning } from '../vigie'
 import { genererPlanning } from '../services/planningGenerator'
+import type { SeuilsSgs } from '../sgs/ciblage'
 import type { PlanningSource, PertinencePlanning } from '../planning/pertinence'
 import * as datastore from '../datastore'
 import { envoyerEmailUtilisateur } from '../services/emailNotificationClient'
@@ -125,6 +126,11 @@ export interface FicheBriefing {
 // Interface publique du slice
 // ─────────────────────────────────────────────────────────────
 
+export interface GenererPlanningN1Options {
+  /** Seuils SGS chargés depuis ia_thresholds (repli sur les défauts bornés). */
+  seuilsSgs?: Partial<SeuilsSgs> | null
+}
+
 export interface PlanningSlice {
   plannings: Planning[]
   currentPlanning: Planning | null
@@ -140,7 +146,7 @@ export interface PlanningSlice {
   addPlanning: (planning: Planning) => Promise<Planning | undefined>
   updatePlanning: (id: string, data: Partial<Planning>) => Promise<void>
   deletePlanning: (id: string) => Promise<void>
-  genererPlanningN1: (aerodromeId: string, annee: number) => Planning[]
+  genererPlanningN1: (aerodromeId: string, annee: number, options?: GenererPlanningN1Options) => Planning[]
   validerPropositionN1: (id: string) => Promise<void>
   refuserPropositionN1: (id: string, motif: string) => void
   consoliderPropositionsN1: (ids: string[]) => Promise<void>
@@ -506,12 +512,19 @@ export const createPlanningsSlice: StateCreator<AppStore, [], [], PlanningSlice>
         }
       },
 
-      genererPlanningN1: (aerodromeId, annee) => {
+      genererPlanningN1: (aerodromeId, annee, options) => {
         const state = get()
         const profil = state.profilsRisque?.[aerodromeId]
         const historique = state.surveillances
           .filter(s => s.aerodrome_id === aerodromeId && ['transmise', 'archivee'].includes(s.statut))
           .map(s => ({ type: normalizePlanningType(s.type), date: s.date_debut, domaines: s.portee || [], score: s.score_global }))
+        // Historique des scores SGS globaux (volatilité → seuils dynamiques).
+        const historiqueScoresSgs = (state.surveillances || [])
+          .filter(s => s.aerodrome_id === aerodromeId
+            && typeof (s as any).sgs_evaluation_prepa?.scoreGlobal === 'number')
+          .sort((a, b) => new Date(a.date_debut || 0).getTime() - new Date(b.date_debut || 0).getTime())
+          .map(s => Number((s as any).sgs_evaluation_prepa.scoreGlobal))
+          .slice(-6)
         const ecarts = (state.ecarts || []).filter(e => e.aerodrome_id === aerodromeId)
         const certs = (state.certifications || []).filter(c => c.aerodrome_id === aerodromeId)
         const homos = (state.homologations || []).filter(h => h.aerodrome_id === aerodromeId)
@@ -534,6 +547,8 @@ export const createPlanningsSlice: StateCreator<AppStore, [], [], PlanningSlice>
           statut_sgs: aerodrome?.statut_sgs,
           type_entite: aerodrome?.type_entite,
           maturite_sgs_detaillee: (aerodrome?.maturite_sgs_detaille as any) || null,
+          historiqueScoresSgs,
+          seuilsSgs: options?.seuilsSgs ?? null,
           planningsActifs: state.plannings || [],
           surveillances: state.surveillances || [],
           suggestionsAerorisq,

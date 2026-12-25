@@ -108,7 +108,7 @@ import {
   computeFinalFrequency,
   isSGSApplicable,
 } from '@/lib/risque';
-import { calculerCiblageSgs } from '@/lib/sgs/ciblage';
+import { allegerPorteeAutresDomaines, calculerCiblageSgs } from '@/lib/sgs/ciblage';
 import { useSeuilsSgs } from '@/lib/sgs/useSeuilsSgs';
 import { riskEngine, getEcartTriggers, type EcartTrigger } from '@/lib/riskEngine';
 import { synthetiserModeles } from '@/lib/risque/modelSynthesis';
@@ -133,6 +133,7 @@ interface AerodromeRisque extends Aerodrome {
   };
   frequenceSuggestion: { frequence: number; label: string; justification: string };
   creditSgs: number;
+  justificationSgs: string;
   nbEcartsCritiques: number;
   aDesExemptions: boolean;
   aDesMesuresEnRetard: boolean;
@@ -453,7 +454,10 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
         sgsApplicable: isSGSApplicable(aero),
         typeAerodrome: aero.type_entite,
         seuils: seuilsSgs,
-        signauxCritiques: { ecartsCritiques: nbEcartsCritiques },
+        signauxCritiques: {
+          ecartsCritiques: nbEcartsCritiques,
+          degradationBrutale: niveauAlerte === 'critique' || profil.score_global < 30,
+        },
       })
       const freqBase = computeFinalFrequency(profil.score_global, [profil.score_global < 50 ? 0.8 : 1])
       const freqAjustee = ciblageSgsAero.creditSgs > 0
@@ -518,6 +522,7 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
         decisionSurveillance,
         frequenceSuggestion: freqSuggestion,
         creditSgs: ciblageSgsAero.creditSgs,
+        justificationSgs: ciblageSgsAero.justifications.join(' '),
         nbEcartsCritiques: nbEcartsCritiques || 0,
         aDesExemptions: exemptions.length > 0,
         aDesMesuresEnRetard: !!aDesMesuresEnRetard,
@@ -555,7 +560,12 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
 
       const portee = (aero.decisionSurveillance.domainesCibles || aero.domainesCritiques.map((d: { domaine: string; code: string; seuil: number; group: string | null; score: number }) => d.domaine).filter(Boolean))
           .filter(d => d !== 'SGS' || isSGSApplicable(aero))
-      const porteeFinale = portee.length > 0 ? portee : (isSGSApplicable(aero) ? ['SGS'] : ['OPS'])
+      const porteeBase = portee.length > 0 ? portee : (isSGSApplicable(aero) ? ['SGS'] : ['OPS'])
+      // Crédit SGS : même allègement de portée que le plan annuel (jamais rétroactif
+      // sur SGS, jamais sous un socle de 2 domaines).
+      const porteeFinale = aero.creditSgs > 0
+        ? allegerPorteeAutresDomaines(porteeBase, aero.creditSgs)
+        : porteeBase
       const priorite = (aero.niveauAlerte === 'critique' || prioriteDecision === 'critique' ? 'critique' : 'haute') as Planning['priorite']
 
       // Équipe complète obligatoire (inspecteurs + chef titulaire/principal)
@@ -595,16 +605,18 @@ export default function PlanningModule({ userRole }: PlanningModuleProps) {
         equipe_ids: equipe.equipe_ids,
         chef_id: equipe.chef_id,
         priorite,
-        raison: aero.decisionSurveillance.raison,
+        raison: `${aero.decisionSurveillance.raison}${aero.creditSgs > 0 ? ` · SGS mature : crédit ${Math.round(aero.creditSgs * 100)} % (portée allégée)` : ''}`,
         confiance: Math.max(1, Math.min(100, Math.round(
           ((aero.niveauAlerte === 'critique' || prioriteDecision === 'critique' ? 85 : 70) * 0.6 + (aero.syntheseConfiance || 0) * 0.4)
         ))),
-        objectifs: `Surveillance ${aero.decisionSurveillance.type} — ${aero.decisionSurveillance.raison}${(aero.creditSgs || 0) > 0 ? ` SGS mature : crédit ${Math.round((aero.creditSgs || 0) * 100)} % — surveillance allégée.` : ''}`,
+        objectifs: `Surveillance ${aero.decisionSurveillance.type} — ${aero.decisionSurveillance.raison}${aero.creditSgs > 0 ? ` SGS mature : crédit ${Math.round(aero.creditSgs * 100)} % — surveillance allégée.` : ''}`,
         source: (aero.decisionSurveillance?.raison || '').includes('Événement')
           ? 'evenement'
           : aero.niveauAlerte === 'critique' ? 'risque_critique' : 'sgs_faible',
         created_at: maintenant,
         equipe_justification: equipe.justification,
+        creditSgs: aero.creditSgs,
+        justificationSgs: aero.justificationSgs,
       }
       addIaSuggestion(newSuggestion)
       suggestionAerodromeIds.add(aero.id)

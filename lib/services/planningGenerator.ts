@@ -11,7 +11,7 @@
 
 import type { Planning, ProfilRisque, Ecart, Certification, Homologation, IaSuggestion } from '@/lib/store'
 import type { MaturiteSGSDetaillee } from '@/types/checklist'
-import { calculerCiblageSgs, type SeuilsSgs } from '@/lib/sgs/ciblage'
+import { allegerPorteeAutresDomaines, calculerCiblageSgs, type SeuilsSgs } from '@/lib/sgs/ciblage'
 import { computeFinalFrequency, suggestMissionType } from '@/lib/risque/frequency'
 import { detectAllTriggers } from '@/lib/risque/triggers'
 import { detectSurcharge, detectC1Bas } from '@/lib/risque/aggravators'
@@ -103,7 +103,11 @@ export function genererPlanning(params: PlanningGeneratorParams): PlanningPropos
     typeAerodrome: type_entite,
     historiqueScores: historiqueScoresSgs,
     seuils: seuilsSgs,
-    signauxCritiques: { ecartsCritiques: nbEcartsCritiques },
+    signauxCritiques: {
+      ecartsCritiques: nbEcartsCritiques,
+      degradationBrutale: profilRisque?.niveau === 'critique'
+        || (typeof profilRisque?.score_global === 'number' && profilRisque.score_global < 30),
+    },
   })
   const creditSgs = ciblageSgs.creditSgs
   const facteurSgs = ciblageSgs.facteurIntensiteAutresDomaines
@@ -544,24 +548,40 @@ export function genererPlanning(params: PlanningGeneratorParams): PlanningPropos
       ? new Date(debut.getTime() + 2 * 86400000)
       : new Date(annee, finSource.getMonth(), finSource.getDate() || 3)
     if (fin.getTime() < debut.getTime()) fin.setTime(debut.getTime() + 2 * 86400000)
+    // Crédit SGS : la proposition AERORISQ hérite du même allègement de portée
+    // et de la même justification traçable que les autres sources.
+    const porteeSuggestion = creditSgs > 0
+      ? allegerPorteeAutresDomaines(suggestion.portee || [], creditSgs)
+      : [...(suggestion.portee || [])]
+    const bonusSgs = creditSgs > 0 ? Math.round(creditSgs * 100) : 0
+    const objectifsSuggestion = suggestion.objectifs || `[AERORISQ] ${suggestion.raison || 'Suggestion de surveillance'}`
+    const objectifsAvecCredit = creditSgs > 0 && !/crédit sgs/i.test(objectifsSuggestion)
+      ? `${objectifsSuggestion}\n[SGS] Maturité ${ciblageSgs.scoreGlobal ?? '—'}/100 (${ciblageSgs.niveauGlobal || 'mature'}) — crédit SGS ${bonusSgs} % : portée allégée (1 à 2 domaines retirés).`
+      : objectifsSuggestion
+    const raisonBase = suggestion.raison || 'Suggestion AERORISQ en attente'
     propositions.push(avecPertinence({
       aerodrome_id: aerodromeId,
       type: normalizePlanningType(suggestion.type) as Planning['type'],
       date_debut: debut.toISOString(),
       date_fin: fin.toISOString(),
-      portee: [...(suggestion.portee || [])],
+      portee: porteeSuggestion,
       equipe_ids: [...(suggestion.equipe_ids || [])],
       chef_id: suggestion.chef_id || '',
       statut: 'planifiee',
       priorite: suggestion.priorite || 'moyenne',
-      objectifs: suggestion.objectifs || `[AERORISQ] ${suggestion.raison || 'Suggestion de surveillance'}`,
+      objectifs: objectifsAvecCredit,
       observations: suggestion.raison,
       est_proposition: true,
       annee_cible: annee,
       source: {
         type: 'suggestion_aerorisq',
-        raison: suggestion.raison || 'Suggestion AERORISQ en attente',
+        raison: creditSgs > 0 && !/crédit sgs/i.test(raisonBase)
+          ? `${raisonBase} · SGS mature : crédit ${bonusSgs} % (portée allégée)`
+          : raisonBase,
         details: [
+          ...(creditSgs > 0
+            ? [`SGS mature : crédit ${bonusSgs} % (facteur ${facteurSgs})`, ...ciblageSgs.justifications]
+            : []),
           `Source AERORISQ : ${suggestion.source}`,
           `Confiance : ${Math.round((suggestion.confiance || 0) * 100)} %`,
           ...(suggestion.equipe_justification ? [suggestion.equipe_justification] : []),

@@ -20,6 +20,25 @@ const planBase = (over: Record<string, unknown> = {}) => ({
   annee_cible: 2026, created_at: '', updated_at: '', ...over,
 })
 
+function maturiteSgsMature(scoreGlobal = 88): any {
+  const elements = [
+    ['1', '1.1'], ['1', '1.2'], ['1', '1.3'], ['1', '1.4'], ['1', '1.5'],
+    ['2', '2.1'], ['2', '2.2'],
+    ['3', '3.1'], ['3', '3.2'], ['3', '3.3'],
+    ['4', '4.1'], ['4', '4.2'],
+    ['5', '5.1'], ['5', '5.2'],
+  ]
+  const composantes: Record<string, any> = {}
+  for (const [compId, elemId] of elements) {
+    if (!composantes[compId]) composantes[compId] = { score: 90, niveauGlobal: 'operationnel', elements: [] }
+    composantes[compId].elements.push({
+      elementId: elemId, niveau: 'operationnel',
+      questions: [{ questionId: `${elemId}.1`, niveau: 'operationnel' }],
+    })
+  }
+  return { composantes, scoreGlobal, evalueLe: '2026-01-01', evaluePar: 'Test' }
+}
+
 describe('clôture réelle d’un planning', () => {
   test('clôturé uniquement si la surveillance liée est transmise/archivée', () => {
     const plan = planBase({ id: 'p1' })
@@ -204,5 +223,46 @@ describe('pertinence et plan annuel', () => {
     const suggestion = props.find(p => p.source.type === 'suggestion_aerorisq')
     expect(suggestion).toBeTruthy()
     expect(suggestion?.pertinence?.score).toBeGreaterThanOrEqual(45)
+  })
+
+  test('crédit SGS appliqué aussi aux suggestions AERORISQ du plan N+1', () => {
+    const suggestionBase = {
+      id: 'sug-credit', aerodrome_id: 'a1', type: 'periodique' as const,
+      portee: ['SGS', 'SLI', 'PHY', 'OLS', 'ELEC', 'MFP'],
+      date_debut: '2027-04-01', date_fin: '2027-04-03', equipe_ids: [], chef_id: '',
+      priorite: 'haute' as const, objectifs: 'Surveillance AERORISQ', raison: 'Risque détecté',
+      confiance: 0.8, source: 'risque_critique' as const, created_at: '',
+    }
+    const props = genererPlanning({
+      aerodromeId: 'a1', annee: 2027,
+      statut_sgs: 'complet', type_entite: 'aerodrome',
+      maturite_sgs_detaillee: maturiteSgsMature(88),
+      suggestionsAerorisq: [suggestionBase],
+    })
+    const suggestion = props.find(p => p.source.type === 'suggestion_aerorisq')
+    expect(suggestion).toBeTruthy()
+    expect(suggestion!.portee).toContain('SGS')
+    expect(suggestion!.portee?.length || 0).toBeLessThan(suggestionBase.portee.length)
+    expect(suggestion!.objectifs).toContain('[SGS]')
+    expect(suggestion!.source?.raison).toContain('crédit')
+    expect(suggestion!.source?.details?.some(d => d.includes('crédit'))).toBe(true)
+  })
+
+  test('crédit SGS neutre pour SGS non applicable sur les suggestions AERORISQ', () => {
+    const portee = ['SLI', 'PHY', 'OLS', 'ELEC']
+    const props = genererPlanning({
+      aerodromeId: 'a1', annee: 2027,
+      statut_sgs: 'non_applicable', type_entite: 'aerodrome',
+      maturite_sgs_detaillee: maturiteSgsMature(88),
+      suggestionsAerorisq: [{
+        id: 'sug-sans-sgs', aerodrome_id: 'a1', type: 'periodique',
+        portee, date_debut: '2027-04-01', date_fin: '2027-04-03', equipe_ids: [], chef_id: '',
+        priorite: 'haute', objectifs: 'Surveillance AERORISQ', raison: 'Risque détecté',
+        confiance: 0.8, source: 'risque_critique', created_at: '',
+      }],
+    })
+    const suggestion = props.find(p => p.source.type === 'suggestion_aerorisq')
+    expect(suggestion?.portee).toEqual(portee)
+    expect(suggestion?.objectifs).not.toContain('[SGS]')
   })
 })

@@ -4,6 +4,7 @@
 import type { MaturiteSGSDetaillee, PAOELevel } from '@/types/checklist'
 import {
   SEUILS_SGS_DEFAUT,
+  allegerPorteeAutresDomaines,
   calculerCiblageSgs,
   calculerSeuilsSgsDynamiques,
   codeSgsPourMission,
@@ -133,5 +134,23 @@ describe('sélection et filtrage du template SGS', () => {
     const filtre = filtrerTemplateSGSParElements(template, ['2.1', '5.2'])
     expect(Object.keys(filtre || {})).toEqual(['2.1', '5.2'])
     expect(Object.keys(template)).toHaveLength(3)
+  })
+})
+
+describe('allègement de portée par le crédit SGS', () => {
+  test('crédit nul : portée inchangée', () => {
+    expect(allegerPorteeAutresDomaines(['SGS', 'SLI', 'PHY', 'OLS'], 0)).toEqual(['SGS', 'SLI', 'PHY', 'OLS'])
+  })
+
+  test('crédit accordé : retire 1 à 2 domaines non-SGS en fin de liste, sans toucher SGS', () => {
+    const allegee = allegerPorteeAutresDomaines(['SGS', 'SLI', 'PHY', 'OLS', 'ELEC', 'MFP'], 0.3)
+    expect(allegee).toContain('SGS')
+    expect(allegee.length).toBeLessThan(6)
+    expect(allegee.length).toBeGreaterThanOrEqual(4)
+  })
+
+  test('socle conservé : jamais moins de 2 domaines non-SGS', () => {
+    expect(allegerPorteeAutresDomaines(['SLI', 'PHY'], 0.35)).toEqual(['SLI', 'PHY'])
+    expect(allegerPorteeAutresDomaines(['SGS', 'SLI', 'PHY'], 0.35)).toEqual(['SGS', 'SLI', 'PHY'])
   })
 })

@@ -24,6 +24,10 @@ export interface IaSuggestion {
   source: 'risque_critique' | 'sgs_absent' | 'sgs_faible' | 'certification_fraiche' | 'homologation_fraiche' | 'ecart_actif' | 'evenement' | 'periodique' | 'declencheur_urgent';
   created_at: string;
   equipe_justification?: string;
+  /** Crédit SGS conditionnel appliqué à la portée de la suggestion (0 = aucun). */
+  creditSgs?: number;
+  /** Justification traçable du crédit / de la suspension SGS. */
+  justificationSgs?: string;
 }
 
 // ─────────────────────────────────────────────────────────────

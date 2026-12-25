@@ -239,11 +239,26 @@ export function ModaleSuggestionsIA({ open, onClose, suggestions, aerodromesActi
                         </span>
                       )}
                       <span className="badge outline text-xs">{pourcentageConfiance(s.confiance)}% confiance</span>
+                      {(s.creditSgs || 0) > 0 && (
+                        <span
+                          className="badge teal text-xs inline-flex items-center gap-1"
+                          title="SGS mature et stable : crédit conditionnel, portée allégée des autres domaines"
+                        >
+                          <AerorisqMark className="w-3 h-3" aria-hidden="true" />
+                          Crédit SGS {Math.round((s.creditSgs || 0) * 100)} %
+                        </span>
+                      )}
                     </div>
                     <span className="badge neutral text-xs shrink-0">{sourceLabel}</span>
                   </div>
                   <p className="text-sm font-medium mb-1">{s.objectifs}</p>
                   <p className="text-xs text-muted-foreground mb-3">{s.raison}</p>
+                  {(s.creditSgs || 0) > 0 && (
+                    <p className="text-xs text-foreground/80 mb-3 rounded-md border border-border/60 bg-brand-soft/20 px-2 py-1.5">
+                      <span className="font-semibold">Crédit SGS {Math.round((s.creditSgs || 0) * 100)} % :</span>{' '}
+                      {s.justificationSgs || 'SGS mature et stable — portée allégée des autres domaines.'}
+                    </p>
+                  )}
                   <div className="flex flex-wrap gap-1 mb-3">
                     {s.portee.map(d => (
                       <span key={d} className="badge outline text-xs">{d}</span>
