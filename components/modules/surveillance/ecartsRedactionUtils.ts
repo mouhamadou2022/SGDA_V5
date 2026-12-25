@@ -38,3 +38,19 @@ export function getProgressBarColorDynamic(taux: number): string {
   if (taux >= 40) return 'bg-warning';
   return 'bg-danger';
 }
+
+/**
+ * Nombre d'items NS/NV du périmètre affiché réellement couverts par au moins
+ * un écart rédigé. Les écarts d'autres domaines (hors périmètre de
+ * l'inspecteur) ne doivent pas gonfler le compteur « x/y items traités ».
+ */
+export function compterItemsTraites(
+  items: readonly { id: string }[],
+  ecarts: readonly { item_ids?: readonly string[] }[],
+): number {
+  const couverts = new Set<string>();
+  for (const e of ecarts) {
+    for (const id of e.item_ids || []) couverts.add(id);
+  }
+  return items.filter(i => couverts.has(i.id)).length;
+}

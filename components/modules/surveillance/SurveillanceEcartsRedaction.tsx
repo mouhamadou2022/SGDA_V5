@@ -52,7 +52,7 @@ export type { EcartRedaction, QuestionNSNV } from './EcartsRedactionTypes';
 import { NotesInspecteurPopover } from './NotesInspecteurPopover';
 import { EcartCard } from './EcartCard';
 import { IaSuggestionBanner } from './IaSuggestionBanner';
-import { focusClass, NIVEAUX, isValidOACI, decouperLibelleEnEcarts } from './ecartsRedactionUtils'
+import { focusClass, NIVEAUX, isValidOACI, decouperLibelleEnEcarts, compterItemsTraites } from './ecartsRedactionUtils'
 import { clavierActivation } from '@/lib/a11y';
 
 interface SurveillanceEcartsRedactionProps {
@@ -1126,7 +1126,7 @@ useState<Record<string, string>>({});
 
   const stats = {
     total: itemsNSNV.length,
-    traites: processedItemIds.length,
+    traites: compterItemsTraites(itemsNSNV, ecarts),
     restants: itemsRestantsCount,
     ecartsCount: ecartsAffichables.length,
   };

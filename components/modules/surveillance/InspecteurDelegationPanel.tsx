@@ -108,18 +108,27 @@ function DelegationTaskCard({
   const addNotification  = useAppStore(s => s.addNotification);
   const user             = useAppStore(s => s.user);
   const ecarts           = useAppStore(s => s.ecarts);
+  const ecartsRedaction  = useAppStore(s => s.ecartsRedaction);
   const router           = useRouter();
   const [isTransmitting, setIsTransmitting] = useState(false);
   const [signale, setSignale] = useState(false);
 
-  // Écarts élevés/critiques encore ouverts sur CE domaine : c'est la matière
-  // du signalement. Sans eux, il n'y a rien à signaler (avant, le bouton
-  // envoyait une alerte « 0 écart(s) élevé(s) » avec accusé de réception).
-  const ecartsChauds = ecarts.filter(e =>
-    e.surveillance_id === surveillanceId &&
-    e.domaine === delegation.domaine &&
-    e.statut !== 'cloture' &&
-    (e.niveau_risque === 'critique' || e.niveau_risque === 'eleve'));
+  // Écarts élevés/critiques encore ouverts ou en cours de rédaction sur CE
+  // domaine : c'est la matière du signalement. Les brouillons ecarts_redaction
+  // comptent car les écarts officiels ne sont créés qu'à la transmission.
+  const ecartsChauds = [
+    ...ecarts.filter(e =>
+      e.surveillance_id === surveillanceId &&
+      e.domaine === delegation.domaine &&
+      e.statut !== 'cloture' &&
+      (e.niveau_risque === 'critique' || e.niveau_risque === 'eleve')),
+    ...ecartsRedaction
+      .filter(e =>
+        e.surveillance_id === surveillanceId &&
+        (e as { domaine?: string }).domaine === delegation.domaine &&
+        (e.niveau === 'critique' || e.niveau === 'eleve'))
+      .map(e => ({ niveau_risque: e.niveau as string })),
+  ];
 
   // R4 — le délégué signale au chef un problème critique de son domaine.
   // Alerte exigeante : le chef doit accuser réception (escalade sinon).

@@ -11,6 +11,7 @@ import { confirmDialog } from '@/lib/confirmDialog';
 import { canEditSurveillanceContent } from '@/lib/config';
 import { compterElementsSGSASuivre } from '@/lib/workflow/ecartsRequis';
 import { estChecklistSignee, type ContexteSignaturesChecklist } from '@/lib/workflow/signaturesChecklists';
+import { ecartsStandardSignes } from '@/lib/workflow/signaturesEcarts';
 import { deciderChecklistsSurveillance } from '@/lib/workflow/decisionChecklists';
 import { getDomaineCode, expandDomaines, peutRecevoirDelegation, DOMAINES_SURVEILLANCE, type DomaineCode } from '@/lib/domaines';
 
@@ -74,6 +75,7 @@ export default function SurveillanceDetailPage() {
   const user = useAppStore(s => s.user)
   const utilisateurs = useAppStore(s => s.utilisateurs)
   const plannings = useAppStore(s => s.plannings || [])
+  const delegations = useAppStore(s => s.delegations || [])
   const ecarts = useAppStore(s => s.ecarts)
   const getExemptionsActives = useAppStore(s => s.getExemptionsActives);
   const passerEtapeSuivante = useAppStore(s => s.passerEtapeSuivante);
@@ -407,7 +409,14 @@ export default function SurveillanceDetailPage() {
   // (ou vers le module de choix si les deux parties restent à traiter / à consulter).
   const openEcarts = () => {
     if (hasSGS && !isSgsOnly) {
-      const standardSignee = (surveillance.signatures_ecarts || []).length > 0;
+      // Signature standard complète exigée (tous les délégués qualifiés + chef) :
+      // une signature partielle ne doit pas rediriger vers les écarts SGS.
+      const standardSignee = ecartsStandardSignes(surveillance, {
+        utilisateurs,
+        inspecteurs: fichesInspecteurs,
+        delegations,
+        plannings,
+      });
       const sgsSignee = !!surveillance.sgs_ecarts_signes_le;
       if (standardSignee && !sgsSignee) {
         router.push(`/surveillance/${surveillanceId}/ecarts/sgs`);
