@@ -159,16 +159,26 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
   }
 
   if (ecart.evaluation_pac) {
+    const decisionPac = ecart.evaluation_pac.decision
+    const libelleDecision = decisionPac === 'accepte'
+      ? 'accepté'
+      : decisionPac === 'reserve'
+        ? 'accepté avec réserves'
+        : 'refusé'
     derivedTimeline.push({
       id: `eval-pac-${ecart.id}`,
       type: 'evaluation_pac',
       date: ecart.evaluation_pac.evalue_le,
       acteur: ecart.evaluation_pac.evalue_par,
       role_acteur: 'inspector',
-      description: `PAC ${ecart.evaluation_pac.decision === 'accepte' ? 'accepté' : 'refusé'} — Note globale : ${ecart.evaluation_pac.note_globale}/4`,
+      description: `PAC ${libelleDecision} — Note globale : ${ecart.evaluation_pac.note_globale}/4`,
       details: ecart.evaluation_pac,
-      icon: ecart.evaluation_pac.decision === 'accepte' ? CheckCircle2 : XCircle,
-      color: ecart.evaluation_pac.decision === 'accepte' ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger',
+      icon: decisionPac === 'refuse' ? XCircle : CheckCircle2,
+      color: decisionPac === 'accepte'
+        ? 'bg-success-soft text-success'
+        : decisionPac === 'reserve'
+          ? 'bg-warning-soft text-warning'
+          : 'bg-danger-soft text-danger',
     });
   }
 
@@ -221,7 +231,15 @@ export function HistoriqueEcartModal({ isOpen, onClose, ecartId, userRole }: His
     creation: { icon: FileText, couleur: () => 'bg-brand-soft text-brand' },
     notification: { icon: Send, couleur: () => 'bg-warning-soft text-warning' },
     soumission_pac: { icon: Send, couleur: () => 'bg-success-soft text-success' },
-    evaluation_pac: { icon: CheckCircle2, couleur: e => (e.details as { decision?: string } | undefined)?.decision === 'refuse' ? 'bg-danger-soft text-danger' : 'bg-success-soft text-success' },
+    evaluation_pac: {
+      icon: CheckCircle2,
+      couleur: e => {
+        const decision = (e.details as { decision?: string } | undefined)?.decision
+        if (decision === 'refuse') return 'bg-danger-soft text-danger'
+        if (decision === 'reserve') return 'bg-warning-soft text-warning'
+        return 'bg-success-soft text-success'
+      },
+    },
     validation_chef: { icon: ShieldCheck, couleur: () => 'bg-brand-soft text-brand' },
     soumission_preuves: { icon: Upload, couleur: () => 'bg-brand-soft text-brand' },
     validation_preuves: { icon: CheckCircle2, couleur: e => (e.details as { decision?: string } | undefined)?.decision === 'valide' ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger' },

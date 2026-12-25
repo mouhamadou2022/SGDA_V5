@@ -1,6 +1,7 @@
 // components/modules/surveillance/SurveillanceChecklistPAC.tsx
 'use client';
 import { formatDateCourte } from '@/lib/utils';
+import { uploadPreuveFile } from '@/lib/preuves';
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -246,18 +247,28 @@ function EfficaciteSlider({
 }
 
 // Modal preuve (copie du design SuiviEcarts)
-function PreuveModal({ isOpen, onClose, itemRef, preuves, onAdd, onRemove }: {
+function PreuveModal({ isOpen, onClose, itemRef, preuves, onAdd, onRemove, uploadFile }: {
   isOpen: boolean; onClose: () => void; itemRef: string;
   preuves: Preuve[]; onAdd: (p: Preuve) => void; onRemove: (id: string) => void;
+  uploadFile?: (file: File) => Promise<string>;
 }) {
   const [nom, setNom] = useState('');
   const [file, setFile] = useState<File | null>(null);
+  const [envoiEnCours, setEnvoiEnCours] = useState(false);
   if (!isOpen) return null;
 
-  const handleAdd = () => {
-    if (!file) return;
-    onAdd({ id: `pf-${Date.now()}`, nom: nom.trim() || file.name, url: URL.createObjectURL(file), dateUpload: new Date().toISOString() });
-    setNom(''); setFile(null);
+  const handleAdd = async () => {
+    if (!file || envoiEnCours) return;
+    setEnvoiEnCours(true);
+    try {
+      const url = uploadFile ? await uploadFile(file) : URL.createObjectURL(file);
+      onAdd({ id: `pf-${Date.now()}`, nom: nom.trim() || file.name, url, dateUpload: new Date().toISOString() });
+      setNom(''); setFile(null);
+    } catch (err) {
+      console.error('[PreuveModal] Upload échoué:', err);
+    } finally {
+      setEnvoiEnCours(false);
+    }
   };
 
   return createPortal(
@@ -293,9 +304,9 @@ function PreuveModal({ isOpen, onClose, itemRef, preuves, onAdd, onRemove }: {
               <p className="text-[12px] font-semibold flex items-center gap-1"><Upload className="w-3.5 h-3.5 text-brand" /> Ajouter une preuve</p>
               <input aria-label="Nom de la preuve…" type="text" value={nom} onChange={e => setNom(e.target.value)} placeholder="Nom de la preuve…" className="form-input w-full text-xs" />
               <input aria-label="Importer un fichier de preuve" type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e => { const f = e.target.files?.[0] || null; setFile(f); if (f && !nom) setNom(f.name); }} className="form-input w-full text-xs" />
-              <button type="button" onClick={handleAdd} disabled={!file}
-                className={`btn btn-sm w-full gap-1.5 ${!file ? 'opacity-50 cursor-not-allowed' : 'btn-primary'}`}>
-                <Upload className="w-3 h-3" /> Ajouter
+              <button type="button" onClick={handleAdd} disabled={!file || envoiEnCours}
+                className={`btn btn-sm w-full gap-1.5 ${(!file || envoiEnCours) ? 'opacity-50 cursor-not-allowed' : 'btn-primary'}`}>
+                <Upload className="w-3 h-3" /> {envoiEnCours ? 'Envoi…' : 'Ajouter'}
               </button>
             </div>
           </div>
@@ -318,6 +329,7 @@ function ItemCard({
   onAddFile,
   onDeleteFile,
   onValidateEfficacite,
+  uploadPreuve,
   modeSaisie = 'clavier',
 }: {
   item: ItemVerification;
@@ -327,6 +339,7 @@ function ItemCard({
   onAddFile: (itemId: string, file: Preuve) => void;
   onDeleteFile: (itemId: string, fileId: string) => void;
   onValidateEfficacite?: (itemId: string, efficacite: number) => void;
+  uploadPreuve?: (file: File) => Promise<string>;
   /** Mode de saisie des observations — piloté depuis la page checklist. */
   modeSaisie?: ModeSaisie;
 }) {
@@ -861,6 +874,7 @@ function ItemCard({
           preuves={item.preuves || []}
           onAdd={(p) => onAddFile(item.id, p)}
           onRemove={(id) => onDeleteFile(item.id, id)}
+          uploadFile={uploadPreuve}
         />
       )}
     </div>
@@ -2376,6 +2390,7 @@ export function SurveillanceChecklistPAC({
                               onAddFile={handleAddFile}
                               onDeleteFile={handleDeleteFile}
                               onValidateEfficacite={handleValidateEfficacite}
+                              uploadPreuve={(f) => uploadPreuveFile(f, surveillanceId, item.id)}
                               modeSaisie={modeSaisie}
                             />
                           ))}
@@ -2563,6 +2578,7 @@ export function SurveillanceChecklistPAC({
                         onAddFile={handleAddFile}
                         onDeleteFile={handleDeleteFile}
                         onValidateEfficacite={handleValidateEfficacite}
+                        uploadPreuve={(f) => uploadPreuveFile(f, surveillanceId, item.id)}
                         modeSaisie={modeSaisie}
                       />
                     ))}

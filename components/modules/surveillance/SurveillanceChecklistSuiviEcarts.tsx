@@ -34,6 +34,7 @@ import { ExemptionsActivesBanner } from './ExemptionsActivesBanner';
 import { estExemptionActive } from '@/lib/exemptions';
 import { veillerCoherenceChecklist, veillerQuestionsChecklist } from '@/lib/ia/watchdogEvaluation';
 import { nomActeur } from '@/lib/acteurs';
+import { uploadPreuveFile } from '@/lib/preuves';
 import type { PAOELevel, EvaluationSGS, ModeSaisie } from '@/types/checklist';
 import { ChampObservationMixte } from '@/components/modules/checklist/ChampObservationMixte';
 import { AutoResizeTextarea } from '@/components/ui/AutoResizeTextarea';
@@ -243,18 +244,28 @@ const CRITERES_CRITICITE = [
 
 // ─── PreuveModal ──────────────────────────────────────────────────────────────
 
-function PreuveModal({ isOpen, onClose, itemRef, preuves, onAdd, onRemove }: {
+function PreuveModal({ isOpen, onClose, itemRef, preuves, onAdd, onRemove, uploadFile }: {
   isOpen: boolean; onClose: () => void; itemRef: string;
   preuves: Preuve[]; onAdd: (p: Preuve) => void; onRemove: (id: string) => void;
+  uploadFile?: (file: File) => Promise<string>;
 }) {
   const [nom, setNom] = useState('');
   const [file, setFile] = useState<File | null>(null);
+  const [envoiEnCours, setEnvoiEnCours] = useState(false);
   if (!isOpen) return null;
 
-  const handleAdd = () => {
-    if (!file) return;
-    onAdd({ id: `pf-${Date.now()}`, nom: nom.trim() || file.name, url: URL.createObjectURL(file), dateUpload: new Date().toISOString() });
-    setNom(''); setFile(null);
+  const handleAdd = async () => {
+    if (!file || envoiEnCours) return;
+    setEnvoiEnCours(true);
+    try {
+      const url = uploadFile ? await uploadFile(file) : URL.createObjectURL(file);
+      onAdd({ id: `pf-${Date.now()}`, nom: nom.trim() || file.name, url, dateUpload: new Date().toISOString() });
+      setNom(''); setFile(null);
+    } catch (err) {
+      console.error('[PreuveModal] Upload échoué:', err);
+    } finally {
+      setEnvoiEnCours(false);
+    }
   };
 
   return createPortal(
@@ -290,9 +301,9 @@ function PreuveModal({ isOpen, onClose, itemRef, preuves, onAdd, onRemove }: {
               <p className="text-[12px] font-semibold flex items-center gap-1"><Upload className="w-3.5 h-3.5 text-brand" /> Ajouter une preuve</p>
               <input aria-label="Nom de la preuve…" type="text" value={nom} onChange={e => setNom(e.target.value)} placeholder="Nom de la preuve…" className="form-input w-full text-xs" />
               <input aria-label="Importer un fichier de preuve" type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e => { const f = e.target.files?.[0] || null; setFile(f); if (f && !nom) setNom(f.name); }} className="form-input w-full text-xs" />
-              <button type="button" onClick={handleAdd} disabled={!file}
-                className={`btn btn-sm w-full gap-1.5 ${!file ? 'opacity-50 cursor-not-allowed' : 'btn-primary'}`}>
-                <Upload className="w-3 h-3" /> Ajouter
+              <button type="button" onClick={handleAdd} disabled={!file || envoiEnCours}
+                className={`btn btn-sm w-full gap-1.5 ${(!file || envoiEnCours) ? 'opacity-50 cursor-not-allowed' : 'btn-primary'}`}>
+                <Upload className="w-3 h-3" /> {envoiEnCours ? 'Envoi…' : 'Ajouter'}
               </button>
             </div>
           </div>
@@ -312,6 +323,7 @@ export function EcartEvaluationCard({
   onUpdate,
   onAddFile,
   onDeleteFile,
+  uploadPreuve,
   modeSaisie = 'clavier',
 }: {
   item: EcartEvaluation;
@@ -319,6 +331,7 @@ export function EcartEvaluationCard({
   onUpdate: (item: EcartEvaluation) => void;
   onAddFile: (itemId: string, file: Preuve) => void;
   onDeleteFile: (itemId: string, fileId: string) => void;
+  uploadPreuve?: (file: File) => Promise<string>;
   /** Mode de saisie des observations — piloté depuis la page checklist. */
   modeSaisie?: ModeSaisie;
 }) {
@@ -696,6 +709,7 @@ export function EcartEvaluationCard({
 
       <PreuveModal isOpen={preuveOpen} onClose={() => setPreuveOpen(false)} itemRef={item.reference}
         preuves={item.preuves}
+        uploadFile={uploadPreuve}
         onAdd={p => onAddFile(item.id, p)}
         onRemove={id => onDeleteFile(item.id, id)} />
     </div>
@@ -1361,6 +1375,7 @@ export function SurveillanceChecklistSuiviEcarts({
             onUpdate={handleUpdateItem}
             onAddFile={handleAddFile}
             onDeleteFile={handleDeleteFile}
+            uploadPreuve={(f) => uploadPreuveFile(f, surveillanceId, item.id)}
             modeSaisie={modeSaisie}
           />
         ))}
