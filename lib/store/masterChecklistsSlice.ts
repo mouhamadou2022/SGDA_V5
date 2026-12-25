@@ -8,6 +8,7 @@ import type { DomaineChecklist } from './checklistSlice'
 import type { HelistationData } from '../types/helistation'
 import { inferTypeEntite, mapTypeInstallationToSousType } from '../types/helistation'
 import { ensureUniqueHierarchyItemIds } from '../checklistNormalize'
+import { regrouperHierarchieParDomaine } from '../checklistRegroupement'
 
 /** Contexte d'entité pour choisir le template de checklist adapté. */
 export interface EntityContextChecklist {
@@ -179,7 +180,14 @@ export const createMasterChecklistsSlice: StateCreator<AppStore, [], [], MasterC
 
   resoudreChecklist: (portee, typeFilters, entityContext) => {
     const strict = get().findMasterChecklistForPortee(portee, typeFilters, entityContext)
-    if (strict) return { ...strict, manquants: [], assemble: false }
+    if (strict) {
+      return {
+        ...strict,
+        checklist: regrouperHierarchieParDomaine(strict.checklist) || [],
+        manquants: [],
+        assemble: false,
+      }
+    }
     // Assemblage par domaine : un template couvrant par domaine demandé.
     const demandes = (portee || [])
       .map(p => p.toUpperCase())
@@ -195,7 +203,7 @@ export const createMasterChecklistsSlice: StateCreator<AppStore, [], [], MasterC
     if (trouves.length === 0) return null
     return {
       id: trouves.map(t => t.id).join('+'),
-      checklist: fusionnerDomaines(trouves.map(t => t.checklist)),
+      checklist: regrouperHierarchieParDomaine(fusionnerDomaines(trouves.map(t => t.checklist))) || [],
       manquants,
       assemble: true,
     }

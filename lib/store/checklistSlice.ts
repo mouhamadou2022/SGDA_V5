@@ -6,6 +6,7 @@
 import type { StateCreator } from 'zustand'
 import type { AppStore } from '../store'
 import { dedupeHierarchyItems } from '../checklistNormalize'
+import { regrouperHierarchieParDomaine } from '../checklistRegroupement'
 import { estItemTermine } from '../domaines'
 
 // ─────────────────────────────────────────────────────────────
@@ -71,6 +72,7 @@ export interface SousDomaine {
 export interface DomaineChecklist {
   id: string;
   nom: string;
+  code?: string;
   description: string;
   items?: ChecklistItem[];
   sousDomaines: SousDomaine[];
@@ -79,6 +81,8 @@ export interface DomaineChecklist {
   assigne_nom?: string;
   progression: number;
   ordre: number;
+  /** Sections ANACIM d'origine lorsqu'un domaine a été regroupé automatiquement. */
+  sections_origine?: Array<{ id?: string; nom?: string; description?: string }>;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -129,7 +133,8 @@ export const createChecklistSlice: StateCreator<AppStore, [], [], ChecklistSlice
     // entre dans le store est dédupliquée par item id. Évite les clés React
     // dupliquées et les incohérences de comptage (items NS/NV, écarts traités)
     // causées par des templates importés avec le même id en plusieurs endroits.
-    const normalized = dedupeHierarchyItems(hierarchy)
+    const regroupee = regrouperHierarchieParDomaine(hierarchy) ?? hierarchy
+    const normalized = dedupeHierarchyItems(regroupee)
     set((state) => ({
       checklistHierarchy: { ...state.checklistHierarchy, [surveillanceId]: normalized ?? [] }
     }))

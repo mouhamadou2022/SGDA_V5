@@ -41,6 +41,7 @@ import { buildSGSTemplateFromMaster } from '@/lib/services/checklistParser';
 import { inspecteurMonitoring } from '@/lib/ia/engines/inspecteurMonitoring';
 import { canEditSurveillanceContent } from '@/lib/config';
 import { construireChecklistMaintien, trouverInspectionPrecedente, type PointAttentionMaintien } from '@/lib/surveillance/maintienChecklist';
+import { regrouperHierarchieParDomaine } from '@/lib/checklistRegroupement';
 
 
 function getProgressBarColor(taux: number): string {
@@ -326,7 +327,9 @@ export function SurveillanceChecklistStandard({
     }
 
     if (surveillanceObj?.checklist_hierarchy && surveillanceObj.checklist_hierarchy.length > 0) {
-      let hierarchy = surveillanceObj.checklist_hierarchy as unknown as DomaineChecklist[];
+      let hierarchy = (regrouperHierarchieParDomaine(
+        surveillanceObj.checklist_hierarchy as unknown as DomaineChecklist[],
+      ) || surveillanceObj.checklist_hierarchy) as unknown as DomaineChecklist[];
       if (effectiveExclude.length > 0) {
         const excludeUpper = effectiveExclude.map(e => e.toUpperCase());
         hierarchy = hierarchy.filter(d => !excludeUpper.some(e => (d.nom || d.id || '').toUpperCase().includes(e)));
@@ -366,7 +369,9 @@ export function SurveillanceChecklistStandard({
     }
     const prefilledHierarchy = store.checklistHierarchy?.[surveillanceId];
     if (prefilledHierarchy && prefilledHierarchy.length > 0) {
-      let hierarchy = prefilledHierarchy as unknown as DomaineChecklist[];
+      let hierarchy = (regrouperHierarchieParDomaine(
+        prefilledHierarchy as unknown as DomaineChecklist[],
+      ) || prefilledHierarchy) as unknown as DomaineChecklist[];
       if (effectiveExclude.length > 0) {
         const excludeUpper = effectiveExclude.map(e => e.toUpperCase());
         hierarchy = hierarchy.filter(d => !excludeUpper.some(e => (d.nom || d.id || '').toUpperCase().includes(e)));

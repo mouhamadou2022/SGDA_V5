@@ -17,6 +17,7 @@
 import type { ChecklistItem, DomaineChecklist } from '@/types/checklist'
 import type { ProfilRisque } from '@/lib/store'
 import { getDomaineCode } from '@/lib/domaines'
+import { regrouperHierarchieParDomaine } from '@/lib/checklistRegroupement'
 
 export interface PointAttentionMaintien {
   id: string
@@ -318,7 +319,7 @@ export function construireChecklistMaintien(params: {
   }, 0)
 
   return {
-    hierarchy,
+    hierarchy: regrouperHierarchieParDomaine(hierarchy) || hierarchy,
     pointsAttention,
     domainesCibles,
     nbItems: nbItems - horsPerimetre.length,

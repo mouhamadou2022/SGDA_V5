@@ -53,6 +53,7 @@ export interface SousDomaine {
 export interface DomaineChecklist {
   id: string;
   nom: string;
+  code?: string;
   description: string;
   items: ChecklistItem[];
   sousDomaines: SousDomaine[];
@@ -61,6 +62,8 @@ export interface DomaineChecklist {
   assigne_nom?: string;
   progression: number;
   ordre: number;
+  /** Sections ANACIM d'origine lorsqu'un domaine a été regroupé automatiquement. */
+  sections_origine?: Array<{ id?: string; nom?: string; description?: string }>;
 }
 
 export interface EvaluationTerrain {

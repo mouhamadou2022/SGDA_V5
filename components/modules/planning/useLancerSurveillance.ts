@@ -27,6 +27,7 @@ import { verifierCompositionEquipe, getDomaineLabel, justifierSurveillancePAC } 
 import { kitDocAgent } from '@/lib/ia/agents/kitDocAgent';
 import { construireChecklistMaintienAuLancement, trouverInspectionPrecedente } from '@/lib/surveillance/maintienChecklist';
 import type { DomaineChecklist } from '@/lib/store';
+import { regrouperHierarchieParDomaine } from '@/lib/checklistRegroupement';
 import { startOfToday } from './planningDates';
 import {
   calculerPorteeLancement,
@@ -288,8 +289,11 @@ export function useLancerSurveillance(deps: DepsLancement) {
       // Sur un maintien avec historique, elle est remplacée par la revérification
       // ciblée (déjà enregistrée ci-dessus) — pas de double écriture concurrente.
       if (!hierarchyMaintien && planning.checklist_hierarchy && planning.checklist_hierarchy.length > 0) {
-        setChecklistHierarchy(surveillance.id, planning.checklist_hierarchy);
-        updateSurveillance(surveillance.id, { checklist_hierarchy: planning.checklist_hierarchy });
+        const hierarchyPreparee = regrouperHierarchieParDomaine(
+          planning.checklist_hierarchy as unknown as DomaineChecklist[],
+        ) as unknown as typeof planning.checklist_hierarchy || planning.checklist_hierarchy;
+        setChecklistHierarchy(surveillance.id, hierarchyPreparee);
+        updateSurveillance(surveillance.id, { checklist_hierarchy: hierarchyPreparee });
         console.debug('[Planning] Checklist préparée transférée depuis le planning:', planning.id);
       }
       // Transférer l'évaluation SGS PAOE préparée si présente
@@ -332,9 +336,10 @@ export function useLancerSurveillance(deps: DepsLancement) {
 
       // Convertir les délégations planning → store Delegation[]
       const now = new Date().toISOString()
-      const hierarchy = hierarchyMaintien
+      const hierarchyBrute = hierarchyMaintien
         || useAppStore.getState().surveillances.find(s => s.id === surveillance.id)?.checklist_hierarchy
         || planning.checklist_hierarchy || []
+      const hierarchy = regrouperHierarchieParDomaine(hierarchyBrute as DomaineChecklist[]) || hierarchyBrute
       const delegations = convertirDelegationsPlanning(
         planningPourDelegations, surveillance.id,
         planning.chef_id || surveillance.chef_id || '',
@@ -581,8 +586,9 @@ async function genererChecklistFallback(
       portee: planning.portee || [],
       profil_risque: profil,
     });
-    store.setChecklistHierarchy(surveillanceId, enriched);
-    store.updateSurveillance(surveillanceId, { checklist_hierarchy: enriched });
+    const enrichedRegroupe = regrouperHierarchieParDomaine(enriched as DomaineChecklist[]) || enriched;
+    store.setChecklistHierarchy(surveillanceId, enrichedRegroupe);
+    store.updateSurveillance(surveillanceId, { checklist_hierarchy: enrichedRegroupe });
   } else {
     // PAS de génération IA ici (données réelles uniquement) : sans template
     // du kit couvrant la portée, la checklist reste à préparer — importez un
