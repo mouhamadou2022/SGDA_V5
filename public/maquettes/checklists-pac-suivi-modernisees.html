@@ -273,6 +273,16 @@
     .result-badge.ns { background: var(--danger-soft); color: var(--danger); border-color: rgba(189, 52, 52, 0.25); }
     .result-badge.nv { background: var(--warn-soft); color: var(--warn); border-color: rgba(148, 92, 12, 0.25); }
     .item-kind { font-size: 10.5px; color: var(--ink-3); }
+    .index-progress {
+      display: inline-flex; align-items: center; gap: 4px;
+      height: 22px; padding: 0 7px; border-radius: 6px;
+      border: 1px solid var(--line); background: var(--surface-2);
+      font-family: var(--mono); font-size: 9.5px; font-weight: 700; white-space: nowrap;
+    }
+    .index-progress .initial { color: var(--ink-3); }
+    .index-progress .arrow { color: var(--accent); font-family: var(--font); font-size: 11px; line-height: 1; }
+    .index-progress .residual { color: var(--ok); }
+    .index-progress.pending .residual { color: var(--ink-2); }
     .score-pill {
       display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 999px;
       font-size: 10px; font-weight: 700; border: 1px solid transparent;
@@ -388,14 +398,14 @@
     .criteria-grid.six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     .criteria-grid.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     .criterion {
-      padding: 7px 6px; border-right: 1px solid var(--line);
-      display: flex; flex-direction: column; align-items: center; gap: 5px;
+      padding: 7px 7px; border-right: 1px solid var(--line);
+      display: flex; flex-direction: column; align-items: stretch; gap: 5px;
     }
     .criterion:last-child { border-right: 0; }
-    .criterion-label { font-size: 10px; font-weight: 700; color: var(--ink); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-    .criteria-grid.five .criterion { align-items: stretch; gap: 6px; }
-    .criteria-grid.five .critic-head { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-    .criteria-grid.five .criterion-label { text-align: left; white-space: normal; overflow: visible; line-height: 1.25; text-overflow: clip; }
+    .criterion-row { display: flex; align-items: center; justify-content: space-between; gap: 5px; width: 100%; min-width: 0; }
+    .criterion-label { font-size: 9.5px; font-weight: 700; color: var(--ink); text-align: left; white-space: normal; line-height: 1.2; min-width: 0; flex: 1; }
+    .criterion .toggle-group { flex-shrink: 0; flex-wrap: nowrap; }
+    .criterion .toggle-btn { min-height: 22px; padding: 1px 5px; font-size: 9.5px; }
     .criteria-grid.five .auto-ta { font-size: 10.5px; padding: 5px 6px; }
 
     .score-row {
@@ -632,12 +642,10 @@
               <span class="item-head-left">
                 <span class="domaine-badge">PHY</span>
                 <span class="domaine-label">Physique</span>
-                <span class="oaci-badge" title="Indice OACI de l’écart">4C</span>
                 <span class="result-badge sa">SA</span>
+                <span class="index-progress" title="Indice OACI : 4A → 3C (risque résiduel)"><span class="initial">4A</span><span class="arrow">→</span><span class="residual">3C</span></span>
               </span>
               <span class="item-head-right">
-                <span class="item-kind">Action 1</span>
-                <span class="score-pill success">100 %</span>
                 <svg class="icon chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
               </span>
             </button>
@@ -646,8 +654,8 @@
                 <div class="item-content">
                   <div class="source-strip">
                     <span class="ecart-text">Écart : <strong>Piste présentant des dégradations de revêtement en zone 2</strong></span>
-                    <span class="risk-badge eleve">Élevé</span>
-                    <span class="oaci-badge">4C</span>
+                    <span class="risk-badge critique">Critique</span>
+                    <span class="oaci-badge">4A</span>
                   </div>
 
                   <div class="table-scroll">
@@ -699,19 +707,15 @@
                   <div class="section-block">
                     <div class="section-label">Évaluation des critères</div>
                     <div class="criteria-grid six">
-                      <div class="criterion"><span class="criterion-label">Réalisation</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div>
-                      <div class="criterion"><span class="criterion-label">Conformité</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div>
-                      <div class="criterion"><span class="criterion-label">Efficacité</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div>
-                      <div class="criterion"><span class="criterion-label">Pérennité</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div>
-                      <div class="criterion"><span class="criterion-label">Preuves</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div>
-                      <div class="criterion"><span class="criterion-label">Effets second.</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div>
+                      <div class="criterion"><div class="criterion-row"><span class="criterion-label">Réalisation</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div></div>
+                      <div class="criterion"><div class="criterion-row"><span class="criterion-label">Conformité</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div></div>
+                      <div class="criterion"><div class="criterion-row"><span class="criterion-label">Efficacité</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div></div>
+                      <div class="criterion"><div class="criterion-row"><span class="criterion-label">Pérennité</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div></div>
+                      <div class="criterion"><div class="criterion-row"><span class="criterion-label">Preuves</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div></div>
+                      <div class="criterion"><div class="criterion-row"><span class="criterion-label">Effets second.</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div></div>
                     </div>
                     <div class="score-row">
                       <span>Score <strong>100 %</strong></span>
-                      <span class="badge success">Validée</span>
-                      <span class="sep"></span>
-                      <span>Conclusion <span class="badge success">SA</span></span>
-                      <span class="badge success">100 %</span>
                     </div>
                   </div>
 
@@ -768,12 +772,10 @@
               <span class="item-head-left">
                 <span class="domaine-badge">PHY</span>
                 <span class="domaine-label">Physique</span>
-                <span class="oaci-badge">4C</span>
                 <span class="result-badge nv">NV</span>
+                <span class="index-progress pending" title="Indice OACI : 4A → 4A (inchangé)"><span class="initial">4A</span><span class="arrow">→</span><span class="residual">4A</span></span>
               </span>
               <span class="item-head-right">
-                <span class="item-kind">Action 2</span>
-                <span class="score-pill warning">50 %</span>
                 <svg class="icon chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
               </span>
             </button>
@@ -802,12 +804,10 @@
               <span class="item-head-left">
                 <span class="domaine-badge">SLI</span>
                 <span class="domaine-label">Balises</span>
-                <span class="oaci-badge">3C</span>
                 <span class="result-badge nv">NV</span>
+                <span class="index-progress pending" title="Indice OACI : 3C → 3C (inchangé)"><span class="initial">3C</span><span class="arrow">→</span><span class="residual">3C</span></span>
               </span>
               <span class="item-head-right">
-                <span class="item-kind">Action 1</span>
-                <span class="score-pill neutral">—</span>
                 <svg class="icon chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
               </span>
             </button>
@@ -855,7 +855,6 @@
             <span class="ref-pill">EC-2026-005</span>
             <span class="risk-badge eleve">Élevé</span>
             <span class="oaci-badge">4C</span>
-            <span class="pill danger">En retard</span>
           </div>
           <div class="right">
             <span class="result-badge ns">NS</span>
@@ -919,20 +918,22 @@
           <div class="section-label">Évolution de la criticité</div>
           <div class="criteria-grid five">
             <div class="criterion">
-              <div class="critic-head"><span class="criterion-label">Défenses existantes</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div>
+              <div class="criterion-row"><span class="criterion-label">Défenses existantes</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div>
+              <textarea class="auto-ta" rows="2" aria-label="Commentaire — défenses existantes">Inspection quotidienne réalisée, sans traçabilité formelle.</textarea>
             </div>
             <div class="criterion">
-              <div class="critic-head"><span class="criterion-label">Facteurs aggravants</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="false">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="true">Non</button></div></div>
+              <div class="criterion-row"><span class="criterion-label">Facteurs aggravants</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="false">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="true">Non</button></div></div>
             </div>
             <div class="criterion">
-              <div class="critic-head"><span class="criterion-label">Récurrence</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div>
-              <textarea class="auto-ta" rows="2" aria-label="Justification de la récurrence">Antécédent clôturé même site et domaine (2025).</textarea>
+              <div class="criterion-row"><span class="criterion-label">Récurrence</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div>
+              <textarea class="auto-ta" rows="2" aria-label="Commentaire — récurrence">Antécédent clôturé même site et domaine (2025).</textarea>
             </div>
             <div class="criterion">
-              <div class="critic-head"><span class="criterion-label">Impact opérationnel</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div>
+              <div class="criterion-row"><span class="criterion-label">Impact opérationnel</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="true">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="false">Non</button></div></div>
+              <textarea class="auto-ta" rows="2" aria-label="Commentaire — impact opérationnel">Aire de trafic à forte fréquentation, risque FOD direct.</textarea>
             </div>
             <div class="criterion">
-              <div class="critic-head"><span class="criterion-label">Délai correction</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="false">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="true">Non</button></div></div>
+              <div class="criterion-row"><span class="criterion-label">Délai correction</span><div class="toggle-group" data-single="true"><button type="button" class="toggle-btn tone-success" aria-pressed="false">Oui</button><button type="button" class="toggle-btn tone-danger" aria-pressed="true">Non</button></div></div>
             </div>
           </div>
         </div>
