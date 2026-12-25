@@ -58,6 +58,8 @@ export interface EvaluationChecklistEcart {
   scoreCriteres?: number
   risqueInitial?: NiveauRisque4
   risqueResiduel?: NiveauRisque4
+  /** Score terrain Suivi (0-100) utilisé pour le label ML. */
+  scoreTerrain?: number
   /** Pression des critères de criticité Suivi (aggravants - défenses). */
   pressionCriticite?: number
   nbCriteresEvalues?: number
@@ -179,14 +181,25 @@ export function resultatPacEvaluation(ev: EvaluationChecklistEcart): number | nu
   return base ?? 50
 }
 
-function scoreTerrainSuivi(ev: EvaluationChecklistEcart, item: any): number | null {
+function scoreTerrainSuivi(
+  ev: EvaluationChecklistEcart,
+  item: any,
+  pression = 0,
+  nbCriteresEvalues = 0,
+): number | null {
   if (ev.conclusion === 'SA') return 100
   if (ev.conclusion === 'NS') return 0
   const statutMesure = String(item?.statut_mesure || 'aucune').toLowerCase()
   if (statutMesure === 'realisee') return 80
   if (statutMesure === 'en_cours') return 60
   if (statutMesure === 'prevue') return 40
-  return null
+  // NV / non conclu : indicateur neutre, orienté par les critères de criticité
+  // (pression ∈ [-1..4]) pour que la checklist alimente quand même le ML.
+  if (nbCriteresEvalues > 0) {
+    const p = Math.max(-1, Math.min(4, pression))
+    return Math.round(70 - p * 15)
+  }
+  return 65
 }
 
 function construireIndexEcarts(ecarts: readonly any[] | null | undefined) {
@@ -354,8 +367,9 @@ function extraireSuiviSurveillance(
       pressionCriticite: nbEvalues > 0 ? pression : undefined,
       nbCriteresEvalues: nbEvalues,
     }
+    const score = scoreTerrainSuivi(ev, item, pression, nbEvalues)
+    if (score != null) ev.scoreTerrain = score
     evaluations.push(ev)
-    const score = scoreTerrainSuivi(ev, item)
     if (score != null) scoresTerrain.push(score)
   }
 
@@ -454,11 +468,9 @@ export function extraireImpactChecklists(
     || (typeof e.progression === 'number' && e.progression < 50),
   ).length
 
-  const scoresSuivi: number[] = []
-  for (const e of evaluationsSuivi) {
-    if (e.conclusion === 'SA') scoresSuivi.push(100)
-    else if (e.conclusion === 'NS') scoresSuivi.push(0)
-  }
+  const scoresSuivi = dernieresSuivi
+    .map(e => e.scoreTerrain)
+    .filter((v): v is number => typeof v === 'number')
 
   return {
     evaluations: dernieres,

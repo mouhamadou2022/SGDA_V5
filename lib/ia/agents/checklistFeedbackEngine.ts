@@ -301,7 +301,8 @@ export class ChecklistFeedbackEngine {
     // Checklists PAC et Suivi des écarts : progression, critères, conclusions
     // et risque résiduel alimentent le même cycle ML que la checklist standard.
     const impactChecklists = extraireImpactChecklists([surveillance], {
-      inclureNonSignees: true,
+      // Uniquement les checklists signées : évite qu'un appel manuel sur un
+      // brouillon n'alimente le dataset ML avec une évaluation provisoire.
       ecarts: store.ecarts,
     })
     const resumeSurv = impactChecklists.parSurveillance[surveillanceId]

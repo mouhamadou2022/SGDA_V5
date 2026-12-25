@@ -179,6 +179,25 @@ describe('impactChecklists — extraction', () => {
     const impact = extraireImpactChecklists([survSuivi(SUIVI_CRITERES)], { ecarts: [ecartBase()] })
     expect(niveauEffectifEcart(ecartBase(), impact)).toBe('eleve')
   })
+
+  test('Suivi non conclu (NV) : score terrain neutre non nul pour le ML', () => {
+    const suiviNv = {
+      items: [{
+        ecart_id: 'e1', reference: 'EC-1', domaine: 'PHY',
+        conclusion: 'NV', risque_initial: 'moyen', statut_mesure: 'aucune',
+        criticite: {
+          defenses_existantes: { valeur: true },
+          facteurs_aggravants: { valeur: false },
+          recurrence: { valeur: false },
+          impact_operationnel: { valeur: false },
+          delai_correction: { valeur: false },
+        },
+      }],
+    }
+    const impact = extraireImpactChecklists([survSuivi(suiviNv)], { ecarts: [ecartBase()] })
+    expect(impact.suivi.scoreTerrain).not.toBeNull()
+    expect(impact.suivi.scoreTerrain).toBeGreaterThan(0)
+  })
 })
 
 describe('computeProfilScore — intégration PAC / Suivi', () => {

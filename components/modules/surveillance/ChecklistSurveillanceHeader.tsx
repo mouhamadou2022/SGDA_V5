@@ -59,7 +59,7 @@ export function ChecklistSurveillanceHeader({
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="min-w-0">
           <p className="ck-eyebrow">{eyebrow}</p>
-          <h1 className="ck-title">{titre}</h1>
+          <h2 className="ck-title">{titre}</h2>
           <p className="ck-subtitle mt-1">{sousTitre}</p>
         </div>
         {(onEditObservations || actions) && (
