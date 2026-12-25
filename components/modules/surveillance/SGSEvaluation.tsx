@@ -4,6 +4,7 @@ import { formatDateCourte } from '@/lib/utils';
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { StylusCanvas } from '@/components/modules/checklist/StylusCanvas';
+import { AutoResizeTextarea } from '@/components/ui/AutoResizeTextarea';
 import { SignaturePadWithColor } from '@/components/modules/signatures/SignaturePadWithColor';
 import {
   Shield, ChevronDown, ChevronRight, CheckCircle, Info, FileText,
@@ -475,7 +476,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                     {/* ── Question ── */}
                     <td className="p-2 border-r border-brand/20 min-w-[14rem] max-w-[20rem]">
                       {editingQuestion === q.id ? (
-                        <textarea
+                        <AutoResizeTextarea
                           aria-label="Modifier le texte de la question"
                           value={editingQuestionTemp}
                           onChange={(e) => setEditingQuestionTemp(e.target.value)}
@@ -610,7 +611,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                       {observationEdit === q.id ? (
                         <div className="space-y-1">
                           {showKeyboard && (
-                            <textarea aria-label="Observation..."
+                            <AutoResizeTextarea aria-label="Observation..."
                               value={observationTemp}
                               onChange={(e) => setObservationTemp(e.target.value)}
                               placeholder="Observation..."
@@ -634,8 +635,8 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
                         >
                           <PenLine className="w-3 h-3 flex-shrink-0 mt-0.5" />
                           {q.justification || (q as any).observation_stylus_data ? (
-                            <span className="truncate max-w-[90px] leading-snug">
-                              {q.justification && (q as any).observation_stylus_data ? '✍️ + texte' : (q as any).observation_stylus_data ? '✍️ Stylet' : q.justification}
+                            <span className="leading-snug break-words whitespace-pre-wrap">
+                              {q.justification && (q as any).observation_stylus_data ? '✍️ Stylet + texte' : (q as any).observation_stylus_data ? '✍️ Stylet' : q.justification}
                             </span>
                           ) : (
                             <span className="text-[11px] text-gray-400">Ajouter</span>
@@ -671,13 +672,13 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
               <span className="text-[11px] font-semibold text-brand flex items-center gap-1"><PenLine className="w-3 h-3" /> Note inspecteur — Questions</span>
               <button type="button" onClick={() => setNoteQuestionsOpen(false)} className="text-muted-foreground hover:text-foreground text-[11px]">▲ Réduire</button>
             </div>
-            <textarea aria-label="Ajouter une note sur les questions de cet élément (constats, contexte, remarques terrain…)"
+            <AutoResizeTextarea aria-label="Ajouter une note sur les questions de cet élément (constats, contexte, remarques terrain…)"
               value={noteQuestions || ''}
               onChange={(e) => onNoteChange?.('questions', e.target.value)}
               placeholder="Ajouter une note sur les questions de cet élément (constats, contexte, remarques terrain…)"
               rows={2}
               readOnly={readOnly}
-              className={`form-textarea w-full text-[12px] text-foreground bg-brand-soft/40 border-brand/20 placeholder:text-brand/80 resize-none ${focusClass}`}
+              className={`form-textarea w-full text-[12px] text-foreground bg-brand-soft/40 border-brand/20 placeholder:text-brand/80 ${focusClass}`}
             />
           </div>
         ) : (
@@ -687,7 +688,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
             className="w-full px-3 py-1.5 flex items-center gap-1.5 text-[11px] text-brand hover:text-brand hover:bg-brand-soft transition-colors text-left"
           >
             <PenLine className="w-3 h-3" />
-            {noteQuestions ? <span className="truncate max-w-[300px] italic">{noteQuestions}</span> : <span>Note inspecteur sur les questions…</span>}
+            {noteQuestions ? <span className="italic break-words whitespace-pre-wrap text-left">{noteQuestions}</span> : <span>Note inspecteur sur les questions…</span>}
           </button>
         )}
       </div>
@@ -794,13 +795,13 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
               <span className="text-[11px] font-semibold text-brand flex items-center gap-1"><PenLine className="w-3 h-3" /> Note inspecteur — Guide terrain</span>
               <button type="button" onClick={() => setNoteGuideOpen(false)} className="text-muted-foreground hover:text-brand text-[11px]">▲ Réduire</button>
             </div>
-            <textarea aria-label="Ajouter une note sur le déroulement terrain (difficultés, constats d'étapes, points de vigilance…)"
+            <AutoResizeTextarea aria-label="Ajouter une note sur le déroulement terrain (difficultés, constats d'étapes, points de vigilance…)"
               value={noteGuide || ''}
               onChange={(e) => onNoteChange?.('guide', e.target.value)}
               placeholder="Ajouter une note sur le déroulement terrain (difficultés, constats d'étapes, points de vigilance…)"
               rows={2}
               readOnly={readOnly}
-              className={`form-textarea w-full text-[12px] text-foreground bg-white border-brand/20 placeholder:text-brand/80 resize-none ${focusClass}`}
+              className={`form-textarea w-full text-[12px] text-foreground bg-white border-brand/20 placeholder:text-brand/80 ${focusClass}`}
             />
           </div>
         ) : (
@@ -810,7 +811,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
             className="w-full pt-2 flex items-center gap-1.5 text-[11px] text-brand hover:text-brand transition-colors text-left border-t border-brand/20"
           >
             <PenLine className="w-3 h-3" />
-            {noteGuide ? <span className="truncate max-w-[300px] italic">{noteGuide}</span> : <span>Note inspecteur sur le guide terrain…</span>}
+            {noteGuide ? <span className="italic break-words whitespace-pre-wrap text-left">{noteGuide}</span> : <span>Note inspecteur sur le guide terrain…</span>}
           </button>
         )}
       </div>
@@ -890,13 +891,13 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
               <span className="text-[11px] font-semibold text-brand flex items-center gap-1"><PenLine className="w-3 h-3" /> Note inspecteur — Directives</span>
               <button type="button" onClick={() => setNoteDirectivesOpen(false)} className="text-muted-foreground hover:text-foreground text-[11px]">▲ Réduire</button>
             </div>
-            <textarea aria-label="Ajouter une note sur les directives d'évaluation (écarts observés, difficultés d'application…)"
+            <AutoResizeTextarea aria-label="Ajouter une note sur les directives d'évaluation (écarts observés, difficultés d'application…)"
               value={noteDirectives || ''}
               onChange={(e) => onNoteChange?.('directives', e.target.value)}
               placeholder="Ajouter une note sur les directives d'évaluation (écarts observés, difficultés d'application…)"
               rows={2}
               readOnly={readOnly}
-              className={`form-textarea w-full text-[12px] text-foreground bg-white border-brand/30 placeholder:text-muted-foreground/50 resize-none ${focusClass}`}
+              className={`form-textarea w-full text-[12px] text-foreground bg-white border-brand/30 placeholder:text-muted-foreground/50 ${focusClass}`}
             />
           </div>
         ) : (
@@ -906,7 +907,7 @@ function ElementTable({ elementDef, composantePrefixe, questions, modeSaisie, on
             className="w-full pt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-brand transition-colors text-left border-t border-brand/20"
           >
             <PenLine className="w-3 h-3" />
-            {noteDirectives ? <span className="truncate max-w-[300px] italic">{noteDirectives}</span> : <span>Note inspecteur sur les directives…</span>}
+            {noteDirectives ? <span className="italic break-words whitespace-pre-wrap text-left">{noteDirectives}</span> : <span>Note inspecteur sur les directives…</span>}
           </button>
         )}
       </div>
@@ -1538,7 +1539,7 @@ export function SGSEvaluationModal({
             {!readOnly && (
               <div className="mt-4">
                 <label className="text-xs text-muted-foreground mb-1 block">Observations générales</label>
-                <textarea aria-label="Observations sur la maturité globale du SGS..."
+                <AutoResizeTextarea aria-label="Observations sur la maturité globale du SGS..."
                   value={observations}
                   onChange={(e) => setObservations(e.target.value)}
                   placeholder="Observations sur la maturité globale du SGS..."
@@ -2220,7 +2221,7 @@ export function SGSEvaluationContent({
         {!readOnly && (
           <div className="mt-4">
             <label className="text-xs text-muted-foreground mb-1 block">Observations générales</label>
-            <textarea aria-label="Observations sur la maturité globale du SGS..."
+            <AutoResizeTextarea aria-label="Observations sur la maturité globale du SGS..."
               value={observations}
               onChange={(e) => setObservations(e.target.value)}
               placeholder="Observations sur la maturité globale du SGS..."

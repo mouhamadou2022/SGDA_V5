@@ -38,6 +38,7 @@ import { veillerCoherenceChecklist, veillerQuestionsChecklist } from '@/lib/ia/w
 import { nomActeur } from '@/lib/acteurs';
 import type { PAOELevel, EvaluationSGS, ModeSaisie } from '@/types/checklist';
 import { ChampObservationMixte } from '@/components/modules/checklist/ChampObservationMixte';
+import { AutoResizeTextarea } from '@/components/ui/AutoResizeTextarea';
 import { IndiceRisqueOaci } from '@/components/ui/IndiceRisqueOaci';
 import { isEcartProcessusActif } from '@/lib/processus/isEcartProcessusActif';
 import { inspecteurMonitoring } from '@/lib/ia/engines/inspecteurMonitoring';
@@ -445,14 +446,14 @@ export function EcartEvaluationCard({
                     </div>
                   </td>
                   <td className="p-1 border-r border-border align-top">
-                    <textarea aria-label="Décrivez la mesure..." value={item.mesure_description || ''} onChange={e => onUpdate({ ...item, mesure_description: e.target.value })}
+                    <AutoResizeTextarea aria-label="Décrivez la mesure..." value={item.mesure_description || ''} onChange={e => onUpdate({ ...item, mesure_description: e.target.value })}
                       placeholder="Décrivez la mesure..." rows={2} disabled={readOnly}
-                      className="form-textarea w-full text-[13px] resize-none" />
+                      className="form-textarea w-full text-[13px]" />
                   </td>
                   <td className="p-1 border-r border-border align-top">
-                    <textarea aria-label="Impact de la mesure..." value={item.mesure_incidence || ''} onChange={e => onUpdate({ ...item, mesure_incidence: e.target.value })}
+                    <AutoResizeTextarea aria-label="Impact de la mesure..." value={item.mesure_incidence || ''} onChange={e => onUpdate({ ...item, mesure_incidence: e.target.value })}
                       placeholder="Impact de la mesure..." rows={2} disabled={readOnly}
-                      className="form-textarea w-full text-[13px] resize-none" />
+                      className="form-textarea w-full text-[13px]" />
                   </td>
                   <td className="p-1.5 text-center border-r border-border w-32 min-w-[7rem] max-w-[9rem] align-middle">
                     <button type="button" onClick={() => setPreuveOpen(true)}
@@ -514,9 +515,9 @@ export function EcartEvaluationCard({
                     )}
                   </div>
                   {critere.valeur === true && (
-                    <textarea aria-label="Justification..." value={critere.justification || ''} onChange={e => handleCritereJustification(key, e.target.value)}
+                    <AutoResizeTextarea aria-label="Justification..." value={critere.justification || ''} onChange={e => handleCritereJustification(key, e.target.value)}
                       placeholder="Justification..." rows={2} disabled={readOnly}
-                      className="form-textarea w-full text-[11px] resize-none" />
+                      className="form-textarea w-full text-[11px]" />
                   )}
                   {readOnly && critere.valeur === true && critere.justification && (
                     <p className="text-[11px] text-muted-foreground">{critere.justification}</p>
@@ -703,7 +704,7 @@ function GeneralObservationsModal({
             <button aria-label="Fermer" className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
           </div>
           <div className="modal-body p-5">
-            <textarea aria-label="Observations générales sur le suivi des écarts..." value={tempObservations} onChange={(e) => setTempObservations(e.target.value)} placeholder="Observations générales sur le suivi des écarts..." rows={6} className={`form-textarea w-full ${focusClass}`} disabled={readOnly} />
+            <AutoResizeTextarea aria-label="Observations générales sur le suivi des écarts..." value={tempObservations} onChange={(e) => setTempObservations(e.target.value)} placeholder="Observations générales sur le suivi des écarts..." rows={6} className={`form-textarea w-full ${focusClass}`} disabled={readOnly} />
           </div>
           <div className="modal-footer">
             <button className="btn btn-sm px-3 py-1 btn-secondary" onClick={onClose}>Annuler</button>

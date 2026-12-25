@@ -16,6 +16,7 @@ import { veillerCoherenceChecklist, veillerQuestionsChecklist } from '@/lib/ia/w
 import { nomActeur } from '@/lib/acteurs';
 import { EvaluationAction, computeEvaluationActionScore, EcartClosureStatus, computeEcartClosureStatus, type ModeSaisie } from '@/types/checklist';
 import { ChampObservationMixte } from '@/components/modules/checklist/ChampObservationMixte';
+import { AutoResizeTextarea } from '@/components/ui/AutoResizeTextarea';
 import { getCellColor, getOACICoherent, classeBadgeRisqueAnimee } from '@/lib/risque';
 import {
   construireSynthesePac,
@@ -940,7 +941,7 @@ function GeneralObservationsModal({
             </button>
           </div>
           <div className="modal-body p-5">
-            <textarea aria-label="Observations générales sur la vérification..."
+            <AutoResizeTextarea aria-label="Observations générales sur la vérification..."
               value={tempObservations}
               onChange={(e) => setTempObservations(e.target.value)}
               placeholder="Observations générales sur la vérification..."
@@ -1097,7 +1098,7 @@ function EvaluationActionModal({
 
             <div className="mt-4">
               <label className="text-xs text-muted-foreground mb-1 block">Observation (optionnel)</label>
-              <textarea aria-label="Précisez vos observations..."
+              <AutoResizeTextarea aria-label="Précisez vos observations..."
                 value={criteria.observation || ''}
                 onChange={(e) => updateCriterion('observation', e.target.value as any)}
                 placeholder="Précisez vos observations..."

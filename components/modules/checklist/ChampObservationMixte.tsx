@@ -16,6 +16,7 @@ import React, { useState, useCallback } from 'react';
 import { Sparkles, Loader2, AlertTriangle, X } from 'lucide-react';
 import type { ModeSaisie } from '@/types/checklist';
 import { StylusCanvas } from './StylusCanvas';
+import { AutoResizeTextarea } from '@/components/ui/AutoResizeTextarea';
 
 interface ChampObservationMixteProps {
   texte: string;
@@ -44,7 +45,7 @@ export function ChampObservationMixte({
   placeholder = 'Observation terrain...',
   rows = 2,
   transcriptionLabel,
-  textClassName = 'form-textarea w-full text-[13px] resize-none',
+  textClassName = 'form-textarea w-full text-[13px]',
 }: ChampObservationMixteProps) {
   const [transcription, setTranscription] = useState<TranscriptionState>({ phase: 'idle' });
 
@@ -97,7 +98,7 @@ export function ChampObservationMixte({
   return (
     <div className="space-y-1.5">
       {showClavier && (
-        <textarea aria-label={placeholder}
+        <AutoResizeTextarea aria-label={placeholder}
           value={texte}
           onChange={e => handleTexte(e.target.value)}
           placeholder={placeholder}
@@ -141,7 +142,7 @@ export function ChampObservationMixte({
       {transcription.phase === 'apercu' && (
         <div className="rounded border border-brand/30 bg-brand/5 p-1.5 space-y-1.5">
           <p className="text-xs font-medium">Verifiez la transcription avant insertion :</p>
-          <textarea
+          <AutoResizeTextarea
             aria-label="Transcription de l'observation manuscrite"
             value={transcription.texte}
             onChange={e => setTranscription({ phase: 'apercu', texte: e.target.value })}

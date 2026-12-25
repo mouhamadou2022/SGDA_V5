@@ -12,6 +12,7 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { StylusCanvas } from './StylusCanvas';
+import { AutoResizeTextarea } from '@/components/ui/AutoResizeTextarea';
 import { numerosUtilises, prochaineReference, prefixeDepuisItems, prefixeDepuisNom } from '@/lib/checklistNumerotation';
 import {
   Shield, ChevronDown, ChevronRight, FileText, Upload, Trash2,
@@ -796,7 +797,7 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
             {obsEdit ? (
               <div className="space-y-1 w-full">
                 {showKeyboard && (
-                  <textarea aria-label="Observation…" value={obsTemp} onChange={e => setObsTemp(e.target.value)}
+                  <AutoResizeTextarea aria-label="Observation…" value={obsTemp} onChange={e => setObsTemp(e.target.value)}
                     placeholder="Observation…" rows={2} autoFocus
                     className="form-textarea w-full text-[13px]" />
                 )}
@@ -812,7 +813,7 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
                 className="inline-flex items-start gap-1 text-[13px] text-muted-foreground hover:text-brand text-left flex-1">
                 <PenLine className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
                 {item.observation || hasStylusData
-                  ? <span className="leading-snug">{item.observation && hasStylusData ? '✍️ + texte' : hasStylusData ? '✍️ Stylet' : item.observation}</span>
+                  ? <span className="leading-snug break-words whitespace-pre-wrap">{item.observation && hasStylusData ? '✍️ + texte' : hasStylusData ? '✍️ Stylet' : item.observation}</span>
                   : <span className="text-[12px] text-gray-400">{readOnly ? '—' : 'Ajouter'}</span>}
               </button>
             )}
