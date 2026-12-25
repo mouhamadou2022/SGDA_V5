@@ -16,6 +16,10 @@ interface ChecklistSurveillanceHeaderProps {
   codeSurveillance?: string | null;
   equipe?: React.ReactNode;
   onEditObservations?: () => void;
+  /** Actions optionnelles alignées à droite (ex. retour, signalement, enregistrer). */
+  actions?: React.ReactNode;
+  /** Contenu complémentaire optionnel (ex. portée de la checklist standard). */
+  children?: React.ReactNode;
 }
 
 function formatDateLongue(date?: string | null): string {
@@ -39,6 +43,8 @@ export function ChecklistSurveillanceHeader({
   codeSurveillance,
   equipe,
   onEditObservations,
+  actions,
+  children,
 }: ChecklistSurveillanceHeaderProps) {
   const typeLabel = String(typeSurveillance || '').replace(/_/g, ' ').trim()
   const dateLongue = formatDateLongue(dateSurveillance || dateVerification)
@@ -56,15 +62,20 @@ export function ChecklistSurveillanceHeader({
           <h1 className="ck-title">{titre}</h1>
           <p className="ck-subtitle mt-1">{sousTitre}</p>
         </div>
-        {onEditObservations && (
-          <button
-            type="button"
-            onClick={onEditObservations}
-            className="btn btn-sm px-3 py-1 btn-secondary ck-header-action"
-          >
-            <FileText className="w-4 h-4" />
-            Observations générales
-          </button>
+        {(onEditObservations || actions) && (
+          <div className="flex items-center gap-2 flex-wrap">
+            {actions}
+            {onEditObservations && (
+              <button
+                type="button"
+                onClick={onEditObservations}
+                className="btn btn-sm px-3 py-1 btn-secondary ck-header-action"
+              >
+                <FileText className="w-4 h-4" />
+                Observations générales
+              </button>
+            )}
+          </div>
         )}
       </div>
 
@@ -91,6 +102,12 @@ export function ChecklistSurveillanceHeader({
           </div>
         </div>
       </div>
+
+      {children && (
+        <div className="ck-header-extra mt-3 pt-3 border-t border-border space-y-2">
+          {children}
+        </div>
+      )}
     </Card>
   )
 }

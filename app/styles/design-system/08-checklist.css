@@ -1032,20 +1032,26 @@ html.dark .divide-blue-200 > :not([hidden]) ~ :not([hidden]) { border-color: col
   color: var(--s-ink);
 }
 
-/* Cartes : coins doux, ombre feutrée, transition discrète. */
+/* Cartes : coins doux, ombre feutrée, transition discrète (toutes checklists). */
 [data-module="checklist-pac"] .card,
-[data-module="checklist-suivi-ecarts"] .card {
+[data-module="checklist-suivi-ecarts"] .card,
+[data-module="checklist-standard"] .card,
+[data-module="checklist-sgs"] .card {
   border-radius: var(--s-r-lg);
   box-shadow: var(--s-shadow-1);
 }
 [data-module="checklist-pac"] .card:hover,
-[data-module="checklist-suivi-ecarts"] .card:hover {
+[data-module="checklist-suivi-ecarts"] .card:hover,
+[data-module="checklist-standard"] .card:hover,
+[data-module="checklist-sgs"] .card:hover {
   box-shadow: var(--s-shadow-2);
 }
 
 /* Bandeau de statistiques collant : surface translucide, lecture nette. */
 [data-module="checklist-pac"] .sticky > .card,
-[data-module="checklist-suivi-ecarts"] .sticky > .card {
+[data-module="checklist-suivi-ecarts"] .sticky > .card,
+[data-module="checklist-standard"] .sticky > .card,
+[data-module="checklist-sgs"] .sticky > .card {
   background: color-mix(in srgb, var(--s-surface) 94%, transparent);
   backdrop-filter: blur(12px);
   box-shadow: var(--s-shadow-2);
@@ -1109,22 +1115,21 @@ html.dark .divide-blue-200 > :not([hidden]) ~ :not([hidden]) { border-color: col
   border-bottom: 1px solid var(--s-line);
 }
 
-/* En-tête de surveillance partagé (PAC + Suivi). */
-[data-module="checklist-pac"] .ck-surveillance-header,
-[data-module="checklist-suivi-ecarts"] .ck-surveillance-header {
+/* En-tête de surveillance partagé (toutes checklists : PAC, Suivi, Standard, SGS). */
+.ck-surveillance-header {
   padding: 0 !important;
 }
-[data-module="checklist-pac"] .ck-surveillance-header > div:first-child,
-[data-module="checklist-suivi-ecarts"] .ck-surveillance-header > div:first-child {
+.ck-surveillance-header > div:first-child {
   padding: 16px 20px !important;
   border-bottom: 0 !important;
 }
 [data-module="checklist-pac"] .sticky > .card > div:first-child,
-[data-module="checklist-suivi-ecarts"] .sticky > .card > div:first-child {
+[data-module="checklist-suivi-ecarts"] .sticky > .card > div:first-child,
+[data-module="checklist-standard"] .sticky > .card > div:first-child,
+[data-module="checklist-sgs"] .sticky > .card > div:first-child {
   border-bottom: 0 !important;
 }
-[data-module="checklist-pac"] .ck-surveillance-header .ck-eyebrow,
-[data-module="checklist-suivi-ecarts"] .ck-surveillance-header .ck-eyebrow {
+.ck-surveillance-header .ck-eyebrow {
   margin: 0 0 4px;
   font-size: 10px !important;
   font-weight: 700;
@@ -1132,8 +1137,7 @@ html.dark .divide-blue-200 > :not([hidden]) ~ :not([hidden]) { border-color: col
   text-transform: uppercase;
   color: var(--s-accent-strong);
 }
-[data-module="checklist-pac"] .ck-surveillance-header .ck-title,
-[data-module="checklist-suivi-ecarts"] .ck-surveillance-header .ck-title {
+.ck-surveillance-header .ck-title {
   margin: 0;
   font-size: 19px !important;
   line-height: 1.2 !important;
@@ -1141,12 +1145,12 @@ html.dark .divide-blue-200 > :not([hidden]) ~ :not([hidden]) { border-color: col
   letter-spacing: -0.02em;
   color: var(--s-ink);
 }
-[data-module="checklist-pac"] .ck-surveillance-header .ck-subtitle,
-[data-module="checklist-suivi-ecarts"] .ck-surveillance-header .ck-subtitle {
+.ck-surveillance-header .ck-subtitle {
   margin: 4px 0 0;
   font-size: 12px !important;
   color: var(--s-ink-3);
 }
+.ck-header-extra { font-size: 12px; }
 .ck-surveillance-meta {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1192,9 +1196,8 @@ html.dark .divide-blue-200 > :not([hidden]) ~ :not([hidden]) { border-color: col
 }
 .ck-meta-equipe { display: flex; flex-wrap: wrap; gap: 4px; font-weight: 500; }
 
-/* Bandeau de statistiques temps réel partagé. */
-[data-module="checklist-pac"] .ck-stats-body,
-[data-module="checklist-suivi-ecarts"] .ck-stats-body {
+/* Bandeau de statistiques temps réel partagé (toutes checklists). */
+.ck-stats-body {
   padding: 10px 14px !important;
 }
 .ck-stat-total {
@@ -1219,6 +1222,7 @@ html.dark .divide-blue-200 > :not([hidden]) ~ :not([hidden]) { border-color: col
 .ck-stat-pill.success { background: var(--s-ok-soft); color: var(--s-ok); border-color: color-mix(in srgb, var(--s-ok) 22%, transparent); }
 .ck-stat-pill.danger { background: var(--s-danger-soft); color: var(--s-danger); border-color: color-mix(in srgb, var(--s-danger) 22%, transparent); }
 .ck-stat-pill.warning { background: var(--s-warn-soft); color: var(--s-warn); border-color: color-mix(in srgb, var(--s-warn) 22%, transparent); }
+.ck-stat-pill.neutral { background: var(--s-surface-3); color: var(--s-ink-2); border-color: var(--s-line); }
 .ck-save-state {
   display: inline-flex;
   align-items: center;

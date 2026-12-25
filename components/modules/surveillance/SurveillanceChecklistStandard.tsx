@@ -17,6 +17,7 @@ import { getSurveillanceEquipeIds } from '@/lib/surveillanceTeam';
 import { ChecklistStandardTable } from '@/components/modules/checklist/ChecklistStandardTable';
 import { EquipeNoms } from './EquipeNoms';
 import { ExemptionsActivesBanner } from './ExemptionsActivesBanner';
+import { ChecklistSurveillanceHeader } from './ChecklistSurveillanceHeader';
 import { veillerItemStandard } from '@/lib/ia/watchdogEvaluation';
 import { estResultatValide, estItemTermine } from '@/lib/domaines';
 import { groupesPourSurveillance, domainesGroupePourUtilisateur } from '@/lib/certification/groupesVerification';
@@ -1061,63 +1062,103 @@ export function SurveillanceChecklistStandard({
 
   return (
     <div className="space-y-6" data-role={userRole} data-module="checklist-standard">
-      {/* En-tête */}
-      <Card variant="role">
-          <div className="flex items-center justify-between flex-wrap gap-4">
-            <div className="flex items-center gap-6 flex-wrap">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-brand-soft flex items-center justify-center">
-                  <MapPin className="h-4 w-4 text-brand" />
-                </div>
-                <div><p className="filter-label text-xs">Aérodrome</p><p className="font-bold text-small">{surveillance.aerodrome?.code_oaci} - {surveillance.aerodrome?.nom}</p></div>
+      {/* En-tête moderne de surveillance (harmonisé PAC / Suivi / SGS) */}
+      <ChecklistSurveillanceHeader
+        sousTitre="Vérification terrain des points de conformité"
+        aerodromeNom={`${surveillance.aerodrome?.code_oaci || ''}${surveillance.aerodrome?.code_oaci ? ' — ' : ''}${surveillance.aerodrome?.nom || ''}`}
+        dateVerification={formatDateCourte(surveillance.date_debut) || new Date().toLocaleDateString('fr-FR')}
+        dateSurveillance={surveillance.date_debut}
+        typeSurveillance={surveillance.type}
+        codeSurveillance={surveillance.aerodrome?.code_oaci}
+        equipe={<EquipeNoms equipeIds={getSurveillanceEquipeIds(surveillance, plannings)} chefId={surveillance.chef_id} />}
+      >
+        <div>
+          <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-2 flex items-center gap-2"><Target className="w-3 h-3" /> Domaines à inspecter (portée)</p>
+          <div className="flex flex-wrap gap-2">
+            {(() => {
+              // Dédupliqués par nom (fusions template/IA) : la portée ne répète jamais.
+              const vus = new Set<string>();
+              const uniques = domaines.filter(d => {
+                const cle = (d.nom || d.id || '').toUpperCase();
+                if (!cle || vus.has(cle)) return false;
+                vus.add(cle);
+                return true;
+              });
+              return uniques.map(d => (
+                <span key={d.id ?? d.nom} className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-muted text-foreground border border-border">{d.nom}</span>
+              ));
+            })()}
+          </div>
+        </div>
+        {exemptionsActives.length > 0 && (
+          <ExemptionsActivesBanner exemptions={exemptionsActives} />
+        )}
+      </ChecklistSurveillanceHeader>
+
+      {/* Bandeau compact collant : statistiques temps réel + actions */}
+      <div className="sticky top-[92px] z-30">
+        <Card size="sm" className="shadow-sm" contentClassName="ck-stats-body">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="ck-stat-total">Total <strong>{stats.total}</strong></span>
+                <span className="ck-stat-pill success">SA : {stats.sa}</span>
+                <span className="ck-stat-pill danger">NS : {stats.ns}</span>
+                <span className="ck-stat-pill warning">NV : {stats.nv}</span>
+                <span className="ck-stat-pill neutral">NA : {stats.na}</span>
               </div>
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-brand-soft flex items-center justify-center">
-                  <Eye className="h-4 w-4 text-brand" />
-                </div>
-                <div><p className="filter-label text-xs">Type</p><p className="font-medium text-small">{surveillance.type}</p></div>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-brand-soft flex items-center justify-center">
-                  <Calendar className="h-4 w-4 text-brand" />
-                </div>
-                <div><p className="filter-label text-xs">Date</p><p className="font-medium text-small">{formatDateCourte(surveillance.date_debut)}</p></div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="ck-save-state">
+                  <span className="dot" aria-hidden="true" />
+                  {lastSaved ? `Sauvegardé à ${lastSaved.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : 'Enregistrement automatique'}
+                </span>
+                {!actualReadOnly && mesDelegations.length > 0 && (
+                  <SignalementChef
+                    surveillanceId={surveillanceId}
+                    domaine={mesDelegations.map((d) => d.domaine).join(' + ')}
+                    itemsNs={signalementItemsNs}
+                    compact
+                  />
+                )}
+                {!actualReadOnly && !maintien?.actif && <BatchValidationButton itemsSA={stats.itemsSA} onValidateAll={handleBatchValidate} tempsEstime={Math.round(stats.itemsSA.length * 0.5)} />}
+                <button type="button" onClick={handleExportPDF} disabled={exportingPdf || domaines.length === 0}
+                  className="btn btn-sm btn-secondary gap-1.5 disabled:opacity-50" title="Exporter en PDF">
+                  {exportingPdf ? <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}
+                  PDF
+                </button>
+                <button type="button" onClick={handleExportDOCX} disabled={exportingDocx || domaines.length === 0}
+                  className="btn btn-sm btn-secondary gap-1.5 disabled:opacity-50" title="Exporter en Word">
+                  {exportingDocx ? <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" /> : <FileSpreadsheet className="w-3.5 h-3.5" />}
+                  Word
+                </button>
+                {!actualReadOnly && (
+                  <button type="button" onClick={() => onSave?.(domaines)} className="btn btn-sm btn-primary gap-2">
+                    <Save className="w-4 h-4" /> Sauvegarder
+                  </button>
+                )}
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-lg bg-brand-soft flex items-center justify-center">
-                <Users className="h-4 w-4 text-brand" />
+            <div className="ck-stats-bars">
+              <div className="ck-progress-line">
+                <span className="ck-progress-label">Conformité</span>
+                <div className="progress h-1.5 flex-1">
+                  <div className={`progress-bar ${getProgressBarColor(stats.tauxConformiteReel)} progress-fill`} style={{ '--pf': stats.tauxConformiteReel } as React.CSSProperties} />
+                </div>
+                <strong>{stats.tauxConformiteReel}%</strong>
+                <span className="ck-progress-detail">SA / (SA + NS + NV)</span>
               </div>
-              <div>
-                <p className="filter-label text-xs">Équipe</p>
-                <EquipeNoms equipeIds={getSurveillanceEquipeIds(surveillance, plannings)} chefId={surveillance.chef_id} />
+              <div className="ck-progress-line">
+                <span className="ck-progress-label">Progression</span>
+                <div className="progress h-1.5 flex-1">
+                  <div className={`progress-bar ${getProgressBarColor(stats.progression)} progress-fill`} style={{ '--pf': stats.progression } as React.CSSProperties} />
+                </div>
+                <strong>{stats.progression}%</strong>
+                <span className="ck-progress-detail">{stats.total - stats.nv} / {stats.total} item(s) renseigné(s)</span>
               </div>
             </div>
           </div>
-          <div className="mt-4 pt-3 border-t border-border">
-            <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-2 flex items-center gap-2"><Target className="w-3 h-3" /> Domaines à inspecter (portée)</p>
-            <div className="flex flex-wrap gap-2">
-              {(() => {
-                // Dédupliqués par nom (fusions template/IA) : la portée ne répète jamais.
-                const vus = new Set<string>();
-                const uniques = domaines.filter(d => {
-                  const cle = (d.nom || d.id || '').toUpperCase();
-                  if (!cle || vus.has(cle)) return false;
-                  vus.add(cle);
-                  return true;
-                });
-                return uniques.map(d => (
-                  <span key={d.id ?? d.nom} className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-muted text-foreground border border-border">{d.nom}</span>
-                ));
-              })()}
-            </div>
-          </div>
-          {exemptionsActives.length > 0 && (
-            <div className="mt-3 pt-3 border-t border-warning/30">
-              <ExemptionsActivesBanner exemptions={exemptionsActives} />
-            </div>
-          )}
-      </Card>
+        </Card>
+      </div>
 
       {/* Bouton Évaluation SGS */}
       {domaines.some(d => d.nom === 'SGS') && !actualReadOnly && (
@@ -1216,67 +1257,7 @@ export function SurveillanceChecklistStandard({
       {/* Panneau apprentissage IA */}
       <ChecklistLearningPanel aerodromeId={aerodromeId} />
 
-      {/* Stats conformité */}
-      <Card className="overflow-hidden">
-          {/* Compteurs SA/NS/NV/NA */}
-          <div className="grid grid-cols-4 gap-3 mb-4">
-            {([
-              { r: 'SA', label: 'Satisfaisants', tone: 'text-success' },
-              { r: 'NS', label: 'Non satisfaisants', tone: 'text-danger' },
-              { r: 'NV', label: 'Non vérifiés', tone: 'text-warning' },
-              { r: 'NA', label: 'Non applicables', tone: 'text-muted-foreground' },
-            ] as const).map(({ r, label, tone }) => (
-              <div key={r} className="rounded-lg bg-muted/40 border border-border p-3 text-center">
-                <div className={`text-xl font-semibold ${tone}`}>{stats[r.toLowerCase() as 'sa'|'ns'|'nv'|'na']}</div>
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mt-0.5">{r}</div>
-                <div className="text-[11px] text-muted-foreground mt-0.5 leading-tight">{label}</div>
-              </div>
-            ))}
-          </div>
-
-          {/* Conformité + progress + actions */}
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div className="flex items-center gap-3 flex-1 min-w-0">
-              <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-bold border flex-shrink-0 ${getConformiteBadgeColor(stats.tauxConformiteReel)}`}>
-                <Target className="w-3.5 h-3.5" />
-                Conformité: {stats.tauxConformiteReel}%
-              </span>
-              <div className="flex items-center gap-2 flex-1 min-w-0">
-                <div className="progress h-2 flex-1">
-                  <div className={`progress-bar ${getProgressBarColor(stats.progression)} progress-fill`} style={{ '--pf': stats.progression } as React.CSSProperties} />
-                </div>
-                <span className="text-[12px] font-semibold text-muted-foreground w-12 text-right flex-shrink-0">{stats.progression}%</span>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">
-              {lastSaved && <span className="text-[11px] text-muted-foreground hidden sm:block">✓ {lastSaved.toLocaleTimeString()}</span>}
-              {!actualReadOnly && mesDelegations.length > 0 && (
-                <SignalementChef
-                  surveillanceId={surveillanceId}
-                  domaine={mesDelegations.map((d) => d.domaine).join(' + ')}
-                  itemsNs={signalementItemsNs}
-                  compact
-                />
-              )}
-              {!actualReadOnly && !maintien?.actif && <BatchValidationButton itemsSA={stats.itemsSA} onValidateAll={handleBatchValidate} tempsEstime={Math.round(stats.itemsSA.length * 0.5)} />}
-              <button type="button" onClick={handleExportPDF} disabled={exportingPdf || domaines.length === 0}
-                className="btn btn-sm btn-secondary gap-1.5 disabled:opacity-50" title="Exporter en PDF">
-                {exportingPdf ? <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}
-                PDF
-              </button>
-              <button type="button" onClick={handleExportDOCX} disabled={exportingDocx || domaines.length === 0}
-                className="btn btn-sm btn-secondary gap-1.5 disabled:opacity-50" title="Exporter en Word">
-                {exportingDocx ? <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" /> : <FileSpreadsheet className="w-3.5 h-3.5" />}
-                Word
-              </button>
-              {!actualReadOnly && (
-                <button type="button" onClick={() => onSave?.(domaines)} className="btn btn-sm btn-primary gap-2">
-                  <Save className="w-4 h-4" /> Sauvegarder
-                </button>
-              )}
-            </div>
-          </div>
-      </Card>
+      {/* Statistiques temps réel modernisées (déplacées dans le bandeau collant ci-dessus) */}
 
       {/* Second regard AERORISQ : évalués / restants + points à revoir */}
       {(vigilance.problemes.length > 0 || vigilance.restants.length > 0) && (

@@ -14,6 +14,7 @@ import {
 import { Card } from '@/components/ui/card';
 import { useAppStore } from '@/lib/store';
 import { EquipeNoms } from './EquipeNoms';
+import { ChecklistSurveillanceHeader } from './ChecklistSurveillanceHeader';
 import { SGSLearningPanel } from './SGSLearningPanel';
 import { SignalementChef } from './SignalementChef';
 import { uploadPreuveFile } from '@/lib/preuves';
@@ -89,6 +90,68 @@ function getProgressColor(score: number): string {
   if (score >= 40) return 'bg-warning';
   if (score >= 15) return 'bg-warning';
   return 'bg-danger';
+}
+
+/**
+ * Statistiques temps réel PAOE harmonisées avec les checklists PAC / Suivi /
+ * Standard : pastilles compactes, deux barres de progression, carte collante.
+ */
+function SgsStatsModern({
+  totalQuestions,
+  evaluatedQuestions,
+  scoreGlobal,
+  paoeStats,
+  sticky = true,
+}: {
+  totalQuestions: number
+  evaluatedQuestions: number
+  scoreGlobal: number
+  paoeStats: { absent: number; present: number; approprie: number; operationnel: number; efficace: number }
+  sticky?: boolean
+}) {
+  const progression = totalQuestions > 0 ? Math.round((evaluatedQuestions / totalQuestions) * 100) : 0
+  const niveauPAOE = totalQuestions > 0 ? getPAOENiveauFromScore(scoreGlobal) : 'absent'
+  const contenu = (
+    <Card size="sm" className="shadow-sm" contentClassName="ck-stats-body">
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="ck-stat-total">Questions <strong>{totalQuestions}</strong></span>
+            <span className="ck-stat-pill neutral">Évaluées : {evaluatedQuestions}</span>
+            <span className="ck-stat-pill danger">Absent : {paoeStats.absent}</span>
+            <span className="ck-stat-pill neutral">Présent : {paoeStats.present}</span>
+            <span className="ck-stat-pill warning">Approprié : {paoeStats.approprie}</span>
+            <span className="ck-stat-pill success">Opérationnel : {paoeStats.operationnel}</span>
+            <span className="ck-stat-pill success">Efficace : {paoeStats.efficace}</span>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className={`badge font-semibold ${getPAOEBadgeClass(niveauPAOE)}`}>{getNiveauLabel(niveauPAOE)}</span>
+            <span className={`${getNiveauN0N5BadgeClass(scoreGlobal)} font-bold`}>{getNiveauN0N5Label(scoreGlobal)}</span>
+            <span className="text-[13px] font-bold text-brand tabular-nums">{scoreGlobal}%</span>
+          </div>
+        </div>
+        <div className="ck-stats-bars">
+          <div className="ck-progress-line">
+            <span className="ck-progress-label">Progression</span>
+            <div className="progress h-1.5 flex-1">
+              <div className={`progress-bar progress-fill ${getProgressColor(scoreGlobal)}`} style={{ '--pf': progression } as React.CSSProperties} />
+            </div>
+            <strong>{progression}%</strong>
+            <span className="ck-progress-detail">{evaluatedQuestions} / {totalQuestions} question(s) évaluée(s)</span>
+          </div>
+          <div className="ck-progress-line">
+            <span className="ck-progress-label">Score maturité</span>
+            <div className="progress h-1.5 flex-1">
+              <div className={`progress-bar progress-fill ${getProgressColor(scoreGlobal)}`} style={{ '--pf': scoreGlobal } as React.CSSProperties} />
+            </div>
+            <strong>{scoreGlobal}%</strong>
+            <span className="ck-progress-detail">{getNiveauN0N5Label(scoreGlobal)}</span>
+          </div>
+        </div>
+      </div>
+    </Card>
+  )
+  return sticky ? <div className="sticky top-[92px] z-30">{contenu}</div> : contenu
 }
 
 /** Retourne la classe badge CSS standard selon le niveau PAOE */
@@ -1352,6 +1415,16 @@ export function SGSEvaluationModal({
 
   const totalQuestions = Object.values(questionsByElement).flat().length;
   const evaluatedQuestions = Object.values(questionsByElement).flat().filter(q => q.niveau !== 'absent').length;
+  const paoeStats = useMemo(() => {
+    const allQ = Object.values(questionsByElement).flat();
+    return {
+      absent: allQ.filter(q => q.niveau === 'absent').length,
+      present: allQ.filter(q => q.niveau === 'present').length,
+      approprie: allQ.filter(q => q.niveau === 'approprie').length,
+      operationnel: allQ.filter(q => q.niveau === 'operationnel').length,
+      efficace: allQ.filter(q => q.niveau === 'efficace').length,
+    };
+  }, [questionsByElement]);
 
   if (!isOpen) return null;
 
@@ -1367,65 +1440,31 @@ export function SGSEvaluationModal({
             <button aria-label="Fermer" className="modal-close" onClick={onClose}><X className="w-4 h-4" /></button>
           </div>
 
-          <div className="modal-body p-5">
-            {/* En-tête surveillance */}
-            <div className="mb-4 p-3 bg-gray-50 rounded-lg border border-border">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
-                <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-brand" /><div><p className="text-[11px] text-muted-foreground">Aérodrome</p><p className="font-medium">{aerodromeNom || aerodromeId}</p></div></div>
-                <div className="flex items-center gap-2"><Shield className="w-4 h-4 text-brand" /><div><p className="text-[11px] text-muted-foreground">Type</p><p className="font-medium">{surveillanceType || '—'}</p></div></div>
-                <div className="flex items-center gap-2"><Calendar className="w-4 h-4 text-brand" /><div><p className="text-[11px] text-muted-foreground">Date</p><p className="font-medium">{surveillanceDate ? formatDateCourte(surveillanceDate) : '—'}</p></div></div>
-                <div className="flex items-center gap-2"><Users className="w-4 h-4 text-brand" /><div><p className="text-[11px] text-muted-foreground">Équipe</p><EquipeNoms surveillanceId={surveillanceId} /></div></div>
-              </div>
+          <div className="modal-body p-5" data-module="checklist-sgs">
+            {/* En-tête moderne de surveillance (harmonisé PAC / Suivi / Standard) */}
+            <ChecklistSurveillanceHeader
+              titre="Évaluation SGS — Modèle PAOE"
+              sousTitre="Maturité SGS — RAS 19 et RAS 14"
+              aerodromeNom={aerodromeNom || aerodromeId}
+              dateVerification={surveillanceDate ? formatDateCourte(surveillanceDate) : new Date().toLocaleDateString('fr-FR')}
+              dateSurveillance={surveillanceDate}
+              typeSurveillance={surveillanceType}
+              equipe={<EquipeNoms surveillanceId={surveillanceId} />}
+            />
+
+            <div className="mt-4">
+              <SgsStatsModern
+                totalQuestions={totalQuestions}
+                evaluatedQuestions={evaluatedQuestions}
+                scoreGlobal={evaluation.scoreGlobal}
+                paoeStats={paoeStats}
+                sticky={false}
+              />
             </div>
 
             {/* Panneau apprentissage SGS */}
-            <SGSLearningPanel aerodromeId={aerodromeId} />
-
-            {/* Statistiques temps réel */}
-            <div className="mb-4 p-3 bg-brand/5 rounded-lg border border-brand/20">
-              <div className="flex items-center justify-between mb-2">
-                <div>
-                  <p className="text-xs text-muted-foreground">Progression</p>
-                  <p className="text-sm font-semibold">{evaluatedQuestions}/{totalQuestions} questions évaluées ({totalQuestions > 0 ? Math.round((evaluatedQuestions / totalQuestions) * 100) : 0}%)</p>
-                </div>
-                <div className="text-right">
-                  <p className="text-xs text-muted-foreground">Score maturité global</p>
-                  <p className="text-2xl font-bold text-brand">{evaluation.scoreGlobal}%</p>
-                </div>
-              </div>
-              <div className="progress h-2 mb-3">
-                <div className="progress-bar progress-fill bg-brand" style={{ '--pf': totalQuestions > 0 ? Math.round((evaluatedQuestions / totalQuestions) * 100) : 0 } as React.CSSProperties} />
-              </div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-semibold flex items-center gap-2">
-                  Niveau PAOE · Maturité SGS :
-                  <span className={`badge font-semibold ${
-                    (() => {
-                      const n = totalQuestions > 0 ? getPAOENiveauFromScore(evaluation.scoreGlobal) : 'absent';
-                      if (n === 'efficace')     return 'success';
-                      if (n === 'operationnel') return 'primary';
-                      if (n === 'approprie')    return 'warning';
-                      if (n === 'present')      return 'muted';
-                      return 'danger';
-                    })()
-                  }`}>
-                    {getNiveauLabel(totalQuestions > 0 ? getPAOENiveauFromScore(evaluation.scoreGlobal) : 'absent')}
-                  </span>
-                  <span className={`${getNiveauN0N5BadgeClass(evaluation.scoreGlobal)} font-bold`}>
-                    {getNiveauN0N5Label(evaluation.scoreGlobal)}
-                  </span>
-                </span>
-              </div>
-              <div className="grid grid-cols-5 gap-2">
-                {evaluation.composantes.map(comp => (
-                  <div key={comp.id} className="text-center p-2 bg-white rounded border">
-                    <p className="text-[11px] text-muted-foreground">C{comp.id}</p>
-                    <p className="text-lg font-bold">{comp.score}%</p>
-                    <p className={`text-[11px] font-medium ${getPAOEColor(comp.niveauGlobal).split(' ')[1]}`}>{getNiveauLabel(comp.niveauGlobal)}</p>
-                    <div className="progress h-1 mt-1"><div className="progress-bar progress-fill bg-brand" style={{ '--pf': comp.score } as React.CSSProperties} /></div>
-                  </div>
-                ))}
-              </div>
+            <div className="mt-4">
+              <SGSLearningPanel aerodromeId={aerodromeId} />
             </div>
 
             {/* Second regard AERORISQ : restants + cohérence (temps réel) */}
@@ -1999,110 +2038,47 @@ export function SGSEvaluationContent({
   }, [questionsByElement]);
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-white border-b border-border sticky top-0 z-10 shadow-sm">
-        <div className="container mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              {onBack && (
-                <button aria-label="Retour" onClick={onBack} className="btn btn-ghost p-2">
-                  <ArrowLeft className="w-5 h-5" />
-                </button>
-              )}
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-brand flex items-center justify-center">
-                  <Brain className="w-5 h-5 text-white" />
-                </div>
-                <div>
-                  <h1 className="text-lg font-bold text-foreground">Évaluation SGS — Modèle PAOE</h1>
-                  <p className="text-xs text-muted-foreground">RAS 19 et RAS 14 — {aerodromeNom || aerodromeId}</p>
-                </div>
-              </div>
-            </div>
-            {!readOnly && (
-              <div className="flex items-center gap-2 flex-wrap justify-end">
-                <SignalementChef surveillanceId={surveillanceId} domaine="SGS" compact />
-                {showSaveButton && (
-                  <button className="btn btn-primary gap-2" onClick={() => onSave({ ...evaluation, observations, elementNotes })}>
-                    <Save className="w-4 h-4" /> Enregistrer
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
+    <div className="min-h-screen bg-gray-50" data-module="checklist-sgs">
       {/* Content */}
       <div className="container mx-auto px-6 py-6 max-w-7xl">
-        {/* En-tête surveillance */}
-        <div className="mb-4 p-3 bg-white rounded-lg border border-border">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
-            <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-brand" /><div><p className="text-[11px] text-muted-foreground">Aérodrome</p><p className="font-medium">{aerodromeNom || aerodromeId}</p></div></div>
-            <div className="flex items-center gap-2"><Shield className="w-4 h-4 text-brand" /><div><p className="text-[11px] text-muted-foreground">Type</p><p className="font-medium">{surveillanceType || '—'}</p></div></div>
-            <div className="flex items-center gap-2"><Calendar className="w-4 h-4 text-brand" /><div><p className="text-[11px] text-muted-foreground">Date</p><p className="font-medium">{surveillanceDate ? formatDateCourte(surveillanceDate) : '—'}</p></div></div>
-            <div className="flex items-center gap-2"><Users className="w-4 h-4 text-brand" /><div><p className="text-[11px] text-muted-foreground">Équipe</p><EquipeNoms surveillanceId={surveillanceId} /></div></div>
-          </div>
+        {/* En-tête moderne de surveillance (harmonisé PAC / Suivi / Standard) */}
+        <ChecklistSurveillanceHeader
+          sousTitre="Évaluation de la maturité SGS — Modèle PAOE (RAS 19 et RAS 14)"
+          aerodromeNom={aerodromeNom || aerodromeId}
+          dateVerification={surveillanceDate ? formatDateCourte(surveillanceDate) : new Date().toLocaleDateString('fr-FR')}
+          dateSurveillance={surveillanceDate}
+          typeSurveillance={surveillanceType}
+          equipe={<EquipeNoms surveillanceId={surveillanceId} />}
+          actions={
+            <>
+              {onBack && (
+                <button type="button" onClick={onBack} className="btn btn-sm px-3 py-1 btn-secondary gap-1.5">
+                  <ArrowLeft className="w-4 h-4" /> Retour
+                </button>
+              )}
+              {!readOnly && <SignalementChef surveillanceId={surveillanceId} domaine="SGS" compact />}
+              {!readOnly && showSaveButton && (
+                <button type="button" className="btn btn-sm px-3 py-1 btn-primary gap-2" onClick={() => onSave({ ...evaluation, observations, elementNotes })}>
+                  <Save className="w-4 h-4" /> Enregistrer
+                </button>
+              )}
+            </>
+          }
+        />
+
+        {/* Statistiques temps réel PAOE harmonisées */}
+        <div className="mt-4">
+          <SgsStatsModern
+            totalQuestions={totalQuestions}
+            evaluatedQuestions={evaluatedQuestions}
+            scoreGlobal={evaluation.scoreGlobal}
+            paoeStats={paoeStats}
+          />
         </div>
 
         {/* Panneau apprentissage SGS */}
-        <SGSLearningPanel aerodromeId={aerodromeId} />
-
-        {/* Statistiques temps réel PAOE */}
-        <div className="mb-4 bg-white rounded-lg border border-border overflow-hidden">
-          <div className="p-3 border-b border-border bg-gray-50">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold flex items-center gap-2">
-                <Activity className="w-4 h-4 text-brand" />
-                Statistiques PAOE
-              </span>
-              <span className="text-xs text-muted-foreground">{evaluatedQuestions}/{totalQuestions} évaluées</span>
-            </div>
-            <div className="progress h-2 mt-2">
-              <div className={`progress-bar progress-fill ${getProgressColor(evaluation.scoreGlobal)}`} style={{ '--pf': totalQuestions > 0 ? Math.round((evaluatedQuestions / totalQuestions) * 100) : 0 } as React.CSSProperties} />
-            </div>
-          </div>
-          <div className="grid grid-cols-5 divide-x divide-brand/20">
-            {[
-              { label: 'Absent', key: 'absent' as const, short: '—', color: 'text-danger', bg: 'bg-danger/10' },
-              { label: 'Présent', key: 'present' as const, short: 'P', color: 'text-gray-700', bg: 'bg-gray-100' },
-              { label: 'Approprié', key: 'approprie' as const, short: 'A', color: 'text-warning', bg: 'bg-warning/10' },
-              { label: 'Opérationnel', key: 'operationnel' as const, short: 'O', color: 'text-brand', bg: 'bg-brand/10' },
-              { label: 'Efficace', key: 'efficace' as const, short: 'E', color: 'text-success', bg: 'bg-success/10' },
-            ].map(s => (
-              <div key={s.key} className="text-center p-3">
-                <span className={`inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold ${s.bg} ${s.color}`}>
-                  {s.short}
-                </span>
-                <p className={`text-2xl font-bold mt-1 ${s.color}`}>{paoeStats[s.key]}</p>
-                <p className="text-[11px] text-muted-foreground">{s.label}</p>
-              </div>
-            ))}
-          </div>
-          <div className="p-3 border-t border-border bg-gray-50 flex items-center justify-between">
-            <span className="text-sm font-semibold">Niveau PAOE · Maturité SGS</span>
-            <div className="flex items-center gap-2">
-              {/* Badge niveau PAOE (Absent / Présent / Approprié / Opérationnel / Efficace) */}
-              <span className={`badge badge-icon font-semibold ${
-                (() => {
-                  const n = totalQuestions > 0 ? getPAOENiveauFromScore(evaluation.scoreGlobal) : 'absent';
-                  if (n === 'efficace')    return 'success';
-                  if (n === 'operationnel') return 'primary';
-                  if (n === 'approprie')   return 'warning';
-                  if (n === 'present')     return 'muted';
-                  return 'danger';
-                })()
-              }`}>
-                {getNiveauLabel(totalQuestions > 0 ? getPAOENiveauFromScore(evaluation.scoreGlobal) : 'absent')}
-              </span>
-              {/* Badge N0–N5 */}
-              <span className={`${getNiveauN0N5BadgeClass(evaluation.scoreGlobal)} font-bold`}>
-                {getNiveauN0N5Label(evaluation.scoreGlobal)}
-              </span>
-              <span className="text-xl font-bold text-brand">{evaluation.scoreGlobal}%</span>
-            </div>
-          </div>
+        <div className="mt-4">
+          <SGSLearningPanel aerodromeId={aerodromeId} />
         </div>
 
         {/* Second regard AERORISQ : restants + cohérence (temps réel) */}
