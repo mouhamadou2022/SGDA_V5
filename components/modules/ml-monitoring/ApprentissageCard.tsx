@@ -88,6 +88,8 @@ export function ApprentissageCard({ aerodromeId }: { aerodromeId?: string }) {
               <div className="p-2 rounded bg-muted/20"><p className="text-xs text-muted">Écarts résolus</p><p className="text-sm font-bold">{valeur(d?.pairesEcarts ?? null)}</p></div>
               <div className="p-2 rounded bg-muted/20"><p className="text-xs text-muted">Preuves transcrites</p><p className="text-sm font-bold">{valeur(d?.preuvesTranscrites ?? null)}</p></div>
               <div className="p-2 rounded bg-muted/20"><p className="text-xs text-muted">Rapports capitalisés</p><p className="text-sm font-bold">{valeur(d?.rapportsTransmis ?? null)}</p></div>
+              <div className="p-2 rounded bg-muted/20"><p className="text-xs text-muted">Évaluations PAC</p><p className="text-sm font-bold">{valeur(d?.evaluationsPac ?? null)}</p></div>
+              <div className="p-2 rounded bg-muted/20"><p className="text-xs text-muted">Suivis écarts</p><p className="text-sm font-bold">{valeur(d?.suivisEcarts ?? null)}</p></div>
               <div className="p-2 rounded bg-muted/20"><p className="text-xs text-muted">Échantillons ML</p><p className="text-sm font-bold">{valeur(d?.mlSamples ?? null)}</p></div>
               <div className="p-2 rounded bg-muted/20"><p className="text-xs text-muted">Prédictions suivies</p><p className="text-sm font-bold">{valeur(d?.predictionsSuivies ?? null)}</p></div>
               <div className="p-2 rounded bg-muted/20"><p className="text-xs text-muted">Prédictions vérifiées</p><p className="text-sm font-bold">{valeur(d?.predictionsVerifiees ?? null)}</p></div>

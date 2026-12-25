@@ -38,11 +38,13 @@ export async function GET(request: Request) {
     }
     const sb = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } })
 
-    const [exemples, paires, preuves, rapports, ml, suivies, verifiees, thRes, logsRes] = await Promise.all([
+    const [exemples, paires, preuves, rapports, evalPac, suivis, ml, suivies, verifiees, thRes, logsRes] = await Promise.all([
       compter(sb, 'ia_training_dataset'),
       compter(sb, 'ia_training_dataset', (q: any) => q.eq('module', 'ecart-resolu')),
       compter(sb, 'ia_training_dataset', (q: any) => q.eq('module', 'preuve-transcrite')),
       compter(sb, 'ia_training_dataset', (q: any) => q.eq('module', 'rapport-transmis')),
+      compter(sb, 'ia_training_dataset', (q: any) => q.eq('module', 'pac-mise-en-oeuvre')),
+      compter(sb, 'ia_training_dataset', (q: any) => q.eq('module', 'suivi-ecart')),
       compter(sb, 'ml_samples'),
       compter(sb, 'prediction_suivi'),
       compter(sb, 'prediction_suivi', (q: any) => q.or('verifie_3m.eq.true,verifie_6m.eq.true')),
@@ -67,6 +69,8 @@ export async function GET(request: Request) {
       pairesEcarts: paires,
       preuvesTranscrites: preuves,
       rapportsTransmis: rapports,
+      evaluationsPac: evalPac,
+      suivisEcarts: suivis,
       mlSamples: ml,
       predictionsSuivies: suivies,
       predictionsVerifiees: verifiees,

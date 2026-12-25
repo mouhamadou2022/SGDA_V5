@@ -15,6 +15,7 @@ import { detectAllTriggers } from '@/lib/risque/triggers'
 import { detectSurcharge, detectC1Bas } from '@/lib/risque/aggravators'
 import { normalizePlanningType } from '@/lib/planning'
 import { releveChecklistPAC, releveChecklistEcarts, prochaineEcheanceActions } from '@/lib/domaines'
+import { extraireImpactChecklists, niveauEffectifEcart } from '@/lib/risque/impactChecklists'
 import { modelCache } from '@/lib/risque/modelCache'
 import { lireReglesMetier } from '@/lib/parametres/reglesMetier'
 import {
@@ -55,8 +56,8 @@ export interface PlanningGeneratorParams {
   type_entite?: string
   /** Plannings existants (toutes années) pour carry-over, quota et anti-doublon. */
   planningsActifs?: Planning[]
-  /** Surveillances pour déterminer la clôture réelle d'un planning. */
-  surveillances?: SurveillanceLikePertinence[]
+  /** Surveillances pour déterminer la clôture réelle d'un planning et lire les checklists PAC/Suivi signées. */
+  surveillances?: Array<SurveillanceLikePertinence & Record<string, any>>
   /** Suggestions AERORISQ en attente, intégrées au même arbitrage annuel. */
   suggestionsAerorisq?: IaSuggestion[]
   /** Propositions précédemment refusées (anti-régénération). */
@@ -81,8 +82,12 @@ export function genererPlanning(params: PlanningGeneratorParams): PlanningPropos
   const exclureSGS = (d: string) => !(d === 'SGS' && !sgsApplicable)
 
   const ecartsNonClotures = ecartsActifs.filter(e => e.statut !== 'cloture')
-  const nbEcartsCritiques = ecartsNonClotures.filter(e => e.niveau_risque === 'critique').length
-  const nbEcartsEleves = ecartsNonClotures.filter(e => e.niveau_risque === 'eleve').length
+  // Effets des checklists PAC / Suivi signées (progression, conclusions,
+  // risque résiduel) : même extraction que le moteur de profil.
+  const impactChecklists = extraireImpactChecklists(surveillances, { aerodromeId, ecarts: ecartsActifs })
+  const niveauEcart = (e: Ecart): string => niveauEffectifEcart(e, impactChecklists) || e.niveau_risque
+  const nbEcartsCritiques = ecartsNonClotures.filter(e => niveauEcart(e) === 'critique').length
+  const nbEcartsEleves = ecartsNonClotures.filter(e => niveauEcart(e) === 'eleve').length
   const nbDelaisDepasses = ecartsNonClotures.filter(e => {
     const deadline = e.evaluation_pac?.deadline || e.validation_preuves?.deadline || e.delai_regularisation
     return !!deadline && new Date(deadline).getTime() < Date.now()
@@ -100,6 +105,8 @@ export function genererPlanning(params: PlanningGeneratorParams): PlanningPropos
     ecartsEleves: nbEcartsEleves,
     delaisDepasses: nbDelaisDepasses,
     aPacEnRetard,
+    progressionPac: impactChecklists.pac.progressionMoyenne,
+    pacEnSouffrance: impactChecklists.pac.enDifficulte,
   }
 
   const avecPertinence = (
@@ -231,6 +238,8 @@ export function genererPlanning(params: PlanningGeneratorParams): PlanningPropos
   // ── SOURCE 1 : Profil de risque → maintien / périodique / audit ──
   if (profilRisque) {
     const hasPendingPac = ecartsNonClotures.some(e => e.pac && ['pac_attendu', 'pac_soumis'].includes(e.statut))
+      || impactChecklists.pac.enDifficulte > 0
+      || (impactChecklists.pac.progressionMoyenne !== null && impactChecklists.pac.progressionMoyenne < 60)
     const isCertPhase = historiqueSurveillances.some(h => normalizePlanningType(h.type) === 'certification')
 
     const riskLevel = profilRisque.niveau === 'critique' ? 'critique'
@@ -256,7 +265,7 @@ export function genererPlanning(params: PlanningGeneratorParams): PlanningPropos
     }
 
     // Contexte de modulation (triggers + aggravants) issu des signaux disponibles
-    const signaux = computeSignauxContexte(ecartsActifs, historiqueSurveillances, profilRisque)
+    const signaux = computeSignauxContexte(ecartsActifs, historiqueSurveillances, profilRisque, impactChecklists)
 
     const freqResult = computeFinalFrequency({
       riskLevel,
@@ -348,19 +357,27 @@ export function genererPlanning(params: PlanningGeneratorParams): PlanningPropos
   if (ecartsASuivre.length > 0) {
     const debut = new Date(annee, 0, 15)
     const fin = new Date(annee, 0, 16)
-    const ecartsDetails = ecartsASuivre.map(e => `Écart ${e.reference} : ${e.libelle?.substring(0, 80) || 'sans libellé'} (${e.niveau_risque}, statut: ${e.statut})`)
+    const ecartsDetails = ecartsASuivre.map(e => {
+      const niveau = niveauEcart(e)
+      const ev = impactChecklists.evaluations.find(x =>
+        (x.ecartId && e.id && x.ecartId === e.id) || x.reference === e.reference)
+      const complement = ev?.risqueResiduel || ev?.conclusion
+        ? ` — évaluation: ${ev.conclusion || 'en cours'}${ev.risqueResiduel ? `, résiduel: ${ev.risqueResiduel}` : ''}`
+        : ''
+      return `Écart ${e.reference} : ${e.libelle?.substring(0, 80) || 'sans libellé'} (${niveau}, statut: ${e.statut}${complement})`
+    })
     propositions.push(avecPertinence({
       aerodrome_id: aerodromeId, type: 'suivi_ecarts', date_debut: debut.toISOString(), date_fin: fin.toISOString(),
       portee: [...new Set(ecartsASuivre.map(e => e.domaine).filter(Boolean))] as string[],
       equipe_ids: [], chef_id: '', statut: 'planifiee',
-      priorite: ecartsASuivre.some(e => e.niveau_risque === 'critique') ? 'critique' : 'haute',
+      priorite: ecartsASuivre.some(e => niveauEcart(e) === 'critique') ? 'critique' : 'haute',
       objectifs: `[CARRY-OVER] Suivi de ${ecartsASuivre.length} écart(s).\n${ecartsDetails.join('\n')}`,
       est_proposition: true, annee_cible: annee,
       source: { type: 'carryover_ecart', raison: `${ecartsASuivre.length} écart(s) nécessitent un suivi`, details: ecartsASuivre.map(e => e.reference) },
       sort_order: 1,
     }, {
-      ecartsCritiques: ecartsASuivre.filter(e => e.niveau_risque === 'critique').length,
-      ecartsEleves: ecartsASuivre.filter(e => e.niveau_risque === 'eleve').length,
+      ecartsCritiques: ecartsASuivre.filter(e => niveauEcart(e) === 'critique').length,
+      ecartsEleves: ecartsASuivre.filter(e => niveauEcart(e) === 'eleve').length,
     }))
   }
 
@@ -381,19 +398,46 @@ export function genererPlanning(params: PlanningGeneratorParams): PlanningPropos
     const fin = new Date(debut.getTime() + 86400000)
     const pacDetails = pacsASuivre.map(e => {
       const actions = (e.pac?.actions || []).map(a => `  → ${a.description?.substring(0, 60)} (resp: ${a.responsable})`).join('\n')
-      return `Écart ${e.reference} — PAC v${e.pac?.version || '?'} :\n${actions}`
+      const ev = impactChecklists.evaluations.find(x =>
+        (x.ecartId && e.id && x.ecartId === e.id) || x.reference === e.reference)
+      const suiviPac = ev
+        ? `\n  [Checklist PAC] progression: ${ev.progression != null ? `${Math.round(ev.progression)} %` : 'non renseignée'}`
+          + `${ev.scoreCriteres != null ? `, critères: ${Math.round(ev.scoreCriteres)} %` : ''}`
+          + `${ev.conclusion ? `, conclusion: ${ev.conclusion}` : ''}`
+          + `${ev.risqueResiduel ? `, risque résiduel: ${ev.risqueResiduel}` : ''}`
+        : ''
+      return `Écart ${e.reference} (${niveauEcart(e)}) — PAC v${e.pac?.version || '?'} :\n${actions}${suiviPac}`
     })
+    const souffrancePac = pacsASuivre.filter(e => {
+      const ev = impactChecklists.evaluations.find(x =>
+        (x.ecartId && e.id && x.ecartId === e.id) || x.reference === e.reference)
+      return ev?.conclusion === 'NS'
+        || ev?.suiteDonnee === 'suivi_renforce'
+        || (typeof ev?.progression === 'number' && ev.progression < 50)
+    }).length
+    const progressionMoyennePac = (() => {
+      const vals = pacsASuivre
+        .map(e => impactChecklists.evaluations.find(x =>
+          (x.ecartId && e.id && x.ecartId === e.id) || x.reference === e.reference))
+        .map(ev => ev?.progression)
+        .filter((v): v is number => typeof v === 'number')
+      if (vals.length === 0) return impactChecklists.pac.progressionMoyenne
+      return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length)
+    })()
     propositions.push(avecPertinence({
       aerodrome_id: aerodromeId, type: 'mise_oeuvre_pac', date_debut: debut.toISOString(), date_fin: fin.toISOString(),
       portee: [...new Set(pacsASuivre.map(e => e.domaine).filter(Boolean))] as string[],
-      equipe_ids: [], chef_id: '', statut: 'planifiee', priorite: 'haute',
+      equipe_ids: [], chef_id: '', statut: 'planifiee',
+      priorite: pacsASuivre.some(e => niveauEcart(e) === 'critique') ? 'critique' : 'haute',
       objectifs: `[CARRY-OVER] Vérification ${pacsASuivre.length} PAC.\n${pacDetails.join('\n\n')}`,
       est_proposition: true, annee_cible: annee,
       source: { type: 'carryover_pac', raison: `${pacsASuivre.length} PAC sans preuves validées`, details: pacsASuivre.map(e => e.reference) },
       sort_order: 2,
     }, {
-      ecartsCritiques: pacsASuivre.filter(e => e.niveau_risque === 'critique').length,
-      ecartsEleves: pacsASuivre.filter(e => e.niveau_risque === 'eleve').length,
+      ecartsCritiques: pacsASuivre.filter(e => niveauEcart(e) === 'critique').length,
+      ecartsEleves: pacsASuivre.filter(e => niveauEcart(e) === 'eleve').length,
+      progressionPac: progressionMoyennePac,
+      pacEnSouffrance: souffrancePac,
     }))
   }
 
@@ -527,9 +571,13 @@ function computeSignauxContexte(
   ecartsActifs: Ecart[],
   historiqueSurveillances: { type: string; date: string; domaines: string[]; score?: number }[],
   profilRisque: ProfilRisque,
+  impactChecklists?: ReturnType<typeof extraireImpactChecklists>,
 ): { hasTriggers: boolean; hasAggravators: boolean; raisons: string[] } {
   const actifs = ecartsActifs.filter(e => e.statut !== 'cloture')
-  const nbEcartsCritiques = actifs.filter(e => e.niveau_risque === 'critique').length
+  const nbEcartsCritiques = actifs.filter(e =>
+    (impactChecklists ? niveauEffectifEcart(e, impactChecklists) : null) === 'critique'
+    || (!impactChecklists && e.niveau_risque === 'critique'),
+  ).length
   const now = Date.now()
 
   const nbDelaisDepasses = actifs.filter(e => {
@@ -556,11 +604,16 @@ function computeSignauxContexte(
     detectSurcharge(actifs.length),
     detectC1Bas(profilRisque.c1),
   ].filter(a => a.actif)
+  const pacEnSouffrance = impactChecklists?.pac.enDifficulte || 0
+  const raisonsAggravants = aggravatorsRetenus.map(f => f.description)
+  if (pacEnSouffrance > 0) {
+    raisonsAggravants.push(`${pacEnSouffrance} PAC en difficulté (checklist mise en œuvre PAC)`)
+  }
 
   return {
     hasTriggers: triggersRetenus.length > 0,
-    hasAggravators: aggravatorsRetenus.length > 0,
-    raisons: [...triggersRetenus, ...aggravatorsRetenus].map(f => f.description),
+    hasAggravators: aggravatorsRetenus.length > 0 || pacEnSouffrance > 0,
+    raisons: [...triggersRetenus.map(f => f.description), ...raisonsAggravants],
   }
 }
 

@@ -22,6 +22,8 @@ export interface CompteursDataset {
   pairesEcarts: number | null
   preuvesTranscrites: number | null
   rapportsTransmis: number | null
+  evaluationsPac: number | null
+  suivisEcarts: number | null
   mlSamples: number | null
   predictionsSuivies: number | null
   predictionsVerifiees: number | null
@@ -69,18 +71,21 @@ export async function lirePrecisionPredictions(): Promise<PrecisionPredictions> 
 }
 
 export async function lireCompteursDataset(): Promise<CompteursDataset> {
-  const [exemples, paires, preuves, rapports, ml, suivies, verifiees] = await Promise.all([
+  const [exemples, paires, preuves, rapports, evalPac, suivis, ml, suivies, verifiees] = await Promise.all([
     compter('ia_training_dataset'),
     compter('ia_training_dataset', q => q.eq('module', 'ecart-resolu')),
     compter('ia_training_dataset', q => q.eq('module', 'preuve-transcrite')),
     compter('ia_training_dataset', q => q.eq('module', 'rapport-transmis')),
+    compter('ia_training_dataset', q => q.eq('module', 'pac-mise-en-oeuvre')),
+    compter('ia_training_dataset', q => q.eq('module', 'suivi-ecart')),
     compter('ml_samples'),
     compter('prediction_suivi'),
     compter('prediction_suivi', q => q.or('verifie_3m.eq.true,verifie_6m.eq.true')),
   ])
   return {
     exemplesValides: exemples, pairesEcarts: paires, preuvesTranscrites: preuves,
-    rapportsTransmis: rapports, mlSamples: ml, predictionsSuivies: suivies, predictionsVerifiees: verifiees,
+    rapportsTransmis: rapports, evaluationsPac: evalPac, suivisEcarts: suivis,
+    mlSamples: ml, predictionsSuivies: suivies, predictionsVerifiees: verifiees,
   }
 }
 

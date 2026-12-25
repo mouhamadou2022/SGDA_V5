@@ -16,6 +16,7 @@ import { calculeMalusC3, type AmdecAnalyse } from './amdecEngine'
 import { computeInfrastructureComplexite, applyComplexiteC3, type InfrastructureComplexite } from './infrastructureComplexite'
 import { normaliserScoreSgs } from '@/lib/utils'
 import { getNiveauFromScore } from '@/lib/config'
+import { extraireImpactChecklists, niveauEffectifEcart } from './impactChecklists'
 // Type canonique unique (lib/risque/types.ts). Le niveau d'un profil utilise
 // le sous-ensemble 4 niveaux ; 'tres_faible' est réservé aux cellules de la
 // matrice 5×5 et à la fréquence de base.
@@ -70,6 +71,14 @@ export interface ComputeProfilScoreOutput {
   niveau: NiveauRisque
   /** Vrai si au moins un ajustement C3 a été appliqué. */
   c3Ajuste: boolean
+  /** Effets des checklists PAC / Suivi des écarts intégrés au calcul. */
+  checklistsImpact?: {
+    pacEfficacite: number | null
+    pacProgression: number | null
+    suiviScore: number | null
+    evaluations: number
+    ecartsRisqueAjuste: number
+  }
 }
 
 const saniC = (v: number, fb: number) => (Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : fb)
@@ -83,6 +92,9 @@ export function computeProfilScore(input: ComputeProfilScoreInput): ComputeProfi
   const maturiteSGS = sgsNonApplicable ? 0 : normaliserScoreSgs(aerodrome?.maturite_sgs, 50)
   const c1 = saniC(calculateC1(maturiteSGS, scoreC1Enquetes, aerodrome?.statut_sgs || undefined), 50)
 
+  // Effets des checklists signées PAC / Suivi des écarts (même moteur store/cron).
+  const impactChecklists = extraireImpactChecklists(surveillances, { ecarts })
+
   // C2 : dégradée par l'âge de l'aérodrome si pas d'écarts actifs
   let c2 = saniC(calculateC2FromEcarts(ecarts), 50)
   const ecartsActifs = ecarts.filter((e: any) => e.statut !== 'cloture')
@@ -90,6 +102,11 @@ export function computeProfilScore(input: ComputeProfilScoreInput): ComputeProfi
     const ageJours = ((now ?? Date.now()) - new Date(aerodrome.created_at).getTime()) / 86400000
     if (ageJours > 365) c2 = Math.min(c2, 70)
     if (ageJours > 730) c2 = Math.min(c2, 55)
+  }
+  // Efficacité réelle de mise en œuvre des PAC (progression + critères +
+  // conclusion SA/NS) : module C2 sans écraser la base délais/notes.
+  if (impactChecklists.pac.efficacite !== null) {
+    c2 = saniC(Math.round(c2 * 0.6 + impactChecklists.pac.efficacite * 0.4), c2)
   }
 
   // C3 : toutes les surveillances terminées (checklist_signee, transmise, archivee)
@@ -121,7 +138,17 @@ export function computeProfilScore(input: ComputeProfilScoreInput): ComputeProfi
       : 30
   const c3 = saniC(applyComplexiteC3(c3Brut, complexiteInfra), 30)
 
-  const c4 = saniC(calculateC4FromEcarts(ecarts), 50)
+  // C4 : la charge critique utilise le risque résiduel évalué par les
+  // checklists Suivi / PAC (hausse ou baisse), une conclusion NS ne pouvant
+  // jamais abaisser le risque initial.
+  let ecartsRisqueAjuste = 0
+  const ecartsPourC4 = ecarts.map((e: any) => {
+    const niveauEffectif = niveauEffectifEcart(e, impactChecklists)
+    if (!niveauEffectif || niveauEffectif === e.niveau_risque) return e
+    ecartsRisqueAjuste++
+    return { ...e, niveau_risque: niveauEffectif }
+  })
+  const c4 = saniC(calculateC4FromEcarts(ecartsPourC4), 50)
   const c5 = saniC(
     calculateC5(evenements.map((e: any) => ({
       gravite: (e.gravite ?? 'moyen') as string,
@@ -155,7 +182,16 @@ export function computeProfilScore(input: ComputeProfilScoreInput): ComputeProfi
   // Seuils uniques (lib/config.ts) — ne pas recopier ici.
   const niveau = getNiveauFromScore(scoreGlobal)
 
-  return { c1, c2, c3Base, c3: c3Final, c4, c5, scoreGlobal, sgsNonApplicable, niveau, c3Ajuste }
+  return {
+    c1, c2, c3Base, c3: c3Final, c4, c5, scoreGlobal, sgsNonApplicable, niveau, c3Ajuste,
+    checklistsImpact: {
+      pacEfficacite: impactChecklists.pac.efficacite,
+      pacProgression: impactChecklists.pac.progressionMoyenne,
+      suiviScore: impactChecklists.suivi.scoreTerrain,
+      evaluations: impactChecklists.evaluations.length,
+      ecartsRisqueAjuste,
+    },
+  }
 }
 
 // Malus AMDEC : modes de défaillance à criticité élevée non corrigés → dégrade C3.

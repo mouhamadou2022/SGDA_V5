@@ -67,6 +67,10 @@ export interface SignauxPertinence {
   aPacEnRetard?: boolean
   /** Jours de retard de la mission reportée / de l'échéance. */
   joursRetard?: number
+  /** Progression moyenne des actions PAC (0-100) issue des checklists signées. */
+  progressionPac?: number | null
+  /** Nombre de PAC en difficulté (conclusion NS, suivi renforcé ou progression < 50 %). */
+  pacEnSouffrance?: number
   /** Confiance d'une suggestion AERORISQ (0-1). */
   confiance?: number
   /** Nombre de jours avant l'échéance réglementaire. */
@@ -200,6 +204,20 @@ export function calculerPertinence(
         score += 8
         justifications.push('Au moins un PAC est en retard')
       }
+      const souffrance = signaux.pacEnSouffrance || 0
+      if (souffrance > 0) {
+        score += Math.min(16, souffrance * 8)
+        justifications.push(`${souffrance} PAC en difficulté (non satisfait, suivi renforcé ou progression faible)`)
+      }
+      if (typeof signaux.progressionPac === 'number') {
+        if (signaux.progressionPac < 50) {
+          score += 8
+          justifications.push(`Progression PAC faible (${Math.round(signaux.progressionPac)} %)`)
+        } else if (signaux.progressionPac >= 80) {
+          score -= 5
+          justifications.push(`Progression PAC élevée (${Math.round(signaux.progressionPac)} %)`)
+        }
+      }
       justifications.push(source.raison)
       break
     }
@@ -226,6 +244,10 @@ export function calculerPertinence(
       if ((signaux.delaisDepasses || 0) > 0) {
         score += 4
         justifications.push(`${signaux.delaisDepasses} délai(s) dépassé(s)`)
+      }
+      if ((signaux.pacEnSouffrance || 0) > 0) {
+        score += Math.min(10, (signaux.pacEnSouffrance || 0) * 5)
+        justifications.push(`${signaux.pacEnSouffrance} PAC en difficulté`)
       }
       justifications.push(source.raison)
       impact = 'Défaillance potentielle non détectée si l’aérodrome n’est pas surveillé dans l’année.'

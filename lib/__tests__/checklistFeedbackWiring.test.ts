@@ -108,4 +108,152 @@ describe('signature checklist → échantillon ML', () => {
     expect(payload.contexte.items_evalues).toBe(1)
     expect(payload.contexte.taux_conformite_global).toBe(100)
   })
+
+  test('signature PAC seule : échantillon ML + dataset + feedback PAC alimentés', async () => {
+    const { checklistFeedbackEngine } = await import('../ia/agents/checklistFeedbackEngine')
+    const fetchMock = jest.fn(async (_url: unknown, _init: unknown) => ({ ok: true, json: async () => ({ ok: true }) }))
+    ;(global as { fetch?: unknown }).fetch = fetchMock
+    const enregistrerFeedbackPAC = jest.fn()
+
+    useAppStore.setState({
+      utilisateurs: [{ id: 'u1', role: 'inspector', type_inspecteur: 'inspecteur_principal' }],
+      inspecteurs: [],
+      surveillances: [{
+        id: 's-pac-ml',
+        aerodrome_id: 'a1',
+        type: 'mise_oeuvre_pac',
+        portee: ['PHY'],
+        statut: 'checklist_signee',
+        score_global: null,
+        equipe_ids: ['u1'],
+        chef_id: 'u1',
+        date_debut: '2026-12-20',
+        date_fin: '2026-12-21',
+        created_at: '',
+        updated_at: '',
+        signatures_checklist: [{
+          signataire_id: 'u1', signataire_nom: 'Inspecteur Test',
+          signature_url: 'data:image/png;base64,xxx',
+          date_signature: '2026-12-20T10:00:00Z', checklist: 'pac',
+        }],
+        checklist_pac: {
+          items: [{
+            type: 'action_pac', reference: 'EC-1', resultat: 'SA',
+            evaluation_action: {
+              realisation: true, conformitePAC: true, efficacite: true,
+              perennite: true, preuves: true, effetsSecondaires: true,
+              score: 100, decision: 'validee',
+            },
+          }],
+          evaluations_pac: { 'EC-1': { conclusion: 'SA', suite_donnee: 'cloturer' } },
+        },
+      }],
+      ecarts: [{
+        id: 'e1', aerodrome_id: 'a1', reference: 'EC-1', domaine: 'PHY',
+        niveau_risque: 'moyen', statut: 'pac_accepte', delai_regularisation: '2026-12-31',
+      }],
+      ecartsRedaction: [],
+      checklistMemoryRecords: [],
+      checklistHierarchy: {},
+      checklistItems: {},
+      profilsRisque: {
+        a1: {
+          aerodrome_id: 'a1', score_global: 72, niveau: 'moyen',
+          c1: 60, c2: 65, c3: 70, c4: 75, c5: 80,
+          prediction_3m: 72, prediction_6m: 72, tendance: 'stable', computed_at: '',
+        },
+      },
+      getDelegationsBySurveillance: () => [],
+      getChecklistItemsFromHierarchy: () => [],
+      calculerProgression: () => 0,
+      recalculerProfilRisque: jest.fn(),
+      enregistrerFeedbackPAC,
+    } as unknown as Partial<ReturnType<typeof useAppStore.getState>>)
+
+    const report = await checklistFeedbackEngine.ingestSurveillanceResults('s-pac-ml')
+    expect(report).toBeTruthy()
+
+    const appelML = fetchMock.mock.calls.find(c => String(c[0]).includes('/api/ia/ml-samples')) as [string, { body: string }] | undefined
+    expect(appelML).toBeTruthy()
+    const payload = JSON.parse(appelML![1].body)
+    expect(payload.label).toBe('faible')
+    expect(payload.contexte.source_evaluation).toBe('pac')
+    expect(payload.contexte.checklists_pac.progression).toBe(100)
+    expect(payload.contexte.checklists_pac.conclusions_sa).toBe(1)
+
+    const appelTraining = fetchMock.mock.calls.find(c => String(c[0]).includes('/api/ia/training')) as [string, { body: string }] | undefined
+    expect(appelTraining).toBeTruthy()
+    expect(JSON.parse(appelTraining![1].body).module).toBe('pac-mise-en-oeuvre')
+    expect(enregistrerFeedbackPAC).toHaveBeenCalled()
+  })
+
+  test('signature Suivi des écarts seule : échantillon ML + dataset suivi alimentés', async () => {
+    const { checklistFeedbackEngine } = await import('../ia/agents/checklistFeedbackEngine')
+    const fetchMock = jest.fn(async (_url: unknown, _init: unknown) => ({ ok: true, json: async () => ({ ok: true }) }))
+    ;(global as { fetch?: unknown }).fetch = fetchMock
+
+    useAppStore.setState({
+      utilisateurs: [{ id: 'u1', role: 'inspector', type_inspecteur: 'inspecteur_principal' }],
+      inspecteurs: [],
+      surveillances: [{
+        id: 's-suivi-ml',
+        aerodrome_id: 'a1',
+        type: 'suivi_ecarts',
+        portee: ['PHY'],
+        statut: 'checklist_signee',
+        score_global: null,
+        equipe_ids: ['u1'],
+        chef_id: 'u1',
+        date_debut: '2026-12-20',
+        date_fin: '2026-12-21',
+        created_at: '',
+        updated_at: '',
+        signatures_checklist: [{
+          signataire_id: 'u1', signataire_nom: 'Inspecteur Test',
+          signature_url: 'data:image/png;base64,xxx',
+          date_signature: '2026-12-20T10:00:00Z', checklist: 'suivi_ecarts',
+        }],
+        checklist_suivi_ecarts: {
+          items: [{
+            ecart_id: 'e2', reference: 'EC-2', domaine: 'PHY',
+            conclusion: 'SA', risque_initial: 'eleve', risque_residuel: 'faible',
+            statut_mesure: 'realisee',
+          }],
+        },
+      }],
+      ecarts: [{
+        id: 'e2', aerodrome_id: 'a1', reference: 'EC-2', domaine: 'PHY',
+        niveau_risque: 'eleve', statut: 'ouvert', delai_regularisation: '2026-12-31',
+      }],
+      ecartsRedaction: [],
+      checklistMemoryRecords: [],
+      checklistHierarchy: {},
+      checklistItems: {},
+      profilsRisque: {
+        a1: {
+          aerodrome_id: 'a1', score_global: 72, niveau: 'moyen',
+          c1: 60, c2: 65, c3: 70, c4: 75, c5: 80,
+          prediction_3m: 72, prediction_6m: 72, tendance: 'stable', computed_at: '',
+        },
+      },
+      getDelegationsBySurveillance: () => [],
+      getChecklistItemsFromHierarchy: () => [],
+      calculerProgression: () => 0,
+      recalculerProfilRisque: jest.fn(),
+    } as unknown as Partial<ReturnType<typeof useAppStore.getState>>)
+
+    const report = await checklistFeedbackEngine.ingestSurveillanceResults('s-suivi-ml')
+    expect(report).toBeTruthy()
+    const appelML = fetchMock.mock.calls.find(c => String(c[0]).includes('/api/ia/ml-samples')) as [string, { body: string }] | undefined
+    expect(appelML).toBeTruthy()
+    const payload = JSON.parse(appelML![1].body)
+    expect(payload.label).toBe('faible')
+    expect(payload.contexte.source_evaluation).toBe('suivi')
+    expect(payload.contexte.checklists_suivi.conclusions_sa).toBe(1)
+    expect(payload.contexte.checklists_suivi.score_terrain).toBe(100)
+
+    const appelTraining = fetchMock.mock.calls.find(c => String(c[0]).includes('/api/ia/training')) as [string, { body: string }] | undefined
+    expect(appelTraining).toBeTruthy()
+    expect(JSON.parse(appelTraining![1].body).module).toBe('suivi-ecart')
+  })
 })

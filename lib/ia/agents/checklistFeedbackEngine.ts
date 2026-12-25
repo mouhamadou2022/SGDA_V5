@@ -16,6 +16,11 @@ import { weightController } from '@/lib/ia/weightController'
 import type { DecisionOutcome } from '@/lib/ia/evaluateOutcomes'
 import { advancedModels } from '@/lib/store/models'
 import { profilToFeatures, scoreToLabel } from '@/lib/risque/randomForest'
+import {
+  extraireImpactChecklists,
+  type ResumePacSurveillance,
+  type ResumeSuiviSurveillance,
+} from '@/lib/risque/impactChecklists'
 
 export interface ChecklistFeedbackReport {
   surveillanceId: string
@@ -71,9 +76,34 @@ export function extraireItemsHierarchie(
   return items
 }
 
+function resumePacContexte(pac: ResumePacSurveillance) {
+  return {
+    nb_items: pac.nbItems,
+    progression: pac.progression,
+    progression_mesures: pac.progressionMesures,
+    score_criteres: pac.scoreCriteres,
+    efficacite: pac.efficacite,
+    conclusions_sa: pac.conclusionsSa,
+    conclusions_ns: pac.conclusionsNs,
+    mesures_sa: pac.mesuresSa,
+    mesures_ns: pac.mesuresNs,
+  }
+}
+
+function resumeSuiviContexte(suivi: ResumeSuiviSurveillance) {
+  return {
+    nb_items: suivi.nbItems,
+    score_terrain: suivi.scoreTerrain,
+    conclusions_sa: suivi.conclusionsSa,
+    conclusions_ns: suivi.conclusionsNs,
+    en_difficulte: suivi.enDifficulte,
+  }
+}
+
 export class ChecklistFeedbackEngine {
   private initialized = false
   private processedSurveillances = new Set<string>()
+  private processedPacLearning = new Set<string>()
 
   async init(): Promise<void> {
     await decisionTracker.initFromIDB()
@@ -137,7 +167,16 @@ export class ChecklistFeedbackEngine {
     aerodromeId: string,
     surveillanceId: string,
     profil: ProfilRisque | undefined,
-    domaines: DomaineConformiteResult[]
+    domaines: DomaineConformiteResult[],
+    extras?: {
+      pac?: ResumePacSurveillance
+      suivi?: ResumeSuiviSurveillance
+      scoreTerrain?: number | null
+      totalSA?: number
+      totalNS?: number
+      itemsEvalues?: number
+      source?: string
+    },
   ): Promise<void> {
     if (!profil) {
       console.log('[ChecklistFeedback] Pas de profil de risque — échantillon ML ignoré')
@@ -145,17 +184,24 @@ export class ChecklistFeedbackEngine {
     }
     if (this.processedSurveillances.has(surveillanceId)) return
 
-    const totalSA = domaines.reduce((s, d) => s + d.saCount, 0)
-    const totalNS = domaines.reduce((s, d) => s + d.nsCount, 0)
+    const totalSAStandard = domaines.reduce((s, d) => s + d.saCount, 0)
+    const totalNSStandard = domaines.reduce((s, d) => s + d.nsCount, 0)
+    const denomStandard = totalSAStandard + totalNSStandard
+    const totalSA = denomStandard > 0 ? totalSAStandard : (extras?.totalSA ?? 0)
+    const totalNS = denomStandard > 0 ? totalNSStandard : (extras?.totalNS ?? 0)
     const denom = totalSA + totalNS
-    if (denom === 0) {
+    const scoreTerrainExtra = extras?.scoreTerrain
+    if (denom === 0 && (scoreTerrainExtra == null || !Number.isFinite(scoreTerrainExtra))) {
       console.log('[ChecklistFeedback] Aucun item SA/NS — échantillon ML ignoré')
       return
     }
     this.processedSurveillances.add(surveillanceId)
 
-    // Vérité terrain : taux de conformité global → même échelle que scoreToLabel
-    const tauxConformite = Math.round((totalSA / denom) * 100)
+    // Vérité terrain : conformité standard ou efficacité PAC / Suivi des écarts
+    // → même échelle que scoreToLabel (100 = risque faible).
+    const tauxConformite = scoreTerrainExtra != null && Number.isFinite(scoreTerrainExtra)
+      ? Math.round(Math.max(0, Math.min(100, scoreTerrainExtra)))
+      : Math.round((totalSA / denom) * 100)
     const niveauTerrain = scoreToLabel(tauxConformite)
 
     // 1) Random Forest locale (IndexedDB navigateur) — déclenche l'auto-entraînement à ≥ 20 échantillons
@@ -186,11 +232,14 @@ export class ChecklistFeedbackEngine {
             taux_conformite_global: tauxConformite,
             total_sa: totalSA,
             total_ns: totalNS,
-            items_evalues: denom,
+            items_evalues: extras?.itemsEvalues ?? denom,
             score_formule: profil.score_global,
             niveau_formule: profil.niveau,
             domaines: domaines.map((d) => ({ domaine: d.domaine, taux: d.tauxConformite, niveau: d.niveau })),
             qualite_redactionnelle: qualiteRedaction,
+            source_evaluation: extras?.source || 'standard',
+            ...(extras?.pac ? { checklists_pac: resumePacContexte(extras.pac) } : {}),
+            ...(extras?.suivi ? { checklists_suivi: resumeSuiviContexte(extras.suivi) } : {}),
           },
         }),
       }).catch((e) => {
@@ -239,19 +288,80 @@ export class ChecklistFeedbackEngine {
       }
     }
 
-    if (items.length === 0) {
+    const aStandard = items.length > 0
+    if (!aStandard) {
+      console.log(`[ChecklistFeedback] ${surveillanceId}: aucun item standard — recherche PAC/Suivi`)
+    }
+
+    const domaines = aStandard ? computeDomaineConformite(items) : []
+    if (aStandard) {
+      console.log(`[ChecklistFeedback] ${surveillanceId}: ${items.length} items, ${domaines.length} domaines`)
+    }
+
+    // Checklists PAC et Suivi des écarts : progression, critères, conclusions
+    // et risque résiduel alimentent le même cycle ML que la checklist standard.
+    const impactChecklists = extraireImpactChecklists([surveillance], {
+      inclureNonSignees: true,
+      ecarts: store.ecarts,
+    })
+    const resumeSurv = impactChecklists.parSurveillance[surveillanceId]
+    const pac = resumeSurv?.pac
+    const suivi = resumeSurv?.suivi
+    const aPac = !!pac && (pac.evaluations.length > 0 || pac.nbItems > 0)
+    const aSuivi = !!suivi && suivi.nbItems > 0
+    if (!aStandard && !aPac && !aSuivi) {
       console.log(`[ChecklistFeedback] Aucun résultat pour surveillance ${surveillanceId}`)
       return null
     }
 
-    const domaines = computeDomaineConformite(items)
-    console.log(`[ChecklistFeedback] ${surveillanceId}: ${items.length} items, ${domaines.length} domaines`)
+    const totalSAStandard = domaines.reduce((s, d) => s + d.saCount, 0)
+    const totalNSStandard = domaines.reduce((s, d) => s + d.nsCount, 0)
+    const denomStandard = totalSAStandard + totalNSStandard
+    const tauxStandard = denomStandard > 0 ? Math.round((totalSAStandard / denomStandard) * 100) : null
+    const scorePac = aPac && pac
+      ? (pac.efficacite ?? pac.progression ?? pac.scoreCriteres)
+      : null
+    const scoreSuivi = aSuivi && suivi ? suivi.scoreTerrain : null
+    const scoresDisponibles = [tauxStandard, scorePac, scoreSuivi]
+      .filter((v): v is number => v != null && Number.isFinite(v))
+    if (scoresDisponibles.length === 0) {
+      console.log(`[ChecklistFeedback] ${surveillanceId}: évaluations présentes mais aucune conclusion exploitable`)
+      return null
+    }
+    const scoreTerrainGlobal = Math.round(
+      scoresDisponibles.reduce((a, b) => a + b, 0) / scoresDisponibles.length,
+    )
+    const nbPacActions = aPac && pac
+      ? pac.evaluations.reduce((s, e) => s + (e.nbActions || 0), 0)
+      : 0
+    const nbSuiviItems = aSuivi && suivi ? suivi.nbItems : 0
+    const totalSA = denomStandard > 0
+      ? totalSAStandard
+      : (aPac && pac ? pac.evaluations.reduce((s, e) => s + (e.nbActionsSa || 0), 0) : 0)
+        + (aSuivi && suivi ? suivi.conclusionsSa : 0)
+    const totalNS = denomStandard > 0
+      ? totalNSStandard
+      : (aPac && pac ? pac.evaluations.reduce((s, e) => s + (e.nbActionsNs || 0), 0) : 0)
+        + (aSuivi && suivi ? suivi.conclusionsNs : 0)
+    const sourceEvaluation = [
+      aStandard ? 'standard' : null,
+      aPac ? 'pac' : null,
+      aSuivi ? 'suivi' : null,
+    ].filter(Boolean).join('+')
 
     // ── Échantillon ML labellisé terrain ──
     // Profil AVANT prise en compte des résultats (prédiction de la formule)
     // → conformité réellement constatée. Premier maillon réel de l'apprentissage.
     const profilAvant = store.profilsRisque?.[aerodromeId]
-    await this.enregistrerEchantillonML(aerodromeId, surveillanceId, profilAvant, domaines)
+    await this.enregistrerEchantillonML(aerodromeId, surveillanceId, profilAvant, domaines, {
+      pac: aPac ? pac : undefined,
+      suivi: aSuivi ? suivi : undefined,
+      scoreTerrain: scoreTerrainGlobal,
+      totalSA,
+      totalNS,
+      itemsEvalues: denomStandard + nbPacActions + nbSuiviItems,
+      source: sourceEvaluation,
+    })
 
     let decisionsCrees = 0
     const effectivenessParDomaine: ChecklistFeedbackReport['effectivenessParDomaine'] = []
@@ -291,6 +401,145 @@ export class ChecklistFeedbackEngine {
       evaluated_at: new Date().toISOString(),
       auto_evaluated: true,
     }))
+
+    // Résultats PAC / Suivi traités comme des décisions évaluées (mêmes
+    // décisionTracker + outcomes que la checklist standard).
+    const resultatsChecklists: Array<{
+      domaine: string
+      score: number
+      suggestionType: string
+      action: string
+      justification: string
+      decisionId: string
+      moduleTraining: string
+      texteTraining: string
+    }> = []
+    if (aPac && pac && scorePac != null) {
+      resultatsChecklists.push({
+        domaine: 'PAC',
+        score: scorePac,
+        suggestionType: 'resultat_checklist_pac',
+        action: `Mise en œuvre PAC : progression ${pac.progression != null ? `${Math.round(pac.progression)} %` : 'non renseignée'}${pac.scoreCriteres != null ? `, critères ${Math.round(pac.scoreCriteres)} %` : ''}`,
+        justification: `Conclusion SA: ${pac.conclusionsSa}, NS: ${pac.conclusionsNs}, PAC en difficulté: ${pac.evaluations.filter(e => e.conclusion === 'NS' || (typeof e.progression === 'number' && e.progression < 50)).length}`,
+        decisionId: `checklist-pac-${surveillanceId}`,
+        moduleTraining: 'pac-mise-en-oeuvre',
+        texteTraining: `Mise en œuvre PAC — surveillance ${surveillanceId} (${String(surveillance.type || '')}) : ${pac.nbItems} item(s), progression actions ${pac.progression != null ? `${Math.round(pac.progression)} %` : 'non renseignée'}, progression mesures ${pac.progressionMesures != null ? `${Math.round(pac.progressionMesures)} %` : 'non renseignée'}, critères ${pac.scoreCriteres != null ? `${Math.round(pac.scoreCriteres)} %` : 'non évalués'}, efficacité ${Math.round(scorePac)}/100, conclusions SA ${pac.conclusionsSa} / NS ${pac.conclusionsNs}, mesures SA ${pac.mesuresSa} / NS ${pac.mesuresNs}.`,
+      })
+    }
+    if (aSuivi && suivi && scoreSuivi != null) {
+      resultatsChecklists.push({
+        domaine: 'SUIVI_ECARTS',
+        score: scoreSuivi,
+        suggestionType: 'resultat_checklist_suivi',
+        action: `Suivi des écarts : ${suivi.conclusionsSa} SA, ${suivi.conclusionsNs} NS sur ${suivi.nbItems} écart(s)`,
+        justification: `Écarts en difficulté : ${suivi.enDifficulte}; risque résiduel moyen pris en compte par le moteur de profil`,
+        decisionId: `checklist-suivi-${surveillanceId}`,
+        moduleTraining: 'suivi-ecart',
+        texteTraining: `Suivi des écarts — surveillance ${surveillanceId} (${String(surveillance.type || '')}) : ${suivi.nbItems} écart(s) évalué(s), conclusions SA ${suivi.conclusionsSa} / NS ${suivi.conclusionsNs}, score terrain ${Math.round(scoreSuivi)}/100, en difficulté ${suivi.enDifficulte}.`,
+      })
+    }
+
+    for (const r of resultatsChecklists) {
+      const effectiveness = mapConformiteToEffectiveness(r.score)
+      effectivenessParDomaine.push({ domaine: r.domaine, taux: Math.round(r.score), effectiveness })
+      const record = decisionTracker.enregistrerDecision(aerodromeId, 'type_suggestion', {
+        suggestionType: r.suggestionType,
+        suggestionConfiance: Math.round(r.score),
+        recommendation: {
+          type: 'correctif',
+          domaine: r.domaine,
+          action: r.action,
+          justification: r.justification,
+          urgence: r.score < 50 ? 'immediate' : r.score < 80 ? '3_mois' : 'prochaine_mission',
+          confiance: Math.max(50, r.score),
+        },
+      })
+      decisionTracker.appliquer(record.id)
+      decisionTracker.evaluer(record.id, effectiveness, `Évaluation automatique depuis ${r.domaine} ${surveillanceId}`)
+      decisionsCrees++
+      outcomes.push({
+        decision_id: r.decisionId,
+        aerodrome_id: aerodromeId,
+        score_before: null,
+        score_after_6m: null,
+        delta: null,
+        effectiveness,
+        evaluated_at: new Date().toISOString(),
+        auto_evaluated: true,
+      })
+    }
+
+    // Alimentation du dataset d'entraînement (ia_training_dataset) et de
+    // l'apprentissage PAC : best-effort, jamais bloquant pour la signature.
+    for (const r of resultatsChecklists) {
+      try {
+        await authFetch('/api/ia/training', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            module: r.moduleTraining,
+            texte: r.texteTraining,
+            contexte: {
+              aerodrome_id: aerodromeId,
+              surveillance_id: surveillanceId,
+              source_evaluation: sourceEvaluation,
+              score_terrain: Math.round(r.score),
+            },
+          }),
+        })
+      } catch { /* dataset best-effort */ }
+    }
+
+    if (aPac && pac && profilAvant && !this.processedPacLearning.has(surveillanceId)) {
+      this.processedPacLearning.add(surveillanceId)
+      try {
+        const storeNow = useAppStore.getState()
+        if (typeof storeNow.enregistrerFeedbackPAC === 'function') {
+          const rawItems: any[] = Array.isArray((surveillance as any).checklist_pac?.items)
+            ? (surveillance as any).checklist_pac.items
+            : []
+          for (const ev of pac.evaluations) {
+            if (!ev.conclusion) continue
+            const ecart = (storeNow.ecarts || []).find(e =>
+              (ev.ecartId && e.id === ev.ecartId) || e.reference === ev.reference)
+            const criteres = new Set<string>()
+            for (const item of rawItems) {
+              if (String(item?.reference || 'SANS_REF') !== ev.reference || String(item?.type || '') === 'mesure_atténuation') continue
+              const ea = item?.evaluation_action || {}
+              for (const k of ['realisation', 'conformitePAC', 'efficacite', 'perennite', 'preuves', 'effetsSecondaires']) {
+                if (ea[k] === true) criteres.add(k)
+              }
+            }
+            const decisionInspecteur = ev.conclusion === 'SA' ? 'accepte' : 'refuse'
+            const decisionSysteme = (ev.progression ?? 50) >= 60 && (ev.scoreCriteres ?? 50) >= 60 ? 'accepte' : 'refuse'
+            const delai = ecart?.delai_regularisation
+              ? Math.ceil((new Date(ecart.delai_regularisation).getTime() - Date.now()) / 86400000)
+              : 30
+            storeNow.enregistrerFeedbackPAC(
+              ecart?.id || ev.ecartId || ev.reference,
+              aerodromeId,
+              {
+                score_global: profilAvant.score_global,
+                tendance: profilAvant.tendance || 'stable',
+                c4: profilAvant.c4,
+                nb_ecarts_critiques: (storeNow.ecarts || []).filter(e =>
+                  e.aerodrome_id === aerodromeId && e.statut !== 'cloture' && e.niveau_risque === 'critique').length,
+                type_inspection: String(surveillance.type || 'mise_oeuvre_pac'),
+                delai_restant: Number.isFinite(delai) ? delai : 30,
+              },
+              [],
+              [...criteres],
+              decisionSysteme,
+              decisionInspecteur,
+              decisionSysteme === decisionInspecteur ? 'oui' : 'peu',
+              `Checklist mise en œuvre PAC — ${ev.reference}`,
+            )
+          }
+        }
+      } catch (err) {
+        console.warn('[ChecklistFeedback] Feedback PAC non enregistré:', err)
+      }
+    }
 
     // Dimensions réelles du profil (état AVANT prise en compte des résultats) :
     // permet au recalibrage d'attribuer la décision à la dimension réellement
