@@ -8,6 +8,8 @@ import { ChecklistTableEditor } from '@/components/checklist-editor/ChecklistTab
 import { ChatIALateral } from '@/components/checklist-editor/ChatIALateral'
 import { fusionnerDomainesIA, domainesTouchesIA, domaineEstTouche } from '@/lib/checklistMerge'
 import { normaliserQuestionsEtReferences } from '@/lib/checklistNumerotation'
+import { regrouperHierarchieParDomaine } from '@/lib/checklistRegroupement'
+import { resumerDomainesChecklist } from '@/lib/checklistTemplatesOrganisation'
 import { SGSEvaluationContent } from '@/components/modules/surveillance/SGSEvaluation'
 import { buildSGSTemplateFromImport } from '@/lib/services/checklistParser'
 import { inspecteurVirtuel } from '@/lib/ia/agents/inspecteurVirtuelAgent'
@@ -16,7 +18,7 @@ import { SGS_COMPOSANTES_STRUCTURE } from '@/types/checklist'
 
 import { ArrowLeft, Save, CheckCircle2, RefreshCw, Search, FileText, AlertTriangle, XCircle, Brain, Sparkles, Loader2, FileDown, FileSpreadsheet, Shield, Undo2, Redo2 } from 'lucide-react'
 
-const VALID_TEMPLATE_TYPES = ['IT', 'SOP', 'QSC', 'SGS', 'VALIDATION_SITE'] as const
+const VALID_TEMPLATE_TYPES = ['IT', 'SOP', 'QSC', 'SGS', 'VALIDATION_SITE', 'HMG', 'COP', 'AUT'] as const
 
 function parseTemplateId(id: string): { type: string; code: string } | null {
   for (const t of VALID_TEMPLATE_TYPES) {
@@ -259,6 +261,20 @@ export default function KitChecklistEditorPage() {
   }, [domaines, id, templateInfo, setMasterChecklist])
 
   const isSgs = templateInfo?.type === 'SGS'
+
+  // Affichage groupé par domaine (OPS, PHY, SLI…) : un template reste un
+  // document unique, mais l'éditeur montre une seule table par domaine au
+  // lieu des sections brutes du document Word. Le regroupement est purement
+  // dérivé : tant que l'utilisateur ne modifie rien, la hiérarchie stockée
+  // n'est pas réécrite. Les SGS (composantes PAOE) ne sont pas regroupées.
+  const domainesAffiches = useMemo(
+    () => (isSgs ? domaines : (regrouperHierarchieParDomaine(domaines) || domaines)),
+    [domaines, isSgs],
+  )
+  const resumeDomainesAffiches = useMemo(
+    () => resumerDomainesChecklist(domainesAffiches),
+    [domainesAffiches],
+  )
 
   // Template SGS complet (fusion structure + metadata + edits persistés _sgsEditedTemplate)
   const sgsTemplate = useMemo(() => {
@@ -773,9 +789,41 @@ export default function KitChecklistEditorPage() {
               </div>
             )}
 
+            {resumeDomainesAffiches.length > 0 && (
+              <div className="sticky top-0 z-20 mb-3 rounded-xl border border-border bg-white/95 backdrop-blur px-3 py-2 shadow-sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-semibold text-foreground uppercase tracking-wide">
+                    Domaines ({resumeDomainesAffiches.length})
+                  </span>
+                  {resumeDomainesAffiches.map(d => (
+                    <button
+                      key={d.code}
+                      type="button"
+                      onClick={() => {
+                        window.dispatchEvent(new CustomEvent('sgda:open-checklist-domaine', { detail: d.code }))
+                        requestAnimationFrame(() => {
+                          const el = document.getElementById(`checklist-domaine-${d.code}`)
+                          el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                        })
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-brand/25 bg-brand-soft/40 px-2 py-1 text-[11px] font-medium text-brand hover:bg-brand-soft transition-colors"
+                      title={`Aller au domaine ${d.libelle}`}
+                    >
+                      {d.libelle}
+                      <span className="rounded bg-white/70 px-1 text-[10px] font-bold">{d.items}</span>
+                    </button>
+                  ))}
+                  <span className="ml-auto text-[11px] text-muted-foreground">
+                    Cliquer un domaine pour y accéder
+                  </span>
+                </div>
+              </div>
+            )}
+
             <ChecklistTableEditor
-              domaines={domaines}
+              domaines={domainesAffiches}
               onChange={setDomainesWithHistory}
+              navigationParDomaine
               onAddDomaine={(info) => {
                 setDomainesWithHistory(prev => [...prev, {
                   id: `dom-${Date.now()}`,

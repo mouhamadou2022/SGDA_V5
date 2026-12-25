@@ -19,6 +19,8 @@ export interface ChecklistTableEditorProps {
   onChange: (domaines: any[]) => void;
   readOnly?: boolean;
   onAddDomaine?: (info: NouveauDomaineInfo) => void;
+  /** Mode accordéon compact : domaines repliés par défaut, un seul ouvert. */
+  navigationParDomaine?: boolean;
 }
 
 function updateItemInDomaines(domaines: DomaineChecklist[], updated: ChecklistItem): DomaineChecklist[] {
@@ -40,7 +42,7 @@ function updateItemInDomaines(domaines: DomaineChecklist[], updated: ChecklistIt
   })
 }
 
-export function ChecklistTableEditor({ domaines, onChange, readOnly = false, onAddDomaine }: ChecklistTableEditorProps) {
+export function ChecklistTableEditor({ domaines, onChange, readOnly = false, onAddDomaine, navigationParDomaine = false }: ChecklistTableEditorProps) {
   const handleUpdateItem = useCallback((updated: ChecklistItem) => {
     onChange(updateItemInDomaines(domaines as DomaineChecklist[], updated))
   }, [domaines, onChange])
@@ -61,6 +63,7 @@ export function ChecklistTableEditor({ domaines, onChange, readOnly = false, onA
         onUpdateItem={handleUpdateItem}
         onUpdateDomaines={handleUpdateDomaines}
         readOnly={readOnly}
+        navigationParDomaine={navigationParDomaine}
       />
       {!readOnly && onAddDomaine && (
         <div className="flex justify-center pt-2">

@@ -37,7 +37,7 @@ const LABELS_VERS_CODE = new Map<string, string>(
 )
 
 /** Code de domaine normalisé d'un nœud, ou null si le domaine n'est pas reconnu. */
-function codeDomaineNoeud(noeud: NoeudDomaine): string | null {
+export function codeDomaineNoeud(noeud: NoeudDomaine): string | null {
   const candidats = [noeud?.nom, noeud?.code]
     .map(v => (typeof v === 'string' ? v.trim() : ''))
     .filter(Boolean)

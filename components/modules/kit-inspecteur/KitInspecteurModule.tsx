@@ -67,6 +67,14 @@ import { getDomainesIndividuelsCodes } from '@/lib/domaines';
 import { parseChecklistWord } from '@/lib/services/checklistParser';
 import type { TemplateDiff } from '@/lib/services/checklistTemplateService';
 import { diffHierarchieVersions, type DiffHierarchie } from '@/lib/checklistDiff';
+import {
+  classerTemplateParUsage,
+  compterItemsHierarchie,
+  porteeCoherente,
+  resumerDomainesChecklist,
+  templatePartageHomologationSurveillance,
+  type GroupeChecklistTemplate,
+} from '@/lib/checklistTemplatesOrganisation';
 import { KitDocForm } from '@/components/forms';
 import GapReglementaireCard from './GapReglementaireCard';
 import { TYPES_DOCUMENTS, DOMAINES, ETATS_DOCUMENT } from '@/lib/kitOptions';
@@ -1056,16 +1064,13 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
     for (const [id, raw] of Object.entries(masterChecklists)) {
       if (!Array.isArray(raw)) continue
       const domaines = raw
-      const items = domaines.flatMap(d => d.items || [])
-      totalItems += items.length
-      const prefixes = new Set(items.map(i => i.numero?.split('-')[0]).filter(Boolean))
-      let type = 'surveillance'
-      if (prefixes.has('CERT')) type = 'certification'
-      else if (prefixes.has('HMG')) type = 'homologation'
-      else if (domaines.length === 1 && domaines[0].nom === 'SGS') type = 'sgs'
+      const itemsCount = compterItemsHierarchie(domaines)
+      totalItems += itemsCount
+      const type = ['VALIDATION_SITE', 'IT', 'SOP', 'QSC', 'SGS', 'HMG', 'COP', 'AUT']
+        .find(t => id.startsWith(t + '_')) || 'AUTRE'
       if (!types[type]) types[type] = { count: 0, items: 0 }
       types[type].count++
-      types[type].items += items.length
+      types[type].items += itemsCount
     }
     return { total: Object.keys(masterChecklists).length, totalItems, types }
   }, [masterChecklists]);
@@ -1780,11 +1785,13 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
               <select aria-label="Filtrer les templates par type" value={templateFilterType} onChange={e => setTemplateFilterType(e.target.value)}
                 className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
                 style={selectStyle}>
-                <option value="tous">Tous les types</option>
-                <option value="surveillance">Surveillance</option>
+                <option value="tous">Tous les usages</option>
                 <option value="certification">Certification</option>
                 <option value="homologation">Homologation</option>
-                <option value="sgs">SGS</option>
+                <option value="surveillance">Surveillance continue</option>
+                <option value="sgs">SGS (PAOE)</option>
+                <option value="validation">Validation de site</option>
+                <option value="autres">Autres</option>
               </select>
               <select aria-label="Filtrer les templates par domaine" value={templateFilterDomaine} onChange={e => setTemplateFilterDomaine(e.target.value)}
                 className={`h-10 px-3 pr-8 rounded-xl border border-border bg-background text-foreground text-sm cursor-pointer appearance-none ${focusClass}`}
@@ -1803,93 +1810,171 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
 
           {/* Templates importés par catégorie */}
           {(() => {
-            const TYPE_CONFIG = [
-              { id: 'sgs', label: 'SGS — Système de Gestion de la Sécurité', icon: Brain },
-              { id: 'certification', label: 'Certification', icon: FileText },
-              { id: 'surveillance_certifie', label: 'Surveillance continue', icon: ClipboardList },
-              { id: 'surveillance_homologue', label: 'Surveillance continue', icon: ClipboardList },
-              { id: 'homologation', label: 'Homologation', icon: FileText },
-              { id: 'validation', label: 'Validation de site', icon: Target },
-              { id: 'helistation', label: 'Hélistation', icon: FileText },
-            ] as const
-
-            const classifyChecklist = (key: string, domaines: DomaineChecklist[]): string => {
-              // Source de vérité : type/catégorie persistés lors de l'import (wizard)
-              const latest = (supaByTheme[key] || [])[0]
-              if (latest) {
-                switch (latest.type) {
-                  case 'HMG': return 'homologation'
-                  case 'QSC': return 'surveillance'
-                  case 'VALIDATION_SITE': return 'validation'
-                  case 'SGS': return 'sgs'
-                  case 'IT':
-                  case 'SOP':
-                  case 'COP': return 'certification'
-                  default: break
-                }
-              }
-              if (latest?.categorie) {
-                switch (latest.categorie) {
-                  case 'homologation': return 'homologation'
-                  case 'certification': return 'certification'
-                  case 'surveillance_continue': return 'surveillance'
-                  case 'validation_site': return 'validation'
-                  default: break
-                }
-              }
-              const items = domaines.flatMap(d => d.items || [])
-              const domainCodes = domaines.map(d => d.nom)
-              const prefixes = new Set(items.map(i => i.numero?.split('-')[0]).filter(Boolean))
-              if (prefixes.has('CERT')) return 'certification'
-              if (prefixes.has('HMG')) return 'homologation'
-              if (domainCodes.length > 0 && domainCodes.every(d => d === 'SGS')) return 'sgs'
-              if (items.some(i => (i as any).type_entite_cible === 'helistation')) return 'helistation'
-              return 'surveillance'
-            }
+            const GROUP_CONFIG: Array<{
+              id: GroupeChecklistTemplate
+              label: string
+              hint: string
+              icon: typeof FileText
+              badge?: string
+            }> = [
+              {
+                id: 'certification',
+                label: 'Certification',
+                hint: 'Inspection technique (IT), procédures (SOP), SGS (PAOE) et compétences (COP)',
+                icon: FileText,
+              },
+              {
+                id: 'homologation_aerodrome',
+                label: 'Homologation — Aérodrome',
+                hint: 'Checklist unique, découpée par domaine à l’intérieur',
+                icon: FileText,
+                badge: 'Aérodrome',
+              },
+              {
+                id: 'homologation_helistation',
+                label: 'Homologation — Hélistation',
+                hint: 'Checklist unique, découpée par domaine à l’intérieur',
+                icon: FileText,
+                badge: 'Hélistation',
+              },
+              {
+                id: 'surveillance_aerodrome_certifie',
+                label: 'Surveillance continue — Aérodrome certifié',
+                hint: 'Checklists de surveillance continue des aérodromes certifiés',
+                icon: ClipboardList,
+                badge: 'Aérodrome certifié',
+              },
+              {
+                id: 'surveillance_aerodrome_homologue',
+                label: 'Surveillance continue — Aérodrome homologué',
+                hint: 'Réutilise la checklist d’homologation ; les items fixes ne sont revus qu’en cas de changement',
+                icon: ClipboardList,
+                badge: 'Aérodrome homologué',
+              },
+              {
+                id: 'surveillance_helistation',
+                label: 'Surveillance continue — Hélistation',
+                hint: 'Réutilise la checklist d’homologation hélistation',
+                icon: ClipboardList,
+                badge: 'Hélistation',
+              },
+              {
+                id: 'validation_site',
+                label: 'Validation de site',
+                hint: 'Aérodrome ou hélistation (avant homologation)',
+                icon: Target,
+              },
+              {
+                id: 'autres',
+                label: 'Autres checklists',
+                hint: 'Checklists hors familles principales',
+                icon: Layers,
+              },
+            ]
 
             // Fusionner templates actifs + archivés (si showArchived)
             const allChecklists = { ...masterChecklists }
             if (showArchived) Object.assign(allChecklists, archivedMasterChecklists)
 
-            const grouped: Record<string, { key: string; domaines: string[]; itemsCount: number; archived?: boolean; version?: string; updatedAt?: string; updatedByName?: string; versionsCount?: number; regime?: string }[]> = {}
+            type EntreeTemplate = {
+              key: string
+              nom: string
+              type: string
+              domaines: ReturnType<typeof resumerDomainesChecklist>
+              portee: string[]
+              itemsCount: number
+              archived: boolean
+              version?: string
+              updatedAt?: string
+              updatedByName?: string
+              versionsCount: number
+              regime?: string
+              estSgs: boolean
+              partage: boolean
+              porteeIncoherente: boolean
+              porteeDeclaree: string[]
+              porteeReelle: string[]
+              vide: boolean
+            }
+            const grouped: Record<string, EntreeTemplate[]> = {}
+
             for (const [key, raw] of Object.entries(allChecklists)) {
               const domaines = Array.isArray(raw) ? raw : []
-              if (!domaines.length) continue
-              if (templateSearch) {
-                const term = templateSearch.toLowerCase()
-                if (!key.toLowerCase().includes(term) && !domaines.some(d => d.nom.toLowerCase().includes(term))) continue
-              }
-              const type = classifyChecklist(key, domaines)
-              if (templateFilterType !== 'tous' && type !== templateFilterType) continue
-              if (templateFilterDomaine !== 'tous' && !domaines.some(d => d.nom === templateFilterDomaine.toUpperCase())) continue
-              if (!grouped[type]) grouped[type] = []
-              const itemsCount = domaines.reduce((acc, d) => acc + (d.items?.length || 0) + (d.sousDomaines?.reduce((a, sd) => a + (sd.items?.length || 0), 0) || 0), 0)
-              const domaineLabels = [...new Set(domaines.map(d => d.nom))]
               const supa = supaByTheme[key] || []
               const latest = supa[0]
-              grouped[type].push({
+              const type = String(latest?.type || key.split('_')[0] || '').toUpperCase()
+              const nom = latest?.nom || key
+              const domainesResume = resumerDomainesChecklist(domaines)
+              const itemsCount = compterItemsHierarchie(domaines)
+              const estSgs = type === 'SGS'
+              const placements = classerTemplateParUsage({
                 key,
-                domaines: domaineLabels,
+                type,
+                code: latest?.code,
+                nom,
+                categorie: latest?.categorie,
+                regime: latest?.regime,
+                type_entite_cible: latest?.type_entite_cible,
+                sous_type_entite: latest?.sous_type_entite,
+              })
+
+              if (templateSearch) {
+                const term = templateSearch.trim().toLowerCase()
+                const dansDomaines = domainesResume.some(d =>
+                  d.code.toLowerCase().includes(term) || d.libelle.toLowerCase().includes(term))
+                if (!key.toLowerCase().includes(term)
+                  && !nom.toLowerCase().includes(term)
+                  && !type.toLowerCase().includes(term)
+                  && !dansDomaines) continue
+              }
+              if (templateFilterType !== 'tous') {
+                const correspond = templateFilterType === 'sgs'
+                  ? estSgs
+                  : templateFilterType === 'surveillance'
+                    ? placements.some(p => p.startsWith('surveillance_'))
+                    : templateFilterType === 'homologation'
+                      ? placements.some(p => p.startsWith('homologation_'))
+                      : templateFilterType === 'validation'
+                        ? placements.includes('validation_site')
+                        : templateFilterType === 'autres'
+                          ? placements.includes('autres')
+                          : placements.includes('certification')
+                if (!correspond) continue
+              }
+              if (templateFilterDomaine !== 'tous') {
+                const cible = templateFilterDomaine.toUpperCase()
+                if (!domainesResume.some(d =>
+                  d.code.toUpperCase() === cible || d.libelle.toUpperCase() === cible)) continue
+              }
+
+              const coherence = porteeCoherente(latest?.portee, domaines)
+              const entree: EntreeTemplate = {
+                key,
+                nom,
+                type,
+                domaines: domainesResume,
+                portee: coherence.declaree,
                 itemsCount,
                 archived: !!archivedMasterChecklists[key],
                 version: latest?.version,
                 updatedAt: latest?.updated_at,
                 updatedByName: (latest?.metadonnees as any)?.updated_by_name || '',
                 versionsCount: supa.length,
-                regime: (latest as any)?.regime,
-              })
+                regime: latest?.regime,
+                estSgs,
+                partage: templatePartageHomologationSurveillance(placements),
+                porteeIncoherente: !coherence.coherente && domainesResume.length > 0,
+                porteeDeclaree: coherence.declaree,
+                porteeReelle: coherence.reelle,
+                vide: itemsCount === 0,
+              }
+              for (const placement of placements) {
+                if (!grouped[placement]) grouped[placement] = []
+                grouped[placement].push(entree)
+              }
             }
 
-            // Surveillance continue : deux accordéons par régime (certifié / homologué).
-            // Les templates « tous régimes » (ou sans régime) apparaissent dans les deux.
-            if (grouped.surveillance) {
-              const tous = grouped.surveillance;
-              (grouped as Record<string, typeof tous>).surveillance_certifie = tous.filter(e => (e.regime || 'tous') !== 'homologue');
-              (grouped as Record<string, typeof tous>).surveillance_homologue = tous.filter(e => (e.regime || 'tous') !== 'certifie');
-              delete grouped.surveillance;
-            }
-
-            const totalVisible = Object.values(grouped).reduce((acc, entries) => acc + entries.length, 0)
+            const totalVisible = GROUP_CONFIG.reduce((acc, g) => acc + (grouped[g.id]?.length || 0), 0)
 
             return totalVisible === 0 ? (
               <Card title="Templates" icon={<FileText className="w-4 h-4 text-brand" />}>
@@ -1899,43 +1984,54 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
               </Card>
             ) : (
               <AccordionGroup spacing="sm">
-                {TYPE_CONFIG.map(ct => {
+                {GROUP_CONFIG.map(ct => {
                   const entries = grouped[ct.id] || []
                   if (entries.length === 0) return null
+                  const Icon = ct.icon
                   return (
                     <AccordionSection
                       key={ct.id}
-                      icon={<ct.icon className="w-4 h-4 !text-white" />}
+                      icon={<Icon className="w-4 h-4 !text-white" />}
                       title={ct.label}
+                      subtitle={<span className="hidden md:inline">{ct.hint}</span>}
                       badges={<>
-                        {(ct.id === 'surveillance_certifie' || ct.id === 'surveillance_homologue') && (
-                          <span className={`badge text-[11px] font-bold ${ct.id === 'surveillance_certifie' ? 'success' : 'primary'}`}>
-                            {ct.id === 'surveillance_certifie' ? 'Aérodrome certifié' : 'Aérodrome homologué'}
+                        {ct.badge && (
+                          <span className={`badge text-[11px] font-bold ${ct.id === 'surveillance_aerodrome_certifie' ? 'success' : 'primary'}`}>
+                            {ct.badge}
                           </span>
                         )}
-                        <span className="badge outline">{entries.length} template{entries.length > 1 ? 's' : ''}</span>
+                        <span className="badge outline">{entries.length} checklist{entries.length > 1 ? 's' : ''}</span>
                       </>}
                       defaultOpen={true}
                     >
-                      {[...new Set(entries.flatMap(e => e.domaines))].sort().map(dom => {
-                        const duDomaine = entries.filter(e => e.domaines.includes(dom))
-                        if (duDomaine.length === 0) return null
-                        return (
-                          <div key={dom}>
-                            <p className="text-[11px] font-semibold text-brand uppercase tracking-wide mt-2 mb-1">
-                              Domaine {dom} — {duDomaine.length} checklist{duDomaine.length > 1 ? 's' : ''}
-                            </p>
-                            {duDomaine.map(e => {
-                        const isArchived = e.archived
+                      <div className="space-y-1">
+                        {entries.map(e => {
+                            const isArchived = e.archived
                         return (
                           <div key={e.key} className={`flex items-center gap-3 p-2.5 rounded-lg transition-colors ${isArchived ? 'opacity-60 hover:opacity-100 bg-muted/10' : 'hover:bg-muted/30'}`}>
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-xs font-mono text-foreground">{e.key}</span>
-                                <span className="text-xs text-muted-foreground">— {e.itemsCount} item{e.itemsCount > 1 ? 's' : ''}</span>
+                                <span className="text-sm font-semibold text-foreground">{e.nom}</span>
+                                <span className="text-[11px] font-mono text-muted-foreground">{e.key}</span>
+                                <span className="text-xs text-muted-foreground">· {e.itemsCount} item{e.itemsCount > 1 ? 's' : ''}</span>
                                 {e.version && <span className="text-[11px] px-1.5 py-0.5 rounded bg-brand-soft/40 text-brand font-medium">v{e.version}</span>}
                                 {isArchived && <span className="badge neutral text-[11px]">Archivé</span>}
-                                {e.key.startsWith('QSC_') && (
+                                {e.estSgs && <span className="badge outline text-[11px]">Checklist SGS dédiée</span>}
+                                {e.partage && (
+                                  <span className="badge primary text-[11px]" title="Le même document sert à l’homologation et à la surveillance continue">
+                                    Homologation + surveillance continue
+                                  </span>
+                                )}
+                                {e.vide && <span className="badge warning text-[11px]">Vide — à compléter</span>}
+                                {e.porteeIncoherente && (
+                                  <span
+                                    className="badge warning text-[11px]"
+                                    title={`Portée déclarée : ${e.porteeDeclaree.join(', ') || '—'} · Domaines réels : ${e.porteeReelle.join(', ') || '—'}`}
+                                  >
+                                    Portée à vérifier
+                                  </span>
+                                )}
+                                {e.type === 'QSC' && !e.partage && !ct.id.includes('helistation') && (
                                   <span className={`badge text-[11px] font-bold ${e.regime === 'certifie' ? 'success' : e.regime === 'homologue' ? 'primary' : 'neutral'}`}>
                                     {e.regime === 'certifie' ? 'Aérodrome certifié' : e.regime === 'homologue' ? 'Aérodrome homologué' : 'Tous régimes'}
                                   </span>
@@ -1944,9 +2040,21 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                                   <span className="text-[11px] px-1.5 py-0.5 rounded bg-warning/15 text-warning font-medium">{e.versionsCount} versions</span>
                                 )}
                               </div>
-                              <div className="flex flex-wrap gap-1 mt-1">
-                                {e.domaines.map(d => (
-                                  <span key={d} className="text-[11px] px-1.5 py-0.5 rounded bg-brand-soft/50 text-brand">{d}</span>
+                              <div className="flex flex-wrap gap-1 mt-1.5">
+                                {e.domaines.length === 0 ? (
+                                  <span className="text-[11px] text-muted-foreground italic">Aucun domaine / aucune question</span>
+                                ) : e.domaines.map(d => (
+                                  <span
+                                    key={d.code}
+                                    className={`text-[11px] px-1.5 py-0.5 rounded font-medium ${
+                                      templateFilterDomaine !== 'tous' && templateFilterDomaine.toUpperCase() === d.code.toUpperCase()
+                                        ? 'bg-brand text-brand-foreground'
+                                        : 'bg-brand-soft/50 text-brand'
+                                    }`}
+                                    title={`${d.libelle} : ${d.items} item${d.items > 1 ? 's' : ''}`}
+                                  >
+                                    {d.libelle} <span className="opacity-75">{d.items}</span>
+                                  </span>
                                 ))}
                               </div>
                               {(e.updatedAt || e.updatedByName) && (
@@ -1993,7 +2101,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                               {!isArchived && (
                                 <>
                                   <button className="action-button" onClick={() => router.push(`/kit-checklist/${e.key}`)} aria-label="Modifier" title="Modifier"><Edit3 className="w-3.5 h-3.5" /></button>
-                                  {ct.id === 'sgs' && (
+                                  {e.estSgs && (
                                     <button className="action-button" aria-label="Importer un formulaire rempli" title="Importer un formulaire rempli" onClick={() => {
                                       const input = document.createElement('input')
                                       input.type = 'file'
@@ -2033,11 +2141,11 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                                             const hierarchie = allChecklists[e.key] as any[]
                                             const m = await import('@/lib/services/exportChecklist')
                                             let sgsTemplate: Record<string, any> | undefined
-                                            if (ct.id === 'sgs') {
+                                            if (e.estSgs) {
                                               const { buildSGSTemplateFromImport } = await import('@/lib/services/checklistParser')
                                               sgsTemplate = buildSGSTemplateFromImport(hierarchie as any, e.key)
                                             }
-                                            m.exportChecklistPDF(hierarchie, { titre: e.key, code: e.key, portee: e.domaines, sgsTemplate })
+                                            m.exportChecklistPDF(hierarchie, { titre: e.key, code: e.key, portee: e.portee, sgsTemplate })
                                           }}>
                                             <Download className="w-3 h-3" /> PDF
                                           </button>
@@ -2046,15 +2154,15 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                                             const hierarchie = allChecklists[e.key] as any[]
                                             const m = await import('@/lib/services/documentTemplater')
                                             let sgsTemplate: Record<string, any> | undefined
-                                            if (ct.id === 'sgs') {
+                                            if (e.estSgs) {
                                               const { buildSGSTemplateFromImport } = await import('@/lib/services/checklistParser')
                                               sgsTemplate = buildSGSTemplateFromImport(hierarchie as any, e.key)
                                             }
-                                            m.exportChecklistDOCX(hierarchie, { titre: e.key, code: e.key, portee: e.domaines, aerodrome: '', sgsTemplate })
+                                            m.exportChecklistDOCX(hierarchie, { titre: e.key, code: e.key, portee: e.portee, aerodrome: '', sgsTemplate })
                                           }}>
                                             <FileText className="w-3 h-3" /> Word
                                           </button>
-                                          {ct.id === 'sgs' && (
+                                          {e.estSgs && (
                                             <button className="w-full text-left px-3 py-1.5 text-xs hover:bg-muted/50 flex items-center gap-2 whitespace-nowrap" onClick={async (ev) => {
                                               ev.stopPropagation(); setExportMenuOpen(null); setExportMenuRect(null)
                                               const hierarchie = allChecklists[e.key] as any[]
@@ -2097,9 +2205,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                           </div>
                         )
                       })}
-                          </div>
-                        )
-                      })}
+                      </div>
                     </AccordionSection>
                   )
                 })}

@@ -19,6 +19,7 @@ import {
   PenLine, Eye, TrendingUp, X, Plus, FolderPlus, Sparkles, CheckCircle2,
 } from 'lucide-react';
 import { DOMAINES_SURVEILLANCE, DOMAINES_INDIVIDUELS, getDomaineLabel, estResultatValide } from '@/lib/domaines';
+import { codeDomaineNoeud } from '@/lib/checklistRegroupement';
 import { nomActeur } from '@/lib/acteurs';
 import { useOptimizedStore } from '@/lib/performance/globalOptimizer';
 import type {
@@ -1238,11 +1239,13 @@ export interface ChecklistStandardTableProps {
   onUploadPreuve?: (file: File, itemId: string) => Promise<string>;
   /** Contexte AERORISQ : aérodrome de la surveillance (pour calibrer les SA/NS/NV/NA) */
   aerodromeId?: string;
+  /** Mode navigation (éditeur de template) : domaines repliés par défaut, un seul ouvert à la fois. */
+  navigationParDomaine?: boolean;
 }
 
 export function ChecklistStandardTable({
   domaines, onUpdateItem, onUpdateDomaines, modeSaisie = 'clavier', readOnly = false, structureReadOnly = false,
-  onUploadPreuve, aerodromeId,
+  onUploadPreuve, aerodromeId, navigationParDomaine = false,
 }: ChecklistStandardTableProps) {
   // Accordéons domaines / sous-domaines ouverts par défaut. Les ids déjà vus
   // sont mémorisés pour ne pas ré-ouvrir un accordéon replié par l'utilisateur
@@ -1269,13 +1272,26 @@ export function ChecklistStandardTable({
         }
       }
     }
-    if (nouveauxDomaines.length > 0) {
+    if (nouveauxDomaines.length > 0 && !navigationParDomaine) {
       setExpandedDomaines(prev => new Set([...prev, ...nouveauxDomaines]));
     }
     if (nouveauxSousDomaines.length > 0) {
       setExpandedSousDomaines(prev => new Set([...prev, ...nouveauxSousDomaines]));
     }
-  }, [domaines]);
+  }, [domaines, navigationParDomaine]);
+  // Navigation externe (sommaire sticky de l'éditeur) : ouvre le domaine demandé.
+  useEffect(() => {
+    if (!navigationParDomaine) return;
+    const handler = (ev: Event) => {
+      const code = String((ev as CustomEvent).detail || '').toUpperCase();
+      if (!code) return;
+      const cible = (domaines || []).find(d =>
+        String(codeDomaineNoeud(d as any) || d.nom || d.id).toUpperCase() === code);
+      if (cible) setExpandedDomaines(new Set([cible.id]));
+    };
+    window.addEventListener('sgda:open-checklist-domaine', handler as EventListener);
+    return () => window.removeEventListener('sgda:open-checklist-domaine', handler as EventListener);
+  }, [domaines, navigationParDomaine]);
   const [addingSd, setAddingSd] = useState<string | null>(null);
   const [newSdName, setNewSdName] = useState('');
 
@@ -1285,7 +1301,10 @@ export function ChecklistStandardTable({
   // chaque nouvelle question reçoit une référence unique (jamais « 01 » répété).
   const numerosChecklist = useMemo(() => numerosUtilises(domaines as any), [domaines]);
 
-  const toggleDomaine     = (id: string) => setExpandedDomaines(p     => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const toggleDomaine     = (id: string) => setExpandedDomaines(p => {
+    if (navigationParDomaine) return p.has(id) ? new Set<string>() : new Set([id]);
+    const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n;
+  });
   const toggleSousDomaine = (id: string) => setExpandedSousDomaines(p => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
   const mutateDomaines = (fn: (d: DomaineChecklist[]) => DomaineChecklist[]) => {
@@ -1338,8 +1357,9 @@ export function ChecklistStandardTable({
         const { conformite, total } = computeConformite(allItems);
         const done = allItems.filter(i => i.resultat).length;
 
+        const anchorDomaine = codeDomaineNoeud(domaine as any) || domaine.nom || domaine.id
         return (
-          <div key={domaine.id} className="card border-border overflow-hidden">
+          <div key={domaine.id} id={`checklist-domaine-${anchorDomaine}`} data-domaine-code={anchorDomaine} className="card border-border overflow-hidden scroll-mt-24">
 
             {/* ── Domaine header ── */}
             <div role="button" tabIndex={0} onKeyDown={clavierActivation} className="checklist-domaine-header cursor-pointer bg-brand text-brand-foreground hover:bg-brand transition-colors"
@@ -1378,6 +1398,14 @@ export function ChecklistStandardTable({
                     ) : domaine.description ? (
                       <p className="text-[12px] text-brand-foreground">{domaine.description} — {total} items</p>
                     ) : null}
+                    {Array.isArray((domaine as any).sections_origine) && (domaine as any).sections_origine.length > 1 && (
+                      <p
+                        className="text-[10px] text-brand-foreground/75 truncate max-w-[42rem]"
+                        title={(domaine as any).sections_origine.map((s: any) => s.description || s.nom || s.id).filter(Boolean).join(' · ')}
+                      >
+                        Sections sources : {(domaine as any).sections_origine.map((s: any) => s.description || s.nom || s.id).filter(Boolean).join(' · ')}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
