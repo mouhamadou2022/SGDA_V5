@@ -217,6 +217,7 @@ describe('fileTraitementAdmin : camps et états fins', () => {
       { id: 'o2', reference: 'ECA-2', aerodrome_id: 'a1', statut: 'pac_attendu', niveau_risque: 'moyen', libelle: 'Y' },
       { id: 'r1', reference: 'ECA-3', aerodrome_id: 'a1', statut: 'pac_refuse', niveau_risque: 'eleve', libelle: 'Z' },
       { id: 'a1x', reference: 'ECA-4', aerodrome_id: 'a1', statut: 'pac_accepte', niveau_risque: 'faible', libelle: 'W' },
+      { id: 'a2x', reference: 'ECA-6', aerodrome_id: 'a1', statut: 'pac_accepte', niveau_risque: 'moyen', libelle: 'Preuves attendues', delai_regularisation: PASSE, evaluation_pac: { decision: 'accepte', evalue_le: '2026-09-01' } },
       { id: 'v1', reference: 'ECA-5', aerodrome_id: 'a1', statut: 'en_attente_validation_chef', niveau_risque: 'moyen', libelle: 'V' },
     ],
     surveillances: [],
@@ -253,6 +254,12 @@ describe('fileTraitementAdmin : camps et états fins', () => {
     const it = parId('ecart:a1x:preuvesadeposer');
     expect(it.action).toBe('Voir');
     expect(it.camp).toBe('exploitant');
+  });
+  test('PAC accepté en retard de preuves → relance exploitant, pas l’inspecteur', () => {
+    const it = parId('ecart:a2x:retard');
+    expect(it.action).toBe('Relancer');
+    expect(it.camp).toBe('exploitant');
+    expect(it.relance?.destinataireId).toBe('focal1');
   });
   test('validation chef → Valider côté admin', () => {
     const it = parId('ecart:v1:chef');

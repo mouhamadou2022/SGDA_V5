@@ -432,9 +432,17 @@ export function fileTraitementAdmin(
         module: 'plans-actions', action: 'Voir', camp: 'exploitant',
       });
     }
-    // Retard global : le camp suit l'avancement (rien soumis → exploitant).
+    // Retard global : le camp suit l'action attendue. Un PAC accepté (ou une
+    // preuve à resoumettre après évaluation) est côté exploitant même si un
+    // `evaluation_pac` / `validation_preuves` existe déjà ; sinon la relance
+    // partait à tort vers l'inspecteur alors que l'exploitant doit déposer.
     if (statut === 'en_retard' || estEnRetard(e.delai_regularisation, maintenant)) {
-      const coteExploitant = !e.evaluation_pac && !e.validation_preuves;
+      const statutAttenteExploitant = statut === 'ouvert'
+        || statut === 'pac_attendu'
+        || statut === 'pac_accepte'
+        || statut === 'pac_refuse'
+        || statut === 'preuves_evaluees';
+      const coteExploitant = statutAttenteExploitant || (!e.evaluation_pac && !e.validation_preuves);
       const destId = coteExploitant ? (focal?.id || '') : (e.inspecteur_ref_id || '');
       const destNom = coteExploitant ? nomFocal : nomInsp;
       const msg = messageRelance('retard', e.reference || '', e.delai_regularisation, true, e.libelle, destNom);

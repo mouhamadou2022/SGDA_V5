@@ -330,7 +330,9 @@ export function EvaluationPreuvesForm({
       alert('Veuillez ajouter au moins une réserve ou un commentaire pour l\'acceptation avec réserves');
       return;
     }
-    if (!fichiersSuffisants) {
+    // Le refus reste toujours possible (notamment preuves incomplètes) : le
+    // minimum de fichiers ne conditionne que les décisions valide/réserve.
+    if (decision !== 'refuse' && !fichiersSuffisants) {
       alert(`Minimum ${minFichiersRequis} fichier(s) requis pour un écart de niveau ${ecart.niveau_risque}. ${nbFichiers} fourni(s).`);
       return;
     }
@@ -942,7 +944,7 @@ export function EvaluationPreuvesForm({
         <div className="flex justify-end gap-3">
           <button type="button" onClick={onCancel} disabled={isSubmitting} className="btn btn-secondary">Annuler</button>
           <button type="button" onClick={handleSubmit}
-            disabled={isSubmitting || !fichiersSuffisants || (decision !== 'valide' && !commentaire.trim()) || (decision === 'valide' && !peutAccepter) || !attestationRisque}
+            disabled={isSubmitting || (decision !== 'refuse' && !fichiersSuffisants) || (decision !== 'valide' && !commentaire.trim()) || (decision === 'valide' && !peutAccepter) || !attestationRisque}
             className={`btn ${decision === 'valide' ? 'btn-success' : decision === 'reserve' ? 'btn-warning' : 'btn-danger'}`}>
             {isSubmitting ? 'En cours...' : decision === 'valide' ? 'Valider les preuves' : decision === 'reserve' ? 'Accepter avec réserves' : 'Refuser les preuves'}
           </button>
