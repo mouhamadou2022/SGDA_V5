@@ -10,6 +10,13 @@ import type {
   SectionRapportIA,
 } from '../documents/rapports/modele'
 import {
+  compacterGraphiques,
+  construireSectionAnalyseApprofondie,
+  construireSectionGraphiques,
+  graphiqueAnneau,
+  graphiqueBarres,
+} from '../documents/rapports/moteurRapport'
+import {
   extraireJournal,
   LIBELLES_ORIGINE_AMENDEMENT,
   partiesAmendeesAffichees,
@@ -173,6 +180,10 @@ export function construireRapportPreuveEC2(source: SourcePreuveEC2): RapportIANo
 
     const blocs: BlocRapportIA[] = [
       {
+        type: 'paragraphe',
+        texte: `Cette fiche retrace la mise à jour « ${doc?.nom || journal?.document_nom || u.titre || '—'} » classée ${ec} (${LIBELLES_ELEMENT_CRITIQUE_USOAP[ec]}). Elle précise la version remplacée (${u.version_precedente || '—'}) et la nouvelle version (${u.version_nouvelle || '—'}), le motif, l’origine CARAS, la diffusion aux exploitants et l’état du suivi.`,
+      },
+      {
         type: 'tableau',
         entetes: ['Élément de traçabilité', 'Valeur'],
         lignes,
@@ -194,6 +205,104 @@ export function construireRapportPreuveEC2(source: SourcePreuveEC2): RapportIANo
       }],
     })
   }
+
+  const compterPreuve = (valeurs: string[]) => {
+    const map = new Map<string, number>()
+    for (const v of valeurs) map.set(v || '—', (map.get(v || '—') || 0) + 1)
+    return [...map.entries()].map(([libelle, valeur]) => ({ libelle, valeur })).sort((a, b) => b.valeur - a.valeur)
+  }
+  const statutsSuivi = compterPreuve(source.suivis.map(s => s.statut || '—'))
+  const statutsMaj = compterPreuve(updates.map(u => u.statut || '—'))
+  const impactsMaj = compterPreuve(updates.map(u => u.impact || '—'))
+  const graphiquesPreuve = compacterGraphiques([
+    updates.length > 0
+      ? graphiqueAnneau(
+          'Classement des mises à jour par critère USOAP CMA',
+          [
+            { libelle: 'EC 2 — RAS', valeur: nbEc2, ton: 'info' as const },
+            { libelle: 'EC 5 — Guides / procédures', valeur: nbEc5, ton: 'primary' as const },
+          ].filter(x => x.valeur > 0).map(x => ({
+            libelle: x.libelle,
+            valeur: x.valeur,
+            affichage: `${x.valeur} (${Math.round((x.valeur / Math.max(1, updates.length)) * 100)} %)`,
+            ton: x.ton,
+          })),
+          {
+            centre: { valeur: String(updates.length), libelle: 'Mises à jour' },
+            max: updates.length,
+            note: 'Source : journal des mises à jour du Kit Inspecteur — classement EC 2 / EC 5.',
+          },
+        )
+      : null,
+    statutsMaj.length > 0
+      ? graphiqueBarres(
+          'Mises à jour par statut',
+          statutsMaj.map(x => ({
+            libelle: x.libelle,
+            valeur: x.valeur,
+            affichage: `${x.valeur} mise(s) à jour`,
+            ton: 'info' as const,
+          })),
+          { note: 'Source : journal des mises à jour du Kit Inspecteur.' },
+        )
+      : null,
+    statutsSuivi.length > 0
+      ? graphiqueBarres(
+          'Suivi des exploitants par statut',
+          statutsSuivi.map(x => ({
+            libelle: x.libelle,
+            valeur: x.valeur,
+            affichage: `${x.valeur} suivi(s)`,
+            ton: 'warning' as const,
+          })),
+          { note: 'Source : suivi des exploitants sur les mises à jour du Kit Inspecteur.' },
+        )
+      : null,
+    impactsMaj.length > 0
+      ? graphiqueBarres(
+          'Répartition des mises à jour par niveau d’impact',
+          impactsMaj.slice(0, 8).map(x => ({
+            libelle: x.libelle,
+            valeur: x.valeur,
+            affichage: `${x.valeur} mise(s) à jour`,
+            ton: 'primary' as const,
+          })),
+          { note: 'Source : journal des mises à jour du Kit Inspecteur — champ impact.' },
+        )
+      : null,
+  ], 4)
+  const sectionGraphiquesPreuve = construireSectionGraphiques(
+    graphiquesPreuve,
+    graphiquesPreuve.length > 0
+      ? `Cette section présente ${graphiquesPreuve.length} graphique(s) construits à partir des données réelles du journal du Kit Inspecteur : classement des ${updates.length} mise(s) à jour entre EC 2 (RAS) et EC 5 (guides, procédures, processus), statuts des mises à jour, suivi des exploitants (${source.suivis.length} suivi(s)) et niveaux d’impact. Chaque valeur est exacte et provient directement des enregistrements.`
+      : `Aucune donnée chiffrée de mise à jour n’est disponible pour construire des graphiques : le journal du Kit Inspecteur est vide ou ne comporte aucun suivi exploitable à la date de génération.`,
+  )
+  const nbSuivisAppliques = source.suivis.filter(s => s.statut === 'amendements_appliques').length
+  const nbSuivisLus = source.suivis.filter(s => s.statut === 'lu').length
+  const sectionAnalysePreuve = construireSectionAnalyseApprofondie({
+    tendances: [
+      `Le journal recense ${updates.length} mise(s) à jour documentaire(s) concernant ${new Set(updates.map(u => u.document_id)).size} document(s), dont ${updates.filter(u => u.statut === 'publie').length} publiée(s). Le classement USOAP CMA se répartit en ${nbEc2} entrée(s) EC 2 (RAS) et ${nbEc5} entrée(s) EC 5 (guides, procédures, processus).`,
+      `Le suivi des exploitants compte ${source.suivis.length} enregistrement(s) : ${nbSuivisLus} lu(s) et ${nbSuivisAppliques} amendement(s) appliqué(s)${source.suivis.length > 0 ? `, soit un taux d’application de ${Math.round((nbSuivisAppliques / source.suivis.length) * 100)} %` : ''}.`,
+    ],
+    vigilances: [
+      ...(updates.length === 0 ? ['Aucune mise à jour enregistrée : la preuve documentaire est vide à ce stade.'] : []),
+      ...(source.suivis.length > 0 && nbSuivisAppliques < source.suivis.length
+        ? [`${source.suivis.length - nbSuivisAppliques} suivi(s) d’exploitants ne sont pas encore au statut « amendements appliqués ».`]
+        : []),
+      ...(updates.some(u => u.statut !== 'publie') ? [`${updates.filter(u => u.statut !== 'publie').length} mise(s) à jour ne sont pas au statut publié : vérifier leur état avant soumission.`] : []),
+      'La preuve documentaire reflète l’état du journal au moment de la génération ; les éléments manquants affaiblissent la démonstration USOAP.',
+    ],
+    orientations: [
+      ...(updates.length > 0 ? ['Consolider les preuves publiées et joindre les fichiers complets des documents amendés.'] : []),
+      ...(source.suivis.length > 0 && nbSuivisAppliques < source.suivis.length ? ['Relancer les exploitants n’ayant pas encore appliqué les amendements et tracer les relances.'] : []),
+      'Faire viser la preuve par l’auteur du journal et l’autorité ANACIM avant archivage.',
+    ],
+  })
+  const sectionsVueEnsemble: SectionRapportIA[] = [
+    ...(sectionGraphiquesPreuve ? [sectionGraphiquesPreuve] : []),
+    ...(sectionAnalysePreuve ? [sectionAnalysePreuve] : []),
+  ]
+  if (sectionsVueEnsemble.length > 0) sections.unshift(...sectionsVueEnsemble)
 
   const nbPublies = updates.filter(u => u.statut === 'publie').length
   const nbDocuments = new Set(updates.map(u => u.document_id)).size
@@ -259,7 +368,7 @@ export function construireRapportPreuveEC2(source: SourcePreuveEC2): RapportIANo
 }
 
 export function nomFichierPreuveEC2(
-  extension: 'pdf' | 'docx' = 'pdf',
+  extension: 'pdf' | 'docx' | 'csv' = 'pdf',
   genereeLe = new Date(),
 ): string {
   const y = genereeLe.getFullYear()

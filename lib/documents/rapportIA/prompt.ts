@@ -70,7 +70,7 @@ Réponds UNIQUEMENT par un objet JSON valide, sans texte autour, sans balises ma
 Les tableaux ne doivent pas être vides ; chaque section doit avoir au moins un bloc non vide.`
 
 export interface OptionsPromptRapport {
-  format?: 'pdf' | 'word'
+  format?: 'pdf' | 'word' | 'csv'
   redacteur?: string
   erreurPrecedente?: string
 }
@@ -84,7 +84,7 @@ export function construireMessageRedactionRapport(
     `Module : ${paquet.moduleLibelle}`,
     `Objet : ${paquet.objet}`,
     `Date des données : ${paquet.dateDonnees}`,
-    ...(options.format ? [`Format de sortie demandé : ${options.format === 'word' ? 'Word (.docx)' : 'PDF'}`] : []),
+    ...(options.format ? [`Format de sortie demandé : ${options.format === 'word' ? 'Word (.docx)' : options.format === 'csv' ? 'CSV (.csv)' : 'PDF'}`] : []),
     ...(options.redacteur ? [`Rédacteur : ${options.redacteur}`] : []),
   ]
   if (paquet.instruction && paquet.instruction.trim()) {
@@ -93,7 +93,7 @@ export function construireMessageRedactionRapport(
   lignes.push(
     '',
     '=== PAQUET DE DONNÉES RÉELLES ===',
-    'Utilise exclusivement ces données pour les faits et les chiffres. Le paquet contient des indicateurs clés, des tableaux calculés, des faits marquants, des sources et des limites.',
+    'Utilise exclusivement ces données pour les faits et les chiffres. Le paquet contient des indicateurs clés, des tableaux calculés, des faits marquants, des sources et des limites ; il peut aussi fournir des champs "graphiques" (diagrammes pré-calculés) et "analyseApprofondie" (tendances, vigilances, orientations) à réutiliser ou à adapter sans jamais inventer de valeur.',
     JSON.stringify(paquet, null, 2),
     '=== FIN DU PAQUET DE DONNÉES ===',
     '',

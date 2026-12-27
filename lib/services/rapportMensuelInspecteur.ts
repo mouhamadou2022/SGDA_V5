@@ -17,7 +17,17 @@ import {
 } from '@/lib/chargeUtils'
 import { lierInspecteur } from '@/lib/workflow/continuiteSuivi'
 import type { Aerodrome, Ecart, Inspecteur, Planning, Surveillance, Utilisateur } from '@/lib/store'
-import type { BlocRapportIA, RapportIANormalise } from '@/lib/documents/rapports'
+import {
+  compacterGraphiques,
+  construireSectionAnalyseApprofondie,
+  construireSectionGraphiques,
+  graphiqueAnneau,
+  graphiqueBarres,
+  tonNiveauMoteur,
+  tonScoreMoteur,
+  type BlocRapportIA,
+  type RapportIANormalise,
+} from '@/lib/documents/rapports'
 
 const MOIS_LABELS = [
   'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
@@ -270,6 +280,104 @@ export function construireRapportMensuelInspecteur(data: BilanMensuelInspecteurD
   }
   etapes.push('Utiliser ce bilan comme support d’échange sur la charge et l’organisation, pas comme une évaluation individuelle.')
 
+  const compter = (valeurs: string[]): Array<{ libelle: string; valeur: number }> => {
+    const map = new Map<string, number>()
+    for (const v of valeurs) map.set(v || '—', (map.get(v || '—') || 0) + 1)
+    return [...map.entries()].map(([libelle, valeur]) => ({ libelle, valeur })).sort((a, b) => b.valeur - a.valeur)
+  }
+  const missionsParAerodrome = compter(data.missions.map(m => m.aerodrome || '—')).slice(0, 10)
+  const missionsParStatut = compter(data.missions.map(m => m.statut || '—'))
+  const ecartsParNiveau = compter(data.ecarts.map(e => e.niveau || '—'))
+  const ecartsParStatut = compter(data.ecarts.map(e => e.statut || '—'))
+  const graphiques = compacterGraphiques([
+    missionsParAerodrome.length > 0
+      ? graphiqueBarres(
+          'Missions planifiées par aérodrome',
+          missionsParAerodrome.map(x => ({
+            libelle: x.libelle,
+            valeur: x.valeur,
+            affichage: `${x.valeur} mission(s)`,
+            ton: 'primary',
+          })),
+          { note: 'Source : plannings de surveillance du mois.' },
+        )
+      : null,
+    missionsParStatut.length > 0
+      ? graphiqueAnneau(
+          'Répartition des missions par statut',
+          missionsParStatut.map(x => ({
+            libelle: x.libelle,
+            valeur: x.valeur,
+            affichage: `${x.valeur} (${Math.round((x.valeur / Math.max(1, data.missions.length)) * 100)} %)`,
+            ton: 'info',
+          })),
+          {
+            centre: { valeur: String(data.missions.length), libelle: 'Missions' },
+            max: data.missions.length,
+            note: 'Source : plannings de surveillance du mois.',
+          },
+        )
+      : null,
+    ecartsParNiveau.length > 0
+      ? graphiqueAnneau(
+          'Écarts suivis par niveau de risque',
+          ecartsParNiveau.map(x => ({
+            libelle: x.libelle,
+            valeur: x.valeur,
+            affichage: `${x.valeur} (${Math.round((x.valeur / Math.max(1, data.ecarts.length)) * 100)} %)`,
+            ton: tonNiveauMoteur(x.libelle),
+          })),
+          {
+            centre: { valeur: String(data.ecarts.length), libelle: 'Écarts' },
+            max: data.ecarts.length,
+            note: 'Source : registre des écarts SGDA.',
+          },
+        )
+      : null,
+    ecartsParStatut.length > 0
+      ? graphiqueBarres(
+          'Écarts suivis par statut',
+          ecartsParStatut.map(x => ({
+            libelle: x.libelle,
+            valeur: x.valeur,
+            affichage: `${x.valeur} écart(s)`,
+            ton: tonScoreMoteur(Math.round((x.valeur / Math.max(1, data.ecarts.length)) * 100)),
+          })),
+          { note: 'Source : registre des écarts SGDA.' },
+        )
+      : null,
+  ], 4)
+
+  const sectionGraphiques = construireSectionGraphiques(
+    graphiques,
+    `Cette section présente ${graphiques.length} graphique(s) construits à partir des données réelles du bilan de ${data.inspecteurNom} pour ${moisTxt} ${data.annee} : répartition des ${data.missions.length} mission(s) planifiée(s) par aérodrome et par statut, et des ${data.ecarts.length} écart(s) suivi(s) par niveau et par statut. Chaque valeur est exacte et provient des plannings et du registre des écarts ; elle ne constitue pas une évaluation individuelle.`,
+  )
+
+  const niveauCritique = data.ecarts.filter(e => String(e.niveau || '').toLowerCase() === 'critique')
+  const missionsTransmises = data.missions.filter(m => ['transmise', 'archivee'].includes(String(m.statut || '').toLowerCase())).length
+  const sectionAnalyse = construireSectionAnalyseApprofondie({
+    tendances: [
+      `Sur ${moisTxt} ${data.annee}, ${data.inspecteurNom} a planifié ${data.missions.length} mission(s) pour ${data.joursPlanifies} jour(s) et en a réalisé ${data.joursRealises} (taux de réalisation ${data.taux} %). ${data.ecarts.length} écart(s) ont été enregistrés à son suivi sur la période.`,
+      ...(data.missions.length > 0
+        ? [`${missionsTransmises} mission(s) figurent comme transmise(s) ou archivée(s) ; les autres restent au statut planifié, en cours ou non clôturé selon les données saisies.`]
+        : ['Aucune mission n’est planifiée sur la période : la charge réelle ne peut pas être appréciée.']),
+      ...(ecartsParNiveau[0] ? [`Le niveau de risque dominant parmi les écarts suivis est « ${ecartsParNiveau[0].libelle} » (${ecartsParNiveau[0].valeur} écart(s)).`] : []),
+    ],
+    vigilances: [
+      ...(!disponible ? [`Disponibilité déclarée « ${dispoLabel} » : la capacité de travail est réduite sur la période.`] : []),
+      ...(data.taux < 60 && data.joursPlanifies > 0 ? [`Taux de réalisation inférieur à 60 % (${data.taux} %) : analyser les missions non réalisées et ajuster la programmation.`] : []),
+      ...(niveauCritique.length > 0 ? [`${niveauCritique.length} écart(s) critique(s) sont rattachés à l’inspecteur : leur suivi doit être prioritaire.`] : []),
+      ...(missionsParAerodrome.length > 3 ? [`La charge est répartie sur ${missionsParAerodrome.length} aérodrome(s) : vérifier l’équilibre avec les autres inspecteurs.`] : []),
+      'Ce bilan porte sur le mois considéré et sur les seules entités rattachées à l’inspecteur dans les données SGDA.',
+    ],
+    orientations: [
+      ...(data.taux < 60 && data.joursPlanifies > 0 ? ['Revoir la programmation du mois suivant et identifier les causes des missions non réalisées.'] : []),
+      ...(!disponible ? ['Anticiper la réaffectation des tâches actives et la continuité du suivi des dossiers.'] : []),
+      ...(data.ecarts.length > 0 ? ['Poursuivre le suivi des écarts rattachés (PAC, preuves, échéances) et privilégier les critères critiques.'] : []),
+      'Utiliser ce bilan comme support d’échange sur la charge et l’organisation, jamais comme une notation individuelle.',
+    ],
+  })
+
   return {
     meta: {
       titre: `BILAN MENSUEL D’ACTIVITÉ — ${data.inspecteurNom.toUpperCase()}`,
@@ -284,6 +392,8 @@ export function construireRapportMensuelInspecteur(data: BilanMensuelInspecteurD
     resume,
     sections: [
       { titre: 'Synthèse du mois', blocs: synthese },
+      ...(sectionGraphiques ? [sectionGraphiques] : []),
+      ...(sectionAnalyse ? [sectionAnalyse] : []),
       { titre: 'Missions planifiées', blocs: missionsBlocs },
       { titre: 'Écarts suivis', blocs: ecartsBlocs },
       { titre: 'Repères et prochaines étapes', blocs: [{ type: 'puces', items: etapes }] },

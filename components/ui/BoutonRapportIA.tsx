@@ -31,7 +31,7 @@ export function BoutonRapportIA({
 }: BoutonRapportIAProps) {
   const user = useAppStore(s => s.user)
   const [ouvert, setOuvert] = useState(false)
-  const [format, setFormat] = useState<'pdf' | 'word'>('pdf')
+  const [format, setFormat] = useState<'pdf' | 'word' | 'csv'>('pdf')
   const [consigne, setConsigne] = useState('')
   const [chargement, setChargement] = useState(false)
   const [etape, setEtape] = useState('')
@@ -98,7 +98,7 @@ export function BoutonRapportIA({
         type="button"
         onClick={() => { setOuvert(true); setErreur(null) }}
         className={className}
-        title="Rédiger un rapport IA (PDF ou Word) à partir des données réelles"
+        title="Rédiger un rapport IA (PDF, Word ou CSV) à partir des données réelles"
       >
         <Sparkles className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
         {libelle}
@@ -136,8 +136,8 @@ export function BoutonRapportIA({
 
               <div>
                 <span className="text-xs font-medium text-foreground">Format</span>
-                <div className="mt-1 flex gap-2">
-                  {(['pdf', 'word'] as const).map(f => (
+                <div className="mt-1 flex flex-wrap gap-2">
+                  {(['pdf', 'word', 'csv'] as const).map(f => (
                     <button
                       key={f}
                       type="button"
@@ -145,7 +145,7 @@ export function BoutonRapportIA({
                       disabled={chargement}
                       className={`rounded-lg border px-3 py-1.5 text-sm ${format === f ? 'border-brand bg-brand/10 font-medium text-foreground' : 'border-border text-foreground/70'}`}
                     >
-                      {f === 'pdf' ? 'PDF' : 'Word (.docx)'}
+                      {f === 'pdf' ? 'PDF' : f === 'word' ? 'Word (.docx)' : 'CSV (.csv)'}
                     </button>
                   ))}
                 </div>
@@ -182,7 +182,7 @@ export function BoutonRapportIA({
               </button>
               <button type="button" onClick={generer} disabled={chargement} className="btn btn-sm btn-primary gap-1.5">
                 {chargement ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
-                {chargement ? 'Génération…' : `Générer le rapport ${format === 'word' ? 'Word' : 'PDF'}`}
+                {chargement ? 'Génération…' : `Générer le rapport ${format === 'word' ? 'Word' : format === 'csv' ? 'CSV' : 'PDF'}`}
               </button>
             </div>
           </div>

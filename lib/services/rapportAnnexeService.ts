@@ -5,10 +5,25 @@
 'use client'
 
 import {
+  compacterGraphiques,
+  construireSectionAnalyseApprofondie,
+  construireSectionGraphiques,
+  graphiqueAnneau,
+  graphiqueBarres,
+  graphiqueJauge,
+  graphiqueRadar,
   rendreRapportWord,
+  tonNiveauMoteur,
+  tonScoreMoteur,
   type BlocRapportIA,
   type RapportIANormalise,
 } from '@/lib/documents/rapports'
+
+function nombreDepuisTexte(v: string | undefined | null): number | null {
+  if (v == null) return null
+  const n = Number(String(v).replace(',', '.').replace(/[^0-9.-]/g, ''))
+  return Number.isFinite(n) ? n : null
+}
 
 export interface AnnexeData {
   aerodrome_nom: string
@@ -79,6 +94,44 @@ export function construireRapportAnnexes(data: AnnexeData): RapportIANormalise {
   ]
   sections.push({ titre: 'A-1. Fiches de présence', blocs: presBlocs })
 
+  const ecartsAnnexe = data.ecarts_liste || []
+  const repartir = (valeurs: string[]) => {
+    const map = new Map<string, number>()
+    for (const v of valeurs) map.set(v || '—', (map.get(v || '—') || 0) + 1)
+    return [...map.entries()].map(([libelle, valeur]) => ({ libelle, valeur })).sort((a, b) => b.valeur - a.valeur)
+  }
+  const ecartsParNiveauAnnexe = repartir(ecartsAnnexe.map(e => e.niveau_ecart || '—'))
+  const ecartsParDomaineAnnexe = repartir(ecartsAnnexe.map(e => e.domaine_ecart || '—'))
+  const graphiquesEcartsAnnexe = compacterGraphiques([
+    ecartsAnnexe.length > 0
+      ? graphiqueAnneau(
+          'Écarts constatés par niveau de risque',
+          ecartsParNiveauAnnexe.map(x => ({
+            libelle: x.libelle,
+            valeur: x.valeur,
+            affichage: `${x.valeur} (${Math.round((x.valeur / Math.max(1, ecartsAnnexe.length)) * 100)} %)`,
+            ton: tonNiveauMoteur(x.libelle),
+          })),
+          {
+            centre: { valeur: String(ecartsAnnexe.length), libelle: 'Écarts' },
+            max: ecartsAnnexe.length,
+            note: 'Source : écarts constatés lors de la surveillance.',
+          },
+        )
+      : null,
+    ecartsAnnexe.length > 0
+      ? graphiqueBarres(
+          'Écarts constatés par domaine',
+          ecartsParDomaineAnnexe.slice(0, 8).map(x => ({
+            libelle: x.libelle,
+            valeur: x.valeur,
+            affichage: `${x.valeur} écart(s)`,
+            ton: 'warning' as const,
+          })),
+          { note: 'Source : écarts constatés lors de la surveillance.' },
+        )
+      : null,
+  ], 2)
   sections.push({
     titre: 'A-2. Écarts constatés',
     blocs: [
@@ -89,13 +142,73 @@ export function construireRapportAnnexes(data: AnnexeData): RapportIANormalise {
       {
         type: 'tableau',
         entetes: ['Référence', 'Domaine', 'Constat', 'Niveau', 'Statut'],
-        lignes: data.ecarts_liste.map(e => [
+        lignes: ecartsAnnexe.map(e => [
           e.ref_ecart || '—', e.domaine_ecart || '—', e.constat_ecart || '—', e.niveau_ecart || '—', e.statut_ecart || '—',
         ]),
       },
+      ...(graphiquesEcartsAnnexe.length > 0
+        ? [{
+            type: 'paragraphe' as const,
+            texte: `Les graphiques ci-dessous répartissent les ${ecartsAnnexe.length} écart(s) constaté(s) selon leur niveau de risque et leur domaine. Ils permettaient d’identifier les zones les plus sensibles de la surveillance.`,
+          }, ...graphiquesEcartsAnnexe]
+        : []),
     ],
   })
 
+  const criteresProfilAnnexe: Array<[string, string | undefined]> = [
+    ['C1 — Maturité SGS', data.c1_score],
+    ['C2 — Efficacité PAC', data.c2_score],
+    ['C3 — Conformité', data.c3_score],
+    ['C4 — Charge critique', data.c4_score],
+    ['C5 — Résilience', data.c5_score],
+  ]
+  const criteresProfilValides = criteresProfilAnnexe
+    .map(([libelle, score]) => ({ libelle, valeur: nombreDepuisTexte(score) }))
+    .filter((c): c is { libelle: string; valeur: number } => c.valeur != null)
+  const scoreGlobalAnnexe = nombreDepuisTexte(data.score_global)
+  const pred3Annexe = nombreDepuisTexte(data.prediction_3m)
+  const pred6Annexe = nombreDepuisTexte(data.prediction_6m)
+  const pointsPredAnnexe = [
+    ...(scoreGlobalAnnexe != null ? [{ libelle: 'Actuel', valeur: scoreGlobalAnnexe }] : []),
+    ...(pred3Annexe != null ? [{ libelle: '3 mois', valeur: pred3Annexe }] : []),
+    ...(pred6Annexe != null ? [{ libelle: '6 mois', valeur: pred6Annexe }] : []),
+  ]
+  const graphiquesProfilAnnexe = compacterGraphiques([
+    scoreGlobalAnnexe != null
+      ? graphiqueJauge('Score global de risque', {
+          valeur: scoreGlobalAnnexe,
+          max: 100,
+          libelle: `Tendance ${data.tendance || 'stable'}`,
+          affichage: `${data.score_global}/100`,
+          ton: tonScoreMoteur(scoreGlobalAnnexe),
+          note: 'Source : profil de risque SGDA.',
+        })
+      : null,
+    criteresProfilValides.length >= 3
+      ? graphiqueRadar(
+          'Profil multicritère C1–C5',
+          criteresProfilValides.map(c => ({
+            libelle: c.libelle,
+            valeur: c.valeur,
+            affichage: `${c.valeur}/100`,
+            ton: tonScoreMoteur(c.valeur),
+          })),
+          { max: 100, note: 'Source : profil de risque SGDA (plus élevé = plus favorable).' },
+        )
+      : null,
+    pointsPredAnnexe.length >= 2
+      ? graphiqueBarres(
+          'Trajectoire du score (actuel et prédictions)',
+          pointsPredAnnexe.map(p => ({
+            libelle: p.libelle,
+            valeur: p.valeur,
+            affichage: `${p.valeur}/100`,
+            ton: tonScoreMoteur(p.valeur),
+          })),
+          { max: 100, note: 'Source : profil de risque SGDA — prédictions à 3 et 6 mois.' },
+        )
+      : null,
+  ], 3)
   const profilBlocs: BlocRapportIA[] = [
     {
       type: 'paragraphe',
@@ -114,9 +227,51 @@ export function construireRapportAnnexes(data: AnnexeData): RapportIANormalise {
         ['C5 — Résilience', data.c5_score || '—', data.c5_niveau || '—'],
       ],
     },
+    ...graphiquesProfilAnnexe,
   ]
   sections.push({ titre: 'A-3. Profil de risque', blocs: profilBlocs })
 
+  const domainesAnnexe = data.domaines_checklist || []
+  const domainesEvaluesAnnexe = domainesAnnexe
+    .map(d => ({ ...d, taux: nombreDepuisTexte(d.taux_domaine) }))
+    .filter((d): d is typeof d & { taux: number } => d.taux != null)
+  const graphiquesChecklistAnnexe = compacterGraphiques([
+    domainesEvaluesAnnexe.length > 0
+      ? graphiqueBarres(
+          'Taux de conformité par domaine',
+          domainesEvaluesAnnexe
+            .slice()
+            .sort((a, b) => a.taux - b.taux)
+            .map(d => ({
+              libelle: d.nom_domaine || '—',
+              valeur: d.taux,
+              affichage: d.taux_domaine || `${d.taux} %`,
+              ton: tonScoreMoteur(d.taux),
+            })),
+          { max: 100, note: 'Source : checklist de surveillance — domaines les plus sensibles en premier.' },
+        )
+      : null,
+    domainesAnnexe.length > 0
+      ? graphiqueAnneau(
+          'Répartition des points de checklist',
+          [
+            { libelle: 'Satisfaisants (SA)', valeur: data.sa_total, ton: 'success' as const },
+            { libelle: 'Non satisfaisants (NS)', valeur: data.ns_total, ton: 'danger' as const },
+            { libelle: 'Non vérifiés (NV)', valeur: data.nv_total, ton: 'warning' as const },
+          ].filter(x => x.valeur > 0).map(x => ({
+            libelle: x.libelle,
+            valeur: x.valeur,
+            affichage: `${x.valeur} (${Math.round((x.valeur / Math.max(1, data.total_items)) * 100)} %)`,
+            ton: x.ton,
+          })),
+          {
+            centre: { valeur: data.taux_global || '—', libelle: 'Taux global' },
+            max: Math.max(1, data.total_items),
+            note: 'Source : checklist de surveillance.',
+          },
+        )
+      : null,
+  ], 2)
   sections.push({
     titre: 'A-4. Checklist',
     blocs: [
@@ -137,12 +292,39 @@ export function construireRapportAnnexes(data: AnnexeData): RapportIANormalise {
         type: 'tableau',
         titre: 'Détail par domaine',
         entetes: ['Domaine', 'SA', 'NS', 'NV', 'Taux'],
-        lignes: data.domaines_checklist.map(d => [
+        lignes: domainesAnnexe.map(d => [
           d.nom_domaine || '—', String(d.sa_domaine), String(d.ns_domaine), String(d.nv_domaine), d.taux_domaine || '—',
         ]),
       },
+      ...graphiquesChecklistAnnexe,
     ],
   })
+
+  const domainesFaiblesAnnexe = domainesEvaluesAnnexe.filter(d => d.taux < 70).sort((a, b) => a.taux - b.taux)
+  const sectionAnalyseAnnexes = construireSectionAnalyseApprofondie({
+    tendances: [
+      `Les annexes du rapport de surveillance ${data.reference} de ${data.aerodrome_code}${data.aerodrome_nom ? ` (${data.aerodrome_nom})` : ''} couvrent la période du ${data.date_debut || '—'} au ${data.date_fin || '—'} : ${data.presences?.length || 0} participant(s), ${ecartsAnnexe.length} écart(s) constaté(s), un profil de risque de ${data.score_global || '—'}/100 (tendance ${data.tendance || '—'}) et ${data.total_items} point(s) de checklist pour un taux global de ${data.taux_global || '—'}.`,
+      ...(ecartsParNiveauAnnexe[0]
+        ? [`Le niveau de risque dominant parmi les écarts constatés est « ${ecartsParNiveauAnnexe[0].libelle} » (${ecartsParNiveauAnnexe[0].valeur} écart(s))${ecartsParDomaineAnnexe[0] ? ` et le domaine le plus touché est ${ecartsParDomaineAnnexe[0].libelle} (${ecartsParDomaineAnnexe[0].valeur} écart(s))` : ''}.`]
+        : ['Aucun écart n’est constaté dans cette annexe.']),
+      ...(domainesFaiblesAnnexe.length > 0
+        ? [`${domainesFaiblesAnnexe.length} domaine(s) de checklist sont sous 70 % de conformité : ${domainesFaiblesAnnexe.slice(0, 4).map(d => `${d.nom_domaine} (${d.taux_domaine})`).join(', ')}.`]
+        : []),
+    ],
+    vigilances: [
+      ...(ecartsAnnexe.some(e => String(e.niveau_ecart || '').toLowerCase().includes('critique')) ? ['Au moins un écart critique est constaté : des mesures conservatoires et un suivi rapproché sont requis.'] : []),
+      ...(data.ns_total > 0 ? [`${data.ns_total} point(s) non satisfaisant(s) appellent des actions correctives tracées et une vérification d’efficacité.`] : []),
+      ...(data.nv_total > 0 ? [`${data.nv_total} point(s) non vérifié(s) limitent la portée de l’évaluation : compléter les vérifications.`] : []),
+      ...(domainesFaiblesAnnexe.length > 0 ? [`Domaines sous 70 % : ${domainesFaiblesAnnexe.slice(0, 3).map(d => d.nom_domaine).join(', ')}.`] : []),
+      'Les annexes reprennent les données de la surveillance à la date d’édition ; elles ne remplacent pas le rapport principal.',
+    ],
+    orientations: [
+      ...(ecartsAnnexe.some(e => String(e.niveau_ecart || '').toLowerCase().includes('critique')) ? ['Traiter en priorité les écarts critiques et vérifier les preuves de clôture.'] : []),
+      ...(domainesFaiblesAnnexe.length > 0 ? [`Cibler les prochaines vérifications sur les domaines faibles (${domainesFaiblesAnnexe.slice(0, 3).map(d => d.nom_domaine).join(', ')}).`] : []),
+      'Consolider les preuves et actualiser le profil de risque du site avant la prochaine échéance.',
+    ],
+  })
+  if (sectionAnalyseAnnexes) sections.push(sectionAnalyseAnnexes)
 
   return {
     meta: {

@@ -13,6 +13,22 @@ import { DOMAINES_SURVEILLANCE, getDomaineLabel } from '@/lib/domaines'
 import { construireSynthesePac, formaterTauxPac } from '@/lib/pac/pacProgression'
 import { construireTableauPac } from '@/lib/pac/pacRapport'
 import { isSGSApplicable } from '@/lib/risque'
+import type { BlocGraphique } from './modele'
+import {
+  compacterGraphiques,
+  graphiqueAnneau,
+  graphiqueBarres,
+  graphiqueCourbes,
+  graphiqueEmpile,
+  graphiqueJauge,
+  graphiqueLigne,
+  graphiqueRadar,
+  tonNiveauMoteur,
+  tonScoreMoteur,
+  type AnalyseApprofondieRapport,
+} from './moteurRapport'
+
+export type { AnalyseApprofondieRapport } from './moteurRapport'
 
 export type ModuleRapportIA = 'aerodrome' | 'profil_risque' | 'ml_monitoring' | 'surveillance' | 'global'
 
@@ -47,6 +63,10 @@ export interface PaquetDonneesRapport {
   glossaire: Array<{ sigle: string; signification: string }>
   sources: string[]
   limites: string[]
+  /** Diagrammes calculés à partir des données réelles (moteur unique). */
+  graphiques?: BlocGraphique[]
+  /** Analyse approfondie déterministe (tendances, vigilances, orientations). */
+  analyseApprofondie?: AnalyseApprofondieRapport
 }
 
 export interface EtatDonneesRapport {
@@ -316,6 +336,117 @@ function collecterGlobal(etat: EtatDonneesRapport, demande: DemandePaquetRapport
     analyses.push(`Surveillances : ${surveillancesParStatut.map(s => `${s.label} (${s.count})`).join(', ')}. Les statuts « Écarts signés » et « Rapport signé » correspondent à des constats déjà formalisés à instruire.`)
   }
 
+  const profilsCalcules = profilsListe.filter(p => Number.isFinite(Number(p?.score_global)))
+  const sitesBaisse = profilsCalcules.filter(p => String(p.tendance || '').toLowerCase() === 'baisse')
+  const sitesSous50 = profilsCalcules.filter(p => Number(p.score_global) < 50)
+  const enRetardGlobal = ouverts.filter(estEnRetard).length
+  const graphiques = compacterGraphiques([
+    moyen != null
+      ? graphiqueJauge('Score moyen du réseau', {
+          valeur: moyen,
+          max: 100,
+          libelle: `${profilsCalcules.length} profil(s) calculé(s) sur ${aerodromes.length} aérodrome(s) suivi(s)`,
+          affichage: `${moyen}/100`,
+          note: 'Source : profils de risque SGDA — moyenne des scores globaux.',
+        })
+      : null,
+    graphiqueBarres(
+      'Score de risque global par aérodrome',
+      parScore
+        .filter(a => profils[a.id] && Number.isFinite(Number(profils[a.id].score_global)))
+        .slice(0, 12)
+        .map(a => {
+          const score = arrondir(profils[a.id].score_global) ?? 0
+          return {
+            libelle: String(a.code_oaci || a.nom || '—'),
+            valeur: score,
+            affichage: `${score}/100`,
+            ton: tonScoreMoteur(score),
+          }
+        }),
+      { max: 100, note: 'Source : profils de risque SGDA ; sites classés du score le plus faible au plus élevé.' },
+    ),
+    ouverts.length > 0
+      ? graphiqueAnneau(
+          'Écarts ouverts par niveau de risque',
+          ecartsParNiveau.map(x => ({
+            libelle: x.label,
+            valeur: x.count,
+            affichage: `${x.count} (${pourcent(x.count, ouverts.length)})`,
+            ton: tonNiveauMoteur(x.label),
+          })),
+          {
+            centre: { valeur: String(ouverts.length), libelle: 'Écarts ouverts' },
+            max: ouverts.length,
+            note: 'Source : module Écarts SGDA — écarts non clôturés.',
+          },
+        )
+      : null,
+    ouverts.length > 0
+      ? graphiqueBarres(
+          'Écarts ouverts par domaine principal',
+          ecartsParDomaine.slice(0, 8).map(x => ({
+            libelle: x.label,
+            valeur: x.count,
+            affichage: `${x.count} (${pourcent(x.count, ouverts.length)})`,
+            ton: 'warning',
+          })),
+          { note: 'Source : module Écarts SGDA — domaines les plus représentés.' },
+        )
+      : null,
+    surveillances.length > 0
+      ? graphiqueBarres(
+          'Surveillances par statut',
+          surveillancesParStatut.map(x => ({
+            libelle: x.label,
+            valeur: x.count,
+            affichage: String(x.count),
+            ton: /signe|transmise|archivee/i.test(x.label) ? 'success' : /planifiee|en cours/i.test(x.label) ? 'info' : 'primary',
+          })),
+          { note: 'Source : module Surveillance SGDA.' },
+        )
+      : null,
+  ], 4)
+
+  const analyseApprofondie: AnalyseApprofondieRapport = {
+    tendances: [
+      ...analyses,
+      profilsCalcules.length > 0
+        ? `Sur ${profilsCalcules.length} profil(s) calculé(s), ${sitesBaisse.length} site(s) sont en tendance baissière et ${sitesSous50.length} affichent un score inférieur à 50/100 ; la moyenne réseau s’établit à ${moyen ?? '—'}/100.`
+        : 'Aucun profil de risque calculé n’est disponible pour apprécier une tendance réseau.',
+    ],
+    vigilances: [
+      ...(critiques.length > 0
+        ? [`${critiques.length} écart(s) critique(s) ouvert(s) exigent des mesures conservatoires et un suivi rapproché avant toute clôture.`]
+        : []),
+      ...(enRetardGlobal > 0
+        ? [`${enRetardGlobal} écart(s) ouvert(s) dépassent leur délai PAC : relancer les exploitants et fixer des échéances fermes avec preuves attendues.`]
+        : []),
+      ...(sitesSous50.length > 0
+        ? [`${sitesSous50.length} site(s) présentent un score global inférieur à 50/100 (${sitesSous50.slice(0, 4).map(a => nomAerodrome(a)).join(', ')}).`]
+        : []),
+      ...(sitesBaisse.length > 0
+        ? [`${sitesBaisse.length} site(s) sont en tendance baissière : surveiller leur trajectoire à chaque échéance.`]
+        : []),
+      ...(profilsCalcules.length < aerodromes.length
+        ? [`${aerodromes.length - profilsCalcules.length} aérodrome(s) ne disposent pas de profil de risque calculé : les conclusion réseau restent partielles.`]
+        : []),
+      'Les conclusions reposent sur les données arrêtées à la date du rapport ; les délais et statuts évoluent avec l’instruction des dossiers.',
+    ],
+    orientations: [
+      ...(ecartsParDomaine[0]
+        ? [`Prioriser le domaine ${ecartsParDomaine[0].label}, qui concentre ${ecartsParDomaine[0].count} écart(s) ouvert(s) (${pourcent(ecartsParDomaine[0].count, ouverts.length)}).`]
+        : []),
+      ...(plusRisque && profils[plusRisque.id]
+        ? [`Cibler en priorité ${nomAerodrome(plusRisque)}, site au score le plus faible (${arrondir(profils[plusRisque.id].score_global) ?? '—'}/100), et les sites sous 50/100.`]
+        : []),
+      ...(enRetardGlobal > 0
+        ? ['Mettre à jour les plans d’actions correctives en retard et suivre les échéances lors des prochaines revues.']
+        : []),
+      'Consolider les profils de risque manquants et actualiser l’analyse à chaque nouvelle surveillance.',
+    ],
+  }
+
   return {
     module: 'global',
     moduleLibelle: LIBELLES_MODULES_RAPPORT.global,
@@ -373,6 +504,8 @@ function collecterGlobal(etat: EtatDonneesRapport, demande: DemandePaquetRapport
     glossaire: GLOSSAIRE_RAPPORT,
     sources: ['Aérodromes (SGDA)', 'Profils de risque (SGDA)', 'Écarts (SGDA)', 'Surveillances (SGDA)'],
     limites: ['Données issues de l’application au moment de la génération ; les profils non calculés sont signalés « — ».'],
+    graphiques,
+    analyseApprofondie,
   }
 }
 
@@ -546,6 +679,119 @@ function collecterAerodrome(etat: EtatDonneesRapport, demande: DemandePaquetRapp
   }
   if (surv.length === 0) analyses.push('Aucune surveillance n’est enregistrée pour ce site dans les données actuelles.')
 
+  const criteresGraph = profil
+    ? ([
+        ['C1 — Maturité SGS', arrondir(profil.c1), aero.statut_sgs === 'non_applicable'],
+        ['C2 — Efficacité PAC', arrondir(profil.c2), false],
+        ['C3 — Conformité', arrondir(profil.c3), false],
+        ['C4 — Charge critique', arrondir(profil.c4), false],
+        ['C5 — Résilience', arrondir(profil.c5), false],
+      ] as Array<[string, number | null, boolean]>).filter(c => !c[2] && c[1] != null)
+    : []
+  const ecartsParNiveauAero = repartir(ouverts.map(e => LIBELLE_NIVEAU[String(e.niveau_risque || '').toLowerCase()] || String(e.niveau_risque || 'non précisé')))
+  const ecartsParDomaineAero = repartir(ouverts.map(e => domaineLisible(e.domaine)))
+  const pointsPrediction = profil
+    ? [
+        { libelle: 'Actuel', valeur: arrondir(profil.score_global), affichage: `${arrondir(profil.score_global) ?? '—'}/100` },
+        { libelle: '3 mois', valeur: arrondir(profil.prediction_3m), affichage: `${arrondir(profil.prediction_3m) ?? '—'}/100` },
+        { libelle: '6 mois', valeur: arrondir(profil.prediction_6m), affichage: `${arrondir(profil.prediction_6m) ?? '—'}/100` },
+      ].filter((p): p is { libelle: string; valeur: number; affichage: string } => p.valeur != null)
+    : []
+  const graphiques = compacterGraphiques([
+    profil && arrondir(profil.score_global) != null
+      ? graphiqueJauge('Score global de risque du site', {
+          valeur: arrondir(profil.score_global) as number,
+          max: 100,
+          libelle: `Niveau ${(LIBELLE_NIVEAU[String(profil.niveau || '').toLowerCase()] || profil.niveau || '—').toLowerCase()} — tendance ${profil.tendance || 'stable'}`,
+          affichage: `${arrondir(profil.score_global)}/100`,
+          note: 'Source : profil de risque SGDA du site.',
+        })
+      : null,
+    criteresGraph.length > 0
+      ? graphiqueRadar(
+          'Profil de risque C1–C5',
+          criteresGraph.map(c => ({
+            libelle: c[0],
+            valeur: c[1] as number,
+            affichage: `${c[1]}/100`,
+            ton: tonScoreMoteur(c[1] as number),
+          })),
+          { max: 100, note: 'Source : profil de risque SGDA (plus élevé = plus favorable).' },
+        )
+      : null,
+    pointsPrediction.length >= 2
+      ? graphiqueLigne(
+          'Trajectoire du score de risque (actuel et prédictions)',
+          pointsPrediction.map(p => ({
+            libelle: p.libelle,
+            valeur: p.valeur,
+            affichage: p.affichage,
+            ton: tonScoreMoteur(p.valeur),
+          })),
+          { max: 100, ton: tonScoreMoteur(pointsPrediction[pointsPrediction.length - 1].valeur), note: 'Source : profil de risque SGDA — score actuel et prédictions à 3 et 6 mois.' },
+        )
+      : null,
+    ouverts.length > 0
+      ? graphiqueAnneau(
+          'Écarts ouverts par niveau de risque',
+          ecartsParNiveauAero.map(x => ({
+            libelle: x.label,
+            valeur: x.count,
+            affichage: `${x.count} (${pourcent(x.count, ouverts.length)})`,
+            ton: tonNiveauMoteur(x.label),
+          })),
+          {
+            centre: { valeur: String(ouverts.length), libelle: 'Écarts ouverts' },
+            max: ouverts.length,
+            note: 'Source : module Écarts SGDA.',
+          },
+        )
+      : null,
+    ouverts.length > 0
+      ? graphiqueBarres(
+          'Écarts ouverts par domaine',
+          ecartsParDomaineAero.slice(0, 8).map(x => ({
+            libelle: x.label,
+            valeur: x.count,
+            affichage: `${x.count} (${pourcent(x.count, ouverts.length)})`,
+            ton: 'warning',
+          })),
+          { note: 'Source : module Écarts SGDA.' },
+        )
+      : null,
+  ], 5)
+
+  const analyseApprofondie: AnalyseApprofondieRapport = {
+    tendances: [
+      ...analyses,
+      profil
+        ? `Le profil du site affiche ${arrondir(profil.score_global) ?? '—'}/100 (${LIBELLE_NIVEAU[String(profil.niveau || '').toLowerCase()] || profil.niveau || '—'}, tendance ${profil.tendance || 'stable'}) avec une prédiction à 3 mois de ${arrondir(profil.prediction_3m) ?? '—'}/100 et à 6 mois de ${arrondir(profil.prediction_6m) ?? '—'}/100.`
+        : 'Aucun profil de risque n’est calculé pour ce site : la trajectoire ne peut pas être appréciée.',
+    ],
+    vigilances: [
+      ...(critiques.length > 0
+        ? [`${critiques.length} écart(s) critique(s) ouvert(s) sur le site imposent des mesures conservatoires immédiates et un suivi rapproché.`]
+        : []),
+      ...(ouverts.filter(estEnRetard).length > 0
+        ? [`${ouverts.filter(estEnRetard).length} écart(s) ouvert(s) dépassent leur délai PAC : relancer l’exploitant et exiger des preuves datées.`]
+        : []),
+      ...(profil && String(profil.tendance || '').toLowerCase() === 'baisse'
+        ? ['La tendance du score de risque est baissière : analyser les causes et renforcer les actions correctives engagées.']
+        : []),
+      ...(evts.filter(e => ['critique', 'eleve'].includes(String(e.gravite || '').toLowerCase())).length > 0
+        ? [`${evts.filter(e => ['critique', 'eleve'].includes(String(e.gravite || '').toLowerCase())).length} événement(s) de sécurité de gravité critique ou élevée sont enregistrés sur le site.`]
+        : []),
+      ...(!profil ? ['Profil de risque non calculé pour ce site : les priorités reposent sur les écarts et événements disponibles.'] : []),
+      'Les délais et statuts reflètent les données enregistrées au moment de la génération.',
+    ],
+    orientations: [
+      ...(critiques.length > 0 ? ['Sécuriser les opérations concernées par les écarts critiques puis piloter leur clôture avec des échéances fermes.'] : []),
+      ...(ecartsParDomaineAero[0] ? [`Concentrer les contrôles sur le domaine ${ecartsParDomaineAero[0].label} (${ecartsParDomaineAero[0].count} écart(s) ouvert(s)).`] : []),
+      ...(profil ? [`Renforcer le critère le plus faible du profil (${[...criteresGraph].sort((a, b) => (a[1] as number) - (b[1] as number))[0]?.[0] || 'C1'}) lors de la prochaine surveillance.`] : []),
+      'Actualiser le profil de risque et l’analyse après chaque surveillance ou clôture d’écart.',
+    ],
+  }
+
   return {
     module: 'aerodrome',
     moduleLibelle: LIBELLES_MODULES_RAPPORT.aerodrome,
@@ -586,6 +832,8 @@ function collecterAerodrome(etat: EtatDonneesRapport, demande: DemandePaquetRapp
       ...(!profil ? ['Profil de risque non calculé pour ce site.'] : []),
       'Les délais et statuts reflètent les données enregistrées au moment de la génération.',
     ],
+    graphiques,
+    analyseApprofondie,
   }
 }
 
@@ -624,6 +872,89 @@ function collecterProfilRisque(etat: EtatDonneesRapport, demande: DemandePaquetR
         analyses.push(`À l'échelle du réseau, la dimension la plus faible est ${moyennes[0].label} (moyenne ${moyennes[0].moyenne}/100) et la plus solide est ${moyennes[moyennes.length - 1].label} (${moyennes[moyennes.length - 1].moyenne}/100).`)
       }
     }
+    const triesReseau = [...avecProfil].sort((x, y) => Number(x.p.score_global) - Number(y.p.score_global))
+    const dimsReseau: Array<{ libelle: string; cle: string }> = [
+      { libelle: 'C1 — Maturité SGS', cle: 'c1' },
+      { libelle: 'C2 — Efficacité PAC', cle: 'c2' },
+      { libelle: 'C3 — Conformité', cle: 'c3' },
+      { libelle: 'C4 — Charge critique', cle: 'c4' },
+      { libelle: 'C5 — Résilience', cle: 'c5' },
+    ]
+    const moyennesReseau = dimsReseau.map(d => {
+      const vals = avecProfil.map(x => Number((x.p as any)[d.cle])).filter(Number.isFinite)
+      return { libelle: d.libelle, moyenne: vals.length ? Math.round(vals.reduce((s, v) => s + v, 0) / vals.length) : null }
+    }).filter((d): d is { libelle: string; moyenne: number } => d.moyenne != null)
+    const repartitionNiveauxReseau = repartir(avecProfil.map(x => LIBELLE_NIVEAU[String(x.p.niveau || '').toLowerCase()] || String(x.p.niveau || '—')))
+    const graphiques = compacterGraphiques([
+      moyen != null
+        ? graphiqueJauge('Score moyen du réseau', {
+            valeur: moyen,
+            max: 100,
+            libelle: `${avecProfil.length} profil(s) de risque calculé(s)`,
+            affichage: `${moyen}/100`,
+            note: 'Source : profils de risque SGDA.',
+          })
+        : null,
+      graphiqueBarres(
+        'Score de risque par aérodrome',
+        triesReseau.slice(0, 12).map(({ a, p }) => {
+          const score = arrondir(p.score_global) ?? 0
+          return {
+            libelle: String(a.code_oaci || a.nom || '—'),
+            valeur: score,
+            affichage: `${score}/100`,
+            ton: tonScoreMoteur(score),
+          }
+        }),
+        { max: 100, note: 'Source : profils de risque SGDA ; score le plus faible en premier.' },
+      ),
+      moyennesReseau.length >= 3
+        ? graphiqueRadar(
+            'Moyennes réseau des dimensions C1–C5',
+            moyennesReseau.map(d => ({
+              libelle: d.libelle,
+              valeur: d.moyenne,
+              affichage: `${d.moyenne}/100`,
+              ton: tonScoreMoteur(d.moyenne),
+            })),
+            { max: 100, note: 'Source : profils de risque SGDA — moyenne des scores par dimension.' },
+          )
+        : null,
+      repartitionNiveauxReseau.length > 0 && avecProfil.length > 0
+        ? graphiqueAnneau(
+            'Répartition des sites par niveau de risque',
+            repartitionNiveauxReseau.map(x => ({
+              libelle: x.label,
+              valeur: x.count,
+              affichage: `${x.count} (${pourcent(x.count, avecProfil.length)})`,
+              ton: tonNiveauMoteur(x.label),
+            })),
+            {
+              centre: { valeur: String(avecProfil.length), libelle: 'Sites' },
+              max: avecProfil.length,
+              note: 'Source : profils de risque SGDA.',
+            },
+          )
+        : null,
+    ], 4)
+    const pireReseau = triesReseau[0]
+    const analyseApprofondie: AnalyseApprofondieRapport = {
+      tendances: [
+        ...analyses,
+        `${avecProfil.length} profil(s) analysé(s) : ${critiques} site(s) sous 30/100, ${excellents} site(s) à 80/100 ou plus, ${degradations} en tendance baissière ; score moyen ${moyen ?? '—'}/100.`,
+      ],
+      vigilances: [
+        ...(degradations > 0 ? [`${degradations} site(s) sont en tendance baissière : surveiller l’évolution de leur score à chaque échéance.`] : []),
+        ...(critiques > 0 ? [`${critiques} site(s) présentent un score inférieur à 30/100, niveau critique nécessitant des mesures prioritaires.`] : []),
+        ...(moyennesReseau.length > 0 ? [`La dimension réseau la plus faible est ${moyennesReseau.slice().sort((a, b) => a.moyenne - b.moyenne)[0].libelle} (${moyennesReseau.slice().sort((a, b) => a.moyenne - b.moyenne)[0].moyenne}/100).`] : []),
+        'Les profils non calculés ne figurent pas dans les moyennes : interpréter les résultats avec prudence.',
+      ],
+      orientations: [
+        ...(pireReseau ? [`Traiter en priorité ${nomAerodrome(pireReseau.a)}, site au score le plus faible (${arrondir(pireReseau.p.score_global) ?? '—'}/100).`] : []),
+        ...(degradations > 0 ? ['Analyser les causes des tendances baissières et renforcer le suivi des plans d’actions correctives concernés.'] : []),
+        'Actualiser les profils de risque après chaque surveillance et consolider les dimensions les plus faibles.',
+      ],
+    }
     return {
       module: 'profil_risque',
       moduleLibelle: LIBELLES_MODULES_RAPPORT.profil_risque,
@@ -646,21 +977,19 @@ function collecterProfilRisque(etat: EtatDonneesRapport, demande: DemandePaquetR
         {
           titre: 'Profils de risque par aérodrome',
           entetes: ['OACI', 'Aérodrome', 'Score', 'Niveau', 'C1', 'C2', 'C3', 'C4', 'C5', 'Tendance', 'Prédiction 3 mois'],
-          lignes: [...avecProfil]
-            .sort((x, y) => Number(x.p.score_global) - Number(y.p.score_global))
-            .map(({ a, p }) => [
-              String(a.code_oaci || '—'),
-              String(a.nom || '—'),
-              String(arrondir(p.score_global) ?? '—'),
-              LIBELLE_NIVEAU[String(p.niveau || '').toLowerCase()] || String(p.niveau || '—'),
-              String(arrondir(p.c1) ?? '—'),
-              String(arrondir(p.c2) ?? '—'),
-              String(arrondir(p.c3) ?? '—'),
-              String(arrondir(p.c4) ?? '—'),
-              String(arrondir(p.c5) ?? '—'),
-              String(p.tendance || 'stable'),
-              String(arrondir(p.prediction_3m) ?? '—'),
-            ]),
+          lignes: triesReseau.map(({ a, p }) => [
+            String(a.code_oaci || '—'),
+            String(a.nom || '—'),
+            String(arrondir(p.score_global) ?? '—'),
+            LIBELLE_NIVEAU[String(p.niveau || '').toLowerCase()] || String(p.niveau || '—'),
+            String(arrondir(p.c1) ?? '—'),
+            String(arrondir(p.c2) ?? '—'),
+            String(arrondir(p.c3) ?? '—'),
+            String(arrondir(p.c4) ?? '—'),
+            String(arrondir(p.c5) ?? '—'),
+            String(p.tendance || 'stable'),
+            String(arrondir(p.prediction_3m) ?? '—'),
+          ]),
           note: 'Source : profils de risque SGDA, tri du score le plus faible au plus élevé.',
         },
       ],
@@ -668,13 +997,15 @@ function collecterProfilRisque(etat: EtatDonneesRapport, demande: DemandePaquetR
         `${avecProfil.length} profil(s) de risque calculé(s) ; score moyen ${moyen != null ? `${moyen}/100` : '—'}.`,
         `${critiques} site(s) sous 30/100, ${excellents} site(s) à 80/100 ou plus, ${degradations} en tendance baissière.`,
         avecProfil.length > 0
-          ? `Site le plus dégradé : ${nomAerodrome([...avecProfil].sort((x, y) => Number(x.p.score_global) - Number(y.p.score_global))[0].a)}.`
+          ? `Site le plus dégradé : ${nomAerodrome(triesReseau[0].a)}.`
           : '',
       ].filter(Boolean),
       analyses,
       glossaire: GLOSSAIRE_RAPPORT,
       sources: ['Aérodromes (SGDA)', 'Profils de risque (SGDA)'],
       limites: avecProfil.length === 0 ? ['Aucun profil de risque calculé dans l’application.'] : [],
+      graphiques,
+      analyseApprofondie,
     }
   }
 
@@ -723,6 +1054,99 @@ function collecterProfilRisque(etat: EtatDonneesRapport, demande: DemandePaquetR
     if (topDomaine) analyses.push(`Le domaine ${topDomaine.label} concentre ${topDomaine.count} écart(s) ouvert(s) sur ce site.`)
   } else {
     analyses.push('Aucun écart ouvert enregistré pour ce site dans les données actuelles.')
+  }
+
+  const criteresSite = criteres.filter(c => c[2] !== 'Non applicable' && c[1] != null)
+  const pointsPredSite = p
+    ? [
+        { libelle: 'Actuel', valeur: arrondir(p.score_global) },
+        { libelle: '3 mois', valeur: arrondir(p.prediction_3m) },
+        { libelle: '6 mois', valeur: arrondir(p.prediction_6m) },
+      ].filter((x): x is { libelle: string; valeur: number } => x.valeur != null)
+    : []
+  const ecartsNiveauSite = repartir(ouverts.map(e => LIBELLE_NIVEAU[String(e.niveau_risque || '').toLowerCase()] || String(e.niveau_risque || '—')))
+  const graphiques = compacterGraphiques([
+    p && arrondir(p.score_global) != null
+      ? graphiqueJauge('Score global de risque du site', {
+          valeur: arrondir(p.score_global) as number,
+          max: 100,
+          libelle: `Niveau ${(LIBELLE_NIVEAU[String(p.niveau || '').toLowerCase()] || p.niveau || '—').toLowerCase()} — tendance ${p.tendance || 'stable'}`,
+          affichage: `${arrondir(p.score_global)}/100`,
+          note: 'Source : profil de risque SGDA.',
+        })
+      : null,
+    criteresSite.length > 0
+      ? graphiqueRadar(
+          'Profil multicritère C1–C5',
+          criteresSite.map(c => ({
+            libelle: c[0],
+            valeur: c[1] as number,
+            affichage: `${c[1]}/100`,
+            ton: tonScoreMoteur(c[1] as number),
+          })),
+          { max: 100, note: 'Source : profil de risque SGDA (plus élevé = plus favorable).' },
+        )
+      : null,
+    pointsPredSite.length >= 2
+      ? graphiqueLigne(
+          'Trajectoire du score (actuel et prédictions)',
+          pointsPredSite.map(x => ({
+            libelle: x.libelle,
+            valeur: x.valeur,
+            affichage: `${x.valeur}/100`,
+            ton: tonScoreMoteur(x.valeur),
+          })),
+          { max: 100, ton: tonScoreMoteur(pointsPredSite[pointsPredSite.length - 1].valeur), note: 'Source : profil de risque SGDA — prédictions 3 et 6 mois.' },
+        )
+      : null,
+    ouverts.length > 0
+      ? graphiqueAnneau(
+          'Écarts ouverts par niveau de risque',
+          ecartsNiveauSite.map(x => ({
+            libelle: x.label,
+            valeur: x.count,
+            affichage: `${x.count} (${pourcent(x.count, ouverts.length)})`,
+            ton: tonNiveauMoteur(x.label),
+          })),
+          {
+            centre: { valeur: String(ouverts.length), libelle: 'Écarts ouverts' },
+            max: ouverts.length,
+            note: 'Source : module Écarts SGDA.',
+          },
+        )
+      : null,
+  ], 4)
+  const sous40Site = criteresSite.filter(c => (c[1] as number) < 40)
+  const pred3Site = p ? arrondir(p.prediction_3m) : null
+  const actuelSite = p ? arrondir(p.score_global) : null
+  const analyseApprofondie: AnalyseApprofondieRapport = {
+    tendances: [
+      ...analyses,
+      p
+        ? `Le profil affiche ${actuelSite ?? '—'}/100 (tendance ${p.tendance || 'stable'}) ; la prédiction à 3 mois est de ${pred3Site ?? '—'}/100${pred3Site != null && actuelSite != null ? `, soit ${pred3Site - actuelSite >= 0 ? '+' : ''}${pred3Site - actuelSite} point(s)` : ''}.`
+        : 'Aucun profil de risque n’est calculé pour ce site : aucune trajectoire ne peut être établie.',
+    ],
+    vigilances: [
+      ...(sous40Site.length > 0
+        ? [`Critères sous 40/100 : ${sous40Site.map(c => `${c[0]} (${c[1]}/100)`).join(', ')} — zones de fragilité prioritaires.`]
+        : []),
+      ...(ouverts.filter(e => String(e.niveau_risque || '').toLowerCase() === 'critique').length > 0
+        ? [`${ouverts.filter(e => String(e.niveau_risque || '').toLowerCase() === 'critique').length} écart(s) critique(s) ouvert(s) à sécuriser sans délai.`]
+        : []),
+      ...(ouverts.filter(estEnRetard).length > 0
+        ? [`${ouverts.filter(estEnRetard).length} écart(s) dépassent leur délai PAC : relancer les actions et fixer des échéances fermes.`]
+        : []),
+      ...(p && String(p.tendance || '').toLowerCase() === 'baisse'
+        ? ['Tendance baissière du score de risque : renforcer le suivi et analyser les causes de dégradation.']
+        : []),
+      ...(!p ? ['Profil de risque non calculé pour ce site.'] : []),
+      'Les prédictions sont indicatives et doivent être confrontées aux données de terrain.',
+    ],
+    orientations: [
+      ...(plusFaible ? [`Prioriser le critère le plus faible (${plusFaible[0]}) dans le prochain plan d’action.`] : []),
+      ...(ouverts.length > 0 ? ['Poursuivre le traitement des écarts et PAC ouverts dans les délais prescrits.'] : []),
+      'Mettre à jour le profil après chaque surveillance ou clôture d’écart significative.',
+    ],
   }
 
   return {
@@ -787,6 +1211,8 @@ function collecterProfilRisque(etat: EtatDonneesRapport, demande: DemandePaquetR
     glossaire: GLOSSAIRE_RAPPORT,
     sources: ['Aérodromes (SGDA)', 'Profils de risque (SGDA)', 'Écarts (SGDA)'],
     limites: !p ? ['Profil de risque non calculé pour ce site.'] : [],
+    graphiques,
+    analyseApprofondie,
   }
 }
 
@@ -996,6 +1422,118 @@ function collecterSurveillance(etat: EtatDonneesRapport, demande: DemandePaquetR
     analyses.push(`Progression de la mise en œuvre des PAC : ${formaterTauxPac(a.taux)} pour les actions correctives (${a.realisees} réalisée(s), ${a.enCours} en cours, ${a.nonRealisees} non réalisée(s), ${a.nonEvaluees} non évaluée(s) sur ${a.total} action(s))${m.total > 0 ? ` ; mesures d’atténuation calculées séparément : ${formaterTauxPac(m.taux)} (${m.realisees} réalisée(s), ${m.enCours} en cours, ${m.nonRealisees} non réalisée(s), ${m.nonEvaluees} non évaluée(s) sur ${m.total} mesure(s))` : ''}.`)
   }
 
+  const ck = indicateurs.checklist
+  const pctCk = (n: number) => Math.round((n / Math.max(1, ck.total)) * 100)
+  const domainesEvaluesSurv = indicateurs.domainesChecklist.filter(d => d.sa + d.ns > 0)
+  const domainesRenseignesSurv = indicateurs.domainesChecklist.filter(d => d.total > 0)
+  const criteresSurv = indicateurs.criteres.filter(c => c.valeur != null && !(c.code === 'C1' && aero?.statut_sgs === 'non_applicable'))
+  const graphiques = compacterGraphiques([
+    ck.total > 0
+      ? graphiqueJauge('Taux de conformité de la checklist', {
+          valeur: ck.taux,
+          max: 100,
+          libelle: `${ck.sa} SA / ${ck.sa + ck.ns} point(s) évalué(s) — ${ck.total} point(s) contrôlé(s)`,
+          affichage: `${ck.taux} %`,
+          note: 'Source : checklist de surveillance — SA / (SA + NS) × 100.',
+        })
+      : null,
+    ck.total > 0
+      ? graphiqueAnneau(
+          'Répartition des résultats de la checklist',
+          [
+            { libelle: 'Satisfaisant (SA)', valeur: ck.sa, affichage: `${ck.sa} (${pctCk(ck.sa)} %)`, ton: 'success' as const },
+            { libelle: 'Non satisfaisant (NS)', valeur: ck.ns, affichage: `${ck.ns} (${pctCk(ck.ns)} %)`, ton: 'danger' as const },
+            { libelle: 'Non vérifié (NV)', valeur: ck.nv, affichage: `${ck.nv} (${pctCk(ck.nv)} %)`, ton: 'warning' as const },
+            { libelle: 'Non applicable (NA)', valeur: ck.na, affichage: `${ck.na} (${pctCk(ck.na)} %)`, ton: 'info' as const },
+          ],
+          {
+            centre: { valeur: `${ck.taux} %`, libelle: 'Conformité' },
+            max: ck.total,
+            note: `Taux de conformité global : ${ck.taux} % sur ${ck.total} point(s).`,
+          },
+        )
+      : null,
+    domainesEvaluesSurv.length > 0
+      ? graphiqueBarres(
+          'Taux de conformité par domaine',
+          domainesEvaluesSurv
+            .slice()
+            .sort((x, y) => x.taux - y.taux)
+            .map(d => ({
+              libelle: domaineLisible(d.domaine),
+              valeur: d.taux,
+              affichage: `${d.taux} % (${d.sa} SA / ${d.ns} NS)`,
+              ton: tonScoreMoteur(d.taux),
+            })),
+          { max: 100, note: 'Source : checklist de surveillance — domaines les plus sensibles en premier.' },
+        )
+      : null,
+    domainesRenseignesSurv.length >= 2
+      ? graphiqueEmpile(
+          'Composition des résultats par domaine',
+          domainesRenseignesSurv.map(d => ({
+            libelle: domaineLisible(d.domaine),
+            valeur: d.total,
+            affichage: d.sa + d.ns > 0 ? `${d.taux} % SA/(SA+NS)` : 'non évalué',
+            ton: tonScoreMoteur(d.taux),
+            segments: [
+              { libelle: 'Satisfaisant (SA)', valeur: d.sa, ton: 'success' as const },
+              { libelle: 'Non satisfaisant (NS)', valeur: d.ns, ton: 'danger' as const },
+              { libelle: 'Non vérifié (NV)', valeur: d.nv, ton: 'warning' as const },
+              { libelle: 'Non applicable (NA)', valeur: d.na, ton: 'info' as const },
+            ].filter(s => s.valeur > 0),
+          })),
+          { note: 'Source : checklist de surveillance — répartition SA / NS / NV / NA par domaine.' },
+        )
+      : null,
+    criteresSurv.length > 0
+      ? graphiqueRadar(
+          'Profil de risque du site C1–C5',
+          criteresSurv.map(c => ({
+            libelle: `${c.code} — ${c.label}`,
+            valeur: c.valeur as number,
+            affichage: c.libelle,
+            ton: tonScoreMoteur(c.valeur as number),
+          })),
+          { max: 100, note: 'Source : profil de risque SGDA du site.' },
+        )
+      : null,
+    synthesePac.present && synthesePac.actions.total > 0
+      ? graphiqueJauge('Progression de la mise en œuvre des PAC', {
+          valeur: synthesePac.actions.taux,
+          max: 100,
+          libelle: `${synthesePac.actions.realisees} réalisée(s) / ${synthesePac.actions.total} action(s) — ${synthesePac.actions.enCours} en cours`,
+          affichage: formaterTauxPac(synthesePac.actions.taux),
+          note: 'Source : PAC des écarts — réalisé = 1, en cours = 0,5, non réalisé = 0.',
+        })
+      : null,
+  ], 5)
+
+  const domainesFaiblesSurv = domainesEvaluesSurv.filter(d => d.taux < 70).sort((x, y) => x.taux - y.taux)
+  const critSurv = indicateurs.ecarts.critiques
+  const analyseApprofondie: AnalyseApprofondieRapport = {
+    tendances: [
+      ...analyses,
+      `Situation de la mission : conformité checklist ${ck.total > 0 ? `${ck.taux} %` : 'non évaluée'}, ${ecartsLies.length} écart(s) dont ${critSurv} critique(s)${profil ? `, score de risque du site ${arrondir(profil.score_global) ?? '—'}/100 (tendance ${profil.tendance || 'stable'})` : ''}.`,
+      'Le paquet de surveillance porte sur la mission courante ; la trajectoire multi-surveillances est à confronter à l’historique du site.',
+    ],
+    vigilances: [
+      ...(critSurv > 0 ? [`${critSurv} écart(s) critique(s) relevé(s) : mesures conservatoires et suivi rapproché requis.`] : []),
+      ...(ecartsLies.filter(estEnRetard).length > 0 ? [`${ecartsLies.filter(estEnRetard).length} écart(s) dépassent leur délai PAC : relancer les exploitants et fixer des échéances fermes.`] : []),
+      ...(domainesFaiblesSurv.length > 0 ? [`Domaines sous 70 % de conformité : ${domainesFaiblesSurv.slice(0, 4).map(d => `${domaineLisible(d.domaine)} (${d.taux} %)`).join(', ')}.`] : []),
+      ...(ck.nv > 0 ? [`${ck.nv} point(s) de checklist non vérifié(s) : compléter les vérifications pour éviter une sous-estimation de la conformité.`] : []),
+      ...(synthesePac.present && synthesePac.actions.total > 0 && synthesePac.actions.taux < 50 ? [`Progression des PAC inférieure à 50 % (${formaterTauxPac(synthesePac.actions.taux)}) : accélérer la mise en œuvre.`] : []),
+      ...(profil && String(profil.tendance || '').toLowerCase() === 'baisse' ? ['Tendance du score de risque du site en baisse : analyser les causes de dégradation.'] : []),
+      'Les constats portent sur les données disponibles à la date du rapport ; les points non vérifiés restent à compléter.',
+    ],
+    orientations: [
+      ...(domainesFaiblesSurv.length > 0 ? [`Cibler en priorité les domaines faibles (${domainesFaiblesSurv.slice(0, 3).map(d => domaineLisible(d.domaine)).join(', ')}) lors du suivi.`] : []),
+      ...(critSurv > 0 ? ['Traiter les écarts critiques avant les autres constats et vérifier l’efficacité des mesures correctives.'] : []),
+      ...(synthesePac.present ? ['Suivre la progression des PAC et exiger les preuves de clôture dans les délais.'] : []),
+      'Consolider les preuves et actualiser l’analyse lors de la prochaine surveillance.',
+    ],
+  }
+
   return {
     module: 'surveillance',
     moduleLibelle: LIBELLES_MODULES_RAPPORT.surveillance,
@@ -1042,6 +1580,8 @@ function collecterSurveillance(etat: EtatDonneesRapport, demande: DemandePaquetR
       ...(noteEcarts ? [noteEcarts] : []),
       'Les constats sont tronqués dans les tableaux ; le détail complet reste dans les modules source.',
     ],
+    graphiques,
+    analyseApprofondie,
   }
 }
 
@@ -1160,6 +1700,122 @@ function collecterMl(etat: EtatDonneesRapport, demande: DemandePaquetRapport): P
     analyses.push(`La corrélation entre les modèles ML et les profils de risque est de ${correlation.convergenceScore} % : ${Number(correlation.convergenceScore) >= 60 ? 'les deux approches convergent globalement.' : 'un écart persiste entre les deux approches, à analyser.'}`)
   }
 
+  const benchmarkRanked = benchmark && Array.isArray(benchmark.ranked) ? benchmark.ranked : []
+  const precisionDomaines = detailed && detailed.precision_par_domaine
+    ? Object.entries(detailed.precision_par_domaine as Record<string, unknown>)
+        .map(([domaine, valeur]) => ({ domaine, valeur: Number(valeur) }))
+        .filter(x => Number.isFinite(x.valeur))
+    : []
+  const repartitionProfilsMl = repartir(profilsCalcules.map(p => LIBELLE_NIVEAU[String(p.niveau || '').toLowerCase()] || String(p.niveau || '—')))
+  const tauxJustesseMl = detailed && Number.isFinite(Number(detailed.taux_justesse)) ? Number(detailed.taux_justesse) : null
+  const meilleurBenchmark = benchmarkRanked[0]
+  const graphiques = compacterGraphiques([
+    meilleurBenchmark && Number.isFinite(Number(meilleurBenchmark.score))
+      ? graphiqueBarres(
+          'Benchmark des modèles ML',
+          benchmarkRanked.slice(0, 8).map((r: any, i: number) => {
+            const score = Number(r.score)
+            return {
+              libelle: tronquer(String(r.nom || r.modelId || `Modèle ${i + 1}`), 34),
+              valeur: score,
+              affichage: `${score.toFixed(1)} / 100`,
+              ton: tonScoreMoteur(score),
+            }
+          }),
+          { max: 100, note: 'Source : benchmark des modèles ML SGDA — score composite.' },
+        )
+      : null,
+    tauxJustesseMl != null
+      ? graphiqueJauge('Précision de l’apprentissage AERORISQ', {
+          valeur: tauxJustesseMl,
+          max: 100,
+          libelle: `${feedbacks.length} feedback(s) enregistré(s)`,
+          affichage: `${tauxJustesseMl.toFixed(1)} %`,
+          ton: tonScoreMoteur(tauxJustesseMl),
+          note: 'Source : apprentissage AERORISQ — accord suggestions / décisions inspecteurs.',
+        })
+      : null,
+    precisionDomaines.length > 0
+      ? graphiqueBarres(
+          'Précision par domaine',
+          precisionDomaines
+            .slice()
+            .sort((a, b) => a.valeur - b.valeur)
+            .map(d => ({
+              libelle: domaineLisible(d.domaine),
+              valeur: d.valeur,
+              affichage: `${d.valeur.toFixed(1)} %`,
+              ton: tonScoreMoteur(d.valeur),
+            })),
+          { max: 100, note: 'Source : apprentissage AERORISQ — précision par domaine.' },
+        )
+      : null,
+    profilsCalcules.length > 0
+      ? graphiqueAnneau(
+          'Répartition des profils de risque suivis',
+          repartitionProfilsMl.map(x => ({
+            libelle: x.label,
+            valeur: x.count,
+            affichage: `${x.count} (${pourcent(x.count, profilsCalcules.length)})`,
+            ton: tonNiveauMoteur(x.label),
+          })),
+          {
+            centre: { valeur: String(profilsCalcules.length), libelle: 'Sites' },
+            max: profilsCalcules.length,
+            note: `Source : profils de risque SGDA — score moyen ${moyen != null ? `${moyen}/100` : '—'}.`,
+          },
+        )
+      : null,
+    feedbacks.length > 0
+      ? graphiqueBarres(
+          'Métriques du meilleur modèle au benchmark',
+          meilleurBenchmark
+            ? [
+                ['Accuracy', Number(meilleurBenchmark.accuracy) * 100],
+                ['F1-score', Number(meilleurBenchmark.f1Score) * 100],
+                ['ROC-AUC', Number(meilleurBenchmark.rocAuc) * 100],
+              ]
+                .filter(([, v]) => Number.isFinite(v as number) && (v as number) > 0)
+                .map(([libelle, v]) => ({
+                  libelle: String(libelle),
+                  valeur: Math.round(v as number * 10) / 10,
+                  affichage: `${(v as number).toFixed(1)} %`,
+                  ton: tonScoreMoteur(v as number),
+                }))
+            : [],
+          { max: 100, note: 'Source : benchmark des modèles ML SGDA.' },
+        )
+      : null,
+  ], 4)
+
+  const motifsVigilanceMl = [
+    ...(alertes.length > 0 ? [`${alertes.length} alerte(s) de recalibrage en attente : vérifier la dérive des performances.`] : []),
+    ...(feedbacks.length < 10 ? [`Le volume de feedbacks (${feedbacks.length}) est inférieur au seuil minimal de 10 : fiabilité des taux limitée.`] : []),
+    ...(etat.rfSamplesCount != null && Number(etat.rfSamplesCount) < 10 ? [`Le nombre d’échantillons d’entraînement (${etat.rfSamplesCount}) est inférieur au seuil minimal de 10.`] : []),
+    ...(benchmark && benchmark.datasetSize != null && Number(benchmark.datasetSize) < 10 ? [`Le jeu de données du benchmark est faible (${benchmark.datasetSize} échantillon(s)) : résultats indicatifs.`] : []),
+    ...(precisionDomaines.some(d => d.valeur < 70) ? [`Domaines sous 70 % de précision : ${precisionDomaines.filter(d => d.valeur < 70).map(d => `${domaineLisible(d.domaine)} (${d.valeur.toFixed(1)} %)`).join(', ')}.`] : []),
+    ...(!benchmark ? ['Aucun benchmark exécuté : la comparaison chiffrée des modèles n’est pas disponible.'] : []),
+    'Les métriques proviennent des modèles et feedbacks disponibles au moment de la génération ; elles ne remplacent pas une validation métier.',
+  ]
+  const analyseApprofondie: AnalyseApprofondieRapport = {
+    tendances: [
+      ...analyses,
+      `Modèle actif : ${modeleActif || 'aucun'}${meilleurBenchmark ? ` ; meilleur benchmark : ${meilleurBenchmark.nom || meilleurBenchmark.modelId} (${Number(meilleurBenchmark.score).toFixed(1)})` : ''}${correlation && Number.isFinite(Number(correlation.convergenceScore)) ? ` ; convergence ML / risque ${correlation.convergenceScore} %` : ''}.`,
+      `Corpus de suivi : ${feedbacks.length} feedback(s)${etat.rfSamplesCount != null ? `, ${etat.rfSamplesCount} échantillon(s) d’entraînement` : ''}${profilsCalcules.length > 0 ? `, ${profilsCalcules.length} profil(s) de risque suivi(s)` : ''}.`,
+    ],
+    vigilances: motifsVigilanceMl,
+    orientations: [
+      ...(alertes.length > 0 ? ['Traiter les alertes de recalibrage en attente et vérifier l’impact sur les prédictions.'] : []),
+      ...(meilleurBenchmark && modeleActif && String(meilleurBenchmark.nom || meilleurBenchmark.modelId || '').toLowerCase() !== String(modeleActif).toLowerCase()
+        ? [`Réexaminer le modèle actif (${modeleActif}) au regard du meilleur classé (${meilleurBenchmark.nom || meilleurBenchmark.modelId}).`]
+        : []),
+      ...(feedbacks.length < 10 || (etat.rfSamplesCount != null && Number(etat.rfSamplesCount) < 10)
+        ? ['Collecter davantage de feedbacks et d’échantillons avant de tirer des conclusions définitives sur la précision.']
+        : []),
+      'Suivre l’évolution des métriques à chaque cycle de réentraînement et consigner les décisions de recalibrage.',
+    ],
+  }
+
   return {
     module: 'ml_monitoring',
     moduleLibelle: LIBELLES_MODULES_RAPPORT.ml_monitoring,
@@ -1194,6 +1850,8 @@ function collecterMl(etat: EtatDonneesRapport, demande: DemandePaquetRapport): P
       ...(feedbacks.length === 0 ? ['Aucun feedback d’apprentissage enregistré : les indicateurs de fiabilité sont partiels.'] : []),
       'Les métriques proviennent des modèles et feedbacks disponibles sur le poste / l’application au moment de la génération.',
     ],
+    graphiques,
+    analyseApprofondie,
   }
 }
 

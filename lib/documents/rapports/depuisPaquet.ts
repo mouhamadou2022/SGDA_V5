@@ -12,6 +12,12 @@ import type {
   SectionRapportIA,
   TonRapport,
 } from './modele'
+import {
+  construireSectionAnalyseApprofondie,
+  construireSectionGraphiques,
+  deriverAnalyseDepuisPaquet,
+  deriverGraphiquesDepuisPaquet,
+} from './moteurRapport'
 
 const TONS_KPI: TonRapport[] = ['primary', 'success', 'info', 'warning', 'danger']
 
@@ -114,6 +120,20 @@ export function construireRapportDepuisPaquet(
     analyseBlocs.push({ type: 'puces', items: paquet.faits.slice(0, 12) })
   }
   sections.push({ titre: 'Situation et analyse', blocs: analyseBlocs })
+
+  // 2 bis. Graphiques (moteur unique, données réelles uniquement)
+  const graphiques = deriverGraphiquesDepuisPaquet(paquet)
+  if (graphiques.length > 0) {
+    const nomsGraphiques = graphiques.map(g => g.titre).filter(Boolean).join(', ')
+    const lecture = [...paquet.analyses, ...paquet.faits].map(t => String(t || '').trim()).filter(Boolean).slice(0, 2).join(' ')
+    const introGraphiques = `Cette section présente ${graphiques.length} graphique(s) construit(s) à partir des données réelles de ${paquet.objet} arrêtées au ${date} (${nomsGraphiques}). Chaque valeur affichée est exacte et traçable ; aucun chiffre n’est extrapolé ni inventé.${lecture ? ` Lecture d’ensemble : ${lecture}` : ''}`
+    const sectionGraphiques = construireSectionGraphiques(graphiques, introGraphiques)
+    if (sectionGraphiques) sections.push(sectionGraphiques)
+  }
+
+  // 2 ter. Analyse approfondie (tendances, vigilances, orientations)
+  const sectionAnalyse = construireSectionAnalyseApprofondie(deriverAnalyseDepuisPaquet(paquet))
+  if (sectionAnalyse) sections.push(sectionAnalyse)
 
   // 3. Données détaillées (tableaux)
   if (paquet.tableaux.length > 0) {

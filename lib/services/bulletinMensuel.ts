@@ -10,7 +10,15 @@
 import { authFetch } from '@/lib/api/authFetch'
 import { downloadBlob } from '@/lib/pdfGenerator'
 import { textePdf } from '@/lib/pdfText'
-import { rendreRapportPdf, type BlocRapportIA, type RapportIANormalise } from '@/lib/documents/rapports'
+import {
+  construireSectionAnalyseApprofondie,
+  graphiqueAnneau,
+  graphiqueRadar,
+  rendreRapportPdf,
+  tonScoreMoteur,
+  type BlocRapportIA,
+  type RapportIANormalise,
+} from '@/lib/documents/rapports'
 import type { BulletinAerodromeInput as BulletinAerodrome, BulletinAerodromeAnalyse } from '@/lib/ia/bulletinIA'
 
 interface BulletinData {
@@ -192,6 +200,15 @@ export function construireRapportBulletin(data: BulletinData): RapportIANormalis
     },
   ]
 
+  const parNiveauBulletin = [
+    { libelle: 'Critique', valeur: data.stats.risqueCritique, ton: 'danger' as const },
+    { libelle: 'Élevé', valeur: data.stats.risqueEleve, ton: 'warning' as const },
+    {
+      libelle: 'Moyen / faible',
+      valeur: Math.max(0, data.stats.totalAerodromes - data.stats.risqueCritique - data.stats.risqueEleve),
+      ton: 'success' as const,
+    },
+  ].filter(x => x.valeur > 0)
   const syntheseBlocs: BlocRapportIA[] = [
     { type: 'paragraphe', texte: data.recommandationDuMois },
     {
@@ -200,10 +217,28 @@ export function construireRapportBulletin(data: BulletinData): RapportIANormalis
     },
     {
       type: 'graphique',
+      variante: 'barres',
+      max: 100,
       titre: 'Score global par aérodrome',
       items: data.aerodromes.map(a => ({ libelle: a.code || a.nom, valeur: a.scoreGlobal, affichage: `${a.scoreGlobal}/100`, ton: tonScore(a.scoreGlobal) })),
       note: 'Source : profils de risque SGDA.',
     },
+    ...(parNiveauBulletin.length > 0
+      ? [graphiqueAnneau(
+          'Répartition des aérodromes par niveau de risque',
+          parNiveauBulletin.map(x => ({
+            libelle: x.libelle,
+            valeur: x.valeur,
+            affichage: `${x.valeur} (${Math.round((x.valeur / Math.max(1, data.stats.totalAerodromes)) * 100)} %)`,
+            ton: x.ton,
+          })),
+          {
+            centre: { valeur: String(data.stats.totalAerodromes), libelle: 'Aérodromes' },
+            max: data.stats.totalAerodromes,
+            note: 'Source : profils de risque SGDA — niveaux critique, élevé et moyen/faible.',
+          },
+        )].filter((g): g is NonNullable<typeof g> => !!g)
+      : []),
   ]
 
   const nomSite = (a: BulletinAerodrome): string => {
@@ -231,6 +266,30 @@ export function construireRapportBulletin(data: BulletinData): RapportIANormalis
     },
   ]
 
+  const dimsBulletin: Array<{ libelle: string; cle: 'c1' | 'c2' | 'c3' | 'c4' | 'c5' }> = [
+    { libelle: 'C1 — Maturité SGS', cle: 'c1' },
+    { libelle: 'C2 — Efficacité PAC', cle: 'c2' },
+    { libelle: 'C3 — Conformité', cle: 'c3' },
+    { libelle: 'C4 — Charge critique', cle: 'c4' },
+    { libelle: 'C5 — Résilience', cle: 'c5' },
+  ]
+  const moyennesBulletin = dimsBulletin.map(d => {
+    const vals = data.aerodromes.map(a => Number(a[d.cle])).filter(Number.isFinite)
+    const moyenne = vals.length > 0 ? Math.round(vals.reduce((s, v) => s + v, 0) / vals.length) : null
+    return { ...d, moyenne }
+  }).filter((d): d is typeof d & { moyenne: number } => d.moyenne != null)
+  const radarBulletin = moyennesBulletin.length > 0
+    ? graphiqueRadar(
+        'Moyennes réseau des dimensions C1 à C5',
+        moyennesBulletin.map(d => ({
+          libelle: d.libelle,
+          valeur: d.moyenne,
+          affichage: `${d.moyenne}/100`,
+          ton: tonScoreMoteur(d.moyenne),
+        })),
+        { max: 100, note: 'Source : profils de risque SGDA — moyenne par dimension sur les aérodromes du bulletin.' },
+      )
+    : null
   const dimensionsBlocs: BlocRapportIA[] = [
     {
       type: 'paragraphe',
@@ -246,6 +305,7 @@ export function construireRapportBulletin(data: BulletinData): RapportIANormalis
       ]),
       note: 'Source : profils de risque SGDA ; C1 = maturité SGS, C2 = efficacité PAC, C3 = conformité, C4 = charge critique, C5 = résilience.',
     },
+    ...(radarBulletin ? [radarBulletin] : []),
   ]
 
   const analyseBlocs: BlocRapportIA[] = [
@@ -292,6 +352,38 @@ export function construireRapportBulletin(data: BulletinData): RapportIANormalis
     },
   ]
 
+  const sitesTries = [...data.aerodromes].sort((x, y) => x.scoreGlobal - y.scoreGlobal)
+  const siteFaible = sitesTries[0]
+  const nbFaibles = data.aerodromes.filter(a => a.scoreGlobal < 60).length
+  const nbEnRetardPac = data.aerodromes.filter(a => a.pacEnRetard > 0).length
+  const dimFaible = moyennesBulletin.slice().sort((x, y) => x.moyenne - y.moyenne)[0]
+  const sectionAnalyse = construireSectionAnalyseApprofondie({
+    tendances: [
+      `Le réseau du mois de ${moisTxt} ${data.annee} réunit ${data.stats.totalAerodromes} aérodrome(s) pour un score moyen de ${data.stats.scoreMoyen}/100 : ${data.stats.risqueCritique} site(s) critique(s), ${data.stats.risqueEleve} de niveau élevé et ${nbFaibles} sous 60/100. ${data.stats.ecartsCritiquesTotal} écart(s) critique(s) sont ouverts sur l’ensemble du réseau.`,
+      ...(siteFaible
+        ? [`Le site le plus dégradé est ${nomSite(siteFaible)} avec ${siteFaible.scoreGlobal}/100 (tendance ${siteFaible.tendance || 'stable'}), ${siteFaible.ecartsOuverts} écart(s) ouvert(s) dont ${siteFaible.ecartsCritiques} critique(s) et ${siteFaible.pacEnRetard} PAC en retard.`]
+        : []),
+      ...(dimFaible
+        ? [`À l’échelle du réseau, la dimension la plus faible est ${dimFaible.libelle} (moyenne ${dimFaible.moyenne}/100) : elle constitue l’axe transversal de progrès pour le mois suivant.`]
+        : []),
+    ],
+    vigilances: [
+      ...(data.stats.risqueCritique > 0 ? [`${data.stats.risqueCritique} aérodrome(s) sont en niveau critique : un suivi rapproché et des actions conservatoires immédiates s’imposent.`] : []),
+      ...(data.stats.ecartsCritiquesTotal > 0 ? [`${data.stats.ecartsCritiquesTotal} écart(s) critique(s) ouverts à l’échelle du réseau exigent des preuves de clôture datées.`] : []),
+      ...(nbEnRetardPac > 0 ? [`${nbEnRetardPac} aérodrome(s) présentent au moins un PAC en retard : relancer les exploitants et fixer des échéances fermes.`] : []),
+      ...(dimFaible && dimFaible.moyenne < 60 ? [`La dimension réseau ${dimFaible.libelle} demeure sous 60/100 (${dimFaible.moyenne}/100).`] : []),
+      'Le bulletin reflète les données enregistrées au moment de sa génération ; les écarts clos depuis le début du mois peuvent ne pas y figurer.',
+    ],
+    orientations: [
+      ...(sitesTries.slice(0, 3).length > 0
+        ? [`Prioriser le suivi des sites les plus dégradés : ${sitesTries.slice(0, 3).map(a => `${codeCourt(a)} (${a.scoreGlobal}/100)`).join(', ')}.`]
+        : []),
+      ...(dimFaible ? [`Engager un plan d’amélioration ciblé sur ${dimFaible.libelle} au niveau du réseau.`] : []),
+      ...(nbEnRetardPac > 0 ? ['Mettre sous contrôle les PAC en retard et exiger des preuves de réalisation dans les délais.'] : []),
+      'Actualiser les profils de risque et consolider les constats lors des prochaines surveillances avant le bulletin suivant.',
+    ],
+  })
+
   return {
     meta: {
       titre: `BULLETIN MENSUEL DE SÉCURITÉ — ${moisCapital} ${data.annee}`,
@@ -308,6 +400,7 @@ export function construireRapportBulletin(data: BulletinData): RapportIANormalis
       { titre: 'Situation par aérodrome : scores et charge', blocs: situationBlocs },
       { titre: 'Dimensions du profil de risque (C1 à C5)', blocs: dimensionsBlocs },
       { titre: 'Analyse par aérodrome', blocs: analyseBlocs },
+      ...(sectionAnalyse ? [sectionAnalyse] : []),
       { titre: 'Recommandations du mois', blocs: recoBlocs },
     ],
     annexes: [],

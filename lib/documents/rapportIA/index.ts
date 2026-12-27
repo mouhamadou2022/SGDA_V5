@@ -7,6 +7,7 @@
 
 export * from '@/lib/documents/rapports/modele'
 export * from '@/lib/documents/rapports/donnees'
+export { construireCsvRapport, rendreRapportCsv, ENTETES_CSV_RAPPORT } from '@/lib/documents/rapports/renduCsv'
 export { PROMPT_REDACTION_RAPPORT, construireMessageRedactionRapport } from './prompt'
 export {
   redigerRapportIA,
@@ -20,17 +21,22 @@ export { rendreRapportIAWord, construireSommaireRapportWord } from '@/lib/docume
 
 import type { ProgressionIA } from '@/lib/ia/gateway/types'
 import type { ModuleRapportIA } from '@/lib/documents/rapports/donnees'
-import { nomFichierRapportIA, type RapportIANormalise } from '@/lib/documents/rapports/modele'
+import {
+  nomFichierRapportIA,
+  type FormatRapportExport,
+  type RapportIANormalise,
+} from '@/lib/documents/rapports/modele'
 import { redigerRapportDepuisContexte } from './redacteur'
 import { rendreRapportIAPdf } from '@/lib/documents/rapports/renduPdf'
 import { rendreRapportIAWord } from '@/lib/documents/rapports/renduWord'
+import { rendreRapportCsv } from '@/lib/documents/rapports/renduCsv'
 
 export interface OptionsGenerationRapportIA {
   module: ModuleRapportIA
   aerodromeId?: string
   surveillanceId?: string
   instruction?: string
-  format?: 'pdf' | 'word'
+  format?: FormatRapportExport
   redacteur?: string
   signal?: AbortSignal
   onProgression?: (progression: ProgressionIA) => void
@@ -43,7 +49,7 @@ export interface ResultatGenerationRapportIA {
   blob?: Blob
   nomFichier?: string
   rapport?: RapportIANormalise
-  format?: 'pdf' | 'word'
+  format?: FormatRapportExport
   error?: string
   code?: string
   dureeMs?: number
@@ -54,7 +60,7 @@ export interface ResultatGenerationRapportIA {
 export async function genererRapportIA(
   params: OptionsGenerationRapportIA,
 ): Promise<ResultatGenerationRapportIA> {
-  const format: 'pdf' | 'word' = params.format === 'word' ? 'word' : 'pdf'
+  const format: FormatRapportExport = params.format === 'word' ? 'word' : params.format === 'csv' ? 'csv' : 'pdf'
   const redaction = await redigerRapportDepuisContexte({
     module: params.module,
     aerodromeId: params.aerodromeId,
@@ -78,7 +84,9 @@ export async function genererRapportIA(
   try {
     const blob = format === 'word'
       ? await rendreRapportIAWord(redaction.rapport)
-      : await rendreRapportIAPdf(redaction.rapport)
+      : format === 'csv'
+        ? await rendreRapportCsv(redaction.rapport)
+        : await rendreRapportIAPdf(redaction.rapport)
     const nomFichier = nomFichierRapportIA(redaction.rapport.meta, format)
     if (params.telecharger !== false) {
       const { downloadBlob } = await import('@/lib/pdfGenerator')

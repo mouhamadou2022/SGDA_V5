@@ -346,7 +346,7 @@ export function CopiloteInspecteur() {
   const [extracting, setExtracting] = useState(false)
   const [aerodromeId, setAerodromeId] = useState('')
   const [contexte, setContexte] = useState('')
-  const [exporting, setExporting] = useState<'pdf' | 'word' | null>(null)
+  const [exporting, setExporting] = useState<'pdf' | 'word' | 'csv' | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [secondesAttente, setSecondesAttente] = useState(0)
   // Mode normal en flux : fragments reçus au fil de l'eau + étape lisible.
@@ -1290,7 +1290,7 @@ export function CopiloteInspecteur() {
 
   // ── Export ────────────────────────────────────────────────
 
-  const telecharger = async (format: 'pdf' | 'word') => {
+  const telecharger = async (format: 'pdf' | 'word' | 'csv') => {
     if (!messages.length) return
     setExporting(format)
     setErreur(null)
@@ -1384,6 +1384,9 @@ export function CopiloteInspecteur() {
             </button>
             <button type="button" onClick={() => telecharger('word')} disabled={exporting !== null} className="btn btn-secondary h-9 px-3 text-xs gap-1.5" aria-label="Exporter la conversation en Word">
               {exporting === 'word' ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <FileText className="w-3.5 h-3.5" aria-hidden="true" />} Word
+            </button>
+            <button type="button" onClick={() => telecharger('csv')} disabled={exporting !== null} className="btn btn-secondary h-9 px-3 text-xs gap-1.5" aria-label="Exporter la conversation en CSV">
+              {exporting === 'csv' ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <FileText className="w-3.5 h-3.5" aria-hidden="true" />} CSV
             </button>
           </div>
         )}

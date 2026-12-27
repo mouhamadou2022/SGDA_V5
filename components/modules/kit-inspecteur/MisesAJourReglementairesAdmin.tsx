@@ -30,6 +30,7 @@ import {
   LIBELLES_COURTS_ELEMENT_CRITIQUE_USOAP,
 } from '@/lib/reglementaire/elementsCritiques'
 import {
+  exporterPreuveEC2Csv,
   exporterPreuveEC2Pdf,
   exporterPreuveEC2Word,
 } from '@/lib/services/exportPreuveEC2'
@@ -61,7 +62,7 @@ export default function MisesAJourReglementairesAdmin({ userRole }: Props) {
   const [erreur, setErreur] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [enCours, setEnCours] = useState(false)
-  const [exportEnCours, setExportEnCours] = useState<'pdf' | 'word' | null>(null)
+  const [exportEnCours, setExportEnCours] = useState<'pdf' | 'word' | 'csv' | null>(null)
 
   const peutGerer = ['admin', 'inspector'].includes(userRole)
 
@@ -151,7 +152,7 @@ export default function MisesAJourReglementairesAdmin({ userRole }: Props) {
     })),
   })
 
-  const exporterPreuveEC2 = async (format: 'pdf' | 'word') => {
+  const exporterPreuveEC2 = async (format: 'pdf' | 'word' | 'csv') => {
     if (exportEnCours) return
     setExportEnCours(format)
     setErreur(null)
@@ -159,13 +160,15 @@ export default function MisesAJourReglementairesAdmin({ userRole }: Props) {
     try {
       const fichier = format === 'pdf'
         ? await exporterPreuveEC2Pdf(sourcePreuve())
-        : await exporterPreuveEC2Word(sourcePreuve())
+        : format === 'word'
+          ? await exporterPreuveEC2Word(sourcePreuve())
+          : await exporterPreuveEC2Csv(sourcePreuve())
       setMessage(`Preuve USOAP CMA exportée : ${fichier}`)
       addNotification({
         user_id: '',
         type: 'success',
         title: 'Preuve USOAP CMA exportée',
-        message: `Le journal des mises à jour documentaires (classées EC 2 / EC 5) a été téléchargé au format ${format === 'pdf' ? 'PDF' : 'Word'}.`,
+        message: `Le journal des mises à jour documentaires (classées EC 2 / EC 5) a été téléchargé au format ${format === 'pdf' ? 'PDF' : format === 'word' ? 'Word' : 'CSV'}.`,
         canal: 'in_app',
       })
     } catch (e) {
@@ -220,8 +223,11 @@ export default function MisesAJourReglementairesAdmin({ userRole }: Props) {
             <button type="button" className="btn btn-sm btn-secondary gap-1.5" onClick={() => void exporterPreuveEC2('word')} disabled={updates.length === 0 || exportEnCours !== null}>
               <FileText className="w-3.5 h-3.5" aria-hidden="true" /> {exportEnCours === 'word' ? 'Génération…' : 'Preuve USOAP — Word'}
             </button>
+            <button type="button" className="btn btn-sm btn-secondary gap-1.5" onClick={() => void exporterPreuveEC2('csv')} disabled={updates.length === 0 || exportEnCours !== null}>
+              <FileText className="w-3.5 h-3.5" aria-hidden="true" /> {exportEnCours === 'csv' ? 'Génération…' : 'Preuve USOAP — CSV'}
+            </button>
             <span className="text-[11px] text-muted-foreground">
-              Export PDF/Word signé (moteur ANACIM), classé EC 2 / EC 5. Chaque amendement dépose aussi automatiquement
+              Export PDF/Word/CSV signé (moteur ANACIM), classé EC 2 / EC 5. Chaque amendement dépose aussi automatiquement
               une preuve PDF en brouillon dans USOAP CMA → Preuves (rattachement aux PQ et validation par l’administrateur).
             </span>
           </div>

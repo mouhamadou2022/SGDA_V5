@@ -9,7 +9,16 @@ import { downloadBlob } from '@/lib/pdfGenerator'
 import { textePdf } from '@/lib/pdfText'
 import type { FicheBriefing } from '@/lib/store'
 import {
+  compacterGraphiques,
+  construireSectionAnalyseApprofondie,
+  graphiqueAnneau,
+  graphiqueBarres,
+  graphiqueJauge,
+  graphiqueLigne,
+  graphiqueRadar,
   rendreRapportPdf,
+  tonNiveauMoteur,
+  tonScoreMoteur,
   type BlocRapportIA,
   type RapportIANormalise,
 } from '@/lib/documents/rapports'
@@ -151,6 +160,37 @@ export function construireRapportBriefing(data: FicheBriefingPDFInput): RapportI
   // 2. Profil de risque
   if (fiche.contexte_profil) {
     const cp = fiche.contexte_profil
+    const criteresBriefing: Array<[string, number]> = ([
+      ['C1 — Maturité SGS', cp.c1],
+      ['C2 — Efficacité PAC', cp.c2],
+      ['C3 — Conformité', cp.c3],
+      ['C4 — Charge critique', cp.c4],
+      ['C5 — Résilience', cp.c5],
+    ] as Array<[string, number]>).filter(c => Number.isFinite(Number(c[1])))
+    const graphiquesProfilBriefing = compacterGraphiques([
+      Number.isFinite(Number(cp.score_global))
+        ? graphiqueJauge('Score global de risque du site', {
+            valeur: Number(cp.score_global),
+            max: 100,
+            libelle: `Niveau ${cp.niveau} — tendance ${cp.tendance}`,
+            affichage: `${cp.score_global}/100`,
+            ton: tonScoreMoteur(Number(cp.score_global)),
+            note: 'Source : profil de risque SGDA.',
+          })
+        : null,
+      criteresBriefing.length >= 3
+        ? graphiqueRadar(
+            'Profil multicritère C1–C5',
+            criteresBriefing.map(c => ({
+              libelle: c[0],
+              valeur: Number(c[1]),
+              affichage: `${c[1]}/100`,
+              ton: tonScoreMoteur(Number(c[1])),
+            })),
+            { max: 100, note: 'Source : profil de risque SGDA (plus élevé = plus favorable).' },
+          )
+        : null,
+    ], 2)
     sections.push({
       titre: 'Profil de risque',
       blocs: [
@@ -174,6 +214,7 @@ export function construireRapportBriefing(data: FicheBriefingPDFInput): RapportI
           ],
           note: 'Source : profil de risque SGDA.',
         },
+        ...graphiquesProfilBriefing,
       ],
     })
   }
@@ -264,6 +305,87 @@ export function construireRapportBriefing(data: FicheBriefingPDFInput): RapportI
         ]),
       })
     }
+    const compterBriefing = (valeurs: string[]) => {
+      const map = new Map<string, number>()
+      for (const v of valeurs) map.set(v || '—', (map.get(v || '—') || 0) + 1)
+      return [...map.entries()].map(([libelle, valeur]) => ({ libelle, valeur })).sort((a, b) => b.valeur - a.valeur)
+    }
+    const ecartsBriefing = fiche.contexte_ecarts || []
+    const evtsBriefing = fiche.contexte_evenements || []
+    const histBriefing = (fiche.contexte_historique || [])
+      .filter(h => h.score_global != null && Number.isFinite(Number(h.score_global)))
+    const ecartsNiveauBriefing = compterBriefing(
+      ecartsBriefing.map(e => libelleNiveauRisqueEcart({ niveau_risque: e.niveau_risque } as never)),
+    )
+    const evtsGraviteBriefing = compterBriefing(evtsBriefing.map(ev => ev.gravite || '—'))
+    const graphiquesContexteBriefing = compacterGraphiques([
+      ecartsBriefing.length > 0 && ecartsNiveauBriefing.length > 0
+        ? graphiqueAnneau(
+            'Écarts actifs par niveau de risque',
+            ecartsNiveauBriefing.map(x => ({
+              libelle: x.libelle,
+              valeur: x.valeur,
+              affichage: `${x.valeur} (${Math.round((x.valeur / Math.max(1, ecartsBriefing.length)) * 100)} %)`,
+              ton: tonNiveauMoteur(x.libelle),
+            })),
+            {
+              centre: { valeur: String(ecartsBriefing.length), libelle: 'Écarts actifs' },
+              max: ecartsBriefing.length,
+              note: 'Source : écarts actifs SGDA du site.',
+            },
+          )
+        : null,
+      ecartsBriefing.length > 0
+        ? graphiqueBarres(
+            'Écarts actifs par statut',
+            compterBriefing(ecartsBriefing.map(e => libelleStatutEcart(e.statut as never))).map(x => ({
+              libelle: x.libelle,
+              valeur: x.valeur,
+              affichage: `${x.valeur} écart(s)`,
+              ton: 'warning' as const,
+            })),
+            { note: 'Source : écarts actifs SGDA du site.' },
+          )
+        : null,
+      evtsBriefing.length > 0 && evtsGraviteBriefing.length > 0
+        ? graphiqueBarres(
+            'Événements récents par gravité',
+            evtsGraviteBriefing.map(x => ({
+              libelle: x.libelle,
+              valeur: x.valeur,
+              affichage: `${x.valeur} événement(s)`,
+              ton: tonNiveauMoteur(x.libelle),
+            })),
+            { note: 'Source : événements de sécurité SGDA du site.' },
+          )
+        : null,
+      histBriefing.length >= 2
+        ? graphiqueLigne(
+            'Évolution des scores des surveillances précédentes',
+            histBriefing
+              .slice()
+              .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')))
+              .map(h => ({
+                libelle: dateFr(h.date),
+                valeur: Number(h.score_global),
+                affichage: `${h.score_global}/100`,
+                ton: tonScoreMoteur(Number(h.score_global)),
+              })),
+            {
+              max: 100,
+              ton: tonScoreMoteur(Number(histBriefing[histBriefing.length - 1].score_global)),
+              note: 'Source : historique des surveillances SGDA du site.',
+            },
+          )
+        : null,
+    ], 4)
+    if (graphiquesContexteBriefing.length > 0) {
+      contexteBlocs.push({
+        type: 'paragraphe',
+        texte: `Les graphiques ci-dessous synthétisent le contexte réel du site : ${graphiquesContexteBriefing.length} vue(s) portant sur ${ecartsBriefing.length} écart(s) actif(s), ${evtsBriefing.length} événement(s) récent(s)${histBriefing.length ? ` et ${histBriefing.length} score(s) de surveillance antérieure` : ''}. Chaque valeur provient des données SGDA et éclaire les priorités de vérification sur place.`,
+      })
+      contexteBlocs.push(...graphiquesContexteBriefing)
+    }
     sections.push({ titre: 'Contexte du site', blocs: contexteBlocs })
   }
 
@@ -278,6 +400,49 @@ export function construireRapportBriefing(data: FicheBriefingPDFInput): RapportI
     texte: synthese || "La présente fiche de briefing est établie pour préparer la mission de surveillance avant toute exécution sur site. Elle repose sur les données consolidées du système SGDA.",
   })
   sections.push({ titre: 'Recommandations et conclusion', blocs: recoBlocs })
+
+  const cp = fiche.contexte_profil
+  const criteresFaibles = cp
+    ? ([
+        ['C1 — Maturité SGS', cp.c1],
+        ['C2 — Efficacité PAC', cp.c2],
+        ['C3 — Conformité', cp.c3],
+        ['C4 — Charge critique', cp.c4],
+        ['C5 — Résilience', cp.c5],
+      ] as Array<[string, number]>).filter(c => Number.isFinite(Number(c[1]))).sort((a, b) => a[1] - b[1])
+    : []
+  const ecartsActifsBriefing = fiche.contexte_ecarts || []
+  const ecartsCritiquesBriefing = ecartsActifsBriefing.filter(e => String(e.niveau_risque || '').toLowerCase() === 'critique' || String(e.niveau_risque || '').toLowerCase() === 'critique ')
+  const sectionAnalyse = construireSectionAnalyseApprofondie({
+    tendances: [
+      `La fiche de briefing prépare la mission de surveillance ${typeMission} de ${codeAero} sur la période ${fiche.periode || '—'}${cp ? `, avec un profil de risque de ${cp.score_global}/100 (niveau ${cp.niveau}, tendance ${cp.tendance})` : ''}. Elle mobilise ${fiche.objectifs?.length || 0} objectif(s), ${fiche.portee?.length || 0} domaine(s) de portée et ${fiche.points_attention?.length || 0} point(s) d’attention.`,
+      ...(fiche.contexte_historique?.length
+        ? [`L’historique disponible couvre ${fiche.contexte_historique.length} surveillance(s) antérieure(s) du site.`]
+        : ['Aucun historique de surveillance n’est disponible pour ce site dans les données actuelles.']),
+      ...(cp && criteresFaibles[0]
+        ? [`La dimension la plus fragile du profil est ${criteresFaibles[0][0]} (${criteresFaibles[0][1]}/100) ; elle doit orienter les vérifications prioritaires.`]
+        : []),
+    ],
+    vigilances: [
+      ...(cp && Number(cp.score_global) < 60 ? [`Score global du site sous 60/100 (${cp.score_global}/100, niveau ${cp.niveau}) : mission à considérer comme prioritaire.`] : []),
+      ...(ecartsCritiquesBriefing.length > 0 ? [`${ecartsCritiquesBriefing.length} écart(s) critique(s) actif(s) à vérifier en priorité lors de la mission.`] : []),
+      ...(ecartsActifsBriefing.filter(e => e.pac && !e.delai_pac).length > 0
+        ? [`${ecartsActifsBriefing.filter(e => e.pac && !e.delai_pac).length} écart(s) avec PAC sans délai renseigné : clarifier les échéances avec l’exploitant.`]
+        : []),
+      ...(fiche.contexte_evenements?.length
+        ? [`${fiche.contexte_evenements.length} événement(s) de sécurité récent(s) sont à examiner au regard des mesures correctives déclarées.`]
+        : []),
+      ...(cp && String(cp.tendance || '').toLowerCase() === 'baisse' ? ['Tendance du score de risque en baisse : analyser les causes de dégradation pendant la mission.'] : []),
+      'La fiche est établie à partir des données consolidées avant la mission ; les constats de terrain peuvent faire évoluer l’appréciation.',
+    ],
+    orientations: [
+      ...(criteresFaibles[0] ? [`Cibler les vérifications sur le critère le plus faible (${criteresFaibles[0][0]}) et sur les preuves associées.`] : []),
+      ...(ecartsCritiquesBriefing.length > 0 ? ['Contrôler sur place l’efficacité des mesures conservatoires des écarts critiques.'] : []),
+      ...(fiche.preuves_a_verifier?.length ? [`Préparer la collecte des ${fiche.preuves_a_verifier.length} preuve(s) à vérifier listée(s) dans la fiche.`] : []),
+      'Consigner les constats dès la fin de la mission et actualiser les écarts et le profil de risque du site.',
+    ],
+  })
+  if (sectionAnalyse) sections.push(sectionAnalyse)
 
   return {
     meta: {

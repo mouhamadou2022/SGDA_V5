@@ -24,6 +24,8 @@ export * from './profilSurveillance'
 export * from './historiqueSurveillance'
 export * from './graphiquesResultats'
 export * from './decision'
+export * from './moteurRapport'
+export * from './renduCsv'
 export { construireSommaireRapportWord, rendreRapportIAWord } from './renduWord'
 
 export { rendreRapportIAPdf as rendreRapportPdf } from './renduPdf'

@@ -722,12 +722,12 @@ const OUTILS: OutilPilote[] = [
   },
   {
     nom: 'generer_rapport_ia',
-    description: "RAPPORT IA CONTEXTUEL (PDF ou Word) : rédige un rapport professionnel complet adapté au contexte (page de garde, sommaire, résumé exécutif, en-tête ANACIM, pagination). À utiliser pour tout rapport libre : synthèse réseau, rapport de profil de risque, rapport de suivi PAC, rapport d'aérodrome, monitoring ML, etc. Ne pas utiliser pour les rapports normalisés briefing/checklist/certification/homologation (generer_rapport_pdf/word).",
+    description: "RAPPORT IA CONTEXTUEL (PDF, Word ou CSV) : rédige un rapport professionnel complet adapté au contexte (page de garde, sommaire, résumé exécutif, en-tête ANACIM, pagination). À utiliser pour tout rapport libre : synthèse réseau, rapport de profil de risque, rapport de suivi PAC, rapport d'aérodrome, monitoring ML, etc. Ne pas utiliser pour les rapports normalisés briefing/checklist/certification/homologation (generer_rapport_pdf/word).",
     ecriture: true,
     parametres: {
       type: 'object',
       properties: {
-        format: { type: 'string', description: 'pdf ou word', enum: ['pdf', 'word'] },
+        format: { type: 'string', description: 'pdf, word ou csv', enum: ['pdf', 'word', 'csv'] },
         sujet: { type: 'string', description: 'Objet / consigne de rédaction (ex. synthèse pour le DG, suivi PAC, analyse du profil de risque)' },
         module: { type: 'string', description: 'aerodrome, profil_risque, ml_monitoring, surveillance ou global', enum: ['aerodrome', 'profil_risque', 'ml_monitoring', 'surveillance', 'global'] },
         site: { type: 'string', description: 'Code OACI ou nom de l’aérodrome (optionnel)' },
@@ -737,7 +737,8 @@ const OUTILS: OutilPilote[] = [
     executer: async (args, ctx) => {
       const refus = refuserSiRoleInsuffisant(ctx, 'generer_rapport_ia')
       if (refus) return refus
-      const format = String(args.format || '').toLowerCase() === 'word' ? 'word' : 'pdf'
+      const formatDemande = String(args.format || '').toLowerCase()
+      const format: 'pdf' | 'word' | 'csv' = formatDemande === 'word' ? 'word' : formatDemande === 'csv' ? 'csv' : 'pdf'
       const moduleDemande = String(args.module || '').toLowerCase()
       const modulesValides = ['aerodrome', 'profil_risque', 'ml_monitoring', 'surveillance', 'global']
       const module = (modulesValides.includes(moduleDemande) ? moduleDemande : 'global') as
@@ -772,7 +773,7 @@ const OUTILS: OutilPilote[] = [
         rapport_genere: true,
         format: res.format,
         fichier: res.nomFichier,
-        note: `Rapport ${res.format === 'word' ? 'Word' : 'PDF'} généré et téléchargé.`,
+        note: `Rapport ${res.format === 'word' ? 'Word' : res.format === 'csv' ? 'CSV' : 'PDF'} généré et téléchargé.`,
       })
     },
   },

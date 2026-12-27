@@ -5,7 +5,12 @@ import { useState, useCallback } from 'react'
 import { useAppStore } from '@/lib/store'
 import { Download, Printer, FileText, X, Loader2 } from 'lucide-react'
 import { downloadBlob } from '@/lib/pdfGenerator'
-import type { BlocRapportIA, RapportIANormalise } from '@/lib/documents/rapports'
+import {
+  construireSectionAnalyseApprofondie,
+  graphiqueBarres,
+  type BlocRapportIA,
+  type RapportIANormalise,
+} from '@/lib/documents/rapports'
 import { formatDateCourte } from '@/lib/utils'
 
 interface EvenementRapportProps {
@@ -82,6 +87,18 @@ function EvenementRapport({ evenementId, onClose }: EvenementRapportProps) {
         { valeur: String(evt.blesses.legers ?? 0), libelle: 'Blessés légers', ton: 'warning' },
         { valeur: String(evt.blesses.indemnes ?? 0), libelle: 'Indemnes', ton: 'success' },
       ] })
+      const totalPersonnes = (evt.blesses.mortels ?? 0) + (evt.blesses.graves ?? 0) + (evt.blesses.legers ?? 0) + (evt.blesses.indemnes ?? 0)
+      const graphiqueBilan = graphiqueBarres(
+        'Bilan humain de l’événement',
+        [
+          { libelle: 'Décès', valeur: evt.blesses.mortels ?? 0, affichage: String(evt.blesses.mortels ?? 0), ton: 'danger' as const },
+          { libelle: 'Blessés graves', valeur: evt.blesses.graves ?? 0, affichage: String(evt.blesses.graves ?? 0), ton: 'warning' as const },
+          { libelle: 'Blessés légers', valeur: evt.blesses.legers ?? 0, affichage: String(evt.blesses.legers ?? 0), ton: 'warning' as const },
+          { libelle: 'Indemnes', valeur: evt.blesses.indemnes ?? 0, affichage: String(evt.blesses.indemnes ?? 0), ton: 'success' as const },
+        ],
+        { note: `Source : bilan humain de l’événement ${evt.reference} — ${totalPersonnes} personne(s) concernée(s).` },
+      )
+      if (graphiqueBilan) parties.push(graphiqueBilan)
     }
     if (evt.services_alertes?.length) {
       parties.push({ type: 'sousTitre', texte: 'Services alertés' })
@@ -106,6 +123,30 @@ function EvenementRapport({ evenementId, onClose }: EvenementRapportProps) {
       analyseBlocs.push({ type: 'paragraphe', texte: "Analyse en cours — rapport d'investigation à joindre après clôture de l'enquête." })
     }
     sections.push({ titre: 'Analyse des causes', blocs: analyseBlocs })
+    const graviteNormale = String(evt.gravite || '').toUpperCase()
+    const blessesGravesOuMortels = (evt.blesses?.mortels ?? 0) + (evt.blesses?.graves ?? 0)
+    const actionsCorrectives = ecartLie?.pac?.actions?.length || 0
+    const sectionAnalyse = construireSectionAnalyseApprofondie({
+      tendances: [
+        `L’événement ${evt.reference} survenu le ${evt.date} à ${evt.heure} sur ${aerodromeNom} est de type « ${evt.type || '—'} » et de gravité « ${graviteLabel} ». ${ecartLie ? `Un écart est rattaché (${ecartLie.reference})${actionsCorrectives > 0 ? ` avec ${actionsCorrectives} action(s) corrective(s) déclarée(s)` : ' sans action corrective détaillée'}.` : 'Aucun écart n’est actuellement rattaché à cet événement.'}`,
+        evt.blesses
+          ? `Le bilan humain recense ${evt.blesses.mortels ?? 0} décès, ${evt.blesses.graves ?? 0} blessé(s) grave(s), ${evt.blesses.legers ?? 0} blessé(s) léger(s) et ${evt.blesses.indemnes ?? 0} personne(s) indemne(s).`
+          : 'Aucun bilan humain chiffré n’est renseigné pour cet événement.',
+      ],
+      vigilances: [
+        ...(['CRITIQUE', 'ORANGE'].includes(graviteNormale) ? [`Gravité ${graviteLabel} : l’analyse des causes profondes et la vérification de l’efficacité des mesures correctives sont prioritaires.`] : []),
+        ...(blessesGravesOuMortels > 0 ? [`${blessesGravesOuMortels} personne(s) décédée(s) ou blessée(s) grave(s) : vérifier l’information des autorités et le suivi médical.`] : []),
+        ...(!ecartLie ? ['Aucun écart n’est rattaché à l’événement : évaluer la nécessité d’en ouvrir un pour tracer les actions correctives.'] : []),
+        ...(!evt.actions_immediates ? ['Actions immédiates non renseignées : compléter la fiche événement.'] : []),
+        'Le rapport est établi à partir des données de l’événement disponibles au moment de la génération.',
+      ],
+      orientations: [
+        ...(!ecartLie && ['CRITIQUE', 'ORANGE'].includes(graviteNormale) ? ['Ouvrir un écart et un PAC si l’enquête confirme un manquement de sécurité.'] : []),
+        ...(ecartLie ? ['Suivre les actions correctives de l’écart lié et vérifier leur clôture sur le terrain.'] : []),
+        'Partager le retour d’expérience avec les services et exploitants concernés et archiver le rapport d’enquête.',
+      ],
+    })
+    if (sectionAnalyse) sections.push(sectionAnalyse)
     sections.push({ titre: 'Recommandations', blocs: [{ type: 'paragraphe', texte: ecartLie?.pac?.observations || "Recommandations en cours d'élaboration." }] })
     sections.push({
       titre: "Signature de l'inspecteur responsable",

@@ -190,11 +190,16 @@ describe('journal des amendements documentaires (preuve EC 2)', () => {
     expect(rapport.meta.titre).toContain('USOAP CMA')
     expect(rapport.meta.reference).toBe('USOAP-20260615')
     expect(rapport.meta.mandataire).toBe('Directeur général ANACIM')
-    expect(rapport.sections).toHaveLength(2)
-    expect(rapport.sections[0].titre).toContain('[EC-2] RAS 14')
-    expect(rapport.sections[1].titre).toContain('[EC-5] Guide SGS')
+    expect(rapport.sections).toHaveLength(4)
+    expect(rapport.sections[0].titre).toBe('Graphiques et lecture visuelle')
+    expect(rapport.sections[1].titre).toBe('Analyse approfondie')
+    expect(rapport.sections[2].titre).toContain('[EC-2] RAS 14')
+    expect(rapport.sections[3].titre).toContain('[EC-5] Guide SGS')
+    expect(rapport.sections[0].blocs.filter(b => b.type === 'graphique').length).toBeGreaterThanOrEqual(2)
 
-    const tableauRas = rapport.sections[0].blocs[0] as { type: string; lignes: string[][] }
+    const sectionRas = rapport.sections.find(s => s.titre.includes('[EC-2] RAS 14'))!
+    const sectionGuide = rapport.sections.find(s => s.titre.includes('[EC-5] Guide SGS'))!
+    const tableauRas = sectionRas.blocs.find(b => b.type === 'tableau') as { type: string; lignes: string[][] }
     expect(tableauRas.type).toBe('tableau')
     const contenuRas = JSON.stringify(tableauRas.lignes)
     expect(contenuRas).toContain('EC-2')
@@ -206,7 +211,7 @@ describe('journal des amendements documentaires (preuve EC 2)', () => {
     expect(contenuRas).toContain('Proposition interne ANACIM')
     expect(contenuRas).not.toContain('Parties amendées (historique)')
 
-    const tableauGuide = rapport.sections[1].blocs[0] as { type: string; lignes: string[][] }
+    const tableauGuide = sectionGuide.blocs.find(b => b.type === 'tableau') as { type: string; lignes: string[][] }
     const contenuGuide = JSON.stringify(tableauGuide.lignes)
     expect(contenuGuide).toContain('EC-5')
     expect(contenuGuide).toContain('Guides, procédures et processus')
@@ -221,9 +226,10 @@ describe('journal des amendements documentaires (preuve EC 2)', () => {
     ]))
   })
 
-  test('nom de fichier de preuve daté (PDF / Word)', () => {
+  test('nom de fichier de preuve daté (PDF / Word / CSV)', () => {
     expect(nomFichierPreuveEC2('pdf', new Date(2026, 5, 15))).toBe('preuve-usoap-mises-a-jour-anacim-20260615.pdf')
     expect(nomFichierPreuveEC2('docx', new Date(2026, 5, 15))).toBe('preuve-usoap-mises-a-jour-anacim-20260615.docx')
+    expect(nomFichierPreuveEC2('csv', new Date(2026, 5, 15))).toBe('preuve-usoap-mises-a-jour-anacim-20260615.csv')
   })
 
   test('construit la collecte automatique USOAP : document EC 2/R1 et preuve brouillon', () => {

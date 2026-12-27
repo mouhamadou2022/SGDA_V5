@@ -5,7 +5,7 @@
 'use client'
 
 import { downloadBlob } from '@/lib/pdfGenerator'
-import { rendreRapportPdf, rendreRapportWord } from '@/lib/documents/rapports'
+import { rendreRapportCsv, rendreRapportPdf, rendreRapportWord } from '@/lib/documents/rapports'
 import {
   construireRapportPreuveEC2,
   nomFichierPreuveEC2,
@@ -30,6 +30,17 @@ export async function exporterPreuveEC2Pdf(source: SourcePreuveEC2): Promise<str
 export async function exporterPreuveEC2Word(source: SourcePreuveEC2): Promise<string> {
   const blob = await buildPreuveEC2WordBlob(source)
   const fichier = nomFichierPreuveEC2('docx', source.genereeLe)
+  downloadBlob(blob, fichier)
+  return fichier
+}
+
+export async function buildPreuveEC2CsvBlob(source: SourcePreuveEC2): Promise<Blob> {
+  return rendreRapportCsv(construireRapportPreuveEC2(source))
+}
+
+export async function exporterPreuveEC2Csv(source: SourcePreuveEC2): Promise<string> {
+  const blob = await buildPreuveEC2CsvBlob(source)
+  const fichier = nomFichierPreuveEC2('csv', source.genereeLe)
   downloadBlob(blob, fichier)
   return fichier
 }

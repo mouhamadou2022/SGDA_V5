@@ -91,6 +91,7 @@ describe('construireRapportMensuelInspecteur', () => {
     expect(rapport.meta.reference).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/i)
     expect(rapport.sections.map(s => s.titre)).toEqual([
       'Synthèse du mois',
+      'Analyse approfondie',
       'Missions planifiées',
       'Écarts suivis',
       'Repères et prochaines étapes',

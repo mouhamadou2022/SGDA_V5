@@ -167,10 +167,77 @@ export function PresenceSheet({
   const handleExportPDF = async () => {
     addNotification({ user_id: user?.id || '', type: 'info' as const, title: 'Export PDF', message: 'Génération du PDF…', canal: 'in_app' as const });
     try {
-      const { rendreRapportPdf } = await import('@/lib/documents/rapports');
+      const {
+        rendreRapportPdf,
+        compacterGraphiques,
+        construireSectionGraphiques,
+        construireSectionAnalyseApprofondie,
+        graphiqueAnneau,
+        graphiqueBarres,
+      } = await import('@/lib/documents/rapports');
       const { downloadBlob } = await import('@/lib/pdfGenerator');
       const signes = entries.filter(e => e.signature_url).length;
+      const nonSignes = entries.length - signes;
       const titreSurv = currentSurveillance ? currentSurveillance.type.replace(/_/g, ' ') : 'surveillance';
+      const parStructure = (() => {
+        const map = new Map<string, number>();
+        for (const e of entries) {
+          const cle = e.structure || 'Non précisée';
+          map.set(cle, (map.get(cle) || 0) + 1);
+        }
+        return [...map.entries()].map(([libelle, valeur]) => ({ libelle, valeur })).sort((a, b) => b.valeur - a.valeur);
+      })();
+      const graphiquesPresence = compacterGraphiques([
+        entries.length > 0
+          ? graphiqueAnneau(
+              'État de signature de la fiche de présence',
+              [
+                { libelle: 'Signé', valeur: signes, ton: 'success' as const },
+                { libelle: 'Non signé', valeur: nonSignes, ton: 'warning' as const },
+              ].filter(x => x.valeur > 0).map(x => ({
+                libelle: x.libelle,
+                valeur: x.valeur,
+                affichage: `${x.valeur} (${Math.round((x.valeur / Math.max(1, entries.length)) * 100)} %)`,
+                ton: x.ton,
+              })),
+              {
+                centre: { valeur: String(entries.length), libelle: 'Participants' },
+                max: entries.length,
+                note: 'Source : fiche de présence de la surveillance.',
+              },
+            )
+          : null,
+        parStructure.length > 0
+          ? graphiqueBarres(
+              'Participants par structure',
+              parStructure.map(x => ({
+                libelle: x.libelle,
+                valeur: x.valeur,
+                affichage: `${x.valeur} participant(s)`,
+                ton: 'info' as const,
+              })),
+              { note: 'Source : fiche de présence de la surveillance.' },
+            )
+          : null,
+      ], 2);
+      const sectionGraphiquesPresence = construireSectionGraphiques(
+        graphiquesPresence,
+        `Cette section présente ${graphiquesPresence.length} graphique(s) décrivant la fiche de présence : répartition des ${entries.length} participant(s) entre signatures obtenues (${signes}) et signatures manquantes (${nonSignes}), puis répartition par structure d’appartenance. Les valeurs portent uniquement sur les participants enregistrés dans la fiche.`,
+      );
+      const sectionAnalysePresence = construireSectionAnalyseApprofondie({
+        tendances: [
+          `La fiche de présence de la surveillance${currentSurveillance ? ` de type ${titreSurv}` : ''} recense ${entries.length} participant(s), dont ${signes} ont signé (${entries.length > 0 ? Math.round((signes / entries.length) * 100) : 0} %). ${parStructure.length > 0 ? `Les participants se répartissent sur ${parStructure.length} structure(s), la plus représentée étant ${parStructure[0].libelle} (${parStructure[0].valeur}).` : ''}`,
+        ],
+        vigilances: [
+          ...(nonSignes > 0 ? [`${nonSignes} participant(s) n’ont pas signé la fiche : recueillir les signatures manquantes avant archivage.`] : []),
+          ...(entries.length === 0 ? ['Aucun participant n’est enregistré sur la fiche de présence : compléter la liste avant diffusion.'] : []),
+          'La fiche reflète les présences et signatures enregistrées au moment de l’export.',
+        ],
+        orientations: [
+          ...(nonSignes > 0 ? ['Relancer les participants non signataires et conserver les preuves de présence.'] : []),
+          'Archiver la fiche signée avec le rapport de surveillance de la mission.',
+        ],
+      });
       const rapport = {
         meta: {
           titre: 'FICHE DE PRÉSENCE',
@@ -194,27 +261,31 @@ export function PresenceSheet({
             ],
           },
         ],
-        sections: [{
-          titre: 'Liste des participants',
-          blocs: [
-            {
-              type: 'paragraphe' as const,
-              texte: `Le tableau ci-dessous liste les participants par ordre d'inscription, avec leur structure, leur fonction et leur état de signature. Il permet de vérifier la couverture des parties prenantes de la mission.`,
-            },
-            {
-              type: 'tableau' as const,
-              entetes: ['Nom complet', 'Structure', 'Fonction', 'Téléphone', 'Email', 'Signature'],
-              lignes: [...entries].sort((a, b) => a.ordre - b.ordre).map(e => [
-                e.prenom_nom || '—',
-                e.structure || '—',
-                e.fonction || '—',
-                e.telephone || '—',
-                e.email || '—',
-                e.signature_url ? 'Signé' : 'Non signé',
-              ]),
-            },
-          ],
-        }],
+        sections: [
+          {
+            titre: 'Liste des participants',
+            blocs: [
+              {
+                type: 'paragraphe' as const,
+                texte: `Le tableau ci-dessous liste les participants par ordre d'inscription, avec leur structure, leur fonction et leur état de signature. Il permet de vérifier la couverture des parties prenantes de la mission.`,
+              },
+              {
+                type: 'tableau' as const,
+                entetes: ['Nom complet', 'Structure', 'Fonction', 'Téléphone', 'Email', 'Signature'],
+                lignes: [...entries].sort((a, b) => a.ordre - b.ordre).map(e => [
+                  e.prenom_nom || '—',
+                  e.structure || '—',
+                  e.fonction || '—',
+                  e.telephone || '—',
+                  e.email || '—',
+                  e.signature_url ? 'Signé' : 'Non signé',
+                ]),
+              },
+            ],
+          },
+          ...(sectionGraphiquesPresence ? [sectionGraphiquesPresence] : []),
+          ...(sectionAnalysePresence ? [sectionAnalysePresence] : []),
+        ],
         annexes: [],
       };
       const blob = await rendreRapportPdf(rapport);

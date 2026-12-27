@@ -9,6 +9,7 @@ import type { DomaineChecklist, ChecklistItem } from '@/types/checklist'
 import type { ExportMeta, SGSTemplateEntry } from './documentTemplater'
 import { downloadBlob } from '@/lib/pdfGenerator'
 import {
+  construireSectionAnalyseApprofondie,
   rendreRapportPdf,
   type BlocRapportIA,
   type RapportIANormalise,
@@ -257,6 +258,35 @@ export function construireRapportChecklist(
       }],
     })
   }
+
+  const domainesFaibles = domainesEvalues.filter(d => d.taux < 70).sort((a, b) => a.taux - b.taux)
+  const sectionAnalyse = construireSectionAnalyseApprofondie({
+    tendances: [
+      total > 0
+        ? `Sur ${total} point(s) de vérification répartis sur ${domaines.length} domaine(s), la checklist enregistre ${sa} satisfaisant(s), ${ns} non satisfaisant(s), ${nv} non vérifié(s) et ${na} non applicable(s), soit un taux de conformité de ${tauxConformite} % (${sa} SA pour ${sa + ns} point(s) évalué(s)).`
+        : 'Aucun point de vérification n’est renseigné dans cette checklist : aucune tendance de conformité ne peut être établie à ce stade.',
+      domainesEvalues.length > 1
+        ? `Les taux de conformité par domaine s’échelonnent de ${Math.min(...domainesEvalues.map(d => d.taux))} % à ${Math.max(...domainesEvalues.map(d => d.taux))} % : les domaines les plus faibles concentrent l’essentiel des écarts à corriger.`
+        : 'Un seul domaine est évalué : la comparaison inter-domaines n’est pas significative et doit être complétée par les prochaines vérifications.',
+      'La présente analyse porte sur la checklist courante ; la comparaison avec les surveillances antérieures reste à établir à partir de l’historique du site.',
+    ],
+    vigilances: [
+      ...(ns > 0 ? [`${ns} point(s) non satisfaisant(s) nécessitent des actions correctives tracées et une vérification d’efficacité.`] : []),
+      ...(domainesFaibles.length > 0
+        ? [`Domaines sous 70 % de conformité : ${domainesFaibles.slice(0, 4).map(d => `${d.titre} (${d.taux} %)`).join(', ')}.`]
+        : []),
+      ...(nv > 0 ? [`${nv} point(s) non vérifié(s) (NV) : compléter les vérifications pour éviter une sous-estimation de la conformité.`] : []),
+      ...(total === 0 ? ['Aucune donnée de checklist exploitable : compléter la saisie avant diffusion.'] : []),
+      'Les résultats reflètent les constats enregistrés à la date du document ; les observations de terrain non saisies ne sont pas prises en compte.',
+    ],
+    orientations: [
+      ...(domainesFaibles.length > 0 ? [`Cibler en priorité les domaines faibles (${domainesFaibles.slice(0, 3).map(d => d.titre).join(', ')}) et planifier leur suivi.`] : []),
+      ...(ns > 0 ? ['Ouvrir des écarts pour les constats non satisfaisants et suivre les plans d’actions correctives associés.'] : []),
+      ...(nv > 0 ? ['Programmer les vérifications manquantes et mettre à jour la checklist.'] : []),
+      'Archiver la checklist signée et consolider les preuves avant la prochaine échéance.',
+    ],
+  })
+  if (sectionAnalyse) sections.unshift(sectionAnalyse)
 
   return {
     meta: {

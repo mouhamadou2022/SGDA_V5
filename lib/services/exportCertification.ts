@@ -12,7 +12,13 @@ import { useAppStore } from '@/lib/store'
 import { PDF_COLORS } from '@/lib/services/pdfRapport'
 import type { RGB } from '@/lib/services/pdfRapport'
 import {
+  compacterGraphiques,
+  construireSectionAnalyseApprofondie,
+  construireSectionGraphiques,
+  graphiqueAnneau,
+  graphiqueBarres,
   rendreRapportPdf,
+  tonScoreMoteur,
   type BlocRapportIA,
   type RapportIANormalise,
   type TonRapport,
@@ -338,6 +344,97 @@ export function construireRapportCertification(d: EtatCertification, synthese: s
     })
   }
 
+  const autres = Math.max(0, d.totalAerodromes - d.certifies - d.enCours - d.suspendus - d.expires)
+  const statutsCert = [
+    { libelle: 'Certifié', valeur: d.certifies, ton: 'success' as const },
+    { libelle: 'En cours', valeur: d.enCours, ton: 'info' as const },
+    { libelle: 'Suspendu', valeur: d.suspendus, ton: 'warning' as const },
+    { libelle: 'Expiré', valeur: d.expires, ton: 'danger' as const },
+    { libelle: 'Non certifié / autre', valeur: autres, ton: 'primary' as const },
+  ].filter(x => x.valeur > 0)
+  const avecCert = d.details.filter(x => !!x.certification)
+  const progressionCert = [...avecCert]
+    .sort((a, b) => a.progression - b.progression || a.code_oaci.localeCompare(b.code_oaci))
+    .slice(0, 12)
+  const profilsCert = d.details
+    .filter(x => x.profil && Number.isFinite(Number(x.profil.score_global)))
+    .map(x => ({ x, score: Number(x.profil!.score_global) }))
+    .sort((a, b) => a.score - b.score)
+    .slice(0, 12)
+  const graphiquesCert = compacterGraphiques([
+    statutsCert.length > 0
+      ? graphiqueAnneau(
+          'Répartition des aérodromes par statut réglementaire',
+          statutsCert.map(s => ({
+            libelle: s.libelle,
+            valeur: s.valeur,
+            affichage: `${s.valeur} (${Math.round((s.valeur / Math.max(1, d.totalAerodromes)) * 100)} %)`,
+            ton: s.ton,
+          })),
+          {
+            centre: { valeur: String(d.totalAerodromes), libelle: 'Aérodromes' },
+            max: d.totalAerodromes,
+            note: 'Source : certifications SGDA — aérodromes internationaux.',
+          },
+        )
+      : null,
+    progressionCert.length > 0
+      ? graphiqueBarres(
+          'Progression des dossiers de certification',
+          progressionCert.map(x => ({
+            libelle: x.code_oaci,
+            valeur: x.progression,
+            affichage: `${x.progression} % (phase ${x.phaseActive}/5) — ${x.statutLabel}`,
+            ton: tonScoreMoteur(x.progression),
+          })),
+          { max: 100, note: 'Source : certifications SGDA — progression des dossiers, du plus faible au plus avancé.' },
+        )
+      : null,
+    profilsCert.length > 0
+      ? graphiqueBarres(
+          'Score de risque des aérodromes certifiés ou en cours',
+          profilsCert.map(({ x, score }) => ({
+            libelle: x.code_oaci,
+            valeur: score,
+            affichage: `${score}/100 (${x.profil?.niveau || '—'})`,
+            ton: tonScoreMoteur(score),
+          })),
+          { max: 100, note: 'Source : profils de risque SGDA — score global par aérodrome.' },
+        )
+      : null,
+  ], 4)
+  const introGraphiquesCert = `Cette section présente ${graphiquesCert.length} graphique(s) construits à partir des données réelles de certification arrêtées au ${d.date} : répartition des ${d.totalAerodromes} aérodromes internationaux par statut réglementaire, progression des dossiers et, lorsqu’il est calculé, score de risque des sites. Chaque valeur est exacte et traçable ; aucune série n’est extrapolée.`
+  const sectionGraphiquesCert = construireSectionGraphiques(graphiquesCert, introGraphiquesCert)
+  const plusProchesCert = [...d.details]
+    .filter(x => x.joursRestants !== null)
+    .sort((a, b) => (a.joursRestants as number) - (b.joursRestants as number))
+  const dossiersBloquesCert = avecCert.filter(x => x.phases.some(p => p.etat === 'bloquee'))
+  const sectionAnalyseCert = construireSectionAnalyseApprofondie({
+    tendances: [
+      `Au ${d.date}, le parc de ${d.totalAerodromes} aérodrome(s) international(aux) compte ${d.certifies} certifié(s), ${d.enCours} dossier(s) en cours, ${d.suspendus} suspendu(s) et ${d.expires} expiré(s) ; ${d.expirants30} certification(s) expire(nt) sous 30 jours et ${d.expirants90} sous 90 jours, pour ${d.renouvellements} renouvellement(s).`,
+      ...(avecCert.length > 0
+        ? [`La progression moyenne des ${avecCert.length} dossier(s) de certification est de ${Math.round(avecCert.reduce((s, x) => s + x.progression, 0) / avecCert.length)} % (de ${Math.min(...avecCert.map(x => x.progression))} % à ${Math.max(...avecCert.map(x => x.progression))} %).`]
+        : ['Aucun dossier de certification n’est enregistré dans les données actuelles.']),
+      ...(plusProchesCert[0] && plusProchesCert[0].joursRestants !== null
+        ? [`L’échéance la plus proche concerne ${plusProchesCert[0].code_oaci} — ${plusProchesCert[0].nom} : ${libelleEcheance(plusProchesCert[0].joursRestants)}.`]
+        : []),
+    ],
+    vigilances: [
+      ...(d.expirants30 > 0 ? [`${d.expirants30} certificat(s) expirent sous 30 jours : engager le renouvellement en urgence.`] : []),
+      ...(d.expires > 0 ? [`${d.expires} certification(s) expirée(s) : vérifier l’exploitation et régulariser sans délai.`] : []),
+      ...(d.suspendus > 0 ? [`${d.suspendus} certification(s) suspendue(s) : suivre les mesures correctives et les conditions de levée.`] : []),
+      ...(d.phasesBloquees > 0 ? [`${d.phasesBloquees} phase(s) bloquée(s) sans activité depuis plus de 60 jours${dossiersBloquesCert.length > 0 ? ` (${dossiersBloquesCert.map(x => x.code_oaci).join(', ')})` : ''} : relancer les dossiers.`] : []),
+      'Les statuts et échéances proviennent des données saisies et peuvent évoluer après la date de génération.',
+    ],
+    orientations: [
+      ...(plusProchesCert.length > 0
+        ? [`Traiter par ordre d’urgence les échéances les plus proches : ${plusProchesCert.slice(0, 3).map(x => `${x.code_oaci} (${libelleEcheance(x.joursRestants)})`).join(', ')}.`]
+        : []),
+      ...(dossiersBloquesCert.length > 0 ? ['Relancer les phases bloquées et fixer des jalons fermes de traitement.'] : []),
+      'Actualiser les phases de certification et consolider les preuves avant chaque échéance réglementaire.',
+    ],
+  })
+
   return {
     meta: {
       titre: 'RAPPORT NATIONAL DE CERTIFICATION DES AÉRODROMES',
@@ -350,6 +447,8 @@ export function construireRapportCertification(d: EtatCertification, synthese: s
     resume,
     sections: [
       { titre: 'Synthèse décisionnelle', blocs: syntheseBlocs },
+      ...(sectionGraphiquesCert ? [sectionGraphiquesCert] : []),
+      ...(sectionAnalyseCert ? [sectionAnalyseCert] : []),
       { titre: 'Situation par aérodrome', blocs: situationBlocs },
     ],
     annexes: [],

@@ -104,7 +104,7 @@ const activeDepartement = useAppStore(s => s.activeDepartement)
 
   const [showExportModal,   setShowExportModal]   = useState(false);
   const [exportSearch,      setExportSearch]      = useState('');
-  const [exportIAFormat,    setExportIAFormat]    = useState<'pdf' | 'word'>('pdf');
+  const [exportIAFormat,    setExportIAFormat]    = useState<'pdf' | 'word' | 'csv'>('pdf');
   const [exportConsigne,    setExportConsigne]    = useState('');
   const [generatingIA,      setGeneratingIA]      = useState<string | null>(null);
   const [exportIAError,     setExportIAError]     = useState<string | null>(null);
@@ -259,7 +259,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
       }
       toast(
         'success',
-        `${res.nomFichier || 'Rapport téléchargé'} — rapport ${res.format === 'word' ? 'Word' : 'PDF'} généré à partir des données réelles.`,
+        `${res.nomFichier || 'Rapport téléchargé'} — rapport ${res.format === 'word' ? 'Word' : res.format === 'csv' ? 'CSV' : 'PDF'} généré à partir des données réelles.`,
         'Rapport IA généré',
       );
       setShowExportModal(false);
@@ -660,7 +660,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
                     Rapport IA — page de garde, sommaire, résumé exécutif, en-tête ANACIM et pagination inclus
                   </span>
                   <div className="ml-auto flex items-center gap-1" role="group" aria-label="Format du rapport IA">
-                    {(['pdf', 'word'] as const).map(f => (
+                    {(['pdf', 'word', 'csv'] as const).map(f => (
                       <button
                         key={f}
                         type="button"
@@ -668,7 +668,7 @@ useEffect(() => setCurrentPage(1), [filters, searchTerm])
                         disabled={!!generatingIA}
                         className={`px-2.5 py-1 rounded-lg border text-xs ${exportIAFormat === f ? 'border-brand bg-brand/10 font-medium text-foreground' : 'border-border text-foreground/70'}`}
                       >
-                        {f === 'pdf' ? 'PDF' : 'Word'}
+                        {f === 'pdf' ? 'PDF' : f === 'word' ? 'Word' : 'CSV'}
                       </button>
                     ))}
                   </div>

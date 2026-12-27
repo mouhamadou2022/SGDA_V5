@@ -385,11 +385,13 @@ export function normaliserBloc(brut: unknown): BlocRapportIA | null {
     const centreBrut = obj.centre && typeof obj.centre === 'object' ? obj.centre as Record<string, unknown> : null
     const centreValeur = centreBrut ? textePropre(centreBrut.valeur ?? centreBrut.value, 60) : ''
     const centreLibelle = centreBrut ? textePropre(centreBrut.libelle ?? centreBrut.label, 80) : ''
+    const tonGraphique = normaliserTon(obj.ton)
     return {
       type: 'graphique',
       ...(textePropre(obj.titre, 220) ? { titre: textePropre(obj.titre, 220) } : {}),
       ...(variante ? { variante } : {}),
       ...(Number.isFinite(maxBrut) && maxBrut > 0 ? { max: maxBrut } : {}),
+      ...(tonGraphique ? { ton: tonGraphique } : {}),
       items,
       ...(centreValeur ? { centre: { valeur: centreValeur, ...(centreLibelle ? { libelle: centreLibelle } : {}) } } : {}),
       ...(categories.length > 0 ? { categories } : {}),
@@ -592,8 +594,11 @@ function assainirFichier(valeur: string): string {
     .slice(0, 80) || 'Rapport_AERORISQ'
 }
 
-export function nomFichierRapportIA(meta: MetaRapportIA, format: 'pdf' | 'word'): string {
+export type FormatRapportExport = 'pdf' | 'word' | 'csv'
+
+export function nomFichierRapportIA(meta: MetaRapportIA, format: FormatRapportExport): string {
   const base = assainirFichier(meta.reference || meta.titre)
   const aujourdHui = new Date().toISOString().slice(0, 10).replace(/-/g, '')
-  return `${base}_${aujourdHui}.${format === 'word' ? 'docx' : 'pdf'}`
+  const extension = format === 'word' ? 'docx' : format === 'csv' ? 'csv' : 'pdf'
+  return `${base}_${aujourdHui}.${extension}`
 }

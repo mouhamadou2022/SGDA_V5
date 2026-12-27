@@ -18,6 +18,8 @@ import {
   verifierExplicationsRapport,
   type RapportIANormalise,
 } from '@/lib/documents/rapports/modele'
+import { enrichirRapportAvecPaquet } from '@/lib/documents/rapports/moteurRapport'
+import type { FormatRapportExport } from '@/lib/documents/rapports/modele'
 import {
   construireMessageRedactionRapport,
   PROMPT_REDACTION_RAPPORT,
@@ -26,7 +28,7 @@ import {
 export interface OptionsRedactionRapport {
   paquet: PaquetDonneesRapport
   consigne?: string
-  format?: 'pdf' | 'word'
+  format?: FormatRapportExport
   redacteur?: string
   signal?: AbortSignal
   onProgression?: (progression: ProgressionIA) => void
@@ -140,9 +142,14 @@ export async function redigerRapportIA(options: OptionsRedactionRapport): Promis
     }
   }
 
+  // Moteur unique : garantit les graphiques (≥ 2 quand les données le permettent)
+  // et l'analyse approfondie (tendances, vigilances, orientations) dans tous les
+  // modules, sans jamais écraser les blocs rédigés par l'IA.
+  const rapportEnrichi = enrichirRapportAvecPaquet(rapportValide, paquetEffectif)
+
   return {
     ok: true,
-    rapport: rapportValide,
+    rapport: rapportEnrichi,
     ...(premiere.modele ? { modele: premiere.modele } : {}),
     ...(premiere.fournisseur ? { fournisseur: premiere.fournisseur } : {}),
     ...(premiere.dureeMs != null ? { dureeMs: premiere.dureeMs } : {}),
@@ -151,7 +158,7 @@ export async function redigerRapportIA(options: OptionsRedactionRapport): Promis
 
 /** Collecte le paquet réel depuis le store puis rédige le rapport. */
 export async function redigerRapportDepuisContexte(params: DemandePaquetRapport & {
-  format?: 'pdf' | 'word'
+  format?: FormatRapportExport
   redacteur?: string
   signal?: AbortSignal
   onProgression?: (progression: ProgressionIA) => void
