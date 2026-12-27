@@ -35,6 +35,8 @@ export interface ExportMeta {
   portee?: string[]
   aerodrome?: string
   inspecteurs?: string
+  /** Date affichée sur le document (par défaut : date du jour). */
+  date?: string
   sgsTemplate?: Record<string, SGSTemplateEntry>
 }
 

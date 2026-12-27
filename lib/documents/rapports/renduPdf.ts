@@ -18,6 +18,7 @@ import {
 } from './theme'
 import type {
   BlocRapportIA,
+  BlocTableau,
   RapportIANormalise,
   TonRapport,
 } from './modele'
@@ -54,9 +55,124 @@ function couleurEncadre(ton: 'info' | 'success' | 'warning' | 'danger'): 'blue' 
   return 'blue'
 }
 
-function rendreBlocs(pdf: Awaited<ReturnType<typeof creerRapportPdf>>, blocs: BlocRapportIA[]) {
-  for (const bloc of blocs) {
+/**
+ * Répartit la largeur utile entre les colonnes quand le bloc n'impose pas de
+ * largeurs : les titres et le contenu long pèsent davantage, aucune colonne ne
+ * tombe sous un minimum lisible. Le tableau occupe toujours toute la largeur.
+ */
+function largeursAutomatiques(entetes: string[], lignes: string[][], nbColonnes: number): number[] {
+  const poids: number[] = []
+  for (let col = 0; col < nbColonnes; col++) {
+    const entete = String(entetes[col] ?? '')
+    const cellules = lignes
+      .map(ligne => String(ligne[col] ?? ''))
+      .filter(Boolean)
+    const longueurMoyenne = cellules.length > 0
+      ? cellules.reduce((somme, cellule) => somme + Math.min(cellule.length, 140), 0) / cellules.length
+      : 0
+    const longueurMax = cellules.reduce((max, cellule) => Math.max(max, Math.min(cellule.length, 180)), 0)
+    poids.push(Math.max(entete.length * 1.15, longueurMoyenne * 0.75, longueurMax * 0.3, 4))
+  }
+  const total = poids.reduce((somme, p) => somme + p, 0) || 1
+  const minimum = nbColonnes >= 8 ? 0.05 : 0.07
+  const maximum = 0.46
+  const avantBorne = poids.map(p => p / total)
+  let parts = avantBorne.map(p => Math.min(maximum, Math.max(minimum, p)))
+  // Renormalise après application des bornes, puis réapplique les bornes.
+  const somme = parts.reduce((s, p) => s + p, 0) || 1
+  parts = parts.map(p => p / somme)
+  parts = parts.map(p => Math.min(maximum, Math.max(minimum, p)))
+  const sommeFinale = parts.reduce((s, p) => s + p, 0) || 1
+  return parts.map(p => p / sommeFinale)
+}
+
+function poidsColonnesTableau(bloc: BlocTableau): number[] {
+  const nbColonnes = Math.max(bloc.entetes.length, ...bloc.lignes.map(l => l.length))
+  if (
+    bloc.largeurs
+    && bloc.largeurs.length === bloc.entetes.length
+    && bloc.largeurs.every(w => Number.isFinite(w) && w > 0)
+  ) {
+    return bloc.largeurs
+  }
+  return largeursAutomatiques(bloc.entetes, bloc.lignes, nbColonnes)
+}
+
+function tailleEnteteTableau(nbColonnes: number): number {
+  return nbColonnes >= 8 ? 8.5 : nbColonnes >= 5 ? 10.5 : TAILLE_CORPS_RAPPORT
+}
+
+function nombreLignesCellule(texte: string, largeurColonne: number, taillePolice: number): number {
+  const interieur = Math.max(4, largeurColonne - 4)
+  const caracteresParLigne = Math.max(4, Math.floor(interieur / (taillePolice * 0.158)))
+  return String(texte ?? '').split('\n').reduce((total, ligne) => (
+    total + Math.max(1, Math.ceil(ligne.length / caracteresParLigne))
+  ), 0)
+}
+
+/** Hauteur estimée (mm) d'un tableau = en-tête + première ligne (jamais seule). */
+function estimerHautTableau(bloc: BlocTableau, largeurTable: number): number {
+  const nbColonnes = Math.max(bloc.entetes.length, ...bloc.lignes.map(l => l.length))
+  const poids = poidsColonnesTableau(bloc)
+  const totalPoids = poids.reduce((s, w) => s + w, 0) || 1
+  const largeursColonnes = poids.map(w => (w / totalPoids) * largeurTable)
+  const tailleTete = tailleEnteteTableau(nbColonnes)
+
+  let lignesEntete = 1
+  for (let col = 0; col < nbColonnes; col++) {
+    lignesEntete = Math.max(
+      lignesEntete,
+      nombreLignesCellule(bloc.entetes[col] ?? '', largeursColonnes[col] ?? largeurTable, tailleTete),
+    )
+  }
+  const hauteurEntete = lignesEntete * tailleTete * 0.42 + 4
+
+  let lignesPremiereLigne = 1
+  const premiere = bloc.lignes[0] ?? []
+  for (let col = 0; col < nbColonnes; col++) {
+    lignesPremiereLigne = Math.max(
+      lignesPremiereLigne,
+      nombreLignesCellule(String(premiere[col] ?? ''), largeursColonnes[col] ?? largeurTable, TAILLE_CORPS_RAPPORT),
+    )
+  }
+  const hauteurPremiereLigne = lignesPremiereLigne * TAILLE_CORPS_RAPPORT * 0.42 + 4
+  return hauteurEntete + hauteurPremiereLigne + 4
+}
+
+function estimerHautSection(section: RapportIANormalise['sections'][number], largeurTable: number): number {
+  // Titre de section (1 à 2 lignes) + chapeau + tableau qui suit.
+  let hauteur = 24
+  const caracteresParLigne = Math.max(20, Math.floor(largeurTable / (TAILLE_CORPS_RAPPORT * 0.158)))
+  for (const bloc of section.blocs) {
     if (bloc.type === 'paragraphe') {
+      const texte = bloc.texte || (bloc.segments || []).map(s => s.texte).join('')
+      const lignes = Math.max(1, Math.ceil(texte.length / caracteresParLigne))
+      hauteur += lignes * TAILLE_CORPS_RAPPORT * 0.45 + 3
+    } else if (bloc.type === 'sousTitre') {
+      hauteur += TAILLE_SOUS_TITRE_RAPPORT * 0.45 + 3
+    } else if (bloc.type === 'tableau') {
+      hauteur += estimerHautTableau(bloc, largeurTable) + (bloc.titre ? TAILLE_SOUS_TITRE_RAPPORT * 0.45 + 3 : 0)
+      break
+    } else {
+      break
+    }
+  }
+  return hauteur
+}
+
+function rendreBlocs(pdf: Awaited<ReturnType<typeof creerRapportPdf>>, blocs: BlocRapportIA[]) {
+  for (let index = 0; index < blocs.length; index++) {
+    const bloc = blocs[index]
+    const precedent = index > 0 ? blocs[index - 1] : null
+    const suitBlocDense = !!precedent && (
+      precedent.type === 'tableau' ||
+      precedent.type === 'graphique' ||
+      precedent.type === 'kpis' ||
+      precedent.type === 'encadre' ||
+      precedent.type === 'puces'
+    )
+    if (bloc.type === 'paragraphe') {
+      if (suitBlocDense) pdf.setY(pdf.y + 1.5)
       if (bloc.segments && bloc.segments.length > 0) {
         pdf.richParagraph(bloc.segments, TAILLE_CORPS_RAPPORT, {
           ...(bloc.alignement ? { alignement: bloc.alignement } : {}),
@@ -70,6 +186,7 @@ function rendreBlocs(pdf: Awaited<ReturnType<typeof creerRapportPdf>>, blocs: Bl
         }
       }
     } else if (bloc.type === 'puces') {
+      if (suitBlocDense) pdf.setY(pdf.y + 1.5)
       if (bloc.itemsSegments && bloc.itemsSegments.length > 0) {
         pdf.richBulletList(bloc.itemsSegments, TAILLE_CORPS_RAPPORT, {
           ordonnee: bloc.ordonnee,
@@ -79,29 +196,51 @@ function rendreBlocs(pdf: Awaited<ReturnType<typeof creerRapportPdf>>, blocs: Bl
         pdf.bulletList(bloc.items, TAILLE_CORPS_RAPPORT)
       }
     } else if (bloc.type === 'sousTitre') {
+      // Évite un sous-titre orphelin en bas de page quand un tableau ou un
+      // bloc insécable le suit.
+      const suivant = blocs[index + 1]
+      if (suivant?.type === 'tableau') pdf.ensure(54)
+      else if (suivant?.type === 'graphique') {
+        pdf.ensure(suivant.variante === 'radar' ? 116 : suivant.variante === 'barres' || !suivant.variante ? 60 : 88)
+      } else if (suivant && (suivant.type === 'kpis' || suivant.type === 'encadre')) pdf.ensure(34)
+      // Respiration au-dessus d'un sous-titre qui suit du contenu.
+      if (index > 0) pdf.setY(pdf.y + 3)
       pdf.subHeading(bloc.texte, { size: TAILLE_SOUS_TITRE_RAPPORT })
+      // Marge sous le sous-titre avant le contenu (paragraphe, tableau, graphique).
+      pdf.setY(pdf.y + 2)
     } else if (bloc.type === 'tableau') {
+      const nbColonnes = Math.max(bloc.entetes.length, ...bloc.lignes.map(l => l.length))
+      // Charte unique des rapports : titres 16, sous-titres 14, contenu 12
+      // (y compris dans les tableaux), tableau sur toute la largeur utile.
+      // Seuls les intitulés de tableaux très larges sont légèrement réduits
+      // pour éviter des en-têtes coupés en plein mot.
+      const tailleTable = TAILLE_CORPS_RAPPORT
+      const tailleEntete = tailleEnteteTableau(nbColonnes)
+      const largeurTable = pdf.contentW
+      if (!bloc.titre && suitBlocDense) pdf.setY(pdf.y + 1.5)
+      // Réserve titre éventuel + en-tête + première ligne réelle : jamais de
+      // titre ou d'en-tête seul en bas de page.
+      pdf.ensure((bloc.titre ? 6 + TAILLE_SOUS_TITRE_RAPPORT * 0.45 : 0) + estimerHautTableau(bloc, largeurTable))
       if (bloc.titre) {
         pdf.subHeading(bloc.titre, { size: TAILLE_SOUS_TITRE_RAPPORT, color: PDF_COLORS.gray })
+        pdf.setY(pdf.y + 1.5)
       }
-      const largeurTable = pdf.contentW - 4
-      const poids = bloc.largeurs && bloc.largeurs.length === bloc.entetes.length ? bloc.largeurs : null
-      const totalPoids = poids ? poids.reduce((s, w) => s + w, 0) : 0
-      const columnStyles = poids && totalPoids > 0
-        ? Object.fromEntries(poids.map((w, i) => [i, { cellWidth: (w / totalPoids) * largeurTable }]))
-        : undefined
+      const poids = poidsColonnesTableau(bloc)
+      const totalPoids = poids.reduce((s, w) => s + w, 0) || 1
+      const columnStyles = Object.fromEntries(poids.map((w, i) => [i, { cellWidth: (w / totalPoids) * largeurTable }]))
       pdf.table({
         head: [bloc.entetes],
         body: bloc.lignes,
-        fontSize: TAILLE_CORPS_RAPPORT,
-        headFontSize: TAILLE_CORPS_RAPPORT,
+        fontSize: tailleTable,
+        headFontSize: tailleEntete,
         tableWidth: largeurTable,
-        ...(columnStyles ? { columnStyles } : {}),
+        columnStyles,
       })
       if (bloc.note) pdf.paragraph(bloc.note, TAILLE_NOTE_RAPPORT, { color: PDF_COLORS.gray, italic: true })
       pdf.setY(pdf.y + 2)
     } else if (bloc.type === 'kpis') {
       const colsKpi = bloc.items.length <= 5 ? bloc.items.length : 4
+      if (suitBlocDense) pdf.setY(pdf.y + 1.5)
       pdf.kpiBoxes(
         bloc.items.map(it => ({
           value: it.valeur,
@@ -111,8 +250,88 @@ function rendreBlocs(pdf: Awaited<ReturnType<typeof creerRapportPdf>>, blocs: Bl
         { cols: Math.max(1, colsKpi), valueSize: TAILLE_TITRE_RAPPORT, labelSize: 10 },
       )
     } else if (bloc.type === 'graphique') {
-      if (bloc.titre) pdf.subHeading(bloc.titre, { size: TAILLE_SOUS_TITRE_RAPPORT })
-      if (bloc.variante === 'ligne') {
+      const variante = bloc.variante || 'barres'
+      const nbSeriesCourbes = bloc.series?.length || 0
+      const hauteurGraphique = variante === 'jauge'
+        ? 78
+        : variante === 'anneau'
+          ? 74
+          : variante === 'radar'
+            ? 112
+            : variante === 'ligne'
+              ? 88
+              : variante === 'courbes'
+                ? 84 + Math.ceil(nbSeriesCourbes / 2) * 5.4
+                : variante === 'empile'
+                  ? Math.min(190, Math.max(30, bloc.items.length * 13 + 22))
+                  : Math.min(140, Math.max(30, bloc.items.length * 10 + 16))
+      if (!bloc.titre && suitBlocDense) pdf.setY(pdf.y + 1.5)
+      pdf.ensure(hauteurGraphique + (bloc.titre ? 10 : 0))
+      if (bloc.titre) {
+        pdf.subHeading(bloc.titre, { size: TAILLE_SOUS_TITRE_RAPPORT })
+        pdf.setY(pdf.y + 1.5)
+      }
+      if (variante === 'jauge') {
+        const item = bloc.items[0]
+        pdf.gaugeChart(item?.valeur, {
+          ...(bloc.max ? { max: bloc.max } : {}),
+          ...(item?.libelle ? { label: item.libelle } : {}),
+          ...(item?.affichage ? { affichage: item.affichage } : {}),
+          ...(item?.ton ? { color: COULEUR_TON[item.ton] } : {}),
+        })
+      } else if (variante === 'anneau') {
+        pdf.donutChart(
+          bloc.items.map(it => ({
+            label: it.libelle,
+            value: it.valeur,
+            color: COULEUR_TON[it.ton || bloc.ton || 'primary'],
+            ...(it.affichage ? { affichage: it.affichage } : {}),
+          })),
+          {
+            ...(bloc.max ? { max: bloc.max } : {}),
+            ...(bloc.centre?.valeur ? { centreValeur: bloc.centre.valeur } : {}),
+            ...(bloc.centre?.libelle ? { centreLibelle: bloc.centre.libelle } : {}),
+          },
+        )
+      } else if (variante === 'radar') {
+        pdf.radarChart(
+          bloc.items.map(it => ({
+            label: it.libelle,
+            value: it.valeur,
+            color: COULEUR_TON[it.ton || bloc.ton || 'primary'],
+            ...(it.affichage ? { affichage: it.affichage } : {}),
+          })),
+          { ...(bloc.max ? { max: bloc.max } : {}) },
+        )
+      } else if (variante === 'courbes') {
+        pdf.multiLineChart(
+          (bloc.series || []).map(s => ({
+            nom: s.nom,
+            values: s.valeurs,
+            ...(s.ton ? { color: COULEUR_TON[s.ton] } : {}),
+          })),
+          bloc.categories || [],
+          { max: bloc.max || 100, fontSize: TAILLE_NOTE_RAPPORT },
+        )
+      } else if (variante === 'empile') {
+        pdf.stackedBars(
+          bloc.items.map(it => ({
+            label: it.libelle,
+            total: it.valeur,
+            ...(it.affichage ? { affichage: it.affichage } : {}),
+            segments: (it.segments || []).map(sg => ({
+              value: sg.valeur,
+              ...(sg.ton ? { color: COULEUR_TON[sg.ton] } : {}),
+              ...(sg.libelle ? { label: sg.libelle } : {}),
+            })),
+          })),
+          {
+            proportion: true,
+            ...(bloc.max ? { max: bloc.max } : {}),
+            fontSize: TAILLE_NOTE_RAPPORT,
+          },
+        )
+      } else if (variante === 'ligne') {
         pdf.lineChart(
           bloc.items.map(it => ({
             label: it.libelle,
@@ -124,7 +343,8 @@ function rendreBlocs(pdf: Awaited<ReturnType<typeof creerRapportPdf>>, blocs: Bl
             ...(bloc.max ? { max: bloc.max } : {}),
             color: COULEUR_TON[bloc.ton || 'primary'],
             showValues: true,
-            fontSize: TAILLE_CORPS_RAPPORT,
+            showTrend: true,
+            fontSize: TAILLE_NOTE_RAPPORT,
           },
         )
       } else {
@@ -138,14 +358,18 @@ function rendreBlocs(pdf: Awaited<ReturnType<typeof creerRapportPdf>>, blocs: Bl
           {
             showValues: true,
             ...(bloc.max ? { max: bloc.max } : {}),
-            labelWidth: 64,
+            labelWidth: 62,
             fontSize: TAILLE_CORPS_RAPPORT,
             valueSize: TAILLE_CORPS_RAPPORT,
           },
         )
       }
-      if (bloc.note) pdf.paragraph(bloc.note, TAILLE_NOTE_RAPPORT, { color: PDF_COLORS.gray, italic: true })
+      if (bloc.note) {
+        pdf.paragraph(bloc.note, TAILLE_NOTE_RAPPORT, { color: PDF_COLORS.gray, italic: true })
+        pdf.setY(pdf.y + 2)
+      }
     } else if (bloc.type === 'encadre') {
+      if (suitBlocDense) pdf.setY(pdf.y + 1.5)
       pdf.infoBox(bloc.texte, {
         ...(bloc.titre ? { title: bloc.titre } : {}),
         tone: couleurEncadre(bloc.ton || 'info'),
@@ -153,8 +377,10 @@ function rendreBlocs(pdf: Awaited<ReturnType<typeof creerRapportPdf>>, blocs: Bl
         titleSize: TAILLE_SOUS_TITRE_RAPPORT,
       })
     } else if (bloc.type === 'note') {
+      if (suitBlocDense) pdf.setY(pdf.y + 1.5)
       pdf.paragraph(bloc.texte, TAILLE_NOTE_RAPPORT, { color: PDF_COLORS.gray, italic: true })
     } else if (bloc.type === 'signatures') {
+      if (suitBlocDense) pdf.setY(pdf.y + 2)
       rendreSignatures(pdf, bloc.items)
     }
   }
@@ -374,8 +600,16 @@ async function construirePasse(
   rendreBlocs(pdf, rapport.resume)
 
   // ── SECTIONS ───────────────────────────────────────────────────────
+  // Checklist : enchaîner les domaines sans page blanche (chaque domaine
+  // garde son titre avec le début de son tableau) ; les rapports gardent une
+  // nouvelle page par partie.
+  const sectionsCompactes = rapport.meta.module === 'Checklist'
   rapport.sections.forEach((section, index) => {
-    pdf.addPage()
+    if (sectionsCompactes) {
+      pdf.ensure(estimerHautSection(section, pdf.contentW))
+    } else {
+      pdf.addPage()
+    }
     pages[`section-${index}`] = pdf.page
     pdf.sectionTitle(`${index + 1}. ${section.titre}`, { size: TAILLE_TITRE_RAPPORT })
     rendreBlocs(pdf, section.blocs)

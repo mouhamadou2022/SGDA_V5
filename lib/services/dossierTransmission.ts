@@ -82,6 +82,18 @@ async function genererRapportPdfUrl(surveillance: Surveillance): Promise<string 
 
   const { expertsExternesPourSurveillance } = await import('@/lib/certification/expertsExternes');
   const expertsExternes = expertsExternesPourSurveillance(surveillance, st.certifications || []);
+  const { construireHistoriqueSurveillanceAerodrome } = await import('@/lib/documents/rapports/historiqueSurveillance');
+  const historique = construireHistoriqueSurveillanceAerodrome({
+    aerodromeId: surveillance.aerodrome_id,
+    surveillanceCouranteId: surveillance.id,
+    surveillanceCourante: surveillance,
+    itemsCourants: items,
+    ecartsCourants: ecarts,
+    surveillances: st.surveillances || [],
+    checklistItemsParSurveillance: st.checklistItems || {},
+    ecarts: st.ecarts || [],
+    profil,
+  });
   const { batirRapportSurveillancePdf } = await import('@/lib/services/rapportSurveillancePdf');
   const blob = await batirRapportSurveillancePdf({
     surveillance,
@@ -95,6 +107,7 @@ async function genererRapportPdfUrl(surveillance: Surveillance): Promise<string 
     pageGardeFields,
     dgNom,
     reference,
+    historique,
   });
 
   return uploadPdf(surveillance.id, 'rapport_signe.pdf', blob);

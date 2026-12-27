@@ -9,6 +9,7 @@ import {
   construireIndicateursRapportSurveillance,
 } from '../documents/studio/indicateurs';
 import { couleurScoreDocument, PALETTE_DOCUMENT } from '../documents/studio/theme';
+import { construireHistoriqueSurveillanceAerodrome } from '../documents/rapports/historiqueSurveillance';
 
 describe('Document Studio — indicateurs normalisés', () => {
   it('calcule les critères C1–C5, la maturité SGS et les libellés', () => {
@@ -114,9 +115,71 @@ describe('Document Studio — rendu PDF avec graphiques', () => {
     const pieds = pdf.match(/Page \d+ \/ \d+/g) || [];
     expect(pieds.length).toBeGreaterThan(1);
     const total = Number((pieds[0] || '').split('/')[1] || 0);
-    expect(pieds.length).toBe(total);
+    // Page de garde sans numérotation : une occurrence par page de contenu.
+    expect(pieds.length).toBe(total - 1);
     expect(pdf).toContain('Profil de risque');
     expect(pdf).toMatch(/R.partition des points de checklist/);
     expect(pdf).toMatch(/carts par niveau/);
+  });
+
+  it('génère les graphiques avancés (courbes multi-séries, barres empilées) et l’analyse approfondie', async () => {
+    const { batirRapportSurveillancePdf } = await import('../services/rapportSurveillancePdf');
+    const items = [
+      { domaine: 'PHY', resultat: 'SA' }, { domaine: 'PHY', resultat: 'NS' },
+      { domaine: 'SLI', resultat: 'SA' }, { domaine: 'SLI', resultat: 'NV' },
+    ];
+    const profil = {
+      score_global: 62, niveau: 'moyen', tendance: 'hausse', c1: 55, c2: 60, c3: 70, c4: 50, c5: 65,
+      computed_at: '2026-07-02T10:00:00.000Z',
+      historical_scores: [{ date: '2026-03-02T10:00:00.000Z', score: 50 }],
+    };
+    const historique = construireHistoriqueSurveillanceAerodrome({
+      aerodromeId: 'aero1',
+      surveillanceCouranteId: 's2',
+      surveillanceCourante: { id: 's2', aerodrome_id: 'aero1', type: 'periodique', date_debut: '2026-07-01', date_fin: '2026-07-02', sgs_evaluation_prepa: { scoreGlobal: 55 } },
+      surveillances: [
+        { id: 's1', aerodrome_id: 'aero1', type: 'periodique', date_debut: '2026-03-01', date_fin: '2026-03-02', sgs_evaluation_prepa: { scoreGlobal: 40 } },
+        { id: 's2', aerodrome_id: 'aero1', type: 'periodique', date_debut: '2026-07-01', date_fin: '2026-07-02', sgs_evaluation_prepa: { scoreGlobal: 55 } },
+      ],
+      itemsCourants: items,
+      checklistItemsParSurveillance: {
+        s1: [{ domaine: 'PHY', resultat: 'SA' }, { domaine: 'SLI', resultat: 'NS' }],
+        s2: items,
+      },
+      ecarts: [
+        { id: 'e1', surveillance_id: 's1', niveau_risque: 'critique', statut: 'cloture' },
+        { id: 'e2', surveillance_id: 's1', niveau_risque: 'eleve', statut: 'en_retard' },
+        { id: 'e3', surveillance_id: 's2', niveau_risque: 'moyen', statut: 'pac_accepte' },
+      ],
+      profil: {
+        score_global: profil.score_global,
+        computed_at: profil.computed_at,
+        historical_scores: profil.historical_scores,
+      },
+    });
+    const blob = await batirRapportSurveillancePdf({
+      surveillance: { id: 's2', date_debut: '2026-07-01', date_fin: '2026-07-02', equipe_ids: [], sgs_evaluation_prepa: { scoreGlobal: 55 } },
+      aerodrome: { id: 'aero1', nom: 'Aéroport de Tambacounda', code_oaci: 'GOTT' },
+      profil,
+      items,
+      ecarts: [
+        { reference: 'E-1', libelle: 'Marquage', domaine: 'SLI', niveau_risque: 'moyen', statut: 'pac_accepte' },
+      ],
+      utilisateurs: [],
+      sections: { resume: '<p>Résumé.</p>', resultsIntro: '<p>Intro.</p>' },
+      reference: 'GOTT_2026_07_SURV',
+      historique,
+    });
+    expect(blob.size).toBeGreaterThan(5000);
+    const pdf = await new Promise<string>((resolve, reject) => {
+      const lecteur = new FileReader();
+      lecteur.onload = () => resolve(String(lecteur.result || ''));
+      lecteur.onerror = () => reject(lecteur.error);
+      lecteur.readAsBinaryString(blob);
+    });
+    expect(pdf).toMatch(/volution compar.e des indicateurs/);
+    expect(pdf).toMatch(/Composition des r.sultats par domaine/);
+    expect(pdf).toMatch(/Dynamique et tendances/);
+    expect(pdf).toMatch(/Points de vigilance et pr.cautions/);
   });
 });

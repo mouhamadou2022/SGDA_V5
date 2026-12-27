@@ -42,8 +42,38 @@ function elementIdOf(numero: string | undefined): string | null {
 }
 
 function libelleResultat(v?: string): string {
-  if (!v) return '—'
+  if (!v) return '-'
   return RESULTAT_LABELS[v] || v
+}
+
+/**
+ * Titre lisible d'un domaine : le nom seul ("OPS") est identique pour tous
+ * les domaines d'une checklist, la description porte le sous-domaine
+ * ("Publication de l'information aéronautique", "Sécurité des pistes"...).
+ */
+function titreDomaine(domaine: DomaineChecklist): string {
+  const nom = String(domaine.nom || '').trim()
+  let desc = String(domaine.description || '').replace(/\s+/g, ' ').trim()
+  // Certaines sections importées n'ont qu'une description générique
+  // ("Section ", "301") : on s'appuie sur l'identifiant de section.
+  const suffixeSection = String(domaine.id || '').match(/^QSC_CONTINUE_SEC(.+)$/)?.[1]
+  if (!desc || /^section$/i.test(desc)) {
+    desc = suffixeSection ? `Section ${suffixeSection}` : 'Généralités'
+  } else if (/^\d+$/.test(desc)) {
+    desc = suffixeSection ? `Section ${suffixeSection} (${desc})` : desc
+  }
+  if (desc.length > 140) return nom || desc
+  if (!nom) return desc
+  // Évite « OPS — OPS » si le nom est déjà répété dans la description.
+  if (desc.toLowerCase() === nom.toLowerCase() || desc.toLowerCase().startsWith(`${nom.toLowerCase()} —`)) return desc
+  return `${nom} — ${desc}`
+}
+
+function tonConformite(taux: number): 'success' | 'primary' | 'warning' | 'danger' {
+  if (taux >= 80) return 'success'
+  if (taux >= 60) return 'primary'
+  if (taux >= 30) return 'warning'
+  return 'danger'
 }
 
 /** Document normalisé d'une checklist (partagé PDF/Word). */
@@ -55,8 +85,23 @@ export function construireRapportChecklist(
   const nbPar = (code: string) => tousItems.filter(i => i.resultat === code).length
   const sa = nbPar('SA'), ns = nbPar('NS'), nv = nbPar('NV'), na = nbPar('NA')
   const total = tousItems.length
+  const tauxConformite = (sa + ns) > 0 ? Math.round((sa / (sa + ns)) * 100) : 0
   const portee = (meta.portee || []).join(', ') || 'Non précisée'
   const isSGS = !!meta.sgsTemplate
+  const parDomaine = (domaines || []).map(d => {
+    const its = getAllItemsFlat([d])
+    const c = (code: string) => its.filter(i => i.resultat === code).length
+    const dsa = c('SA'), dns = c('NS')
+    return {
+      titre: titreDomaine(d),
+      total: its.length,
+      sa: dsa,
+      ns: dns,
+      nv: c('NV'),
+      na: c('NA'),
+      taux: (dsa + dns) > 0 ? Math.round((dsa / (dsa + dns)) * 100) : 0,
+    }
+  })
 
   const resume: BlocRapportIA[] = [
     {
@@ -74,15 +119,72 @@ export function construireRapportChecklist(
       ],
     },
   ]
+  if (total > 0) {
+    const pct = (n: number) => Math.round((n / total) * 100)
+    resume.push({
+      type: 'graphique',
+      variante: 'anneau',
+      titre: 'Répartition des résultats de la checklist',
+      max: total,
+      centre: { valeur: `${tauxConformite} %`, libelle: 'Conformité' },
+      items: [
+        { libelle: 'Satisfaisant (SA)', valeur: sa, affichage: `${sa} (${pct(sa)} %)`, ton: 'success' },
+        { libelle: 'Non satisfaisant (NS)', valeur: ns, affichage: `${ns} (${pct(ns)} %)`, ton: 'danger' },
+        { libelle: 'Non vérifié (NV)', valeur: nv, affichage: `${nv} (${pct(nv)} %)`, ton: 'warning' },
+        { libelle: 'Non applicable (NA)', valeur: na, affichage: `${na} (${pct(na)} %)`, ton: 'info' },
+      ],
+      note: `Taux de conformité = SA / (SA + NS) × 100 : ${tauxConformite} % (${sa} SA pour ${sa + ns} point(s) évalué(s)) sur ${total} point(s).`,
+    })
+  }
+  const domainesEvalues = parDomaine.filter(d => d.sa + d.ns > 0)
+  if (domainesEvalues.length >= 2) {
+    resume.push({
+      type: 'graphique',
+      variante: 'barres',
+      titre: 'Taux de conformité par domaine',
+      max: 100,
+      items: domainesEvalues
+        .slice()
+        .sort((a, b) => a.taux - b.taux)
+        .map(d => ({
+          libelle: d.titre.length > 52 ? `${d.titre.slice(0, 50)}…` : d.titre,
+          valeur: d.taux,
+          affichage: `${d.taux} % (${d.sa} SA / ${d.ns} NS)`,
+          ton: tonConformite(d.taux),
+        })),
+      note: 'Source : checklist de surveillance — points satisfaisants et non satisfaisants par domaine.',
+    })
+  }
+  const domainesRenseignes = parDomaine.filter(d => d.total > 0)
+  if (domainesRenseignes.length >= 2) {
+    resume.push({
+      type: 'graphique',
+      variante: 'empile',
+      titre: 'Composition des résultats par domaine',
+      items: domainesRenseignes.map(d => ({
+        libelle: d.titre.length > 44 ? `${d.titre.slice(0, 42)}…` : d.titre,
+        valeur: d.total,
+        affichage: d.sa + d.ns > 0 ? `${d.taux} % SA/(SA+NS)` : 'non évalué',
+        segments: [
+          { libelle: 'Satisfaisant (SA)', valeur: d.sa, ton: 'success' as const },
+          { libelle: 'Non satisfaisant (NS)', valeur: d.ns, ton: 'danger' as const },
+          { libelle: 'Non vérifié (NV)', valeur: d.nv, ton: 'warning' as const },
+          { libelle: 'Non applicable (NA)', valeur: d.na, ton: 'info' as const },
+        ].filter(s => s.valeur > 0),
+      })),
+      note: 'Source : checklist de surveillance — répartition SA / NS / NV / NA par domaine.',
+    })
+  }
 
   const sections: RapportIANormalise['sections'] = []
   for (const domaine of domaines || []) {
     const items = getAllItemsFlat([domaine])
     const blocs: BlocRapportIA[] = []
-    const prefixe = `Le domaine « ${domaine.nom} »${domaine.description ? ` (${domaine.description})` : ''} comporte ${items.length} point(s) de vérification.`
+    const titre = titreDomaine(domaine)
+    const prefixe = `Le domaine « ${titre} »${items.length > 0 ? ` comporte ${items.length} point(s) de vérification.` : ' ne comporte aucun point de vérification renseigné.'}`
     blocs.push({
       type: 'paragraphe',
-      texte: `${prefixe} ${items.length > 0 ? 'Le tableau ci-dessous reprend chaque point, sa référence réglementaire, son guide d’évaluation et le résultat constaté.' : 'Aucun point de vérification n’est renseigné pour ce domaine dans les données actuelles.'}`,
+      texte: `${prefixe}${items.length > 0 ? ' Le tableau ci-dessous reprend chaque point, sa référence réglementaire, son guide d’évaluation et le résultat constaté.' : ''}`,
     })
 
     if (isSGS && meta.sgsTemplate) {
@@ -97,6 +199,7 @@ export function construireRapportChecklist(
           blocs.push({
             type: 'tableau',
             entetes: ['N°', 'Indicateur', 'État', 'Observation'],
+            largeurs: [8, 44, 15, 33],
             lignes: entry.questions.map(q => {
               const item = itemsById.get(q.ref)
               return [q.ref, q.texte, libelleResultat(item?.resultat), item?.observation || '']
@@ -130,7 +233,8 @@ export function construireRapportChecklist(
     } else if (items.length > 0) {
       blocs.push({
         type: 'tableau',
-        entetes: ['N°', 'Réf. régl.', 'Point à vérifier', "Guide d'évaluation", 'État', 'Observation'],
+        entetes: ['#', 'N°', 'Réf. régl.', 'Point à vérifier', "Guide d'évaluation", 'État', 'Observation'],
+        largeurs: [5, 13, 16, 19, 20, 14, 13],
         lignes: items.map((item, i) => [
           String(i + 1),
           item.numero || '',
@@ -142,7 +246,7 @@ export function construireRapportChecklist(
         ]),
       })
     }
-    sections.push({ titre: domaine.nom || 'Domaine', blocs })
+    sections.push({ titre, blocs })
   }
   if (sections.length === 0) {
     sections.push({
@@ -159,7 +263,7 @@ export function construireRapportChecklist(
       titre: (meta.titre || 'CHECKLIST DE SURVEILLANCE').toUpperCase(),
       sousTitre: `${meta.aerodrome ? `${meta.aerodrome} • ` : ''}${isSGS ? 'Checklist SGS' : 'Checklist de surveillance'}`,
       reference: meta.code || `CHK-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}`,
-      date: new Date().toLocaleDateString('fr-FR'),
+      date: meta.date || new Date().toLocaleDateString('fr-FR'),
       module: 'Checklist',
       ...(meta.aerodrome ? { aerodrome: meta.aerodrome } : {}),
       ...(meta.inspecteurs ? { redacteur: meta.inspecteurs } : {}),

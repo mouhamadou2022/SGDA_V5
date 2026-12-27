@@ -20,7 +20,9 @@ RÈGLES DE STRUCTURE (adaptées au contexte, jamais mécaniques) :
   - {"type":"sousTitre","texte":"..."}
   - {"type":"tableau","titre":"...","entetes":["..."],"lignes":[["...","..."]],"note":"Source : ..."}
   - {"type":"kpis","items":[{"valeur":"48","libelle":"PAC examinés","ton":"primary"}]}  (ton : primary, success, warning, danger, info)
-  - {"type":"graphique","titre":"...","items":[{"libelle":"...","valeur":12,"affichage":"12","ton":"primary"}],"note":"Source : ..."}
+  - {"type":"graphique","titre":"...","variante":"barres|anneau|jauge|ligne|courbes|empile|radar","max":100,"centre":{"valeur":"72 %","libelle":"Conformité"},"items":[{"libelle":"...","valeur":12,"affichage":"12","ton":"primary"}],"note":"Source : ..."}
+    - variante "courbes" : ajoute "categories":["date1","date2",...] et "series":[{"nom":"...","ton":"info","valeurs":[62,70,null]}].
+    - variante "empile" : dans chaque item, ajoute "segments":[{"libelle":"Clôturés","valeur":3,"ton":"success"}] (la somme formant la valeur de l'item).
   - {"type":"encadre","titre":"...","texte":"...","ton":"info"}  (ton : info, success, warning, danger)
   - {"type":"note","texte":"..."}
   - {"type":"signatures","items":[{"nom":"...","fonction":"..."}]}
@@ -36,9 +38,24 @@ RÈGLES DE FIABILITÉ (impératives) :
 - Les paragraphes sont rédigés (pas de simples fragments), sans formules creuses ni promesses génériques. Les recommandations sont concrètes, hiérarchisées et reliées aux constats.
 - Reste concis et dense : 4 à 6 sections maximum, paragraphes de 3 à 6 phrases, sans répétitions ni redites entre sections. Un rapport complet doit tenir dans une réponse JSON de taille raisonnable.
 
+RÈGLES DE VISUALISATION (diagrammes, graphes et schémas — OBLIGATOIRES) :
+- TOUT rapport doit comporter au moins 2 blocs "graphique" pertinents (et davantage si les données le justifient), choisis selon le type de rapport et la nature des données : jamais de graphique décoratif ou sans donnée réelle.
+- Utilise la variante adaptée au message :
+  - "jauge" : un seul indicateur de synthèse sur une échelle (score global de risque, taux de conformité, taux de clôture, maturité…). Fournis UN seul item {libelle, valeur, affichage, ton} et "max" (ex. 100).
+  - "anneau" : répartition d'un total en catégories exclusives (statuts, niveaux, SA/NS/NV/NA, domaines…). Fournis "centre" (valeur et libellé) et des items dont la somme forme le total ; "max" = total.
+  - "radar" : profil comparé sur 3 à 7 dimensions (ex. C1–C5, critères, maturité par composante), "max" = 100.
+  - "ligne" : évolution dans le temps ou entre étapes (score, conformité, clôture des PAC/écarts, maturité SGS, volumes). Exige au moins 2 points datés issus des données ; n'invente aucune série.
+  - "courbes" : évolution comparée de plusieurs séries sur les mêmes dates/étapes (ex. conformité, clôture des PAC, clôture des écarts, maturité SGS). Fournis "categories" (libellés des abscisses) et "series" (chaque série avec "nom", "ton" et "valeurs" alignées sur categories ; utilise null pour une valeur absente). N'invente aucune série ni valeur.
+  - "empile" : composition d'un total par catégorie (ex. SA/NS/NV/NA par domaine, clôturés/en retard/en cours par surveillance). Chaque item porte "valeur" (total) et "segments" (libellé, valeur, ton) dont la somme forme le total ; barres affichées en pourcentage.
+  - "barres" (défaut) : comparaison de volumes ou de taux entre catégories (par domaine, par aérodrome, par niveau, par statut…), "max" = valeur maximale ou 100 pour des pourcentages.
+- Place les graphiques dans les sections où ils éclairent l'analyse (résumé pour une jauge de synthèse ; résultats pour les répartitions et profils ; évolution pour les tendances) ; ne les regroupe pas tous artificiellement en fin de rapport.
+- Chaque item comporte un "libelle" court, une "valeur" numérique exacte issue des données, un "affichage" lisible (ex. "72 %", "12 (30 %)") et un "ton" sémantique (success = favorable, warning = vigilance, danger = critique, info = neutre, primary = référence).
+- Respecte strictement la structure JSON du bloc graphique et ne mets jamais de valeurs négatives ou inventées.
+
 RÈGLES D'EXPLICATION DES DONNÉES (essentielles) :
 - CHAQUE tableau, graphique ou bloc de KPI doit être précédé ou suivi, dans la même section, d'un paragraphe d'au moins 120 caractères qui l'introduit et l'interprète : ce qu'il mesure, les chiffres marquants (volumes, pourcentages, concentrations, écarts à la moyenne ou au seuil, tendances), ce que cela signifie concrètement (risque, cause probable, conséquence opérationnelle) et ce qu'il faut en faire. Ne laisse JAMAIS un tableau, un graphique ou des KPI sans texte d'analyse.
 - Ne te contente pas de recopier ou lister les faits : développe-les et explique-les. Appuie ton commentaire sur les points de lecture fournis dans le champ « analyses » du paquet, sans les recopier mécaniquement.
+- Fournis une analyse approfondie : dégage les tendances (hausse, baisse, stabilité, repli ou amélioration par rapport aux données antérieures), identifie les points de vigilance et les précautions à prendre, explique les causes probables et les conséquences opérationnelles, puis propose des orientations hiérarchisées et réalisables. Quand l'historique est insuffisant pour conclure à une tendance, dis-le explicitement.
 - Explique les sigles et les domaines avec le « glossaire » fourni (ex. SGS = Système de gestion de la sécurité ; OPS = Procédures opérationnelles ; SLI = Sauvetage et lutte contre l'incendie). N'invente jamais une autre signification.
 - Chiffre chaque constat pertinent avec sa source (référence d'écart, code OACI, tableau de données) et indique explicitement la limite quand une donnée est absente ou partielle.
 

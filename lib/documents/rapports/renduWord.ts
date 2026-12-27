@@ -342,16 +342,33 @@ export async function rendreRapportIAWord(rapport: RapportIANormalise): Promise<
         }
       } else if (bloc.type === 'graphique') {
         if (bloc.titre) sortie.push(titre2(bloc.titre))
-        const max = Math.max(1, bloc.max ?? Math.max(...bloc.items.map(i => i.valeur)))
-        const lignes = bloc.items.map(it => {
-          const n = Math.max(0, Math.round((it.valeur / max) * 20))
-          return [
+        if (bloc.variante === 'courbes' && (bloc.series || []).length > 0) {
+          const categories = bloc.categories || []
+          const max = Math.max(1, bloc.max ?? 100)
+          const lignes = (bloc.series || []).map(s => [
+            s.nom,
+            ...s.valeurs.slice(0, categories.length || 16).map(v => v === null || !Number.isFinite(v) ? '—' : `${Math.round(v)}${max === 100 ? ' %' : ''}`),
+          ])
+          sortie.push(tableau(['Indicateur', ...categories], lignes))
+        } else if (bloc.variante === 'empile') {
+          const lignes = bloc.items.map(it => [
             it.libelle,
+            (it.segments || []).map(sg => `${sg.libelle || 'Part'} : ${sg.valeur}`).join(' · ') || '—',
             it.affichage || String(it.valeur),
-            '█'.repeat(n) || '▏',
-          ]
-        })
-        sortie.push(tableau(['Libellé', 'Valeur', 'Progression'], lignes))
+          ])
+          sortie.push(tableau(['Libellé', 'Répartition', 'Valeur'], lignes))
+        } else {
+          const max = Math.max(1, bloc.max ?? Math.max(...bloc.items.map(i => i.valeur)))
+          const lignes = bloc.items.map(it => {
+            const n = Math.max(0, Math.round((it.valeur / max) * 20))
+            return [
+              it.libelle,
+              it.affichage || String(it.valeur),
+              '█'.repeat(n) || '▏',
+            ]
+          })
+          sortie.push(tableau(['Libellé', 'Valeur', 'Progression'], lignes))
+        }
         if (bloc.note) sortie.push(paragraphe(bloc.note, { italic: true, color: C_LIGHT, size: W_NOTE, after: 160 }))
         else sortie.push(new Paragraph({ spacing: { after: 120 }, children: [] }))
       } else if (bloc.type === 'encadre') {

@@ -76,16 +76,40 @@ export interface BlocKpis {
   items: Array<{ valeur: string; libelle: string; ton?: TonRapport }>
 }
 
+export type VarianteGraphique = 'barres' | 'ligne' | 'courbes' | 'jauge' | 'anneau' | 'radar' | 'empile'
+
+export interface SegmentGraphique {
+  /** Libellé de la catégorie (ex. « Satisfaisant (SA) ») pour la légende. */
+  libelle?: string
+  valeur: number
+  affichage?: string
+  ton?: TonRapport
+}
+
 export interface BlocGraphique {
   type: 'graphique'
   titre?: string
-  /** 'barres' (défaut) ou 'ligne' pour les courbes d'évolution. */
-  variante?: 'barres' | 'ligne'
+  /** 'barres' (défaut), 'ligne' (évolution), 'courbes' (multi-séries),
+   * 'jauge', 'anneau', 'radar' ou 'empile' (barres empilées). */
+  variante?: VarianteGraphique
   /** Échelle maximale (ex. 100 pour des pourcentages / scores sur 100). */
   max?: number
   /** Couleur de la courbe (variante ligne). */
   ton?: TonRapport
-  items: Array<{ libelle: string; valeur: number; affichage?: string; ton?: TonRapport }>
+  items: Array<{
+    libelle: string
+    valeur: number
+    affichage?: string
+    ton?: TonRapport
+    /** Composition d'une barre empilée (variante 'empile'). */
+    segments?: SegmentGraphique[]
+  }>
+  /** Texte au centre d'un anneau (ex. taux de conformité). */
+  centre?: { valeur: string; libelle?: string }
+  /** Variante 'courbes' : libellés des abscisses (ex. dates de surveillance). */
+  categories?: string[]
+  /** Variante 'courbes' : séries superposées alignées sur categories. */
+  series?: Array<{ nom: string; ton?: TonRapport; valeurs: Array<number | null> }>
   note?: string
 }
 
@@ -279,28 +303,97 @@ export function normaliserBloc(brut: unknown): BlocRapportIA | null {
   if (type === 'graphique' || type === 'graph' || type === 'chart' || type === 'barres') {
     const source = obj.items ?? obj.barres
     if (!Array.isArray(source)) return null
+    const varianteBrute = String(obj.variante ?? obj.typeGraphique ?? '').toLowerCase().replace(/[-_\s]/g, '')
+    const variante: VarianteGraphique | undefined =
+      ['courbes', 'multiligne', 'multiline', 'multi', 'lines', 'superpose', 'combine'].includes(varianteBrute) ? 'courbes'
+        : ['ligne', 'line', 'courbe', 'evolution'].includes(varianteBrute) ? 'ligne'
+          : ['jauge', 'gauge', 'cadran'].includes(varianteBrute) ? 'jauge'
+            : ['anneau', 'donut', 'camembert', 'pie', 'circulaire'].includes(varianteBrute) ? 'anneau'
+              : ['radar', 'toile', 'araignee'].includes(varianteBrute) ? 'radar'
+                : ['empile', 'empilee', 'stacked', 'stackedbar', 'cumul'].includes(varianteBrute) ? 'empile'
+                  : ['barres', 'bar', 'barre', 'histogramme'].includes(varianteBrute) ? 'barres'
+                    : undefined
     const items = source
       .map(i => {
         const o = (i ?? {}) as Record<string, unknown>
         const libelle = textePropre(o.libelle ?? o.label, 160)
-        const valeur = Number(o.valeur ?? o.value)
+        const segmentsBruts = Array.isArray(o.segments) ? o.segments : null
+        const segments = segmentsBruts
+          ?.map(sg => {
+            const so = (sg ?? {}) as Record<string, unknown>
+            const valeurSegment = Number(so.valeur ?? so.value)
+            if (!Number.isFinite(valeurSegment)) return null
+            const affichageSegment = textePropre(so.affichage, 60) || undefined
+            const tonSegment = normaliserTon(so.ton)
+            const libelleSegment = textePropre(so.libelle ?? so.label, 80) || undefined
+            return {
+              valeur: valeurSegment,
+              ...(libelleSegment ? { libelle: libelleSegment } : {}),
+              ...(affichageSegment ? { affichage: affichageSegment } : {}),
+              ...(tonSegment ? { ton: tonSegment } : {}),
+            }
+          })
+          .filter((sg): sg is SegmentGraphique => !!sg)
+          .slice(0, 8)
+        const valeurBrute = Number(o.valeur ?? o.value)
+        const valeur = Number.isFinite(valeurBrute)
+          ? valeurBrute
+          : segments && segments.length > 0
+            ? segments.reduce((somme, sg) => somme + sg.valeur, 0)
+            : NaN
         if (!libelle || !Number.isFinite(valeur)) return null
         const affichage = textePropre(o.affichage, 80) || undefined
         const ton = normaliserTon(o.ton)
-        return { libelle, valeur, ...(affichage ? { affichage } : {}), ...(ton ? { ton } : {}) }
+        return {
+          libelle,
+          valeur,
+          ...(affichage ? { affichage } : {}),
+          ...(ton ? { ton } : {}),
+          ...(segments && segments.length > 0 ? { segments } : {}),
+        }
       })
-      .filter((i): i is { libelle: string; valeur: number; affichage?: string; ton?: TonRapport } => !!i)
+      .filter((i): i is { libelle: string; valeur: number; affichage?: string; ton?: TonRapport; segments?: SegmentGraphique[] } => !!i)
       .slice(0, 24)
-    if (items.length === 0) return null
-    const varianteBrute = String(obj.variante ?? obj.typeGraphique ?? '').toLowerCase()
-    const variante = varianteBrute === 'ligne' || varianteBrute === 'line' || varianteBrute === 'courbe' ? 'ligne' as const : undefined
+    const categoriesBrutes = Array.isArray(obj.categories) ? obj.categories : null
+    const categories = categoriesBrutes
+      ? categoriesBrutes.map(c => textePropre(c, 60)).filter(Boolean).slice(0, 16)
+      : []
+    const seriesBrutes = Array.isArray(obj.series) ? obj.series : null
+    const series = seriesBrutes
+      ?.map(s => {
+        const so = (s ?? {}) as Record<string, unknown>
+        const nom = textePropre(so.nom ?? so.label ?? so.libelle, 80)
+        const valeursBrutes = Array.isArray(so.valeurs) ? so.valeurs : Array.isArray(so.values) ? so.values : null
+        if (!nom || !valeursBrutes) return null
+        const valeurs = valeursBrutes.slice(0, 16).map(v => {
+          if (v === null || v === undefined || v === '') return null
+          const n = Number(v)
+          return Number.isFinite(n) ? n : null
+        })
+        if (valeurs.every(v => v === null)) return null
+        const ton = normaliserTon(so.ton)
+        return { nom, ...(ton ? { ton } : {}), valeurs }
+      })
+      .filter((s): s is { nom: string; ton?: TonRapport; valeurs: Array<number | null> } => !!s)
+      .slice(0, 6) || []
+    if (variante === 'courbes') {
+      if (series.length === 0) return null
+    } else if (items.length === 0) {
+      return null
+    }
     const maxBrut = Number(obj.max)
+    const centreBrut = obj.centre && typeof obj.centre === 'object' ? obj.centre as Record<string, unknown> : null
+    const centreValeur = centreBrut ? textePropre(centreBrut.valeur ?? centreBrut.value, 60) : ''
+    const centreLibelle = centreBrut ? textePropre(centreBrut.libelle ?? centreBrut.label, 80) : ''
     return {
       type: 'graphique',
       ...(textePropre(obj.titre, 220) ? { titre: textePropre(obj.titre, 220) } : {}),
       ...(variante ? { variante } : {}),
       ...(Number.isFinite(maxBrut) && maxBrut > 0 ? { max: maxBrut } : {}),
       items,
+      ...(centreValeur ? { centre: { valeur: centreValeur, ...(centreLibelle ? { libelle: centreLibelle } : {}) } } : {}),
+      ...(categories.length > 0 ? { categories } : {}),
+      ...(series.length > 0 ? { series } : {}),
       ...(textePropre(obj.note ?? obj.source, 400) ? { note: textePropre(obj.note ?? obj.source, 400) } : {}),
     }
   }

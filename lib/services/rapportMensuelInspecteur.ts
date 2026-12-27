@@ -187,6 +187,20 @@ export function construireRapportMensuelInspecteur(data: BilanMensuelInspecteurD
         { valeur: formatNombreJours(data.ecarts.length), libelle: 'Écarts suivis', ton: 'info' },
       ],
     },
+    ...(data.joursPlanifies > 0 ? [{
+      type: 'graphique' as const,
+      variante: 'jauge' as const,
+      titre: 'Taux de réalisation des missions planifiées',
+      max: 100,
+      ton: tonTaux,
+      items: [{
+        libelle: `${data.joursRealises} jour(s) réalisé(s) sur ${data.joursPlanifies} planifié(s) — ${moisTxt} ${data.annee}`,
+        valeur: Math.max(0, Math.min(100, data.taux)),
+        affichage: `${data.taux} %`,
+        ton: tonTaux,
+      }],
+      note: 'Source : plannings et surveillances du mois.',
+    }] : []),
     {
       type: 'encadre',
       titre: 'Cadre d’utilisation',

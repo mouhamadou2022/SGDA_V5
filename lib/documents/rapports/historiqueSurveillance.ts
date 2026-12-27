@@ -27,6 +27,8 @@ export interface EntreeSurveillanceHistorique {
   date_fin?: string | null
   created_at?: string | null
   score_global?: number | null
+  /** Évaluation SGS/PAOE de la surveillance (score global 0–100). */
+  sgs_evaluation_prepa?: { scoreGlobal?: number | null; score_global?: number | null } | null
 }
 
 export interface EntreePointScoreHistorique {
@@ -70,6 +72,8 @@ export interface PointEvolutionSurveillance {
   pacClotures: number
   tauxClotureEcarts: number | null
   tauxCloturePac: number | null
+  /** Score global de maturité SGS/PAOE de la surveillance (0–100), si renseigné. */
+  maturiteSgs: number | null
 }
 
 export interface PointEvolutionRisque {
@@ -175,6 +179,10 @@ export function construireHistoriqueSurveillanceAerodrome(
     const dateDebut = surv.date_debut || null
     const dateFin = surv.date_fin || null
     const type = String(surv.type || '')
+    const sgsBrut = surv.sgs_evaluation_prepa
+    const sgsScore = sgsBrut && typeof sgsBrut === 'object'
+      ? nombreFini(sgsBrut.scoreGlobal ?? sgsBrut.score_global)
+      : null
     return {
       surveillanceId: surv.id,
       date: dateRef,
@@ -193,6 +201,7 @@ export function construireHistoriqueSurveillanceAerodrome(
       pacClotures,
       tauxClotureEcarts: ecarts.length > 0 ? Math.round((ecartsClotures / ecarts.length) * 100) : null,
       tauxCloturePac: pac.length > 0 ? Math.round((pacClotures / pac.length) * 100) : null,
+      maturiteSgs: sgsScore !== null ? Math.max(0, Math.min(100, Math.round(sgsScore))) : null,
     }
   }).sort((a, b) => {
     const da = horodatage(a.dateDebut || a.date)

@@ -32,7 +32,8 @@ import {
   construireHistoriqueSurveillanceAerodrome,
   type HistoriqueSurveillanceAerodrome,
 } from '@/lib/documents/rapports/historiqueSurveillance'
-import { construireGraphiquesResultats } from '@/lib/documents/rapports/graphiquesResultats'
+import { construireGraphiquesResultats, type GraphiqueRapport } from '@/lib/documents/rapports/graphiquesResultats'
+import { construireAnalyseApprofondie } from '@/lib/documents/rapports/analyseApprofondie'
 import { construireLignesEquipeInspection } from '@/lib/documents/rapports/equipeInspection'
 import { construireSynthesePac, formaterTauxPac } from '@/lib/pac/pacProgression'
 import { construireTableauPac } from '@/lib/pac/pacRapport'
@@ -81,6 +82,24 @@ function blocsSection(html: unknown, repli?: string): BlocRapportIA[] {
 
 function libelleNiveauEcart(e: any, evaluationSgs: any): string {
   return infosNiveauEcart(e, { evaluation: evaluationSgs }).label
+}
+
+function blocGraphique(g: GraphiqueRapport): BlocRapportIA {
+  return {
+    type: 'graphique',
+    titre: g.titre,
+    variante: g.variante,
+    ...(g.max ? { max: g.max } : {}),
+    ...(g.ton ? { ton: g.ton } : {}),
+    ...(g.centre ? { centre: g.centre } : {}),
+    ...(g.categories && g.categories.length > 0 ? { categories: g.categories } : {}),
+    ...(g.series && g.series.length > 0 ? { series: g.series.map(s => ({ ...s, valeurs: [...s.valeurs] })) } : {}),
+    items: g.items.map(item => ({
+      ...item,
+      ...(item.segments ? { segments: item.segments.map(sg => ({ ...sg })) } : {}),
+    })),
+    note: [g.description, g.note].filter(Boolean).join(' '),
+  }
 }
 
 /**
@@ -166,6 +185,10 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
       { valeur: String(indicateurs.ecarts.critiques), libelle: 'Écarts critiques', ton: 'warning' as const },
     ],
   })
+  // Jauge du score global mise en avant dans la synthèse (lecture immédiate
+  // du positionnement du site sur l'échelle de risque 0–100).
+  const graphiqueJauge = graphiquesResultats.find(g => g.id === 'jauge-score-global')
+  if (graphiqueJauge) resume.push(blocGraphique(graphiqueJauge))
   const syntheseDecision = construireSyntheseDecision({
     scoreGlobal: indicateurs.scoreGlobal,
     niveau: indicateurs.niveau,
@@ -242,6 +265,7 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
         {
           type: 'tableau',
           entetes: ['Nom', 'Fonction', 'Rôle dans la mission'],
+          largeurs: [34, 40, 26],
           lignes: lignesEquipe,
         },
       ],
@@ -290,6 +314,7 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
     resultatsBlocs.push({
       type: 'tableau',
       entetes: ['Critère', 'Valeur /100'],
+      largeurs: [72, 28],
       lignes: indicateurs.criteres.map(c => [c.label, c.libelle]),
       note: 'Source : profil de risque SGDA.',
     })
@@ -304,6 +329,7 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
           type: 'tableau',
           titre: 'Détail par domaine',
           entetes: ['Domaine', 'Total', 'SA', 'NS', 'NV', 'NA', 'Taux'],
+          largeurs: [42, 9, 9, 9, 9, 9, 13],
           lignes: indicateurs.domainesChecklist.map(d => [
             d.domaine, String(d.total), String(d.sa), String(d.ns), String(d.nv), String(d.na), `${d.taux} %`,
           ]),
@@ -331,6 +357,7 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
           type: 'tableau',
           titre: 'Progression par écart et suite donnée au PAC',
           entetes: tableauPac.entetes,
+          largeurs: [11.5, 17.5, 12, 10, 8, 10, 10, 11.5, 9.5],
           lignes: tableauPac.lignes,
           note: 'Taux pondéré : réalisé = 1 · en cours = 0,5 · non réalisé = 0.',
         })
@@ -340,6 +367,7 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
           type: 'tableau',
           titre: 'Mesures d’atténuation par exemption (calcul séparé)',
           entetes: ['Référence', 'Progression', 'Réalisées', 'En cours', 'Non réalisées', 'Non évaluées', 'Conclusions des mesures'],
+          largeurs: [16, 10, 9, 8, 9, 9, 39],
           lignes: synthesePac.parExemption.map(g => [
             g.reference,
             formaterTauxPac(g.progression.taux),
@@ -352,18 +380,11 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
         })
       }
     }
-    if (graphiquesResultats.length > 0) {
+    const graphiquesResultatsSection = graphiquesResultats.filter(g => g.id !== 'jauge-score-global')
+    if (graphiquesResultatsSection.length > 0) {
       resultatsBlocs.push({ type: 'sousTitre', texte: 'Graphiques explicatifs et évolution' })
-      for (const graphique of graphiquesResultats) {
-        resultatsBlocs.push({
-          type: 'graphique',
-          titre: graphique.titre,
-          variante: graphique.variante,
-          ...(graphique.max ? { max: graphique.max } : {}),
-          ...(graphique.ton ? { ton: graphique.ton } : {}),
-          items: graphique.items.map(item => ({ ...item })),
-          note: [graphique.description, graphique.note].filter(Boolean).join(' '),
-        })
+      for (const graphique of graphiquesResultatsSection) {
+        resultatsBlocs.push(blocGraphique(graphique))
       }
     }
     const blocsResultsAnalysis = blocsSection(sections.resultsAnalysis)
@@ -384,6 +405,13 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
     } else {
       resultatsBlocs.push({ type: 'paragraphe', texte: defautAnalyseResultats })
     }
+    resultatsBlocs.push(...construireAnalyseApprofondie({
+      indicateurs,
+      historique: historiqueSurveillance,
+      syntheseDecision,
+      synthesePac,
+      sgsApplicable,
+    }))
     out.push({ titre: titreRacine('resultats'), blocs: resultatsBlocs })
   }
 
@@ -408,6 +436,7 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
         type: 'tableau',
         titre: 'Répartition par statut',
         entetes: ['Statut', 'Nombre'],
+        largeurs: [72, 28],
         lignes: indicateurs.ecarts.parStatut.map(r => [r.label, String(r.count)]),
       })
     }
@@ -416,6 +445,7 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
         type: 'tableau',
         titre: 'Répartition par domaine',
         entetes: ['Domaine', 'Nombre'],
+        largeurs: [72, 28],
         lignes: indicateurs.ecarts.parDomaine.map(r => [r.label, String(r.count)]),
       })
     }
@@ -468,6 +498,7 @@ export function construireRapportSurveillance(data: RapportSurveillanceData): Ra
         {
           type: 'tableau',
           entetes: ['Référence', 'Domaine', 'Libellé', 'Niveau', 'Statut'],
+          largeurs: [20, 12, 40, 12, 16],
           lignes: ecarts.map(e => [
             String(e.reference || '—'),
             String(e.domaine || '—'),

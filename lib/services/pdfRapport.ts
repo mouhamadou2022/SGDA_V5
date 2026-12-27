@@ -42,6 +42,39 @@ function famillePdf(police?: string): 'times' | 'helvetica' | 'courier' {
   return 'times'
 }
 
+function melangerCouleur(a: RGB, b: RGB, part: number): RGB {
+  const p = Math.max(0, Math.min(1, part))
+  return [
+    Math.round(a[0] * p + b[0] * (1 - p)),
+    Math.round(a[1] * p + b[1] * (1 - p)),
+    Math.round(a[2] * p + b[2] * (1 - p)),
+  ]
+}
+
+/** Points d'un secteur d'anneau (arc extérieur puis arc intérieur inversé). */
+function pointsSecteurAnnulaire(
+  cx: number,
+  cy: number,
+  rInt: number,
+  rExt: number,
+  a0: number,
+  a1: number,
+  pas = 0.045,
+): Array<[number, number]> {
+  const n = Math.max(2, Math.ceil(Math.abs(a1 - a0) / pas))
+  const exterieur: Array<[number, number]> = []
+  const interieur: Array<[number, number]> = []
+  for (let i = 0; i <= n; i++) {
+    const a = a0 + ((a1 - a0) * i) / n
+    exterieur.push([cx + rExt * Math.cos(a), cy + rExt * Math.sin(a)])
+  }
+  for (let i = n; i >= 0; i--) {
+    const a = a0 + ((a1 - a0) * i) / n
+    interieur.push([cx + rInt * Math.cos(a), cy + rInt * Math.sin(a)])
+  }
+  return [...exterieur, ...interieur]
+}
+
 export const PDF_COLORS: Record<string, RGB> = {
   primary: [0x96, 0x5f, 0x10],
   green: [0x0b, 0x7a, 0x54],
@@ -136,12 +169,28 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
   let page = 1
   let y = marginTop
 
+  const dessinerPolygone = (
+    points: Array<[number, number]>,
+    style: 'F' | 'S' | 'FD',
+    fill?: RGB,
+    stroke?: RGB,
+    lineWidth = 0.4,
+  ) => {
+    if (points.length < 3) return
+    if (fill) doc.setFillColor(...fill)
+    if (stroke) doc.setDrawColor(...stroke)
+    doc.setLineWidth(lineWidth)
+    const deltas = points.slice(1).map((p, i) => [p[0] - points[i][0], p[1] - points[i][1]])
+    doc.lines(deltas, points[0][0], points[0][1], [1, 1], style, true)
+  }
+
   const api = {
     get doc() { return doc },
     get page() { return page },
     get y() { return y },
     setY(v: number) { y = v },
     get contentW() { return contentW },
+    get marginTop() { return marginTop },
     get pageW() { return pageW },
     get pageH() { return pageH },
     get margin() { return margin },
@@ -185,32 +234,36 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
 
     sectionTitle(text: string, opts: { small?: boolean; size?: number } = {}) {
       const taille = opts.size ?? (opts.small ? 11 : 13)
-      api.ensure(Math.max(14, taille * 1.05))
       doc.setFont('times', 'bold')
       doc.setFontSize(taille)
-      doc.setTextColor(...primary)
+      const interligne = Math.max(4.5, taille * 0.45)
       const titrePlan = textePdf(text)
-      doc.text(titrePlan, margin, y)
-      y += 2
+      const lignes = (doc.splitTextToSize(titrePlan, contentW) as string[]).map(String)
+      api.ensure(lignes.length * interligne + 8)
+      doc.setTextColor(...primary)
+      lignes.forEach((ligne, index) => doc.text(ligne, margin, y + index * interligne))
+      y += (lignes.length - 1) * interligne + 2
       doc.setDrawColor(...primary)
       doc.setLineWidth(0.4)
       doc.line(margin, y, pageW - margin, y)
       y += 6
       // Signet PDF (volet navigation) pour chaque titre de section.
       try {
-        ;(doc as any).outline?.add(null, titrePlan, { pageNumber: page })
+        ;(doc as any).outline?.add(null, titrePlan.replace(/\s+/g, ' '), { pageNumber: page })
       } catch { /* signets facultatifs */ }
       return y
     },
 
     subHeading(text: string, opts: { color?: RGB; size?: number } = {}) {
       const taille = opts.size ?? 10.5
-      api.ensure(Math.max(8, taille * 0.75))
       doc.setFont('times', 'bold')
       doc.setFontSize(taille)
+      const interligne = 4.5 * (taille / 10.5)
+      const lignes = (doc.splitTextToSize(textePdf(text), contentW) as string[]).map(String)
+      api.ensure(Math.max(8, lignes.length * interligne + 2))
       doc.setTextColor(...(opts.color || primary))
-      doc.text(textePdf(text), margin, y)
-      y += 4.5 * (taille / 10.5)
+      lignes.forEach((ligne, index) => doc.text(ligne, margin, y + index * interligne))
+      y += lignes.length * interligne
       return y
     },
 
@@ -462,7 +515,8 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
         columnStyles: opts.columnStyles,
         // Réserve la bande du pied de page sur chaque page créée par autoTable,
         // répète l'en-tête et ne coupe jamais une ligne entre deux pages.
-        margin: { left: margin, right: margin, top: margin, bottom: 16 },
+        // Le haut reprend marginTop pour ne jamais empiéter sur l'en-tête.
+        margin: { left: margin, right: margin, top: marginTop, bottom: 20 },
         showHead: 'everyPage',
         rowPageBreak: 'avoid',
         didParseCell: opts.didParseCell,
@@ -568,13 +622,28 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
       const maxGlobal = opts.max ?? Math.max(1, ...items.map(i => i.max ?? i.value))
       const fontSize = opts.fontSize ?? 8
       const valueSize = opts.valueSize ?? 8
-      const rowH = Math.max(7.5, fontSize * 0.62 + 2)
-      const barH = Math.min(5.4, Math.max(4, rowH - 4))
+      const barH = Math.min(5.4, Math.max(4, fontSize * 0.45))
       const labelW = opts.labelWidth ?? 58
-      const valueW = Math.max(18, valueSize * 1.8)
+      const valeurAllonge = Math.max(
+        ...items.map(it => String(it.affichage ?? it.value ?? '').length),
+        1,
+      )
+      // Réserve la place réelle du libellé de valeur pour éviter qu'il ne
+      // recouvre la barre (affichages détaillés type « 99 % (72 SA / 1 NS) »).
+      const valueW = Math.min(
+        contentW * 0.4,
+        Math.max(18, Math.min(contentW * 0.3, valeurAllonge * valueSize * 0.48 + 4)),
+      )
       const trackX = margin + labelW
       const trackW = Math.max(20, contentW - labelW - valueW - 4)
-      const totalH = (opts.title ? 7 : 0) + items.length * rowH + 4
+      doc.setFont('times', 'normal')
+      doc.setFontSize(fontSize)
+      const lignesParItem = items.map(it =>
+        (doc.splitTextToSize(textePdf(String(it.label ?? '')), labelW - 3) as string[]).slice(0, 2),
+      )
+      const hauteurLigne = fontSize * 0.45
+      const hauteurs = items.map((_, i) => Math.max(7.5, fontSize * 0.62 + 2, (lignesParItem[i]?.length || 1) * hauteurLigne + 3))
+      const totalH = (opts.title ? 7 : 0) + hauteurs.reduce((s, h) => s + h, 0) + 4
       api.ensure(totalH)
       if (opts.title) {
         doc.setFont('times', 'bold')
@@ -583,7 +652,9 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
         doc.text(textePdf(opts.title), margin, y + 3)
         y += 7
       }
-      for (const item of items) {
+      for (let index = 0; index < items.length; index++) {
+        const item = items[index]
+        const rowH = hauteurs[index]
         if (y + rowH > footerY - 5) {
           doc.addPage()
           page++
@@ -591,12 +662,13 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
         }
         const max = item.max ?? maxGlobal
         const ratio = max > 0 ? Math.max(0, Math.min(1, item.value / max)) : 0
-        const labelSain = textePdf(item.label)
-        const labelAffiche = doc.splitTextToSize(labelSain, labelW - 3)[0] || labelSain
+        const lignesLibelle = lignesParItem[index] || [textePdf(String(item.label ?? ''))]
         doc.setFont('times', 'normal')
         doc.setFontSize(fontSize)
         doc.setTextColor(...PDF_COLORS.dark)
-        doc.text(String(labelAffiche), margin, y + rowH * 0.6)
+        const blocH = lignesLibelle.length * hauteurLigne
+        const yTexte = y + rowH / 2 - blocH / 2 + hauteurLigne * 0.78
+        lignesLibelle.forEach((ligne, i) => doc.text(String(ligne), margin, yTexte + i * hauteurLigne))
         const yBarre = y + (rowH - barH) / 2
         doc.setFillColor(...PALETTE_DOCUMENT.fondPiste.rgb)
         doc.roundedRect(trackX, yBarre, trackW, barH, 1.2, 1.2, 'F')
@@ -610,7 +682,7 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
           doc.setFontSize(valueSize)
           doc.setTextColor(...PDF_COLORS.dark)
           const affichage = item.affichage ?? String(item.value)
-          doc.text(textePdf(affichage), margin + contentW, y + rowH * 0.6, { align: 'right' })
+          doc.text(textePdf(affichage), margin + contentW, y + rowH / 2 + valueSize * 0.3, { align: 'right' })
         }
         y += rowH
       }
@@ -620,17 +692,26 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
 
     /**
      * Courbe d'évolution vectorielle (scores, taux, progression).
-     * Affiche les axes, la grille, les points et les valeurs.
+     * Aire colorée, grille, points, valeurs, labels lisibles et courbe de
+     * tendance en pointillé (régression linéaire) pour lire la dynamique.
      */
     lineChart(
       items: Array<{ label: string; value: number; affichage?: string; color?: RGB }>,
-      opts: { title?: string; max?: number; color?: RGB; showValues?: boolean; fontSize?: number } = {},
+      opts: {
+        title?: string
+        max?: number
+        color?: RGB
+        showValues?: boolean
+        showTrend?: boolean
+        fontSize?: number
+      } = {},
     ) {
       if (!items.length) return y
       const max = Math.max(1, opts.max ?? Math.max(...items.map(i => i.value), 1))
-      const fontSize = opts.fontSize ?? 7.5
+      const fontSize = opts.fontSize ?? 10.5
       const couleur = opts.color || primary
-      const blockH = (opts.title ? 7 : 0) + 58
+      const zoneH = 46
+      const blockH = (opts.title ? 7 : 0) + zoneH + 18
       api.ensure(blockH + 4)
       if (opts.title) {
         doc.setFont('times', 'bold')
@@ -639,57 +720,319 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
         doc.text(textePdf(opts.title), margin, y + 3)
         y += 7
       }
-      const top = y + 3
-      const bottom = top + 40
-      const left = margin + 9
-      const right = margin + contentW - 3
+      const top = y + 5
+      const bottom = top + zoneH
+      const left = margin + 11
+      const right = margin + contentW - 4
       const zoneW = Math.max(20, right - left)
-      const zoneH = bottom - top
+      const zoneHPlot = bottom - top
+      const fontAxe = 8.5
       // Grille + graduations
       for (let i = 0; i <= 4; i++) {
         const f = i / 4
-        const yy = bottom - f * zoneH
+        const yy = bottom - f * zoneHPlot
         doc.setDrawColor(0xe2, 0xe8, 0xf1)
         doc.setLineWidth(0.25)
         doc.line(left, yy, right, yy)
         doc.setFont('times', 'normal')
-        doc.setFontSize(6.3)
+        doc.setFontSize(fontAxe)
         doc.setTextColor(...PDF_COLORS.gray)
-        doc.text(textePdf(String(Math.round(max * f))), left - 2, yy + 1.2, { align: 'right' })
+        doc.text(textePdf(String(Math.round(max * f))), left - 2.5, yy + 1.4, { align: 'right' })
       }
       const points = items.map((item, i) => {
         const x = items.length === 1 ? left + zoneW / 2 : left + (i / (items.length - 1)) * zoneW
         const borne = Math.max(0, Math.min(max, item.value))
-        const yy = bottom - (borne / max) * zoneH
+        const yy = bottom - (borne / max) * zoneHPlot
         return { ...item, x, yy, borne }
       })
+      // Aire sous la courbe (lecture visuelle de la progression).
+      if (points.length >= 2) {
+        const aire: Array<[number, number]> = [
+          [points[0].x, bottom],
+          ...points.map(p => [p.x, p.yy] as [number, number]),
+          [points[points.length - 1].x, bottom],
+        ]
+        dessinerPolygone(aire, 'F', melangerCouleur(couleur, [255, 255, 255], 0.12))
+      }
+      // Courbe de tendance (régression linéaire, pointillés gris).
+      if (opts.showTrend !== false && points.length >= 3) {
+        const n = points.length
+        const sx = (n - 1) * n / 2
+        const sy = points.reduce((somme, p) => somme + p.borne, 0)
+        const sxx = (n - 1) * n * (2 * n - 1) / 6
+        const sxy = points.reduce((somme, p, i) => somme + i * p.borne, 0)
+        const denom = n * sxx - sx * sx
+        if (denom !== 0) {
+          const pente = (n * sxy - sx * sy) / denom
+          const ordonnee = (sy - pente * sx) / n
+          const yT = (val: number) => bottom - (Math.max(0, Math.min(max, val)) / max) * zoneHPlot
+          const x0 = left
+          const x1 = left + zoneW
+          doc.setDrawColor(0x8a, 0x97, 0xab)
+          doc.setLineWidth(0.6)
+          try {
+            ;(doc as any).setLineDashPattern?.([1.6, 1.2], 0)
+            doc.line(x0, yT(ordonnee), x1, yT(ordonnee + pente * (n - 1)))
+            ;(doc as any).setLineDashPattern?.([], 0)
+          } catch { /* pointillés indisponibles */ }
+        }
+      }
       // Segments de la courbe
       doc.setDrawColor(...couleur)
-      doc.setLineWidth(0.85)
+      doc.setLineWidth(1.1)
       for (let i = 1; i < points.length; i++) {
         doc.line(points[i - 1].x, points[i - 1].yy, points[i].x, points[i].yy)
       }
-      // Points et valeurs
+      // Points, valeurs et libellés d'abscisse
+      const maxLabelChars = Math.max(7, Math.floor((zoneW / Math.max(1, points.length)) / (fontAxe * 0.2)))
       for (const p of points) {
         doc.setFillColor(255, 255, 255)
         doc.setDrawColor(...couleur)
-        doc.setLineWidth(0.7)
-        doc.circle(p.x, p.yy, 1.15, 'FD')
+        doc.setLineWidth(0.8)
+        doc.circle(p.x, p.yy, 1.4, 'FD')
         if (opts.showValues !== false) {
           doc.setFont('times', 'bold')
           doc.setFontSize(fontSize)
           doc.setTextColor(...couleur)
           const valeur = p.affichage ?? String(p.value)
-          doc.text(textePdf(valeur), p.x, Math.max(top - 1, p.yy - 2.4), { align: 'center' })
+          doc.text(textePdf(valeur), p.x, Math.max(top - 2, p.yy - 2.8), { align: 'center' })
         }
         doc.setFont('times', 'normal')
-        doc.setFontSize(6.3)
+        doc.setFontSize(fontAxe)
         doc.setTextColor(...PDF_COLORS.gray)
         const label = textePdf(p.label)
-        const labelCourt = label.length > 13 ? `${label.slice(0, 12)}…` : label
-        doc.text(labelCourt, p.x, bottom + 4.2, { align: 'center' })
+        const labelCourt = label.length > maxLabelChars ? `${label.slice(0, maxLabelChars - 1)}…` : label
+        doc.text(labelCourt, p.x, bottom + 5.6, { align: 'center' })
       }
-      y = bottom + 8
+      y = bottom + 12
+      return y
+    },
+
+    /**
+     * Courbes multi-séries superposées (lecture comparée d'indicateurs
+     * d'évolution : conformité, clôture PAC, clôture écarts, maturité SGS…).
+     */
+    multiLineChart(
+      series: Array<{ nom: string; values: Array<number | null>; color?: RGB }>,
+      categories: string[],
+      opts: { max?: number; fontSize?: number } = {},
+    ) {
+      const actives = series.filter(s => Array.isArray(s.values) && s.values.some(v => v !== null && Number.isFinite(v as number)))
+      if (actives.length === 0) return y
+      const nbCat = Math.max(categories.length, ...actives.map(s => s.values.length), 1)
+      const max = Math.max(1, opts.max ?? 100)
+      const zoneH = 46
+      const fontAxe = 8.5
+      const palette: RGB[] = [
+        primary,
+        PDF_COLORS.blue,
+        PDF_COLORS.green,
+        PDF_COLORS.red,
+        PDF_COLORS.amber,
+        PDF_COLORS.gray,
+      ]
+      const legendRows = Math.ceil(actives.length / 2)
+      const legendH = legendRows * 5.4 + 3
+      const blockH = zoneH + 18 + legendH
+      api.ensure(blockH + 6)
+      const top = y + 5
+      const bottom = top + zoneH
+      const left = margin + 11
+      const right = margin + contentW - 4
+      const zoneW = Math.max(20, right - left)
+      const zoneHPlot = bottom - top
+      for (let i = 0; i <= 4; i++) {
+        const f = i / 4
+        const yy = bottom - f * zoneHPlot
+        doc.setDrawColor(0xe2, 0xe8, 0xf1)
+        doc.setLineWidth(0.25)
+        doc.line(left, yy, right, yy)
+        doc.setFont('times', 'normal')
+        doc.setFontSize(fontAxe)
+        doc.setTextColor(...PDF_COLORS.gray)
+        doc.text(textePdf(String(Math.round(max * f))), left - 2.5, yy + 1.4, { align: 'right' })
+      }
+      const xCat = (i: number) => nbCat === 1 ? left + zoneW / 2 : left + (i / (nbCat - 1)) * zoneW
+      // Libellés d'abscisse (1 sur 2 si trop nombreux pour rester lisible).
+      const pasLabel = nbCat > 6 ? Math.ceil(nbCat / 6) : 1
+      const maxLabelChars = Math.max(7, Math.floor((zoneW / Math.max(1, Math.ceil(nbCat / pasLabel))) / (fontAxe * 0.2)))
+      for (let i = 0; i < nbCat; i++) {
+        if (i % pasLabel !== 0) continue
+        const brut = textePdf(categories[i] ?? String(i + 1))
+        const court = brut.length > maxLabelChars ? `${brut.slice(0, maxLabelChars - 1)}…` : brut
+        doc.setFont('times', 'normal')
+        doc.setFontSize(fontAxe)
+        doc.setTextColor(...PDF_COLORS.gray)
+        doc.text(court, xCat(i), bottom + 5.6, { align: 'center' })
+      }
+      const legende: Array<{ nom: string; couleur: RGB }> = []
+      actives.forEach((s, idx) => {
+        const couleur = s.color || palette[idx % palette.length]
+        legende.push({ nom: s.nom, couleur })
+        // Tracé : segment entre deux points consécutifs non nuls.
+        doc.setDrawColor(...couleur)
+        doc.setLineWidth(0.95)
+        let precedent: { x: number; yy: number } | null = null
+        s.values.slice(0, nbCat).forEach((val, i) => {
+          if (val === null || !Number.isFinite(val)) { precedent = null; return }
+          const borne = Math.max(0, Math.min(max, val))
+          const point = { x: xCat(i), yy: bottom - (borne / max) * zoneHPlot }
+          if (precedent) doc.line(precedent.x, precedent.yy, point.x, point.yy)
+          precedent = point
+        })
+        // Marqueurs des points.
+        s.values.slice(0, nbCat).forEach((val, i) => {
+          if (val === null || !Number.isFinite(val)) return
+          const borne = Math.max(0, Math.min(max, val))
+          const yy = bottom - (borne / max) * zoneHPlot
+          doc.setFillColor(255, 255, 255)
+          doc.setDrawColor(...couleur)
+          doc.setLineWidth(0.7)
+          doc.circle(xCat(i), yy, 1.2, 'FD')
+        })
+      })
+      // Légende en 2 colonnes avec dernière valeur connue de chaque série.
+      const legY = bottom + 11.5
+      const colW = contentW / 2
+      legende.forEach((l, i) => {
+        const col = i % 2
+        const ligne = Math.floor(i / 2)
+        const x = margin + col * colW
+        const yy = legY + ligne * 5.4
+        const serie = actives[i]
+        const derniere = [...serie.values].reverse().find(v => v !== null && Number.isFinite(v))
+        const suffixeUnite = max === 100 && !/\/\s*100/.test(l.nom) ? ' %' : ''
+        const texte = `${l.nom}${derniere !== undefined && derniere !== null ? ` : ${Math.round(derniere as number)}${suffixeUnite}` : ''}`
+        doc.setFillColor(...l.couleur)
+        doc.roundedRect(x, yy - 2.6, 4.2, 2.8, 0.6, 0.6, 'F')
+        doc.setFont('times', 'normal')
+        doc.setFontSize(10.5)
+        doc.setTextColor(...PDF_COLORS.dark)
+        const lignes = (doc.splitTextToSize(textePdf(texte), colW - 7) as string[]).slice(0, 1)
+        doc.text(String(lignes[0] || texte), x + 5.6, yy)
+      })
+      y = legY + legendRows * 5.4 + 1
+      return y
+    },
+
+    /**
+     * Barres horizontales empilées (composition par catégorie : SA/NS/NV/NA
+     * par domaine, répartition des écarts par statut et niveau…). Mode
+     * proportionnel (chaque barre = 100 %) ou volumétrique.
+     */
+    stackedBars(
+      items: Array<{
+        label: string
+        total: number
+        affichage?: string
+        segments: Array<{ value: number; color?: RGB; label?: string }>
+      }>,
+      opts: {
+        proportion?: boolean
+        max?: number
+        legend?: Array<{ label: string; color: RGB }>
+        fontSize?: number
+      } = {},
+    ) {
+      if (!items.length) return y
+      const proportion = opts.proportion !== false
+      const maxTotal = Math.max(1, opts.max ?? Math.max(...items.map(i => i.total), 1))
+      const fontSize = opts.fontSize ?? 9.5
+      const labelW = 62
+      const valeurAllonge = Math.max(...items.map(it => String(it.affichage ?? it.total).length), 1)
+      const valueW = Math.min(contentW * 0.36, Math.max(20, valeurAllonge * fontSize * 0.48 + 4))
+      const trackX = margin + labelW
+      const trackW = Math.max(24, contentW - labelW - valueW - 2)
+      const barH = 5.6
+      const legende = opts.legend && opts.legend.length > 0
+        ? opts.legend
+        : (() => {
+            const map = new Map<string, RGB>()
+            for (const item of items) {
+              item.segments.forEach((sg, idx) => {
+                if (!sg.label || map.has(sg.label)) return
+                const defauts: RGB[] = [PDF_COLORS.green, PDF_COLORS.red, PDF_COLORS.amber, PDF_COLORS.blue, PDF_COLORS.gray]
+                map.set(sg.label, sg.color || defauts[idx % defauts.length])
+              })
+            }
+            return [...map.entries()].map(([label, color]) => ({ label, color }))
+          })()
+      const nbLignesLeg = Math.ceil(legende.length / 2)
+      const legendH = nbLignesLeg > 0 ? nbLignesLeg * 5 + 4 : 2
+      const rowHeightOf = (item: typeof items[number]) => {
+        doc.setFont('times', 'normal')
+        doc.setFontSize(fontSize)
+        const lignes = (doc.splitTextToSize(textePdf(item.label), labelW - 4) as string[]).slice(0, 2)
+        return Math.max(12, lignes.length * 4.2 + 6)
+      }
+      const totalH = legendH + items.reduce((somme, item) => somme + rowHeightOf(item), 0) + 4
+      api.ensure(Math.min(totalH, 235))
+      // Légende (2 colonnes) au-dessus des barres.
+      if (legende.length > 0) {
+        const colW = contentW / 2
+        legende.forEach((l, i) => {
+          const col = i % 2
+          const ligne = Math.floor(i / 2)
+          const x = margin + col * colW
+          const yy = y + 2 + ligne * 5
+          doc.setFillColor(...l.color)
+          doc.roundedRect(x, yy - 2.5, 4, 2.8, 0.6, 0.6, 'F')
+          doc.setFont('times', 'normal')
+          doc.setFontSize(10)
+          doc.setTextColor(...PDF_COLORS.dark)
+          const txt = (doc.splitTextToSize(textePdf(l.label), colW - 7) as string[])[0] || textePdf(l.label)
+          doc.text(String(txt), x + 5.4, yy)
+        })
+        y += legendH
+      }
+      for (const item of items) {
+        const rowH = rowHeightOf(item)
+        if (y + rowH > footerY - 5) {
+          doc.addPage()
+          page++
+          y = marginTop
+        }
+        doc.setFont('times', 'normal')
+        doc.setFontSize(fontSize)
+        doc.setTextColor(...PDF_COLORS.dark)
+        const lignesLabel = (doc.splitTextToSize(textePdf(item.label), labelW - 4) as string[]).slice(0, 2)
+        const baseY = y + rowH / 2 - ((lignesLabel.length - 1) * 4.2) / 2 + 1.3
+        lignesLabel.forEach((ligne, i) => doc.text(String(ligne), margin, baseY + i * 4.2))
+        const yBarre = y + (rowH - barH) / 2
+        doc.setFillColor(...PALETTE_DOCUMENT.fondPiste.rgb)
+        doc.roundedRect(trackX, yBarre, trackW, barH, 1.1, 1.1, 'F')
+        const sommeSegments = item.segments.reduce((somme, s) => somme + Math.max(0, s.value), 0)
+        const totalBarre = sommeSegments > 0 ? sommeSegments : Math.max(1, item.total)
+        const largeurBarre = proportion
+          ? trackW
+          : Math.max(1, (Math.min(maxTotal, item.total) / maxTotal) * trackW)
+        let curseur = trackX
+        item.segments.forEach((sg, idx) => {
+          const valeur = Math.max(0, sg.value)
+          if (valeur <= 0) return
+          const w = (valeur / totalBarre) * largeurBarre
+          const defauts: RGB[] = [PDF_COLORS.green, PDF_COLORS.red, PDF_COLORS.amber, PDF_COLORS.blue, PDF_COLORS.gray]
+          const couleur = sg.color || defauts[idx % defauts.length]
+          doc.setFillColor(...couleur)
+          doc.rect(curseur, yBarre, Math.max(0.3, w), barH, 'F')
+          if (w >= 9 && proportion) {
+            const pct = Math.round((valeur / totalBarre) * 100)
+            if (pct >= 10) {
+              doc.setFont('times', 'bold')
+              doc.setFontSize(8)
+              doc.setTextColor(255, 255, 255)
+              doc.text(`${pct} %`, curseur + w / 2, yBarre + barH / 2 + 1.4, { align: 'center' })
+            }
+          }
+          curseur += w
+        })
+        doc.setFont('times', 'bold')
+        doc.setFontSize(fontSize)
+        doc.setTextColor(...PDF_COLORS.dark)
+        doc.text(textePdf(item.affichage ?? String(item.total)), margin + contentW, y + rowH / 2 + 1.8, { align: 'right' })
+        y += rowH
+      }
+      y += 4
       return y
     },
 
@@ -746,6 +1089,243 @@ export async function creerRapportPdf(options: PdfRapportOptions = {}) {
         y += legendH
       }
       y += 2
+      return y
+    },
+
+    /**
+     * Jauge semi-circulaire du score global (zones rouge / ambre / vert,
+     * aiguille et score lisible). Diagramme explicatif de synthèse.
+     */
+    gaugeChart(
+      score: number | null | undefined,
+      opts: { max?: number; label?: string; affichage?: string; color?: RGB } = {},
+    ) {
+      if (score == null || !Number.isFinite(score)) return y
+      const max = opts.max && opts.max > 0 ? opts.max : 100
+      const borne = Math.max(0, Math.min(max, score))
+      const R = 38
+      const ep = 8
+      const cx = margin + contentW / 2
+      const hauteur = R + 34
+      api.ensure(hauteur)
+      const cy = y + R + 5
+      const zones: Array<[number, number, RGB]> = [
+        [0, 0.4, PDF_COLORS.red],
+        [0.4, 0.6, PDF_COLORS.amber],
+        [0.6, 1, PDF_COLORS.green],
+      ]
+      for (const [f0, f1, couleur] of zones) {
+        const a0 = Math.PI + f0 * Math.PI
+        const a1 = Math.PI + f1 * Math.PI
+        dessinerPolygone(
+          pointsSecteurAnnulaire(cx, cy, R - ep / 2, R + ep / 2, a0, a1),
+          'F',
+          couleur,
+        )
+      }
+      // Axe central + graduations utiles (0 / max).
+      doc.setFont('times', 'normal')
+      doc.setFontSize(10.5)
+      doc.setTextColor(...PDF_COLORS.gray)
+      doc.text('0', cx - R - 2, cy + 6, { align: 'right' })
+      doc.text(String(max), cx + R + 2, cy + 6, { align: 'left' })
+      // Aiguille orientée vers la valeur.
+      const angle = Math.PI + (borne / max) * Math.PI
+      const couleur = opts.color || (couleurScoreDocument(borne) as RGB)
+      doc.setDrawColor(...PDF_COLORS.dark)
+      doc.setLineWidth(1.3)
+      doc.line(
+        cx,
+        cy,
+        cx + (R - 7) * Math.cos(angle),
+        cy + (R - 7) * Math.sin(angle),
+      )
+      doc.setFillColor(...PDF_COLORS.dark)
+      doc.circle(cx, cy, 2, 'F')
+      doc.setFillColor(255, 255, 255)
+      doc.circle(cx, cy, 0.8, 'F')
+      // Score et niveau.
+      doc.setFont('times', 'bold')
+      doc.setFontSize(28)
+      doc.setTextColor(...couleur)
+      const scoreAffiche = opts.affichage || `${Math.round(borne)}/${max}`
+      doc.text(textePdf(scoreAffiche), cx, cy + 17, { align: 'center' })
+      if (opts.label) {
+        doc.setFont('times', 'normal')
+        doc.setFontSize(12)
+        doc.setTextColor(...PDF_COLORS.gray)
+        const lignes = (doc.splitTextToSize(textePdf(opts.label), contentW - 10) as string[]).slice(0, 2)
+        lignes.forEach((ligne, i) => doc.text(String(ligne), cx, cy + 24 + i * 5, { align: 'center' }))
+      }
+      y = cy + 32
+      return y
+    },
+
+    /**
+     * Diagramme en anneau + légende (répartitions SA/NS/NV/NA, niveaux, statuts).
+     */
+    donutChart(
+      items: Array<{ label: string; value: number; color?: RGB; affichage?: string }>,
+      opts: { max?: number; centreValeur?: string; centreLibelle?: string } = {},
+    ) {
+      const liste = items || []
+      if (liste.length === 0) return y
+      const total = liste.reduce((somme, item) => somme + Math.max(0, item.value || 0), 0)
+      const couleursDefaut: RGB[] = [
+        PDF_COLORS.green,
+        PDF_COLORS.red,
+        PDF_COLORS.amber,
+        PDF_COLORS.blue,
+        PDF_COLORS.gray,
+        primary,
+      ]
+      const nbLegende = Math.min(liste.length, 8)
+      const blockH = Math.max(66, nbLegende * 9.4 + 8)
+      api.ensure(blockH)
+      const cx = margin + 37
+      const cy = y + 32
+      const rExt = 27
+      const rInt = 16.5
+      if (total > 0) {
+        let angle = -Math.PI / 2
+        liste.forEach((item, i) => {
+          const valeur = Math.max(0, item.value || 0)
+          if (valeur <= 0) return
+          const part = valeur / total
+          const fin = angle + part * Math.PI * 2
+          const marge = part < 1 ? 0.014 : 0
+          const points = pointsSecteurAnnulaire(
+            cx,
+            cy,
+            rInt,
+            rExt,
+            angle + marge / 2,
+            fin - marge / 2,
+          )
+          dessinerPolygone(points, 'F', item.color || couleursDefaut[i % couleursDefaut.length])
+          angle = fin
+        })
+      } else {
+        dessinerPolygone(
+          pointsSecteurAnnulaire(cx, cy, rInt, rExt, 0, Math.PI * 2),
+          'F',
+          [0xe2, 0xe8, 0xf1],
+        )
+      }
+      // Texte central.
+      const valeurCentre = opts.centreValeur || String(Math.round(total))
+      doc.setFont('times', 'bold')
+      doc.setFontSize(valeurCentre.length > 5 ? 15 : 21)
+      doc.setTextColor(...PDF_COLORS.dark)
+      doc.text(textePdf(valeurCentre), cx, cy + 2.5, { align: 'center' })
+      if (opts.centreLibelle) {
+        doc.setFont('times', 'normal')
+        doc.setFontSize(10.5)
+        doc.setTextColor(...PDF_COLORS.gray)
+        const lignesCentre = (doc.splitTextToSize(textePdf(opts.centreLibelle), rInt * 2 + 2) as string[]).slice(0, 2)
+        lignesCentre.forEach((ligne, i) => doc.text(String(ligne), cx, cy + 8 + i * 4.2, { align: 'center' }))
+      }
+      // Légende à droite.
+      const legX = margin + 74
+      const legW = contentW - 74
+      const rowH = 9.4
+      const startY = cy - (nbLegende * rowH) / 2 + 3
+      liste.slice(0, 8).forEach((item, i) => {
+        const yy = startY + i * rowH
+        const couleur = item.color || couleursDefaut[i % couleursDefaut.length]
+        doc.setFillColor(...couleur)
+        doc.roundedRect(legX, yy - 2.5, 3, 3, 0.6, 0.6, 'F')
+        const pct = total > 0 ? Math.round((Math.max(0, item.value || 0) / total) * 100) : 0
+        const valeur = item.affichage ?? `${item.value} (${pct} %)`
+        doc.setFont('times', 'bold')
+        doc.setFontSize(12)
+        const largeurValeur = Math.min(legW * 0.45, doc.getTextWidth(textePdf(valeur)))
+        doc.setFont('times', 'normal')
+        const largeurLabel = Math.max(14, legW - largeurValeur - 11)
+        const libelle = (doc.splitTextToSize(textePdf(item.label), largeurLabel) as string[])[0] || textePdf(item.label)
+        doc.setTextColor(...PDF_COLORS.dark)
+        doc.text(String(libelle), legX + 5, yy)
+        doc.setFont('times', 'bold')
+        doc.text(textePdf(valeur), margin + contentW, yy, { align: 'right' })
+      })
+      y += blockH
+      return y
+    },
+
+    /**
+     * Radar du profil de risque (C1–C5) : grille, axe, polygone et valeurs.
+     */
+    radarChart(
+      items: Array<{ label: string; value: number; color?: RGB; affichage?: string }>,
+      opts: { max?: number } = {},
+    ) {
+      if (!items || items.length < 3) return y
+      const max = opts.max && opts.max > 0 ? opts.max : 100
+      const blockH = 104
+      api.ensure(blockH)
+      const cx = margin + contentW / 2
+      const cy = y + 51
+      const R = 28
+      const n = items.length
+      const point = (i: number, rayon: number): [number, number] => {
+        const a = -Math.PI / 2 + (i * 2 * Math.PI) / n
+        return [cx + rayon * Math.cos(a), cy + rayon * Math.sin(a)]
+      }
+      for (const f of [0.25, 0.5, 0.75, 1]) {
+        dessinerPolygone(
+          items.map((_, i) => point(i, R * f)),
+          'S',
+          undefined,
+          [0xdb, 0xe3, 0xee],
+          f === 1 ? 0.5 : 0.3,
+        )
+      }
+      for (let i = 0; i < n; i++) {
+        const [x2, y2] = point(i, R)
+        doc.setDrawColor(0xdb, 0xe3, 0xee)
+        doc.setLineWidth(0.3)
+        doc.line(cx, cy, x2, y2)
+      }
+      const couleur = items[0]?.color || primary
+      const pointsDonnees = items.map((item, i) => point(
+        i,
+        R * Math.max(0, Math.min(1, item.value / max)),
+      ))
+      dessinerPolygone(pointsDonnees, 'FD', melangerCouleur(couleur, [255, 255, 255], 0.24), couleur, 0.9)
+      pointsDonnees.forEach(([px, py], i) => {
+        doc.setFillColor(...(items[i].color || couleur))
+        doc.circle(px, py, 1.25, 'F')
+      })
+      for (let i = 0; i < n; i++) {
+        const a = -Math.PI / 2 + (i * 2 * Math.PI) / n
+        const lx = cx + (R + 7) * Math.cos(a)
+        const ly = cy + (R + 7) * Math.sin(a)
+        const align = Math.cos(a) > 0.25 ? 'left' : Math.cos(a) < -0.25 ? 'right' : 'center'
+        doc.setFont('times', 'normal')
+        doc.setFontSize(12)
+        const lignesLabel = (doc.splitTextToSize(textePdf(items[i].label), 42) as string[]).slice(0, 2)
+        doc.setFont('times', 'bold')
+        const lignesValeur = (doc.splitTextToSize(
+          textePdf(items[i].affichage || `${items[i].value}/${max}`),
+          36,
+        ) as string[]).slice(0, 1)
+        const totalLignes = lignesLabel.length + lignesValeur.length
+        let baseY = ly
+        if (Math.sin(a) < -0.35) baseY = ly - (totalLignes - 1) * 4.6 - 2
+        else if (Math.sin(a) > 0.35) baseY = ly + 5.2
+        else baseY = ly - ((totalLignes - 1) * 4.6) / 2
+        doc.setFont('times', 'normal')
+        doc.setTextColor(...PDF_COLORS.gray)
+        lignesLabel.forEach((ligne, j) => {
+          doc.text(String(ligne), lx, baseY + j * 4.6, { align: align as any })
+        })
+        doc.setFont('times', 'bold')
+        doc.setTextColor(...PDF_COLORS.dark)
+        lignesValeur.forEach((ligne, j) => {
+          doc.text(String(ligne), lx, baseY + (lignesLabel.length + j) * 4.6, { align: align as any })
+        })
+      }
+      y += blockH
       return y
     },
 

@@ -105,7 +105,7 @@ describe('modèle Word de rapport', () => {
 });
 
 describe('rapport de surveillance PDF — rendu réel', () => {
-  it('numérote toutes les pages et libelle les statuts/niveaux', async () => {
+  it('numérote toutes les pages de contenu et libelle les statuts/niveaux', async () => {
     const { batirRapportSurveillancePdf } = await import('../services/rapportSurveillancePdf');
     const items = Array.from({ length: 90 }, (_, i) => ({
       domaine: i % 2 ? 'PHY' : 'SLI',
@@ -146,9 +146,11 @@ describe('rapport de surveillance PDF — rendu réel', () => {
     expect(pieds.length).toBeGreaterThan(1);
     const premierPied = pieds[0] || '';
     const total = Number(premierPied.split('/')[1] || 0);
-    expect(premierPied).toBe(`Page 1 / ${total}`);
+    // La page de garde possède son propre pied institutionnel : la
+    // numérotation commence sur la première page de contenu.
+    expect(premierPied).toBe(`Page 2 / ${total}`);
     expect(total).toBeGreaterThan(1);
-    expect(pieds.length).toBe(total);
+    expect(pieds.length).toBe(total - 1);
     expect(pdf).not.toMatch(/Aéroport de Aéroport de/);
     expect(pdf).not.toContain('preuves_soumises');
     expect(pdf).toContain('Mise en oeuvre');
