@@ -173,8 +173,8 @@ const OUTILS: OutilPilote[] = [
     },
     requis: ['requete'],
     executer: async (args) => {
-      const { construireContexteReglementaire } = await import('@/lib/ia/rag/reglementaireRagClient')
-      const ctx = construireContexteReglementaire({
+      const { construireContexteReglementaireHydrate } = await import('@/lib/ia/rag/reglementaireRagClient')
+      const ctx = await construireContexteReglementaireHydrate({
         requete: String(args.requete || ''),
         domaines: [], type_entite: 'aerodrome', maxChars: 3000,
       })

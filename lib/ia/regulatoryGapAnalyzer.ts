@@ -13,7 +13,7 @@
 // documents à revoir et recommandations priorisées. Aucune écriture, aucun LLM.
 
 import { DOMAINES_INDIVIDUELS } from '@/lib/domaines'
-import { getMappingForDomaine, type SourceMapping } from '@/lib/kitDocMapping'
+import { getMappingForDomaine, typeOaciCompatible, type SourceMapping } from '@/lib/kitDocMapping'
 import { besoinRegenererExtraits } from '@/lib/ia/rag/reglementaireRag'
 import { complianceEngine } from '@/lib/ia/engines/complianceEngine'
 import { OACI_URGENCY_MAP, getOACIRiskLevel } from '@/lib/risque/oaciReference'
@@ -131,18 +131,33 @@ function documentCorrespondAuxSources(
 ): boolean {
   const texte = texteDocument(doc)
   return sources.some(s => {
-    if (s.type_oaci && doc.type_document_oaci !== s.type_oaci) return false
+    if (!typeOaciCompatible(s.type_oaci, doc.type_document_oaci)) return false
     return s.ref_pattern.test(texte)
   })
 }
 
 function chapitreCouvert(chapitre: string, docs: KitDocument[]): boolean {
-  const esc = escapeRegex(chapitre)
-  const re = new RegExp(`(?:chapitre|section|§|\\b)${esc}(?=$|[^0-9])`, 'i')
+  const esc = escapeRegex(String(chapitre || '').trim())
+  if (!esc) return false
+  // Détection ANCRÉE : un renvoi explicite (§ 3, §3.1.2, chapitre 3, section 3)
+  // ou un titre numéroté en début de ligne — jamais un chiffre isolé dans le
+  // texte (un « 3 » de 2023 ne couvre pas le chapitre 3).
+  const reReference = new RegExp(
+    `(?:§\\s*|\\b(?:chapitre|section|partie|titre)\\s+)${esc}(?:\\.\\d+)*\\b`,
+    'i',
+  )
+  const reTitre = new RegExp(
+    `(?:^|\\n)\\s*${esc}(?:\\.\\d+)*(?:[.\\-–:]\\s+\\S|\\s+[A-ZÀ-Ý])`,
+    'i',
+  )
   return docs.some(doc => {
     const extraits = doc.extraits || []
-    if (extraits.some(e => re.test(`${e.reference || ''} ${e.titre || ''}`))) return true
-    if ((doc.contenu_complet || '').length > 0 && re.test(doc.contenu_complet || '')) return true
+    if (extraits.some(e => {
+      const refTitre = `${e.reference || ''} ${e.titre || ''}`
+      return reReference.test(refTitre) || reTitre.test(e.titre || '')
+    })) return true
+    const contenu = doc.contenu_complet || ''
+    if (contenu.length > 0 && (reReference.test(contenu) || reTitre.test(contenu))) return true
     return false
   })
 }

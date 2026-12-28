@@ -18,10 +18,24 @@ import { controlerDirectivesItems, formulerConsigneRetouches, veillerQuestionsCh
 import { aiClient } from '@/lib/ia/aiClient'
 import { KITDOC_SYSTEM_PROMPT, GENERER_ITEMS_CHECKLIST_PROMPT, ANALYSER_DOCUMENT_DOSSIER_PROMPT, GENERER_CHECKLIST_TRAITEMENT_PROMPT, GENERER_FICHE_BRIEFING_PROMPT } from '@/lib/ia/prompts'
 import { expandDomaines, DOMAINES_SURVEILLANCE } from '@/lib/domaines'
-import { getSourcesForDomaine, getMappingForDomaine } from '@/lib/kitDocMapping'
+import {
+  getSourcesForDomaine,
+  getMappingForDomaine,
+  RE_RAS14_VOL_I,
+  RE_RAS14_VOL_II,
+  RE_ANNEXE14_VOL_I,
+  RE_ANNEXE14_VOL_II,
+  RE_RAS19,
+} from '@/lib/kitDocMapping'
+import {
+  empreinteContenu,
+  empreinteFichier,
+  empreinteFichierDistant,
+  estExtraitSysteme,
+} from '@/lib/kitIngestion'
 import { extractTextFromPDF, decouperChapitres, filtrerChapitresParDomaine, filtrerChapitresParMapping } from '@/lib/services/pdfExtractor'
 import { decouperEnLots, normaliserTexte, selectionnerLotsPertinents } from '@/lib/ia/documentChunking'
-import { construireContexteReglementaire } from '@/lib/ia/rag/reglementaireRagClient'
+import { construireContexteReglementaireHydrate } from '@/lib/ia/rag/reglementaireRagClient'
 import { besoinRegenererExtraits } from '@/lib/ia/rag/reglementaireRag'
 import { inferTypeEntite } from '@/lib/types/helistation'
 
@@ -39,6 +53,7 @@ export type TypeSurveillanceKit = TypeInspection
 export type ResultatKit = 'SA' | 'NS' | 'NA' | 'NV'
 export type TypeDocumentOACI =
   | 'RAS-14'
+  | 'RAS-19'
   | 'Circulaires'
   | 'Guides'
   | 'Checklists'
@@ -142,11 +157,13 @@ export interface KitDocAnalysis {
 // ============================================================
 
 const REFERENCE_PATTERNS: { pattern: RegExp; reference: string; priorite: number }[] = [
-  { pattern: /ras\s*14?\s*(vol\.?\s*ii?|volume\s*ii?)\s*§?([\d.]+)/i, reference: 'RAS 14 II', priorite: 1 },
-  { pattern: /ras\s*14?\s*(vol\.?\s*i|volume\s*i)\s*§?([\d.]+)/i, reference: 'RAS 14 I', priorite: 1 },
-  { pattern: /ras\s*14/i, reference: 'RAS 14 I', priorite: 2 },
-  { pattern: /annexe\s*14\s*(vol\.?\s*ii?|volume\s*ii?)/i, reference: 'RAS 14 II', priorite: 2 },
-  { pattern: /annexe\s*14/i, reference: 'RAS 14 I', priorite: 3 },
+  { pattern: RE_RAS19, reference: 'RAS 19', priorite: 1 },
+  { pattern: RE_RAS14_VOL_II, reference: 'RAS 14 II', priorite: 1 },
+  { pattern: RE_ANNEXE14_VOL_II, reference: 'RAS 14 II', priorite: 1 },
+  { pattern: RE_RAS14_VOL_I, reference: 'RAS 14 I', priorite: 1 },
+  { pattern: RE_ANNEXE14_VOL_I, reference: 'RAS 14 I', priorite: 1 },
+  { pattern: /\bras\s*14\b/i, reference: 'RAS 14 I', priorite: 2 },
+  { pattern: /\bannexe\s*14\b/i, reference: 'RAS 14 I', priorite: 3 },
   { pattern: /doc\s*9261.*part.*2/i, reference: 'Doc 9261 II', priorite: 1 },
   { pattern: /doc\s*9261/i, reference: 'Doc 9261 I', priorite: 2 },
   { pattern: /doc\s*9157.*part.*6/i, reference: 'Doc 9157 Part6', priorite: 1 },
@@ -177,7 +194,10 @@ const REFERENCE_PATTERNS: { pattern: RegExp; reference: string; priorite: number
 ]
 
 export function detecterReferenceBase(doc: KitDocument): string {
-  const texte = `${doc.nom} ${doc.resume || ''} ${doc.mots_cles.join(' ')}`
+  // Une référence déjà renseignée par l'utilisateur fait foi.
+  const existante = (doc.reference_base || '').trim()
+  if (existante) return existante
+  const texte = `${doc.nom} ${doc.resume || ''} ${(doc.mots_cles || []).join(' ')}`
   let meilleur: { reference: string; priorite: number } | null = null
 
   for (const { pattern, reference, priorite } of REFERENCE_PATTERNS) {
@@ -1576,8 +1596,8 @@ Génère un JSON avec cette structure exacte (guide_etapes = tirets, PAS de num�
     const cached = this.dossierAnalysisCache.get(cacheKey)
     if (cached) return cached
 
-    // Contexte réglementaire RAG (Kit Inspecteur)
-    const contexteReg = construireContexteReglementaire({
+    // Contexte réglementaire RAG (Kit Inspecteur) — textes intégraux hydratés
+    const contexteReg = await construireContexteReglementaireHydrate({
       requete: `${params.titre} ${params.categorie} ${params.instructions || ''}`,
       domaines: [],
       type_entite: params.type_entite || 'aerodrome',
@@ -1715,7 +1735,7 @@ ${contexteReg}
     const store = useAppStore.getState()
     const profil = params.aerodromeId ? store.profilsRisque[params.aerodromeId] ?? null : null
 
-    const contexteReg = construireContexteReglementaire({
+    const contexteReg = await construireContexteReglementaireHydrate({
       requete: `${params.titre} ${params.categorie} ${params.instructions || ''}`,
       domaines: params.domaines || [],
       type_entite: params.type_entite || 'aerodrome',
@@ -2150,7 +2170,7 @@ Génère la fiche de briefing de cette mission et retourne le JSON demandé.`
    * C'est le chaînon manquant : analyzeDocument générait des extraits sans
    * jamais les persister, et l'enrichissement IA lisait un résumé vide.
    */
-  async synchroniserExtraits(docId: string): Promise<boolean> {
+  async synchroniserExtraits(docId: string, force = false): Promise<boolean> {
     let store = useAppStore.getState()
     let doc = store.kitDocuments.find(d => d.id === docId)
     if (!doc) return false
@@ -2159,17 +2179,29 @@ Génère la fiche de briefing de cette mission et retourne le JSON demandé.`
       store = useAppStore.getState()
       doc = store.kitDocuments.find(d => d.id === docId) || doc
     }
-    if (!besoinRegenererExtraits(doc)) return false
     const texte = doc.contenu_complet || ''
     if (texte.trim().length < 200) return false
-    const { extraitsDepuisChapitres, besoinRegenererExtraits: besoin } = await import('@/lib/ia/rag/reglementaireRag')
-    if (!besoin(doc)) return false
+    const empreinte = empreinteContenu(texte)
+    const empreintePerimee = !!doc.extraits_empreinte && doc.extraits_empreinte !== empreinte
+    if (!force && !empreintePerimee && !besoinRegenererExtraits(doc)) return false
+    const { extraitsDepuisChapitres } = await import('@/lib/ia/rag/reglementaireRag')
     const { decouperChapitres } = await import('@/lib/services/pdfExtractor')
-    const extraits = extraitsDepuisChapitres(doc, decouperChapitres(texte))
-    if (extraits.length === 0) return false
-    if (extraits.length <= (doc.extraits || []).length) return false
-    await store.updateKitDocument(docId, { extraits } as never)
-    console.log(`[KitDocAgent] Extraits générés pour "${doc.nom}" : ${extraits.length} § citables.`)
+    const nouveaux = extraitsDepuisChapitres(doc, decouperChapitres(texte))
+    if (nouveaux.length === 0) return false
+    const existants = doc.extraits || []
+    // Préserver les extraits manuels ; ne remplacer que les extraits système.
+    const manuels = existants.filter(e => !estExtraitSysteme(e, doc.id))
+    const fusion = force || empreintePerimee || nouveaux.length > existants.length
+      ? [...manuels, ...nouveaux]
+      : nouveaux.length > manuels.length
+        ? [...manuels, ...nouveaux]
+        : existants
+    if (fusion === existants && doc.extraits_empreinte === empreinte) return false
+    await store.updateKitDocument(docId, {
+      extraits: fusion,
+      extraits_empreinte: empreinte,
+    } as never)
+    console.log(`[KitDocAgent] Extraits générés pour "${doc.nom}" : ${nouveaux.length} § citables (${manuels.length} manuel(s) préservé(s)).`)
     return true
   }
 
@@ -2184,8 +2216,6 @@ Génère la fiche de briefing de cette mission et retourne le JSON demandé.`
       store = useAppStore.getState()
       doc = store.kitDocuments.find(d => d.id === docId) || doc
     }
-    const versionChanged = doc.texte_extrait_version && doc.texte_extrait_version !== doc.version
-    if (doc.contenu_complet && !force && !versionChanged) return
 
     const fichierUrl = doc.fichier_url
     if (!fichierUrl) {
@@ -2193,9 +2223,26 @@ Génère la fiche de briefing de cette mission et retourne le JSON demandé.`
       return
     }
 
+    // Décision de ré-extraction (Phase 0) : on ne se fie plus au seul numéro de
+    // version. Un fichier remplacé sous la même URL est détecté par empreinte
+    // HEAD (taille + last-modified), avec repli URL+taille si HEAD indisponible.
+    const fpHead = await empreinteFichierDistant(fichierUrl)
+    const fpFallback = empreinteFichier({ url: fichierUrl, taille: doc.fichier_taille })
+    const fpMesuree = fpHead ?? fpFallback
+    const fichierChange = fpHead
+      ? !doc.fichier_empreinte || doc.fichier_empreinte !== fpHead
+      : !doc.fichier_empreinte
+    const versionAbsenteOuChangee = !doc.texte_extrait_version || doc.texte_extrait_version !== doc.version
+    const extractionAbsente = !(doc.contenu_complet || '').trim() || !doc.extraction_empreinte
+    if (!force && !extractionAbsente && !versionAbsenteOuChangee && !fichierChange) return
+
+    const texteAvant = doc.contenu_complet || ''
+    const ancienneEmpreinte = doc.extraction_empreinte || (texteAvant ? empreinteContenu(texteAvant) : '')
+
     try {
-      console.log(`[KitDocAgent] Extraction PDF: "${doc.nom}" url=${fichierUrl.substring(0, 100)}...`)
+      console.log(`[KitDocAgent] Extraction document: "${doc.nom}" url=${fichierUrl.substring(0, 100)}...`)
       const nomFichier = doc.fichier_nom || ''
+      let nouveauTexte = ''
       // Word/Excel/PowerPoint modernes : extraction locale instantanée (ZIP+XML),
       // jamais de vision dessus. Vieux .doc/.xls/.ppt : refusé avec consigne.
       if (/\.(docx|xlsx|pptx)$/i.test(nomFichier)) {
@@ -2204,26 +2251,37 @@ Génère la fiche de briefing de cette mission et retourne le JSON demandé.`
         if (!rep.ok) throw new Error(`Document inaccessible (HTTP ${rep.status}).`)
         const office = await extractTextFromOffice(await rep.arrayBuffer(), nomFichier)
         console.log(`[KitDocAgent] Extraction Office: ${doc.nom} — ${office.texte.length} caractères (${office.format})`)
-        store.updateKitDocument(docId, {
-          contenu_complet: office.texte,
-          texte_extrait_le: new Date().toISOString(),
-          texte_extrait_version: doc.version,
-        })
-        return
+        nouveauTexte = office.texte
+      } else {
+        const result = await extractTextFromPDF(fichierUrl)
+        console.log(`[KitDocAgent] Extraction OK: ${doc.nom} — ${result.texte_complet.length} caractères, ${result.nb_pages} pages, ${result.chapitres.length} chapitres`)
+        nouveauTexte = result.texte_complet
       }
-      const result = await extractTextFromPDF(fichierUrl)
-      console.log(`[KitDocAgent] Extraction OK: ${doc.nom} — ${result.texte_complet.length} caractères, ${result.nb_pages} pages, ${result.chapitres.length} chapitres`)
-      store.updateKitDocument(docId, {
-        contenu_complet: result.texte_complet,
+      const nouvelleEmpreinte = empreinteContenu(nouveauTexte)
+      const contenuChange = !!ancienneEmpreinte && nouvelleEmpreinte !== ancienneEmpreinte
+      const payload: Partial<KitDocument> = {
+        contenu_complet: nouveauTexte,
         texte_extrait_le: new Date().toISOString(),
         texte_extrait_version: doc.version,
-      })
+        fichier_empreinte: fpMesuree,
+        extraction_empreinte: nouvelleEmpreinte,
+      }
+      if (contenuChange) {
+        // Le contenu a réellement changé : les items générés et extraits
+        // système dérivés de l'ancien texte sont périmés.
+        payload.items_generes = []
+        payload.items_generes_le = undefined
+        payload.items_generes_version = doc.version
+        payload.items_generes_empreinte = undefined
+        payload.extraits_empreinte = undefined
+      }
+      await store.updateKitDocument(docId, payload)
+      // Chaînon extraits : le texte frais devient des § citables persistés
+      // (remplacement des extraits système périmés, manuels préservés).
+      try { await this.synchroniserExtraits(docId, contenuChange) } catch { /* RAG inchangé si échec */ }
     } catch (err) {
-      console.error(`[KitDocAgent] Erreur extraction PDF ${doc.nom}:`, err)
+      console.error(`[KitDocAgent] Erreur extraction document ${doc.nom}:`, err)
     }
-    // Chaînon extraits : le texte frais devient des § citables persistés
-    // (no-op si extraits manuels présents ou texte insuffisant).
-    try { await this.synchroniserExtraits(docId) } catch { /* RAG inchangé si échec */ }
   }
 
   /**
@@ -2272,10 +2330,12 @@ Génère la fiche de briefing de cette mission et retourne le JSON demandé.`
         const actuel = useAppStore.getState().kitDocuments.find(d => d.id === docId)
         if (!actuel) break
         const base = (actuel.contenu_complet || '').trim()
+        const contenuOcr = base ? `${base}\n\n${absolu}` : absolu
         await store.updateKitDocument(docId, {
-          contenu_complet: base ? `${base}\n\n${absolu}` : absolu,
+          contenu_complet: contenuOcr,
           texte_extrait_le: new Date().toISOString(),
           texte_extrait_version: actuel.version,
+          extraction_empreinte: empreinteContenu(contenuOcr),
         })
         lues += paquet.images.length
         page += paquet.images.length
@@ -2341,15 +2401,19 @@ Génère la fiche de briefing de cette mission et retourne le JSON demandé.`
     const docMaj = useAppStore.getState().kitDocuments.find(d => d.id === docId) || doc
     let stored = docMaj.items_generes || []
 
-    // Invalidation automatique si la version du document a changé
-    const versionChanged = docMaj.items_generes_version && docMaj.items_generes_version !== docMaj.version
-    if (versionChanged) {
-      console.log(`[KitDocAgent] Version changée pour ${docMaj.nom}: ${docMaj.items_generes_version} → ${docMaj.version}, cache invalidé`)
+    // Invalidation automatique si la version OU le contenu réel du document a changé
+    const empreinteActuelle = docMaj.contenu_complet ? empreinteContenu(docMaj.contenu_complet) : ''
+    const versionChanged = !!docMaj.items_generes_version && docMaj.items_generes_version !== docMaj.version
+    const contenuChanged = !!docMaj.items_generes_empreinte
+      && !!empreinteActuelle
+      && docMaj.items_generes_empreinte !== empreinteActuelle
+    if (versionChanged || contenuChanged) {
+      console.log(`[KitDocAgent] ${contenuChanged ? 'Contenu' : 'Version'} changé pour ${docMaj.nom}${versionChanged ? ` (${docMaj.items_generes_version} → ${docMaj.version})` : ''}, cache invalidé`)
       stored = []
     }
 
     // Invalidation si items trop peu nombreux pour couvrir tous les chapitres
-    if (!versionChanged && stored.length > 0) {
+    if (!versionChanged && !contenuChanged && stored.length > 0) {
       const ITEMS_PER_CHAPTER = 3
       const storedDomainCounts = new Map<string, number>()
       stored.forEach(i => storedDomainCounts.set(i.domaine, (storedDomainCounts.get(i.domaine) || 0) + 1))
@@ -2542,6 +2606,7 @@ Format attendu (génère autant d'items que d'exigences distinctes dans le texte
       items_generes: tousItems,
       items_generes_le: new Date().toISOString(),
       items_generes_version: docMaj.version,
+      items_generes_empreinte: empreinteContenu(docMaj.contenu_complet || ''),
     })
 
     return tousItems.filter(i => !domainesCibles || domainesCibles.includes(i.domaine))

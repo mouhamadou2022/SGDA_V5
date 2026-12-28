@@ -9,7 +9,7 @@ import { plansActionsUtils } from '@/lib/plansActionsUtils'
 import { computeHawkesContagion } from '@/lib/risque'
 import { aiClient } from '@/lib/ia/aiClient'
 import { ECART_SYSTEM_PROMPT, SGS_ECART_SYSTEM_PROMPT, PAC_SYSTEM_PROMPT } from '@/lib/ia/prompts'
-import { construireContexteReglementaire, recupererExtraitsReglementaires } from '@/lib/ia/rag/reglementaireRagClient'
+import { construireContexteReglementaireHydrate, recupererExtraitsReglementairesHydrate } from '@/lib/ia/rag/reglementaireRagClient'
 import { rechercherAutorite, formaterSourcesWeb } from '@/lib/ia/rag/rechercheWeb'
 import { getRiskLevelFromCell } from '@/lib/risque'
 import { getRecentCorrections } from '@/lib/riskIndex'
@@ -201,7 +201,7 @@ export class EcartAgent {
     const refs = [...new Set(request.itemsNSNV.map(i => i.reference_reglementaire).filter(Boolean))]
 
     // Contexte réglementaire RAG (Kit Inspecteur)
-    const contexteReglementaire = construireContexteReglementaire({
+    const contexteReglementaire = await construireContexteReglementaireHydrate({
       domaines: request.itemsNSNV.map(i => i.domaine),
       type_entite: aerodrome?.type_entite,
       requete: request.itemsNSNV.map(i => i.point_verification || i.description || '').join(' '),
@@ -214,7 +214,7 @@ export class EcartAgent {
     // Strictement borné : timeout court + ne bloque jamais la génération rapide.
     let contexteAvecWeb = contexteReglementaire
     if (request.rechercheWeb !== false) {
-      const perteKit = recupererExtraitsReglementaires({
+      const perteKit = await recupererExtraitsReglementairesHydrate({
         domaines: request.itemsNSNV.map(i => i.domaine),
         type_entite: aerodrome?.type_entite,
         requete: request.itemsNSNV.map(i => i.point_verification || i.description || '').join(' '),
@@ -812,7 +812,7 @@ ${JSON.stringify(contextPAC, null, 2)}`,
     const delai = ecart.delai_pac ?? new Date(Date.now() + 15 * 86400000).toISOString()
     const delaiFormatted = new Date(delai).toLocaleDateString('fr-FR')
 
-    const contexteReg = construireContexteReglementaire({
+    const contexteReg = await construireContexteReglementaireHydrate({
       requete: `courrier relance écart ${ecart.reference} ${ecart.libelle}`,
       domaines: ecart.domaine ? [ecart.domaine] : [],
       type_entite: aerodrome?.type_entite,

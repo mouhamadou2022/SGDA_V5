@@ -50,9 +50,17 @@ export interface KitDocument {
   contenu_complet?: string
   texte_extrait_le?: string
   texte_extrait_version?: string
+  /** Empreinte HTTP du fichier source (url + taille + last-modified). */
+  fichier_empreinte?: string
+  /** Empreinte du `contenu_complet` issu de la dernière extraction. */
+  extraction_empreinte?: string
+  /** Empreinte du `contenu_complet` ayant servi à générer `extraits`. */
+  extraits_empreinte?: string
   items_generes?: KitChecklistItemGenere[]
   items_generes_le?: string
   items_generes_version?: string
+  /** Empreinte du `contenu_complet` ayant servi à générer `items_generes`. */
+  items_generes_empreinte?: string
   created_at: string
   updated_at: string
   created_by: string
@@ -142,17 +150,25 @@ export const createKitDocumentsSlice: StateCreator<AppStore, [], [], KitSlice> =
   },
 
   updateKitDocument: async (id, data) => {
+    const avant = get().kitDocuments.find(k => k.id === id);
+    // Ne réagir que sur un VRAI changement de fichier ou de version : le
+    // formulaire d'édition renvoie souvent `fichier_url` à l'identique.
+    const fichierChange = !!avant && (
+      (data.fichier_url !== undefined && data.fichier_url !== avant.fichier_url) ||
+      (data.fichier_taille !== undefined && data.fichier_taille !== avant.fichier_taille)
+    );
+    const versionChange = !!avant && data.version !== undefined && data.version !== avant.version;
     set((state) => ({ kitDocuments: state.kitDocuments.map(k => k.id === id ? { ...k, ...data, updated_at: new Date().toISOString() } : k) }));
     const { data: result, error } = await import('@/lib/datastore').then(m => m.updateKitDocument(id, data as any));
     if (error) console.error('[store] updateKitDocument error:', error);
     if (result) set((state) => ({ kitDocuments: state.kitDocuments.map(k => k.id === id ? result : k) }));
     // Nouveau fichier ou nouvelle version : relire le texte en arrière-plan
-    // (extraireTexteDocument ignore les docs déjà à jour — sans doublon).
-    if (data.fichier_url !== undefined || (data as Partial<KitDocument>).version !== undefined) {
+    // (extraireTexteDocument vérifie version + empreintes — sans doublon).
+    if (fichierChange || versionChange) {
       const doc = get().kitDocuments.find(k => k.id === id);
       if (doc?.fichier_url) {
         import('@/lib/ia/agents/kitDocAgent')
-          .then(m => m.kitDocAgent.extraireTexteDocument(id).catch(() => {}))
+          .then(m => m.kitDocAgent.extraireTexteDocument(id, fichierChange).catch(() => {}))
           .catch(() => {});
       }
     }

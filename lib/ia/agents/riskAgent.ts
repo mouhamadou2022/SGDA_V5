@@ -23,6 +23,7 @@ import { modelOrchestrator } from '@/lib/ia/engines/modelOrchestrator'
 import { decouperChapitres, filtrerChapitresParMapping, filtrerChapitresParDomaine } from '@/lib/services/pdfExtractor'
 import { decouperEnLots, normaliserTexte, selectionnerLotsPertinents } from '@/lib/ia/documentChunking'
 import { getMappingForDomaine } from '@/lib/kitDocMapping'
+import { empreinteContenu, empreinteFichier } from '@/lib/kitIngestion'
 
 export interface RiskAnalysisRequest {
   aerodromeId: string
@@ -608,11 +609,15 @@ ${JSON.stringify(contextData, null, 2)}`,
     }
 
     let stored = doc.items_generes || []
-    const versionChanged = doc.items_generes_version && doc.items_generes_version !== doc.version
-    if (versionChanged || params.force) stored = []
+    const empreinteActuelle = doc.contenu_complet ? empreinteContenu(doc.contenu_complet) : ''
+    const versionChanged = !!doc.items_generes_version && doc.items_generes_version !== doc.version
+    const contenuChanged = !!doc.items_generes_empreinte
+      && !!empreinteActuelle
+      && doc.items_generes_empreinte !== empreinteActuelle
+    if (versionChanged || contenuChanged || params.force) stored = []
 
     // Chapitre-aware check : invalider si items insuffisants pour couvrir les chapitres attendus
-    if (!versionChanged && !params.force) {
+    if (!versionChanged && !contenuChanged && !params.force) {
       const ITEMS_PER_CHAPTER = 3
       const mapping = getMappingForDomaine(params.domaine, 'aerodrome')
       if (mapping) {
@@ -645,6 +650,8 @@ ${JSON.stringify(contextData, null, 2)}`,
             contenu_complet: texte,
             texte_extrait_le: new Date().toISOString(),
             texte_extrait_version: doc.version,
+            extraction_empreinte: empreinteContenu(texte),
+            fichier_empreinte: empreinteFichier({ url: doc.fichier_url, taille: doc.fichier_taille }),
           })
         }
       } catch { /* extraction impossible */ }
@@ -762,6 +769,7 @@ Format attendu (génère autant d'items que d'exigences distinctes dans le texte
       items_generes: tousItems,
       items_generes_le: new Date().toISOString(),
       items_generes_version: doc.version,
+      items_generes_empreinte: empreinteContenu(texte),
     })
 
     return nouveauxItems

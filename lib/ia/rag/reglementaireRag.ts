@@ -19,6 +19,7 @@
 // (règle anti-fabrication intégrée au formateur).
 
 import type { KitDocument, KitDocExtrait } from '@/lib/store'
+import { empreinteContenu } from '@/lib/kitIngestion'
 import { getDomaineCode, retirerDiacritiques } from '@/lib/domaines'
 import { getSourcesForDomaine } from '@/lib/kitDocMapping'
 import { construireChunksDocument, type ChunkConnaissance } from '@/lib/ia/knowledge/chunking'
@@ -124,10 +125,29 @@ export function classerCandidatsAvecDocs(
   const reqTokens = tokensRecherche(requete)
   const reqTrigrammes = trigrammesDe(requete)
 
+  // Référence explicite dans la requête (« … § 1.4.2 ») : sans ce bonus, le
+  // numéro seul est filtré des tokens (trop court) et le paragraphe demandé
+  // n'était pas retrouvé. On cible aussi le document / volume nommé
+  // (« RAS 14 Vol I », « Doc 9981 », « RAS 19 »).
+  const refsExplicites = Array.from(requete.matchAll(/§\s*(\d+(?:\.\d+)*)/g)).map(m => m[1])
+  const documentHints = Array.from(requeteNormalisee.matchAll(/\b(ras|doc|annexe)\s*(\d+)/g))
+    .map(m => `${m[1]} ${m[2]}`)
+  const volumeHint = requeteNormalisee.match(/\bvol(?:ume)?\.?\s*(iii|ii|i)\b/)?.[1]
+  const reVolumeDoc = volumeHint
+    ? new RegExp(`\\bvol(?:ume)?\\.?\\s*${volumeHint}(?![iv])\\b`)
+    : null
+
   const bases: BaseCandidate[] = []
 
   for (const doc of docs) {
     const refBase = doc.reference_base || ''
+    const docTexteNorm = normaliserPourRecherche(
+      `${doc.reference_base || ''} ${doc.nom || ''} ${doc.fichier_nom || ''} ${doc.type_document_oaci || ''}`,
+    )
+    const tousHintsDoc = documentHints.length > 0 && documentHints.every(h => docTexteNorm.includes(h))
+    const bonusDocument =
+      (documentHints.length > 0 ? (tousHintsDoc ? 5 : -3) : 0)
+      + (reVolumeDoc ? (reVolumeDoc.test(docTexteNorm) ? 5 : -4) : 0)
     for (const chunk of construireChunksDocument(doc, MAX_CHUNK)) {
       const chunkDomaines = chunk.domaines.map(d => getDomaineCode(d).toUpperCase())
       // AGA = global (même sémantique que expandDomaines côté UI/sélections) :
@@ -162,6 +182,23 @@ export function classerCandidatsAvecDocs(
       metadata += chunk.contenu.length >= 40 ? 2 : 0
       if (chunk.seuilNumerique) metadata += 2
 
+      // Bonus de référence exacte : paragraphe en tête de chunk, ou numéro
+      // cité en début de ligne dans le contenu (« 1.4.2 Demande de… »).
+      let bonusReference = 0
+      if (refsExplicites.length > 0) {
+        const parag = chunk.paragraphe || ''
+        if (refsExplicites.some(ref => parag === ref || parag.startsWith(`${ref}.`))) {
+          bonusReference = 18
+        } else {
+          const contenuNorm = normaliserPourRecherche(chunk.contenu)
+          if (refsExplicites.some(ref => {
+            const re = new RegExp(`(?:^|\\s)${ref.replace(/\./g, '\\.')}(?:\\.\\d|\\s|$)`)
+            return re.test(contenuNorm)
+          })) bonusReference = 10
+        }
+      }
+      metadata += bonusDocument + bonusReference
+
       const texteStats = `${chunk.titre} ${chunk.contenu} ${doc.resume || ''} ${(doc.mots_cles || []).join(' ')}`
       // Sans requête, inutile de tokeniser/trigramer tout le corpus : un
       // placeholder de stats suffit (classement par métadonnées seules).
@@ -193,7 +230,7 @@ export function classerCandidatsAvecDocs(
       boost = calculerBoosts(
         requeteNormalisee,
         b.stats,
-        `${b.chunk.reference} ${b.chunk.titre} ${b.chunk.section || ''}`,
+        `${b.chunk.reference} ${b.chunk.titre} ${b.chunk.section || ''} ${b.chunk.paragraphe || ''}`,
         reqTokens,
       )
     }
@@ -346,10 +383,14 @@ export function construireContexteAvecDocs(docs: KitDocument[], params: Recupera
  * génériques/auto-générés, afin de préserver les extraits manuels.
  */
 export function besoinRegenererExtraits(
-  doc: Pick<KitDocument, 'contenu_complet' | 'extraits'>,
+  doc: Pick<KitDocument, 'contenu_complet' | 'extraits'> & { extraits_empreinte?: string },
 ): boolean {
-  const texteLen = (doc.contenu_complet || '').trim().length
+  const texte = doc.contenu_complet || ''
+  const texteLen = texte.trim().length
   if (texteLen < 200) return false
+  // Le texte a changé depuis la génération des extraits : ils sont périmés,
+  // même s'il y en a déjà assez (Phase 0 — empreintes d'ingestion).
+  if (doc.extraits_empreinte && doc.extraits_empreinte !== empreinteContenu(texte)) return true
   const extraits = doc.extraits || []
   if (extraits.length === 0) return true
   const attendus = Math.min(10, Math.max(1, Math.ceil(texteLen / 80000)))

@@ -20,6 +20,7 @@ export const TYPES_DOCUMENTS = [
 // Types OACI de référence
 export const TYPES_OACI: { id: TypeDocumentOACI; label: string }[] = [
   { id: 'RAS-14', label: 'RAS 14 (Norme aérodromes)' },
+  { id: 'RAS-19', label: 'RAS 19 (Système de gestion de la sécurité)' },
   { id: 'Circulaires', label: 'Circulaires ANACIM' },
   { id: 'Guides', label: 'Guides OACI (Doc 9157, 9261...)' },
   { id: 'Checklists', label: 'Checklists officielles' },

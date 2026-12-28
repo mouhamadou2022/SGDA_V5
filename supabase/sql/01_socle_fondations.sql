@@ -636,6 +636,13 @@ ALTER TABLE kit_documents
   ADD COLUMN IF NOT EXISTS items_generes_le         timestamptz,
   ADD COLUMN IF NOT EXISTS items_generes_version    text,
   ADD COLUMN IF NOT EXISTS texte_extrait_version    text,
+  -- Empreintes d'ingestion (Phase 0) : détection fiable des fichiers/contenus
+  -- modifiés même à version inchangée, et invalidation des dérivés (extraits,
+  -- items générés) sur changement réel de texte.
+  ADD COLUMN IF NOT EXISTS fichier_empreinte        text,
+  ADD COLUMN IF NOT EXISTS extraction_empreinte     text,
+  ADD COLUMN IF NOT EXISTS extraits_empreinte       text,
+  ADD COLUMN IF NOT EXISTS items_generes_empreinte  text,
   ADD COLUMN IF NOT EXISTS created_by               uuid;
 
 DROP POLICY IF EXISTS "kit_docs_select" ON kit_documents;

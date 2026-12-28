@@ -15,12 +15,36 @@ function kitDocumentsDuStore() {
   return useAppStore.getState().kitDocuments || []
 }
 
-// API rétro-compatible : équivalents de recupererExtraitsReglementaires /
-// construireContexteReglementaire (fondaient sur le store).
+/**
+ * Hydrate `contenu_complet` des documents du Kit (exclu du chargement initial)
+ * avant une recherche RAG — sans cela, les documents volumineux (RAS 14, RAS 19…)
+ * ne sont interrogés que sur leurs extraits, voire pas du tout.
+ */
+export async function hydraterDocumentsKitPourRag(): Promise<void> {
+  const store = useAppStore.getState()
+  const docs = store.kitDocuments || []
+  if (docs.some(d => d.contenu_complet === undefined)) {
+    await store.ensureKitDocumentContents()
+  }
+}
+
+// API rétro-compatible (synchrone) : équivalents de
+// recupererExtraitsReglementaires / construireContexteReglementaire. Les agents
+// doivent privilégier les variantes *Hydrate (async) ci-dessous.
 export function recupererExtraitsReglementaires(params: Parameters<typeof recupererExtraitsAvecDocs>[1] = {}) {
   return recupererExtraitsAvecDocs(kitDocumentsDuStore(), params)
 }
 
 export function construireContexteReglementaire(params: Parameters<typeof construireContexteAvecDocs>[1]) {
+  return construireContexteAvecDocs(kitDocumentsDuStore(), params)
+}
+
+export async function recupererExtraitsReglementairesHydrate(params: Parameters<typeof recupererExtraitsAvecDocs>[1] = {}) {
+  await hydraterDocumentsKitPourRag()
+  return recupererExtraitsAvecDocs(kitDocumentsDuStore(), params)
+}
+
+export async function construireContexteReglementaireHydrate(params: Parameters<typeof construireContexteAvecDocs>[1]) {
+  await hydraterDocumentsKitPourRag()
   return construireContexteAvecDocs(kitDocumentsDuStore(), params)
 }

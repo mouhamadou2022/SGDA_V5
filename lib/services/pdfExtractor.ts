@@ -98,12 +98,34 @@ export async function extractTextFromPDF(blobUrl: string): Promise<{
 }> {
   const { pdf } = await chargerPdf(blobUrl)
 
-  // Extraction du texte natif (rapide : quelques secondes même sur gros PDF)
+  // Extraction du texte natif (rapide : quelques secondes même sur gros PDF).
+  // On conserve les fins de ligne signalées par pdfjs (`hasEOL`) : sans elles,
+  // une page entière devenait une seule ligne et le chunking / le découpage en
+  // chapitres ne voyaient ni titres de section ni numéros de paragraphe.
   const pagesTexte: string[] = []
   for (let i = 1; i <= pdf.numPages; i++) {
     const page = await pdf.getPage(i)
     const content = await page.getTextContent()
-    const textePage = content.items.map((item: any) => item.str).join(' ')
+    const items = (content.items || []) as Array<{ str?: string; hasEOL?: boolean }>
+    const avecEol = items.some(it => it.hasEOL)
+    let textePage: string
+    if (avecEol) {
+      const lignes: string[] = []
+      let courant = ''
+      const pousserLigne = () => {
+        const ligne = courant.replace(/[ \t]+/g, ' ').trim()
+        if (ligne) lignes.push(ligne)
+        courant = ''
+      }
+      for (const item of items) {
+        courant += item.str || ''
+        if (item.hasEOL) pousserLigne()
+      }
+      pousserLigne()
+      textePage = lignes.join('\n')
+    } else {
+      textePage = items.map(item => item.str || '').join(' ')
+    }
     pagesTexte.push(textePage)
   }
 
@@ -133,12 +155,13 @@ function romainVersArabe(r: string): string {
  * Ex: "CHAPITRE 3 - Pistes" → "3", "CHAPITRE IV" → "4"
  */
 function extraireNumeroChapitre(titre: string): string | null {
-  const m = titre.match(/(?:CHAPITRE|CHAPTER|Section|Chapitre|TITRE|Titre)\s+([IVXLCDM]+|\d+(?:[\.\d]*)?)/i)
+  const m = titre.match(/(?:CHAPITRE|CHAPTER|Section|Chapitre|TITRE|Titre)\s+([IVXLCDM]+|\d+(?:\.\d+)*)/i)
   if (!m) return null
   return /^[IVXLCDM]+$/i.test(m[1]) ? romainVersArabe(m[1]) : m[1]
 }
 
-export function decouperChapitres(texte: string): { titre: string; contenu: string; debut: number }[] {
+/** Heuristique historique (documents dont le texte n'a pas de fins de ligne internes). */
+function decouperChapitresHistorique(texte: string): { titre: string; contenu: string; debut: number }[] {
   const chapitres: { titre: string; contenu: string; debut: number }[] = []
   // CHAPITRE/CHAPTER/Section/Titre + nombre ou chiffre romain, OU article/annexe numéroté
   const regex = /(?:CHAPITRE|CHAPTER|Section|Chapitre|TITRE|Titre|Article|ANNEXE|Annexe)\s+([IVXLCDM]+|\d+(?:[\.\d]*)?)[\.\s:]*[—\-–]?\s*(.+)?$/gmi
@@ -153,8 +176,6 @@ export function decouperChapitres(texte: string): { titre: string; contenu: stri
         debut: dernierIndex,
       })
     }
-    const num = match[1]
-    const label = match[2] ? match[2].trim() : ''
     dernierTitre = `${match[0].trim().replace(/[:—\-–]\s*$/, '')}`
     dernierIndex = match.index
   }
@@ -165,6 +186,83 @@ export function decouperChapitres(texte: string): { titre: string; contenu: stri
       debut: dernierIndex,
     })
   }
+  return chapitres
+}
+
+/**
+ * Un vrai titre de chapitre (début de ligne) ne doit être ni un en-tête de
+ * page, ni une entrée de table des matières, ni un renvoi en pleine phrase
+ * (« voir le RAS 14, Volume I, / Chapitre 9. »).
+ */
+function estTitreChapitrePertinent(ligne: string, titre: string, ligneSuivante: string): boolean {
+  if (/Page\s+\d+\s+de\s+\d+|Edition\s*:|Date\s*:|Amendement\s+n\s*°/i.test(ligne)) return false
+  if (/\.{5,}/.test(ligne) || /\.{5,}/.test(ligneSuivante)) return false
+  if (/[;•]/.test(ligne) || /:\s*$/.test(ligne)) return false
+  const t = titre.trim()
+  if (!t || /^[,;:§]/.test(t)) return false
+  if (/^(du|de |des |au |aux |dans |contient|donne|fournit|indique|est |sont |prévoit|exige|relatif|concernant|pour |vers |sur |et |ne |n’|s’|à )/i.test(t)) return false
+  if (/^\d/.test(t) || t.length > 140) return false
+  return true
+}
+
+/** Découpage en chapitres sur un texte à fins de ligne (une ligne PDF = une ligne). */
+function decouperChapitresLignes(texte: string): { titre: string; contenu: string; debut: number }[] {
+  const lignes = texte.split('\n')
+  const debutsLigne: number[] = []
+  {
+    let p = 0
+    for (const l of lignes) { debutsLigne.push(p); p += l.length + 1 }
+  }
+  const ligneDeIndex = (idx: number): number => {
+    let lo = 0
+    let hi = lignes.length - 1
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1
+      if (debutsLigne[mid] <= idx) lo = mid
+      else hi = mid - 1
+    }
+    return lo
+  }
+  const chapitres: { titre: string; contenu: string; debut: number }[] = []
+  const regex = /^[ \t]*(CHAPITRE|CHAPTER|Chapitre|SECTION|Section|TITRE|Titre|ARTICLE|Article|ANNEXE|Annexe)[ \t]+([IVXLCDM]+|\d+(?:[\.\d]*)?)[ \t]*[.:—–\-]?[ \t]*([^\n]*)$/gm
+  let match: RegExpExecArray | null
+  let dernierIndex = 0
+  let dernierTitre = 'Préambule'
+  while ((match = regex.exec(texte)) !== null) {
+    const iLigne = ligneDeIndex(match.index)
+    const ligne = match[0].trim()
+    const titre = (match[3] || '').trim()
+    const suivante = (lignes[iLigne + 1] || '').trim()
+    if (!estTitreChapitrePertinent(ligne, titre, suivante)) continue
+    // Titre coupé sur la ligne suivante (ex. « CHAPITRE 4. ... DES » / « OBSTACLES »).
+    const suiteTitre = /^[A-ZÀ-Ý][A-ZÀ-Ý0-9 ’'\-]{1,60}$/.test(suivante) ? suivante : ''
+    if (match.index > dernierIndex) {
+      chapitres.push({
+        titre: dernierTitre,
+        contenu: texte.slice(dernierIndex, match.index).trim(),
+        debut: dernierIndex,
+      })
+    }
+    const ligneTitre = (suiteTitre ? `${ligne} ${suiteTitre}` : ligne).replace(/[ \t]+/g, ' ').trim()
+    dernierTitre = `${ligneTitre.replace(/[:—\-–]\s*$/, '')}`
+    dernierIndex = match.index
+  }
+  if (dernierIndex < texte.length) {
+    chapitres.push({
+      titre: dernierTitre,
+      contenu: texte.slice(dernierIndex).trim(),
+      debut: dernierIndex,
+    })
+  }
+  return chapitres
+}
+
+export function decouperChapitres(texte: string): { titre: string; contenu: string; debut: number }[] {
+  const chapitres = decouperChapitresLignes(texte)
+  // Ancien format (une ligne par page, sans fins de ligne internes) : repli sur
+  // l'heuristique historique pour ne pas casser les documents déjà ingérés.
+  const lignesLongues = texte.split('\n').some(l => l.length > 2000)
+  if (chapitres.length <= 1 && lignesLongues) return decouperChapitresHistorique(texte)
   return chapitres
 }
 

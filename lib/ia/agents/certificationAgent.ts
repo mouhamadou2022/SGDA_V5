@@ -15,7 +15,7 @@
 import { useAppStore, Certification, Homologation, Aerodrome, ProfilRisque, Utilisateur } from '@/lib/store'
 import { aiClient } from '@/lib/ia/aiClient'
 import { CERT_SYSTEM_PROMPT } from '@/lib/ia/prompts'
-import { construireContexteReglementaire, recupererExtraitsReglementaires, type ExtraitCite } from '@/lib/ia/rag/reglementaireRagClient'
+import { construireContexteReglementaireHydrate, recupererExtraitsReglementairesHydrate, type ExtraitCite } from '@/lib/ia/rag/reglementaireRagClient'
 import { retirerDiacritiques } from '@/lib/domaines'
 
 // ============================================================
@@ -596,7 +596,7 @@ ${JSON.stringify(aiContext, null, 2)}`,
     const profil = store.profilsRisque[process.aerodrome_id]
 
     // Contexte réglementaire RAG (Kit Inspecteur) — références fiables pour l'évaluation
-    const extraitsReg = recupererExtraitsReglementaires({
+    const extraitsReg = await recupererExtraitsReglementairesHydrate({
       type_entite: aerodrome?.type_entite,
       requete: request.documentName,
       maxChars: 3000,
@@ -903,7 +903,7 @@ ${JSON.stringify(aiContext, null, 2)}`,
       profil_score: profil?.score_global,
     }
 
-    const contexteReg = construireContexteReglementaire({
+    const contexteReg = await construireContexteReglementaireHydrate({
       type_entite: aerodrome?.type_entite,
       requete: `lettre ${request.typeLettre} ${request.type} ${aerodrome?.code_oaci ?? ''}`,
       maxChars: 2500,

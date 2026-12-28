@@ -45,7 +45,8 @@ export const KIT_DOCUMENT_COLONNES_LEGERES = [
   'extraits', 'ia_analyse_at', 'ia_impact', 'shared_aerodrome_ids',
   'partage_exploitant', 'texte_extrait_le', 'items_generes',
   'items_generes_le', 'items_generes_version', 'texte_extrait_version',
-  'confidentialite',
+  'fichier_empreinte', 'extraction_empreinte', 'extraits_empreinte',
+  'items_generes_empreinte', 'confidentialite',
 ].join(', ')
 
 // ── Auto-réparation des écritures ────────────────────────────────────────────

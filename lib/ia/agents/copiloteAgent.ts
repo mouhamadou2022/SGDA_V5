@@ -18,7 +18,7 @@ import {
   estDemandeDocumentEntier,
   selectionnerLotsPertinents,
 } from '@/lib/ia/documentChunking'
-import { construireContexteReglementaire } from '@/lib/ia/rag/reglementaireRagClient'
+import { construireContexteReglementaireHydrate } from '@/lib/ia/rag/reglementaireRagClient'
 import { REPONDRE_COPILOTE_PROMPT } from '@/lib/ia/prompts'
 import type { CapacitesMessageCopilote } from '@/lib/ia/capacites/types'
 import { estSalutationSimple } from '@/lib/ia/capacites/salutations'
@@ -647,7 +647,7 @@ class CopiloteAgent {
     // questions générales sans document ne paient plus le coût du RAG.
     const besoinRag = questionSembleReglementaire(`${params.question} ${params.instructions || ''}`)
     const contexteReg = besoinRag
-      ? construireContexteReglementaire({
+      ? await construireContexteReglementaireHydrate({
           requete: `${params.question} ${params.instructions || ''}`,
           domaines: params.domaines || [],
           type_entite: 'aerodrome',

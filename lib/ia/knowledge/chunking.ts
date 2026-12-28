@@ -10,6 +10,7 @@
 
 import type { KitDocument } from '@/lib/store'
 import { retirerDiacritiques } from '@/lib/domaines'
+import { typeEntiteDocument, RE_RAS14_VOL_I, RE_RAS14_VOL_II } from '@/lib/kitDocMapping'
 import { hashTexte } from './hash'
 
 export type SourceChunk = 'extrait' | 'contenu' | 'resume'
@@ -49,6 +50,8 @@ function cleCacheDocument(doc: KitDocument, maxChunk: number): string {
     doc.version || '',
     doc.etat || '',
     doc.reference_base || '',
+    doc.type_document_oaci || '',
+    (doc.domaines || []).join(','),
     extraits.length,
     (doc.contenu_complet || '').length,
     (doc.resume || '').length,
@@ -65,13 +68,33 @@ function extraireParagrapheDepuisTexte(texte: string): string | undefined {
   return m?.[1]
 }
 
+/** En-têtes / pieds de page répétés par le PDF, sans valeur documentaire. */
+function estLigneEnTeteOuPied(ligne: string): boolean {
+  const l = ligne.trim()
+  if (!l) return false
+  if (/Page\s+\d+\s+(?:de|of|sur)\s+\d+/i.test(l)) return true
+  if (/^(?:Edition|Date)\s*:/i.test(l)) return true
+  if (/^Amendement\s+n\s*°/i.test(l)) return true
+  if (/^Agence\s+Nationale\s+de\s+l.Aviation/i.test(l)) return true
+  if (/^et\s+de\s+la\s+M.t.orologie$/i.test(l)) return true
+  if (/^(?:RAS|DOC)\s+\d+(?:[,\s]|$)/i.test(l) && l === l.toUpperCase()) return true
+  if (/^(?:INSCRIPTION DES AMENDEMENTS|AMENDEMENTS RECTIFICATIFS)/i.test(l)) return true
+  return false
+}
+
 function estTitreSection(ligne: string): boolean {
   const l = ligne.trim()
   if (l.length < 3 || l.length > 140) return false
+  if (estLigneEnTeteOuPied(l)) return false
+  if (/\.{3,}/.test(l)) return false
+  if (/[.;,]$/.test(l)) return false
+  // Une phrase qui commence par « section AD 1.5 » en minuscule est un renvoi,
+  // pas un titre de section.
+  if (/^(?:section|article|chapitre|annexe|titre|partie)\b/.test(l)) return false
   const sansAccents = retirerDiacritiques(l).toUpperCase()
   if (/^(CHAPITRE|SECTION|PARTIE|TITRE|ANNEXE|ARTICLE)\b/.test(sansAccents)) return true
-  // Ligne entièrement en majuscules (ex. « BALISAGE LUMINEUX »), sans ponctuation finale.
-  if (l.length <= 100 && l === l.toUpperCase() && /[A-ZÀ-Ý]{3}/.test(l) && !/[.;,]$/.test(l)) return true
+  // Ligne entièrement en majuscules (ex. « BALISAGE LUMINEUX »).
+  if (l.length <= 100 && l === l.toUpperCase() && /[A-ZÀ-Ý]{3}/.test(l)) return true
   return false
 }
 
@@ -96,6 +119,21 @@ function decouperContenu(
   if (!texte.trim()) return []
 
   const refBase = doc.reference_base || doc.type_document_oaci || doc.nom
+  const typeEntiteDoc = typeEntiteDocument(doc)
+  // Domaines effectifs : le RAS 14 Vol. I n'est jamais SGS (RAS 19) ni AGA
+  // global ; le Vol. II (hélistations) n'est jamais AGA global ni SGS.
+  const referenceDoc = (doc.reference_base || '').trim()
+  const baseDomaines = doc.domaines || []
+  const estVolII = !!referenceDoc && RE_RAS14_VOL_II.test(referenceDoc)
+  const estVolI = !!referenceDoc && !estVolII && RE_RAS14_VOL_I.test(referenceDoc)
+  const domainesDoc = estVolII
+    ? (() => {
+        const filtres = baseDomaines.filter(d => d !== 'AGA' && d !== 'SGS')
+        return filtres.length > 0 ? filtres : ['PHY', 'OLS', 'SLI', 'ELEC', 'MFP', 'COP', 'OPS', 'RA']
+      })()
+    : estVolI
+      ? baseDomaines.filter(d => d !== 'AGA' && d !== 'SGS')
+      : baseDomaines
   const chunks: ChunkConnaissance[] = []
   let page = 1
   let section: string | undefined
@@ -128,7 +166,8 @@ function decouperContenu(
         offsetFin: finCourant,
         source: 'contenu',
         ordre,
-        domaines: doc.domaines || [],
+        domaines: domainesDoc,
+        typeEntiteCible: typeEntiteDoc,
       })
     }
     courant = ''
@@ -192,22 +231,32 @@ function decouperContenu(
       continue
     }
 
+    // Les en-têtes/pieds de page ne doivent ni polluer le contenu des chunks,
+    // ni être pris pour des titres de section (« Chapitre 1 Page 10 de 22 »).
+    if (estLigneEnTeteOuPied(ligne)) {
+      position = fin + 1
+      continue
+    }
+
     if (estTitreSection(ligne)) {
       pousser()
       section = ligne
     }
 
     const paragrapheLigne = detecterParagrapheLigne(ligne)
-    if (paragrapheLigne && !paragrapheCourant) paragrapheCourant = paragrapheLigne
 
     if (ligne.length > maxChunk) {
       pousser()
       for (let i = 0; i < ligne.length; i += maxChunk) {
         ajouterLigne(ligne.slice(i, i + maxChunk), offsetDebut + i, Math.min(offsetFin, offsetDebut + i + maxChunk))
+        if (i === 0 && paragrapheLigne && !paragrapheCourant) paragrapheCourant = paragrapheLigne
         pousser()
       }
     } else {
       ajouterLigne(ligne, offsetDebut, offsetFin)
+      // Assigné APRÈS ajouterLigne : si l'ajout a vidé le chunk courant
+      // (dépassement de maxChunk), le paragraphe ne doit pas être perdu.
+      if (paragrapheLigne && !paragrapheCourant) paragrapheCourant = paragrapheLigne
     }
 
     position = fin + 1
@@ -226,6 +275,21 @@ export function construireChunksDocument(
   if (enCache) return enCache
 
   const refBase = doc.reference_base || ''
+  const typeEntiteDoc = typeEntiteDocument(doc)
+  // Domaines effectifs : le RAS 14 Vol. I n'est jamais SGS (RAS 19) ni AGA
+  // global ; le Vol. II (hélistations) n'est jamais AGA global ni SGS.
+  const referenceDoc = (doc.reference_base || '').trim()
+  const baseDomaines = doc.domaines || []
+  const estVolII = !!referenceDoc && RE_RAS14_VOL_II.test(referenceDoc)
+  const estVolI = !!referenceDoc && !estVolII && RE_RAS14_VOL_I.test(referenceDoc)
+  const domainesDoc = estVolII
+    ? (() => {
+        const filtres = baseDomaines.filter(d => d !== 'AGA' && d !== 'SGS')
+        return filtres.length > 0 ? filtres : ['PHY', 'OLS', 'SLI', 'ELEC', 'MFP', 'COP', 'OPS', 'RA']
+      })()
+    : estVolI
+      ? baseDomaines.filter(d => d !== 'AGA' && d !== 'SGS')
+      : baseDomaines
   const chunks: ChunkConnaissance[] = []
   const extraits = doc.extraits || []
 
@@ -247,8 +311,10 @@ export function construireChunksDocument(
       paragraphe: extraireParagrapheDepuisTexte(`${e.reference || ''} ${e.titre || ''}`),
       source: 'extrait',
       ordre,
-      domaines: e.domaines?.length ? e.domaines : (doc.domaines || []),
-      typeEntiteCible: e.type_entite_cible,
+      domaines: (e.domaines?.length ? e.domaines : baseDomaines).filter(d =>
+        estVolI || estVolII ? d !== 'AGA' && d !== 'SGS' : true,
+      ),
+      typeEntiteCible: typeEntiteDoc !== 'tous' ? typeEntiteDoc : e.type_entite_cible,
       seuilNumerique: e.seuil_numerique,
     })
   }
@@ -276,7 +342,8 @@ export function construireChunksDocument(
       contenu,
       source: 'resume',
       ordre,
-      domaines: doc.domaines || [],
+      domaines: domainesDoc,
+      typeEntiteCible: typeEntiteDoc,
     })
   }
 

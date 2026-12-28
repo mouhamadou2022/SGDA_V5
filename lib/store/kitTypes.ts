@@ -3,6 +3,7 @@
 
 export type TypeDocumentOACI =
   | 'RAS-14'
+  | 'RAS-19'
   | 'Circulaires'
   | 'Guides'
   | 'Checklists'

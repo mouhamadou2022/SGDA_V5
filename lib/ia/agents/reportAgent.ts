@@ -11,7 +11,7 @@ import { useAppStore, Surveillance, ChecklistItem, Ecart, Aerodrome, ProfilRisqu
 import { aiClient } from '@/lib/ia/aiClient'
 import { REPORT_SYSTEM_PROMPT } from '@/lib/ia/prompts'
 import { generateEquipeTableHtml, generateEcartsTableHtml, generateResultsSimpleHtml } from '@/lib/rapportHtml'
-import { construireContexteReglementaire } from '@/lib/ia/rag/reglementaireRagClient'
+import { construireContexteReglementaireHydrate } from '@/lib/ia/rag/reglementaireRagClient'
 
 // ============================================================
 // TYPES
@@ -151,12 +151,12 @@ export class ReportAgent {
   }
 
   // Contexte réglementaire RAG (Kit Inspecteur) pour une surveillance donnée
-  private getReglementaireContext(surveillanceId: string, requete: string, maxChars = 3000): string {
+  private async getReglementaireContext(surveillanceId: string, requete: string, maxChars = 3000): Promise<string> {
     const store = useAppStore.getState()
     const surveillance = store.surveillances.find((s: Surveillance) => s.id === surveillanceId)
     const aerodrome = store.aerodromes.find((a: Aerodrome) => a.id === surveillance?.aerodrome_id)
     const items = store.checklistItems[surveillanceId] || []
-    return construireContexteReglementaire({
+    return construireContexteReglementaireHydrate({
       domaines: (items as Array<{ domaine?: string }>).map(i => i.domaine || '').filter(Boolean),
       type_entite: aerodrome?.type_entite,
       requete,
@@ -214,7 +214,7 @@ export class ReportAgent {
     const store = useAppStore.getState()
     const surveillance = store.surveillances.find((s: Surveillance) => s.id === request.surveillanceId)
 
-    const contexteReg = this.getReglementaireContext(request.surveillanceId, request.instruction)
+    const contexteReg = await this.getReglementaireContext(request.surveillanceId, request.instruction)
 
     const aiResult = await aiClient.call({
       tache: 'rapport_surveillance', agentId: 'rapport',
@@ -664,7 +664,7 @@ Exécute l'instruction et retourne le contenu modifié ou ta réponse directemen
     const aerodrome = store.aerodromes.find((a: Aerodrome) => a.id === surveillance?.aerodrome_id)
 
     // Amélioration par IA — reformulation complète ou ciblée
-    const contexteReg = this.getReglementaireContext(request.surveillanceId, request.instruction, 3000)
+    const contexteReg = await this.getReglementaireContext(request.surveillanceId, request.instruction, 3000)
 
     const aiResult = await aiClient.call({
       tache: 'rapport_surveillance', agentId: 'rapport',
@@ -1001,7 +1001,7 @@ Retourne le rapport amélioré en HTML. Conserve la structure globale, améliore
     }
 
     // Générer les sections auto localement + section résumé/recommandations par IA
-    const contexteReg = this.getReglementaireContext(request.surveillanceId, 'rapport de surveillance', 4000)
+    const contexteReg = await this.getReglementaireContext(request.surveillanceId, 'rapport de surveillance', 4000)
 
     const generatedSections = await Promise.all(
       template.sections.map(async (section) => {

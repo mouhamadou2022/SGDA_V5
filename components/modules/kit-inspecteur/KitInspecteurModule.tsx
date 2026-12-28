@@ -81,6 +81,7 @@ import {
 import { KitDocForm } from '@/components/forms';
 import GapReglementaireCard from './GapReglementaireCard';
 import { TYPES_DOCUMENTS, DOMAINES, ETATS_DOCUMENT } from '@/lib/kitOptions';
+import { etatExtractionDocument, LIBELLES_ETAT_EXTRACTION, type EtatExtractionKit } from '@/lib/kitIngestion';
 import { clavierActivation } from '@/lib/a11y';
 import { DemanderAvisModal } from '@/components/ui/DemanderAvisModal';
 import {
@@ -173,7 +174,7 @@ export const SOUS_TYPES_HELISTATION: { value: ChecklistTemplateSousTypeEntite; l
 ];
 
 
-function DetailModal({ showDetails, selectedDocument, setShowDetails, handleDownload, getTypeIcon, getEtatBadge, formatTaille, userRole }: {
+function DetailModal({ showDetails, selectedDocument, setShowDetails, handleDownload, getTypeIcon, getEtatBadge, formatTaille, userRole, onReextraire, reextractionEnCours }: {
   showDetails: boolean; selectedDocument: KitDocument | null;
   setShowDetails: (v: boolean) => void;
   handleDownload: (doc: any) => Promise<void>;
@@ -181,6 +182,8 @@ function DetailModal({ showDetails, selectedDocument, setShowDetails, handleDown
   getEtatBadge: (etat: string) => React.ReactNode;
   formatTaille: (taille: number) => string;
   userRole: string;
+  onReextraire?: (doc: KitDocument) => Promise<void>;
+  reextractionEnCours?: string | null;
 }) {
   const [showDemanderAvis, setShowDemanderAvis] = useState(false);
   if (!showDetails || !selectedDocument) return null;
@@ -259,6 +262,27 @@ function DetailModal({ showDetails, selectedDocument, setShowDetails, handleDown
             <span className={`badge ${selectedDocument.accessible_exploitant ? 'success' : 'neutral'}`}>
               {selectedDocument.accessible_exploitant ? 'Oui' : 'Non'}
             </span>
+          </div>
+          <div className="col-span-2">
+            <p className="text-xs text-muted-foreground">Texte du document</p>
+            <div className="flex flex-wrap items-center gap-2 mt-1">
+              {(() => {
+                const etat: EtatExtractionKit = etatExtractionDocument(selectedDocument)
+                const cls = etat === 'a_jour' ? 'success' : etat === 'a_verifier' ? 'warning' : etat === 'a_reextraire' ? 'danger' : 'neutral'
+                return <span className={`badge ${cls}`}>{LIBELLES_ETAT_EXTRACTION[etat]}</span>
+              })()}
+              {canManageRole(userRole) && selectedDocument.fichier_url && onReextraire && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm gap-1"
+                  disabled={reextractionEnCours === selectedDocument.id}
+                  onClick={() => onReextraire(selectedDocument)}
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${reextractionEnCours === selectedDocument.id ? 'animate-spin' : ''}`} />
+                  Vérifier / Réextraire le texte
+                </button>
+              )}
+            </div>
           </div>
           {selectedDocument.ia_analyse_at && (
             <div className="col-span-2">
@@ -392,6 +416,37 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
 
   // Templates persistés en Supabase (versions, dates, utilisateurs) pour l'accordéon
   const [supaTemplates, setSupaTemplates] = useState<ChecklistTemplate[]>([]);
+  const [reextractionEnCours, setReextractionEnCours] = useState<string | null>(null);
+
+  // Vérifie l'empreinte du fichier et réextrait le texte + extraits si nécessaire
+  // (force=true : remplace les extraits système périmés, préserve les manuels).
+  const handleReextraireTexte = async (doc: KitDocument) => {
+    if (!isManager || reextractionEnCours) return;
+    setReextractionEnCours(doc.id);
+    try {
+      const { kitDocAgent } = await import('@/lib/ia/agents/kitDocAgent');
+      await kitDocAgent.extraireTexteDocument(doc.id, true);
+      const maj = useAppStore.getState().kitDocuments.find(k => k.id === doc.id);
+      const etat = maj ? etatExtractionDocument(maj) : 'non_extraite';
+      addNotification({
+        user_id: user?.id || '',
+        type: etat === 'a_jour' ? 'success' : 'warning',
+        title: 'Vérification du texte terminée',
+        message: `${doc.nom} : ${LIBELLES_ETAT_EXTRACTION[etat]} (${(maj?.contenu_complet || '').length} caractères).`,
+        canal: 'in_app',
+      });
+    } catch (err) {
+      addNotification({
+        user_id: user?.id || '',
+        type: 'danger',
+        title: 'Échec de la réextraction',
+        message: err instanceof Error ? err.message : 'Erreur inconnue',
+        canal: 'in_app',
+      });
+    } finally {
+      setReextractionEnCours(null);
+    }
+  };
 
   // Publier un template (brouillon → publié, auteur tracé) : sans ça,
   // la RLS le cache aux inspecteurs non-créateurs.
@@ -2378,6 +2433,8 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
           {filteredDocuments.map(doc => {
             const type = TYPES_DOCUMENTS.find(t => t.id === doc.type_document);
             const headerBgClass = getHeaderBgClass(doc.type_document);
+            const etatExtraction = etatExtractionDocument(doc);
+            const etatExtractionCls = etatExtraction === 'a_jour' ? 'success' : etatExtraction === 'a_verifier' ? 'warning' : etatExtraction === 'a_reextraire' ? 'danger' : 'neutral';
 
             return (
               <div key={doc.id} className="card transition-all overflow-hidden">
@@ -2406,6 +2463,21 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                       {doc.date_revision ? new Date(doc.date_revision).toLocaleDateString('fr-FR') : '-'}
                     </div>
                     <span className="badge outline">{doc.version}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`badge ${etatExtractionCls} text-[11px]`}>{LIBELLES_ETAT_EXTRACTION[etatExtraction]}</span>
+                    {isManager && doc.fichier_url && (
+                      <button
+                        type="button"
+                        className="action-button h-7 px-2 text-[11px] gap-1"
+                        disabled={reextractionEnCours === doc.id}
+                        onClick={() => handleReextraireTexte(doc)}
+                        title="Vérifier / Réextraire le texte"
+                      >
+                        <RefreshCw className={`w-3 h-3 ${reextractionEnCours === doc.id ? 'animate-spin' : ''}`} />
+                        Vérifier
+                      </button>
+                    )}
                   </div>
                   <div className="flex items-center justify-between pt-2 border-t border-border">
                     <div className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -3190,7 +3262,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
       <DetailModal showDetails={showDetails} selectedDocument={selectedDocument}
         setShowDetails={setShowDetails} handleDownload={handleDownload}
         getTypeIcon={getTypeIcon} getEtatBadge={getEtatBadge} formatTaille={formatTaille}
-        userRole={userRole} />
+        userRole={userRole} onReextraire={handleReextraireTexte} reextractionEnCours={reextractionEnCours} />
       <ShareModalAction showShareModal={showShareModal} selectedDocument={selectedDocument}
         setShowShareModal={setShowShareModal} updateKitDocument={updateKitDocument}
         addNotification={addNotification} user={user} userRole={userRole} />
