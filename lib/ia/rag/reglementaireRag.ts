@@ -24,6 +24,14 @@ import { getDomaineCode, retirerDiacritiques } from '@/lib/domaines'
 import { getSourcesForDomaine } from '@/lib/kitDocMapping'
 import { construireChunksDocument, type ChunkConnaissance } from '@/lib/ia/knowledge/chunking'
 import {
+  dateAujourdhuiIso,
+  formaterDateFr,
+  libelleStatutTemporal,
+  normaliserDateReference,
+  statutTemporalFenetre,
+  type StatutTemporal,
+} from '@/lib/temporaliteReglementaire'
+import {
   calculerBoosts,
   construireContexteBM25,
   normaliserBM25,
@@ -63,6 +71,13 @@ export interface ExtraitCite {
   source_extrait?: 'extrait' | 'contenu' | 'resume'
   score?: number
   scores?: ScoresPertinence
+  /** Fenêtre d'applicabilité de la disposition (temporalité réglementaire). */
+  applicable_du?: string
+  applicable_au?: string
+  libelle_applicabilite?: string
+  /** Statut évalué à la date de référence utilisée pour la recherche. */
+  statut_temporal?: StatutTemporal
+  date_reference?: string
 }
 
 export interface RecuperationParams {
@@ -71,6 +86,8 @@ export interface RecuperationParams {
   requete?: string
   maxChunks?: number
   maxChars?: number
+  /** Date à laquelle évaluer l'applicabilité des dispositions (défaut : aujourd'hui). */
+  date_reference?: string | Date | null
 }
 
 export interface CandidatExtrait {
@@ -118,6 +135,7 @@ export function classerCandidatsAvecDocs(
     type_entite = 'aerodrome',
     requete = '',
   } = params
+  const dateReference = normaliserDateReference(params.date_reference)
 
   const docs = (docsInput || []).filter(d => d.etat !== 'obsolete')
   const requested = new Set(domaines.map(d => getDomaineCode(d).toUpperCase()))
@@ -181,6 +199,15 @@ export function classerCandidatsAvecDocs(
 
       metadata += chunk.contenu.length >= 40 ? 2 : 0
       if (chunk.seuilNumerique) metadata += 2
+
+      // Temporalité réglementaire : favorise la version applicable à la date de
+      // référence, pénalise (sans exclure) les versions périmées / à venir.
+      const statutTemporel = statutTemporalFenetre(
+        { applicable_du: chunk.applicable_du, applicable_au: chunk.applicable_au },
+        dateReference,
+      )
+      if (statutTemporel === 'en_vigueur') metadata += 3
+      else if (statutTemporel === 'a_venir' || statutTemporel === 'perimee') metadata -= 12
 
       // Bonus de référence exacte : paragraphe en tête de chunk, ou numéro
       // cité en début de ligne dans le contenu (« 1.4.2 Demande de… »).
@@ -269,6 +296,18 @@ export function classerCandidatsAvecDocs(
         source_extrait: b.chunk.source,
         score: total,
         scores,
+        ...(b.chunk.applicable_du ? { applicable_du: b.chunk.applicable_du } : {}),
+        ...(b.chunk.applicable_au ? { applicable_au: b.chunk.applicable_au } : {}),
+        ...(b.chunk.libelle_applicabilite ? { libelle_applicabilite: b.chunk.libelle_applicabilite } : {}),
+        ...(b.chunk.applicable_du || b.chunk.applicable_au
+          ? {
+              statut_temporal: statutTemporalFenetre(
+                { applicable_du: b.chunk.applicable_du, applicable_au: b.chunk.applicable_au },
+                dateReference,
+              ),
+              date_reference: dateReference,
+            }
+          : {}),
       },
     }
   })
@@ -340,14 +379,26 @@ export function formaterContexteReglementaire(extraits: ExtraitCite[]): string {
   }
 
   const lignes = extraits.map((e, i) => {
+    const fenetre = { applicable_du: e.applicable_du, applicable_au: e.applicable_au }
+    const aFenetre = !!(e.applicable_du || e.applicable_au)
+    const dateRef = e.date_reference || dateAujourdhuiIso()
+    const statutTemporal = e.statut_temporal
+      || (aFenetre ? statutTemporalFenetre(fenetre, dateRef) : 'inconnu')
+    const mentionTemporal = aFenetre
+      ? libelleStatutTemporal(fenetre, dateRef)
+      : ''
     const localisation = [
       e.section ? `Section : ${e.section}` : '',
       e.paragraphe ? `§ ${e.paragraphe}` : '',
       e.page ? `page ${e.page}` : '',
+      mentionTemporal ? `Applicabilité : ${mentionTemporal}` : '',
     ].filter(Boolean).join(', ')
     const source = `[${i + 1}] ${e.reference} — « ${e.titre} » (${e.reference_base || e.document_nom}, v${e.version}, ${e.statut})${localisation ? ` — ${localisation}` : ''}`
+    const alerte = statutTemporal === 'a_venir' || statutTemporal === 'perimee'
+      ? `⚠ DISPOSITION NON APPLICABLE AU ${formaterDateFr(dateRef)} — ${libelleStatutTemporal(fenetre, dateRef)}`
+      : ''
     const corps = e.contenu.length > 900 ? `${e.contenu.substring(0, 900)}…` : e.contenu
-    return `${source}\n> ${corps}`
+    return `${source}${alerte ? `\n> ${alerte}` : ''}\n> ${corps}`
   })
 
   return [
@@ -407,7 +458,13 @@ export function besoinRegenererExtraits(
 
 export function extraitsDepuisChapitres(
   doc: Pick<KitDocument, 'id' | 'nom' | 'domaines'> & { reference_base?: string },
-  chapitres: Array<{ titre: string; contenu: string }>,
+  chapitres: Array<{
+    titre: string
+    contenu: string
+    applicable_du?: string
+    applicable_au?: string
+    libelle_applicabilite?: string
+  }>,
   max = 10,
 ): KitDocExtrait[] {
   const refBase = (doc.reference_base || doc.nom || '').trim() || 'Référence à préciser'
@@ -427,6 +484,9 @@ export function extraitsDepuisChapitres(
       type_entite_cible: 'tous',
       source_document_id: doc.id,
       detecte_le: new Date().toISOString().substring(0, 10),
+      ...(ch.applicable_du ? { applicable_du: ch.applicable_du } : {}),
+      ...(ch.applicable_au ? { applicable_au: ch.applicable_au } : {}),
+      ...(ch.libelle_applicabilite ? { libelle_applicabilite: ch.libelle_applicabilite } : {}),
     })
   }
   return extraits

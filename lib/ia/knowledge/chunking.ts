@@ -11,6 +11,12 @@
 import type { KitDocument } from '@/lib/store'
 import { retirerDiacritiques } from '@/lib/domaines'
 import { typeEntiteDocument, RE_RAS14_VOL_I, RE_RAS14_VOL_II } from '@/lib/kitDocMapping'
+import {
+  analyserLigneTemporelle,
+  detecterEnteteReglementaire,
+  detecterTitreNumerote,
+  type FenetreApplicabilite,
+} from '@/lib/temporaliteReglementaire'
 import { hashTexte } from './hash'
 
 export type SourceChunk = 'extrait' | 'contenu' | 'resume'
@@ -35,6 +41,10 @@ export interface ChunkConnaissance {
   domaines: string[]
   typeEntiteCible?: string
   seuilNumerique?: string
+  /** Fenêtre d'applicabilité (moteur temporalité générique). */
+  applicable_du?: string
+  applicable_au?: string
+  libelle_applicabilite?: string
 }
 
 export const MAX_CHUNK_CONNAISSANCE = 1100
@@ -93,6 +103,9 @@ function estTitreSection(ligne: string): boolean {
   if (/^(?:section|article|chapitre|annexe|titre|partie)\b/.test(l)) return false
   const sansAccents = retirerDiacritiques(l).toUpperCase()
   if (/^(CHAPITRE|SECTION|PARTIE|TITRE|ANNEXE|ARTICLE)\b/.test(sansAccents)) return true
+  // Détecteur générique : tolère les coquilles OCR (« CHAPTIRE 4 BIS ») et
+  // reconnaît APPENDICE / SUPPLÉMENT.
+  if (detecterEnteteReglementaire(l)) return true
   // Ligne entièrement en majuscules (ex. « BALISAGE LUMINEUX »).
   if (l.length <= 100 && l === l.toUpperCase() && /[A-ZÀ-Ý]{3}/.test(l)) return true
   return false
@@ -138,12 +151,62 @@ function decouperContenu(
   let page = 1
   let section: string | undefined
   let courant = ''
-  let debutCourant = 0
   let finCourant = 0
   let pageCourante = page
   let sectionCourante: string | undefined
   let paragrapheCourant: string | undefined
   let premierOffset = 0
+
+  // Pile de portées temporelles (chapitres / titres numérotés) : une étiquette
+  // d'applicabilité se rattache à la portée courante et reste héritée par les
+  // sous-titres (ex. 19.A → 19.1, CHAPITRE 4 → 4.2). Une clause en tête de
+  // paragraphe (ex. § 3.12.9) surcharge la portée pour ce seul paragraphe.
+  interface PorteeTemporelle {
+    type: 'entete' | 'titre'
+    profondeur?: number
+    identifiant?: string
+    base?: string
+    letter?: boolean
+    fenetre: FenetreApplicabilite | null
+  }
+  const portees: PorteeTemporelle[] = []
+  let fenetreRacine: FenetreApplicabilite | null = null
+  let fenetreParagraphe: FenetreApplicabilite | null = null
+  let paragrapheClause: string | undefined
+  let fenetreChunk: FenetreApplicabilite | null = null
+  let enTeteSection = false
+  let lignesDepuisEntete = 0
+
+  const profondeurEntete = (type: string): number => {
+    if (type === 'titre') return 0
+    if (type === 'section' || type === 'article') return 2
+    return 1
+  }
+
+  const fenetreDePortee = (): FenetreApplicabilite | null => {
+    for (let i = portees.length - 1; i >= 0; i--) {
+      if (portees[i].fenetre) return portees[i].fenetre
+    }
+    return fenetreRacine
+  }
+
+  const fenetreEffective = (): FenetreApplicabilite | null => {
+    const base = fenetreDePortee()
+    const du = fenetreParagraphe?.applicable_du ?? base?.applicable_du
+    const au = fenetreParagraphe?.applicable_au ?? base?.applicable_au
+    const libelle = fenetreParagraphe?.libelle_applicabilite
+      || base?.libelle_applicabilite
+    if (!du && !au) return null
+    return {
+      ...(du ? { applicable_du: du } : {}),
+      ...(au ? { applicable_au: au } : {}),
+      ...(libelle ? { libelle_applicabilite: libelle } : {}),
+    }
+  }
+
+  const memeFenetre = (a: FenetreApplicabilite | null, b: FenetreApplicabilite | null): boolean =>
+    (a?.applicable_du || null) === (b?.applicable_du || null)
+    && (a?.applicable_au || null) === (b?.applicable_au || null)
 
   const pousser = () => {
     const contenu = courant.trim()
@@ -168,6 +231,9 @@ function decouperContenu(
         ordre,
         domaines: domainesDoc,
         typeEntiteCible: typeEntiteDoc,
+        ...(fenetreChunk?.applicable_du ? { applicable_du: fenetreChunk.applicable_du } : {}),
+        ...(fenetreChunk?.applicable_au ? { applicable_au: fenetreChunk.applicable_au } : {}),
+        ...(fenetreChunk?.libelle_applicabilite ? { libelle_applicabilite: fenetreChunk.libelle_applicabilite } : {}),
       })
     }
     courant = ''
@@ -182,9 +248,18 @@ function decouperContenu(
       premierOffset = offsetDebut
       pageCourante = page
       sectionCourante = section
+      fenetreChunk = fenetreEffective()
     }
     courant = courant ? `${courant}\n${ligne}` : ligne
     finCourant = offsetFin
+  }
+
+  /** Coupe le chunk courant si la fenêtre temporelle effective a changé. */
+  const preparerFenetre = () => {
+    const effective = fenetreEffective()
+    if (courant && !memeFenetre(fenetreChunk, effective)) {
+      pousser()
+    }
   }
 
   let position = 0
@@ -238,9 +313,98 @@ function decouperContenu(
       continue
     }
 
-    if (estTitreSection(ligne)) {
+    const entete = detecterEnteteReglementaire(ligne)
+    const titreNum = entete ? null : detecterTitreNumerote(ligne)
+    const estEnteteSection = estTitreSection(ligne)
+
+    // Suite du titre sur la ligne suivante (« CHAPITRE 4. ... DES » / « OBSTACLES »).
+    const continuationTitre = !entete && !titreNum && estEnteteSection
+      && enTeteSection && lignesDepuisEntete > 0 && lignesDepuisEntete <= 2
+      && ligne.length <= 80 && ligne === ligne.toUpperCase() && /[A-ZÀ-Ý]{3}/.test(ligne)
+
+    if (entete) {
+      // Nouveau chapitre / appendice / supplément : nouvelle portée.
+      pousser()
+      section = entete.ligneNormalisee
+      const prof = profondeurEntete(entete.type)
+      while (portees.length > 0) {
+        const haut = portees[portees.length - 1]
+        if (haut.type === 'titre' || (haut.profondeur ?? 0) >= prof) portees.pop()
+        else break
+      }
+      portees.push({ type: 'entete', profondeur: prof, fenetre: null })
+      fenetreParagraphe = null
+      paragrapheClause = undefined
+    } else if (titreNum) {
+      // Titre numéroté : empile/dépile selon l'identifiant pour hériter de la
+      // fenêtre du parent (19.1 sous 19.A) ou repartir d'une nouvelle portée.
+      pousser()
+      const id = titreNum.identifiant
+      const mLetter = id.match(/^(\d+)\.([A-Z])$/)
+      const nv: PorteeTemporelle = {
+        type: 'titre',
+        identifiant: id,
+        base: mLetter ? mLetter[1] : id,
+        letter: !!mLetter,
+        fenetre: null,
+      }
+      const estAncetre = (parent: PorteeTemporelle, enfant: PorteeTemporelle): boolean => {
+        if (!parent.identifiant || parent.identifiant === enfant.identifiant) return false
+        if (parent.letter) {
+          if (enfant.letter) return false
+          return enfant.identifiant === parent.base
+            || (enfant.identifiant || '').startsWith(`${parent.base}.`)
+        }
+        if (enfant.letter) return false
+        return (enfant.identifiant || '').startsWith(`${parent.identifiant}.`)
+      }
+      while (portees.length > 0) {
+        const haut = portees[portees.length - 1]
+        if (haut.type !== 'titre') break
+        if (estAncetre(haut, nv)) break
+        portees.pop()
+      }
+      portees.push(nv)
+      fenetreParagraphe = null
+      paragrapheClause = undefined
+    } else if (estEnteteSection && !continuationTitre) {
       pousser()
       section = ligne
+    }
+
+    const estLaLigneEntete = !!entete || !!titreNum
+      || (estEnteteSection && !continuationTitre)
+
+    // Analyse temporelle de la ligne (étiquette ou clause de paragraphe).
+    const analyseTemporelle = analyserLigneTemporelle(ligne)
+    if (analyseTemporelle?.etiquette) {
+      if (portees.length > 0) {
+        portees[portees.length - 1].fenetre = analyseTemporelle.fenetre
+      } else {
+        fenetreRacine = analyseTemporelle.fenetre
+      }
+      const effective = fenetreEffective()
+      if (courant && !memeFenetre(fenetreChunk, effective)) {
+        // Étiquette collée à un titre (ex. chapitre + ligne « (Applicable …) ») :
+        // on rattache la fenêtre au chunk en cours plutôt que de créer un chunk
+        // orphelin contenant seulement le titre.
+        if (enTeteSection && lignesDepuisEntete <= 3) fenetreChunk = effective
+        else pousser()
+      }
+    } else if (analyseTemporelle?.clauseDebutParagraphe) {
+      fenetreParagraphe = analyseTemporelle.fenetre
+      paragrapheClause = analyseTemporelle.paragraphe
+      preparerFenetre()
+    } else if (!estLaLigneEntete) {
+      // Nouveau paragraphe numéroté : la fenêtre de clause précédente expire.
+      if (fenetreParagraphe) {
+        const mPara = ligne.match(/^§?\s*(\d+(?:\.\d+){1,4})\b/)
+        if (mPara && mPara[1] !== paragrapheClause) {
+          fenetreParagraphe = null
+          paragrapheClause = undefined
+        }
+      }
+      preparerFenetre()
     }
 
     const paragrapheLigne = detecterParagrapheLigne(ligne)
@@ -257,6 +421,21 @@ function decouperContenu(
       // Assigné APRÈS ajouterLigne : si l'ajout a vidé le chunk courant
       // (dépassement de maxChunk), le paragraphe ne doit pas être perdu.
       if (paragrapheLigne && !paragrapheCourant) paragrapheCourant = paragrapheLigne
+    }
+
+    if (estLaLigneEntete) {
+      enTeteSection = true
+      lignesDepuisEntete = 1
+    } else if (continuationTitre) {
+      lignesDepuisEntete += 1
+    } else if (enTeteSection) {
+      if (analyseTemporelle?.etiquette) {
+        enTeteSection = false
+        lignesDepuisEntete = 0
+      } else {
+        lignesDepuisEntete += 1
+        if (lignesDepuisEntete > 3) enTeteSection = false
+      }
     }
 
     position = fin + 1
@@ -316,6 +495,9 @@ export function construireChunksDocument(
       ),
       typeEntiteCible: typeEntiteDoc !== 'tous' ? typeEntiteDoc : e.type_entite_cible,
       seuilNumerique: e.seuil_numerique,
+      ...(e.applicable_du ? { applicable_du: e.applicable_du } : {}),
+      ...(e.applicable_au ? { applicable_au: e.applicable_au } : {}),
+      ...(e.libelle_applicabilite ? { libelle_applicabilite: e.libelle_applicabilite } : {}),
     })
   }
 

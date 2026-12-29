@@ -1,4 +1,20 @@
 import { getMappingForDomaine } from '@/lib/kitDocMapping'
+import {
+  detecterEnteteReglementaire,
+  detecterFenetreChapitre,
+  extraireNumeroBaseEntete,
+  statutTemporalFenetre,
+  type FenetreApplicabilite,
+} from '@/lib/temporaliteReglementaire'
+
+/** Chapitre découpé, enrichi de sa fenêtre d'applicabilité éventuelle. */
+export interface ChapitreDecoupe extends FenetreApplicabilite {
+  titre: string
+  contenu: string
+  debut: number
+  /** Identifiant de l'entête (ex. « 4 BIS »). */
+  identifiant?: string
+}
 
 // Helper : détecte si le texte extrait est probablement un scan (trop court ou peu de contenu)
 function estProbablementScan(texte: string, nbPages: number): boolean {
@@ -89,7 +105,7 @@ export function dernierePageLue(texte: string): number {
 
 export async function extractTextFromPDF(blobUrl: string): Promise<{
   texte_complet: string
-  chapitres: { titre: string; contenu: string; debut: number }[]
+  chapitres: ChapitreDecoupe[]
   nb_pages: number
   /** Vrai si le document semblait scanné (peu de texte natif). */
   scan_detecte: boolean
@@ -141,28 +157,30 @@ export async function extractTextFromPDF(blobUrl: string): Promise<{
   return { texte_complet: texteClassique, chapitres, nb_pages: pdf.numPages, scan_detecte: scanDetecte, ocr_applique: false }
 }
 
-const ROMAIN_MAP: Record<string, string> = {
-  I: '1', II: '2', III: '3', IV: '4', V: '5', VI: '6', VII: '7', VIII: '8', IX: '9', X: '10',
-  XI: '11', XII: '12', XIII: '13', XIV: '14', XV: '15', XVI: '16', XVII: '17', XVIII: '18', XIX: '19', XX: '20',
-}
-
-function romainVersArabe(r: string): string {
-  return ROMAIN_MAP[r.toUpperCase()] || r
-}
-
 /**
  * Extrait le numéro (arabe ou romain) depuis un titre de chapitre.
- * Ex: "CHAPITRE 3 - Pistes" → "3", "CHAPITRE IV" → "4"
+ * Ex: "CHAPITRE 3 - Pistes" → "3", "CHAPITRE IV" → "4", "CHAPTIRE 4 BIS" → "4"
+ * (le numéro de base sert au mapping par domaine ; le suffixe BIS/TER distingue
+ * les versions temporelles).
  */
 function extraireNumeroChapitre(titre: string): string | null {
-  const m = titre.match(/(?:CHAPITRE|CHAPTER|Section|Chapitre|TITRE|Titre)\s+([IVXLCDM]+|\d+(?:\.\d+)*)/i)
-  if (!m) return null
-  return /^[IVXLCDM]+$/i.test(m[1]) ? romainVersArabe(m[1]) : m[1]
+  return extraireNumeroBaseEntete(titre)
+}
+
+function construireChapitre(titre: string, contenu: string, debut: number, identifiant?: string): ChapitreDecoupe {
+  const fenetre = detecterFenetreChapitre(titre, contenu)
+  return {
+    titre,
+    contenu,
+    debut,
+    ...(identifiant ? { identifiant } : {}),
+    ...(fenetre || {}),
+  }
 }
 
 /** Heuristique historique (documents dont le texte n'a pas de fins de ligne internes). */
-function decouperChapitresHistorique(texte: string): { titre: string; contenu: string; debut: number }[] {
-  const chapitres: { titre: string; contenu: string; debut: number }[] = []
+function decouperChapitresHistorique(texte: string): ChapitreDecoupe[] {
+  const chapitres: ChapitreDecoupe[] = []
   // CHAPITRE/CHAPTER/Section/Titre + nombre ou chiffre romain, OU article/annexe numéroté
   const regex = /(?:CHAPITRE|CHAPTER|Section|Chapitre|TITRE|Titre|Article|ANNEXE|Annexe)\s+([IVXLCDM]+|\d+(?:[\.\d]*)?)[\.\s:]*[—\-–]?\s*(.+)?$/gmi
   let match
@@ -170,21 +188,21 @@ function decouperChapitresHistorique(texte: string): { titre: string; contenu: s
   let dernierTitre = 'Préambule'
   while ((match = regex.exec(texte)) !== null) {
     if (match.index > dernierIndex) {
-      chapitres.push({
-        titre: dernierTitre,
-        contenu: texte.slice(dernierIndex, match.index).trim(),
-        debut: dernierIndex,
-      })
+      chapitres.push(construireChapitre(
+        dernierTitre,
+        texte.slice(dernierIndex, match.index).trim(),
+        dernierIndex,
+      ))
     }
     dernierTitre = `${match[0].trim().replace(/[:—\-–]\s*$/, '')}`
     dernierIndex = match.index
   }
   if (dernierIndex < texte.length) {
-    chapitres.push({
-      titre: dernierTitre,
-      contenu: texte.slice(dernierIndex).trim(),
-      debut: dernierIndex,
-    })
+    chapitres.push(construireChapitre(
+      dernierTitre,
+      texte.slice(dernierIndex).trim(),
+      dernierIndex,
+    ))
   }
   return chapitres
 }
@@ -206,58 +224,55 @@ function estTitreChapitrePertinent(ligne: string, titre: string, ligneSuivante: 
 }
 
 /** Découpage en chapitres sur un texte à fins de ligne (une ligne PDF = une ligne). */
-function decouperChapitresLignes(texte: string): { titre: string; contenu: string; debut: number }[] {
+function decouperChapitresLignes(texte: string): ChapitreDecoupe[] {
   const lignes = texte.split('\n')
   const debutsLigne: number[] = []
   {
     let p = 0
     for (const l of lignes) { debutsLigne.push(p); p += l.length + 1 }
   }
-  const ligneDeIndex = (idx: number): number => {
-    let lo = 0
-    let hi = lignes.length - 1
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1
-      if (debutsLigne[mid] <= idx) lo = mid
-      else hi = mid - 1
-    }
-    return lo
-  }
-  const chapitres: { titre: string; contenu: string; debut: number }[] = []
-  const regex = /^[ \t]*(CHAPITRE|CHAPTER|Chapitre|SECTION|Section|TITRE|Titre|ARTICLE|Article|ANNEXE|Annexe)[ \t]+([IVXLCDM]+|\d+(?:[\.\d]*)?)[ \t]*[.:—–\-]?[ \t]*([^\n]*)$/gm
-  let match: RegExpExecArray | null
+  const chapitres: ChapitreDecoupe[] = []
   let dernierIndex = 0
   let dernierTitre = 'Préambule'
-  while ((match = regex.exec(texte)) !== null) {
-    const iLigne = ligneDeIndex(match.index)
-    const ligne = match[0].trim()
-    const titre = (match[3] || '').trim()
+  let dernierIdentifiant: string | undefined
+
+  for (let iLigne = 0; iLigne < lignes.length; iLigne++) {
+    const brute = (lignes[iLigne] || '').trim()
+    if (!brute) continue
+    const entete = detecterEnteteReglementaire(brute)
+    if (!entete) continue
+    const ligne = entete.ligneNormalisee
+    const titre = entete.titre
     const suivante = (lignes[iLigne + 1] || '').trim()
     if (!estTitreChapitrePertinent(ligne, titre, suivante)) continue
     // Titre coupé sur la ligne suivante (ex. « CHAPITRE 4. ... DES » / « OBSTACLES »).
     const suiteTitre = /^[A-ZÀ-Ý][A-ZÀ-Ý0-9 ’'\-]{1,60}$/.test(suivante) ? suivante : ''
-    if (match.index > dernierIndex) {
-      chapitres.push({
-        titre: dernierTitre,
-        contenu: texte.slice(dernierIndex, match.index).trim(),
-        debut: dernierIndex,
-      })
+    const index = debutsLigne[iLigne]
+    if (index > dernierIndex) {
+      chapitres.push(construireChapitre(
+        dernierTitre,
+        texte.slice(dernierIndex, index).trim(),
+        dernierIndex,
+        dernierIdentifiant,
+      ))
     }
     const ligneTitre = (suiteTitre ? `${ligne} ${suiteTitre}` : ligne).replace(/[ \t]+/g, ' ').trim()
     dernierTitre = `${ligneTitre.replace(/[:—\-–]\s*$/, '')}`
-    dernierIndex = match.index
+    dernierIdentifiant = entete.identifiant
+    dernierIndex = index
   }
   if (dernierIndex < texte.length) {
-    chapitres.push({
-      titre: dernierTitre,
-      contenu: texte.slice(dernierIndex).trim(),
-      debut: dernierIndex,
-    })
+    chapitres.push(construireChapitre(
+      dernierTitre,
+      texte.slice(dernierIndex).trim(),
+      dernierIndex,
+      dernierIdentifiant,
+    ))
   }
   return chapitres
 }
 
-export function decouperChapitres(texte: string): { titre: string; contenu: string; debut: number }[] {
+export function decouperChapitres(texte: string): ChapitreDecoupe[] {
   const chapitres = decouperChapitresLignes(texte)
   // Ancien format (une ligne par page, sans fins de ligne internes) : repli sur
   // l'heuristique historique pour ne pas casser les documents déjà ingérés.
@@ -266,14 +281,35 @@ export function decouperChapitres(texte: string): { titre: string; contenu: stri
   return chapitres
 }
 
+export interface FiltreTemporelOptions {
+  /** Date de référence (AAAA-MM-JJ, Date ou texte français). Défaut : aujourd'hui. */
+  date_reference?: string | Date | null
+  /** Conserver aussi les versions périmées / à venir (désactive le filtre). */
+  inclure_non_applicables?: boolean
+}
+
+/** Vrai si le chapitre est applicable à la date de référence (ou sans fenêtre). */
+function chapitreApplicable(
+  chapitre: FenetreApplicabilite,
+  options: FiltreTemporelOptions = {},
+): boolean {
+  if (options.inclure_non_applicables) return true
+  if (!chapitre.applicable_du && !chapitre.applicable_au) return true
+  const statut = statutTemporalFenetre(chapitre, options.date_reference)
+  return statut === 'en_vigueur' || statut === 'inconnu'
+}
+
 /**
  * Filtre les chapitres en utilisant le mapping structuré (kitDocMapping.ts).
  * Cherche les numéros de chapitre exacts définis par domaine plutôt que des mots-clés.
+ * Les versions temporelles non applicables à la date de référence sont écartées
+ * (ex. « CHAPITRE 4 BIS » à venir) tout en conservant le numéro de base.
  */
 export function filtrerChapitresParMapping(
-  chapitres: { titre: string; contenu: string; debut: number }[],
+  chapitres: ChapitreDecoupe[],
   domaine: string,
-  type_entite: 'aerodrome' | 'helistation' | 'mixte' | 'tous'
+  type_entite: 'aerodrome' | 'helistation' | 'mixte' | 'tous',
+  options: FiltreTemporelOptions = {},
 ): { textes: string[]; numerosTrouves: string[] } {
   const mapping = getMappingForDomaine(domaine, type_entite === 'helistation' ? 'helistation' : 'aerodrome')
   if (!mapping) return { textes: [], numerosTrouves: [] }
@@ -291,6 +327,7 @@ export function filtrerChapitresParMapping(
   const resultats: string[] = []
   const trouves: string[] = []
   for (const chapitre of chapitres) {
+    if (!chapitreApplicable(chapitre, options)) continue
     const num = extraireNumeroChapitre(chapitre.titre)
     if (num && numerosAttendus.has(num)) {
       resultats.push(`--- ${chapitre.titre} ---\n${chapitre.contenu}`)
@@ -301,9 +338,10 @@ export function filtrerChapitresParMapping(
 }
 
 export function filtrerChapitresParDomaine(
-  chapitres: { titre: string; contenu: string; debut: number }[],
+  chapitres: ChapitreDecoupe[],
   domaine: string,
-  type_entite: 'aerodrome' | 'helistation' | 'mixte' | 'tous'
+  type_entite: 'aerodrome' | 'helistation' | 'mixte' | 'tous',
+  options: FiltreTemporelOptions = {},
 ): string[] {
   const motsCles: Record<string, string[]> = {
     PHY: ['chaussée', 'piste', 'voie de circulation', 'aire de trafic', 'surface', 'pavement', 'runway', 'taxiway', 'strip', 'résistance', 'portance', 'friction', 'revêtement', 'chaussée', 'drainage', 'déclivité', 'pente', 'accotement', 'shoulder', 'gradient', 'bearing strength'],
@@ -318,6 +356,7 @@ export function filtrerChapitresParDomaine(
   const domainMotsCles = motsCles[domaine] || [domaine.toLowerCase()]
   const chapitreTextes: string[] = []
   for (const chapitre of chapitres) {
+    if (!chapitreApplicable(chapitre, options)) continue
     const bas = chapitre.contenu.toLowerCase()
     const correspond = domainMotsCles.some(mc => bas.includes(mc.toLowerCase()))
     if (correspond) {

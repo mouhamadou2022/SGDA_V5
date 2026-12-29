@@ -23,6 +23,10 @@ export interface KitDocExtrait {
   seuil_numerique?: string
   source_document_id: string
   detecte_le: string
+  /** Fenêtre d'applicabilité de la disposition (moteur temporalité générique). */
+  applicable_du?: string
+  applicable_au?: string
+  libelle_applicabilite?: string
 }
 
 export interface KitChecklistItemGenere {
