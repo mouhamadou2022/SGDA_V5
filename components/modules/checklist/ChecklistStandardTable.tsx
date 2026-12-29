@@ -28,6 +28,7 @@ import type {
 } from '@/types/checklist';
 import { clavierActivation } from '@/lib/a11y';
 import { confirmDialog } from '@/lib/confirmDialog';
+import { TemporaliteBadge } from './TemporaliteBadge';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -737,6 +738,7 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
             inputClassName="text-[13px] font-mono"
             placeholder="—"
           />
+          <TemporaliteBadge item={item} />
         </td>
 
         {/* ── Question (structureLocked) ── */}

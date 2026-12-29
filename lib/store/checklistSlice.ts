@@ -50,6 +50,17 @@ export interface ChecklistItem {
   directive_nv?: string;
   directive_na?: string;
   mode_saisie_obs?: 'clavier' | 'stylet' | 'mixte';
+  // ── Temporalité réglementaire (Lot 2, optionnel) ───────────────────────────
+  applicable_du?: string;
+  applicable_au?: string;
+  libelle_applicabilite?: string;
+  statut_temporal?: 'en_vigueur' | 'a_venir' | 'perimee' | 'inconnu';
+  date_reference_temporalite?: string;
+  alerte_temporalite?: 'aucune' | 'echeance_proche' | 'version_alternative' | 'non_applicable';
+  message_temporalite?: string;
+  reference_alternative?: string;
+  identifiant_temporel?: string;
+  jours_avant_echeance?: number;
 }
 
 export interface SousSousDomaine {

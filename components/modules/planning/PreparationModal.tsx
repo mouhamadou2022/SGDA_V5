@@ -353,6 +353,7 @@ export default function PreparationModal({ open, planning, onClose, userRole, re
       // la hiérarchie depuis les templates du Kit (même logique que la page).
       if (!(planning.checklist_hierarchy && planning.checklist_hierarchy.length > 0)) {
         try {
+          await store.ensureKitDocumentContents?.().catch(() => {})
           const resolution = store.resoudreChecklist?.(
             planning.portee || [],
             filtresTemplatesParType(planning.type),
@@ -362,6 +363,7 @@ export default function PreparationModal({ open, planning, onClose, userRole, re
               piste_principale: aerodrome.piste_principale,
               statut_certification: planning.type === 'homologation' ? 'homologue' : aerodrome.statut_certification,
             } : (planning.type === 'homologation' ? { statut_certification: 'homologue' } : undefined),
+            { date_reference: planning.date_debut },
           )
           if (resolution?.checklist?.length) {
             await updatePlanning(planning.id, { checklist_hierarchy: resolution.checklist as any })

@@ -31,6 +31,17 @@ export interface ChecklistItem {
   directive_ns?: string;   // Critère "Non Satisfaisant" : ce qui caractérise une réponse NS
   directive_nv?: string;   // Critère "Non Validé" : quand la vérification est impossible
   directive_na?: string;   // Critère "Non Applicable" : quand la question ne s'applique pas
+  // ── Temporalité réglementaire (Lot 2, optionnel) ───────────────────────────
+  applicable_du?: string;
+  applicable_au?: string;
+  libelle_applicabilite?: string;
+  statut_temporal?: 'en_vigueur' | 'a_venir' | 'perimee' | 'inconnu';
+  date_reference_temporalite?: string;
+  alerte_temporalite?: 'aucune' | 'echeance_proche' | 'version_alternative' | 'non_applicable';
+  message_temporalite?: string;
+  reference_alternative?: string;
+  identifiant_temporel?: string;
+  jours_avant_echeance?: number;
 }
 
 export interface SousSousDomaine {

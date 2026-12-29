@@ -30,6 +30,7 @@ import { FileText,
 import { FileUploader } from '@/components/ui/FileUploader';
 import SignaturePad from 'signature_pad';
 import { SimpleTooltip as Tooltip } from '@/components/ui/tooltip';
+import { TemporaliteBadge } from './TemporaliteBadge';
 import type {
   ChecklistItem,
   SousSousDomaine,
@@ -481,6 +482,7 @@ function ChecklistItemRow({ item, readOnly, onUpdate, onDelete, onAddFile, onDel
       <div className="checklist-cell checklist-col-reg">
         <AutoTextarea value={localData.reference_reglementaire} onChange={e => saveLocal({ reference_reglementaire: e.target.value })}
           className="form-textarea" placeholder="RAS 14, Vol I, §3.4" disabled={readOnly} minRows={1} />
+        <TemporaliteBadge item={item} />
       </div>
       <div className="checklist-cell checklist-col-questions">
         <AutoTextarea value={localData.point_verification} onChange={e => saveLocal({ point_verification: e.target.value })}

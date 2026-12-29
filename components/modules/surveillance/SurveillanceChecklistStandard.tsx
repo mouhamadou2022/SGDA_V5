@@ -461,12 +461,15 @@ export function SurveillanceChecklistStandard({
         // Familles centralisées (COP ∈ certification, HMG ∈ homologation).
         // Strict puis assemblage par domaine (données réelles uniquement).
         const templateTypes = filtresTemplatesParType(surv?.type || 'periodique')
+        await store.ensureKitDocumentContents?.().catch(() => {})
         const master = store.resoudreChecklist(portee, templateTypes, aerodromeStore ? {
           type_entite: aerodromeStore.type_entite,
           helistation: aerodromeStore.helistation,
           piste_principale: aerodromeStore.piste_principale,
           statut_certification: surv?.type === 'homologation' ? 'homologue' : aerodromeStore.statut_certification,
-        } : (surv?.type === 'homologation' ? { statut_certification: 'homologue' } : undefined));
+        } : (surv?.type === 'homologation' ? { statut_certification: 'homologue' } : undefined), {
+          date_reference: surv?.date_debut,
+        });
         if (master) {
           if (master.manquants.length > 0) {
             console.warn(

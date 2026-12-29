@@ -1055,6 +1055,9 @@ export default function PreparationChecklistPage() {
         } else {
           // Générer depuis le kit inspecteur (familles centralisées : voir filtresTemplatesParType)
           // Strict puis assemblage par domaine (données réelles uniquement).
+          // Textes intégraux chargés à la demande pour résoudre la temporalité
+          // réglementaire (versions applicables à la date de la surveillance).
+          await useAppStore.getState().ensureKitDocumentContents?.().catch(() => {})
           const resolution = resoudreChecklist(
             planning.portee || [],
             filtresTemplatesParType(planning.type),
@@ -1064,6 +1067,7 @@ export default function PreparationChecklistPage() {
               piste_principale: aerodrome.piste_principale,
               statut_certification: planning.type === 'homologation' ? 'homologue' : aerodrome.statut_certification,
             } : (planning.type === 'homologation' ? { statut_certification: 'homologue' } : undefined),
+            { date_reference: planning.date_debut },
           )
           const master = resolution
           if (master) {
@@ -1237,6 +1241,7 @@ export default function PreparationChecklistPage() {
           return;
         }
       }
+      await useAppStore.getState().ensureKitDocumentContents?.().catch(() => {})
       const resolution = resoudreChecklist(
         planning.portee || [],
         filtresTemplatesParType(planning.type),
@@ -1246,6 +1251,7 @@ export default function PreparationChecklistPage() {
           piste_principale: aerodrome.piste_principale,
           statut_certification: planning.type === 'homologation' ? 'homologue' : aerodrome.statut_certification,
         } : (planning.type === 'homologation' ? { statut_certification: 'homologue' } : undefined),
+        { date_reference: planning.date_debut },
       );
       if (annule || !resolution) return;
       setDomainesManquants(resolution.manquants);

@@ -38,6 +38,7 @@ import { decouperEnLots, normaliserTexte, selectionnerLotsPertinents } from '@/l
 import { construireContexteReglementaireHydrate } from '@/lib/ia/rag/reglementaireRagClient'
 import { besoinRegenererExtraits } from '@/lib/ia/rag/reglementaireRag'
 import { inferTypeEntite } from '@/lib/types/helistation'
+import { annoterItemTemporal, indexTemporelDepuisDocuments } from '@/lib/checklistTemporalite'
 
 // ============================================================
 // TYPES EXPORTS
@@ -106,6 +107,17 @@ export interface KitChecklistItem {
   type_entite_cible: TypeEntite | 'tous'
   type_checklist?: 'standard' | 'suivi_ecarts' | 'pac'
   sous_domaine?: string
+  // ── Temporalité réglementaire (Lot 2, optionnel) ───────────────────────────
+  applicable_du?: string
+  applicable_au?: string
+  libelle_applicabilite?: string
+  statut_temporal?: 'en_vigueur' | 'a_venir' | 'perimee' | 'inconnu'
+  date_reference_temporalite?: string
+  alerte_temporalite?: 'aucune' | 'echeance_proche' | 'version_alternative' | 'non_applicable'
+  message_temporalite?: string
+  reference_alternative?: string
+  identifiant_temporel?: string
+  jours_avant_echeance?: number
 }
 
 
@@ -343,6 +355,12 @@ export async function generateKitChecklist(params: KitDocChecklistParams): Promi
 
   const prefix = params.prefix_numero || 'QSC'
 
+  // Temporalité réglementaire : les items générés pour cette surveillance
+  // sont annotés à la date de la surveillance (jamais stockés annotés dans
+  // `items_generes`, qui reste indépendant de la date).
+  const indexTemporel = indexTemporelDepuisDocuments(storeApres.kitDocuments || [])
+  const dateSurveillance = storeApres.surveillances?.find(s => s.id === surveillance_id)?.date_debut
+
   const result: KitChecklistResult = {
     surveillance_id,
     entite_id,
@@ -391,7 +409,7 @@ export async function generateKitChecklist(params: KitDocChecklistParams): Promi
           profil_risque
         )
 
-        items.push({
+        const itemCree: KitChecklistItem = {
           id: itemId,
           numero: itemNum,
           reference_reglementaire: ig.reference_reglementaire,
@@ -410,7 +428,14 @@ export async function generateKitChecklist(params: KitDocChecklistParams): Promi
           type_entite_cible: ig.type_entite_cible,
           type_checklist: type_surveillance === 'maintien' ? 'standard' : 'standard',
           sous_domaine: ig.sous_domaine,
-        })
+        }
+        items.push(
+          annoterItemTemporal(
+            itemCree as unknown as Record<string, unknown>,
+            indexTemporel,
+            dateSurveillance,
+          ) as unknown as KitChecklistItem,
+        )
       }
     }
 

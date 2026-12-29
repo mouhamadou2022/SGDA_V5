@@ -9,6 +9,21 @@ import type { HelistationData } from '../types/helistation'
 import { inferTypeEntite, mapTypeInstallationToSousType } from '../types/helistation'
 import { ensureUniqueHierarchyItemIds } from '../checklistNormalize'
 import { regrouperHierarchieParDomaine } from '../checklistRegroupement'
+import type { KitDocument } from './kitDocumentsSlice'
+import {
+  annoterChecklistTemporalite,
+  indexTemporelDepuisDocuments,
+} from '../checklistTemporalite'
+
+/** Options optionnelles de résolution : annotation temporelle des items. */
+export interface OptionsResolutionChecklist {
+  /** Date de référence (surveillance / planning) pour choisir la version applicable. */
+  date_reference?: string | Date | null
+  /** Documents du Kit à indexer (défaut : kitDocuments du store). */
+  documents_kit?: KitDocument[]
+  /** Seuil d'alerte d'échéance proche en jours (défaut : 180). */
+  seuil_echeance_jours?: number
+}
 
 /** Contexte d'entité pour choisir le template de checklist adapté. */
 export interface EntityContextChecklist {
@@ -47,6 +62,7 @@ export interface MasterChecklistSlice {
     portee: string[],
     typeFilters?: string[],
     entityContext?: EntityContextChecklist,
+    temporalite?: OptionsResolutionChecklist,
   ) => { id: string; checklist: DomaineChecklist[]; manquants: string[]; assemble: boolean } | null
 }
 
@@ -205,15 +221,34 @@ export const createMasterChecklistsSlice: StateCreator<AppStore, [], [], MasterC
     return null
   },
 
-  resoudreChecklist: (portee, typeFilters, entityContext) => {
+  resoudreChecklist: (portee, typeFilters, entityContext, temporalite) => {
+    // Annotation temporelle optionnelle : sans date de référence, le
+    // comportement historique est strictement conservé (aucune mutation).
+    // Les templates maîtres ne sont jamais mutés (copie dans annoter…).
+    const avecTemporalite = (
+      resultat: { id: string; checklist: DomaineChecklist[]; manquants: string[]; assemble: boolean },
+    ) => {
+      if (!temporalite?.date_reference) return resultat
+      const documents = temporalite.documents_kit ?? (get().kitDocuments || [])
+      if (!documents.length) return resultat
+      const index = indexTemporelDepuisDocuments(documents)
+      if (!index.entrees.length) return resultat
+      return {
+        ...resultat,
+        checklist: annoterChecklistTemporalite(resultat.checklist, index, temporalite.date_reference, {
+          seuil_echeance_jours: temporalite.seuil_echeance_jours,
+        }),
+      }
+    }
+
     const strict = get().findMasterChecklistForPortee(portee, typeFilters, entityContext)
     if (strict) {
-      return {
+      return avecTemporalite({
         ...strict,
         checklist: regrouperHierarchieParDomaine(strict.checklist) || [],
         manquants: [],
         assemble: false,
-      }
+      })
     }
     // Assemblage par domaine : un template couvrant par domaine demandé.
     const demandes = (portee || [])
@@ -228,12 +263,12 @@ export const createMasterChecklistsSlice: StateCreator<AppStore, [], [], MasterC
       else manquants.push(domaine)
     }
     if (trouves.length === 0) return null
-    return {
+    return avecTemporalite({
       id: trouves.map(t => t.id).join('+'),
       checklist: regrouperHierarchieParDomaine(fusionnerDomaines(trouves.map(t => t.checklist))) || [],
       manquants,
       assemble: true,
-    }
+    })
   },
 })
 

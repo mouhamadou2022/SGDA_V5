@@ -559,6 +559,7 @@ async function genererChecklistFallback(
   }
 
   // Strict puis assemblage par domaine (données réelles uniquement).
+  await store.ensureKitDocumentContents?.().catch(() => {})
   const resolution = store.resoudreChecklist(planning.portee || [],
     filtresTemplatesParType(planning.type),
     aerodrome ? {
@@ -566,7 +567,9 @@ async function genererChecklistFallback(
       helistation: aerodrome.helistation,
       piste_principale: aerodrome.piste_principale,
       statut_certification: planning.type === 'homologation' ? 'homologue' : aerodrome.statut_certification,
-    } : (planning.type === 'homologation' ? { statut_certification: 'homologue' } : undefined));
+    } : (planning.type === 'homologation' ? { statut_certification: 'homologue' } : undefined), {
+      date_reference: planning.date_debut,
+    });
   if (resolution) {
     if (resolution.manquants.length > 0) {
       console.warn(

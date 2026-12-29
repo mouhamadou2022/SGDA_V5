@@ -45,6 +45,17 @@ export interface ChunkConnaissance {
   applicable_du?: string
   applicable_au?: string
   libelle_applicabilite?: string
+  /**
+   * Portée réglementaire courante (pile racine → feuille) au début du chunk :
+   * chapitres, suppléments, titres numérotés… Indépendante de `section`, qui
+   * peut être polluée par les en-têtes de page (« AÉDROMES »).
+   */
+  portee?: { type: string; identifiant: string }[]
+  /**
+   * Vrai si la fenêtre temporelle du chunk provient d'une étiquette de
+   * chapitre/titre (portée) plutôt que d'une clause de paragraphe.
+   */
+  fenetre_portee?: boolean
 }
 
 export const MAX_CHUNK_CONNAISSANCE = 1100
@@ -163,6 +174,8 @@ function decouperContenu(
   // paragraphe (ex. § 3.12.9) surcharge la portée pour ce seul paragraphe.
   interface PorteeTemporelle {
     type: 'entete' | 'titre'
+    /** Type d'entête réglementaire (chapitre, appendice, supplément…). */
+    typeEntete?: string
     profondeur?: number
     identifiant?: string
     base?: string
@@ -174,6 +187,7 @@ function decouperContenu(
   let fenetreParagraphe: FenetreApplicabilite | null = null
   let paragrapheClause: string | undefined
   let fenetreChunk: FenetreApplicabilite | null = null
+  let fenetreChunkPortee = false
   let enTeteSection = false
   let lignesDepuisEntete = 0
 
@@ -234,6 +248,17 @@ function decouperContenu(
         ...(fenetreChunk?.applicable_du ? { applicable_du: fenetreChunk.applicable_du } : {}),
         ...(fenetreChunk?.applicable_au ? { applicable_au: fenetreChunk.applicable_au } : {}),
         ...(fenetreChunk?.libelle_applicabilite ? { libelle_applicabilite: fenetreChunk.libelle_applicabilite } : {}),
+        ...(portees.some(p => p.identifiant)
+          ? {
+              portee: portees
+                .filter(p => !!p.identifiant)
+                .map(p => ({
+                  type: p.type === 'entete' ? (p.typeEntete || 'entete') : 'titre',
+                  identifiant: p.identifiant as string,
+                })),
+            }
+          : {}),
+        ...(fenetreChunkPortee ? { fenetre_portee: true } : {}),
       })
     }
     courant = ''
@@ -249,6 +274,10 @@ function decouperContenu(
       pageCourante = page
       sectionCourante = section
       fenetreChunk = fenetreEffective()
+      const base = fenetreDePortee()
+      fenetreChunkPortee = !fenetreParagraphe
+        && !!base
+        && (!!base.applicable_du || !!base.applicable_au)
     }
     courant = courant ? `${courant}\n${ligne}` : ligne
     finCourant = offsetFin
@@ -332,7 +361,13 @@ function decouperContenu(
         if (haut.type === 'titre' || (haut.profondeur ?? 0) >= prof) portees.pop()
         else break
       }
-      portees.push({ type: 'entete', profondeur: prof, fenetre: null })
+      portees.push({
+        type: 'entete',
+        typeEntete: entete.type,
+        profondeur: prof,
+        identifiant: entete.identifiant,
+        fenetre: null,
+      })
       fenetreParagraphe = null
       paragrapheClause = undefined
     } else if (titreNum) {
@@ -388,8 +423,12 @@ function decouperContenu(
         // Étiquette collée à un titre (ex. chapitre + ligne « (Applicable …) ») :
         // on rattache la fenêtre au chunk en cours plutôt que de créer un chunk
         // orphelin contenant seulement le titre.
-        if (enTeteSection && lignesDepuisEntete <= 3) fenetreChunk = effective
-        else pousser()
+        if (enTeteSection && lignesDepuisEntete <= 3) {
+          fenetreChunk = effective
+          fenetreChunkPortee = true
+        } else {
+          pousser()
+        }
       }
     } else if (analyseTemporelle?.clauseDebutParagraphe) {
       fenetreParagraphe = analyseTemporelle.fenetre
