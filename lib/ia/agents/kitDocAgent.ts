@@ -2186,7 +2186,9 @@ Génère la fiche de briefing de cette mission et retourne le JSON demandé.`
     if (!force && !empreintePerimee && !besoinRegenererExtraits(doc)) return false
     const { extraitsDepuisChapitres } = await import('@/lib/ia/rag/reglementaireRag')
     const { decouperChapitres } = await import('@/lib/services/pdfExtractor')
-    const nouveaux = extraitsDepuisChapitres(doc, decouperChapitres(texte))
+    // 20 extraits max : couvre tous les chapitres du RAS 14 Vol. I (10 + préambule)
+    // sans tronquer le dernier chapitre comme le faisait l'ancien plafond de 10.
+    const nouveaux = extraitsDepuisChapitres(doc, decouperChapitres(texte), 20)
     if (nouveaux.length === 0) return false
     const existants = doc.extraits || []
     // Préserver les extraits manuels ; ne remplacer que les extraits système.
