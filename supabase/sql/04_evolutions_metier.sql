@@ -861,3 +861,96 @@ ALTER TABLE public.profils_risque
 
 COMMENT ON COLUMN public.profils_risque.conformite_continue IS
   'Conformité glissante : score C3 pondéré (5 dernières) et détail par domaine';
+
+-- ============================================================
+-- AUDIT DE CONFORMITE DES CHECKLISTS (Lot 4)
+-- ============================================================
+-- Propositions issues de l'audit deterministe des templates (temporalite
+-- reglementaire, qualite des questions, directives SA/NS, couverture
+-- documentaire). Aucun ecrasement automatique : chaque proposition est
+-- examinee par l'inspecteur (acceptee / ajustee / refusee), puis appliquee a
+-- une nouvelle version brouillon du template (l'ancienne est archivee).
+
+CREATE TABLE IF NOT EXISTS public.checklist_audit_propositions (
+  id                         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  proposition_id             TEXT NOT NULL,
+  empreinte                  TEXT NOT NULL,
+  template_id                TEXT NOT NULL,
+  template_type              TEXT,
+  template_code              TEXT,
+  item_id                    TEXT,
+  item_numero                TEXT,
+  champ                      TEXT NOT NULL,
+  avant                      TEXT,
+  apres                      TEXT,
+  apres_ajuste               TEXT,
+  type_proposition           TEXT NOT NULL,
+  type_constat               TEXT,
+  gravite                    TEXT NOT NULL DEFAULT 'moyenne'
+                              CHECK (gravite IN ('critique','haute','moyenne','basse')),
+  motif                      TEXT,
+  source                     JSONB NOT NULL DEFAULT '{}'::jsonb,
+  origine                    TEXT NOT NULL DEFAULT 'regle'
+                              CHECK (origine IN ('regle','ia')),
+  statut                     TEXT NOT NULL DEFAULT 'a_examiner'
+                              CHECK (statut IN ('a_examiner','acceptee','ajustee','refusee','appliquee','obsolete')),
+  date_reference             DATE,
+  motif_decision             TEXT,
+  decide_par                 UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  decide_par_nom             TEXT,
+  decide_le                  TIMESTAMPTZ,
+  version_template_appliquee TEXT,
+  applique_par               TEXT,
+  applique_le                TIMESTAMPTZ,
+  created_at                 TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at                 TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT uq_checklist_audit_proposition_empreinte UNIQUE (proposition_id, empreinte)
+);
+
+CREATE INDEX IF NOT EXISTS idx_checklist_audit_propositions_template
+  ON public.checklist_audit_propositions (template_id, statut);
+CREATE INDEX IF NOT EXISTS idx_checklist_audit_propositions_statut
+  ON public.checklist_audit_propositions (statut, decide_le DESC);
+
+COMMENT ON TABLE public.checklist_audit_propositions IS
+  'Propositions et décisions d''audit des checklists (Lot 4) : traçabilité des acceptations, ajustements et refus';
+COMMENT ON COLUMN public.checklist_audit_propositions.proposition_id IS
+  'Identifiant stable de la proposition (template + item + champ + type + cible)';
+COMMENT ON COLUMN public.checklist_audit_propositions.empreinte IS
+  'Empreinte du contenu avant/après/motif : une décision mémorisée vaut pour cette empreinte précise';
+COMMENT ON COLUMN public.checklist_audit_propositions.statut IS
+  'a_examiner | acceptee | ajustee | refusee | appliquee | obsolete';
+
+CREATE OR REPLACE FUNCTION update_checklist_audit_propositions_updated_at()
+RETURNS TRIGGER AS $$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_checklist_audit_propositions_updated_at ON public.checklist_audit_propositions;
+CREATE TRIGGER trg_checklist_audit_propositions_updated_at
+  BEFORE UPDATE ON public.checklist_audit_propositions
+  FOR EACH ROW EXECUTE FUNCTION update_checklist_audit_propositions_updated_at();
+
+ALTER TABLE public.checklist_audit_propositions ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS checklist_audit_propositions_select ON public.checklist_audit_propositions;
+CREATE POLICY checklist_audit_propositions_select ON public.checklist_audit_propositions
+  FOR SELECT TO authenticated
+  USING (get_user_role() IN ('admin','inspector','dg_anacim'));
+
+DROP POLICY IF EXISTS checklist_audit_propositions_insert ON public.checklist_audit_propositions;
+CREATE POLICY checklist_audit_propositions_insert ON public.checklist_audit_propositions
+  FOR INSERT TO authenticated
+  WITH CHECK (get_user_role() IN ('admin','inspector'));
+
+DROP POLICY IF EXISTS checklist_audit_propositions_update ON public.checklist_audit_propositions;
+CREATE POLICY checklist_audit_propositions_update ON public.checklist_audit_propositions
+  FOR UPDATE TO authenticated
+  USING (get_user_role() IN ('admin','inspector'))
+  WITH CHECK (get_user_role() IN ('admin','inspector'));
+
+GRANT SELECT, INSERT, UPDATE ON public.checklist_audit_propositions TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.checklist_audit_propositions TO service_role;

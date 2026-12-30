@@ -310,16 +310,24 @@ function analyserLocalisations(texte: string): CandidatLocalisation[] {
   ): number => {
     let curseur = depart
     const attendPoint = type === 'paragraphe'
+    const MARQUEUR_PARAGRAPHE = '§\\s*'
     const jeton = '([a-z0-9]+(?:[.\\-][a-z0-9]+)*)'
-    const rePlage = new RegExp(`^\\s*(?:à|a|au|to)\\s+(?:§\\s*)?${jeton}(?!\\s*(?:ere|eme|e)\\s+partie)`, 'i')
-    const reListe = new RegExp(`^(?:\\s*(?:,|;|et|&|\\/|ou))+\\s*(?:§\\s*)?${jeton}(?!\\s*(?:ere|eme|e)\\s+partie)`, 'i')
+    const rePlage = new RegExp(`^\\s*(?:au|à|a|to)\\s+(${MARQUEUR_PARAGRAPHE})?${jeton}(?!\\s*(?:ere|eme|e)\\s+partie)`, 'i')
+    const reListe = new RegExp(`^(?:\\s*(?:,|;|et|&|\\/|ou))+\\s*(${MARQUEUR_PARAGRAPHE})?${jeton}(?!\\s*(?:ere|eme|e)\\s+partie)`, 'i')
     const dejaAjoutes = new Set<string>()
     for (let i = 0; i < 16; i++) {
       const suite = loc.slice(curseur)
       const mPlage = suite.match(rePlage)
       const mListe = mPlage ? null : suite.match(reListe)
-      const brut = mPlage ? mPlage[1] : mListe ? mListe[1] : ''
+      const marqueParagraphe = !!(mPlage ? mPlage[1] : mListe ? mListe[1] : '')
+      const brut = mPlage ? mPlage[2] : mListe ? mListe[2] : ''
       if (!brut) break
+      // « Chapitre 2, § 3 » : le § ouvre un paragraphe, pas un chapitre 3.
+      if (marqueParagraphe && type !== 'paragraphe') break
+      // Ne pas avaler un mot-clé de localisation (« au Chapitre 2 ») comme
+      // identifiant de la localisation précédente : laisser le scan principal
+      // traiter « Chapitre 2 ».
+      if (typeDepuisMotCle(brut)) break
       if (attendPoint) {
         if (!brut.includes('.')) break
       } else if (brut.includes('.') || !/^[a-z0-9]+$/i.test(brut)) {
@@ -963,6 +971,176 @@ export function resoudreTemporaliteReference(
   if (alternative) annotation.reference_alternative = formaterAlternative(alternative, primaire.entree)
   if (message) annotation.message_temporalite = message
   return annotation
+}
+
+// ── Analyse détaillée d'une référence (Lot 4 : audit des checklists) ────────
+
+export interface LocalisationReferenceReglementaire {
+  type: TypePorteeTemporelle
+  identifiant: string
+}
+
+export interface SegmentReferenceReglementaire {
+  /** Clé document normalisée (ex. « ras:14:vol1 ») ou null si non reconnue. */
+  document: string | null
+  localisations: LocalisationReferenceReglementaire[]
+}
+
+export interface AnalyseReferenceReglementaire {
+  segments: SegmentReferenceReglementaire[]
+  /** Clés document citées dans la référence (dédupliquées). */
+  documents: string[]
+  localisations: LocalisationReferenceReglementaire[]
+}
+
+/**
+ * Décompose une référence réglementaire en documents + localisations
+ * (paragraphes, chapitres, parties…) sans résoudre la temporalité. Sert à
+ * distinguer une référence non résolue (disposition stable sans fenêtre) d'un
+ * document absent du Kit.
+ */
+export function analyserReferenceReglementaire(reference: string): AnalyseReferenceReglementaire {
+  const segments: SegmentReferenceReglementaire[] = []
+  const documents = new Set<string>()
+  const localisations: LocalisationReferenceReglementaire[] = []
+  for (const seg of decouperSegmentsReference(reference || '')) {
+    const { cle, reste } = analyserEnteteDocument(seg.segment)
+    const segLocs = analyserLocalisations(`${seg.prefixe} ${reste}`).map(c => ({
+      type: c.type,
+      identifiant: c.identifiant,
+    }))
+    if (cle) documents.add(cle)
+    segments.push({ document: cle, localisations: segLocs })
+    localisations.push(...segLocs)
+  }
+  return { segments, documents: [...documents], localisations }
+}
+
+export interface AlternativeTemporalDetail {
+  type: TypePorteeTemporelle
+  identifiant: string
+  libelle: string
+  fenetre: FenetreApplicabilite
+}
+
+export interface DispositionResolueTemporalite {
+  document: string
+  /** Type et identifiant de l'entrée effectivement trouvée dans l'index. */
+  type: TypePorteeTemporelle
+  identifiant: string
+  /** Type et identifiant tels qu'écrits dans la référence (candidat). */
+  candidatType: TypePorteeTemporelle
+  candidatIdentifiant: string
+  statut: StatutTemporal
+  alerte: AlerteTemporalite
+  fenetre: FenetreApplicabilite
+  message?: string
+  referenceAlternative?: string
+  alternative?: AlternativeTemporalDetail
+  joursAvantEcheance?: number
+  source: 'extrait' | 'chunk'
+  conteneur?: string
+}
+
+/**
+ * Résout chaque disposition citée par une référence (et pas seulement le
+ * représentant global) : statut, fenêtre, alternative applicable. Permet à
+ * l'audit de générer une proposition ciblée par disposition obsolète.
+ */
+export function resoudreDispositionsTemporalite(
+  reference: string,
+  index: IndexTemporalChecklist,
+  dateReference?: string | Date | null,
+  options: OptionsAnnotationTemporalite = {},
+): DispositionResolueTemporalite[] {
+  if (!reference || !index || !index.entrees.length) return []
+  const dateRef = normaliserDateReference(dateReference)
+  const seuil = options.seuil_echeance_jours ?? SEUIL_ECHEANCE_DEFAUT
+  const segments = decouperSegmentsReference(reference)
+  if (segments.length === 0) return []
+
+  const resultats: DispositionResolueTemporalite[] = []
+  for (const seg of segments) {
+    const { cle, reste } = analyserEnteteDocument(seg.segment)
+    if (!cle) continue
+    const clesDocs = clesDocumentsCorrespondantes(index, cle)
+    if (clesDocs.length === 0) continue
+    const entreesDoc = index.entrees.filter(e => clesDocs.includes(e.document))
+    if (entreesDoc.length === 0) continue
+    const candidats = analyserLocalisations(`${seg.prefixe} ${reste}`)
+    for (const cand of candidats) {
+      const match = chercherMeilleurMatch(entreesDoc, cand, dateRef)
+      if (!match) continue
+      const entree = match.entree
+      const fenetre = entree.fenetre
+      const statut = match.statut
+      let alternative: EntreeTemporelle | null = null
+      let alerte: AlerteTemporalite = 'aucune'
+      let message = ''
+      let joursAvantEcheance: number | undefined
+
+      if (fenetre.applicable_au) {
+        const diff = joursEntreDates(dateRef, fenetre.applicable_au)
+        if (diff >= 0) joursAvantEcheance = diff
+      }
+
+      if (statut === 'a_venir') {
+        alternative = trouverAlternative(index, entree, dateRef, 'predecesseur')
+        const base = `À venir : applicable à compter du ${formaterDateFr(fenetre.applicable_du)}`
+        if (alternative) {
+          alerte = 'version_alternative'
+          message = `${base} — version applicable : ${formaterAlternative(alternative, entree)}`
+        } else {
+          alerte = 'non_applicable'
+          message = `${base} (non applicable à la date de la surveillance)`
+        }
+      } else if (statut === 'perimee') {
+        alternative = trouverAlternative(index, entree, dateRef, 'successeur')
+        const base = `Périmée : applicable jusqu'au ${formaterDateFr(fenetre.applicable_au)}`
+        if (alternative) {
+          alerte = 'version_alternative'
+          message = `${base} — version applicable : ${formaterAlternative(alternative, entree)}`
+        } else {
+          alerte = 'non_applicable'
+          message = `${base} (non applicable à la date de la surveillance)`
+        }
+      } else if (statut === 'en_vigueur') {
+        if (joursAvantEcheance !== undefined && joursAvantEcheance <= seuil) {
+          alerte = 'echeance_proche'
+          alternative = trouverAlternative(index, entree, dateRef, 'suivant')
+          const base = `Échéance proche : applicable jusqu'au ${formaterDateFr(fenetre.applicable_au)} (dans ${joursAvantEcheance} j)`
+          message = alternative
+            ? `${base} — version suivante : ${formaterAlternative(alternative, entree)}`
+            : base
+        }
+      }
+
+      resultats.push({
+        document: entree.document,
+        type: entree.type,
+        identifiant: entree.identifiant,
+        candidatType: cand.type,
+        candidatIdentifiant: cand.identifiant,
+        statut,
+        alerte,
+        fenetre: { ...fenetre },
+        ...(message ? { message } : {}),
+        ...(alternative ? {
+          referenceAlternative: formaterAlternative(alternative, entree),
+          alternative: {
+            type: alternative.type,
+            identifiant: alternative.identifiant,
+            libelle: formaterIdentifiantEntree(alternative),
+            fenetre: { ...alternative.fenetre },
+          },
+        } : {}),
+        ...(joursAvantEcheance !== undefined ? { joursAvantEcheance } : {}),
+        source: entree.source,
+        ...(entree.conteneur ? { conteneur: entree.conteneur } : {}),
+      })
+    }
+  }
+  return resultats
 }
 
 /** Annote un item (copie) sans muter l'original. */

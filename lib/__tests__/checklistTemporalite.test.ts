@@ -14,6 +14,7 @@ import {
 } from '../store/masterChecklistsSlice'
 import { viderCacheChunks } from '../ia/knowledge/chunking'
 import {
+  analyserReferenceReglementaire,
   annoterChecklistTemporalite,
   annoterItemTemporal,
   construireIndexTemporalChecklist,
@@ -418,5 +419,22 @@ describe('intégration dans resoudreChecklist', () => {
     expect(items[1].alerte_temporalite).toBe('version_alternative')
     expect(items[1].reference_alternative).toBe('§ 5.2.10.6')
     expect(items[2].statut_temporal).toBeUndefined()
+  })
+})
+
+describe('analyseReferenceReglementaire — localisations', () => {
+  test('ne confond pas un mot-clé de localisation avec un identifiant', () => {
+    const a = analyserReferenceReglementaire('Doc 9981 Appendice 1 au Chapitre 2, § 3')
+    expect(a.localisations).toEqual([
+      expect.objectContaining({ type: 'appendice', identifiant: '1' }),
+      expect.objectContaining({ type: 'chapitre', identifiant: '2' }),
+      expect.objectContaining({ type: 'paragraphe', identifiant: '3' }),
+    ])
+    const b = analyserReferenceReglementaire('Doc 9981, Partie II, Chapitre 8, § 9.2.1')
+    expect(b.localisations.some(l => /chap|sect/i.test(l.identifiant))).toBe(false)
+    expect(b.localisations).toEqual(expect.arrayContaining([
+      expect.objectContaining({ type: 'chapitre', identifiant: '8' }),
+      expect.objectContaining({ type: 'paragraphe', identifiant: '9.2.1' }),
+    ]))
   })
 })

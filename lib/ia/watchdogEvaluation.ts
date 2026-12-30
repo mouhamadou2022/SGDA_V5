@@ -41,7 +41,7 @@ const MOTS_VIDES = new Set([
   'aérodrome', 'aeroport', 'exploitant', 'mise', 'oeuvre', 'place',
 ])
 
-function motsSignificatifs(texte: string): Set<string> {
+export function motsSignificatifs(texte: string): Set<string> {
   return new Set(
     retirerDiacritiques((texte || '').toLowerCase())
       .split(/[^a-z0-9]+/)

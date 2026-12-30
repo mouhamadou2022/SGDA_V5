@@ -20,6 +20,7 @@ import { FormShell } from '@/components/ui/FormShell';
 import { confirmDialog } from '@/lib/confirmDialog';
 import MisesAJourReglementairesAdmin from './MisesAJourReglementairesAdmin';
 import TemporaliteReglementairePanel from './TemporaliteReglementairePanel';
+import AuditConformiteChecklistPanel from './AuditConformiteChecklistPanel';
 import { AccordionSection,
   AccordionGroup } from '@/components/ui/AccordionSection';
 import {
@@ -507,7 +508,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
   const [showDetails, setShowDetails] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [viewMode, setViewMode] = useState<'liste' | 'grille'>('liste');
-  const [sousTab, setSousTab] = useState<'documents' | 'templates' | 'mises_a_jour' | 'temporalite'>('documents');
+  const [sousTab, setSousTab] = useState<'documents' | 'templates' | 'mises_a_jour' | 'temporalite' | 'audit'>('documents');
 
   // Lien profond depuis la messagerie contextuelle (demande d'avis).
   useEffect(() => {
@@ -1757,6 +1758,17 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
             <Clock className="w-4 h-4 inline mr-2" />
             Échéances
           </button>
+          <button
+            className={`tab px-4 py-2 font-medium transition-all ${
+              sousTab === 'audit'
+                ? 'active border-b-2 border-brand text-brand'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+            onClick={() => setSousTab('audit')}
+          >
+            <Shield className="w-4 h-4 inline mr-2" />
+            Audit des checklists
+          </button>
         </div>
       </div>
 
@@ -1766,6 +1778,10 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
 
       {sousTab === 'temporalite' && (
         <TemporaliteReglementairePanel />
+      )}
+
+      {sousTab === 'audit' && (
+        <AuditConformiteChecklistPanel />
       )}
 
       {/* Contenu Documents */}
