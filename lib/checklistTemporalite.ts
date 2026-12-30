@@ -243,7 +243,7 @@ function decouperSegmentsReference(reference: string): SegmentReference[] {
   }))
 }
 
-function cleDocumentDepuisDocument(doc: KitDocument): string | null {
+export function cleDocumentDepuisDocument(doc: KitDocument): string | null {
   const candidats = [doc.reference_base || '', doc.nom || '']
   let fallback: string | null = null
   for (const texte of candidats) {
@@ -845,7 +845,7 @@ function trouverAlternative(
   return candidats[0].entree
 }
 
-function formaterIdentifiantEntree(entree: Pick<EntreeTemporelle, 'type' | 'identifiant'>): string {
+export function formaterIdentifiantEntree(entree: Pick<EntreeTemporelle, 'type' | 'identifiant'>): string {
   if (entree.type === 'chapitre') return `Chapitre ${entree.identifiant}`
   if (entree.type === 'supplement') return `Supplément ${entree.identifiant}`
   if (entree.type === 'appendice') return `Appendice ${entree.identifiant}`
